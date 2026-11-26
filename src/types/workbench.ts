@@ -1,0 +1,258 @@
+export interface SpecRow {
+  item: string;
+  specDetail: string;
+  rangeOrRule: string;
+}
+
+export interface SyntaxPiece {
+  code: string;
+  label: string;
+  meaning: string;
+}
+
+export interface GlossaryTerm {
+  term: string;
+  plainEnglish: string;
+  example?: string;
+}
+
+export interface MiniTask {
+  id: string;
+  stepNumber: number;
+  level: 'Warm-up' | 'Hands-on' | 'Fix the Error';
+  title: string;
+  goal: string;
+  hint: string;
+  starterCode: string;
+  expectedCue: string;
+}
+
+export interface LessonTopicCheck {
+  /** Returns true when comment-stripped Rust code exercises this lesson's core constructs. */
+  match: (strippedCode: string) => boolean;
+  /** Plain-English guidance shown to AI repair loops when a generated drill drifts off-topic. */
+  mismatchReason: string;
+}
+
+export interface LessonSpec {
+  id: number;
+  shortLabel: string;
+  title: string;
+  sections: string[];
+  summary: string;
+  everydayAnalogy: string;
+  syntaxBreakdownTitle: string;
+  syntaxBreakdown: SyntaxPiece[];
+  howToCode: string[];
+  compilerMentalModel: string;
+  glossaryTerms: GlossaryTerm[];
+  referenceNotes: string[];
+  specTableHeading: string;
+  specTable: SpecRow[];
+  starterCode: string;
+  miniTasks: MiniTask[];
+  /** Default AI tutor guidance note for this lesson (automatically populates DEFAULT_CURRICULUM_RULES.lessonNotes). */
+  coachNote: string;
+  /** Keyword matcher used for cross-lesson Rust Reference retrieval in Ask-a-Quirk chat. */
+  crossLessonKeywords: RegExp;
+  /** Deterministic code-topic relevance guard used for AI Fix-Bug drills & Predict quizzes. */
+  topicCheck: LessonTopicCheck;
+}
+
+export interface CurriculumRules {
+  version: number;
+  allowedSyntax: string[];
+  forbiddenConcepts: string[];
+  lessonNotes: Record<number, string>;
+}
+
+export interface RustExecuteResult {
+  success: boolean;
+  stdout: string;
+  stderr: string;
+  durationMs: number;
+  error?: string;
+  cached?: boolean;
+}
+
+export interface RustcDiagnostic {
+  severity: 'error' | 'warning';
+  code: string | null;
+  message: string;
+  line: number | null;
+  column?: number | null;
+  endColumn?: number | null;
+  detail?: string | null;
+  help?: string | null;
+}
+
+export type TutorMode =
+  | 'explain-error'
+  | 'scratch-challenge'
+  | 'fix-bug'
+  | 'check-code'
+  | 'ask-quirk'
+  | 'predict-quiz';
+
+export type DrillDifficulty = 'standard' | 'edge-case' | 'spec-deep-dive';
+
+export type DrillSkillFocus =
+  | 'auto'
+  | 'mutability-shadowing'
+  | 'numeric-overflow-casts'
+  | 'unicode-scalars'
+  | 'tuple-shape-unit'
+  | 'array-types-bounds'
+  | 'operators-precedence-logic'
+  | 'compound-nesting';
+
+export interface DrillConfig {
+  lessonIds: number[];
+  difficulty: DrillDifficulty;
+  skillFocus: DrillSkillFocus;
+}
+
+export type PredictOutcomeCategory = 'compiles' | 'compile-error' | 'runtime-panic';
+
+export interface PredictChoice {
+  id: string;
+  label: string;
+  category: PredictOutcomeCategory;
+}
+
+export interface PredictQuestion {
+  id: string;
+  title: string;
+  lessons: number[];
+  skillFocus: Exclude<DrillSkillFocus, 'auto'>;
+  difficulty: DrillDifficulty;
+  specRefs: string[];
+  code: string;
+  prompt: string;
+  choices: PredictChoice[];
+  correctChoiceId: string;
+  expectedOutcome: PredictOutcomeCategory;
+  explanation: string;
+  propertyTakeaway: string;
+  compilerVerified?: boolean;
+  source?: 'curated' | 'ai';
+}
+
+export interface SprintRoundResult {
+  questionId: string;
+  title: string;
+  skillFocus: Exclude<DrillSkillFocus, 'auto'>;
+  specRefs: string[];
+  selectedChoiceId: string | null;
+  correctChoiceId: string;
+  correct: boolean;
+  timedOut: boolean;
+  elapsedSec: number;
+  propertyTakeaway: string;
+}
+
+export interface SprintSummary {
+  correctCount: number;
+  totalCount: number;
+  accuracyPct: number;
+  totalElapsedSec: number;
+  avgSecondsPerRound: number;
+  gradeLabel: 'Spec Fluent' | 'Solid Foundation' | 'Needs Review';
+  missedQuestionIds: string[];
+  missedProperties: Array<{
+    questionId: string;
+    title: string;
+    skillFocus: Exclude<DrillSkillFocus, 'auto'>;
+    specRefs: string[];
+    propertyTakeaway: string;
+  }>;
+}
+
+export interface MasteryStats {
+  totalAnswered: number;
+  totalCorrect: number;
+  missedQuestionIds: string[];
+  bySkill: Record<string, { answered: number; correct: number }>;
+  bestSprintPct: number | null;
+  sprintsCompleted: number;
+}
+
+export interface ActiveDrillContext {
+  mode: 'scratch-challenge' | 'fix-bug';
+  title: string;
+  explanation: string;
+  requirements?: string[];
+  starterCode?: string;
+  lessonIds?: number[];
+  difficulty?: DrillDifficulty;
+  skillFocus?: DrillSkillFocus;
+}
+
+export interface TaskSpecCheck {
+  label: string;
+  passed: boolean;
+  detail?: string;
+}
+
+export interface ActiveTaskSpecContext {
+  id: string;
+  stepNumber: number;
+  title: string;
+  goal: string;
+  expectedCue: string;
+  checks?: TaskSpecCheck[];
+}
+
+export interface QuirkQAItem {
+  id: string;
+  threadId?: string;
+  lessonId?: number;
+  question: string;
+  title: string;
+  answer: string;
+  specCitations: string[];
+  hints: string[];
+  followUpSuggestions?: string[];
+  compilerVerified?: boolean;
+  fallback?: boolean;
+  createdAt: number;
+}
+
+export interface LearnerProgressContext {
+  completedTaskCount: number;
+  completedLessonCount: number;
+  previousDrillCount: number;
+  weakSkills?: Array<Exclude<DrillSkillFocus, 'auto'>>;
+}
+
+export interface TutorResponse {
+  mode: TutorMode;
+  title: string;
+  explanation: string;
+  specCitations: string[];
+  hints: string[];
+  requirements?: string[];
+  checks?: TaskSpecCheck[];
+  followUpSuggestions?: string[];
+  starterCode?: string;
+  predictQuestion?: PredictQuestion;
+  verdict?: 'pass' | 'needs-work' | 'info';
+  specViolationsFound?: string[];
+  compilerVerified?: boolean;
+  fallback?: boolean;
+}
+
+export interface TaskVerificationResult {
+  taskId: string;
+  status: 'pass' | 'partial' | 'fail';
+  message: string;
+  checks: TaskSpecCheck[];
+}
+
+export interface QuickErrorCard {
+  code: string;
+  headline: string;
+  plainEnglish: string;
+  specRef: string;
+  quickCheck: string;
+}

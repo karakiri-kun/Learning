@@ -1,0 +1,55 @@
+import { Fragment, memo } from 'react';
+import type { ReactNode } from 'react';
+
+interface InlineFormattedTextProps {
+  text: string;
+}
+
+/**
+ * Lightweight, XSS-safe inline text formatter (zero dangerouslySetInnerHTML).
+ * Renders inline `code` spans as crisp dark monospace <code> elements and **bold** as <strong>.
+ */
+function parseInlineTokens(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const tokenRe = /`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIdx) {
+      nodes.push(<Fragment key={key++}>{text.slice(lastIdx, match.index)}</Fragment>);
+    }
+
+    if (match[1] !== undefined) {
+      nodes.push(
+        <code
+          key={key++}
+          className="px-1 py-0.5 rounded bg-[#1E222B] border border-[#2C3140] font-mono text-[0.9em] text-[#F3C69F]"
+        >
+          {match[1]}
+        </code>
+      );
+    } else if (match[2] !== undefined) {
+      nodes.push(
+        <strong key={key++} className="font-semibold text-[#F3F4F6]">
+          {match[2]}
+        </strong>
+      );
+    }
+
+    lastIdx = tokenRe.lastIndex;
+  }
+
+  if (lastIdx < text.length) {
+    nodes.push(<Fragment key={key++}>{text.slice(lastIdx)}</Fragment>);
+  }
+
+  return nodes;
+}
+
+export const InlineFormattedText = memo(function InlineFormattedText({
+  text,
+}: InlineFormattedTextProps) {
+  return <>{parseInlineTokens(text)}</>;
+});

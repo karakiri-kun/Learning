@@ -1,0 +1,6 @@
+{
+  "name": "Rust Beginner Workbench",
+  "description": "Interactive dark-mode Rust workbench teaching Primitive and Sequence Types grounded strictly in The Rust Reference with real rustc execution and a spec-locked coding coach.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

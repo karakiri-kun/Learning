@@ -1,0 +1,628 @@
+import { useCallback, useMemo, useRef } from 'react';
+import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
+import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
+import {
+  DEFAULT_MASTERY_STATS,
+  getWeakMasterySkills,
+  sanitizeMasteryStats,
+} from '../utils/masteryEngine';
+import { parseRustcStderr } from '../utils/rustcParser';
+import {
+  computeTaskAndLessonCompletion,
+  normalizeImportedBackupState,
+  toggleLessonInList,
+} from '../utils/progressState';
+import { useDebouncedLocalStorage } from './useDebouncedStorage';
+import type { WorkbenchProgressBackup } from '../utils/progressBackup';
+import type {
+  ActiveDrillContext,
+  CurriculumRules,
+  LearnerProgressContext,
+  MasteryStats,
+  QuirkQAItem,
+  TutorResponse,
+} from '../types/workbench';
+
+const STORAGE_KEYS = {
+  activeLessonId: 'rbw.activeLessonId.v1',
+  completedLessons: 'rbw.completedLessons.v1',
+  completedTasks: 'rbw.completedTasks.v2',
+  codeByLesson: 'rbw.codeByLesson.v2',
+  codeByTaskId: 'rbw.codeByTaskId.v1',
+  rules: 'rbw.curriculumRules.v1',
+  activeTaskByLesson: 'rbw.activeTaskByLesson.v1',
+  activeDrillByLesson: 'rbw.activeDrillByLesson.v1',
+  drillResponseByLesson: 'rbw.drillResponseByLesson.v1',
+  errorCounts: 'rbw.errorCountsByLesson.v1',
+  editorSplitPct: 'rbw.editorSplitPct.v1',
+  quirkHistoryByLesson: 'rbw.quirkHistoryByLesson.v1',
+  recentDrillTitlesByLesson: 'rbw.recentDrillTitlesByLesson.v1',
+  masteryStats: 'rbw.mastery.v1',
+};
+
+export function buildInitialCodeMap(): Record<number, string> {
+  const map: Record<number, string> = {};
+  for (const lesson of DEFAULT_LESSONS) {
+    map[lesson.id] = lesson.starterCode;
+  }
+  return map;
+}
+
+export function buildInitialActiveTaskMap(): Record<number, { id: string | null; label: string }> {
+  const map: Record<number, { id: string | null; label: string }> = {};
+  for (const lesson of DEFAULT_LESSONS) {
+    map[lesson.id] = {
+      id: null,
+      label: `Lesson ${lesson.id} Example (${lesson.sections[0]})`,
+    };
+  }
+  return map;
+}
+
+export function useWorkbenchProgress() {
+  const [activeLessonId, setActiveLessonId] = useDebouncedLocalStorage<number>(
+    STORAGE_KEYS.activeLessonId,
+    getDefaultLesson().id,
+    {
+      parse: (raw) => (typeof raw === 'number' && VALID_LESSON_IDS.has(raw) ? raw : null),
+    }
+  );
+
+  const [completedLessons, setCompletedLessons] = useDebouncedLocalStorage<number[]>(
+    STORAGE_KEYS.completedLessons,
+    [],
+    {
+      parse: (raw) =>
+        Array.isArray(raw)
+          ? [...new Set(raw.filter((x): x is number => typeof x === 'number' && VALID_LESSON_IDS.has(x)))]
+          : null,
+    }
+  );
+
+  const [completedTaskIds, setCompletedTaskIds] = useDebouncedLocalStorage<string[]>(
+    STORAGE_KEYS.completedTasks,
+    [],
+    {
+      parse: (raw) =>
+        Array.isArray(raw)
+          ? [...new Set(raw.filter((x): x is string => typeof x === 'string' && VALID_TASK_IDS.has(x)))]
+          : null,
+    }
+  );
+
+  const trimQuirkHistoryStateRef = useRef<() => void>(() => {});
+  const evictDisposableStorage = useCallback(() => {
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.drillResponseByLesson);
+      const existingRaw = window.localStorage.getItem(STORAGE_KEYS.quirkHistoryByLesson);
+      if (existingRaw) {
+        const parsed = JSON.parse(existingRaw) as Record<string, QuirkQAItem[]>;
+        const trimmed: Record<string, QuirkQAItem[]> = {};
+        for (const [lessonKey, items] of Object.entries(parsed)) {
+          if (Array.isArray(items) && items.length > 0) {
+            trimmed[lessonKey] = items.slice(Math.floor(items.length / 2));
+          }
+        }
+        window.localStorage.setItem(STORAGE_KEYS.quirkHistoryByLesson, JSON.stringify(trimmed));
+      }
+    } catch {
+      // ignore nested storage failures
+    }
+    trimQuirkHistoryStateRef.current();
+  }, []);
+
+  // Debounced 300 ms persistence removes synchronous localStorage JSON writes from typing hot paths.
+  // Opt out of cross-tab sync so another open tab never overwrites the learner's active code mid-typing.
+  const [codeByLesson, setCodeByLesson] = useDebouncedLocalStorage<Record<number, string>>(
+    STORAGE_KEYS.codeByLesson,
+    buildInitialCodeMap(),
+    {
+      delayMs: 300,
+      syncAcrossTabs: false,
+      parse: (raw) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        return { ...buildInitialCodeMap(), ...(raw as Record<number, string>) };
+      },
+      onQuotaExceeded: evictDisposableStorage,
+    }
+  );
+
+  // Per-step code persistence so switching between Step 1/2/3 preserves learner work until Reset.
+  const [codeByTaskId, setCodeByTaskId] = useDebouncedLocalStorage<Record<string, string>>(
+    STORAGE_KEYS.codeByTaskId,
+    {},
+    {
+      delayMs: 300,
+      syncAcrossTabs: false,
+      parse: (raw) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        const clean: Record<string, string> = {};
+        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+          if (typeof v === 'string') clean[k] = v;
+        }
+        return clean;
+      },
+      onQuotaExceeded: evictDisposableStorage,
+    }
+  );
+
+  const [activeTaskByLesson, setActiveTaskByLesson] = useDebouncedLocalStorage<
+    Record<number, { id: string | null; label: string }>
+  >(STORAGE_KEYS.activeTaskByLesson, buildInitialActiveTaskMap(), {
+    parse: (raw) => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+      return {
+        ...buildInitialActiveTaskMap(),
+        ...(raw as Record<number, { id: string | null; label: string }>),
+      };
+    },
+  });
+
+  const [activeDrillByLesson, setActiveDrillByLesson] = useDebouncedLocalStorage<
+    Record<number, ActiveDrillContext | null>
+  >(STORAGE_KEYS.activeDrillByLesson, {});
+
+  const [drillResponseByLesson, setDrillResponseByLesson] = useDebouncedLocalStorage<
+    Record<number, TutorResponse | null>
+  >(STORAGE_KEYS.drillResponseByLesson, {});
+
+  const [errorCountsByLesson, setErrorCountsByLesson] = useDebouncedLocalStorage<
+    Record<number, Record<string, number>>
+  >(STORAGE_KEYS.errorCounts, {});
+
+  const [rules, setRules] = useDebouncedLocalStorage<CurriculumRules>(
+    STORAGE_KEYS.rules,
+    DEFAULT_CURRICULUM_RULES,
+    {
+      parse: (raw) => {
+        if (!raw || typeof raw !== 'object') return null;
+        const obj = raw as Partial<CurriculumRules>;
+        if (!Array.isArray(obj.allowedSyntax) || !Array.isArray(obj.forbiddenConcepts)) return null;
+        return {
+          version: typeof obj.version === 'number' ? obj.version : 1,
+          allowedSyntax: obj.allowedSyntax,
+          forbiddenConcepts: obj.forbiddenConcepts,
+          lessonNotes: {
+            ...DEFAULT_CURRICULUM_RULES.lessonNotes,
+            ...(obj.lessonNotes ?? {}),
+          },
+        };
+      },
+    }
+  );
+
+  const [editorSplitPct, setEditorSplitPct] = useDebouncedLocalStorage<number>(
+    STORAGE_KEYS.editorSplitPct,
+    55,
+    {
+      delayMs: 150,
+      parse: (raw) => (typeof raw === 'number' && raw >= 28 && raw <= 76 ? raw : null),
+    }
+  );
+
+  const [quirkHistoryByLesson, setQuirkHistoryByLesson] = useDebouncedLocalStorage<
+    Record<number, QuirkQAItem[]>
+  >(STORAGE_KEYS.quirkHistoryByLesson, {}, {
+    delayMs: 200,
+    parse: (raw) =>
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? (raw as Record<number, QuirkQAItem[]>)
+        : null,
+    onQuotaExceeded: evictDisposableStorage,
+  });
+
+  trimQuirkHistoryStateRef.current = () => {
+    setQuirkHistoryByLesson((prev) => {
+      const trimmed: Record<number, QuirkQAItem[]> = {};
+      for (const [k, list] of Object.entries(prev)) {
+        const id = Number(k);
+        if (Array.isArray(list) && list.length > 0) {
+          trimmed[id] = list.slice(Math.floor(list.length / 2));
+        }
+      }
+      return trimmed;
+    });
+  };
+
+  const [recentDrillTitlesByLesson, setRecentDrillTitlesByLesson] = useDebouncedLocalStorage<
+    Record<number, string[]>
+  >(STORAGE_KEYS.recentDrillTitlesByLesson, {}, {
+    delayMs: 200,
+    parse: (raw) =>
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? (raw as Record<number, string[]>)
+        : null,
+  });
+
+  const [masteryStats, setMasteryStats] = useDebouncedLocalStorage<MasteryStats>(
+    STORAGE_KEYS.masteryStats,
+    DEFAULT_MASTERY_STATS,
+    {
+      delayMs: 200,
+      parse: (raw) => sanitizeMasteryStats(raw),
+    }
+  );
+
+  const activeLesson = useMemo(
+    () => DEFAULT_LESSONS.find((l) => l.id === activeLessonId) ?? DEFAULT_LESSONS[0],
+    [activeLessonId]
+  );
+
+  const currentCode = codeByLesson[activeLesson.id] ?? activeLesson.starterCode;
+  const activeTaskMeta = activeTaskByLesson[activeLesson.id] ?? {
+    id: null,
+    label: `Lesson ${activeLesson.id} Example (${activeLesson.sections[0]})`,
+  };
+  const activeDrill = activeDrillByLesson[activeLesson.id] ?? null;
+  const drillResponse = drillResponseByLesson[activeLesson.id] ?? null;
+
+  const quirkHistory = useMemo(
+    () =>
+      (quirkHistoryByLesson[activeLesson.id] ?? []).map((item) =>
+        item.lessonId ? item : { ...item, lessonId: activeLesson.id }
+      ),
+    [quirkHistoryByLesson, activeLesson.id]
+  );
+
+  const allQuirkHistory = useMemo(() => {
+    const merged: QuirkQAItem[] = [];
+    for (const [lessonKey, items] of Object.entries(quirkHistoryByLesson)) {
+      const lid = Number(lessonKey);
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        merged.push(item.lessonId ? item : { ...item, lessonId: lid });
+      }
+    }
+    return merged.sort((a, b) => a.createdAt - b.createdAt);
+  }, [quirkHistoryByLesson]);
+
+  const rulesFingerprint = useMemo(() => JSON.stringify(rules), [rules]);
+
+  const activeLessonErrorCounts = useMemo(
+    () => errorCountsByLesson[activeLesson.id] ?? {},
+    [errorCountsByLesson, activeLesson.id]
+  );
+
+  const weakErrorCodes = useMemo(() => {
+    const counts = errorCountsByLesson[activeLesson.id] ?? {};
+    return Object.entries(counts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([code]) => code);
+  }, [errorCountsByLesson, activeLesson.id]);
+
+  const weakSkills = useMemo(() => getWeakMasterySkills(masteryStats, 2), [masteryStats]);
+
+  const learnerProgress = useMemo<LearnerProgressContext>(() => {
+    const uniqueDrillTitles = new Set<string>();
+    for (const list of Object.values(recentDrillTitlesByLesson)) {
+      if (Array.isArray(list)) {
+        for (const t of list) uniqueDrillTitles.add(t);
+      }
+    }
+    return {
+      completedTaskCount: completedTaskIds.length,
+      completedLessonCount: completedLessons.length,
+      previousDrillCount: uniqueDrillTitles.size,
+      ...(weakSkills.length > 0 ? { weakSkills } : {}),
+    };
+  }, [completedTaskIds.length, completedLessons.length, recentDrillTitlesByLesson, weakSkills]);
+
+  const progressSummary = useMemo(() => {
+    const totalTasks = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
+    const savedQuirks = Object.values(quirkHistoryByLesson).reduce(
+      (sum, list) => sum + list.length,
+      0
+    );
+    return {
+      completedLessons: completedLessons.length,
+      totalLessons: DEFAULT_LESSONS.length,
+      completedTasks: completedTaskIds.length,
+      totalTasks,
+      savedQuirks,
+    };
+  }, [completedLessons.length, completedTaskIds.length, quirkHistoryByLesson]);
+
+  const setDrillResponse = useCallback(
+    (resp: TutorResponse | null, targetLessonIds?: number | number[]) => {
+      const ids = Array.isArray(targetLessonIds)
+        ? targetLessonIds
+        : [targetLessonIds ?? activeLesson.id];
+      setDrillResponseByLesson((prev) => {
+        const next = { ...prev };
+        for (const id of ids) {
+          next[id] = resp;
+        }
+        return next;
+      });
+    },
+    [activeLesson.id, setDrillResponseByLesson]
+  );
+
+  const setActiveDrill = useCallback(
+    (drill: ActiveDrillContext | null, targetLessonIds?: number | number[]) => {
+      const ids = Array.isArray(targetLessonIds)
+        ? targetLessonIds
+        : drill?.lessonIds && drill.lessonIds.length > 0
+          ? drill.lessonIds
+          : [targetLessonIds ?? activeLesson.id];
+      setActiveDrillByLesson((prev) => {
+        const next = { ...prev };
+        for (const id of ids) {
+          next[id] = drill;
+        }
+        return next;
+      });
+    },
+    [activeLesson.id, setActiveDrillByLesson]
+  );
+
+  const addQuirkQA = useCallback(
+    (lessonId: number, item: QuirkQAItem) => {
+      const taggedItem = item.lessonId ? item : { ...item, lessonId };
+      setQuirkHistoryByLesson((prev) => ({
+        ...prev,
+        [lessonId]: [...(prev[lessonId] ?? []).slice(-23), taggedItem],
+      }));
+    },
+    [setQuirkHistoryByLesson]
+  );
+
+  const clearQuirkHistory = useCallback(
+    (scope: 'lesson' | 'all' = 'lesson') => {
+      if (scope === 'all') {
+        setQuirkHistoryByLesson({});
+        return;
+      }
+      setQuirkHistoryByLesson((prev) => {
+        const next = { ...prev };
+        delete next[activeLesson.id];
+        return next;
+      });
+    },
+    [activeLesson.id, setQuirkHistoryByLesson]
+  );
+
+  const recordDrillTitle = useCallback(
+    (lessonIds: number | number[], title: string) => {
+      const ids = Array.isArray(lessonIds) ? lessonIds : [lessonIds];
+      setRecentDrillTitlesByLesson((prev) => {
+        const nextMap = { ...prev };
+        for (const id of ids) {
+          const existing = nextMap[id] ?? [];
+          nextMap[id] = [...existing.filter((t) => t !== title), title].slice(-10);
+        }
+        return nextMap;
+      });
+    },
+    [setRecentDrillTitlesByLesson]
+  );
+
+  const recordDiagnosticsForAdaptiveDrills = useCallback(
+    (stderr: string) => {
+      const parsed = parseRustcStderr(stderr);
+      const errorCodes = parsed
+        .filter((d) => d.severity === 'error' && d.code)
+        .map((d) => d.code as string);
+      if (errorCodes.length === 0) return;
+
+      setErrorCountsByLesson((prev) => {
+        const lessonCounts = { ...(prev[activeLesson.id] ?? {}) };
+        for (const code of errorCodes) {
+          lessonCounts[code] = (lessonCounts[code] ?? 0) + 1;
+        }
+        return { ...prev, [activeLesson.id]: lessonCounts };
+      });
+    },
+    [activeLesson.id, setErrorCountsByLesson]
+  );
+
+  const decayResolvedErrorCounts = useCallback(() => {
+    setErrorCountsByLesson((prev) => {
+      const existing = prev[activeLesson.id];
+      if (!existing || Object.keys(existing).length === 0) return prev;
+      const updated: Record<string, number> = {};
+      for (const [code, count] of Object.entries(existing)) {
+        if (count > 1) updated[code] = count - 1;
+      }
+      if (Object.keys(updated).length === 0) {
+        const next = { ...prev };
+        delete next[activeLesson.id];
+        return next;
+      }
+      return { ...prev, [activeLesson.id]: updated };
+    });
+  }, [activeLesson.id, setErrorCountsByLesson]);
+
+  const clearErrorCounts = useCallback(() => {
+    setErrorCountsByLesson((prev) => {
+      const next = { ...prev };
+      delete next[activeLesson.id];
+      return next;
+    });
+  }, [activeLesson.id, setErrorCountsByLesson]);
+
+  const completionStateRef = useRef({ completedTaskIds, completedLessons });
+  completionStateRef.current = { completedTaskIds, completedLessons };
+
+  const toggleLessonComplete = useCallback(
+    (targetLessonId?: number) => {
+      const idToToggle = typeof targetLessonId === 'number' ? targetLessonId : activeLesson.id;
+      setCompletedLessons((prev) => toggleLessonInList(prev, idToToggle));
+    },
+    [activeLesson.id, setCompletedLessons]
+  );
+
+  const toggleTaskComplete = useCallback(
+    (taskId: string) => {
+      setCompletedTaskIds((prev) =>
+        prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+      );
+    },
+    [setCompletedTaskIds]
+  );
+
+  const markTaskAndLessonPassed = useCallback(
+    (taskId: string) => {
+      const { nextTaskIds, nextCompletedLessons, lessonNewlyCompleted } =
+        computeTaskAndLessonCompletion({
+          completedTaskIds: completionStateRef.current.completedTaskIds,
+          completedLessons: completionStateRef.current.completedLessons,
+          activeLesson,
+          passedTaskId: taskId,
+        });
+
+      if (nextTaskIds !== completionStateRef.current.completedTaskIds) {
+        completionStateRef.current.completedTaskIds = nextTaskIds;
+        setCompletedTaskIds(nextTaskIds);
+      }
+      if (lessonNewlyCompleted) {
+        completionStateRef.current.completedLessons = nextCompletedLessons;
+        setCompletedLessons(nextCompletedLessons);
+      }
+    },
+    [activeLesson, setCompletedLessons, setCompletedTaskIds]
+  );
+
+  const exportProgress = useCallback((): WorkbenchProgressBackup => {
+    return {
+      schema: 'rust-workbench-progress.v1',
+      exportedAt: new Date().toISOString(),
+      activeLessonId,
+      completedLessons,
+      completedTaskIds,
+      codeByLesson,
+      codeByTaskId,
+      quirkHistoryByLesson,
+      activeTaskByLesson,
+      errorCountsByLesson,
+      recentDrillTitlesByLesson,
+      masteryStats,
+      rules,
+    };
+  }, [
+    activeLessonId,
+    completedLessons,
+    completedTaskIds,
+    codeByLesson,
+    codeByTaskId,
+    quirkHistoryByLesson,
+    activeTaskByLesson,
+    errorCountsByLesson,
+    recentDrillTitlesByLesson,
+    masteryStats,
+    rules,
+  ]);
+
+  const applyImportedProgress = useCallback(
+    (backup: WorkbenchProgressBackup) => {
+      const normalized = normalizeImportedBackupState(backup, buildInitialActiveTaskMap());
+      setActiveLessonId(normalized.activeLessonId);
+      setCompletedLessons(normalized.completedLessons);
+      setCompletedTaskIds(normalized.completedTaskIds);
+      setCodeByLesson(normalized.codeByLesson);
+      setCodeByTaskId(normalized.codeByTaskId);
+      setQuirkHistoryByLesson(normalized.quirkHistoryByLesson);
+      setActiveTaskByLesson(normalized.activeTaskByLesson);
+      setActiveDrillByLesson(normalized.activeDrillByLesson);
+      setDrillResponseByLesson(normalized.drillResponseByLesson);
+      setErrorCountsByLesson(normalized.errorCountsByLesson);
+      setRecentDrillTitlesByLesson(normalized.recentDrillTitlesByLesson);
+      setMasteryStats(normalized.masteryStats);
+      if (normalized.rules) {
+        setRules(normalized.rules);
+      }
+    },
+    [
+      setActiveDrillByLesson,
+      setActiveLessonId,
+      setActiveTaskByLesson,
+      setCodeByLesson,
+      setCodeByTaskId,
+      setCompletedLessons,
+      setCompletedTaskIds,
+      setDrillResponseByLesson,
+      setErrorCountsByLesson,
+      setMasteryStats,
+      setQuirkHistoryByLesson,
+      setRecentDrillTitlesByLesson,
+      setRules,
+    ]
+  );
+
+  const resetAllStoredProgress = useCallback(() => {
+    setActiveLessonId(getDefaultLesson().id);
+    setCompletedLessons([]);
+    setCompletedTaskIds([]);
+    setCodeByLesson(buildInitialCodeMap());
+    setCodeByTaskId({});
+    setActiveTaskByLesson(buildInitialActiveTaskMap());
+    setActiveDrillByLesson({});
+    setDrillResponseByLesson({});
+    setErrorCountsByLesson({});
+    setQuirkHistoryByLesson({});
+    setRecentDrillTitlesByLesson({});
+    setMasteryStats(DEFAULT_MASTERY_STATS);
+  }, [
+    setActiveDrillByLesson,
+    setActiveLessonId,
+    setActiveTaskByLesson,
+    setCodeByLesson,
+    setCodeByTaskId,
+    setCompletedLessons,
+    setCompletedTaskIds,
+    setDrillResponseByLesson,
+    setErrorCountsByLesson,
+    setMasteryStats,
+    setQuirkHistoryByLesson,
+    setRecentDrillTitlesByLesson,
+  ]);
+
+  return {
+    activeLessonId,
+    setActiveLessonId,
+    activeLesson,
+    completedLessons,
+    completedTaskIds,
+    codeByLesson,
+    setCodeByLesson,
+    codeByTaskId,
+    setCodeByTaskId,
+    currentCode,
+    activeTaskByLesson,
+    setActiveTaskByLesson,
+    activeTaskMeta,
+    activeDrill,
+    setActiveDrill,
+    drillResponse,
+    setDrillResponse,
+    errorCountsByLesson,
+    activeLessonErrorCounts,
+    weakErrorCodes,
+    rules,
+    setRules,
+    rulesFingerprint,
+    editorSplitPct,
+    setEditorSplitPct,
+    quirkHistory,
+    allQuirkHistory,
+    recentDrillTitlesByLesson,
+    masteryStats,
+    setMasteryStats,
+    learnerProgress,
+    progressSummary,
+    addQuirkQA,
+    clearQuirkHistory,
+    recordDrillTitle,
+    recordDiagnosticsForAdaptiveDrills,
+    decayResolvedErrorCounts,
+    clearErrorCounts,
+    toggleLessonComplete,
+    toggleTaskComplete,
+    markTaskAndLessonPassed,
+    exportProgress,
+    applyImportedProgress,
+    resetAllStoredProgress,
+  };
+}
+
