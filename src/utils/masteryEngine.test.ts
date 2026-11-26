@@ -10,7 +10,13 @@ import {
   evaluatePredictionAnswer,
   filterPredictQuestions,
   formatCountdown,
+  getAvailableSkillsForScope,
+  getAvailableTiersForScope,
   getWeakMasterySkills,
+  isSkillRelevantToLessons,
+  rankPredictQuestions,
+  reconcileDrillConfigForLessons,
+  reconcilePredictFilterState,
   reconcilePredictionWithRustc,
   recordCompletedSprint,
   recordMasteryOutcome,
@@ -350,4 +356,90 @@ test('sanitizeMasteryStats, getWeakMasterySkills, and reconcilePredictionWithRus
   assert.equal(panicReconciled.question.expectedOutcome, 'runtime-panic');
   assert.equal(panicReconciled.question.correctChoiceId, 'd');
 });
+
+test('lesson-aware skill relevance, tier counts, and filter reconciliation prevent dead-end filters', () => {
+  // Lesson 3 (char) recognizes unicode-scalars as relevant, NOT array-types-bounds
+  assert.equal(isSkillRelevantToLessons('unicode-scalars', [3]), true);
+  assert.equal(isSkillRelevantToLessons('array-types-bounds', [3]), false);
+
+  const charSkills = getAvailableSkillsForScope(MASTERY_PREDICT_BANK, { lessonIds: [3] });
+  const relevantCharSkillKeys = charSkills.filter((s) => s.relevant).map((s) => s.key);
+  assert.ok(relevantCharSkillKeys.includes('unicode-scalars'));
+  assert.equal(relevantCharSkillKeys.includes('array-types-bounds'), false);
+
+  // Live tier counts sum cleanly to total matching count for Lesson 6 (Type Casts)
+  const castTiers = getAvailableTiersForScope(MASTERY_PREDICT_BANK, { lessonIds: [6] });
+  const allCastCount = castTiers.find((t) => t.key === 'all')!.count;
+  const sumCastTiers = castTiers
+    .filter((t) => t.key !== 'all')
+    .reduce((acc, t) => acc + t.count, 0);
+  assert.ok(allCastCount >= 5, `Expected Lesson 6 to have >= 5 cast questions, got ${allCastCount}`);
+  assert.equal(sumCastTiers, allCastCount);
+
+  // Switching to Lesson 3 while array-types-bounds was selected automatically reconciles skill to 'auto'
+  const reconciled = reconcilePredictFilterState(MASTERY_PREDICT_BANK, {
+    lessonIds: [3],
+    skillFocus: 'array-types-bounds',
+    difficulty: 'all',
+    missedOnly: false,
+    missedIds: [],
+  });
+  assert.equal(reconciled.skillFocus, 'auto');
+  assert.ok(reconciled.adjustmentNote);
+
+  // AI Drill Lab config also auto-resets incompatible skills when lessons change
+  const nextDrill = reconcileDrillConfigForLessons(
+    { lessonIds: [5], difficulty: 'edge-case', skillFocus: 'array-types-bounds' },
+    [3]
+  );
+  assert.deepEqual(nextDrill.lessonIds, [3]);
+  assert.equal(nextDrill.skillFocus, 'auto');
+});
+
+test('rankPredictQuestions gives every lesson 1..8 a distinct, pure single-lesson lead problem and respects shuffle & missed priority', () => {
+  const topQuestionIds = new Set<string>();
+
+  for (let lessonId = 1; lessonId <= 8; lessonId++) {
+    const filtered = filterPredictQuestions(MASTERY_PREDICT_BANK, { lessonIds: [lessonId] });
+    assert.ok(filtered.length >= 4, `Lesson ${lessonId} should have >= 4 matching questions`);
+
+    const ranked = rankPredictQuestions(filtered, { lessonIds: [lessonId] });
+    assert.ok(ranked.length > 0);
+    // The lead problem for every single lesson must be specifically focused on that lesson alone
+    assert.deepEqual(
+      ranked[0].lessons,
+      [lessonId],
+      `Expected Lesson ${lessonId} lead problem (${ranked[0].id}) to be pure [${lessonId}], got [${ranked[0].lessons.join(',')}]`
+    );
+    topQuestionIds.add(ranked[0].id);
+  }
+
+  // Every lesson 1..8 gets its own distinct lead question
+  assert.equal(topQuestionIds.size, 8);
+
+  // Seen questions yield to unseen/missed questions within the same specificity tier
+  const lesson2 = filterPredictQuestions(MASTERY_PREDICT_BANK, { lessonIds: [2] });
+  const initialRanked = rankPredictQuestions(lesson2, { lessonIds: [2] });
+  const firstId = initialRanked[0].id;
+  const secondId = initialRanked[1].id;
+  const afterSeeingFirst = rankPredictQuestions(lesson2, {
+    lessonIds: [2],
+    seenIds: [firstId],
+    missedIds: [secondId],
+  });
+  assert.equal(afterSeeingFirst[0].id, secondId);
+
+  // Shuffling with a seed deterministically reorders the deck
+  const shuffledA = rankPredictQuestions(MASTERY_PREDICT_BANK, { shuffleSeed: 42 });
+  const shuffledB = rankPredictQuestions(MASTERY_PREDICT_BANK, { shuffleSeed: 42 });
+  assert.deepEqual(
+    shuffledA.map((q) => q.id),
+    shuffledB.map((q) => q.id)
+  );
+  assert.notDeepEqual(
+    shuffledA.map((q) => q.id),
+    MASTERY_PREDICT_BANK.map((q) => q.id)
+  );
+});
+
 

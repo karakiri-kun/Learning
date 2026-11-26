@@ -6,48 +6,56 @@ import type {
 
 export const SKILL_FOCUS_META: Record<
   DrillSkillFocus,
-  { label: string; shortLabel: string; description: string }
+  { label: string; shortLabel: string; description: string; lessons: readonly number[] }
 > = {
   auto: {
     label: 'Auto (Weak Spots)',
     shortLabel: 'Auto',
     description: 'Adapts automatically to your recent rustc errors and missed properties.',
+    lessons: [1, 2, 3, 4, 5, 6, 7, 8],
   },
   'mutability-shadowing': {
     label: 'Mutability & Shadowing',
     shortLabel: 'Mut & Shadow',
     description: 'let vs let mut, shadowing across types, and copy-on-destructure locks.',
+    lessons: [1, 2, 4],
   },
   'numeric-overflow-casts': {
     label: 'Numeric Overflow & Casts',
     shortLabel: 'Overflow & Casts',
     description: 'Literal bounds, debug arithmetic panics, mixed widths, and explicit as casts.',
+    lessons: [1, 2, 6],
   },
   'unicode-scalars': {
     label: 'Unicode Scalar Rules',
     shortLabel: 'Unicode char',
     description: '4-byte UTF-32 scalars, surrogate rejection (0xD800..=0xDFFF), and char casts.',
+    lessons: [3, 6],
   },
   'tuple-shape-unit': {
     label: 'Tuple Shape & Unit ()',
     shortLabel: 'Tuples & ()',
     description: '1-tuple trailing commas, unit (), nested dot indexing, and arity mismatches.',
+    lessons: [4, 7],
   },
   'array-types-bounds': {
     label: 'Array Types & Bounds',
     shortLabel: 'Arrays & Bounds',
     description: '[T; N] compile-time length identity, repeat vs literal syntax, and runtime panics.',
+    lessons: [5],
   },
   'operators-precedence-logic': {
     label: 'Comparisons & Logical Precedence',
     shortLabel: 'Comparisons & Logic',
     description:
       'Comparison operators (==, !=, <, >, <=, >=, §8.2.8), chained-comparison prohibition, logical precedence (! > && > ||, §8.2.9), and boolean XOR (^).',
+    lessons: [1, 7, 8],
   },
   'compound-nesting': {
     label: 'Compound Nesting (Multi-Lesson)',
     shortLabel: 'Compound Mix',
     description: 'Combining bool, numbers, char, tuples, and arrays inside nested structures.',
+    lessons: [1, 2, 3, 4, 5, 6, 7, 8],
   },
 };
 
@@ -115,10 +123,10 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
   {
     id: 'pred-bool-cast-chain',
     title: 'Casting bool to u8 vs Integer to bool',
-    lessons: [1, 2],
+    lessons: [1, 2, 6],
     skillFocus: 'numeric-overflow-casts',
     difficulty: 'edge-case',
-    specRefs: ['§10.1.1', '§10.1.2'],
+    specRefs: ['§10.1.1', '§10.1.2', '§8.2.15'],
     code: `fn main() {
     let a: u8 = true as u8;
     let b: u8 = false as u8;
@@ -244,10 +252,10 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
   {
     id: 'pred-float-trunc-cast',
     title: 'Negative Float Cast to Integer via `as`',
-    lessons: [2],
+    lessons: [2, 6],
     skillFocus: 'numeric-overflow-casts',
     difficulty: 'edge-case',
-    specRefs: ['§10.1.2'],
+    specRefs: ['§10.1.2', '§8.2.15'],
     code: `fn main() {
     let temp: f64 = -3.9;
     let rounded: i32 = temp as i32;
@@ -303,10 +311,10 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
   {
     id: 'pred-char-to-u32-and-u8',
     title: 'Casting an Emoji `char` to `u32` vs `u8`',
-    lessons: [2, 3],
+    lessons: [2, 3, 6],
     skillFocus: 'unicode-scalars',
     difficulty: 'spec-deep-dive',
-    specRefs: ['§10.1.3', '§10.1.2'],
+    specRefs: ['§10.1.3', '§10.1.2', '§8.2.15'],
     code: `fn main() {
     let crab: char = '🦀';
     let code_u32: u32 = crab as u32;
@@ -342,10 +350,10 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
   {
     id: 'pred-char-u8-as-char',
     title: 'Converting an Integer Back into `char` with `as`',
-    lessons: [2, 3],
+    lessons: [2, 3, 6],
     skillFocus: 'unicode-scalars',
     difficulty: 'edge-case',
-    specRefs: ['§10.1.3', '§10.1.2'],
+    specRefs: ['§10.1.3', '§10.1.2', '§8.2.15'],
     code: `fn main() {
     let letter: char = 65u8 as char;
     let wide: char = 65u32 as char;
@@ -872,5 +880,244 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     propertyTakeaway: 'On `bool` operands, `a ^ b` (boolean XOR) is valid Rust and returns `true` only when the two booleans differ (`a != b`).',
     source: 'curated',
   },
+  {
+    id: 'pred-bool-immutable-reassign',
+    title: 'Reassigning an Immutable `bool` Binding Without `mut`',
+    lessons: [1],
+    skillFocus: 'mutability-shadowing',
+    difficulty: 'standard',
+    specRefs: ['§10.1.1'],
+    code: `fn main() {
+    let active: bool = true;
+    active = false;
+    println!("{:?}", active);
+}`,
+    prompt: 'What does rustc do when `active` is reassigned without `let mut`?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compile error (E0384): cannot assign twice to immutable variable `active`',
+        category: 'compile-error',
+      },
+      { id: 'b', label: 'Compiles and prints: false', category: 'compiles' },
+      { id: 'c', label: 'Compiles and prints: true', category: 'compiles' },
+      {
+        id: 'd',
+        label: 'Runtime panic: attempted to mutate a read-only bool',
+        category: 'runtime-panic',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compile-error',
+    explanation:
+      'All `let` bindings in Rust are immutable by default. Reassigning `active = false;` without declaring `let mut active` fails at compile time with `E0384`.',
+    propertyTakeaway: 'Every `let` binding is immutable by default—add `mut` to reassign in place, or use a second `let` to shadow.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-bool-double-negation',
+    title: 'Double Logical Negation `!!flag` on `bool`',
+    lessons: [1],
+    skillFocus: 'operators-precedence-logic',
+    difficulty: 'standard',
+    specRefs: ['§10.1.1', '§8.2.4'],
+    code: `fn main() {
+    let flag: bool = true;
+    let inverted: bool = !flag;
+    let restored: bool = !!flag;
+    println!("{:?}, {:?}", inverted, restored);
+}`,
+    prompt: 'Is prefix `!!flag` valid Rust syntax, and what does it print?',
+    choices: [
+      { id: 'a', label: 'Compiles and prints: false, true', category: 'compiles' },
+      { id: 'b', label: 'Compiles and prints: true, false', category: 'compiles' },
+      {
+        id: 'c',
+        label: 'Compile error: `!!` is not a valid operator in Rust',
+        category: 'compile-error',
+      },
+      { id: 'd', label: 'Compiles and prints: 0, 1', category: 'compiles' },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'Prefix `!` is a unary operator that flips a `bool` (`!true` -> `false`). Applying `!` twice evaluates `!(!flag)` right-to-left, restoring `true`.',
+    propertyTakeaway: 'Unary `!` flips `bool` values and can be nested (`!!flag` parses as `!(!flag)`).',
+    source: 'curated',
+  },
+  {
+    id: 'pred-char-double-quotes-error',
+    title: 'Single Quotes `\'R\'` vs Double Quotes `"R"` for `char`',
+    lessons: [3],
+    skillFocus: 'unicode-scalars',
+    difficulty: 'standard',
+    specRefs: ['§10.1.3'],
+    code: `fn main() {
+    let initial: char = "R";
+    println!("{:?}", initial);
+}`,
+    prompt: 'Does rustc accept `"R"` as a `char` literal because it has only one character?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compile error (E0308): expected `char`, found `&str` (double quotes make a string, not a char)',
+        category: 'compile-error',
+      },
+      { id: 'b', label: "Compiles and prints: 'R'", category: 'compiles' },
+      { id: 'c', label: 'Compiles and prints: "R"', category: 'compiles' },
+      {
+        id: 'd',
+        label: 'Runtime panic: string cannot be narrowed to a single scalar',
+        category: 'runtime-panic',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compile-error',
+    explanation:
+      'In Rust, single quotes (`\'R\'`) always denote a 4-byte Unicode scalar `char`, whereas double quotes (`"R"`) always produce a string literal (`&str`), even when only one character is inside.',
+    propertyTakeaway: '`char` literals strictly use single quotes (`\'R\'`); double quotes (`"R"`) are always string slices (`&str`).',
+    source: 'curated',
+  },
+  {
+    id: 'pred-tuple-arity-mismatch',
+    title: 'Destructuring a 2-Tuple into 3 Bindings',
+    lessons: [4],
+    skillFocus: 'tuple-shape-unit',
+    difficulty: 'standard',
+    specRefs: ['§10.1.6'],
+    code: `fn main() {
+    let pair = (true, 'A');
+    let (flag, letter, extra) = pair;
+    println!("{:?} {:?} {:?}", flag, letter, extra);
+}`,
+    prompt: 'What happens when a destructuring pattern has more bindings than tuple elements?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compile error (E0308): expected a tuple with 2 elements, found one with 3 elements',
+        category: 'compile-error',
+      },
+      { id: 'b', label: "Compiles and sets `extra` to ()", category: 'compiles' },
+      { id: 'c', label: "Compiles and prints: true 'A' false", category: 'compiles' },
+      { id: 'd', label: 'Runtime panic: tuple index 2 out of bounds', category: 'runtime-panic' },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compile-error',
+    explanation:
+      'Tuple arity (element count) is part of the static type. Destructuring a 2-tuple `(bool, char)` requires a pattern with exactly 2 slots—mismatched counts are rejected at compile time.',
+    propertyTakeaway: 'Tuple destructuring patterns must match the exact arity (length) of the tuple type at compile time.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-cast-narrowing-truncation',
+    title: 'Narrowing Cast `300u16 as u8`: Wrap/Truncate or Panic?',
+    lessons: [6],
+    skillFocus: 'numeric-overflow-casts',
+    difficulty: 'edge-case',
+    specRefs: ['§8.2.15'],
+    code: `fn main() {
+    let big: u16 = 300;
+    let small: u8 = big as u8;
+    println!("{:?}", small);
+}`,
+    prompt: '`300` exceeds `u8::MAX` (`255`). What does `big as u8` do in debug mode?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: 44 (silently keeps the low 8 bits: 300 - 256)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compiles, then panics at runtime: cast overflow in debug mode',
+        category: 'runtime-panic',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: 255 (clamps to u8::MAX)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Compile error: cannot narrow u16 to u8 with `as`',
+        category: 'compile-error',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'Unlike `+` arithmetic in debug mode, Rust Reference §8.2.15 specifies that integer-to-integer narrowing `as` casts ALWAYS truncate the upper bits without panicking (`300 & 0xFF = 44`).',
+    propertyTakeaway: 'Narrowing integer `as` casts (`u16 as u8`) silently truncate high bits (`mod 256`) and never panic, even in debug builds.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-comp-mixed-int-types',
+    title: 'Comparing `i32` and `u32` with `==`',
+    lessons: [7],
+    skillFocus: 'operators-precedence-logic',
+    difficulty: 'standard',
+    specRefs: ['§8.2.8'],
+    code: `fn main() {
+    let a: i32 = 10;
+    let b: u32 = 10;
+    println!("{:?}", a == b);
+}`,
+    prompt: 'Both `a` and `b` hold `10`. Does `a == b` compile in Rust?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compile error (E0308): expected `i32`, found `u32` (comparison operands must have identical types)',
+        category: 'compile-error',
+      },
+      { id: 'b', label: 'Compiles and prints: true', category: 'compiles' },
+      { id: 'c', label: 'Compiles and prints: false', category: 'compiles' },
+      { id: 'd', label: 'Runtime panic: signed/unsigned comparison mismatch', category: 'runtime-panic' },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compile-error',
+    explanation:
+      'Rust Reference §8.2.8 requires both sides of `==`, `!=`, `<`, `>`, `<=`, and `>=` to have the exact same type. Comparing `i32` with `u32` requires an explicit cast first.',
+    propertyTakeaway: 'Comparison operators (`==`, `<`, etc.) never implicitly coerce between different numeric types like `i32` and `u32`.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-logic-short-circuit-safe',
+    title: 'Short-Circuiting `&&` Guarding Division by Zero',
+    lessons: [8],
+    skillFocus: 'operators-precedence-logic',
+    difficulty: 'edge-case',
+    specRefs: ['§8.2.9'],
+    code: `fn main() {
+    let divisor: i32 = 0;
+    let ok: bool = divisor != 0 && (10 / divisor) > 1;
+    println!("{:?}", ok);
+}`,
+    prompt: '`divisor` is `0`, which would panic in `10 / divisor`. What happens here?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: false (`&&` short-circuits before evaluating `10 / divisor`)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compiles, then panics at runtime: attempt to divide by zero',
+        category: 'runtime-panic',
+      },
+      {
+        id: 'c',
+        label: 'Compile error: unconditional division by zero',
+        category: 'compile-error',
+      },
+      { id: 'd', label: 'Compiles and prints: true', category: 'compiles' },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'In Rust Reference §8.2.9, `&&` is a lazy (short-circuiting) operator: because the left operand `divisor != 0` evaluates to `false`, Rust skips the right operand `(10 / divisor) > 1` entirely, avoiding the division-by-zero panic.',
+    propertyTakeaway: '`&&` skips its right-hand side when the left is `false`, and `||` skips its right-hand side when the left is `true`.',
+    source: 'curated',
+  },
 ];
+
 

@@ -21,6 +21,7 @@ import { formatRustCode } from './utils/rustFormatter';
 import { verifyMiniTask } from './utils/taskVerifier';
 import { runDeterministicDrillPreChecks } from './utils/drillVerifier';
 import { normalizeRustCacheKey } from './utils/codeCacheKey';
+import { reconcileDrillConfigForLessons } from './utils/masteryEngine';
 import { useWorkbenchProgress } from './hooks/useWorkbenchProgress';
 import { useRustRunner } from './hooks/useRustRunner';
 import { useTutorCoach } from './hooks/useTutorCoach';
@@ -112,7 +113,7 @@ export function App() {
   useEffect(() => {
     setDrillConfig((prev) =>
       prev.lessonIds.length === 1 && prev.lessonIds[0] !== activeLesson.id
-        ? { ...prev, lessonIds: [activeLesson.id] }
+        ? reconcileDrillConfigForLessons(prev, [activeLesson.id])
         : prev
     );
   }, [activeLesson.id]);

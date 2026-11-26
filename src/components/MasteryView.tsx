@@ -8,16 +8,20 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Circle,
   ClipboardCheck,
   Clock,
   Crosshair,
   Flame,
+  Layers,
   Loader2,
   PenTool,
   Play,
   RotateCcw,
+  Shuffle,
   SlidersHorizontal,
   Sparkles,
   Square,
@@ -32,15 +36,24 @@ import {
 import {
   buildSprintDeck,
   computeSprintSummary,
+  DIFFICULTY_TIER_KEYS,
   evaluatePredictionAnswer,
   filterPredictQuestions,
   formatCountdown,
+  getAvailableSkillsForScope,
+  getAvailableTiersForScope,
+  isSkillRelevantToLessons,
+  NON_AUTO_SKILL_KEYS,
+  rankPredictQuestions,
+  reconcileDrillConfigForLessons,
+  reconcilePredictFilterState,
   recordCompletedSprint,
   recordMasteryOutcome,
   verifyPredictionAgainstRustc,
 } from '../utils/masteryEngine';
 import { executeRustWithFallback } from '../utils/rustExecuteClient';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
+import { DarkSelect, type DarkSelectOption } from './DarkSelect';
 import { InlineFormattedText } from './InlineFormattedText';
 import type {
   ActiveDrillContext,
@@ -67,18 +80,12 @@ const SPRINT_PRESETS = [
   { id: 'deep', label: 'Deep Dive 8 · 8m', count: 8, durationSec: 480 },
 ] as const;
 
-const SKILL_KEYS: DrillSkillFocus[] = [
-  'auto',
-  'mutability-shadowing',
-  'numeric-overflow-casts',
-  'unicode-scalars',
-  'tuple-shape-unit',
-  'array-types-bounds',
-  'operators-precedence-logic',
-  'compound-nesting',
-];
+const DIFFICULTY_KEYS = DIFFICULTY_TIER_KEYS;
 
-const DIFFICULTY_KEYS: DrillDifficulty[] = ['standard', 'edge-case', 'spec-deep-dive'];
+function formatSkillLessonBadge(lessonIds: readonly number[], totalLessons: number): string {
+  if (lessonIds.length >= totalLessons) return 'All lessons';
+  return lessonIds.map((id) => `L${id}`).join(' · ');
+}
 
 interface MasteryViewProps {
   activeLesson: LessonSpec;
@@ -145,9 +152,13 @@ export const MasteryView = memo(function MasteryView({
   // Predict rustc state
   const [aiQuestions, setAiQuestions] = useState<PredictQuestion[]>([]);
   const [predictLessonIds, setPredictLessonIds] = useState<number[]>([]);
+  const [multiSelectLessons, setMultiSelectLessons] = useState<boolean>(false);
   const [predictDifficulty, setPredictDifficulty] = useState<DrillDifficulty | 'all'>('all');
   const [predictSkill, setPredictSkill] = useState<DrillSkillFocus>('auto');
   const [missedOnly, setMissedOnly] = useState<boolean>(false);
+  const [filterAdjustmentNote, setFilterAdjustmentNote] = useState<string | null>(null);
+  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
+  const [seenQuestionIds, setSeenQuestionIds] = useState<string[]>([]);
   const [questionIndex, setQuestionIndex] = useState<number>(0);
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   const [lockedResult, setLockedResult] = useState<ReturnType<
@@ -169,6 +180,7 @@ export const MasteryView = memo(function MasteryView({
     useState<(typeof SPRINT_PRESETS)[number]['id']>('quick');
   const [sprintLessonIds, setSprintLessonIds] = useState<number[]>([]);
   const [sprintDifficulty, setSprintDifficulty] = useState<DrillDifficulty | 'all'>('all');
+  const [sprintSkill, setSprintSkill] = useState<DrillSkillFocus>('auto');
   const [prioritizeMissed, setPrioritizeMissed] = useState<boolean>(true);
   const [sprintPhase, setSprintPhase] = useState<'setup' | 'active' | 'summary'>('setup');
   const [sprintDeck, setSprintDeck] = useState<PredictQuestion[]>([]);
@@ -263,12 +275,38 @@ export const MasteryView = memo(function MasteryView({
     [aiQuestions]
   );
 
-  const filteredQuestions = useMemo(
+  const filteredQuestions = useMemo(() => {
+    const matched = filterPredictQuestions(allQuestions, {
+      lessonIds: predictLessonIds,
+      difficulty: predictDifficulty,
+      skillFocus: predictSkill,
+      missedOnly,
+      missedIds: stats.missedQuestionIds,
+    });
+    return rankPredictQuestions(matched, {
+      lessonIds: predictLessonIds,
+      activeLessonId: activeLesson.id,
+      missedIds: stats.missedQuestionIds,
+      seenIds: seenQuestionIds,
+      shuffleSeed,
+    });
+  }, [
+    allQuestions,
+    predictLessonIds,
+    predictDifficulty,
+    predictSkill,
+    missedOnly,
+    stats.missedQuestionIds,
+    activeLesson.id,
+    seenQuestionIds,
+    shuffleSeed,
+  ]);
+
+  const availablePredictSkills = useMemo(
     () =>
-      filterPredictQuestions(allQuestions, {
+      getAvailableSkillsForScope(allQuestions, {
         lessonIds: predictLessonIds,
         difficulty: predictDifficulty,
-        skillFocus: predictSkill,
         missedOnly,
         missedIds: stats.missedQuestionIds,
       }),
@@ -276,11 +314,95 @@ export const MasteryView = memo(function MasteryView({
       allQuestions,
       predictLessonIds,
       predictDifficulty,
+      missedOnly,
+      stats.missedQuestionIds,
+    ]
+  );
+
+  const availablePredictTiers = useMemo(
+    () =>
+      getAvailableTiersForScope(allQuestions, {
+        lessonIds: predictLessonIds,
+        skillFocus: predictSkill,
+        missedOnly,
+        missedIds: stats.missedQuestionIds,
+      }),
+    [
+      allQuestions,
+      predictLessonIds,
       predictSkill,
       missedOnly,
       stats.missedQuestionIds,
     ]
   );
+
+  const predictTierOptions = useMemo<DarkSelectOption<DrillDifficulty | 'all'>[]>(
+    () =>
+      availablePredictTiers.map((tier) =>
+        tier.key === 'all'
+          ? {
+              value: 'all',
+              label: 'All Tiers',
+              description: 'Include Standard, Edge Case, and Spec Deep-Dive problems.',
+              count: tier.count,
+            }
+          : {
+              value: tier.key,
+              label: DIFFICULTY_META[tier.key].label,
+              triggerLabel: DIFFICULTY_META[tier.key].shortLabel,
+              description: DIFFICULTY_META[tier.key].description,
+              count: tier.count,
+              disabled: tier.count === 0 && predictDifficulty !== tier.key,
+            }
+      ),
+    [availablePredictTiers, predictDifficulty]
+  );
+
+  const predictSkillOptions = useMemo<DarkSelectOption<DrillSkillFocus>[]>(() => {
+    const allCount = filterPredictQuestions(allQuestions, {
+      lessonIds: predictLessonIds,
+      difficulty: predictDifficulty,
+      missedOnly,
+      missedIds: stats.missedQuestionIds,
+    }).length;
+    const relevantSkills = availablePredictSkills.filter(
+      (s) => s.relevant || s.key === predictSkill
+    );
+
+    return [
+      {
+        value: 'auto',
+        label:
+          predictLessonIds.length === 1
+            ? `All L${predictLessonIds[0]} Skills`
+            : 'All Relevant Skills',
+        triggerLabel: 'All Skills',
+        description:
+          predictLessonIds.length === 0
+            ? 'Every Ch. 8 & 10 property across all lessons.'
+            : `All properties applicable to ${predictLessonIds.map((id) => `L${id}`).join(', ')}.`,
+        count: allCount,
+      },
+      ...relevantSkills.map((item) => ({
+        value: item.key,
+        label: SKILL_FOCUS_META[item.key].label,
+        triggerLabel: SKILL_FOCUS_META[item.key].shortLabel,
+        description: SKILL_FOCUS_META[item.key].description,
+        meta: formatSkillLessonBadge(item.lessons, lessons.length),
+        count: item.count,
+        disabled: item.count === 0 && predictSkill !== item.key,
+      })),
+    ];
+  }, [
+    allQuestions,
+    availablePredictSkills,
+    lessons.length,
+    missedOnly,
+    predictDifficulty,
+    predictLessonIds,
+    predictSkill,
+    stats.missedQuestionIds,
+  ]);
 
   const safeIndex =
     filteredQuestions.length > 0 ? questionIndex % filteredQuestions.length : 0;
@@ -293,12 +415,79 @@ export const MasteryView = memo(function MasteryView({
     setRustcProofError(null);
   }, []);
 
+  const prevActiveLessonIdRef = useRef<number>(activeLesson.id);
+
+  // Keep single-lesson Predict scope aligned ONLY when the learner switches activeLesson in the main workbench
+  useEffect(() => {
+    if (prevActiveLessonIdRef.current === activeLesson.id) return;
+    prevActiveLessonIdRef.current = activeLesson.id;
+
+    if (predictLessonIds.length === 1 && predictLessonIds[0] !== activeLesson.id) {
+      const reconciled = reconcilePredictFilterState(allQuestions, {
+        lessonIds: [activeLesson.id],
+        skillFocus: predictSkill,
+        difficulty: predictDifficulty,
+        missedOnly,
+        missedIds: stats.missedQuestionIds,
+      });
+      setPredictLessonIds(reconciled.lessonIds);
+      setPredictSkill(reconciled.skillFocus);
+      setPredictDifficulty(reconciled.difficulty);
+      setFilterAdjustmentNote(reconciled.adjustmentNote);
+      setShuffleSeed(0);
+      setQuestionIndex(0);
+      resetPredictInteraction();
+    }
+  }, [
+    activeLesson.id,
+    allQuestions,
+    missedOnly,
+    predictDifficulty,
+    predictLessonIds,
+    predictSkill,
+    resetPredictInteraction,
+    stats.missedQuestionIds,
+  ]);
+
+  const applyPredictLessonScope = useCallback(
+    (nextLessonIds: number[]) => {
+      const reconciled = reconcilePredictFilterState(allQuestions, {
+        lessonIds: nextLessonIds,
+        skillFocus: predictSkill,
+        difficulty: predictDifficulty,
+        missedOnly,
+        missedIds: stats.missedQuestionIds,
+      });
+      setPredictLessonIds(reconciled.lessonIds);
+      setPredictSkill(reconciled.skillFocus);
+      setPredictDifficulty(reconciled.difficulty);
+      setFilterAdjustmentNote(reconciled.adjustmentNote);
+      setShuffleSeed(0);
+      setQuestionIndex(0);
+      resetPredictInteraction();
+    },
+    [
+      allQuestions,
+      missedOnly,
+      predictDifficulty,
+      predictSkill,
+      resetPredictInteraction,
+      stats.missedQuestionIds,
+    ]
+  );
+
   const handleTogglePredictLesson = (id: number) => {
-    setPredictLessonIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id].sort((a, b) => a - b)
-    );
-    setQuestionIndex(0);
-    resetPredictInteraction();
+    if (multiSelectLessons) {
+      const next = predictLessonIds.includes(id)
+        ? predictLessonIds.filter((item) => item !== id)
+        : [...predictLessonIds, id].sort((a, b) => a - b);
+      applyPredictLessonScope(next);
+      return;
+    }
+    // Single-focus click: immediately jump straight to this lesson (or back to All if clicking the already-solo lesson)
+    const next =
+      predictLessonIds.length === 1 && predictLessonIds[0] === id ? [] : [id];
+    applyPredictLessonScope(next);
   };
 
   const handleClearPredictFilters = () => {
@@ -306,6 +495,15 @@ export const MasteryView = memo(function MasteryView({
     setPredictDifficulty('all');
     setPredictSkill('auto');
     setMissedOnly(false);
+    setFilterAdjustmentNote(null);
+    setShuffleSeed(0);
+    setQuestionIndex(0);
+    resetPredictInteraction();
+  };
+
+  const handleShufflePredict = () => {
+    setFilterAdjustmentNote(null);
+    setShuffleSeed((prev) => (prev > 0 ? prev + 1 : (Date.now() % 100_000) + 1));
     setQuestionIndex(0);
     resetPredictInteraction();
   };
@@ -315,6 +513,17 @@ export const MasteryView = memo(function MasteryView({
     const evalResult = evaluatePredictionAnswer(activeQuestion, selectedChoiceId);
     setLockedResult(evalResult);
     setStats((prev) => recordMasteryOutcome(prev, activeQuestion, evalResult.correct));
+    setSeenQuestionIds((prev) =>
+      prev.includes(activeQuestion.id) ? prev : [...prev.slice(-39), activeQuestion.id]
+    );
+  };
+
+  const handlePrevQuestion = () => {
+    if (filteredQuestions.length <= 1) return;
+    setQuestionIndex(
+      (prev) => (prev - 1 + filteredQuestions.length) % filteredQuestions.length
+    );
+    resetPredictInteraction();
   };
 
   const handleNextQuestion = () => {
@@ -439,6 +648,7 @@ export const MasteryView = memo(function MasteryView({
     const deck = buildSprintDeck(allQuestions, {
       lessonIds: sprintLessonIds,
       difficulty: sprintDifficulty,
+      skillFocus: sprintSkill,
       missedIds: prioritizeMissed ? stats.missedQuestionIds : [],
       count: preset.count,
       seed: Date.now(),
@@ -510,6 +720,97 @@ export const MasteryView = memo(function MasteryView({
     }
   };
 
+  // --- Timed Sprint smart filter options ---
+  const sprintAvailableSkills = useMemo(
+    () =>
+      getAvailableSkillsForScope(allQuestions, {
+        lessonIds: sprintLessonIds,
+        difficulty: sprintDifficulty,
+      }),
+    [allQuestions, sprintLessonIds, sprintDifficulty]
+  );
+
+  const sprintTierOptions = useMemo<DarkSelectOption<DrillDifficulty | 'all'>[]>(() => {
+    const tiers = getAvailableTiersForScope(allQuestions, {
+      lessonIds: sprintLessonIds,
+      skillFocus: sprintSkill,
+    });
+    return tiers.map((tier) =>
+      tier.key === 'all'
+        ? {
+            value: 'all',
+            label: 'Balanced Mix (All Tiers)',
+            triggerLabel: 'All Tiers',
+            description: 'Mixes Standard, Edge Case, and Spec Deep-Dive rounds.',
+            count: tier.count,
+          }
+        : {
+            value: tier.key,
+            label: DIFFICULTY_META[tier.key].label,
+            triggerLabel: DIFFICULTY_META[tier.key].shortLabel,
+            description: DIFFICULTY_META[tier.key].description,
+            count: tier.count,
+          }
+    );
+  }, [allQuestions, sprintLessonIds, sprintSkill]);
+
+  const sprintSkillOptions = useMemo<DarkSelectOption<DrillSkillFocus>[]>(() => {
+    const allCount = filterPredictQuestions(allQuestions, {
+      lessonIds: sprintLessonIds,
+      difficulty: sprintDifficulty,
+    }).length;
+    const relevant = sprintAvailableSkills.filter(
+      (s) => s.relevant || s.key === sprintSkill
+    );
+    return [
+      {
+        value: 'auto',
+        label: 'All Relevant Skills',
+        triggerLabel: 'All Skills',
+        description: 'Draws across every property covered by the selected topics.',
+        count: allCount,
+      },
+      ...relevant.map((item) => ({
+        value: item.key,
+        label: SKILL_FOCUS_META[item.key].label,
+        triggerLabel: SKILL_FOCUS_META[item.key].shortLabel,
+        description: SKILL_FOCUS_META[item.key].description,
+        meta: formatSkillLessonBadge(item.lessons, lessons.length),
+        count: item.count,
+      })),
+    ];
+  }, [
+    allQuestions,
+    lessons.length,
+    sprintAvailableSkills,
+    sprintDifficulty,
+    sprintLessonIds,
+    sprintSkill,
+  ]);
+
+  const sprintExactPoolCount = useMemo(
+    () =>
+      filterPredictQuestions(allQuestions, {
+        lessonIds: sprintLessonIds,
+        difficulty: sprintDifficulty,
+        skillFocus: sprintSkill,
+      }).length,
+    [allQuestions, sprintDifficulty, sprintLessonIds, sprintSkill]
+  );
+
+  const activeSprintPreset =
+    SPRINT_PRESETS.find((p) => p.id === sprintPresetId) ?? SPRINT_PRESETS[0];
+
+  const handleUpdateSprintLessons = (nextLessonIds: number[]) => {
+    setSprintLessonIds(nextLessonIds);
+    if (
+      sprintSkill !== 'auto' &&
+      !isSkillRelevantToLessons(sprintSkill, nextLessonIds, allQuestions)
+    ) {
+      setSprintSkill('auto');
+    }
+  };
+
   // --- Coding Drills Config handlers ---
   const handleToggleFocusedLesson = (id: number) => {
     const exists = drillConfig.lessonIds.includes(id);
@@ -517,8 +818,31 @@ export const MasteryView = memo(function MasteryView({
     const nextIds = exists
       ? drillConfig.lessonIds.filter((item) => item !== id)
       : [...drillConfig.lessonIds, id].sort((a, b) => a - b);
-    onDrillConfigChange({ ...drillConfig, lessonIds: nextIds });
+    onDrillConfigChange(reconcileDrillConfigForLessons(drillConfig, nextIds));
   };
+
+  const focusedSkillOptions = useMemo<DarkSelectOption<DrillSkillFocus>[]>(() => {
+    const relevantKeys = NON_AUTO_SKILL_KEYS.filter(
+      (key) =>
+        isSkillRelevantToLessons(key, drillConfig.lessonIds) ||
+        key === drillConfig.skillFocus
+    );
+    return [
+      {
+        value: 'auto',
+        label: SKILL_FOCUS_META.auto.label,
+        triggerLabel: SKILL_FOCUS_META.auto.label,
+        description: SKILL_FOCUS_META.auto.description,
+      },
+      ...relevantKeys.map((key) => ({
+        value: key,
+        label: SKILL_FOCUS_META[key].label,
+        triggerLabel: SKILL_FOCUS_META[key].label,
+        description: SKILL_FOCUS_META[key].description,
+        meta: formatSkillLessonBadge(SKILL_FOCUS_META[key].lessons, lessons.length),
+      })),
+    ];
+  }, [drillConfig.lessonIds, drillConfig.skillFocus, lessons.length]);
 
   const scopeLabel =
     drillConfig.lessonIds.length === lessons.length
@@ -738,20 +1062,61 @@ export const MasteryView = memo(function MasteryView({
       {/* ==================== TAB 1: PREDICT RUSTC ==================== */}
       {subTab === 'predict' && (
         <div className="space-y-3.5">
-          {/* Compact Filter Strip */}
+          {/* Smart Lesson-Aware Scope Bar */}
           <div className="p-3 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-2.5">
+            <div className="flex items-center justify-between gap-2 text-[11px]">
+              <div className="font-mono tabular-nums text-[#9CA3AF] truncate">
+                <span className="text-[#ECEEF2] font-semibold">{filteredQuestions.length}</span>{' '}
+                {filteredQuestions.length === 1 ? 'problem' : 'problems'}
+                <span aria-hidden="true" className="text-[#525866] mx-1.5">
+                  ·
+                </span>
+                <span>
+                  {predictLessonIds.length === 0
+                    ? `All ${lessons.length} lessons`
+                    : predictLessonIds.length === 1
+                      ? `L${predictLessonIds[0]} ${lessons.find((l) => l.id === predictLessonIds[0])?.shortLabel ?? ''}`
+                      : `Mix: L${predictLessonIds.join('+')}`}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  aria-pressed={multiSelectLessons}
+                  title="Combine multiple lessons in one filter"
+                  onClick={() => setMultiSelectLessons((prev) => !prev)}
+                  className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] border transition-colors flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                    multiSelectLessons
+                      ? 'bg-[#262932] text-white border-[#E05A2B]/60'
+                      : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
+                  }`}
+                >
+                  <Layers className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                  <span>Mix</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={filteredQuestions.length <= 1}
+                  title="Shuffle problem order"
+                  onClick={handleShufflePredict}
+                  className="px-2 py-0.5 text-[11px] font-medium rounded-[4px] border bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2] disabled:opacity-40 transition-colors flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  <Shuffle className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                  <span>Shuffle</span>
+                </button>
+              </div>
+            </div>
+
             <div className="flex items-center gap-1 flex-wrap">
               <button
                 type="button"
                 aria-pressed={predictLessonIds.length === 0}
-                onClick={() => {
-                  setPredictLessonIds([]);
-                  setQuestionIndex(0);
-                  resetPredictInteraction();
-                }}
+                onClick={() => applyPredictLessonScope([])}
                 className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
                   predictLessonIds.length === 0
-                    ? 'bg-[#262932] text-white border-[#E05A2B]/60'
+                    ? 'bg-[#262932] text-white border-[#E05A2B]/65'
                     : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
                 }`}
               >
@@ -767,7 +1132,7 @@ export const MasteryView = memo(function MasteryView({
                     onClick={() => handleTogglePredictLesson(l.id)}
                     className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
                       active
-                        ? 'bg-[#262932] text-white border-[#E05A2B]/60'
+                        ? 'bg-[#262932] text-white border-[#E05A2B]/65'
                         : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
                     }`}
                   >
@@ -778,41 +1143,36 @@ export const MasteryView = memo(function MasteryView({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              <select
-                aria-label="Filter prediction difficulty"
+              <DarkSelect
+                ariaLabel="Filter prediction difficulty"
                 value={predictDifficulty}
-                onChange={(e) => {
-                  setPredictDifficulty(e.target.value as DrillDifficulty | 'all');
+                options={predictTierOptions}
+                activeAccent={predictDifficulty !== 'all'}
+                popoverClassName="w-[min(300px,calc(100vw-2.5rem))]"
+                onChange={(nextTier) => {
+                  setPredictDifficulty(nextTier);
+                  setFilterAdjustmentNote(null);
                   setQuestionIndex(0);
                   resetPredictInteraction();
                 }}
-                className="flex-1 min-w-[120px] px-2.5 py-1.5 text-xs bg-[#111214] border border-[#282C35] rounded-[4px] text-[#ECEEF2] focus:outline-none focus:border-[#E05A2B]"
-              >
-                <option value="all">All Tiers</option>
-                {DIFFICULTY_KEYS.map((key) => (
-                  <option key={key} value={key}>
-                    {DIFFICULTY_META[key].label}
-                  </option>
-                ))}
-              </select>
+                className="flex-1 min-w-[125px]"
+              />
 
-              <select
-                aria-label="Filter prediction skill focus"
+              <DarkSelect
+                ariaLabel="Filter prediction skill focus"
                 value={predictSkill}
-                onChange={(e) => {
-                  setPredictSkill(e.target.value as DrillSkillFocus);
+                options={predictSkillOptions}
+                activeAccent={predictSkill !== 'auto'}
+                align="right"
+                popoverClassName="w-[min(340px,calc(100vw-2.5rem))]"
+                onChange={(nextSkill) => {
+                  setPredictSkill(nextSkill);
+                  setFilterAdjustmentNote(null);
                   setQuestionIndex(0);
                   resetPredictInteraction();
                 }}
-                className="flex-1 min-w-[135px] px-2.5 py-1.5 text-xs bg-[#111214] border border-[#282C35] rounded-[4px] text-[#ECEEF2] focus:outline-none focus:border-[#E05A2B]"
-              >
-                <option value="auto">All Skills</option>
-                {SKILL_KEYS.filter((k) => k !== 'auto').map((key) => (
-                  <option key={key} value={key}>
-                    {SKILL_FOCUS_META[key].shortLabel}
-                  </option>
-                ))}
-              </select>
+                className="flex-1 min-w-[140px]"
+              />
 
               {stats.missedQuestionIds.length > 0 && (
                 <button
@@ -820,6 +1180,7 @@ export const MasteryView = memo(function MasteryView({
                   aria-pressed={missedOnly}
                   onClick={() => {
                     setMissedOnly((prev) => !prev);
+                    setFilterAdjustmentNote(null);
                     setQuestionIndex(0);
                     resetPredictInteraction();
                   }}
@@ -833,6 +1194,19 @@ export const MasteryView = memo(function MasteryView({
                 </button>
               )}
             </div>
+
+            {filterAdjustmentNote && (
+              <div className="text-[11px] font-mono text-[#A6B0C0] flex items-center justify-between gap-2 pt-0.5">
+                <span>{filterAdjustmentNote}</span>
+                <button
+                  type="button"
+                  onClick={() => setFilterAdjustmentNote(null)}
+                  className="text-[#8B92A0] hover:text-white text-[10px]"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
           </div>
 
           {quizGenError && (
@@ -845,15 +1219,30 @@ export const MasteryView = memo(function MasteryView({
           )}
 
           {!activeQuestion ? (
-            <div className="p-4 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-2.5 text-xs text-[#B4BAC6]">
-              <p>No prediction questions match that exact filter combination.</p>
-              <button
-                type="button"
-                onClick={handleClearPredictFilters}
-                className="px-3 py-1.5 text-xs font-medium text-white bg-[#262932] hover:bg-[#313643] border border-[#363B47] rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-              >
-                Reset Filters
-              </button>
+            <div className="p-4 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-3 text-xs text-[#B4BAC6]">
+              <p>No saved prediction problems match that exact filter combination yet.</p>
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  disabled={isGeneratingQuiz}
+                  onClick={handleGenerateAiQuiz}
+                  className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-50 rounded-[4px] flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+                >
+                  {isGeneratingQuiz ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+                  )}
+                  <span>{isGeneratingQuiz ? 'Generating...' : 'Generate AI Question'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClearPredictFilters}
+                  className="px-3 py-1.5 text-xs font-medium text-white bg-[#262932] hover:bg-[#313643] border border-[#363B47] rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  Reset Filters
+                </button>
+              </div>
             </div>
           ) : (
             <article
@@ -861,16 +1250,40 @@ export const MasteryView = memo(function MasteryView({
               aria-label="Predict rustc Question"
               className="p-3.5 rounded-md bg-[#1A1C22] border border-[#292D36] space-y-3"
             >
-              {/* Unboxed Metadata Line */}
+              {/* Unboxed Metadata + Prev/Next Strip */}
               <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums flex-wrap">
                 <span className="text-[#E05A2B]">
                   L{activeQuestion.lessons.join('+')} · {activeQuestion.specRefs.join(', ')} ·{' '}
                   {DIFFICULTY_META[activeQuestion.difficulty].shortLabel}
-                  {activeQuestion.source === 'ai' ? ' · AI rustc-verified' : ''}
+                  {activeQuestion.source === 'ai'
+                    ? ' · AI rustc-verified'
+                    : stats.missedQuestionIds.includes(activeQuestion.id)
+                      ? ' · Review missed'
+                      : ''}
                 </span>
-                <span className="text-[#8B92A0]">
-                  {safeIndex + 1}/{filteredQuestions.length}
-                </span>
+                <div className="flex items-center gap-1 text-[#8B92A0]">
+                  <button
+                    type="button"
+                    aria-label="Previous prediction question"
+                    disabled={filteredQuestions.length <= 1}
+                    onClick={handlePrevQuestion}
+                    className="p-0.5 rounded hover:bg-[#262932] hover:text-white disabled:opacity-35 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                  <span className="min-w-[34px] text-center">
+                    {safeIndex + 1}/{filteredQuestions.length}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Next prediction question"
+                    disabled={filteredQuestions.length <= 1}
+                    onClick={handleNextQuestion}
+                    className="p-0.5 rounded hover:bg-[#262932] hover:text-white disabled:opacity-35 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
 
               <h2 className="text-[14px] font-semibold text-[#F5F7FA] leading-snug">
@@ -1151,12 +1564,33 @@ export const MasteryView = memo(function MasteryView({
 
               {/* Topic Scope */}
               <div className="space-y-1.5">
-                <div className="text-[11px] font-mono text-[#9CA3AF]">Topics Included</div>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-mono text-[#9CA3AF]">Topics Included</div>
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateSprintLessons([])}
+                      className="text-[#E05A2B] hover:text-[#F07347] font-medium"
+                    >
+                      All {lessons.length}
+                    </button>
+                    <span aria-hidden="true" className="text-[#525866]">
+                      ·
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateSprintLessons([activeLesson.id])}
+                      className="text-[#9CA3AF] hover:text-[#ECEEF2] font-medium"
+                    >
+                      L{activeLesson.id} only
+                    </button>
+                  </div>
+                </div>
                 <div className="flex items-center gap-1 flex-wrap">
                   <button
                     type="button"
                     aria-pressed={sprintLessonIds.length === 0}
-                    onClick={() => setSprintLessonIds([])}
+                    onClick={() => handleUpdateSprintLessons([])}
                     className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
                       sprintLessonIds.length === 0
                         ? 'bg-[#262932] text-white border-[#E05A2B]/60'
@@ -1173,10 +1607,10 @@ export const MasteryView = memo(function MasteryView({
                         type="button"
                         aria-pressed={active}
                         onClick={() =>
-                          setSprintLessonIds((prev) =>
-                            prev.includes(l.id)
-                              ? prev.filter((item) => item !== l.id)
-                              : [...prev, l.id].sort((a, b) => a - b)
+                          handleUpdateSprintLessons(
+                            sprintLessonIds.includes(l.id)
+                              ? sprintLessonIds.filter((item) => item !== l.id)
+                              : [...sprintLessonIds, l.id].sort((a, b) => a - b)
                           )
                         }
                         className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
@@ -1192,30 +1626,53 @@ export const MasteryView = memo(function MasteryView({
                 </div>
               </div>
 
-              {/* Difficulty & Missed Queue */}
-              <div className="grid grid-cols-1 gap-2.5">
-                <div className="space-y-1">
-                  <label
-                    htmlFor="sprint-difficulty-select"
-                    className="block text-[11px] font-mono text-[#9CA3AF]"
-                  >
-                    Difficulty Tier
-                  </label>
-                  <select
-                    id="sprint-difficulty-select"
-                    value={sprintDifficulty}
-                    onChange={(e) =>
-                      setSprintDifficulty(e.target.value as DrillDifficulty | 'all')
-                    }
-                    className="w-full px-2.5 py-1.5 text-xs bg-[#111214] border border-[#282C35] rounded-[4px] text-[#ECEEF2] focus:outline-none focus:border-[#E05A2B]"
-                  >
-                    <option value="all">Balanced Mix (All Tiers)</option>
-                    {DIFFICULTY_KEYS.map((key) => (
-                      <option key={key} value={key}>
-                        {DIFFICULTY_META[key].label}
-                      </option>
-                    ))}
-                  </select>
+              {/* Difficulty, Skill & Missed Queue */}
+              <div className="space-y-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <span className="block text-[11px] font-mono text-[#9CA3AF]">
+                      Difficulty Tier
+                    </span>
+                    <DarkSelect
+                      id="sprint-difficulty-select"
+                      ariaLabel="Sprint difficulty tier"
+                      value={sprintDifficulty}
+                      options={sprintTierOptions}
+                      activeAccent={sprintDifficulty !== 'all'}
+                      popoverClassName="w-[min(300px,calc(100vw-2.5rem))]"
+                      onChange={setSprintDifficulty}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <span className="block text-[11px] font-mono text-[#9CA3AF]">
+                      Skill Focus
+                    </span>
+                    <DarkSelect
+                      id="sprint-skill-select"
+                      ariaLabel="Sprint skill focus"
+                      value={sprintSkill}
+                      options={sprintSkillOptions}
+                      activeAccent={sprintSkill !== 'auto'}
+                      align="right"
+                      popoverClassName="w-[min(340px,calc(100vw-2.5rem))]"
+                      onChange={setSprintSkill}
+                    />
+                  </div>
+                </div>
+
+                <div className="text-[11px] font-mono tabular-nums text-[#8B92A0]">
+                  Deck preview:{' '}
+                  <span className="text-[#ECEEF2]">
+                    {Math.min(activeSprintPreset.count, sprintExactPoolCount)} exact
+                  </span>
+                  {sprintExactPoolCount < activeSprintPreset.count && (
+                    <span>
+                      {' '}
+                      + {activeSprintPreset.count - sprintExactPoolCount} related backfill
+                    </span>
+                  )}{' '}
+                  ({activeSprintPreset.count} rounds)
                 </div>
 
                 <label className="flex items-center gap-2 text-xs text-[#C4C9D4] cursor-pointer select-none">
@@ -1546,10 +2003,12 @@ export const MasteryView = memo(function MasteryView({
                       <button
                         type="button"
                         onClick={() =>
-                          onDrillConfigChange({
-                            ...drillConfig,
-                            lessonIds: lessons.map((l) => l.id),
-                          })
+                          onDrillConfigChange(
+                            reconcileDrillConfigForLessons(
+                              drillConfig,
+                              lessons.map((l) => l.id)
+                            )
+                          )
                         }
                         className="text-[#E05A2B] hover:text-[#F07347] font-medium"
                       >
@@ -1561,10 +2020,9 @@ export const MasteryView = memo(function MasteryView({
                       <button
                         type="button"
                         onClick={() =>
-                          onDrillConfigChange({
-                            ...drillConfig,
-                            lessonIds: [activeLesson.id],
-                          })
+                          onDrillConfigChange(
+                            reconcileDrillConfigForLessons(drillConfig, [activeLesson.id])
+                          )
                         }
                         className="text-[#9CA3AF] hover:text-[#ECEEF2] font-medium"
                       >
@@ -1622,31 +2080,29 @@ export const MasteryView = memo(function MasteryView({
                   </div>
                 </div>
 
-                {/* Skill Focus */}
+                {/* Skill Focus (Lesson-Aware) */}
                 <div className="space-y-1">
-                  <label
-                    htmlFor="focused-skill-select"
-                    className="block text-[11px] font-mono text-[#9CA3AF]"
-                  >
-                    Targeted Property / Edge Case
-                  </label>
-                  <select
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono text-[#9CA3AF]">
+                      Targeted Property / Edge Case
+                    </span>
+                    <span className="text-[10px] font-mono text-[#7D8594]">
+                      {focusedSkillOptions.length - 1} relevant for scope
+                    </span>
+                  </div>
+                  <DarkSelect
                     id="focused-skill-select"
+                    ariaLabel="Targeted property or edge case"
                     value={drillConfig.skillFocus}
-                    onChange={(e) =>
+                    options={focusedSkillOptions}
+                    activeAccent={drillConfig.skillFocus !== 'auto'}
+                    onChange={(nextSkill) =>
                       onDrillConfigChange({
                         ...drillConfig,
-                        skillFocus: e.target.value as DrillSkillFocus,
+                        skillFocus: nextSkill,
                       })
                     }
-                    className="w-full px-2.5 py-1.5 text-xs bg-[#111214] border border-[#282C35] rounded-[4px] text-[#ECEEF2] focus:outline-none focus:border-[#E05A2B]"
-                  >
-                    {SKILL_KEYS.map((key) => (
-                      <option key={key} value={key}>
-                        {SKILL_FOCUS_META[key].label}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
               </div>
             )}
