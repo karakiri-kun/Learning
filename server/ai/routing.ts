@@ -3,8 +3,19 @@ import { parseRustcStderr } from '../../src/utils/rustcParser.ts';
 import { AsyncSemaphore } from '../rateLimit.ts';
 import type { TutorMode } from '../../src/types/workbench.ts';
 
-export const MODEL_FAST = 'gemini-3.1-flash-lite';
-export const MODEL_REASONING = 'gemini-4-hydrogen';
+export function resolveGeminiModels(env: NodeJS.ProcessEnv = process.env): {
+  fast: string;
+  reasoning: string;
+} {
+  return {
+    fast: env.GEMINI_MODEL_FAST?.trim() || 'gemini-3.1-flash-lite',
+    reasoning: env.GEMINI_MODEL_REASONING?.trim() || 'gemini-4-hydrogen',
+  };
+}
+
+const DEFAULT_MODELS = resolveGeminiModels();
+export const MODEL_FAST = DEFAULT_MODELS.fast;
+export const MODEL_REASONING = DEFAULT_MODELS.reasoning;
 
 // Cap concurrent upstream Gemini API requests to prevent burst-induced 429 cascades
 const geminiSemaphore = new AsyncSemaphore(6);
@@ -159,7 +170,7 @@ export function getGeminiClient(): GoogleGenAI | null {
     apiKey,
     httpOptions: {
       headers: {
-        'User-Agent': 'aistudio-build',
+        'User-Agent': 'rust-beginner-workbench',
       },
     },
   });
@@ -191,7 +202,7 @@ export function formatGeminiError(err: unknown): string {
     return 'AI coach rate limit reached briefly. Please try again in a moment.';
   }
   if (raw.includes('API_KEY_INVALID') || raw.includes('403') || raw.includes('PERMISSION_DENIED')) {
-    return 'Gemini API key is missing or invalid. Please check GEMINI_API_KEY in Settings > Secrets.';
+    return 'Gemini API key is missing or invalid. Please check GEMINI_API_KEY in your server environment (or .env).';
   }
   try {
     const parsed = JSON.parse(raw) as { error?: { message?: string } };

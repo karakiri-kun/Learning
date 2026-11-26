@@ -842,7 +842,7 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     lessons: [1, 7, 8],
     skillFocus: 'operators-precedence-logic',
     difficulty: 'standard',
-    specRefs: ['§8.2.8'],
+    specRefs: ['§8.2.4', '§8.2.8'],
     code: `fn main() {
     let primary_on: bool = true;
     let backup_on: bool = true;
@@ -876,7 +876,7 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     correctChoiceId: 'a',
     expectedOutcome: 'compiles',
     explanation:
-      'In Rust Reference §8.2.8, the `^` (XOR) operator is defined on `bool` as well as integers. On booleans, `a ^ b` evaluates to `true` only when `a` and `b` differ—giving the exact same truth table as `a != b`. Since both are `true`, both expressions evaluate to `false`.',
+      'In Rust Reference §8.2.4, the `^` (XOR) operator is defined on `bool` as well as integers. On booleans, `a ^ b` evaluates to `true` only when `a` and `b` differ—giving the exact same truth table as `a != b` (§8.2.8). Since both are `true`, both expressions evaluate to `false`.',
     propertyTakeaway: 'On `bool` operands, `a ^ b` (boolean XOR) is valid Rust and returns `true` only when the two booleans differ (`a != b`).',
     source: 'curated',
   },

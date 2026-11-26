@@ -331,6 +331,7 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
       '§10.1.2: Floating-point types f32 (single) and f64 (double) follow IEEE 754-2008 binary32 and binary64.',
       '§8.2.1: Unconstrained integer literals default to i32; unconstrained float literals default to f64. Underscores are ignored anywhere after the prefix.',
       '§10.1.2: Every bit pattern is valid for all primitive integer and float types (unlike bool and char).',
+      '§10.1.2 & §8.2.4: Arithmetic overflow panics at runtime in debug builds (like this workbench) to catch bugs early, whereas in release builds it wraps using two\'s complement.',
     ],
     specTableHeading: '§10.1.2 & §8.2.1 Numeric Reference',
     specTable: [
@@ -1002,13 +1003,17 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Cast Between u8, char, and u32 Code Points',
-        goal: 'In §8.2.15, u8 as char turns an ASCII byte into a character, and char as u32 reads any character\'s Unicode scalar number. Change ascii_byte from 65 (\'A\') to 82 (\'R\') so letter = \'R\' prints.',
-        hint: 'Change "let ascii_byte: u8 = 65;" to "let ascii_byte: u8 = 82;".',
+        goal: 'In §8.2.15, `u8 as char` turns an ASCII byte into a character, and `char as u32` reads any character\'s Unicode scalar number. Replace the placeholder values for `letter` and `crab_code` using `ascii_byte as char` and `\'🦀\' as u32`.',
+        hint: 'Write "let letter: char = ascii_byte as char;" and "let crab_code: u32 = \'🦀\' as u32;" (or "crab as u32").',
         expectedCue: 'Prints letter = \'R\', crab_code = 129408',
         starterCode: `fn main() {
-    let ascii_byte: u8 = 65;
-    let letter: char = ascii_byte as char;
-    let crab_code: u32 = '🦀' as u32;
+    let ascii_byte: u8 = 82; // ASCII code for 'R'
+
+    // TODO: Cast ascii_byte into a char using \`as char\`
+    let letter: char = '?';
+
+    // TODO: Cast '🦀' into its u32 Unicode scalar value using \`as u32\`
+    let crab_code: u32 = 0;
 
     println!("letter = {:?}, crab_code = {:?}", letter, crab_code);
 }`,
@@ -1129,7 +1134,7 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
       '§8.2.8: The comparison operators are == (equal), != (not equal), > (greater than), < (less than), >= (greater than or equal to), and <= (less than or equal to).',
       '§8.2.8: Both operands of a comparison operator must have the exact same type, and the expression always has type bool.',
       '§8.2.8: Comparison operators are non-associative and cannot be chained (e.g., a < b < c is rejected by the parser).',
-      '§8.2.8 & §10.1: Ordering is defined on integers, floats (where f64::NAN != f64::NAN), char (by Unicode scalar value), bool (false < true), and same-type tuples and arrays (lexicographically).',
+      '§8.2.8 & §10.1: Ordering is defined on integers, floats (where f64::NAN != f64::NAN), char (by Unicode scalar value), bool (false < true), same-type arrays, and same-type tuples up to arity 12 in core (lexicographically).',
     ],
     specTableHeading: '§8.2.8 Comparison Operators Specification',
     specTable: [
@@ -1179,15 +1184,15 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Compare Tuple Versions Lexicographically',
-        goal: 'Same-type tuples compare slot .0 first, then slot .1. Update current_ver from (2, \'A\') to (2, \'D\') (or (3, \'A\')) so current_ver >= required_ver prints up_to_date = true.',
-        hint: 'Change "let current_ver: (u8, char) = (2, \'A\');" to "let current_ver: (u8, char) = (2, \'D\');".',
+        goal: 'Same-type tuples compare slot .0 first, then slot .1. Replace `false` in `up_to_date` with a tuple comparison (`current_ver >= required_ver`) so it evaluates and prints `up_to_date = true`.',
+        hint: 'Replace "let up_to_date: bool = false;" with "let up_to_date: bool = current_ver >= required_ver;".',
         expectedCue: 'Prints up_to_date = true',
         starterCode: `fn main() {
-    let current_ver: (u8, char) = (2, 'A');
+    let current_ver: (u8, char) = (2, 'D');
     let required_ver: (u8, char) = (2, 'C');
 
-    // Compares slot .0 (u8), and if equal, compares slot .1 (char)
-    let up_to_date: bool = current_ver >= required_ver;
+    // TODO: Compare current_ver and required_ver using >=
+    let up_to_date: bool = false;
     println!("up_to_date = {:?}", up_to_date);
 }`,
       },
@@ -1252,11 +1257,11 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
         code: 'a || b && !c',
         label: 'Logical Operator Precedence (§8.2.9)',
         meaning:
-          'Comparisons (<, ==) run before !, ! runs before &&, and && always runs before ||. So a || b && !c is grouped as a || (b && (!c)). Use parentheses (...) to make intent crystal clear!',
+          'Prefix ! runs first, then comparisons (<, ==), then &&, and finally ||. So a || b && !c is grouped as a || (b && (!c)). Use parentheses (...) to make intent crystal clear!',
       },
       {
         code: 'a ^ b  ·  a & b  ·  a | b',
-        label: 'Eager Boolean XOR / AND / OR (§8.2.8)',
+        label: 'Eager Boolean XOR / AND / OR (§8.2.4)',
         meaning:
           'On bool operands, ^ (XOR) is true when exactly one side is true (same as a != b), while single & and | always evaluate both sides eagerly without short-circuiting.',
       },
@@ -1296,10 +1301,10 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
       '§8.2.4: Prefix ! on a bool operand performs logical negation (!true == false, !false == true).',
       '§8.2.9: The lazy boolean operators && (AND) and || (OR) take bool operands and return a bool; the right operand is evaluated only when the left operand does not decide the outcome.',
       '§8.2.9: Operator precedence — prefix ! binds tighter than comparisons (==, <, >), which bind tighter than &&, which binds tighter than ||.',
-      '§8.2.8: Binary &, |, and ^ applied to bool operands compute eager boolean AND, OR, and XOR (always evaluating both operands).',
+      '§8.2.4: Binary &, |, and ^ applied to bool operands compute eager boolean AND, OR, and XOR (always evaluating both operands).',
       '§8.2.8 & §8.2.9: Range checks written as chained comparisons (a < b < c) must be expressed by joining two comparisons with && (a < b && b < c).',
     ],
-    specTableHeading: '§8.2.4, §8.2.8 & §8.2.9 Logical & Boolean Operators',
+    specTableHeading: '§8.2.4 & §8.2.9 Logical & Boolean Operators',
     specTable: [
       { item: '!expr', specDetail: 'Logical negation (NOT)', rangeOrRule: 'bool -> bool · highest logical precedence' },
       { item: 'lhs && rhs', specDetail: 'Lazy (short-circuit) AND', rangeOrRule: 'Skips rhs if lhs is false · binds tighter than ||' },
@@ -1346,16 +1351,16 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Combine !, &&, and || with Precedence',
-        goal: 'Here gate_open requires either is_admin OR (has_ticket AND NOT is_banned). Change is_banned from true to false so !is_banned becomes true and gate_open prints true.',
-        hint: 'Change "let is_banned: bool = true;" to "let is_banned: bool = false;".',
+        goal: 'Write the boolean expression for `gate_open`: open the gate when `is_admin` is true OR (`has_ticket` is true AND NOT `is_banned`). Replace `false` with `is_admin || (has_ticket && !is_banned)`.',
+        hint: 'Replace "let gate_open: bool = false;" with "let gate_open: bool = is_admin || (has_ticket && !is_banned);".',
         expectedCue: 'Prints gate_open = true',
         starterCode: `fn main() {
     let is_admin: bool = false;
     let has_ticket: bool = true;
-    let is_banned: bool = true;
+    let is_banned: bool = false;
 
-    // ! runs first, then &&, then ||
-    let gate_open: bool = is_admin || (has_ticket && !is_banned);
+    // TODO: Open the gate if is_admin OR (has_ticket AND NOT is_banned)
+    let gate_open: bool = false;
     println!("gate_open = {:?}", gate_open);
 }`,
       },
@@ -1377,7 +1382,7 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
       },
     ],
     coachNote:
-      'Explain logical & boolean operators (!, &&, ||, ^, &, |) in §8.2.4, §8.2.8, and §8.2.9: lazy short-circuit evaluation of && and ||, operator precedence (! before && before ||), eager boolean XOR/AND/OR, and joining range comparisons with &&.',
+      'Explain logical & boolean operators (!, &&, ||, ^, &, |) in §8.2.4 and §8.2.9 (and joining §8.2.8 comparisons): lazy short-circuit evaluation of && and ||, operator precedence (! before comparisons before && before ||), eager boolean XOR/AND/OR (§8.2.4), and joining range comparisons with &&.',
     crossLessonKeywords:
       /\b(logical|short-circuit|precedence|chained|bitwise|xor|negation|&&|\|\|)\b/,
     topicCheck: {

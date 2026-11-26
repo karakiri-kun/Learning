@@ -407,7 +407,7 @@ export function createTutorStreamRouter({
         sendEvent({
           type: 'error',
           error:
-            'GEMINI_API_KEY is not configured on the server. Add GEMINI_API_KEY in Settings > Secrets to enable the AI Coding Coach.',
+            'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in your server environment (or .env) to enable the AI Coding Coach.',
         });
       }
       endStream();

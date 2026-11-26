@@ -8,7 +8,7 @@
     "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "node -e \"const fs = require('node:fs'); for (const p of ['dist', 'server.js']) fs.rmSync(p, { recursive: true, force: true });\"",
     "lint": "tsc --noEmit",
     "test": "tsx --test src/utils/workbench.test.ts src/utils/masteryEngine.test.ts server/server.integration.test.ts server/aiRouter.integration.test.ts server/rustPlayground.test.ts server/security.test.ts"
   },

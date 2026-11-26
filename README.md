@@ -14,15 +14,18 @@ An interactive dark-mode learning workbench for Rust Reference fundamentals (**C
 
 ### Prerequisites
 
-- **Node.js 20+** (or compatible runtime with `npm`)
+- **Node.js 20+** for development (`npm run dev` / `npx tsx server.ts`), or **Node.js 22.6+** if running `npm start` directly with native TypeScript execution (`node server.ts`).
 - Optional: a **Gemini API key** (`GEMINI_API_KEY`) for AI Coach, AI Drill Lab, and Quirk Chat features (real `rustc` execution, pre-flight linting, guided verification, and curated Mastery quizzes work even without an API key).
+- Optional: a local **`rustc`** installation on `PATH` if you want offline/local compilation (`RUST_LOCAL_EXECUTION=true`).
 
 ### Install & Run Locally
 
 ```bash
-npm install
+npm install   # or: bun install
 cp .env.example .env
 # Edit .env and set GEMINI_API_KEY if you want AI Coach features
+# Optional: set GEMINI_MODEL_FAST / GEMINI_MODEL_REASONING to override model IDs
+# Optional (single-user local dev only): set RUST_LOCAL_EXECUTION="true" and RUST_EDITION="2024"
 npm run dev
 ```
 
@@ -34,9 +37,10 @@ Open [http://localhost:3000](http://localhost:3000).
 | --- | --- |
 | `npm run dev` | Start Express + Vite development server on port `3000` |
 | `npm test` | Run all unit, security, AI router, and curriculum integrity tests |
-| `npm run lint` | Run TypeScript strict type checking (`tsc --noEmit`) |
+| `npm run lint` | Run TypeScript strict type checking (`tsc --noEmit` with `"strict": true`) |
 | `npm run build` | Build the production client bundle into `dist/` |
-| `npm start` | Start the production server (`NODE_ENV=production`) |
+| `npm start` | Start the production server (`node server.ts`, requires Node 22.6+ or `npx tsx server.ts`) |
+| `npm run clean` | Cross-platform cleanup of `dist/` and `server.js` |
 
 ## Project Structure
 

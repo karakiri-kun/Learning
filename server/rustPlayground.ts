@@ -1,4 +1,10 @@
 import { normalizeRustCacheKey } from '../src/utils/codeCacheKey.ts';
+import {
+  executeWithLocalRustc,
+  isLocalRustcEnabled,
+  resolveRustEdition,
+  type LocalRustcResult,
+} from './localRustc.ts';
 import { AsyncSemaphore } from './rateLimit.ts';
 
 const RUST_PLAYGROUND_URL = 'https://play.rust-lang.org/execute';
@@ -229,12 +235,22 @@ function waitForCoalescedExec(
   });
 }
 
+export type LocalRustcExecutor = (
+  code: string,
+  options?: {
+    compileTimeoutMs?: number;
+    runTimeoutMs?: number;
+    signal?: AbortSignal;
+  }
+) => Promise<LocalRustcResult>;
+
 export async function executeOnRustPlayground(
   code: string,
   timeoutMs = 15_000,
   priority: 'high' | 'low' = 'high',
   callerSignal?: AbortSignal,
-  fetchImpl: typeof fetch = globalThis.fetch
+  fetchImpl: typeof fetch = globalThis.fetch,
+  localExecImpl?: LocalRustcExecutor
 ): Promise<ExecOutcome> {
   if (callerSignal?.aborted) {
     return { ok: false, error: 'Request canceled by client.' };
@@ -253,8 +269,11 @@ export async function executeOnRustPlayground(
   }
 
   // Never hammer play.rust-lang.org with background warmers during an active outage cooldown
+  // (skipped when opt-in local rustc is active).
+  const shouldTryLocal =
+    Boolean(localExecImpl) || (isLocalRustcEnabled() && fetchImpl === globalThis.fetch);
   const coolingDown = isPlaygroundCoolingDown();
-  if (coolingDown && priority === 'low') {
+  if (!shouldTryLocal && coolingDown && priority === 'low') {
     return {
       ok: false,
       error: 'Rust Playground warm-up paused briefly while upstream recovers.',
@@ -312,10 +331,47 @@ export async function executeOnRustPlayground(
             };
       }
 
+      if (shouldTryLocal) {
+        const localRunner = localExecImpl ?? executeWithLocalRustc;
+        const remainingForLocal = Math.max(1_000, deadline - Date.now());
+        try {
+          const localRes = await localRunner(code, {
+            compileTimeoutMs: Math.min(10_000, remainingForLocal),
+            runTimeoutMs: Math.min(4_000, remainingForLocal),
+            signal: sharedSignal,
+          });
+          if (localRes.available) {
+            const normalized = {
+              success: localRes.success,
+              stdout: clampPlaygroundOutput(localRes.stdout),
+              stderr: clampPlaygroundOutput(localRes.stderr),
+            };
+            if (!localRes.timedOut) {
+              setCachedExec(cacheKey, normalized);
+            }
+            return { ok: true, ...normalized, cached: false };
+          }
+          // Local rustc unavailable (e.g. ENOENT) -> fall through to play.rust-lang.org
+          if (coolingDown && priority === 'low') {
+            return {
+              ok: false,
+              error: 'Rust Playground warm-up paused briefly while upstream recovers.',
+            };
+          }
+        } catch (err) {
+          if (sharedSignal.aborted || (err instanceof Error && err.name === 'AbortError')) {
+            return { ok: false, error: 'Request canceled by client.' };
+          }
+          // Unexpected local runner error -> fall through cleanly to play.rust-lang.org
+        }
+      }
+
       let lastFailure: ExecOutcome = {
         ok: false,
         error: 'Failed to reach Rust Playground API.',
       };
+
+      const edition = resolveRustEdition();
 
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
         if (sharedSignal.aborted) {
@@ -343,7 +399,7 @@ export async function executeOnRustPlayground(
             body: JSON.stringify({
               channel: 'stable',
               mode: 'debug',
-              edition: '2021',
+              edition,
               crateType: 'bin',
               tests: false,
               code,

@@ -490,27 +490,33 @@ export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l6-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    // Spec: Cast ascii_byte as char and '🦀' as u32, changing ascii_byte from 65 to 82 so letter = 'R' and crab_code = 129408.
+    // Spec: Write `ascii_byte as char` and `'🦀' as u32` (or `crab as u32`) so letter = 'R' and crab_code = 129408.
     const hasCharAndU32Casts =
       /\bas\s+char\b/.test(cleanCode) && /\bas\s+u32\b/.test(cleanCode);
     const printsExpected =
       /letter\s*=\s*'R'/.test(out) && /crab_code\s*=\s*129408\b/.test(out);
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
-      { label: 'Uses as char (from u8) and as u32 (from char)', passed: hasCharAndU32Casts },
       {
-        label: "Updated ascii_byte to 82 so letter = 'R' and crab_code = 129408",
+        label: 'Writes explicit `as char` (from u8) and `as u32` (from char) casts',
+        passed: hasCharAndU32Casts,
+        detail: !hasCharAndU32Casts
+          ? "Replace the placeholders using `ascii_byte as char` and `'🦀' as u32`"
+          : undefined,
+      },
+      {
+        label: "Prints letter = 'R' and crab_code = 129408",
         passed: printsExpected,
         detail: !printsExpected
-          ? "Change ascii_byte from 65 to 82 so ascii_byte as char prints 'R'"
+          ? "Cast ascii_byte (82u8) as char and '🦀' as u32 so letter = 'R' and crab_code = 129408"
           : undefined,
       },
     ];
     return buildResult(
       taskId,
       checks,
-      "Step 2 passed! `82u8 as char` produced `'R'` and `'🦀' as u32` revealed Unicode scalar `129408`.",
-      "Compiles! Now change `ascii_byte` from `65` to `82` so `letter` prints `'R'`.",
+      "Step 2 passed! `ascii_byte as char` produced `'R'` and `'🦀' as u32` revealed Unicode scalar `129408`.",
+      "Compiles! Now write `ascii_byte as char` for `letter` and `'🦀' as u32` for `crab_code`.",
       'Make sure `ascii_byte` has type `u8` before casting `as char`.',
       compiled
     );
@@ -567,18 +573,24 @@ export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l7-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    // Spec: Compare `(u8, char)` tuples lexicographically with `current_ver >= required_ver` and update `current_ver` (e.g. `(2, 'D')`) so `up_to_date = true`.
+    // Spec: Compare `(u8, char)` tuples lexicographically with `current_ver >= required_ver` so `up_to_date = true`.
     const hasTupleComparison =
       /\bcurrent_ver\s*>=\s*required_ver\b|\brequired_ver\s*<=\s*current_ver\b/.test(cleanCode);
     const printsUpToDateTrue = /up_to_date\s*=\s*true\b/.test(out);
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
-      { label: 'Compares same-type (u8, char) tuples with >=', passed: hasTupleComparison },
       {
-        label: "Updated current_ver (e.g. (2, 'D')) so up_to_date prints true",
+        label: 'Compares same-type (u8, char) tuples with `current_ver >= required_ver`',
+        passed: hasTupleComparison,
+        detail: !hasTupleComparison
+          ? 'Replace `false` with `current_ver >= required_ver`'
+          : undefined,
+      },
+      {
+        label: 'Prints "up_to_date = true"',
         passed: printsUpToDateTrue,
         detail: !printsUpToDateTrue
-          ? "Change current_ver from (2, 'A') to (2, 'D') or (3, 'A') so current_ver >= required_ver is true"
+          ? 'Make sure `current_ver >= required_ver` evaluates to true'
           : undefined,
       },
     ];
@@ -586,7 +598,7 @@ export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
       taskId,
       checks,
       'Step 2 passed! Same-type `(u8, char)` tuples compared slot `.0` first and slot `.1` second.',
-      "Compiles! Now update `current_ver` from `(2, 'A')` to `(2, 'D')` so `up_to_date` prints `true`.",
+      'Compiles! Now replace `false` with `current_ver >= required_ver` so `up_to_date` prints `true`.',
       'Make sure both tuples have type `(u8, char)` and compare them with `>=`.',
       compiled
     );
@@ -645,27 +657,36 @@ export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l8-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    // Spec: Flip `is_banned` to `false` so `is_admin || (has_ticket && !is_banned)` evaluates to `gate_open = true`.
+    // Spec: Write `is_admin || (has_ticket && !is_banned)` (or equivalent combining !, &&, ||) so `gate_open = true`.
     const hasLogicalExpr =
-      /!is_banned/.test(cleanCode) && /&&/.test(cleanCode) && /\|\|/.test(cleanCode);
-    const updatedBannedFalse = /\bis_banned\s*(?::\s*bool)?\s*=\s*false\b/.test(cleanCode);
+      /!\s*is_banned/.test(cleanCode) &&
+      /&&/.test(cleanCode) &&
+      /\|\|/.test(cleanCode) &&
+      /\bis_admin\b/.test(cleanCode) &&
+      /\bhas_ticket\b/.test(cleanCode);
     const printsGateTrue = /gate_open\s*=\s*true\b/.test(out);
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
-      { label: 'Combines !, &&, and || in the gate_open condition', passed: hasLogicalExpr },
       {
-        label: 'Changed is_banned to false so gate_open prints true',
-        passed: updatedBannedFalse && printsGateTrue,
-        detail: !updatedBannedFalse
-          ? 'Change let is_banned: bool = true; to false'
+        label: 'Combines is_admin, has_ticket, and !is_banned using !, &&, and ||',
+        passed: hasLogicalExpr,
+        detail: !hasLogicalExpr
+          ? 'Replace `false` with `is_admin || (has_ticket && !is_banned)`'
+          : undefined,
+      },
+      {
+        label: 'Prints "gate_open = true"',
+        passed: printsGateTrue,
+        detail: !printsGateTrue
+          ? 'Make sure `is_admin || (has_ticket && !is_banned)` evaluates to true'
           : undefined,
       },
     ];
     return buildResult(
       taskId,
       checks,
-      'Step 2 passed! `!is_banned` flipped to `true`, so `has_ticket && !is_banned` opened the gate.',
-      'Compiles! Now change `is_banned` from `true` to `false` so `gate_open` prints `true`.',
+      'Step 2 passed! `!is_banned` evaluated first, then `has_ticket && !is_banned`, and finally `||` opened the gate.',
+      'Compiles! Now replace `false` with `is_admin || (has_ticket && !is_banned)` so `gate_open` prints `true`.',
       'Check your boolean variables and logical operators (`!`, `&&`, `||`).',
       compiled
     );

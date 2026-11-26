@@ -860,9 +860,9 @@ export function buildDeterministicQuirkFallback(
   if (/\b(precedence|short-circuit|short circuit|xor)\b/.test(q) || (/&&/.test(q) && /\|\|/.test(q))) {
     return {
       mode: 'ask-quirk',
-      title: 'Logical Precedence (`!` > `&&` > `||`), Short-Circuiting, & Boolean `^` (§8.2.8–§8.2.9)',
+      title: 'Logical Precedence (`!` > `&&` > `||`), Short-Circuiting, & Boolean `^` (§8.2.4 & §8.2.9)',
       explanation:
-        'In Rust Reference §8.2.4, §8.2.8, and §8.2.9, prefix `!` binds tightest, followed by comparison operators (`==`, `<`, etc.), then `&&` (logical AND), and finally `||` (logical OR). That means `a || b && !c` is grouped as `a || (b && (!c))`. Both `&&` and `||` short-circuit (skipping the right operand as soon as the left operand decides the result), whereas single `&`, `|`, and `^` (exclusive OR) on `bool` always evaluate both sides.',
+        'In Rust Reference §8.2.4, §8.2.8, and §8.2.9, prefix `!` binds tightest, followed by comparison operators (`==`, `<`, etc.), then `&&` (logical AND), and finally `||` (logical OR). That means `a || b && !c` is grouped as `a || (b && (!c))`. Both `&&` and `||` (§8.2.9) short-circuit (skipping the right operand as soon as the left operand decides the result), whereas single `&`, `|`, and `^` (exclusive OR, §8.2.4) on `bool` always evaluate both sides eagerly.',
       specCitations: ['§8.2.4', '§8.2.8', '§8.2.9'],
       hints: [
         'Add parentheses `(a || b) && c` whenever you want `||` to evaluate before `&&`.',

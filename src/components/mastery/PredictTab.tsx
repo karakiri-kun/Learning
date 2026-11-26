@@ -1,0 +1,936 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpLeft,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Layers,
+  Loader2,
+  Play,
+  Shuffle,
+  Sparkles,
+  XCircle,
+} from 'lucide-react';
+import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/masteryBank';
+import {
+  evaluatePredictionAnswer,
+  filterPredictQuestions,
+  getAvailableSkillsForScope,
+  getAvailableTiersForScope,
+  rankPredictQuestions,
+  reconcilePredictFilterState,
+  recordMasteryOutcome,
+  verifyPredictionAgainstRustc,
+} from '../../utils/masteryEngine';
+import { executeRustWithFallback } from '../../utils/rustExecuteClient';
+import { DarkSelect, type DarkSelectOption } from '../DarkSelect';
+import { InlineFormattedText } from '../InlineFormattedText';
+import { formatSkillLessonBadge, isEditableKeyboardTarget } from './masteryShared';
+import type {
+  DrillConfig,
+  DrillDifficulty,
+  DrillSkillFocus,
+  LessonSpec,
+  MasteryStats,
+  PredictQuestion,
+  RustExecuteResult,
+} from '../../types/workbench';
+
+interface PredictTabProps {
+  isActive: boolean;
+  activeLesson: LessonSpec;
+  lessons: LessonSpec[];
+  allQuestions: PredictQuestion[];
+  stats: MasteryStats;
+  onUpdateMasteryStats: (
+    updater: MasteryStats | ((prev: MasteryStats) => MasteryStats)
+  ) => void;
+  onAddAiQuestion: (question: PredictQuestion) => void;
+  onLoadPracticeCode: (code: string, title: string) => void;
+  onGeneratePredictQuiz: (
+    config: DrillConfig,
+    previousTitles: string[]
+  ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
+  reviewMissedToken: number;
+}
+
+export const PredictTab = memo(function PredictTab({
+  isActive,
+  activeLesson,
+  lessons,
+  allQuestions,
+  stats,
+  onUpdateMasteryStats: setStats,
+  onAddAiQuestion,
+  onLoadPracticeCode,
+  onGeneratePredictQuiz,
+  reviewMissedToken,
+}: PredictTabProps) {
+  const [predictLessonIds, setPredictLessonIds] = useState<number[]>([]);
+  const [multiSelectLessons, setMultiSelectLessons] = useState<boolean>(false);
+  const [predictDifficulty, setPredictDifficulty] = useState<DrillDifficulty | 'all'>('all');
+  const [predictSkill, setPredictSkill] = useState<DrillSkillFocus>('auto');
+  const [missedOnly, setMissedOnly] = useState<boolean>(false);
+  const [filterAdjustmentNote, setFilterAdjustmentNote] = useState<string | null>(null);
+  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
+  const [seenQuestionIds, setSeenQuestionIds] = useState<string[]>([]);
+  const [questionIndex, setQuestionIndex] = useState<number>(0);
+  const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
+  const [lockedResult, setLockedResult] = useState<ReturnType<
+    typeof evaluatePredictionAnswer
+  > | null>(null);
+  const [isVerifyingRustc, setIsVerifyingRustc] = useState<boolean>(false);
+  const [rustcProof, setRustcProof] = useState<{
+    result: RustExecuteResult;
+    verification: ReturnType<typeof verifyPredictionAgainstRustc>;
+  } | null>(null);
+  const [rustcProofError, setRustcProofError] = useState<string | null>(null);
+  const [isGeneratingQuiz, setIsGeneratingQuiz] = useState<boolean>(false);
+  const [quizGenError, setQuizGenError] = useState<string | null>(null);
+  const [loadedSnippetId, setLoadedSnippetId] = useState<string | null>(null);
+  const loadFlashRef = useRef<number | null>(null);
+
+  const resetPredictInteraction = useCallback(() => {
+    setSelectedChoiceId(null);
+    setLockedResult(null);
+    setRustcProof(null);
+    setRustcProofError(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (loadFlashRef.current) window.clearTimeout(loadFlashRef.current);
+    };
+  }, []);
+
+  // Triggered when SprintTab asks to jump straight into missed-property review
+  const lastReviewTokenRef = useRef<number>(reviewMissedToken);
+  useEffect(() => {
+    if (reviewMissedToken === lastReviewTokenRef.current) return;
+    lastReviewTokenRef.current = reviewMissedToken;
+    setPredictLessonIds([]);
+    setPredictDifficulty('all');
+    setPredictSkill('auto');
+    setMissedOnly(true);
+    setFilterAdjustmentNote(null);
+    setQuestionIndex(0);
+    resetPredictInteraction();
+  }, [reviewMissedToken, resetPredictInteraction]);
+
+  const filteredQuestions = useMemo(() => {
+    const matched = filterPredictQuestions(allQuestions, {
+      lessonIds: predictLessonIds,
+      difficulty: predictDifficulty,
+      skillFocus: predictSkill,
+      missedOnly,
+      missedIds: stats.missedQuestionIds,
+    });
+    return rankPredictQuestions(matched, {
+      lessonIds: predictLessonIds,
+      activeLessonId: activeLesson.id,
+      missedIds: stats.missedQuestionIds,
+      seenIds: seenQuestionIds,
+      shuffleSeed,
+    });
+  }, [
+    allQuestions,
+    predictLessonIds,
+    predictDifficulty,
+    predictSkill,
+    missedOnly,
+    stats.missedQuestionIds,
+    activeLesson.id,
+    seenQuestionIds,
+    shuffleSeed,
+  ]);
+
+  const availablePredictSkills = useMemo(
+    () =>
+      getAvailableSkillsForScope(allQuestions, {
+        lessonIds: predictLessonIds,
+        difficulty: predictDifficulty,
+        missedOnly,
+        missedIds: stats.missedQuestionIds,
+      }),
+    [
+      allQuestions,
+      predictLessonIds,
+      predictDifficulty,
+      missedOnly,
+      stats.missedQuestionIds,
+    ]
+  );
+
+  const availablePredictTiers = useMemo(
+    () =>
+      getAvailableTiersForScope(allQuestions, {
+        lessonIds: predictLessonIds,
+        skillFocus: predictSkill,
+        missedOnly,
+        missedIds: stats.missedQuestionIds,
+      }),
+    [
+      allQuestions,
+      predictLessonIds,
+      predictSkill,
+      missedOnly,
+      stats.missedQuestionIds,
+    ]
+  );
+
+  const predictTierOptions = useMemo<DarkSelectOption<DrillDifficulty | 'all'>[]>(
+    () =>
+      availablePredictTiers.map((tier) =>
+        tier.key === 'all'
+          ? {
+              value: 'all',
+              label: 'All Tiers',
+              description: 'Include Standard, Edge Case, and Spec Deep-Dive problems.',
+              count: tier.count,
+            }
+          : {
+              value: tier.key,
+              label: DIFFICULTY_META[tier.key].label,
+              triggerLabel: DIFFICULTY_META[tier.key].shortLabel,
+              description: DIFFICULTY_META[tier.key].description,
+              count: tier.count,
+              disabled: tier.count === 0 && predictDifficulty !== tier.key,
+            }
+      ),
+    [availablePredictTiers, predictDifficulty]
+  );
+
+  const predictSkillOptions = useMemo<DarkSelectOption<DrillSkillFocus>[]>(() => {
+    const allCount = filterPredictQuestions(allQuestions, {
+      lessonIds: predictLessonIds,
+      difficulty: predictDifficulty,
+      missedOnly,
+      missedIds: stats.missedQuestionIds,
+    }).length;
+    const relevantSkills = availablePredictSkills.filter(
+      (s) => s.relevant || s.key === predictSkill
+    );
+
+    return [
+      {
+        value: 'auto',
+        label:
+          predictLessonIds.length === 1
+            ? `All L${predictLessonIds[0]} Skills`
+            : 'All Relevant Skills',
+        triggerLabel: 'All Skills',
+        description:
+          predictLessonIds.length === 0
+            ? 'Every Ch. 8 & 10 property across all lessons.'
+            : `All properties applicable to ${predictLessonIds.map((id) => `L${id}`).join(', ')}.`,
+        count: allCount,
+      },
+      ...relevantSkills.map((item) => ({
+        value: item.key,
+        label: SKILL_FOCUS_META[item.key].label,
+        triggerLabel: SKILL_FOCUS_META[item.key].shortLabel,
+        description: SKILL_FOCUS_META[item.key].description,
+        meta: formatSkillLessonBadge(item.lessons, lessons.length),
+        count: item.count,
+        disabled: item.count === 0 && predictSkill !== item.key,
+      })),
+    ];
+  }, [
+    allQuestions,
+    availablePredictSkills,
+    lessons.length,
+    missedOnly,
+    predictDifficulty,
+    predictLessonIds,
+    predictSkill,
+    stats.missedQuestionIds,
+  ]);
+
+  const safeIndex =
+    filteredQuestions.length > 0 ? questionIndex % filteredQuestions.length : 0;
+  const activeQuestion: PredictQuestion | null = filteredQuestions[safeIndex] ?? null;
+
+  const prevActiveLessonIdRef = useRef<number>(activeLesson.id);
+  useEffect(() => {
+    if (prevActiveLessonIdRef.current === activeLesson.id) return;
+    prevActiveLessonIdRef.current = activeLesson.id;
+
+    if (predictLessonIds.length === 1 && predictLessonIds[0] !== activeLesson.id) {
+      const reconciled = reconcilePredictFilterState(allQuestions, {
+        lessonIds: [activeLesson.id],
+        skillFocus: predictSkill,
+        difficulty: predictDifficulty,
+        missedOnly,
+        missedIds: stats.missedQuestionIds,
+      });
+      setPredictLessonIds(reconciled.lessonIds);
+      setPredictSkill(reconciled.skillFocus);
+      setPredictDifficulty(reconciled.difficulty);
+      setFilterAdjustmentNote(reconciled.adjustmentNote);
+      setShuffleSeed(0);
+      setQuestionIndex(0);
+      resetPredictInteraction();
+    }
+  }, [
+    activeLesson.id,
+    allQuestions,
+    missedOnly,
+    predictDifficulty,
+    predictLessonIds,
+    predictSkill,
+    resetPredictInteraction,
+    stats.missedQuestionIds,
+  ]);
+
+  const applyPredictLessonScope = useCallback(
+    (nextLessonIds: number[]) => {
+      const reconciled = reconcilePredictFilterState(allQuestions, {
+        lessonIds: nextLessonIds,
+        skillFocus: predictSkill,
+        difficulty: predictDifficulty,
+        missedOnly,
+        missedIds: stats.missedQuestionIds,
+      });
+      setPredictLessonIds(reconciled.lessonIds);
+      setPredictSkill(reconciled.skillFocus);
+      setPredictDifficulty(reconciled.difficulty);
+      setFilterAdjustmentNote(reconciled.adjustmentNote);
+      setShuffleSeed(0);
+      setQuestionIndex(0);
+      resetPredictInteraction();
+    },
+    [
+      allQuestions,
+      missedOnly,
+      predictDifficulty,
+      predictSkill,
+      resetPredictInteraction,
+      stats.missedQuestionIds,
+    ]
+  );
+
+  const handleTogglePredictLesson = (id: number) => {
+    if (multiSelectLessons) {
+      const next = predictLessonIds.includes(id)
+        ? predictLessonIds.filter((item) => item !== id)
+        : [...predictLessonIds, id].sort((a, b) => a - b);
+      applyPredictLessonScope(next);
+      return;
+    }
+    const next =
+      predictLessonIds.length === 1 && predictLessonIds[0] === id ? [] : [id];
+    applyPredictLessonScope(next);
+  };
+
+  const handleClearPredictFilters = () => {
+    setPredictLessonIds([]);
+    setPredictDifficulty('all');
+    setPredictSkill('auto');
+    setMissedOnly(false);
+    setFilterAdjustmentNote(null);
+    setShuffleSeed(0);
+    setQuestionIndex(0);
+    resetPredictInteraction();
+  };
+
+  const handleShufflePredict = () => {
+    setFilterAdjustmentNote(null);
+    setShuffleSeed((prev) => (prev > 0 ? prev + 1 : (Date.now() % 100_000) + 1));
+    setQuestionIndex(0);
+    resetPredictInteraction();
+  };
+
+  const handleLockPrediction = () => {
+    if (!activeQuestion || !selectedChoiceId || lockedResult) return;
+    const evalResult = evaluatePredictionAnswer(activeQuestion, selectedChoiceId);
+    setLockedResult(evalResult);
+    setStats((prev) => recordMasteryOutcome(prev, activeQuestion, evalResult.correct));
+    setSeenQuestionIds((prev) =>
+      prev.includes(activeQuestion.id) ? prev : [...prev.slice(-39), activeQuestion.id]
+    );
+  };
+
+  const handlePrevQuestion = () => {
+    if (filteredQuestions.length <= 1) return;
+    setQuestionIndex(
+      (prev) => (prev - 1 + filteredQuestions.length) % filteredQuestions.length
+    );
+    resetPredictInteraction();
+  };
+
+  const handleNextQuestion = () => {
+    if (filteredQuestions.length === 0) return;
+    setQuestionIndex((prev) => (prev + 1) % filteredQuestions.length);
+    resetPredictInteraction();
+  };
+
+  const handleVerifyWithRustc = async () => {
+    if (!activeQuestion || isVerifyingRustc) return;
+    setIsVerifyingRustc(true);
+    setRustcProofError(null);
+    try {
+      const data = await executeRustWithFallback(activeQuestion.code);
+      if (data.error) {
+        setRustcProofError(data.error);
+        return;
+      }
+      const verification = verifyPredictionAgainstRustc(activeQuestion.expectedOutcome, data);
+      setRustcProof({ result: data, verification });
+    } catch (err) {
+      setRustcProofError(
+        err instanceof Error ? err.message : 'Unable to contact Rust compiler.'
+      );
+    } finally {
+      setIsVerifyingRustc(false);
+    }
+  };
+
+  const handleLoadIntoEditor = (code: string, title: string, id: string) => {
+    onLoadPracticeCode(code, title);
+    setLoadedSnippetId(id);
+    if (loadFlashRef.current) window.clearTimeout(loadFlashRef.current);
+    loadFlashRef.current = window.setTimeout(() => setLoadedSnippetId(null), 1100);
+  };
+
+  const handleGenerateAiQuiz = async () => {
+    if (isGeneratingQuiz) return;
+    setIsGeneratingQuiz(true);
+    setQuizGenError(null);
+    const quizConfig: DrillConfig = {
+      lessonIds:
+        predictLessonIds.length > 0 ? predictLessonIds : [activeLesson.id],
+      difficulty: predictDifficulty === 'all' ? 'edge-case' : predictDifficulty,
+      skillFocus: predictSkill,
+    };
+    const previousTitles = allQuestions.map((q) => q.title).slice(0, 12);
+    const { question, error } = await onGeneratePredictQuiz(quizConfig, previousTitles);
+    setIsGeneratingQuiz(false);
+    if (error) {
+      setQuizGenError(error);
+      return;
+    }
+    if (question) {
+      onAddAiQuestion(question);
+      setMissedOnly(false);
+      setQuestionIndex(0);
+      resetPredictInteraction();
+    }
+  };
+
+  // Keyboard shortcuts (1-4 select, Enter lock/next) while Predict tab is active
+  const shortcutsRef = useRef({
+    isActive,
+    activeQuestion,
+    selectedChoiceId,
+    lockedResult,
+    handleLockPrediction,
+    handleNextQuestion,
+  });
+  shortcutsRef.current = {
+    isActive,
+    activeQuestion,
+    selectedChoiceId,
+    lockedResult,
+    handleLockPrediction,
+    handleNextQuestion,
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const state = shortcutsRef.current;
+      if (!state.isActive || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) {
+        return;
+      }
+      if (isEditableKeyboardTarget(e.target)) return;
+
+      if (e.key >= '1' && e.key <= '4' && state.activeQuestion && !state.lockedResult) {
+        const choice = state.activeQuestion.choices[Number(e.key) - 1];
+        if (choice) {
+          e.preventDefault();
+          setSelectedChoiceId(choice.id);
+        }
+        return;
+      }
+
+      if (e.key === 'Enter' && state.activeQuestion) {
+        const el = e.target as HTMLElement | null;
+        if (el && (el.tagName === 'BUTTON' || el.tagName === 'A')) return;
+        if (!state.lockedResult && state.selectedChoiceId) {
+          e.preventDefault();
+          state.handleLockPrediction();
+        } else if (state.lockedResult) {
+          e.preventDefault();
+          state.handleNextQuestion();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  return (
+    <div className="space-y-3.5" hidden={!isActive}>
+      {/* Smart Lesson-Aware Scope Bar */}
+      <div className="p-3 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-2.5">
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <div className="font-mono tabular-nums text-[#9CA3AF] truncate">
+            <span className="text-[#ECEEF2] font-semibold">{filteredQuestions.length}</span>{' '}
+            {filteredQuestions.length === 1 ? 'problem' : 'problems'}
+            <span aria-hidden="true" className="text-[#525866] mx-1.5">
+              ·
+            </span>
+            <span>
+              {predictLessonIds.length === 0
+                ? `All ${lessons.length} lessons`
+                : predictLessonIds.length === 1
+                  ? `L${predictLessonIds[0]} ${lessons.find((l) => l.id === predictLessonIds[0])?.shortLabel ?? ''}`
+                  : `Mix: L${predictLessonIds.join('+')}`}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              aria-pressed={multiSelectLessons}
+              title="Combine multiple lessons in one filter"
+              onClick={() => setMultiSelectLessons((prev) => !prev)}
+              className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] border transition-colors flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                multiSelectLessons
+                  ? 'bg-[#262932] text-white border-[#E05A2B]/60'
+                  : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
+              }`}
+            >
+              <Layers className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              <span>Mix</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={filteredQuestions.length <= 1}
+              title="Shuffle problem order"
+              onClick={handleShufflePredict}
+              className="px-2 py-0.5 text-[11px] font-medium rounded-[4px] border bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2] disabled:opacity-40 transition-colors flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            >
+              <Shuffle className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              <span>Shuffle</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1 flex-wrap">
+          <button
+            type="button"
+            aria-pressed={predictLessonIds.length === 0}
+            onClick={() => applyPredictLessonScope([])}
+            className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+              predictLessonIds.length === 0
+                ? 'bg-[#262932] text-white border-[#E05A2B]/65'
+                : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
+            }`}
+          >
+            All {lessons.length}
+          </button>
+          {lessons.map((l) => {
+            const active = predictLessonIds.includes(l.id);
+            return (
+              <button
+                key={l.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => handleTogglePredictLesson(l.id)}
+                className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                  active
+                    ? 'bg-[#262932] text-white border-[#E05A2B]/65'
+                    : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
+                }`}
+              >
+                {l.id}. {l.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <DarkSelect
+            ariaLabel="Filter prediction difficulty"
+            value={predictDifficulty}
+            options={predictTierOptions}
+            activeAccent={predictDifficulty !== 'all'}
+            popoverClassName="w-[min(300px,calc(100vw-2.5rem))]"
+            onChange={(nextTier) => {
+              setPredictDifficulty(nextTier);
+              setFilterAdjustmentNote(null);
+              setQuestionIndex(0);
+              resetPredictInteraction();
+            }}
+            className="flex-1 min-w-[125px]"
+          />
+
+          <DarkSelect
+            ariaLabel="Filter prediction skill focus"
+            value={predictSkill}
+            options={predictSkillOptions}
+            activeAccent={predictSkill !== 'auto'}
+            align="right"
+            popoverClassName="w-[min(340px,calc(100vw-2.5rem))]"
+            onChange={(nextSkill) => {
+              setPredictSkill(nextSkill);
+              setFilterAdjustmentNote(null);
+              setQuestionIndex(0);
+              resetPredictInteraction();
+            }}
+            className="flex-1 min-w-[140px]"
+          />
+
+          {stats.missedQuestionIds.length > 0 && (
+            <button
+              type="button"
+              aria-pressed={missedOnly}
+              onClick={() => {
+                setMissedOnly((prev) => !prev);
+                setFilterAdjustmentNote(null);
+                setQuestionIndex(0);
+                resetPredictInteraction();
+              }}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-[4px] border whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                missedOnly
+                  ? 'bg-amber-500/15 text-amber-200 border-amber-500/45'
+                  : 'bg-[#111214] text-[#9CA3AF] border-[#282C35] hover:text-[#ECEEF2]'
+              }`}
+            >
+              Missed ({stats.missedQuestionIds.length})
+            </button>
+          )}
+        </div>
+
+        {filterAdjustmentNote && (
+          <div className="text-[11px] font-mono text-[#A6B0C0] flex items-center justify-between gap-2 pt-0.5">
+            <span>{filterAdjustmentNote}</span>
+            <button
+              type="button"
+              onClick={() => setFilterAdjustmentNote(null)}
+              className="text-[#8B92A0] hover:text-white text-[10px]"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+      </div>
+
+      {quizGenError && (
+        <div
+          role="alert"
+          className="p-3 rounded-md bg-red-500/10 border border-red-500/30 text-xs text-red-200"
+        >
+          {quizGenError}
+        </div>
+      )}
+
+      {!activeQuestion ? (
+        <div className="p-4 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-3 text-xs text-[#B4BAC6]">
+          <p>No saved prediction problems match that exact filter combination yet.</p>
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              disabled={isGeneratingQuiz}
+              onClick={handleGenerateAiQuiz}
+              className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-50 rounded-[4px] flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+            >
+              {isGeneratingQuiz ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+              <span>{isGeneratingQuiz ? 'Generating...' : 'Generate AI Question'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleClearPredictFilters}
+              className="px-3 py-1.5 text-xs font-medium text-white bg-[#262932] hover:bg-[#313643] border border-[#363B47] rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            >
+              Reset Filters
+            </button>
+          </div>
+        </div>
+      ) : (
+        <article
+          key={activeQuestion.id}
+          aria-label="Predict rustc Question"
+          className="p-3.5 rounded-md bg-[#1A1C22] border border-[#292D36] space-y-3"
+        >
+          {/* Unboxed Metadata + Prev/Next Strip */}
+          <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums flex-wrap">
+            <span className="text-[#E05A2B]">
+              L{activeQuestion.lessons.join('+')} · {activeQuestion.specRefs.join(', ')} ·{' '}
+              {DIFFICULTY_META[activeQuestion.difficulty].shortLabel}
+              {activeQuestion.source === 'ai'
+                ? ' · AI rustc-verified'
+                : stats.missedQuestionIds.includes(activeQuestion.id)
+                  ? ' · Review missed'
+                  : ''}
+            </span>
+            <div className="flex items-center gap-1 text-[#8B92A0]">
+              <button
+                type="button"
+                aria-label="Previous prediction question"
+                disabled={filteredQuestions.length <= 1}
+                onClick={handlePrevQuestion}
+                className="p-0.5 rounded hover:bg-[#262932] hover:text-white disabled:opacity-35 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <span className="min-w-[34px] text-center">
+                {safeIndex + 1}/{filteredQuestions.length}
+              </span>
+              <button
+                type="button"
+                aria-label="Next prediction question"
+                disabled={filteredQuestions.length <= 1}
+                onClick={handleNextQuestion}
+                className="p-0.5 rounded hover:bg-[#262932] hover:text-white disabled:opacity-35 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+              >
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <h2 className="text-[14px] font-semibold text-[#F5F7FA] leading-snug">
+            <InlineFormattedText text={activeQuestion.title} />
+          </h2>
+
+          <pre className="p-3 rounded bg-[#111214] border border-[#24272E] font-mono text-xs leading-relaxed text-[#E2E6EE] whitespace-pre overflow-x-auto">
+            {activeQuestion.code}
+          </pre>
+
+          <p className="text-xs font-medium text-[#D4D9E2]">{activeQuestion.prompt}</p>
+
+          {/* Radio Choices */}
+          <div role="radiogroup" aria-label="Prediction outcomes" className="space-y-1.5">
+            {activeQuestion.choices.map((choice, idx) => {
+              const letter = String.fromCharCode(65 + idx);
+              const isSelected = selectedChoiceId === choice.id;
+              const isCorrectChoice = choice.id === activeQuestion.correctChoiceId;
+
+              let styleClass =
+                'bg-[#131518] border-[#262B35] text-[#CFD4DF] hover:border-[#3A404F]';
+              if (lockedResult) {
+                if (isCorrectChoice) {
+                  styleClass =
+                    'bg-emerald-500/10 border-emerald-500/45 text-emerald-200';
+                } else if (isSelected && !isCorrectChoice) {
+                  styleClass = 'bg-red-500/10 border-red-500/45 text-red-200';
+                } else {
+                  styleClass = 'bg-[#131518] border-[#22252D] text-[#7D8594]';
+                }
+              } else if (isSelected) {
+                styleClass = 'bg-[#20242D] border-[#E05A2B]/70 text-white';
+              }
+
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  disabled={Boolean(lockedResult)}
+                  onClick={() => setSelectedChoiceId(choice.id)}
+                  className={`w-full text-left px-3 py-2 rounded-[4px] border text-xs leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${styleClass}`}
+                >
+                  <span className="font-mono text-[11px] font-semibold mt-0.5 shrink-0 text-[#E05A2B]">
+                    {letter}.
+                  </span>
+                  <span className="flex-1">
+                    <InlineFormattedText text={choice.label} />
+                  </span>
+                  {!lockedResult && (
+                    <kbd
+                      aria-hidden="true"
+                      className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[10px] font-mono text-[#7D8594] bg-[#1A1C22] border border-[#2B303B] rounded-[3px] shrink-0 mt-0.5"
+                    >
+                      {idx + 1}
+                    </kbd>
+                  )}
+                  {lockedResult && isCorrectChoice && (
+                    <CheckCircle2
+                      className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {lockedResult && isSelected && !isCorrectChoice && (
+                    <XCircle
+                      className="w-4 h-4 text-red-400 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden sm:flex items-center justify-end text-[10px] font-mono text-[#6E7685]">
+            <span>Keys 1–4 select · Enter {lockedResult ? 'next' : 'lock'}</span>
+          </div>
+
+          {/* Pre-Lock Actions */}
+          {!lockedResult ? (
+            <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+              <button
+                type="button"
+                disabled={!selectedChoiceId}
+                onClick={handleLockPrediction}
+                className="tactile-primary px-3.5 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-45 rounded-[4px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+              >
+                Lock Prediction
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isGeneratingQuiz}
+                  onClick={handleGenerateAiQuiz}
+                  className="px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#131518] hover:bg-[#22252E] border border-[#2C313D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  {isGeneratingQuiz ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E05A2B]" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+                  )}
+                  <span>{isGeneratingQuiz ? 'Verifying...' : 'AI Quiz'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNextQuestion}
+                  className="px-2.5 py-1.5 text-xs font-medium text-[#9CA3AF] hover:text-white rounded-[4px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  Skip →
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* Post-Lock Reveal + Empirical rustc Proof */
+            <div className="pt-2.5 border-t border-[#282C36] space-y-3">
+              <div
+                className={`p-3 rounded-md border space-y-1.5 ${
+                  lockedResult.correct
+                    ? 'bg-emerald-500/10 border-emerald-500/35'
+                    : 'bg-amber-500/10 border-amber-500/35'
+                }`}
+              >
+                <div
+                  className={`text-xs font-semibold flex items-center gap-1.5 ${
+                    lockedResult.correct ? 'text-emerald-300' : 'text-amber-200'
+                  }`}
+                >
+                  {lockedResult.correct ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {lockedResult.correct
+                      ? 'Prediction Correct'
+                      : 'Compiler Surprised You'}
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#D8DCE4]">
+                  <InlineFormattedText text={activeQuestion.explanation} />
+                </p>
+                <p className="text-xs leading-relaxed text-[#F5F7FA] pt-1 border-t border-white/10">
+                  <span className="font-semibold text-[#E05A2B]">Property: </span>
+                  <InlineFormattedText text={activeQuestion.propertyTakeaway} />
+                </p>
+              </div>
+
+              {rustcProofError && (
+                <div
+                  role="alert"
+                  className="p-2.5 rounded bg-red-500/10 border border-red-500/30 text-xs text-red-200"
+                >
+                  {rustcProofError}
+                </div>
+              )}
+
+              {rustcProof && (
+                <div className="p-2.5 rounded bg-[#111214] border border-[#262B35] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                    <span
+                      className={
+                        rustcProof.verification.matchesExpected
+                          ? 'text-emerald-400'
+                          : 'text-amber-300'
+                      }
+                    >
+                      Real rustc proof · {rustcProof.result.durationMs} ms
+                    </span>
+                  </div>
+                  <p className="text-xs text-[#D0D5DF]">
+                    {rustcProof.verification.summary}
+                  </p>
+                  {(rustcProof.result.stdout || rustcProof.result.stderr) && (
+                    <pre className="p-2 rounded bg-[#16181D] border border-[#222630] font-mono text-[11px] leading-relaxed text-[#B8BECB] whitespace-pre-wrap overflow-auto max-h-28">
+                      {(rustcProof.result.stdout || rustcProof.result.stderr).trim()}
+                    </pre>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  disabled={isVerifyingRustc}
+                  onClick={handleVerifyWithRustc}
+                  className="px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313F] border border-[#343A48] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  {isVerifyingRustc ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E05A2B]" />
+                  ) : (
+                    <Play className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                  )}
+                  <span>Verify on real rustc</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleLoadIntoEditor(
+                      activeQuestion.code,
+                      `Predict: ${activeQuestion.title}`,
+                      activeQuestion.id
+                    )
+                  }
+                  className="px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#131518] hover:bg-[#222630] border border-[#2C313D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  {loadedSnippetId === activeQuestion.id ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                      <span>Loaded</span>
+                    </>
+                  ) : (
+                    <>
+                      <ArrowUpLeft className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+                      <span>Load into Editor</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleNextQuestion}
+                  className="ml-auto px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+                >
+                  <span>Next Question</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+        </article>
+      )}
+    </div>
+  );
+});

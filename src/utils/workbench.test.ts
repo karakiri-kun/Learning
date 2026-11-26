@@ -2351,8 +2351,62 @@ test('specGuard print! safety, 8-entry LRU token stability, SSE keep-alive + spl
   assert.equal(BUILT_IN_TASK_VERIFIER_IDS.length, 24);
 });
 
+test('Curriculum spec accuracy & upgraded Step 2 hands-on tasks (L2, L6, L7, L8)', () => {
+  // Lesson 2 referenceNotes explains debug-panic vs release-wrap overflow
+  const l2 = DEFAULT_LESSONS[1];
+  assert.ok(
+    l2.referenceNotes.some(
+      (n) => /debug/i.test(n) && /release/i.test(n) && /wrap/i.test(n)
+    ),
+    'Lesson 2 must document debug-panic vs release-wrap overflow behavior'
+  );
 
+  // Lesson 7 referenceNotes notes core arity-12 limit for tuple comparisons
+  const l7 = DEFAULT_LESSONS[6];
+  assert.ok(
+    l7.referenceNotes.some((n) => /arity 12/i.test(n)),
+    'Lesson 7 must document the core arity-12 tuple comparison caveat'
+  );
 
+  // Lesson 8 has zero precedence contradiction and cites §8.2.4 (not §8.2.8) for eager boolean &, |, ^
+  const l8 = DEFAULT_LESSONS[7];
+  const precedenceSyntax = l8.syntaxBreakdown.find((s) => /precedence/i.test(s.label));
+  assert.ok(precedenceSyntax, 'Lesson 8 should include a precedence syntax entry');
+  assert.doesNotMatch(precedenceSyntax.meaning, /Comparisons.*run before `!`/i);
+  assert.match(precedenceSyntax.meaning, /!.*first.*comparisons/i);
 
+  const eagerBoolSyntax = l8.syntaxBreakdown.find((s) => s.code.includes('a ^ b'));
+  assert.ok(eagerBoolSyntax, 'Lesson 8 should include eager boolean ^ / & / | entry');
+  assert.match(eagerBoolSyntax.label, /§8\.2\.4/);
+  assert.doesNotMatch(eagerBoolSyntax.label, /§8\.2\.8/);
 
+  assert.ok(
+    l8.referenceNotes.some((n) => n.startsWith('§8.2.4:') && n.includes('^')),
+    'Lesson 8 referenceNotes must cite §8.2.4 for eager boolean &, |, ^'
+  );
 
+  // Upgraded Step 2 Hands-on starters (l6-t2, l7-t2, l8-t2) must NOT pre-pass before learner writes target syntax
+  const l6t2Starter = verifyMiniTask('l6-t2', DEFAULT_LESSONS[5].miniTasks[1].starterCode, {
+    success: true,
+    stdout: 'letter = ?, code = 0\n',
+    stderr: '',
+    durationMs: 30,
+  });
+  assert.equal(l6t2Starter?.status, 'partial');
+
+  const l7t2Starter = verifyMiniTask('l7-t2', DEFAULT_LESSONS[6].miniTasks[1].starterCode, {
+    success: true,
+    stdout: 'up_to_date = false\n',
+    stderr: '',
+    durationMs: 30,
+  });
+  assert.equal(l7t2Starter?.status, 'partial');
+
+  const l8t2Starter = verifyMiniTask('l8-t2', DEFAULT_LESSONS[7].miniTasks[1].starterCode, {
+    success: true,
+    stdout: 'gate_open = false\n',
+    stderr: '',
+    durationMs: 30,
+  });
+  assert.equal(l8t2Starter?.status, 'partial');
+});

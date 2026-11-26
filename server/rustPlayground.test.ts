@@ -9,6 +9,12 @@ import {
   parseRetryAfterMs,
   resetPlaygroundCircuitForTests,
 } from './rustPlayground.ts';
+import {
+  executeWithLocalRustc,
+  isLocalRustcEnabled,
+  resolveRustEdition,
+} from './localRustc.ts';
+import { resolveGeminiModels } from './ai/routing.ts';
 import { AsyncSemaphore } from './rateLimit.ts';
 
 test('parseRetryAfterMs parses delta-seconds, HTTP-date, clamps bounds, and rejects invalid headers', () => {
@@ -256,4 +262,119 @@ test('AsyncSemaphore enforces maxLowQueue backpressure without blocking high-pri
   assert.equal(sem.getActiveCount(), 0);
   assert.equal(sem.getLowQueuedCount(), 0);
 });
+
+test('localRustc opt-in gate, edition allowlist, execFile isolation, and Playground fallback', async () => {
+  // 1. Disabled by default; only explicit true/1 enables it
+  assert.equal(isLocalRustcEnabled({}), false);
+  assert.equal(isLocalRustcEnabled({ RUST_LOCAL_EXECUTION: 'false' }), false);
+  assert.equal(isLocalRustcEnabled({ RUST_LOCAL_EXECUTION: 'yes' }), false);
+  assert.equal(isLocalRustcEnabled({ RUST_LOCAL_EXECUTION: 'true' }), true);
+  assert.equal(isLocalRustcEnabled({ RUST_LOCAL_EXECUTION: '1' }), true);
+
+  // 2. Edition allowlist rejects arbitrary/injection strings
+  assert.equal(resolveRustEdition({}), '2021');
+  assert.equal(resolveRustEdition({ RUST_EDITION: '2018' }), '2018');
+  assert.equal(resolveRustEdition({ RUST_EDITION: '2024' }), '2024');
+  assert.equal(resolveRustEdition({ RUST_EDITION: '2024; rm -rf /' }), '2021');
+
+  // 3. executeWithLocalRustc compiles with fixed args and executes binary with empty env
+  const calls: Array<{ file: string; args: readonly string[]; env?: NodeJS.ProcessEnv }> = [];
+  const mockExecFile = async (
+    file: string,
+    args: readonly string[],
+    options: { env?: NodeJS.ProcessEnv }
+  ) => {
+    calls.push({ file, args, env: options.env });
+    if (file === 'rustc') {
+      return { stdout: '', stderr: '' };
+    }
+    return { stdout: 'from-local-rustc\n', stderr: '' };
+  };
+
+  const localOk = await executeWithLocalRustc('fn main() { println!("hi"); }', {
+    edition: '2024',
+    execFileImpl: mockExecFile,
+  });
+  assert.equal(localOk.available, true);
+  assert.equal(localOk.success, true);
+  assert.equal(localOk.stdout, 'from-local-rustc\n');
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].file, 'rustc');
+  assert.equal(calls[0].args[0], '--edition');
+  assert.equal(calls[0].args[1], '2024');
+  assert.deepEqual(calls[1].env, {});
+
+  // 4. Missing rustc binary (ENOENT) reports available: false for seamless Playground fallback
+  const missingRes = await executeWithLocalRustc('fn main() {}', {
+    execFileImpl: async () => {
+      const err = new Error('spawn rustc ENOENT') as NodeJS.ErrnoException;
+      err.code = 'ENOENT';
+      throw err;
+    },
+  });
+  assert.equal(missingRes.available, false);
+
+  // 5. executeOnRustPlayground uses local runner when available (0 fetches), and falls back when unavailable
+  clearExecCacheForTests();
+  try {
+    let fetchCalls = 0;
+    const mockFetch: typeof fetch = async () => {
+      fetchCalls++;
+      return new Response(
+        JSON.stringify({ success: true, stdout: 'from-playground\n', stderr: '' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const localOutcome = await executeOnRustPlayground(
+      `fn main() { println!("local_${Date.now()}"); }`,
+      5_000,
+      'high',
+      undefined,
+      mockFetch,
+      async () => ({
+        available: true,
+        success: true,
+        stdout: 'local-hit\n',
+        stderr: '',
+      })
+    );
+    assert.equal(localOutcome.ok, true);
+    if (localOutcome.ok) assert.equal(localOutcome.stdout, 'local-hit\n');
+    assert.equal(fetchCalls, 0);
+
+    const fallbackOutcome = await executeOnRustPlayground(
+      `fn main() { println!("fallback_${Date.now()}"); }`,
+      5_000,
+      'high',
+      undefined,
+      mockFetch,
+      async () => ({
+        available: false,
+        success: false,
+        stdout: '',
+        stderr: '',
+      })
+    );
+    assert.equal(fallbackOutcome.ok, true);
+    if (fallbackOutcome.ok) assert.equal(fallbackOutcome.stdout, 'from-playground\n');
+    assert.equal(fetchCalls, 1);
+  } finally {
+    clearExecCacheForTests();
+  }
+});
+
+test('resolveGeminiModels allows env overrides with safe defaults', () => {
+  const defaults = resolveGeminiModels({});
+  assert.equal(defaults.fast, 'gemini-3.1-flash-lite');
+  assert.equal(defaults.reasoning, 'gemini-4-hydrogen');
+
+  const overridden = resolveGeminiModels({
+    GEMINI_MODEL_FAST: ' gemini-2.5-flash-lite ',
+    GEMINI_MODEL_REASONING: 'gemini-2.5-pro',
+  });
+  assert.equal(overridden.fast, 'gemini-2.5-flash-lite');
+  assert.equal(overridden.reasoning, 'gemini-2.5-pro');
+});
+
 
