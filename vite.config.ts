@@ -52,6 +52,8 @@ export default defineConfig(() => {
       },
     },
     server: {
+      // Allow AI Studio / Cloud Run reverse-proxy hostnames (e.g. ais-dev-*.run.app)
+      allowedHosts: true,
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
