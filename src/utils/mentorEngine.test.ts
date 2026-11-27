@@ -40,6 +40,12 @@ import {
 } from './codeCacheKey.ts';
 import { clampOutputText, LruCache } from './lruCache.ts';
 import { hasBalancedRustDelimiters } from './specGuard.ts';
+import {
+  maskStringAndCharInteriors,
+  stripCommentsPreservingColumns,
+  stripRustComments,
+  tokenizeRust,
+} from './rustLexer.ts';
 import { consumeSseStream, createRafTextFlusher } from './sseParser.ts';
 import type { GoogleGenAI } from '@google/genai';
 
@@ -807,3 +813,49 @@ test('createRafTextFlusher coalesces bursty streaming chunks into a single frame
   assert.equal(scheduled.size, 0);
   assert.deepEqual(flushed, ['Hello, Rust!', '']);
 });
+
+test('rustLexer handles nested block comments, raw/byte strings, Unicode chars, column preservation, and delimiter balance', () => {
+  const sample = [
+    'fn main() {',
+    '    /* outer /* inner { [ */ still comment */',
+    '    let raw = r#"{ unbalanced [ raw "quote" }#"#;',
+    '    let bytes = br#"hello ) world"#;',
+    "    let crab: char = '🦀';",
+    '    let n: u8 = 255u8; // trailing comment }',
+    '    println!("{} {} {}", raw, crab, n);',
+    '}',
+  ].join('\n');
+
+  const tokens = tokenizeRust(sample);
+  assert.equal(tokens.map((t) => t.value).join(''), sample, 'tokens must reconstruct input losslessly');
+  assert.ok(tokens.some((t) => t.type === 'comment' && t.value.includes('still comment')));
+  assert.ok(tokens.some((t) => t.type === 'string' && t.value.startsWith('r#"')));
+  assert.ok(tokens.some((t) => t.type === 'string' && t.value.startsWith('br#"')));
+  assert.ok(tokens.some((t) => t.type === 'char' && t.value === "'🦀'"));
+
+  assert.equal(hasBalancedRustDelimiters(sample), true);
+  assert.equal(
+    hasBalancedRustDelimiters('fn main() { /* outer /* inner */ still comment }'),
+    false
+  );
+
+  const stripped = stripRustComments(sample);
+  assert.equal(stripped.includes('still comment'), false);
+  assert.equal(stripped.includes('trailing comment'), false);
+  assert.ok(stripped.includes('let crab: char ='));
+
+  const line1 = '    /* outer /* inner { [ */ still comment */ let a = 1;';
+  const preserved = stripCommentsPreservingColumns(line1, {
+    blockCommentDepth: 0,
+    inRawStringHashes: null,
+  });
+  assert.equal(preserved.state.blockCommentDepth, 0);
+  assert.equal(preserved.cleaned.length, line1.length);
+  assert.equal(preserved.cleaned.indexOf('let a = 1;'), line1.indexOf('let a = 1;'));
+
+  const maskedRes = maskStringAndCharInteriors('let s = "let x = 1;"; let c = \'a\';');
+  assert.equal(maskedRes.endRawHashes, null);
+  assert.equal(maskedRes.masked.includes('let x = 1;'), false);
+  assert.equal(maskedRes.masked.length, 'let s = "let x = 1;"; let c = \'a\';'.length);
+});
+

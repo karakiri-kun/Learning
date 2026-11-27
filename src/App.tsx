@@ -1,12 +1,16 @@
-import { lazy, Suspense, useCallback } from 'react';
+import { lazy, memo, Suspense, useCallback } from 'react';
 import { BookOpen, Code2, Terminal } from 'lucide-react';
-import { DEFAULT_LESSONS } from './data/curriculum';
 import { TopBar } from './components/TopBar';
 import { LessonPane } from './components/LessonPane';
 import { RustEditorPane } from './components/RustEditorPane';
 import { CoachOutputPane } from './components/CoachOutputPane';
 import { MasteryMentorDrawer } from './components/MasteryMentorDrawer';
-import { WorkbenchProvider, useWorkbench } from './context/WorkbenchContext';
+import {
+  WorkbenchProvider,
+  useEditorPaneState,
+  useRulesModalState,
+  useShellState,
+} from './context/WorkbenchContext';
 
 const loadCurriculumRulesModal = () =>
   import('./components/CurriculumRulesModal').then((m) => ({
@@ -15,121 +19,36 @@ const loadCurriculumRulesModal = () =>
 
 const CurriculumRulesModal = lazy(loadCurriculumRulesModal);
 
+const ConnectedRustEditorPane = memo(function ConnectedRustEditorPane() {
+  const editor = useEditorPaneState();
+  return <RustEditorPane {...editor} />;
+});
+
+const ConnectedRulesModal = memo(function ConnectedRulesModal() {
+  const modal = useRulesModalState();
+  if (!modal.isOpen) return null;
+  return (
+    <Suspense fallback={null}>
+      <CurriculumRulesModal {...modal} />
+    </Suspense>
+  );
+});
+
 function WorkbenchShell() {
   const {
-    activeLesson,
-    completedLessons,
-    completedTaskIds,
-    modifiedLessonIds,
-    currentCode,
-    activeTaskMeta,
-    activeDrill,
-    drillResponse,
-    errorCountsByLesson,
-    activeLessonErrorCounts,
-    rules,
-    setRules,
-    editorSplitPct,
-    setEditorSplitPct,
-    quirkHistory,
-    allQuirkHistory,
-    masteryStats,
-    setMasteryStats,
-    aiPredictQuestions,
-    addAiPredictQuestion,
-    syntaxHintUsedTaskIds,
-    taskAttemptsById,
-    canRestoreLastPass,
-    progressSummary,
-    clearQuirkHistory,
-    clearErrorCounts,
-    toggleLessonComplete,
-    toggleTaskComplete,
-    exportProgress,
-    leftPaneTab,
+    totalLessons,
+    completedLessonsCount,
+    isMentorOpen,
+    isDesktop,
     mobilePane,
     setMobilePane,
-    isDesktop,
-    isRulesModalOpen,
-    isMentorOpen,
+    editorSplitPct,
+    setEditorSplitPct,
     isDraggingSplit,
     setIsDraggingSplit,
-    rustRuntime,
-    preFlightSuppression,
-    activeTaskSpec,
-    taskVerification,
-    nextTaskInLesson,
-    nextLessonLabel,
-    jumpRequest,
-    editorResetEpoch,
-    drillConfig,
-    setDrillConfig,
-    masteryNavRequest,
-    quirkPrefillRequest,
-    nextBestAction,
-    specWarnings,
-    executeResult,
-    isRunningRust,
-    runSeq,
-    runRust,
-    diagnostics,
-    isOutputStale,
-    isTutorLoading,
-    tutorLoadingMode,
-    tutorError,
-    errorExplanation,
-    drillCheckResult,
-    isQuirkLoading,
-    pendingQuirkQuestion,
-    quirkError,
-    askQuirk,
-    generatePredictQuiz,
-    abortTutor,
-    abortQuirk,
-    prefetchSingleDrill,
-    mentorSnapshot,
-    mentorNudge,
-    mentorMessages,
-    isMentorLoading,
-    mentorError,
-    mentorLastFailedPrompt,
-    sendMentorMessage,
-    cancelMentor,
-    clearMentorHistory,
-    retryMentorLastPrompt,
-    handleSelectLesson,
-    handlePrefetchLesson,
-    handlePrefetchCode,
-    handleCodeChange,
-    handleResetEditor,
-    handleRestoreLastPassingCode,
-    handleFormatEditor,
-    handleLoadMiniTask,
-    handleLoadLessonStarter,
-    handleLoadDrillCode,
-    handleLoadPracticeCode,
-    handleRunDrill,
-    handleJumpToLine,
-    handleOpenRulesModal,
-    handleCloseRulesModal,
-    handleSelectActiveDrillPreview,
-    handleImportProgress,
-    handleResetAllProgress,
-    handleSyntaxHintRevealed,
-    handleVerifyLessonMastery,
-    handleExecuteNextBestAction,
-    handleExecuteMentorAction,
-    handleEscalateQuirkToMentor,
     handleToggleMentor,
-    handleCloseMentor,
-    handleNextLesson,
-    handleAskCoachFromEditor,
-    handleLeftPaneTabChange,
-    handleOpenQuirkChat,
-    handleLoadNextTask,
-    handleExplainError,
-    handleCheckDrillCode,
-  } = useWorkbench();
+    handleOpenRulesModal,
+  } = useShellState();
 
   const handlePrefetchRulesModal = useCallback(() => {
     void loadCurriculumRulesModal();
@@ -138,8 +57,8 @@ function WorkbenchShell() {
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#111214] text-[#ECEEF2]">
       <TopBar
-        totalLessons={DEFAULT_LESSONS.length}
-        completedCount={completedLessons.length}
+        totalLessons={totalLessons}
+        completedCount={completedLessonsCount}
         isMentorOpen={isMentorOpen}
         onToggleMentor={handleToggleMentor}
         onOpenRulesModal={handleOpenRulesModal}
@@ -198,74 +117,13 @@ function WorkbenchShell() {
             : 'md:grid-cols-[minmax(320px,38%)_minmax(0,1fr)] xl:grid-cols-[minmax(380px,34%)_minmax(0,1fr)]'
         }`}
       >
-        {/* Left Pane: Guided Lesson, Glossary & Spec Reference */}
+        {/* Left Pane: Guided Lesson, Courses, Mastery & Quirks */}
         <div
           className={`${
             isDesktop || mobilePane === 'lesson' ? 'block' : 'hidden'
           } h-full min-h-0 min-w-0 overflow-hidden`}
         >
-          <LessonPane
-            paneTab={leftPaneTab}
-            onPaneTabChange={handleLeftPaneTabChange}
-            lesson={activeLesson}
-            lessons={DEFAULT_LESSONS}
-            completedLessons={completedLessons}
-            totalLessons={DEFAULT_LESSONS.length}
-            nextLessonLabel={nextLessonLabel}
-            customNote={rules.lessonNotes[activeLesson.id] ?? ''}
-            isLessonCompleted={completedLessons.includes(activeLesson.id)}
-            completedTaskIds={completedTaskIds}
-            activeTaskId={activeTaskMeta.id}
-            modifiedLessonIds={modifiedLessonIds}
-            errorCountsByLesson={errorCountsByLesson}
-            lessonErrorCounts={activeLessonErrorCounts}
-            onSelectLesson={handleSelectLesson}
-            onPrefetchLesson={handlePrefetchLesson}
-            onClearErrorCounts={clearErrorCounts}
-            onToggleLessonComplete={toggleLessonComplete}
-            onToggleTaskComplete={toggleTaskComplete}
-            onLoadMiniTask={handleLoadMiniTask}
-            onLoadLessonStarter={handleLoadLessonStarter}
-            onPrefetchCode={handlePrefetchCode}
-            onNextLesson={handleNextLesson}
-            onVerifyLessonMastery={handleVerifyLessonMastery}
-            nextBestAction={nextBestAction}
-            onExecuteNextBestAction={handleExecuteNextBestAction}
-            taskAttemptsById={taskAttemptsById}
-            syntaxHintUsedTaskIds={syntaxHintUsedTaskIds}
-            onSyntaxHintRevealed={handleSyntaxHintRevealed}
-            masteryNavRequest={masteryNavRequest}
-            masteryStats={masteryStats}
-            onUpdateMasteryStats={setMasteryStats}
-            aiPredictQuestions={aiPredictQuestions}
-            onAddAiPredictQuestion={addAiPredictQuestion}
-            drillConfig={drillConfig}
-            isTutorLoading={isTutorLoading}
-            tutorLoadingMode={tutorLoadingMode}
-            tutorError={tutorError}
-            drillResponse={drillResponse}
-            drillCheckResult={drillCheckResult}
-            activeDrill={activeDrill}
-            activeTaskSpec={activeTaskSpec}
-            onDrillConfigChange={setDrillConfig}
-            onRunDrill={handleRunDrill}
-            onPrefetchSingleDrill={prefetchSingleDrill}
-            onCancelTutor={abortTutor}
-            onLoadDrillCode={handleLoadDrillCode}
-            onSelectActiveDrillPreview={handleSelectActiveDrillPreview}
-            onLoadPracticeCode={handleLoadPracticeCode}
-            onGeneratePredictQuiz={generatePredictQuiz}
-            isQuirkLoading={isQuirkLoading}
-            pendingQuirkQuestion={pendingQuirkQuestion}
-            quirkError={quirkError}
-            quirkHistory={quirkHistory}
-            allQuirkHistory={allQuirkHistory}
-            quirkPrefillRequest={quirkPrefillRequest}
-            onAskQuirk={askQuirk}
-            onClearQuirkHistory={clearQuirkHistory}
-            onCancelQuirk={abortQuirk}
-            onEscalateToMentor={handleEscalateQuirkToMentor}
-          />
+          <LessonPane />
         </div>
 
         {/* Right Workspace Stack: Single RustEditorPane (Top) + Single CoachOutputPane (Bottom) */}
@@ -290,25 +148,7 @@ function WorkbenchShell() {
                 : undefined
             }
           >
-            <RustEditorPane
-              sessionKey={`${activeLesson.id}:${activeTaskMeta.id ?? activeTaskMeta.label}`}
-              code={currentCode}
-              activeContextLabel={activeTaskMeta.label}
-              isRunning={isRunningRust}
-              diagnostics={diagnostics}
-              specWarnings={specWarnings}
-              jumpRequest={jumpRequest}
-              resetEpoch={editorResetEpoch}
-              rustRuntime={rustRuntime}
-              preFlightSuppression={preFlightSuppression}
-              canRestoreLastPass={canRestoreLastPass}
-              onChange={handleCodeChange}
-              onRun={runRust}
-              onFormat={handleFormatEditor}
-              onReset={handleResetEditor}
-              onRestoreLastPass={handleRestoreLastPassingCode}
-              onAskCoach={handleAskCoachFromEditor}
-            />
+            <ConnectedRustEditorPane />
           </div>
 
           <div
@@ -340,64 +180,14 @@ function WorkbenchShell() {
                   : 'hidden'
             }
           >
-            <CoachOutputPane
-              lesson={activeLesson}
-              rustRuntime={rustRuntime}
-              isRunningRust={isRunningRust}
-              runSeq={runSeq}
-              executeResult={executeResult}
-              isOutputStale={isOutputStale}
-              diagnostics={diagnostics}
-              taskVerification={taskVerification}
-              hasNextTaskInLesson={Boolean(nextTaskInLesson)}
-              onLoadNextTask={handleLoadNextTask}
-              onVerifyLessonMastery={handleVerifyLessonMastery}
-              isTutorLoading={isTutorLoading}
-              tutorLoadingMode={tutorLoadingMode}
-              tutorError={tutorError}
-              errorExplanation={errorExplanation}
-              drillCheckResult={drillCheckResult}
-              activeDrill={activeDrill}
-              onExplainError={handleExplainError}
-              onCheckDrillCode={handleCheckDrillCode}
-              onOpenQuirkChat={handleOpenQuirkChat}
-              onCancelTutor={abortTutor}
-              onJumpToLine={handleJumpToLine}
-            />
+            <CoachOutputPane />
           </div>
         </div>
 
-        <MasteryMentorDrawer
-          isOpen={isMentorOpen}
-          onClose={handleCloseMentor}
-          snapshot={mentorSnapshot}
-          nudge={mentorNudge}
-          messages={mentorMessages}
-          isLoading={isMentorLoading}
-          error={mentorError}
-          lastFailedPrompt={mentorLastFailedPrompt}
-          onSendMessage={sendMentorMessage}
-          onCancel={cancelMentor}
-          onClearHistory={clearMentorHistory}
-          onRetry={retryMentorLastPrompt}
-          onExecuteAction={handleExecuteMentorAction}
-        />
+        <MasteryMentorDrawer />
       </main>
 
-      {isRulesModalOpen && (
-        <Suspense fallback={null}>
-          <CurriculumRulesModal
-            isOpen={isRulesModalOpen}
-            rules={rules}
-            progressSummary={progressSummary}
-            onExportProgress={exportProgress}
-            onImportProgress={handleImportProgress}
-            onResetAllProgress={handleResetAllProgress}
-            onSave={setRules}
-            onClose={handleCloseRulesModal}
-          />
-        </Suspense>
-      )}
+      <ConnectedRulesModal />
     </div>
   );
 }

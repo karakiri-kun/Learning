@@ -1,7 +1,5 @@
 import {
-  createContext,
   useCallback,
-  useContext,
   useDeferredValue,
   useEffect,
   useMemo,
@@ -15,10 +13,7 @@ import { detectForbiddenRustConcepts } from '../utils/specGuard';
 import { parseRustcStderr } from '../utils/rustcParser';
 import { formatRustCode } from '../utils/rustFormatter';
 import { buildDrillPassingKey, normalizeRustCacheKey } from '../utils/codeCacheKey';
-import {
-  buildMentorLearnerSnapshot,
-  computeMentorNudge,
-} from '../utils/mentorEngine';
+import { buildMentorLearnerSnapshot, computeMentorNudge } from '../utils/mentorEngine';
 import { DEFAULT_RUST_RUNTIME, fetchRustRuntimeInfo } from '../utils/rustExecuteClient';
 import { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
 import { useRustRunner } from '../hooks/useRustRunner';
@@ -34,8 +29,71 @@ import type {
   RustRuntimeInfo,
   TutorResponse,
 } from '../types/workbench';
+import { useSplitBarDrag } from './useSplitBarDrag';
+import { useWorkbenchHandlers } from './useWorkbenchHandlers';
+import {
+  CoachOutputContext,
+  EditorPaneContext,
+  LessonPaneContext,
+  MasteryPaneContext,
+  MentorDrawerContext,
+  MentorStreamContext,
+  QuirkPaneContext,
+  QuirkStreamContext,
+  RulesModalContext,
+  ShellStateContext,
+  TutorStreamContext,
+  useCoachOutputState,
+  useEditorPaneState,
+  useLessonPaneState,
+  useMasteryPaneState,
+  useMentorDrawerState,
+  useMentorStream,
+  useQuirkPaneState,
+  useQuirkStream,
+  useRulesModalState,
+  useShellState,
+  useTutorStream,
+  type CoachOutputStateValue,
+  type EditorPaneStateValue,
+  type LessonPaneStateValue,
+  type MasteryPaneStateValue,
+  type MentorDrawerStateValue,
+  type MentorStreamContextValue,
+  type QuirkPaneStateValue,
+  type QuirkStreamContextValue,
+  type RulesModalStateValue,
+  type ShellStateValue,
+  type TutorStreamContextValue,
+} from './workbenchSlices';
 
-function useWorkbenchController() {
+export {
+  useCoachOutputState,
+  useEditorPaneState,
+  useLessonPaneState,
+  useMasteryPaneState,
+  useMentorDrawerState,
+  useMentorStream,
+  useQuirkPaneState,
+  useQuirkStream,
+  useRulesModalState,
+  useShellState,
+  useTutorStream,
+  type CoachOutputStateValue,
+  type EditorPaneStateValue,
+  type LessonPaneStateValue,
+  type MasteryPaneStateValue,
+  type MentorDrawerStateValue,
+  type MentorStreamContextValue,
+  type QuirkPaneStateValue,
+  type QuirkStreamContextValue,
+  type RulesModalStateValue,
+  type ShellStateValue,
+  type TutorStreamContextValue,
+};
+
+export function WorkbenchProvider({ children }: { children: ReactNode }) {
+  const progress = useWorkbenchProgress();
   const {
     setActiveLessonId,
     activeLesson,
@@ -89,7 +147,7 @@ function useWorkbenchController() {
     exportProgress,
     applyImportedProgress,
     resetAllStoredProgress,
-  } = useWorkbenchProgress();
+  } = progress;
 
   const [rustRuntime, setRustRuntime] = useState<RustRuntimeInfo>(DEFAULT_RUST_RUNTIME);
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
@@ -101,13 +159,10 @@ function useWorkbenchController() {
   const [jumpRequest, setJumpRequest] = useState<{ line: number; seq: number } | null>(null);
   const [editorResetEpoch, setEditorResetEpoch] = useState<number>(0);
 
-  // Fetch honest active rustc edition and execution backend (local rustc vs Rust Playground)
   useEffect(() => {
     let cancelled = false;
     void fetchRustRuntimeInfo().then((info) => {
-      if (!cancelled) {
-        setRustRuntime(info);
-      }
+      if (!cancelled) setRustRuntime(info);
     });
     return () => {
       cancelled = true;
@@ -122,17 +177,17 @@ function useWorkbenchController() {
     return () => mq.removeEventListener('change', handleChange);
   }, []);
 
+  useSplitBarDrag(isDraggingSplit, setIsDraggingSplit, setEditorSplitPct);
+
   const warmedLessonsRef = useRef<Set<number>>(new Set());
   const latestCodeRef = useRef<string>(currentCode);
   latestCodeRef.current = currentCode;
   const codeByTaskIdRef = useRef<Record<string, string>>(codeByTaskId);
   codeByTaskIdRef.current = codeByTaskId;
 
-  // Defer live specGuard analysis so typing in CodeMirror 6 stays buttery at 60fps
   const deferredCode = useDeferredValue(currentCode);
   const specWarnings = useMemo(() => detectForbiddenRustConcepts(deferredCode), [deferredCode]);
 
-  // Reference-stable set of modified lesson IDs so LessonPane skips re-renders on every keystroke
   const modifiedLessonIdsKey = useMemo(() => {
     const ids: number[] = [];
     for (const lesson of DEFAULT_LESSONS) {
@@ -168,17 +223,7 @@ function useWorkbenchController() {
     clearCoachUiOnRun: () => {},
   });
 
-  const {
-    preFlightSuppression,
-    activeTaskSpec,
-    taskVerification,
-    setTaskVerification,
-    clearLastFailedErrorCodes,
-    resetTaskRunTracking,
-    resetAllRunTracking,
-    handleSyntaxHintRevealed,
-    applyPostRunVerification,
-  } = usePostRunVerifier({
+  const verifier = usePostRunVerifier({
     activeLesson,
     activeTaskId: activeTaskMeta.id,
     activeDrill,
@@ -198,38 +243,28 @@ function useWorkbenchController() {
   });
 
   const mobilePaneSetterRef = useRef<(pane: 'lesson' | 'editor' | 'output') => void>(() => {});
-
   const handleBeforeRustRun = useCallback(() => {
     mobilePaneSetterRef.current('output');
-    setTaskVerification(null);
+    verifier.setTaskVerification(null);
     tutorBridgeRef.current.clearCoachUiOnRun();
-  }, [setTaskVerification]);
+  }, [verifier]);
 
-  const {
-    executeResult,
-    lastCompiledCode,
-    isRunningRust,
-    runSeq,
-    runRust,
-    clearExecution,
-    applyExternalExecResult,
-    warmSnippetsOnServer,
-  } = useRustRunner({
+  const runner = useRustRunner({
     latestCodeRef,
     rustEdition: rustRuntime.rustEdition,
     onBeforeRun: handleBeforeRustRun,
-    onAfterRun: applyPostRunVerification,
+    onAfterRun: verifier.applyPostRunVerification,
   });
 
   const diagnostics = useMemo(
-    () => (executeResult?.stderr ? parseRustcStderr(executeResult.stderr) : []),
-    [executeResult]
+    () => (runner.executeResult?.stderr ? parseRustcStderr(runner.executeResult.stderr) : []),
+    [runner.executeResult]
   );
 
   const isOutputStale = useMemo(() => {
-    if (!executeResult || lastCompiledCode === null) return false;
-    return normalizeRustCacheKey(deferredCode) !== normalizeRustCacheKey(lastCompiledCode);
-  }, [executeResult, lastCompiledCode, deferredCode]);
+    if (!runner.executeResult || runner.lastCompiledCode === null) return false;
+    return normalizeRustCacheKey(deferredCode) !== normalizeRustCacheKey(runner.lastCompiledCode);
+  }, [runner.executeResult, runner.lastCompiledCode, deferredCode]);
 
   const handleDrillPassed = useCallback(
     (drill: ActiveDrillContext, codeChecked: string) => {
@@ -241,41 +276,16 @@ function useWorkbenchController() {
     [recordDrillPass, recordPassingSnippet]
   );
 
-  const {
-    isTutorLoading,
-    tutorLoadingMode,
-    streamingText,
-    tutorStatusText,
-    tutorError,
-    errorExplanation,
-    drillCheckResult,
-    isQuirkLoading,
-    quirkStreamingText,
-    quirkStatusText,
-    pendingQuirkQuestion,
-    quirkError,
-    setTutorError,
-    setQuirkError,
-    setErrorExplanation,
-    setDrillCheckResult,
-    callTutor,
-    callTutorStream,
-    askQuirk,
-    generatePredictQuiz,
-    abortTutor,
-    abortQuirk,
-    abortAllTutor,
-    prefetchSingleDrill,
-  } = useTutorCoach({
+  const coach = useTutorCoach({
     activeLesson,
     rules,
     rulesFingerprint,
     latestCodeRef,
-    executeResult,
-    lastCompiledCode,
+    executeResult: runner.executeResult,
+    lastCompiledCode: runner.lastCompiledCode,
     isOutputStale,
     activeDrill,
-    activeTaskSpec,
+    activeTaskSpec: verifier.activeTaskSpec,
     weakErrorCodes,
     errorCountsByLesson,
     recentDrillTitlesByLesson,
@@ -284,39 +294,35 @@ function useWorkbenchController() {
     onAddQuirkQA: addQuirkQA,
     onRecordDrillTitle: recordDrillTitle,
     onDrillPassed: handleDrillPassed,
-    onExecStreamEvent: applyExternalExecResult,
+    onExecStreamEvent: runner.applyExternalExecResult,
   });
 
   tutorBridgeRef.current = {
-    prefetchScratch: () => prefetchSingleDrill('scratch-challenge'),
-    setDrillCheckResult,
+    prefetchScratch: () => coach.prefetchSingleDrill('scratch-challenge'),
+    setDrillCheckResult: coach.setDrillCheckResult,
     checkDrillAfterRun: (codeRan, result, drill) => {
-      void callTutorStream('check-code', {
+      void coach.callTutorStream('check-code', {
         code: codeRan,
         execResult: result,
         activeDrill: drill,
       });
     },
     clearCoachUiOnRun: () => {
-      setErrorExplanation(null);
-      setDrillCheckResult(null);
-      setTutorError(null);
+      coach.setErrorExplanation(null);
+      coach.setDrillCheckResult(null);
+      coach.setTutorError(null);
     },
   };
 
-  // Global Esc shortcut cancels an in-flight AI Coach stream/generation cleanly (unless modal is open)
   useEffect(() => {
-    if ((!isTutorLoading && !isQuirkLoading) || isRulesModalOpen) return;
+    if ((!coach.isTutorLoading && !coach.isQuirkLoading) || isRulesModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        abortAllTutor();
-      }
+      if (e.key === 'Escape') coach.abortAllTutor();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isTutorLoading, isQuirkLoading, isRulesModalOpen, abortAllTutor]);
+  }, [coach.isTutorLoading, coach.isQuirkLoading, isRulesModalOpen, coach.abortAllTutor]);
 
-  // Global Ctrl+Shift+M / Cmd+Shift+M keyboard shortcut to toggle the AI Mentor drawer from anywhere in the IDE
   useEffect(() => {
     if (isRulesModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -329,32 +335,125 @@ function useWorkbenchController() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isRulesModalOpen]);
 
-  // Idle server-side rustc cache pre-warming for built-in unmodified lesson snippets
   useEffect(() => {
     if (warmedLessonsRef.current.has(activeLesson.id)) return;
     const timer = window.setTimeout(() => {
       warmedLessonsRef.current.add(activeLesson.id);
-      warmSnippetsOnServer([
+      runner.warmSnippetsOnServer([
         activeLesson.starterCode,
         ...activeLesson.miniTasks.map((t) => t.starterCode),
       ]);
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [activeLesson, warmSnippetsOnServer]);
+  }, [activeLesson, runner.warmSnippetsOnServer]);
 
   const clearTransientCoachState = useCallback(() => {
-    setErrorExplanation(null);
-    setDrillCheckResult(null);
-    setTutorError(null);
-    setTaskVerification(null);
-    clearLastFailedErrorCodes();
-  }, [
-    clearLastFailedErrorCodes,
-    setDrillCheckResult,
-    setErrorExplanation,
-    setTaskVerification,
-    setTutorError,
-  ]);
+    coach.setErrorExplanation(null);
+    coach.setDrillCheckResult(null);
+    coach.setTutorError(null);
+    verifier.setTaskVerification(null);
+    verifier.clearLastFailedErrorCodes();
+  }, [coach, verifier]);
+
+  const handleSelectLesson = useCallback(
+    (id: number) => {
+      runner.clearExecution();
+      coach.abortAllTutor();
+      setActiveLessonId(id);
+      clearTransientCoachState();
+      coach.setQuirkError(null);
+    },
+    [clearTransientCoachState, coach, runner, setActiveLessonId]
+  );
+
+  const handleLoadTaskForLesson = useCallback(
+    (task: MiniTask, targetLessonId: number = activeLesson.id) => {
+      if (targetLessonId !== activeLesson.id) {
+        coach.abortAllTutor();
+        coach.setQuirkError(null);
+        setActiveLessonId(targetLessonId);
+      } else {
+        coach.abortTutor();
+      }
+      runner.clearExecution();
+      const restoredCode = codeByTaskIdRef.current[task.id] ?? task.starterCode;
+      setCodeByLesson((prev) => ({ ...prev, [targetLessonId]: restoredCode }));
+      setActiveTaskByLesson((prev) => ({
+        ...prev,
+        [targetLessonId]: { id: task.id, label: `Step ${task.stepNumber}: ${task.title}` },
+      }));
+      setActiveDrill(null, targetLessonId);
+      clearTransientCoachState();
+      mobilePaneSetterRef.current('editor');
+    },
+    [
+      activeLesson.id,
+      clearTransientCoachState,
+      coach,
+      runner,
+      setActiveDrill,
+      setActiveLessonId,
+      setActiveTaskByLesson,
+      setCodeByLesson,
+    ]
+  );
+
+  const handleLoadMiniTask = useCallback(
+    (task: MiniTask) => handleLoadTaskForLesson(task, activeLesson.id),
+    [activeLesson.id, handleLoadTaskForLesson]
+  );
+
+  const handleLoadPracticeCode = useCallback(
+    (code: string, title: string) => {
+      coach.abortTutor();
+      runner.clearExecution();
+      const formatted = formatRustCode(code);
+      setCodeByLesson((prev) => ({ ...prev, [activeLesson.id]: formatted }));
+      setActiveTaskByLesson((prev) => ({
+        ...prev,
+        [activeLesson.id]: { id: null, label: title },
+      }));
+      setActiveDrill(null);
+      clearTransientCoachState();
+      mobilePaneSetterRef.current('editor');
+    },
+    [
+      activeLesson.id,
+      clearTransientCoachState,
+      coach,
+      runner,
+      setActiveDrill,
+      setActiveTaskByLesson,
+      setCodeByLesson,
+    ]
+  );
+
+  const handleClearTutorAndQuirkErrors = useCallback(() => {
+    coach.setTutorError(null);
+    coach.setQuirkError(null);
+  }, [coach]);
+
+  const handleClearQuirkError = useCallback(() => {
+    coach.setQuirkError(null);
+  }, [coach]);
+
+  const nav = useWorkbenchNavigation({
+    activeLesson,
+    completedLessons,
+    completedTaskIds,
+    errorCountsByLesson,
+    masteryStats,
+    onSelectLesson: handleSelectLesson,
+    onLoadTaskForLesson: handleLoadTaskForLesson,
+    onLoadPracticeCode: handleLoadPracticeCode,
+    onCallTutor: (mode, cfg) => {
+      void coach.callTutor(mode, cfg);
+    },
+    onClearTutorAndQuirkErrors: handleClearTutorAndQuirkErrors,
+    onClearQuirkError: handleClearQuirkError,
+  });
+
+  mobilePaneSetterRef.current = nav.setMobilePane;
 
   const activePassingKey = useMemo(() => {
     if (activeTaskMeta.id) return activeTaskMeta.id;
@@ -374,164 +473,6 @@ function useWorkbenchController() {
     );
   }, [deferredCode, lastPassingCodeForActiveContext]);
 
-  const handleRestoreLastPassingCode = useCallback(() => {
-    if (!lastPassingCodeForActiveContext) return;
-    clearExecution();
-    setCodeByLesson((prev) => ({
-      ...prev,
-      [activeLesson.id]: lastPassingCodeForActiveContext,
-    }));
-    if (activeTaskMeta.id) {
-      const taskId = activeTaskMeta.id;
-      setCodeByTaskId((prev) => ({
-        ...prev,
-        [taskId]: lastPassingCodeForActiveContext,
-      }));
-    }
-    clearTransientCoachState();
-  }, [
-    activeLesson.id,
-    activeTaskMeta.id,
-    clearExecution,
-    clearTransientCoachState,
-    lastPassingCodeForActiveContext,
-    setCodeByLesson,
-    setCodeByTaskId,
-  ]);
-
-  const handleSelectLesson = useCallback(
-    (id: number) => {
-      clearExecution();
-      abortAllTutor();
-      setActiveLessonId(id);
-      clearTransientCoachState();
-      setQuirkError(null);
-    },
-    [
-      abortAllTutor,
-      clearExecution,
-      clearTransientCoachState,
-      setActiveLessonId,
-      setQuirkError,
-    ]
-  );
-
-  const handleLoadTaskForLesson = useCallback(
-    (task: MiniTask, targetLessonId: number = activeLesson.id) => {
-      if (targetLessonId !== activeLesson.id) {
-        abortAllTutor();
-        setQuirkError(null);
-        setActiveLessonId(targetLessonId);
-      } else {
-        abortTutor();
-      }
-      clearExecution();
-      const restoredCode = codeByTaskIdRef.current[task.id] ?? task.starterCode;
-      setCodeByLesson((prev) => ({
-        ...prev,
-        [targetLessonId]: restoredCode,
-      }));
-      setActiveTaskByLesson((prev) => ({
-        ...prev,
-        [targetLessonId]: { id: task.id, label: `Step ${task.stepNumber}: ${task.title}` },
-      }));
-      setActiveDrill(null, targetLessonId);
-      clearTransientCoachState();
-      mobilePaneSetterRef.current('editor');
-    },
-    [
-      abortAllTutor,
-      abortTutor,
-      activeLesson.id,
-      clearExecution,
-      clearTransientCoachState,
-      setActiveDrill,
-      setActiveLessonId,
-      setActiveTaskByLesson,
-      setCodeByLesson,
-      setQuirkError,
-    ]
-  );
-
-  const handleLoadMiniTask = useCallback(
-    (task: MiniTask) => {
-      handleLoadTaskForLesson(task, activeLesson.id);
-    },
-    [activeLesson.id, handleLoadTaskForLesson]
-  );
-
-  const handleLoadPracticeCode = useCallback(
-    (code: string, title: string) => {
-      abortTutor();
-      clearExecution();
-      const formatted = formatRustCode(code);
-      setCodeByLesson((prev) => ({
-        ...prev,
-        [activeLesson.id]: formatted,
-      }));
-      setActiveTaskByLesson((prev) => ({
-        ...prev,
-        [activeLesson.id]: { id: null, label: title },
-      }));
-      setActiveDrill(null);
-      clearTransientCoachState();
-      mobilePaneSetterRef.current('editor');
-    },
-    [
-      abortTutor,
-      activeLesson.id,
-      clearExecution,
-      clearTransientCoachState,
-      setActiveDrill,
-      setActiveTaskByLesson,
-      setCodeByLesson,
-    ]
-  );
-
-  const handleClearTutorAndQuirkErrors = useCallback(() => {
-    setTutorError(null);
-    setQuirkError(null);
-  }, [setQuirkError, setTutorError]);
-
-  const handleClearQuirkError = useCallback(() => {
-    setQuirkError(null);
-  }, [setQuirkError]);
-
-  const {
-    leftPaneTab,
-    mobilePane,
-    setMobilePane,
-    masteryNavRequest,
-    setMasteryNavRequest,
-    quirkPrefillRequest,
-    drillConfig,
-    setDrillConfig,
-    nextBestAction,
-    handleRunDrill,
-    handleVerifyLessonMastery,
-    handleExecuteNextBestAction,
-    handleExecuteMentorAction,
-    handleNextLesson,
-    handleLeftPaneTabChange,
-    handleOpenQuirkChat,
-  } = useWorkbenchNavigation({
-    activeLesson,
-    completedLessons,
-    completedTaskIds,
-    errorCountsByLesson,
-    masteryStats,
-    onSelectLesson: handleSelectLesson,
-    onLoadTaskForLesson: handleLoadTaskForLesson,
-    onLoadPracticeCode: handleLoadPracticeCode,
-    onCallTutor: (mode, cfg) => {
-      void callTutor(mode, cfg);
-    },
-    onClearTutorAndQuirkErrors: handleClearTutorAndQuirkErrors,
-    onClearQuirkError: handleClearQuirkError,
-  });
-
-  mobilePaneSetterRef.current = setMobilePane;
-
   const nextTaskInLesson = useMemo<MiniTask | null>(() => {
     if (!activeTaskMeta.id) return null;
     const idx = activeLesson.miniTasks.findIndex((t) => t.id === activeTaskMeta.id);
@@ -539,185 +480,10 @@ function useWorkbenchController() {
     return activeLesson.miniTasks[idx + 1];
   }, [activeLesson, activeTaskMeta.id]);
 
-  const handlePrefetchLesson = useCallback(
-    (lessonId: number) => {
-      const target = DEFAULT_LESSONS.find((l) => l.id === lessonId);
-      if (!target) return;
-      warmSnippetsOnServer(
-        [target.starterCode, target.miniTasks[0]?.starterCode ?? ''].filter(Boolean)
-      );
-    },
-    [warmSnippetsOnServer]
-  );
-
-  const handlePrefetchCode = useCallback(
-    (snippet: string) => {
-      warmSnippetsOnServer([snippet]);
-    },
-    [warmSnippetsOnServer]
-  );
-
-  const handleCodeChange = useCallback(
-    (nextCode: string) => {
-      setCodeByLesson((prev) => ({
-        ...prev,
-        [activeLesson.id]: nextCode,
-      }));
-      if (activeTaskMeta.id) {
-        const taskId = activeTaskMeta.id;
-        setCodeByTaskId((prev) => ({
-          ...prev,
-          [taskId]: nextCode,
-        }));
-      }
-    },
-    [activeLesson.id, activeTaskMeta.id, setCodeByLesson, setCodeByTaskId]
-  );
-
-  const handleResetEditor = useCallback(() => {
-    clearExecution();
-    const matchedTask = activeTaskMeta.id
-      ? activeLesson.miniTasks.find((t) => t.id === activeTaskMeta.id)
-      : null;
-    const fallbackStarter =
-      !activeTaskMeta.id && activeDrill?.starterCode
-        ? activeDrill.starterCode
-        : activeLesson.starterCode;
-    const resetCode = matchedTask ? matchedTask.starterCode : fallbackStarter;
-    setCodeByLesson((prev) => ({
-      ...prev,
-      [activeLesson.id]: resetCode,
-    }));
-    if (matchedTask) {
-      setCodeByTaskId((prev) => ({
-        ...prev,
-        [matchedTask.id]: matchedTask.starterCode,
-      }));
-      resetTaskRunTracking(matchedTask.id);
-    }
-    clearTransientCoachState();
-  }, [
-    activeDrill,
-    activeLesson,
-    activeTaskMeta.id,
-    clearExecution,
-    clearTransientCoachState,
-    resetTaskRunTracking,
-    setCodeByLesson,
-    setCodeByTaskId,
-  ]);
-
-  const handleFormatEditor = useCallback(() => {
-    const formatted = formatRustCode(latestCodeRef.current);
-    setCodeByLesson((prev) => ({
-      ...prev,
-      [activeLesson.id]: formatted,
-    }));
-    if (activeTaskMeta.id) {
-      const taskId = activeTaskMeta.id;
-      setCodeByTaskId((prev) => ({
-        ...prev,
-        [taskId]: formatted,
-      }));
-    }
-  }, [activeLesson.id, activeTaskMeta.id, setCodeByLesson, setCodeByTaskId]);
-
-  const handleLoadLessonStarter = useCallback(() => {
-    abortTutor();
-    clearExecution();
-    setCodeByLesson((prev) => ({
-      ...prev,
-      [activeLesson.id]: activeLesson.starterCode,
-    }));
-    setActiveTaskByLesson((prev) => ({
-      ...prev,
-      [activeLesson.id]: {
-        id: null,
-        label: `Lesson ${activeLesson.id} Example (${activeLesson.sections[0]})`,
-      },
-    }));
-    setActiveDrill(null);
-    clearTransientCoachState();
-    setMobilePane('editor');
-  }, [
-    abortTutor,
-    activeLesson,
-    clearExecution,
-    clearTransientCoachState,
-    setActiveDrill,
-    setActiveTaskByLesson,
-    setCodeByLesson,
-    setMobilePane,
-  ]);
-
-  const handleLoadDrillCode = useCallback(
-    (code: string, title: string, drillContext?: ActiveDrillContext) => {
-      abortTutor();
-      clearExecution();
-      const formatted = formatRustCode(code);
-      setCodeByLesson((prev) => ({
-        ...prev,
-        [activeLesson.id]: formatted,
-      }));
-      setActiveTaskByLesson((prev) => ({
-        ...prev,
-        [activeLesson.id]: { id: null, label: `AI Drill: ${title}` },
-      }));
-      if (drillContext) {
-        const targetLessonIds =
-          drillContext.lessonIds && drillContext.lessonIds.length > 0
-            ? drillContext.lessonIds
-            : activeLesson.id;
-        setActiveDrill(
-          {
-            ...drillContext,
-            starterCode: formatted,
-          },
-          targetLessonIds
-        );
-      }
-      clearTransientCoachState();
-      setMobilePane('editor');
-    },
-    [
-      abortTutor,
-      activeLesson.id,
-      clearExecution,
-      clearTransientCoachState,
-      setActiveDrill,
-      setActiveTaskByLesson,
-      setCodeByLesson,
-      setMobilePane,
-    ]
-  );
-
-  const handleJumpToLine = useCallback(
-    (line: number) => {
-      setMobilePane('editor');
-      setJumpRequest({ line, seq: Date.now() });
-    },
-    [setMobilePane]
-  );
-
-  const handleOpenRulesModal = useCallback(() => setIsRulesModalOpen(true), []);
-  const handleCloseRulesModal = useCallback(() => setIsRulesModalOpen(false), []);
-
-  const handleSelectActiveDrillPreview = useCallback(() => {
-    if (!activeDrill) return;
-    setDrillResponse(
-      {
-        mode: activeDrill.mode,
-        title: activeDrill.title,
-        explanation: activeDrill.explanation,
-        requirements: activeDrill.requirements,
-        starterCode: activeDrill.starterCode,
-        specCitations: activeLesson.sections,
-        hints: [],
-        verdict: 'info',
-      },
-      activeLesson.id
-    );
-  }, [activeDrill, activeLesson.id, activeLesson.sections, setDrillResponse]);
+  const nextLessonLabel = useMemo(() => {
+    const { next } = getAdjacentLessons(activeLesson.id);
+    return next ? `Lesson ${next.id}: ${next.title}` : null;
+  }, [activeLesson.id]);
 
   const mentorSnapshot = useMemo(
     () =>
@@ -726,504 +492,452 @@ function useWorkbenchController() {
         activeLesson,
         completedLessons,
         completedTaskIds,
-        activeTaskSpec,
+        activeTaskSpec: verifier.activeTaskSpec,
         activeDrill,
         taskAttemptsById,
         syntaxHintUsedTaskIds,
         errorCountsByLesson,
         masteryStats,
-        executeResult,
+        executeResult: runner.executeResult,
         isOutputStale,
         allQuirkHistory,
       }),
     [
       activeDrill,
       activeLesson,
-      activeTaskSpec,
       allQuirkHistory,
       completedLessons,
       completedTaskIds,
       errorCountsByLesson,
-      executeResult,
       isOutputStale,
       masteryStats,
+      runner.executeResult,
       syntaxHintUsedTaskIds,
       taskAttemptsById,
+      verifier.activeTaskSpec,
     ]
   );
 
   const mentorNudge = useMemo(() => computeMentorNudge(mentorSnapshot), [mentorSnapshot]);
 
-  const {
-    messages: mentorMessages,
-    isLoading: isMentorLoading,
-    streamingText: mentorStreamingText,
-    statusText: mentorStatusText,
-    error: mentorError,
-    lastFailedPrompt: mentorLastFailedPrompt,
-    sendMessage: sendMentorMessage,
-    cancelMentor,
-    clearHistory: clearMentorHistory,
-    replaceHistory: replaceMentorHistory,
-    retryLastPrompt: retryMentorLastPrompt,
-  } = useMasteryMentor({
+  const mentor = useMasteryMentor({
     snapshot: mentorSnapshot,
     rules,
     latestCodeRef,
   });
 
-  const handleEscalateQuirkToMentor = useCallback(
-    (prompt: string) => {
-      setIsMentorOpen(true);
-      void sendMentorMessage(prompt);
-    },
-    [sendMentorMessage]
-  );
-
   const exportProgressWithMentor = useCallback((): WorkbenchProgressBackup => {
     const base = exportProgress();
-    return mentorMessages.length > 0
-      ? { ...base, mentorHistory: mentorMessages }
-      : base;
-  }, [exportProgress, mentorMessages]);
+    return mentor.messages.length > 0 ? { ...base, mentorHistory: mentor.messages } : base;
+  }, [exportProgress, mentor.messages]);
 
-  const handleImportProgress = useCallback(
-    (backup: WorkbenchProgressBackup) => {
-      clearExecution();
-      abortAllTutor();
-      applyImportedProgress(backup);
-      clearTransientCoachState();
-      setQuirkError(null);
-      resetAllRunTracking();
-      setMasteryNavRequest(null);
-      setEditorResetEpoch((n) => n + 1);
-      replaceMentorHistory(backup.mentorHistory ?? []);
-    },
+  const handlers = useWorkbenchHandlers({
+    activeLesson,
+    activeTaskMeta,
+    activeDrill,
+    nextTaskInLesson,
+    latestCodeRef,
+    lastPassingCodeForActiveContext,
+    setCodeByLesson,
+    setCodeByTaskId,
+    setActiveTaskByLesson,
+    setActiveDrill,
+    setDrillResponse,
+    setMobilePane: nav.setMobilePane,
+    setJumpRequest,
+    setIsRulesModalOpen,
+    setIsMentorOpen,
+    setMasteryNavRequest: nav.setMasteryNavRequest,
+    setEditorResetEpoch,
+    setQuirkError: coach.setQuirkError,
+    clearExecution: runner.clearExecution,
+    clearTransientCoachState,
+    resetTaskRunTracking: verifier.resetTaskRunTracking,
+    resetAllRunTracking: verifier.resetAllRunTracking,
+    warmSnippetsOnServer: runner.warmSnippetsOnServer,
+    abortTutor: coach.abortTutor,
+    abortAllTutor: coach.abortAllTutor,
+    callTutorStream: coach.callTutorStream,
+    sendMentorMessage: mentor.sendMessage,
+    clearMentorHistory: mentor.clearHistory,
+    replaceMentorHistory: mentor.replaceHistory,
+    applyImportedProgress,
+    resetAllStoredProgress,
+    handleLoadMiniTask,
+  });
+
+  // Independently memoized domain slices so typing, streaming, or tab changes only re-render affected panes
+  const shellState = useMemo<ShellStateValue>(
+    () => ({
+      totalLessons: DEFAULT_LESSONS.length,
+      completedLessonsCount: completedLessons.length,
+      isMentorOpen,
+      isRulesModalOpen,
+      isDesktop,
+      mobilePane: nav.mobilePane,
+      setMobilePane: nav.setMobilePane,
+      editorSplitPct,
+      setEditorSplitPct,
+      isDraggingSplit,
+      setIsDraggingSplit,
+      handleToggleMentor: handlers.handleToggleMentor,
+      handleOpenRulesModal: handlers.handleOpenRulesModal,
+    }),
     [
-      abortAllTutor,
-      applyImportedProgress,
-      clearExecution,
-      clearTransientCoachState,
-      replaceMentorHistory,
-      resetAllRunTracking,
-      setMasteryNavRequest,
-      setQuirkError,
+      completedLessons.length,
+      editorSplitPct,
+      handlers.handleOpenRulesModal,
+      handlers.handleToggleMentor,
+      isDesktop,
+      isDraggingSplit,
+      isMentorOpen,
+      isRulesModalOpen,
+      nav.mobilePane,
+      nav.setMobilePane,
+      setEditorSplitPct,
     ]
   );
 
-  const handleResetAllProgress = useCallback(() => {
-    clearExecution();
-    abortAllTutor();
-    resetAllStoredProgress();
-    clearTransientCoachState();
-    setQuirkError(null);
-    resetAllRunTracking();
-    setMasteryNavRequest(null);
-    setEditorResetEpoch((n) => n + 1);
-    clearMentorHistory();
-  }, [
-    abortAllTutor,
-    clearExecution,
-    clearMentorHistory,
-    clearTransientCoachState,
-    resetAllRunTracking,
-    resetAllStoredProgress,
-    setMasteryNavRequest,
-    setQuirkError,
-  ]);
-
-  const handleToggleMentor = useCallback(() => setIsMentorOpen((open) => !open), []);
-  const handleCloseMentor = useCallback(() => setIsMentorOpen(false), []);
-
-  const handleAskCoachFromEditor = useCallback(() => {
-    setMobilePane('output');
-    void callTutorStream('explain-error');
-  }, [callTutorStream, setMobilePane]);
-
-  const handleLoadNextTask = useCallback(() => {
-    if (nextTaskInLesson) handleLoadMiniTask(nextTaskInLesson);
-  }, [handleLoadMiniTask, nextTaskInLesson]);
-
-  const handleExplainError = useCallback(() => {
-    void callTutorStream('explain-error');
-  }, [callTutorStream]);
-
-  const handleCheckDrillCode = useCallback(() => {
-    setMobilePane('output');
-    void callTutorStream('check-code');
-  }, [callTutorStream, setMobilePane]);
-
-  // Throttle split-bar dragging via requestAnimationFrame + live CSS custom property
-  // so pointermove causes zero React re-renders and commits state once on pointerup.
-  useEffect(() => {
-    if (!isDraggingSplit) return;
-    let rafId: number | null = null;
-    let pendingPct: number | null = null;
-
-    const handlePointerMove = (e: PointerEvent) => {
-      const workspace = document.getElementById('right-ide-stack');
-      if (!workspace) return;
-      const rect = workspace.getBoundingClientRect();
-      if (rect.height <= 0) return;
-      const rawPct = ((e.clientY - rect.top) / rect.height) * 100;
-      const clamped = Math.min(76, Math.max(28, rawPct));
-      pendingPct = clamped;
-      if (rafId === null) {
-        rafId = window.requestAnimationFrame(() => {
-          rafId = null;
-          if (pendingPct !== null) {
-            workspace.style.setProperty('--editor-split-pct', `${pendingPct}%`);
-          }
-        });
-      }
-    };
-    const handlePointerUp = () => {
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-      if (pendingPct !== null) {
-        setEditorSplitPct(pendingPct);
-      }
-      setIsDraggingSplit(false);
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-    return () => {
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-      }
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-    };
-  }, [isDraggingSplit, setEditorSplitPct]);
-
-  const nextLessonLabel = useMemo(() => {
-    const { next } = getAdjacentLessons(activeLesson.id);
-    return next ? `Lesson ${next.id}: ${next.title}` : null;
-  }, [activeLesson.id]);
-
-  const main = useMemo(
+  const lessonPaneState = useMemo<LessonPaneStateValue>(
     () => ({
-      activeLesson,
+      paneTab: nav.leftPaneTab,
+      onPaneTabChange: nav.handleLeftPaneTabChange,
+      lesson: activeLesson,
+      lessons: DEFAULT_LESSONS,
       completedLessons,
-      completedTaskIds,
-      codeByLesson,
-      modifiedLessonIds,
-      currentCode,
-      activeTaskMeta,
-      activeDrill,
-      drillResponse,
-      errorCountsByLesson,
-      activeLessonErrorCounts,
-      rules,
-      setRules,
-      editorSplitPct,
-      setEditorSplitPct,
-      quirkHistory,
-      allQuirkHistory,
-      masteryStats,
-      setMasteryStats,
-      aiPredictQuestions,
-      addAiPredictQuestion,
-      syntaxHintUsedTaskIds,
-      taskAttemptsById,
-      lastPassingCodeByTaskId,
-      canRestoreLastPass,
-      progressSummary,
-      clearQuirkHistory,
-      clearErrorCounts,
-      toggleLessonComplete,
-      toggleTaskComplete,
-      exportProgress: exportProgressWithMentor,
-      leftPaneTab,
-      mobilePane,
-      setMobilePane,
-      isDesktop,
-      isRulesModalOpen,
-      isMentorOpen,
-      isDraggingSplit,
-      setIsDraggingSplit,
-      rustRuntime,
-      preFlightSuppression,
-      activeTaskSpec,
-      taskVerification,
-      nextTaskInLesson,
+      totalLessons: DEFAULT_LESSONS.length,
       nextLessonLabel,
-      jumpRequest,
-      editorResetEpoch,
-      drillConfig,
-      setDrillConfig,
-      masteryNavRequest,
-      quirkPrefillRequest,
-      nextBestAction,
-      specWarnings,
-      executeResult,
-      isRunningRust,
-      runSeq,
-      runRust,
-      diagnostics,
-      isOutputStale,
-      isTutorLoading,
-      tutorLoadingMode,
-      tutorError,
-      errorExplanation,
-      drillCheckResult,
-      isQuirkLoading,
-      pendingQuirkQuestion,
-      quirkError,
-      askQuirk,
-      generatePredictQuiz,
-      abortTutor,
-      abortQuirk,
-      prefetchSingleDrill,
-      mentorSnapshot,
-      mentorNudge,
-      mentorMessages,
-      isMentorLoading,
-      mentorError,
-      mentorLastFailedPrompt,
-      sendMentorMessage,
-      cancelMentor,
-      clearMentorHistory,
-      retryMentorLastPrompt,
-      handleSelectLesson,
-      handlePrefetchLesson,
-      handlePrefetchCode,
-      handleCodeChange,
-      handleResetEditor,
-      handleRestoreLastPassingCode,
-      handleFormatEditor,
-      handleLoadMiniTask,
-      handleLoadLessonStarter,
-      handleLoadDrillCode,
-      handleLoadPracticeCode,
-      handleRunDrill,
-      handleJumpToLine,
-      handleOpenRulesModal,
-      handleCloseRulesModal,
-      handleSelectActiveDrillPreview,
-      handleImportProgress,
-      handleResetAllProgress,
-      handleSyntaxHintRevealed,
-      handleVerifyLessonMastery,
-      handleExecuteNextBestAction,
-      handleExecuteMentorAction,
-      handleEscalateQuirkToMentor,
-      handleToggleMentor,
-      handleCloseMentor,
-      handleNextLesson,
-      handleAskCoachFromEditor,
-      handleLeftPaneTabChange,
-      handleOpenQuirkChat,
-      handleLoadNextTask,
-      handleExplainError,
-      handleCheckDrillCode,
+      customNote: rules.lessonNotes[activeLesson.id] ?? '',
+      isLessonCompleted: completedLessons.includes(activeLesson.id),
+      completedTaskIds,
+      activeTaskId: activeTaskMeta.id,
+      modifiedLessonIds,
+      errorCountsByLesson,
+      lessonErrorCounts: activeLessonErrorCounts,
+      masteryStats,
+      taskAttemptsById,
+      syntaxHintUsedTaskIds,
+      nextBestAction: nav.nextBestAction,
+      onSelectLesson: handleSelectLesson,
+      onPrefetchLesson: handlers.handlePrefetchLesson,
+      onClearErrorCounts: clearErrorCounts,
+      onToggleLessonComplete: toggleLessonComplete,
+      onToggleTaskComplete: toggleTaskComplete,
+      onLoadMiniTask: handleLoadMiniTask,
+      onLoadLessonStarter: handlers.handleLoadLessonStarter,
+      onPrefetchCode: handlers.handlePrefetchCode,
+      onNextLesson: nav.handleNextLesson,
+      onVerifyLessonMastery: nav.handleVerifyLessonMastery,
+      onExecuteNextBestAction: nav.handleExecuteNextBestAction,
+      onSyntaxHintRevealed: verifier.handleSyntaxHintRevealed,
     }),
     [
       activeLesson,
+      activeLessonErrorCounts,
+      activeTaskMeta.id,
+      clearErrorCounts,
       completedLessons,
       completedTaskIds,
-      codeByLesson,
-      modifiedLessonIds,
-      currentCode,
-      activeTaskMeta,
-      activeDrill,
-      drillResponse,
       errorCountsByLesson,
-      activeLessonErrorCounts,
-      rules,
-      setRules,
-      editorSplitPct,
-      setEditorSplitPct,
-      quirkHistory,
-      allQuirkHistory,
+      handleLoadMiniTask,
+      handleSelectLesson,
+      handlers.handleLoadLessonStarter,
+      handlers.handlePrefetchCode,
+      handlers.handlePrefetchLesson,
       masteryStats,
-      setMasteryStats,
-      aiPredictQuestions,
-      addAiPredictQuestion,
+      modifiedLessonIds,
+      nav.handleExecuteNextBestAction,
+      nav.handleLeftPaneTabChange,
+      nav.handleNextLesson,
+      nav.handleVerifyLessonMastery,
+      nav.leftPaneTab,
+      nav.nextBestAction,
+      nextLessonLabel,
+      rules.lessonNotes,
       syntaxHintUsedTaskIds,
       taskAttemptsById,
-      lastPassingCodeByTaskId,
-      canRestoreLastPass,
-      progressSummary,
-      clearQuirkHistory,
-      clearErrorCounts,
       toggleLessonComplete,
       toggleTaskComplete,
-      exportProgressWithMentor,
-      leftPaneTab,
-      mobilePane,
-      setMobilePane,
-      isDesktop,
-      isRulesModalOpen,
-      isMentorOpen,
-      isDraggingSplit,
-      setIsDraggingSplit,
-      rustRuntime,
-      preFlightSuppression,
-      activeTaskSpec,
-      taskVerification,
-      nextTaskInLesson,
-      nextLessonLabel,
-      jumpRequest,
-      editorResetEpoch,
-      drillConfig,
-      setDrillConfig,
-      masteryNavRequest,
-      quirkPrefillRequest,
-      nextBestAction,
-      specWarnings,
-      executeResult,
-      isRunningRust,
-      runSeq,
-      runRust,
-      diagnostics,
-      isOutputStale,
-      isTutorLoading,
-      tutorLoadingMode,
-      tutorError,
-      errorExplanation,
-      drillCheckResult,
-      isQuirkLoading,
-      pendingQuirkQuestion,
-      quirkError,
-      askQuirk,
-      generatePredictQuiz,
-      abortTutor,
-      abortQuirk,
-      prefetchSingleDrill,
-      mentorSnapshot,
-      mentorNudge,
-      mentorMessages,
-      isMentorLoading,
-      mentorError,
-      mentorLastFailedPrompt,
-      sendMentorMessage,
-      cancelMentor,
-      clearMentorHistory,
-      retryMentorLastPrompt,
-      handleSelectLesson,
-      handlePrefetchLesson,
-      handlePrefetchCode,
-      handleCodeChange,
-      handleResetEditor,
-      handleRestoreLastPassingCode,
-      handleFormatEditor,
-      handleLoadMiniTask,
-      handleLoadLessonStarter,
-      handleLoadDrillCode,
-      handleLoadPracticeCode,
-      handleRunDrill,
-      handleJumpToLine,
-      handleOpenRulesModal,
-      handleCloseRulesModal,
-      handleSelectActiveDrillPreview,
-      handleImportProgress,
-      handleResetAllProgress,
-      handleSyntaxHintRevealed,
-      handleVerifyLessonMastery,
-      handleExecuteNextBestAction,
-      handleExecuteMentorAction,
-      handleEscalateQuirkToMentor,
-      handleToggleMentor,
-      handleCloseMentor,
-      handleNextLesson,
-      handleAskCoachFromEditor,
-      handleLeftPaneTabChange,
-      handleOpenQuirkChat,
-      handleLoadNextTask,
-      handleExplainError,
-      handleCheckDrillCode,
+      verifier.handleSyntaxHintRevealed,
     ]
   );
 
-  const tutorStream = useMemo(
-    () => ({ streamingText, tutorStatusText }),
-    [streamingText, tutorStatusText]
+  const masteryPaneState = useMemo<MasteryPaneStateValue>(
+    () => ({
+      activeLesson,
+      lessons: DEFAULT_LESSONS,
+      completedLessons,
+      errorCountsByLesson,
+      masteryStats,
+      onUpdateMasteryStats: setMasteryStats,
+      aiPredictQuestions,
+      onAddAiPredictQuestion: addAiPredictQuestion,
+      drillConfig: nav.drillConfig,
+      isTutorLoading: coach.isTutorLoading,
+      tutorLoadingMode: coach.tutorLoadingMode,
+      tutorError: coach.tutorError,
+      drillResponse,
+      drillCheckResult: coach.drillCheckResult,
+      activeDrill,
+      activeTaskSpec: verifier.activeTaskSpec,
+      onDrillConfigChange: nav.setDrillConfig,
+      onRunDrill: nav.handleRunDrill,
+      onPrefetchSingleDrill: coach.prefetchSingleDrill,
+      onCancelTutor: coach.abortTutor,
+      onLoadDrillCode: handlers.handleLoadDrillCode,
+      onSelectActiveDrillPreview: handlers.handleSelectActiveDrillPreview,
+      onLoadPracticeCode: handleLoadPracticeCode,
+      onGeneratePredictQuiz: coach.generatePredictQuiz,
+      navigationRequest: nav.masteryNavRequest,
+    }),
+    [
+      activeDrill,
+      activeLesson,
+      addAiPredictQuestion,
+      aiPredictQuestions,
+      coach.abortTutor,
+      coach.drillCheckResult,
+      coach.generatePredictQuiz,
+      coach.isTutorLoading,
+      coach.prefetchSingleDrill,
+      coach.tutorError,
+      coach.tutorLoadingMode,
+      completedLessons,
+      drillResponse,
+      errorCountsByLesson,
+      handleLoadPracticeCode,
+      handlers.handleLoadDrillCode,
+      handlers.handleSelectActiveDrillPreview,
+      masteryStats,
+      nav.drillConfig,
+      nav.handleRunDrill,
+      nav.masteryNavRequest,
+      nav.setDrillConfig,
+      setMasteryStats,
+      verifier.activeTaskSpec,
+    ]
   );
 
-  const quirkStream = useMemo(
-    () => ({ quirkStreamingText, quirkStatusText }),
-    [quirkStreamingText, quirkStatusText]
+  const quirkPaneState = useMemo<QuirkPaneStateValue>(
+    () => ({
+      lesson: activeLesson,
+      isQuirkLoading: coach.isQuirkLoading,
+      pendingQuirkQuestion: coach.pendingQuirkQuestion,
+      quirkError: coach.quirkError,
+      quirkHistory,
+      allQuirkHistory,
+      prefillRequest: nav.quirkPrefillRequest,
+      onAskQuirk: coach.askQuirk,
+      onClearQuirkHistory: clearQuirkHistory,
+      onCancelQuirk: coach.abortQuirk,
+      onEscalateToMentor: handlers.handleEscalateQuirkToMentor,
+    }),
+    [
+      activeLesson,
+      allQuirkHistory,
+      clearQuirkHistory,
+      coach.abortQuirk,
+      coach.askQuirk,
+      coach.isQuirkLoading,
+      coach.pendingQuirkQuestion,
+      coach.quirkError,
+      handlers.handleEscalateQuirkToMentor,
+      nav.quirkPrefillRequest,
+      quirkHistory,
+    ]
   );
 
-  const mentorStream = useMemo(
-    () => ({ mentorStreamingText, mentorStatusText }),
-    [mentorStreamingText, mentorStatusText]
+  const editorPaneState = useMemo<EditorPaneStateValue>(
+    () => ({
+      sessionKey: `${activeLesson.id}:${activeTaskMeta.id ?? activeTaskMeta.label}`,
+      code: currentCode,
+      activeContextLabel: activeTaskMeta.label,
+      isRunning: runner.isRunningRust,
+      diagnostics,
+      specWarnings,
+      jumpRequest,
+      resetEpoch: editorResetEpoch,
+      rustRuntime,
+      preFlightSuppression: verifier.preFlightSuppression,
+      canRestoreLastPass,
+      onChange: handlers.handleCodeChange,
+      onRun: runner.runRust,
+      onFormat: handlers.handleFormatEditor,
+      onReset: handlers.handleResetEditor,
+      onRestoreLastPass: handlers.handleRestoreLastPassingCode,
+      onAskCoach: handlers.handleAskCoachFromEditor,
+    }),
+    [
+      activeLesson.id,
+      activeTaskMeta.id,
+      activeTaskMeta.label,
+      canRestoreLastPass,
+      currentCode,
+      diagnostics,
+      editorResetEpoch,
+      handlers.handleAskCoachFromEditor,
+      handlers.handleCodeChange,
+      handlers.handleFormatEditor,
+      handlers.handleResetEditor,
+      handlers.handleRestoreLastPassingCode,
+      jumpRequest,
+      runner.isRunningRust,
+      runner.runRust,
+      rustRuntime,
+      specWarnings,
+      verifier.preFlightSuppression,
+    ]
   );
 
-  return { main, tutorStream, quirkStream, mentorStream };
-}
+  const coachOutputState = useMemo<CoachOutputStateValue>(
+    () => ({
+      lesson: activeLesson,
+      rustRuntime,
+      isRunningRust: runner.isRunningRust,
+      runSeq: runner.runSeq,
+      executeResult: runner.executeResult,
+      isOutputStale,
+      diagnostics,
+      taskVerification: verifier.taskVerification,
+      hasNextTaskInLesson: Boolean(nextTaskInLesson),
+      onLoadNextTask: handlers.handleLoadNextTask,
+      onVerifyLessonMastery: nav.handleVerifyLessonMastery,
+      isTutorLoading: coach.isTutorLoading,
+      tutorLoadingMode: coach.tutorLoadingMode,
+      tutorError: coach.tutorError,
+      errorExplanation: coach.errorExplanation,
+      drillCheckResult: coach.drillCheckResult,
+      activeDrill,
+      onExplainError: handlers.handleExplainError,
+      onCheckDrillCode: handlers.handleCheckDrillCode,
+      onOpenQuirkChat: nav.handleOpenQuirkChat,
+      onCancelTutor: coach.abortTutor,
+      onJumpToLine: handlers.handleJumpToLine,
+    }),
+    [
+      activeDrill,
+      activeLesson,
+      coach.abortTutor,
+      coach.drillCheckResult,
+      coach.errorExplanation,
+      coach.isTutorLoading,
+      coach.tutorError,
+      coach.tutorLoadingMode,
+      diagnostics,
+      handlers.handleCheckDrillCode,
+      handlers.handleExplainError,
+      handlers.handleJumpToLine,
+      handlers.handleLoadNextTask,
+      isOutputStale,
+      nav.handleOpenQuirkChat,
+      nav.handleVerifyLessonMastery,
+      nextTaskInLesson,
+      runner.executeResult,
+      runner.isRunningRust,
+      runner.runSeq,
+      rustRuntime,
+      verifier.taskVerification,
+    ]
+  );
 
-export type WorkbenchContextValue = ReturnType<typeof useWorkbenchController>['main'];
+  const mentorDrawerState = useMemo<MentorDrawerStateValue>(
+    () => ({
+      isOpen: isMentorOpen,
+      onClose: handlers.handleCloseMentor,
+      snapshot: mentorSnapshot,
+      nudge: mentorNudge,
+      messages: mentor.messages,
+      isLoading: mentor.isLoading,
+      error: mentor.error,
+      lastFailedPrompt: mentor.lastFailedPrompt,
+      onSendMessage: mentor.sendMessage,
+      onCancel: mentor.cancelMentor,
+      onClearHistory: mentor.clearHistory,
+      onRetry: mentor.retryLastPrompt,
+      onExecuteAction: nav.handleExecuteMentorAction,
+    }),
+    [
+      handlers.handleCloseMentor,
+      isMentorOpen,
+      mentor.cancelMentor,
+      mentor.clearHistory,
+      mentor.error,
+      mentor.isLoading,
+      mentor.lastFailedPrompt,
+      mentor.messages,
+      mentor.retryLastPrompt,
+      mentor.sendMessage,
+      mentorNudge,
+      mentorSnapshot,
+      nav.handleExecuteMentorAction,
+    ]
+  );
 
-export interface TutorStreamContextValue {
-  streamingText: string;
-  tutorStatusText: string;
-}
+  const rulesModalState = useMemo<RulesModalStateValue>(
+    () => ({
+      isOpen: isRulesModalOpen,
+      rules,
+      progressSummary,
+      onExportProgress: exportProgressWithMentor,
+      onImportProgress: handlers.handleImportProgress,
+      onResetAllProgress: handlers.handleResetAllProgress,
+      onSave: setRules,
+      onClose: handlers.handleCloseRulesModal,
+    }),
+    [
+      exportProgressWithMentor,
+      handlers.handleCloseRulesModal,
+      handlers.handleImportProgress,
+      handlers.handleResetAllProgress,
+      isRulesModalOpen,
+      progressSummary,
+      rules,
+      setRules,
+    ]
+  );
 
-export interface QuirkStreamContextValue {
-  quirkStreamingText: string;
-  quirkStatusText: string;
-}
+  const tutorStream = useMemo<TutorStreamContextValue>(
+    () => ({ streamingText: coach.streamingText, tutorStatusText: coach.tutorStatusText }),
+    [coach.streamingText, coach.tutorStatusText]
+  );
+  const quirkStream = useMemo<QuirkStreamContextValue>(
+    () => ({
+      quirkStreamingText: coach.quirkStreamingText,
+      quirkStatusText: coach.quirkStatusText,
+    }),
+    [coach.quirkStreamingText, coach.quirkStatusText]
+  );
+  const mentorStream = useMemo<MentorStreamContextValue>(
+    () => ({
+      mentorStreamingText: mentor.streamingText,
+      mentorStatusText: mentor.statusText,
+    }),
+    [mentor.streamingText, mentor.statusText]
+  );
 
-export interface MentorStreamContextValue {
-  mentorStreamingText: string;
-  mentorStatusText: string;
-}
-
-const DEFAULT_TUTOR_STREAM: TutorStreamContextValue = {
-  streamingText: '',
-  tutorStatusText: '',
-};
-const DEFAULT_QUIRK_STREAM: QuirkStreamContextValue = {
-  quirkStreamingText: '',
-  quirkStatusText: '',
-};
-const DEFAULT_MENTOR_STREAM: MentorStreamContextValue = {
-  mentorStreamingText: '',
-  mentorStatusText: '',
-};
-
-const WorkbenchContext = createContext<WorkbenchContextValue | null>(null);
-const TutorStreamContext = createContext<TutorStreamContextValue>(DEFAULT_TUTOR_STREAM);
-const QuirkStreamContext = createContext<QuirkStreamContextValue>(DEFAULT_QUIRK_STREAM);
-const MentorStreamContext = createContext<MentorStreamContextValue>(DEFAULT_MENTOR_STREAM);
-
-export function WorkbenchProvider({ children }: { children: ReactNode }) {
-  const controller = useWorkbenchController();
   return (
-    <WorkbenchContext.Provider value={controller.main}>
-      <TutorStreamContext.Provider value={controller.tutorStream}>
-        <QuirkStreamContext.Provider value={controller.quirkStream}>
-          <MentorStreamContext.Provider value={controller.mentorStream}>
-            {children}
-          </MentorStreamContext.Provider>
-        </QuirkStreamContext.Provider>
-      </TutorStreamContext.Provider>
-    </WorkbenchContext.Provider>
+    <ShellStateContext.Provider value={shellState}>
+      <LessonPaneContext.Provider value={lessonPaneState}>
+        <MasteryPaneContext.Provider value={masteryPaneState}>
+          <QuirkPaneContext.Provider value={quirkPaneState}>
+            <EditorPaneContext.Provider value={editorPaneState}>
+              <CoachOutputContext.Provider value={coachOutputState}>
+                <MentorDrawerContext.Provider value={mentorDrawerState}>
+                  <RulesModalContext.Provider value={rulesModalState}>
+                    <TutorStreamContext.Provider value={tutorStream}>
+                      <QuirkStreamContext.Provider value={quirkStream}>
+                        <MentorStreamContext.Provider value={mentorStream}>
+                          {children}
+                        </MentorStreamContext.Provider>
+                      </QuirkStreamContext.Provider>
+                    </TutorStreamContext.Provider>
+                  </RulesModalContext.Provider>
+                </MentorDrawerContext.Provider>
+              </CoachOutputContext.Provider>
+            </EditorPaneContext.Provider>
+          </QuirkPaneContext.Provider>
+        </MasteryPaneContext.Provider>
+      </LessonPaneContext.Provider>
+    </ShellStateContext.Provider>
   );
 }
-
-export function useWorkbench(): WorkbenchContextValue {
-  const ctx = useContext(WorkbenchContext);
-  if (!ctx) {
-    throw new Error('useWorkbench must be used inside a WorkbenchProvider');
-  }
-  return ctx;
-}
-
-export function useTutorStream(): TutorStreamContextValue {
-  return useContext(TutorStreamContext);
-}
-
-export function useQuirkStream(): QuirkStreamContextValue {
-  return useContext(QuirkStreamContext);
-}
-
-export function useMentorStream(): MentorStreamContextValue {
-  return useContext(MentorStreamContext);
-}
-

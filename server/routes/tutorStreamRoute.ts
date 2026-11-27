@@ -1,5 +1,4 @@
 import { Router, type RequestHandler } from 'express';
-import { ThinkingLevel } from '@google/genai';
 import { formatValidLessonRange, getLessonById } from '../../src/data/lessonRegistry.ts';
 import {
   buildSpecLockedSystemPrompt,
@@ -16,6 +15,7 @@ import {
 } from '../../src/utils/codeCacheKey.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
 import { createSseSession } from '../ai/sseSession.ts';
+import { runGeminiStreamWithFailover } from '../ai/streamFailover.ts';
 import {
   buildDeterministicCheckCodeFallback,
   buildDeterministicExplainFallback,
@@ -29,20 +29,15 @@ import {
   sanitizeRules,
 } from '../tutorPrompts.ts';
 import {
-  acquireGeminiSlot,
-  consumeStreamWithWatchdog,
   formatGeminiError,
   getCachedCheckCode,
   getCachedExplain,
   getCachedQuirk,
   getGeminiClient,
-  isTransientError,
   modelCircuitBreaker,
-  recordAiUsage,
   recordCacheHit,
   recordCacheMiss,
   recordDeterministicShortCircuit,
-  recordRouteSelection,
   runCoalescedStreamJob,
   runQuirkSnippetVerification,
   selectSmartModelRoute,
@@ -50,7 +45,6 @@ import {
   setCachedExplain,
   setCachedQuirk,
   shouldVerifyQuirkWithRustc,
-  withTimeout,
 } from '../aiRouter.ts';
 import type { GoogleGenAI } from '@google/genai';
 import type { TaskSpecCheck, TutorMode, TutorResponse } from '../../src/types/workbench.ts';
@@ -486,81 +480,21 @@ export function createTutorStreamRouter({
           drillRequirementCount: activeDrill?.requirements?.length ?? 0,
           breaker,
         });
-        let fullText = '';
-        let succeeded = false;
-        let lastErr: unknown;
-
-        for (let idx = 0; idx < attempts.length; idx++) {
-          const attempt = attempts[idx];
-          if (sharedSignal.aborted) break;
-          recordRouteSelection(attempt.model);
-
-          let release: (() => void) | null = null;
-          const attemptController = new AbortController();
-          const onSharedAbort = () => attemptController.abort(new Error('CLIENT_ABORTED'));
-          sharedSignal.addEventListener('abort', onSharedAbort, { once: true });
-          try {
-            release = await acquireGeminiSlot(sharedSignal);
-            if (idx > 0 && fullText.length > 0) {
-              // Wipe partial chunks from a failed mid-stream attempt before streaming fallback model
-              emit({ type: 'reset' });
-            }
-            fullText = '';
-            const openPromise = ai.models.generateContentStream({
-              model: attempt.model,
-              contents: promptText,
-              config: {
-                systemInstruction,
-                temperature: 0.3,
-                maxOutputTokens,
-                abortSignal: attemptController.signal,
-                ...(attempt.useThinking
-                  ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-                  : {}),
-              },
-            });
-            openPromise.catch(() => {});
-            const stream = await withTimeout(openPromise, openTimeoutMs, sharedSignal);
-
-            let lastUsage:
-              | { promptTokenCount?: number; candidatesTokenCount?: number }
-              | undefined;
-            await consumeStreamWithWatchdog({
-              stream,
-              attemptController,
-              parentSignal: sharedSignal,
-              chunkIdleTimeoutMs,
-              totalDeadlineMs: totalStreamTimeoutMs,
-              onChunk: (chunk) => {
-                if (chunk.usageMetadata) {
-                  lastUsage = chunk.usageMetadata;
-                }
-                const piece = chunk.text ?? '';
-                if (piece) {
-                  fullText += piece;
-                  emit({ type: 'chunk', text: piece });
-                }
-              },
-            });
-            if (sharedSignal.aborted) break;
-            recordAiUsage(lastUsage);
-            breaker.recordSuccess(attempt.model);
-            succeeded = true;
-            break;
-          } catch (err) {
-            attemptController.abort();
-            lastErr = err;
-            if (sharedSignal.aborted) break;
-            if (isTransientError(err)) {
-              breaker.recordFailure(attempt.model);
-              continue;
-            }
-            break;
-          } finally {
-            sharedSignal.removeEventListener('abort', onSharedAbort);
-            release?.();
-          }
-        }
+        const { succeeded, fullText, lastError: lastErr } = await runGeminiStreamWithFailover({
+          ai,
+          attempts,
+          breaker,
+          systemInstruction,
+          contents: promptText,
+          temperature: 0.3,
+          maxOutputTokens,
+          signal: sharedSignal,
+          openTimeoutMs,
+          chunkIdleTimeoutMs,
+          totalStreamTimeoutMs,
+          onChunk: (piece) => emit({ type: 'chunk', text: piece }),
+          onReset: () => emit({ type: 'reset' }),
+        });
 
         if (!sharedSignal.aborted) {
           if (succeeded) {

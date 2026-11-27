@@ -2,90 +2,43 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Flame, Timer } from 'lucide-react';
 import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
+import { useMasteryPaneState } from '../context/WorkbenchContext';
 import { DrillLabTab } from './mastery/DrillLabTab';
 import { PredictTab } from './mastery/PredictTab';
 import { SprintTab } from './mastery/SprintTab';
-import type {
-  ActiveDrillContext,
-  ActiveTaskSpecContext,
-  DrillConfig,
-  LessonSpec,
-  MasteryNavigationRequest,
-  MasteryStats,
-  PredictQuestion,
-  TutorMode,
-  TutorResponse,
-} from '../types/workbench';
+import type { DrillConfig } from '../types/workbench';
 
 const MASTERY_TABS = ['predict', 'sprint', 'focused'] as const;
 export type MasteryTab = (typeof MASTERY_TABS)[number];
 
-interface MasteryViewProps {
-  activeLesson: LessonSpec;
-  lessons: LessonSpec[];
-  completedLessons?: number[];
-  errorCountsByLesson?: Record<number, Record<string, number>>;
-  masteryStats: MasteryStats;
-  onUpdateMasteryStats: (
-    updater: MasteryStats | ((prev: MasteryStats) => MasteryStats)
-  ) => void;
-  aiPredictQuestions: PredictQuestion[];
-  onAddAiPredictQuestion: (question: PredictQuestion) => void;
-  drillConfig: DrillConfig;
-  isTutorLoading: boolean;
-  tutorLoadingMode: TutorMode | null;
-  tutorError: string | null;
-  drillResponse: TutorResponse | null;
-  drillCheckResult: TutorResponse | null;
-  activeDrill: ActiveDrillContext | null;
-  activeTaskSpec: ActiveTaskSpecContext | null;
-  onDrillConfigChange: (next: DrillConfig) => void;
-  onRunDrill: (
-    mode: 'scratch-challenge' | 'fix-bug' | 'check-code',
-    configOverride?: DrillConfig
-  ) => void;
-  onPrefetchSingleDrill?: (
-    mode: 'scratch-challenge' | 'fix-bug',
-    config?: DrillConfig
-  ) => void;
-  onCancelTutor?: () => void;
-  onLoadDrillCode: (code: string, title: string, drillContext?: ActiveDrillContext) => void;
-  onSelectActiveDrillPreview?: () => void;
-  onLoadPracticeCode: (code: string, title: string) => void;
-  onGeneratePredictQuiz: (
-    config: DrillConfig,
-    previousTitles: string[]
-  ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
-  navigationRequest?: MasteryNavigationRequest | null;
-}
-
-export const MasteryView = memo(function MasteryView({
-  activeLesson,
-  lessons,
-  completedLessons = [],
-  errorCountsByLesson = {},
-  masteryStats: stats,
-  onUpdateMasteryStats,
-  aiPredictQuestions,
-  onAddAiPredictQuestion,
-  drillConfig,
-  isTutorLoading,
-  tutorLoadingMode,
-  tutorError,
-  drillResponse,
-  drillCheckResult,
-  activeDrill,
-  activeTaskSpec,
-  onDrillConfigChange,
-  onRunDrill,
-  onPrefetchSingleDrill,
-  onCancelTutor,
-  onLoadDrillCode,
-  onSelectActiveDrillPreview,
-  onLoadPracticeCode,
-  onGeneratePredictQuiz,
-  navigationRequest,
-}: MasteryViewProps) {
+export const MasteryView = memo(function MasteryView() {
+  const {
+    activeLesson,
+    lessons,
+    completedLessons,
+    errorCountsByLesson,
+    masteryStats: stats,
+    onUpdateMasteryStats,
+    aiPredictQuestions,
+    onAddAiPredictQuestion,
+    drillConfig,
+    isTutorLoading,
+    tutorLoadingMode,
+    tutorError,
+    drillResponse,
+    drillCheckResult,
+    activeDrill,
+    activeTaskSpec,
+    onDrillConfigChange,
+    onRunDrill,
+    onPrefetchSingleDrill,
+    onCancelTutor,
+    onLoadDrillCode,
+    onSelectActiveDrillPreview,
+    onLoadPracticeCode,
+    onGeneratePredictQuiz,
+    navigationRequest,
+  } = useMasteryPaneState();
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
   const [reviewMissedToken, setReviewMissedToken] = useState<number>(0);
 

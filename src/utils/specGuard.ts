@@ -6,66 +6,21 @@ import type {
 } from '../types/workbench.ts';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { formatValidLessonRange } from '../data/lessonRegistry.ts';
-import { LruCache } from './lruCache.ts';
-import { tokenizeRust, type RustToken } from './rustHighlighter.ts';
+import {
+  getCachedRustTokens,
+  hasBalancedRustDelimiters,
+  stripRustComments,
+} from './rustLexer.ts';
+
+export { hasBalancedRustDelimiters, stripRustComments };
 
 export interface ForbiddenMatch {
   concept: string;
   snippet: string;
 }
 
-const MAX_TOKEN_CACHE = 8;
-const rustTokenLru = new LruCache<string, RustToken[]>({ maxSize: MAX_TOKEN_CACHE });
-
-function getCachedRustTokens(code: string): RustToken[] {
-  const hit = rustTokenLru.get(code);
-  if (hit) return hit;
-  const tokens = tokenizeRust(code);
-  rustTokenLru.set(code, tokens);
-  return tokens;
-}
-
 /**
- * Strips Rust line (//) and block (/* ... *\/) comments while keeping all real code tokens intact.
- * Used by deterministic task verification so comment text cannot cause false passes or false failures.
- */
-export function stripRustComments(code: string): string {
-  const tokens = getCachedRustTokens(code);
-  return tokens.map((tok) => (tok.type === 'comment' ? ' ' : tok.value)).join('');
-}
-
-/**
- * Verifies balanced `{}` / `()` / `[]` delimiters using the shared Rust tokenizer
- * so braces inside comments, string literals, or char literals never cause false positives.
- */
-export function hasBalancedRustDelimiters(code: string): boolean {
-  const tokens = getCachedRustTokens(code);
-  const stack: string[] = [];
-  for (const tok of tokens) {
-    if (tok.type === 'comment' || tok.type === 'string' || tok.type === 'char') {
-      continue;
-    }
-    for (let i = 0; i < tok.value.length; i++) {
-      const ch = tok.value[i];
-      if (ch === '{' || ch === '(' || ch === '[') {
-        stack.push(ch);
-      } else if (ch === '}' || ch === ')' || ch === ']') {
-        const open = stack.pop();
-        if (
-          (ch === '}' && open !== '{') ||
-          (ch === ')' && open !== '(') ||
-          (ch === ']' && open !== '[')
-        ) {
-          return false;
-        }
-      }
-    }
-  }
-  return stack.length === 0;
-}
-
-/**
- * Strips Rust comments and format string literals inside println!(...) using the Rust tokenizer
+ * Strips Rust comments and format string literals inside println!(...) using the Rust lexer
  * so forbidden-syntax checks inspect real Rust code rather than comment text or display text.
  */
 export function stripCommentsAndPrintlnFormats(code: string): string {

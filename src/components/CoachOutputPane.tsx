@@ -1,68 +1,34 @@
 import { memo, useMemo } from 'react';
 import { ClipboardCheck, Loader2, MessageSquare, Terminal } from 'lucide-react';
-import { useTutorStream } from '../context/WorkbenchContext';
+import { useCoachOutputState, useTutorStream } from '../context/WorkbenchContext';
 import { cleanStreamingPreview } from '../utils/sseParser';
 import { CompilerOutputView } from './CompilerOutputView';
-import type {
-  ActiveDrillContext,
-  LessonSpec,
-  RustcDiagnostic,
-  RustExecuteResult,
-  RustRuntimeInfo,
-  TaskVerificationResult,
-  TutorMode,
-  TutorResponse,
-} from '../types/workbench';
 
-interface CoachOutputPaneProps {
-  lesson: LessonSpec;
-  rustRuntime?: RustRuntimeInfo;
-  isRunningRust: boolean;
-  runSeq?: number;
-  executeResult: RustExecuteResult | null;
-  isOutputStale?: boolean;
-  diagnostics: RustcDiagnostic[];
-  taskVerification: TaskVerificationResult | null;
-  hasNextTaskInLesson: boolean;
-  onLoadNextTask: () => void;
-  onVerifyLessonMastery?: () => void;
-  isTutorLoading: boolean;
-  tutorLoadingMode: TutorMode | null;
-  tutorError: string | null;
-  errorExplanation: TutorResponse | null;
-  drillCheckResult: TutorResponse | null;
-  activeDrill: ActiveDrillContext | null;
-  onExplainError: () => void;
-  onCheckDrillCode: () => void;
-  onOpenQuirkChat: (prefillQuestion: string) => void;
-  onCancelTutor?: () => void;
-  onJumpToLine: (line: number) => void;
-}
-
-export const CoachOutputPane = memo(function CoachOutputPane({
-  lesson,
-  rustRuntime,
-  isRunningRust,
-  runSeq = 0,
-  executeResult,
-  isOutputStale = false,
-  diagnostics,
-  taskVerification,
-  hasNextTaskInLesson,
-  onLoadNextTask,
-  onVerifyLessonMastery,
-  isTutorLoading,
-  tutorLoadingMode,
-  tutorError,
-  errorExplanation,
-  drillCheckResult,
-  activeDrill,
-  onExplainError,
-  onCheckDrillCode,
-  onOpenQuirkChat,
-  onCancelTutor,
-  onJumpToLine,
-}: CoachOutputPaneProps) {
+export const CoachOutputPane = memo(function CoachOutputPane() {
+  const {
+    lesson,
+    rustRuntime,
+    isRunningRust,
+    runSeq,
+    executeResult,
+    isOutputStale,
+    diagnostics,
+    taskVerification,
+    hasNextTaskInLesson,
+    onLoadNextTask,
+    onVerifyLessonMastery,
+    isTutorLoading,
+    tutorLoadingMode,
+    tutorError,
+    errorExplanation,
+    drillCheckResult,
+    activeDrill,
+    onExplainError,
+    onCheckDrillCode,
+    onOpenQuirkChat,
+    onCancelTutor,
+    onJumpToLine,
+  } = useCoachOutputState();
   const { streamingText, tutorStatusText } = useTutorStream();
   const liveStreamBody = useMemo(
     () => (streamingText ? cleanStreamingPreview(streamingText) : ''),

@@ -17,26 +17,11 @@ import {
   User,
 } from 'lucide-react';
 import { LESSON_QUIRK_PROMPTS } from '../data/rustQuirks';
-import { useQuirkStream } from '../context/WorkbenchContext';
+import { useQuirkPaneState, useQuirkStream } from '../context/WorkbenchContext';
 import { isContextDependentQuirk } from '../utils/specGuard';
 import { cleanStreamingPreview } from '../utils/sseParser';
 import { InlineFormattedText } from './InlineFormattedText';
-import type { AskQuirkOptions } from '../hooks/useTutorCoach';
-import type { LessonSpec, QuirkQAItem } from '../types/workbench';
-
-interface QuirkQAViewProps {
-  lesson: LessonSpec;
-  isQuirkLoading: boolean;
-  pendingQuirkQuestion: string;
-  quirkError: string | null;
-  quirkHistory: QuirkQAItem[];
-  allQuirkHistory?: QuirkQAItem[];
-  prefillRequest: { text: string; seq: number } | null;
-  onAskQuirk: (question: string, options?: AskQuirkOptions) => void;
-  onClearQuirkHistory: (scope?: 'lesson' | 'all') => void;
-  onCancelQuirk?: () => void;
-  onEscalateToMentor?: (prompt: string) => void;
-}
+import type { QuirkQAItem } from '../types/workbench';
 
 interface QuirkThread {
   threadId: string;
@@ -45,19 +30,20 @@ interface QuirkThread {
   lastUpdatedAt: number;
 }
 
-export const QuirkQAView = memo(function QuirkQAView({
-  lesson,
-  isQuirkLoading,
-  pendingQuirkQuestion,
-  quirkError,
-  quirkHistory,
-  allQuirkHistory,
-  prefillRequest,
-  onAskQuirk,
-  onClearQuirkHistory,
-  onCancelQuirk,
-  onEscalateToMentor,
-}: QuirkQAViewProps) {
+export const QuirkQAView = memo(function QuirkQAView() {
+  const {
+    lesson,
+    isQuirkLoading,
+    pendingQuirkQuestion,
+    quirkError,
+    quirkHistory,
+    allQuirkHistory,
+    prefillRequest,
+    onAskQuirk,
+    onClearQuirkHistory,
+    onCancelQuirk,
+    onEscalateToMentor,
+  } = useQuirkPaneState();
   const { quirkStreamingText, quirkStatusText } = useQuirkStream();
   const liveStreamBody = useMemo(
     () => (quirkStreamingText ? cleanStreamingPreview(quirkStreamingText) : ''),

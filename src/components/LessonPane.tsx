@@ -11,7 +11,7 @@ import {
   MessageSquare,
   Target,
 } from 'lucide-react';
-import type { NextBestAction } from '../utils/learningCompass';
+import { useLessonPaneState } from '../context/WorkbenchContext';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { MasteryView } from './MasteryView';
 import { QuirkQAView } from './QuirkQAView';
@@ -19,161 +19,45 @@ import { CoursesTab } from './lesson/CoursesTab';
 import { GlossaryTab } from './lesson/GlossaryTab';
 import { LessonGuideTab } from './lesson/LessonGuideTab';
 import { SpecRefTab } from './lesson/SpecRefTab';
-import type { AskQuirkOptions } from '../hooks/useTutorCoach';
-import type {
-  ActiveDrillContext,
-  ActiveTaskSpecContext,
-  DrillConfig,
-  LessonSpec,
-  MasteryNavigationRequest,
-  MasteryStats,
-  MiniTask,
-  PredictQuestion,
-  QuirkQAItem,
-  TutorMode,
-  TutorResponse,
-} from '../types/workbench';
+import type { MiniTask } from '../types/workbench';
 
 const PANE_TABS = ['lesson', 'courses', 'mastery', 'quirk'] as const;
 export type LeftPaneTab = (typeof PANE_TABS)[number];
 const SUB_TABS = ['guide', 'glossary', 'reference'] as const;
 
-interface LessonPaneProps {
-  paneTab: LeftPaneTab;
-  onPaneTabChange: (tab: LeftPaneTab) => void;
-  lesson: LessonSpec;
-  lessons: LessonSpec[];
-  completedLessons: number[];
-  totalLessons: number;
-  nextLessonLabel: string | null;
-  customNote: string;
-  isLessonCompleted: boolean;
-  completedTaskIds: string[];
-  activeTaskId: string | null;
-  modifiedLessonIds?: ReadonlySet<number>;
-  errorCountsByLesson?: Record<number, Record<string, number>>;
-  lessonErrorCounts?: Record<string, number>;
-  onSelectLesson: (id: number) => void;
-  onPrefetchLesson?: (id: number) => void;
-  onClearErrorCounts: () => void;
-  onToggleLessonComplete: (lessonId: number) => void;
-  onToggleTaskComplete: (taskId: string) => void;
-  onLoadMiniTask: (task: MiniTask) => void;
-  onLoadLessonStarter: () => void;
-  onPrefetchCode?: (code: string) => void;
-  onNextLesson: () => void;
-  onVerifyLessonMastery?: () => void;
-  nextBestAction?: NextBestAction | null;
-  onExecuteNextBestAction?: (action: NextBestAction) => void;
-  taskAttemptsById?: Record<string, number>;
-  syntaxHintUsedTaskIds?: string[];
-  onSyntaxHintRevealed?: (taskId: string) => void;
-  masteryNavRequest?: MasteryNavigationRequest | null;
-  masteryStats: MasteryStats;
-  onUpdateMasteryStats: (
-    updater: MasteryStats | ((prev: MasteryStats) => MasteryStats)
-  ) => void;
-  aiPredictQuestions: PredictQuestion[];
-  onAddAiPredictQuestion: (question: PredictQuestion) => void;
-  drillConfig: DrillConfig;
-  isTutorLoading: boolean;
-  tutorLoadingMode: TutorMode | null;
-  tutorError: string | null;
-  drillResponse: TutorResponse | null;
-  drillCheckResult: TutorResponse | null;
-  activeDrill: ActiveDrillContext | null;
-  activeTaskSpec: ActiveTaskSpecContext | null;
-  onDrillConfigChange: (next: DrillConfig) => void;
-  onRunDrill: (
-    mode: 'scratch-challenge' | 'fix-bug' | 'check-code',
-    configOverride?: DrillConfig
-  ) => void;
-  onPrefetchSingleDrill?: (
-    mode: 'scratch-challenge' | 'fix-bug',
-    config?: DrillConfig
-  ) => void;
-  onCancelTutor?: () => void;
-  onLoadDrillCode: (code: string, title: string, drillContext?: ActiveDrillContext) => void;
-  onSelectActiveDrillPreview?: () => void;
-  onLoadPracticeCode: (code: string, title: string) => void;
-  onGeneratePredictQuiz: (
-    config: DrillConfig,
-    previousTitles: string[]
-  ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
-  isQuirkLoading: boolean;
-  pendingQuirkQuestion: string;
-  quirkError: string | null;
-  quirkHistory: QuirkQAItem[];
-  allQuirkHistory?: QuirkQAItem[];
-  quirkPrefillRequest: { text: string; seq: number } | null;
-  onAskQuirk: (question: string, options?: AskQuirkOptions) => void;
-  onClearQuirkHistory: (scope?: 'lesson' | 'all') => void;
-  onCancelQuirk?: () => void;
-  onEscalateToMentor?: (prompt: string) => void;
-}
-
-export const LessonPane = memo(function LessonPane({
-  paneTab,
-  onPaneTabChange,
-  lesson,
-  lessons,
-  completedLessons,
-  totalLessons,
-  nextLessonLabel,
-  customNote,
-  isLessonCompleted,
-  completedTaskIds,
-  activeTaskId,
-  modifiedLessonIds,
-  errorCountsByLesson = {},
-  lessonErrorCounts = {},
-  onSelectLesson,
-  onPrefetchLesson,
-  onClearErrorCounts,
-  onToggleLessonComplete,
-  onToggleTaskComplete,
-  onLoadMiniTask,
-  onLoadLessonStarter,
-  onPrefetchCode,
-  onNextLesson,
-  onVerifyLessonMastery,
-  nextBestAction,
-  onExecuteNextBestAction,
-  taskAttemptsById = {},
-  syntaxHintUsedTaskIds = [],
-  onSyntaxHintRevealed,
-  masteryNavRequest,
-  masteryStats,
-  onUpdateMasteryStats,
-  aiPredictQuestions,
-  onAddAiPredictQuestion,
-  drillConfig,
-  isTutorLoading,
-  tutorLoadingMode,
-  tutorError,
-  drillResponse,
-  drillCheckResult,
-  activeDrill,
-  activeTaskSpec,
-  onDrillConfigChange,
-  onRunDrill,
-  onPrefetchSingleDrill,
-  onCancelTutor,
-  onLoadDrillCode,
-  onSelectActiveDrillPreview,
-  onLoadPracticeCode,
-  onGeneratePredictQuiz,
-  isQuirkLoading,
-  pendingQuirkQuestion,
-  quirkError,
-  quirkHistory,
-  allQuirkHistory,
-  quirkPrefillRequest,
-  onAskQuirk,
-  onClearQuirkHistory,
-  onCancelQuirk,
-  onEscalateToMentor,
-}: LessonPaneProps) {
+export const LessonPane = memo(function LessonPane() {
+  const {
+    paneTab,
+    onPaneTabChange,
+    lesson,
+    lessons,
+    completedLessons,
+    totalLessons,
+    nextLessonLabel,
+    customNote,
+    isLessonCompleted,
+    completedTaskIds,
+    activeTaskId,
+    modifiedLessonIds,
+    errorCountsByLesson,
+    lessonErrorCounts,
+    masteryStats,
+    taskAttemptsById,
+    syntaxHintUsedTaskIds,
+    nextBestAction,
+    onSelectLesson,
+    onPrefetchLesson,
+    onClearErrorCounts,
+    onToggleLessonComplete,
+    onToggleTaskComplete,
+    onLoadMiniTask,
+    onLoadLessonStarter,
+    onPrefetchCode,
+    onNextLesson,
+    onVerifyLessonMastery,
+    onExecuteNextBestAction,
+    onSyntaxHintRevealed,
+  } = useLessonPaneState();
   const [activeSubTab, setActiveSubTab] = useState<'guide' | 'glossary' | 'reference'>('guide');
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
   const loadFlashTimerRef = useRef<number | null>(null);
@@ -448,19 +332,7 @@ export const LessonPane = memo(function LessonPane({
       {/* Full-Height Quirk Chat Interface (when Quirks tab is active) */}
       {paneTab === 'quirk' && (
         <div className="flex-1 min-h-0 overflow-hidden">
-          <QuirkQAView
-            lesson={lesson}
-            isQuirkLoading={isQuirkLoading}
-            pendingQuirkQuestion={pendingQuirkQuestion}
-            quirkError={quirkError}
-            quirkHistory={quirkHistory}
-            allQuirkHistory={allQuirkHistory}
-            prefillRequest={quirkPrefillRequest}
-            onAskQuirk={onAskQuirk}
-            onClearQuirkHistory={onClearQuirkHistory}
-            onCancelQuirk={onCancelQuirk}
-            onEscalateToMentor={onEscalateToMentor}
-          />
+          <QuirkQAView />
         </div>
       )}
 
@@ -488,35 +360,7 @@ export const LessonPane = memo(function LessonPane({
           />
         )}
 
-        {paneTab === 'mastery' && (
-          <MasteryView
-            activeLesson={lesson}
-            lessons={lessons}
-            completedLessons={completedLessons}
-            errorCountsByLesson={errorCountsByLesson}
-            masteryStats={masteryStats}
-            onUpdateMasteryStats={onUpdateMasteryStats}
-            aiPredictQuestions={aiPredictQuestions}
-            onAddAiPredictQuestion={onAddAiPredictQuestion}
-            drillConfig={drillConfig}
-            isTutorLoading={isTutorLoading}
-            tutorLoadingMode={tutorLoadingMode}
-            tutorError={tutorError}
-            drillResponse={drillResponse}
-            drillCheckResult={drillCheckResult}
-            activeDrill={activeDrill}
-            activeTaskSpec={activeTaskSpec}
-            onDrillConfigChange={onDrillConfigChange}
-            onRunDrill={onRunDrill}
-            onPrefetchSingleDrill={onPrefetchSingleDrill}
-            onCancelTutor={onCancelTutor}
-            onLoadDrillCode={onLoadDrillCode}
-            onSelectActiveDrillPreview={onSelectActiveDrillPreview}
-            onLoadPracticeCode={onLoadPracticeCode}
-            onGeneratePredictQuiz={onGeneratePredictQuiz}
-            navigationRequest={masteryNavRequest}
-          />
-        )}
+        {paneTab === 'mastery' && <MasteryView />}
 
         {paneTab === 'lesson' && activeSubTab === 'guide' && (
           <LessonGuideTab

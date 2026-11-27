@@ -27,6 +27,7 @@ import {
   type StreamFanoutEvent,
 } from './aiRouter.ts';
 import { createTutorStreamRouter } from './routes/tutorStreamRoute.ts';
+import { runGeminiStreamWithFailover } from './ai/streamFailover.ts';
 import {
   buildDeterministicCheckCodeFallback,
   buildTutorUserPrompt,
@@ -1363,4 +1364,101 @@ test('runWithAttemptSignal aborts underlying signal on timeout and selectSmartMo
   assert.equal(snap.routes.reasoning, 1);
   assert.equal(snap.routes.fast, 1);
 });
+
+test('runGeminiStreamWithFailover resets partial output on transient primary failure and honors client AbortSignal', async () => {
+  // 1. Mid-stream transient error on primary triggers onReset + onSwitchModel and succeeds on backup
+  let callCount = 0;
+  const fakeAi = {
+    models: {
+      generateContentStream: async ({ model }: { model: string }) => {
+        callCount += 1;
+        if (model === MODEL_REASONING) {
+          return (async function* () {
+            yield { text: 'partial-draft-' };
+            throw Object.assign(new Error('503 Service Unavailable'), { status: 503 });
+          })();
+        }
+        return (async function* () {
+          yield { text: 'clean ' };
+          yield { text: 'backup', usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5 } };
+        })();
+      },
+    },
+  } as unknown as GoogleGenAI;
+
+  const breaker = new ModelCircuitBreaker(60_000, 1);
+  const chunks: string[] = [];
+  let resetCount = 0;
+  const switchedTo: string[] = [];
+
+  const result = await runGeminiStreamWithFailover({
+    ai: fakeAi,
+    attempts: [
+      { model: MODEL_REASONING, useThinking: true },
+      { model: MODEL_FAST, useThinking: false },
+    ],
+    breaker,
+    systemInstruction: 'sys',
+    contents: 'prompt',
+    maxOutputTokens: 256,
+    signal: new AbortController().signal,
+    openTimeoutMs: 2_000,
+    chunkIdleTimeoutMs: 2_000,
+    totalStreamTimeoutMs: 5_000,
+    onChunk: (piece) => chunks.push(piece),
+    onReset: () => {
+      resetCount += 1;
+      chunks.length = 0;
+    },
+    onSwitchModel: (nextModel) => switchedTo.push(nextModel),
+  });
+
+  assert.equal(result.succeeded, true);
+  assert.equal(result.aborted, false);
+  assert.equal(result.model, MODEL_FAST);
+  assert.equal(result.fullText, 'clean backup');
+  assert.deepEqual(chunks, ['clean ', 'backup']);
+  assert.equal(resetCount, 1);
+  assert.deepEqual(switchedTo, [MODEL_FAST]);
+  assert.equal(callCount, 2);
+  assert.equal(breaker.isCoolingDown(MODEL_REASONING), true);
+
+  // 2. Client AbortSignal stops immediately without trying backup
+  const controller = new AbortController();
+  controller.abort();
+  let abortedCalls = 0;
+  const abortAi = {
+    models: {
+      generateContentStream: async () => {
+        abortedCalls += 1;
+        return (async function* () {
+          yield { text: 'should not run' };
+        })();
+      },
+    },
+  } as unknown as GoogleGenAI;
+
+  const abortedRes = await runGeminiStreamWithFailover({
+    ai: abortAi,
+    attempts: [
+      { model: MODEL_REASONING, useThinking: false },
+      { model: MODEL_FAST, useThinking: false },
+    ],
+    breaker: new ModelCircuitBreaker(60_000, 2),
+    systemInstruction: 'sys',
+    contents: 'prompt',
+    maxOutputTokens: 256,
+    signal: controller.signal,
+    openTimeoutMs: 2_000,
+    chunkIdleTimeoutMs: 2_000,
+    totalStreamTimeoutMs: 5_000,
+    onChunk: () => {},
+    onReset: () => {},
+  });
+
+  assert.equal(abortedRes.succeeded, false);
+  assert.equal(abortedRes.aborted, true);
+  assert.equal(abortedCalls, 0);
+});
+
 

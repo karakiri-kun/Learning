@@ -1,5 +1,4 @@
 import { Router, type RequestHandler } from 'express';
-import { ThinkingLevel } from '@google/genai';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
 import { getLessonById } from '../../src/data/lessonRegistry.ts';
 import { SKILL_FOCUS_META } from '../../src/data/masteryBank.ts';
@@ -14,15 +13,11 @@ import { sanitizeCodeForPromptFence } from '../../src/utils/specGuard.ts';
 import { sanitizeRules } from '../tutorPrompts.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
 import { createSseSession } from '../ai/sseSession.ts';
-import { recordAiUsage, recordRouteSelection } from '../ai/telemetry.ts';
+import { runGeminiStreamWithFailover } from '../ai/streamFailover.ts';
 import {
-  acquireGeminiSlot,
-  consumeStreamWithWatchdog,
   getGeminiClient,
-  isTransientError,
   modelCircuitBreaker,
   resolveGeminiModels,
-  withTimeout,
 } from '../ai/routing.ts';
 import type { GoogleGenAI } from '@google/genai';
 import type { CurriculumRules } from '../../src/types/workbench.ts';
@@ -374,141 +369,64 @@ export function createMentorRouter({
 
     sendEvent({ type: 'status', message: 'Reviewing your progress and crafting guidance...' });
 
-    for (let i = 0; i < attempts.length; i++) {
-      if (isClosed()) {
-        endStream();
-        return;
-      }
+    const outcome = await runGeminiStreamWithFailover({
+      ai,
+      attempts,
+      breaker,
+      systemInstruction,
+      contents: userPrompt,
+      maxOutputTokens: 1100,
+      signal: upstreamSignal,
+      isAborted: isClosed,
+      openTimeoutMs,
+      chunkIdleTimeoutMs,
+      totalStreamTimeoutMs,
+      rejectEmptyResponse: true,
+      onChunk: (delta) => sendEvent({ type: 'chunk', text: delta }),
+      onReset: () => sendEvent({ type: 'reset' }),
+      onSwitchModel: () =>
+        sendEvent({ type: 'status', message: 'Switching to backup model...' }),
+    });
 
-      const attempt = attempts[i];
-      recordRouteSelection(attempt.model);
-      let releaseSlot: (() => void) | null = null;
-      let streamedChars = 0;
+    if (outcome.aborted || isClosed()) {
+      endStream();
+      return;
+    }
 
-      try {
-        releaseSlot = await acquireGeminiSlot(upstreamSignal);
-        if (isClosed()) {
-          releaseSlot();
-          endStream();
-          return;
-        }
+    if (outcome.succeeded) {
+      const parsed = parseMentorStreamOutput(outcome.fullText);
 
-        const attemptController = new AbortController();
-        const onParentAbort = () => attemptController.abort(new Error('CLIENT_ABORTED'));
-        upstreamSignal.addEventListener('abort', onParentAbort, { once: true });
-
-        try {
-          if (i > 0) {
-            sendEvent({ type: 'reset' });
+      // Empirically verify any load-code actions against rustc before presenting to learner
+      if (parsed.actions.some((a) => a.kind === 'load-code' && a.code)) {
+        const verifiedActions: MentorAction[] = [];
+        for (const action of parsed.actions) {
+          if (action.kind !== 'load-code' || !action.code) {
+            verifiedActions.push(action);
+            continue;
           }
-
-          const stream = await withTimeout(
-            ai.models.generateContentStream({
-              model: attempt.model,
-              contents: userPrompt,
-              config: {
-                systemInstruction,
-                maxOutputTokens: 1100,
-                abortSignal: attemptController.signal,
-                ...(attempt.useThinking
-                  ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-                  : {}),
-              },
-            }),
-            openTimeoutMs,
-            upstreamSignal
-          );
-
-          let rawText = '';
-          let lastUsage: {
-            promptTokenCount?: number;
-            candidatesTokenCount?: number;
-            totalTokenCount?: number;
-          } | undefined;
-          await consumeStreamWithWatchdog({
-            stream,
-            attemptController,
-            parentSignal: upstreamSignal,
-            chunkIdleTimeoutMs,
-            totalDeadlineMs: totalStreamTimeoutMs,
-            onChunk: (chunk) => {
-              if (chunk.usageMetadata) {
-                lastUsage = chunk.usageMetadata;
-              }
-              const delta = chunk.text ?? '';
-              if (!delta) return;
-              rawText += delta;
-              streamedChars += delta.length;
-              sendEvent({ type: 'chunk', text: delta });
-            },
-          });
-
-          if (isClosed()) {
-            endStream();
-            return;
-          }
-
-          if (!rawText.trim()) {
-            throw new Error('AI_EMPTY_RESPONSE');
-          }
-
-          recordAiUsage(lastUsage);
-          breaker.recordSuccess(attempt.model);
-          const parsed = parseMentorStreamOutput(rawText);
-
-          // Empirically verify any load-code actions against rustc before presenting to learner
-          if (parsed.actions.some((a) => a.kind === 'load-code' && a.code)) {
-            const verifiedActions: MentorAction[] = [];
-            for (const action of parsed.actions) {
-              if (action.kind !== 'load-code' || !action.code) {
-                verifiedActions.push(action);
-                continue;
-              }
-              try {
-                const exec = await verifyExec(action.code, 4_500, 'high', upstreamSignal);
-                if (exec.ok && exec.success) {
-                  verifiedActions.push({ ...action, compilerVerified: true });
-                } else if (!exec.ok) {
-                  // Verification backend unavailable/timed out: keep spec-guarded & formatted action
-                  verifiedActions.push(action);
-                }
-                // If exec.ok && !exec.success: snippet failed to compile or panicked -> strip it!
-              } catch {
-                verifiedActions.push(action);
-              }
+          try {
+            const exec = await verifyExec(action.code, 4_500, 'high', upstreamSignal);
+            if (exec.ok && exec.success) {
+              verifiedActions.push({ ...action, compilerVerified: true });
+            } else if (!exec.ok) {
+              // Verification backend unavailable/timed out: keep spec-guarded & formatted action
+              verifiedActions.push(action);
             }
-            parsed.actions = verifiedActions;
+            // If exec.ok && !exec.success: snippet failed to compile or panicked -> strip it!
+          } catch {
+            verifiedActions.push(action);
           }
-
-          sendEvent({
-            type: 'done',
-            response: parsed,
-            model: attempt.model,
-          });
-          endStream();
-          return;
-        } finally {
-          upstreamSignal.removeEventListener('abort', onParentAbort);
         }
-      } catch (err) {
-        if (isClosed() || (err instanceof Error && err.message === 'CLIENT_ABORTED')) {
-          endStream();
-          return;
-        }
-        if (isTransientError(err)) {
-          breaker.recordFailure(attempt.model);
-        }
-        if (i + 1 < attempts.length) {
-          if (streamedChars > 0) {
-            sendEvent({ type: 'reset' });
-          }
-          sendEvent({ type: 'status', message: 'Switching to backup model...' });
-          continue;
-        }
-        break;
-      } finally {
-        releaseSlot?.();
+        parsed.actions = verifiedActions;
       }
+
+      sendEvent({
+        type: 'done',
+        response: parsed,
+        model: outcome.model,
+      });
+      endStream();
+      return;
     }
 
     // All upstream model attempts failed: degrade gracefully to deterministic progress-aware mentor fallback

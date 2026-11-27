@@ -1,0 +1,244 @@
+import type { TaskSpecCheck } from '../../types/workbench.ts';
+import { buildResult, type MiniTaskVerifierFn } from './helpers.ts';
+
+export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
+  // -----------------------------------------------------------------------
+  // Lesson 1: Booleans (§10.1.1)
+  // -----------------------------------------------------------------------
+  'l1-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const hasVar = /\blet\s+(?:mut\s+)?door_locked\b/.test(cleanCode);
+    const printedBool = /door_locked\s*=\s*(true|false)/.test(out);
+    const hardcodedFalseInPrintln = /\bprintln!\s*\([^;]*door_locked\s*=\s*false/.test(cleanCode);
+    const changedToFalse =
+      hasVar && !hardcodedFalseInPrintln && /door_locked\s*=\s*false\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles and runs with rustc', passed: compiled },
+      { label: 'Declares door_locked and prints it', passed: hasVar && printedBool },
+      {
+        label: 'Changed door_locked from true to false and ran again',
+        passed: changedToFalse,
+        detail: !changedToFalse && printedBool ? 'Currently prints true — edit true to false' : undefined,
+      },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 1 passed! You ran the program and edited door_locked to false.',
+      'Program ran cleanly! Now complete the step spec by changing true to false and running again.',
+      'Fix the compiler error so your program runs cleanly.',
+      compiled
+    );
+  },
+
+  'l1-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const hasMut = /\blet\s+mut\s+power_on\b/.test(cleanCode);
+    const hasReassign = /\bpower_on\s*=\s*/.test(cleanCode);
+    const printedBefore = out.includes('before: false');
+    const printedAfter = out.includes('after: true');
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles and runs with rustc', passed: compiled },
+      { label: 'Unlocks variable with let mut power_on', passed: hasMut },
+      { label: 'Reassigns power_on to flip its value', passed: hasReassign },
+      { label: 'Prints both "before: false" and "after: true"', passed: printedBefore && printedAfter },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 2 passed! You unlocked `power_on` with `let mut` and flipped it from false to true.',
+      'Compiles, but make sure you added `let mut power_on` AND uncommented the reassignment + second println!.',
+      'Almost—remember to add `mut` right after `let` so `power_on` can be updated.',
+      compiled
+    );
+  },
+
+  'l1-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const hasIsActive = /\blet\s+(?:mut\s+)?is_active\b[^;]*=\s*([^;]+);/.exec(cleanCode);
+    const rhs = hasIsActive?.[1]?.trim() ?? '';
+    const isPlainNumberLiteral = /^-?\d[\d_]*(?:\.\d+)?$/.test(rhs);
+    const validBoolExpr =
+      Boolean(hasIsActive) &&
+      !isPlainNumberLiteral &&
+      (compiled || rhs === 'true' || rhs === 'false' || /[!&|]|==|!=|[<>]=?/.test(rhs));
+    const usesAnd = /&&/.test(cleanCode);
+    const printsAllowedTrue = /allowed\s*=\s*true\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly without E0308 bool mismatch', passed: compiled },
+      {
+        label: 'Sets is_active to a real bool (e.g. true or 5 > 3)',
+        passed: validBoolExpr,
+      },
+      { label: 'Combines flags with && and prints "allowed = true"', passed: usesAnd && printsAllowedTrue },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 3 passed! You fixed the bool type mismatch and printed `allowed = true`.',
+      'Compiles! Make sure `is_active` is a real bool (`true` or a comparison like `5 > 3`) combined with `&&` so `allowed = true` prints.',
+      'You triggered the real rustc E0308 error! Replace `1` with `true` (or a comparison like `5 > 3`) and run again.',
+      compiled
+    );
+  },
+
+  // -----------------------------------------------------------------------
+  // Lesson 2: Numeric Types & Literals (§10.1.2, §8.2.1)
+  // -----------------------------------------------------------------------
+  'l2-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const printsOriginal = out.includes('1000') && out.includes('10') && out.includes('42');
+    const f64DeclMatch =
+      /\blet\s+(?:mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*:\s*f64\s*=\s*([^;]+);/.exec(cleanCode) ||
+      /\blet\s+(?:mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d[\d_]*\.\d[\d_]*(?:_?f64)?)\s*;/.exec(
+        cleanCode
+      ) ||
+      /\blet\s+(?:mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d[\d_]*_?f64)\s*;/.exec(cleanCode);
+    const declaresF64 = Boolean(f64DeclMatch);
+    const f64VarName = f64DeclMatch?.[1] ?? '';
+    const f64Rhs = f64DeclMatch?.[2]?.trim() ?? '';
+    const wholeFloatMatch = /^(-?\d[\d_]*)\.0+(?:_?f64)?$|^(-?\d[\d_]*)_?f64$/.exec(f64Rhs);
+    const wholeFloatVal = (wholeFloatMatch?.[1] ?? wholeFloatMatch?.[2] ?? '').replace(/_/g, '');
+    const f64PassedToPrintln = Boolean(
+      f64VarName && new RegExp(`\\bprintln!\\s*\\([^;]*\\b${f64VarName}\\b[^;]*\\)`).test(cleanCode)
+    );
+    const stdoutLines = out.trim().split(/\r?\n/).filter(Boolean);
+    const printsDecimal =
+      /-?\d+\.\d+/.test(out) ||
+      (f64PassedToPrintln &&
+        (stdoutLines.length >= 4 || (Boolean(wholeFloatVal) && out.includes(wholeFloatVal))));
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly with rustc', passed: compiled },
+      { label: 'Prints coins (1000), binary_ten (10), and answer (42)', passed: printsOriginal },
+      {
+        label: 'Declares your own f64 floating-point variable',
+        passed: declaresF64,
+        detail: !declaresF64 ? 'Add e.g. let speed: f64 = 12.5;' : undefined,
+      },
+      {
+        label: 'Prints your f64 decimal value in stdout',
+        passed: printsDecimal,
+        detail: !printsDecimal ? 'Add a println! showing your f64 variable' : undefined,
+      },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 1 passed! Underscores, binary, type suffix, and your own f64 variable all compiled and printed.',
+      'Starter numbers printed! Now complete the spec by adding your own `f64` variable (e.g. `let speed: f64 = 12.5;`) and printing it.',
+      'Fix the compiler error so all numeric literals print cleanly.',
+      compiled
+    );
+  },
+
+  'l2-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const widerSensors =
+      /\blet\s+(?:mut\s+)?sensors\s*:\s*(?:u16|u32|u64|u128|usize|i16|i32|i64|i128|isize)\s*=\s*300(?:_?(?:u16|u32|u64|u128|usize|i16|i32|i64|i128|isize))?\b/.test(
+        cleanCode
+      ) ||
+      /\blet\s+(?:mut\s+)?sensors\s*=\s*300(?:_?(?:u16|u32|u64|u128|usize|i16|i32|i64|i128|isize))?\b/.test(
+        cleanCode
+      );
+    const printsSensors = /sensors\s*=\s*300\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles without u8 literal overflow', passed: compiled },
+      { label: 'Uses a wider integer type (e.g. u16 or 300u16) for sensors = 300', passed: widerSensors },
+      { label: 'Prints "sensors = 300"', passed: printsSensors },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 2 passed! Switching to a wider integer type let 300 fit safely without overflow.',
+      'Compiles, but make sure `sensors` uses a wider integer type (like `u16`) holding `300` and prints `sensors = 300`.',
+      'rustc caught the u8 overflow! Change `u8` to a wider unsigned type like `u16` and run again.',
+      compiled
+    );
+  },
+
+  'l2-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const hasBase = /\blet\s+(?:mut\s+)?base\b/.test(cleanCode);
+    const hasBonus = /\blet\s+(?:mut\s+)?bonus\b/.test(cleanCode);
+    const addsVars = /\bbase\s*\+\s*bonus\b|\bbonus\s*\+\s*base\b/.test(cleanCode);
+    const printsTotal = /total\s*=\s*260\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles with matching numeric operand types', passed: compiled },
+      { label: 'Declares both base and bonus and adds them (base + bonus)', passed: hasBase && hasBonus && addsVars },
+      { label: 'Prints "total = 260"', passed: printsTotal },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 3 passed! Both operands match types and rustc computed `total = 260`.',
+      'Compiles! Make sure `base` and `bonus` share the same type (e.g. `u16`) and compute `base + bonus` to print `total = 260`.',
+      'rustc rejected mixing `u8` and `u16`! Align both variables to the same numeric type (e.g. `u16`).',
+      compiled
+    );
+  },
+
+  // -----------------------------------------------------------------------
+  // Lesson 3: Character Type & Literals (§10.1.3, §8.2.1)
+  // -----------------------------------------------------------------------
+  'l3-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const printsBase =
+      (out.includes("'A'") || /grade\s*=\s*A\b/.test(out)) &&
+      (out.includes("'Ω'") || /ohm\s*=\s*Ω/.test(out));
+    const updatedEscape = /'\\u\{0*2764\}'/i.test(cleanCode) || cleanCode.includes("'❤'");
+    const printsHeart = out.includes("'❤'") || out.includes('❤');
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly with rustc', passed: compiled },
+      { label: "Prints grade = 'A' and ohm = 'Ω'", passed: printsBase },
+      {
+        label: "Changed star from '\\u{2605}' to '\\u{2764}'",
+        passed: updatedEscape,
+        detail: !updatedEscape ? 'Replace \\u{2605} with \\u{2764}' : undefined,
+      },
+      { label: "Prints '❤' in stdout", passed: printsHeart },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      "Step 1 passed! ASCII, Greek, and your updated Unicode escape `'\\u{2764}'` ('❤') all printed cleanly.",
+      "Starter chars printed! Now complete the spec by replacing `\\u{2605}` with `\\u{2764}` (❤) and running again.",
+      'Check your single quotes and Unicode escape syntax.',
+      compiled
+    );
+  },
+
+  'l3-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const usesSingleQuoteR =
+      cleanCode.includes("'R'") || /'\\x52'/i.test(cleanCode) || /'\\u\{0*52\}'/i.test(cleanCode);
+    const printsInitial = /initial\s*=\s*'?R'?/.test(out);
+    const printsBadge = /badge\s*=\s*'?🦀'?/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly without char/string mismatch', passed: compiled },
+      { label: "Uses single-quoted char literal 'R' for initial", passed: usesSingleQuoteR },
+      { label: "Prints initial = 'R' and badge = '🦀'", passed: printsInitial && printsBadge },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      "Step 2 passed! Single quotes `'R'` fixed the char literal mismatch.",
+      "Compiles! Make sure `initial` uses `'R'` and prints `initial = 'R', badge = '🦀'`.",
+      'rustc rejected double quotes `"R"` for a char! Switch to single quotes `\'R\'`.',
+      compiled
+    );
+  },
+
+  'l3-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const declaresSymbol = /\blet\s+(?:mut\s+)?symbol\b/.test(cleanCode);
+    const codeWithoutStrings = cleanCode.replace(/"(?:\\.|[^"\\])*"/g, '""');
+    const noSurrogateInCode =
+      !/\\u\{0*d[89ab][0-9a-f]{2}\}/i.test(codeWithoutStrings) &&
+      !/D800/i.test(codeWithoutStrings);
+    const printsSymbol = /symbol\s*=\s*\S+/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles without invalid surrogate escape error', passed: compiled },
+      { label: 'Declares symbol with a valid Unicode scalar char', passed: declaresSymbol && noSurrogateInCode },
+      { label: 'Prints the valid Unicode char value (symbol = ...)', passed: printsSymbol },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 3 passed! You replaced the forbidden surrogate with a valid Unicode scalar value.',
+      'Compiles! Make sure `symbol` holds a valid Unicode scalar `char` and prints `symbol = ...`.',
+      'rustc enforced §10.1.3 and rejected surrogate `\\u{D800}`! Replace it with a valid Unicode scalar like `\\u{1F680}`.',
+      compiled
+    );
+  },
+};

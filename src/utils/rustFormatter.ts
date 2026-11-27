@@ -4,41 +4,12 @@
  * compile-time type/mutability errors) into clean, 4-space indented multi-line Rust.
  */
 
+import { findCharLiteralEnd } from './rustLexer.ts';
+
 function stripMarkdownFences(raw: string): string {
   const trimmed = raw.trim();
   const fenceMatch = trimmed.match(/^```(?:rust|rs)?\s*\r?\n?([\s\S]*?)\r?\n?```$/i);
   return fenceMatch ? fenceMatch[1] : trimmed;
-}
-
-/**
- * Checks whether a single quote at `idx` starts a Rust char literal (e.g. 'a', '\'', '\u{1F980}', '🦀').
- * Returns the index of the closing single quote, or -1 if it does not look like a char literal.
- */
-function findCharLiteralEnd(src: string, idx: number): number {
-  const maxLookahead = Math.min(src.length - 1, idx + 16);
-  if (idx + 1 > maxLookahead) return -1;
-
-  if (src[idx + 1] === '\\') {
-    // Escaped char literal: '\n', '\'', '\\', '\x7f', '\u{1F980}'
-    let j = idx + 2;
-    while (j <= maxLookahead) {
-      const ch = src[j];
-      if (ch === '\n' || ch === '\r') return -1;
-      if (ch === "'") return j;
-      j++;
-    }
-    return -1;
-  }
-
-  // Regular char literal (1 Unicode code point, which may be 1 or 2 UTF-16 code units)
-  const cp = src.codePointAt(idx + 1);
-  if (cp === undefined || cp === 0x0a || cp === 0x0d) return -1;
-  const step = cp > 0xffff ? 2 : 1;
-  const closeIdx = idx + 1 + step;
-  if (closeIdx < src.length && src[closeIdx] === "'") {
-    return closeIdx;
-  }
-  return -1;
 }
 
 /**

@@ -11,47 +11,26 @@ import {
   X,
 } from 'lucide-react';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
-import {
-  buildMentorQuickPrompts,
-  type MentorAction,
-  type MentorLearnerSnapshot,
-  type MentorMessage,
-  type MentorNudge,
-} from '../utils/mentorEngine';
-import { useMentorStream } from '../context/WorkbenchContext';
+import { buildMentorQuickPrompts, type MentorAction } from '../utils/mentorEngine';
+import { useMentorDrawerState, useMentorStream } from '../context/WorkbenchContext';
 import { InlineFormattedText } from './InlineFormattedText';
 
-interface MasteryMentorDrawerProps {
-  isOpen: boolean;
-  onClose: () => void;
-  snapshot: MentorLearnerSnapshot;
-  nudge: MentorNudge | null;
-  messages: MentorMessage[];
-  isLoading: boolean;
-  error: string | null;
-  lastFailedPrompt: string | null;
-  onSendMessage: (message: string) => void;
-  onCancel: () => void;
-  onClearHistory: () => void;
-  onRetry: () => void;
-  onExecuteAction: (action: MentorAction) => void;
-}
-
-export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
-  isOpen,
-  onClose,
-  snapshot,
-  nudge,
-  messages,
-  isLoading,
-  error,
-  lastFailedPrompt,
-  onSendMessage,
-  onCancel,
-  onClearHistory,
-  onRetry,
-  onExecuteAction,
-}: MasteryMentorDrawerProps) {
+export const MasteryMentorDrawer = memo(function MasteryMentorDrawer() {
+  const {
+    isOpen,
+    onClose,
+    snapshot,
+    nudge,
+    messages,
+    isLoading,
+    error,
+    lastFailedPrompt,
+    onSendMessage,
+    onCancel,
+    onClearHistory,
+    onRetry,
+    onExecuteAction,
+  } = useMentorDrawerState();
   const { mentorStreamingText: streamingText, mentorStatusText: statusText } = useMentorStream();
   const [input, setInput] = useState<string>('');
   const [executedActionKey, setExecutedActionKey] = useState<string | null>(null);
