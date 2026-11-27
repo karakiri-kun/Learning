@@ -100,11 +100,16 @@ export function sanitizeDrillConfig(input: unknown, fallbackLessonId: number): D
   const skillFocus = VALID_SKILLS.has(obj.skillFocus as DrillSkillFocus)
     ? (obj.skillFocus as DrillSkillFocus)
     : 'auto';
+  const targetMisconception =
+    typeof obj.targetMisconception === 'string' && obj.targetMisconception.trim()
+      ? sanitizeUntrustedRuleText(obj.targetMisconception, 280)
+      : undefined;
 
   return {
     lessonIds,
     difficulty,
     skillFocus,
+    ...(targetMisconception ? { targetMisconception } : {}),
   };
 }
 
@@ -146,21 +151,79 @@ export function sanitizeLearnerProgress(input: unknown): LearnerProgressContext 
   const obj = input as Record<string, unknown>;
   const clamp = (v: unknown, max: number) =>
     typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(max, Math.floor(v))) : 0;
-  const weakSkills = Array.isArray(obj.weakSkills)
-    ? [
-        ...new Set(
-          obj.weakSkills.filter(
-            (s): s is Exclude<DrillSkillFocus, 'auto'> =>
-              typeof s === 'string' && s !== 'auto' && VALID_SKILLS.has(s as DrillSkillFocus)
-          )
-        ),
-      ].slice(0, 2)
+  const filterSkills = (rawList: unknown, maxItems: number) =>
+    Array.isArray(rawList)
+      ? [
+          ...new Set(
+            rawList.filter(
+              (s): s is Exclude<DrillSkillFocus, 'auto'> =>
+                typeof s === 'string' && s !== 'auto' && VALID_SKILLS.has(s as DrillSkillFocus)
+            )
+          ),
+        ].slice(0, maxItems)
+      : [];
+
+  const weakSkills = filterSkills(obj.weakSkills, 3);
+  const strongSkills = filterSkills(obj.strongSkills, 4);
+
+  const skillScores: Record<string, number> = {};
+  if (obj.skillScores && typeof obj.skillScores === 'object' && !Array.isArray(obj.skillScores)) {
+    for (const [k, v] of Object.entries(obj.skillScores as Record<string, unknown>)) {
+      if (
+        k !== 'auto' &&
+        VALID_SKILLS.has(k as DrillSkillFocus) &&
+        typeof v === 'number' &&
+        Number.isFinite(v)
+      ) {
+        skillScores[k] = Math.max(0, Math.min(100, Math.round(v)));
+      }
+    }
+  }
+
+  const predictAccuracyPct =
+    typeof obj.predictAccuracyPct === 'number' && Number.isFinite(obj.predictAccuracyPct)
+      ? Math.max(0, Math.min(100, Math.round(obj.predictAccuracyPct)))
+      : null;
+  const predictTotalAnswered =
+    typeof obj.predictTotalAnswered === 'number' && Number.isFinite(obj.predictTotalAnswered)
+      ? clamp(obj.predictTotalAnswered, 10_000)
+      : undefined;
+  const independentTaskCount =
+    typeof obj.independentTaskCount === 'number' && Number.isFinite(obj.independentTaskCount)
+      ? clamp(obj.independentTaskCount, 100)
+      : undefined;
+  const hintAssistedTaskCount =
+    typeof obj.hintAssistedTaskCount === 'number' && Number.isFinite(obj.hintAssistedTaskCount)
+      ? clamp(obj.hintAssistedTaskCount, 100)
+      : undefined;
+
+  const recentMissedTakeaways = Array.isArray(obj.recentMissedTakeaways)
+    ? obj.recentMissedTakeaways
+        .filter((t): t is string => typeof t === 'string')
+        .map((t) => sanitizeUntrustedRuleText(t, 240))
+        .filter(Boolean)
+        .slice(0, 3)
     : [];
+
+  const unverifiedCompletedLessons = Array.isArray(obj.unverifiedCompletedLessons)
+    ? sanitizeLessonIdList(obj.unverifiedCompletedLessons, 1).filter((id) =>
+        (obj.unverifiedCompletedLessons as unknown[]).includes(id)
+      )
+    : [];
+
   return {
     completedTaskCount: clamp(obj.completedTaskCount, Math.max(50, TOTAL_MINI_TASKS)),
     completedLessonCount: clamp(obj.completedLessonCount, Math.max(10, TOTAL_LESSONS)),
     previousDrillCount: clamp(obj.previousDrillCount, 200),
+    ...(predictAccuracyPct !== null ? { predictAccuracyPct } : {}),
+    ...(predictTotalAnswered !== undefined ? { predictTotalAnswered } : {}),
+    ...(independentTaskCount !== undefined ? { independentTaskCount } : {}),
+    ...(hintAssistedTaskCount !== undefined ? { hintAssistedTaskCount } : {}),
     ...(weakSkills.length > 0 ? { weakSkills } : {}),
+    ...(strongSkills.length > 0 ? { strongSkills } : {}),
+    ...(Object.keys(skillScores).length > 0 ? { skillScores } : {}),
+    ...(recentMissedTakeaways.length > 0 ? { recentMissedTakeaways } : {}),
+    ...(unverifiedCompletedLessons.length > 0 ? { unverifiedCompletedLessons } : {}),
   };
 }
 
@@ -400,12 +463,55 @@ export function buildTutorUserPrompt(params: {
     seenPrevLower.add(lower);
     uniquePrevTitles.push(trimmed);
   }
-  const cappedPrevTitles = uniquePrevTitles.slice(-8);
+  const cappedPrevTitles = uniquePrevTitles.slice(mode === 'predict-quiz' ? -16 : -10);
   const weakSkills = learnerProgress?.weakSkills ?? [];
+  const strongSkills = learnerProgress?.strongSkills ?? [];
+  const skillScores = learnerProgress?.skillScores ?? {};
+  const recentMissedTakeaways = learnerProgress?.recentMissedTakeaways ?? [];
   const adaptiveSkillLine =
     effectiveConfig.skillFocus === 'auto' && weakSkills.length > 0
       ? `Adaptive Mastery skill target: prioritize ${weakSkills.map((s) => `${s} (${SKILL_FOCUS_INSTRUCTIONS[s]})`).join(' or ')} if compatible with the selected lessons.`
       : '';
+
+  const masteryCalibrationLines: string[] = [];
+  if (
+    effectiveConfig.targetMisconception ||
+    recentMissedTakeaways.length > 0 ||
+    Object.keys(skillScores).length > 0 ||
+    weakErrorCodes.length > 0 ||
+    typeof learnerProgress?.predictAccuracyPct === 'number'
+  ) {
+    masteryCalibrationLines.push('MASTERY & UNDERSTANDING CALIBRATION PROFILE:');
+    if (typeof learnerProgress?.predictAccuracyPct === 'number') {
+      masteryCalibrationLines.push(
+        `- Predict rustc accuracy: ${learnerProgress.predictAccuracyPct}% across ${learnerProgress.predictTotalAnswered ?? 0} attempts (independent tasks: ${learnerProgress.independentTaskCount ?? 0}, hint-assisted: ${learnerProgress.hintAssistedTaskCount ?? 0}).`
+      );
+    }
+    const scoreEntries = Object.entries(skillScores);
+    if (scoreEntries.length > 0) {
+      masteryCalibrationLines.push(
+        `- Rolling skill mastery scores: ${scoreEntries.map(([k, v]) => `${k}=${v}%`).join(', ')}.`
+      );
+    }
+    if (strongSkills.length > 0) {
+      masteryCalibrationLines.push(
+        `- Already strong skills (${strongSkills.join(', ')}): skip trivial warm-up definitions on these and combine them with subtler edge cases.`
+      );
+    }
+    if (weakErrorCodes.length > 0) {
+      masteryCalibrationLines.push(
+        `- Recent rustc compiler diagnostics encountered by learner: ${weakErrorCodes.join(', ')}.`
+      );
+    }
+    const activeMisconception =
+      effectiveConfig.targetMisconception || recentMissedTakeaways[0] || '';
+    if (activeMisconception) {
+      masteryCalibrationLines.push(
+        `- TARGET MISCONCEPTION / MISSED PRINCIPLE: "${activeMisconception}"`,
+        '- ISOMORPHIC TRANSFER DIRECTIVE: Dynamically construct an isomorphic transfer problem that probes this exact underlying Rust Reference rule using a FRESH scenario, fresh identifiers, and a non-obvious surface form so the learner proves genuine understanding rather than rote recall.'
+      );
+    }
+  }
 
   if (mode === 'explain-error') {
     parts.push(
@@ -440,6 +546,7 @@ export function buildTutorUserPrompt(params: {
           ]
         : []),
       progressContextLine,
+      ...masteryCalibrationLines,
       ...(weakErrorCodes.length > 0 && effectiveConfig.skillFocus === 'auto'
         ? [`Adaptive focus: reinforce confidence around ${weakErrorCodes.join(', ')}.`]
         : []),
@@ -466,6 +573,7 @@ export function buildTutorUserPrompt(params: {
           ]
         : []),
       progressContextLine,
+      ...masteryCalibrationLines,
       ...(weakErrorCodes.length > 0 && effectiveConfig.skillFocus === 'auto'
         ? [`Adaptive focus: target ${weakErrorCodes.join(', ')} if it fits the selected topics.`]
         : []),
@@ -486,10 +594,12 @@ export function buildTutorUserPrompt(params: {
             adaptiveSkillLine ||
               'Target a subtle, non-trivial property derived strictly from Rust Reference Ch. 8 & 10 premises (e.g. shadowing type changes, 1-tuple trailing comma, bool/char `as` casts, debug arithmetic overflow vs literal overflow, copy-on-destructure, `[T; N]` static length, `usize` indexing, chained-comparison prohibition, logical precedence `!` > `&&` > `||`, lexicographical ordering).',
           ]),
+      progressContextLine,
+      ...masteryCalibrationLines,
       ...(cappedPrevTitles.length > 0
         ? [`Do NOT repeat any prior quiz title: ${cappedPrevTitles.join(' | ')}.`]
         : []),
-      'STRICT SYNTAX RULES: The Rust snippet MUST be a short 4-8 line `fn main() { ... }` using ONLY bool, numeric primitives, char, tuples, arrays, let/let mut, arithmetic/comparisons, `as` casts, and println!. ZERO &str variables, ZERO String, ZERO Vec, ZERO loops, ZERO custom functions, ZERO generics.',
+      'STRICT SYNTAX RULES: The Rust snippet MUST be a short 4-8 line `fn main() { ... }` (keep each line <= 54 chars so it never wraps awkwardly) using ONLY bool, numeric primitives, char, tuples, arrays, let/let mut, arithmetic/comparisons, `as` casts, and println!. ZERO &str variables, ZERO String, ZERO Vec, ZERO loops, ZERO custom functions, ZERO generics.',
       'CRITICAL: Your snippet WILL be compiled and executed on the real `rustc` compiler (debug mode). Make sure `expectedOutcome` ("compiles", "compile-error", or "runtime-panic") and the correct choice EXACTLY match real rustc behavior, and provide 4 distinct, plausible choices (ids "a", "b", "c", "d").'
     );
   } else if (mode === 'ask-quirk') {

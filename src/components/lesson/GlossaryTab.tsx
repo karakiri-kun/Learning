@@ -71,7 +71,7 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
                 </dd>
                 {item.example && (
                   <dd className="pt-1">
-                    <code className="text-[11px] font-mono text-[#7DD3FC] bg-[#111214] px-2 py-0.5 rounded border border-[#24272E] inline-block">
+                    <code className="text-[11px] font-mono text-[#7DD3FC] bg-[#111214] px-2 py-0.5 rounded border border-[#24272E] inline-block max-w-full break-words [overflow-wrap:anywhere]">
                       {item.example}
                     </code>
                   </dd>
@@ -107,7 +107,7 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
                 </dd>
                 {item.example && (
                   <dd className="pt-1">
-                    <code className="text-[11px] font-mono text-[#7DD3FC] bg-[#111214] px-2 py-0.5 rounded border border-[#24272E] inline-block">
+                    <code className="text-[11px] font-mono text-[#7DD3FC] bg-[#111214] px-2 py-0.5 rounded border border-[#24272E] inline-block max-w-full break-words [overflow-wrap:anywhere]">
                       {item.example}
                     </code>
                   </dd>

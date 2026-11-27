@@ -81,13 +81,13 @@ export const SpecRefTab = memo(function SpecRefTab({
             <tbody className="divide-y divide-[#23262E]">
               {lesson.specTable.map((row) => (
                 <tr key={row.item}>
-                  <td className="py-2 px-3 font-mono text-[#F3F4F6] whitespace-nowrap">
+                  <td className="py-2 px-3 font-mono text-[#F3F4F6] break-words [overflow-wrap:anywhere]">
                     {row.item}
                   </td>
-                  <td className="py-2 px-3 text-[#C4C9D4] tabular-nums">
+                  <td className="py-2 px-3 text-[#C4C9D4] tabular-nums break-words">
                     {row.specDetail}
                   </td>
-                  <td className="py-2 px-3 text-[#9CA3AF] font-mono tabular-nums">
+                  <td className="py-2 px-3 text-[#9CA3AF] font-mono tabular-nums break-words [overflow-wrap:anywhere]">
                     {row.rangeOrRule}
                   </td>
                 </tr>

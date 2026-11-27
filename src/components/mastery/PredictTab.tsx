@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/masteryBank';
 import {
+  computeAdaptiveProblemTarget,
   evaluatePredictionAnswer,
   filterPredictQuestions,
   getAvailableSkillsForScope,
@@ -29,6 +30,7 @@ import {
   verifyPredictionAgainstRustc,
 } from '../../utils/masteryEngine';
 import { executeRustWithFallback } from '../../utils/rustExecuteClient';
+import { formatRustCode } from '../../utils/rustFormatter';
 import { DarkSelect, type DarkSelectOption } from '../DarkSelect';
 import { InlineFormattedText } from '../InlineFormattedText';
 import { formatSkillLessonBadge, isEditableKeyboardTarget } from './masteryShared';
@@ -47,6 +49,8 @@ interface PredictTabProps {
   isActive: boolean;
   activeLesson: LessonSpec;
   lessons: LessonSpec[];
+  completedLessons?: number[];
+  errorCountsByLesson?: Record<number, Record<string, number>>;
   allQuestions: PredictQuestion[];
   stats: MasteryStats;
   onUpdateMasteryStats: (
@@ -62,10 +66,14 @@ interface PredictTabProps {
   navigationRequest?: MasteryNavigationRequest | null;
 }
 
+const AUTO_TAILOR_STORAGE_KEY = 'rbw.autoTailorPredict.v1';
+
 export const PredictTab = memo(function PredictTab({
   isActive,
   activeLesson,
   lessons,
+  completedLessons = [],
+  errorCountsByLesson = {},
   allQuestions,
   stats,
   onUpdateMasteryStats: setStats,
@@ -99,11 +107,21 @@ export const PredictTab = memo(function PredictTab({
   } | null>(null);
   const [rustcProofError, setRustcProofError] = useState<string | null>(null);
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState<boolean>(false);
+  const [isBackgroundConstructing, setIsBackgroundConstructing] = useState<boolean>(false);
+  const [autoTailorEnabled, setAutoTailorEnabled] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return window.localStorage.getItem(AUTO_TAILOR_STORAGE_KEY) !== 'false';
+    } catch {
+      return true;
+    }
+  });
   const [quizGenError, setQuizGenError] = useState<string | null>(null);
   const [loadedSnippetId, setLoadedSnippetId] = useState<string | null>(null);
   const loadFlashRef = useRef<number | null>(null);
   const missLockedAtRef = useRef<number>(0);
   const verifyReqIdRef = useRef<number>(0);
+  const bgConstructingRef = useRef<boolean>(false);
 
   const resetPredictInteraction = useCallback(() => {
     verifyReqIdRef.current += 1;
@@ -167,6 +185,42 @@ export const PredictTab = memo(function PredictTab({
 
   const persistedSeenIds = stats.seenQuestionIds ?? [];
   const weakSkills = useMemo(() => getWeakMasterySkills(stats, 2), [stats]);
+
+  const adaptiveTarget = useMemo(
+    () =>
+      computeAdaptiveProblemTarget({
+        stats,
+        activeLessonId: activeLesson.id,
+        completedLessons,
+        errorCountsByLesson,
+        allQuestions,
+        filterLessonIds: predictLessonIds,
+        filterSkill: predictSkill,
+        filterDifficulty: predictDifficulty,
+      }),
+    [
+      stats,
+      activeLesson.id,
+      completedLessons,
+      errorCountsByLesson,
+      allQuestions,
+      predictLessonIds,
+      predictSkill,
+      predictDifficulty,
+    ]
+  );
+
+  const handleToggleAutoTailor = useCallback(() => {
+    setAutoTailorEnabled((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(AUTO_TAILOR_STORAGE_KEY, String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const filteredQuestions = useMemo(() => {
     const matched = filterPredictQuestions(allQuestions, {
@@ -397,6 +451,62 @@ export const PredictTab = memo(function PredictTab({
     resetPredictInteraction();
   };
 
+  const triggerBackgroundTailoredConstruction = useCallback(
+    async (
+      updatedStats: MasteryStats,
+      justMissedQuestion: PredictQuestion | null
+    ) => {
+      if (bgConstructingRef.current || isGeneratingQuiz) return;
+      bgConstructingRef.current = true;
+      setIsBackgroundConstructing(true);
+      try {
+        const nextTarget = computeAdaptiveProblemTarget({
+          stats: updatedStats,
+          activeLessonId: activeLesson.id,
+          completedLessons,
+          errorCountsByLesson,
+          allQuestions,
+          filterLessonIds: predictLessonIds,
+          filterSkill: predictSkill,
+          filterDifficulty: predictDifficulty,
+        });
+        const bgConfig: DrillConfig = justMissedQuestion
+          ? {
+              lessonIds:
+                predictLessonIds.length > 0
+                  ? predictLessonIds
+                  : justMissedQuestion.lessons,
+              difficulty: nextTarget.config.difficulty,
+              skillFocus: justMissedQuestion.skillFocus,
+              targetMisconception: justMissedQuestion.propertyTakeaway,
+            }
+          : nextTarget.config;
+        const previousTitles = allQuestions.map((q) => q.title).slice(0, 18);
+        const { question } = await onGeneratePredictQuiz(bgConfig, previousTitles);
+        if (question) {
+          onAddAiQuestion(question);
+        }
+      } catch {
+        // Silent on background prefetch failure
+      } finally {
+        bgConstructingRef.current = false;
+        setIsBackgroundConstructing(false);
+      }
+    },
+    [
+      activeLesson.id,
+      allQuestions,
+      completedLessons,
+      errorCountsByLesson,
+      isGeneratingQuiz,
+      onAddAiQuestion,
+      onGeneratePredictQuiz,
+      predictDifficulty,
+      predictLessonIds,
+      predictSkill,
+    ]
+  );
+
   const handleLockPrediction = () => {
     if (!displayedQuestion || !selectedChoiceId || lockedResult) return;
     const evalResult = evaluatePredictionAnswer(displayedQuestion, selectedChoiceId);
@@ -416,7 +526,21 @@ export const PredictTab = memo(function PredictTab({
       newMissedStreak,
       clearedFromMissed,
     });
-    setStats((prev) => recordMasteryOutcome(prev, displayedQuestion, evalResult.correct));
+    const nextStats = recordMasteryOutcome(stats, displayedQuestion, evalResult.correct);
+    setStats(nextStats);
+
+    if (autoTailorEnabled) {
+      const nextSeenSet = new Set(nextStats.seenQuestionIds ?? []);
+      const remainingUnseenInScope = filteredQuestions.filter(
+        (q) => q.id !== displayedQuestion.id && !nextSeenSet.has(q.id)
+      ).length;
+      if (!evalResult.correct || remainingUnseenInScope <= 2) {
+        void triggerBackgroundTailoredConstruction(
+          nextStats,
+          !evalResult.correct ? displayedQuestion : null
+        );
+      }
+    }
   };
 
   const handlePrevQuestion = () => {
@@ -482,17 +606,12 @@ export const PredictTab = memo(function PredictTab({
     loadFlashRef.current = window.setTimeout(() => setLoadedSnippetId(null), 1100);
   };
 
-  const handleGenerateAiQuiz = async () => {
+  const handleGenerateAiQuiz = async (configOverride?: DrillConfig) => {
     if (isGeneratingQuiz) return;
     setIsGeneratingQuiz(true);
     setQuizGenError(null);
-    const quizConfig: DrillConfig = {
-      lessonIds:
-        predictLessonIds.length > 0 ? predictLessonIds : [activeLesson.id],
-      difficulty: predictDifficulty === 'all' ? 'edge-case' : predictDifficulty,
-      skillFocus: predictSkill,
-    };
-    const previousTitles = allQuestions.map((q) => q.title).slice(0, 12);
+    const quizConfig: DrillConfig = configOverride ?? adaptiveTarget.config;
+    const previousTitles = allQuestions.map((q) => q.title).slice(0, 18);
     const { question, error } = await onGeneratePredictQuiz(quizConfig, previousTitles);
     setIsGeneratingQuiz(false);
     if (error) {
@@ -501,7 +620,29 @@ export const PredictTab = memo(function PredictTab({
     }
     if (question) {
       onAddAiQuestion(question);
+      // Ensure active filters do not hide the newly constructed tailored problem
+      const nextPool = [{ ...question, source: 'ai' as const }, ...allQuestions];
+      const matchesCurrent = filterPredictQuestions(nextPool, {
+        lessonIds: predictLessonIds,
+        difficulty: predictDifficulty,
+        skillFocus: predictSkill,
+        missedOnly: false,
+        missedIds: stats.missedQuestionIds,
+      }).some((q) => q.id === question.id);
+
+      if (!matchesCurrent) {
+        setPredictLessonIds(
+          predictLessonIds.length > 0 ? question.lessons : []
+        );
+        if (predictSkill !== 'auto' && predictSkill !== question.skillFocus) {
+          setPredictSkill('auto');
+        }
+        if (predictDifficulty !== 'all' && predictDifficulty !== question.difficulty) {
+          setPredictDifficulty('all');
+        }
+      }
       setMissedOnly(false);
+      setShuffleSeed(0);
       setQuestionIndex(0);
       resetPredictInteraction();
     }
@@ -729,6 +870,54 @@ export const PredictTab = memo(function PredictTab({
             </button>
           </div>
         )}
+
+        {/* Dynamic Mastery-Tailored Construction Bar */}
+        <div className="pt-2 border-t border-[#242832] flex items-center justify-between gap-2 flex-wrap">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#E05A2B] flex items-center gap-1.5">
+              <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span>Adaptive Target</span>
+              {isBackgroundConstructing && (
+                <span className="text-[#9CA3AF] normal-case flex items-center gap-1">
+                  · <Loader2 className="w-2.5 h-2.5 animate-spin inline" /> tailoring next…
+                </span>
+              )}
+            </div>
+            <div className="text-[11px] text-[#D4D9E2] leading-snug">
+              {adaptiveTarget.rationale}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              aria-pressed={autoTailorEnabled}
+              title="Automatically construct tailored AI problems in the background based on your misses and mastery"
+              onClick={handleToggleAutoTailor}
+              className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                autoTailorEnabled
+                  ? 'bg-[#262932] text-emerald-300 border-emerald-500/40'
+                  : 'bg-[#131518] text-[#8B92A0] border-[#262B35] hover:text-[#ECEEF2]'
+              }`}
+            >
+              Auto-Tailor: {autoTailorEnabled ? 'On' : 'Off'}
+            </button>
+
+            <button
+              type="button"
+              disabled={isGeneratingQuiz}
+              onClick={() => void handleGenerateAiQuiz()}
+              className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-50 rounded-[4px] flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+            >
+              {isGeneratingQuiz ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Sparkles className="w-3 h-3" aria-hidden="true" />
+              )}
+              <span>{isGeneratingQuiz ? 'Constructing...' : 'Construct Tailored'}</span>
+            </button>
+          </div>
+        </div>
       </div>
 
       {quizGenError && (
@@ -747,7 +936,7 @@ export const PredictTab = memo(function PredictTab({
             <button
               type="button"
               disabled={isGeneratingQuiz}
-              onClick={handleGenerateAiQuiz}
+              onClick={() => void handleGenerateAiQuiz()}
               className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-50 rounded-[4px] flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
             >
               {isGeneratingQuiz ? (
@@ -755,7 +944,7 @@ export const PredictTab = memo(function PredictTab({
               ) : (
                 <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
               )}
-              <span>{isGeneratingQuiz ? 'Generating...' : 'Generate AI Question'}</span>
+              <span>{isGeneratingQuiz ? 'Constructing...' : 'Construct Tailored Problem'}</span>
             </button>
             <button
               type="button"
@@ -812,8 +1001,8 @@ export const PredictTab = memo(function PredictTab({
             <InlineFormattedText text={displayedQuestion.title} />
           </h2>
 
-          <pre className="p-3 rounded bg-[#111214] border border-[#24272E] font-mono text-xs leading-relaxed text-[#E2E6EE] whitespace-pre overflow-x-auto">
-            {displayedQuestion.code}
+          <pre className="p-3 rounded bg-[#111214] border border-[#24272E] font-mono text-xs leading-relaxed text-[#E2E6EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+            {formatRustCode(displayedQuestion.code)}
           </pre>
 
           <p className="text-xs font-medium text-[#D4D9E2]">
@@ -909,7 +1098,7 @@ export const PredictTab = memo(function PredictTab({
                 <button
                   type="button"
                   disabled={isGeneratingQuiz}
-                  onClick={handleGenerateAiQuiz}
+                  onClick={() => void handleGenerateAiQuiz()}
                   className="px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#131518] hover:bg-[#22252E] border border-[#2C313D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
                 >
                   {isGeneratingQuiz ? (
@@ -994,7 +1183,7 @@ export const PredictTab = memo(function PredictTab({
                     {rustcProof.verification.summary}
                   </p>
                   {(rustcProof.result.stdout || rustcProof.result.stderr) && (
-                    <pre className="p-2 rounded bg-[#16181D] border border-[#222630] font-mono text-[11px] leading-relaxed text-[#B8BECB] whitespace-pre-wrap overflow-auto max-h-28">
+                    <pre className="p-2 rounded bg-[#16181D] border border-[#222630] font-mono text-[11px] leading-relaxed text-[#B8BECB] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-y-auto overflow-x-hidden max-h-28">
                       {(rustcProof.result.stdout || rustcProof.result.stderr).trim()}
                     </pre>
                   )}

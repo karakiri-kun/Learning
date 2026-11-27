@@ -319,7 +319,11 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     let crab: char = '🦀';
     let code_u32: u32 = crab as u32;
     let low_byte: u8 = crab as u8;
-    println!("{:?}, {:?}", code_u32 == 0x1F980, low_byte);
+    println!(
+        "{:?}, {:?}",
+        code_u32 == 0x1F980,
+        low_byte
+    );
 }`,
     prompt: 'What happens when casting a 4-byte emoji `char` to `u32` and `u8`?',
     choices: [
@@ -391,7 +395,11 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     code: `fn main() {
     let grouped = (42);
     let single = (42,);
-    println!("{:?} {:?}", grouped + 1, single.0 + 1);
+    println!(
+        "{:?} {:?}",
+        grouped + 1,
+        single.0 + 1
+    );
 }`,
     prompt: 'What does rustc do with `(42)` vs `(42,)`?',
     choices: [
@@ -492,7 +500,8 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     difficulty: 'spec-deep-dive',
     specRefs: ['§10.1.6', '§8.2.1'],
     code: `fn main() {
-    let packet: ((u8, char), bool) = ((7, 'K'), true);
+    let packet: ((u8, char), bool) =
+        ((7, 'K'), true);
     let tag: char = (packet.0).1;
     println!("{:?} {:?}", tag, packet.1);
 }`,
@@ -528,7 +537,11 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     code: `fn main() {
     let a = [5; 3];
     let b = [5, 3];
-    println!("{:?}, {:?}", a.len(), b.len());
+    println!(
+        "{:?}, {:?}",
+        a.len(),
+        b.len()
+    );
 }`,
     prompt: 'What are the lengths of `[5; 3]` and `[5, 3]`?',
     choices: [
@@ -651,10 +664,18 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     difficulty: 'spec-deep-dive',
     specRefs: ['§10.1.1', '§10.1.2', '§10.1.3', '§10.1.6', '§10.1.7'],
     code: `fn main() {
-    let mut slots: [(u16, char, bool); 2] = [(100, 'A', false), (250, 'B', true)];
+    let mut slots: [(u16, char, bool); 2] = [
+        (100, 'A', false),
+        (250, 'B', true),
+    ];
     slots[0].2 = !slots[1].2;
     let (pts, grade, active) = slots[0];
-    println!("{:?}-{:?}-{:?}", pts + 50, grade, active);
+    println!(
+        "{:?}-{:?}-{:?}",
+        pts + 50,
+        grade,
+        active
+    );
 }`,
     prompt: 'Trace all 5 types working together. What does this print?',
     choices: [
@@ -804,7 +825,11 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     code: `fn main() {
     let left: (u8, char) = (2, 'Z');
     let right: (u8, char) = (2, 'a');
-    println!("{:?}, {:?}", left < right, 'Z' < 'a');
+    println!(
+        "{:?}, {:?}",
+        left < right,
+        'Z' < 'a'
+    );
 }`,
     prompt: 'How does `<` compare two `(u8, char)` tuples when their first slots are equal?',
     choices: [
@@ -846,9 +871,15 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     code: `fn main() {
     let primary_on: bool = true;
     let backup_on: bool = true;
-    let exactly_one: bool = primary_on ^ backup_on;
-    let different: bool = primary_on != backup_on;
-    println!("{:?}, {:?}", exactly_one, different);
+    let exactly_one: bool =
+        primary_on ^ backup_on;
+    let different: bool =
+        primary_on != backup_on;
+    println!(
+        "{:?}, {:?}",
+        exactly_one,
+        different
+    );
 }`,
     prompt: 'What do `primary_on ^ backup_on` and `primary_on != backup_on` evaluate to when both booleans are `true`?',
     choices: [
@@ -925,7 +956,11 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     let flag: bool = true;
     let inverted: bool = !flag;
     let restored: bool = !!flag;
-    println!("{:?}, {:?}", inverted, restored);
+    println!(
+        "{:?}, {:?}",
+        inverted,
+        restored
+    );
 }`,
     prompt: 'Is prefix `!!flag` valid Rust syntax, and what does it print?',
     choices: [
@@ -988,7 +1023,12 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     code: `fn main() {
     let pair = (true, 'A');
     let (flag, letter, extra) = pair;
-    println!("{:?} {:?} {:?}", flag, letter, extra);
+    println!(
+        "{:?} {:?} {:?}",
+        flag,
+        letter,
+        extra
+    );
 }`,
     prompt: 'What happens when a destructuring pattern has more bindings than tuple elements?',
     choices: [
@@ -1089,7 +1129,8 @@ export const MASTERY_PREDICT_BANK: PredictQuestion[] = [
     specRefs: ['§8.2.9'],
     code: `fn main() {
     let divisor: i32 = 0;
-    let ok: bool = divisor != 0 && (10 / divisor) > 1;
+    let ok: bool = divisor != 0
+        && (10 / divisor) > 1;
     println!("{:?}", ok);
 }`,
     prompt: '`divisor` is `0`, which would panic in `10 / divisor`. What happens here?',

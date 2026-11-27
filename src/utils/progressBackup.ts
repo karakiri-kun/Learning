@@ -1,9 +1,9 @@
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
-import { sanitizeMasteryStats } from './masteryEngine.ts';
+import { sanitizeMasteryStats, sanitizeStoredAiPredictQuestions } from './masteryEngine.ts';
 import { sanitizeStoredMentorMessages, type MentorMessage } from './mentorEngine.ts';
 import { sanitizeUntrustedRuleText, validateCurriculumImport } from './specGuard.ts';
-import type { CurriculumRules, MasteryStats, QuirkQAItem } from '../types/workbench.ts';
+import type { CurriculumRules, MasteryStats, PredictQuestion, QuirkQAItem } from '../types/workbench.ts';
 
 export interface WorkbenchProgressBackup {
   schema: 'rust-workbench-progress.v1';
@@ -21,6 +21,7 @@ export interface WorkbenchProgressBackup {
   masteryStats?: MasteryStats;
   rules?: CurriculumRules;
   mentorHistory?: MentorMessage[];
+  aiPredictQuestions?: PredictQuestion[];
 }
 
 const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -296,6 +297,14 @@ export function validateProgressBackup(rawJson: string):
     }
   }
 
+  let aiPredictQuestions: PredictQuestion[] | undefined;
+  if (Array.isArray(obj.aiPredictQuestions)) {
+    const cleanAiQuestions = sanitizeStoredAiPredictQuestions(obj.aiPredictQuestions);
+    if (cleanAiQuestions.length > 0) {
+      aiPredictQuestions = cleanAiQuestions;
+    }
+  }
+
   return {
     ok: true,
     data: {
@@ -314,6 +323,7 @@ export function validateProgressBackup(rawJson: string):
       ...(masteryStats ? { masteryStats } : {}),
       ...(rules ? { rules } : {}),
       ...(mentorHistory ? { mentorHistory } : {}),
+      ...(aiPredictQuestions ? { aiPredictQuestions } : {}),
     },
   };
 }

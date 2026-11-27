@@ -12,15 +12,19 @@ import {
   Loader2,
   PenTool,
   SlidersHorizontal,
+  Sparkles,
   Square,
 } from 'lucide-react';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/masteryBank';
 import {
+  computeAdaptiveProblemTarget,
+  DEFAULT_MASTERY_STATS,
   DIFFICULTY_TIER_KEYS,
   isSkillRelevantToLessons,
   NON_AUTO_SKILL_KEYS,
   reconcileDrillConfigForLessons,
 } from '../../utils/masteryEngine';
+import { formatRustCode } from '../../utils/rustFormatter';
 import { DarkSelect, type DarkSelectOption } from '../DarkSelect';
 import { InlineFormattedText } from '../InlineFormattedText';
 import { formatSkillLessonBadge } from './masteryShared';
@@ -30,6 +34,8 @@ import type {
   DrillConfig,
   DrillSkillFocus,
   LessonSpec,
+  MasteryStats,
+  PredictQuestion,
   TutorMode,
   TutorResponse,
 } from '../../types/workbench';
@@ -38,6 +44,10 @@ interface DrillLabTabProps {
   isActive: boolean;
   activeLesson: LessonSpec;
   lessons: LessonSpec[];
+  completedLessons?: number[];
+  errorCountsByLesson?: Record<number, Record<string, number>>;
+  allQuestions?: PredictQuestion[];
+  stats?: MasteryStats;
   drillConfig: DrillConfig;
   isTutorLoading: boolean;
   tutorLoadingMode: TutorMode | null;
@@ -66,6 +76,10 @@ export const DrillLabTab = memo(function DrillLabTab({
   isActive,
   activeLesson,
   lessons,
+  completedLessons = [],
+  errorCountsByLesson = {},
+  allQuestions = [],
+  stats = DEFAULT_MASTERY_STATS,
   drillConfig,
   isTutorLoading,
   tutorLoadingMode,
@@ -89,6 +103,31 @@ export const DrillLabTab = memo(function DrillLabTab({
   const drillLoadTimerRef = useRef<number | null>(null);
   const prefetchTimerRef = useRef<number | null>(null);
   const checkCardRef = useRef<HTMLDivElement | null>(null);
+
+  const adaptiveTarget = useMemo(
+    () =>
+      computeAdaptiveProblemTarget({
+        stats,
+        activeLessonId: activeLesson.id,
+        completedLessons,
+        errorCountsByLesson,
+        allQuestions,
+      }),
+    [stats, activeLesson.id, completedLessons, errorCountsByLesson, allQuestions]
+  );
+
+  const effectiveDrillConfig = useMemo<DrillConfig>(
+    () =>
+      drillConfig.skillFocus === 'auto' &&
+      !drillConfig.targetMisconception &&
+      adaptiveTarget.targetMisconception
+        ? {
+            ...drillConfig,
+            targetMisconception: adaptiveTarget.targetMisconception,
+          }
+        : drillConfig,
+    [drillConfig, adaptiveTarget.targetMisconception]
+  );
 
   useEffect(() => {
     setRevealedHints(0);
@@ -121,7 +160,7 @@ export const DrillLabTab = memo(function DrillLabTab({
     cancelScheduledPrefetch();
     prefetchTimerRef.current = window.setTimeout(() => {
       prefetchTimerRef.current = null;
-      onPrefetchSingleDrill(mode, drillConfig);
+      onPrefetchSingleDrill(mode, effectiveDrillConfig);
     }, 300);
   };
 
@@ -133,7 +172,7 @@ export const DrillLabTab = memo(function DrillLabTab({
     if (mode !== 'check-code') {
       setRevealedHints(0);
     }
-    onRunDrill(mode, configOverride ?? drillConfig);
+    onRunDrill(mode, configOverride ?? effectiveDrillConfig);
   };
 
   const isPreviewingDifferentDrill = Boolean(
@@ -343,6 +382,28 @@ export const DrillLabTab = memo(function DrillLabTab({
                   })
                 }
               />
+            </div>
+
+            {/* Adaptive Mastery Target & 1-Click Calibration */}
+            <div className="pt-2.5 border-t border-[#242832] flex items-center justify-between gap-2 flex-wrap">
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#E05A2B] flex items-center gap-1">
+                  <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>Adaptive Drill Target</span>
+                </div>
+                <div className="text-[11px] text-[#D4D9E2] leading-snug">
+                  {adaptiveTarget.rationale}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => onDrillConfigChange(adaptiveTarget.config)}
+                className="px-2.5 py-1 text-[11px] font-medium rounded-[4px] border bg-[#131518] text-[#ECEEF2] border-[#E05A2B]/60 hover:bg-[#262932] flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+              >
+                <Sparkles className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                <span>Calibrate to My Mastery</span>
+              </button>
             </div>
           </div>
         )}
@@ -664,8 +725,8 @@ export const DrillLabTab = memo(function DrillLabTab({
                     )}
                   </button>
                 </div>
-                <pre className="p-3 rounded bg-[#181B21] border border-[#262B35] font-mono text-xs leading-relaxed text-[#D8DCE4] whitespace-pre overflow-auto max-h-56">
-                  {drillResponse.starterCode}
+                <pre className="p-3 rounded bg-[#181B21] border border-[#262B35] font-mono text-xs leading-relaxed text-[#D8DCE4] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-y-auto overflow-x-hidden max-h-56">
+                  {formatRustCode(drillResponse.starterCode)}
                 </pre>
               </div>
             )}

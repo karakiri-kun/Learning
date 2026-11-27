@@ -509,6 +509,8 @@ export const LessonPane = memo(function LessonPane({
           <MasteryView
             activeLesson={lesson}
             lessons={lessons}
+            completedLessons={completedLessons}
+            errorCountsByLesson={errorCountsByLesson}
             masteryStats={masteryStats}
             onUpdateMasteryStats={onUpdateMasteryStats}
             drillConfig={drillConfig}

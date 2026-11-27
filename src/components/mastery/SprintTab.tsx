@@ -4,13 +4,16 @@ import {
   ArrowRight,
   CheckCircle2,
   Clock,
+  Loader2,
   RotateCcw,
+  Sparkles,
   Timer,
   XCircle,
 } from 'lucide-react';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/masteryBank';
 import {
   buildSprintDeck,
+  computeAdaptiveProblemTarget,
   filterPredictQuestions,
   finalizeSprintRounds,
   formatCountdown,
@@ -20,6 +23,7 @@ import {
   recordCompletedSprint,
   recordMasteryOutcome,
 } from '../../utils/masteryEngine';
+import { formatRustCode } from '../../utils/rustFormatter';
 import { DarkSelect, type DarkSelectOption } from '../DarkSelect';
 import { InlineFormattedText } from '../InlineFormattedText';
 import {
@@ -43,11 +47,18 @@ interface SprintTabProps {
   isActive: boolean;
   activeLesson: LessonSpec;
   lessons: LessonSpec[];
+  completedLessons?: number[];
+  errorCountsByLesson?: Record<number, Record<string, number>>;
   allQuestions: PredictQuestion[];
   stats: MasteryStats;
   onUpdateMasteryStats: (
     updater: MasteryStats | ((prev: MasteryStats) => MasteryStats)
   ) => void;
+  onAddAiQuestion?: (question: PredictQuestion) => void;
+  onGeneratePredictQuiz?: (
+    config: DrillConfig,
+    previousTitles: string[]
+  ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
   onLoadPracticeCode: (code: string, title: string) => void;
   onReviewMissed: () => void;
   onLaunchDeepDrill: (config: DrillConfig) => void;
@@ -57,9 +68,13 @@ export const SprintTab = memo(function SprintTab({
   isActive,
   activeLesson,
   lessons,
+  completedLessons = [],
+  errorCountsByLesson = {},
   allQuestions,
   stats,
   onUpdateMasteryStats: setStats,
+  onAddAiQuestion,
+  onGeneratePredictQuiz,
   onLoadPracticeCode,
   onReviewMissed,
   onLaunchDeepDrill,
@@ -78,6 +93,8 @@ export const SprintTab = memo(function SprintTab({
   const [sprintTotalDurationSec, setSprintTotalDurationSec] = useState<number>(180);
   const [sprintSummary, setSprintSummary] = useState<SprintSummary | null>(null);
   const [loadedSnippetId, setLoadedSnippetId] = useState<string | null>(null);
+  const [isConstructingSprintRound, setIsConstructingSprintRound] = useState<boolean>(false);
+  const [sprintConstructNote, setSprintConstructNote] = useState<string | null>(null);
   const roundStartMsRef = useRef<number>(Date.now());
   const sprintStartMsRef = useRef<number>(Date.now());
   const loadFlashRef = useRef<number | null>(null);
@@ -309,6 +326,57 @@ export const SprintTab = memo(function SprintTab({
 
   const activeSprintPreset =
     SPRINT_PRESETS.find((p) => p.id === sprintPresetId) ?? SPRINT_PRESETS[0];
+
+  const adaptiveTarget = useMemo(
+    () =>
+      computeAdaptiveProblemTarget({
+        stats,
+        activeLessonId: activeLesson.id,
+        completedLessons,
+        errorCountsByLesson,
+        allQuestions,
+        filterLessonIds: sprintLessonIds,
+        filterSkill: sprintSkill,
+        filterDifficulty: sprintDifficulty,
+      }),
+    [
+      stats,
+      activeLesson.id,
+      completedLessons,
+      errorCountsByLesson,
+      allQuestions,
+      sprintLessonIds,
+      sprintSkill,
+      sprintDifficulty,
+    ]
+  );
+
+  const handleCalibrateSprintScope = () => {
+    setSprintLessonIds(adaptiveTarget.config.lessonIds);
+    setSprintSkill(adaptiveTarget.config.skillFocus);
+    setSprintDifficulty(adaptiveTarget.config.difficulty);
+    setSprintConstructNote(`Scope updated → ${adaptiveTarget.rationale}`);
+  };
+
+  const handleConstructTailoredSprintRound = async () => {
+    if (!onGeneratePredictQuiz || !onAddAiQuestion || isConstructingSprintRound) return;
+    setIsConstructingSprintRound(true);
+    setSprintConstructNote(null);
+    const previousTitles = allQuestions.map((q) => q.title).slice(0, 18);
+    const { question, error } = await onGeneratePredictQuiz(
+      adaptiveTarget.config,
+      previousTitles
+    );
+    setIsConstructingSprintRound(false);
+    if (error) {
+      setSprintConstructNote(error);
+      return;
+    }
+    if (question) {
+      onAddAiQuestion(question);
+      setSprintConstructNote(`Added tailored AI round: "${question.title}"`);
+    }
+  };
 
   const handleUpdateSprintLessons = (nextLessonIds: number[]) => {
     setSprintLessonIds(nextLessonIds);
@@ -545,6 +613,53 @@ export const SprintTab = memo(function SprintTab({
                 Prioritize previously missed properties ({stats.missedQuestionIds.length})
               </span>
             </label>
+
+            {/* Adaptive Mastery Sprint Target & +1 Tailored Round Construction */}
+            <div className="pt-2.5 border-t border-[#242832] space-y-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#E05A2B] flex items-center gap-1">
+                    <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>Adaptive Sprint Target</span>
+                  </div>
+                  <div className="text-[11px] text-[#D4D9E2] leading-snug">
+                    {adaptiveTarget.rationale}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCalibrateSprintScope}
+                    className="px-2 py-1 text-[11px] font-medium rounded-[4px] border bg-[#131518] text-[#C4C9D4] border-[#2C313D] hover:text-white whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                  >
+                    Calibrate Scope
+                  </button>
+                  {onGeneratePredictQuiz && onAddAiQuestion && (
+                    <button
+                      type="button"
+                      disabled={isConstructingSprintRound}
+                      onClick={() => void handleConstructTailoredSprintRound()}
+                      className="px-2.5 py-1 text-[11px] font-semibold text-white bg-[#262932] hover:bg-[#313643] border border-[#E05A2B]/60 disabled:opacity-50 rounded-[4px] flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                    >
+                      {isConstructingSprintRound ? (
+                        <Loader2 className="w-3 h-3 animate-spin text-[#E05A2B]" />
+                      ) : (
+                        <Sparkles className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                      )}
+                      <span>
+                        {isConstructingSprintRound ? 'Constructing...' : '+1 Tailored Round'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+              {sprintConstructNote && (
+                <div className="text-[11px] font-mono text-emerald-300">
+                  {sprintConstructNote}
+                </div>
+              )}
+            </div>
           </div>
 
           <button
@@ -604,8 +719,8 @@ export const SprintTab = memo(function SprintTab({
             <InlineFormattedText text={activeSprintQuestion.title} />
           </h2>
 
-          <pre className="p-3 rounded bg-[#111214] border border-[#24272E] font-mono text-xs leading-relaxed text-[#E2E6EE] whitespace-pre overflow-x-auto">
-            {activeSprintQuestion.code}
+          <pre className="p-3 rounded bg-[#111214] border border-[#24272E] font-mono text-xs leading-relaxed text-[#E2E6EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+            {formatRustCode(activeSprintQuestion.code)}
           </pre>
 
           <p className="text-xs font-medium text-[#D4D9E2]">

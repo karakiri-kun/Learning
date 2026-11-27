@@ -1,9 +1,14 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
 import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
+import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
 import {
+  computeSkillMasteryScore,
   DEFAULT_MASTERY_STATS,
   getWeakMasterySkills,
+  loadStoredAiPredictQuestions,
+  NON_AUTO_SKILL_KEYS,
+  persistAiPredictQuestions,
   recordDrillPassOutcome,
   recordTaskCompletionEvidence,
   sanitizeMasteryStats,
@@ -23,6 +28,7 @@ import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type {
   ActiveDrillContext,
   CurriculumRules,
+  DrillSkillFocus,
   LearnerProgressContext,
   MasteryStats,
   QuirkQAItem,
@@ -356,13 +362,68 @@ export function useWorkbenchProgress() {
 
   const learnerProgress = useMemo<LearnerProgressContext>(() => {
     const solvedDrillCount = (masteryStats.solvedDrillIds ?? []).length;
+    const predictTotalAnswered = masteryStats.totalAnswered;
+    const predictAccuracyPct =
+      predictTotalAnswered > 0
+        ? Math.round((masteryStats.totalCorrect / predictTotalAnswered) * 100)
+        : null;
+
+    let independentTaskCount = 0;
+    let hintAssistedTaskCount = 0;
+    for (const ev of Object.values(masteryStats.taskMastery ?? {})) {
+      if (ev.independence === 'independent') independentTaskCount += 1;
+      else if (ev.independence === 'hint-assisted') hintAssistedTaskCount += 1;
+    }
+
+    const skillScores: Record<string, number> = {};
+    const strongSkills: Array<Exclude<DrillSkillFocus, 'auto'>> = [];
+    for (const skill of NON_AUTO_SKILL_KEYS) {
+      const entry = masteryStats.bySkill[skill];
+      if (!entry || entry.answered <= 0) continue;
+      const score = computeSkillMasteryScore(entry);
+      skillScores[skill] = score.effectivePct;
+      if (score.effectivePct >= 85 && !score.isStaleReviewDue) {
+        strongSkills.push(skill);
+      }
+    }
+
+    const allKnownQuestions = [...MASTERY_PREDICT_BANK, ...loadStoredAiPredictQuestions()];
+    const questionById = new Map(allKnownQuestions.map((q) => [q.id, q] as const));
+    const recentMissedTakeaways = [...masteryStats.missedQuestionIds]
+      .reverse()
+      .map((id) => questionById.get(id)?.propertyTakeaway)
+      .filter((t): t is string => Boolean(t && t.trim()))
+      .slice(0, 3);
+
+    const passedSet = new Set(masteryStats.passedQuestionIds ?? []);
+    const verifiedLessons = new Set<number>();
+    for (const q of allKnownQuestions) {
+      if (passedSet.has(q.id)) {
+        for (const lid of q.lessons) verifiedLessons.add(lid);
+      }
+    }
+    const unverifiedCompletedLessons = completedLessons.filter((lid) => !verifiedLessons.has(lid));
+
     return {
       completedTaskCount: completedTaskIds.length,
       completedLessonCount: completedLessons.length,
       previousDrillCount: solvedDrillCount,
+      predictAccuracyPct,
+      predictTotalAnswered,
+      independentTaskCount,
+      hintAssistedTaskCount,
       ...(weakSkills.length > 0 ? { weakSkills } : {}),
+      ...(strongSkills.length > 0 ? { strongSkills } : {}),
+      ...(Object.keys(skillScores).length > 0 ? { skillScores } : {}),
+      ...(recentMissedTakeaways.length > 0 ? { recentMissedTakeaways } : {}),
+      ...(unverifiedCompletedLessons.length > 0 ? { unverifiedCompletedLessons } : {}),
     };
-  }, [completedTaskIds.length, completedLessons.length, masteryStats.solvedDrillIds, weakSkills]);
+  }, [
+    completedTaskIds.length,
+    completedLessons,
+    masteryStats,
+    weakSkills,
+  ]);
 
   const progressSummary = useMemo(() => {
     const totalTasks = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
@@ -608,6 +669,7 @@ export function useWorkbenchProgress() {
 
   const exportProgress = useCallback((): WorkbenchProgressBackup => {
     const storedMentor = loadStoredMentorMessages();
+    const storedAiQuestions = loadStoredAiPredictQuestions();
     return {
       schema: 'rust-workbench-progress.v1',
       exportedAt: new Date().toISOString(),
@@ -626,6 +688,7 @@ export function useWorkbenchProgress() {
       masteryStats,
       rules,
       ...(storedMentor.length > 0 ? { mentorHistory: storedMentor } : {}),
+      ...(storedAiQuestions.length > 0 ? { aiPredictQuestions: storedAiQuestions } : {}),
     };
   }, [
     activeLessonId,
@@ -661,6 +724,7 @@ export function useWorkbenchProgress() {
       setSyntaxHintUsedTaskIds([]);
       setTaskAttemptsById({});
       persistMentorMessages(normalized.mentorHistory);
+      persistAiPredictQuestions(normalized.aiPredictQuestions);
       if (normalized.rules) {
         setRules(normalized.rules);
       }
@@ -702,6 +766,7 @@ export function useWorkbenchProgress() {
     setSyntaxHintUsedTaskIds([]);
     setTaskAttemptsById({});
     persistMentorMessages([]);
+    persistAiPredictQuestions([]);
   }, [
     setActiveDrillByLesson,
     setActiveLessonId,

@@ -1,6 +1,12 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Flame, Timer } from 'lucide-react';
 import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
+import {
+  loadStoredAiPredictQuestions,
+  MAX_STORED_AI_PREDICT_QUESTIONS,
+  persistAiPredictQuestions,
+  sanitizeStoredAiPredictQuestions,
+} from '../utils/masteryEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { DrillLabTab } from './mastery/DrillLabTab';
 import { PredictTab } from './mastery/PredictTab';
@@ -23,6 +29,8 @@ export type MasteryTab = (typeof MASTERY_TABS)[number];
 interface MasteryViewProps {
   activeLesson: LessonSpec;
   lessons: LessonSpec[];
+  completedLessons?: number[];
+  errorCountsByLesson?: Record<number, Record<string, number>>;
   masteryStats: MasteryStats;
   onUpdateMasteryStats: (
     updater: MasteryStats | ((prev: MasteryStats) => MasteryStats)
@@ -60,6 +68,8 @@ interface MasteryViewProps {
 export const MasteryView = memo(function MasteryView({
   activeLesson,
   lessons,
+  completedLessons = [],
+  errorCountsByLesson = {},
   masteryStats: stats,
   onUpdateMasteryStats,
   drillConfig,
@@ -83,8 +93,19 @@ export const MasteryView = memo(function MasteryView({
   navigationRequest,
 }: MasteryViewProps) {
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
-  const [aiQuestions, setAiQuestions] = useState<PredictQuestion[]>([]);
+  const [aiQuestions, setAiQuestions] = useState<PredictQuestion[]>(() =>
+    loadStoredAiPredictQuestions()
+  );
   const [reviewMissedToken, setReviewMissedToken] = useState<number>(0);
+
+  // Sync with localStorage if progress was reset or imported
+  useEffect(() => {
+    const stored = loadStoredAiPredictQuestions();
+    if (stored.length !== aiQuestions.length) {
+      setAiQuestions(stored);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stats.totalAnswered, stats.sprintsCompleted]);
 
   const lastNavSeqRef = useRef<number>(0);
   useEffect(() => {
@@ -115,7 +136,14 @@ export const MasteryView = memo(function MasteryView({
   );
 
   const handleAddAiQuestion = useCallback((question: PredictQuestion) => {
-    setAiQuestions((prev) => [question, ...prev.slice(0, 9)]);
+    setAiQuestions((prev) => {
+      const next = sanitizeStoredAiPredictQuestions([
+        { ...question, source: 'ai' },
+        ...prev,
+      ]).slice(0, MAX_STORED_AI_PREDICT_QUESTIONS);
+      persistAiPredictQuestions(next);
+      return next;
+    });
   }, []);
 
   const handleReviewMissedFromSprint = useCallback(() => {
@@ -182,6 +210,17 @@ export const MasteryView = memo(function MasteryView({
               {stats.missedQuestionIds.length}
             </span>
           </span>
+          {aiQuestions.length > 0 && (
+            <>
+              <span aria-hidden="true" className="text-[#525866]">
+                ·
+              </span>
+              <span>
+                Tailored AI:{' '}
+                <span className="text-[#F38C63]">{aiQuestions.length}</span>
+              </span>
+            </>
+          )}
           {solvedDrillsCount > 0 && (
             <>
               <span aria-hidden="true" className="text-[#525866]">
@@ -256,6 +295,8 @@ export const MasteryView = memo(function MasteryView({
         isActive={subTab === 'predict'}
         activeLesson={activeLesson}
         lessons={lessons}
+        completedLessons={completedLessons}
+        errorCountsByLesson={errorCountsByLesson}
         allQuestions={allQuestions}
         stats={stats}
         onUpdateMasteryStats={onUpdateMasteryStats}
@@ -270,9 +311,13 @@ export const MasteryView = memo(function MasteryView({
         isActive={subTab === 'sprint'}
         activeLesson={activeLesson}
         lessons={lessons}
+        completedLessons={completedLessons}
+        errorCountsByLesson={errorCountsByLesson}
         allQuestions={allQuestions}
         stats={stats}
         onUpdateMasteryStats={onUpdateMasteryStats}
+        onAddAiQuestion={handleAddAiQuestion}
+        onGeneratePredictQuiz={onGeneratePredictQuiz}
         onLoadPracticeCode={onLoadPracticeCode}
         onReviewMissed={handleReviewMissedFromSprint}
         onLaunchDeepDrill={handleLaunchDeepDrillFromSprint}
@@ -282,6 +327,10 @@ export const MasteryView = memo(function MasteryView({
         isActive={subTab === 'focused'}
         activeLesson={activeLesson}
         lessons={lessons}
+        completedLessons={completedLessons}
+        errorCountsByLesson={errorCountsByLesson}
+        allQuestions={allQuestions}
+        stats={stats}
         drillConfig={drillConfig}
         isTutorLoading={isTutorLoading}
         tutorLoadingMode={tutorLoadingMode}

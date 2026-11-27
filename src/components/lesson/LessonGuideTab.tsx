@@ -168,8 +168,8 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                     : 'bg-[#131518] border-[#252932] text-[#C4C9D4] hover:border-[#343A46]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <code className="font-mono text-xs text-[#7DD3FC]">
+                <div className="flex items-start justify-between gap-2 min-w-0">
+                  <code className="font-mono text-xs text-[#7DD3FC] break-words [overflow-wrap:anywhere] min-w-0">
                     {piece.code}
                   </code>
                   <span className="text-[11px] text-[#9CA3AF] shrink-0">

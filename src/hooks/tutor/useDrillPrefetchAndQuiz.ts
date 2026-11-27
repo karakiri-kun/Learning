@@ -100,9 +100,13 @@ export function useDrillPrefetchAndQuiz({
 }: UseDrillPrefetchAndQuizParams) {
   const prefetchAbortRef = useRef<AbortController | null>(null);
   const predictAbortRef = useRef<AbortController | null>(null);
-  const prefetchQueueRef = useRef<Map<string, TutorResponse>>(
-    loadPrefetchQueueFromSession(rulesFingerprint)
-  );
+  const prefetchQueueRef = useRef<Map<string, TutorResponse> | null>(null);
+  const getPrefetchQueue = (): Map<string, TutorResponse> => {
+    if (!prefetchQueueRef.current) {
+      prefetchQueueRef.current = loadPrefetchQueueFromSession(rulesFingerprint);
+    }
+    return prefetchQueueRef.current;
+  };
   const prefetchInFlightRef = useRef<Map<string, Promise<TutorResponse | null>>>(new Map());
   const activeFingerprintRef = useRef<string>(rulesFingerprint);
   activeFingerprintRef.current = rulesFingerprint;
@@ -137,16 +141,20 @@ export function useDrillPrefetchAndQuiz({
     prefetchAbortRef.current?.abort();
     prefetchAbortRef.current = null;
     prefetchInFlightRef.current.clear();
-    prefetchQueueRef.current.clear();
-    savePrefetchQueueToSession(fingerprint, prefetchQueueRef.current);
+    const queue = getPrefetchQueue();
+    queue.clear();
+    savePrefetchQueueToSession(fingerprint, queue);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const takePrefetchedDrill = useCallback((key: string, fingerprint: string): TutorResponse | null => {
-    const prefetched = prefetchQueueRef.current.get(key);
+    const queue = getPrefetchQueue();
+    const prefetched = queue.get(key);
     if (!prefetched) return null;
-    prefetchQueueRef.current.delete(key);
-    savePrefetchQueueToSession(fingerprint, prefetchQueueRef.current);
+    queue.delete(key);
+    savePrefetchQueueToSession(fingerprint, queue);
     return prefetched;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const awaitInFlightPrefetch = useCallback(
@@ -155,11 +163,13 @@ export function useDrillPrefetchAndQuiz({
       if (!inFlight) return null;
       const awaited = await inFlight;
       if (awaited) {
-        prefetchQueueRef.current.delete(key);
-        savePrefetchQueueToSession(fingerprint, prefetchQueueRef.current);
+        const queue = getPrefetchQueue();
+        queue.delete(key);
+        savePrefetchQueueToSession(fingerprint, queue);
       }
       return awaited;
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     []
   );
 
@@ -213,8 +223,9 @@ export function useDrillPrefetchAndQuiz({
       drillConfig?: DrillConfig,
       extraExcludedTitles: string[] = []
     ) => {
+      const queue = getPrefetchQueue();
       const key = buildDrillConfigPrefetchKey(lessonId, mode, drillConfig);
-      if (prefetchQueueRef.current.has(key) || prefetchInFlightRef.current.has(key)) {
+      if (queue.has(key) || prefetchInFlightRef.current.has(key)) {
         return;
       }
       const {
@@ -257,17 +268,19 @@ export function useDrillPrefetchAndQuiz({
           !signal.aborted &&
           activeFingerprintRef.current === expectedFingerprint
         ) {
-          if (prefetchQueueRef.current.size >= 16) {
-            const oldest = prefetchQueueRef.current.keys().next().value;
-            if (oldest !== undefined) prefetchQueueRef.current.delete(oldest);
+          const activeQueue = getPrefetchQueue();
+          if (activeQueue.size >= 16) {
+            const oldest = activeQueue.keys().next().value;
+            if (oldest !== undefined) activeQueue.delete(oldest);
           }
-          prefetchQueueRef.current.set(key, result);
-          savePrefetchQueueToSession(expectedFingerprint, prefetchQueueRef.current);
+          activeQueue.set(key, result);
+          savePrefetchQueueToSession(expectedFingerprint, activeQueue);
         }
         return result;
       });
       prefetchInFlightRef.current.set(key, promise);
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [fetchDrillFromServer]
   );
 
@@ -286,7 +299,8 @@ export function useDrillPrefetchAndQuiz({
       const {
         activeLesson: lesson,
         rules: currRules,
-        weakErrorCodes: weakCodes,
+        weakErrorCodes: activeWeakCodes,
+        errorCountsByLesson: errMap,
         learnerProgress: progress,
       } = ctxRef.current;
 
@@ -295,7 +309,21 @@ export function useDrillPrefetchAndQuiz({
       predictAbortRef.current = controller;
 
       try {
-        const primaryLessonId = drillConfig.lessonIds[0] ?? lesson.id;
+        const targetLessonIds = normalizeConfigLessonIds(drillConfig, lesson.id);
+        const primaryLessonId = targetLessonIds[0] ?? lesson.id;
+        const aggregatedErrors: Record<string, number> = {};
+        for (const lid of targetLessonIds) {
+          const counts = errMap[lid] ?? {};
+          for (const [code, cnt] of Object.entries(counts)) {
+            aggregatedErrors[code] = (aggregatedErrors[code] ?? 0) + cnt;
+          }
+        }
+        const scopedWeakCodes = Object.entries(aggregatedErrors)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(([c]) => c);
+        const weakCodes = scopedWeakCodes.length > 0 ? scopedWeakCodes : activeWeakCodes;
+
         const response = await fetchTutorWithRetry(
           '/api/tutor',
           {
@@ -308,7 +336,7 @@ export function useDrillPrefetchAndQuiz({
               code: '',
               compilerStderr: '',
               compilerStdout: '',
-              previousDrillTitles: previousTitles.slice(-12),
+              previousDrillTitles: previousTitles.slice(-18),
               weakErrorCodes: weakCodes,
               learnerProgress: progress,
               rules: currRules,

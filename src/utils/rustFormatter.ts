@@ -450,6 +450,7 @@ function indentRustLines(src: string): string {
   const formatted: string[] = [];
   let depth = 0;
   let previousWasBlank = true;
+  let inContinuation = false;
 
   for (const rawLine of rawLines) {
     const trimmed = rawLine.trim();
@@ -458,14 +459,35 @@ function indentRustLines(src: string): string {
         formatted.push('');
         previousWasBlank = true;
       }
+      inContinuation = false;
       continue;
     }
 
     previousWasBlank = false;
     const { leadingCloses, netAfterLeading } = analyzeLineDelimiters(trimmed);
     depth = Math.max(0, depth - leadingCloses);
-    formatted.push(`${'    '.repeat(depth)}${trimmed}`);
+
+    const isContinuationLine =
+      inContinuation &&
+      leadingCloses === 0 &&
+      !trimmed.startsWith('//') &&
+      !trimmed.startsWith('let ') &&
+      !trimmed.startsWith('fn ') &&
+      !trimmed.startsWith('println!');
+
+    const effectiveDepth = isContinuationLine ? depth + 1 : depth;
+    formatted.push(`${'    '.repeat(effectiveDepth)}${trimmed}`);
     depth = Math.max(0, depth + netAfterLeading);
+
+    inContinuation =
+      depth > 0 &&
+      netAfterLeading === 0 &&
+      !trimmed.startsWith('//') &&
+      !trimmed.endsWith(';') &&
+      !trimmed.endsWith('{') &&
+      !trimmed.endsWith('}') &&
+      !trimmed.endsWith(',') &&
+      !trimmed.endsWith('*/');
   }
 
   while (formatted.length > 0 && formatted[formatted.length - 1] === '') {

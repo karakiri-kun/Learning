@@ -642,7 +642,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
           {executeResult.stdout && (
             <div className="space-y-1.5">
               <div className="text-xs font-semibold text-[#C4C9D4]">Standard Output (stdout)</div>
-              <pre className="p-3.5 rounded-md bg-[#111214] border border-[#252932] font-mono text-xs leading-relaxed text-emerald-300 overflow-x-auto whitespace-pre-wrap break-words">
+              <pre className="p-3.5 rounded-md bg-[#111214] border border-[#252932] font-mono text-xs leading-relaxed text-emerald-300 whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
                 {executeResult.stdout}
               </pre>
             </div>
@@ -654,7 +654,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
               <div className="text-xs font-semibold text-[#C4C9D4]">
                 Compiler Messages (stderr)
               </div>
-              <pre className="p-3.5 rounded-md bg-[#111214] border border-[#252932] font-mono text-xs leading-relaxed text-[#D8DCE4] overflow-x-auto whitespace-pre">
+              <pre className="p-3.5 rounded-md bg-[#111214] border border-[#252932] font-mono text-xs leading-relaxed text-[#D8DCE4] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
                 {executeResult.stderr}
               </pre>
             </div>

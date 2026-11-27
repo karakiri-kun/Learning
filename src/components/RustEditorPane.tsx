@@ -618,6 +618,7 @@ export const RustEditorPane = memo(function RustEditorPane({
 
     const extensions: Extension[] = [
       lineNumbers(),
+      EditorView.lineWrapping,
       highlightActiveLineGutter(),
       highlightActiveLine(),
       history(),

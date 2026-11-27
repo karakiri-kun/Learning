@@ -68,6 +68,7 @@ export function normalizeImportedBackupState(
       : DEFAULT_MASTERY_STATS,
     rules: backup.rules ?? null,
     mentorHistory: backup.mentorHistory ?? [],
+    aiPredictQuestions: backup.aiPredictQuestions ?? [],
   };
 }
 

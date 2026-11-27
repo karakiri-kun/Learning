@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import express from 'express';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { MASTERY_PREDICT_BANK } from '../data/masteryBank.ts';
-import { DEFAULT_MASTERY_STATS, recordMasteryOutcome } from './masteryEngine.ts';
+import {
+  computeAdaptiveProblemTarget,
+  DEFAULT_MASTERY_STATS,
+  recordMasteryOutcome,
+  sanitizeStoredAiPredictQuestions,
+} from './masteryEngine.ts';
 import {
   buildDeterministicMentorFallback,
   buildMentorLearnerSnapshot,
@@ -19,6 +24,11 @@ import { validateProgressBackup } from './progressBackup.ts';
 import { normalizeImportedBackupState } from './progressState.ts';
 import { buildClientExecCacheKey } from '../hooks/useRustRunner.ts';
 import { buildMentorUserPrompt, createMentorRouter } from '../../server/routes/mentorRoute.ts';
+import {
+  buildTutorUserPrompt,
+  sanitizeDrillConfig,
+  sanitizeLearnerProgress,
+} from '../../server/tutorPrompts.ts';
 import { createRateLimiter } from '../../server/rateLimit.ts';
 import { ModelCircuitBreaker } from '../../server/ai/routing.ts';
 import { clampOutputText, LruCache } from './lruCache.ts';
@@ -553,6 +563,148 @@ test('buildClientExecCacheKey isolates editions, lastPassingCodeByTaskId round-t
   });
   assert.ok(mentorPrompt.includes('Recent Spec Q&A (Quirks) Asked by Learner:'));
   assert.ok(mentorPrompt.includes('Why does 300.0 as u8 saturate to 255 in Rust?'));
+});
+
+test('computeAdaptiveProblemTarget prioritizes missed takeaways, compiler errors, weak skills, and cross-lesson synthesis', () => {
+  const now = 1_760_000_000_000;
+
+  // 1. Missed question transfer check
+  const missedQ = MASTERY_PREDICT_BANK.find((q) => q.lessons.includes(2)) ?? MASTERY_PREDICT_BANK[0];
+  const statsWithMiss = recordMasteryOutcome(DEFAULT_MASTERY_STATS, missedQ, false, now);
+  const targetFromMiss = computeAdaptiveProblemTarget({
+    stats: statsWithMiss,
+    activeLessonId: 2,
+    completedLessons: [1, 2],
+    errorCountsByLesson: {},
+    allQuestions: MASTERY_PREDICT_BANK,
+    now,
+  });
+  assert.equal(targetFromMiss.focusTag, 'missed-transfer');
+  assert.equal(targetFromMiss.skillFocus, missedQ.skillFocus);
+  assert.equal(targetFromMiss.targetMisconception, missedQ.propertyTakeaway);
+  assert.equal(targetFromMiss.config.difficulty, 'standard'); // 0% score -> rebuild foundation on standard
+
+  // 2. Recent rustc compiler error clinic when no missed questions
+  const targetFromError = computeAdaptiveProblemTarget({
+    stats: DEFAULT_MASTERY_STATS,
+    activeLessonId: 3,
+    completedLessons: [1, 2],
+    errorCountsByLesson: { 3: { E0604: 3 } },
+    allQuestions: MASTERY_PREDICT_BANK,
+    now,
+  });
+  assert.equal(targetFromError.focusTag, 'error-clinic');
+  assert.equal(targetFromError.skillFocus, 'unicode-scalars');
+  assert.ok(targetFromError.rationale.includes('E0604'));
+  assert.deepEqual(targetFromError.targetErrorCodes, ['E0604']);
+
+  // 3. Completed lessons without passed Predict questions trigger cold mastery verification
+  let partialStats = DEFAULT_MASTERY_STATS;
+  const l1q = MASTERY_PREDICT_BANK.find((q) => q.lessons.includes(1))!;
+  partialStats = recordMasteryOutcome(partialStats, l1q, true, now);
+  const targetUnverified = computeAdaptiveProblemTarget({
+    stats: partialStats,
+    activeLessonId: 4,
+    completedLessons: [1, 4],
+    errorCountsByLesson: {},
+    allQuestions: MASTERY_PREDICT_BANK,
+    now,
+  });
+  assert.equal(targetUnverified.focusTag, 'unverified-lesson');
+  assert.deepEqual(targetUnverified.config.lessonIds, [4]);
+
+  // 4. High-mastery learner with all completed lessons verified escalates to Cross-Lesson Spec Deep-Dive
+  let strongStats = DEFAULT_MASTERY_STATS;
+  for (const lid of [1, 2, 3, 4]) {
+    const qForLesson = MASTERY_PREDICT_BANK.find((q) => q.lessons.includes(lid));
+    if (qForLesson) {
+      strongStats = recordMasteryOutcome(strongStats, qForLesson, true, now);
+    }
+  }
+  const targetHighMastery = computeAdaptiveProblemTarget({
+    stats: strongStats,
+    activeLessonId: 4,
+    completedLessons: [1, 2, 3, 4],
+    errorCountsByLesson: {},
+    allQuestions: MASTERY_PREDICT_BANK,
+    now,
+  });
+  assert.equal(targetHighMastery.focusTag, 'cross-lesson-synthesis');
+  assert.equal(targetHighMastery.config.difficulty, 'spec-deep-dive');
+  assert.ok(targetHighMastery.config.lessonIds.length >= 2);
+});
+
+test('sanitizeStoredAiPredictQuestions and buildTutorUserPrompt inject isomorphic transfer directives', () => {
+  const validAiQuestion = {
+    id: 'ai-transfer-1',
+    title: 'Shadowing a Tuple Element Type',
+    lessons: [1, 4],
+    skillFocus: 'mutability-shadowing',
+    difficulty: 'edge-case',
+    specRefs: ['§8.1'],
+    code: 'fn main() {\n    let pair: (i32, bool) = (10, false);\n    let pair: bool = !pair.1;\n    println!("{:?}", pair);\n}',
+    prompt: 'What happens when rustc compiles and runs this program?',
+    choices: [
+      { id: 'A', label: 'Compiles and prints: true', category: 'compiles' },
+      { id: 'B', label: 'Compiles and prints: false', category: 'compiles' },
+      { id: 'C', label: 'Compile error: mismatched types', category: 'compile-error' },
+      { id: 'D', label: 'Runtime panic', category: 'runtime-panic' },
+    ],
+    correctChoiceId: 'A',
+    expectedOutcome: 'compiles',
+    explanation: 'Shadowing with let creates a new binding that can change type.',
+    propertyTakeaway: 'Shadowing creates a brand-new binding and can change the type.',
+  };
+
+  const sanitizedList = sanitizeStoredAiPredictQuestions([
+    validAiQuestion,
+    validAiQuestion, // duplicate title/id should be deduped
+    { ...validAiQuestion, id: 'ai-forbidden', title: 'Bad Vec', code: 'fn main() { let v = Vec::new(); }' },
+  ]);
+  assert.equal(sanitizedList.length, 1);
+  assert.equal(sanitizedList[0].id, 'ai-transfer-1');
+  assert.equal(sanitizedList[0].source, 'ai');
+
+  const cleanProgress = sanitizeLearnerProgress({
+    completedTaskCount: 12,
+    completedLessonCount: 4,
+    previousDrillCount: 3,
+    predictAccuracyPct: 67,
+    predictTotalAnswered: 9,
+    independentTaskCount: 10,
+    hintAssistedTaskCount: 2,
+    weakSkills: ['numeric-overflow-casts'],
+    strongSkills: ['mutability-shadowing'],
+    skillScores: { 'numeric-overflow-casts': 55, 'mutability-shadowing': 92 },
+    recentMissedTakeaways: ['Only u8 can be cast directly as char (§8.2.15).'],
+  });
+  const cleanConfig = sanitizeDrillConfig(
+    {
+      lessonIds: [3, 6],
+      difficulty: 'edge-case',
+      skillFocus: 'unicode-scalars',
+      targetMisconception: 'Only u8 can be cast directly as char (§8.2.15).',
+    },
+    3
+  );
+
+  const predictPrompt = buildTutorUserPrompt({
+    mode: 'predict-quiz',
+    lesson: DEFAULT_LESSONS[2],
+    code: '',
+    compilerStderr: '',
+    compilerStdout: '',
+    previousDrillTitles: ['Old Quiz 1'],
+    weakErrorCodes: ['E0604'],
+    activeDrill: null,
+    drillConfig: cleanConfig,
+    learnerProgress: cleanProgress,
+  });
+
+  assert.ok(predictPrompt.includes('MASTERY & UNDERSTANDING CALIBRATION PROFILE:'));
+  assert.ok(predictPrompt.includes('ISOMORPHIC TRANSFER DIRECTIVE:'));
+  assert.ok(predictPrompt.includes('Only u8 can be cast directly as char (§8.2.15).'));
+  assert.ok(predictPrompt.includes('numeric-overflow-casts=55%'));
 });
 
 

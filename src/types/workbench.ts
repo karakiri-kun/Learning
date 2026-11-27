@@ -119,6 +119,8 @@ export interface DrillConfig {
   lessonIds: number[];
   difficulty: DrillDifficulty;
   skillFocus: DrillSkillFocus;
+  /** Optional diagnostic misconception or property takeaway for AI to probe via an isomorphic transfer problem. */
+  targetMisconception?: string;
 }
 
 export type PredictOutcomeCategory = 'compiles' | 'compile-error' | 'runtime-panic';
@@ -277,6 +279,14 @@ export interface LearnerProgressContext {
   completedLessonCount: number;
   previousDrillCount: number;
   weakSkills?: Array<Exclude<DrillSkillFocus, 'auto'>>;
+  strongSkills?: Array<Exclude<DrillSkillFocus, 'auto'>>;
+  skillScores?: Record<string, number>;
+  predictAccuracyPct?: number | null;
+  predictTotalAnswered?: number;
+  independentTaskCount?: number;
+  hintAssistedTaskCount?: number;
+  recentMissedTakeaways?: string[];
+  unverifiedCompletedLessons?: number[];
 }
 
 export interface TutorResponse {
