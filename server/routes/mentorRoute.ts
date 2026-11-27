@@ -13,6 +13,7 @@ import {
 import { sanitizeCodeForPromptFence } from '../../src/utils/specGuard.ts';
 import { sanitizeRules } from '../tutorPrompts.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
+import { createSseSession } from '../ai/sseSession.ts';
 import { recordAiUsage, recordRouteSelection } from '../ai/telemetry.ts';
 import {
   acquireGeminiSlot,
@@ -321,48 +322,7 @@ export function createMentorRouter({
     const snapshot = sanitizeSnapshot(req.body?.snapshot);
     const history = sanitizeMentorHistory(req.body?.history);
 
-    let clientClosed = false;
-    const upstreamAbort = new AbortController();
-    let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
-
-    const stopKeepAlive = () => {
-      if (keepAliveTimer !== null) {
-        clearInterval(keepAliveTimer);
-        keepAliveTimer = null;
-      }
-    };
-    const endStream = () => {
-      stopKeepAlive();
-      if (!res.writableEnded) {
-        res.end();
-      }
-    };
-
-    res.on('close', () => {
-      stopKeepAlive();
-      if (!res.writableEnded) {
-        clientClosed = true;
-        upstreamAbort.abort();
-      }
-    });
-
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.flushHeaders?.();
-
-    keepAliveTimer = setInterval(() => {
-      if (!clientClosed && !res.writableEnded) {
-        res.write(': keep-alive\n\n');
-      }
-    }, 8_000);
-    keepAliveTimer.unref?.();
-
-    const sendEvent = (payload: Record<string, unknown>) => {
-      if (!clientClosed && !res.writableEnded) {
-        res.write(`data: ${JSON.stringify(payload)}\n\n`);
-      }
-    };
+    const { signal: upstreamSignal, isClosed, sendEvent, endStream } = createSseSession(res);
 
     if (!ai) {
       const fallback = buildDeterministicMentorFallback(snapshot, message);
@@ -396,7 +356,7 @@ export function createMentorRouter({
     sendEvent({ type: 'status', message: 'Reviewing your progress and crafting guidance...' });
 
     for (let i = 0; i < attempts.length; i++) {
-      if (clientClosed) {
+      if (isClosed()) {
         endStream();
         return;
       }
@@ -407,8 +367,8 @@ export function createMentorRouter({
       let streamedChars = 0;
 
       try {
-        releaseSlot = await acquireGeminiSlot(upstreamAbort.signal);
-        if (clientClosed) {
+        releaseSlot = await acquireGeminiSlot(upstreamSignal);
+        if (isClosed()) {
           releaseSlot();
           endStream();
           return;
@@ -416,7 +376,7 @@ export function createMentorRouter({
 
         const attemptController = new AbortController();
         const onParentAbort = () => attemptController.abort(new Error('CLIENT_ABORTED'));
-        upstreamAbort.signal.addEventListener('abort', onParentAbort, { once: true });
+        upstreamSignal.addEventListener('abort', onParentAbort, { once: true });
 
         try {
           if (i > 0) {
@@ -437,7 +397,7 @@ export function createMentorRouter({
               },
             }),
             openTimeoutMs,
-            upstreamAbort.signal
+            upstreamSignal
           );
 
           let rawText = '';
@@ -449,7 +409,7 @@ export function createMentorRouter({
           await consumeStreamWithWatchdog({
             stream,
             attemptController,
-            parentSignal: upstreamAbort.signal,
+            parentSignal: upstreamSignal,
             chunkIdleTimeoutMs,
             totalDeadlineMs: totalStreamTimeoutMs,
             onChunk: (chunk) => {
@@ -464,7 +424,7 @@ export function createMentorRouter({
             },
           });
 
-          if (clientClosed) {
+          if (isClosed()) {
             endStream();
             return;
           }
@@ -486,7 +446,7 @@ export function createMentorRouter({
                 continue;
               }
               try {
-                const exec = await verifyExec(action.code, 4_500, 'high', upstreamAbort.signal);
+                const exec = await verifyExec(action.code, 4_500, 'high', upstreamSignal);
                 if (exec.ok && exec.success) {
                   verifiedActions.push({ ...action, compilerVerified: true });
                 } else if (!exec.ok) {
@@ -509,10 +469,10 @@ export function createMentorRouter({
           endStream();
           return;
         } finally {
-          upstreamAbort.signal.removeEventListener('abort', onParentAbort);
+          upstreamSignal.removeEventListener('abort', onParentAbort);
         }
       } catch (err) {
-        if (clientClosed || (err instanceof Error && err.message === 'CLIENT_ABORTED')) {
+        if (isClosed() || (err instanceof Error && err.message === 'CLIENT_ABORTED')) {
           endStream();
           return;
         }

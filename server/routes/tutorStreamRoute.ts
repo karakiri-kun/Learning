@@ -15,6 +15,7 @@ import {
   simpleHash,
 } from '../../src/utils/codeCacheKey.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
+import { createSseSession } from '../ai/sseSession.ts';
 import {
   buildDeterministicCheckCodeFallback,
   buildDeterministicExplainFallback,
@@ -128,48 +129,7 @@ export function createTutorStreamRouter({
     const rulesHash = simpleHash(JSON.stringify(rules));
     const learnerProgress = sanitizeLearnerProgress(req.body?.learnerProgress);
 
-    let clientClosed = false;
-    const upstreamAbort = new AbortController();
-    let keepAliveTimer: ReturnType<typeof setInterval> | null = null;
-    const stopKeepAlive = () => {
-      if (keepAliveTimer !== null) {
-        clearInterval(keepAliveTimer);
-        keepAliveTimer = null;
-      }
-    };
-    const endStream = () => {
-      stopKeepAlive();
-      if (!res.writableEnded) {
-        res.end();
-      }
-    };
-
-    res.on('close', () => {
-      stopKeepAlive();
-      if (!res.writableEnded) {
-        clientClosed = true;
-        upstreamAbort.abort();
-      }
-    });
-
-    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
-    res.setHeader('Cache-Control', 'no-cache, no-transform');
-    res.setHeader('Connection', 'keep-alive');
-    res.flushHeaders?.();
-
-    // Emit periodic SSE comments so reverse proxies never drop idle streams during rustc/thinking turns
-    keepAliveTimer = setInterval(() => {
-      if (!clientClosed && !res.writableEnded) {
-        res.write(': keep-alive\n\n');
-      }
-    }, 8_000);
-    keepAliveTimer.unref?.();
-
-    const sendEvent = (payload: Record<string, unknown>) => {
-      if (!clientClosed && !res.writableEnded) {
-        res.write(`data: ${JSON.stringify(payload)}\n\n`);
-      }
-    };
+    const { signal: upstreamSignal, isClosed, sendEvent, endStream } = createSseSession(res);
 
     // Instant server cache hit for identical explain-error or single-turn ask-quirk requests
     const explainCacheKey =
@@ -230,9 +190,9 @@ export function createTutorStreamRouter({
           code,
           10_000,
           'high',
-          upstreamAbort.signal
+          upstreamSignal
         );
-        if (clientClosed) {
+        if (isClosed()) {
           endStream();
           return;
         }
@@ -487,7 +447,7 @@ export function createTutorStreamRouter({
     await runCoalescedStreamJob(
       streamCoalesceKey,
       (event) => sendEvent(event),
-      upstreamAbort.signal,
+      upstreamSignal,
       async (emit, sharedSignal) => {
         // Optional 1-turn empirical rustc verification for "what happens if / does it compile" quirk questions
         let quirkCompilerVerified = false;

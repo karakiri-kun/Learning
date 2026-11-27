@@ -8,7 +8,8 @@ import {
   simpleHash,
 } from '../utils/codeCacheKey';
 import { isContextDependentQuirk } from '../utils/specGuard';
-import { drainSseRemainder, extractSseEvents } from '../utils/sseParser';
+import { LruCache } from '../utils/lruCache';
+import { consumeSseStream } from '../utils/sseParser';
 import {
   buildClientOfflineCheckCodeFallback,
   buildClientOfflineExplainFallback,
@@ -173,9 +174,15 @@ export function useTutorCoach({
     loadPrefetchQueueFromSession(rulesFingerprint)
   );
   const prefetchInFlightRef = useRef<Map<string, Promise<TutorResponse | null>>>(new Map());
-  const explainCacheRef = useRef<Map<string, TutorResponse>>(new Map());
-  const quirkCacheRef = useRef<Map<string, TutorResponse>>(new Map());
-  const checkCodeCacheRef = useRef<Map<string, TutorResponse>>(new Map());
+  const explainCacheRef = useRef<LruCache<string, TutorResponse>>(
+    new LruCache({ maxSize: MAX_CLIENT_EXPLAIN_CACHE })
+  );
+  const quirkCacheRef = useRef<LruCache<string, TutorResponse>>(
+    new LruCache({ maxSize: MAX_CLIENT_QUIRK_CACHE })
+  );
+  const checkCodeCacheRef = useRef<LruCache<string, TutorResponse>>(
+    new LruCache({ maxSize: MAX_CLIENT_CHECK_CACHE })
+  );
   const prevRulesFingerprintRef = useRef<string>(rulesFingerprint);
 
   const ctxRef = useRef({
@@ -497,9 +504,6 @@ export function useTutorCoach({
           return;
         }
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
         let accumulated = '';
         const streamState: {
           finalResponse: TutorResponse | null;
@@ -538,45 +542,24 @@ export function useTutorCoach({
           return false;
         };
 
-        try {
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            if (controller.signal.aborted) return;
-
-            buffer += decoder.decode(value, { stream: true });
-            const { events, remainder } = extractSseEvents(buffer);
-            buffer = remainder;
-
-            for (const payloadStr of events) {
-              if (handleQuirkPayload(payloadStr)) {
-                setQuirkError(streamState.streamError);
-                return;
-              }
-            }
-          }
-
-          buffer += decoder.decode();
-          for (const payloadStr of drainSseRemainder(buffer)) {
+        await consumeSseStream({
+          body: response.body,
+          signal: controller.signal,
+          onFrame: (payloadStr) => {
             if (handleQuirkPayload(payloadStr)) {
               setQuirkError(streamState.streamError);
-              return;
+              return true;
             }
-          }
-        } finally {
-          void reader.cancel().catch(() => {});
-        }
+            return false;
+          },
+        });
+        if (streamState.streamError) return;
 
         if (controller.signal.aborted) return;
         const finalResponse = streamState.finalResponse;
         if (finalResponse) {
           if (quirkKey && !finalResponse.fallback) {
-            const qMap = quirkCacheRef.current;
-            qMap.set(quirkKey, finalResponse);
-            if (qMap.size > MAX_CLIENT_QUIRK_CACHE) {
-              const oldest = qMap.keys().next().value;
-              if (oldest !== undefined) qMap.delete(oldest);
-            }
+            quirkCacheRef.current.set(quirkKey, finalResponse);
           }
           addQuirkQA(lesson.id, {
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -788,9 +771,6 @@ export function useTutorCoach({
           return;
         }
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
         let accumulated = '';
         const streamState: {
           finalResponse: TutorResponse | null;
@@ -835,34 +815,18 @@ export function useTutorCoach({
           return false;
         };
 
-        try {
-          while (true) {
-            const { value, done } = await reader.read();
-            if (done) break;
-            if (controller.signal.aborted) return;
-
-            buffer += decoder.decode(value, { stream: true });
-            const { events, remainder } = extractSseEvents(buffer);
-            buffer = remainder;
-
-            for (const payloadStr of events) {
-              if (handleTutorPayload(payloadStr)) {
-                setTutorError(streamState.streamError);
-                return;
-              }
-            }
-          }
-
-          buffer += decoder.decode();
-          for (const payloadStr of drainSseRemainder(buffer)) {
+        await consumeSseStream({
+          body: response.body,
+          signal: controller.signal,
+          onFrame: (payloadStr) => {
             if (handleTutorPayload(payloadStr)) {
               setTutorError(streamState.streamError);
-              return;
+              return true;
             }
-          }
-        } finally {
-          void reader.cancel().catch(() => {});
-        }
+            return false;
+          },
+        });
+        if (streamState.streamError) return;
 
         if (controller.signal.aborted) return;
         const finalResponse = streamState.finalResponse;
@@ -870,12 +834,7 @@ export function useTutorCoach({
         if (finalResponse) {
           if (mode === 'explain-error') {
             if (explainKey && !finalResponse.fallback) {
-              const map = explainCacheRef.current;
-              map.set(explainKey, finalResponse);
-              if (map.size > MAX_CLIENT_EXPLAIN_CACHE) {
-                const oldest = map.keys().next().value;
-                if (oldest !== undefined) map.delete(oldest);
-              }
+              explainCacheRef.current.set(explainKey, finalResponse);
             }
             setErrorExplanation(finalResponse);
           } else {
@@ -890,12 +849,7 @@ export function useTutorCoach({
               targetSpecId,
             });
             if (!finalResponse.fallback) {
-              const cMap = checkCodeCacheRef.current;
-              cMap.set(finalCheckKey, finalResponse);
-              if (cMap.size > MAX_CLIENT_CHECK_CACHE) {
-                const oldest = cMap.keys().next().value;
-                if (oldest !== undefined) cMap.delete(oldest);
-              }
+              checkCodeCacheRef.current.set(finalCheckKey, finalResponse);
             }
             setDrillCheckResult(finalResponse);
             if (finalResponse.verdict === 'pass' && drill) {

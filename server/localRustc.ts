@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { stripRustComments } from '../src/utils/specGuard.ts';
 
 const execFileAsync = promisify(execFileCallback);
 
@@ -135,12 +136,6 @@ export function buildSafeChildEnv(
   return safe;
 }
 
-function stripRustCommentsForHostCheck(code: string): string {
-  return code
-    .replace(/\/\*[\s\S]*?\*\//g, ' ')
-    .replace(/\/\/[^\n]*/g, ' ');
-}
-
 const UNSAFE_LOCAL_HOST_PATTERNS: RegExp[] = [
   /\b(?:std|core)\s*::\s*(?:fs|process|net|env|os|ffi|path)\b/,
   /\b(?:include_str|include_bytes|include|env|option_env)\s*!/,
@@ -155,7 +150,7 @@ const UNSAFE_LOCAL_HOST_PATTERNS: RegExp[] = [
  * official Rust Playground instead of running directly on the host OS.
  */
 export function containsUnsafeLocalHostOps(code: string): boolean {
-  const stripped = stripRustCommentsForHostCheck(code);
+  const stripped = stripRustComments(code);
   return UNSAFE_LOCAL_HOST_PATTERNS.some((re) => re.test(stripped));
 }
 

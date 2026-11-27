@@ -1,3 +1,4 @@
+import { clampOutputText } from './lruCache';
 import type {
   RustExecuteResult,
   RustExecutionBackend,
@@ -14,8 +15,7 @@ const RUST_PLAYGROUND_URL = 'https://play.rust-lang.org/execute';
 const DIRECT_PLAYGROUND_TIMEOUT_MS = 15_000;
 
 export function clampClientOutput(text: string): string {
-  if (text.length <= MAX_CLIENT_CACHED_OUTPUT_CHARS) return text;
-  return `${text.slice(0, MAX_CLIENT_CACHED_OUTPUT_CHARS)}\n... [output truncated]`;
+  return clampOutputText(text, MAX_CLIENT_CACHED_OUTPUT_CHARS);
 }
 
 function isValidRustExecutePayload(data: unknown): data is RustExecuteResult {

@@ -6,6 +6,7 @@ import type {
 } from '../types/workbench.ts';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { formatValidLessonRange } from '../data/lessonRegistry.ts';
+import { LruCache } from './lruCache.ts';
 import { tokenizeRust, type RustToken } from './rustHighlighter.ts';
 
 export interface ForbiddenMatch {
@@ -14,21 +15,13 @@ export interface ForbiddenMatch {
 }
 
 const MAX_TOKEN_CACHE = 8;
-const rustTokenLru = new Map<string, RustToken[]>();
+const rustTokenLru = new LruCache<string, RustToken[]>({ maxSize: MAX_TOKEN_CACHE });
 
 function getCachedRustTokens(code: string): RustToken[] {
   const hit = rustTokenLru.get(code);
-  if (hit) {
-    rustTokenLru.delete(code);
-    rustTokenLru.set(code, hit);
-    return hit;
-  }
+  if (hit) return hit;
   const tokens = tokenizeRust(code);
   rustTokenLru.set(code, tokens);
-  if (rustTokenLru.size > MAX_TOKEN_CACHE) {
-    const oldest = rustTokenLru.keys().next().value;
-    if (oldest !== undefined) rustTokenLru.delete(oldest);
-  }
   return tokens;
 }
 
@@ -39,6 +32,36 @@ function getCachedRustTokens(code: string): RustToken[] {
 export function stripRustComments(code: string): string {
   const tokens = getCachedRustTokens(code);
   return tokens.map((tok) => (tok.type === 'comment' ? ' ' : tok.value)).join('');
+}
+
+/**
+ * Verifies balanced `{}` / `()` / `[]` delimiters using the shared Rust tokenizer
+ * so braces inside comments, string literals, or char literals never cause false positives.
+ */
+export function hasBalancedRustDelimiters(code: string): boolean {
+  const tokens = getCachedRustTokens(code);
+  const stack: string[] = [];
+  for (const tok of tokens) {
+    if (tok.type === 'comment' || tok.type === 'string' || tok.type === 'char') {
+      continue;
+    }
+    for (let i = 0; i < tok.value.length; i++) {
+      const ch = tok.value[i];
+      if (ch === '{' || ch === '(' || ch === '[') {
+        stack.push(ch);
+      } else if (ch === '}' || ch === ')' || ch === ']') {
+        const open = stack.pop();
+        if (
+          (ch === '}' && open !== '{') ||
+          (ch === ')' && open !== '(') ||
+          (ch === ']' && open !== '[')
+        ) {
+          return false;
+        }
+      }
+    }
+  }
+  return stack.length === 0;
 }
 
 /**

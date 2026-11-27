@@ -4,7 +4,7 @@ import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../data/masteryBank.ts';
 import { computeSkillMasteryScore, getWeakMasterySkills } from './masteryEngine.ts';
 import { computeNextBestAction, type NextBestAction } from './learningCompass.ts';
 import { formatRustCode } from './rustFormatter.ts';
-import { detectForbiddenRustConcepts } from './specGuard.ts';
+import { detectForbiddenRustConcepts, hasBalancedRustDelimiters } from './specGuard.ts';
 import { parseRustcStderr } from './rustcParser.ts';
 import type {
   ActiveDrillContext,
@@ -533,7 +533,7 @@ export function validateMentorActions(rawActions: unknown): MentorAction[] {
       const rawCode = typeof obj.code === 'string' ? obj.code.trim() : '';
       if (!rawCode || rawCode.length > 1500 || !/\bfn\s+main\s*\(\s*\)/.test(rawCode)) continue;
       const formatted = formatRustCode(rawCode);
-      if (!hasBalancedDelimiters(formatted)) continue;
+      if (!hasBalancedRustDelimiters(formatted)) continue;
       // Enforce Chapters 8 & 10 spec guard: never let Mentor load forbidden Rust concepts
       if (detectForbiddenRustConcepts(formatted).length > 0) continue;
       const codeTitle =
@@ -555,50 +555,6 @@ export function validateMentorActions(rawActions: unknown): MentorAction[] {
   }
 
   return valid;
-}
-
-function hasBalancedDelimiters(code: string): boolean {
-  const stack: string[] = [];
-  let inString = false;
-  let inLineComment = false;
-  for (let i = 0; i < code.length; i++) {
-    const ch = code[i];
-    const next = code[i + 1];
-    if (inLineComment) {
-      if (ch === '\n') inLineComment = false;
-      continue;
-    }
-    if (inString) {
-      if (ch === '\\' && next !== undefined) {
-        i++;
-        continue;
-      }
-      if (ch === '"') inString = false;
-      continue;
-    }
-    if (ch === '/' && next === '/') {
-      inLineComment = true;
-      i++;
-      continue;
-    }
-    if (ch === '"') {
-      inString = true;
-      continue;
-    }
-    if (ch === '{' || ch === '(' || ch === '[') {
-      stack.push(ch);
-    } else if (ch === '}' || ch === ')' || ch === ']') {
-      const open = stack.pop();
-      if (
-        (ch === '}' && open !== '{') ||
-        (ch === ')' && open !== '(') ||
-        (ch === ']' && open !== '[')
-      ) {
-        return false;
-      }
-    }
-  }
-  return stack.length === 0 && !inString;
 }
 
 export interface ParsedMentorResponse {

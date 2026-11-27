@@ -1,4 +1,5 @@
 import { normalizeRustCacheKey } from '../src/utils/codeCacheKey.ts';
+import { clampOutputText, LruCache } from '../src/utils/lruCache.ts';
 import {
   executeWithLocalRustc,
   isLocalRustcEnabled,
@@ -21,8 +22,7 @@ export function clampPlaygroundOutput(
   text: string,
   maxChars = MAX_CACHED_OUTPUT_CHARS
 ): string {
-  if (text.length <= maxChars) return text;
-  return `${text.slice(0, maxChars)}\n... [output truncated]`;
+  return clampOutputText(text, maxChars);
 }
 
 /**
@@ -64,7 +64,6 @@ export interface CachedExecution {
   stderr: string;
   edition: SupportedRustEdition;
   backend: RustExecutionBackend;
-  storedAt: number;
 }
 
 export type ExecOutcome =
@@ -88,7 +87,10 @@ interface CoalescedExecJob {
   activeWaiters: number;
 }
 
-const execCache = new Map<string, CachedExecution>();
+const execCache = new LruCache<string, CachedExecution>({
+  maxSize: MAX_EXEC_CACHE,
+  ttlMs: EXEC_CACHE_TTL_MS,
+});
 const execInFlight = new Map<string, CoalescedExecJob>();
 // Cap outbound Rust Playground concurrency to 4, prioritizing interactive runs and bounding warm-up queue memory
 const playgroundSemaphore = new AsyncSemaphore(4, { maxLowQueue: 8 });
@@ -138,14 +140,7 @@ export function clearExecCacheForTests(): void {
 }
 
 export function pruneExpiredExecCache(now = Date.now()): number {
-  let removed = 0;
-  for (const [key, entry] of execCache) {
-    if (now - entry.storedAt > EXEC_CACHE_TTL_MS) {
-      execCache.delete(key);
-      removed++;
-    }
-  }
-  return removed;
+  return execCache.pruneExpired(now);
 }
 
 // Proactive low-overhead TTL sweep so idle servers release expired cache buffers
@@ -166,33 +161,15 @@ export function hasCachedOrInFlightExec(
   edition: SupportedRustEdition = resolveRustEdition()
 ): boolean {
   const key = buildExecCacheKey(code, edition);
-  const hit = execCache.get(key);
-  if (hit && Date.now() - hit.storedAt <= EXEC_CACHE_TTL_MS) {
-    return true;
-  }
-  return execInFlight.has(key);
+  return execCache.has(key) || execInFlight.has(key);
 }
 
 function getCachedExec(cacheKey: string): CachedExecution | null {
-  const hit = execCache.get(cacheKey);
-  if (!hit) return null;
-  if (Date.now() - hit.storedAt > EXEC_CACHE_TTL_MS) {
-    execCache.delete(cacheKey);
-    return null;
-  }
-  // Refresh LRU recency
-  execCache.delete(cacheKey);
-  execCache.set(cacheKey, hit);
-  return hit;
+  return execCache.get(cacheKey);
 }
 
-function setCachedExec(cacheKey: string, result: Omit<CachedExecution, 'storedAt'>): void {
-  if (execCache.has(cacheKey)) execCache.delete(cacheKey);
-  execCache.set(cacheKey, { ...result, storedAt: Date.now() });
-  if (execCache.size > MAX_EXEC_CACHE) {
-    const oldestKey = execCache.keys().next().value;
-    if (oldestKey !== undefined) execCache.delete(oldestKey);
-  }
+function setCachedExec(cacheKey: string, result: CachedExecution): void {
+  execCache.set(cacheKey, result);
 }
 
 function delayMs(ms: number, signal?: AbortSignal): Promise<void> {

@@ -16,6 +16,9 @@ import {
 import { buildMentorUserPrompt, createMentorRouter } from '../../server/routes/mentorRoute.ts';
 import { createRateLimiter } from '../../server/rateLimit.ts';
 import { ModelCircuitBreaker } from '../../server/ai/routing.ts';
+import { clampOutputText, LruCache } from './lruCache.ts';
+import { hasBalancedRustDelimiters } from './specGuard.ts';
+import { consumeSseStream } from './sseParser.ts';
 import type { GoogleGenAI } from '@google/genai';
 
 test('buildMentorLearnerSnapshot aggregates progress, independence, unverified lessons, weak skills, and compiler errors accurately', () => {
@@ -351,3 +354,49 @@ test('POST /api/mentor/stream verifies load-code actions with verifyExec, suppor
     server.close();
   }
 });
+
+test('Shared primitives: LruCache, clampOutputText, hasBalancedRustDelimiters, and consumeSseStream behave deterministically', async () => {
+  // 1. LruCache eviction + TTL expiration
+  const cache = new LruCache<string, number>({ maxSize: 2, ttlMs: 1_000 });
+  cache.set('a', 1, 100);
+  cache.set('b', 2, 100);
+  // Touch 'a' so 'b' becomes LRU
+  assert.equal(cache.get('a', 200), 1);
+  cache.set('c', 3, 200);
+  assert.equal(cache.has('b', 250), false);
+  assert.equal(cache.get('a', 250), 1);
+  assert.equal(cache.get('c', 250), 3);
+  // TTL expiry
+  assert.equal(cache.get('a', 1_500), null);
+
+  // 2. clampOutputText
+  assert.equal(clampOutputText('hello', 10), 'hello');
+  assert.ok(clampOutputText('0123456789abcdef', 10).includes('[output truncated]'));
+
+  // 3. hasBalancedRustDelimiters ignores braces inside string literals and comments
+  assert.equal(
+    hasBalancedRustDelimiters('fn main() { let s = "{ not a brace"; /* ] */ println!("{}", s); }'),
+    true
+  );
+  assert.equal(hasBalancedRustDelimiters('fn main() { let x = [1, 2; }'), false);
+
+  // 4. consumeSseStream decodes chunked frames and stops when onFrame returns true
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(encoder.encode('data: {"type":"delta","text":"hi"}\n\n'));
+      controller.enqueue(encoder.encode('data: {"type":"done"}\n\ndata: {"type":"ignored"}\n\n'));
+      controller.close();
+    },
+  });
+  const seen: string[] = [];
+  await consumeSseStream({
+    body: stream,
+    onFrame: (payload) => {
+      seen.push(payload);
+      return payload.includes('"done"');
+    },
+  });
+  assert.equal(seen.length, 2);
+});
+

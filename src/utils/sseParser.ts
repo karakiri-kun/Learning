@@ -54,3 +54,54 @@ export function cleanStreamingPreview(raw: string): string {
     .trim();
 }
 
+export interface ConsumeSseStreamOptions {
+  body: ReadableStream<Uint8Array>;
+  signal?: AbortSignal;
+  /**
+   * Called for each decoded `data:` frame. Return `true` to stop reading early.
+   */
+  onFrame: (rawFrame: string) => boolean | void;
+}
+
+/**
+ * Unified client-side SSE stream reader that handles chunked UTF-8 decoding,
+ * `extractSseEvents`, `drainSseRemainder` on EOF, and reader cancellation cleanup.
+ */
+export async function consumeSseStream({
+  body,
+  signal,
+  onFrame,
+}: ConsumeSseStreamOptions): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      if (signal?.aborted) return;
+
+      buffer += decoder.decode(value, { stream: true });
+      const { events, remainder } = extractSseEvents(buffer);
+      buffer = remainder;
+
+      for (const payloadStr of events) {
+        if (onFrame(payloadStr) === true) {
+          return;
+        }
+      }
+    }
+
+    buffer += decoder.decode();
+    for (const payloadStr of drainSseRemainder(buffer)) {
+      if (onFrame(payloadStr) === true) {
+        return;
+      }
+    }
+  } finally {
+    void reader.cancel().catch(() => {});
+  }
+}
+
+

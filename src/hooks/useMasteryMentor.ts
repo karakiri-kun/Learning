@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
-import { drainSseRemainder, extractSseEvents } from '../utils/sseParser';
+import { consumeSseStream } from '../utils/sseParser';
 import {
   cleanMentorStreamingPreview,
   type MentorAction,
@@ -166,22 +166,21 @@ export function useMasteryMentor({
           throw new Error('AI Mentor stream did not return a readable body.');
         }
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
         let accumulated = '';
         let finalPayload: ParsedMentorResponse | null = null;
         let streamError: string | null = null;
 
-        const handleEvents = (rawEvents: string[]) => {
-          for (const rawPayload of rawEvents) {
+        await consumeSseStream({
+          body: response.body,
+          signal: controller.signal,
+          onFrame: (rawPayload) => {
             let ev: Record<string, unknown>;
             try {
               const parsedJson = JSON.parse(rawPayload);
-              if (!parsedJson || typeof parsedJson !== 'object') continue;
+              if (!parsedJson || typeof parsedJson !== 'object') return;
               ev = parsedJson as Record<string, unknown>;
             } catch {
-              continue;
+              return;
             }
             if (ev.type === 'reset') {
               accumulated = '';
@@ -195,23 +194,10 @@ export function useMasteryMentor({
               finalPayload = ev.response as ParsedMentorResponse;
             } else if (ev.type === 'error' && typeof ev.error === 'string') {
               streamError = ev.error;
+              return true;
             }
-          }
-        };
-
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          const decoded = decoder.decode(value, { stream: true });
-          const extracted = extractSseEvents(buffer + decoded);
-          buffer = extracted.remainder;
-          handleEvents(extracted.events);
-        }
-
-        const trailing = decoder.decode();
-        if (trailing || buffer) {
-          handleEvents(drainSseRemainder(buffer + trailing));
-        }
+          },
+        });
 
         if (controller.signal.aborted) return;
 
