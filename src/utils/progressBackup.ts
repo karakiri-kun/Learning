@@ -1,5 +1,6 @@
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
+import { normalizePassingSnippetKey, prunePassingSnippetMap } from './codeCacheKey.ts';
 import { sanitizeMasteryStats, sanitizeStoredAiPredictQuestions } from './masteryEngine.ts';
 import { sanitizeStoredMentorMessages, type MentorMessage } from './mentorEngine.ts';
 import { sanitizeUntrustedRuleText, validateCurriculumImport } from './specGuard.ts';
@@ -115,17 +116,19 @@ export function validateProgressBackup(rawJson: string):
     const rawPassCode = obj.lastPassingCodeByTaskId as Record<string, unknown>;
     const cleanPassCode: Record<string, string> = {};
     for (const [taskId, candidate] of Object.entries(rawPassCode)) {
+      const normalizedKey = normalizePassingSnippetKey(taskId);
       if (
-        (VALID_TASK_IDS.has(taskId) || taskId.startsWith('drill:')) &&
-        !FORBIDDEN_OBJECT_KEYS.has(taskId) &&
+        (VALID_TASK_IDS.has(normalizedKey) || normalizedKey.startsWith('drill:')) &&
+        !FORBIDDEN_OBJECT_KEYS.has(normalizedKey) &&
         typeof candidate === 'string' &&
         candidate.trim().length > 0
       ) {
-        cleanPassCode[taskId.slice(0, 96)] = candidate.slice(0, 32_768);
+        cleanPassCode[normalizedKey] = candidate.slice(0, 32_768);
       }
     }
-    if (Object.keys(cleanPassCode).length > 0) {
-      lastPassingCodeByTaskId = cleanPassCode;
+    const boundedPassCode = prunePassingSnippetMap(cleanPassCode, VALID_TASK_IDS);
+    if (Object.keys(boundedPassCode).length > 0) {
+      lastPassingCodeByTaskId = boundedPassCode;
     }
   }
 

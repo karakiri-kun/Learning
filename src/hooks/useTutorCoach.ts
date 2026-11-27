@@ -7,7 +7,7 @@ import {
   simpleHash,
 } from '../utils/codeCacheKey';
 import { LruCache } from '../utils/lruCache';
-import { consumeSseStream } from '../utils/sseParser';
+import { consumeSseStream, createRafTextFlusher } from '../utils/sseParser';
 import {
   buildClientOfflineCheckCodeFallback,
   buildClientOfflineExplainFallback,
@@ -60,7 +60,7 @@ interface UseTutorCoachParams {
   onSetDrillResponse: (resp: TutorResponse | null, lessonIds?: number | number[]) => void;
   onAddQuirkQA: (lessonId: number, item: QuirkQAItem) => void;
   onRecordDrillTitle: (lessonIds: number | number[], title: string) => void;
-  onDrillPassed?: (drill: ActiveDrillContext) => void;
+  onDrillPassed?: (drill: ActiveDrillContext, codeChecked: string) => void;
   onExecStreamEvent: (codeRan: string, result: RustExecuteResult) => void;
 }
 
@@ -94,12 +94,14 @@ export function useTutorCoach({
   const [drillCheckResult, setDrillCheckResult] = useState<TutorResponse | null>(null);
 
   const tutorAbortRef = useRef<AbortController | null>(null);
-  const explainCacheRef = useRef<LruCache<string, TutorResponse>>(
-    new LruCache({ maxSize: MAX_CLIENT_EXPLAIN_CACHE })
-  );
-  const checkCodeCacheRef = useRef<LruCache<string, TutorResponse>>(
-    new LruCache({ maxSize: MAX_CLIENT_CHECK_CACHE })
-  );
+  const explainCacheRef = useRef<LruCache<string, TutorResponse> | null>(null);
+  if (!explainCacheRef.current) {
+    explainCacheRef.current = new LruCache({ maxSize: MAX_CLIENT_EXPLAIN_CACHE });
+  }
+  const checkCodeCacheRef = useRef<LruCache<string, TutorResponse> | null>(null);
+  if (!checkCodeCacheRef.current) {
+    checkCodeCacheRef.current = new LruCache({ maxSize: MAX_CLIENT_CHECK_CACHE });
+  }
   const prevRulesFingerprintRef = useRef<string>(rulesFingerprint);
 
   // Channel 2: Independent Ask-a-Quirk coach channel
@@ -182,8 +184,8 @@ export function useTutorCoach({
     if (prevRulesFingerprintRef.current === rulesFingerprint) return;
     prevRulesFingerprintRef.current = rulesFingerprint;
     clearPrefetchQueue(rulesFingerprint);
-    explainCacheRef.current.clear();
-    checkCodeCacheRef.current.clear();
+    explainCacheRef.current?.clear();
+    checkCodeCacheRef.current?.clear();
     clearQuirkCache();
   }, [clearPrefetchQueue, clearQuirkCache, rulesFingerprint]);
 
@@ -253,7 +255,7 @@ export function useTutorCoach({
           : null;
 
       if (explainKey) {
-        const cached = explainCacheRef.current.get(explainKey);
+        const cached = explainCacheRef.current?.get(explainKey);
         if (cached) {
           tutorAbortRef.current?.abort();
           tutorAbortRef.current = null;
@@ -287,7 +289,7 @@ export function useTutorCoach({
           : null;
 
       if (checkKey) {
-        const cachedCheck = checkCodeCacheRef.current.get(checkKey);
+        const cachedCheck = checkCodeCacheRef.current?.get(checkKey);
         if (cachedCheck) {
           tutorAbortRef.current?.abort();
           tutorAbortRef.current = null;
@@ -298,7 +300,7 @@ export function useTutorCoach({
           setTutorError(null);
           setDrillCheckResult(cachedCheck);
           if (cachedCheck.verdict === 'pass' && drill) {
-            notifyDrillPassed?.(drill);
+            notifyDrillPassed?.(drill, codeForRequest);
           }
           return;
         }
@@ -308,10 +310,12 @@ export function useTutorCoach({
       const controller = new AbortController();
       tutorAbortRef.current = controller;
 
+      const streamFlusher = createRafTextFlusher(setStreamingText);
+
       setIsTutorLoading(true);
       setTutorLoadingMode(mode);
       setTutorError(null);
-      setStreamingText('');
+      streamFlusher.flushNow('');
       setTutorStatusText('');
 
       try {
@@ -360,7 +364,7 @@ export function useTutorCoach({
             else {
               setDrillCheckResult(offlineFallback);
               if (offlineFallback.verdict === 'pass' && drill) {
-                notifyDrillPassed?.(drill);
+                notifyDrillPassed?.(drill, codeForRequest);
               }
             }
             return;
@@ -396,13 +400,13 @@ export function useTutorCoach({
               setTutorStatusText(payload.message);
             } else if (payload.type === 'reset') {
               accumulated = '';
-              setStreamingText('');
+              streamFlusher.flushNow('');
             } else if (payload.type === 'exec' && payload.result) {
               streamState.freshExecFromStream = payload.result;
               onExecEvent(codeForRequest, payload.result);
             } else if (payload.type === 'chunk' && payload.text) {
               accumulated += payload.text;
-              setStreamingText(accumulated);
+              streamFlusher.schedule(accumulated);
             } else if (payload.type === 'done' && payload.response) {
               streamState.finalResponse = payload.response;
             } else if (payload.type === 'error' && payload.error) {
@@ -434,7 +438,7 @@ export function useTutorCoach({
         if (finalResponse) {
           if (mode === 'explain-error') {
             if (explainKey && !finalResponse.fallback) {
-              explainCacheRef.current.set(explainKey, finalResponse);
+              explainCacheRef.current?.set(explainKey, finalResponse);
             }
             setErrorExplanation(finalResponse);
           } else {
@@ -449,11 +453,11 @@ export function useTutorCoach({
               targetSpecId,
             });
             if (!finalResponse.fallback) {
-              checkCodeCacheRef.current.set(finalCheckKey, finalResponse);
+              checkCodeCacheRef.current?.set(finalCheckKey, finalResponse);
             }
             setDrillCheckResult(finalResponse);
             if (finalResponse.verdict === 'pass' && drill) {
-              notifyDrillPassed?.(drill);
+              notifyDrillPassed?.(drill, codeForRequest);
             }
           }
         } else if (accumulated.trim()) {
@@ -485,7 +489,7 @@ export function useTutorCoach({
           else {
             setDrillCheckResult(offlineFallback);
             if (offlineFallback.verdict === 'pass' && drill) {
-              notifyDrillPassed?.(drill);
+              notifyDrillPassed?.(drill, codeForRequest);
             }
           }
           return;
@@ -496,6 +500,7 @@ export function useTutorCoach({
             : 'Failed to contact AI Coding Coach.'
         );
       } finally {
+        streamFlusher.cancel();
         if (!controller.signal.aborted) {
           setIsTutorLoading(false);
           setTutorLoadingMode(null);

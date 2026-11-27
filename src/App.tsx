@@ -35,6 +35,8 @@ function WorkbenchShell() {
     allQuirkHistory,
     masteryStats,
     setMasteryStats,
+    aiPredictQuestions,
+    addAiPredictQuestion,
     syntaxHintUsedTaskIds,
     taskAttemptsById,
     canRestoreLastPass,
@@ -74,14 +76,10 @@ function WorkbenchShell() {
     isOutputStale,
     isTutorLoading,
     tutorLoadingMode,
-    streamingText,
-    tutorStatusText,
     tutorError,
     errorExplanation,
     drillCheckResult,
     isQuirkLoading,
-    quirkStreamingText,
-    quirkStatusText,
     pendingQuirkQuestion,
     quirkError,
     askQuirk,
@@ -93,8 +91,6 @@ function WorkbenchShell() {
     mentorNudge,
     mentorMessages,
     isMentorLoading,
-    mentorStreamingText,
-    mentorStatusText,
     mentorError,
     mentorLastFailedPrompt,
     sendMentorMessage,
@@ -241,11 +237,11 @@ function WorkbenchShell() {
             masteryNavRequest={masteryNavRequest}
             masteryStats={masteryStats}
             onUpdateMasteryStats={setMasteryStats}
+            aiPredictQuestions={aiPredictQuestions}
+            onAddAiPredictQuestion={addAiPredictQuestion}
             drillConfig={drillConfig}
             isTutorLoading={isTutorLoading}
             tutorLoadingMode={tutorLoadingMode}
-            streamingText={streamingText}
-            tutorStatusText={tutorStatusText}
             tutorError={tutorError}
             drillResponse={drillResponse}
             drillCheckResult={drillCheckResult}
@@ -260,8 +256,6 @@ function WorkbenchShell() {
             onLoadPracticeCode={handleLoadPracticeCode}
             onGeneratePredictQuiz={generatePredictQuiz}
             isQuirkLoading={isQuirkLoading}
-            quirkStreamingText={quirkStreamingText}
-            quirkStatusText={quirkStatusText}
             pendingQuirkQuestion={pendingQuirkQuestion}
             quirkError={quirkError}
             quirkHistory={quirkHistory}
@@ -360,8 +354,6 @@ function WorkbenchShell() {
               onVerifyLessonMastery={handleVerifyLessonMastery}
               isTutorLoading={isTutorLoading}
               tutorLoadingMode={tutorLoadingMode}
-              streamingText={streamingText}
-              tutorStatusText={tutorStatusText}
               tutorError={tutorError}
               errorExplanation={errorExplanation}
               drillCheckResult={drillCheckResult}
@@ -382,8 +374,6 @@ function WorkbenchShell() {
           nudge={mentorNudge}
           messages={mentorMessages}
           isLoading={isMentorLoading}
-          streamingText={mentorStreamingText}
-          statusText={mentorStatusText}
           error={mentorError}
           lastFailedPrompt={mentorLastFailedPrompt}
           onSendMessage={sendMentorMessage}

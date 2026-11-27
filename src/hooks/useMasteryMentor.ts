@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
-import { consumeSseStream } from '../utils/sseParser';
+import { consumeSseStream, createRafTextFlusher } from '../utils/sseParser';
 import {
   cleanMentorStreamingPreview,
   normalizeMentorCitations,
@@ -30,10 +30,12 @@ export function loadStoredMentorMessages(): MentorMessage[] {
 export function persistMentorMessages(messages: MentorMessage[]): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(
-      MENTOR_HISTORY_KEY,
-      JSON.stringify(messages.slice(-MAX_STORED_MESSAGES))
-    );
+    const trimmed = messages.slice(-MAX_STORED_MESSAGES);
+    if (trimmed.length === 0) {
+      window.localStorage.removeItem(MENTOR_HISTORY_KEY);
+    } else {
+      window.localStorage.setItem(MENTOR_HISTORY_KEY, JSON.stringify(trimmed));
+    }
   } catch {
     // ignore quota errors
   }
@@ -61,7 +63,12 @@ export function useMasteryMentor({
   const ctxRef = useRef({ snapshot, rules, messages });
   ctxRef.current = { snapshot, rules, messages };
 
+  const isFirstMountRef = useRef<boolean>(true);
   useEffect(() => {
+    if (isFirstMountRef.current) {
+      isFirstMountRef.current = false;
+      return;
+    }
     persistMentorMessages(messages);
   }, [messages]);
 
@@ -132,15 +139,13 @@ export function useMasteryMentor({
           content: trimmed,
           createdAt: now,
         };
-        setMessages((prev) => {
-          const next = [...prev.slice(-(MAX_STORED_MESSAGES - 1)), userMsg];
-          persistMentorMessages(next);
-          return next;
-        });
+        setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), userMsg]);
       }
 
+      const streamFlusher = createRafTextFlusher(setStreamingText);
+
       setIsLoading(true);
-      setStreamingText('');
+      streamFlusher.flushNow('');
       setStatusText('Reading your current progress...');
       setError(null);
       setLastFailedPrompt(null);
@@ -192,12 +197,12 @@ export function useMasteryMentor({
             }
             if (ev.type === 'reset') {
               accumulated = '';
-              setStreamingText('');
+              streamFlusher.flushNow('');
             } else if (ev.type === 'status' && typeof ev.message === 'string') {
               setStatusText(ev.message);
             } else if (ev.type === 'chunk' && typeof ev.text === 'string') {
               accumulated += ev.text;
-              setStreamingText(cleanMentorStreamingPreview(accumulated));
+              streamFlusher.schedule(cleanMentorStreamingPreview(accumulated));
             } else if (ev.type === 'done' && ev.response && typeof ev.response === 'object') {
               finalPayload = ev.response as ParsedMentorResponse;
             } else if (ev.type === 'error' && typeof ev.error === 'string') {
@@ -230,12 +235,8 @@ export function useMasteryMentor({
           createdAt: Date.now(),
         };
 
-        setMessages((prev) => {
-          const next = [...prev.slice(-(MAX_STORED_MESSAGES - 1)), mentorMsg];
-          persistMentorMessages(next);
-          return next;
-        });
-        setStreamingText('');
+        setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), mentorMsg]);
+        streamFlusher.flushNow('');
         setStatusText('');
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -243,9 +244,10 @@ export function useMasteryMentor({
           err instanceof Error ? err.message : 'Unable to reach AI Mentor right now.';
         setError(msg);
         setLastFailedPrompt(trimmed);
-        setStreamingText('');
+        streamFlusher.flushNow('');
         setStatusText('');
       } finally {
+        streamFlusher.cancel();
         if (abortRef.current === controller) {
           abortRef.current = null;
         }

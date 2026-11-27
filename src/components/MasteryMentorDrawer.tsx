@@ -18,6 +18,7 @@ import {
   type MentorMessage,
   type MentorNudge,
 } from '../utils/mentorEngine';
+import { useMentorStream } from '../context/WorkbenchContext';
 import { InlineFormattedText } from './InlineFormattedText';
 
 interface MasteryMentorDrawerProps {
@@ -27,8 +28,6 @@ interface MasteryMentorDrawerProps {
   nudge: MentorNudge | null;
   messages: MentorMessage[];
   isLoading: boolean;
-  streamingText: string;
-  statusText: string;
   error: string | null;
   lastFailedPrompt: string | null;
   onSendMessage: (message: string) => void;
@@ -45,8 +44,6 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
   nudge,
   messages,
   isLoading,
-  streamingText,
-  statusText,
   error,
   lastFailedPrompt,
   onSendMessage,
@@ -55,6 +52,7 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
   onRetry,
   onExecuteAction,
 }: MasteryMentorDrawerProps) {
+  const { mentorStreamingText: streamingText, mentorStatusText: statusText } = useMentorStream();
   const [input, setInput] = useState<string>('');
   const [executedActionKey, setExecutedActionKey] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);

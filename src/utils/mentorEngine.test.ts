@@ -31,9 +31,16 @@ import {
 } from '../../server/tutorPrompts.ts';
 import { createRateLimiter } from '../../server/rateLimit.ts';
 import { ModelCircuitBreaker } from '../../server/ai/routing.ts';
+import { VALID_TASK_IDS } from '../data/lessonRegistry.ts';
+import {
+  buildDrillPassingKey,
+  MAX_PASSING_SNIPPET_KEY_LENGTH,
+  normalizePassingSnippetKey,
+  prunePassingSnippetMap,
+} from './codeCacheKey.ts';
 import { clampOutputText, LruCache } from './lruCache.ts';
 import { hasBalancedRustDelimiters } from './specGuard.ts';
-import { consumeSseStream } from './sseParser.ts';
+import { consumeSseStream, createRafTextFlusher } from './sseParser.ts';
 import type { GoogleGenAI } from '@google/genai';
 
 test('buildMentorLearnerSnapshot aggregates progress, independence, unverified lessons, weak skills, and compiler errors accurately', () => {
@@ -707,5 +714,96 @@ test('sanitizeStoredAiPredictQuestions and buildTutorUserPrompt inject isomorphi
   assert.ok(predictPrompt.includes('numeric-overflow-casts=55%'));
 });
 
+test('buildDrillPassingKey, backup validation, and prunePassingSnippetMap preserve >96-char drill keys up to 144 chars and bound storage', () => {
+  const longTitle =
+    'Prevent Integer Narrowing Truncation & Mixed-Type Comparison Across Tuple + Fixed Array Indexing (Spec Deep Dive Edge Case Check)';
+  const key = buildDrillPassingKey({ mode: 'scratch-challenge', title: `  ${longTitle}  ` });
+  assert.ok(key.length > 96, `Expected key > 96 chars, got ${key.length}`);
+  assert.ok(key.length <= MAX_PASSING_SNIPPET_KEY_LENGTH);
+  assert.equal(normalizePassingSnippetKey(key), key);
 
+  // Round-trip through validateProgressBackup must NOT truncate at 96 chars
+  const backupRes = validateProgressBackup(
+    JSON.stringify({
+      schema: 'rust-workbench-progress.v1',
+      exportedAt: '2026-11-27T00:00:00.000Z',
+      activeLessonId: 1,
+      completedLessons: [],
+      completedTaskIds: [],
+      codeByLesson: {},
+      quirkHistoryByLesson: {},
+      lastPassingCodeByTaskId: {
+        'l1-t1': 'fn main() { println!("ok"); }',
+        [key]: 'fn main() { let x: i32 = 1; println!("{:?}", x); }',
+      },
+    })
+  );
+  assert.equal(backupRes.ok, true);
+  if (backupRes.ok) {
+    assert.equal(
+      backupRes.data.lastPassingCodeByTaskId?.[key],
+      'fn main() { let x: i32 = 1; println!("{:?}", x); }'
+    );
+  }
 
+  // Pruning must always preserve built-in task keys and keep newest drill keys
+  const crowded: Record<string, string> = {
+    'l1-t1': 'fn main() {}',
+    'l2-t1': 'fn main() {}',
+  };
+  for (let i = 1; i <= 10; i++) {
+    crowded[`drill:fix-bug:Drill ${i}`] = `fn main() { /* ${i} */ }`;
+  }
+  const pruned = prunePassingSnippetMap(crowded, VALID_TASK_IDS, 5);
+  assert.equal(Object.keys(pruned).length, 5);
+  assert.ok('l1-t1' in pruned);
+  assert.ok('l2-t1' in pruned);
+  assert.ok(!('drill:fix-bug:Drill 1' in pruned));
+  assert.ok('drill:fix-bug:Drill 8' in pruned);
+  assert.ok('drill:fix-bug:Drill 9' in pruned);
+  assert.ok('drill:fix-bug:Drill 10' in pruned);
+});
+
+test('createRafTextFlusher coalesces bursty streaming chunks into a single frame and supports synchronous flush/cancel', () => {
+  const flushed: string[] = [];
+  const scheduled = new Map<number, () => void>();
+  let nextId = 1;
+
+  const flusher = createRafTextFlusher(
+    (v) => flushed.push(v),
+    (cb) => {
+      const id = nextId++;
+      scheduled.set(id, cb);
+      return id;
+    },
+    (id) => {
+      scheduled.delete(id);
+    }
+  );
+
+  // Rapid burst of 4 chunks should schedule only 1 frame and emit only the latest text
+  flusher.schedule('Hel');
+  flusher.schedule('Hello');
+  flusher.schedule('Hello, ');
+  flusher.schedule('Hello, Rust!');
+  assert.equal(scheduled.size, 1);
+  assert.equal(flushed.length, 0);
+
+  for (const cb of [...scheduled.values()]) cb();
+  scheduled.clear();
+  assert.deepEqual(flushed, ['Hello, Rust!']);
+
+  // flushNow cancels pending frame and emits immediately
+  flusher.schedule('stale chunk');
+  assert.equal(scheduled.size, 1);
+  flusher.flushNow('');
+  assert.equal(scheduled.size, 0);
+  assert.deepEqual(flushed, ['Hello, Rust!', '']);
+
+  // cancel drops pending frame cleanly
+  flusher.schedule('aborted chunk');
+  assert.equal(scheduled.size, 1);
+  flusher.cancel();
+  assert.equal(scheduled.size, 0);
+  assert.deepEqual(flushed, ['Hello, Rust!', '']);
+});

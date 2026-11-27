@@ -17,7 +17,9 @@ import {
   User,
 } from 'lucide-react';
 import { LESSON_QUIRK_PROMPTS } from '../data/rustQuirks';
+import { useQuirkStream } from '../context/WorkbenchContext';
 import { isContextDependentQuirk } from '../utils/specGuard';
+import { cleanStreamingPreview } from '../utils/sseParser';
 import { InlineFormattedText } from './InlineFormattedText';
 import type { AskQuirkOptions } from '../hooks/useTutorCoach';
 import type { LessonSpec, QuirkQAItem } from '../types/workbench';
@@ -25,8 +27,6 @@ import type { LessonSpec, QuirkQAItem } from '../types/workbench';
 interface QuirkQAViewProps {
   lesson: LessonSpec;
   isQuirkLoading: boolean;
-  liveStreamBody: string;
-  quirkStatusText: string;
   pendingQuirkQuestion: string;
   quirkError: string | null;
   quirkHistory: QuirkQAItem[];
@@ -48,8 +48,6 @@ interface QuirkThread {
 export const QuirkQAView = memo(function QuirkQAView({
   lesson,
   isQuirkLoading,
-  liveStreamBody,
-  quirkStatusText,
   pendingQuirkQuestion,
   quirkError,
   quirkHistory,
@@ -60,6 +58,11 @@ export const QuirkQAView = memo(function QuirkQAView({
   onCancelQuirk,
   onEscalateToMentor,
 }: QuirkQAViewProps) {
+  const { quirkStreamingText, quirkStatusText } = useQuirkStream();
+  const liveStreamBody = useMemo(
+    () => (quirkStreamingText ? cleanStreamingPreview(quirkStreamingText) : ''),
+    [quirkStreamingText]
+  );
   const [quirkInput, setQuirkInput] = useState<string>('');
   const [showStarterQuirks, setShowStarterQuirks] = useState<boolean>(false);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);

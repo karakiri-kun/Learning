@@ -3,16 +3,22 @@ import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
 import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
 import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
 import {
+  AI_PREDICT_QUESTIONS_STORAGE_KEY,
   computeSkillMasteryScore,
   DEFAULT_MASTERY_STATS,
   getWeakMasterySkills,
-  loadStoredAiPredictQuestions,
+  MAX_STORED_AI_PREDICT_QUESTIONS,
   NON_AUTO_SKILL_KEYS,
   persistAiPredictQuestions,
   recordDrillPassOutcome,
   recordTaskCompletionEvidence,
   sanitizeMasteryStats,
+  sanitizeStoredAiPredictQuestions,
 } from '../utils/masteryEngine';
+import {
+  normalizePassingSnippetKey,
+  prunePassingSnippetMap,
+} from '../utils/codeCacheKey';
 import { parseRustcStderr } from '../utils/rustcParser';
 import {
   computeTaskAndLessonCompletion,
@@ -31,6 +37,7 @@ import type {
   DrillSkillFocus,
   LearnerProgressContext,
   MasteryStats,
+  PredictQuestion,
   QuirkQAItem,
   TaskMasteryEvidence,
   TutorResponse,
@@ -175,9 +182,16 @@ export function useWorkbenchProgress() {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
         const clean: Record<string, string> = {};
         for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
-          if (typeof v === 'string' && v.trim().length > 0) clean[k] = v;
+          const normalizedKey = normalizePassingSnippetKey(k);
+          if (
+            (VALID_TASK_IDS.has(normalizedKey) || normalizedKey.startsWith('drill:')) &&
+            typeof v === 'string' &&
+            v.trim().length > 0
+          ) {
+            clean[normalizedKey] = v;
+          }
         }
-        return clean;
+        return prunePassingSnippetMap(clean, VALID_TASK_IDS);
       },
       onQuotaExceeded: evictDisposableStorage,
     }
@@ -277,6 +291,18 @@ export function useWorkbenchProgress() {
     {
       delayMs: 200,
       parse: (raw) => sanitizeMasteryStats(raw),
+    }
+  );
+
+  // Single reactive source of truth for AI-constructed Predict rustc questions
+  // (eliminates stale localStorage polling on 0-answer resets or equal-length imports).
+  const [aiPredictQuestions, setAiPredictQuestions] = useDebouncedLocalStorage<PredictQuestion[]>(
+    AI_PREDICT_QUESTIONS_STORAGE_KEY,
+    [],
+    {
+      delayMs: 200,
+      parse: (raw) => (Array.isArray(raw) ? sanitizeStoredAiPredictQuestions(raw) : null),
+      onQuotaExceeded: evictDisposableStorage,
     }
   );
 
@@ -387,7 +413,7 @@ export function useWorkbenchProgress() {
       }
     }
 
-    const allKnownQuestions = [...MASTERY_PREDICT_BANK, ...loadStoredAiPredictQuestions()];
+    const allKnownQuestions = [...MASTERY_PREDICT_BANK, ...aiPredictQuestions];
     const questionById = new Map(allKnownQuestions.map((q) => [q.id, q] as const));
     const recentMissedTakeaways = [...masteryStats.missedQuestionIds]
       .reverse()
@@ -419,6 +445,7 @@ export function useWorkbenchProgress() {
       ...(unverifiedCompletedLessons.length > 0 ? { unverifiedCompletedLessons } : {}),
     };
   }, [
+    aiPredictQuestions,
     completedTaskIds.length,
     completedLessons,
     masteryStats,
@@ -613,13 +640,31 @@ export function useWorkbenchProgress() {
   );
 
   const recordPassingSnippet = useCallback(
-    (key: string, passingCode: string) => {
+    (rawKey: string, passingCode: string) => {
+      const key = normalizePassingSnippetKey(rawKey);
       if (!key || !passingCode.trim()) return;
-      setLastPassingCodeByTaskId((prev) =>
-        prev[key] === passingCode ? prev : { ...prev, [key]: passingCode }
-      );
+      setLastPassingCodeByTaskId((prev) => {
+        if (prev[key] === passingCode) return prev;
+        // Delete-then-reinsert so repeated passes promote this key to most-recently-used
+        const next: Record<string, string> = { ...prev };
+        delete next[key];
+        next[key] = passingCode;
+        return prunePassingSnippetMap(next, VALID_TASK_IDS);
+      });
     },
     [setLastPassingCodeByTaskId]
+  );
+
+  const addAiPredictQuestion = useCallback(
+    (question: PredictQuestion) => {
+      setAiPredictQuestions((prev) =>
+        sanitizeStoredAiPredictQuestions([
+          { ...question, source: 'ai' },
+          ...prev,
+        ]).slice(0, MAX_STORED_AI_PREDICT_QUESTIONS)
+      );
+    },
+    [setAiPredictQuestions]
   );
 
   const markTaskAndLessonPassed = useCallback(
@@ -669,7 +714,6 @@ export function useWorkbenchProgress() {
 
   const exportProgress = useCallback((): WorkbenchProgressBackup => {
     const storedMentor = loadStoredMentorMessages();
-    const storedAiQuestions = loadStoredAiPredictQuestions();
     return {
       schema: 'rust-workbench-progress.v1',
       exportedAt: new Date().toISOString(),
@@ -688,10 +732,11 @@ export function useWorkbenchProgress() {
       masteryStats,
       rules,
       ...(storedMentor.length > 0 ? { mentorHistory: storedMentor } : {}),
-      ...(storedAiQuestions.length > 0 ? { aiPredictQuestions: storedAiQuestions } : {}),
+      ...(aiPredictQuestions.length > 0 ? { aiPredictQuestions } : {}),
     };
   }, [
     activeLessonId,
+    aiPredictQuestions,
     completedLessons,
     completedTaskIds,
     codeByLesson,
@@ -721,6 +766,7 @@ export function useWorkbenchProgress() {
       setErrorCountsByLesson(normalized.errorCountsByLesson);
       setRecentDrillTitlesByLesson(normalized.recentDrillTitlesByLesson);
       setMasteryStats(normalized.masteryStats);
+      setAiPredictQuestions(normalized.aiPredictQuestions);
       setSyntaxHintUsedTaskIds([]);
       setTaskAttemptsById({});
       persistMentorMessages(normalized.mentorHistory);
@@ -733,6 +779,7 @@ export function useWorkbenchProgress() {
       setActiveDrillByLesson,
       setActiveLessonId,
       setActiveTaskByLesson,
+      setAiPredictQuestions,
       setCodeByLesson,
       setCodeByTaskId,
       setCompletedLessons,
@@ -763,6 +810,7 @@ export function useWorkbenchProgress() {
     setQuirkHistoryByLesson({});
     setRecentDrillTitlesByLesson({});
     setMasteryStats(DEFAULT_MASTERY_STATS);
+    setAiPredictQuestions([]);
     setSyntaxHintUsedTaskIds([]);
     setTaskAttemptsById({});
     persistMentorMessages([]);
@@ -771,6 +819,7 @@ export function useWorkbenchProgress() {
     setActiveDrillByLesson,
     setActiveLessonId,
     setActiveTaskByLesson,
+    setAiPredictQuestions,
     setCodeByLesson,
     setCodeByTaskId,
     setCompletedLessons,
@@ -852,6 +901,8 @@ export function useWorkbenchProgress() {
     recentDrillTitlesByLesson,
     masteryStats,
     setMasteryStats,
+    aiPredictQuestions,
+    addAiPredictQuestion,
     syntaxHintUsedTaskIds,
     taskAttemptsById,
     learnerProgress,

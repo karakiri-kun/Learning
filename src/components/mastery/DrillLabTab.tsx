@@ -24,7 +24,9 @@ import {
   NON_AUTO_SKILL_KEYS,
   reconcileDrillConfigForLessons,
 } from '../../utils/masteryEngine';
+import { useTutorStream } from '../../context/WorkbenchContext';
 import { formatRustCode } from '../../utils/rustFormatter';
+import { cleanStreamingPreview } from '../../utils/sseParser';
 import { DarkSelect, type DarkSelectOption } from '../DarkSelect';
 import { InlineFormattedText } from '../InlineFormattedText';
 import { formatSkillLessonBadge } from './masteryShared';
@@ -51,8 +53,6 @@ interface DrillLabTabProps {
   drillConfig: DrillConfig;
   isTutorLoading: boolean;
   tutorLoadingMode: TutorMode | null;
-  liveStreamBody: string;
-  tutorStatusText: string;
   tutorError: string | null;
   drillResponse: TutorResponse | null;
   drillCheckResult: TutorResponse | null;
@@ -83,8 +83,6 @@ export const DrillLabTab = memo(function DrillLabTab({
   drillConfig,
   isTutorLoading,
   tutorLoadingMode,
-  liveStreamBody,
-  tutorStatusText,
   tutorError,
   drillResponse,
   drillCheckResult,
@@ -97,6 +95,11 @@ export const DrillLabTab = memo(function DrillLabTab({
   onLoadDrillCode,
   onSelectActiveDrillPreview,
 }: DrillLabTabProps) {
+  const { streamingText, tutorStatusText } = useTutorStream();
+  const liveStreamBody = useMemo(
+    () => (isActive && streamingText ? cleanStreamingPreview(streamingText) : ''),
+    [isActive, streamingText]
+  );
   const [showFocusConfig, setShowFocusConfig] = useState<boolean>(true);
   const [revealedHints, setRevealedHints] = useState<number>(0);
   const [justLoadedDrill, setJustLoadedDrill] = useState<boolean>(false);

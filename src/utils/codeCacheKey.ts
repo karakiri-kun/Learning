@@ -121,3 +121,61 @@ export function buildCheckCodeCacheKey(params: {
     `check|${lessonId}|${targetSpecId}|${normalizeRustCacheKey(code)}|${compilerStdout.trim()}|${compilerStderr.trim()}|${rulesHash}`
   );
 }
+
+export const MAX_PASSING_SNIPPET_KEY_LENGTH = 144;
+export const MAX_STORED_PASSING_SNIPPETS = 60;
+
+/**
+ * Canonical storage & backup key for a passed AI drill snippet.
+ * Shared across WorkbenchContext, useWorkbenchProgress, and progressBackup so
+ * save, lookup, and export/import round-trips never drift or truncate asymmetrically.
+ */
+export function buildDrillPassingKey(drill: { mode: string; title: string }): string {
+  const cleanMode = drill.mode.trim();
+  const cleanTitle = drill.title.trim().replace(/\s+/g, ' ');
+  return `drill:${cleanMode}:${cleanTitle}`.slice(0, MAX_PASSING_SNIPPET_KEY_LENGTH);
+}
+
+/**
+ * Normalizes a task or `drill:` passing-snippet key to the shared length cap.
+ */
+export function normalizePassingSnippetKey(rawKey: string): string {
+  const trimmed = rawKey.trim();
+  if (trimmed.startsWith('drill:')) {
+    return trimmed.replace(/\s+/g, ' ').slice(0, MAX_PASSING_SNIPPET_KEY_LENGTH);
+  }
+  return trimmed.slice(0, MAX_PASSING_SNIPPET_KEY_LENGTH);
+}
+
+/**
+ * Bounds `lastPassingCodeByTaskId` so long drill sessions never bloat localStorage.
+ * Built-in curriculum task keys are always retained; oldest `drill:` entries are evicted first.
+ */
+export function prunePassingSnippetMap(
+  map: Record<string, string>,
+  validTaskIds: ReadonlySet<string>,
+  maxEntries = MAX_STORED_PASSING_SNIPPETS
+): Record<string, string> {
+  const entries = Object.entries(map);
+  if (entries.length <= maxEntries) return map;
+
+  const taskEntries: Array<[string, string]> = [];
+  const drillEntries: Array<[string, string]> = [];
+
+  for (const entry of entries) {
+    if (validTaskIds.has(entry[0])) {
+      taskEntries.push(entry);
+    } else {
+      drillEntries.push(entry);
+    }
+  }
+
+  const drillBudget = Math.max(0, maxEntries - taskEntries.length);
+  const keptDrills = drillBudget > 0 ? drillEntries.slice(-drillBudget) : [];
+
+  const pruned: Record<string, string> = {};
+  for (const [k, v] of taskEntries) pruned[k] = v;
+  for (const [k, v] of keptDrills) pruned[k] = v;
+  return pruned;
+}
+

@@ -3,7 +3,7 @@ import type { MutableRefObject } from 'react';
 import { buildQuirkCacheKey, simpleHash } from '../../utils/codeCacheKey';
 import { isContextDependentQuirk } from '../../utils/specGuard';
 import { LruCache } from '../../utils/lruCache';
-import { consumeSseStream } from '../../utils/sseParser';
+import { consumeSseStream, createRafTextFlusher } from '../../utils/sseParser';
 import { fetchTutorWithRetry } from '../../utils/tutorClientResilience';
 import type {
   ActiveDrillContext,
@@ -53,9 +53,10 @@ export function useQuirkCoach({
   const [quirkError, setQuirkError] = useState<string | null>(null);
 
   const quirkAbortRef = useRef<AbortController | null>(null);
-  const quirkCacheRef = useRef<LruCache<string, TutorResponse>>(
-    new LruCache({ maxSize: MAX_CLIENT_QUIRK_CACHE })
-  );
+  const quirkCacheRef = useRef<LruCache<string, TutorResponse> | null>(null);
+  if (!quirkCacheRef.current) {
+    quirkCacheRef.current = new LruCache({ maxSize: MAX_CLIENT_QUIRK_CACHE });
+  }
 
   const ctxRef = useRef({
     activeLesson,
@@ -85,7 +86,7 @@ export function useQuirkCoach({
   }, []);
 
   const clearQuirkCache = useCallback(() => {
-    quirkCacheRef.current.clear();
+    quirkCacheRef.current?.clear();
   }, []);
 
   const abortQuirk = useCallback(() => {
@@ -135,7 +136,7 @@ export function useQuirkCoach({
       });
 
       if (quirkKey) {
-        const cachedQuirk = quirkCacheRef.current.get(quirkKey);
+        const cachedQuirk = quirkCacheRef.current?.get(quirkKey);
         if (cachedQuirk) {
           quirkAbortRef.current?.abort();
           quirkAbortRef.current = null;
@@ -165,9 +166,11 @@ export function useQuirkCoach({
       const controller = new AbortController();
       quirkAbortRef.current = controller;
 
+      const streamFlusher = createRafTextFlusher(setQuirkStreamingText);
+
       setIsQuirkLoading(true);
       setQuirkError(null);
-      setQuirkStreamingText('');
+      streamFlusher.flushNow('');
       setQuirkStatusText('');
       setPendingQuirkQuestion(cleanQuestion);
 
@@ -230,10 +233,10 @@ export function useQuirkCoach({
               setQuirkStatusText(payload.message);
             } else if (payload.type === 'reset') {
               accumulated = '';
-              setQuirkStreamingText('');
+              streamFlusher.flushNow('');
             } else if (payload.type === 'chunk' && payload.text) {
               accumulated += payload.text;
-              setQuirkStreamingText(accumulated);
+              streamFlusher.schedule(accumulated);
             } else if (payload.type === 'done' && payload.response) {
               streamState.finalResponse = payload.response;
             } else if (payload.type === 'error' && payload.error) {
@@ -263,7 +266,7 @@ export function useQuirkCoach({
         const finalResponse = streamState.finalResponse;
         if (finalResponse) {
           if (quirkKey && !finalResponse.fallback) {
-            quirkCacheRef.current.set(quirkKey, finalResponse);
+            quirkCacheRef.current?.set(quirkKey, finalResponse);
           }
           addQuirkQA(lesson.id, {
             id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -298,6 +301,7 @@ export function useQuirkCoach({
             : 'Failed to contact AI Coding Coach.'
         );
       } finally {
+        streamFlusher.cancel();
         if (!controller.signal.aborted) {
           setIsQuirkLoading(false);
           setQuirkStreamingText('');

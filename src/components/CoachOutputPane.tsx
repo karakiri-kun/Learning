@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import { ClipboardCheck, Loader2, MessageSquare, Terminal } from 'lucide-react';
+import { useTutorStream } from '../context/WorkbenchContext';
 import { cleanStreamingPreview } from '../utils/sseParser';
 import { CompilerOutputView } from './CompilerOutputView';
 import type {
@@ -27,8 +28,6 @@ interface CoachOutputPaneProps {
   onVerifyLessonMastery?: () => void;
   isTutorLoading: boolean;
   tutorLoadingMode: TutorMode | null;
-  streamingText: string;
-  tutorStatusText: string;
   tutorError: string | null;
   errorExplanation: TutorResponse | null;
   drillCheckResult: TutorResponse | null;
@@ -54,8 +53,6 @@ export const CoachOutputPane = memo(function CoachOutputPane({
   onVerifyLessonMastery,
   isTutorLoading,
   tutorLoadingMode,
-  streamingText,
-  tutorStatusText,
   tutorError,
   errorExplanation,
   drillCheckResult,
@@ -66,6 +63,7 @@ export const CoachOutputPane = memo(function CoachOutputPane({
   onCancelTutor,
   onJumpToLine,
 }: CoachOutputPaneProps) {
+  const { streamingText, tutorStatusText } = useTutorStream();
   const liveStreamBody = useMemo(
     () => (streamingText ? cleanStreamingPreview(streamingText) : ''),
     [streamingText]

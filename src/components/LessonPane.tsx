@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import {
   BookMarked,
   BookOpen,
@@ -12,7 +12,6 @@ import {
   Target,
 } from 'lucide-react';
 import type { NextBestAction } from '../utils/learningCompass';
-import { cleanStreamingPreview } from '../utils/sseParser';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { MasteryView } from './MasteryView';
 import { QuirkQAView } from './QuirkQAView';
@@ -74,11 +73,11 @@ interface LessonPaneProps {
   onUpdateMasteryStats: (
     updater: MasteryStats | ((prev: MasteryStats) => MasteryStats)
   ) => void;
+  aiPredictQuestions: PredictQuestion[];
+  onAddAiPredictQuestion: (question: PredictQuestion) => void;
   drillConfig: DrillConfig;
   isTutorLoading: boolean;
   tutorLoadingMode: TutorMode | null;
-  streamingText: string;
-  tutorStatusText: string;
   tutorError: string | null;
   drillResponse: TutorResponse | null;
   drillCheckResult: TutorResponse | null;
@@ -102,8 +101,6 @@ interface LessonPaneProps {
     previousTitles: string[]
   ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
   isQuirkLoading: boolean;
-  quirkStreamingText: string;
-  quirkStatusText: string;
   pendingQuirkQuestion: string;
   quirkError: string | null;
   quirkHistory: QuirkQAItem[];
@@ -148,11 +145,11 @@ export const LessonPane = memo(function LessonPane({
   masteryNavRequest,
   masteryStats,
   onUpdateMasteryStats,
+  aiPredictQuestions,
+  onAddAiPredictQuestion,
   drillConfig,
   isTutorLoading,
   tutorLoadingMode,
-  streamingText,
-  tutorStatusText,
   tutorError,
   drillResponse,
   drillCheckResult,
@@ -167,8 +164,6 @@ export const LessonPane = memo(function LessonPane({
   onLoadPracticeCode,
   onGeneratePredictQuiz,
   isQuirkLoading,
-  quirkStreamingText,
-  quirkStatusText,
   pendingQuirkQuestion,
   quirkError,
   quirkHistory,
@@ -183,16 +178,6 @@ export const LessonPane = memo(function LessonPane({
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
   const loadFlashTimerRef = useRef<number | null>(null);
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
-
-  const liveStreamBody = useMemo(
-    () => (streamingText ? cleanStreamingPreview(streamingText) : ''),
-    [streamingText]
-  );
-
-  const liveQuirkStreamBody = useMemo(
-    () => (quirkStreamingText ? cleanStreamingPreview(quirkStreamingText) : ''),
-    [quirkStreamingText]
-  );
 
   useEffect(() => {
     setJustLoadedKey(null);
@@ -466,8 +451,6 @@ export const LessonPane = memo(function LessonPane({
           <QuirkQAView
             lesson={lesson}
             isQuirkLoading={isQuirkLoading}
-            liveStreamBody={liveQuirkStreamBody}
-            quirkStatusText={quirkStatusText}
             pendingQuirkQuestion={pendingQuirkQuestion}
             quirkError={quirkError}
             quirkHistory={quirkHistory}
@@ -513,11 +496,11 @@ export const LessonPane = memo(function LessonPane({
             errorCountsByLesson={errorCountsByLesson}
             masteryStats={masteryStats}
             onUpdateMasteryStats={onUpdateMasteryStats}
+            aiPredictQuestions={aiPredictQuestions}
+            onAddAiPredictQuestion={onAddAiPredictQuestion}
             drillConfig={drillConfig}
             isTutorLoading={isTutorLoading}
             tutorLoadingMode={tutorLoadingMode}
-            liveStreamBody={liveStreamBody}
-            tutorStatusText={tutorStatusText}
             tutorError={tutorError}
             drillResponse={drillResponse}
             drillCheckResult={drillCheckResult}

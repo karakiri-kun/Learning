@@ -97,11 +97,20 @@ export function useDebouncedLocalStorage<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
+  const fallbackRef = useRef<T>(fallback);
+  fallbackRef.current = fallback;
+
   // Echo-free cross-tab synchronization (opt-out for live code buffers to avoid mid-typing clobbers)
   useEffect(() => {
     if (!syncAcrossTabs) return;
     const onStorage = (event: StorageEvent) => {
-      if (event.key !== key || event.newValue === null) return;
+      if (event.key !== null && event.key !== key) return;
+      if (event.newValue === null) {
+        dirtyRef.current = false;
+        fromStorageEventRef.current = true;
+        setValue(fallbackRef.current);
+        return;
+      }
       try {
         const parsed = JSON.parse(event.newValue) as unknown;
         const next = parseRef.current ? parseRef.current(parsed) : (parsed as T);
