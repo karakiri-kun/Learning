@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, NextFunction, Request, Response } from 'expre
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { isLocalRustcEnabled } from '../localRustc.ts';
 
 /**
  * Baseline security headers including an iframe-safe Content-Security-Policy
@@ -105,6 +106,76 @@ export function createSameOriginApiGuard(isProd = process.env.NODE_ENV === 'prod
       }
     }
 
+    next();
+  };
+}
+
+/**
+ * Checks whether a TCP peer address is strictly local loopback (`127.0.0.1`, `::1`, or IPv4-mapped `::ffff:127.0.0.1`).
+ */
+export function isLoopbackAddress(remoteAddress: string | undefined | null): boolean {
+  if (!remoteAddress) return false;
+  const normalized = remoteAddress.trim().toLowerCase();
+  return (
+    normalized === '127.0.0.1' ||
+    normalized === '::1' ||
+    normalized === '::ffff:127.0.0.1'
+  );
+}
+
+/**
+ * Resolves the network interface to bind:
+ * - Explicit `--host <addr>` CLI flag or `HOST` env var always wins (logged if non-loopback with local rustc).
+ * - When `RUST_LOCAL_EXECUTION=true`, defaults strictly to `127.0.0.1` to prevent LAN arbitrary code execution.
+ * - Otherwise binds `0.0.0.0` for container/preview hosting.
+ */
+export function resolveServerHost(
+  argv: readonly string[] = process.argv,
+  env: NodeJS.ProcessEnv = process.env
+): { host: string; explicit: boolean; localRustc: boolean } {
+  const localRustc = isLocalRustcEnabled(env);
+  const hostFlagIdx = argv.indexOf('--host');
+  if (hostFlagIdx !== -1 && argv[hostFlagIdx + 1]?.trim()) {
+    return { host: argv[hostFlagIdx + 1].trim(), explicit: true, localRustc };
+  }
+  const envHost = env.HOST?.trim();
+  if (envHost) {
+    return { host: envHost, explicit: true, localRustc };
+  }
+  return {
+    host: localRustc ? '127.0.0.1' : '0.0.0.0',
+    explicit: false,
+    localRustc,
+  };
+}
+
+/**
+ * Defense-in-depth middleware for `/api/rust/*`:
+ * Whenever local `rustc` execution is enabled, blocks any non-loopback TCP peer AND any
+ * proxied request carrying `X-Forwarded-For` / `Forwarded` headers so host code execution
+ * can never be reached across a LAN or accidental reverse proxy.
+ */
+export function createLocalRustcLoopbackGuard(
+  isEnabled: () => boolean = () => isLocalRustcEnabled()
+) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (!isEnabled()) {
+      next();
+      return;
+    }
+    if (req.headers['x-forwarded-for'] || req.headers.forwarded) {
+      res.status(403).json({
+        error: 'Proxied requests cannot invoke local rustc execution.',
+      });
+      return;
+    }
+    const remoteAddress = req.socket?.remoteAddress;
+    if (!isLoopbackAddress(remoteAddress)) {
+      res.status(403).json({
+        error: 'Local rustc execution is restricted to loopback (127.0.0.1 / ::1) requests.',
+      });
+      return;
+    }
     next();
   };
 }

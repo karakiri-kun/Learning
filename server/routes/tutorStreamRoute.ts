@@ -29,6 +29,7 @@ import {
 } from '../tutorPrompts.ts';
 import {
   acquireGeminiSlot,
+  consumeStreamWithWatchdog,
   formatGeminiError,
   getCachedCheckCode,
   getCachedExplain,
@@ -54,12 +55,19 @@ import type { GoogleGenAI } from '@google/genai';
 import type { TaskSpecCheck, TutorMode, TutorResponse } from '../../src/types/workbench.ts';
 import type { ModelCircuitBreaker, RustExecVerifier } from '../aiRouter.ts';
 
+export interface TutorStreamTimeouts {
+  openMs?: number;
+  chunkIdleMs?: number;
+  totalMs?: number;
+}
+
 export interface TutorStreamRouterOptions {
   maxCodeLength: number;
   tutorLimiter: RequestHandler;
   aiClient?: GoogleGenAI;
   verifyExec?: RustExecVerifier;
   breaker?: ModelCircuitBreaker;
+  streamTimeouts?: TutorStreamTimeouts;
 }
 
 export function createTutorStreamRouter({
@@ -68,7 +76,11 @@ export function createTutorStreamRouter({
   aiClient,
   verifyExec = executeOnRustPlayground,
   breaker = modelCircuitBreaker,
+  streamTimeouts,
 }: TutorStreamRouterOptions): Router {
+  const openTimeoutMs = streamTimeouts?.openMs ?? 12_000;
+  const chunkIdleTimeoutMs = streamTimeouts?.chunkIdleMs ?? 12_000;
+  const totalStreamTimeoutMs = streamTimeouts?.totalMs ?? 25_000;
   const router = Router();
 
   // Streaming SSE endpoint for Explain Error, Check My Code, & Ask a Quirk
@@ -524,6 +536,9 @@ export function createTutorStreamRouter({
           recordRouteSelection(attempt.model);
 
           let release: (() => void) | null = null;
+          const attemptController = new AbortController();
+          const onSharedAbort = () => attemptController.abort(new Error('CLIENT_ABORTED'));
+          sharedSignal.addEventListener('abort', onSharedAbort, { once: true });
           try {
             release = await acquireGeminiSlot(sharedSignal);
             if (idx > 0 && fullText.length > 0) {
@@ -531,48 +546,49 @@ export function createTutorStreamRouter({
               emit({ type: 'reset' });
             }
             fullText = '';
-            const stream = await withTimeout(
-              ai.models.generateContentStream({
-                model: attempt.model,
-                contents: promptText,
-                config: {
-                  systemInstruction,
-                  temperature: 0.3,
-                  maxOutputTokens,
-                  abortSignal: sharedSignal,
-                  ...(attempt.useThinking
-                    ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-                    : {}),
-                },
-              }),
-              12_000,
-              sharedSignal
-            );
+            const openPromise = ai.models.generateContentStream({
+              model: attempt.model,
+              contents: promptText,
+              config: {
+                systemInstruction,
+                temperature: 0.3,
+                maxOutputTokens,
+                abortSignal: attemptController.signal,
+                ...(attempt.useThinking
+                  ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+                  : {}),
+              },
+            });
+            openPromise.catch(() => {});
+            const stream = await withTimeout(openPromise, openTimeoutMs, sharedSignal);
 
-            const streamDeadline = Date.now() + 18_000;
             let lastUsage:
               | { promptTokenCount?: number; candidatesTokenCount?: number }
               | undefined;
-            for await (const chunk of stream) {
-              if (sharedSignal.aborted) break;
-              if (Date.now() > streamDeadline) {
-                throw new Error('AI_ATTEMPT_TIMEOUT');
-              }
-              if (chunk.usageMetadata) {
-                lastUsage = chunk.usageMetadata;
-              }
-              const piece = chunk.text ?? '';
-              if (piece) {
-                fullText += piece;
-                emit({ type: 'chunk', text: piece });
-              }
-            }
+            await consumeStreamWithWatchdog({
+              stream,
+              attemptController,
+              parentSignal: sharedSignal,
+              chunkIdleTimeoutMs,
+              totalDeadlineMs: totalStreamTimeoutMs,
+              onChunk: (chunk) => {
+                if (chunk.usageMetadata) {
+                  lastUsage = chunk.usageMetadata;
+                }
+                const piece = chunk.text ?? '';
+                if (piece) {
+                  fullText += piece;
+                  emit({ type: 'chunk', text: piece });
+                }
+              },
+            });
             if (sharedSignal.aborted) break;
             recordAiUsage(lastUsage);
             breaker.recordSuccess(attempt.model);
             succeeded = true;
             break;
           } catch (err) {
+            attemptController.abort();
             lastErr = err;
             if (sharedSignal.aborted) break;
             if (isTransientError(err)) {
@@ -581,6 +597,7 @@ export function createTutorStreamRouter({
             }
             break;
           } finally {
+            sharedSignal.removeEventListener('abort', onSharedAbort);
             release?.();
           }
         }

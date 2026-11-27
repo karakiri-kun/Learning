@@ -10,9 +10,12 @@ import {
   createApiJsonErrorHandler,
   createCompressedStaticMiddleware,
   createCompressionMiddleware,
+  createLocalRustcLoopbackGuard,
   createSameOriginApiGuard,
   createSecurityHeadersMiddleware,
+  isLoopbackAddress,
   matchesIfNoneMatch,
+  resolveServerHost,
 } from './middleware/security.ts';
 import { createRateLimiter } from './rateLimit.ts';
 
@@ -264,5 +267,81 @@ test('matchesIfNoneMatch follows RFC 9110 weak comparison and O(1) sliding-windo
   // After two windows elapse, weighted sliding counter fully resets in O(1)
   await new Promise((r) => setTimeout(r, 260));
   assert.equal(hit().passed, true);
+});
+
+test('resolveServerHost binds 127.0.0.1 by default when RUST_LOCAL_EXECUTION=true and createLocalRustcLoopbackGuard blocks LAN/proxied peers', () => {
+  // 1. Default host resolution
+  assert.deepEqual(resolveServerHost([], {}), {
+    host: '0.0.0.0',
+    explicit: false,
+    localRustc: false,
+  });
+  assert.deepEqual(resolveServerHost([], { RUST_LOCAL_EXECUTION: 'true' }), {
+    host: '127.0.0.1',
+    explicit: false,
+    localRustc: true,
+  });
+  assert.deepEqual(resolveServerHost(['--host', '127.0.0.1'], {}), {
+    host: '127.0.0.1',
+    explicit: true,
+    localRustc: false,
+  });
+  assert.deepEqual(resolveServerHost([], { RUST_LOCAL_EXECUTION: 'true', HOST: '0.0.0.0' }), {
+    host: '0.0.0.0',
+    explicit: true,
+    localRustc: true,
+  });
+
+  // 2. Loopback address matcher
+  assert.equal(isLoopbackAddress('127.0.0.1'), true);
+  assert.equal(isLoopbackAddress('::1'), true);
+  assert.equal(isLoopbackAddress('::ffff:127.0.0.1'), true);
+  assert.equal(isLoopbackAddress('192.168.1.42'), false);
+  assert.equal(isLoopbackAddress('::ffff:10.0.0.8'), false);
+  assert.equal(isLoopbackAddress(undefined), false);
+
+  // 3. Loopback guard middleware behavior
+  const runGuard = (
+    enabled: boolean,
+    remoteAddress: string | undefined,
+    headers: Record<string, string> = {}
+  ) => {
+    const guard = createLocalRustcLoopbackGuard(() => enabled);
+    let passed = false;
+    let statusCode = 200;
+    const req = {
+      headers,
+      socket: { remoteAddress },
+    } as unknown as Parameters<typeof guard>[0];
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      json() {
+        return this;
+      },
+    } as unknown as Parameters<typeof guard>[1];
+    guard(req, res, () => {
+      passed = true;
+    });
+    return { passed, statusCode };
+  };
+
+  // Disabled -> allows LAN peers (hosted Playground mode)
+  assert.equal(runGuard(false, '192.168.1.50').passed, true);
+
+  // Enabled -> allows direct loopback, blocks LAN peers & proxied requests with 403
+  assert.equal(runGuard(true, '127.0.0.1').passed, true);
+  assert.equal(runGuard(true, '::1').passed, true);
+  assert.equal(runGuard(true, '::ffff:127.0.0.1').passed, true);
+
+  const lanBlocked = runGuard(true, '192.168.1.50');
+  assert.equal(lanBlocked.passed, false);
+  assert.equal(lanBlocked.statusCode, 403);
+
+  const proxiedBlocked = runGuard(true, '127.0.0.1', { 'x-forwarded-for': '203.0.113.5' });
+  assert.equal(proxiedBlocked.passed, false);
+  assert.equal(proxiedBlocked.statusCode, 403);
 });
 

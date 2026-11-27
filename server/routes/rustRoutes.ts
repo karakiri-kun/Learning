@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from 'express';
+import { createLocalRustcLoopbackGuard } from '../middleware/security.ts';
 import {
   executeOnRustPlayground,
   hasCachedOrInFlightExec,
@@ -8,14 +9,19 @@ export interface RustRouterOptions {
   maxCodeLength: number;
   executeLimiter: RequestHandler;
   warmLimiter: RequestHandler;
+  isLocalRustcEnabledFn?: () => boolean;
 }
 
 export function createRustRouter({
   maxCodeLength,
   executeLimiter,
   warmLimiter,
+  isLocalRustcEnabledFn,
 }: RustRouterOptions): Router {
   const router = Router();
+
+  // Restrict /api/rust/* strictly to direct loopback peers whenever local host rustc is enabled
+  router.use('/api/rust', createLocalRustcLoopbackGuard(isLocalRustcEnabledFn));
 
   // 1. Real Rust compiler proxy via official Rust Playground API
   router.post('/api/rust/execute', executeLimiter, async (req, res) => {

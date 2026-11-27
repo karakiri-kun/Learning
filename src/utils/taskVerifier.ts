@@ -657,36 +657,60 @@ export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l8-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    // Spec: Write `is_admin || (has_ticket && !is_banned)` (or equivalent combining !, &&, ||) so `gate_open = true`.
-    const hasLogicalExpr =
-      /!\s*is_banned/.test(cleanCode) &&
-      /&&/.test(cleanCode) &&
-      /\|\|/.test(cleanCode) &&
-      /\bis_admin\b/.test(cleanCode) &&
-      /\bhas_ticket\b/.test(cleanCode);
+    // Spec: Keep inputs (is_admin=true, has_ticket=false, is_banned=true) and assign `gate_open`
+    // an expression semantically equivalent across all 8 truth-table rows to `is_admin || (has_ticket && !is_banned)`.
+    const keepsInputs =
+      /\blet\s+(?:mut\s+)?is_admin(?:\s*:\s*bool)?\s*=\s*true\s*;/.test(cleanCode) &&
+      /\blet\s+(?:mut\s+)?has_ticket(?:\s*:\s*bool)?\s*=\s*false\s*;/.test(cleanCode) &&
+      /\blet\s+(?:mut\s+)?is_banned(?:\s*:\s*bool)?\s*=\s*true\s*;/.test(cleanCode);
+
+    const gateDeclMatch = cleanCode.match(
+      /\blet\s+(?:mut\s+)?gate_open(?:\s*:\s*bool)?\s*=\s*([^;]+);/
+    );
+    const gateExpr = gateDeclMatch?.[1]?.trim() ?? '';
+
+    const hasRequiredOperators =
+      /!/.test(gateExpr) &&
+      /&&/.test(gateExpr) &&
+      /\|\|/.test(gateExpr) &&
+      /\bis_admin\b/.test(gateExpr) &&
+      /\bhas_ticket\b/.test(gateExpr) &&
+      /\bis_banned\b/.test(gateExpr);
+
+    const exprEquivalence = gateExpr ? verifyGateOpenTruthTable(gateExpr) : null;
+    const matchesPrecedenceSpec = Boolean(hasRequiredOperators && exprEquivalence?.matches);
     const printsGateTrue = /gate_open\s*=\s*true\b/.test(out);
+
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
       {
-        label: 'Combines is_admin, has_ticket, and !is_banned using !, &&, and ||',
-        passed: hasLogicalExpr,
-        detail: !hasLogicalExpr
-          ? 'Replace `false` with `is_admin || (has_ticket && !is_banned)`'
+        label: 'Keeps the discriminating inputs (is_admin=true, has_ticket=false, is_banned=true)',
+        passed: keepsInputs,
+        detail: !keepsInputs
+          ? 'Keep `is_admin = true`, `has_ticket = false`, and `is_banned = true` so precedence is genuinely tested'
+          : undefined,
+      },
+      {
+        label: 'gate_open matches `is_admin || (has_ticket && !is_banned)` precedence across all cases',
+        passed: matchesPrecedenceSpec,
+        detail: !matchesPrecedenceSpec
+          ? exprEquivalence?.detail ??
+            'Replace `false` with `is_admin || (has_ticket && !is_banned)` — note that `(is_admin || has_ticket) && !is_banned` has the wrong precedence'
           : undefined,
       },
       {
         label: 'Prints "gate_open = true"',
         passed: printsGateTrue,
         detail: !printsGateTrue
-          ? 'Make sure `is_admin || (has_ticket && !is_banned)` evaluates to true'
+          ? 'With `is_admin = true` and `is_banned = true`, `is_admin || (has_ticket && !is_banned)` must print `gate_open = true`'
           : undefined,
       },
     ];
     return buildResult(
       taskId,
       checks,
-      'Step 2 passed! `!is_banned` evaluated first, then `has_ticket && !is_banned`, and finally `||` opened the gate.',
-      'Compiles! Now replace `false` with `is_admin || (has_ticket && !is_banned)` so `gate_open` prints `true`.',
+      'Step 2 passed! Because `!` binds tightest, then `&&`, then `||`, `is_admin || (has_ticket && !is_banned)` opens the gate even while `is_banned` is true.',
+      'Compiles! Check your precedence: write `is_admin || (has_ticket && !is_banned)` (not `(is_admin || has_ticket) && !is_banned`) while keeping the starter inputs intact.',
       'Check your boolean variables and logical operators (`!`, `&&`, `||`).',
       compiled
     );
@@ -716,6 +740,195 @@ export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     );
   },
 };
+
+type BoolToken =
+  | { kind: 'id'; value: 'is_admin' | 'has_ticket' | 'is_banned' }
+  | { kind: 'lit'; value: boolean }
+  | { kind: 'op'; value: '!' | '&&' | '||' | '&' | '|' | '^' }
+  | { kind: 'paren'; value: '(' | ')' };
+
+function tokenizeGateBoolExpr(expr: string): BoolToken[] | null {
+  const tokens: BoolToken[] = [];
+  let i = 0;
+  while (i < expr.length) {
+    const ch = expr[i];
+    if (/\s/.test(ch)) {
+      i++;
+      continue;
+    }
+    if (expr.startsWith('&&', i)) {
+      tokens.push({ kind: 'op', value: '&&' });
+      i += 2;
+      continue;
+    }
+    if (expr.startsWith('||', i)) {
+      tokens.push({ kind: 'op', value: '||' });
+      i += 2;
+      continue;
+    }
+    if (ch === '!' || ch === '&' || ch === '|' || ch === '^') {
+      tokens.push({ kind: 'op', value: ch });
+      i++;
+      continue;
+    }
+    if (ch === '(' || ch === ')') {
+      tokens.push({ kind: 'paren', value: ch });
+      i++;
+      continue;
+    }
+    if (/[a-zA-Z_]/.test(ch)) {
+      let j = i + 1;
+      while (j < expr.length && /[a-zA-Z0-9_]/.test(expr[j])) j++;
+      const word = expr.slice(i, j);
+      if (word === 'true' || word === 'false') {
+        tokens.push({ kind: 'lit', value: word === 'true' });
+      } else if (word === 'is_admin' || word === 'has_ticket' || word === 'is_banned') {
+        tokens.push({ kind: 'id', value: word });
+      } else {
+        return null;
+      }
+      i = j;
+      continue;
+    }
+    return null;
+  }
+  return tokens.length > 0 ? tokens : null;
+}
+
+/**
+ * Evaluates a Rust boolean expression over `(is_admin, has_ticket, is_banned)` using exact
+ * Rust operator precedence: `!` > `&` > `^` > `|` > `&&` > `||`, checking all 8 truth-table rows
+ * against `is_admin || (has_ticket && !is_banned)`.
+ */
+function verifyGateOpenTruthTable(
+  expr: string
+): { matches: boolean; detail?: string } {
+  const tokens = tokenizeGateBoolExpr(expr);
+  if (!tokens) {
+    return {
+      matches: false,
+      detail: 'Write `gate_open` using only `is_admin`, `has_ticket`, `is_banned`, `!`, `&&`, `||`, and parentheses.',
+    };
+  }
+
+  const evalWith = (env: { is_admin: boolean; has_ticket: boolean; is_banned: boolean }): boolean | null => {
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const consume = () => tokens[pos++];
+
+    const parseOr = (): boolean | null => {
+      let left = parseAnd();
+      if (left === null) return null;
+      while (peek()?.kind === 'op' && peek()?.value === '||') {
+        consume();
+        const right = parseAnd();
+        if (right === null) return null;
+        left = left || right;
+      }
+      return left;
+    };
+
+    const parseAnd = (): boolean | null => {
+      let left = parseBitOr();
+      if (left === null) return null;
+      while (peek()?.kind === 'op' && peek()?.value === '&&') {
+        consume();
+        const right = parseBitOr();
+        if (right === null) return null;
+        left = left && right;
+      }
+      return left;
+    };
+
+    const parseBitOr = (): boolean | null => {
+      let left = parseBitXor();
+      if (left === null) return null;
+      while (peek()?.kind === 'op' && peek()?.value === '|') {
+        consume();
+        const right = parseBitXor();
+        if (right === null) return null;
+        left = left || right;
+      }
+      return left;
+    };
+
+    const parseBitXor = (): boolean | null => {
+      let left = parseBitAnd();
+      if (left === null) return null;
+      while (peek()?.kind === 'op' && peek()?.value === '^') {
+        consume();
+        const right = parseBitAnd();
+        if (right === null) return null;
+        left = left !== right;
+      }
+      return left;
+    };
+
+    const parseBitAnd = (): boolean | null => {
+      let left = parseUnary();
+      if (left === null) return null;
+      while (peek()?.kind === 'op' && peek()?.value === '&') {
+        consume();
+        const right = parseUnary();
+        if (right === null) return null;
+        left = left && right;
+      }
+      return left;
+    };
+
+    const parseUnary = (): boolean | null => {
+      const tok = peek();
+      if (tok?.kind === 'op' && tok.value === '!') {
+        consume();
+        const inner = parseUnary();
+        return inner === null ? null : !inner;
+      }
+      return parsePrimary();
+    };
+
+    const parsePrimary = (): boolean | null => {
+      const tok = consume();
+      if (!tok) return null;
+      if (tok.kind === 'id') return env[tok.value];
+      if (tok.kind === 'lit') return tok.value;
+      if (tok.kind === 'paren' && tok.value === '(') {
+        const inner = parseOr();
+        const close = consume();
+        if (inner === null || close?.kind !== 'paren' || close.value !== ')') {
+          return null;
+        }
+        return inner;
+      }
+      return null;
+    };
+
+    const result = parseOr();
+    return pos === tokens.length ? result : null;
+  };
+
+  for (const is_admin of [false, true]) {
+    for (const has_ticket of [false, true]) {
+      for (const is_banned of [false, true]) {
+        const actual = evalWith({ is_admin, has_ticket, is_banned });
+        if (actual === null) {
+          return {
+            matches: false,
+            detail: 'Could not parse `gate_open` boolean expression — write `is_admin || (has_ticket && !is_banned)`.',
+          };
+        }
+        const expected = is_admin || (has_ticket && !is_banned);
+        if (actual !== expected) {
+          return {
+            matches: false,
+            detail: `Wrong precedence/logic: when is_admin=${is_admin}, has_ticket=${has_ticket}, is_banned=${is_banned}, your expression gives ${actual} instead of ${expected}.`,
+          };
+        }
+      }
+    }
+  }
+
+  return { matches: true };
+}
 
 export const BUILT_IN_TASK_VERIFIER_IDS: readonly string[] = Object.keys(
   BUILT_IN_TASK_VERIFIERS

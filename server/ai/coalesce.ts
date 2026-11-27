@@ -30,11 +30,13 @@ export function coalesceTutorJob<T>(
       activeWaiters: 0,
       promise: undefined as unknown as Promise<T>,
     };
-    created.promise = work(controller.signal).finally(() => {
-      if (tutorInFlight.get(key) === created) {
-        tutorInFlight.delete(key);
-      }
-    });
+    created.promise = Promise.resolve()
+      .then(() => work(controller.signal))
+      .finally(() => {
+        if (tutorInFlight.get(key) === created) {
+          tutorInFlight.delete(key);
+        }
+      });
     // Prevent unhandled rejection if every caller aborts before the shared promise settles
     created.promise.catch(() => {});
     tutorInFlight.set(key, created as CoalescedJob<unknown>);
@@ -99,9 +101,28 @@ interface CoalescedStreamJob {
 
 const streamInFlight = new Map<string, CoalescedStreamJob>();
 
+export function getCoalescedInFlightCounts(): { tutor: number; stream: number } {
+  return {
+    tutor: tutorInFlight.size,
+    stream: streamInFlight.size,
+  };
+}
+
+function safeNotify(
+  fn: (event: StreamFanoutEvent) => void,
+  event: StreamFanoutEvent
+): void {
+  try {
+    fn(event);
+  } catch {
+    // Isolate a throwing subscriber so it cannot starve other coalesced callers or leak keys
+  }
+}
+
 /**
  * Reference-counted single-flight fan-out for identical uncached SSE streams:
  * - Concurrent identical callers share ONE upstream Gemini stream.
+ * - Pre-aborted callers exit BEFORE registering any job so `streamInFlight` can never deadlock.
  * - Adjacent `chunk` events are merged into a single rolling text buffer (O(1) objects,
  *   zero truncation even on streams emitting 300+ small tokens, bounded at 64 KB).
  * - Late joiners immediately replay latest `exec`, latest `status`, and the full aggregated
@@ -117,8 +138,12 @@ export function runCoalescedStreamJob(
     sharedSignal: AbortSignal
   ) => Promise<void>
 ): Promise<void> {
+  if (callerSignal.aborted) {
+    return Promise.resolve();
+  }
+
   if (!key) {
-    return producer(subscriber, callerSignal);
+    return producer((event) => safeNotify(subscriber, event), callerSignal);
   }
 
   let job = streamInFlight.get(key);
@@ -142,11 +167,6 @@ export function runCoalescedStreamJob(
   const activeJob = job;
 
   return new Promise<void>((resolve) => {
-    if (callerSignal.aborted) {
-      resolve();
-      return;
-    }
-
     let finished = false;
     const cleanup = () => {
       if (finished) return;
@@ -161,7 +181,7 @@ export function runCoalescedStreamJob(
         cleanup();
         return;
       }
-      subscriber(event);
+      safeNotify(subscriber, event);
       if (event.type === 'done' || event.type === 'error') {
         cleanup();
       }
@@ -179,24 +199,33 @@ export function runCoalescedStreamJob(
 
     // Replay compact state to newly coalesced subscriber (O(1) replay events, zero chunk loss)
     if (activeJob.latestExec && !callerSignal.aborted) {
-      subscriber(activeJob.latestExec);
+      safeNotify(subscriber, activeJob.latestExec);
     }
     if (activeJob.latestStatus && !callerSignal.aborted) {
-      subscriber(activeJob.latestStatus);
+      safeNotify(subscriber, activeJob.latestStatus);
     }
     if (activeJob.accumulatedChunkText && !callerSignal.aborted) {
-      subscriber({ type: 'chunk', text: activeJob.accumulatedChunkText });
+      safeNotify(subscriber, { type: 'chunk', text: activeJob.accumulatedChunkText });
     }
 
     if (activeJob.terminalEvent) {
       if (!callerSignal.aborted) {
-        subscriber(activeJob.terminalEvent);
+        safeNotify(subscriber, activeJob.terminalEvent);
       }
       cleanup();
       return;
     }
 
     if (activeJob.done) {
+      cleanup();
+      return;
+    }
+
+    if (callerSignal.aborted) {
+      if (shouldStartProducer && streamInFlight.get(key) === activeJob) {
+        activeJob.done = true;
+        streamInFlight.delete(key);
+      }
       cleanup();
       return;
     }
@@ -209,6 +238,10 @@ export function runCoalescedStreamJob(
           activeJob.accumulatedChunkText = '';
         } else if (event.type === 'done' || event.type === 'error') {
           activeJob.terminalEvent = event;
+          activeJob.done = true;
+          if (streamInFlight.get(key) === activeJob) {
+            streamInFlight.delete(key);
+          }
         } else if (event.type === 'status') {
           activeJob.latestStatus = event;
         } else if (event.type === 'exec') {
@@ -220,7 +253,7 @@ export function runCoalescedStreamJob(
           }
         }
         for (const sub of [...activeJob.subscribers]) {
-          sub(event);
+          safeNotify(sub, event);
         }
       };
 
@@ -241,7 +274,7 @@ export function runCoalescedStreamJob(
             streamInFlight.delete(key);
           }
           for (const sub of [...activeJob.subscribers]) {
-            sub({ type: '__stream_end__' });
+            safeNotify(sub, { type: '__stream_end__' });
           }
           activeJob.subscribers.clear();
         });

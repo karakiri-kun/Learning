@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildExecCacheKey,
   clampPlaygroundOutput,
   clearExecCacheForTests,
   executeOnRustPlayground,
@@ -10,7 +11,10 @@ import {
   resetPlaygroundCircuitForTests,
 } from './rustPlayground.ts';
 import {
+  buildSafeChildEnv,
+  containsUnsafeLocalHostOps,
   executeWithLocalRustc,
+  isHostEnvironmentFailure,
   isLocalRustcEnabled,
   resolveRustEdition,
 } from './localRustc.ts';
@@ -375,6 +379,94 @@ test('resolveGeminiModels allows env overrides with safe defaults', () => {
   });
   assert.equal(overridden.fast, 'gemini-2.5-flash-lite');
   assert.equal(overridden.reasoning, 'gemini-2.5-pro');
+});
+
+test('edition-scoped exec cache prevents cross-edition poisoning, and localRustc safely handles Windows env, DLL crashes, and host-escape snippets', async () => {
+  // 1. Edition-scoped cache keys differ between 2021 and 2024
+  const snippet = 'fn main() { let gen = 1; println!("{}", gen); }';
+  assert.notEqual(buildExecCacheKey(snippet, '2021'), buildExecCacheKey(snippet, '2024'));
+
+  clearExecCacheForTests();
+  const prevEdition = process.env.RUST_EDITION;
+  try {
+    const seenEditions: string[] = [];
+    const editionFetch: typeof fetch = async (_url, init) => {
+      const payload = JSON.parse(String(init?.body ?? '{}')) as { edition?: string };
+      seenEditions.push(payload.edition ?? '');
+      return new Response(
+        JSON.stringify({ success: true, stdout: `ed=${payload.edition}\n`, stderr: '' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    process.env.RUST_EDITION = '2021';
+    const r2021 = await executeOnRustPlayground(snippet, 5_000, 'high', undefined, editionFetch);
+    assert.equal(r2021.ok, true);
+    if (r2021.ok) assert.equal(r2021.stdout, 'ed=2021\n');
+
+    process.env.RUST_EDITION = '2024';
+    const r2024 = await executeOnRustPlayground(snippet, 5_000, 'high', undefined, editionFetch);
+    assert.equal(r2024.ok, true);
+    if (r2024.ok) {
+      assert.equal(r2024.stdout, 'ed=2024\n');
+      assert.equal(r2024.cached, false);
+    }
+    assert.deepEqual(seenEditions, ['2021', '2024']);
+  } finally {
+    if (prevEdition === undefined) delete process.env.RUST_EDITION;
+    else process.env.RUST_EDITION = prevEdition;
+    clearExecCacheForTests();
+  }
+
+  // 2. buildSafeChildEnv strips all secrets on POSIX & passes ONLY SYSTEMROOT/WINDIR on win32
+  const dirtyEnv: NodeJS.ProcessEnv = {
+    GEMINI_API_KEY: 'super-secret-key',
+    PATH: '/usr/bin',
+    SYSTEMROOT: 'C:\\Windows',
+    WINDIR: 'C:\\Windows',
+  };
+  assert.deepEqual(buildSafeChildEnv(dirtyEnv, 'linux'), {});
+  const winSafe = buildSafeChildEnv(dirtyEnv, 'win32');
+  assert.equal(winSafe.SYSTEMROOT, 'C:\\Windows');
+  assert.equal(winSafe.WINDIR, 'C:\\Windows');
+  assert.equal(winSafe.GEMINI_API_KEY, undefined);
+  assert.equal(winSafe.PATH, undefined);
+
+  // 3. Windows DLL init crash (0xC0000135 / STATUS_DLL_INIT_FAILED) reports available: false and is NOT cached
+  assert.equal(isHostEnvironmentFailure({ code: 3221225781 }), true);
+  assert.equal(isHostEnvironmentFailure({ stderr: 'STATUS_DLL_INIT_FAILED' }), true);
+  let dllRunCount = 0;
+  const dllCrashResult = await executeWithLocalRustc('fn main() { println!("win"); }', {
+    platform: 'win32',
+    env: dirtyEnv,
+    execFileImpl: async (file) => {
+      if (file === 'rustc') return { stdout: '', stderr: '' };
+      dllRunCount++;
+      const err = new Error('STATUS_DLL_INIT_FAILED') as Error & { code?: number };
+      err.code = 3221225794;
+      throw err;
+    },
+  });
+  assert.equal(dllRunCount, 1);
+  assert.equal(dllCrashResult.available, false);
+
+  // 4. Host-escape Rust operations fall back to sandboxed Playground without even invoking local rustc
+  assert.equal(containsUnsafeLocalHostOps('fn main() { let _ = std::fs::read_to_string("/etc/passwd"); }'), true);
+  assert.equal(containsUnsafeLocalHostOps('fn main() { println!("{}", include_str!("/etc/hosts")); }'), true);
+  assert.equal(containsUnsafeLocalHostOps('fn main() { // std::fs comment is fine\n let x = 1; }'), false);
+
+  let hostExecInvoked = false;
+  const escapedRes = await executeWithLocalRustc(
+    'fn main() { let _ = std::process::Command::new("id").output(); }',
+    {
+      execFileImpl: async () => {
+        hostExecInvoked = true;
+        return { stdout: '', stderr: '' };
+      },
+    }
+  );
+  assert.equal(escapedRes.available, false);
+  assert.equal(hostExecInvoked, false);
 });
 
 

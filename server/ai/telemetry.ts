@@ -1,4 +1,4 @@
-import { MODEL_REASONING } from './routing.ts';
+import { resolveGeminiModels } from './routing.ts';
 
 export interface AiTelemetrySnapshot {
   cacheHits: { explain: number; quirk: number; checkCode: number };
@@ -30,8 +30,9 @@ export function recordCacheMiss(kind: 'explain' | 'quirk' | 'checkCode'): void {
   telemetry.cacheMisses[kind]++;
 }
 
-export function recordRouteSelection(model: string): void {
-  if (model === MODEL_REASONING) telemetry.routes.reasoning++;
+export function recordRouteSelection(model: string, env: NodeJS.ProcessEnv = process.env): void {
+  const { reasoning } = resolveGeminiModels(env);
+  if (model === reasoning) telemetry.routes.reasoning++;
   else telemetry.routes.fast++;
 }
 

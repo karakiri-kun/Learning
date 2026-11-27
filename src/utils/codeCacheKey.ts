@@ -11,16 +11,47 @@ export function normalizeRustCacheKey(code: string): string {
     .replace(/\n+$/, '');
 }
 
+function fmix32(h: number): number {
+  let x = h | 0;
+  x ^= x >>> 16;
+  x = Math.imul(x, 0x85ebca6b);
+  x ^= x >>> 13;
+  x = Math.imul(x, 0xc2b2ae35);
+  x ^= x >>> 16;
+  return x >>> 0;
+}
+
 /**
- * Lightweight, synchronous FNV-1a 32-bit hex hash for compact client/server cache keys.
+ * Synchronous, isomorphic length-tagged 128-bit 4-lane avalanche digest for compact
+ * client/server cache and single-flight keys (eliminates 32-bit birthday collisions).
  */
 export function simpleHash(input: string): string {
-  let hash = 0x811c9dc5;
+  let h1 = 0x811c9dc5 | 0;
+  let h2 = 0x9e3779b1 | 0;
+  let h3 = 0x85ebca77 | 0;
+  let h4 = 0xc2b2ae3d | 0;
+
   for (let i = 0; i < input.length; i++) {
-    hash ^= input.charCodeAt(i);
-    hash = Math.imul(hash, 0x01000193);
+    const c = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ ((c + i) | 0), 0x85ebca6b);
+    h3 = Math.imul(((h3 << 5) | (h3 >>> 27)) ^ c, 0xc2b2ae35);
+    h4 = Math.imul(((h4 << 7) | (h4 >>> 25)) ^ (c ^ (i * 31)), 0x27d4eb2d);
   }
-  return (hash >>> 0).toString(16).padStart(8, '0');
+
+  // Cross-lane avalanche mixing so every bit of input influences all 128 output bits
+  const m1 = fmix32(h1 ^ h2 ^ input.length);
+  const m2 = fmix32(h2 ^ h3 ^ (m1 >>> 1));
+  const m3 = fmix32(h3 ^ h4 ^ (m2 >>> 1));
+  const m4 = fmix32(h4 ^ h1 ^ (m3 >>> 1));
+
+  return (
+    `${input.length.toString(36)}-` +
+    m1.toString(16).padStart(8, '0') +
+    m2.toString(16).padStart(8, '0') +
+    m3.toString(16).padStart(8, '0') +
+    m4.toString(16).padStart(8, '0')
+  );
 }
 
 /**

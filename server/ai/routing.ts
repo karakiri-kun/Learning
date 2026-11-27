@@ -108,6 +108,7 @@ export function selectSmartModelRoute(params: {
   drillRequirementCount?: number;
   breaker?: ModelCircuitBreaker;
   now?: number;
+  env?: NodeJS.ProcessEnv;
 }): ModelAttempt[] {
   const {
     mode,
@@ -118,8 +119,10 @@ export function selectSmartModelRoute(params: {
     drillRequirementCount,
     breaker = modelCircuitBreaker,
     now = Date.now(),
+    env = process.env,
   } = params;
 
+  const { fast: fastModel, reasoning: reasoningModel } = resolveGeminiModels(env);
   const relevantStderr = mode === 'ask-quirk' && !isContextDependent ? '' : compilerStderr;
   const errorCount = relevantStderr
     ? parseRustcStderr(relevantStderr).filter((d) => d.severity === 'error').length
@@ -144,12 +147,12 @@ export function selectSmartModelRoute(params: {
 
   const preferred: ModelAttempt[] = preferReasoning
     ? [
-        { model: MODEL_REASONING, useThinking: true },
-        { model: MODEL_FAST, useThinking: false },
+        { model: reasoningModel, useThinking: true },
+        { model: fastModel, useThinking: false },
       ]
     : [
-        { model: MODEL_FAST, useThinking: false },
-        { model: MODEL_REASONING, useThinking: true },
+        { model: fastModel, useThinking: false },
+        { model: reasoningModel, useThinking: true },
       ];
 
   return breaker.orderAttempts(preferred, now);
@@ -240,6 +243,150 @@ export async function withTimeout<T>(
     if (timer) clearTimeout(timer);
     if (abortSignal && onAbort) {
       abortSignal.removeEventListener('abort', onAbort);
+    }
+  }
+}
+
+/**
+ * Runs an upstream AI attempt with a dedicated AbortController that aborts the underlying
+ * HTTP/2 request on timeout OR parent cancellation, preventing orphan upstream sockets.
+ */
+export async function runWithAttemptSignal<T>(
+  timeoutMs: number,
+  parentSignal: AbortSignal | undefined,
+  work: (attemptSignal: AbortSignal) => Promise<T>
+): Promise<T> {
+  if (parentSignal?.aborted) {
+    throw new Error('CLIENT_ABORTED');
+  }
+  const attemptController = new AbortController();
+  let timedOut = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let onParentAbort: (() => void) | undefined;
+
+  const racePromise = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      attemptController.abort(new Error('AI_ATTEMPT_TIMEOUT'));
+      reject(new Error('AI_ATTEMPT_TIMEOUT'));
+    }, timeoutMs);
+    if (parentSignal) {
+      onParentAbort = () => {
+        attemptController.abort(new Error('CLIENT_ABORTED'));
+        reject(new Error('CLIENT_ABORTED'));
+      };
+      parentSignal.addEventListener('abort', onParentAbort, { once: true });
+    }
+  });
+
+  try {
+    const workPromise = Promise.resolve().then(() => work(attemptController.signal));
+    // Prevent unhandled rejection if work rejects after racePromise already rejected
+    workPromise.catch(() => {});
+    return await Promise.race([workPromise, racePromise]);
+  } catch (err) {
+    if (parentSignal?.aborted) {
+      throw new Error('CLIENT_ABORTED');
+    }
+    if (timedOut) {
+      throw new Error('AI_ATTEMPT_TIMEOUT');
+    }
+    throw err;
+  } finally {
+    if (timer) clearTimeout(timer);
+    if (parentSignal && onParentAbort) {
+      parentSignal.removeEventListener('abort', onParentAbort);
+    }
+  }
+}
+
+/**
+ * Consumes an async chunk stream with BOTH a rolling per-chunk idle watchdog and a hard
+ * total-stream deadline, actively aborting `attemptController` and closing the iterator
+ * if the upstream connection silently stalls mid-response.
+ */
+export async function consumeStreamWithWatchdog<T>(params: {
+  stream: AsyncIterable<T>;
+  attemptController: AbortController;
+  parentSignal?: AbortSignal;
+  chunkIdleTimeoutMs: number;
+  totalDeadlineMs: number;
+  onChunk: (chunk: T) => void;
+}): Promise<void> {
+  const {
+    stream,
+    attemptController,
+    parentSignal,
+    chunkIdleTimeoutMs,
+    totalDeadlineMs,
+    onChunk,
+  } = params;
+
+  const iterator = stream[Symbol.asyncIterator]();
+  const hardDeadline = Date.now() + totalDeadlineMs;
+  let timedOut = false;
+
+  try {
+    while (true) {
+      if (parentSignal?.aborted) break;
+      const remainingTotalMs = hardDeadline - Date.now();
+      if (remainingTotalMs <= 0) {
+        timedOut = true;
+        attemptController.abort(new Error('AI_ATTEMPT_TIMEOUT'));
+        throw new Error('AI_ATTEMPT_TIMEOUT');
+      }
+
+      const stepBudgetMs = Math.max(1, Math.min(chunkIdleTimeoutMs, remainingTotalMs));
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      let onParentAbort: (() => void) | undefined;
+
+      const nextPromise = iterator.next();
+      // Suppress late rejection if the watchdog fires while iterator.next() is still pending
+      nextPromise.catch(() => {});
+
+      let step: IteratorResult<T>;
+      try {
+        step = await Promise.race([
+          nextPromise,
+          new Promise<never>((_resolve, reject) => {
+            timer = setTimeout(() => {
+              timedOut = true;
+              attemptController.abort(new Error('AI_ATTEMPT_TIMEOUT'));
+              reject(new Error('AI_ATTEMPT_TIMEOUT'));
+            }, stepBudgetMs);
+            if (parentSignal) {
+              onParentAbort = () => {
+                attemptController.abort(new Error('CLIENT_ABORTED'));
+                reject(new Error('CLIENT_ABORTED'));
+              };
+              parentSignal.addEventListener('abort', onParentAbort, { once: true });
+            }
+          }),
+        ]);
+      } finally {
+        if (timer) clearTimeout(timer);
+        if (parentSignal && onParentAbort) {
+          parentSignal.removeEventListener('abort', onParentAbort);
+        }
+      }
+
+      if (step.done) break;
+      if (parentSignal?.aborted) break;
+      onChunk(step.value);
+    }
+  } catch (err) {
+    if (parentSignal?.aborted) return;
+    if (timedOut) {
+      throw new Error('AI_ATTEMPT_TIMEOUT');
+    }
+    throw err;
+  } finally {
+    if (timedOut || parentSignal?.aborted) {
+      try {
+        void Promise.resolve(iterator.return?.()).catch(() => {});
+      } catch {
+        // ignore iterator cleanup errors
+      }
     }
   }
 }

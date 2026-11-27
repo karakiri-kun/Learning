@@ -7,6 +7,7 @@ import { detectForbiddenRustConcepts } from '../src/utils/specGuard.ts';
 import { executeOnRustPlayground, type ExecOutcome } from './rustPlayground.ts';
 import {
   acquireGeminiSlot,
+  consumeStreamWithWatchdog,
   formatGeminiError,
   getGeminiClient,
   isTransientError,
@@ -14,6 +15,8 @@ import {
   MODEL_REASONING,
   ModelCircuitBreaker,
   modelCircuitBreaker,
+  resolveGeminiModels,
+  runWithAttemptSignal,
   selectSmartModelRoute,
   withTimeout,
   type ModelAttempt,
@@ -40,6 +43,7 @@ import {
 } from './ai/cache.ts';
 import {
   coalesceTutorJob,
+  getCoalescedInFlightCounts,
   runCoalescedStreamJob,
   type StreamFanoutEvent,
 } from './ai/coalesce.ts';
@@ -62,11 +66,13 @@ import type {
 export {
   acquireGeminiSlot,
   coalesceTutorJob,
+  consumeStreamWithWatchdog,
   formatGeminiError,
   getAiTelemetrySnapshot,
   getCachedCheckCode,
   getCachedExplain,
   getCachedQuirk,
+  getCoalescedInFlightCounts,
   getGeminiClient,
   isTransientError,
   MODEL_FAST,
@@ -81,7 +87,9 @@ export {
   recordRouteSelection,
   recordToolOutcome,
   resetAiTelemetry,
+  resolveGeminiModels,
   runCoalescedStreamJob,
+  runWithAttemptSignal,
   selectSmartModelRoute,
   setCachedCheckCode,
   setCachedExplain,
@@ -321,15 +329,14 @@ export async function runQuirkSnippetVerification(params: {
   } = params;
   if (abortSignal?.aborted) return null;
 
-  const snippetModel = breaker.isCoolingDown(MODEL_FAST)
-    ? MODEL_REASONING
-    : MODEL_FAST;
+  const { fast: fastModel, reasoning: reasoningModel } = resolveGeminiModels();
+  const snippetModel = breaker.isCoolingDown(fastModel) ? reasoningModel : fastModel;
 
   try {
     const release = await acquireGeminiSlot(abortSignal);
     let resp;
     try {
-      resp = await withTimeout(
+      resp = await runWithAttemptSignal(5_500, abortSignal, (attemptSignal) =>
         ai.models.generateContent({
           model: snippetModel,
           contents: `Lesson ${lesson.id} (${lesson.title}): A beginner asked: "${userQuestion}". If testing a tiny 3-6 line fn main() Rust snippet in rustc would verify the exact compiler behavior, call test_rust_snippet once using only beginner syntax (bool, numbers, char, tuples, arrays, println!). Otherwise reply "NO_TEST".`,
@@ -337,11 +344,9 @@ export async function runQuirkSnippetVerification(params: {
             temperature: 0.1,
             maxOutputTokens: 320,
             tools: [{ functionDeclarations: [testRustSnippetTool] }],
-            ...(abortSignal ? { abortSignal } : {}),
+            abortSignal: attemptSignal,
           },
-        }),
-        5_500,
-        abortSignal
+        })
       );
       recordAiUsage(resp.usageMetadata);
     } finally {
@@ -481,7 +486,7 @@ export async function generateStructuredTutorResponse(params: {
       const release = await acquireGeminiSlot(abortSignal);
       let response;
       try {
-        response = await withTimeout(
+        response = await runWithAttemptSignal(14_000, abortSignal, (attemptSignal) =>
           ai.models.generateContent({
             model: attempt.model,
             contents: promptText,
@@ -491,14 +496,12 @@ export async function generateStructuredTutorResponse(params: {
               maxOutputTokens: 1100,
               responseMimeType: 'application/json',
               responseSchema: TUTOR_RESPONSE_SCHEMA,
-              ...(abortSignal ? { abortSignal } : {}),
+              abortSignal: attemptSignal,
               ...(attempt.useThinking
                 ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
                 : {}),
             },
-          }),
-          14_000,
-          abortSignal
+          })
         );
         recordAiUsage(response.usageMetadata);
       } finally {
@@ -574,7 +577,7 @@ async function tryToolGuidedDrill(params: {
     const release = await acquireGeminiSlot(abortSignal);
     let turnResp;
     try {
-      turnResp = await withTimeout(
+      turnResp = await runWithAttemptSignal(12_000, abortSignal, (attemptSignal) =>
         ai.models.generateContent({
           model: attempt.model,
           contents: history,
@@ -589,14 +592,12 @@ async function tryToolGuidedDrill(params: {
                 allowedFunctionNames: [toolName],
               },
             },
-            ...(abortSignal ? { abortSignal } : {}),
+            abortSignal: attemptSignal,
             ...(attempt.useThinking
               ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
               : {}),
           },
-        }),
-        12_000,
-        abortSignal
+        })
       );
       recordAiUsage(turnResp.usageMetadata);
     } finally {
@@ -743,7 +744,7 @@ async function tryToolGuidedDrill(params: {
   const releaseFinal = await acquireGeminiSlot(abortSignal);
   let finalResp;
   try {
-    finalResp = await withTimeout(
+    finalResp = await runWithAttemptSignal(12_000, abortSignal, (attemptSignal) =>
       ai.models.generateContent({
         model: attempt.model,
         contents: compactFinalPrompt,
@@ -753,11 +754,9 @@ async function tryToolGuidedDrill(params: {
           maxOutputTokens: 900,
           responseMimeType: 'application/json',
           responseSchema: DRILL_FINAL_SCHEMA,
-          ...(abortSignal ? { abortSignal } : {}),
+          abortSignal: attemptSignal,
         },
-      }),
-      12_000,
-      abortSignal
+      })
     );
     recordAiUsage(finalResp.usageMetadata);
   } finally {
@@ -890,7 +889,7 @@ async function runPredictWithCompilerTool(params: {
     const release = await acquireGeminiSlot(abortSignal);
     let turnResp;
     try {
-      turnResp = await withTimeout(
+      turnResp = await runWithAttemptSignal(12_000, abortSignal, (attemptSignal) =>
         ai.models.generateContent({
           model: attempt.model,
           contents: history,
@@ -905,14 +904,12 @@ async function runPredictWithCompilerTool(params: {
                 allowedFunctionNames: [toolName],
               },
             },
-            ...(abortSignal ? { abortSignal } : {}),
+            abortSignal: attemptSignal,
             ...(attempt.useThinking
               ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
               : {}),
           },
-        }),
-        12_000,
-        abortSignal
+        })
       );
       recordAiUsage(turnResp.usageMetadata);
     } finally {
@@ -1052,7 +1049,7 @@ async function runPredictWithCompilerTool(params: {
   const releaseFinal = await acquireGeminiSlot(abortSignal);
   let finalResp;
   try {
-    finalResp = await withTimeout(
+    finalResp = await runWithAttemptSignal(12_000, abortSignal, (attemptSignal) =>
       ai.models.generateContent({
         model: attempt.model,
         contents: compactFinalPrompt,
@@ -1062,11 +1059,9 @@ async function runPredictWithCompilerTool(params: {
           maxOutputTokens: 1000,
           responseMimeType: 'application/json',
           responseSchema: PREDICT_QUIZ_SCHEMA,
-          ...(abortSignal ? { abortSignal } : {}),
+          abortSignal: attemptSignal,
         },
-      }),
-      12_000,
-      abortSignal
+      })
     );
     recordAiUsage(finalResp.usageMetadata);
   } finally {
@@ -1215,7 +1210,7 @@ export async function generatePredictQuizResponse(params: {
         const release = await acquireGeminiSlot(abortSignal);
         let resp;
         try {
-          resp = await withTimeout(
+          resp = await runWithAttemptSignal(14_000, abortSignal, (attemptSignal) =>
             ai.models.generateContent({
               model: attempt.model,
               contents: promptText,
@@ -1225,14 +1220,12 @@ export async function generatePredictQuizResponse(params: {
                 maxOutputTokens: 1100,
                 responseMimeType: 'application/json',
                 responseSchema: PREDICT_QUIZ_SCHEMA,
-                ...(abortSignal ? { abortSignal } : {}),
+                abortSignal: attemptSignal,
                 ...(attempt.useThinking
                   ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
                   : {}),
               },
-            }),
-            14_000,
-            abortSignal
+            })
           );
           recordAiUsage(resp.usageMetadata);
         } finally {
@@ -1289,7 +1282,7 @@ export async function generatePredictQuizResponse(params: {
 
           const releaseRepair = await acquireGeminiSlot(abortSignal);
           try {
-            const repairResp = await withTimeout(
+            const repairResp = await runWithAttemptSignal(12_000, abortSignal, (attemptSignal) =>
               ai.models.generateContent({
                 model: attempt.model,
                 contents: repairPrompt,
@@ -1299,11 +1292,9 @@ export async function generatePredictQuizResponse(params: {
                   maxOutputTokens: 1100,
                   responseMimeType: 'application/json',
                   responseSchema: PREDICT_QUIZ_SCHEMA,
-                  ...(abortSignal ? { abortSignal } : {}),
+                  abortSignal: attemptSignal,
                 },
-              }),
-              12_000,
-              abortSignal
+              })
             );
             recordAiUsage(repairResp.usageMetadata);
             const repairedRaw = JSON.parse(

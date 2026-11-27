@@ -1,17 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import express from 'express';
 import { FunctionCallingConfigMode, type GoogleGenAI } from '@google/genai';
 import { DEFAULT_LESSONS } from '../src/data/curriculum.ts';
 import {
+  acquireGeminiSlot,
+  coalesceTutorJob,
   generatePredictQuizResponse,
   generateStructuredTutorResponse,
   getAiTelemetrySnapshot,
+  getCoalescedInFlightCounts,
   MODEL_FAST,
   MODEL_REASONING,
   ModelCircuitBreaker,
+  recordRouteSelection,
   resetAiTelemetry,
   runCoalescedStreamJob,
   runQuirkSnippetVerification,
+  runWithAttemptSignal,
   selectSmartModelRoute,
   shouldVerifyQuirkWithRustc,
   validateLessonTopicRelevance,
@@ -19,6 +26,7 @@ import {
   type RustExecVerifier,
   type StreamFanoutEvent,
 } from './aiRouter.ts';
+import { createTutorStreamRouter } from './routes/tutorStreamRoute.ts';
 import {
   buildDeterministicCheckCodeFallback,
   buildTutorUserPrompt,
@@ -1133,5 +1141,226 @@ test('generatePredictQuizResponse uses native verify_predict_snippet tool callin
   assert.equal(res.predictQuestion?.expectedOutcome, 'compile-error');
   assert.equal(res.predictQuestion?.correctChoiceId, 'b');
   assert.equal(getAiTelemetrySnapshot().toolOutcomes.turn2Pass, 1);
+});
+
+test('runCoalescedStreamJob prevents zombie-key deadlock on pre-aborted Caller 1, isolates throwing subscribers, and coalesceTutorJob cleans up sync throws', async () => {
+  // 1. Pre-aborted Caller 1 MUST NOT leave a zombie key in streamInFlight
+  const key = `zombie-guard-${Date.now()}`;
+  const preAborted = new AbortController();
+  preAborted.abort();
+
+  let producerStarts = 0;
+  await runCoalescedStreamJob(
+    key,
+    () => {},
+    preAborted.signal,
+    async (emit) => {
+      producerStarts++;
+      emit({ type: 'done', response: { ok: true } });
+    }
+  );
+  assert.equal(producerStarts, 0);
+  assert.equal(getCoalescedInFlightCounts().stream, 0);
+
+  // Caller 2 arriving immediately on the same key runs the producer cleanly and does NOT hang
+  const caller2Events: StreamFanoutEvent[] = [];
+  await runCoalescedStreamJob(
+    key,
+    (ev) => caller2Events.push(ev),
+    new AbortController().signal,
+    async (emit) => {
+      producerStarts++;
+      emit({ type: 'chunk', text: 'hello' });
+      emit({ type: 'done', response: { ok: true } });
+    }
+  );
+  assert.equal(producerStarts, 1);
+  assert.equal(caller2Events.some((e) => e.type === 'done'), true);
+  assert.equal(getCoalescedInFlightCounts().stream, 0);
+
+  // 2. Throwing subscriber during fan-out cannot break sibling subscriber or leak key
+  const fanoutKey = `throwing-sub-${Date.now()}`;
+  const healthyEvents: StreamFanoutEvent[] = [];
+  let releaseStream!: () => void;
+  const pBad = runCoalescedStreamJob(
+    fanoutKey,
+    () => {
+      throw new Error('broken socket write');
+    },
+    new AbortController().signal,
+    async (emit) => {
+      await new Promise<void>((resolve) => {
+        releaseStream = resolve;
+      });
+      emit({ type: 'chunk', text: 'safe-chunk' });
+      emit({ type: 'done', response: { ok: true } });
+    }
+  );
+  const pGood = runCoalescedStreamJob(
+    fanoutKey,
+    (ev) => healthyEvents.push(ev),
+    new AbortController().signal,
+    async () => {
+      throw new Error('Producer must not run twice');
+    }
+  );
+  await Promise.resolve();
+  releaseStream();
+  await Promise.all([pBad, pGood]);
+  assert.equal(healthyEvents.some((e) => e.type === 'chunk' && e.text === 'safe-chunk'), true);
+  assert.equal(healthyEvents.some((e) => e.type === 'done'), true);
+  assert.equal(getCoalescedInFlightCounts().stream, 0);
+
+  // 3. Synchronous throw inside coalesceTutorJob still evicts key cleanly
+  const syncKey = `sync-throw-${Date.now()}`;
+  await assert.rejects(
+    () =>
+      coalesceTutorJob(syncKey, () => {
+        throw new Error('sync boom');
+      }),
+    /sync boom/
+  );
+  assert.equal(getCoalescedInFlightCounts().tutor, 0);
+});
+
+test('tutorStreamRoute aborts silent mid-stream stalls via watchdog, fails over to fallback model, and leaks zero semaphore slots', async () => {
+  const breaker = new ModelCircuitBreaker(60_000, 1);
+  const seenModels: string[] = [];
+  let stalledAttemptAborted = false;
+
+  const fakeStreamAi = {
+    models: {
+      generateContentStream: async (req: {
+        model: string;
+        config?: { abortSignal?: AbortSignal };
+      }) => {
+        seenModels.push(req.model);
+        const signal = req.config?.abortSignal;
+        if (seenModels.length === 1) {
+          // Attempt 1 yields one partial chunk then stalls forever without respecting close
+          signal?.addEventListener('abort', () => {
+            stalledAttemptAborted = true;
+          });
+          return {
+            [Symbol.asyncIterator]() {
+              let yielded = false;
+              return {
+                async next() {
+                  if (!yielded) {
+                    yielded = true;
+                    return { done: false, value: { text: 'TITLE: Partial stalled...' } };
+                  }
+                  // Silent TCP/HTTP2 stall: never resolves
+                  return await new Promise<IteratorResult<{ text: string }>>(() => {});
+                },
+              };
+            },
+          };
+        }
+        // Attempt 2 (fallback model) succeeds cleanly
+        return (async function* () {
+          yield {
+            text: 'TITLE: Recovered Explanation\nVERDICT: info\nCITATIONS: §10.1.1\n\nFallback model answered cleanly.\n\nHINTS:\n- Check your types.',
+            usageMetadata: { promptTokenCount: 50, candidatesTokenCount: 40 },
+          };
+        })();
+      },
+    },
+  } as unknown as GoogleGenAI;
+
+  const app = express();
+  app.use(express.json());
+  app.use(
+    createTutorStreamRouter({
+      maxCodeLength: 32_768,
+      tutorLimiter: (_req, _res, next) => next(),
+      aiClient: fakeStreamAi,
+      breaker,
+      streamTimeouts: { openMs: 200, chunkIdleMs: 45, totalMs: 250 },
+    })
+  );
+
+  const server = http.createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const addr = server.address();
+  assert.ok(addr && typeof addr === 'object');
+  try {
+    const resp = await fetch(`http://127.0.0.1:${addr.port}/api/tutor/stream`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'ask-quirk',
+        lessonId: 1,
+        userQuestion: `Simple stall recovery probe ${Date.now()}`,
+      }),
+    });
+    assert.equal(resp.status, 200);
+    const body = await resp.text();
+    const { events, remainder } = extractSseEvents(body);
+    const allEvents = [...events, ...drainSseRemainder(remainder)].map(
+      (raw) => JSON.parse(raw) as Record<string, unknown>
+    );
+
+    assert.equal(seenModels.length, 2);
+    assert.equal(stalledAttemptAborted, true);
+    assert.equal(allEvents.some((e) => e.type === 'reset'), true);
+    const doneEvent = allEvents.find((e) => e.type === 'done') as
+      | { response?: { title?: string } }
+      | undefined;
+    assert.equal(doneEvent?.response?.title, 'Recovered Explanation');
+
+    // Verify all 6 geminiSemaphore permits can be acquired immediately (zero leaked slots)
+    const releases = await Promise.all(Array.from({ length: 6 }, () => acquireGeminiSlot()));
+    for (const rel of releases) rel();
+  } finally {
+    await new Promise<void>((resolve, reject) =>
+      server.close((err) => (err ? reject(err) : resolve()))
+    );
+  }
+});
+
+test('runWithAttemptSignal aborts underlying signal on timeout and selectSmartModelRoute + telemetry resolve env model overrides dynamically', async () => {
+  // 1. runWithAttemptSignal fires attemptSignal.aborted on timeout
+  let capturedSignal: AbortSignal | null = null;
+  await assert.rejects(
+    () =>
+      runWithAttemptSignal(35, undefined, (sig) => {
+        capturedSignal = sig;
+        return new Promise(() => {});
+      }),
+    /AI_ATTEMPT_TIMEOUT/
+  );
+  assert.equal((capturedSignal as AbortSignal | null)?.aborted, true);
+
+  // 2. Dynamic post-import model overrides work in selectSmartModelRoute and recordRouteSelection
+  const customEnv: NodeJS.ProcessEnv = {
+    GEMINI_MODEL_FAST: 'custom-fast-preview',
+    GEMINI_MODEL_REASONING: 'custom-reasoning-preview',
+  };
+  const breaker = new ModelCircuitBreaker(60_000, 2);
+
+  const fastRoute = selectSmartModelRoute({
+    mode: 'ask-quirk',
+    userQuestion: 'What is max u8?',
+    isContextDependent: false,
+    breaker,
+    env: customEnv,
+  });
+  assert.equal(fastRoute[0].model, 'custom-fast-preview');
+  assert.equal(fastRoute[1].model, 'custom-reasoning-preview');
+
+  const deepRoute = selectSmartModelRoute({
+    mode: 'fix-bug',
+    breaker,
+    env: customEnv,
+  });
+  assert.equal(deepRoute[0].model, 'custom-reasoning-preview');
+
+  resetAiTelemetry();
+  recordRouteSelection('custom-reasoning-preview', customEnv);
+  recordRouteSelection('custom-fast-preview', customEnv);
+  const snap = getAiTelemetrySnapshot();
+  assert.equal(snap.routes.reasoning, 1);
+  assert.equal(snap.routes.fast, 1);
 });
 

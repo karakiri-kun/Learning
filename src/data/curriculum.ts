@@ -1351,13 +1351,13 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Combine !, &&, and || with Precedence',
-        goal: 'Write the boolean expression for `gate_open`: open the gate when `is_admin` is true OR (`has_ticket` is true AND NOT `is_banned`). Replace `false` with `is_admin || (has_ticket && !is_banned)`.',
+        goal: 'Write the boolean expression for `gate_open`: open the gate when `is_admin` is true OR (`has_ticket` is true AND NOT `is_banned`). Because `is_admin = true` and `is_banned = true`, only the right precedence (`is_admin || (has_ticket && !is_banned)`) opens the gate — grouping `(is_admin || has_ticket) && !is_banned` evaluates to `false`!',
         hint: 'Replace "let gate_open: bool = false;" with "let gate_open: bool = is_admin || (has_ticket && !is_banned);".',
-        expectedCue: 'Prints gate_open = true',
+        expectedCue: 'Prints gate_open = true (wrong grouping prints false)',
         starterCode: `fn main() {
-    let is_admin: bool = false;
-    let has_ticket: bool = true;
-    let is_banned: bool = false;
+    let is_admin: bool = true;
+    let has_ticket: bool = false;
+    let is_banned: bool = true;
 
     // TODO: Open the gate if is_admin OR (has_ticket AND NOT is_banned)
     let gate_open: bool = false;

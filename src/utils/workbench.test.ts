@@ -1831,9 +1831,9 @@ test('Lesson 6 (Type Casts), Lesson 7 (Comparison Operators), and Lesson 8 (Logi
   const l8t2Pass = verifyMiniTask(
     'l8-t2',
     `fn main() {
-      let is_admin: bool = false;
-      let has_ticket: bool = true;
-      let is_banned: bool = false;
+      let is_admin: bool = true;
+      let has_ticket: bool = false;
+      let is_banned: bool = true;
       let gate_open: bool = is_admin || (has_ticket && !is_banned);
       println!("gate_open = {:?}", gate_open);
     }`,
@@ -1845,6 +1845,69 @@ test('Lesson 6 (Type Casts), Lesson 7 (Comparison Operators), and Lesson 8 (Logi
     }
   );
   assert.equal(l8t2Pass?.status, 'pass');
+
+  // Natural precedence without outer parentheses & commutative forms also pass truth-table check
+  const l8t2NaturalPrecPass = verifyMiniTask(
+    'l8-t2',
+    `fn main() {
+      let is_admin: bool = true;
+      let has_ticket: bool = false;
+      let is_banned: bool = true;
+      let gate_open: bool = (!is_banned && has_ticket) || is_admin;
+      println!("gate_open = {:?}", gate_open);
+    }`,
+    {
+      success: true,
+      stdout: 'gate_open = true\n',
+      stderr: '',
+      durationMs: 40,
+    }
+  );
+  assert.equal(l8t2NaturalPrecPass?.status, 'pass');
+
+  // Wrong precedence grouping `(is_admin || has_ticket) && !is_banned` MUST FAIL
+  const l8t2WrongGrouping = verifyMiniTask(
+    'l8-t2',
+    `fn main() {
+      let is_admin: bool = true;
+      let has_ticket: bool = false;
+      let is_banned: bool = true;
+      let gate_open: bool = (is_admin || has_ticket) && !is_banned;
+      println!("gate_open = {:?}", gate_open);
+    }`,
+    {
+      success: true,
+      stdout: 'gate_open = false\n',
+      stderr: '',
+      durationMs: 40,
+    }
+  );
+  assert.equal(l8t2WrongGrouping?.status, 'partial');
+
+  // Wrong operator swap `is_admin && has_ticket || !is_banned` MUST FAIL even if user tampers with inputs
+  const l8t2Tampered = verifyMiniTask(
+    'l8-t2',
+    `fn main() {
+      let is_admin: bool = false;
+      let has_ticket: bool = true;
+      let is_banned: bool = false;
+      let gate_open: bool = is_admin && has_ticket || !is_banned;
+      println!("gate_open = {:?}", gate_open);
+    }`,
+    {
+      success: true,
+      stdout: 'gate_open = true\n',
+      stderr: '',
+      durationMs: 40,
+    }
+  );
+  assert.equal(l8t2Tampered?.status, 'partial');
+
+  // Upgraded simpleHash produces a length-tagged 128-bit digest (32 hex chars after length prefix)
+  const digestA = simpleHash('fn main() { let x: u8 = 1; }');
+  const digestB = simpleHash('fn main() { let x: u8 = 2; }');
+  assert.match(digestA, /^[0-9a-z]+-[0-9a-f]{32}$/);
+  assert.notEqual(digestA, digestB);
 
   const l8t3Pass = verifyMiniTask(
     'l8-t3',

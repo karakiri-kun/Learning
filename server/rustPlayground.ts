@@ -4,6 +4,7 @@ import {
   isLocalRustcEnabled,
   resolveRustEdition,
   type LocalRustcResult,
+  type SupportedRustEdition,
 } from './localRustc.ts';
 import { AsyncSemaphore } from './rateLimit.ts';
 
@@ -147,8 +148,18 @@ const execSweepTimer = setInterval(() => {
 }, 5 * 60 * 1000);
 execSweepTimer.unref();
 
-export function hasCachedOrInFlightExec(code: string): boolean {
-  const key = normalizeRustCacheKey(code);
+export function buildExecCacheKey(
+  code: string,
+  edition: SupportedRustEdition = resolveRustEdition()
+): string {
+  return `${edition}|${normalizeRustCacheKey(code)}`;
+}
+
+export function hasCachedOrInFlightExec(
+  code: string,
+  edition: SupportedRustEdition = resolveRustEdition()
+): boolean {
+  const key = buildExecCacheKey(code, edition);
   const hit = execCache.get(key);
   if (hit && Date.now() - hit.storedAt <= EXEC_CACHE_TTL_MS) {
     return true;
@@ -238,6 +249,7 @@ function waitForCoalescedExec(
 export type LocalRustcExecutor = (
   code: string,
   options?: {
+    edition?: SupportedRustEdition;
     compileTimeoutMs?: number;
     runTimeoutMs?: number;
     signal?: AbortSignal;
@@ -256,7 +268,8 @@ export async function executeOnRustPlayground(
     return { ok: false, error: 'Request canceled by client.' };
   }
 
-  const cacheKey = normalizeRustCacheKey(code);
+  const edition = resolveRustEdition();
+  const cacheKey = buildExecCacheKey(code, edition);
   const hit = getCachedExec(cacheKey);
   if (hit) {
     return {
@@ -336,6 +349,7 @@ export async function executeOnRustPlayground(
         const remainingForLocal = Math.max(1_000, deadline - Date.now());
         try {
           const localRes = await localRunner(code, {
+            edition,
             compileTimeoutMs: Math.min(10_000, remainingForLocal),
             runTimeoutMs: Math.min(4_000, remainingForLocal),
             signal: sharedSignal,
@@ -351,7 +365,7 @@ export async function executeOnRustPlayground(
             }
             return { ok: true, ...normalized, cached: false };
           }
-          // Local rustc unavailable (e.g. ENOENT) -> fall through to play.rust-lang.org
+          // Local rustc unavailable (e.g. ENOENT, unsafe host op, or OS DLL crash) -> fall through to play.rust-lang.org
           if (coolingDown && priority === 'low') {
             return {
               ok: false,
@@ -370,8 +384,6 @@ export async function executeOnRustPlayground(
         ok: false,
         error: 'Failed to reach Rust Playground API.',
       };
-
-      const edition = resolveRustEdition();
 
       for (let attempt = 0; attempt < maxAttempts; attempt++) {
         if (sharedSignal.aborted) {

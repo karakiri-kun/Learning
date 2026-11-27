@@ -9,6 +9,8 @@ import {
   createCompressionMiddleware,
   createSameOriginApiGuard,
   createSecurityHeadersMiddleware,
+  isLoopbackAddress,
+  resolveServerHost,
 } from './server/middleware/security.ts';
 import { createRustRouter } from './server/routes/rustRoutes.ts';
 import { createTutorStreamRouter } from './server/routes/tutorStreamRoute.ts';
@@ -43,8 +45,10 @@ const MAX_CODE_LENGTH = 32_768;
 async function createServer() {
   const app = express();
   const isProd = process.env.NODE_ENV === 'production';
+  const bindConfig = resolveServerHost();
 
-  app.set('trust proxy', 1);
+  // Never trust proxy headers when local host rustc execution is enabled
+  app.set('trust proxy', bindConfig.localRustc ? false : 1);
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
   app.use(createSecurityHeadersMiddleware(isProd));
@@ -144,8 +148,22 @@ async function createServer() {
     });
   }
 
-  const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Rust Beginner Workbench server listening on http://localhost:${PORT}`);
+  const server = app.listen(PORT, bindConfig.host, () => {
+    const displayHost =
+      bindConfig.host === '0.0.0.0' || bindConfig.host === '::' ? 'localhost' : bindConfig.host;
+    console.log(
+      `Rust Beginner Workbench server listening on http://${displayHost}:${PORT} (bound to ${bindConfig.host})`
+    );
+    if (
+      bindConfig.localRustc &&
+      bindConfig.explicit &&
+      !isLoopbackAddress(bindConfig.host) &&
+      bindConfig.host.toLowerCase() !== 'localhost'
+    ) {
+      console.warn(
+        '[security] RUST_LOCAL_EXECUTION=true with non-loopback bind host; /api/rust/* remains restricted to loopback peers.'
+      );
+    }
   });
 
   const shutdown = () => {
