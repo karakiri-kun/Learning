@@ -65,6 +65,8 @@ export function createRustRouter({
       stderr: result.stderr,
       durationMs: result.cached ? 1 : Date.now() - startedAt,
       cached: result.cached,
+      edition: result.edition,
+      backend: result.backend,
     });
   });
 

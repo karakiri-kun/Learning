@@ -1,4 +1,13 @@
-import type { RustExecuteResult } from '../types/workbench';
+import type {
+  RustExecuteResult,
+  RustExecutionBackend,
+  RustRuntimeInfo,
+} from '../types/workbench';
+
+export const DEFAULT_RUST_RUNTIME: RustRuntimeInfo = {
+  rustEdition: '2021',
+  executionBackend: 'rust-playground',
+};
 
 export const MAX_CLIENT_CACHED_OUTPUT_CHARS = 16_384;
 const RUST_PLAYGROUND_URL = 'https://play.rust-lang.org/execute';
@@ -15,10 +24,21 @@ function isValidRustExecutePayload(data: unknown): data is RustExecuteResult {
   return typeof candidate.success === 'boolean';
 }
 
+function parseExecutionBackend(val: unknown): RustExecutionBackend | undefined {
+  return val === 'local-rustc' || val === 'rust-playground' ? val : undefined;
+}
+
 function normalizeRustExecutePayload(
   data: Partial<RustExecuteResult>,
-  fallbackDurationMs: number
+  fallbackDurationMs: number,
+  fallbackMeta?: { edition?: string; backend?: RustExecutionBackend }
 ): RustExecuteResult {
+  const edition =
+    typeof data.edition === 'string' && /^\d{4}$/.test(data.edition.trim())
+      ? data.edition.trim()
+      : fallbackMeta?.edition;
+  const backend = parseExecutionBackend(data.backend) ?? fallbackMeta?.backend;
+
   return {
     success: Boolean(data.success),
     stdout: typeof data.stdout === 'string' ? clampClientOutput(data.stdout) : '',
@@ -29,7 +49,41 @@ function normalizeRustExecutePayload(
         : fallbackDurationMs,
     ...(typeof data.cached === 'boolean' ? { cached: data.cached } : {}),
     ...(typeof data.error === 'string' && data.error.trim() ? { error: data.error } : {}),
+    ...(edition ? { edition } : {}),
+    ...(backend ? { backend } : {}),
   };
+}
+
+/**
+ * Queries `/api/health` for non-sensitive compiler runtime info (configured Rust edition
+ * and whether opt-in local `rustc` or Rust Playground is active).
+ */
+export async function fetchRustRuntimeInfo(
+  signal?: AbortSignal,
+  fetchImpl: typeof fetch = fetch
+): Promise<RustRuntimeInfo> {
+  try {
+    const res = await fetchImpl('/api/health', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      signal,
+    });
+    const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+    if (!res.ok || !contentType.includes('application/json')) {
+      return DEFAULT_RUST_RUNTIME;
+    }
+    const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!data) return DEFAULT_RUST_RUNTIME;
+    const rustEdition =
+      typeof data.rustEdition === 'string' && /^\d{4}$/.test(data.rustEdition.trim())
+        ? data.rustEdition.trim()
+        : DEFAULT_RUST_RUNTIME.rustEdition;
+    const executionBackend =
+      parseExecutionBackend(data.executionBackend) ?? DEFAULT_RUST_RUNTIME.executionBackend;
+    return { rustEdition, executionBackend };
+  } catch {
+    return DEFAULT_RUST_RUNTIME;
+  }
 }
 
 /**
@@ -87,7 +141,10 @@ export async function executeDirectlyOnRustPlayground(
     }
 
     const data = (await upstream.json()) as Partial<RustExecuteResult>;
-    return normalizeRustExecutePayload(data, Date.now() - startedAt);
+    return normalizeRustExecutePayload(data, Date.now() - startedAt, {
+      edition: '2021',
+      backend: 'rust-playground',
+    });
   } finally {
     globalThis.clearTimeout(timeoutId);
     externalSignal?.removeEventListener('abort', onExternalAbort);

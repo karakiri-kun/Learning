@@ -4,6 +4,8 @@ import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/less
 import {
   DEFAULT_MASTERY_STATS,
   getWeakMasterySkills,
+  recordDrillPassOutcome,
+  recordTaskCompletionEvidence,
   sanitizeMasteryStats,
 } from '../utils/masteryEngine';
 import { parseRustcStderr } from '../utils/rustcParser';
@@ -20,6 +22,7 @@ import type {
   LearnerProgressContext,
   MasteryStats,
   QuirkQAItem,
+  TaskMasteryEvidence,
   TutorResponse,
 } from '../types/workbench';
 
@@ -294,19 +297,14 @@ export function useWorkbenchProgress() {
   const weakSkills = useMemo(() => getWeakMasterySkills(masteryStats, 2), [masteryStats]);
 
   const learnerProgress = useMemo<LearnerProgressContext>(() => {
-    const uniqueDrillTitles = new Set<string>();
-    for (const list of Object.values(recentDrillTitlesByLesson)) {
-      if (Array.isArray(list)) {
-        for (const t of list) uniqueDrillTitles.add(t);
-      }
-    }
+    const solvedDrillCount = (masteryStats.solvedDrillIds ?? []).length;
     return {
       completedTaskCount: completedTaskIds.length,
       completedLessonCount: completedLessons.length,
-      previousDrillCount: uniqueDrillTitles.size,
+      previousDrillCount: solvedDrillCount,
       ...(weakSkills.length > 0 ? { weakSkills } : {}),
     };
-  }, [completedTaskIds.length, completedLessons.length, recentDrillTitlesByLesson, weakSkills]);
+  }, [completedTaskIds.length, completedLessons.length, masteryStats.solvedDrillIds, weakSkills]);
 
   const progressSummary = useMemo(() => {
     const totalTasks = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
@@ -417,22 +415,34 @@ export function useWorkbenchProgress() {
     [activeLesson.id, setErrorCountsByLesson]
   );
 
-  const decayResolvedErrorCounts = useCallback(() => {
-    setErrorCountsByLesson((prev) => {
-      const existing = prev[activeLesson.id];
-      if (!existing || Object.keys(existing).length === 0) return prev;
-      const updated: Record<string, number> = {};
-      for (const [code, count] of Object.entries(existing)) {
-        if (count > 1) updated[code] = count - 1;
-      }
-      if (Object.keys(updated).length === 0) {
-        const next = { ...prev };
-        delete next[activeLesson.id];
-        return next;
-      }
-      return { ...prev, [activeLesson.id]: updated };
-    });
-  }, [activeLesson.id, setErrorCountsByLesson]);
+  const decayResolvedErrorCounts = useCallback(
+    (resolvedCodes?: readonly string[]) => {
+      if (Array.isArray(resolvedCodes) && resolvedCodes.length === 0) return;
+      const targetSet = Array.isArray(resolvedCodes) ? new Set(resolvedCodes) : null;
+      setErrorCountsByLesson((prev) => {
+        const existing = prev[activeLesson.id];
+        if (!existing || Object.keys(existing).length === 0) return prev;
+        let changed = false;
+        const updated: Record<string, number> = {};
+        for (const [code, count] of Object.entries(existing)) {
+          if (targetSet && !targetSet.has(code)) {
+            updated[code] = count;
+            continue;
+          }
+          changed = true;
+          if (count > 1) updated[code] = count - 1;
+        }
+        if (!changed) return prev;
+        if (Object.keys(updated).length === 0) {
+          const next = { ...prev };
+          delete next[activeLesson.id];
+          return next;
+        }
+        return { ...prev, [activeLesson.id]: updated };
+      });
+    },
+    [activeLesson.id, setErrorCountsByLesson]
+  );
 
   const clearErrorCounts = useCallback(() => {
     setErrorCountsByLesson((prev) => {
@@ -441,6 +451,16 @@ export function useWorkbenchProgress() {
       return next;
     });
   }, [activeLesson.id, setErrorCountsByLesson]);
+
+  const recordDrillPass = useCallback(
+    (drill: ActiveDrillContext) => {
+      setMasteryStats((prev) => {
+        const { stats, newlyCredited } = recordDrillPassOutcome(prev, drill);
+        return newlyCredited ? stats : prev;
+      });
+    },
+    [setMasteryStats]
+  );
 
   const completionStateRef = useRef({ completedTaskIds, completedLessons });
   completionStateRef.current = { completedTaskIds, completedLessons };
@@ -455,15 +475,26 @@ export function useWorkbenchProgress() {
 
   const toggleTaskComplete = useCallback(
     (taskId: string) => {
+      const wasDone = completionStateRef.current.completedTaskIds.includes(taskId);
       setCompletedTaskIds((prev) =>
         prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
       );
+      if (!wasDone) {
+        setMasteryStats((prev) =>
+          recordTaskCompletionEvidence(prev, taskId, {
+            independence: 'manual',
+            attempts: 0,
+            hintsUsed: 0,
+            completedAt: Date.now(),
+          })
+        );
+      }
     },
-    [setCompletedTaskIds]
+    [setCompletedTaskIds, setMasteryStats]
   );
 
   const markTaskAndLessonPassed = useCallback(
-    (taskId: string) => {
+    (taskId: string, evidence?: Omit<TaskMasteryEvidence, 'completedAt'>) => {
       const { nextTaskIds, nextCompletedLessons, lessonNewlyCompleted } =
         computeTaskAndLessonCompletion({
           completedTaskIds: completionStateRef.current.completedTaskIds,
@@ -480,8 +511,16 @@ export function useWorkbenchProgress() {
         completionStateRef.current.completedLessons = nextCompletedLessons;
         setCompletedLessons(nextCompletedLessons);
       }
+      if (evidence) {
+        setMasteryStats((prev) =>
+          recordTaskCompletionEvidence(prev, taskId, {
+            ...evidence,
+            completedAt: Date.now(),
+          })
+        );
+      }
     },
-    [activeLesson, setCompletedLessons, setCompletedTaskIds]
+    [activeLesson, setCompletedLessons, setCompletedTaskIds, setMasteryStats]
   );
 
   const exportProgress = useCallback((): WorkbenchProgressBackup => {
@@ -614,6 +653,7 @@ export function useWorkbenchProgress() {
     addQuirkQA,
     clearQuirkHistory,
     recordDrillTitle,
+    recordDrillPass,
     recordDiagnosticsForAdaptiveDrills,
     decayResolvedErrorCounts,
     clearErrorCounts,

@@ -125,6 +125,7 @@ interface UseTutorCoachParams {
   onSetDrillResponse: (resp: TutorResponse | null, lessonIds?: number | number[]) => void;
   onAddQuirkQA: (lessonId: number, item: QuirkQAItem) => void;
   onRecordDrillTitle: (lessonIds: number | number[], title: string) => void;
+  onDrillPassed?: (drill: ActiveDrillContext) => void;
   onExecStreamEvent: (codeRan: string, result: RustExecuteResult) => void;
 }
 
@@ -145,6 +146,7 @@ export function useTutorCoach({
   onSetDrillResponse,
   onAddQuirkQA,
   onRecordDrillTitle,
+  onDrillPassed,
   onExecStreamEvent,
 }: UseTutorCoachParams) {
   // Channel 1: Compiler Output / AI Drill Lab (explain-error, check-code, scratch-challenge, fix-bug)
@@ -192,6 +194,7 @@ export function useTutorCoach({
     onSetDrillResponse,
     onAddQuirkQA,
     onRecordDrillTitle,
+    onDrillPassed,
     onExecStreamEvent,
   });
   ctxRef.current = {
@@ -210,6 +213,7 @@ export function useTutorCoach({
     onSetDrillResponse,
     onAddQuirkQA,
     onRecordDrillTitle,
+    onDrillPassed,
     onExecStreamEvent,
   };
 
@@ -634,6 +638,7 @@ export function useTutorCoach({
         activeDrill: stateDrill,
         activeTaskSpec: taskSpec,
         learnerProgress: progress,
+        onDrillPassed: notifyDrillPassed,
         onExecStreamEvent: onExecEvent,
       } = ctxRef.current;
 
@@ -709,6 +714,9 @@ export function useTutorCoach({
           checkCodeCacheRef.current.set(checkKey, cachedCheck);
           setTutorError(null);
           setDrillCheckResult(cachedCheck);
+          if (cachedCheck.verdict === 'pass' && drill) {
+            notifyDrillPassed?.(drill);
+          }
           return;
         }
       }
@@ -766,7 +774,12 @@ export function useTutorCoach({
                 });
           if (offlineFallback) {
             if (mode === 'explain-error') setErrorExplanation(offlineFallback);
-            else setDrillCheckResult(offlineFallback);
+            else {
+              setDrillCheckResult(offlineFallback);
+              if (offlineFallback.verdict === 'pass' && drill) {
+                notifyDrillPassed?.(drill);
+              }
+            }
             return;
           }
           setTutorError(
@@ -885,6 +898,9 @@ export function useTutorCoach({
               }
             }
             setDrillCheckResult(finalResponse);
+            if (finalResponse.verdict === 'pass' && drill) {
+              notifyDrillPassed?.(drill);
+            }
           }
         } else if (accumulated.trim()) {
           const fallbackRes: TutorResponse = {
@@ -912,7 +928,12 @@ export function useTutorCoach({
               });
         if (offlineFallback) {
           if (mode === 'explain-error') setErrorExplanation(offlineFallback);
-          else setDrillCheckResult(offlineFallback);
+          else {
+            setDrillCheckResult(offlineFallback);
+            if (offlineFallback.verdict === 'pass' && drill) {
+              notifyDrillPassed?.(drill);
+            }
+          }
           return;
         }
         setTutorError(

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Crosshair, Flame, Timer } from 'lucide-react';
 import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
@@ -10,6 +10,7 @@ import type {
   ActiveTaskSpecContext,
   DrillConfig,
   LessonSpec,
+  MasteryNavigationRequest,
   MasteryStats,
   PredictQuestion,
   TutorMode,
@@ -53,6 +54,7 @@ interface MasteryViewProps {
     config: DrillConfig,
     previousTitles: string[]
   ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
+  navigationRequest?: MasteryNavigationRequest | null;
 }
 
 export const MasteryView = memo(function MasteryView({
@@ -78,10 +80,34 @@ export const MasteryView = memo(function MasteryView({
   onSelectActiveDrillPreview,
   onLoadPracticeCode,
   onGeneratePredictQuiz,
+  navigationRequest,
 }: MasteryViewProps) {
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
   const [aiQuestions, setAiQuestions] = useState<PredictQuestion[]>([]);
   const [reviewMissedToken, setReviewMissedToken] = useState<number>(0);
+
+  const lastNavSeqRef = useRef<number>(0);
+  useEffect(() => {
+    if (!navigationRequest || navigationRequest.seq === lastNavSeqRef.current) return;
+    lastNavSeqRef.current = navigationRequest.seq;
+    if (navigationRequest.subTab === 'drills') {
+      setSubTab('focused');
+      if (navigationRequest.lessonIds || navigationRequest.skillFocus) {
+        onDrillConfigChange({
+          ...drillConfig,
+          lessonIds:
+            navigationRequest.lessonIds && navigationRequest.lessonIds.length > 0
+              ? navigationRequest.lessonIds
+              : drillConfig.lessonIds,
+          skillFocus: navigationRequest.skillFocus ?? drillConfig.skillFocus,
+        });
+      }
+    } else if (navigationRequest.subTab === 'sprint') {
+      setSubTab('sprint');
+    } else {
+      setSubTab('predict');
+    }
+  }, [navigationRequest, drillConfig, onDrillConfigChange]);
 
   const allQuestions = useMemo(
     () => [...aiQuestions, ...MASTERY_PREDICT_BANK],
@@ -110,6 +136,7 @@ export const MasteryView = memo(function MasteryView({
     stats.totalAnswered > 0
       ? Math.round((stats.totalCorrect / stats.totalAnswered) * 100)
       : null;
+  const solvedDrillsCount = (stats.solvedDrillIds ?? []).length;
 
   return (
     <div className="space-y-4">
@@ -155,6 +182,17 @@ export const MasteryView = memo(function MasteryView({
               {stats.missedQuestionIds.length}
             </span>
           </span>
+          {solvedDrillsCount > 0 && (
+            <>
+              <span aria-hidden="true" className="text-[#525866]">
+                ·
+              </span>
+              <span>
+                Drills solved:{' '}
+                <span className="text-emerald-400">{solvedDrillsCount}</span>
+              </span>
+            </>
+          )}
         </div>
 
         {/* 3-Way Sub-Mode Switcher */}
@@ -225,6 +263,7 @@ export const MasteryView = memo(function MasteryView({
         onLoadPracticeCode={onLoadPracticeCode}
         onGeneratePredictQuiz={onGeneratePredictQuiz}
         reviewMissedToken={reviewMissedToken}
+        navigationRequest={navigationRequest}
       />
 
       <SprintTab

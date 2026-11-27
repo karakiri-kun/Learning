@@ -344,7 +344,11 @@ test('localRustc opt-in gate, edition allowlist, execFile isolation, and Playgro
       })
     );
     assert.equal(localOutcome.ok, true);
-    if (localOutcome.ok) assert.equal(localOutcome.stdout, 'local-hit\n');
+    if (localOutcome.ok) {
+      assert.equal(localOutcome.stdout, 'local-hit\n');
+      assert.equal(localOutcome.backend, 'local-rustc');
+      assert.equal(localOutcome.edition, '2021');
+    }
     assert.equal(fetchCalls, 0);
 
     const fallbackOutcome = await executeOnRustPlayground(
@@ -361,7 +365,11 @@ test('localRustc opt-in gate, edition allowlist, execFile isolation, and Playgro
       })
     );
     assert.equal(fallbackOutcome.ok, true);
-    if (fallbackOutcome.ok) assert.equal(fallbackOutcome.stdout, 'from-playground\n');
+    if (fallbackOutcome.ok) {
+      assert.equal(fallbackOutcome.stdout, 'from-playground\n');
+      assert.equal(fallbackOutcome.backend, 'rust-playground');
+      assert.equal(fallbackOutcome.edition, '2021');
+    }
     assert.equal(fetchCalls, 1);
   } finally {
     clearExecCacheForTests();

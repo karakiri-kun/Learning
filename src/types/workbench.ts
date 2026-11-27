@@ -66,6 +66,13 @@ export interface CurriculumRules {
   lessonNotes: Record<number, string>;
 }
 
+export type RustExecutionBackend = 'local-rustc' | 'rust-playground';
+
+export interface RustRuntimeInfo {
+  rustEdition: string;
+  executionBackend: RustExecutionBackend;
+}
+
 export interface RustExecuteResult {
   success: boolean;
   stdout: string;
@@ -73,6 +80,8 @@ export interface RustExecuteResult {
   durationMs: number;
   error?: string;
   cached?: boolean;
+  edition?: string;
+  backend?: RustExecutionBackend;
 }
 
 export interface RustcDiagnostic {
@@ -168,13 +177,55 @@ export interface SprintSummary {
   }>;
 }
 
+export interface SkillMasteryEntry {
+  answered: number;
+  correct: number;
+  /** Rolling window of up to 10 most recent binary outcomes (1 = correct/pass, 0 = miss). */
+  recentOutcomes?: number[];
+  /** Epoch ms of the most recent practice on this skill (used for spaced forgetting decay). */
+  lastPracticedAt?: number;
+  /** Count of distinct AI drills passed for this skill. */
+  drillsPassed?: number;
+}
+
+export interface MissedQuestionProgress {
+  consecutiveCorrect: number;
+  nextReviewAt: number;
+  lastMissedAt: number;
+}
+
+export type TaskIndependenceLevel = 'independent' | 'hint-assisted' | 'manual';
+
+export interface TaskMasteryEvidence {
+  independence: TaskIndependenceLevel;
+  attempts: number;
+  hintsUsed: number;
+  completedAt: number;
+}
+
 export interface MasteryStats {
   totalAnswered: number;
   totalCorrect: number;
   missedQuestionIds: string[];
-  bySkill: Record<string, { answered: number; correct: number }>;
+  bySkill: Record<string, SkillMasteryEntry>;
   bestSprintPct: number | null;
   sprintsCompleted: number;
+  /** Spaced-clearance state per missed Predict question (requires 2 separate correct recalls). */
+  missedProgress?: Record<string, MissedQuestionProgress>;
+  /** Persisted IDs of recently seen/answered Predict questions across page refreshes. */
+  seenQuestionIds?: string[];
+  /** Distinct AI drills verified as passing (`mode:title`). */
+  solvedDrillIds?: string[];
+  /** Per-guided-task completion evidence distinguishing independent recall from hints/manual toggles. */
+  taskMastery?: Record<string, TaskMasteryEvidence>;
+}
+
+export interface MasteryNavigationRequest {
+  seq: number;
+  subTab: 'predict' | 'sprint' | 'drills';
+  lessonIds?: number[];
+  skillFocus?: DrillSkillFocus;
+  missedOnly?: boolean;
 }
 
 export interface ActiveDrillContext {

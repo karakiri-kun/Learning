@@ -17,12 +17,15 @@ import type {
   ActiveDrillContext,
   RustcDiagnostic,
   RustExecuteResult,
+  RustRuntimeInfo,
   TaskVerificationResult,
   TutorMode,
   TutorResponse,
 } from '../types/workbench';
 
 interface CompilerOutputViewProps {
+  lessonId?: number;
+  rustRuntime?: RustRuntimeInfo;
   isRunningRust: boolean;
   runSeq?: number;
   executeResult: RustExecuteResult | null;
@@ -33,6 +36,7 @@ interface CompilerOutputViewProps {
   drillCheckResult: TutorResponse | null;
   hasNextTaskInLesson: boolean;
   onLoadNextTask: () => void;
+  onVerifyLessonMastery?: () => void;
   isTutorLoading: boolean;
   tutorLoadingMode: TutorMode | null;
   liveStreamBody: string;
@@ -47,6 +51,8 @@ interface CompilerOutputViewProps {
 }
 
 export const CompilerOutputView = memo(function CompilerOutputView({
+  lessonId,
+  rustRuntime = { rustEdition: '2021', executionBackend: 'rust-playground' },
   isRunningRust,
   runSeq = 0,
   executeResult,
@@ -57,6 +63,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
   drillCheckResult,
   hasNextTaskInLesson,
   onLoadNextTask,
+  onVerifyLessonMastery,
   isTutorLoading,
   tutorLoadingMode,
   liveStreamBody,
@@ -110,7 +117,9 @@ export const CompilerOutputView = memo(function CompilerOutputView({
           <span>
             {isCheckingDrill
               ? tutorStatusText || 'Compiling and grading your code with rustc...'
-              : 'Compiling and executing via official Rust Playground (rustc)...'}
+              : rustRuntime.executionBackend === 'local-rustc'
+                ? `Compiling and executing via local rustc (Rust ${rustRuntime.rustEdition})...`
+                : `Compiling and executing via Rust Playground (Rust ${rustRuntime.rustEdition})...`}
           </span>
         </div>
       )}
@@ -122,7 +131,13 @@ export const CompilerOutputView = memo(function CompilerOutputView({
           className="px-3.5 py-2 rounded-md bg-[#1A1D24] border border-[#E05A2B]/40 flex items-center gap-2.5 text-xs text-[#E5E7EB]"
         >
           <Loader2 className="w-3.5 h-3.5 text-[#E05A2B] animate-spin shrink-0" />
-          <span>Re-compiling with rustc...</span>
+          <span>
+            Re-compiling with{' '}
+            {rustRuntime.executionBackend === 'local-rustc'
+              ? `local rustc (${rustRuntime.rustEdition})`
+              : `Rust Playground (${rustRuntime.rustEdition})`}
+            ...
+          </span>
         </div>
       )}
 
@@ -233,6 +248,19 @@ export const CompilerOutputView = memo(function CompilerOutputView({
                     className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-emerald-400"
                   >
                     <span>Load Next Step</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+
+                {taskVerification.status === 'pass' && !hasNextTaskInLesson && onVerifyLessonMastery && (
+                  <button
+                    type="button"
+                    onClick={onVerifyLessonMastery}
+                    className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+                  >
+                    <span>
+                      {lessonId ? `Verify Lesson ${lessonId} Mastery` : 'Verify Mastery'}
+                    </span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>
                 )}

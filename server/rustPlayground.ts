@@ -56,10 +56,14 @@ export function parseRetryAfterMs(
   return null;
 }
 
+export type RustExecutionBackend = 'local-rustc' | 'rust-playground';
+
 export interface CachedExecution {
   success: boolean;
   stdout: string;
   stderr: string;
+  edition: SupportedRustEdition;
+  backend: RustExecutionBackend;
   storedAt: number;
 }
 
@@ -70,6 +74,8 @@ export type ExecOutcome =
       stdout: string;
       stderr: string;
       cached: boolean;
+      edition?: SupportedRustEdition;
+      backend?: RustExecutionBackend;
     }
   | {
       ok: false;
@@ -278,6 +284,8 @@ export async function executeOnRustPlayground(
       stdout: hit.stdout,
       stderr: hit.stderr,
       cached: true,
+      edition: hit.edition,
+      backend: hit.backend,
     };
   }
 
@@ -359,6 +367,8 @@ export async function executeOnRustPlayground(
               success: localRes.success,
               stdout: clampPlaygroundOutput(localRes.stdout),
               stderr: clampPlaygroundOutput(localRes.stderr),
+              edition,
+              backend: 'local-rustc' as const,
             };
             if (!localRes.timedOut) {
               setCachedExec(cacheKey, normalized);
@@ -482,6 +492,8 @@ export async function executeOnRustPlayground(
             success: Boolean(data.success),
             stdout: typeof data.stdout === 'string' ? clampPlaygroundOutput(data.stdout) : '',
             stderr: typeof data.stderr === 'string' ? clampPlaygroundOutput(data.stderr) : '',
+            edition,
+            backend: 'rust-playground' as const,
           };
           recordPlaygroundSuccess();
           setCachedExec(cacheKey, normalized);

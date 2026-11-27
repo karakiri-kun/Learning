@@ -11,6 +11,7 @@ import {
   ChevronUp,
   Circle,
   Code2,
+  Compass,
   Layers,
   MessageSquare,
   Search,
@@ -18,6 +19,10 @@ import {
 } from 'lucide-react';
 import { CORE_RUST_GLOSSARY } from '../data/curriculum';
 import { normalizeRustCacheKey } from '../utils/codeCacheKey';
+import {
+  buildTaskConceptualNudge,
+  type NextBestAction,
+} from '../utils/learningCompass';
 import { cleanStreamingPreview } from '../utils/sseParser';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { MasteryView } from './MasteryView';
@@ -28,6 +33,7 @@ import type {
   ActiveTaskSpecContext,
   DrillConfig,
   LessonSpec,
+  MasteryNavigationRequest,
   MasteryStats,
   MiniTask,
   PredictQuestion,
@@ -64,6 +70,12 @@ interface LessonPaneProps {
   onLoadLessonStarter: () => void;
   onPrefetchCode?: (code: string) => void;
   onNextLesson: () => void;
+  onVerifyLessonMastery?: () => void;
+  nextBestAction?: NextBestAction | null;
+  onExecuteNextBestAction?: (action: NextBestAction) => void;
+  taskAttemptsById?: Record<string, number>;
+  onSyntaxHintRevealed?: (taskId: string) => void;
+  masteryNavRequest?: MasteryNavigationRequest | null;
   masteryStats: MasteryStats;
   onUpdateMasteryStats: (
     updater: MasteryStats | ((prev: MasteryStats) => MasteryStats)
@@ -132,6 +144,12 @@ export const LessonPane = memo(function LessonPane({
   onLoadLessonStarter,
   onPrefetchCode,
   onNextLesson,
+  onVerifyLessonMastery,
+  nextBestAction,
+  onExecuteNextBestAction,
+  taskAttemptsById = {},
+  onSyntaxHintRevealed,
+  masteryNavRequest,
   masteryStats,
   onUpdateMasteryStats,
   drillConfig,
@@ -164,7 +182,8 @@ export const LessonPane = memo(function LessonPane({
   onClearQuirkHistory,
   onCancelQuirk,
 }: LessonPaneProps) {
-  const [expandedHints, setExpandedHints] = useState<Record<string, boolean>>({});
+  // 2-stage progressive hint disclosure: 0 = closed, 1 = conceptual nudge, 2 = syntax hint
+  const [hintStageByTaskId, setHintStageByTaskId] = useState<Record<string, 0 | 1 | 2>>({});
   const [activeSubTab, setActiveSubTab] = useState<'guide' | 'glossary' | 'reference'>('guide');
   const [selectedPieceIndex, setSelectedPieceIndex] = useState<number>(0);
   const [showInlineTerms, setShowInlineTerms] = useState<boolean>(false);
@@ -222,8 +241,16 @@ export const LessonPane = memo(function LessonPane({
     flashLoaded(task.id);
   };
 
-  const toggleHint = (taskId: string) => {
-    setExpandedHints((prev) => ({ ...prev, [taskId]: !prev[taskId] }));
+  const toggleNudge = (taskId: string) => {
+    setHintStageByTaskId((prev) => ({
+      ...prev,
+      [taskId]: (prev[taskId] ?? 0) === 0 ? 1 : 0,
+    }));
+  };
+
+  const revealSyntaxHint = (taskId: string) => {
+    setHintStageByTaskId((prev) => ({ ...prev, [taskId]: 2 }));
+    onSyntaxHintRevealed?.(taskId);
   };
 
   const normalizedQuery = glossaryQuery.trim().toLowerCase();
@@ -765,11 +792,40 @@ export const LessonPane = memo(function LessonPane({
             onSelectActiveDrillPreview={onSelectActiveDrillPreview}
             onLoadPracticeCode={onLoadPracticeCode}
             onGeneratePredictQuiz={onGeneratePredictQuiz}
+            navigationRequest={masteryNavRequest}
           />
         )}
 
         {paneTab === 'lesson' && activeSubTab === 'guide' && (
           <>
+            {/* Unified "Next Best Action" Learning Compass */}
+            {nextBestAction && onExecuteNextBestAction && (
+              <section
+                aria-label="Recommended next step"
+                className="px-3 py-2.5 rounded-md bg-[#1A1D24] border border-[#2C313E] border-l-2 border-l-[#E05A2B] flex items-center justify-between gap-2.5"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#E05A2B]">
+                    <Compass className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate font-semibold text-[#F3F4F6]">
+                      {nextBestAction.label}
+                    </span>
+                  </div>
+                  <p className="text-[11px] leading-snug text-[#9CA3AF] truncate">
+                    {nextBestAction.detail}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onExecuteNextBestAction(nextBestAction)}
+                  className="tactile-surface px-2.5 py-1 text-[11px] font-semibold text-[#F3F4F6] bg-[#252932] hover:bg-[#303542] border border-[#363B47] rounded-[4px] whitespace-nowrap shrink-0 flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  <span>{nextBestAction.ctaLabel}</span>
+                  <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                </button>
+              </section>
+            )}
+
             {/* Stage 1: Plain-English Analogy */}
             <section
               aria-labelledby="plain-idea-heading"
@@ -918,7 +974,10 @@ export const LessonPane = memo(function LessonPane({
                 {lesson.miniTasks.map((task) => {
                   const isDone = completedTaskIds.includes(task.id);
                   const isLoaded = activeTaskId === task.id;
-                  const hintOpen = Boolean(expandedHints[task.id]);
+                  const hintStage = hintStageByTaskId[task.id] ?? 0;
+                  const taskAttempts = taskAttemptsById[task.id] ?? 0;
+                  const evidence = masteryStats.taskMastery?.[task.id];
+                  const conceptualNudge = buildTaskConceptualNudge(task, lesson);
 
                   return (
                     <div
@@ -931,9 +990,9 @@ export const LessonPane = memo(function LessonPane({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-xs font-mono text-[#9CA3AF] mb-0.5">
-                            Step {task.stepNumber}
-                            <span aria-hidden="true"> · </span>
+                          <div className="text-xs font-mono text-[#9CA3AF] mb-0.5 flex items-center flex-wrap gap-x-1">
+                            <span>Step {task.stepNumber}</span>
+                            <span aria-hidden="true">·</span>
                             <span
                               className={
                                 task.level === 'Warm-up'
@@ -947,8 +1006,28 @@ export const LessonPane = memo(function LessonPane({
                             </span>
                             {isLoaded && (
                               <>
-                                <span aria-hidden="true"> · </span>
+                                <span aria-hidden="true">·</span>
                                 <span className="text-[#E05A2B]">In editor</span>
+                              </>
+                            )}
+                            {isDone && evidence && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span
+                                  className={
+                                    evidence.independence === 'independent'
+                                      ? 'text-emerald-400'
+                                      : evidence.independence === 'hint-assisted'
+                                        ? 'text-sky-300'
+                                        : 'text-[#8B92A0]'
+                                  }
+                                >
+                                  {evidence.independence === 'independent'
+                                    ? 'Independent'
+                                    : evidence.independence === 'hint-assisted'
+                                      ? 'Hint-assisted'
+                                      : 'Self-marked'}
+                                </span>
                               </>
                             )}
                           </div>
@@ -1011,12 +1090,12 @@ export const LessonPane = memo(function LessonPane({
 
                         <button
                           type="button"
-                          onClick={() => toggleHint(task.id)}
-                          aria-expanded={hintOpen}
-                          className="text-xs text-[#9CA3AF] hover:text-[#ECEEF2] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0"
+                          onClick={() => toggleNudge(task.id)}
+                          aria-expanded={hintStage > 0}
+                          className="text-xs text-[#9CA3AF] hover:text-[#ECEEF2] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded px-1"
                         >
-                          <span>{hintOpen ? 'Hide Hint' : 'Show Hint'}</span>
-                          {hintOpen ? (
+                          <span>{hintStage > 0 ? 'Hide Guidance' : 'Need a Nudge?'}</span>
+                          {hintStage > 0 ? (
                             <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                           ) : (
                             <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1024,10 +1103,48 @@ export const LessonPane = memo(function LessonPane({
                         </button>
                       </div>
 
-                      {hintOpen && (
-                        <div className="mt-2.5 pt-2.5 border-t border-[#2A2E38] text-xs leading-relaxed text-[#D0D5DF]">
-                          <span className="font-semibold text-[#E05A2B]">Hint: </span>
-                          {task.hint}
+                      {hintStage >= 1 && (
+                        <div className="mt-2.5 pt-2.5 border-t border-[#2A2E38] space-y-2 text-xs leading-relaxed text-[#D0D5DF]">
+                          <div>
+                            <span className="font-semibold text-[#7DD3FC]">
+                              Stage 1 · Conceptual Nudge:{' '}
+                            </span>
+                            {conceptualNudge}
+                          </div>
+
+                          {hintStage === 1 ? (
+                            <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                              {taskAttempts >= 1 ? (
+                                <button
+                                  type="button"
+                                  onClick={() => revealSyntaxHint(task.id)}
+                                  className="text-xs font-medium text-[#E05A2B] hover:text-[#F07347] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded"
+                                >
+                                  Reveal Stage 2 · Syntax Hint →
+                                </button>
+                              ) : (
+                                <>
+                                  <span className="text-[11px] font-mono text-[#8B92A0]">
+                                    Run with rustc once to unlock syntax hint
+                                  </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => revealSyntaxHint(task.id)}
+                                    className="text-[11px] text-[#9CA3AF] hover:text-[#ECEEF2] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded"
+                                  >
+                                    Reveal anyway
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="pt-2 border-t border-[#252933]">
+                              <span className="font-semibold text-[#E05A2B]">
+                                Stage 2 · Syntax Hint:{' '}
+                              </span>
+                              {task.hint}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1052,9 +1169,28 @@ export const LessonPane = memo(function LessonPane({
               </p>
             </section>
 
-            {/* Next Lesson Progression Action */}
-            {nextLessonLabel && (
-              <div className="pt-2 border-t border-[#24272E]">
+            {/* Step 3 -> Mastery Verification Bridge + Next Lesson Progression */}
+            <div className="pt-2 border-t border-[#24272E] space-y-2">
+              {onVerifyLessonMastery && (
+                <button
+                  type="button"
+                  onClick={onVerifyLessonMastery}
+                  className={`w-full px-3.5 py-2.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#F38C63] ${
+                    completedInLesson === lesson.miniTasks.length
+                      ? 'text-white bg-[#E05A2B] hover:bg-[#EB6A3D]'
+                      : 'text-[#F3F4F6] bg-[#1E222B] hover:bg-[#272C38] border border-[#323745]'
+                  }`}
+                >
+                  <span>
+                    {completedInLesson === lesson.miniTasks.length
+                      ? `Verify Lesson ${lesson.id} Mastery (Predict rustc)`
+                      : `Test Lesson ${lesson.id} Recall in Mastery`}
+                  </span>
+                  <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
+
+              {nextLessonLabel && (
                 <button
                   type="button"
                   onClick={onNextLesson}
@@ -1063,8 +1199,8 @@ export const LessonPane = memo(function LessonPane({
                   <span>Continue to {nextLessonLabel}</span>
                   <ArrowRight className="w-4 h-4 text-[#E05A2B] shrink-0" aria-hidden="true" />
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </>
         )}
 

@@ -1,14 +1,19 @@
 import { SKILL_FOCUS_META } from '../data/masteryBank.ts';
 import type {
+  ActiveDrillContext,
   DrillConfig,
   DrillDifficulty,
   DrillSkillFocus,
   MasteryStats,
+  MissedQuestionProgress,
   PredictOutcomeCategory,
   PredictQuestion,
   RustExecuteResult,
+  SkillMasteryEntry,
   SprintRoundResult,
   SprintSummary,
+  TaskIndependenceLevel,
+  TaskMasteryEvidence,
 } from '../types/workbench.ts';
 
 export const DEFAULT_MASTERY_STATS: MasteryStats = {
@@ -18,7 +23,19 @@ export const DEFAULT_MASTERY_STATS: MasteryStats = {
   bySkill: {},
   bestSprintPct: null,
   sprintsCompleted: 0,
+  missedProgress: {},
+  seenQuestionIds: [],
+  solvedDrillIds: [],
+  taskMastery: {},
 };
+
+export const MISSED_CLEARANCE_TARGET = 2;
+export const MISSED_REVIEW_COOLDOWN_MS = 20 * 60 * 1000; // 20 minutes between spaced recalls
+const RECENT_OUTCOMES_WINDOW = 10;
+const FORGETTING_GRACE_DAYS = 7;
+const FORGETTING_HALF_LIFE_DAYS = 21;
+const FORGETTING_RETENTION_FLOOR = 0.6;
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export const NON_AUTO_SKILL_KEYS: readonly Exclude<DrillSkillFocus, 'auto'>[] = [
   'mutability-shadowing',
@@ -35,6 +52,83 @@ export const DIFFICULTY_TIER_KEYS: readonly DrillDifficulty[] = [
   'edge-case',
   'spec-deep-dive',
 ];
+
+export interface SkillMasteryScore {
+  /** Recency-weighted & forgetting-decayed mastery percentage (0-100). */
+  effectivePct: number;
+  /** Raw lifetime correct/answered percentage (0-100). */
+  lifetimePct: number;
+  /** True when lastPracticedAt is older than the 7-day retention grace window. */
+  isStaleReviewDue: boolean;
+  drillsPassed: number;
+  samples: number;
+}
+
+/**
+ * Computes recency-weighted and forgetting-decayed mastery for a single skill.
+ * - Recent attempts (rolling window of up to 10 outcomes) are exponentially weighted (0.85^age)
+ *   so early Day-1 mistakes stop permanently dragging down a now-mastered skill.
+ * - After a 7-day grace period without practice, effective retention gently decays toward 60%
+ *   (21-day half-life) so dormant skills resurface for spaced review.
+ */
+export function computeSkillMasteryScore(
+  entry: SkillMasteryEntry | undefined,
+  now = Date.now()
+): SkillMasteryScore {
+  if (!entry || entry.answered <= 0) {
+    return {
+      effectivePct: 0,
+      lifetimePct: 0,
+      isStaleReviewDue: false,
+      drillsPassed: entry?.drillsPassed ?? 0,
+      samples: 0,
+    };
+  }
+
+  const lifetimeRatio = Math.max(0, Math.min(1, entry.correct / entry.answered));
+  const lifetimePct = Math.round(lifetimeRatio * 100);
+
+  let recencyRatio = lifetimeRatio;
+  if (Array.isArray(entry.recentOutcomes) && entry.recentOutcomes.length > 0) {
+    const window = entry.recentOutcomes.slice(-RECENT_OUTCOMES_WINDOW);
+    let weightedSum = 0;
+    let weightTotal = 0;
+    for (let i = 0; i < window.length; i++) {
+      const ageFromLatest = window.length - 1 - i;
+      const weight = Math.pow(0.85, ageFromLatest);
+      weightedSum += (window[i] > 0 ? 1 : 0) * weight;
+      weightTotal += weight;
+    }
+    if (weightTotal > 0) {
+      recencyRatio = weightedSum / weightTotal;
+    }
+  }
+
+  let retentionFactor = 1;
+  let isStaleReviewDue = false;
+  if (typeof entry.lastPracticedAt === 'number' && Number.isFinite(entry.lastPracticedAt)) {
+    const elapsedDays = Math.max(0, (now - entry.lastPracticedAt) / MS_PER_DAY);
+    if (elapsedDays > FORGETTING_GRACE_DAYS) {
+      isStaleReviewDue = true;
+      const decayDays = elapsedDays - FORGETTING_GRACE_DAYS;
+      const decayProgress = 1 - Math.pow(0.5, decayDays / FORGETTING_HALF_LIFE_DAYS);
+      retentionFactor = 1 - (1 - FORGETTING_RETENTION_FLOOR) * decayProgress;
+    }
+  }
+
+  const effectivePct = Math.max(
+    0,
+    Math.min(100, Math.round(recencyRatio * retentionFactor * 100))
+  );
+
+  return {
+    effectivePct,
+    lifetimePct,
+    isStaleReviewDue,
+    drillsPassed: entry.drillsPassed ?? 0,
+    samples: entry.answered,
+  };
+}
 
 export interface PredictFilterOptions {
   lessonIds?: number[];
@@ -215,7 +309,6 @@ export function reconcilePredictFilterState(
   let difficulty = next.difficulty;
   const adjustedParts: string[] = [];
 
-  // 1. If skillFocus is incompatible with the new lesson scope, relax skillFocus first
   if (skillFocus !== 'auto') {
     const withoutSkill = filterPredictQuestions(questions, {
       ...next,
@@ -234,7 +327,6 @@ export function reconcilePredictFilterState(
     }
   }
 
-  // 2. If difficulty is too narrow for the new lesson scope, relax difficulty
   if (difficulty !== 'all') {
     const withoutDiff = filterPredictQuestions(questions, {
       ...next,
@@ -254,7 +346,6 @@ export function reconcilePredictFilterState(
     }
   }
 
-  // 3. Relax both skillFocus and difficulty together if that recovers matches
   if (skillFocus !== 'auto' || difficulty !== 'all') {
     const relaxedBoth = filterPredictQuestions(questions, {
       ...next,
@@ -310,7 +401,7 @@ export function reconcileDrillConfigForLessons(
 
 /**
  * Dynamically ranks filtered Predict-rustc questions so switching lessons immediately serves
- * the most specific, lesson-focused, unseen/missed question rather than repeating the same index-0 item.
+ * the most specific, lesson-focused, due-missed or unseen weak-skill question.
  */
 export function rankPredictQuestions(
   questions: readonly PredictQuestion[],
@@ -318,16 +409,22 @@ export function rankPredictQuestions(
     lessonIds?: readonly number[];
     activeLessonId?: number;
     missedIds?: readonly string[];
+    missedProgress?: Record<string, MissedQuestionProgress>;
     seenIds?: readonly string[];
+    weakSkills?: readonly Exclude<DrillSkillFocus, 'auto'>[];
     shuffleSeed?: number;
+    now?: number;
   } = {}
 ): PredictQuestion[] {
   const {
     lessonIds = [],
     activeLessonId,
     missedIds = [],
+    missedProgress = {},
     seenIds = [],
+    weakSkills = [],
     shuffleSeed = 0,
+    now = Date.now(),
   } = options;
 
   if (questions.length <= 1) return [...questions];
@@ -335,8 +432,8 @@ export function rankPredictQuestions(
   const lessonSet = new Set(lessonIds);
   const missedSet = new Set(missedIds);
   const seenSet = new Set(seenIds);
+  const weakSkillSet = new Set(weakSkills);
 
-  // Assign deterministic tie-break order (either bank order or seeded shuffle)
   const baseOrder =
     shuffleSeed > 0 ? shuffleWithRng(questions, createSeededRng(shuffleSeed)) : [...questions];
   const orderRank = new Map<string, number>();
@@ -347,9 +444,6 @@ export function rankPredictQuestions(
       const overlap = q.lessons.filter((id) => lessonSet.has(id)).length;
       if (overlap === 0) return 0;
       const allInsideScope = q.lessons.every((id) => lessonSet.has(id));
-      // Pure single-lesson match for a single selected lesson scores highest (100),
-      // followed by questions fully contained inside the selected mix (80 - extra breadth),
-      // then narrower multi-lesson questions touching the scope.
       if (lessonSet.size === 1 && q.lessons.length === 1 && overlap === 1) {
         return 100;
       }
@@ -359,8 +453,6 @@ export function rankPredictQuestions(
       return 50 + overlap * 6 - q.lessons.length * 4;
     }
 
-    // On "All 8" scope, give a gentle lift to questions touching the active workbench lesson
-    // when not explicitly shuffled, so opening Mastery feels relevant to what you're studying.
     if (shuffleSeed === 0 && activeLessonId !== undefined) {
       if (q.lessons.length === 1 && q.lessons[0] === activeLessonId) return 40;
       if (q.lessons.includes(activeLessonId)) return 25;
@@ -368,25 +460,33 @@ export function rankPredictQuestions(
     return 10;
   };
 
+  const reviewPriority = (q: PredictQuestion): number => {
+    if (missedSet.has(q.id)) {
+      const prog = missedProgress[q.id];
+      // Due spaced-repetition misses rise to top; recently recalled (1/2) items sit slightly below due misses
+      if (!prog || prog.nextReviewAt <= now) return 4;
+      return 3;
+    }
+    if (!seenSet.has(q.id)) {
+      return weakSkillSet.has(q.skillFocus) ? 2 : 1;
+    }
+    return 0;
+  };
+
   return [...questions].sort((a, b) => {
-    // 1. Fresh AI-generated questions stay pinned at top until seen in this session
     const aFreshAi = a.source === 'ai' && !seenSet.has(a.id) ? 1 : 0;
     const bFreshAi = b.source === 'ai' && !seenSet.has(b.id) ? 1 : 0;
     if (aFreshAi !== bFreshAi) return bFreshAi - aFreshAi;
 
-    // 2. When explicitly shuffled, keep exact single-lesson specificity grouped while randomizing within
     if (shuffleSeed > 0) {
       return (orderRank.get(a.id) ?? 0) - (orderRank.get(b.id) ?? 0);
     }
 
-    // 3. Lesson specificity: switching from L1 -> L2 -> L3 -> L6 immediately surfaces a pure lesson-specific problem
     const specDiff = specificityScore(b) - specificityScore(a);
     if (specDiff !== 0) return specDiff;
 
-    // 4. Missed questions first, then unseen questions, then already-answered questions
-    const aPriority = missedSet.has(a.id) ? 2 : !seenSet.has(a.id) ? 1 : 0;
-    const bPriority = missedSet.has(b.id) ? 2 : !seenSet.has(b.id) ? 1 : 0;
-    if (aPriority !== bPriority) return bPriority - aPriority;
+    const prioDiff = reviewPriority(b) - reviewPriority(a);
+    if (prioDiff !== 0) return prioDiff;
 
     return (orderRank.get(a.id) ?? 0) - (orderRank.get(b.id) ?? 0);
   });
@@ -415,10 +515,16 @@ function shuffleWithRng<T>(items: readonly T[], rng: () => number): T[] {
 }
 
 const VALID_SKILL_FOCUS_KEYS = new Set<Exclude<DrillSkillFocus, 'auto'>>(NON_AUTO_SKILL_KEYS);
+const VALID_INDEPENDENCE = new Set<TaskIndependenceLevel>([
+  'independent',
+  'hint-assisted',
+  'manual',
+]);
 
 /**
  * Validates, clamps, and sanitizes an untrusted MasteryStats object from localStorage or an imported backup.
  * Guarantees `totalCorrect <= totalAnswered`, `skill.correct <= skill.answered`, and bounded arrays.
+ * Fully backwards-compatible with v1 MasteryStats objects that omit newer optional fields.
  */
 export function sanitizeMasteryStats(raw: unknown): MasteryStats {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -429,6 +535,8 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
     typeof val === 'number' && Number.isFinite(val)
       ? Math.max(0, Math.min(max, Math.floor(val)))
       : 0;
+  const clampTs = (val: unknown): number | undefined =>
+    typeof val === 'number' && Number.isFinite(val) && val > 0 ? Math.floor(val) : undefined;
 
   const totalAnswered = clampInt(obj.totalAnswered, 10_000);
   const totalCorrect = Math.min(totalAnswered, clampInt(obj.totalCorrect, 10_000));
@@ -443,7 +551,7 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
       ].slice(-40)
     : [];
 
-  const bySkill: Record<string, { answered: number; correct: number }> = {};
+  const bySkill: Record<string, SkillMasteryEntry> = {};
   if (obj.bySkill && typeof obj.bySkill === 'object' && !Array.isArray(obj.bySkill)) {
     for (const [key, entry] of Object.entries(obj.bySkill as Record<string, unknown>)) {
       if (
@@ -458,8 +566,79 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
       const answered = clampInt(rec.answered, 10_000);
       const correct = Math.min(answered, clampInt(rec.correct, 10_000));
       if (answered > 0) {
-        bySkill[key] = { answered, correct };
+        const cleanEntry: SkillMasteryEntry = { answered, correct };
+        if (Array.isArray(rec.recentOutcomes)) {
+          const outcomes = rec.recentOutcomes
+            .filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+            .map((n) => (n > 0 ? 1 : 0))
+            .slice(-RECENT_OUTCOMES_WINDOW);
+          if (outcomes.length > 0) cleanEntry.recentOutcomes = outcomes;
+        }
+        const lastPracticedAt = clampTs(rec.lastPracticedAt);
+        if (lastPracticedAt !== undefined) cleanEntry.lastPracticedAt = lastPracticedAt;
+        const drillsPassed = clampInt(rec.drillsPassed, 1_000);
+        if (drillsPassed > 0) cleanEntry.drillsPassed = drillsPassed;
+        bySkill[key] = cleanEntry;
       }
+    }
+  }
+
+  const missedSet = new Set(missedQuestionIds);
+  const missedProgress: Record<string, MissedQuestionProgress> = {};
+  if (
+    obj.missedProgress &&
+    typeof obj.missedProgress === 'object' &&
+    !Array.isArray(obj.missedProgress)
+  ) {
+    for (const [qId, rawProg] of Object.entries(obj.missedProgress as Record<string, unknown>)) {
+      if (!missedSet.has(qId) || !rawProg || typeof rawProg !== 'object' || Array.isArray(rawProg)) {
+        continue;
+      }
+      const rec = rawProg as Record<string, unknown>;
+      missedProgress[qId] = {
+        consecutiveCorrect: clampInt(rec.consecutiveCorrect, MISSED_CLEARANCE_TARGET),
+        nextReviewAt: clampTs(rec.nextReviewAt) ?? 0,
+        lastMissedAt: clampTs(rec.lastMissedAt) ?? 0,
+      };
+    }
+  }
+
+  const seenQuestionIds = Array.isArray(obj.seenQuestionIds)
+    ? [
+        ...new Set(
+          obj.seenQuestionIds
+            .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+            .map((id) => id.trim().slice(0, 64))
+        ),
+      ].slice(-80)
+    : [];
+
+  const solvedDrillIds = Array.isArray(obj.solvedDrillIds)
+    ? [
+        ...new Set(
+          obj.solvedDrillIds
+            .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+            .map((id) => id.trim().slice(0, 120))
+        ),
+      ].slice(-100)
+    : [];
+
+  const taskMastery: Record<string, TaskMasteryEvidence> = {};
+  if (obj.taskMastery && typeof obj.taskMastery === 'object' && !Array.isArray(obj.taskMastery)) {
+    for (const [taskId, rawEv] of Object.entries(obj.taskMastery as Record<string, unknown>)) {
+      if (!taskId.trim() || !rawEv || typeof rawEv !== 'object' || Array.isArray(rawEv)) {
+        continue;
+      }
+      const rec = rawEv as Record<string, unknown>;
+      const independence = VALID_INDEPENDENCE.has(rec.independence as TaskIndependenceLevel)
+        ? (rec.independence as TaskIndependenceLevel)
+        : 'manual';
+      taskMastery[taskId.trim().slice(0, 48)] = {
+        independence,
+        attempts: clampInt(rec.attempts, 500),
+        hintsUsed: clampInt(rec.hintsUsed, 50),
+        completedAt: clampTs(rec.completedAt) ?? 0,
+      };
     }
   }
 
@@ -477,41 +656,194 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
     bySkill,
     bestSprintPct,
     sprintsCompleted,
+    missedProgress,
+    seenQuestionIds,
+    solvedDrillIds,
+    taskMastery,
   };
 }
 
 /**
- * Extracts the learner's lowest-accuracy Mastery skills (where accuracy < 80%)
- * to power adaptive AI drill generation and smart model routing when skillFocus is 'auto'.
+ * Extracts the learner's weakest or stale Mastery skills (effective mastery < 80% or overdue for review)
+ * using recency weighting and forgetting decay so growth clears old mistakes and dormancy resurfaces review.
  */
 export function getWeakMasterySkills(
   stats: MasteryStats,
-  maxCount = 2
+  maxCount = 2,
+  now = Date.now()
 ): Array<Exclude<DrillSkillFocus, 'auto'>> {
   const candidates: Array<{
     skill: Exclude<DrillSkillFocus, 'auto'>;
-    accuracy: number;
+    effectivePct: number;
+    isStale: boolean;
     missedCount: number;
   }> = [];
 
   for (const [key, entry] of Object.entries(stats.bySkill)) {
     if (!VALID_SKILL_FOCUS_KEYS.has(key as Exclude<DrillSkillFocus, 'auto'>)) continue;
     if (!entry || entry.answered <= 0) continue;
-    const accuracy = entry.correct / entry.answered;
+    const score = computeSkillMasteryScore(entry, now);
     const missedCount = entry.answered - entry.correct;
-    if (missedCount > 0 && accuracy < 0.8) {
+    if (score.effectivePct < 80 || score.isStaleReviewDue) {
       candidates.push({
         skill: key as Exclude<DrillSkillFocus, 'auto'>,
-        accuracy,
+        effectivePct: score.effectivePct,
+        isStale: score.isStaleReviewDue,
         missedCount,
       });
     }
   }
 
   return candidates
-    .sort((a, b) => a.accuracy - b.accuracy || b.missedCount - a.missedCount)
+    .sort(
+      (a, b) =>
+        a.effectivePct - b.effectivePct ||
+        Number(b.isStale) - Number(a.isStale) ||
+        b.missedCount - a.missedCount
+    )
     .slice(0, Math.max(1, maxCount))
     .map((c) => c.skill);
+}
+
+/**
+ * Resolves a concrete skill key for an AI drill so passing a drill always credits the learner's skill profile.
+ */
+export function resolveDrillSkillFocus(
+  drill: Pick<ActiveDrillContext, 'skillFocus' | 'lessonIds'>
+): Exclude<DrillSkillFocus, 'auto'> {
+  if (
+    drill.skillFocus &&
+    drill.skillFocus !== 'auto' &&
+    VALID_SKILL_FOCUS_KEYS.has(drill.skillFocus)
+  ) {
+    return drill.skillFocus;
+  }
+  const lessonIds = drill.lessonIds ?? [];
+  if (lessonIds.length >= 2) {
+    return 'compound-nesting';
+  }
+  const primaryLesson = lessonIds[0];
+  if (typeof primaryLesson === 'number') {
+    const lessonSkillMap: Record<number, Exclude<DrillSkillFocus, 'auto'>> = {
+      1: 'mutability-shadowing',
+      2: 'numeric-overflow-casts',
+      3: 'unicode-scalars',
+      4: 'tuple-shape-unit',
+      5: 'array-types-bounds',
+      6: 'numeric-overflow-casts',
+      7: 'operators-precedence-logic',
+      8: 'operators-precedence-logic',
+    };
+    if (lessonSkillMap[primaryLesson]) {
+      return lessonSkillMap[primaryLesson];
+    }
+  }
+  return 'compound-nesting';
+}
+
+export function buildSolvedDrillId(
+  drill: Pick<ActiveDrillContext, 'mode' | 'title'>
+): string {
+  return `${drill.mode}:${drill.title.trim().toLowerCase()}`.slice(0, 120);
+}
+
+/**
+ * Idempotently credits a passed AI drill (`scratch-challenge` or `fix-bug`) to `masteryStats`:
+ * - Adds the drill to `solvedDrillIds` (preventing double-credit if the learner re-clicks Check My Code).
+ * - Credits the drill's skill in `bySkill` (`answered + 1`, `correct + 1`, `drillsPassed + 1`,
+ *   pushes `1` onto `recentOutcomes`, updates `lastPracticedAt`).
+ */
+export function recordDrillPassOutcome(
+  stats: MasteryStats,
+  drill: Pick<ActiveDrillContext, 'mode' | 'title' | 'lessonIds' | 'skillFocus'>,
+  now = Date.now()
+): { stats: MasteryStats; newlyCredited: boolean; skill: Exclude<DrillSkillFocus, 'auto'> } {
+  const drillId = buildSolvedDrillId(drill);
+  const skill = resolveDrillSkillFocus(drill);
+  const existingSolved = stats.solvedDrillIds ?? [];
+  if (existingSolved.includes(drillId)) {
+    return { stats, newlyCredited: false, skill };
+  }
+
+  const prevSkill = stats.bySkill[skill] ?? { answered: 0, correct: 0 };
+  const prevRecent = prevSkill.recentOutcomes ?? [];
+  const nextRecent = [...prevRecent, 1].slice(-RECENT_OUTCOMES_WINDOW);
+
+  return {
+    newlyCredited: true,
+    skill,
+    stats: {
+      ...stats,
+      solvedDrillIds: [...existingSolved, drillId].slice(-100),
+      bySkill: {
+        ...stats.bySkill,
+        [skill]: {
+          answered: prevSkill.answered + 1,
+          correct: prevSkill.correct + 1,
+          recentOutcomes: nextRecent,
+          lastPracticedAt: now,
+          drillsPassed: (prevSkill.drillsPassed ?? 0) + 1,
+        },
+      },
+    },
+  };
+}
+
+const INDEPENDENCE_RANK: Record<TaskIndependenceLevel, number> = {
+  manual: 1,
+  'hint-assisted': 2,
+  independent: 3,
+};
+
+/**
+ * Records how a guided lesson task was completed (`independent`, `hint-assisted`, or `manual`).
+ * Never downgrades an already-earned `independent` pass if toggled or re-run later.
+ */
+export function recordTaskCompletionEvidence(
+  stats: MasteryStats,
+  taskId: string,
+  evidence: TaskMasteryEvidence
+): MasteryStats {
+  const prevMap = stats.taskMastery ?? {};
+  const existing = prevMap[taskId];
+  const nextIndependence =
+    existing && INDEPENDENCE_RANK[existing.independence] > INDEPENDENCE_RANK[evidence.independence]
+      ? existing.independence
+      : evidence.independence;
+
+  return {
+    ...stats,
+    taskMastery: {
+      ...prevMap,
+      [taskId]: {
+        independence: nextIndependence,
+        attempts: Math.max(existing?.attempts ?? 0, evidence.attempts),
+        hintsUsed:
+          nextIndependence === 'independent'
+            ? 0
+            : Math.max(existing?.hintsUsed ?? 0, evidence.hintsUsed),
+        completedAt: evidence.completedAt,
+      },
+    },
+  };
+}
+
+/**
+ * Persists a seen Predict question ID so page reloads don't repeat already-seen questions.
+ */
+export function recordSeenPredictQuestion(
+  stats: MasteryStats,
+  questionId: string
+): MasteryStats {
+  const clean = questionId.trim();
+  if (!clean) return stats;
+  const existing = stats.seenQuestionIds ?? [];
+  if (existing[existing.length - 1] === clean) return stats;
+  const nextSeen = [...existing.filter((id) => id !== clean), clean].slice(-80);
+  return {
+    ...stats,
+    seenQuestionIds: nextSeen,
+  };
 }
 
 /**
@@ -550,11 +882,9 @@ export function buildSprintDeck(
     }
   };
 
-  // Tier 1: Exact filter match (lessonIds + skillFocus + difficulty)
   pushPool(filterPredictQuestions(questions, { ...filterOpts, missedIds }));
 
   if (!filterOpts.missedOnly) {
-    // Tier 2: Relax difficulty while preserving selected lessonIds & skillFocus
     if (deck.length < targetCount && filterOpts.difficulty && filterOpts.difficulty !== 'all') {
       pushPool(
         filterPredictQuestions(questions, {
@@ -565,7 +895,6 @@ export function buildSprintDeck(
       );
     }
 
-    // Tier 3: Relax skillFocus while preserving selected lessonIds
     if (deck.length < targetCount && filterOpts.skillFocus && filterOpts.skillFocus !== 'auto') {
       pushPool(
         filterPredictQuestions(questions, {
@@ -577,7 +906,6 @@ export function buildSprintDeck(
       );
     }
 
-    // Tier 4: Full bank fallback if selected lessons have fewer total items than targetCount
     if (deck.length < targetCount) {
       pushPool(questions);
     }
@@ -660,12 +988,7 @@ export function verifyPredictionAgainstRustc(
 }
 
 /**
- * Empirically reconciles an AI-generated PredictQuestion against a real `rustc` execution result:
- * - Verifies that the selected `correctChoiceId` has the same `category` as `rustc`'s actual outcome,
- *   and if `rustc` printed stdout or emitted an error code (e.g. E0308/E0384), prefers the choice
- *   whose label matches that exact stdout or error code.
- * - Returns `verified: true` when a choice accurately represents real `rustc` output, or `verified: false`
- *   with `actualSummary` so the server can trigger a 1-turn self-healing repair prompt.
+ * Empirically reconciles an AI-generated PredictQuestion against a real `rustc` execution result.
  */
 export function reconcilePredictionWithRustc(
   question: PredictQuestion,
@@ -699,7 +1022,6 @@ export function reconcilePredictionWithRustc(
   const primaryErrorMatch = (execResult.stderr || '').match(/\b(E\d{4})\b/);
   const primaryErrorCode = primaryErrorMatch ? primaryErrorMatch[1] : null;
 
-  // Score matching-category choices by whether they mention the actual stdout or error code
   const scoreChoice = (choiceId: string, label: string): number => {
     let score = choiceId === question.correctChoiceId ? 2 : 0;
     if (actualOutcome === 'compiles' && trimmedStdout) {
@@ -721,7 +1043,6 @@ export function reconcilePredictionWithRustc(
   );
   const bestChoice = ranked[0];
 
-  // If it compiled with non-empty stdout and multiple 'compiles' choices exist, ensure the winning choice doesn't contradict stdout
   const hasMultipleCompiles =
     actualOutcome === 'compiles' && matchingCategoryChoices.length > 1 && trimmedStdout.length > 0;
   const bestMatchesStdout =
@@ -746,7 +1067,6 @@ export function reconcilePredictionWithRustc(
     actualSummary,
   };
 }
-
 
 /**
  * Computes the post-sprint Mastery Scorecard from completed rounds.
@@ -793,29 +1113,72 @@ export function computeSprintSummary(
 
 /**
  * Pure immutable update to persistent MasteryStats when a learner answers a Predict question.
+ * - Updates rolling `recentOutcomes` and `lastPracticedAt` for recency-weighted mastery + forgetting decay.
+ * - Enforces 2-hit spaced clearance for missed questions: answering a previously missed item correctly
+ *   once moves it to 1/2 recalls (with a 20-minute review window); answering correctly a 2nd time clears it.
+ * - Persists `seenQuestionIds` so page refreshes don't cause amnesia.
  */
 export function recordMasteryOutcome(
   stats: MasteryStats,
   question: Pick<PredictQuestion, 'id' | 'skillFocus'>,
-  correct: boolean
+  correct: boolean,
+  now = Date.now()
 ): MasteryStats {
   const prevSkill = stats.bySkill[question.skillFocus] ?? { answered: 0, correct: 0 };
-  const nextMissed = correct
-    ? stats.missedQuestionIds.filter((id) => id !== question.id)
-    : stats.missedQuestionIds.includes(question.id)
+  const prevRecent = prevSkill.recentOutcomes ?? [];
+  const nextRecent = [...prevRecent, correct ? 1 : 0].slice(-RECENT_OUTCOMES_WINDOW);
+
+  const wasMissed = stats.missedQuestionIds.includes(question.id);
+  const prevMissedProgress = { ...(stats.missedProgress ?? {}) };
+  let nextMissed = stats.missedQuestionIds;
+
+  if (!correct) {
+    nextMissed = wasMissed
       ? stats.missedQuestionIds
       : [...stats.missedQuestionIds, question.id].slice(-40);
+    prevMissedProgress[question.id] = {
+      consecutiveCorrect: 0,
+      nextReviewAt: now + 10 * 60 * 1000,
+      lastMissedAt: now,
+    };
+  } else if (wasMissed) {
+    const currentStreak = (prevMissedProgress[question.id]?.consecutiveCorrect ?? 0) + 1;
+    if (currentStreak >= MISSED_CLEARANCE_TARGET) {
+      nextMissed = stats.missedQuestionIds.filter((id) => id !== question.id);
+      delete prevMissedProgress[question.id];
+    } else {
+      prevMissedProgress[question.id] = {
+        consecutiveCorrect: currentStreak,
+        nextReviewAt: now + MISSED_REVIEW_COOLDOWN_MS,
+        lastMissedAt: prevMissedProgress[question.id]?.lastMissedAt ?? now,
+      };
+    }
+  }
+
+  // Prune any missedProgress entries for questions that rotated out of the 40-item missed cap
+  const nextMissedSet = new Set(nextMissed);
+  for (const key of Object.keys(prevMissedProgress)) {
+    if (!nextMissedSet.has(key)) delete prevMissedProgress[key];
+  }
+
+  const prevSeen = stats.seenQuestionIds ?? [];
+  const nextSeen = [...prevSeen.filter((id) => id !== question.id), question.id].slice(-80);
 
   return {
     ...stats,
     totalAnswered: stats.totalAnswered + 1,
     totalCorrect: stats.totalCorrect + (correct ? 1 : 0),
     missedQuestionIds: nextMissed,
+    missedProgress: prevMissedProgress,
+    seenQuestionIds: nextSeen,
     bySkill: {
       ...stats.bySkill,
       [question.skillFocus]: {
         answered: prevSkill.answered + 1,
         correct: prevSkill.correct + (correct ? 1 : 0),
+        recentOutcomes: nextRecent,
+        lastPracticedAt: now,
+        ...(prevSkill.drillsPassed ? { drillsPassed: prevSkill.drillsPassed } : {}),
       },
     },
   };

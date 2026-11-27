@@ -11,6 +11,7 @@ import {
 import { BookOpen, Code2, Terminal } from 'lucide-react';
 import { DEFAULT_LESSONS } from './data/curriculum';
 import { getAdjacentLessons } from './data/lessonRegistry';
+import { SKILL_FOCUS_META } from './data/masteryBank';
 import { TopBar } from './components/TopBar';
 import { LessonPane, type LeftPaneTab } from './components/LessonPane';
 import { RustEditorPane } from './components/RustEditorPane';
@@ -22,6 +23,8 @@ import { verifyMiniTask } from './utils/taskVerifier';
 import { runDeterministicDrillPreChecks } from './utils/drillVerifier';
 import { normalizeRustCacheKey } from './utils/codeCacheKey';
 import { reconcileDrillConfigForLessons } from './utils/masteryEngine';
+import { computeNextBestAction, type NextBestAction } from './utils/learningCompass';
+import { DEFAULT_RUST_RUNTIME, fetchRustRuntimeInfo } from './utils/rustExecuteClient';
 import { useWorkbenchProgress } from './hooks/useWorkbenchProgress';
 import { useRustRunner } from './hooks/useRustRunner';
 import { useTutorCoach } from './hooks/useTutorCoach';
@@ -30,8 +33,10 @@ import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
   DrillConfig,
+  MasteryNavigationRequest,
   MiniTask,
   RustExecuteResult,
+  RustRuntimeInfo,
   TaskVerificationResult,
   TutorResponse,
 } from './types/workbench';
@@ -78,6 +83,7 @@ export function App() {
     addQuirkQA,
     clearQuirkHistory,
     recordDrillTitle,
+    recordDrillPass,
     recordDiagnosticsForAdaptiveDrills,
     decayResolvedErrorCounts,
     clearErrorCounts,
@@ -94,6 +100,10 @@ export function App() {
     text: string;
     seq: number;
   } | null>(null);
+  const [masteryNavRequest, setMasteryNavRequest] = useState<MasteryNavigationRequest | null>(null);
+  const [rustRuntime, setRustRuntime] = useState<RustRuntimeInfo>(DEFAULT_RUST_RUNTIME);
+  const [taskAttemptsById, setTaskAttemptsById] = useState<Record<string, number>>({});
+  const [bugExerciseRunsByKey, setBugExerciseRunsByKey] = useState<Record<string, number>>({});
   const [mobilePane, setMobilePane] = useState<'lesson' | 'editor' | 'output'>('lesson');
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
@@ -109,6 +119,19 @@ export function App() {
     skillFocus: 'auto',
   }));
 
+  // Fetch honest active rustc edition and execution backend (local rustc vs Rust Playground)
+  useEffect(() => {
+    let cancelled = false;
+    void fetchRustRuntimeInfo().then((info) => {
+      if (!cancelled) {
+        setRustRuntime(info);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Keep single-lesson drillConfig aligned when learner switches active lesson, while preserving multi-lesson mixes
   useEffect(() => {
     setDrillConfig((prev) =>
@@ -119,7 +142,10 @@ export function App() {
   }, [activeLesson.id]);
 
   const warmedLessonsRef = useRef<Set<number>>(new Set());
-  const lastRunFailedRef = useRef<boolean>(false);
+  const lastFailedErrorCodesRef = useRef<Set<string>>(new Set());
+  const taskAttemptsRef = useRef<Record<string, number>>(taskAttemptsById);
+  taskAttemptsRef.current = taskAttemptsById;
+  const syntaxHintUsedByTaskIdRef = useRef<Set<string>>(new Set());
   const latestCodeRef = useRef<string>(currentCode);
   latestCodeRef.current = currentCode;
   const codeByTaskIdRef = useRef<Record<string, string>>(codeByTaskId);
@@ -132,6 +158,26 @@ export function App() {
     mq.addEventListener('change', handleChange);
     return () => mq.removeEventListener('change', handleChange);
   }, []);
+
+  const activeMiniTask = useMemo<MiniTask | null>(() => {
+    if (!activeTaskMeta.id) return null;
+    return activeLesson.miniTasks.find((t) => t.id === activeTaskMeta.id) ?? null;
+  }, [activeLesson.miniTasks, activeTaskMeta.id]);
+
+  const activeBugExerciseKey = useMemo<string | null>(() => {
+    if (activeMiniTask?.level === 'Fix the Error') {
+      return `task:${activeMiniTask.id}`;
+    }
+    if (!activeTaskMeta.id && activeDrill?.mode === 'fix-bug') {
+      return `drill:${activeLesson.id}:${activeDrill.title}`;
+    }
+    return null;
+  }, [activeDrill, activeLesson.id, activeMiniTask, activeTaskMeta.id]);
+
+  const preFlightSuppression = useMemo<'none' | 'quick-fixes' | 'all'>(() => {
+    if (!activeBugExerciseKey) return 'none';
+    return (bugExerciseRunsByKey[activeBugExerciseKey] ?? 0) === 0 ? 'all' : 'quick-fixes';
+  }, [activeBugExerciseKey, bugExerciseRunsByKey]);
 
   const activeTaskSpec = useMemo<ActiveTaskSpecContext | null>(() => {
     if (!activeTaskMeta.id) return null;
@@ -164,12 +210,81 @@ export function App() {
 
   const applyPostRunVerification = useCallback(
     (codeRan: string, result: RustExecuteResult, meta?: { external?: boolean }) => {
+      // Keep runtime badge honest if an execution response reports edition/backend
+      if (result.edition || result.backend) {
+        setRustRuntime((prev) => {
+          const nextEdition = result.edition ?? prev.rustEdition;
+          const nextBackend = result.backend ?? prev.executionBackend;
+          if (prev.rustEdition === nextEdition && prev.executionBackend === nextBackend) {
+            return prev;
+          }
+          return { rustEdition: nextEdition, executionBackend: nextBackend };
+        });
+      }
+
+      // Track learner attempts on tasks & bug exercises (ignore external AI-stream execs)
+      let currentTaskAttemptCount = activeTaskMeta.id
+        ? taskAttemptsRef.current[activeTaskMeta.id] ?? 0
+        : 0;
+      if (!meta?.external) {
+        if (activeTaskMeta.id) {
+          currentTaskAttemptCount += 1;
+          const tid = activeTaskMeta.id;
+          taskAttemptsRef.current = {
+            ...taskAttemptsRef.current,
+            [tid]: currentTaskAttemptCount,
+          };
+          setTaskAttemptsById((prev) => ({
+            ...prev,
+            [tid]: (prev[tid] ?? 0) + 1,
+          }));
+        }
+        if (activeBugExerciseKey) {
+          const bugKey = activeBugExerciseKey;
+          setBugExerciseRunsByKey((prev) => ({
+            ...prev,
+            [bugKey]: (prev[bugKey] ?? 0) + 1,
+          }));
+        }
+      }
+
+      // Never pollute the learner's weakness profile when running unmodified intentional starter bugs
+      const normalizedRan = normalizeRustCacheKey(codeRan);
+      const isIntentionalStarterBug =
+        (activeMiniTask?.level === 'Fix the Error' &&
+          normalizedRan === normalizeRustCacheKey(activeMiniTask.starterCode)) ||
+        (!activeTaskMeta.id &&
+          activeDrill?.mode === 'fix-bug' &&
+          Boolean(activeDrill.starterCode) &&
+          normalizedRan === normalizeRustCacheKey(activeDrill.starterCode!));
+
+      const currentErrorCodes = new Set<string>(
+        !result.success && result.stderr
+          ? parseRustcStderr(result.stderr)
+              .filter((d) => d.severity === 'error' && Boolean(d.code))
+              .map((d) => d.code as string)
+          : []
+      );
+
+      // Selectively decay only error codes that actually disappeared compared to the previous failed run
+      if (!result.error && lastFailedErrorCodesRef.current.size > 0) {
+        const resolvedCodes = [...lastFailedErrorCodesRef.current].filter(
+          (code) => !currentErrorCodes.has(code)
+        );
+        if (resolvedCodes.length > 0) {
+          decayResolvedErrorCounts(resolvedCodes);
+        }
+      }
+
       if (!result.success && result.stderr) {
-        lastRunFailedRef.current = true;
-        recordDiagnosticsForAdaptiveDrills(result.stderr);
-      } else if (result.success && !result.error && lastRunFailedRef.current) {
-        lastRunFailedRef.current = false;
-        decayResolvedErrorCounts();
+        if (!isIntentionalStarterBug) {
+          recordDiagnosticsForAdaptiveDrills(result.stderr);
+          lastFailedErrorCodesRef.current = currentErrorCodes;
+        } else {
+          lastFailedErrorCodesRef.current = new Set();
+        }
+      } else if (result.success && !result.error) {
+        lastFailedErrorCodesRef.current = new Set();
       }
 
       if (!activeTaskMeta.id) {
@@ -213,12 +328,19 @@ export function App() {
 
       if (verification?.status === 'pass') {
         prefetchSingleDrillRef.current('scratch-challenge');
-        markTaskAndLessonPassed(verification.taskId);
+        const usedSyntaxHint = syntaxHintUsedByTaskIdRef.current.has(verification.taskId);
+        markTaskAndLessonPassed(verification.taskId, {
+          independence: usedSyntaxHint ? 'hint-assisted' : 'independent',
+          attempts: Math.max(1, currentTaskAttemptCount),
+          hintsUsed: usedSyntaxHint ? 1 : 0,
+        });
       }
     },
     [
+      activeBugExerciseKey,
       activeDrill,
       activeLesson,
+      activeMiniTask,
       activeTaskMeta.id,
       decayResolvedErrorCounts,
       markTaskAndLessonPassed,
@@ -299,6 +421,7 @@ export function App() {
     onSetDrillResponse: setDrillResponse,
     onAddQuirkQA: addQuirkQA,
     onRecordDrillTitle: recordDrillTitle,
+    onDrillPassed: recordDrillPass,
     onExecStreamEvent: applyExternalExecResult,
   });
 
@@ -376,7 +499,7 @@ export function App() {
     setDrillCheckResult(null);
     setTutorError(null);
     setTaskVerification(null);
-    lastRunFailedRef.current = false;
+    lastFailedErrorCodesRef.current = new Set();
   }, [setDrillCheckResult, setErrorExplanation, setTutorError]);
 
   const handleSelectLesson = useCallback(
@@ -623,6 +746,11 @@ export function App() {
       applyImportedProgress(backup);
       clearTransientCoachState();
       setQuirkError(null);
+      setTaskAttemptsById({});
+      taskAttemptsRef.current = {};
+      setBugExerciseRunsByKey({});
+      syntaxHintUsedByTaskIdRef.current.clear();
+      setMasteryNavRequest(null);
       setEditorResetEpoch((n) => n + 1);
     },
     [
@@ -640,6 +768,11 @@ export function App() {
     resetAllStoredProgress();
     clearTransientCoachState();
     setQuirkError(null);
+    setTaskAttemptsById({});
+    taskAttemptsRef.current = {};
+    setBugExerciseRunsByKey({});
+    syntaxHintUsedByTaskIdRef.current.clear();
+    setMasteryNavRequest(null);
     setEditorResetEpoch((n) => n + 1);
   }, [
     abortAllTutor,
@@ -648,6 +781,124 @@ export function App() {
     resetAllStoredProgress,
     setQuirkError,
   ]);
+
+  const handleSyntaxHintRevealed = useCallback((taskId: string) => {
+    syntaxHintUsedByTaskIdRef.current.add(taskId);
+  }, []);
+
+  const handleVerifyLessonMastery = useCallback(() => {
+    setLeftPaneTab('mastery');
+    setMobilePane('lesson');
+    setTutorError(null);
+    setQuirkError(null);
+    setMasteryNavRequest({
+      seq: Date.now(),
+      subTab: 'predict',
+      lessonIds: [activeLesson.id],
+      missedOnly: false,
+    });
+  }, [activeLesson.id, setQuirkError, setTutorError]);
+
+  const nextBestAction = useMemo(
+    () =>
+      computeNextBestAction({
+        lessons: DEFAULT_LESSONS,
+        activeLessonId: activeLesson.id,
+        completedLessons,
+        completedTaskIds,
+        errorCountsByLesson,
+        masteryStats,
+      }),
+    [
+      activeLesson.id,
+      completedLessons,
+      completedTaskIds,
+      errorCountsByLesson,
+      masteryStats,
+    ]
+  );
+
+  const handleExecuteNextBestAction = useCallback(
+    (action: NextBestAction) => {
+      if (action.kind === 'review-missed') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'predict',
+          missedOnly: true,
+        });
+        return;
+      }
+
+      if (action.kind === 'reinforce-skill') {
+        const targetLessons = action.skillFocus
+          ? [...SKILL_FOCUS_META[action.skillFocus].lessons]
+          : [action.lessonId];
+        setDrillConfig((prev) => ({
+          ...prev,
+          lessonIds: targetLessons,
+          skillFocus: action.skillFocus ?? 'auto',
+        }));
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'drills',
+          lessonIds: targetLessons,
+          skillFocus: action.skillFocus,
+        });
+        return;
+      }
+
+      if (action.kind === 'verify-lesson-mastery') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'predict',
+          lessonIds: [action.lessonId],
+          missedOnly: false,
+        });
+        return;
+      }
+
+      if (action.kind === 'continue-task') {
+        const targetLesson =
+          DEFAULT_LESSONS.find((l) => l.id === action.lessonId) ?? activeLesson;
+        if (targetLesson.id !== activeLesson.id) {
+          handleSelectLesson(targetLesson.id);
+        }
+        const targetTask = action.taskId
+          ? targetLesson.miniTasks.find((t) => t.id === action.taskId)
+          : targetLesson.miniTasks[0];
+        if (targetTask && targetLesson.id === activeLesson.id) {
+          handleLoadMiniTask(targetTask);
+        } else {
+          setLeftPaneTab('lesson');
+          setMobilePane('lesson');
+        }
+        return;
+      }
+
+      if (action.kind === 'next-lesson') {
+        handleSelectLesson(action.lessonId);
+        setLeftPaneTab('lesson');
+        setMobilePane('lesson');
+        return;
+      }
+
+      if (action.kind === 'timed-sprint') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'sprint',
+        });
+      }
+    },
+    [activeLesson, handleLoadMiniTask, handleSelectLesson]
+  );
 
   const handleNextLesson = useCallback(() => {
     const { next } = getAdjacentLessons(activeLesson.id);
@@ -803,6 +1054,12 @@ export function App() {
             onLoadLessonStarter={handleLoadLessonStarter}
             onPrefetchCode={handlePrefetchCode}
             onNextLesson={handleNextLesson}
+            onVerifyLessonMastery={handleVerifyLessonMastery}
+            nextBestAction={nextBestAction}
+            onExecuteNextBestAction={handleExecuteNextBestAction}
+            taskAttemptsById={taskAttemptsById}
+            onSyntaxHintRevealed={handleSyntaxHintRevealed}
+            masteryNavRequest={masteryNavRequest}
             masteryStats={masteryStats}
             onUpdateMasteryStats={setMasteryStats}
             drillConfig={drillConfig}
@@ -867,6 +1124,8 @@ export function App() {
               specWarnings={specWarnings}
               jumpRequest={jumpRequest}
               resetEpoch={editorResetEpoch}
+              rustRuntime={rustRuntime}
+              preFlightSuppression={preFlightSuppression}
               onChange={handleCodeChange}
               onRun={runRust}
               onFormat={handleFormatEditor}
@@ -906,6 +1165,7 @@ export function App() {
           >
             <CoachOutputPane
               lesson={activeLesson}
+              rustRuntime={rustRuntime}
               isRunningRust={isRunningRust}
               runSeq={runSeq}
               executeResult={executeResult}
@@ -914,6 +1174,7 @@ export function App() {
               taskVerification={taskVerification}
               hasNextTaskInLesson={Boolean(nextTaskInLesson)}
               onLoadNextTask={handleLoadNextTask}
+              onVerifyLessonMastery={handleVerifyLessonMastery}
               isTutorLoading={isTutorLoading}
               tutorLoadingMode={tutorLoadingMode}
               streamingText={streamingText}

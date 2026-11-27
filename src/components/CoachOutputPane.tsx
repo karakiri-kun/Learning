@@ -7,6 +7,7 @@ import type {
   LessonSpec,
   RustcDiagnostic,
   RustExecuteResult,
+  RustRuntimeInfo,
   TaskVerificationResult,
   TutorMode,
   TutorResponse,
@@ -14,6 +15,7 @@ import type {
 
 interface CoachOutputPaneProps {
   lesson: LessonSpec;
+  rustRuntime?: RustRuntimeInfo;
   isRunningRust: boolean;
   runSeq?: number;
   executeResult: RustExecuteResult | null;
@@ -22,6 +24,7 @@ interface CoachOutputPaneProps {
   taskVerification: TaskVerificationResult | null;
   hasNextTaskInLesson: boolean;
   onLoadNextTask: () => void;
+  onVerifyLessonMastery?: () => void;
   isTutorLoading: boolean;
   tutorLoadingMode: TutorMode | null;
   streamingText: string;
@@ -39,6 +42,7 @@ interface CoachOutputPaneProps {
 
 export const CoachOutputPane = memo(function CoachOutputPane({
   lesson,
+  rustRuntime,
   isRunningRust,
   runSeq = 0,
   executeResult,
@@ -47,6 +51,7 @@ export const CoachOutputPane = memo(function CoachOutputPane({
   taskVerification,
   hasNextTaskInLesson,
   onLoadNextTask,
+  onVerifyLessonMastery,
   isTutorLoading,
   tutorLoadingMode,
   streamingText,
@@ -126,6 +131,8 @@ export const CoachOutputPane = memo(function CoachOutputPane({
       {/* Pane Body */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         <CompilerOutputView
+          lessonId={lesson.id}
+          rustRuntime={rustRuntime}
           isRunningRust={isRunningRust}
           runSeq={runSeq}
           executeResult={executeResult}
@@ -136,6 +143,7 @@ export const CoachOutputPane = memo(function CoachOutputPane({
           drillCheckResult={drillCheckResult}
           hasNextTaskInLesson={hasNextTaskInLesson}
           onLoadNextTask={onLoadNextTask}
+          onVerifyLessonMastery={onVerifyLessonMastery}
           isTutorLoading={isTutorLoading}
           tutorLoadingMode={tutorLoadingMode}
           liveStreamBody={liveStreamBody}

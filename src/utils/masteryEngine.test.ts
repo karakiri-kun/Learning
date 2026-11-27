@@ -1,10 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { MASTERY_PREDICT_BANK } from '../data/masteryBank.ts';
 import { detectForbiddenRustConcepts } from './specGuard.ts';
 import {
+  buildTaskConceptualNudge,
+  computeNextBestAction,
+} from './learningCompass.ts';
+import {
   buildSprintDeck,
   classifyRustcOutcome,
+  computeSkillMasteryScore,
   computeSprintSummary,
   DEFAULT_MASTERY_STATS,
   evaluatePredictionAnswer,
@@ -14,12 +20,15 @@ import {
   getAvailableTiersForScope,
   getWeakMasterySkills,
   isSkillRelevantToLessons,
+  MISSED_REVIEW_COOLDOWN_MS,
   rankPredictQuestions,
   reconcileDrillConfigForLessons,
   reconcilePredictFilterState,
   reconcilePredictionWithRustc,
   recordCompletedSprint,
+  recordDrillPassOutcome,
   recordMasteryOutcome,
+  recordTaskCompletionEvidence,
   sanitizeMasteryStats,
   verifyPredictionAgainstRustc,
 } from './masteryEngine.ts';
@@ -242,25 +251,50 @@ test('computeSprintSummary, recordMasteryOutcome, recordCompletedSprint, and for
   assert.equal(summary.missedProperties.length, 1);
   assert.equal(summary.missedProperties[0].propertyTakeaway, 'Length N is part of [T; N].');
 
-  // Record miss -> enters missedQuestionIds -> later answered right -> removed from missedQuestionIds
+  // Record miss -> enters missedQuestionIds -> requires 2 clean recalls to clear spaced queue
+  const t0 = 1_700_000_000_000;
   let stats = recordMasteryOutcome(
     DEFAULT_MASTERY_STATS,
     { id: 'q2', skillFocus: 'array-types-bounds' },
-    false
+    false,
+    t0
   );
   assert.equal(stats.totalAnswered, 1);
   assert.equal(stats.totalCorrect, 0);
   assert.deepEqual(stats.missedQuestionIds, ['q2']);
+  assert.equal(stats.missedProgress?.q2?.consecutiveCorrect, 0);
+  assert.deepEqual(stats.seenQuestionIds, ['q2']);
 
+  // 1st correct recall advances spaced counter to 1/2 (does NOT clear on a single lucky guess)
   stats = recordMasteryOutcome(
     stats,
     { id: 'q2', skillFocus: 'array-types-bounds' },
-    true
+    true,
+    t0 + 60_000
   );
   assert.equal(stats.totalAnswered, 2);
   assert.equal(stats.totalCorrect, 1);
+  assert.deepEqual(stats.missedQuestionIds, ['q2']);
+  assert.equal(stats.missedProgress?.q2?.consecutiveCorrect, 1);
+  assert.equal(
+    stats.missedProgress?.q2?.nextReviewAt,
+    t0 + 60_000 + MISSED_REVIEW_COOLDOWN_MS
+  );
+
+  // 2nd correct recall clears q2 from missedQuestionIds & missedProgress
+  stats = recordMasteryOutcome(
+    stats,
+    { id: 'q2', skillFocus: 'array-types-bounds' },
+    true,
+    t0 + 60_000 + MISSED_REVIEW_COOLDOWN_MS
+  );
+  assert.equal(stats.totalAnswered, 3);
+  assert.equal(stats.totalCorrect, 2);
   assert.deepEqual(stats.missedQuestionIds, []);
-  assert.deepEqual(stats.bySkill['array-types-bounds'], { answered: 2, correct: 1 });
+  assert.equal(stats.missedProgress?.q2, undefined);
+  assert.equal(stats.bySkill['array-types-bounds']?.answered, 3);
+  assert.equal(stats.bySkill['array-types-bounds']?.correct, 2);
+  assert.deepEqual(stats.bySkill['array-types-bounds']?.recentOutcomes, [0, 1, 1]);
 
   stats = recordCompletedSprint(stats, summary);
   assert.equal(stats.sprintsCompleted, 1);
@@ -441,5 +475,211 @@ test('rankPredictQuestions gives every lesson 1..8 a distinct, pure single-lesso
     MASTERY_PREDICT_BANK.map((q) => q.id)
   );
 });
+
+test('computeSkillMasteryScore weights recent growth higher than early mistakes and decays stale skills after 7 days', () => {
+  const now = 1_750_000_000_000;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  // 5 early misses followed by 5 recent wins -> lifetime is 50%, but recency-weighted score recovers cleanly
+  const recovering = computeSkillMasteryScore(
+    {
+      answered: 10,
+      correct: 5,
+      recentOutcomes: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+      lastPracticedAt: now - 1000,
+    },
+    now
+  );
+  assert.equal(recovering.lifetimePct, 50);
+  assert.ok(
+    recovering.effectivePct > 65,
+    `Expected recency weighting to reward recent wins, got ${recovering.effectivePct}%`
+  );
+  assert.equal(recovering.isStaleReviewDue, false);
+
+  // A skill aced 28 days ago experiences forgetting decay and flags isStaleReviewDue
+  const stale = computeSkillMasteryScore(
+    {
+      answered: 6,
+      correct: 6,
+      recentOutcomes: [1, 1, 1, 1, 1, 1],
+      lastPracticedAt: now - 28 * DAY_MS,
+    },
+    now
+  );
+  assert.equal(stale.lifetimePct, 100);
+  assert.equal(stale.isStaleReviewDue, true);
+  assert.ok(
+    stale.effectivePct < 90 && stale.effectivePct >= 60,
+    `Expected forgetting decay between 60% and 90%, got ${stale.effectivePct}%`
+  );
+
+  // Stale skill surfaces in getWeakMasterySkills even though lifetime accuracy is 100%
+  const staleStats = sanitizeMasteryStats({
+    ...DEFAULT_MASTERY_STATS,
+    totalAnswered: 6,
+    totalCorrect: 6,
+    bySkill: {
+      'tuple-shape-unit': {
+        answered: 6,
+        correct: 6,
+        recentOutcomes: [1, 1, 1, 1, 1, 1],
+        lastPracticedAt: now - 28 * DAY_MS,
+      },
+    },
+  });
+  assert.deepEqual(getWeakMasterySkills(staleStats, 2, now), ['tuple-shape-unit']);
+});
+
+test('recordDrillPassOutcome credits solved AI drills idempotently and recordTaskCompletionEvidence preserves independent mastery', () => {
+  const now = 1_750_000_000_000;
+  const drill = {
+    mode: 'fix-bug' as const,
+    title: 'Fix Mutability Error on Counter',
+    explanation: 'Add mut to allow reassignment.',
+    lessonIds: [1],
+    skillFocus: 'mutability-shadowing' as const,
+  };
+
+  // Passing the drill credits solvedDrillIds and bySkill['mutability-shadowing']
+  const firstPass = recordDrillPassOutcome(DEFAULT_MASTERY_STATS, drill, now);
+  assert.equal(firstPass.newlyCredited, true);
+  assert.equal(firstPass.skill, 'mutability-shadowing');
+  assert.equal(firstPass.stats.solvedDrillIds?.length, 1);
+  assert.equal(firstPass.stats.bySkill['mutability-shadowing']?.drillsPassed, 1);
+  assert.equal(firstPass.stats.bySkill['mutability-shadowing']?.correct, 1);
+  assert.deepEqual(firstPass.stats.bySkill['mutability-shadowing']?.recentOutcomes, [1]);
+
+  // Re-running the same solved drill is idempotent (no duplicate credit)
+  const duplicatePass = recordDrillPassOutcome(firstPass.stats, drill, now + 5000);
+  assert.equal(duplicatePass.newlyCredited, false);
+  assert.equal(duplicatePass.stats.solvedDrillIds?.length, 1);
+  assert.equal(duplicatePass.stats.bySkill['mutability-shadowing']?.drillsPassed, 1);
+
+  // Task independence evidence never downgrades an earned 'independent' pass to 'manual'
+  let taskStats = recordTaskCompletionEvidence(duplicatePass.stats, 'l1-t1', {
+    independence: 'independent',
+    attempts: 1,
+    hintsUsed: 0,
+    completedAt: now,
+  });
+  assert.equal(taskStats.taskMastery?.['l1-t1']?.independence, 'independent');
+
+  taskStats = recordTaskCompletionEvidence(taskStats, 'l1-t1', {
+    independence: 'manual',
+    attempts: 0,
+    hintsUsed: 0,
+    completedAt: now + 1000,
+  });
+  assert.equal(taskStats.taskMastery?.['l1-t1']?.independence, 'independent');
+
+  // Hint-assisted pass can upgrade to independent when solved cleanly later
+  let upgraded = recordTaskCompletionEvidence(DEFAULT_MASTERY_STATS, 'l1-t2', {
+    independence: 'hint-assisted',
+    attempts: 3,
+    hintsUsed: 1,
+    completedAt: now,
+  });
+  assert.equal(upgraded.taskMastery?.['l1-t2']?.independence, 'hint-assisted');
+  upgraded = recordTaskCompletionEvidence(upgraded, 'l1-t2', {
+    independence: 'independent',
+    attempts: 1,
+    hintsUsed: 0,
+    completedAt: now + 2000,
+  });
+  assert.equal(upgraded.taskMastery?.['l1-t2']?.independence, 'independent');
+});
+
+test('computeNextBestAction prioritizes due misses, weak skills, incomplete tasks, mastery bridge, next lesson, and sprint', () => {
+  const now = 1_750_000_000_000;
+  const lesson1 = DEFAULT_LESSONS[0];
+
+  // 1. Fresh learner -> continue Step 1 of active lesson
+  const freshAction = computeNextBestAction({
+    lessons: DEFAULT_LESSONS,
+    activeLessonId: 1,
+    completedLessons: [],
+    completedTaskIds: [],
+    errorCountsByLesson: {},
+    masteryStats: DEFAULT_MASTERY_STATS,
+    now,
+  });
+  assert.equal(freshAction?.kind, 'continue-task');
+  assert.equal(freshAction?.taskId, lesson1.miniTasks[0].id);
+
+  // 2. Due missed question (past 10m cooldown) jumps to top priority
+  const withDueMiss = recordMasteryOutcome(
+    DEFAULT_MASTERY_STATS,
+    { id: MASTERY_PREDICT_BANK[0].id, skillFocus: MASTERY_PREDICT_BANK[0].skillFocus },
+    false,
+    now - 15 * 60 * 1000
+  );
+  const missAction = computeNextBestAction({
+    lessons: DEFAULT_LESSONS,
+    activeLessonId: 1,
+    completedLessons: [],
+    completedTaskIds: [],
+    errorCountsByLesson: {},
+    masteryStats: withDueMiss,
+    now,
+  });
+  assert.equal(missAction?.kind, 'review-missed');
+  assert.equal(missAction?.missedOnly, true);
+
+  // 3. All tasks of Lesson 1 done, not yet verified in Predict -> Mastery Bridge
+  const lesson1TaskIds = lesson1.miniTasks.map((t) => t.id);
+  const bridgeAction = computeNextBestAction({
+    lessons: DEFAULT_LESSONS,
+    activeLessonId: 1,
+    completedLessons: [1],
+    completedTaskIds: lesson1TaskIds,
+    errorCountsByLesson: {},
+    masteryStats: DEFAULT_MASTERY_STATS,
+    now,
+  });
+  assert.equal(bridgeAction?.kind, 'verify-lesson-mastery');
+  assert.equal(bridgeAction?.lessonId, 1);
+
+  // 4. Once Lesson 1 has been verified in Predict -> recommends Lesson 2
+  const lesson1PredictId = MASTERY_PREDICT_BANK.find((q) => q.lessons.includes(1))!.id;
+  const nextLessonAction = computeNextBestAction({
+    lessons: DEFAULT_LESSONS,
+    activeLessonId: 1,
+    completedLessons: [1],
+    completedTaskIds: lesson1TaskIds,
+    errorCountsByLesson: {},
+    masteryStats: {
+      ...DEFAULT_MASTERY_STATS,
+      seenQuestionIds: [lesson1PredictId],
+    },
+    now,
+  });
+  assert.equal(nextLessonAction?.kind, 'next-lesson');
+  assert.equal(nextLessonAction?.lessonId, 2);
+
+  // 5. All lessons completed & verified -> cross-lesson Timed Sprint
+  const allLessonIds = DEFAULT_LESSONS.map((l) => l.id);
+  const allTaskIds = DEFAULT_LESSONS.flatMap((l) => l.miniTasks.map((t) => t.id));
+  const sprintAction = computeNextBestAction({
+    lessons: DEFAULT_LESSONS,
+    activeLessonId: 1,
+    completedLessons: allLessonIds,
+    completedTaskIds: allTaskIds,
+    errorCountsByLesson: {},
+    masteryStats: {
+      ...DEFAULT_MASTERY_STATS,
+      seenQuestionIds: MASTERY_PREDICT_BANK.map((q) => q.id),
+    },
+    now,
+  });
+  assert.equal(sprintAction?.kind, 'timed-sprint');
+
+  // 6. Stage-1 conceptual nudge gives a spec cue without copying the raw task hint verbatim
+  const fixTask = lesson1.miniTasks.find((t) => t.level === 'Fix the Error')!;
+  const nudge = buildTaskConceptualNudge(fixTask, lesson1);
+  assert.ok(nudge.includes(lesson1.sections[0]));
+  assert.notEqual(nudge, fixTask.hint);
+});
+
 
 

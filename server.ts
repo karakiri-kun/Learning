@@ -12,6 +12,7 @@ import {
   isLoopbackAddress,
   resolveServerHost,
 } from './server/middleware/security.ts';
+import { isLocalRustcEnabled, resolveRustEdition } from './server/localRustc.ts';
 import { createRustRouter } from './server/routes/rustRoutes.ts';
 import { createTutorStreamRouter } from './server/routes/tutorStreamRoute.ts';
 import { createTutorDrillRouter } from './server/routes/tutorDrillRoute.ts';
@@ -79,7 +80,11 @@ async function createServer() {
 
   app.get('/api/health', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    res.json({ ok: true });
+    res.json({
+      ok: true,
+      rustEdition: resolveRustEdition(),
+      executionBackend: isLocalRustcEnabled() ? 'local-rustc' : 'rust-playground',
+    });
   });
 
   // Mount modular API routers

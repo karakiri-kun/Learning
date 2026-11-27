@@ -37,7 +37,9 @@ import { linter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import { tags } from '@lezer/highlight';
 import { runRustPreFlightLint } from '../utils/rustPreFlight';
 import type { ForbiddenMatch } from '../utils/specGuard';
-import type { RustcDiagnostic } from '../types/workbench';
+import type { RustcDiagnostic, RustRuntimeInfo } from '../types/workbench';
+
+type PreFlightMode = 'none' | 'quick-fixes' | 'all';
 
 interface CursorInfo {
   line: number;
@@ -48,9 +50,11 @@ interface CursorInfo {
 const EditorStatusBar = memo(function EditorStatusBar({
   subscribeCursor,
   initialTotalLines,
+  rustRuntime,
 }: {
   subscribeCursor: (listener: (info: CursorInfo) => void) => () => void;
   initialTotalLines: number;
+  rustRuntime: RustRuntimeInfo;
 }) {
   const [cursorInfo, setCursorInfo] = useState<CursorInfo>({
     line: 1,
@@ -60,10 +64,13 @@ const EditorStatusBar = memo(function EditorStatusBar({
 
   useEffect(() => subscribeCursor(setCursorInfo), [subscribeCursor]);
 
+  const backendLabel =
+    rustRuntime.executionBackend === 'local-rustc' ? 'local rustc' : 'Playground';
+
   return (
     <div className="h-7 px-4 border-t border-[#21242B] bg-[#15171B] flex items-center justify-between gap-4 text-[11px] text-[#7D8594] shrink-0 overflow-hidden">
       <span className="truncate whitespace-nowrap">
-        Rust 2021 · Shift+Alt+F format · Ctrl+/ comment
+        Rust {rustRuntime.rustEdition} ({backendLabel}) · Shift+Alt+F format · Ctrl+/ comment
       </span>
       <span className="font-mono tabular-nums whitespace-nowrap shrink-0">
         Ln {cursorInfo.line}, Col {cursorInfo.col} · {cursorInfo.totalLines}{' '}
@@ -82,6 +89,9 @@ interface RustEditorPaneProps {
   specWarnings: ForbiddenMatch[];
   jumpRequest: { line: number; seq: number } | null;
   resetEpoch?: number;
+  rustRuntime?: RustRuntimeInfo;
+  /** Controls pre-flight hint suppression during Fix-the-Error / fix-bug exercises so rustc is the first teacher. */
+  preFlightSuppression?: PreFlightMode;
   onChange: (value: string) => void;
   onRun: () => void;
   onFormat: () => void;
@@ -303,7 +313,8 @@ function buildCombinedDiagnostics(
   state: EditorState,
   rustcDiagnostics: RustcDiagnostic[],
   editedLines: ReadonlySet<number>,
-  onAskCoach?: () => void
+  onAskCoach?: () => void,
+  preFlightSuppression: PreFlightMode = 'none'
 ): { cmDiags: Diagnostic[]; errorLines: number[] } {
   const doc = state.doc;
   const activeRustc = rustcDiagnostics.filter(
@@ -316,6 +327,14 @@ function buildCombinedDiagnostics(
   const errorLines = activeRustc
     .filter((d) => d.severity === 'error' && d.line !== null)
     .map((d) => d.line as number);
+
+  // On bug-diagnosis exercises before the learner runs rustc, let rustc be the first teacher
+  if (preFlightSuppression === 'all') {
+    return {
+      cmDiags: rustcDiags,
+      errorLines,
+    };
+  }
 
   // Consult CodeMirror's live incremental Lezer Rust AST to verify comment/raw-string interiors
   const tree = syntaxTree(state);
@@ -338,6 +357,8 @@ function buildCombinedDiagnostics(
 
   const preFlight = runRustPreFlightLint(doc.toString());
   const preFlightDiags: Diagnostic[] = [];
+  const allowQuickFixes = preFlightSuppression === 'none';
+
   for (const issue of preFlight) {
     // Don't clutter lines that already show a real, unedited rustc diagnostic
     if (rustcLines.has(issue.line)) continue;
@@ -350,7 +371,7 @@ function buildCombinedDiagnostics(
     );
     // Double-check against Lezer AST so comments and raw strings never receive false pre-flight squiggles
     if (isInsideCommentOrRawString(from)) continue;
-    const fix = issue.quickFix;
+    const fix = allowQuickFixes ? issue.quickFix : undefined;
     preFlightDiags.push({
       from,
       to,
@@ -400,6 +421,8 @@ export const RustEditorPane = memo(function RustEditorPane({
   specWarnings,
   jumpRequest,
   resetEpoch = 0,
+  rustRuntime = { rustEdition: '2021', executionBackend: 'rust-playground' },
+  preFlightSuppression = 'none',
   onChange,
   onRun,
   onFormat,
@@ -419,6 +442,7 @@ export const RustEditorPane = memo(function RustEditorPane({
   const onAskCoachRef = useRef(onAskCoach);
   const isRunningRef = useRef(isRunning);
   const diagnosticsRef = useRef(diagnostics);
+  const preFlightSuppressionRef = useRef<PreFlightMode>(preFlightSuppression);
 
   const latestCursorRef = useRef<CursorInfo>({
     line: 1,
@@ -470,6 +494,14 @@ export const RustEditorPane = memo(function RustEditorPane({
     diagnosticsRef.current = diagnostics;
   }, [diagnostics]);
 
+  useEffect(() => {
+    preFlightSuppressionRef.current = preFlightSuppression;
+    const view = viewRef.current;
+    if (view) {
+      applyDiagnosticsToView(view);
+    }
+  }, [preFlightSuppression]);
+
   const [justFormatted, setJustFormatted] = useState<boolean>(false);
   const [justReset, setJustReset] = useState<boolean>(false);
   const formatTimerRef = useRef<number | null>(null);
@@ -506,7 +538,8 @@ export const RustEditorPane = memo(function RustEditorPane({
       view.state,
       diagnosticsRef.current,
       editedLinesRef.current,
-      onAskCoachRef.current ? () => onAskCoachRef.current?.() : undefined
+      onAskCoachRef.current ? () => onAskCoachRef.current?.() : undefined,
+      preFlightSuppressionRef.current
     );
     const diagTx = setDiagnostics(view.state, cmDiags);
     view.dispatch({
@@ -532,7 +565,8 @@ export const RustEditorPane = memo(function RustEditorPane({
           view.state,
           diagnosticsRef.current,
           editedLinesRef.current,
-          onAskCoachRef.current ? () => onAskCoachRef.current?.() : undefined
+          onAskCoachRef.current ? () => onAskCoachRef.current?.() : undefined,
+          preFlightSuppressionRef.current
         ).cmDiags,
       { delay: 220 }
     );
@@ -861,6 +895,7 @@ export const RustEditorPane = memo(function RustEditorPane({
       <EditorStatusBar
         subscribeCursor={subscribeCursor}
         initialTotalLines={code.split('\n').length}
+        rustRuntime={rustRuntime}
       />
     </section>
   );
