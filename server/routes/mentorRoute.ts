@@ -4,15 +4,19 @@ import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
 import { getLessonById } from '../../src/data/lessonRegistry.ts';
 import { SKILL_FOCUS_META } from '../../src/data/masteryBank.ts';
 import {
+  buildDeterministicMentorFallback,
   parseMentorStreamOutput,
   sanitizeMentorHistory,
+  type MentorAction,
   type MentorLearnerSnapshot,
 } from '../../src/utils/mentorEngine.ts';
+import { sanitizeCodeForPromptFence } from '../../src/utils/specGuard.ts';
 import { sanitizeRules } from '../tutorPrompts.ts';
+import { executeOnRustPlayground } from '../rustPlayground.ts';
+import { recordAiUsage, recordRouteSelection } from '../ai/telemetry.ts';
 import {
   acquireGeminiSlot,
   consumeStreamWithWatchdog,
-  formatGeminiError,
   getGeminiClient,
   isTransientError,
   modelCircuitBreaker,
@@ -21,6 +25,7 @@ import {
 } from '../ai/routing.ts';
 import type { GoogleGenAI } from '@google/genai';
 import type { CurriculumRules } from '../../src/types/workbench.ts';
+import type { RustExecVerifier } from '../aiRouter.ts';
 import type { ModelAttempt, ModelCircuitBreaker } from '../ai/routing.ts';
 
 export interface MentorRouterOptions {
@@ -28,6 +33,7 @@ export interface MentorRouterOptions {
   tutorLimiter: RequestHandler;
   aiClient?: GoogleGenAI;
   breaker?: ModelCircuitBreaker;
+  verifyExec?: RustExecVerifier;
   streamTimeouts?: {
     openMs?: number;
     chunkIdleMs?: number;
@@ -35,8 +41,8 @@ export interface MentorRouterOptions {
   };
 }
 
-function fenceUntrusted(label: string, text: string): string {
-  const cleaned = text.replace(/```/g, "'''").trim();
+function fenceUntrusted(label: string, text: string, maxLen = 3_500): string {
+  const cleaned = sanitizeCodeForPromptFence(text, maxLen).trim();
   return `<${label}>\n${cleaned}\n</${label}>`;
 }
 
@@ -293,6 +299,7 @@ export function createMentorRouter({
   tutorLimiter,
   aiClient,
   breaker = modelCircuitBreaker,
+  verifyExec = executeOnRustPlayground,
   streamTimeouts,
 }: MentorRouterOptions): Router {
   const openTimeoutMs = streamTimeouts?.openMs ?? 15_000;
@@ -358,10 +365,11 @@ export function createMentorRouter({
     };
 
     if (!ai) {
+      const fallback = buildDeterministicMentorFallback(snapshot, message);
       sendEvent({
-        type: 'error',
-        error:
-          'AI Mentor requires GEMINI_API_KEY on the server. Add your key in Settings > Secrets and try again.',
+        type: 'done',
+        response: fallback,
+        fallback: true,
       });
       endStream();
       return;
@@ -387,7 +395,6 @@ export function createMentorRouter({
 
     sendEvent({ type: 'status', message: 'Reviewing your progress and crafting guidance...' });
 
-    let lastErr: unknown = null;
     for (let i = 0; i < attempts.length; i++) {
       if (clientClosed) {
         endStream();
@@ -395,6 +402,7 @@ export function createMentorRouter({
       }
 
       const attempt = attempts[i];
+      recordRouteSelection(attempt.model);
       let releaseSlot: (() => void) | null = null;
       let streamedChars = 0;
 
@@ -411,12 +419,17 @@ export function createMentorRouter({
         upstreamAbort.signal.addEventListener('abort', onParentAbort, { once: true });
 
         try {
+          if (i > 0) {
+            sendEvent({ type: 'reset' });
+          }
+
           const stream = await withTimeout(
             ai.models.generateContentStream({
               model: attempt.model,
               contents: userPrompt,
               config: {
                 systemInstruction,
+                maxOutputTokens: 1100,
                 abortSignal: attemptController.signal,
                 ...(attempt.useThinking
                   ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
@@ -428,6 +441,11 @@ export function createMentorRouter({
           );
 
           let rawText = '';
+          let lastUsage: {
+            promptTokenCount?: number;
+            candidatesTokenCount?: number;
+            totalTokenCount?: number;
+          } | undefined;
           await consumeStreamWithWatchdog({
             stream,
             attemptController,
@@ -435,6 +453,9 @@ export function createMentorRouter({
             chunkIdleTimeoutMs,
             totalDeadlineMs: totalStreamTimeoutMs,
             onChunk: (chunk) => {
+              if (chunk.usageMetadata) {
+                lastUsage = chunk.usageMetadata;
+              }
               const delta = chunk.text ?? '';
               if (!delta) return;
               rawText += delta;
@@ -452,8 +473,34 @@ export function createMentorRouter({
             throw new Error('AI_EMPTY_RESPONSE');
           }
 
+          recordAiUsage(lastUsage);
           breaker.recordSuccess(attempt.model);
           const parsed = parseMentorStreamOutput(rawText);
+
+          // Empirically verify any load-code actions against rustc before presenting to learner
+          if (parsed.actions.some((a) => a.kind === 'load-code' && a.code)) {
+            const verifiedActions: MentorAction[] = [];
+            for (const action of parsed.actions) {
+              if (action.kind !== 'load-code' || !action.code) {
+                verifiedActions.push(action);
+                continue;
+              }
+              try {
+                const exec = await verifyExec(action.code, 4_500, 'high', upstreamAbort.signal);
+                if (exec.ok && exec.success) {
+                  verifiedActions.push({ ...action, compilerVerified: true });
+                } else if (!exec.ok) {
+                  // Verification backend unavailable/timed out: keep spec-guarded & formatted action
+                  verifiedActions.push(action);
+                }
+                // If exec.ok && !exec.success: snippet failed to compile or panicked -> strip it!
+              } catch {
+                verifiedActions.push(action);
+              }
+            }
+            parsed.actions = verifiedActions;
+          }
+
           sendEvent({
             type: 'done',
             response: parsed,
@@ -465,7 +512,6 @@ export function createMentorRouter({
           upstreamAbort.signal.removeEventListener('abort', onParentAbort);
         }
       } catch (err) {
-        lastErr = err;
         if (clientClosed || (err instanceof Error && err.message === 'CLIENT_ABORTED')) {
           endStream();
           return;
@@ -473,8 +519,10 @@ export function createMentorRouter({
         if (isTransientError(err)) {
           breaker.recordFailure(attempt.model);
         }
-        // Only retry fallback model if nothing streamed yet (avoid garbled double text)
-        if (streamedChars === 0 && i + 1 < attempts.length) {
+        if (i + 1 < attempts.length) {
+          if (streamedChars > 0) {
+            sendEvent({ type: 'reset' });
+          }
           sendEvent({ type: 'status', message: 'Switching to backup model...' });
           continue;
         }
@@ -484,9 +532,15 @@ export function createMentorRouter({
       }
     }
 
+    // All upstream model attempts failed: degrade gracefully to deterministic progress-aware mentor fallback
+    const fallback = buildDeterministicMentorFallback(snapshot, message);
     sendEvent({
-      type: 'error',
-      error: formatGeminiError(lastErr),
+      type: 'reset',
+    });
+    sendEvent({
+      type: 'done',
+      response: fallback,
+      fallback: true,
     });
     endStream();
   });

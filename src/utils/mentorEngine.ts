@@ -3,6 +3,7 @@ import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
 import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../data/masteryBank.ts';
 import { computeSkillMasteryScore, getWeakMasterySkills } from './masteryEngine.ts';
 import { computeNextBestAction, type NextBestAction } from './learningCompass.ts';
+import { formatRustCode } from './rustFormatter.ts';
 import { detectForbiddenRustConcepts } from './specGuard.ts';
 import { parseRustcStderr } from './rustcParser.ts';
 import type {
@@ -36,6 +37,7 @@ export interface MentorAction {
   missedOnly?: boolean;
   code?: string;
   codeTitle?: string;
+  compilerVerified?: boolean;
 }
 
 export interface MentorMessage {
@@ -46,6 +48,7 @@ export interface MentorMessage {
   specCitations?: string[];
   actions?: MentorAction[];
   followUpPrompts?: string[];
+  fallback?: boolean;
   createdAt: number;
 }
 
@@ -527,15 +530,25 @@ export function validateMentorActions(rawActions: unknown): MentorAction[] {
     } else if (kind === 'start-sprint') {
       valid.push({ kind: 'start-sprint', label, reason });
     } else if (kind === 'load-code') {
-      const code = typeof obj.code === 'string' ? obj.code.trim() : '';
-      if (!code || code.length > 1500 || !code.includes('fn main()')) continue;
+      const rawCode = typeof obj.code === 'string' ? obj.code.trim() : '';
+      if (!rawCode || rawCode.length > 1500 || !/\bfn\s+main\s*\(\s*\)/.test(rawCode)) continue;
+      const formatted = formatRustCode(rawCode);
+      if (!hasBalancedDelimiters(formatted)) continue;
       // Enforce Chapters 8 & 10 spec guard: never let Mentor load forbidden Rust concepts
-      if (detectForbiddenRustConcepts(code).length > 0) continue;
+      if (detectForbiddenRustConcepts(formatted).length > 0) continue;
       const codeTitle =
         typeof obj.codeTitle === 'string' && obj.codeTitle.trim().length > 0
           ? obj.codeTitle.trim().slice(0, 60)
           : 'Mentor Experiment';
-      valid.push({ kind: 'load-code', label, reason, code, codeTitle });
+      const compilerVerified = obj.compilerVerified === true ? true : undefined;
+      valid.push({
+        kind: 'load-code',
+        label,
+        reason,
+        code: formatted,
+        codeTitle,
+        ...(compilerVerified ? { compilerVerified: true } : {}),
+      });
     }
 
     if (valid.length >= 3) break;
@@ -544,12 +557,214 @@ export function validateMentorActions(rawActions: unknown): MentorAction[] {
   return valid;
 }
 
+function hasBalancedDelimiters(code: string): boolean {
+  const stack: string[] = [];
+  let inString = false;
+  let inLineComment = false;
+  for (let i = 0; i < code.length; i++) {
+    const ch = code[i];
+    const next = code[i + 1];
+    if (inLineComment) {
+      if (ch === '\n') inLineComment = false;
+      continue;
+    }
+    if (inString) {
+      if (ch === '\\' && next !== undefined) {
+        i++;
+        continue;
+      }
+      if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      inLineComment = true;
+      i++;
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+      continue;
+    }
+    if (ch === '{' || ch === '(' || ch === '[') {
+      stack.push(ch);
+    } else if (ch === '}' || ch === ')' || ch === ']') {
+      const open = stack.pop();
+      if (
+        (ch === '}' && open !== '{') ||
+        (ch === ')' && open !== '(') ||
+        (ch === ']' && open !== '[')
+      ) {
+        return false;
+      }
+    }
+  }
+  return stack.length === 0 && !inString;
+}
+
 export interface ParsedMentorResponse {
   title: string;
   content: string;
   specCitations: string[];
   actions: MentorAction[];
   followUpPrompts: string[];
+  fallback?: boolean;
+}
+
+/**
+ * Generates a deterministic, telemetry-aware Mentor coaching response when Gemini is offline
+ * or experiences an upstream outage so the learner always receives actionable guidance.
+ */
+export function buildDeterministicMentorFallback(
+  snapshot: Partial<MentorLearnerSnapshot>,
+  userMessage = ''
+): ParsedMentorResponse {
+  const activeLessonId =
+    typeof snapshot.activeLessonId === 'number' && VALID_LESSON_IDS.has(snapshot.activeLessonId)
+      ? snapshot.activeLessonId
+      : 1;
+  const lesson = DEFAULT_LESSONS.find((l) => l.id === activeLessonId) ?? DEFAULT_LESSONS[0];
+  const actions: MentorAction[] = [];
+  const citations = [...lesson.sections].slice(0, 3);
+
+  // 1. Active compiler error in latest run
+  if (
+    snapshot.latestRunSummary?.status === 'error' &&
+    snapshot.latestRunSummary.errorCodes &&
+    snapshot.latestRunSummary.errorCodes.length > 0
+  ) {
+    const errCode = snapshot.latestRunSummary.errorCodes[0];
+    if (snapshot.activeTask && VALID_TASK_IDS.has(snapshot.activeTask.id)) {
+      actions.push({
+        kind: 'load-task',
+        label: `Focus Step ${snapshot.activeTask.stepNumber}`,
+        reason: `Resolve ${errCode} on ${snapshot.activeTask.title}`,
+        lessonId: activeLessonId,
+        taskId: snapshot.activeTask.id,
+      });
+    }
+    actions.push({
+      kind: 'open-predict',
+      label: `Predict Lesson ${activeLessonId}`,
+      reason: `Reinforce ${lesson.shortLabel} type & syntax rules`,
+      lessonId: activeLessonId,
+      missedOnly: false,
+    });
+    return {
+      title: `Diagnose ${errCode} in Lesson ${activeLessonId}`,
+      content: `Your latest \`rustc\` run triggered \`${errCode}\` in Lesson ${lesson.id} (${lesson.title}). Compare the exact types and mutability bindings on the highlighted line against ${lesson.sections.join(', ')}. Fix the binding or operator rule directly in the editor and re-run \`rustc\` to verify.`,
+      specCitations: citations,
+      actions: validateMentorActions(actions),
+      followUpPrompts: [
+        `What rule in ${lesson.sections[0] ?? 'the spec'} governs ${errCode}?`,
+        `Give me a cold Predict check on Lesson ${activeLessonId}`,
+      ],
+      fallback: true,
+    };
+  }
+
+  // 2. Due spaced-repetition missed questions
+  if ((snapshot.dueMissedCount ?? 0) > 0) {
+    actions.push({
+      kind: 'open-predict',
+      label: `Review ${snapshot.dueMissedCount} Due Miss${snapshot.dueMissedCount === 1 ? '' : 'es'}`,
+      reason: 'Lock in spaced-repetition recall',
+      missedOnly: true,
+    });
+  }
+
+  // 3. Active incomplete guided task
+  if (snapshot.activeTask && !snapshot.activeTask.completed && VALID_TASK_IDS.has(snapshot.activeTask.id)) {
+    actions.push({
+      kind: 'load-task',
+      label: `Continue Step ${snapshot.activeTask.stepNumber}`,
+      reason: snapshot.activeTask.title,
+      lessonId: activeLessonId,
+      taskId: snapshot.activeTask.id,
+    });
+    actions.push({
+      kind: 'open-predict',
+      label: `Predict Lesson ${activeLessonId}`,
+      reason: 'Warm up with a cold mental-model check',
+      lessonId: activeLessonId,
+      missedOnly: false,
+    });
+    return {
+      title: `Coach for Lesson ${activeLessonId} · Step ${snapshot.activeTask.stepNumber}`,
+      content: `You are working on Step ${snapshot.activeTask.stepNumber} ("${snapshot.activeTask.title}") in Lesson ${lesson.id}. Focus on the goal: ${snapshot.activeTask.goal} Try solving it without unlocking the Stage 2 syntax pattern so it counts toward independent mastery.`,
+      specCitations: citations,
+      actions: validateMentorActions(actions),
+      followUpPrompts: [
+        `Test my Lesson ${activeLessonId} recall in Predict rustc`,
+        'Audit my overall mastery profile',
+      ],
+      fallback: true,
+    };
+  }
+
+  // 4. Completed lesson still unverified in Predict rustc
+  if (snapshot.unverifiedCompletedLessons && snapshot.unverifiedCompletedLessons.length > 0) {
+    const unverifiedId = snapshot.unverifiedCompletedLessons[0];
+    actions.push({
+      kind: 'open-predict',
+      label: `Verify Lesson ${unverifiedId} Cold`,
+      reason: 'Pass 1 cold Predict check to verify recall',
+      lessonId: unverifiedId,
+      missedOnly: false,
+    });
+  }
+
+  // 5. Weak skill drill recommendation
+  if (snapshot.weakSkills && snapshot.weakSkills.length > 0) {
+    const topWeak = snapshot.weakSkills[0];
+    const meta = SKILL_FOCUS_META[topWeak];
+    if (meta) {
+      actions.push({
+        kind: 'generate-drill',
+        label: `Drill ${meta.shortLabel}`,
+        reason: 'Turn your lowest skill score into fluency',
+        drillMode: 'scratch-challenge',
+        lessonIds: [...meta.lessons],
+        skillFocus: topWeak,
+        difficulty: 'edge-case',
+      });
+    }
+  }
+
+  // 6. Default next task or timed sprint push
+  if (actions.length === 0) {
+    const firstTask = lesson.miniTasks[0];
+    if (firstTask) {
+      actions.push({
+        kind: 'load-task',
+        label: `Start Lesson ${lesson.id} Step 1`,
+        reason: firstTask.title,
+        lessonId: lesson.id,
+        taskId: firstTask.id,
+      });
+    }
+    actions.push({
+      kind: 'start-sprint',
+      label: 'Run Timed Sprint',
+      reason: 'Benchmark your speed across Chapters 8 & 10',
+    });
+  }
+
+  const completedTasks = snapshot.completedTaskCount ?? 0;
+  const totalTasks = snapshot.totalTaskCount ?? 24;
+  const independentTasks = snapshot.independentTaskCount ?? 0;
+  const promptHint = userMessage ? ` for "${userMessage.slice(0, 60)}"` : '';
+
+  return {
+    title: `Mastery Plan · Lesson ${lesson.id} (${lesson.shortLabel})`,
+    content: `Here is your live mastery readout${promptHint}: you have completed ${completedTasks}/${totalTasks} guided tasks (${independentTasks} independent) and ${snapshot.completedLessonIds?.length ?? 0}/${snapshot.totalLessons ?? DEFAULT_LESSONS.length} lessons. Pick one of the targeted workbench actions below to keep pushing your Rust Reference fluency.`,
+    specCitations: citations,
+    actions: validateMentorActions(actions),
+    followUpPrompts: [
+      `Challenge me on Lesson ${lesson.id} edge cases`,
+      'What should I practice next to reach 90%+ mastery?',
+    ],
+    fallback: true,
+  };
 }
 
 export function parseMentorStreamOutput(rawText: string): ParsedMentorResponse {

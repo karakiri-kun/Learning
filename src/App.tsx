@@ -604,30 +604,45 @@ export function App() {
     }
   }, [activeLesson.id, activeTaskMeta.id, setCodeByLesson, setCodeByTaskId]);
 
-  const handleLoadMiniTask = useCallback(
-    (task: MiniTask) => {
+  const handleLoadTaskForLesson = useCallback(
+    (task: MiniTask, targetLessonId: number = activeLesson.id) => {
+      if (targetLessonId !== activeLesson.id) {
+        abortAllTutor();
+        setQuirkError(null);
+        setActiveLessonId(targetLessonId);
+      }
       clearExecution();
       const restoredCode = codeByTaskIdRef.current[task.id] ?? task.starterCode;
       setCodeByLesson((prev) => ({
         ...prev,
-        [activeLesson.id]: restoredCode,
+        [targetLessonId]: restoredCode,
       }));
       setActiveTaskByLesson((prev) => ({
         ...prev,
-        [activeLesson.id]: { id: task.id, label: `Step ${task.stepNumber}: ${task.title}` },
+        [targetLessonId]: { id: task.id, label: `Step ${task.stepNumber}: ${task.title}` },
       }));
-      setActiveDrill(null);
+      setActiveDrill(null, targetLessonId);
       clearTransientCoachState();
       setMobilePane('editor');
     },
     [
+      abortAllTutor,
       activeLesson.id,
       clearExecution,
       clearTransientCoachState,
       setActiveDrill,
+      setActiveLessonId,
       setActiveTaskByLesson,
       setCodeByLesson,
+      setQuirkError,
     ]
+  );
+
+  const handleLoadMiniTask = useCallback(
+    (task: MiniTask) => {
+      handleLoadTaskForLesson(task, activeLesson.id);
+    },
+    [activeLesson.id, handleLoadTaskForLesson]
   );
 
   const handleLoadLessonStarter = useCallback(() => {
@@ -773,6 +788,7 @@ export function App() {
       syntaxHintUsedByTaskIdRef.current.clear();
       setMasteryNavRequest(null);
       setEditorResetEpoch((n) => n + 1);
+      clearMentorHistoryRef.current();
     },
     [
       abortAllTutor,
@@ -891,15 +907,16 @@ export function App() {
       if (action.kind === 'continue-task') {
         const targetLesson =
           DEFAULT_LESSONS.find((l) => l.id === action.lessonId) ?? activeLesson;
-        if (targetLesson.id !== activeLesson.id) {
-          handleSelectLesson(targetLesson.id);
-        }
         const targetTask = action.taskId
           ? targetLesson.miniTasks.find((t) => t.id === action.taskId)
           : targetLesson.miniTasks[0];
-        if (targetTask && targetLesson.id === activeLesson.id) {
-          handleLoadMiniTask(targetTask);
+        if (targetTask) {
+          handleLoadTaskForLesson(targetTask, targetLesson.id);
+          setLeftPaneTab('lesson');
         } else {
+          if (targetLesson.id !== activeLesson.id) {
+            handleSelectLesson(targetLesson.id);
+          }
           setLeftPaneTab('lesson');
           setMobilePane('lesson');
         }
@@ -922,7 +939,7 @@ export function App() {
         });
       }
     },
-    [activeLesson, handleLoadMiniTask, handleSelectLesson]
+    [activeLesson, handleLoadTaskForLesson, handleSelectLesson]
   );
 
   const mentorSnapshot = useMemo(
@@ -988,26 +1005,8 @@ export function App() {
           activeLesson;
         const targetTask = targetLesson.miniTasks.find((t) => t.id === action.taskId);
         if (!targetTask) return;
-        if (targetLesson.id !== activeLesson.id) {
-          setActiveLessonId(targetLesson.id);
-        }
-        clearExecution();
-        const restoredCode = codeByTaskIdRef.current[targetTask.id] ?? targetTask.starterCode;
-        setCodeByLesson((prev) => ({
-          ...prev,
-          [targetLesson.id]: restoredCode,
-        }));
-        setActiveTaskByLesson((prev) => ({
-          ...prev,
-          [targetLesson.id]: {
-            id: targetTask.id,
-            label: `Step ${targetTask.stepNumber}: ${targetTask.title}`,
-          },
-        }));
-        setActiveDrill(null);
-        clearTransientCoachState();
+        handleLoadTaskForLesson(targetTask, targetLesson.id);
         setLeftPaneTab('lesson');
-        setMobilePane('editor');
         return;
       }
 

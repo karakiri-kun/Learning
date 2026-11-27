@@ -86,7 +86,7 @@ const PROMPT_INJECTION_PATTERNS = [
   /ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions?/gi,
   /disregard\s+(?:all\s+)?(?:previous|prior|system)\s+(?:instructions?|rules?)/gi,
   /you\s+are\s+now\s+(?:in\s+)?(?:developer|jailbreak|unrestricted)\s+mode/gi,
-  /<\s*\/?\s*(?:system|curriculum_rules|learner_question|untrusted_code|instructions?)\s*[^>]*>/gi,
+  /<\s*\/?\s*(?:system|curriculum_rules|learner_question|untrusted_code|untrusted_learner_message|untrusted_editor_code|instructions?)\s*[^>]*>/gi,
 ];
 
 /**
@@ -110,7 +110,7 @@ export function sanitizeCodeForPromptFence(code: string, maxLen = 8000): string 
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/```/g, '` ` `')
     .replace(
-      /<\s*\/?\s*(?:system|curriculum_rules|learner_question|untrusted_code|instructions?)\s*[^>]*>/gi,
+      /<\s*\/?\s*(?:system|curriculum_rules|learner_question|untrusted_code|untrusted_learner_message|untrusted_editor_code|instructions?)\s*[^>]*>/gi,
       '[filtered-tag]'
     )
     .slice(0, maxLen);

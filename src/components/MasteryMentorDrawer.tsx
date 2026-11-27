@@ -121,6 +121,9 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
     actionTimerRef.current = window.setTimeout(() => {
       setExecutedActionKey(null);
     }, 1800);
+    if (typeof window !== 'undefined' && !window.matchMedia('(min-width: 1024px)').matches) {
+      onClose();
+    }
   };
 
   return (
