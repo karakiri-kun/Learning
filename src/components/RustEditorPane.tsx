@@ -70,7 +70,7 @@ const EditorStatusBar = memo(function EditorStatusBar({
   return (
     <div className="h-7 px-4 border-t border-[#21242B] bg-[#15171B] flex items-center justify-between gap-4 text-[11px] text-[#7D8594] shrink-0 overflow-hidden">
       <span className="truncate whitespace-nowrap">
-        Rust {rustRuntime.rustEdition} ({backendLabel}) · Shift+Alt+F format · Ctrl+/ comment
+        Rust {rustRuntime.rustEdition} ({backendLabel}) · Shift+Alt+F format · Ctrl+/ comment · Ctrl+Shift+M mentor
       </span>
       <span className="font-mono tabular-nums whitespace-nowrap shrink-0">
         Ln {cursorInfo.line}, Col {cursorInfo.col} · {cursorInfo.totalLines}{' '}
@@ -92,10 +92,12 @@ interface RustEditorPaneProps {
   rustRuntime?: RustRuntimeInfo;
   /** Controls pre-flight hint suppression during Fix-the-Error / fix-bug exercises so rustc is the first teacher. */
   preFlightSuppression?: PreFlightMode;
+  canRestoreLastPass?: boolean;
   onChange: (value: string) => void;
   onRun: () => void;
   onFormat: () => void;
   onReset: () => void;
+  onRestoreLastPass?: () => void;
   onAskCoach?: () => void;
 }
 
@@ -423,10 +425,12 @@ export const RustEditorPane = memo(function RustEditorPane({
   resetEpoch = 0,
   rustRuntime = { rustEdition: '2021', executionBackend: 'rust-playground' },
   preFlightSuppression = 'none',
+  canRestoreLastPass = false,
   onChange,
   onRun,
   onFormat,
   onReset,
+  onRestoreLastPass,
   onAskCoach,
 }: RustEditorPaneProps) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -504,13 +508,16 @@ export const RustEditorPane = memo(function RustEditorPane({
 
   const [justFormatted, setJustFormatted] = useState<boolean>(false);
   const [justReset, setJustReset] = useState<boolean>(false);
+  const [justRestoredPass, setJustRestoredPass] = useState<boolean>(false);
   const formatTimerRef = useRef<number | null>(null);
   const resetTimerRef = useRef<number | null>(null);
+  const restorePassTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
       if (formatTimerRef.current) window.clearTimeout(formatTimerRef.current);
       if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
+      if (restorePassTimerRef.current) window.clearTimeout(restorePassTimerRef.current);
     };
   }, []);
 
@@ -531,6 +538,14 @@ export const RustEditorPane = memo(function RustEditorPane({
     setJustReset(true);
     if (resetTimerRef.current) window.clearTimeout(resetTimerRef.current);
     resetTimerRef.current = window.setTimeout(() => setJustReset(false), 1100);
+  };
+
+  const handleRestorePassClick = () => {
+    if (!onRestoreLastPass) return;
+    onRestoreLastPass();
+    setJustRestoredPass(true);
+    if (restorePassTimerRef.current) window.clearTimeout(restorePassTimerRef.current);
+    restorePassTimerRef.current = window.setTimeout(() => setJustRestoredPass(false), 1100);
   };
 
   const applyDiagnosticsToView = (view: EditorView) => {
@@ -831,9 +846,27 @@ export const RustEditorPane = memo(function RustEditorPane({
             <span className="hidden sm:inline">{justFormatted ? 'Formatted' : 'Format'}</span>
           </button>
 
+          {(canRestoreLastPass || justRestoredPass) && onRestoreLastPass && (
+            <button
+              type="button"
+              onClick={handleRestorePassClick}
+              title="Restore your last verified passing code for this step"
+              aria-label="Restore last passing code"
+              className={`tactile-surface px-2.5 py-1.5 text-xs font-medium rounded-[4px] border flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                justRestoredPass
+                  ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/45'
+                  : 'text-emerald-300/90 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/35'
+              }`}
+            >
+              <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              <span>{justRestoredPass ? 'Pass Restored' : 'Restore Pass'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleResetClick}
+            title="Reset editor back to original starter template"
             className={`tactile-surface px-3 py-1.5 text-xs font-medium rounded-[4px] border flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               justReset
                 ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/45'

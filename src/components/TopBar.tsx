@@ -45,6 +45,11 @@ export const TopBar = memo(function TopBar({
           onClick={onToggleMentor}
           aria-expanded={isMentorOpen}
           aria-label={isMentorOpen ? 'Close AI Mentor' : 'Open AI Mentor'}
+          title={
+            isMentorOpen
+              ? 'Close AI Mastery Mentor (Ctrl+Shift+M)'
+              : 'Open AI Mastery Mentor (Ctrl+Shift+M)'
+          }
           className={`tactile-surface px-2.5 sm:px-3.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B] ${
             isMentorOpen
               ? 'bg-[#282221] text-white border-[#E05A2B]/70'

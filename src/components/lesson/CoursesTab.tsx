@@ -1,6 +1,5 @@
 import { memo, useMemo } from 'react';
 import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
-import { normalizeRustCacheKey } from '../../utils/codeCacheKey';
 import type { LessonSpec } from '../../types/workbench';
 
 interface CoursesTabProps {
@@ -8,7 +7,7 @@ interface CoursesTabProps {
   lessons: LessonSpec[];
   completedLessons: number[];
   completedTaskIds: string[];
-  codeByLesson: Record<number, string>;
+  modifiedLessonIds?: ReadonlySet<number>;
   errorCountsByLesson: Record<number, Record<string, number>>;
   onSelectLessonFromList: (lessonId: number) => void;
   onPrefetchLesson?: (lessonId: number) => void;
@@ -21,7 +20,7 @@ export const CoursesTab = memo(function CoursesTab({
   lessons,
   completedLessons,
   completedTaskIds,
-  codeByLesson,
+  modifiedLessonIds,
   errorCountsByLesson,
   onSelectLessonFromList,
   onPrefetchLesson,
@@ -114,10 +113,7 @@ export const CoursesTab = memo(function CoursesTab({
           const doneSteps = item.miniTasks.filter((t) =>
             completedTaskIds.includes(t.id)
           ).length;
-          const savedCode = codeByLesson[item.id];
-          const isModified =
-            typeof savedCode === 'string' &&
-            normalizeRustCacheKey(savedCode) !== normalizeRustCacheKey(item.starterCode);
+          const isModified = Boolean(modifiedLessonIds?.has(item.id));
           const topErrorEntry = Object.entries(errorCountsByLesson[item.id] ?? {})
             .filter(([, count]) => count > 0)
             .sort((a, b) => b[1] - a[1])[0];

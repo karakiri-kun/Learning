@@ -25,7 +25,7 @@ function parseInlineTokens(text: string): ReactNode[] {
       nodes.push(
         <code
           key={key++}
-          className="px-1 py-0.5 rounded bg-[#1E222B] border border-[#2C3140] font-mono text-[0.9em] text-[#F3C69F]"
+          className="px-1 py-0.5 rounded bg-[#1E222B] border border-[#2C3140] font-mono text-[0.9em] text-[#F3C69F] break-words [overflow-wrap:anywhere]"
         >
           {match[1]}
         </code>

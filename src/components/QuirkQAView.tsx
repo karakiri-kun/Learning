@@ -5,6 +5,7 @@ import {
   Bot,
   ChevronDown,
   ChevronUp,
+  Compass,
   CornerDownRight,
   Loader2,
   MessageSquarePlus,
@@ -34,6 +35,7 @@ interface QuirkQAViewProps {
   onAskQuirk: (question: string, options?: AskQuirkOptions) => void;
   onClearQuirkHistory: (scope?: 'lesson' | 'all') => void;
   onCancelQuirk?: () => void;
+  onEscalateToMentor?: (prompt: string) => void;
 }
 
 interface QuirkThread {
@@ -56,6 +58,7 @@ export const QuirkQAView = memo(function QuirkQAView({
   onAskQuirk,
   onClearQuirkHistory,
   onCancelQuirk,
+  onEscalateToMentor,
 }: QuirkQAViewProps) {
   const [quirkInput, setQuirkInput] = useState<string>('');
   const [showStarterQuirks, setShowStarterQuirks] = useState<boolean>(false);
@@ -239,13 +242,13 @@ export const QuirkQAView = memo(function QuirkQAView({
         </div>
 
         <p className="text-[11px] text-[#8B92A0] truncate">
-          Ask why Rust behaves a certain way — grounded in Lesson {lesson.id} &amp; your editor
+          Quick Reference §8 &amp; §10 rule lookup · Synced with your AI Mentor
         </p>
       </div>
 
       {/* Scrollable Chat Transcript */}
       <div
-        className="flex-1 overflow-y-auto px-4 py-4 space-y-4 min-h-0"
+        className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 space-y-4 min-h-0"
         aria-label="Rust Quirk Chat Transcript"
       >
         {/* Welcome / Empty Chat State */}
@@ -254,12 +257,16 @@ export const QuirkQAView = memo(function QuirkQAView({
             <div className="p-3.5 rounded-md bg-[#1B1E25] border border-[#2A2E38] space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#F5F7FA]">
                 <Sparkles className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-                <span>Ask Anything About Rust Reference Ch. 8 &amp; 10</span>
+                <span>Fast Spec Q&amp;A (Rust Reference Ch. 8 &amp; 10)</span>
               </div>
               <p className="text-xs leading-relaxed text-[#B4BAC6]">
-                Wondering why a syntax rule exists, why <code className="font-mono text-[#7DD3FC]">rustc</code>{' '}
-                rejected a line, or what happens under the hood? Pick a common Lesson {lesson.id}{' '}
-                quirk below or type your own question at the bottom.
+                Use <strong className="text-[#ECEEF2]">Quirks</strong> for quick conceptual
+                &ldquo;why does Rust do this?&rdquo; lookups on{' '}
+                <code className="font-mono text-[#7DD3FC]">rustc</code> rules. Every question you
+                ask here is shared with your{' '}
+                <strong className="text-[#ECEEF2]">AI Mentor</strong> (top right,{' '}
+                <code className="font-mono text-[#F3C69F]">Ctrl+Shift+M</code>) so your study coach
+                can turn it into targeted practice.
               </p>
             </div>
 
@@ -324,13 +331,13 @@ export const QuirkQAView = memo(function QuirkQAView({
 
                     <article
                       aria-label="Coach Quirk Answer"
-                      className={`flex-1 min-w-0 p-3.5 rounded-md bg-[#131518] border space-y-2.5 ${
+                      className={`flex-1 min-w-0 overflow-hidden p-3.5 rounded-md bg-[#131518] border space-y-2.5 ${
                         isCurrentThread ? 'border-[#2E3442]' : 'border-[#252933]'
                       }`}
                     >
                       <div className="space-y-1">
                         <div className="flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-[11px] font-mono text-[#E05A2B]">
+                          <span className="text-[11px] font-mono text-[#E05A2B] break-words min-w-0">
                             {item.lessonId &&
                             (historyScope === 'all' || item.lessonId !== lesson.id)
                               ? `Lesson ${item.lessonId} · `
@@ -353,12 +360,12 @@ export const QuirkQAView = memo(function QuirkQAView({
                             </button>
                           )}
                         </div>
-                        <h3 className="text-[13.5px] font-semibold text-[#F5F7FA] leading-snug">
+                        <h3 className="text-[13.5px] font-semibold text-[#F5F7FA] leading-snug break-words">
                           <InlineFormattedText text={item.title} />
                         </h3>
                       </div>
 
-                      <p className="text-[13px] leading-relaxed text-[#CFD4DF] whitespace-pre-line">
+                      <p className="text-[13px] leading-relaxed text-[#CFD4DF] whitespace-pre-line break-words">
                         <InlineFormattedText text={item.answer} />
                       </p>
 
@@ -373,12 +380,29 @@ export const QuirkQAView = memo(function QuirkQAView({
                                 <span className="font-mono text-[#E05A2B] tabular-nums shrink-0">
                                   {tipIdx + 1}.
                                 </span>
-                                <span>
+                                <span className="break-words min-w-0">
                                   <InlineFormattedText text={tip} />
                                 </span>
                               </li>
                             ))}
                           </ul>
+                        </div>
+                      )}
+
+                      {onEscalateToMentor && (
+                        <div className="pt-2 border-t border-[#222630] flex items-center justify-end">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onEscalateToMentor(
+                                `Turn this Rust quirk ("${item.title}") into a concrete mastery challenge or experiment in my editor.`
+                              )
+                            }
+                            className="px-2.5 py-1 text-[11px] font-medium text-[#D4D9E2] hover:text-white bg-[#1B1F28] hover:bg-[#242936] border border-[#2E3442] rounded-[4px] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                          >
+                            <Compass className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                            <span>Practice this in AI Mentor</span>
+                          </button>
                         </div>
                       )}
                     </article>

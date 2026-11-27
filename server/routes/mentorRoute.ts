@@ -169,6 +169,17 @@ function sanitizeSnapshot(raw: unknown): Partial<MentorLearnerSnapshot> {
             lessonId: safeNum((obj.nextBestAction as Record<string, unknown>).lessonId, 1),
           }
         : null,
+    recentQuirkQuestions: Array.isArray(obj.recentQuirkQuestions)
+      ? obj.recentQuirkQuestions
+          .filter((q): q is Record<string, unknown> => Boolean(q && typeof q === 'object'))
+          .slice(-4)
+          .map((q) => ({
+            lessonId: safeNum(q.lessonId, 1),
+            question: String(q.question ?? '').trim().slice(0, 180),
+            title: String(q.title ?? '').trim().slice(0, 120),
+          }))
+          .filter((q) => q.question.length > 0)
+      : [],
   };
 }
 
@@ -207,7 +218,7 @@ export function buildMentorSystemInstruction(rules: CurriculumRules): string {
     'TITLE: <short 3-7 word coaching headline>',
     '<concise, personalized coaching prose addressing their exact progress and pushing their next mastery move>',
     '---CITATIONS---',
-    '<optional 1-3 Rust Reference section citations, one per line, e.g. §10.1.2>',
+    '<optional 1-3 canonical Rust Reference section codes ONLY, one per line, e.g. §10.1.2 or §8.2.4>',
     '---ACTIONS---',
     '<JSON array of 1 to 3 executable workbench actions matching the schema below>',
     '[{"kind":"load-task","label":"Load Step 2","reason":"Practice let mut independently","taskId":"l1-t2"},',
@@ -245,6 +256,13 @@ export function buildMentorUserPrompt(params: {
       ? snapshot.topCompilerErrors.map((e) => `${e.code} (x${e.count})`).join(', ')
       : 'None recorded.';
 
+  const quirkSummary =
+    snapshot.recentQuirkQuestions && snapshot.recentQuirkQuestions.length > 0
+      ? snapshot.recentQuirkQuestions
+          .map((q) => `L${q.lessonId} "${q.question.replace(/\n+/g, ' ')}" (${q.title})`)
+          .join(' | ')
+      : '';
+
   const historyBlock =
     history.length > 0
       ? [
@@ -269,6 +287,7 @@ export function buildMentorUserPrompt(params: {
     `- Weak/Priority Skills: ${(snapshot.weakSkills ?? []).join(', ') || 'none'}`,
     `- Stale Skills (>7d): ${(snapshot.staleSkills ?? []).join(', ') || 'none'}`,
     `- Frequent Compiler Diagnostics: ${errorSummary}`,
+    quirkSummary ? `- Recent Spec Q&A (Quirks) Asked by Learner: ${quirkSummary}` : '',
     snapshot.activeTask
       ? `- Currently Loaded Task: ${snapshot.activeTask.id} (Step ${snapshot.activeTask.stepNumber}: "${snapshot.activeTask.title}") | Completed=${snapshot.activeTask.completed} | Attempts=${snapshot.activeTask.attempts} | UsedSyntaxHint=${snapshot.activeTask.usedSyntaxHint} | Goal: ${snapshot.activeTask.goal}`
       : snapshot.activeDrill

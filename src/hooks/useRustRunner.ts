@@ -4,14 +4,26 @@ import { normalizeRustCacheKey } from '../utils/codeCacheKey';
 import { clampClientOutput, executeRustWithFallback } from '../utils/rustExecuteClient';
 import type { RustExecuteResult } from '../types/workbench';
 
-const EXEC_CACHE_SESSION_KEY = 'rbw.execCache.v1';
+const EXEC_CACHE_SESSION_KEY = 'rbw.execCache.v2';
 const MAX_CLIENT_EXEC_CACHE = 40;
 const SESSION_FLUSH_DELAY_MS = 400;
 
 type CachedExecEntry = Pick<RustExecuteResult, 'success' | 'stdout' | 'stderr'>;
 
+/**
+ * Builds an edition-scoped client execution cache key so switching Rust editions
+ * (e.g. 2021 -> 2024) never serves stale cached stdout/stderr from a prior edition.
+ */
+export function buildClientExecCacheKey(edition: string | undefined, code: string): string {
+  const normalizedCode = normalizeRustCacheKey(code);
+  if (!normalizedCode) return '';
+  const safeEdition = (edition ?? '2021').trim() || '2021';
+  return `${safeEdition}|${normalizedCode}`;
+}
+
 function loadExecCacheFromSession(): Map<string, CachedExecEntry> {
   const map = new Map<string, CachedExecEntry>();
+  if (typeof window === 'undefined') return map;
   try {
     const raw = window.sessionStorage.getItem(EXEC_CACHE_SESSION_KEY);
     if (!raw) return map;
@@ -21,6 +33,7 @@ function loadExecCacheFromSession(): Map<string, CachedExecEntry> {
       if (
         Array.isArray(item) &&
         typeof item[0] === 'string' &&
+        item[0].includes('|') &&
         item[1] &&
         typeof item[1] === 'object'
       ) {
@@ -45,6 +58,7 @@ function loadExecCacheFromSession(): Map<string, CachedExecEntry> {
 }
 
 function saveExecCacheToSession(map: Map<string, CachedExecEntry>): void {
+  if (typeof window === 'undefined') return;
   try {
     window.sessionStorage.setItem(EXEC_CACHE_SESSION_KEY, JSON.stringify([...map.entries()]));
   } catch {
@@ -66,6 +80,7 @@ function saveExecCacheToSession(map: Map<string, CachedExecEntry>): void {
 
 interface UseRustRunnerParams {
   latestCodeRef: MutableRefObject<string>;
+  rustEdition?: string;
   onBeforeRun: () => void;
   onAfterRun: (
     codeRan: string,
@@ -76,6 +91,7 @@ interface UseRustRunnerParams {
 
 export function useRustRunner({
   latestCodeRef,
+  rustEdition = '2021',
   onBeforeRun,
   onAfterRun,
 }: UseRustRunnerParams) {
@@ -84,7 +100,18 @@ export function useRustRunner({
   const [isRunningRust, setIsRunningRust] = useState<boolean>(false);
   const [runSeq, setRunSeq] = useState<number>(0);
 
-  const execCacheRef = useRef<Map<string, CachedExecEntry>>(loadExecCacheFromSession());
+  // Lazy ref initialization: avoids synchronous sessionStorage.getItem + JSON.parse on every render
+  const execCacheRef = useRef<Map<string, CachedExecEntry> | null>(null);
+  const getExecCache = useCallback((): Map<string, CachedExecEntry> => {
+    if (execCacheRef.current === null) {
+      execCacheRef.current = loadExecCacheFromSession();
+    }
+    return execCacheRef.current;
+  }, []);
+
+  const rustEditionRef = useRef<string>(rustEdition);
+  rustEditionRef.current = rustEdition;
+
   const warmedSnippetsRef = useRef<Set<string>>(new Set());
   const warmInFlightRef = useRef<Set<string>>(new Set());
   const rustAbortRef = useRef<AbortController | null>(null);
@@ -101,7 +128,7 @@ export function useRustRunner({
       window.clearTimeout(flushTimerRef.current);
       flushTimerRef.current = null;
     }
-    if (!cacheDirtyRef.current) return;
+    if (!cacheDirtyRef.current || execCacheRef.current === null) return;
     cacheDirtyRef.current = false;
     saveExecCacheToSession(execCacheRef.current);
   }, []);
@@ -113,7 +140,7 @@ export function useRustRunner({
     }
     flushTimerRef.current = window.setTimeout(() => {
       flushTimerRef.current = null;
-      if (!cacheDirtyRef.current) return;
+      if (!cacheDirtyRef.current || execCacheRef.current === null) return;
       cacheDirtyRef.current = false;
       saveExecCacheToSession(execCacheRef.current);
     }, SESSION_FLUSH_DELAY_MS);
@@ -133,8 +160,10 @@ export function useRustRunner({
   const storeClientExecCache = useCallback(
     (code: string, res: RustExecuteResult) => {
       if (res.error) return;
-      const key = normalizeRustCacheKey(code);
-      const map = execCacheRef.current;
+      const effectiveEdition = res.edition ?? rustEditionRef.current;
+      const key = buildClientExecCacheKey(effectiveEdition, code);
+      if (!key) return;
+      const map = getExecCache();
       if (map.has(key)) map.delete(key);
       map.set(key, {
         success: res.success,
@@ -147,7 +176,7 @@ export function useRustRunner({
       }
       scheduleExecCacheFlush();
     },
-    [scheduleExecCacheFlush]
+    [getExecCache, scheduleExecCacheFlush]
   );
 
   const applyExternalExecResult = useCallback(
@@ -168,67 +197,74 @@ export function useRustRunner({
     setLastCompiledCode(null);
   }, []);
 
-  const warmSnippetsOnServer = useCallback((codes: string[]) => {
-    const freshEntries: Array<{ code: string; key: string }> = [];
-    for (const c of codes) {
-      const key = normalizeRustCacheKey(c);
-      if (
-        !key ||
-        execCacheRef.current.has(key) ||
-        warmedSnippetsRef.current.has(key) ||
-        warmInFlightRef.current.has(key)
-      ) {
-        continue;
+  const warmSnippetsOnServer = useCallback(
+    (codes: string[]) => {
+      const cache = getExecCache();
+      const edition = rustEditionRef.current;
+      const freshEntries: Array<{ code: string; key: string }> = [];
+      for (const c of codes) {
+        const key = buildClientExecCacheKey(edition, c);
+        if (
+          !key ||
+          cache.has(key) ||
+          warmedSnippetsRef.current.has(key) ||
+          warmInFlightRef.current.has(key)
+        ) {
+          continue;
+        }
+        warmInFlightRef.current.add(key);
+        freshEntries.push({ code: c, key });
+        if (freshEntries.length >= 4) break;
       }
-      warmInFlightRef.current.add(key);
-      freshEntries.push({ code: c, key });
-      if (freshEntries.length >= 4) break;
-    }
-    if (freshEntries.length === 0) return;
+      if (freshEntries.length === 0) return;
 
-    fetch('/api/rust/warm', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ codes: freshEntries.map((e) => e.code) }),
-    })
-      .then((res) => {
-        if (!res.ok) return;
-        const warmed = warmedSnippetsRef.current;
-        for (const { key } of freshEntries) {
-          warmed.add(key);
-          if (warmed.size > 64) {
-            const oldest = warmed.values().next().value;
-            if (oldest !== undefined) warmed.delete(oldest);
+      fetch('/api/rust/warm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codes: freshEntries.map((e) => e.code) }),
+      })
+        .then((res) => {
+          if (!res.ok) return;
+          const warmed = warmedSnippetsRef.current;
+          for (const { key } of freshEntries) {
+            warmed.add(key);
+            if (warmed.size > 64) {
+              const oldest = warmed.values().next().value;
+              if (oldest !== undefined) warmed.delete(oldest);
+            }
           }
-        }
-      })
-      .catch(() => {
-        // non-fatal background optimization; keys remain eligible for retry later
-      })
-      .finally(() => {
-        for (const { key } of freshEntries) {
-          warmInFlightRef.current.delete(key);
-        }
-      });
-  }, []);
+        })
+        .catch(() => {
+          // non-fatal background optimization; keys remain eligible for retry later
+        })
+        .finally(() => {
+          for (const { key } of freshEntries) {
+            warmInFlightRef.current.delete(key);
+          }
+        });
+    },
+    [getExecCache]
+  );
 
   // Stable across every keystroke (reads latestCodeRef.current)
   const runRust = useCallback(async () => {
     const codeToRun = latestCodeRef.current;
-    const cacheKey = normalizeRustCacheKey(codeToRun);
+    const cacheKey = buildClientExecCacheKey(rustEditionRef.current, codeToRun);
+    const cache = getExecCache();
 
-    // 1. Instant 0 ms client-side LRU cache hit (survives reloads via sessionStorage)
-    const cachedHit = execCacheRef.current.get(cacheKey);
-    if (cachedHit) {
+    // 1. Instant 0 ms edition-scoped client-side LRU cache hit (survives reloads via sessionStorage)
+    const cachedHit = cacheKey ? cache.get(cacheKey) : undefined;
+    if (cachedHit && cacheKey) {
       rustAbortRef.current?.abort();
       rustAbortRef.current = null;
       setIsRunningRust(false);
-      execCacheRef.current.delete(cacheKey);
-      execCacheRef.current.set(cacheKey, cachedHit);
+      cache.delete(cacheKey);
+      cache.set(cacheKey, cachedHit);
       const instantResult: RustExecuteResult = {
         ...cachedHit,
         durationMs: 0,
         cached: true,
+        edition: rustEditionRef.current,
       };
       onBeforeRunRef.current();
       setExecuteResult(instantResult);
@@ -272,7 +308,7 @@ export function useRustRunner({
         setIsRunningRust(false);
       }
     }
-  }, [latestCodeRef, storeClientExecCache]);
+  }, [getExecCache, latestCodeRef, storeClientExecCache]);
 
   return {
     executeResult,

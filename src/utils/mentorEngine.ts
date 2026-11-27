@@ -13,6 +13,7 @@ import type {
   DrillSkillFocus,
   LessonSpec,
   MasteryStats,
+  QuirkQAItem,
   RustExecuteResult,
 } from '../types/workbench.ts';
 
@@ -106,6 +107,11 @@ export interface MentorLearnerSnapshot {
     stderrPreview?: string;
   };
   nextBestAction: NextBestAction | null;
+  recentQuirkQuestions?: Array<{
+    lessonId: number;
+    question: string;
+    title: string;
+  }>;
 }
 
 export interface MentorNudge {
@@ -137,6 +143,7 @@ export function buildMentorLearnerSnapshot(params: {
   masteryStats: MasteryStats;
   executeResult: RustExecuteResult | null;
   isOutputStale: boolean;
+  allQuirkHistory?: readonly QuirkQAItem[];
   now?: number;
 }): MentorLearnerSnapshot {
   const {
@@ -152,6 +159,7 @@ export function buildMentorLearnerSnapshot(params: {
     masteryStats,
     executeResult,
     isOutputStale,
+    allQuirkHistory = [],
     now = Date.now(),
   } = params;
 
@@ -308,6 +316,11 @@ export function buildMentorLearnerSnapshot(params: {
     topCompilerErrors,
     latestRunSummary,
     nextBestAction,
+    recentQuirkQuestions: allQuirkHistory.slice(-4).map((q) => ({
+      lessonId: q.lessonId ?? activeLesson.id,
+      question: (q.question ?? '').slice(0, 180),
+      title: (q.title ?? '').slice(0, 120),
+    })),
   };
 }
 
@@ -723,6 +736,47 @@ export function buildDeterministicMentorFallback(
   };
 }
 
+export function normalizeMentorCitations(raw: unknown): string[] {
+  const tokens: string[] = [];
+  if (typeof raw === 'string') {
+    tokens.push(...raw.split(/[\n,·]/));
+  } else if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item === 'string') {
+        tokens.push(...item.split(/[\n,·]/));
+      }
+    }
+  }
+
+  const normalized: string[] = [];
+  for (const token of tokens) {
+    const cleaned = token.replace(/^[-*•\s]+/, '').trim();
+    if (!cleaned) continue;
+
+    // Extract canonical Rust Reference section identifiers (e.g. "§8.2.4 Logical Operators" -> "§8.2.4")
+    const sectionMatches = [...cleaned.matchAll(/(?:§|sec(?:tion)?\s*)?(\d+(?:\.\d+)+)/gi)];
+    if (sectionMatches.length > 0) {
+      for (const match of sectionMatches) {
+        const ref = `§${match[1]}`;
+        if (!normalized.includes(ref)) {
+          normalized.push(ref);
+        }
+      }
+      continue;
+    }
+
+    // Fallback for non-numeric short citations (capped tightly so they never overflow card headers)
+    if (cleaned.length >= 2) {
+      const compact = cleaned.length > 18 ? `${cleaned.slice(0, 17).trimEnd()}…` : cleaned;
+      if (!normalized.includes(compact)) {
+        normalized.push(compact);
+      }
+    }
+  }
+
+  return normalized.slice(0, 4);
+}
+
 export function parseMentorStreamOutput(rawText: string): ParsedMentorResponse {
   const normalized = rawText.replace(/\r\n/g, '\n').trim();
 
@@ -753,16 +807,7 @@ export function parseMentorStreamOutput(rawText: string): ParsedMentorResponse {
     .replace(/---(?:CITATIONS|ACTIONS|FOLLOWUPS)---[\s\S]*$/i, '')
     .trim();
 
-  const specCitations = citationsRaw
-    ? [
-        ...new Set(
-          citationsRaw
-            .split(/[\n,]/)
-            .map((s) => s.replace(/^[-*•\s]+/, '').trim())
-            .filter((s) => s.length >= 2 && s.length <= 40)
-        ),
-      ].slice(0, 5)
-    : [];
+  const specCitations = citationsRaw ? normalizeMentorCitations(citationsRaw) : [];
 
   let actions: MentorAction[] = [];
   if (actionsRaw) {
@@ -801,6 +846,71 @@ export function parseMentorStreamOutput(rawText: string): ParsedMentorResponse {
     actions,
     followUpPrompts,
   };
+}
+
+export function sanitizeStoredMentorMessages(
+  raw: unknown,
+  maxMessages = 30
+): MentorMessage[] {
+  if (!Array.isArray(raw)) return [];
+  const sanitized: MentorMessage[] = [];
+
+  for (let i = 0; i < raw.length; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const role = obj.role === 'user' || obj.role === 'mentor' ? obj.role : null;
+    const content =
+      typeof obj.content === 'string' ? obj.content.trim().slice(0, 6000) : '';
+    if (!role || !content) continue;
+
+    const id =
+      typeof obj.id === 'string' && obj.id.trim().length > 0
+        ? obj.id.trim().slice(0, 80)
+        : `${role}-${i}-${Date.now()}`;
+    const createdAt =
+      typeof obj.createdAt === 'number' && Number.isFinite(obj.createdAt)
+        ? obj.createdAt
+        : Date.now();
+
+    if (role === 'user') {
+      sanitized.push({
+        id,
+        role: 'user',
+        content,
+        createdAt,
+      });
+      continue;
+    }
+
+    const title =
+      typeof obj.title === 'string' && obj.title.trim().length > 0
+        ? obj.title.trim().slice(0, 90)
+        : 'Mastery Guidance';
+    const specCitations = normalizeMentorCitations(obj.specCitations);
+    const actions = Array.isArray(obj.actions) ? validateMentorActions(obj.actions) : [];
+    const followUpPrompts = Array.isArray(obj.followUpPrompts)
+      ? obj.followUpPrompts
+          .filter((p): p is string => typeof p === 'string')
+          .map((p) => p.trim())
+          .filter((p) => p.length >= 4 && p.length <= 120)
+          .slice(0, 3)
+      : [];
+
+    sanitized.push({
+      id,
+      role: 'mentor',
+      title,
+      content,
+      ...(specCitations.length > 0 ? { specCitations } : {}),
+      ...(actions.length > 0 ? { actions } : {}),
+      ...(followUpPrompts.length > 0 ? { followUpPrompts } : {}),
+      ...(obj.fallback === true ? { fallback: true } : {}),
+      createdAt,
+    });
+  }
+
+  return sanitized.slice(-maxMessages);
 }
 
 export function sanitizeMentorHistory(

@@ -3,6 +3,8 @@ import type { MutableRefObject } from 'react';
 import { consumeSseStream } from '../utils/sseParser';
 import {
   cleanMentorStreamingPreview,
+  normalizeMentorCitations,
+  sanitizeStoredMentorMessages,
   type MentorAction,
   type MentorLearnerSnapshot,
   type MentorMessage,
@@ -10,32 +12,22 @@ import {
 } from '../utils/mentorEngine';
 import type { CurriculumRules } from '../types/workbench';
 
-const MENTOR_HISTORY_KEY = 'rbw.mentorHistory.v1';
+export const MENTOR_HISTORY_KEY = 'rbw.mentorHistory.v1';
 const MAX_STORED_MESSAGES = 30;
 
-function loadStoredMentorMessages(): MentorMessage[] {
+export function loadStoredMentorMessages(): MentorMessage[] {
   if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(MENTOR_HISTORY_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(
-        (m): m is MentorMessage =>
-          Boolean(m) &&
-          typeof m === 'object' &&
-          (m.role === 'user' || m.role === 'mentor') &&
-          typeof m.id === 'string' &&
-          typeof m.content === 'string'
-      )
-      .slice(-MAX_STORED_MESSAGES);
+    return sanitizeStoredMentorMessages(parsed, MAX_STORED_MESSAGES);
   } catch {
     return [];
   }
 }
 
-function persistMentorMessages(messages: MentorMessage[]): void {
+export function persistMentorMessages(messages: MentorMessage[]): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(
@@ -97,6 +89,18 @@ export function useMasteryMentor({
     persistMentorMessages([]);
   }, [cancelMentor]);
 
+  const replaceHistory = useCallback(
+    (incoming: unknown) => {
+      cancelMentor();
+      const sanitized = sanitizeStoredMentorMessages(incoming, MAX_STORED_MESSAGES);
+      setMessages(sanitized);
+      setError(null);
+      setLastFailedPrompt(null);
+      persistMentorMessages(sanitized);
+    },
+    [cancelMentor]
+  );
+
   const sendMessage = useCallback(
     async (rawText: string, options?: { isRetry?: boolean }) => {
       const trimmed = rawText.trim();
@@ -128,7 +132,11 @@ export function useMasteryMentor({
           content: trimmed,
           createdAt: now,
         };
-        setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), userMsg]);
+        setMessages((prev) => {
+          const next = [...prev.slice(-(MAX_STORED_MESSAGES - 1)), userMsg];
+          persistMentorMessages(next);
+          return next;
+        });
       }
 
       setIsLoading(true);
@@ -215,14 +223,18 @@ export function useMasteryMentor({
           role: 'mentor',
           title: parsed.title,
           content: parsed.content,
-          specCitations: parsed.specCitations,
+          specCitations: normalizeMentorCitations(parsed.specCitations),
           actions: parsed.actions as MentorAction[],
           followUpPrompts: parsed.followUpPrompts,
           fallback: parsed.fallback,
           createdAt: Date.now(),
         };
 
-        setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), mentorMsg]);
+        setMessages((prev) => {
+          const next = [...prev.slice(-(MAX_STORED_MESSAGES - 1)), mentorMsg];
+          persistMentorMessages(next);
+          return next;
+        });
         setStreamingText('');
         setStatusText('');
       } catch (err) {
@@ -258,6 +270,7 @@ export function useMasteryMentor({
     sendMessage,
     cancelMentor,
     clearHistory,
+    replaceHistory,
     retryLastPrompt,
   };
 }

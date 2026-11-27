@@ -14,6 +14,10 @@ import {
   normalizeImportedBackupState,
   toggleLessonInList,
 } from '../utils/progressState';
+import {
+  loadStoredMentorMessages,
+  persistMentorMessages,
+} from './useMasteryMentor';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type {
@@ -32,6 +36,7 @@ const STORAGE_KEYS = {
   completedTasks: 'rbw.completedTasks.v2',
   codeByLesson: 'rbw.codeByLesson.v2',
   codeByTaskId: 'rbw.codeByTaskId.v1',
+  lastPassingCodeByTaskId: 'rbw.lastPassingCodeByTaskId.v1',
   rules: 'rbw.curriculumRules.v1',
   activeTaskByLesson: 'rbw.activeTaskByLesson.v1',
   activeDrillByLesson: 'rbw.activeDrillByLesson.v1',
@@ -144,6 +149,27 @@ export function useWorkbenchProgress() {
         const clean: Record<string, string> = {};
         for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
           if (typeof v === 'string') clean[k] = v;
+        }
+        return clean;
+      },
+      onQuotaExceeded: evictDisposableStorage,
+    }
+  );
+
+  // Per-step verified passing code snapshot so learners can freely experiment after passing
+  // a task or drill and 1-click "Restore Pass" without losing their working solution.
+  const [lastPassingCodeByTaskId, setLastPassingCodeByTaskId] = useDebouncedLocalStorage<
+    Record<string, string>
+  >(
+    STORAGE_KEYS.lastPassingCodeByTaskId,
+    {},
+    {
+      delayMs: 250,
+      parse: (raw) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        const clean: Record<string, string> = {};
+        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+          if (typeof v === 'string' && v.trim().length > 0) clean[k] = v;
         }
         return clean;
       },
@@ -525,8 +551,22 @@ export function useWorkbenchProgress() {
     [setCompletedTaskIds, setMasteryStats]
   );
 
+  const recordPassingSnippet = useCallback(
+    (key: string, passingCode: string) => {
+      if (!key || !passingCode.trim()) return;
+      setLastPassingCodeByTaskId((prev) =>
+        prev[key] === passingCode ? prev : { ...prev, [key]: passingCode }
+      );
+    },
+    [setLastPassingCodeByTaskId]
+  );
+
   const markTaskAndLessonPassed = useCallback(
-    (taskId: string, evidence?: Omit<TaskMasteryEvidence, 'completedAt'>) => {
+    (
+      taskId: string,
+      evidence?: Omit<TaskMasteryEvidence, 'completedAt'>,
+      passingCode?: string
+    ) => {
       const { nextTaskIds, nextCompletedLessons, lessonNewlyCompleted } =
         computeTaskAndLessonCompletion({
           completedTaskIds: completionStateRef.current.completedTaskIds,
@@ -543,6 +583,11 @@ export function useWorkbenchProgress() {
         completionStateRef.current.completedLessons = nextCompletedLessons;
         setCompletedLessons(nextCompletedLessons);
       }
+      if (passingCode && passingCode.trim().length > 0) {
+        setLastPassingCodeByTaskId((prev) =>
+          prev[taskId] === passingCode ? prev : { ...prev, [taskId]: passingCode }
+        );
+      }
       if (evidence) {
         setMasteryStats((prev) =>
           recordTaskCompletionEvidence(prev, taskId, {
@@ -552,10 +597,17 @@ export function useWorkbenchProgress() {
         );
       }
     },
-    [activeLesson, setCompletedLessons, setCompletedTaskIds, setMasteryStats]
+    [
+      activeLesson,
+      setCompletedLessons,
+      setCompletedTaskIds,
+      setLastPassingCodeByTaskId,
+      setMasteryStats,
+    ]
   );
 
   const exportProgress = useCallback((): WorkbenchProgressBackup => {
+    const storedMentor = loadStoredMentorMessages();
     return {
       schema: 'rust-workbench-progress.v1',
       exportedAt: new Date().toISOString(),
@@ -564,12 +616,16 @@ export function useWorkbenchProgress() {
       completedTaskIds,
       codeByLesson,
       codeByTaskId,
+      ...(Object.keys(lastPassingCodeByTaskId).length > 0
+        ? { lastPassingCodeByTaskId }
+        : {}),
       quirkHistoryByLesson,
       activeTaskByLesson,
       errorCountsByLesson,
       recentDrillTitlesByLesson,
       masteryStats,
       rules,
+      ...(storedMentor.length > 0 ? { mentorHistory: storedMentor } : {}),
     };
   }, [
     activeLessonId,
@@ -577,6 +633,7 @@ export function useWorkbenchProgress() {
     completedTaskIds,
     codeByLesson,
     codeByTaskId,
+    lastPassingCodeByTaskId,
     quirkHistoryByLesson,
     activeTaskByLesson,
     errorCountsByLesson,
@@ -593,6 +650,7 @@ export function useWorkbenchProgress() {
       setCompletedTaskIds(normalized.completedTaskIds);
       setCodeByLesson(normalized.codeByLesson);
       setCodeByTaskId(normalized.codeByTaskId);
+      setLastPassingCodeByTaskId(normalized.lastPassingCodeByTaskId);
       setQuirkHistoryByLesson(normalized.quirkHistoryByLesson);
       setActiveTaskByLesson(normalized.activeTaskByLesson);
       setActiveDrillByLesson(normalized.activeDrillByLesson);
@@ -602,6 +660,7 @@ export function useWorkbenchProgress() {
       setMasteryStats(normalized.masteryStats);
       setSyntaxHintUsedTaskIds([]);
       setTaskAttemptsById({});
+      persistMentorMessages(normalized.mentorHistory);
       if (normalized.rules) {
         setRules(normalized.rules);
       }
@@ -616,6 +675,7 @@ export function useWorkbenchProgress() {
       setCompletedTaskIds,
       setDrillResponseByLesson,
       setErrorCountsByLesson,
+      setLastPassingCodeByTaskId,
       setMasteryStats,
       setQuirkHistoryByLesson,
       setRecentDrillTitlesByLesson,
@@ -631,6 +691,7 @@ export function useWorkbenchProgress() {
     setCompletedTaskIds([]);
     setCodeByLesson(buildInitialCodeMap());
     setCodeByTaskId({});
+    setLastPassingCodeByTaskId({});
     setActiveTaskByLesson(buildInitialActiveTaskMap());
     setActiveDrillByLesson({});
     setDrillResponseByLesson({});
@@ -640,6 +701,7 @@ export function useWorkbenchProgress() {
     setMasteryStats(DEFAULT_MASTERY_STATS);
     setSyntaxHintUsedTaskIds([]);
     setTaskAttemptsById({});
+    persistMentorMessages([]);
   }, [
     setActiveDrillByLesson,
     setActiveLessonId,
@@ -650,6 +712,7 @@ export function useWorkbenchProgress() {
     setCompletedTaskIds,
     setDrillResponseByLesson,
     setErrorCountsByLesson,
+    setLastPassingCodeByTaskId,
     setMasteryStats,
     setQuirkHistoryByLesson,
     setRecentDrillTitlesByLesson,
@@ -701,6 +764,8 @@ export function useWorkbenchProgress() {
     setCodeByLesson,
     codeByTaskId,
     setCodeByTaskId,
+    lastPassingCodeByTaskId,
+    recordPassingSnippet,
     currentCode,
     activeTaskByLesson,
     setActiveTaskByLesson,

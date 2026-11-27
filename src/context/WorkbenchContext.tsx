@@ -67,12 +67,14 @@ function useWorkbenchController() {
     setMasteryStats,
     syntaxHintUsedTaskIds,
     taskAttemptsById,
+    lastPassingCodeByTaskId,
     learnerProgress,
     progressSummary,
     addQuirkQA,
     clearQuirkHistory,
     recordDrillTitle,
     recordDrillPass,
+    recordPassingSnippet,
     markSyntaxHintUsed,
     incrementTaskAttempt,
     clearTaskAttemptMeta,
@@ -127,6 +129,26 @@ function useWorkbenchController() {
   // Defer live specGuard analysis so typing in CodeMirror 6 stays buttery at 60fps
   const deferredCode = useDeferredValue(currentCode);
   const specWarnings = useMemo(() => detectForbiddenRustConcepts(deferredCode), [deferredCode]);
+
+  // Reference-stable set of modified lesson IDs so LessonPane skips re-renders on every keystroke
+  const modifiedLessonIdsKey = useMemo(() => {
+    const ids: number[] = [];
+    for (const lesson of DEFAULT_LESSONS) {
+      const candidate = lesson.id === activeLesson.id ? deferredCode : codeByLesson[lesson.id];
+      if (
+        typeof candidate === 'string' &&
+        normalizeRustCacheKey(candidate) !== normalizeRustCacheKey(lesson.starterCode)
+      ) {
+        ids.push(lesson.id);
+      }
+    }
+    return ids.join(',');
+  }, [activeLesson.id, codeByLesson, deferredCode]);
+
+  const modifiedLessonIds = useMemo<ReadonlySet<number>>(
+    () => new Set(modifiedLessonIdsKey ? modifiedLessonIdsKey.split(',').map(Number) : []),
+    [modifiedLessonIdsKey]
+  );
 
   const tutorBridgeRef = useRef<{
     prefetchScratch: () => void;
@@ -192,6 +214,7 @@ function useWorkbenchController() {
     warmSnippetsOnServer,
   } = useRustRunner({
     latestCodeRef,
+    rustEdition: rustRuntime.rustEdition,
     onBeforeRun: handleBeforeRustRun,
     onAfterRun: applyPostRunVerification,
   });
@@ -205,6 +228,17 @@ function useWorkbenchController() {
     if (!executeResult || lastCompiledCode === null) return false;
     return normalizeRustCacheKey(deferredCode) !== normalizeRustCacheKey(lastCompiledCode);
   }, [executeResult, lastCompiledCode, deferredCode]);
+
+  const handleDrillPassed = useCallback(
+    (drill: ActiveDrillContext) => {
+      recordDrillPass(drill);
+      const passedCode = latestCodeRef.current;
+      if (passedCode && passedCode.trim()) {
+        recordPassingSnippet(`drill:${drill.mode}:${drill.title}`, passedCode);
+      }
+    },
+    [recordDrillPass, recordPassingSnippet]
+  );
 
   const {
     isTutorLoading,
@@ -248,7 +282,7 @@ function useWorkbenchController() {
     onSetDrillResponse: setDrillResponse,
     onAddQuirkQA: addQuirkQA,
     onRecordDrillTitle: recordDrillTitle,
-    onDrillPassed: recordDrillPass,
+    onDrillPassed: handleDrillPassed,
     onExecStreamEvent: applyExternalExecResult,
   });
 
@@ -281,6 +315,19 @@ function useWorkbenchController() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isTutorLoading, isQuirkLoading, isRulesModalOpen, abortAllTutor]);
 
+  // Global Ctrl+Shift+M / Cmd+Shift+M keyboard shortcut to toggle the AI Mentor drawer from anywhere in the IDE
+  useEffect(() => {
+    if (isRulesModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        setIsMentorOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isRulesModalOpen]);
+
   // Idle server-side rustc cache pre-warming for built-in unmodified lesson snippets
   useEffect(() => {
     if (warmedLessonsRef.current.has(activeLesson.id)) return;
@@ -306,6 +353,49 @@ function useWorkbenchController() {
     setErrorExplanation,
     setTaskVerification,
     setTutorError,
+  ]);
+
+  const activePassingKey = useMemo(() => {
+    if (activeTaskMeta.id) return activeTaskMeta.id;
+    if (activeDrill) return `drill:${activeDrill.mode}:${activeDrill.title}`;
+    return null;
+  }, [activeDrill, activeTaskMeta.id]);
+
+  const lastPassingCodeForActiveContext = activePassingKey
+    ? lastPassingCodeByTaskId[activePassingKey] ?? null
+    : null;
+
+  const canRestoreLastPass = useMemo(() => {
+    if (!lastPassingCodeForActiveContext) return false;
+    return (
+      normalizeRustCacheKey(deferredCode) !==
+      normalizeRustCacheKey(lastPassingCodeForActiveContext)
+    );
+  }, [deferredCode, lastPassingCodeForActiveContext]);
+
+  const handleRestoreLastPassingCode = useCallback(() => {
+    if (!lastPassingCodeForActiveContext) return;
+    clearExecution();
+    setCodeByLesson((prev) => ({
+      ...prev,
+      [activeLesson.id]: lastPassingCodeForActiveContext,
+    }));
+    if (activeTaskMeta.id) {
+      const taskId = activeTaskMeta.id;
+      setCodeByTaskId((prev) => ({
+        ...prev,
+        [taskId]: lastPassingCodeForActiveContext,
+      }));
+    }
+    clearTransientCoachState();
+  }, [
+    activeLesson.id,
+    activeTaskMeta.id,
+    clearExecution,
+    clearTransientCoachState,
+    lastPassingCodeForActiveContext,
+    setCodeByLesson,
+    setCodeByTaskId,
   ]);
 
   const handleSelectLesson = useCallback(
@@ -634,11 +724,13 @@ function useWorkbenchController() {
         masteryStats,
         executeResult,
         isOutputStale,
+        allQuirkHistory,
       }),
     [
       activeDrill,
       activeLesson,
       activeTaskSpec,
+      allQuirkHistory,
       completedLessons,
       completedTaskIds,
       errorCountsByLesson,
@@ -662,12 +754,28 @@ function useWorkbenchController() {
     sendMessage: sendMentorMessage,
     cancelMentor,
     clearHistory: clearMentorHistory,
+    replaceHistory: replaceMentorHistory,
     retryLastPrompt: retryMentorLastPrompt,
   } = useMasteryMentor({
     snapshot: mentorSnapshot,
     rules,
     latestCodeRef,
   });
+
+  const handleEscalateQuirkToMentor = useCallback(
+    (prompt: string) => {
+      setIsMentorOpen(true);
+      void sendMentorMessage(prompt);
+    },
+    [sendMentorMessage]
+  );
+
+  const exportProgressWithMentor = useCallback((): WorkbenchProgressBackup => {
+    const base = exportProgress();
+    return mentorMessages.length > 0
+      ? { ...base, mentorHistory: mentorMessages }
+      : base;
+  }, [exportProgress, mentorMessages]);
 
   const handleImportProgress = useCallback(
     (backup: WorkbenchProgressBackup) => {
@@ -679,14 +787,14 @@ function useWorkbenchController() {
       resetAllRunTracking();
       setMasteryNavRequest(null);
       setEditorResetEpoch((n) => n + 1);
-      clearMentorHistory();
+      replaceMentorHistory(backup.mentorHistory ?? []);
     },
     [
       abortAllTutor,
       applyImportedProgress,
       clearExecution,
-      clearMentorHistory,
       clearTransientCoachState,
+      replaceMentorHistory,
       resetAllRunTracking,
       setMasteryNavRequest,
       setQuirkError,
@@ -735,21 +843,47 @@ function useWorkbenchController() {
     void callTutorStream('check-code');
   }, [callTutorStream, setMobilePane]);
 
+  // Throttle split-bar dragging via requestAnimationFrame + live CSS custom property
+  // so pointermove causes zero React re-renders and commits state once on pointerup.
   useEffect(() => {
     if (!isDraggingSplit) return;
+    let rafId: number | null = null;
+    let pendingPct: number | null = null;
+
     const handlePointerMove = (e: PointerEvent) => {
       const workspace = document.getElementById('right-ide-stack');
       if (!workspace) return;
       const rect = workspace.getBoundingClientRect();
       if (rect.height <= 0) return;
       const rawPct = ((e.clientY - rect.top) / rect.height) * 100;
-      setEditorSplitPct(Math.min(76, Math.max(28, rawPct)));
+      const clamped = Math.min(76, Math.max(28, rawPct));
+      pendingPct = clamped;
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = null;
+          if (pendingPct !== null) {
+            workspace.style.setProperty('--editor-split-pct', `${pendingPct}%`);
+          }
+        });
+      }
     };
-    const handlePointerUp = () => setIsDraggingSplit(false);
+    const handlePointerUp = () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (pendingPct !== null) {
+        setEditorSplitPct(pendingPct);
+      }
+      setIsDraggingSplit(false);
+    };
 
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
     return () => {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
     };
@@ -765,6 +899,7 @@ function useWorkbenchController() {
     completedLessons,
     completedTaskIds,
     codeByLesson,
+    modifiedLessonIds,
     currentCode,
     activeTaskMeta,
     activeDrill,
@@ -781,12 +916,14 @@ function useWorkbenchController() {
     setMasteryStats,
     syntaxHintUsedTaskIds,
     taskAttemptsById,
+    lastPassingCodeByTaskId,
+    canRestoreLastPass,
     progressSummary,
     clearQuirkHistory,
     clearErrorCounts,
     toggleLessonComplete,
     toggleTaskComplete,
-    exportProgress,
+    exportProgress: exportProgressWithMentor,
     leftPaneTab,
     mobilePane,
     setMobilePane,
@@ -849,6 +986,7 @@ function useWorkbenchController() {
     handlePrefetchCode,
     handleCodeChange,
     handleResetEditor,
+    handleRestoreLastPassingCode,
     handleFormatEditor,
     handleLoadMiniTask,
     handleLoadLessonStarter,
@@ -865,6 +1003,7 @@ function useWorkbenchController() {
     handleVerifyLessonMastery,
     handleExecuteNextBestAction,
     handleExecuteMentorAction,
+    handleEscalateQuirkToMentor,
     handleToggleMentor,
     handleCloseMentor,
     handleNextLesson,

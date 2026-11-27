@@ -10,9 +10,14 @@ import {
   buildMentorQuickPrompts,
   cleanMentorStreamingPreview,
   computeMentorNudge,
+  normalizeMentorCitations,
   parseMentorStreamOutput,
+  sanitizeStoredMentorMessages,
   validateMentorActions,
 } from './mentorEngine.ts';
+import { validateProgressBackup } from './progressBackup.ts';
+import { normalizeImportedBackupState } from './progressState.ts';
+import { buildClientExecCacheKey } from '../hooks/useRustRunner.ts';
 import { buildMentorUserPrompt, createMentorRouter } from '../../server/routes/mentorRoute.ts';
 import { createRateLimiter } from '../../server/rateLimit.ts';
 import { ModelCircuitBreaker } from '../../server/ai/routing.ts';
@@ -399,4 +404,156 @@ test('Shared primitives: LruCache, clampOutputText, hasBalancedRustDelimiters, a
   });
   assert.equal(seen.length, 2);
 });
+
+test('normalizeMentorCitations, sanitizeStoredMentorMessages, and validateProgressBackup compact verbose citations and persist mentorHistory across backups', () => {
+  // 1. Verbose citations with section titles compact cleanly to canonical §X.Y.Z tags
+  assert.deepEqual(
+    normalizeMentorCitations([
+      '§8.2.4 Logical Operators',
+      '§8.2.8 Comparison Operators',
+      'Section 10.1.2 Tuple Types',
+    ]),
+    ['§8.2.4', '§8.2.8', '§10.1.2']
+  );
+
+  const parsedVerbose = parseMentorStreamOutput(
+    [
+      'TITLE: Transitioning from Guided to Mastery',
+      'You have conquered the guided path!',
+      '---CITATIONS---',
+      '§8.2.4 Logical Operators · §8.2.8 Comparison Operators',
+    ].join('\n')
+  );
+  assert.deepEqual(parsedVerbose.specCitations, ['§8.2.4', '§8.2.8']);
+
+  // 2. Stored messages in localStorage or backup JSON have verbose citations repaired and invalid actions stripped
+  const repaired = sanitizeStoredMentorMessages([
+    {
+      id: 'user-1',
+      role: 'user',
+      content: 'what to do now, I finished all the lessons',
+      createdAt: 1700000000000,
+    },
+    {
+      id: 'mentor-1',
+      role: 'mentor',
+      title: 'Transitioning from Guided to Mastery',
+      content: 'Completing all 24 tasks is a strong start, but true Rust mastery lies in independent recall.',
+      specCitations: ['§8.2.4 Logical Operators', '§8.2.8 Comparison Operators'],
+      actions: [
+        { kind: 'open-predict', label: 'Test Lesson 1 Cold', lessonId: 1, missedOnly: false },
+        { kind: 'load-task', label: 'Bogus Task', lessonId: 99, taskId: 'bad-id' },
+      ],
+      followUpPrompts: ['What should I push next?', 'Test Lesson 1 cold'],
+      createdAt: 1700000001000,
+    },
+  ]);
+
+  assert.equal(repaired.length, 2);
+  assert.deepEqual(repaired[1].specCitations, ['§8.2.4', '§8.2.8']);
+  assert.equal(repaired[1].actions?.length, 1);
+  assert.equal(repaired[1].actions?.[0].kind, 'open-predict');
+
+  // 3. Progress backup JSON preserves and sanitizes mentorHistory
+  const backupResult = validateProgressBackup(
+    JSON.stringify({
+      schema: 'rust-workbench-progress.v1',
+      exportedAt: '2026-11-26T00:00:00.000Z',
+      activeLessonId: 8,
+      completedLessons: [1, 2, 3, 4, 5, 6, 7, 8],
+      completedTaskIds: ['l1-t1'],
+      codeByLesson: {},
+      quirkHistoryByLesson: {},
+      mentorHistory: repaired,
+    })
+  );
+  assert.equal(backupResult.ok, true);
+  if (backupResult.ok) {
+    assert.equal(backupResult.data.mentorHistory?.length, 2);
+    assert.deepEqual(backupResult.data.mentorHistory?.[1].specCitations, ['§8.2.4', '§8.2.8']);
+  }
+});
+
+test('buildClientExecCacheKey isolates editions, lastPassingCodeByTaskId round-trips through backup normalization, and recentQuirkQuestions bridge into AI Mentor prompt', () => {
+  // 1. Client execution cache keys must isolate Rust editions
+  const code = 'fn main() { let x: i32 = 42; println!("{:?}", x); }';
+  const key2021 = buildClientExecCacheKey('2021', code);
+  const key2024 = buildClientExecCacheKey('2024', code);
+  assert.notEqual(key2021, key2024);
+  assert.ok(key2021.startsWith('2021|'));
+  assert.ok(key2024.startsWith('2024|'));
+
+  // 2. lastPassingCodeByTaskId round-trips through validateProgressBackup + normalizeImportedBackupState
+  const rawBackup = JSON.stringify({
+    schema: 'rust-workbench-progress.v1',
+    exportedAt: '2026-11-26T00:00:00.000Z',
+    activeLessonId: 1,
+    completedLessons: [1],
+    completedTaskIds: ['l1-t1'],
+    codeByLesson: {},
+    lastPassingCodeByTaskId: {
+      'l1-t1': 'fn main() { let ready: bool = true; println!("{:?}", ready); }',
+      'drill:fix-bug:Bool Logic': 'fn main() { println!("{:?}", true && false); }',
+    },
+    quirkHistoryByLesson: {},
+  });
+  const parsedBackup = validateProgressBackup(rawBackup);
+  assert.equal(parsedBackup.ok, true);
+  if (parsedBackup.ok) {
+    const normalized = normalizeImportedBackupState(parsedBackup.data, {});
+    assert.equal(
+      normalized.lastPassingCodeByTaskId['l1-t1'],
+      'fn main() { let ready: bool = true; println!("{:?}", ready); }'
+    );
+    assert.equal(
+      normalized.lastPassingCodeByTaskId['drill:fix-bug:Bool Logic'],
+      'fn main() { println!("{:?}", true && false); }'
+    );
+  }
+
+  // 3. Quirk Q&A history bridges into MentorLearnerSnapshot and buildMentorUserPrompt
+  const snapWithQuirks = buildMentorLearnerSnapshot({
+    lessons: DEFAULT_LESSONS,
+    activeLesson: DEFAULT_LESSONS[0],
+    completedLessons: [1],
+    completedTaskIds: [],
+    activeTaskSpec: null,
+    activeDrill: null,
+    taskAttemptsById: {},
+    syntaxHintUsedTaskIds: [],
+    errorCountsByLesson: {},
+    masteryStats: DEFAULT_MASTERY_STATS,
+    executeResult: null,
+    isOutputStale: false,
+    allQuirkHistory: [
+      {
+        id: 'q-1',
+        lessonId: 2,
+        question: 'Why does 300.0 as u8 saturate to 255 in Rust?',
+        title: 'Float-to-Int Saturation (§8.2.9)',
+        answer: 'Rust saturates float-to-integer as casts at the target bounds.',
+        specCitations: ['§8.2.9'],
+        hints: [],
+        createdAt: 1700000005000,
+      },
+    ],
+  });
+
+  assert.equal(snapWithQuirks.recentQuirkQuestions?.length, 1);
+  assert.equal(
+    snapWithQuirks.recentQuirkQuestions?.[0].question,
+    'Why does 300.0 as u8 saturate to 255 in Rust?'
+  );
+
+  const mentorPrompt = buildMentorUserPrompt({
+    message: 'Test me on what I asked in Quirks',
+    snapshot: snapWithQuirks,
+    code: 'fn main() {}',
+    history: [],
+  });
+  assert.ok(mentorPrompt.includes('Recent Spec Q&A (Quirks) Asked by Learner:'));
+  assert.ok(mentorPrompt.includes('Why does 300.0 as u8 saturate to 255 in Rust?'));
+});
+
+
 

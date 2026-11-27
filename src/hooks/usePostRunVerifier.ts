@@ -34,7 +34,8 @@ interface UsePostRunVerifierParams {
       independence: TaskIndependenceLevel;
       attempts: number;
       hintsUsed: number;
-    }
+    },
+    passingCode?: string
   ) => void;
   onPrefetchScratchDrill: () => void;
   onSetDrillCheckResult: (resp: TutorResponse | null) => void;
@@ -265,11 +266,15 @@ export function usePostRunVerifier({
       if (verification?.status === 'pass') {
         callbacksRef.current.onPrefetchScratchDrill();
         const usedSyntaxHint = syntaxHintUsedByTaskIdRef.current.has(verification.taskId);
-        markTaskAndLessonPassed(verification.taskId, {
-          independence: usedSyntaxHint ? 'hint-assisted' : 'independent',
-          attempts: Math.max(1, currentTaskAttemptCount),
-          hintsUsed: usedSyntaxHint ? 1 : 0,
-        });
+        markTaskAndLessonPassed(
+          verification.taskId,
+          {
+            independence: usedSyntaxHint ? 'hint-assisted' : 'independent',
+            attempts: Math.max(1, currentTaskAttemptCount),
+            hintsUsed: usedSyntaxHint ? 1 : 0,
+          },
+          codeRan
+        );
       }
     },
     [

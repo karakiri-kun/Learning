@@ -20,7 +20,7 @@ function WorkbenchShell() {
     activeLesson,
     completedLessons,
     completedTaskIds,
-    codeByLesson,
+    modifiedLessonIds,
     currentCode,
     activeTaskMeta,
     activeDrill,
@@ -37,6 +37,7 @@ function WorkbenchShell() {
     setMasteryStats,
     syntaxHintUsedTaskIds,
     taskAttemptsById,
+    canRestoreLastPass,
     progressSummary,
     clearQuirkHistory,
     clearErrorCounts,
@@ -105,6 +106,7 @@ function WorkbenchShell() {
     handlePrefetchCode,
     handleCodeChange,
     handleResetEditor,
+    handleRestoreLastPassingCode,
     handleFormatEditor,
     handleLoadMiniTask,
     handleLoadLessonStarter,
@@ -121,6 +123,7 @@ function WorkbenchShell() {
     handleVerifyLessonMastery,
     handleExecuteNextBestAction,
     handleExecuteMentorAction,
+    handleEscalateQuirkToMentor,
     handleToggleMentor,
     handleCloseMentor,
     handleNextLesson,
@@ -217,7 +220,7 @@ function WorkbenchShell() {
             isLessonCompleted={completedLessons.includes(activeLesson.id)}
             completedTaskIds={completedTaskIds}
             activeTaskId={activeTaskMeta.id}
-            codeByLesson={codeByLesson}
+            modifiedLessonIds={modifiedLessonIds}
             errorCountsByLesson={errorCountsByLesson}
             lessonErrorCounts={activeLessonErrorCounts}
             onSelectLesson={handleSelectLesson}
@@ -267,12 +270,14 @@ function WorkbenchShell() {
             onAskQuirk={askQuirk}
             onClearQuirkHistory={clearQuirkHistory}
             onCancelQuirk={abortQuirk}
+            onEscalateToMentor={handleEscalateQuirkToMentor}
           />
         </div>
 
         {/* Right Workspace Stack: Single RustEditorPane (Top) + Single CoachOutputPane (Bottom) */}
         <div
           id="right-ide-stack"
+          style={{ '--editor-split-pct': `${editorSplitPct}%` } as React.CSSProperties}
           className={`${
             isDesktop || mobilePane !== 'lesson' ? 'flex' : 'hidden'
           } flex-col h-full min-h-0 min-w-0 overflow-hidden`}
@@ -287,7 +292,7 @@ function WorkbenchShell() {
             }
             style={
               isDesktop
-                ? { flexBasis: `${editorSplitPct}%`, flexGrow: 0, flexShrink: 0 }
+                ? { flexBasis: 'var(--editor-split-pct, 55%)', flexGrow: 0, flexShrink: 0 }
                 : undefined
             }
           >
@@ -302,10 +307,12 @@ function WorkbenchShell() {
               resetEpoch={editorResetEpoch}
               rustRuntime={rustRuntime}
               preFlightSuppression={preFlightSuppression}
+              canRestoreLastPass={canRestoreLastPass}
               onChange={handleCodeChange}
               onRun={runRust}
               onFormat={handleFormatEditor}
               onReset={handleResetEditor}
+              onRestoreLastPass={handleRestoreLastPassingCode}
               onAskCoach={handleAskCoachFromEditor}
             />
           </div>

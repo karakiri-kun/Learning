@@ -54,6 +54,7 @@ export function normalizeImportedBackupState(
     completedTaskIds: backup.completedTaskIds,
     codeByLesson: backup.codeByLesson,
     codeByTaskId: backup.codeByTaskId ?? {},
+    lastPassingCodeByTaskId: backup.lastPassingCodeByTaskId ?? {},
     quirkHistoryByLesson: backup.quirkHistoryByLesson,
     activeTaskByLesson: backup.activeTaskByLesson
       ? { ...defaultActiveTaskMap, ...backup.activeTaskByLesson }
@@ -66,6 +67,7 @@ export function normalizeImportedBackupState(
       ? sanitizeMasteryStats(backup.masteryStats)
       : DEFAULT_MASTERY_STATS,
     rules: backup.rules ?? null,
+    mentorHistory: backup.mentorHistory ?? [],
   };
 }
 

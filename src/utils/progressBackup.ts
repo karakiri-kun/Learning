@@ -1,6 +1,7 @@
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
 import { sanitizeMasteryStats } from './masteryEngine.ts';
+import { sanitizeStoredMentorMessages, type MentorMessage } from './mentorEngine.ts';
 import { sanitizeUntrustedRuleText, validateCurriculumImport } from './specGuard.ts';
 import type { CurriculumRules, MasteryStats, QuirkQAItem } from '../types/workbench.ts';
 
@@ -12,12 +13,14 @@ export interface WorkbenchProgressBackup {
   completedTaskIds: string[];
   codeByLesson: Record<number, string>;
   codeByTaskId?: Record<string, string>;
+  lastPassingCodeByTaskId?: Record<string, string>;
   quirkHistoryByLesson: Record<number, QuirkQAItem[]>;
   activeTaskByLesson?: Record<number, { id: string | null; label: string }>;
   errorCountsByLesson?: Record<number, Record<string, number>>;
   recentDrillTitlesByLesson?: Record<number, string[]>;
   masteryStats?: MasteryStats;
   rules?: CurriculumRules;
+  mentorHistory?: MentorMessage[];
 }
 
 const FORBIDDEN_OBJECT_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -99,6 +102,29 @@ export function validateProgressBackup(rawJson: string):
     }
     if (Object.keys(cleanTaskCode).length > 0) {
       codeByTaskId = cleanTaskCode;
+    }
+  }
+
+  let lastPassingCodeByTaskId: Record<string, string> | undefined;
+  if (
+    obj.lastPassingCodeByTaskId &&
+    typeof obj.lastPassingCodeByTaskId === 'object' &&
+    !Array.isArray(obj.lastPassingCodeByTaskId)
+  ) {
+    const rawPassCode = obj.lastPassingCodeByTaskId as Record<string, unknown>;
+    const cleanPassCode: Record<string, string> = {};
+    for (const [taskId, candidate] of Object.entries(rawPassCode)) {
+      if (
+        (VALID_TASK_IDS.has(taskId) || taskId.startsWith('drill:')) &&
+        !FORBIDDEN_OBJECT_KEYS.has(taskId) &&
+        typeof candidate === 'string' &&
+        candidate.trim().length > 0
+      ) {
+        cleanPassCode[taskId.slice(0, 96)] = candidate.slice(0, 32_768);
+      }
+    }
+    if (Object.keys(cleanPassCode).length > 0) {
+      lastPassingCodeByTaskId = cleanPassCode;
     }
   }
 
@@ -262,6 +288,14 @@ export function validateProgressBackup(rawJson: string):
     }
   }
 
+  let mentorHistory: MentorMessage[] | undefined;
+  if (Array.isArray(obj.mentorHistory)) {
+    const cleanMentor = sanitizeStoredMentorMessages(obj.mentorHistory);
+    if (cleanMentor.length > 0) {
+      mentorHistory = cleanMentor;
+    }
+  }
+
   return {
     ok: true,
     data: {
@@ -272,12 +306,14 @@ export function validateProgressBackup(rawJson: string):
       completedTaskIds,
       codeByLesson,
       ...(codeByTaskId ? { codeByTaskId } : {}),
+      ...(lastPassingCodeByTaskId ? { lastPassingCodeByTaskId } : {}),
       quirkHistoryByLesson,
       ...(activeTaskByLesson ? { activeTaskByLesson } : {}),
       ...(errorCountsByLesson ? { errorCountsByLesson } : {}),
       ...(recentDrillTitlesByLesson ? { recentDrillTitlesByLesson } : {}),
       ...(masteryStats ? { masteryStats } : {}),
       ...(rules ? { rules } : {}),
+      ...(mentorHistory ? { mentorHistory } : {}),
     },
   };
 }

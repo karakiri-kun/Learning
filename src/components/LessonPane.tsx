@@ -51,7 +51,7 @@ interface LessonPaneProps {
   isLessonCompleted: boolean;
   completedTaskIds: string[];
   activeTaskId: string | null;
-  codeByLesson?: Record<number, string>;
+  modifiedLessonIds?: ReadonlySet<number>;
   errorCountsByLesson?: Record<number, Record<string, number>>;
   lessonErrorCounts?: Record<string, number>;
   onSelectLesson: (id: number) => void;
@@ -112,6 +112,7 @@ interface LessonPaneProps {
   onAskQuirk: (question: string, options?: AskQuirkOptions) => void;
   onClearQuirkHistory: (scope?: 'lesson' | 'all') => void;
   onCancelQuirk?: () => void;
+  onEscalateToMentor?: (prompt: string) => void;
 }
 
 export const LessonPane = memo(function LessonPane({
@@ -126,7 +127,7 @@ export const LessonPane = memo(function LessonPane({
   isLessonCompleted,
   completedTaskIds,
   activeTaskId,
-  codeByLesson = {},
+  modifiedLessonIds,
   errorCountsByLesson = {},
   lessonErrorCounts = {},
   onSelectLesson,
@@ -176,6 +177,7 @@ export const LessonPane = memo(function LessonPane({
   onAskQuirk,
   onClearQuirkHistory,
   onCancelQuirk,
+  onEscalateToMentor,
 }: LessonPaneProps) {
   const [activeSubTab, setActiveSubTab] = useState<'guide' | 'glossary' | 'reference'>('guide');
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
@@ -474,6 +476,7 @@ export const LessonPane = memo(function LessonPane({
             onAskQuirk={onAskQuirk}
             onClearQuirkHistory={onClearQuirkHistory}
             onCancelQuirk={onCancelQuirk}
+            onEscalateToMentor={onEscalateToMentor}
           />
         </div>
       )}
@@ -493,7 +496,7 @@ export const LessonPane = memo(function LessonPane({
             lessons={lessons}
             completedLessons={completedLessons}
             completedTaskIds={completedTaskIds}
-            codeByLesson={codeByLesson}
+            modifiedLessonIds={modifiedLessonIds}
             errorCountsByLesson={errorCountsByLesson}
             onSelectLessonFromList={handleSelectLessonFromList}
             onPrefetchLesson={onPrefetchLesson}

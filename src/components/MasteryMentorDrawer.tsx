@@ -141,7 +141,10 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
               Rust Mastery Mentor
             </h2>
             <p className="text-[11px] text-[#8B92A0] truncate">
-              Progress-aware coach · Ch. 8 &amp; 10 spec-locked
+              Progress-aware coach · Ch. 8 &amp; 10 ·{' '}
+              <span className="text-[#A8B0BF]">
+                {messages.length > 0 ? 'Chat auto-saved' : 'Auto-saves locally'}
+              </span>
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -207,19 +210,19 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
       </div>
 
       {/* Scrollable Transcript + Coaching Surface */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-4 space-y-4">
         {/* Proactive High-Signal Nudge Banner */}
         {nudge && (
           <section
             aria-label="Active mastery signal"
-            className="p-3 rounded-md bg-[#1B1E25] border border-[#2D323D] space-y-2"
+            className="p-3 rounded-md bg-[#1B1E25] border border-[#2D323D] space-y-2 min-w-0 overflow-hidden"
           >
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-2 min-w-0">
               <div className="min-w-0">
-                <p className="text-[12px] font-semibold text-[#F3F4F6] leading-snug">
+                <p className="text-[12px] font-semibold text-[#F3F4F6] leading-snug break-words">
                   {nudge.headline}
                 </p>
-                <p className="mt-0.5 text-[11.5px] text-[#9BA3B0] leading-relaxed">
+                <p className="mt-0.5 text-[11.5px] text-[#9BA3B0] leading-relaxed break-words">
                   {nudge.detail}
                 </p>
               </div>
@@ -286,30 +289,30 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
         {/* Conversation Transcript */}
         {messages.map((msg) =>
           msg.role === 'user' ? (
-            <div key={msg.id} className="flex justify-end">
-              <div className="max-w-[88%] px-3 py-2 rounded-md bg-[#232732] border border-[#313746] text-xs text-[#F3F4F6] leading-relaxed whitespace-pre-wrap">
+            <div key={msg.id} className="flex justify-end min-w-0">
+              <div className="max-w-[88%] min-w-0 px-3 py-2 rounded-md bg-[#232732] border border-[#313746] text-xs text-[#F3F4F6] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
                 {msg.content}
               </div>
             </div>
           ) : (
             <article
               key={msg.id}
-              className="p-3.5 rounded-md bg-[#191C22] border border-[#2A2E38] space-y-2.5"
+              className="p-3.5 rounded-md bg-[#191C22] border border-[#2A2E38] space-y-2.5 min-w-0 overflow-hidden"
             >
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[13px] font-semibold text-[#F5F7FA] leading-snug">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 min-w-0">
+                <h3 className="text-[13px] font-semibold text-[#F5F7FA] leading-snug break-words min-w-0">
                   {msg.title || 'Mastery Guidance'}
                 </h3>
                 {msg.specCitations && msg.specCitations.length > 0 && (
-                  <span className="text-[11px] font-mono text-[#E8845F] shrink-0">
+                  <span className="text-[11px] font-mono text-[#E8845F] break-words min-w-0 max-w-full">
                     {msg.specCitations.join(' · ')}
                   </span>
                 )}
               </div>
 
-              <div className="text-xs text-[#D4D9E2] leading-relaxed whitespace-pre-wrap space-y-2">
+              <div className="text-xs text-[#D4D9E2] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] space-y-2 min-w-0">
                 {msg.content.split(/\n{2,}/).map((para, idx) => (
-                  <p key={idx}>
+                  <p key={idx} className="min-w-0 break-words [overflow-wrap:anywhere]">
                     <InlineFormattedText text={para} />
                   </p>
                 ))}
@@ -317,7 +320,7 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
 
               {/* Executable Workbench Actions */}
               {msg.actions && msg.actions.length > 0 && (
-                <div className="pt-2 border-t border-[#252933] space-y-1.5">
+                <div className="pt-2 border-t border-[#252933] space-y-1.5 min-w-0">
                   <p className="text-[11px] font-medium text-[#8B92A0]">Next moves</p>
                   <div className="space-y-1.5">
                     {msg.actions.map((action, idx) => {
@@ -328,7 +331,7 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
                           key={actionKey}
                           type="button"
                           onClick={() => handleTriggerAction(action, actionKey)}
-                          className="w-full text-left px-3 py-2 rounded-[4px] bg-[#20242D] hover:bg-[#282D38] border border-[#323847] hover:border-[#E05A2B]/60 transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                          className="w-full text-left px-3 py-2 rounded-[4px] bg-[#20242D] hover:bg-[#282D38] border border-[#323847] hover:border-[#E05A2B]/60 transition-colors flex items-center justify-between gap-2 min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
                         >
                           <div className="min-w-0">
                             <div className="text-xs font-medium text-[#F3F4F6] truncate">
@@ -353,14 +356,14 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
 
               {/* Follow-up Prompts */}
               {msg.followUpPrompts && msg.followUpPrompts.length > 0 && (
-                <div className="pt-2 border-t border-[#252933] flex flex-wrap gap-1.5">
+                <div className="pt-2 border-t border-[#252933] flex flex-wrap gap-1.5 min-w-0">
                   {msg.followUpPrompts.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
                       disabled={isLoading}
                       onClick={() => onSendMessage(prompt)}
-                      className="text-left px-2.5 py-1 text-[11px] text-[#B8C0CE] hover:text-white bg-[#15171C] hover:bg-[#222630] border border-[#2B303B] rounded-[4px] disabled:opacity-50 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                      className="text-left px-2.5 py-1 text-[11px] text-[#B8C0CE] hover:text-white bg-[#15171C] hover:bg-[#222630] border border-[#2B303B] rounded-[4px] disabled:opacity-50 transition-colors min-w-0 max-w-full break-words focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
                     >
                       {prompt}
                     </button>
@@ -373,23 +376,23 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
 
         {/* Live Streaming Response */}
         {isLoading && (
-          <div className="p-3.5 rounded-md bg-[#191C22] border border-[#2A2E38] space-y-2">
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0]">
-              <span className="flex items-center gap-1.5">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E05A2B]" aria-hidden="true" />
-                <span>{statusText || 'Thinking through your progress...'}</span>
+          <div className="p-3.5 rounded-md bg-[#191C22] border border-[#2A2E38] space-y-2 min-w-0 overflow-hidden">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0] min-w-0">
+              <span className="flex items-center gap-1.5 min-w-0">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E05A2B] shrink-0" aria-hidden="true" />
+                <span className="truncate">{statusText || 'Thinking through your progress...'}</span>
               </span>
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-2 py-0.5 text-[11px] text-[#CFD4DF] hover:text-white bg-[#232732] border border-[#343A48] rounded-[4px] flex items-center gap-1"
+                className="px-2 py-0.5 text-[11px] text-[#CFD4DF] hover:text-white bg-[#232732] border border-[#343A48] rounded-[4px] flex items-center gap-1 shrink-0"
               >
                 <Square className="w-2.5 h-2.5" aria-hidden="true" />
                 <span>Stop</span>
               </button>
             </div>
             {streamingText && (
-              <div className="text-xs text-[#D4D9E2] leading-relaxed whitespace-pre-wrap">
+              <div className="text-xs text-[#D4D9E2] leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] min-w-0">
                 <InlineFormattedText text={streamingText} />
               </div>
             )}
@@ -400,9 +403,9 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
         {error && !isLoading && (
           <div
             role="alert"
-            className="p-3 rounded-md bg-[#241719] border border-[#54292E] space-y-2"
+            className="p-3 rounded-md bg-[#241719] border border-[#54292E] space-y-2 min-w-0 overflow-hidden"
           >
-            <p className="text-xs text-[#F5B8BE] leading-relaxed">{error}</p>
+            <p className="text-xs text-[#F5B8BE] leading-relaxed break-words">{error}</p>
             {lastFailedPrompt && (
               <button
                 type="button"
