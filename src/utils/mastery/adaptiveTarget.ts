@@ -329,6 +329,50 @@ export function computeAdaptiveProblemTarget(
     };
   }
 
+  // 4b. MC-Only Capped Skill -> Push Independent Coding Proof to Break 85% Ceiling
+  const mcCappedSkill = NON_AUTO_SKILL_KEYS.find((skill) => {
+    if (filterSkill !== 'auto' && skill !== filterSkill) return false;
+    const entry = stats.bySkill[skill];
+    if (!entry || entry.answered <= 0) return false;
+    if (
+      scopedLessons.length > 0 &&
+      !isSkillRelevantToLessons(skill, scopedLessons, allQuestions)
+    ) {
+      return false;
+    }
+    return computeSkillMasteryScore(entry, now).cappedByMcOnly;
+  });
+
+  if (mcCappedSkill) {
+    const skillMeta = SKILL_FOCUS_META[mcCappedSkill];
+    const scoreObj = computeSkillMasteryScore(stats.bySkill[mcCappedSkill], now);
+    const candidateLessons =
+      scopedLessons.length > 0
+        ? scopedLessons
+        : skillMeta.lessons.filter((lid) => knownLessons.includes(lid));
+    const lessonIds =
+      candidateLessons.length > 0
+        ? candidateLessons.slice(0, 2)
+        : [skillMeta.lessons[0] ?? validActiveLesson];
+    const difficulty = filterDifficulty !== 'all' ? filterDifficulty : 'edge-case';
+    const targetMisconception = `Prove independent Rust writing on ${skillMeta.label} to unlock 90–100% mastery (currently capped at 85% MC-only)`;
+    return {
+      config: {
+        lessonIds,
+        difficulty,
+        skillFocus: mcCappedSkill,
+        targetMisconception,
+      },
+      skillFocus: mcCappedSkill,
+      skillLabel: skillMeta.shortLabel,
+      skillScorePct: scoreObj.effectivePct,
+      rationale: `${skillMeta.shortLabel} capped at 85% (MC-only) — verify with a coding drill or independent task`,
+      focusTag: 'calibrated-next',
+      targetMisconception,
+      targetErrorCodes: topErrorCodes,
+    };
+  }
+
   // 5. High-Mastery Cross-Lesson Spec Deep-Dive Synthesis
   const practicedSkills = NON_AUTO_SKILL_KEYS.filter(
     (s) => (stats.bySkill[s]?.answered ?? 0) > 0

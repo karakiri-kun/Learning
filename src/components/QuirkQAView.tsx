@@ -158,8 +158,9 @@ export const QuirkQAView = memo(function QuirkQAView() {
   return (
     <div className="h-full flex flex-col min-h-0 bg-[#16181D]">
       {/* Top Chat Sub-Header */}
-      <div className="px-4 py-2.5 border-b border-[#24272E] bg-[#16181D] space-y-1.5 shrink-0">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
+      <div className="px-4 py-2.5 border-b border-[#24272E] bg-[#16181D] shrink-0">
+        <div className="w-full max-w-3xl mx-auto space-y-1.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="text-xs font-semibold text-[#F5F7FA] flex items-center gap-1.5 whitespace-nowrap">
             <span>Quirk &amp; Spec Chat</span>
             <span aria-hidden="true" className="text-[#525866]">
@@ -233,13 +234,15 @@ export const QuirkQAView = memo(function QuirkQAView() {
         <p className="text-[11px] text-[#8B92A0] truncate">
           Quick Reference §8 &amp; §10 rule lookup · Synced with your AI Mentor
         </p>
+        </div>
       </div>
 
       {/* Scrollable Chat Transcript */}
       <div
-        className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 space-y-4 min-h-0"
+        className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 min-h-0"
         aria-label="Rust Quirk Chat Transcript"
       >
+        <div className="w-full max-w-3xl mx-auto space-y-4">
         {/* Welcome / Empty Chat State */}
         {threads.length === 0 && !isQuirkLoading && (
           <div className="space-y-4">
@@ -486,10 +489,12 @@ export const QuirkQAView = memo(function QuirkQAView() {
         )}
 
         <div ref={transcriptEndRef} />
+        </div>
       </div>
 
       {/* Pinned Bottom Chat Composer */}
-      <div className="border-t border-[#24272E] bg-[#131519] p-3 space-y-2 shrink-0">
+      <div className="border-t border-[#24272E] bg-[#131519] p-3 shrink-0">
+        <div className="w-full max-w-3xl mx-auto space-y-2">
         {/* Optional Starter Prompt Drawer when history already exists */}
         {threads.length > 0 && (
           <div className="space-y-1.5">
@@ -587,6 +592,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
             )}
             <span>Send</span>
           </button>
+        </div>
         </div>
       </div>
     </div>

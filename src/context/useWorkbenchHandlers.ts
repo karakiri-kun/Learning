@@ -45,6 +45,7 @@ export interface UseWorkbenchHandlersParams {
   applyImportedProgress: (backup: WorkbenchProgressBackup) => void;
   resetAllStoredProgress: () => void;
   handleLoadMiniTask: (task: MiniTask) => void;
+  onEnsureSplitVisible: () => void;
 }
 
 export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
@@ -81,6 +82,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     applyImportedProgress,
     resetAllStoredProgress,
     handleLoadMiniTask,
+    onEnsureSplitVisible,
   } = params;
 
   const handleRestoreLastPassingCode = useCallback(() => {
@@ -207,12 +209,14 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     }));
     setActiveDrill(null);
     clearTransientCoachState();
+    onEnsureSplitVisible();
     setMobilePane('editor');
   }, [
     abortTutor,
     activeLesson,
     clearExecution,
     clearTransientCoachState,
+    onEnsureSplitVisible,
     setActiveDrill,
     setActiveTaskByLesson,
     setCodeByLesson,
@@ -240,6 +244,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
         setActiveDrill({ ...drillContext, starterCode: formatted }, targetLessonIds);
       }
       clearTransientCoachState();
+      onEnsureSplitVisible();
       setMobilePane('editor');
     },
     [
@@ -247,6 +252,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       activeLesson.id,
       clearExecution,
       clearTransientCoachState,
+      onEnsureSplitVisible,
       setActiveDrill,
       setActiveTaskByLesson,
       setCodeByLesson,
@@ -256,10 +262,11 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
 
   const handleJumpToLine = useCallback(
     (line: number) => {
+      onEnsureSplitVisible();
       setMobilePane('editor');
       setJumpRequest({ line, seq: Date.now() });
     },
-    [setJumpRequest, setMobilePane]
+    [onEnsureSplitVisible, setJumpRequest, setMobilePane]
   );
 
   const handleOpenRulesModal = useCallback(

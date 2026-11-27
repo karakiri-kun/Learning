@@ -11,6 +11,11 @@ import type {
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { ForbiddenMatch } from '../utils/specGuard';
 import type {
+  ActiveDragHandle,
+  ResolvedDesktopGridLayout,
+  WorkspaceFocusMode,
+} from '../utils/workspaceLayout';
+import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
   CurriculumRules,
@@ -35,12 +40,21 @@ export interface ShellStateValue {
   isMentorOpen: boolean;
   isRulesModalOpen: boolean;
   isDesktop: boolean;
+  isLgDesktop: boolean;
   mobilePane: 'lesson' | 'editor' | 'output';
   setMobilePane: Dispatch<SetStateAction<'lesson' | 'editor' | 'output'>>;
+  focusMode: WorkspaceFocusMode;
+  leftPanePct: number;
+  setLeftPanePct: Dispatch<SetStateAction<number>>;
+  resetLeftPanePct: () => void;
+  mentorWidthPx: number;
+  setMentorWidthPx: Dispatch<SetStateAction<number>>;
+  resetMentorWidthPx: () => void;
   editorSplitPct: number;
   setEditorSplitPct: Dispatch<SetStateAction<number>>;
-  isDraggingSplit: boolean;
-  setIsDraggingSplit: Dispatch<SetStateAction<boolean>>;
+  activeDragHandle: ActiveDragHandle;
+  setActiveDragHandle: Dispatch<SetStateAction<ActiveDragHandle>>;
+  desktopGridLayout: ResolvedDesktopGridLayout;
   handleToggleMentor: () => void;
   handleOpenRulesModal: () => void;
 }
@@ -76,6 +90,8 @@ export interface LessonPaneStateValue {
   onVerifyLessonMastery: () => void;
   onExecuteNextBestAction: (action: NextBestAction) => void;
   onSyntaxHintRevealed: (taskId: string) => void;
+  isPaneExpanded: boolean;
+  onToggleExpandPane: () => void;
 }
 
 export interface MasteryPaneStateValue {
@@ -147,6 +163,8 @@ export interface EditorPaneStateValue {
   onReset: () => void;
   onRestoreLastPass: () => void;
   onAskCoach: () => void;
+  isEditorExpanded: boolean;
+  onToggleExpandEditor: () => void;
 }
 
 export interface CoachOutputStateValue {

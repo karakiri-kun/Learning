@@ -187,10 +187,15 @@ export function useWorkbenchProgress() {
       }
       if (evidence) {
         telemetry.setMasteryStats((prev) =>
-          recordTaskCompletionEvidence(prev, taskId, {
-            ...evidence,
-            completedAt: Date.now(),
-          })
+          recordTaskCompletionEvidence(
+            prev,
+            taskId,
+            {
+              ...evidence,
+              completedAt: Date.now(),
+            },
+            activeLesson.id
+          )
         );
       }
     },

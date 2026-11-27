@@ -1,10 +1,19 @@
 export {
+  BAYESIAN_PRIOR_MEAN,
+  BAYESIAN_PRIOR_WEIGHT,
   buildSolvedDrillId,
   computeSkillMasteryScore,
   DEFAULT_MASTERY_STATS,
   DIFFICULTY_TIER_KEYS,
+  getDrillEvidenceWeight,
+  getMissedRecallCooldownRemainingMs,
+  getPredictEvidenceWeight,
   getWeakMasterySkills,
+  LOW_BREADTH_MASTERY_CAP,
+  MC_ONLY_MASTERY_CAP,
+  MIN_DISTINCT_ITEMS_FOR_FULL_MASTERY,
   MISSED_CLEARANCE_TARGET,
+  MISSED_INITIAL_COOLDOWN_MS,
   MISSED_REVIEW_COOLDOWN_MS,
   NON_AUTO_SKILL_KEYS,
   recordCompletedSprint,
@@ -12,8 +21,10 @@ export {
   recordMasteryOutcome,
   recordTaskCompletionEvidence,
   resolveDrillSkillFocus,
+  resolveTaskSkillFocus,
   sanitizeMasteryStats,
   type SkillMasteryScore,
+  type SkillMasteryTier,
 } from './mastery/masteryScoring.ts';
 
 export {

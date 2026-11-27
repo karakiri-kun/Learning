@@ -29,7 +29,7 @@ import type {
   RustRuntimeInfo,
   TutorResponse,
 } from '../types/workbench';
-import { useSplitBarDrag } from './useSplitBarDrag';
+import { useWorkbenchLayout } from './useWorkbenchLayout';
 import { useWorkbenchHandlers } from './useWorkbenchHandlers';
 import {
   CoachOutputContext,
@@ -150,14 +150,16 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   } = progress;
 
   const [rustRuntime, setRustRuntime] = useState<RustRuntimeInfo>(DEFAULT_RUST_RUNTIME);
-  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
-  );
   const [isRulesModalOpen, setIsRulesModalOpen] = useState<boolean>(false);
   const [isMentorOpen, setIsMentorOpen] = useState<boolean>(false);
-  const [isDraggingSplit, setIsDraggingSplit] = useState<boolean>(false);
   const [jumpRequest, setJumpRequest] = useState<{ line: number; seq: number } | null>(null);
   const [editorResetEpoch, setEditorResetEpoch] = useState<number>(0);
+
+  const layout = useWorkbenchLayout({
+    isMentorOpen,
+    isRulesModalOpen,
+    setEditorSplitPct,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -168,16 +170,6 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 768px)');
-    const handleChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
-    setIsDesktop(mq.matches);
-    mq.addEventListener('change', handleChange);
-    return () => mq.removeEventListener('change', handleChange);
-  }, []);
-
-  useSplitBarDrag(isDraggingSplit, setIsDraggingSplit, setEditorSplitPct);
 
   const warmedLessonsRef = useRef<Set<number>>(new Set());
   const latestCodeRef = useRef<string>(currentCode);
@@ -384,12 +376,14 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       }));
       setActiveDrill(null, targetLessonId);
       clearTransientCoachState();
+      layout.ensureSplitVisible();
       mobilePaneSetterRef.current('editor');
     },
     [
       activeLesson.id,
       clearTransientCoachState,
       coach,
+      layout.ensureSplitVisible,
       runner,
       setActiveDrill,
       setActiveLessonId,
@@ -415,12 +409,14 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       }));
       setActiveDrill(null);
       clearTransientCoachState();
+      layout.ensureSplitVisible();
       mobilePaneSetterRef.current('editor');
     },
     [
       activeLesson.id,
       clearTransientCoachState,
       coach,
+      layout.ensureSplitVisible,
       runner,
       setActiveDrill,
       setActiveTaskByLesson,
@@ -564,6 +560,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     applyImportedProgress,
     resetAllStoredProgress,
     handleLoadMiniTask,
+    onEnsureSplitVisible: layout.ensureSplitVisible,
   });
 
   // Independently memoized domain slices so typing, streaming, or tab changes only re-render affected panes
@@ -573,13 +570,22 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       completedLessonsCount: completedLessons.length,
       isMentorOpen,
       isRulesModalOpen,
-      isDesktop,
+      isDesktop: layout.isDesktop,
+      isLgDesktop: layout.isLgDesktop,
       mobilePane: nav.mobilePane,
       setMobilePane: nav.setMobilePane,
+      focusMode: layout.focusMode,
+      leftPanePct: layout.leftPanePct,
+      setLeftPanePct: layout.setLeftPanePct,
+      resetLeftPanePct: layout.resetLeftPanePct,
+      mentorWidthPx: layout.mentorWidthPx,
+      setMentorWidthPx: layout.setMentorWidthPx,
+      resetMentorWidthPx: layout.resetMentorWidthPx,
       editorSplitPct,
       setEditorSplitPct,
-      isDraggingSplit,
-      setIsDraggingSplit,
+      activeDragHandle: layout.activeDragHandle,
+      setActiveDragHandle: layout.setActiveDragHandle,
+      desktopGridLayout: layout.desktopGridLayout,
       handleToggleMentor: handlers.handleToggleMentor,
       handleOpenRulesModal: handlers.handleOpenRulesModal,
     }),
@@ -588,10 +594,20 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       editorSplitPct,
       handlers.handleOpenRulesModal,
       handlers.handleToggleMentor,
-      isDesktop,
-      isDraggingSplit,
       isMentorOpen,
       isRulesModalOpen,
+      layout.activeDragHandle,
+      layout.desktopGridLayout,
+      layout.focusMode,
+      layout.isDesktop,
+      layout.isLgDesktop,
+      layout.leftPanePct,
+      layout.mentorWidthPx,
+      layout.resetLeftPanePct,
+      layout.resetMentorWidthPx,
+      layout.setActiveDragHandle,
+      layout.setLeftPanePct,
+      layout.setMentorWidthPx,
       nav.mobilePane,
       nav.setMobilePane,
       setEditorSplitPct,
@@ -630,6 +646,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       onVerifyLessonMastery: nav.handleVerifyLessonMastery,
       onExecuteNextBestAction: nav.handleExecuteNextBestAction,
       onSyntaxHintRevealed: verifier.handleSyntaxHintRevealed,
+      isPaneExpanded: layout.focusMode === 'focus-left',
+      onToggleExpandPane: layout.toggleLeftFocus,
     }),
     [
       activeLesson,
@@ -644,6 +662,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       handlers.handleLoadLessonStarter,
       handlers.handlePrefetchCode,
       handlers.handlePrefetchLesson,
+      layout.focusMode,
+      layout.toggleLeftFocus,
       masteryStats,
       modifiedLessonIds,
       nav.handleExecuteNextBestAction,
@@ -766,6 +786,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       onReset: handlers.handleResetEditor,
       onRestoreLastPass: handlers.handleRestoreLastPassingCode,
       onAskCoach: handlers.handleAskCoachFromEditor,
+      isEditorExpanded: layout.focusMode === 'focus-editor',
+      onToggleExpandEditor: layout.toggleEditorFocus,
     }),
     [
       activeLesson.id,
@@ -781,6 +803,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       handlers.handleResetEditor,
       handlers.handleRestoreLastPassingCode,
       jumpRequest,
+      layout.focusMode,
+      layout.toggleEditorFocus,
       runner.isRunningRust,
       runner.runRust,
       rustRuntime,

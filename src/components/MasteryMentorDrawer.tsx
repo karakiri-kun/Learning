@@ -108,7 +108,7 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer() {
       role="dialog"
       aria-modal="false"
       aria-label="AI Rust Mastery Mentor"
-      className="fixed top-12 right-0 bottom-0 z-40 w-[390px] max-w-[94vw] lg:static lg:top-auto lg:right-auto lg:bottom-auto lg:z-auto lg:w-full lg:max-w-none lg:h-full bg-[#15171B] border-l border-[#2A2D34] shadow-2xl lg:shadow-none flex flex-col overflow-hidden"
+      className="fixed top-12 right-0 bottom-0 z-40 w-[390px] max-w-[94vw] lg:static lg:top-auto lg:right-auto lg:bottom-auto lg:z-auto lg:w-full lg:max-w-none lg:h-full bg-[#15171B] border-l lg:border-l-0 border-[#2A2D34] shadow-2xl lg:shadow-none flex flex-col overflow-hidden"
     >
       {/* Header */}
       <div className="px-4 py-3 border-b border-[#2A2D34] bg-[#181A20] shrink-0">

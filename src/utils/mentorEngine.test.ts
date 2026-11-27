@@ -47,7 +47,18 @@ import {
   tokenizeRust,
 } from './rustLexer.ts';
 import { consumeSseStream, createRafTextFlusher } from './sseParser.ts';
+import {
+  clampEditorSplitPct,
+  clampLeftPanePct,
+  clampLeftPaneWidthPx,
+  clampMentorWidthPx,
+  DEFAULT_LEFT_PANE_PCT,
+  MIN_IDE_PANE_PX,
+  MIN_LEFT_PANE_PX,
+  resolveDesktopGridLayout,
+} from './workspaceLayout.ts';
 import type { GoogleGenAI } from '@google/genai';
+import type { MasteryStats } from '../types/workbench.ts';
 
 test('buildMentorLearnerSnapshot aggregates progress, independence, unverified lessons, weak skills, and compiler errors accurately', () => {
   const now = 1_750_000_000_000;
@@ -612,9 +623,39 @@ test('computeAdaptiveProblemTarget prioritizes missed takeaways, compiler errors
   assert.deepEqual(targetFromError.targetErrorCodes, ['E0604']);
 
   // 3. Completed lessons without passed Predict questions trigger cold mastery verification
+  //    (once Lesson 1 itself is solidly proven across multiple samples + coding proof)
   let partialStats = DEFAULT_MASTERY_STATS;
-  const l1q = MASTERY_PREDICT_BANK.find((q) => q.lessons.includes(1))!;
-  partialStats = recordMasteryOutcome(partialStats, l1q, true, now);
+  const l1Questions = MASTERY_PREDICT_BANK.filter(
+    (q) => q.lessons.includes(1) && q.skillFocus === 'mutability-shadowing'
+  ).slice(0, 3);
+  for (let i = 0; i < l1Questions.length; i++) {
+    partialStats = recordMasteryOutcome(
+      partialStats,
+      { ...l1Questions[i], difficulty: 'spec-deep-dive' },
+      true,
+      now - (10 - i) * 1000
+    );
+  }
+  partialStats = {
+    ...partialStats,
+    bySkill: {
+      ...partialStats.bySkill,
+      'mutability-shadowing': {
+        ...partialStats.bySkill['mutability-shadowing'],
+        answered: 6,
+        correct: 6,
+        drillsPassed: 1,
+        distinctPassedIds: ['q1', 'q2', 'q3', 'q4', 'd1', 't1'],
+        recentSamples: [
+          { ok: 1, w: 1.6, itemId: 'q1' },
+          { ok: 1, w: 1.6, itemId: 'q2' },
+          { ok: 1, w: 1.6, itemId: 'q3' },
+          { ok: 1, w: 2.0, itemId: 'd1' },
+        ],
+        lastPracticedAt: now,
+      },
+    },
+  };
   const targetUnverified = computeAdaptiveProblemTarget({
     stats: partialStats,
     activeLessonId: 4,
@@ -626,14 +667,29 @@ test('computeAdaptiveProblemTarget prioritizes missed takeaways, compiler errors
   assert.equal(targetUnverified.focusTag, 'unverified-lesson');
   assert.deepEqual(targetUnverified.config.lessonIds, [4]);
 
-  // 4. High-mastery learner with all completed lessons verified escalates to Cross-Lesson Spec Deep-Dive
+  // 4. High-mastery learner with all completed lessons verified + coding proof escalates to Cross-Lesson Spec Deep-Dive
   let strongStats = DEFAULT_MASTERY_STATS;
+  const strongBySkill: MasteryStats['bySkill'] = {};
   for (const lid of [1, 2, 3, 4]) {
     const qForLesson = MASTERY_PREDICT_BANK.find((q) => q.lessons.includes(lid));
     if (qForLesson) {
       strongStats = recordMasteryOutcome(strongStats, qForLesson, true, now);
+      strongBySkill[qForLesson.skillFocus] = {
+        answered: 6,
+        correct: 6,
+        drillsPassed: 1,
+        distinctPassedIds: [`q-${lid}-1`, `q-${lid}-2`, `q-${lid}-3`, `d-${lid}`],
+        recentSamples: [
+          { ok: 1, w: 1.6, itemId: `q-${lid}-1` },
+          { ok: 1, w: 1.6, itemId: `q-${lid}-2` },
+          { ok: 1, w: 1.6, itemId: `q-${lid}-3` },
+          { ok: 1, w: 2.0, itemId: `d-${lid}` },
+        ],
+        lastPracticedAt: now,
+      };
     }
   }
+  strongStats = { ...strongStats, bySkill: strongBySkill };
   const targetHighMastery = computeAdaptiveProblemTarget({
     stats: strongStats,
     activeLessonId: 4,
@@ -858,4 +914,66 @@ test('rustLexer handles nested block comments, raw/byte strings, Unicode chars, 
   assert.equal(maskedRes.masked.includes('let x = 1;'), false);
   assert.equal(maskedRes.masked.length, 'let s = "let x = 1;"; let c = \'a\';'.length);
 });
+
+test('workspaceLayout clamps left/mentor/editor proportions safely and resolves split vs focus modes', () => {
+  // 1. Left pane pixel & percentage clamping protects both left min width and IDE min width
+  assert.equal(clampLeftPaneWidthPx(120, 1440, 0), MIN_LEFT_PANE_PX);
+  const maxLeft1440 = clampLeftPaneWidthPx(1300, 1440, 0);
+  assert.ok(maxLeft1440 <= 1440 - MIN_IDE_PANE_PX);
+  assert.ok(clampLeftPanePct(95, 1440, 380) <= 61);
+  assert.equal(clampLeftPanePct(Number.NaN, 1440, 0), DEFAULT_LEFT_PANE_PCT);
+
+  // 2. Mentor & editor clamps respect hard floor/ceiling while preserving MIN_IDE_PANE_PX
+  assert.equal(clampMentorWidthPx(100, 1440, 420), 320);
+  assert.equal(clampMentorWidthPx(900, 1440, 420), 560);
+  assert.equal(clampEditorSplitPct(5), 28);
+  assert.equal(clampEditorSplitPct(99), 76);
+
+  // 3. Split mode with docked Mentor renders 5 grid tracks and scales left pane proportionally so IDE stays spacious
+  const splitWithMentor = resolveDesktopGridLayout({
+    viewportWidth: 1440,
+    isDesktop: true,
+    isLgDesktop: true,
+    focusMode: 'split',
+    leftPanePct: 40,
+    isMentorOpen: true,
+    mentorWidthPx: 380,
+  });
+  assert.equal(splitWithMentor.showLeftPane, true);
+  assert.equal(splitWithMentor.showIdePane, true);
+  assert.equal(splitWithMentor.showLeftSplitter, true);
+  assert.equal(splitWithMentor.showMentorSplitter, true);
+  assert.ok(splitWithMentor.resolvedLeftPx + splitWithMentor.resolvedMentorPx + MIN_IDE_PANE_PX <= 1440);
+  assert.ok(1440 - splitWithMentor.resolvedLeftPx - splitWithMentor.resolvedMentorPx - 12 >= 600);
+
+  // 4. Focus-left mode hides IDE pane and left splitter while keeping Mentor docked if open
+  const focusLeft = resolveDesktopGridLayout({
+    viewportWidth: 1440,
+    isDesktop: true,
+    isLgDesktop: true,
+    focusMode: 'focus-left',
+    leftPanePct: 40,
+    isMentorOpen: true,
+    mentorWidthPx: 380,
+  });
+  assert.equal(focusLeft.showLeftPane, true);
+  assert.equal(focusLeft.showIdePane, false);
+  assert.equal(focusLeft.showLeftSplitter, false);
+  assert.equal(focusLeft.showMentorSplitter, true);
+
+  // 5. Focus-editor mode hides Left pane and expands IDE to full width
+  const focusEditor = resolveDesktopGridLayout({
+    viewportWidth: 1440,
+    isDesktop: true,
+    isLgDesktop: true,
+    focusMode: 'focus-editor',
+    leftPanePct: 40,
+    isMentorOpen: false,
+    mentorWidthPx: 380,
+  });
+  assert.equal(focusEditor.showLeftPane, false);
+  assert.equal(focusEditor.showIdePane, true);
+  assert.equal(focusEditor.gridTemplateColumns, 'minmax(0, 1fr)');
+});
+
 

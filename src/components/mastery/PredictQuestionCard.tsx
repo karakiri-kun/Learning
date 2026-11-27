@@ -12,7 +12,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DIFFICULTY_META } from '../../data/masteryBank';
-import { MISSED_CLEARANCE_TARGET } from '../../utils/masteryEngine';
+import {
+  getMissedRecallCooldownRemainingMs,
+  MISSED_CLEARANCE_TARGET,
+} from '../../utils/masteryEngine';
 import { formatRustCode } from '../../utils/rustFormatter';
 import { InlineFormattedText } from '../InlineFormattedText';
 import type { PredictLockedResult, PredictRustcProof } from './usePredictSession';
@@ -61,24 +64,30 @@ export function PredictQuestionCard({
   onVerifyWithRustc,
   onLoadIntoEditor,
 }: PredictQuestionCardProps) {
+  const missedCooldownMs = getMissedRecallCooldownRemainingMs(stats, question.id);
+  const missedCooldownMins =
+    missedCooldownMs > 0 ? Math.max(1, Math.ceil(missedCooldownMs / 60_000)) : 0;
+
   return (
     <article
       key={question.id}
       aria-label="Predict rustc Question"
-      className="p-3.5 rounded-md bg-[#1A1C22] border border-[#292D36] space-y-3"
+      className="p-4 @2xl:p-5 rounded-md bg-[#1A1C22] border border-[#292D36] space-y-3.5"
     >
-      {/* Unboxed Metadata + Prev/Next Strip */}
-      <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums flex-wrap">
-        <span className="text-[#E05A2B]">
+      {/* Single-Row Metadata + Prev/Next Strip */}
+      <div className="flex items-center justify-between gap-3 text-[11px] font-mono tabular-nums min-w-0">
+        <span className="text-[#E05A2B] min-w-0 truncate">
           L{question.lessons.join('+')} · {question.specRefs.join(', ')} ·{' '}
           {DIFFICULTY_META[question.difficulty].shortLabel}
           {question.source === 'ai'
             ? ' · AI rustc-verified'
             : stats.missedQuestionIds.includes(question.id)
-              ? ` · Review missed (${stats.missedProgress?.[question.id]?.consecutiveCorrect ?? 0}/${MISSED_CLEARANCE_TARGET})`
+              ? ` · Review missed (${stats.missedProgress?.[question.id]?.consecutiveCorrect ?? 0}/${MISSED_CLEARANCE_TARGET}${
+                  missedCooldownMins > 0 ? ` · ready in ${missedCooldownMins}m` : ''
+                })`
               : ''}
         </span>
-        <div className="flex items-center gap-1 text-[#8B92A0]">
+        <div className="flex items-center gap-1 text-[#8B92A0] shrink-0">
           <button
             type="button"
             aria-label="Previous prediction question"
@@ -88,7 +97,7 @@ export function PredictQuestionCard({
           >
             <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
-          <span className="min-w-[34px] text-center">
+          <span className="min-w-[34px] text-center whitespace-nowrap">
             {filteredCount > 0 ? `${safeIndex + 1}/${filteredCount}` : 'Done'}
           </span>
           <button
@@ -103,131 +112,140 @@ export function PredictQuestionCard({
         </div>
       </div>
 
-      <h2 className="text-[14px] font-semibold text-[#F5F7FA] leading-snug">
+      <h2 className="text-[14px] @2xl:text-[16px] font-semibold text-[#F5F7FA] leading-snug">
         <InlineFormattedText text={question.title} />
       </h2>
 
-      <pre className="p-3 rounded bg-[#111214] border border-[#24272E] font-mono text-xs leading-relaxed text-[#E2E6EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
-        {formatRustCode(question.code)}
-      </pre>
+      {/* Responsive Stage: Stacked in split sidebar, balanced 2-column code-vs-choices when widened/expanded */}
+      <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-3.5 @3xl:gap-5 items-start">
+        <div className="space-y-3 min-w-0">
+          <pre className="p-3.5 @2xl:p-4 rounded bg-[#111214] border border-[#24272E] font-mono text-xs @2xl:text-[13px] leading-relaxed text-[#E2E6EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+            {formatRustCode(question.code)}
+          </pre>
 
-      <p className="text-xs font-medium text-[#D4D9E2]">
-        <InlineFormattedText text={question.prompt} />
-      </p>
-
-      {/* Radio Choices */}
-      <div role="radiogroup" aria-label="Prediction outcomes" className="space-y-1.5">
-        {question.choices.map((choice, idx) => {
-          const letter = String.fromCharCode(65 + idx);
-          const isSelected = selectedChoiceId === choice.id;
-          const isCorrectChoice = choice.id === question.correctChoiceId;
-
-          let styleClass =
-            'bg-[#131518] border-[#262B35] text-[#CFD4DF] hover:border-[#3A404F]';
-          if (lockedResult) {
-            if (isCorrectChoice) {
-              styleClass = 'bg-emerald-500/10 border-emerald-500/45 text-emerald-200';
-            } else if (isSelected && !isCorrectChoice) {
-              styleClass = 'bg-red-500/10 border-red-500/45 text-red-200';
-            } else {
-              styleClass = 'bg-[#131518] border-[#22252D] text-[#7D8594]';
-            }
-          } else if (isSelected) {
-            styleClass = 'bg-[#20242D] border-[#E05A2B]/70 text-white';
-          }
-
-          return (
-            <button
-              key={choice.id}
-              type="button"
-              role="radio"
-              aria-checked={isSelected}
-              disabled={Boolean(lockedResult)}
-              onClick={() => onSelectChoice(choice.id)}
-              className={`w-full text-left px-3 py-2 rounded-[4px] border text-xs leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${styleClass}`}
-            >
-              <span className="font-mono text-[11px] font-semibold mt-0.5 shrink-0 text-[#E05A2B]">
-                {letter}.
-              </span>
-              <span className="flex-1">
-                <InlineFormattedText text={choice.label} />
-              </span>
-              {!lockedResult && (
-                <kbd
-                  aria-hidden="true"
-                  className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[10px] font-mono text-[#7D8594] bg-[#1A1C22] border border-[#2B303B] rounded-[3px] shrink-0 mt-0.5"
-                >
-                  {idx + 1}
-                </kbd>
-              )}
-              {lockedResult && isCorrectChoice && (
-                <CheckCircle2
-                  className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-              )}
-              {lockedResult && isSelected && !isCorrectChoice && (
-                <XCircle
-                  className="w-4 h-4 text-red-400 shrink-0 mt-0.5"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="hidden sm:flex items-center justify-end text-[10px] font-mono text-[#6E7685]">
-        <span>
-          {!lockedResult
-            ? 'Keys 1–4 select · Enter locks prediction'
-            : !lockedResult.correct && !rustcProof
-              ? 'Enter verifies on rustc · click Next when ready'
-              : 'Enter advances to next question'}
-        </span>
-      </div>
-
-      {/* Pre-Lock Actions */}
-      {!lockedResult ? (
-        <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
-          <button
-            type="button"
-            disabled={!selectedChoiceId}
-            onClick={onLockPrediction}
-            className="tactile-primary px-3.5 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-45 rounded-[4px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
-          >
-            Lock Prediction
-          </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={isGeneratingQuiz}
-              onClick={onGenerateAiQuiz}
-              className="px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#131518] hover:bg-[#22252E] border border-[#2C313D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-            >
-              {isGeneratingQuiz ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E05A2B]" />
-              ) : (
-                <Sparkles className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-              )}
-              <span>{isGeneratingQuiz ? 'Verifying...' : 'AI Quiz'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onNextQuestion}
-              className="px-2.5 py-1.5 text-xs font-medium text-[#9CA3AF] hover:text-white rounded-[4px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-            >
-              Skip →
-            </button>
-          </div>
+          <p className="text-xs @2xl:text-[13px] leading-relaxed font-medium text-[#D4D9E2]">
+            <InlineFormattedText text={question.prompt} />
+          </p>
         </div>
-      ) : (
-        /* Post-Lock Reveal + Empirical rustc Proof */
-        <div className="pt-2.5 border-t border-[#282C36] space-y-3">
+
+        <div className="space-y-3 min-w-0">
+          {/* Radio Choices */}
+          <div role="radiogroup" aria-label="Prediction outcomes" className="space-y-2">
+            {question.choices.map((choice, idx) => {
+              const letter = String.fromCharCode(65 + idx);
+              const isSelected = selectedChoiceId === choice.id;
+              const isCorrectChoice = choice.id === question.correctChoiceId;
+
+              let styleClass =
+                'bg-[#131518] border-[#262B35] text-[#CFD4DF] hover:border-[#3A404F]';
+              if (lockedResult) {
+                if (isCorrectChoice) {
+                  styleClass = 'bg-emerald-500/10 border-emerald-500/45 text-emerald-200';
+                } else if (isSelected && !isCorrectChoice) {
+                  styleClass = 'bg-red-500/10 border-red-500/45 text-red-200';
+                } else {
+                  styleClass = 'bg-[#131518] border-[#22252D] text-[#7D8594]';
+                }
+              } else if (isSelected) {
+                styleClass = 'bg-[#20242D] border-[#E05A2B]/70 text-white';
+              }
+
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  disabled={Boolean(lockedResult)}
+                  onClick={() => onSelectChoice(choice.id)}
+                  className={`w-full text-left px-3 py-2.5 rounded-[4px] border text-xs @2xl:text-[13px] leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${styleClass}`}
+                >
+                  <span className="font-mono text-[11px] font-semibold mt-0.5 shrink-0 text-[#E05A2B]">
+                    {letter}.
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <InlineFormattedText text={choice.label} />
+                  </span>
+                  {!lockedResult && (
+                    <kbd
+                      aria-hidden="true"
+                      className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[10px] font-mono text-[#7D8594] bg-[#1A1C22] border border-[#2B303B] rounded-[3px] shrink-0 mt-0.5"
+                    >
+                      {idx + 1}
+                    </kbd>
+                  )}
+                  {lockedResult && isCorrectChoice && (
+                    <CheckCircle2
+                      className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                  )}
+                  {lockedResult && isSelected && !isCorrectChoice && (
+                    <XCircle
+                      className="w-4 h-4 text-red-400 shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="hidden sm:flex items-center justify-end text-[10px] font-mono text-[#6E7685]">
+            <span>
+              {!lockedResult
+                ? 'Keys 1–4 select · Enter locks prediction'
+                : !lockedResult.correct && !rustcProof
+                  ? 'Enter verifies on rustc · click Next when ready'
+                  : 'Enter advances to next question'}
+            </span>
+          </div>
+
+          {/* Pre-Lock Actions */}
+          {!lockedResult && (
+            <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+              <button
+                type="button"
+                disabled={!selectedChoiceId}
+                onClick={onLockPrediction}
+                className="tactile-primary px-3.5 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-45 rounded-[4px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+              >
+                Lock Prediction
+              </button>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isGeneratingQuiz}
+                  onClick={onGenerateAiQuiz}
+                  className="px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#131518] hover:bg-[#22252E] border border-[#2C313D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  {isGeneratingQuiz ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E05A2B]" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+                  )}
+                  <span>{isGeneratingQuiz ? 'Verifying...' : 'AI Quiz'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={onNextQuestion}
+                  className="px-2.5 py-1.5 text-xs font-medium text-[#9CA3AF] hover:text-white rounded-[4px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  Skip →
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Post-Lock Reveal + Empirical rustc Proof (full card width for clean reading) */}
+      {lockedResult && (
+        <div className="pt-3 border-t border-[#282C36] space-y-3">
           <div
-            className={`p-3 rounded-md border space-y-1.5 ${
+            className={`p-3.5 rounded-md border space-y-1.5 ${
               lockedResult.correct
                 ? 'bg-emerald-500/10 border-emerald-500/35'
                 : 'bg-amber-500/10 border-amber-500/35'
@@ -247,16 +265,18 @@ export function PredictQuestionCard({
                 {lockedResult.correct
                   ? lockedResult.clearedFromMissed
                     ? `Prediction Correct · Cleared from missed queue (${MISSED_CLEARANCE_TARGET}/${MISSED_CLEARANCE_TARGET})`
-                    : lockedResult.wasInMissedQueue
-                      ? `Prediction Correct · ${lockedResult.newMissedStreak}/${MISSED_CLEARANCE_TARGET} spaced recalls to clear`
-                      : 'Prediction Correct'
+                    : lockedResult.wasInMissedQueue && (lockedResult.cooldownRemainingMs ?? 0) > 0
+                      ? `Prediction Correct · Warm-up recall (wait ${Math.max(1, Math.ceil((lockedResult.cooldownRemainingMs ?? 0) / 60_000))}m for spaced credit · ${lockedResult.newMissedStreak ?? 0}/${MISSED_CLEARANCE_TARGET})`
+                      : lockedResult.wasInMissedQueue
+                        ? `Prediction Correct · ${lockedResult.newMissedStreak}/${MISSED_CLEARANCE_TARGET} spaced recalls to clear (next due in 20m)`
+                        : 'Prediction Correct'
                   : 'Compiler Surprised You'}
               </span>
             </div>
-            <p className="text-xs leading-relaxed text-[#D8DCE4]">
+            <p className="text-xs @2xl:text-[13px] leading-relaxed text-[#D8DCE4]">
               <InlineFormattedText text={question.explanation} />
             </p>
-            <p className="text-xs leading-relaxed text-[#F5F7FA] pt-1.5 border-t border-white/10">
+            <p className="text-xs @2xl:text-[13px] leading-relaxed text-[#F5F7FA] pt-1.5 border-t border-white/10">
               <span className="font-semibold text-[#E05A2B]">Property: </span>
               <InlineFormattedText text={question.propertyTakeaway} />
             </p>

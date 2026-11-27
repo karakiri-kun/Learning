@@ -173,15 +173,9 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
     code: `fn main() {
     let primary_on: bool = true;
     let backup_on: bool = true;
-    let exactly_one: bool =
-        primary_on ^ backup_on;
-    let different: bool =
-        primary_on != backup_on;
-    println!(
-        "{:?}, {:?}",
-        exactly_one,
-        different
-    );
+    let exactly_one: bool = primary_on ^ backup_on;
+    let different: bool = primary_on != backup_on;
+    println!("{:?}, {:?}", exactly_one, different);
 }`,
     prompt: 'What do `primary_on ^ backup_on` and `primary_on != backup_on` evaluate to when both booleans are `true`?',
     choices: [

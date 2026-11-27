@@ -121,6 +121,10 @@ function sanitizeSnapshot(raw: unknown): Partial<MentorLearnerSnapshot> {
             correct: safeNum(s.correct, 0),
             effectivePct: safeNum(s.effectivePct, 0),
             drillsPassed: safeNum(s.drillsPassed, 0),
+            independentTasksPassed: safeNum(s.independentTasksPassed, 0),
+            distinctItemsPassed: safeNum(s.distinctItemsPassed, 0),
+            halfLifeDays: safeNum(s.halfLifeDays, 7),
+            cappedByMcOnly: Boolean(s.cappedByMcOnly),
             isStale: Boolean(s.isStale),
           }))
       : [],
@@ -241,7 +245,7 @@ export function buildMentorUserPrompt(params: {
       ? snapshot.skills
           .map(
             (s) =>
-              `${s.label}: ${s.effectivePct}% effective (${s.correct}/${s.answered}, drillsPassed=${s.drillsPassed}${s.isStale ? ', STALE REVIEW DUE' : ''})`
+              `${s.label}: ${s.effectivePct}% effective (${s.correct}/${s.answered}, distinct=${s.distinctItemsPassed ?? s.correct}, drills=${s.drillsPassed}, indepTasks=${s.independentTasksPassed ?? 0}${s.cappedByMcOnly ? ', CAPPED AT 85% MC-ONLY — NEEDS CODING DRILL' : ''}${s.isStale ? ', STALE REVIEW DUE' : ''})`
           )
           .join(' | ')
       : 'No Predict/Drill skill data recorded yet.';

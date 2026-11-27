@@ -106,7 +106,7 @@ export const CoursesTab = memo(function CoursesTab({
       </section>
 
       {/* Interactive Lesson List */}
-      <nav aria-label="Course lesson list" className="space-y-2.5">
+      <nav aria-label="Course lesson list" className="grid grid-cols-1 @2xl:grid-cols-2 gap-3">
         {lessons.map((item) => {
           const isActive = item.id === lesson.id;
           const isDone = completedLessons.includes(item.id);

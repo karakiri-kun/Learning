@@ -40,10 +40,10 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
   return (
     <section
       aria-label="Compiler Output and Spec Verifier"
-      className="h-full w-full flex flex-col bg-[#16181D] min-w-0 min-h-0 overflow-hidden"
+      className="@container h-full w-full flex flex-col bg-[#16181D] min-w-0 min-h-0 overflow-hidden"
     >
       {/* Streamlined Compiler Output Header */}
-      <div className="h-11 px-4 border-b border-[#24272E] flex items-center justify-between gap-2 shrink-0">
+      <div className="h-11 px-3 @[520px]:px-4 border-b border-[#24272E] flex items-center justify-between gap-2 shrink-0 overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F3F4F6] whitespace-nowrap shrink-0">
             <Terminal className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
@@ -51,10 +51,10 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
           </div>
           {activeDrill && (
             <>
-              <span aria-hidden="true" className="text-[#525866] text-xs">
+              <span aria-hidden="true" className="hidden @[560px]:inline text-[#525866] text-xs">
                 ·
               </span>
-              <span className="text-[11px] font-mono text-[#E05A2B] truncate">
+              <span className="hidden @[560px]:inline text-[11px] font-mono text-[#E05A2B] truncate">
                 {activeDrill.mode === 'fix-bug' ? 'Bug Drill' : 'Scratch Drill'}:{' '}
                 {activeDrill.title}
               </span>
@@ -62,7 +62,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 @[520px]:gap-2 shrink-0">
           <button
             type="button"
             onClick={onCheckDrillCode}
@@ -74,19 +74,25 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
             ) : (
               <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
             )}
-            <span>Check My Code</span>
+            <span>
+              Check<span className="hidden @[480px]:inline"> My Code</span>
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenQuirkChat('')}
+            aria-label="Ask Quirk Chat"
             className="tactile-surface px-2.5 py-1 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#1D2028] hover:bg-[#262A35] border border-[#2C313E] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
           >
             <MessageSquare className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-            <span>Ask Quirk Chat</span>
+            <span>
+              <span className="hidden @[520px]:inline">Ask </span>Quirk
+              <span className="hidden @[520px]:inline"> Chat</span>
+            </span>
           </button>
 
-          <span className="text-[11px] font-mono text-[#8B92A0] whitespace-nowrap shrink-0 hidden sm:inline">
+          <span className="text-[11px] font-mono text-[#8B92A0] whitespace-nowrap shrink-0 hidden @[560px]:inline">
             {lesson.sections.join(', ')}
           </span>
         </div>

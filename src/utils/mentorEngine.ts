@@ -60,6 +60,10 @@ export interface MentorSkillSnapshot {
   correct: number;
   effectivePct: number;
   drillsPassed: number;
+  independentTasksPassed?: number;
+  distinctItemsPassed?: number;
+  halfLifeDays?: number;
+  cappedByMcOnly?: boolean;
   isStale: boolean;
 }
 
@@ -213,6 +217,10 @@ export function buildMentorLearnerSnapshot(params: {
       correct: entry.correct,
       effectivePct: scored.effectivePct,
       drillsPassed: entry.drillsPassed ?? 0,
+      independentTasksPassed: scored.independentTasksPassed,
+      distinctItemsPassed: scored.distinctItemsPassed,
+      halfLifeDays: scored.halfLifeDays,
+      cappedByMcOnly: scored.cappedByMcOnly,
       isStale: scored.isStaleReviewDue,
     });
     if (scored.isStaleReviewDue) {

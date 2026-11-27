@@ -1,12 +1,16 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Crosshair, Flame, Timer } from 'lucide-react';
-import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
+import { ChevronDown, ChevronRight, Code2, Crosshair, Flame, Timer } from 'lucide-react';
+import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../data/masteryBank';
+import {
+  computeSkillMasteryScore,
+  NON_AUTO_SKILL_KEYS,
+} from '../utils/masteryEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { useMasteryPaneState } from '../context/WorkbenchContext';
 import { DrillLabTab } from './mastery/DrillLabTab';
 import { PredictTab } from './mastery/PredictTab';
 import { SprintTab } from './mastery/SprintTab';
-import type { DrillConfig } from '../types/workbench';
+import type { DrillConfig, DrillSkillFocus } from '../types/workbench';
 
 const MASTERY_TABS = ['predict', 'sprint', 'focused'] as const;
 export type MasteryTab = (typeof MASTERY_TABS)[number];
@@ -41,6 +45,7 @@ export const MasteryView = memo(function MasteryView() {
   } = useMasteryPaneState();
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
   const [reviewMissedToken, setReviewMissedToken] = useState<number>(0);
+  const [showSkillBreakdown, setShowSkillBreakdown] = useState<boolean>(false);
 
   const lastNavSeqRef = useRef<number>(0);
   useEffect(() => {
@@ -89,6 +94,36 @@ export const MasteryView = memo(function MasteryView() {
       ? Math.round((stats.totalCorrect / stats.totalAnswered) * 100)
       : null;
   const solvedDrillsCount = (stats.solvedDrillIds ?? []).length;
+
+  const skillBreakdown = useMemo(() => {
+    return NON_AUTO_SKILL_KEYS.map((skill) => {
+      const entry = stats.bySkill[skill];
+      if (!entry || entry.answered <= 0) return null;
+      return {
+        skill,
+        meta: SKILL_FOCUS_META[skill],
+        score: computeSkillMasteryScore(entry),
+      };
+    })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .sort((a, b) => a.score.effectivePct - b.score.effectivePct);
+  }, [stats.bySkill]);
+
+  const handleProveSkillInDrill = useCallback(
+    (skill: Exclude<DrillSkillFocus, 'auto'>) => {
+      const meta = SKILL_FOCUS_META[skill];
+      const nextConfig: DrillConfig = {
+        lessonIds: meta.lessons.slice(0, 2),
+        difficulty: 'edge-case',
+        skillFocus: skill,
+        targetMisconception: `Prove independent Rust writing on ${meta.label} to unlock full mastery`,
+      };
+      onDrillConfigChange(nextConfig);
+      setSubTab('focused');
+      onRunDrill('scratch-challenge', nextConfig);
+    },
+    [onDrillConfigChange, onRunDrill]
+  );
 
   return (
     <div className="space-y-4">
@@ -156,7 +191,92 @@ export const MasteryView = memo(function MasteryView() {
               </span>
             </>
           )}
+          {skillBreakdown.length > 0 && (
+            <>
+              <span aria-hidden="true" className="text-[#525866]">
+                ·
+              </span>
+              <button
+                type="button"
+                aria-expanded={showSkillBreakdown}
+                onClick={() => setShowSkillBreakdown((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-[#CBD1DC] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded-[3px]"
+              >
+                {showSkillBreakdown ? (
+                  <ChevronDown className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                )}
+                <span>Skills ({skillBreakdown.length}/7)</span>
+              </button>
+            </>
+          )}
         </div>
+
+        {showSkillBreakdown && skillBreakdown.length > 0 && (
+          <div
+            aria-label="Skill Mastery Breakdown"
+            className="p-3 rounded-md bg-[#16181D] border border-[#262A34] space-y-2"
+          >
+            <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#8B92A0]">
+              <span>Bayesian-shrunk mastery · coding proof required above 85%</span>
+              <span>{skillBreakdown.length}/7 active</span>
+            </div>
+            <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-2">
+              {skillBreakdown.map(({ skill, meta, score }) => {
+                const barColor = score.isStaleReviewDue
+                  ? 'bg-amber-400'
+                  : score.effectivePct >= 90
+                    ? 'bg-emerald-400'
+                    : score.effectivePct >= 80
+                      ? 'bg-[#7DD3FC]'
+                      : 'bg-[#E05A2B]';
+                const statusNote = score.isStaleReviewDue
+                  ? `Review due · ${score.halfLifeDays}d half-life`
+                  : score.cappedByMcOnly
+                    ? 'MC cap (85%) · needs coding proof'
+                    : score.cappedByLowBreadth
+                      ? `Need ${3 - score.distinctItemsPassed} more distinct item${3 - score.distinctItemsPassed === 1 ? '' : 's'}`
+                      : `${score.distinctItemsPassed} distinct · ${score.halfLifeDays}d stability`;
+
+                return (
+                  <div
+                    key={skill}
+                    className="p-2.5 rounded bg-[#111214] border border-[#232730] space-y-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-medium text-[#ECEEF2] truncate">
+                        {meta.shortLabel}
+                      </span>
+                      <span className="font-mono text-[11px] tabular-nums text-[#F5F7FA] shrink-0">
+                        {score.effectivePct}%
+                      </span>
+                    </div>
+                    <div className="h-1 w-full rounded-full bg-[#222630] overflow-hidden">
+                      <div
+                        className={`h-full transition-all ${barColor}`}
+                        style={{ width: `${score.effectivePct}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#8B92A0]">
+                      <span className="truncate">{statusNote}</span>
+                      {score.cappedByMcOnly && (
+                        <button
+                          type="button"
+                          onClick={() => handleProveSkillInDrill(skill)}
+                          className="text-[#F38C63] hover:text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded-[3px]"
+                        >
+                          <Code2 className="w-3 h-3" aria-hidden="true" />
+                          <span>Prove in Drill</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* 3-Way Sub-Mode Switcher */}
         <div

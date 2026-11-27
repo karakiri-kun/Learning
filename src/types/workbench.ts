@@ -153,6 +153,7 @@ export interface SprintRoundResult {
   questionId: string;
   title: string;
   skillFocus: Exclude<DrillSkillFocus, 'auto'>;
+  difficulty?: DrillDifficulty;
   specRefs: string[];
   selectedChoiceId: string | null;
   correctChoiceId: string;
@@ -180,15 +181,42 @@ export interface SprintSummary {
   }>;
 }
 
+export type MasteryEvidenceModality =
+  | 'predict'
+  | 'sprint'
+  | 'fix-bug'
+  | 'scratch-challenge'
+  | 'task-independent'
+  | 'task-assisted';
+
+export interface SkillOutcomeSample {
+  /** 1 = correct/pass, 0 = miss/fail */
+  ok: 0 | 1;
+  /** Difficulty & modality evidence weight (0.25..2.4). */
+  w: number;
+  /** Optional item identifier ('q-id', 'drill:...', 'task:l1-t1') for breadth & anti-farming guards. */
+  itemId?: string;
+  /** Optional modality tag for diagnostics. */
+  modality?: MasteryEvidenceModality;
+}
+
 export interface SkillMasteryEntry {
   answered: number;
   correct: number;
-  /** Rolling window of up to 10 most recent binary outcomes (1 = correct/pass, 0 = miss). */
+  /** Rolling window of up to 10 most recent binary outcomes (v1 backwards-compatible mirror). */
   recentOutcomes?: number[];
-  /** Epoch ms of the most recent practice on this skill (used for spaced forgetting decay). */
+  /** Rolling window of up to 10 weighted evidence samples (difficulty, modality, item uniqueness). */
+  recentSamples?: SkillOutcomeSample[];
+  /** Distinct passed item IDs (Predict questions, drills, independent tasks) for this skill. */
+  distinctPassedIds?: string[];
+  /** Epoch ms of the most recent practice on this skill (used for stability-scaled forgetting decay). */
   lastPracticedAt?: number;
   /** Count of distinct AI drills passed for this skill. */
   drillsPassed?: number;
+  /** Count of distinct guided lesson tasks passed independently (0 hints) for this skill. */
+  independentTasksPassed?: number;
+  /** Count of distinct guided lesson tasks passed with hints for this skill. */
+  assistedTasksPassed?: number;
 }
 
 export interface MissedQuestionProgress {

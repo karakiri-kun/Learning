@@ -6,8 +6,8 @@ import {
   filterPredictQuestions,
   getAvailableSkillsForScope,
   getAvailableTiersForScope,
+  getMissedRecallCooldownRemainingMs,
   getWeakMasterySkills,
-  MISSED_CLEARANCE_TARGET,
   rankPredictQuestions,
   reconcilePredictFilterState,
   recordMasteryOutcome,
@@ -34,6 +34,8 @@ export type PredictLockedResult = ReturnType<typeof evaluatePredictionAnswer> & 
   wasInMissedQueue?: boolean;
   newMissedStreak?: number;
   clearedFromMissed?: boolean;
+  /** Non-zero when a missed item was answered right during its spaced cooldown (warm-up recall only). */
+  cooldownRemainingMs?: number;
 };
 
 export interface PredictRustcProof {
@@ -504,24 +506,41 @@ export function usePredictSession({
 
   const handleLockPrediction = () => {
     if (!displayedQuestion || !selectedChoiceId || lockedResult) return;
+    const now = Date.now();
     const evalResult = evaluatePredictionAnswer(displayedQuestion, selectedChoiceId);
     const wasInMissedQueue = stats.missedQuestionIds.includes(displayedQuestion.id);
-    const prevStreak = stats.missedProgress?.[displayedQuestion.id]?.consecutiveCorrect ?? 0;
-    const newMissedStreak = evalResult.correct && wasInMissedQueue ? prevStreak + 1 : 0;
-    const clearedFromMissed =
-      evalResult.correct && wasInMissedQueue && newMissedStreak >= MISSED_CLEARANCE_TARGET;
+    const cooldownBeforeMs = wasInMissedQueue
+      ? getMissedRecallCooldownRemainingMs(stats, displayedQuestion.id, now)
+      : 0;
 
     if (!evalResult.correct) {
-      missLockedAtRef.current = Date.now();
+      missLockedAtRef.current = now;
     }
+
+    const nextStats = recordMasteryOutcome(
+      stats,
+      displayedQuestion,
+      evalResult.correct,
+      now,
+      { modality: 'predict' }
+    );
+    const clearedFromMissed =
+      evalResult.correct &&
+      wasInMissedQueue &&
+      !nextStats.missedQuestionIds.includes(displayedQuestion.id);
+    const newMissedStreak = clearedFromMissed
+      ? 2
+      : (nextStats.missedProgress?.[displayedQuestion.id]?.consecutiveCorrect ?? 0);
+
     setLockedQuestion(displayedQuestion);
     setLockedResult({
       ...evalResult,
       wasInMissedQueue,
       newMissedStreak,
       clearedFromMissed,
+      cooldownRemainingMs:
+        evalResult.correct && wasInMissedQueue && cooldownBeforeMs > 0 ? cooldownBeforeMs : 0,
     });
-    const nextStats = recordMasteryOutcome(stats, displayedQuestion, evalResult.correct);
     setStats(nextStats);
 
     if (autoTailorEnabled) {

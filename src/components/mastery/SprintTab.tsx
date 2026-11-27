@@ -136,8 +136,10 @@ export const SprintTab = memo(function SprintTab({
         for (const r of recordableRounds) {
           next = recordMasteryOutcome(
             next,
-            { id: r.questionId, skillFocus: r.skillFocus },
-            r.correct
+            { id: r.questionId, skillFocus: r.skillFocus, difficulty: r.difficulty },
+            r.correct,
+            Date.now(),
+            { modality: 'sprint' }
           );
         }
         return recordCompletedSprint(next, summary);
@@ -208,6 +210,7 @@ export const SprintTab = memo(function SprintTab({
       questionId: currentQ.id,
       title: currentQ.title,
       skillFocus: currentQ.skillFocus,
+      difficulty: currentQ.difficulty,
       specRefs: currentQ.specRefs,
       selectedChoiceId: sprintSelectedChoice,
       correctChoiceId: currentQ.correctChoiceId,
@@ -715,78 +718,84 @@ export const SprintTab = memo(function SprintTab({
             />
           </div>
 
-          <h2 className="text-[14px] font-semibold text-[#F5F7FA]">
+          <h2 className="text-[14px] @2xl:text-[16px] font-semibold text-[#F5F7FA] leading-snug">
             <InlineFormattedText text={activeSprintQuestion.title} />
           </h2>
 
-          <pre className="p-3 rounded bg-[#111214] border border-[#24272E] font-mono text-xs leading-relaxed text-[#E2E6EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
-            {formatRustCode(activeSprintQuestion.code)}
-          </pre>
+          <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-3.5 @3xl:gap-5 items-start">
+            <div className="space-y-3 min-w-0">
+              <pre className="p-3.5 @2xl:p-4 rounded bg-[#111214] border border-[#24272E] font-mono text-xs @2xl:text-[13px] leading-relaxed text-[#E2E6EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+                {formatRustCode(activeSprintQuestion.code)}
+              </pre>
 
-          <p className="text-xs font-medium text-[#D4D9E2]">
-            <InlineFormattedText text={activeSprintQuestion.prompt} />
-          </p>
+              <p className="text-xs @2xl:text-[13px] leading-relaxed font-medium text-[#D4D9E2]">
+                <InlineFormattedText text={activeSprintQuestion.prompt} />
+              </p>
+            </div>
 
-          <div role="radiogroup" aria-label="Sprint choices" className="space-y-1.5">
-            {activeSprintQuestion.choices.map((choice, idx) => {
-              const letter = String.fromCharCode(65 + idx);
-              const isSelected = sprintSelectedChoice === choice.id;
-              return (
+            <div className="space-y-3 min-w-0">
+              <div role="radiogroup" aria-label="Sprint choices" className="space-y-2">
+                {activeSprintQuestion.choices.map((choice, idx) => {
+                  const letter = String.fromCharCode(65 + idx);
+                  const isSelected = sprintSelectedChoice === choice.id;
+                  return (
+                    <button
+                      key={choice.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => setSprintSelectedChoice(choice.id)}
+                      className={`w-full text-left px-3 py-2.5 rounded-[4px] border text-xs @2xl:text-[13px] leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                        isSelected
+                          ? 'bg-[#20242D] border-[#E05A2B]/70 text-white'
+                          : 'bg-[#131518] border-[#262B35] text-[#CFD4DF] hover:border-[#3A404F]'
+                      }`}
+                    >
+                      <span className="font-mono text-[11px] font-semibold mt-0.5 shrink-0 text-[#E05A2B]">
+                        {letter}.
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <InlineFormattedText text={choice.label} />
+                      </span>
+                      <kbd
+                        aria-hidden="true"
+                        className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[10px] font-mono text-[#7D8594] bg-[#1A1C22] border border-[#2B303B] rounded-[3px] shrink-0 mt-0.5"
+                      >
+                        {idx + 1}
+                      </kbd>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="hidden sm:flex items-center justify-end text-[10px] font-mono text-[#6E7685]">
+                <span>Keys 1–4 select · Enter submit</span>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-1">
                 <button
-                  key={choice.id}
                   type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  onClick={() => setSprintSelectedChoice(choice.id)}
-                  className={`w-full text-left px-3 py-2 rounded-[4px] border text-xs leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-                    isSelected
-                      ? 'bg-[#20242D] border-[#E05A2B]/70 text-white'
-                      : 'bg-[#131518] border-[#262B35] text-[#CFD4DF] hover:border-[#3A404F]'
-                  }`}
+                  onClick={() => setSprintPhase('setup')}
+                  className="px-2.5 py-1.5 text-xs text-[#9CA3AF] hover:text-white rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
                 >
-                  <span className="font-mono text-[11px] font-semibold mt-0.5 shrink-0 text-[#E05A2B]">
-                    {letter}.
-                  </span>
-                  <span className="flex-1">
-                    <InlineFormattedText text={choice.label} />
-                  </span>
-                  <kbd
-                    aria-hidden="true"
-                    className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[10px] font-mono text-[#7D8594] bg-[#1A1C22] border border-[#2B303B] rounded-[3px] shrink-0 mt-0.5"
-                  >
-                    {idx + 1}
-                  </kbd>
+                  End Sprint
                 </button>
-              );
-            })}
-          </div>
 
-          <div className="hidden sm:flex items-center justify-end text-[10px] font-mono text-[#6E7685]">
-            <span>Keys 1–4 select · Enter submit</span>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => setSprintPhase('setup')}
-              className="px-2.5 py-1.5 text-xs text-[#9CA3AF] hover:text-white rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-            >
-              End Sprint
-            </button>
-
-            <button
-              type="button"
-              disabled={!sprintSelectedChoice}
-              onClick={handleSubmitSprintRound}
-              className="tactile-primary px-3.5 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-45 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
-            >
-              <span>
-                {sprintRoundIdx + 1 >= sprintDeck.length
-                  ? 'Finish Sprint'
-                  : 'Submit & Next'}
-              </span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
+                <button
+                  type="button"
+                  disabled={!sprintSelectedChoice}
+                  onClick={handleSubmitSprintRound}
+                  className="tactile-primary px-3.5 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-45 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+                >
+                  <span>
+                    {sprintRoundIdx + 1 >= sprintDeck.length
+                      ? 'Finish Sprint'
+                      : 'Submit & Next'}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
           </div>
         </article>
       )}

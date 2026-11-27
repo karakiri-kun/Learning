@@ -19,8 +19,11 @@ import {
   formatCountdown,
   getAvailableSkillsForScope,
   getAvailableTiersForScope,
+  getMissedRecallCooldownRemainingMs,
   getWeakMasterySkills,
   isSkillRelevantToLessons,
+  MC_ONLY_MASTERY_CAP,
+  MISSED_INITIAL_COOLDOWN_MS,
   MISSED_REVIEW_COOLDOWN_MS,
   rankPredictQuestions,
   reconcileDrillConfigForLessons,
@@ -267,28 +270,48 @@ test('computeSprintSummary, recordMasteryOutcome, recordCompletedSprint, and for
   assert.equal(stats.missedProgress?.q2?.consecutiveCorrect, 0);
   assert.deepEqual(stats.seenQuestionIds, ['q2']);
 
-  // 1st correct recall advances spaced counter to 1/2 (does NOT clear on a single lucky guess)
-  stats = recordMasteryOutcome(
+  // Answering early during 10m cooldown is a warm-up recall ONLY (does NOT advance spaced streak!)
+  const earlyAttempt = recordMasteryOutcome(
     stats,
     { id: 'q2', skillFocus: 'array-types-bounds' },
     true,
     t0 + 60_000
   );
-  assert.equal(stats.totalAnswered, 2);
-  assert.equal(stats.totalCorrect, 1);
-  assert.deepEqual(stats.missedQuestionIds, ['q2']);
-  assert.equal(stats.missedProgress?.q2?.consecutiveCorrect, 1);
-  assert.equal(
-    stats.missedProgress?.q2?.nextReviewAt,
-    t0 + 60_000 + MISSED_REVIEW_COOLDOWN_MS
-  );
+  assert.deepEqual(earlyAttempt.missedQuestionIds, ['q2']);
+  assert.equal(earlyAttempt.missedProgress?.q2?.consecutiveCorrect, 0);
+  assert.equal(earlyAttempt.missedProgress?.q2?.nextReviewAt, t0 + MISSED_INITIAL_COOLDOWN_MS);
 
-  // 2nd correct recall clears q2 from missedQuestionIds & missedProgress
+  // 1st due spaced recall (after 10m cooldown) advances counter to 1/2 & sets 20m review window
+  const t1 = t0 + MISSED_INITIAL_COOLDOWN_MS;
   stats = recordMasteryOutcome(
     stats,
     { id: 'q2', skillFocus: 'array-types-bounds' },
     true,
-    t0 + 60_000 + MISSED_REVIEW_COOLDOWN_MS
+    t1
+  );
+  assert.equal(stats.totalAnswered, 2);
+  assert.equal(stats.totalCorrect, 1);
+  assert.deepEqual(stats.missedQuestionIds, ['q2']);
+  assert.equal(stats.missedProgress?.q2?.consecutiveCorrect, 1);
+  assert.equal(stats.missedProgress?.q2?.nextReviewAt, t1 + MISSED_REVIEW_COOLDOWN_MS);
+
+  // Answering 20s later (during 20m cooldown) cannot cram-clear q2 from missedQuestionIds
+  const cramAttempt = recordMasteryOutcome(
+    stats,
+    { id: 'q2', skillFocus: 'array-types-bounds' },
+    true,
+    t1 + 20_000
+  );
+  assert.deepEqual(cramAttempt.missedQuestionIds, ['q2']);
+  assert.equal(cramAttempt.missedProgress?.q2?.consecutiveCorrect, 1);
+  assert.equal(cramAttempt.missedProgress?.q2?.nextReviewAt, t1 + MISSED_REVIEW_COOLDOWN_MS);
+
+  // 2nd due spaced recall (after 20m cooldown) clears q2 from missedQuestionIds & missedProgress
+  stats = recordMasteryOutcome(
+    stats,
+    { id: 'q2', skillFocus: 'array-types-bounds' },
+    true,
+    t1 + MISSED_REVIEW_COOLDOWN_MS
   );
   assert.equal(stats.totalAnswered, 3);
   assert.equal(stats.totalCorrect, 2);
@@ -482,7 +505,7 @@ test('computeSkillMasteryScore weights recent growth higher than early mistakes 
   const now = 1_750_000_000_000;
   const DAY_MS = 24 * 60 * 60 * 1000;
 
-  // 5 early misses followed by 5 recent wins -> lifetime is 50%, but recency-weighted score recovers cleanly
+  // 5 early misses followed by 5 recent wins -> lifetime is 50%, recency-weighted Bayesian score rises above lifetime
   const recovering = computeSkillMasteryScore(
     {
       answered: 10,
@@ -494,8 +517,8 @@ test('computeSkillMasteryScore weights recent growth higher than early mistakes 
   );
   assert.equal(recovering.lifetimePct, 50);
   assert.ok(
-    recovering.effectivePct > 65,
-    `Expected recency weighting to reward recent wins, got ${recovering.effectivePct}%`
+    recovering.effectivePct > 55,
+    `Expected recency weighting to reward recent wins above 50% lifetime, got ${recovering.effectivePct}%`
   );
   assert.equal(recovering.isStaleReviewDue, false);
 
@@ -505,6 +528,7 @@ test('computeSkillMasteryScore weights recent growth higher than early mistakes 
       answered: 6,
       correct: 6,
       recentOutcomes: [1, 1, 1, 1, 1, 1],
+      drillsPassed: 1,
       lastPracticedAt: now - 28 * DAY_MS,
     },
     now
@@ -512,8 +536,8 @@ test('computeSkillMasteryScore weights recent growth higher than early mistakes 
   assert.equal(stale.lifetimePct, 100);
   assert.equal(stale.isStaleReviewDue, true);
   assert.ok(
-    stale.effectivePct < 90 && stale.effectivePct >= 60,
-    `Expected forgetting decay between 60% and 90%, got ${stale.effectivePct}%`
+    stale.effectivePct < 75 && stale.effectivePct >= 35,
+    `Expected forgetting decay between 35% and 75%, got ${stale.effectivePct}%`
   );
 
   // Stale skill surfaces in getWeakMasterySkills even though lifetime accuracy is 100%
@@ -664,15 +688,28 @@ test('computeNextBestAction prioritizes due misses, weak skills, incomplete task
   });
   assert.equal(coldFailAction?.kind, 'reinforce-skill');
 
-  //   (ii) Even if the skill is still >= 75% overall (e.g., from prior drills), Lesson 1 still requires a clean pass
+  //   (ii) Even if the skill is still >= 80% overall (e.g., from strong prior drills + distinct questions), Lesson 1 still requires a clean pass
   const failedWhileSkillStrong = {
     ...failedFromCold,
     bySkill: {
       ...failedFromCold.bySkill,
       [lesson1Predict.skillFocus]: {
-        answered: 8,
-        correct: 7,
-        recentOutcomes: [1, 1, 1, 1, 1, 1, 1, 0],
+        answered: 10,
+        correct: 9,
+        drillsPassed: 3,
+        distinctPassedIds: ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'drill:1', 'drill:2', 'drill:3'],
+        recentSamples: [
+          { ok: 1 as const, w: 1.6, itemId: 'q1' },
+          { ok: 1 as const, w: 1.6, itemId: 'q2' },
+          { ok: 1 as const, w: 1.6, itemId: 'q3' },
+          { ok: 1 as const, w: 1.6, itemId: 'q4' },
+          { ok: 1 as const, w: 1.6, itemId: 'q5' },
+          { ok: 1 as const, w: 1.6, itemId: 'q6' },
+          { ok: 1 as const, w: 2.0, itemId: 'drill:1' },
+          { ok: 1 as const, w: 2.0, itemId: 'drill:2' },
+          { ok: 1 as const, w: 2.0, itemId: 'drill:3' },
+          { ok: 0 as const, w: 1.0, itemId: lesson1Predict.id },
+        ],
         lastPracticedAt: now - 60_000,
       },
     },
@@ -852,6 +889,212 @@ test('finalizeSprintRounds rescues an active selected choice on timeout and excl
     [q1.id]
   );
   assert.deepEqual(noRescue.summary.missedQuestionIds, []);
+});
+
+test('Mastery rigor: Bayesian shrinkage, weighted anti-farming, stability-scaled decay floor, coding-proof 85% MC cap, and task coupling', () => {
+  const now = 1_750_000_000_000;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  // 1. Small-sample Bayesian shrinkage: 1/1 standard MC guess scores 50% (NOT 100%) and stays weak
+  const oneWin = recordMasteryOutcome(
+    DEFAULT_MASTERY_STATS,
+    { id: 'q-std-1', skillFocus: 'unicode-scalars', difficulty: 'standard' },
+    true,
+    now
+  );
+  const oneWinScore = computeSkillMasteryScore(oneWin.bySkill['unicode-scalars'], now);
+  assert.equal(oneWinScore.effectivePct, 50);
+  assert.deepEqual(getWeakMasterySkills(oneWin, 2, now), ['unicode-scalars']);
+
+  // 2. Anti-farming guard: repeating the EXACT same easy question 6 times cannot inflate mastery to 100%
+  let farmed = oneWin;
+  for (let i = 0; i < 5; i++) {
+    farmed = recordMasteryOutcome(
+      farmed,
+      { id: 'q-std-1', skillFocus: 'unicode-scalars', difficulty: 'standard' },
+      true,
+      now + (i + 1) * 5_000
+    );
+  }
+  const farmedScore = computeSkillMasteryScore(farmed.bySkill['unicode-scalars'], now + 30_000);
+  assert.equal(farmedScore.distinctItemsPassed, 1);
+  assert.ok(
+    farmedScore.effectivePct <= 60,
+    `Expected repeated farming of 1 question to stay <= 60%, got ${farmedScore.effectivePct}%`
+  );
+
+  // 3. Difficulty & modality weighting: spec-deep-dive + scratch drill outweighs standard MC
+  const hardScore = computeSkillMasteryScore(
+    {
+      answered: 2,
+      correct: 2,
+      drillsPassed: 1,
+      distinctPassedIds: ['q-deep-1', 'drill:scratch-1'],
+      recentSamples: [
+        { ok: 1, w: 1.6, itemId: 'q-deep-1', modality: 'predict' },
+        { ok: 1, w: 2.0, itemId: 'drill:scratch-1', modality: 'scratch-challenge' },
+      ],
+      lastPracticedAt: now,
+    },
+    now
+  );
+  const easyScore = computeSkillMasteryScore(
+    {
+      answered: 2,
+      correct: 2,
+      distinctPassedIds: ['q-std-1', 'q-std-2'],
+      recentSamples: [
+        { ok: 1, w: 1.0, itemId: 'q-std-1', modality: 'predict' },
+        { ok: 1, w: 1.0, itemId: 'q-std-2', modality: 'predict' },
+      ],
+      lastPracticedAt: now,
+    },
+    now
+  );
+  assert.ok(
+    hardScore.effectivePct > easyScore.effectivePct,
+    `Expected hard drill+deep-dive (${hardScore.effectivePct}%) > 2 standard MC (${easyScore.effectivePct}%)`
+  );
+
+  // 4. MC-only ceiling: acing 10 distinct hard Predict questions with 0 drills & 0 independent tasks caps at 85%
+  let mcOnlyStats = DEFAULT_MASTERY_STATS;
+  for (let i = 1; i <= 10; i++) {
+    mcOnlyStats = recordMasteryOutcome(
+      mcOnlyStats,
+      { id: `q-deep-${i}`, skillFocus: 'numeric-overflow-casts', difficulty: 'spec-deep-dive' },
+      true,
+      now + i * 1000
+    );
+  }
+  const mcOnlyScore = computeSkillMasteryScore(
+    mcOnlyStats.bySkill['numeric-overflow-casts'],
+    now + 20_000
+  );
+  assert.equal(mcOnlyScore.effectivePct, MC_ONLY_MASTERY_CAP);
+  assert.equal(mcOnlyScore.cappedByMcOnly, true);
+
+  // Passing 1 coding drill (or independent task) breaks the 85% cap cleanly into 90%+ Mastered!
+  const withDrill = recordDrillPassOutcome(
+    mcOnlyStats,
+    {
+      mode: 'scratch-challenge',
+      title: 'Safe Saturating Cast Pipeline',
+      lessonIds: [6],
+      skillFocus: 'numeric-overflow-casts',
+      difficulty: 'spec-deep-dive',
+    },
+    now + 30_000
+  );
+  const unlockedScore = computeSkillMasteryScore(
+    withDrill.stats.bySkill['numeric-overflow-casts'],
+    now + 30_000
+  );
+  assert.equal(unlockedScore.cappedByMcOnly, false);
+  assert.ok(
+    unlockedScore.effectivePct >= 90,
+    `Expected coding drill to unlock >= 90% mastery, got ${unlockedScore.effectivePct}%`
+  );
+  assert.equal(unlockedScore.tier, 'mastered');
+
+  // 5. Guided task coupling: independent tasks build skill mastery directly & unlock coding proof,
+  //    while manual checkbox toggles add ZERO inflation!
+  const manualOnly = recordTaskCompletionEvidence(
+    DEFAULT_MASTERY_STATS,
+    'l1-t1',
+    { independence: 'manual', attempts: 0, hintsUsed: 0, completedAt: now },
+    1
+  );
+  assert.equal(manualOnly.bySkill['mutability-shadowing'], undefined);
+
+  let taskCoupled = recordTaskCompletionEvidence(
+    DEFAULT_MASTERY_STATS,
+    'l1-t1',
+    { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: now },
+    1
+  );
+  taskCoupled = recordTaskCompletionEvidence(
+    taskCoupled,
+    'l1-t2',
+    { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: now + 1000 },
+    1
+  );
+  const taskCoupledScore = computeSkillMasteryScore(
+    taskCoupled.bySkill['mutability-shadowing'],
+    now + 2000
+  );
+  assert.equal(taskCoupledScore.independentTasksPassed, 2);
+  assert.equal(taskCoupledScore.cappedByMcOnly, false);
+  assert.ok(taskCoupledScore.effectivePct >= 60);
+
+  // 6. Stability-scaled half-life & realistic 0.30 retention floor after 2 years untouched
+  const lightPracticed = computeSkillMasteryScore(
+    {
+      answered: 1,
+      correct: 1,
+      distinctPassedIds: ['q1'],
+      recentSamples: [{ ok: 1, w: 1.0, itemId: 'q1' }],
+      lastPracticedAt: now - 25 * DAY_MS,
+    },
+    now
+  );
+  const deeplyPracticed = computeSkillMasteryScore(
+    {
+      answered: 8,
+      correct: 8,
+      drillsPassed: 3,
+      independentTasksPassed: 2,
+      distinctPassedIds: ['q1', 'q2', 'q3', 'q4', 'q5', 'd1', 'd2', 'd3'],
+      recentSamples: [
+        { ok: 1, w: 1.6, itemId: 'q1' },
+        { ok: 1, w: 1.6, itemId: 'q2' },
+        { ok: 1, w: 1.6, itemId: 'q3' },
+        { ok: 1, w: 2.0, itemId: 'd1' },
+        { ok: 1, w: 2.0, itemId: 'd2' },
+        { ok: 1, w: 2.0, itemId: 'd3' },
+      ],
+      lastPracticedAt: now - 25 * DAY_MS,
+    },
+    now
+  );
+  assert.ok(deeplyPracticed.halfLifeDays > lightPracticed.halfLifeDays);
+  assert.ok(deeplyPracticed.retentionFactor > lightPracticed.retentionFactor);
+
+  // After 2 full years untouched, retention decays down toward ~0.30 (NOT stuck at 0.60!)
+  const twoYearsDormant = computeSkillMasteryScore(
+    {
+      answered: 8,
+      correct: 8,
+      drillsPassed: 2,
+      distinctPassedIds: ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'd1', 'd2'],
+      recentSamples: [
+        { ok: 1, w: 1.6, itemId: 'q1' },
+        { ok: 1, w: 1.6, itemId: 'q2' },
+        { ok: 1, w: 2.0, itemId: 'd1' },
+        { ok: 1, w: 2.0, itemId: 'd2' },
+      ],
+      lastPracticedAt: now - 730 * DAY_MS,
+    },
+    now
+  );
+  assert.ok(
+    twoYearsDormant.effectivePct <= 35,
+    `Expected 2-year dormant skill to decay near 30% floor, got ${twoYearsDormant.effectivePct}%`
+  );
+
+  // 7. Cooldown remaining helper reports accurate ms and sanitizeMasteryStats round-trips new fields cleanly
+  const missed = recordMasteryOutcome(
+    DEFAULT_MASTERY_STATS,
+    { id: 'q-miss-1', skillFocus: 'array-types-bounds' },
+    false,
+    now
+  );
+  assert.equal(
+    getMissedRecallCooldownRemainingMs(missed, 'q-miss-1', now + 60_000),
+    MISSED_INITIAL_COOLDOWN_MS - 60_000
+  );
+  const roundTripped = sanitizeMasteryStats(withDrill.stats);
+  assert.ok((roundTripped.bySkill['numeric-overflow-casts']?.recentSamples?.length ?? 0) > 0);
+  assert.ok((roundTripped.bySkill['numeric-overflow-casts']?.distinctPassedIds?.length ?? 0) >= 10);
 });
 
 

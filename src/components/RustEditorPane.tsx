@@ -1,5 +1,14 @@
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { AlertTriangle, AlignLeft, Check, Loader2, Play, RotateCcw } from 'lucide-react';
+import {
+  AlertTriangle,
+  AlignLeft,
+  Check,
+  Columns2,
+  Loader2,
+  Maximize2,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
 import {
   EditorState,
   RangeSetBuilder,
@@ -99,6 +108,8 @@ interface RustEditorPaneProps {
   onReset: () => void;
   onRestoreLastPass?: () => void;
   onAskCoach?: () => void;
+  isEditorExpanded?: boolean;
+  onToggleExpandEditor?: () => void;
 }
 
 const MAX_EDITOR_STATES = 20;
@@ -432,6 +443,8 @@ export const RustEditorPane = memo(function RustEditorPane({
   onReset,
   onRestoreLastPass,
   onAskCoach,
+  isEditorExpanded = false,
+  onToggleExpandEditor,
 }: RustEditorPaneProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -812,19 +825,44 @@ export const RustEditorPane = memo(function RustEditorPane({
   return (
     <section
       aria-label="Rust Code Editor"
-      className="h-full w-full flex flex-col bg-[#131518] min-w-0 min-h-0 overflow-hidden"
+      className="@container h-full w-full flex flex-col bg-[#131518] min-w-0 min-h-0 overflow-hidden"
     >
       {/* Editor Toolbar */}
-      <div className="h-11 px-4 border-b border-[#24272E] bg-[#16181D] flex items-center justify-between gap-3 shrink-0 overflow-hidden">
-        <div
-          key={sessionKey}
-          className="flex items-center gap-2 min-w-0 text-xs overflow-hidden px-1.5 py-0.5 -ml-1.5 rounded-[4px] border border-transparent animate-flash"
-        >
-          <span className="font-mono font-medium text-[#ECEEF2] whitespace-nowrap shrink-0">
-            src/main.rs
-          </span>
-          <span aria-hidden="true" className="text-[#525866] shrink-0">·</span>
-          <span className="text-[#9CA3AF] truncate">{activeContextLabel}</span>
+      <div className="h-11 px-3 @[520px]:px-4 border-b border-[#24272E] bg-[#16181D] flex items-center justify-between gap-2 @[520px]:gap-3 shrink-0 overflow-hidden">
+        <div className="flex items-center gap-2 min-w-0 overflow-hidden">
+          {onToggleExpandEditor && (
+            <button
+              type="button"
+              onClick={onToggleExpandEditor}
+              aria-pressed={isEditorExpanded}
+              aria-label={isEditorExpanded ? 'Show lesson pane' : 'Expand code editor'}
+              title={isEditorExpanded ? 'Restore split view' : 'Expand code editor'}
+              className={`hidden md:inline-flex items-center gap-1.5 h-7 px-2 text-xs font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                isEditorExpanded
+                  ? 'bg-[#282221] text-white border-[#E05A2B]/65 hover:bg-[#322826]'
+                  : 'bg-[#111214] text-[#9CA3AF] border-[#262B35] hover:text-white hover:border-[#3A404F]'
+              }`}
+            >
+              {isEditorExpanded ? (
+                <>
+                  <Columns2 className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
+                  <span>Show Lesson</span>
+                </>
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              )}
+            </button>
+          )}
+          <div
+            key={sessionKey}
+            className="flex items-center gap-2 min-w-0 text-xs overflow-hidden px-1.5 py-0.5 rounded-[4px] border border-transparent animate-flash"
+          >
+            <span className="font-mono font-medium text-[#ECEEF2] whitespace-nowrap shrink-0">
+              src/main.rs
+            </span>
+            <span aria-hidden="true" className="hidden @[470px]:inline text-[#525866] shrink-0">·</span>
+            <span className="hidden @[470px]:inline text-[#9CA3AF] truncate">{activeContextLabel}</span>
+          </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -844,7 +882,7 @@ export const RustEditorPane = memo(function RustEditorPane({
             ) : (
               <AlignLeft className="w-3.5 h-3.5" aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">{justFormatted ? 'Formatted' : 'Format'}</span>
+            <span className="hidden @[560px]:inline">{justFormatted ? 'Formatted' : 'Format'}</span>
           </button>
 
           {(canRestoreLastPass || justRestoredPass) && onRestoreLastPass && (
@@ -860,15 +898,18 @@ export const RustEditorPane = memo(function RustEditorPane({
               }`}
             >
               <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-              <span>{justRestoredPass ? 'Pass Restored' : 'Restore Pass'}</span>
+              <span className="hidden @[580px]:inline">
+                {justRestoredPass ? 'Pass Restored' : 'Restore Pass'}
+              </span>
             </button>
           )}
 
           <button
             type="button"
             onClick={handleResetClick}
+            aria-label="Reset editor code"
             title="Reset editor back to original starter template"
-            className={`tactile-surface px-3 py-1.5 text-xs font-medium rounded-[4px] border flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`tactile-surface px-2.5 @[520px]:px-3 py-1.5 text-xs font-medium rounded-[4px] border flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               justReset
                 ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/45'
                 : 'text-[#C4C9D4] hover:text-white bg-[#1E2128] hover:bg-[#272B34] border-[#2E333E]'
@@ -879,21 +920,29 @@ export const RustEditorPane = memo(function RustEditorPane({
             ) : (
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             )}
-            <span>{justReset ? 'Restored' : 'Reset'}</span>
+            <span className="hidden @[520px]:inline">{justReset ? 'Restored' : 'Reset'}</span>
           </button>
 
           <button
             type="button"
             onClick={onRun}
             disabled={isRunning}
-            className="tactile-primary px-4 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] active:bg-[#D14F22] disabled:opacity-60 disabled:cursor-not-allowed rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38C63]"
+            className="tactile-primary px-3 @[460px]:px-4 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] active:bg-[#D14F22] disabled:opacity-60 disabled:cursor-not-allowed rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38C63]"
           >
             {isRunning ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
             ) : (
               <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
             )}
-            <span>{isRunning ? 'Compiling...' : 'Run with rustc'}</span>
+            <span>
+              {isRunning ? (
+                'Compiling...'
+              ) : (
+                <>
+                  Run<span className="hidden @[440px]:inline"> with rustc</span>
+                </>
+              )}
+            </span>
           </button>
         </div>
       </div>

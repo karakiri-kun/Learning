@@ -7,7 +7,9 @@ import {
   ChevronRight,
   Circle,
   Code2,
+  Columns2,
   Layers,
+  Maximize2,
   MessageSquare,
   Target,
 } from 'lucide-react';
@@ -57,6 +59,8 @@ export const LessonPane = memo(function LessonPane() {
     onVerifyLessonMastery,
     onExecuteNextBestAction,
     onSyntaxHintRevealed,
+    isPaneExpanded,
+    onToggleExpandPane,
   } = useLessonPaneState();
   const [activeSubTab, setActiveSubTab] = useState<'guide' | 'glossary' | 'reference'>('guide');
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
@@ -115,15 +119,15 @@ export const LessonPane = memo(function LessonPane() {
   return (
     <aside
       aria-label="Guided Lesson and Course Navigation"
-      className="h-full flex flex-col bg-[#16181D] border-r border-[#2A2D34] min-w-0 overflow-hidden"
+      className="@container h-full flex flex-col bg-[#16181D] border-r border-[#2A2D34] md:border-r-0 min-w-0 overflow-hidden"
     >
       {/* Top Pane Tab Bar — aligned with RustEditorPane (h-11) */}
-      <div className="h-11 px-2.5 border-b border-[#24272E] bg-[#16181D] flex items-center justify-between gap-1.5 shrink-0">
+      <div className="h-11 px-2.5 border-b border-[#24272E] bg-[#16181D] flex items-center justify-between gap-2 shrink-0 min-w-0">
         <div
           role="tablist"
           aria-label="Left pane tabs"
           onKeyDown={(e) => handleTablistKeyDown(e, PANE_TABS, paneTab, onPaneTabChange)}
-          className="flex items-center gap-0.5 bg-[#111214] p-1 rounded-md border border-[#24272E] min-w-0"
+          className="flex items-center gap-0.5 bg-[#111214] p-1 rounded-md border border-[#24272E] min-w-0 overflow-x-auto no-scrollbar"
         >
           <button
             type="button"
@@ -131,13 +135,13 @@ export const LessonPane = memo(function LessonPane() {
             aria-selected={paneTab === 'lesson'}
             tabIndex={paneTab === 'lesson' ? 0 : -1}
             onClick={() => onPaneTabChange('lesson')}
-            className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               paneTab === 'lesson'
                 ? 'bg-[#262932] text-white'
                 : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <BookOpen className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Lesson</span>
           </button>
 
@@ -147,13 +151,13 @@ export const LessonPane = memo(function LessonPane() {
             aria-selected={paneTab === 'courses'}
             tabIndex={paneTab === 'courses' ? 0 : -1}
             onClick={() => onPaneTabChange('courses')}
-            className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               paneTab === 'courses'
                 ? 'bg-[#262932] text-white'
                 : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
             }`}
           >
-            <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Layers className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Lessons</span>
           </button>
 
@@ -163,13 +167,13 @@ export const LessonPane = memo(function LessonPane() {
             aria-selected={paneTab === 'mastery'}
             tabIndex={paneTab === 'mastery' ? 0 : -1}
             onClick={() => onPaneTabChange('mastery')}
-            className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               paneTab === 'mastery'
                 ? 'bg-[#262932] text-white'
                 : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
             }`}
           >
-            <Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Target className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Mastery</span>
           </button>
 
@@ -179,63 +183,88 @@ export const LessonPane = memo(function LessonPane() {
             aria-selected={paneTab === 'quirk'}
             tabIndex={paneTab === 'quirk' ? 0 : -1}
             onClick={() => onPaneTabChange('quirk')}
-            className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               paneTab === 'quirk'
                 ? 'bg-[#262932] text-white'
                 : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
             }`}
           >
-            <MessageSquare className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <MessageSquare className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Quirks</span>
           </button>
         </div>
 
-        {paneTab === 'lesson' ? (
-          <div className="flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              disabled={!prevLessonItem}
-              onClick={() => prevLessonItem && onSelectLesson(prevLessonItem.id)}
-              onPointerEnter={() => prevLessonItem && onPrefetchLesson?.(prevLessonItem.id)}
-              onFocus={() => prevLessonItem && onPrefetchLesson?.(prevLessonItem.id)}
-              aria-label={
-                prevLessonItem
-                  ? `Previous lesson: ${prevLessonItem.title}`
-                  : 'No previous lesson'
-              }
-              title={prevLessonItem ? `Previous: ${prevLessonItem.shortLabel}` : 'First lesson'}
-              className="p-1 rounded-[4px] text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-            <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] whitespace-nowrap px-0.5">
-              {lesson.id}/{totalLessons}
+        <div className="flex items-center gap-1.5 shrink-0">
+          {paneTab === 'lesson' ? (
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                disabled={!prevLessonItem}
+                onClick={() => prevLessonItem && onSelectLesson(prevLessonItem.id)}
+                onPointerEnter={() => prevLessonItem && onPrefetchLesson?.(prevLessonItem.id)}
+                onFocus={() => prevLessonItem && onPrefetchLesson?.(prevLessonItem.id)}
+                aria-label={
+                  prevLessonItem
+                    ? `Previous lesson: ${prevLessonItem.title}`
+                    : 'No previous lesson'
+                }
+                title={prevLessonItem ? `Previous: ${prevLessonItem.shortLabel}` : 'First lesson'}
+                className="p-1 rounded-[4px] text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] whitespace-nowrap px-0.5">
+                {lesson.id}/{totalLessons}
+              </span>
+              <button
+                type="button"
+                disabled={!nextLessonItem}
+                onClick={() => nextLessonItem && onSelectLesson(nextLessonItem.id)}
+                onPointerEnter={() => nextLessonItem && onPrefetchLesson?.(nextLessonItem.id)}
+                onFocus={() => nextLessonItem && onPrefetchLesson?.(nextLessonItem.id)}
+                aria-label={
+                  nextLessonItem ? `Next lesson: ${nextLessonItem.title}` : 'No next lesson'
+                }
+                title={nextLessonItem ? `Next: ${nextLessonItem.shortLabel}` : 'Last lesson'}
+                className="p-1 rounded-[4px] text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+              >
+                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] whitespace-nowrap shrink-0 hidden @[480px]:inline">
+              {completedLessons.length}/{lessons.length} done
             </span>
-            <button
-              type="button"
-              disabled={!nextLessonItem}
-              onClick={() => nextLessonItem && onSelectLesson(nextLessonItem.id)}
-              onPointerEnter={() => nextLessonItem && onPrefetchLesson?.(nextLessonItem.id)}
-              onFocus={() => nextLessonItem && onPrefetchLesson?.(nextLessonItem.id)}
-              aria-label={
-                nextLessonItem ? `Next lesson: ${nextLessonItem.title}` : 'No next lesson'
-              }
-              title={nextLessonItem ? `Next: ${nextLessonItem.shortLabel}` : 'Last lesson'}
-              className="p-1 rounded-[4px] text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-            >
-              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        ) : (
-          <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] whitespace-nowrap shrink-0 hidden xl:inline">
-            {completedLessons.length}/{lessons.length} done
-          </span>
-        )}
+          )}
+
+          <button
+            type="button"
+            onClick={onToggleExpandPane}
+            aria-pressed={isPaneExpanded}
+            aria-label={isPaneExpanded ? 'Restore split view' : 'Expand learning pane'}
+            title={isPaneExpanded ? 'Restore split view (Alt+Z)' : 'Expand pane (Alt+Z)'}
+            className={`hidden md:inline-flex items-center gap-1.5 h-7 px-2 text-xs font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+              isPaneExpanded
+                ? 'bg-[#282221] text-white border-[#E05A2B]/65 hover:bg-[#322826]'
+                : 'bg-[#111214] text-[#9CA3AF] border-[#262B35] hover:text-white hover:border-[#3A404F]'
+            }`}
+          >
+            {isPaneExpanded ? (
+              <>
+                <Columns2 className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
+                <span>Split View</span>
+              </>
+            ) : (
+              <Maximize2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Lesson Header (shown only in active Lesson view) */}
       {paneTab === 'lesson' && (
         <div className="px-5 pt-4 pb-3.5 border-b border-[#24272E] shrink-0">
+          <div className="w-full max-w-3xl mx-auto">
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <div className="text-xs font-mono text-[#E05A2B] flex items-center gap-1.5 whitespace-nowrap">
               <span>
@@ -326,6 +355,7 @@ export const LessonPane = memo(function LessonPane() {
               <span>Spec Ref</span>
             </button>
           </div>
+          </div>
         </div>
       )}
 
@@ -342,62 +372,68 @@ export const LessonPane = memo(function LessonPane() {
         className={
           paneTab === 'quirk'
             ? 'hidden'
-            : 'flex-1 overflow-y-auto px-5 py-4 space-y-6'
+            : 'flex-1 overflow-y-auto px-5 py-4'
         }
       >
-        {paneTab === 'courses' && (
-          <CoursesTab
-            lesson={lesson}
-            lessons={lessons}
-            completedLessons={completedLessons}
-            completedTaskIds={completedTaskIds}
-            modifiedLessonIds={modifiedLessonIds}
-            errorCountsByLesson={errorCountsByLesson}
-            onSelectLessonFromList={handleSelectLessonFromList}
-            onPrefetchLesson={onPrefetchLesson}
-            onToggleLessonComplete={onToggleLessonComplete}
-            onOpenMastery={() => onPaneTabChange('mastery')}
-          />
-        )}
+        <div
+          className={`w-full mx-auto space-y-6 ${
+            paneTab === 'lesson' ? 'max-w-3xl' : 'max-w-5xl'
+          }`}
+        >
+          {paneTab === 'courses' && (
+            <CoursesTab
+              lesson={lesson}
+              lessons={lessons}
+              completedLessons={completedLessons}
+              completedTaskIds={completedTaskIds}
+              modifiedLessonIds={modifiedLessonIds}
+              errorCountsByLesson={errorCountsByLesson}
+              onSelectLessonFromList={handleSelectLessonFromList}
+              onPrefetchLesson={onPrefetchLesson}
+              onToggleLessonComplete={onToggleLessonComplete}
+              onOpenMastery={() => onPaneTabChange('mastery')}
+            />
+          )}
 
-        {paneTab === 'mastery' && <MasteryView />}
+          {paneTab === 'mastery' && <MasteryView />}
 
-        {paneTab === 'lesson' && activeSubTab === 'guide' && (
-          <LessonGuideTab
-            key={lesson.id}
-            lesson={lesson}
-            completedTaskIds={completedTaskIds}
-            activeTaskId={activeTaskId}
-            taskAttemptsById={taskAttemptsById}
-            syntaxHintUsedTaskIds={syntaxHintUsedTaskIds}
-            masteryStats={masteryStats}
-            justLoadedKey={justLoadedKey}
-            nextLessonLabel={nextLessonLabel}
-            nextBestAction={nextBestAction}
-            onExecuteNextBestAction={onExecuteNextBestAction}
-            onLoadStarterClick={handleLoadStarterClick}
-            onLoadTaskClick={handleLoadTaskClick}
-            onPrefetchCode={onPrefetchCode}
-            onToggleTaskComplete={onToggleTaskComplete}
-            onSyntaxHintRevealed={onSyntaxHintRevealed}
-            onOpenFullGlossary={() => setActiveSubTab('glossary')}
-            onVerifyLessonMastery={onVerifyLessonMastery}
-            onNextLesson={onNextLesson}
-          />
-        )}
+          {paneTab === 'lesson' && activeSubTab === 'guide' && (
+            <LessonGuideTab
+              key={lesson.id}
+              lesson={lesson}
+              completedTaskIds={completedTaskIds}
+              activeTaskId={activeTaskId}
+              taskAttemptsById={taskAttemptsById}
+              syntaxHintUsedTaskIds={syntaxHintUsedTaskIds}
+              masteryStats={masteryStats}
+              justLoadedKey={justLoadedKey}
+              nextLessonLabel={nextLessonLabel}
+              nextBestAction={nextBestAction}
+              onExecuteNextBestAction={onExecuteNextBestAction}
+              onLoadStarterClick={handleLoadStarterClick}
+              onLoadTaskClick={handleLoadTaskClick}
+              onPrefetchCode={onPrefetchCode}
+              onToggleTaskComplete={onToggleTaskComplete}
+              onSyntaxHintRevealed={onSyntaxHintRevealed}
+              onOpenFullGlossary={() => setActiveSubTab('glossary')}
+              onVerifyLessonMastery={onVerifyLessonMastery}
+              onNextLesson={onNextLesson}
+            />
+          )}
 
-        {paneTab === 'lesson' && activeSubTab === 'glossary' && (
-          <GlossaryTab lesson={lesson} />
-        )}
+          {paneTab === 'lesson' && activeSubTab === 'glossary' && (
+            <GlossaryTab lesson={lesson} />
+          )}
 
-        {paneTab === 'lesson' && activeSubTab === 'reference' && (
-          <SpecRefTab
-            lesson={lesson}
-            customNote={customNote}
-            lessonErrorCounts={lessonErrorCounts}
-            onClearErrorCounts={onClearErrorCounts}
-          />
-        )}
+          {paneTab === 'lesson' && activeSubTab === 'reference' && (
+            <SpecRefTab
+              lesson={lesson}
+              customNote={customNote}
+              lessonErrorCounts={lessonErrorCounts}
+              onClearErrorCounts={onClearErrorCounts}
+            />
+          )}
+        </div>
       </div>
     </aside>
   );
