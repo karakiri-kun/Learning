@@ -4,10 +4,8 @@ import { formatRustCode } from '../utils/rustFormatter';
 import {
   buildCheckCodeCacheKey,
   buildExplainCacheKey,
-  buildQuirkCacheKey,
   simpleHash,
 } from '../utils/codeCacheKey';
-import { isContextDependentQuirk } from '../utils/specGuard';
 import { LruCache } from '../utils/lruCache';
 import { consumeSseStream } from '../utils/sseParser';
 import {
@@ -15,7 +13,12 @@ import {
   buildClientOfflineExplainFallback,
   fetchTutorWithRetry,
 } from '../utils/tutorClientResilience';
-import { sanitizeLessonIdList } from '../data/lessonRegistry';
+import {
+  buildDrillConfigPrefetchKey,
+  normalizeConfigLessonIds,
+  useDrillPrefetchAndQuiz,
+} from './tutor/useDrillPrefetchAndQuiz';
+import { useQuirkCoach, type AskQuirkOptions } from './tutor/useQuirkCoach';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -23,85 +26,16 @@ import type {
   DrillConfig,
   LearnerProgressContext,
   LessonSpec,
-  PredictQuestion,
   QuirkQAItem,
   RustExecuteResult,
   TutorMode,
   TutorResponse,
 } from '../types/workbench';
 
-function normalizeConfigLessonIds(drillConfig: DrillConfig | undefined, fallbackLessonId: number): number[] {
-  return sanitizeLessonIdList(drillConfig?.lessonIds, fallbackLessonId);
-}
+export type { AskQuirkOptions };
 
-function buildDrillConfigPrefetchKey(
-  fallbackLessonId: number,
-  mode: 'scratch-challenge' | 'fix-bug',
-  drillConfig?: DrillConfig
-): string {
-  const lessonIds = normalizeConfigLessonIds(drillConfig, fallbackLessonId);
-  const difficulty = drillConfig?.difficulty ?? 'standard';
-  const skillFocus = drillConfig?.skillFocus ?? 'auto';
-  return `${lessonIds.join(',')}:${difficulty}:${skillFocus}:${mode}`;
-}
-
-const PREFETCH_SESSION_KEY = 'rbw.prefetchQueue.v3';
 const MAX_CLIENT_EXPLAIN_CACHE = 40;
-const MAX_CLIENT_QUIRK_CACHE = 40;
 const MAX_CLIENT_CHECK_CACHE = 40;
-
-function loadPrefetchQueueFromSession(expectedFingerprint: string): Map<string, TutorResponse> {
-  const map = new Map<string, TutorResponse>();
-  try {
-    const raw = window.sessionStorage.getItem(PREFETCH_SESSION_KEY);
-    if (!raw) return map;
-    const parsed = JSON.parse(raw) as {
-      fingerprint?: string;
-      entries?: Array<[string, TutorResponse]>;
-    };
-    if (parsed.fingerprint !== expectedFingerprint || !Array.isArray(parsed.entries)) {
-      return map;
-    }
-    for (const [k, v] of parsed.entries) {
-      if (typeof k === 'string' && v && typeof v.title === 'string') {
-        map.set(k, v);
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return map;
-}
-
-function savePrefetchQueueToSession(fingerprint: string, map: Map<string, TutorResponse>): void {
-  try {
-    window.sessionStorage.setItem(
-      PREFETCH_SESSION_KEY,
-      JSON.stringify({ fingerprint, entries: [...map.entries()] })
-    );
-  } catch {
-    // QuotaExceededError recovery: drop oldest prefetched drill and retry once
-    if (map.size > 0) {
-      const oldestKey = map.keys().next().value;
-      if (oldestKey !== undefined) {
-        map.delete(oldestKey);
-        try {
-          window.sessionStorage.setItem(
-            PREFETCH_SESSION_KEY,
-            JSON.stringify({ fingerprint, entries: [...map.entries()] })
-          );
-        } catch {
-          // ignore persistent storage failures
-        }
-      }
-    }
-  }
-}
-
-export interface AskQuirkOptions {
-  threadId?: string;
-  threadHistory?: Array<{ question: string; answer: string }>;
-}
 
 export interface CheckCodeOverride {
   code: string;
@@ -159,31 +93,54 @@ export function useTutorCoach({
   const [errorExplanation, setErrorExplanation] = useState<TutorResponse | null>(null);
   const [drillCheckResult, setDrillCheckResult] = useState<TutorResponse | null>(null);
 
-  // Channel 2: Independent Ask a Quirk channel (never silently killed by explain-error or auto drill checks)
-  const [isQuirkLoading, setIsQuirkLoading] = useState<boolean>(false);
-  const [quirkStreamingText, setQuirkStreamingText] = useState<string>('');
-  const [quirkStatusText, setQuirkStatusText] = useState<string>('');
-  const [pendingQuirkQuestion, setPendingQuirkQuestion] = useState<string>('');
-  const [quirkError, setQuirkError] = useState<string | null>(null);
-
   const tutorAbortRef = useRef<AbortController | null>(null);
-  const quirkAbortRef = useRef<AbortController | null>(null);
-  const prefetchAbortRef = useRef<AbortController | null>(null);
-  const predictAbortRef = useRef<AbortController | null>(null);
-  const prefetchQueueRef = useRef<Map<string, TutorResponse>>(
-    loadPrefetchQueueFromSession(rulesFingerprint)
-  );
-  const prefetchInFlightRef = useRef<Map<string, Promise<TutorResponse | null>>>(new Map());
   const explainCacheRef = useRef<LruCache<string, TutorResponse>>(
     new LruCache({ maxSize: MAX_CLIENT_EXPLAIN_CACHE })
-  );
-  const quirkCacheRef = useRef<LruCache<string, TutorResponse>>(
-    new LruCache({ maxSize: MAX_CLIENT_QUIRK_CACHE })
   );
   const checkCodeCacheRef = useRef<LruCache<string, TutorResponse>>(
     new LruCache({ maxSize: MAX_CLIENT_CHECK_CACHE })
   );
   const prevRulesFingerprintRef = useRef<string>(rulesFingerprint);
+
+  // Channel 2: Independent Ask-a-Quirk coach channel
+  const {
+    isQuirkLoading,
+    quirkStreamingText,
+    quirkStatusText,
+    pendingQuirkQuestion,
+    quirkError,
+    setQuirkError,
+    askQuirk,
+    abortQuirk,
+    clearQuirkCache,
+  } = useQuirkCoach({
+    activeLesson,
+    rules,
+    rulesFingerprint,
+    latestCodeRef,
+    executeResult,
+    activeDrill,
+    activeTaskSpec,
+    learnerProgress,
+    onAddQuirkQA,
+  });
+
+  // Channel 3: Session-cached drill prefetcher & Predict-rustc quiz generator
+  const {
+    prefetchSingleDrill,
+    takePrefetchedDrill,
+    awaitInFlightPrefetch,
+    clearPrefetchQueue,
+    generatePredictQuiz,
+  } = useDrillPrefetchAndQuiz({
+    activeLesson,
+    rules,
+    rulesFingerprint,
+    weakErrorCodes,
+    errorCountsByLesson,
+    recentDrillTitlesByLesson,
+    learnerProgress,
+  });
 
   const ctxRef = useRef({
     activeLesson,
@@ -195,11 +152,9 @@ export function useTutorCoach({
     activeDrill,
     activeTaskSpec,
     weakErrorCodes,
-    errorCountsByLesson,
     recentDrillTitlesByLesson,
     learnerProgress,
     onSetDrillResponse,
-    onAddQuirkQA,
     onRecordDrillTitle,
     onDrillPassed,
     onExecStreamEvent,
@@ -214,11 +169,9 @@ export function useTutorCoach({
     activeDrill,
     activeTaskSpec,
     weakErrorCodes,
-    errorCountsByLesson,
     recentDrillTitlesByLesson,
     learnerProgress,
     onSetDrillResponse,
-    onAddQuirkQA,
     onRecordDrillTitle,
     onDrillPassed,
     onExecStreamEvent,
@@ -228,22 +181,15 @@ export function useTutorCoach({
   useEffect(() => {
     if (prevRulesFingerprintRef.current === rulesFingerprint) return;
     prevRulesFingerprintRef.current = rulesFingerprint;
-    prefetchAbortRef.current?.abort();
-    prefetchAbortRef.current = null;
-    prefetchInFlightRef.current.clear();
-    prefetchQueueRef.current.clear();
+    clearPrefetchQueue(rulesFingerprint);
     explainCacheRef.current.clear();
-    quirkCacheRef.current.clear();
     checkCodeCacheRef.current.clear();
-    savePrefetchQueueToSession(rulesFingerprint, prefetchQueueRef.current);
-  }, [rulesFingerprint]);
+    clearQuirkCache();
+  }, [clearPrefetchQueue, clearQuirkCache, rulesFingerprint]);
 
   useEffect(() => {
     return () => {
       tutorAbortRef.current?.abort();
-      quirkAbortRef.current?.abort();
-      prefetchAbortRef.current?.abort();
-      predictAbortRef.current?.abort();
     };
   }, []);
 
@@ -258,352 +204,10 @@ export function useTutorCoach({
     setTutorStatusText('');
   }, []);
 
-  const abortQuirk = useCallback(() => {
-    if (quirkAbortRef.current) {
-      quirkAbortRef.current.abort();
-      quirkAbortRef.current = null;
-    }
-    setIsQuirkLoading(false);
-    setQuirkStreamingText('');
-    setQuirkStatusText('');
-    setPendingQuirkQuestion('');
-  }, []);
-
   const abortAllTutor = useCallback(() => {
     abortTutor();
     abortQuirk();
   }, [abortTutor, abortQuirk]);
-
-  const fetchDrillFromServer = useCallback(
-    async (
-      lessonId: number,
-      mode: 'scratch-challenge' | 'fix-bug',
-      previousTitles: string[],
-      weakCodes: string[],
-      signal?: AbortSignal,
-      drillConfig?: DrillConfig
-    ): Promise<TutorResponse | null> => {
-      const { rules: currRules, learnerProgress: currProgress } = ctxRef.current;
-      try {
-        const response = await fetch('/api/tutor', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          signal,
-          body: JSON.stringify({
-            mode,
-            lessonId,
-            code: '',
-            compilerStderr: '',
-            compilerStdout: '',
-            previousDrillTitles: previousTitles,
-            weakErrorCodes: weakCodes,
-            learnerProgress: currProgress,
-            rules: currRules,
-            drillConfig,
-          }),
-        });
-        const contentType = response.headers.get('content-type') ?? '';
-        if (!response.ok || !contentType.includes('application/json')) return null;
-        const data = (await response.json()) as TutorResponse & { error?: string };
-        if (data.error) return null;
-        return {
-          ...data,
-          starterCode: data.starterCode ? formatRustCode(data.starterCode) : undefined,
-        };
-      } catch {
-        return null;
-      }
-    },
-    []
-  );
-
-  const prefetchDrill = useCallback(
-    (
-      lessonId: number,
-      mode: 'scratch-challenge' | 'fix-bug',
-      drillConfig?: DrillConfig,
-      extraExcludedTitles: string[] = []
-    ) => {
-      const key = buildDrillConfigPrefetchKey(lessonId, mode, drillConfig);
-      if (prefetchQueueRef.current.has(key) || prefetchInFlightRef.current.has(key)) {
-        return;
-      }
-      const {
-        recentDrillTitlesByLesson: recentMap,
-        errorCountsByLesson: errMap,
-        rulesFingerprint: expectedFingerprint,
-      } = ctxRef.current;
-
-      const targetLessonIds = normalizeConfigLessonIds(drillConfig, lessonId);
-      const primaryLessonId = targetLessonIds[0] ?? lessonId;
-      const combinedRecent = [
-        ...new Set([
-          ...targetLessonIds.flatMap((id) => recentMap[id] ?? []),
-          ...extraExcludedTitles,
-        ]),
-      ].slice(-10);
-
-      const counts = errMap[primaryLessonId] ?? {};
-      const weakCodes = Object.entries(counts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([c]) => c);
-
-      if (!prefetchAbortRef.current || prefetchAbortRef.current.signal.aborted) {
-        prefetchAbortRef.current = new AbortController();
-      }
-      const signal = prefetchAbortRef.current.signal;
-
-      const promise = fetchDrillFromServer(
-        primaryLessonId,
-        mode,
-        combinedRecent,
-        weakCodes,
-        signal,
-        drillConfig
-      ).then((result) => {
-        prefetchInFlightRef.current.delete(key);
-        if (
-          result &&
-          !signal.aborted &&
-          prevRulesFingerprintRef.current === expectedFingerprint
-        ) {
-          if (prefetchQueueRef.current.size >= 16) {
-            const oldest = prefetchQueueRef.current.keys().next().value;
-            if (oldest !== undefined) prefetchQueueRef.current.delete(oldest);
-          }
-          prefetchQueueRef.current.set(key, result);
-          savePrefetchQueueToSession(expectedFingerprint, prefetchQueueRef.current);
-        }
-        return result;
-      });
-      prefetchInFlightRef.current.set(key, promise);
-    },
-    [fetchDrillFromServer]
-  );
-
-  // Config-aware single-mode prefetch (supports multi-lesson synthesis & custom difficulty)
-  const prefetchSingleDrill = useCallback(
-    (mode: 'scratch-challenge' | 'fix-bug', drillConfig?: DrillConfig) => {
-      prefetchDrill(ctxRef.current.activeLesson.id, mode, drillConfig);
-    },
-    [prefetchDrill]
-  );
-
-  /**
-   * Independent Ask-a-Quirk streaming channel with multi-turn thread continuity.
-   */
-  const askQuirk = useCallback(
-    async (question: string, options?: AskQuirkOptions) => {
-      const {
-        activeLesson: lesson,
-        rules: currRules,
-        rulesFingerprint: currFingerprint,
-        executeResult: execRes,
-        activeDrill: drill,
-        activeTaskSpec: taskSpec,
-        learnerProgress: progress,
-        onAddQuirkQA: addQuirkQA,
-      } = ctxRef.current;
-
-      const cleanQuestion = question.trim();
-      if (cleanQuestion.length < 2) return;
-
-      const rulesHash = simpleHash(currFingerprint);
-      const threadTurns = (options?.threadHistory ?? []).slice(-6);
-      const threadId =
-        options?.threadId || `thread-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const codeForRequest = latestCodeRef.current;
-      const stderrForRequest = execRes?.stderr ?? '';
-      const stdoutForRequest = execRes?.stdout ?? '';
-
-      const contextDependent = isContextDependentQuirk(cleanQuestion);
-      const quirkKey = buildQuirkCacheKey({
-        lessonId: lesson.id,
-        question: cleanQuestion,
-        code: codeForRequest,
-        compilerStderr: stderrForRequest,
-        rulesHash,
-        contextDependent,
-        historyLength: threadTurns.length,
-      });
-
-      if (quirkKey) {
-        const cachedQuirk = quirkCacheRef.current.get(quirkKey);
-        if (cachedQuirk) {
-          quirkAbortRef.current?.abort();
-          quirkAbortRef.current = null;
-          setIsQuirkLoading(false);
-          setQuirkStreamingText('');
-          setQuirkStatusText('');
-          setPendingQuirkQuestion('');
-          quirkCacheRef.current.delete(quirkKey);
-          quirkCacheRef.current.set(quirkKey, cachedQuirk);
-          setQuirkError(null);
-          addQuirkQA(lesson.id, {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            threadId,
-            question: cleanQuestion,
-            title: cachedQuirk.title,
-            answer: cachedQuirk.explanation,
-            specCitations: cachedQuirk.specCitations,
-            hints: cachedQuirk.hints,
-            followUpSuggestions: cachedQuirk.followUpSuggestions,
-            compilerVerified: cachedQuirk.compilerVerified,
-            fallback: cachedQuirk.fallback,
-            createdAt: Date.now(),
-          });
-          return;
-        }
-      }
-
-      quirkAbortRef.current?.abort();
-      const controller = new AbortController();
-      quirkAbortRef.current = controller;
-
-      setIsQuirkLoading(true);
-      setQuirkError(null);
-      setQuirkStreamingText('');
-      setQuirkStatusText('');
-      setPendingQuirkQuestion(cleanQuestion);
-
-      try {
-        const response = await fetchTutorWithRetry(
-          '/api/tutor/stream',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              mode: 'ask-quirk',
-              lessonId: lesson.id,
-              code: codeForRequest,
-              compilerStderr: stderrForRequest,
-              compilerStdout: stdoutForRequest,
-              activeDrill: drill,
-              activeTask: taskSpec,
-              userQuestion: cleanQuestion,
-              quirkHistory: threadTurns,
-              learnerProgress: progress,
-              rules: currRules,
-            }),
-          },
-          'text/event-stream'
-        );
-
-        const contentType = response.headers.get('content-type') ?? '';
-        if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
-          if (contentType.includes('application/json')) {
-            const errJson = (await response.json().catch(() => ({}))) as { error?: string };
-            setQuirkError(errJson.error || `AI Coding Coach returned HTTP ${response.status}.`);
-          } else {
-            setQuirkError(
-              'The backend AI Coach service returned an unexpected response. Refresh and try again.'
-            );
-          }
-          return;
-        }
-
-        let accumulated = '';
-        const streamState: {
-          finalResponse: TutorResponse | null;
-          streamError: string | null;
-        } = {
-          finalResponse: null,
-          streamError: null,
-        };
-
-        const handleQuirkPayload = (payloadStr: string): boolean => {
-          try {
-            const payload = JSON.parse(payloadStr) as {
-              type: 'status' | 'reset' | 'chunk' | 'done' | 'error';
-              message?: string;
-              text?: string;
-              response?: TutorResponse;
-              error?: string;
-            };
-            if (payload.type === 'status' && payload.message) {
-              setQuirkStatusText(payload.message);
-            } else if (payload.type === 'reset') {
-              accumulated = '';
-              setQuirkStreamingText('');
-            } else if (payload.type === 'chunk' && payload.text) {
-              accumulated += payload.text;
-              setQuirkStreamingText(accumulated);
-            } else if (payload.type === 'done' && payload.response) {
-              streamState.finalResponse = payload.response;
-            } else if (payload.type === 'error' && payload.error) {
-              streamState.streamError = payload.error;
-              return true;
-            }
-          } catch {
-            // ignore partial JSON chunks
-          }
-          return false;
-        };
-
-        await consumeSseStream({
-          body: response.body,
-          signal: controller.signal,
-          onFrame: (payloadStr) => {
-            if (handleQuirkPayload(payloadStr)) {
-              setQuirkError(streamState.streamError);
-              return true;
-            }
-            return false;
-          },
-        });
-        if (streamState.streamError) return;
-
-        if (controller.signal.aborted) return;
-        const finalResponse = streamState.finalResponse;
-        if (finalResponse) {
-          if (quirkKey && !finalResponse.fallback) {
-            quirkCacheRef.current.set(quirkKey, finalResponse);
-          }
-          addQuirkQA(lesson.id, {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            threadId,
-            question: cleanQuestion,
-            title: finalResponse.title,
-            answer: finalResponse.explanation,
-            specCitations: finalResponse.specCitations,
-            hints: finalResponse.hints,
-            followUpSuggestions: finalResponse.followUpSuggestions,
-            compilerVerified: finalResponse.compilerVerified,
-            fallback: finalResponse.fallback,
-            createdAt: Date.now(),
-          });
-        } else if (accumulated.trim()) {
-          addQuirkQA(lesson.id, {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            threadId,
-            question: cleanQuestion,
-            title: 'Rust Quirk Explained',
-            answer: accumulated.trim(),
-            specCitations: lesson.sections,
-            hints: [],
-            createdAt: Date.now(),
-          });
-        }
-      } catch (err) {
-        if (controller.signal.aborted) return;
-        setQuirkError(
-          err instanceof Error
-            ? `Failed to contact AI Coding Coach: ${err.message}`
-            : 'Failed to contact AI Coding Coach.'
-        );
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsQuirkLoading(false);
-          setQuirkStreamingText('');
-          setQuirkStatusText('');
-          setPendingQuirkQuestion('');
-        }
-      }
-    },
-    [latestCodeRef]
-  );
 
   /**
    * Streaming coach channel for `explain-error` and `check-code`.
@@ -657,8 +261,6 @@ export function useTutorCoach({
           setTutorLoadingMode(null);
           setStreamingText('');
           setTutorStatusText('');
-          explainCacheRef.current.delete(explainKey);
-          explainCacheRef.current.set(explainKey, cached);
           setTutorError(null);
           setErrorExplanation(cached);
           return;
@@ -693,8 +295,6 @@ export function useTutorCoach({
           setTutorLoadingMode(null);
           setStreamingText('');
           setTutorStatusText('');
-          checkCodeCacheRef.current.delete(checkKey);
-          checkCodeCacheRef.current.set(checkKey, cachedCheck);
           setTutorError(null);
           setDrillCheckResult(cachedCheck);
           if (cachedCheck.verdict === 'pass' && drill) {
@@ -933,10 +533,8 @@ export function useTutorCoach({
       const targetLessonIds = normalizeConfigLessonIds(drillConfig, lesson.id);
       const syncLessonIds = [...new Set([...targetLessonIds, lesson.id])];
       const key = buildDrillConfigPrefetchKey(lesson.id, mode, drillConfig);
-      const prefetched = prefetchQueueRef.current.get(key);
+      const prefetched = takePrefetchedDrill(key, currFingerprint);
       if (prefetched) {
-        prefetchQueueRef.current.delete(key);
-        savePrefetchQueueToSession(currFingerprint, prefetchQueueRef.current);
         setTutorError(null);
         setDrillCheckResult(null);
         setDrillResp(prefetched, syncLessonIds);
@@ -954,18 +552,13 @@ export function useTutorCoach({
       setTutorStatusText('');
 
       try {
-        const inFlight = prefetchInFlightRef.current.get(key);
-        if (inFlight) {
-          const awaited = await inFlight;
-          if (controller.signal.aborted) return;
-          if (awaited) {
-            prefetchQueueRef.current.delete(key);
-            savePrefetchQueueToSession(currFingerprint, prefetchQueueRef.current);
-            setDrillCheckResult(null);
-            setDrillResp(awaited, syncLessonIds);
-            recordTitle(syncLessonIds, awaited.title);
-            return;
-          }
+        const awaited = await awaitInFlightPrefetch(key, currFingerprint);
+        if (controller.signal.aborted) return;
+        if (awaited) {
+          setDrillCheckResult(null);
+          setDrillResp(awaited, syncLessonIds);
+          recordTitle(syncLessonIds, awaited.title);
+          return;
         }
 
         const primaryLessonId = targetLessonIds[0] ?? lesson.id;
@@ -1035,98 +628,7 @@ export function useTutorCoach({
         }
       }
     },
-    [callTutorStream, latestCodeRef]
-  );
-
-  /**
-   * Independent compiler-verified Predict-rustc quiz generator for the Mastery Center.
-   */
-  const generatePredictQuiz = useCallback(
-    async (
-      drillConfig: DrillConfig,
-      previousTitles: string[] = []
-    ): Promise<{ question: PredictQuestion | null; error: string | null }> => {
-      const {
-        activeLesson: lesson,
-        rules: currRules,
-        weakErrorCodes: weakCodes,
-        learnerProgress: progress,
-      } = ctxRef.current;
-
-      predictAbortRef.current?.abort();
-      const controller = new AbortController();
-      predictAbortRef.current = controller;
-
-      try {
-        const primaryLessonId = drillConfig.lessonIds[0] ?? lesson.id;
-        const response = await fetchTutorWithRetry(
-          '/api/tutor',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              mode: 'predict-quiz',
-              lessonId: primaryLessonId,
-              code: '',
-              compilerStderr: '',
-              compilerStdout: '',
-              previousDrillTitles: previousTitles.slice(-12),
-              weakErrorCodes: weakCodes,
-              learnerProgress: progress,
-              rules: currRules,
-              drillConfig,
-            }),
-          },
-          'application/json'
-        );
-
-        const contentType = response.headers.get('content-type') ?? '';
-        if (!contentType.includes('application/json')) {
-          return {
-            question: null,
-            error: 'The backend AI Coach service is temporarily waking up. Please retry in a moment.',
-          };
-        }
-
-        const data = (await response.json()) as TutorResponse & { error?: string };
-        if (controller.signal.aborted) {
-          return { question: null, error: null };
-        }
-        if (!response.ok || data.error) {
-          return {
-            question: null,
-            error: data.error || `Quiz generator returned HTTP ${response.status}.`,
-          };
-        }
-        if (!data.predictQuestion) {
-          return {
-            question: null,
-            error: 'Quiz generator did not return a structured prediction question.',
-          };
-        }
-
-        return {
-          question: {
-            ...data.predictQuestion,
-            code: formatRustCode(data.predictQuestion.code),
-          },
-          error: null,
-        };
-      } catch (err) {
-        if (controller.signal.aborted) {
-          return { question: null, error: null };
-        }
-        return {
-          question: null,
-          error:
-            err instanceof Error
-              ? `Failed to generate quiz: ${err.message}`
-              : 'Failed to generate quiz.',
-        };
-      }
-    },
-    []
+    [awaitInFlightPrefetch, callTutorStream, latestCodeRef, takePrefetchedDrill]
   );
 
   return {

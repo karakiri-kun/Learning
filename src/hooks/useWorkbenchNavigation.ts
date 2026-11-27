@@ -1,0 +1,321 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DEFAULT_LESSONS } from '../data/curriculum';
+import { getAdjacentLessons } from '../data/lessonRegistry';
+import { SKILL_FOCUS_META } from '../data/masteryBank';
+import type { LeftPaneTab } from '../components/LessonPane';
+import { reconcileDrillConfigForLessons } from '../utils/masteryEngine';
+import { computeNextBestAction, type NextBestAction } from '../utils/learningCompass';
+import type { MentorAction } from '../utils/mentorEngine';
+import type {
+  DrillConfig,
+  LessonSpec,
+  MasteryNavigationRequest,
+  MasteryStats,
+  MiniTask,
+} from '../types/workbench';
+
+interface UseWorkbenchNavigationParams {
+  activeLesson: LessonSpec;
+  completedLessons: number[];
+  completedTaskIds: string[];
+  errorCountsByLesson: Record<number, Record<string, number>>;
+  masteryStats: MasteryStats;
+  onSelectLesson: (id: number) => void;
+  onLoadTaskForLesson: (task: MiniTask, targetLessonId?: number) => void;
+  onLoadPracticeCode: (code: string, title: string) => void;
+  onCallTutor: (mode: 'scratch-challenge' | 'fix-bug' | 'check-code', config?: DrillConfig) => void;
+  onClearTutorAndQuirkErrors: () => void;
+  onClearQuirkError: () => void;
+}
+
+export function useWorkbenchNavigation({
+  activeLesson,
+  completedLessons,
+  completedTaskIds,
+  errorCountsByLesson,
+  masteryStats,
+  onSelectLesson,
+  onLoadTaskForLesson,
+  onLoadPracticeCode,
+  onCallTutor,
+  onClearTutorAndQuirkErrors,
+  onClearQuirkError,
+}: UseWorkbenchNavigationParams) {
+  const [leftPaneTab, setLeftPaneTab] = useState<LeftPaneTab>('lesson');
+  const [mobilePane, setMobilePane] = useState<'lesson' | 'editor' | 'output'>('lesson');
+  const [masteryNavRequest, setMasteryNavRequest] = useState<MasteryNavigationRequest | null>(null);
+  const [quirkPrefillRequest, setQuirkPrefillRequest] = useState<{
+    text: string;
+    seq: number;
+  } | null>(null);
+  const [drillConfig, setDrillConfig] = useState<DrillConfig>(() => ({
+    lessonIds: [activeLesson.id],
+    difficulty: 'standard',
+    skillFocus: 'auto',
+  }));
+
+  // Keep single-lesson drillConfig aligned when learner switches active lesson, while preserving multi-lesson mixes
+  useEffect(() => {
+    setDrillConfig((prev) =>
+      prev.lessonIds.length === 1 && prev.lessonIds[0] !== activeLesson.id
+        ? reconcileDrillConfigForLessons(prev, [activeLesson.id])
+        : prev
+    );
+  }, [activeLesson.id]);
+
+  const handleRunDrill = useCallback(
+    (
+      mode: 'scratch-challenge' | 'fix-bug' | 'check-code',
+      configOverride?: DrillConfig
+    ) => {
+      const targetConfig = configOverride ?? drillConfig;
+      if (configOverride) {
+        setDrillConfig(configOverride);
+      }
+      if (mode === 'check-code') {
+        setMobilePane('output');
+      }
+      onCallTutor(mode, targetConfig);
+    },
+    [drillConfig, onCallTutor]
+  );
+
+  const handleVerifyLessonMastery = useCallback(() => {
+    setLeftPaneTab('mastery');
+    setMobilePane('lesson');
+    onClearTutorAndQuirkErrors();
+    setMasteryNavRequest({
+      seq: Date.now(),
+      subTab: 'predict',
+      lessonIds: [activeLesson.id],
+      missedOnly: false,
+    });
+  }, [activeLesson.id, onClearTutorAndQuirkErrors]);
+
+  const nextBestAction = useMemo(
+    () =>
+      computeNextBestAction({
+        lessons: DEFAULT_LESSONS,
+        activeLessonId: activeLesson.id,
+        completedLessons,
+        completedTaskIds,
+        errorCountsByLesson,
+        masteryStats,
+      }),
+    [
+      activeLesson.id,
+      completedLessons,
+      completedTaskIds,
+      errorCountsByLesson,
+      masteryStats,
+    ]
+  );
+
+  const handleExecuteNextBestAction = useCallback(
+    (action: NextBestAction) => {
+      if (action.kind === 'review-missed') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'predict',
+          missedOnly: true,
+        });
+        return;
+      }
+
+      if (action.kind === 'reinforce-skill') {
+        const targetLessons = action.skillFocus
+          ? [...SKILL_FOCUS_META[action.skillFocus].lessons]
+          : [action.lessonId];
+        setDrillConfig((prev) => ({
+          ...prev,
+          lessonIds: targetLessons,
+          skillFocus: action.skillFocus ?? 'auto',
+        }));
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'drills',
+          lessonIds: targetLessons,
+          skillFocus: action.skillFocus,
+        });
+        return;
+      }
+
+      if (action.kind === 'verify-lesson-mastery') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'predict',
+          lessonIds: [action.lessonId],
+          missedOnly: false,
+        });
+        return;
+      }
+
+      if (action.kind === 'continue-task') {
+        const targetLesson =
+          DEFAULT_LESSONS.find((l) => l.id === action.lessonId) ?? activeLesson;
+        const targetTask = action.taskId
+          ? targetLesson.miniTasks.find((t) => t.id === action.taskId)
+          : targetLesson.miniTasks[0];
+        if (targetTask) {
+          onLoadTaskForLesson(targetTask, targetLesson.id);
+          setLeftPaneTab('lesson');
+        } else {
+          if (targetLesson.id !== activeLesson.id) {
+            onSelectLesson(targetLesson.id);
+          }
+          setLeftPaneTab('lesson');
+          setMobilePane('lesson');
+        }
+        return;
+      }
+
+      if (action.kind === 'next-lesson') {
+        onSelectLesson(action.lessonId);
+        setLeftPaneTab('lesson');
+        setMobilePane('lesson');
+        return;
+      }
+
+      if (action.kind === 'timed-sprint') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'sprint',
+        });
+      }
+    },
+    [activeLesson, onLoadTaskForLesson, onSelectLesson]
+  );
+
+  const handleExecuteMentorAction = useCallback(
+    (action: MentorAction) => {
+      if (action.kind === 'load-task' && action.taskId) {
+        const targetLesson =
+          DEFAULT_LESSONS.find((l) => l.miniTasks.some((t) => t.id === action.taskId)) ??
+          activeLesson;
+        const targetTask = targetLesson.miniTasks.find((t) => t.id === action.taskId);
+        if (!targetTask) return;
+        onLoadTaskForLesson(targetTask, targetLesson.id);
+        setLeftPaneTab('lesson');
+        return;
+      }
+
+      if (action.kind === 'open-lesson' && action.lessonId) {
+        onSelectLesson(action.lessonId);
+        setLeftPaneTab('lesson');
+        setMobilePane('lesson');
+        return;
+      }
+
+      if (action.kind === 'open-predict') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'predict',
+          lessonIds: action.lessonId ? [action.lessonId] : undefined,
+          skillFocus: action.skillFocus,
+          missedOnly: Boolean(action.missedOnly),
+        });
+        return;
+      }
+
+      if (action.kind === 'generate-drill') {
+        const nextLessonIds =
+          action.lessonIds && action.lessonIds.length > 0
+            ? action.lessonIds
+            : action.skillFocus && action.skillFocus !== 'auto'
+              ? [...SKILL_FOCUS_META[action.skillFocus].lessons]
+              : [activeLesson.id];
+        const nextConfig: DrillConfig = {
+          lessonIds: nextLessonIds,
+          skillFocus: action.skillFocus ?? 'auto',
+          difficulty: action.difficulty ?? 'edge-case',
+        };
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'drills',
+          lessonIds: nextLessonIds,
+          skillFocus: nextConfig.skillFocus,
+        });
+        handleRunDrill(action.drillMode ?? 'scratch-challenge', nextConfig);
+        return;
+      }
+
+      if (action.kind === 'start-sprint') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'sprint',
+        });
+        return;
+      }
+
+      if (action.kind === 'load-code' && action.code) {
+        onLoadPracticeCode(action.code, action.codeTitle ?? 'Mentor Experiment');
+      }
+    },
+    [
+      activeLesson,
+      handleRunDrill,
+      onLoadPracticeCode,
+      onLoadTaskForLesson,
+      onSelectLesson,
+    ]
+  );
+
+  const handleNextLesson = useCallback(() => {
+    const { next } = getAdjacentLessons(activeLesson.id);
+    if (next) {
+      onSelectLesson(next.id);
+    }
+  }, [activeLesson.id, onSelectLesson]);
+
+  const handleLeftPaneTabChange = useCallback(
+    (tab: LeftPaneTab) => {
+      setLeftPaneTab(tab);
+      onClearTutorAndQuirkErrors();
+    },
+    [onClearTutorAndQuirkErrors]
+  );
+
+  const handleOpenQuirkChat = useCallback(
+    (prefillQuestion: string) => {
+      setLeftPaneTab('quirk');
+      setMobilePane('lesson');
+      onClearQuirkError();
+      setQuirkPrefillRequest({ text: prefillQuestion, seq: Date.now() });
+    },
+    [onClearQuirkError]
+  );
+
+  return {
+    leftPaneTab,
+    setLeftPaneTab,
+    mobilePane,
+    setMobilePane,
+    masteryNavRequest,
+    setMasteryNavRequest,
+    quirkPrefillRequest,
+    drillConfig,
+    setDrillConfig,
+    nextBestAction,
+    handleRunDrill,
+    handleVerifyLessonMastery,
+    handleExecuteNextBestAction,
+    handleExecuteMentorAction,
+    handleNextLesson,
+    handleLeftPaneTabChange,
+    handleOpenQuirkChat,
+  };
+}
