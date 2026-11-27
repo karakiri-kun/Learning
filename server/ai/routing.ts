@@ -173,7 +173,7 @@ export function getGeminiClient(): GoogleGenAI | null {
     apiKey,
     httpOptions: {
       headers: {
-        'User-Agent': 'rust-beginner-workbench',
+        'User-Agent': 'aistudio-build',
       },
     },
   });

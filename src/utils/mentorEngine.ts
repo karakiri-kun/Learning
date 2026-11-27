@@ -1,0 +1,650 @@
+import { DEFAULT_LESSONS } from '../data/curriculum.ts';
+import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
+import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../data/masteryBank.ts';
+import { computeSkillMasteryScore, getWeakMasterySkills } from './masteryEngine.ts';
+import { computeNextBestAction, type NextBestAction } from './learningCompass.ts';
+import { detectForbiddenRustConcepts } from './specGuard.ts';
+import { parseRustcStderr } from './rustcParser.ts';
+import type {
+  ActiveDrillContext,
+  ActiveTaskSpecContext,
+  DrillDifficulty,
+  DrillSkillFocus,
+  LessonSpec,
+  MasteryStats,
+  RustExecuteResult,
+} from '../types/workbench.ts';
+
+export type MentorActionKind =
+  | 'load-task'
+  | 'open-predict'
+  | 'generate-drill'
+  | 'start-sprint'
+  | 'open-lesson'
+  | 'load-code';
+
+export interface MentorAction {
+  kind: MentorActionKind;
+  label: string;
+  reason?: string;
+  lessonId?: number;
+  lessonIds?: number[];
+  taskId?: string;
+  skillFocus?: DrillSkillFocus;
+  difficulty?: DrillDifficulty;
+  drillMode?: 'scratch-challenge' | 'fix-bug';
+  missedOnly?: boolean;
+  code?: string;
+  codeTitle?: string;
+}
+
+export interface MentorMessage {
+  id: string;
+  role: 'user' | 'mentor';
+  content: string;
+  title?: string;
+  specCitations?: string[];
+  actions?: MentorAction[];
+  followUpPrompts?: string[];
+  createdAt: number;
+}
+
+export interface MentorSkillSnapshot {
+  skill: Exclude<DrillSkillFocus, 'auto'>;
+  label: string;
+  answered: number;
+  correct: number;
+  effectivePct: number;
+  drillsPassed: number;
+  isStale: boolean;
+}
+
+export interface MentorLearnerSnapshot {
+  activeLessonId: number;
+  activeLessonTitle: string;
+  activeLessonSections: string[];
+  activeTask: {
+    id: string;
+    stepNumber: number;
+    title: string;
+    goal: string;
+    attempts: number;
+    usedSyntaxHint: boolean;
+    completed: boolean;
+  } | null;
+  activeDrill: {
+    mode: 'scratch-challenge' | 'fix-bug';
+    title: string;
+    difficulty?: DrillDifficulty;
+    skillFocus?: DrillSkillFocus;
+  } | null;
+  completedLessonIds: number[];
+  totalLessons: number;
+  completedTaskCount: number;
+  totalTaskCount: number;
+  independentTaskCount: number;
+  hintAssistedTaskCount: number;
+  unverifiedCompletedLessons: number[];
+  predictTotalAnswered: number;
+  predictAccuracyPct: number | null;
+  dueMissedCount: number;
+  pendingMissedCount: number;
+  solvedDrillCount: number;
+  bestSprintPct: number | null;
+  sprintsCompleted: number;
+  skills: MentorSkillSnapshot[];
+  weakSkills: Array<Exclude<DrillSkillFocus, 'auto'>>;
+  staleSkills: Array<Exclude<DrillSkillFocus, 'auto'>>;
+  topCompilerErrors: Array<{ code: string; count: number }>;
+  latestRunSummary: {
+    status: 'none' | 'compiled' | 'error' | 'stale';
+    errorCodes: string[];
+    stdoutPreview?: string;
+    stderrPreview?: string;
+  };
+  nextBestAction: NextBestAction | null;
+}
+
+export interface MentorNudge {
+  id: string;
+  tone: 'milestone' | 'focus' | 'push';
+  headline: string;
+  detail: string;
+  prompt: string;
+}
+
+export interface MentorQuickPrompt {
+  label: string;
+  prompt: string;
+}
+
+const VALID_SKILL_KEYS = new Set<string>(Object.keys(SKILL_FOCUS_META));
+const VALID_DIFFICULTIES = new Set<DrillDifficulty>(['standard', 'edge-case', 'spec-deep-dive']);
+
+export function buildMentorLearnerSnapshot(params: {
+  lessons?: readonly LessonSpec[];
+  activeLesson: LessonSpec;
+  completedLessons: readonly number[];
+  completedTaskIds: readonly string[];
+  activeTaskSpec: ActiveTaskSpecContext | null;
+  activeDrill: ActiveDrillContext | null;
+  taskAttemptsById: Record<string, number>;
+  syntaxHintUsedTaskIds: readonly string[];
+  errorCountsByLesson: Record<number, Record<string, number>>;
+  masteryStats: MasteryStats;
+  executeResult: RustExecuteResult | null;
+  isOutputStale: boolean;
+  now?: number;
+}): MentorLearnerSnapshot {
+  const {
+    lessons = DEFAULT_LESSONS,
+    activeLesson,
+    completedLessons,
+    completedTaskIds,
+    activeTaskSpec,
+    activeDrill,
+    taskAttemptsById,
+    syntaxHintUsedTaskIds,
+    errorCountsByLesson,
+    masteryStats,
+    executeResult,
+    isOutputStale,
+    now = Date.now(),
+  } = params;
+
+  const completedTaskSet = new Set(completedTaskIds);
+  const syntaxHintSet = new Set(syntaxHintUsedTaskIds);
+  const totalTaskCount = lessons.reduce((sum, l) => sum + l.miniTasks.length, 0);
+
+  let independentTaskCount = 0;
+  let hintAssistedTaskCount = 0;
+  for (const tid of completedTaskSet) {
+    const ev = masteryStats.taskMastery?.[tid];
+    if (ev?.independence === 'independent') independentTaskCount += 1;
+    else if (ev?.independence === 'hint-assisted') hintAssistedTaskCount += 1;
+  }
+
+  const passedSet = new Set(masteryStats.passedQuestionIds ?? []);
+  const missedSet = new Set(masteryStats.missedQuestionIds ?? []);
+  const unverifiedCompletedLessons: number[] = [];
+  for (const lesson of lessons) {
+    const allLessonTasksDone =
+      lesson.miniTasks.length > 0 && lesson.miniTasks.every((t) => completedTaskSet.has(t.id));
+    if (!allLessonTasksDone && !completedLessons.includes(lesson.id)) continue;
+    const lessonQuestions = MASTERY_PREDICT_BANK.filter((q) => q.lessons.includes(lesson.id));
+    if (
+      lessonQuestions.length > 0 &&
+      !lessonQuestions.some((q) => passedSet.has(q.id) && !missedSet.has(q.id))
+    ) {
+      unverifiedCompletedLessons.push(lesson.id);
+    }
+  }
+
+  const missedProgress = masteryStats.missedProgress ?? {};
+  let dueMissedCount = 0;
+  for (const qid of masteryStats.missedQuestionIds ?? []) {
+    const prog = missedProgress[qid];
+    if (!prog || prog.nextReviewAt <= now) {
+      dueMissedCount += 1;
+    }
+  }
+
+  const skills: MentorSkillSnapshot[] = [];
+  const staleSkills: Array<Exclude<DrillSkillFocus, 'auto'>> = [];
+  for (const [key, entry] of Object.entries(masteryStats.bySkill ?? {})) {
+    if (!VALID_SKILL_KEYS.has(key) || !entry || entry.answered <= 0) continue;
+    const skill = key as Exclude<DrillSkillFocus, 'auto'>;
+    const scored = computeSkillMasteryScore(entry, now);
+    skills.push({
+      skill,
+      label: SKILL_FOCUS_META[skill].shortLabel,
+      answered: entry.answered,
+      correct: entry.correct,
+      effectivePct: scored.effectivePct,
+      drillsPassed: entry.drillsPassed ?? 0,
+      isStale: scored.isStaleReviewDue,
+    });
+    if (scored.isStaleReviewDue) {
+      staleSkills.push(skill);
+    }
+  }
+  skills.sort((a, b) => a.effectivePct - b.effectivePct);
+
+  const weakSkills = getWeakMasterySkills(masteryStats, 3, now);
+
+  const aggregatedErrors: Record<string, number> = {};
+  for (const map of Object.values(errorCountsByLesson ?? {})) {
+    for (const [code, count] of Object.entries(map ?? {})) {
+      if (count > 0) {
+        aggregatedErrors[code] = (aggregatedErrors[code] ?? 0) + count;
+      }
+    }
+  }
+  const topCompilerErrors = Object.entries(aggregatedErrors)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4)
+    .map(([code, count]) => ({ code, count }));
+
+  let latestRunSummary: MentorLearnerSnapshot['latestRunSummary'] = {
+    status: 'none',
+    errorCodes: [],
+  };
+  if (executeResult) {
+    const parsedErrors = executeResult.stderr
+      ? parseRustcStderr(executeResult.stderr)
+          .filter((d) => d.severity === 'error' && d.code)
+          .map((d) => d.code as string)
+      : [];
+    const uniqueErrors = [...new Set(parsedErrors)].slice(0, 4);
+    latestRunSummary = {
+      status: isOutputStale ? 'stale' : executeResult.success ? 'compiled' : 'error',
+      errorCodes: uniqueErrors,
+      stdoutPreview: executeResult.stdout ? executeResult.stdout.trim().slice(0, 220) : undefined,
+      stderrPreview:
+        !executeResult.success && executeResult.stderr
+          ? executeResult.stderr.trim().slice(0, 320)
+          : undefined,
+    };
+  }
+
+  const nextBestAction = computeNextBestAction({
+    lessons,
+    activeLessonId: activeLesson.id,
+    completedLessons,
+    completedTaskIds,
+    errorCountsByLesson,
+    masteryStats,
+    now,
+  });
+
+  const predictAccuracyPct =
+    masteryStats.totalAnswered > 0
+      ? Math.round((masteryStats.totalCorrect / masteryStats.totalAnswered) * 100)
+      : null;
+
+  return {
+    activeLessonId: activeLesson.id,
+    activeLessonTitle: activeLesson.title,
+    activeLessonSections: [...activeLesson.sections],
+    activeTask: activeTaskSpec
+      ? {
+          id: activeTaskSpec.id,
+          stepNumber: activeTaskSpec.stepNumber,
+          title: activeTaskSpec.title,
+          goal: activeTaskSpec.goal,
+          attempts: taskAttemptsById[activeTaskSpec.id] ?? 0,
+          usedSyntaxHint: syntaxHintSet.has(activeTaskSpec.id),
+          completed: completedTaskSet.has(activeTaskSpec.id),
+        }
+      : null,
+    activeDrill: activeDrill
+      ? {
+          mode: activeDrill.mode,
+          title: activeDrill.title,
+          difficulty: activeDrill.difficulty,
+          skillFocus: activeDrill.skillFocus,
+        }
+      : null,
+    completedLessonIds: [...completedLessons].sort((a, b) => a - b),
+    totalLessons: lessons.length,
+    completedTaskCount: completedTaskSet.size,
+    totalTaskCount,
+    independentTaskCount,
+    hintAssistedTaskCount,
+    unverifiedCompletedLessons,
+    predictTotalAnswered: masteryStats.totalAnswered,
+    predictAccuracyPct,
+    dueMissedCount,
+    pendingMissedCount: masteryStats.missedQuestionIds?.length ?? 0,
+    solvedDrillCount: masteryStats.solvedDrillIds?.length ?? 0,
+    bestSprintPct: masteryStats.bestSprintPct,
+    sprintsCompleted: masteryStats.sprintsCompleted,
+    skills,
+    weakSkills,
+    staleSkills,
+    topCompilerErrors,
+    latestRunSummary,
+    nextBestAction,
+  };
+}
+
+/**
+ * Computes a single high-signal proactive coaching cue when the learner hits a meaningful
+ * struggle, milestone, or mastery plateau — never noisy spam.
+ */
+export function computeMentorNudge(snapshot: MentorLearnerSnapshot): MentorNudge | null {
+  if (snapshot.activeTask && !snapshot.activeTask.completed && snapshot.activeTask.attempts >= 2) {
+    return {
+      id: `struggle:${snapshot.activeTask.id}:${snapshot.activeTask.attempts}`,
+      tone: 'focus',
+      headline: `Stuck on Step ${snapshot.activeTask.stepNumber}?`,
+      detail: `You've run ${snapshot.activeTask.attempts} attempts on "${snapshot.activeTask.title}". Let's diagnose the exact rule without spoiling the answer.`,
+      prompt: `I've tried Step ${snapshot.activeTask.stepNumber} ("${snapshot.activeTask.title}") ${snapshot.activeTask.attempts} times. Coach me through the mental model without giving away the final code.`,
+    };
+  }
+
+  if (snapshot.dueMissedCount > 0) {
+    return {
+      id: `due-missed:${snapshot.dueMissedCount}`,
+      tone: 'focus',
+      headline: `${snapshot.dueMissedCount} spaced review ${snapshot.dueMissedCount === 1 ? 'item is' : 'items are'} due`,
+      detail: 'Locking in missed predictions right after cooldown builds durable rustc intuition.',
+      prompt: 'Walk me through my weak spots and set up a focused plan to clear my due missed items.',
+    };
+  }
+
+  if (snapshot.unverifiedCompletedLessons.includes(snapshot.activeLessonId)) {
+    return {
+      id: `verify-lesson:${snapshot.activeLessonId}`,
+      tone: 'milestone',
+      headline: `Lesson ${snapshot.activeLessonId} tasks done — ready to prove recall`,
+      detail: 'Test your Lesson ' + snapshot.activeLessonId + ' mental model cold before advancing.',
+      prompt: `I finished Lesson ${snapshot.activeLessonId}'s guided tasks. Quiz my understanding and push me into a real mastery check before Lesson ${Math.min(snapshot.totalLessons, snapshot.activeLessonId + 1)}.`,
+    };
+  }
+
+  if (snapshot.weakSkills.length > 0) {
+    const topSkill = snapshot.weakSkills[0];
+    const meta = SKILL_FOCUS_META[topSkill];
+    return {
+      id: `weak-skill:${topSkill}`,
+      tone: 'push',
+      headline: `Opportunity to sharpen ${meta.shortLabel}`,
+      detail: 'A targeted edge-case drill or prediction check will turn this weakness into fluency.',
+      prompt: `Analyze my progress on ${meta.shortLabel} and push me with a focused next drill or experiment.`,
+    };
+  }
+
+  if (
+    snapshot.completedLessonIds.length >= snapshot.totalLessons &&
+    (snapshot.bestSprintPct === null || snapshot.bestSprintPct < 90)
+  ) {
+    return {
+      id: `sprint-push:${snapshot.sprintsCompleted}`,
+      tone: 'push',
+      headline: 'All 8 lessons complete — push for spec fluency',
+      detail: 'Time to combine Chapters 8 & 10 under clock pressure and edge-case drills.',
+      prompt: 'I completed all 8 lessons. Challenge me with cross-lesson edge cases and a plan to hit 90%+ on Timed Sprint.',
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Generates 3 dynamic, progress-aware quick prompts tailored to the learner's exact moment.
+ */
+export function buildMentorQuickPrompts(snapshot: MentorLearnerSnapshot): MentorQuickPrompt[] {
+  const prompts: MentorQuickPrompt[] = [];
+
+  if (snapshot.latestRunSummary.status === 'error' && snapshot.latestRunSummary.errorCodes.length > 0) {
+    prompts.push({
+      label: `Coach me on ${snapshot.latestRunSummary.errorCodes[0]}`,
+      prompt: `Look at my current code and ${snapshot.latestRunSummary.errorCodes[0]} error. Guide me to fix it myself using the Rust Reference rule.`,
+    });
+  } else if (snapshot.activeTask && !snapshot.activeTask.completed) {
+    prompts.push({
+      label: `Guide Step ${snapshot.activeTask.stepNumber}`,
+      prompt: `Coach me through Lesson ${snapshot.activeLessonId} Step ${snapshot.activeTask.stepNumber} ("${snapshot.activeTask.title}") without spoiling the exact code.`,
+    });
+  } else {
+    prompts.push({
+      label: 'What should I push next?',
+      prompt: 'Review my full progress so far and give me the highest-leverage next step to push my Rust mastery forward.',
+    });
+  }
+
+  if (snapshot.weakSkills.length > 0) {
+    const weakLabel = SKILL_FOCUS_META[snapshot.weakSkills[0]].shortLabel;
+    prompts.push({
+      label: `Drill ${weakLabel}`,
+      prompt: `My weakest skill right now is ${weakLabel}. Diagnose why learners trip on it and set up a targeted challenge for me.`,
+    });
+  } else if (snapshot.unverifiedCompletedLessons.length > 0) {
+    const lid = snapshot.unverifiedCompletedLessons[0];
+    prompts.push({
+      label: `Test Lesson ${lid} cold`,
+      prompt: `Give me a quick mental-model check on Lesson ${lid} and tell me what edge case I should watch out for before moving on.`,
+    });
+  } else {
+    prompts.push({
+      label: `Edge-case challenge (L${snapshot.activeLessonId})`,
+      prompt: `Push me harder on Lesson ${snapshot.activeLessonId} (${snapshot.activeLessonTitle}) with a tricky edge-case concept and an experiment I can run in rustc.`,
+    });
+  }
+
+  prompts.push({
+    label: 'Audit my mastery profile',
+    prompt: 'Give me an honest progress audit: what have I truly mastered independently, where am I relying on hints or missing subtleties, and how do I level up next?',
+  });
+
+  return prompts.slice(0, 3);
+}
+
+/**
+ * Strips partial or complete structured marker sections during live SSE token streaming
+ * so the learner only sees clean prose as it arrives.
+ */
+export function cleanMentorStreamingPreview(raw: string): string {
+  if (!raw) return '';
+  const withoutTitle = raw.replace(/^\s*TITLE:[^\n]*\n?/i, '');
+  const cutPatterns = [
+    /\n?---ACTIONS---[\s\S]*$/i,
+    /\n?---CITATIONS---[\s\S]*$/i,
+    /\n?---FOLLOWUPS---[\s\S]*$/i,
+    /\n?---[A-Z]*$/i,
+  ];
+  let out = withoutTitle;
+  for (const pattern of cutPatterns) {
+    out = out.replace(pattern, '');
+  }
+  return out.trim();
+}
+
+/**
+ * Validates AI-proposed workbench actions against real curriculum IDs, skills, and specGuard
+ * so the Mentor can never dispatch broken navigation or forbidden Rust concepts.
+ */
+export function validateMentorActions(rawActions: unknown): MentorAction[] {
+  if (!Array.isArray(rawActions)) return [];
+  const valid: MentorAction[] = [];
+
+  for (const item of rawActions) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const kind = typeof obj.kind === 'string' ? obj.kind.trim() : '';
+    const label =
+      typeof obj.label === 'string' && obj.label.trim().length > 0
+        ? obj.label.trim().slice(0, 48)
+        : '';
+    if (!label) continue;
+
+    const reason =
+      typeof obj.reason === 'string' && obj.reason.trim().length > 0
+        ? obj.reason.trim().slice(0, 140)
+        : undefined;
+
+    if (kind === 'load-task') {
+      const taskId = typeof obj.taskId === 'string' ? obj.taskId.trim() : '';
+      if (!VALID_TASK_IDS.has(taskId)) continue;
+      const owningLesson = DEFAULT_LESSONS.find((l) => l.miniTasks.some((t) => t.id === taskId));
+      if (!owningLesson) continue;
+      valid.push({ kind: 'load-task', label, reason, lessonId: owningLesson.id, taskId });
+    } else if (kind === 'open-lesson') {
+      const lessonId = Number(obj.lessonId);
+      if (!VALID_LESSON_IDS.has(lessonId)) continue;
+      valid.push({ kind: 'open-lesson', label, reason, lessonId });
+    } else if (kind === 'open-predict') {
+      const lessonId = Number(obj.lessonId);
+      const missedOnly = Boolean(obj.missedOnly);
+      const skillRaw = typeof obj.skillFocus === 'string' ? obj.skillFocus.trim() : '';
+      const skillFocus: DrillSkillFocus | undefined =
+        skillRaw === 'auto' || VALID_SKILL_KEYS.has(skillRaw)
+          ? (skillRaw as DrillSkillFocus)
+          : undefined;
+      valid.push({
+        kind: 'open-predict',
+        label,
+        reason,
+        lessonId: VALID_LESSON_IDS.has(lessonId) ? lessonId : undefined,
+        missedOnly,
+        skillFocus,
+      });
+    } else if (kind === 'generate-drill') {
+      const drillMode = obj.drillMode === 'fix-bug' ? 'fix-bug' : 'scratch-challenge';
+      const rawLessonIds = Array.isArray(obj.lessonIds)
+        ? obj.lessonIds.map(Number).filter((id) => VALID_LESSON_IDS.has(id))
+        : VALID_LESSON_IDS.has(Number(obj.lessonId))
+          ? [Number(obj.lessonId)]
+          : [];
+      const skillRaw = typeof obj.skillFocus === 'string' ? obj.skillFocus.trim() : 'auto';
+      const skillFocus: DrillSkillFocus =
+        skillRaw === 'auto' || VALID_SKILL_KEYS.has(skillRaw)
+          ? (skillRaw as DrillSkillFocus)
+          : 'auto';
+      const diffRaw = typeof obj.difficulty === 'string' ? obj.difficulty.trim() : 'edge-case';
+      const difficulty: DrillDifficulty = VALID_DIFFICULTIES.has(diffRaw as DrillDifficulty)
+        ? (diffRaw as DrillDifficulty)
+        : 'edge-case';
+
+      const dedupedLessons = [...new Set(rawLessonIds)];
+      const fallbackLessons =
+        skillFocus !== 'auto'
+          ? [...SKILL_FOCUS_META[skillFocus].lessons]
+          : dedupedLessons.length > 0
+            ? dedupedLessons
+            : [1];
+
+      valid.push({
+        kind: 'generate-drill',
+        label,
+        reason,
+        drillMode,
+        lessonIds: dedupedLessons.length > 0 ? dedupedLessons : fallbackLessons,
+        skillFocus,
+        difficulty,
+      });
+    } else if (kind === 'start-sprint') {
+      valid.push({ kind: 'start-sprint', label, reason });
+    } else if (kind === 'load-code') {
+      const code = typeof obj.code === 'string' ? obj.code.trim() : '';
+      if (!code || code.length > 1500 || !code.includes('fn main()')) continue;
+      // Enforce Chapters 8 & 10 spec guard: never let Mentor load forbidden Rust concepts
+      if (detectForbiddenRustConcepts(code).length > 0) continue;
+      const codeTitle =
+        typeof obj.codeTitle === 'string' && obj.codeTitle.trim().length > 0
+          ? obj.codeTitle.trim().slice(0, 60)
+          : 'Mentor Experiment';
+      valid.push({ kind: 'load-code', label, reason, code, codeTitle });
+    }
+
+    if (valid.length >= 3) break;
+  }
+
+  return valid;
+}
+
+export interface ParsedMentorResponse {
+  title: string;
+  content: string;
+  specCitations: string[];
+  actions: MentorAction[];
+  followUpPrompts: string[];
+}
+
+export function parseMentorStreamOutput(rawText: string): ParsedMentorResponse {
+  const normalized = rawText.replace(/\r\n/g, '\n').trim();
+
+  let title = 'Mastery Guidance';
+  let body = normalized;
+
+  const titleMatch = body.match(/^\s*TITLE:\s*([^\n]+)\n?/i);
+  if (titleMatch) {
+    title = titleMatch[1].trim().slice(0, 90) || title;
+    body = body.slice(titleMatch[0].length);
+  }
+
+  // Extract delimited sections in any order safely
+  const extractSection = (marker: string): string => {
+    const regex = new RegExp(
+      `---${marker}---\\s*([\\s\\S]*?)(?=---(?:CITATIONS|ACTIONS|FOLLOWUPS)---|$)`,
+      'i'
+    );
+    const match = body.match(regex);
+    return match ? match[1].trim() : '';
+  };
+
+  const citationsRaw = extractSection('CITATIONS');
+  const actionsRaw = extractSection('ACTIONS');
+  const followupsRaw = extractSection('FOLLOWUPS');
+
+  const prose = body
+    .replace(/---(?:CITATIONS|ACTIONS|FOLLOWUPS)---[\s\S]*$/i, '')
+    .trim();
+
+  const specCitations = citationsRaw
+    ? [
+        ...new Set(
+          citationsRaw
+            .split(/[\n,]/)
+            .map((s) => s.replace(/^[-*•\s]+/, '').trim())
+            .filter((s) => s.length >= 2 && s.length <= 40)
+        ),
+      ].slice(0, 5)
+    : [];
+
+  let actions: MentorAction[] = [];
+  if (actionsRaw) {
+    const jsonCleaned = actionsRaw
+      .replace(/^```(?:json)?\s*/i, '')
+      .replace(/\s*```$/i, '')
+      .trim();
+    try {
+      const parsed = JSON.parse(jsonCleaned);
+      actions = validateMentorActions(parsed);
+    } catch {
+      // If model emitted trailing text around array, try isolating [...]
+      const arrMatch = jsonCleaned.match(/\[[\s\S]*\]/);
+      if (arrMatch) {
+        try {
+          actions = validateMentorActions(JSON.parse(arrMatch[0]));
+        } catch {
+          actions = [];
+        }
+      }
+    }
+  }
+
+  const followUpPrompts = followupsRaw
+    ? followupsRaw
+        .split('\n')
+        .map((line) => line.replace(/^[-*•\d.)\s]+/, '').trim())
+        .filter((line) => line.length >= 4 && line.length <= 120)
+        .slice(0, 3)
+    : [];
+
+  return {
+    title,
+    content: prose || 'Keep building momentum—pick your next practice step below.',
+    specCitations,
+    actions,
+    followUpPrompts,
+  };
+}
+
+export function sanitizeMentorHistory(
+  raw: unknown
+): Array<{ role: 'user' | 'mentor'; content: string }> {
+  if (!Array.isArray(raw)) return [];
+  const out: Array<{ role: 'user' | 'mentor'; content: string }> = [];
+  for (const item of raw.slice(-10)) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const role = obj.role === 'user' || obj.role === 'mentor' ? obj.role : null;
+    const content = typeof obj.content === 'string' ? obj.content.trim().slice(0, 1200) : '';
+    if (role && content) {
+      out.push({ role, content });
+    }
+  }
+  return out;
+}

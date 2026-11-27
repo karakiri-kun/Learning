@@ -16,6 +16,7 @@ import { TopBar } from './components/TopBar';
 import { LessonPane, type LeftPaneTab } from './components/LessonPane';
 import { RustEditorPane } from './components/RustEditorPane';
 import { CoachOutputPane } from './components/CoachOutputPane';
+import { MasteryMentorDrawer } from './components/MasteryMentorDrawer';
 import { detectForbiddenRustConcepts } from './utils/specGuard';
 import { parseRustcStderr } from './utils/rustcParser';
 import { formatRustCode } from './utils/rustFormatter';
@@ -24,10 +25,16 @@ import { runDeterministicDrillPreChecks } from './utils/drillVerifier';
 import { normalizeRustCacheKey } from './utils/codeCacheKey';
 import { reconcileDrillConfigForLessons } from './utils/masteryEngine';
 import { computeNextBestAction, type NextBestAction } from './utils/learningCompass';
+import {
+  buildMentorLearnerSnapshot,
+  computeMentorNudge,
+  type MentorAction,
+} from './utils/mentorEngine';
 import { DEFAULT_RUST_RUNTIME, fetchRustRuntimeInfo } from './utils/rustExecuteClient';
 import { useWorkbenchProgress } from './hooks/useWorkbenchProgress';
 import { useRustRunner } from './hooks/useRustRunner';
 import { useTutorCoach } from './hooks/useTutorCoach';
+import { useMasteryMentor } from './hooks/useMasteryMentor';
 import type { WorkbenchProgressBackup } from './utils/progressBackup';
 import type {
   ActiveDrillContext,
@@ -113,6 +120,7 @@ export function App() {
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
   );
   const [isRulesModalOpen, setIsRulesModalOpen] = useState<boolean>(false);
+  const [isMentorOpen, setIsMentorOpen] = useState<boolean>(false);
   const [isDraggingSplit, setIsDraggingSplit] = useState<boolean>(false);
   const [taskVerification, setTaskVerification] = useState<TaskVerificationResult | null>(null);
   const [jumpRequest, setJumpRequest] = useState<{ line: number; seq: number } | null>(null);
@@ -208,6 +216,7 @@ export function App() {
   // Ref bridges so applyPostRunVerification can trigger drill prefetch & automatic AI Drill spec checks
   const prefetchSingleDrillRef = useRef<(mode: 'scratch-challenge' | 'fix-bug') => void>(() => {});
   const clearCoachUiOnRunRef = useRef<() => void>(() => {});
+  const clearMentorHistoryRef = useRef<() => void>(() => {});
   const setDrillCheckResultRef = useRef<(resp: TutorResponse | null) => void>(() => {});
   const checkDrillAfterRunRef = useRef<
     (codeRan: string, result: RustExecuteResult, drill: ActiveDrillContext) => void
@@ -785,6 +794,7 @@ export function App() {
     syntaxHintUsedByTaskIdRef.current.clear();
     setMasteryNavRequest(null);
     setEditorResetEpoch((n) => n + 1);
+    clearMentorHistoryRef.current();
   }, [
     abortAllTutor,
     clearExecution,
@@ -915,6 +925,164 @@ export function App() {
     [activeLesson, handleLoadMiniTask, handleSelectLesson]
   );
 
+  const mentorSnapshot = useMemo(
+    () =>
+      buildMentorLearnerSnapshot({
+        lessons: DEFAULT_LESSONS,
+        activeLesson,
+        completedLessons,
+        completedTaskIds,
+        activeTaskSpec,
+        activeDrill,
+        taskAttemptsById,
+        syntaxHintUsedTaskIds,
+        errorCountsByLesson,
+        masteryStats,
+        executeResult,
+        isOutputStale,
+      }),
+    [
+      activeDrill,
+      activeLesson,
+      activeTaskSpec,
+      completedLessons,
+      completedTaskIds,
+      errorCountsByLesson,
+      executeResult,
+      isOutputStale,
+      masteryStats,
+      syntaxHintUsedTaskIds,
+      taskAttemptsById,
+    ]
+  );
+
+  const mentorNudge = useMemo(() => computeMentorNudge(mentorSnapshot), [mentorSnapshot]);
+
+  const {
+    messages: mentorMessages,
+    isLoading: isMentorLoading,
+    streamingText: mentorStreamingText,
+    statusText: mentorStatusText,
+    error: mentorError,
+    lastFailedPrompt: mentorLastFailedPrompt,
+    sendMessage: sendMentorMessage,
+    cancelMentor,
+    clearHistory: clearMentorHistory,
+    retryLastPrompt: retryMentorLastPrompt,
+  } = useMasteryMentor({
+    snapshot: mentorSnapshot,
+    rules,
+    latestCodeRef,
+  });
+
+  clearMentorHistoryRef.current = clearMentorHistory;
+
+  const handleToggleMentor = useCallback(() => setIsMentorOpen((open) => !open), []);
+  const handleCloseMentor = useCallback(() => setIsMentorOpen(false), []);
+
+  const handleExecuteMentorAction = useCallback(
+    (action: MentorAction) => {
+      if (action.kind === 'load-task' && action.taskId) {
+        const targetLesson =
+          DEFAULT_LESSONS.find((l) => l.miniTasks.some((t) => t.id === action.taskId)) ??
+          activeLesson;
+        const targetTask = targetLesson.miniTasks.find((t) => t.id === action.taskId);
+        if (!targetTask) return;
+        if (targetLesson.id !== activeLesson.id) {
+          setActiveLessonId(targetLesson.id);
+        }
+        clearExecution();
+        const restoredCode = codeByTaskIdRef.current[targetTask.id] ?? targetTask.starterCode;
+        setCodeByLesson((prev) => ({
+          ...prev,
+          [targetLesson.id]: restoredCode,
+        }));
+        setActiveTaskByLesson((prev) => ({
+          ...prev,
+          [targetLesson.id]: {
+            id: targetTask.id,
+            label: `Step ${targetTask.stepNumber}: ${targetTask.title}`,
+          },
+        }));
+        setActiveDrill(null);
+        clearTransientCoachState();
+        setLeftPaneTab('lesson');
+        setMobilePane('editor');
+        return;
+      }
+
+      if (action.kind === 'open-lesson' && action.lessonId) {
+        handleSelectLesson(action.lessonId);
+        setLeftPaneTab('lesson');
+        setMobilePane('lesson');
+        return;
+      }
+
+      if (action.kind === 'open-predict') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'predict',
+          lessonIds: action.lessonId ? [action.lessonId] : undefined,
+          skillFocus: action.skillFocus,
+          missedOnly: Boolean(action.missedOnly),
+        });
+        return;
+      }
+
+      if (action.kind === 'generate-drill') {
+        const nextLessonIds =
+          action.lessonIds && action.lessonIds.length > 0
+            ? action.lessonIds
+            : action.skillFocus && action.skillFocus !== 'auto'
+              ? [...SKILL_FOCUS_META[action.skillFocus].lessons]
+              : [activeLesson.id];
+        const nextConfig: DrillConfig = {
+          lessonIds: nextLessonIds,
+          skillFocus: action.skillFocus ?? 'auto',
+          difficulty: action.difficulty ?? 'edge-case',
+        };
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'drills',
+          lessonIds: nextLessonIds,
+          skillFocus: nextConfig.skillFocus,
+        });
+        handleRunDrill(action.drillMode ?? 'scratch-challenge', nextConfig);
+        return;
+      }
+
+      if (action.kind === 'start-sprint') {
+        setLeftPaneTab('mastery');
+        setMobilePane('lesson');
+        setMasteryNavRequest({
+          seq: Date.now(),
+          subTab: 'sprint',
+        });
+        return;
+      }
+
+      if (action.kind === 'load-code' && action.code) {
+        handleLoadPracticeCode(action.code, action.codeTitle ?? 'Mentor Experiment');
+      }
+    },
+    [
+      activeLesson,
+      clearExecution,
+      clearTransientCoachState,
+      handleLoadPracticeCode,
+      handleRunDrill,
+      handleSelectLesson,
+      setActiveDrill,
+      setActiveLessonId,
+      setActiveTaskByLesson,
+      setCodeByLesson,
+    ]
+  );
+
   const handleNextLesson = useCallback(() => {
     const { next } = getAdjacentLessons(activeLesson.id);
     if (next) {
@@ -989,6 +1157,8 @@ export function App() {
       <TopBar
         totalLessons={DEFAULT_LESSONS.length}
         completedCount={completedLessons.length}
+        isMentorOpen={isMentorOpen}
+        onToggleMentor={handleToggleMentor}
         onOpenRulesModal={handleOpenRulesModal}
         onPrefetchRulesModal={handlePrefetchRulesModal}
       />
@@ -1037,8 +1207,14 @@ export function App() {
         </button>
       </div>
 
-      {/* Main 2-Column IDE Workbench: Single responsive mount per pane */}
-      <main className="flex-1 min-h-0 min-w-0 grid grid-cols-1 md:grid-cols-[minmax(320px,38%)_minmax(0,1fr)] xl:grid-cols-[minmax(380px,34%)_minmax(0,1fr)] overflow-hidden">
+      {/* Main IDE Workbench: 2-column default, 3-column docked when AI Mentor is open on lg+ */}
+      <main
+        className={`flex-1 min-h-0 min-w-0 grid grid-cols-1 overflow-hidden ${
+          isMentorOpen
+            ? 'md:grid-cols-[minmax(320px,38%)_minmax(0,1fr)] lg:grid-cols-[minmax(320px,30%)_minmax(0,1fr)_minmax(340px,380px)]'
+            : 'md:grid-cols-[minmax(320px,38%)_minmax(0,1fr)] xl:grid-cols-[minmax(380px,34%)_minmax(0,1fr)]'
+        }`}
+      >
         {/* Left Pane: Guided Lesson, Glossary & Spec Reference */}
         <div
           className={`${
@@ -1207,6 +1383,24 @@ export function App() {
             />
           </div>
         </div>
+
+        <MasteryMentorDrawer
+          isOpen={isMentorOpen}
+          onClose={handleCloseMentor}
+          snapshot={mentorSnapshot}
+          nudge={mentorNudge}
+          messages={mentorMessages}
+          isLoading={isMentorLoading}
+          streamingText={mentorStreamingText}
+          statusText={mentorStatusText}
+          error={mentorError}
+          lastFailedPrompt={mentorLastFailedPrompt}
+          onSendMessage={sendMentorMessage}
+          onCancel={cancelMentor}
+          onClearHistory={clearMentorHistory}
+          onRetry={retryMentorLastPrompt}
+          onExecuteAction={handleExecuteMentorAction}
+        />
       </main>
 
       {isRulesModalOpen && (

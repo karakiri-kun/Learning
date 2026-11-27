@@ -16,6 +16,7 @@ import { isLocalRustcEnabled, resolveRustEdition } from './server/localRustc.ts'
 import { createRustRouter } from './server/routes/rustRoutes.ts';
 import { createTutorStreamRouter } from './server/routes/tutorStreamRoute.ts';
 import { createTutorDrillRouter } from './server/routes/tutorDrillRoute.ts';
+import { createMentorRouter } from './server/routes/mentorRoute.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -103,6 +104,12 @@ async function createServer() {
   );
   app.use(
     createTutorDrillRouter({
+      maxCodeLength: MAX_CODE_LENGTH,
+      tutorLimiter,
+    })
+  );
+  app.use(
+    createMentorRouter({
       maxCodeLength: MAX_CODE_LENGTH,
       tutorLimiter,
     })

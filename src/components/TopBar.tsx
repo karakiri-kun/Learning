@@ -1,9 +1,11 @@
 import { memo } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { Compass, SlidersHorizontal } from 'lucide-react';
 
 interface TopBarProps {
   totalLessons: number;
   completedCount: number;
+  isMentorOpen: boolean;
+  onToggleMentor: () => void;
   onOpenRulesModal: () => void;
   onPrefetchRulesModal?: () => void;
 }
@@ -11,6 +13,8 @@ interface TopBarProps {
 export const TopBar = memo(function TopBar({
   totalLessons,
   completedCount,
+  isMentorOpen,
+  onToggleMentor,
   onOpenRulesModal,
   onPrefetchRulesModal,
 }: TopBarProps) {
@@ -27,14 +31,29 @@ export const TopBar = memo(function TopBar({
         </span>
       </div>
 
-      {/* Right Utility Zone: Progress Readout + Rules Action */}
-      <div className="flex items-center gap-3 shrink-0 min-w-0">
+      {/* Right Utility Zone: Progress Readout + AI Mentor + Rules Action */}
+      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0">
         <span
           className="hidden sm:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
           aria-label={`Progress: ${completedCount} of ${totalLessons} lessons completed`}
         >
           {completedCount}/{totalLessons} completed
         </span>
+
+        <button
+          type="button"
+          onClick={onToggleMentor}
+          aria-expanded={isMentorOpen}
+          aria-label={isMentorOpen ? 'Close AI Mentor' : 'Open AI Mentor'}
+          className={`tactile-surface px-2.5 sm:px-3.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B] ${
+            isMentorOpen
+              ? 'bg-[#282221] text-white border-[#E05A2B]/70'
+              : 'bg-[#20232A] hover:bg-[#2A2E38] text-[#ECEEF2] border-[#323640]'
+          }`}
+        >
+          <Compass className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+          <span>AI Mentor</span>
+        </button>
 
         <button
           type="button"
@@ -52,4 +71,5 @@ export const TopBar = memo(function TopBar({
     </header>
   );
 });
+
 

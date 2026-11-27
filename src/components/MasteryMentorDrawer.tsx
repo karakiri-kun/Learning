@@ -1,0 +1,460 @@
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import {
+  ArrowUpRight,
+  Compass,
+  Loader2,
+  RefreshCw,
+  Send,
+  Square,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { SKILL_FOCUS_META } from '../data/masteryBank';
+import {
+  buildMentorQuickPrompts,
+  type MentorAction,
+  type MentorLearnerSnapshot,
+  type MentorMessage,
+  type MentorNudge,
+} from '../utils/mentorEngine';
+import { InlineFormattedText } from './InlineFormattedText';
+
+interface MasteryMentorDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  snapshot: MentorLearnerSnapshot;
+  nudge: MentorNudge | null;
+  messages: MentorMessage[];
+  isLoading: boolean;
+  streamingText: string;
+  statusText: string;
+  error: string | null;
+  lastFailedPrompt: string | null;
+  onSendMessage: (message: string) => void;
+  onCancel: () => void;
+  onClearHistory: () => void;
+  onRetry: () => void;
+  onExecuteAction: (action: MentorAction) => void;
+}
+
+export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
+  isOpen,
+  onClose,
+  snapshot,
+  nudge,
+  messages,
+  isLoading,
+  streamingText,
+  statusText,
+  error,
+  lastFailedPrompt,
+  onSendMessage,
+  onCancel,
+  onClearHistory,
+  onRetry,
+  onExecuteAction,
+}: MasteryMentorDrawerProps) {
+  const [input, setInput] = useState<string>('');
+  const [executedActionKey, setExecutedActionKey] = useState<string | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const transcriptEndRef = useRef<HTMLDivElement>(null);
+  const actionTimerRef = useRef<number | null>(null);
+
+  const quickPrompts = useMemo(() => buildMentorQuickPrompts(snapshot), [snapshot]);
+
+  const weakestLabel =
+    snapshot.weakSkills.length > 0
+      ? SKILL_FOCUS_META[snapshot.weakSkills[0]].shortLabel
+      : null;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    const frame = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      cancelAnimationFrame(frame);
+    };
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [isOpen, messages.length, isLoading, streamingText]);
+
+  useEffect(() => {
+    return () => {
+      if (actionTimerRef.current !== null) {
+        window.clearTimeout(actionTimerRef.current);
+      }
+    };
+  }, []);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = () => {
+    const trimmed = input.trim();
+    if (trimmed.length < 2 || isLoading) return;
+    setInput('');
+    onSendMessage(trimmed);
+  };
+
+  const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      handleSubmit();
+    }
+  };
+
+  const handleTriggerAction = (action: MentorAction, key: string) => {
+    onExecuteAction(action);
+    setExecutedActionKey(key);
+    if (actionTimerRef.current !== null) {
+      window.clearTimeout(actionTimerRef.current);
+    }
+    actionTimerRef.current = window.setTimeout(() => {
+      setExecutedActionKey(null);
+    }, 1800);
+  };
+
+  return (
+    <aside
+      role="dialog"
+      aria-modal="false"
+      aria-label="AI Rust Mastery Mentor"
+      className="fixed top-12 right-0 bottom-0 z-40 w-[390px] max-w-[94vw] lg:static lg:top-auto lg:right-auto lg:bottom-auto lg:z-auto lg:w-full lg:max-w-none lg:h-full bg-[#15171B] border-l border-[#2A2D34] shadow-2xl lg:shadow-none flex flex-col overflow-hidden"
+    >
+      {/* Header */}
+      <div className="px-4 py-3 border-b border-[#2A2D34] bg-[#181A20] shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h2 className="text-[14px] font-semibold text-[#F3F4F6] tracking-tight truncate">
+              Rust Mastery Mentor
+            </h2>
+            <p className="text-[11px] text-[#8B92A0] truncate">
+              Progress-aware coach · Ch. 8 &amp; 10 spec-locked
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={onClearHistory}
+                aria-label="Clear mentor conversation"
+                title="Start fresh mentor session"
+                className="p-1.5 text-[#8B92A0] hover:text-[#ECEEF2] hover:bg-[#23262F] rounded-[4px] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+              >
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close AI Mentor"
+              className="p-1.5 text-[#8B92A0] hover:text-[#ECEEF2] hover:bg-[#23262F] rounded-[4px] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Clean Unboxed Live Progress Readout (Zero Pill Clutter) */}
+        <div
+          aria-label="Live learner progress telemetry"
+          className="mt-2.5 pt-2 border-t border-[#23262E] flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-mono tabular-nums text-[#9BA3B0]"
+        >
+          <span>
+            Lesson {snapshot.activeLessonId}/{snapshot.totalLessons}
+          </span>
+          <span aria-hidden="true" className="text-[#4B5260]">
+            ·
+          </span>
+          <span>
+            Tasks {snapshot.completedTaskCount}/{snapshot.totalTaskCount}
+          </span>
+          <span aria-hidden="true" className="text-[#4B5260]">
+            ·
+          </span>
+          <span>
+            Predict {snapshot.predictAccuracyPct !== null ? `${snapshot.predictAccuracyPct}%` : '—'}
+          </span>
+          {snapshot.solvedDrillCount > 0 && (
+            <>
+              <span aria-hidden="true" className="text-[#4B5260]">
+                ·
+              </span>
+              <span>Drills {snapshot.solvedDrillCount}</span>
+            </>
+          )}
+          {weakestLabel && (
+            <>
+              <span aria-hidden="true" className="text-[#4B5260]">
+                ·
+              </span>
+              <span className="text-[#E8845F]">Focus: {weakestLabel}</span>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Scrollable Transcript + Coaching Surface */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-4 space-y-4">
+        {/* Proactive High-Signal Nudge Banner */}
+        {nudge && (
+          <section
+            aria-label="Active mastery signal"
+            className="p-3 rounded-md bg-[#1B1E25] border border-[#2D323D] space-y-2"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[12px] font-semibold text-[#F3F4F6] leading-snug">
+                  {nudge.headline}
+                </p>
+                <p className="mt-0.5 text-[11.5px] text-[#9BA3B0] leading-relaxed">
+                  {nudge.detail}
+                </p>
+              </div>
+              <Compass className="w-4 h-4 text-[#E05A2B] shrink-0 mt-0.5" aria-hidden="true" />
+            </div>
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => onSendMessage(nudge.prompt)}
+              className="w-full px-3 py-1.5 text-xs font-medium text-[#F5F7FA] bg-[#242832] hover:bg-[#2E3340] border border-[#363C4A] rounded-[4px] disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            >
+              <span>Coach me on this now</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            </button>
+          </section>
+        )}
+
+        {/* Empty / Welcome State */}
+        {messages.length === 0 && !isLoading && (
+          <div className="space-y-3 py-1">
+            <div className="space-y-1.5">
+              <h3 className="text-[13px] font-semibold text-[#ECEEF2]">
+                Your live Rust progress is already synced
+              </h3>
+              <p className="text-xs text-[#9BA3B0] leading-relaxed">
+                I track your active lesson, editor code, compiler diagnostics, independent vs.
+                hint-assisted tasks, spaced misses, and skill scores—so every reply pushes you
+                directly into the next concrete step.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                onSendMessage(
+                  'Assess my current progress, pinpoint my highest-leverage gap, and push me into my next concrete mastery challenge.'
+                )
+              }
+              className="w-full px-3.5 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#C94D22] rounded-[4px] transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E05A2B]"
+            >
+              <span>Coach Me Next</span>
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+
+            <div className="pt-2 border-t border-[#23262E] space-y-1.5">
+              <p className="text-[11px] font-medium text-[#7D8594]">Suggested right now</p>
+              <div className="space-y-1.5">
+                {quickPrompts.map((qp) => (
+                  <button
+                    key={qp.label}
+                    type="button"
+                    onClick={() => onSendMessage(qp.prompt)}
+                    className="w-full text-left px-3 py-2 text-xs text-[#D4D9E2] bg-[#1A1D24] hover:bg-[#222630] border border-[#292D37] rounded-[4px] transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                  >
+                    <span className="truncate">{qp.label}</span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-[#8B92A0] shrink-0" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Conversation Transcript */}
+        {messages.map((msg) =>
+          msg.role === 'user' ? (
+            <div key={msg.id} className="flex justify-end">
+              <div className="max-w-[88%] px-3 py-2 rounded-md bg-[#232732] border border-[#313746] text-xs text-[#F3F4F6] leading-relaxed whitespace-pre-wrap">
+                {msg.content}
+              </div>
+            </div>
+          ) : (
+            <article
+              key={msg.id}
+              className="p-3.5 rounded-md bg-[#191C22] border border-[#2A2E38] space-y-2.5"
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="text-[13px] font-semibold text-[#F5F7FA] leading-snug">
+                  {msg.title || 'Mastery Guidance'}
+                </h3>
+                {msg.specCitations && msg.specCitations.length > 0 && (
+                  <span className="text-[11px] font-mono text-[#E8845F] shrink-0">
+                    {msg.specCitations.join(' · ')}
+                  </span>
+                )}
+              </div>
+
+              <div className="text-xs text-[#D4D9E2] leading-relaxed whitespace-pre-wrap space-y-2">
+                {msg.content.split(/\n{2,}/).map((para, idx) => (
+                  <p key={idx}>
+                    <InlineFormattedText text={para} />
+                  </p>
+                ))}
+              </div>
+
+              {/* Executable Workbench Actions */}
+              {msg.actions && msg.actions.length > 0 && (
+                <div className="pt-2 border-t border-[#252933] space-y-1.5">
+                  <p className="text-[11px] font-medium text-[#8B92A0]">Next moves</p>
+                  <div className="space-y-1.5">
+                    {msg.actions.map((action, idx) => {
+                      const actionKey = `${msg.id}-act-${idx}`;
+                      const wasTriggered = executedActionKey === actionKey;
+                      return (
+                        <button
+                          key={actionKey}
+                          type="button"
+                          onClick={() => handleTriggerAction(action, actionKey)}
+                          className="w-full text-left px-3 py-2 rounded-[4px] bg-[#20242D] hover:bg-[#282D38] border border-[#323847] hover:border-[#E05A2B]/60 transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-medium text-[#F3F4F6] truncate">
+                              {wasTriggered ? `${action.label} · Loaded` : action.label}
+                            </div>
+                            {action.reason && (
+                              <div className="text-[11px] text-[#8B92A0] truncate">
+                                {action.reason}
+                              </div>
+                            )}
+                          </div>
+                          <ArrowUpRight
+                            className="w-3.5 h-3.5 text-[#E05A2B] shrink-0"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Follow-up Prompts */}
+              {msg.followUpPrompts && msg.followUpPrompts.length > 0 && (
+                <div className="pt-2 border-t border-[#252933] flex flex-wrap gap-1.5">
+                  {msg.followUpPrompts.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      disabled={isLoading}
+                      onClick={() => onSendMessage(prompt)}
+                      className="text-left px-2.5 py-1 text-[11px] text-[#B8C0CE] hover:text-white bg-[#15171C] hover:bg-[#222630] border border-[#2B303B] rounded-[4px] disabled:opacity-50 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </article>
+          )
+        )}
+
+        {/* Live Streaming Response */}
+        {isLoading && (
+          <div className="p-3.5 rounded-md bg-[#191C22] border border-[#2A2E38] space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0]">
+              <span className="flex items-center gap-1.5">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E05A2B]" aria-hidden="true" />
+                <span>{statusText || 'Thinking through your progress...'}</span>
+              </span>
+              <button
+                type="button"
+                onClick={onCancel}
+                className="px-2 py-0.5 text-[11px] text-[#CFD4DF] hover:text-white bg-[#232732] border border-[#343A48] rounded-[4px] flex items-center gap-1"
+              >
+                <Square className="w-2.5 h-2.5" aria-hidden="true" />
+                <span>Stop</span>
+              </button>
+            </div>
+            {streamingText && (
+              <div className="text-xs text-[#D4D9E2] leading-relaxed whitespace-pre-wrap">
+                <InlineFormattedText text={streamingText} />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Honest Error Display with Retry */}
+        {error && !isLoading && (
+          <div
+            role="alert"
+            className="p-3 rounded-md bg-[#241719] border border-[#54292E] space-y-2"
+          >
+            <p className="text-xs text-[#F5B8BE] leading-relaxed">{error}</p>
+            {lastFailedPrompt && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="px-2.5 py-1 text-[11px] font-medium text-[#F5F7FA] bg-[#362024] hover:bg-[#46292E] border border-[#6A353C] rounded-[4px] inline-flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                <span>Retry</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        <div ref={transcriptEndRef} />
+      </div>
+
+      {/* Bottom Composer + Quick Context Row */}
+      <div className="p-3 border-t border-[#2A2D34] bg-[#181A20] shrink-0 space-y-2">
+        {messages.length > 0 && !isLoading && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {quickPrompts.map((qp) => (
+              <button
+                key={qp.label}
+                type="button"
+                onClick={() => onSendMessage(qp.prompt)}
+                className="px-2.5 py-1 text-[11px] text-[#B8C0CE] hover:text-white bg-[#1D2028] hover:bg-[#262A35] border border-[#2D323E] rounded-[4px] transition-colors"
+              >
+                {qp.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-end gap-2">
+          <textarea
+            ref={inputRef}
+            rows={2}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleInputKeyDown}
+            placeholder="Ask for guidance, an edge-case push, or a mastery check..."
+            aria-label="Message your AI Rust Mentor"
+            className="flex-1 resize-none px-3 py-2 text-xs text-[#F3F4F6] placeholder-[#6E7685] bg-[#111214] border border-[#2D313B] focus:border-[#E05A2B] rounded-[4px] focus:outline-none leading-relaxed"
+          />
+          <button
+            type="button"
+            disabled={isLoading || input.trim().length < 2}
+            onClick={handleSubmit}
+            aria-label="Send message to AI Mentor"
+            className="h-[52px] px-3.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#C94D22] disabled:bg-[#2A2D35] disabled:text-[#6E7685] rounded-[4px] transition-colors flex items-center justify-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+          >
+            <Send className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+});
