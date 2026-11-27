@@ -129,18 +129,26 @@ export function computeNextBestAction({
     };
   }
 
-  // 4. Current lesson's guided tasks are all done, but learner hasn't verified this lesson in Predict rustc yet
-  const seenSet = new Set(masteryStats.seenQuestionIds ?? []);
+  // 4. Current lesson's guided tasks are all done, but learner hasn't PASSED a Predict rustc check for this lesson yet
+  const passedSet = new Set(masteryStats.passedQuestionIds ?? []);
+  const missedSet = new Set(missedIds);
   const lessonPredictItems = MASTERY_PREDICT_BANK.filter((q) =>
     q.lessons.includes(activeLesson.id)
   );
-  const hasVerifiedLessonInPredict = lessonPredictItems.some((q) => seenSet.has(q.id));
+  const hasVerifiedLessonInPredict = lessonPredictItems.some(
+    (q) => passedSet.has(q.id) && !missedSet.has(q.id)
+  );
+  const hasUnresolvedLessonMiss = lessonPredictItems.some((q) => missedSet.has(q.id));
 
   if (lessonPredictItems.length > 0 && !hasVerifiedLessonInPredict) {
     return {
       kind: 'verify-lesson-mastery',
-      label: `Verify Lesson ${activeLesson.id} mastery before moving on`,
-      detail: 'Guided tasks passed — test recall on 1 unseen Predict rustc question.',
+      label: hasUnresolvedLessonMiss
+        ? `Retry Lesson ${activeLesson.id} mastery check before moving on`
+        : `Verify Lesson ${activeLesson.id} mastery before moving on`,
+      detail: hasUnresolvedLessonMiss
+        ? 'A recent check was missed — nail 1 clean Predict rustc item to unlock the next lesson.'
+        : 'Guided tasks passed — prove recall on 1 clean Predict rustc question.',
       ctaLabel: `Predict L${activeLesson.id}`,
       lessonId: activeLesson.id,
       masterySubTab: 'predict',

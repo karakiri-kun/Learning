@@ -15,6 +15,7 @@ import {
   DEFAULT_MASTERY_STATS,
   evaluatePredictionAnswer,
   filterPredictQuestions,
+  finalizeSprintRounds,
   formatCountdown,
   getAvailableSkillsForScope,
   getAvailableTiersForScope,
@@ -29,6 +30,7 @@ import {
   recordDrillPassOutcome,
   recordMasteryOutcome,
   recordTaskCompletionEvidence,
+  resolveNextPredictIndex,
   sanitizeMasteryStats,
   verifyPredictionAgainstRustc,
 } from './masteryEngine.ts';
@@ -640,8 +642,55 @@ test('computeNextBestAction prioritizes due misses, weak skills, incomplete task
   assert.equal(bridgeAction?.kind, 'verify-lesson-mastery');
   assert.equal(bridgeAction?.lessonId, 1);
 
-  // 4. Once Lesson 1 has been verified in Predict -> recommends Lesson 2
-  const lesson1PredictId = MASTERY_PREDICT_BANK.find((q) => q.lessons.includes(1))!.id;
+  // 3b. Failing a Lesson 1 Predict check (even while miss is on 10m cooldown) must NEVER unlock next-lesson:
+  //   (i) With no prior strength in that skill, skill drops < 75% -> steers to reinforce-skill
+  const lesson1Predict = MASTERY_PREDICT_BANK.find((q) => q.lessons.includes(1))!;
+  const lesson1PredictId = lesson1Predict.id;
+  const failedFromCold = recordMasteryOutcome(
+    DEFAULT_MASTERY_STATS,
+    lesson1Predict,
+    false,
+    now - 60_000 // still within 10m cooldown, so not yet due for review-missed
+  );
+  assert.deepEqual(failedFromCold.passedQuestionIds, []);
+  const coldFailAction = computeNextBestAction({
+    lessons: DEFAULT_LESSONS,
+    activeLessonId: 1,
+    completedLessons: [1],
+    completedTaskIds: lesson1TaskIds,
+    errorCountsByLesson: {},
+    masteryStats: failedFromCold,
+    now,
+  });
+  assert.equal(coldFailAction?.kind, 'reinforce-skill');
+
+  //   (ii) Even if the skill is still >= 75% overall (e.g., from prior drills), Lesson 1 still requires a clean pass
+  const failedWhileSkillStrong = {
+    ...failedFromCold,
+    bySkill: {
+      ...failedFromCold.bySkill,
+      [lesson1Predict.skillFocus]: {
+        answered: 8,
+        correct: 7,
+        recentOutcomes: [1, 1, 1, 1, 1, 1, 1, 0],
+        lastPracticedAt: now - 60_000,
+      },
+    },
+  };
+  const retryAction = computeNextBestAction({
+    lessons: DEFAULT_LESSONS,
+    activeLessonId: 1,
+    completedLessons: [1],
+    completedTaskIds: lesson1TaskIds,
+    errorCountsByLesson: {},
+    masteryStats: failedWhileSkillStrong,
+    now,
+  });
+  assert.equal(retryAction?.kind, 'verify-lesson-mastery');
+  assert.equal(retryAction?.lessonId, 1);
+  assert.ok(retryAction?.label.includes('Retry Lesson 1'));
+
+  // 4. Once Lesson 1 has been passed cleanly in Predict -> recommends Lesson 2
   const nextLessonAction = computeNextBestAction({
     lessons: DEFAULT_LESSONS,
     activeLessonId: 1,
@@ -651,13 +700,14 @@ test('computeNextBestAction prioritizes due misses, weak skills, incomplete task
     masteryStats: {
       ...DEFAULT_MASTERY_STATS,
       seenQuestionIds: [lesson1PredictId],
+      passedQuestionIds: [lesson1PredictId],
     },
     now,
   });
   assert.equal(nextLessonAction?.kind, 'next-lesson');
   assert.equal(nextLessonAction?.lessonId, 2);
 
-  // 5. All lessons completed & verified -> cross-lesson Timed Sprint
+  // 5. All lessons completed & passed -> cross-lesson Timed Sprint
   const allLessonIds = DEFAULT_LESSONS.map((l) => l.id);
   const allTaskIds = DEFAULT_LESSONS.flatMap((l) => l.miniTasks.map((t) => t.id));
   const sprintAction = computeNextBestAction({
@@ -669,6 +719,7 @@ test('computeNextBestAction prioritizes due misses, weak skills, incomplete task
     masteryStats: {
       ...DEFAULT_MASTERY_STATS,
       seenQuestionIds: MASTERY_PREDICT_BANK.map((q) => q.id),
+      passedQuestionIds: MASTERY_PREDICT_BANK.map((q) => q.id),
     },
     now,
   });
@@ -680,6 +731,129 @@ test('computeNextBestAction prioritizes due misses, weak skills, incomplete task
   assert.ok(nudge.includes(lesson1.sections[0]));
   assert.notEqual(nudge, fixTask.hint);
 });
+
+test('passedQuestionIds tracks passes, revokes on regression, and sanitizes cleanly', () => {
+  const now = 1_750_000_000_000;
+  const q = MASTERY_PREDICT_BANK[0];
+
+  const afterPass = recordMasteryOutcome(DEFAULT_MASTERY_STATS, q, true, now);
+  assert.deepEqual(afterPass.passedQuestionIds, [q.id]);
+
+  // Regressing on a previously passed question removes it from passedQuestionIds
+  const afterMiss = recordMasteryOutcome(afterPass, q, false, now + 1000);
+  assert.deepEqual(afterMiss.passedQuestionIds, []);
+  assert.deepEqual(afterMiss.missedQuestionIds, [q.id]);
+
+  const sanitized = sanitizeMasteryStats({
+    ...DEFAULT_MASTERY_STATS,
+    passedQuestionIds: [q.id, q.id, '', 99 as unknown as string],
+  });
+  assert.deepEqual(sanitized.passedQuestionIds, [q.id]);
+});
+
+test('resolveNextPredictIndex avoids skipping Q_B after re-ranking and wraps cleanly otherwise', () => {
+  // Case 1: Q_A was at index 0, got demoted to back after lock -> filteredIds is now [Q_B, Q_C, Q_A].
+  // Advancing from locked Q_A should land on index 0 (Q_B), NOT skip to index 1 (Q_C).
+  assert.equal(
+    resolveNextPredictIndex({
+      filteredIds: ['Q_B', 'Q_C', 'Q_A'],
+      currentIndex: 0,
+      lockedQuestionId: 'Q_A',
+    }),
+    0
+  );
+
+  // Case 2: Q_A was removed (e.g., cleared from missedOnly) -> filteredIds is [Q_B, Q_C]. Land on index 0 (Q_B).
+  assert.equal(
+    resolveNextPredictIndex({
+      filteredIds: ['Q_B', 'Q_C'],
+      currentIndex: 0,
+      lockedQuestionId: 'Q_A',
+    }),
+    0
+  );
+
+  // Case 3: Q_A is still at currentIndex (e.g., skipped without locking or single-item filter) -> advance normally
+  assert.equal(
+    resolveNextPredictIndex({
+      filteredIds: ['Q_A', 'Q_B', 'Q_C'],
+      currentIndex: 0,
+      lockedQuestionId: 'Q_A',
+    }),
+    1
+  );
+  assert.equal(
+    resolveNextPredictIndex({
+      filteredIds: ['Q_A', 'Q_B', 'Q_C'],
+      currentIndex: 2,
+      lockedQuestionId: null,
+    }),
+    0
+  );
+});
+
+test('finalizeSprintRounds rescues an active selected choice on timeout and excludes unread timed-out questions from mastery stats', () => {
+  const q1 = MASTERY_PREDICT_BANK[0];
+  const q2 = MASTERY_PREDICT_BANK[1];
+  const q3 = MASTERY_PREDICT_BANK[2];
+
+  const completedRound: SprintRoundResult = {
+    questionId: q1.id,
+    title: q1.title,
+    skillFocus: q1.skillFocus,
+    specRefs: q1.specRefs,
+    selectedChoiceId: q1.correctChoiceId,
+    correctChoiceId: q1.correctChoiceId,
+    correct: true,
+    timedOut: false,
+    elapsedSec: 15,
+    propertyTakeaway: q1.propertyTakeaway,
+  };
+
+  // Timer expires while learner already selected the right choice on q2, and never even saw q3
+  const { allRounds, recordableRounds, summary } = finalizeSprintRounds({
+    completedRounds: [completedRound],
+    remainingQuestions: [q2, q3],
+    activeSelectedChoiceId: q2.correctChoiceId,
+    activeRoundElapsedSec: 10,
+    totalElapsedSec: 180,
+  });
+
+  // Scorecard grades all 3 rounds honestly (2/3 = 67%, q3 marked timedOut)
+  assert.equal(allRounds.length, 3);
+  assert.equal(summary.totalCount, 3);
+  assert.equal(summary.correctCount, 2);
+  assert.equal(summary.accuracyPct, 67);
+  assert.equal(summary.missedProperties.length, 1);
+  assert.equal(summary.missedProperties[0].questionId, q3.id);
+  assert.equal(summary.missedProperties[0].timedOut, true);
+
+  // Only attempted rounds (q1 + rescued q2) are recorded to mastery stats; unread q3 does NOT pollute missedQuestionIds!
+  assert.deepEqual(
+    recordableRounds.map((r) => r.questionId),
+    [q1.id, q2.id]
+  );
+  assert.deepEqual(summary.missedQuestionIds, []);
+
+  // Also test when active question had NO selection at timeout -> neither q2 nor q3 is recorded
+  const noRescue = finalizeSprintRounds({
+    completedRounds: [completedRound],
+    remainingQuestions: [q2, q3],
+    activeSelectedChoiceId: null,
+    activeRoundElapsedSec: 5,
+    totalElapsedSec: 180,
+  });
+  assert.equal(noRescue.allRounds.length, 3);
+  assert.equal(noRescue.summary.correctCount, 1);
+  assert.equal(noRescue.summary.missedProperties.length, 2);
+  assert.ok(noRescue.summary.missedProperties.every((m) => m.timedOut === true));
+  assert.deepEqual(
+    noRescue.recordableRounds.map((r) => r.questionId),
+    [q1.id]
+  );
+  assert.deepEqual(noRescue.summary.missedQuestionIds, []);
+});
+
 
 
 

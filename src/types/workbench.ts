@@ -174,6 +174,7 @@ export interface SprintSummary {
     skillFocus: Exclude<DrillSkillFocus, 'auto'>;
     specRefs: string[];
     propertyTakeaway: string;
+    timedOut?: boolean;
   }>;
 }
 
@@ -214,6 +215,8 @@ export interface MasteryStats {
   missedProgress?: Record<string, MissedQuestionProgress>;
   /** Persisted IDs of recently seen/answered Predict questions across page refreshes. */
   seenQuestionIds?: string[];
+  /** Persisted IDs of Predict questions answered correctly (used to verify lesson mastery honestly). */
+  passedQuestionIds?: string[];
   /** Distinct AI drills verified as passing (`mode:title`). */
   solvedDrillIds?: string[];
   /** Per-guided-task completion evidence distinguishing independent recall from hints/manual toggles. */

@@ -25,6 +25,7 @@ import {
   rankPredictQuestions,
   reconcilePredictFilterState,
   recordMasteryOutcome,
+  resolveNextPredictIndex,
   verifyPredictionAgainstRustc,
 } from '../../utils/masteryEngine';
 import { executeRustWithFallback } from '../../utils/rustExecuteClient';
@@ -83,6 +84,7 @@ export const PredictTab = memo(function PredictTab({
   const [shuffleSeed, setShuffleSeed] = useState<number>(0);
   const [questionIndex, setQuestionIndex] = useState<number>(0);
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
+  const [lockedQuestion, setLockedQuestion] = useState<PredictQuestion | null>(null);
   const [lockedResult, setLockedResult] = useState<
     (ReturnType<typeof evaluatePredictionAnswer> & {
       wasInMissedQueue?: boolean;
@@ -101,10 +103,14 @@ export const PredictTab = memo(function PredictTab({
   const [loadedSnippetId, setLoadedSnippetId] = useState<string | null>(null);
   const loadFlashRef = useRef<number | null>(null);
   const missLockedAtRef = useRef<number>(0);
+  const verifyReqIdRef = useRef<number>(0);
 
   const resetPredictInteraction = useCallback(() => {
+    verifyReqIdRef.current += 1;
     setSelectedChoiceId(null);
+    setLockedQuestion(null);
     setLockedResult(null);
+    setIsVerifyingRustc(false);
     setRustcProof(null);
     setRustcProofError(null);
     missLockedAtRef.current = 0;
@@ -298,6 +304,8 @@ export const PredictTab = memo(function PredictTab({
   const safeIndex =
     filteredQuestions.length > 0 ? questionIndex % filteredQuestions.length : 0;
   const activeQuestion: PredictQuestion | null = filteredQuestions[safeIndex] ?? null;
+  // Pin the locked question so updating seenQuestionIds/missedQuestionIds never swaps the card under the learner's feet
+  const displayedQuestion: PredictQuestion | null = lockedQuestion ?? activeQuestion;
 
   const prevActiveLessonIdRef = useRef<number>(activeLesson.id);
   useEffect(() => {
@@ -390,10 +398,10 @@ export const PredictTab = memo(function PredictTab({
   };
 
   const handleLockPrediction = () => {
-    if (!activeQuestion || !selectedChoiceId || lockedResult) return;
-    const evalResult = evaluatePredictionAnswer(activeQuestion, selectedChoiceId);
-    const wasInMissedQueue = stats.missedQuestionIds.includes(activeQuestion.id);
-    const prevStreak = stats.missedProgress?.[activeQuestion.id]?.consecutiveCorrect ?? 0;
+    if (!displayedQuestion || !selectedChoiceId || lockedResult) return;
+    const evalResult = evaluatePredictionAnswer(displayedQuestion, selectedChoiceId);
+    const wasInMissedQueue = stats.missedQuestionIds.includes(displayedQuestion.id);
+    const prevStreak = stats.missedProgress?.[displayedQuestion.id]?.consecutiveCorrect ?? 0;
     const newMissedStreak = evalResult.correct && wasInMissedQueue ? prevStreak + 1 : 0;
     const clearedFromMissed =
       evalResult.correct && wasInMissedQueue && newMissedStreak >= MISSED_CLEARANCE_TARGET;
@@ -401,17 +409,21 @@ export const PredictTab = memo(function PredictTab({
     if (!evalResult.correct) {
       missLockedAtRef.current = Date.now();
     }
+    setLockedQuestion(displayedQuestion);
     setLockedResult({
       ...evalResult,
       wasInMissedQueue,
       newMissedStreak,
       clearedFromMissed,
     });
-    setStats((prev) => recordMasteryOutcome(prev, activeQuestion, evalResult.correct));
+    setStats((prev) => recordMasteryOutcome(prev, displayedQuestion, evalResult.correct));
   };
 
   const handlePrevQuestion = () => {
-    if (filteredQuestions.length <= 1) return;
+    if (filteredQuestions.length <= 1) {
+      resetPredictInteraction();
+      return;
+    }
     setQuestionIndex(
       (prev) => (prev - 1 + filteredQuestions.length) % filteredQuestions.length
     );
@@ -419,29 +431,47 @@ export const PredictTab = memo(function PredictTab({
   };
 
   const handleNextQuestion = () => {
-    if (filteredQuestions.length === 0) return;
-    setQuestionIndex((prev) => (prev + 1) % filteredQuestions.length);
+    if (filteredQuestions.length === 0) {
+      if (missedOnly) {
+        setMissedOnly(false);
+        setQuestionIndex(0);
+      }
+      resetPredictInteraction();
+      return;
+    }
+    const nextIdx = resolveNextPredictIndex({
+      filteredIds: filteredQuestions.map((q) => q.id),
+      currentIndex: safeIndex,
+      lockedQuestionId: lockedQuestion?.id ?? null,
+    });
+    setQuestionIndex(nextIdx);
     resetPredictInteraction();
   };
 
   const handleVerifyWithRustc = async () => {
-    if (!activeQuestion || isVerifyingRustc) return;
+    const targetQuestion = displayedQuestion;
+    if (!targetQuestion || isVerifyingRustc) return;
+    const reqId = ++verifyReqIdRef.current;
     setIsVerifyingRustc(true);
     setRustcProofError(null);
     try {
-      const data = await executeRustWithFallback(activeQuestion.code);
+      const data = await executeRustWithFallback(targetQuestion.code);
+      if (verifyReqIdRef.current !== reqId) return;
       if (data.error) {
         setRustcProofError(data.error);
         return;
       }
-      const verification = verifyPredictionAgainstRustc(activeQuestion.expectedOutcome, data);
+      const verification = verifyPredictionAgainstRustc(targetQuestion.expectedOutcome, data);
       setRustcProof({ result: data, verification });
     } catch (err) {
+      if (verifyReqIdRef.current !== reqId) return;
       setRustcProofError(
         err instanceof Error ? err.message : 'Unable to contact Rust compiler.'
       );
     } finally {
-      setIsVerifyingRustc(false);
+      if (verifyReqIdRef.current === reqId) {
+        setIsVerifyingRustc(false);
+      }
     }
   };
 
@@ -480,7 +510,7 @@ export const PredictTab = memo(function PredictTab({
   // Keyboard shortcuts (1-4 select, Enter lock / verify on miss / next) while Predict tab is active
   const shortcutsRef = useRef({
     isActive,
-    activeQuestion,
+    displayedQuestion,
     selectedChoiceId,
     lockedResult,
     rustcProof,
@@ -491,7 +521,7 @@ export const PredictTab = memo(function PredictTab({
   });
   shortcutsRef.current = {
     isActive,
-    activeQuestion,
+    displayedQuestion,
     selectedChoiceId,
     lockedResult,
     rustcProof,
@@ -509,8 +539,8 @@ export const PredictTab = memo(function PredictTab({
       }
       if (isEditableKeyboardTarget(e.target)) return;
 
-      if (e.key >= '1' && e.key <= '4' && state.activeQuestion && !state.lockedResult) {
-        const choice = state.activeQuestion.choices[Number(e.key) - 1];
+      if (e.key >= '1' && e.key <= '4' && state.displayedQuestion && !state.lockedResult) {
+        const choice = state.displayedQuestion.choices[Number(e.key) - 1];
         if (choice) {
           e.preventDefault();
           setSelectedChoiceId(choice.id);
@@ -518,7 +548,7 @@ export const PredictTab = memo(function PredictTab({
         return;
       }
 
-      if (e.key === 'Enter' && state.activeQuestion) {
+      if (e.key === 'Enter' && state.displayedQuestion) {
         const el = e.target as HTMLElement | null;
         if (
           el &&
@@ -710,7 +740,7 @@ export const PredictTab = memo(function PredictTab({
         </div>
       )}
 
-      {!activeQuestion ? (
+      {!displayedQuestion ? (
         <div className="p-4 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-3 text-xs text-[#B4BAC6]">
           <p>No saved prediction problems match that exact filter combination yet.</p>
           <div className="flex items-center gap-2 flex-wrap">
@@ -738,19 +768,19 @@ export const PredictTab = memo(function PredictTab({
         </div>
       ) : (
         <article
-          key={activeQuestion.id}
+          key={displayedQuestion.id}
           aria-label="Predict rustc Question"
           className="p-3.5 rounded-md bg-[#1A1C22] border border-[#292D36] space-y-3"
         >
           {/* Unboxed Metadata + Prev/Next Strip */}
           <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums flex-wrap">
             <span className="text-[#E05A2B]">
-              L{activeQuestion.lessons.join('+')} · {activeQuestion.specRefs.join(', ')} ·{' '}
-              {DIFFICULTY_META[activeQuestion.difficulty].shortLabel}
-              {activeQuestion.source === 'ai'
+              L{displayedQuestion.lessons.join('+')} · {displayedQuestion.specRefs.join(', ')} ·{' '}
+              {DIFFICULTY_META[displayedQuestion.difficulty].shortLabel}
+              {displayedQuestion.source === 'ai'
                 ? ' · AI rustc-verified'
-                : stats.missedQuestionIds.includes(activeQuestion.id)
-                  ? ` · Review missed (${stats.missedProgress?.[activeQuestion.id]?.consecutiveCorrect ?? 0}/${MISSED_CLEARANCE_TARGET})`
+                : stats.missedQuestionIds.includes(displayedQuestion.id)
+                  ? ` · Review missed (${stats.missedProgress?.[displayedQuestion.id]?.consecutiveCorrect ?? 0}/${MISSED_CLEARANCE_TARGET})`
                   : ''}
             </span>
             <div className="flex items-center gap-1 text-[#8B92A0]">
@@ -764,12 +794,12 @@ export const PredictTab = memo(function PredictTab({
                 <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <span className="min-w-[34px] text-center">
-                {safeIndex + 1}/{filteredQuestions.length}
+                {filteredQuestions.length > 0 ? `${safeIndex + 1}/${filteredQuestions.length}` : 'Done'}
               </span>
               <button
                 type="button"
                 aria-label="Next prediction question"
-                disabled={filteredQuestions.length <= 1}
+                disabled={filteredQuestions.length <= 1 && !lockedQuestion}
                 onClick={handleNextQuestion}
                 className="p-0.5 rounded hover:bg-[#262932] hover:text-white disabled:opacity-35 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
               >
@@ -779,23 +809,23 @@ export const PredictTab = memo(function PredictTab({
           </div>
 
           <h2 className="text-[14px] font-semibold text-[#F5F7FA] leading-snug">
-            <InlineFormattedText text={activeQuestion.title} />
+            <InlineFormattedText text={displayedQuestion.title} />
           </h2>
 
           <pre className="p-3 rounded bg-[#111214] border border-[#24272E] font-mono text-xs leading-relaxed text-[#E2E6EE] whitespace-pre overflow-x-auto">
-            {activeQuestion.code}
+            {displayedQuestion.code}
           </pre>
 
           <p className="text-xs font-medium text-[#D4D9E2]">
-            <InlineFormattedText text={activeQuestion.prompt} />
+            <InlineFormattedText text={displayedQuestion.prompt} />
           </p>
 
           {/* Radio Choices */}
           <div role="radiogroup" aria-label="Prediction outcomes" className="space-y-1.5">
-            {activeQuestion.choices.map((choice, idx) => {
+            {displayedQuestion.choices.map((choice, idx) => {
               const letter = String.fromCharCode(65 + idx);
               const isSelected = selectedChoiceId === choice.id;
-              const isCorrectChoice = choice.id === activeQuestion.correctChoiceId;
+              const isCorrectChoice = choice.id === displayedQuestion.correctChoiceId;
 
               let styleClass =
                 'bg-[#131518] border-[#262B35] text-[#CFD4DF] hover:border-[#3A404F]';
@@ -930,11 +960,11 @@ export const PredictTab = memo(function PredictTab({
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-[#D8DCE4]">
-                  <InlineFormattedText text={activeQuestion.explanation} />
+                  <InlineFormattedText text={displayedQuestion.explanation} />
                 </p>
                 <p className="text-xs leading-relaxed text-[#F5F7FA] pt-1.5 border-t border-white/10">
                   <span className="font-semibold text-[#E05A2B]">Property: </span>
-                  <InlineFormattedText text={activeQuestion.propertyTakeaway} />
+                  <InlineFormattedText text={displayedQuestion.propertyTakeaway} />
                 </p>
               </div>
 
@@ -997,14 +1027,14 @@ export const PredictTab = memo(function PredictTab({
                   type="button"
                   onClick={() =>
                     handleLoadIntoEditor(
-                      activeQuestion.code,
-                      `Predict: ${activeQuestion.title}`,
-                      activeQuestion.id
+                      displayedQuestion.code,
+                      `Predict: ${displayedQuestion.title}`,
+                      displayedQuestion.id
                     )
                   }
                   className="px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#131518] hover:bg-[#222630] border border-[#2C313D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
                 >
-                  {loadedSnippetId === activeQuestion.id ? (
+                  {loadedSnippetId === displayedQuestion.id ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
                       <span>Loaded</span>

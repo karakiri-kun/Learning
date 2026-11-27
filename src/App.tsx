@@ -78,12 +78,17 @@ export function App() {
     recentDrillTitlesByLesson,
     masteryStats,
     setMasteryStats,
+    syntaxHintUsedTaskIds,
+    taskAttemptsById,
     learnerProgress,
     progressSummary,
     addQuirkQA,
     clearQuirkHistory,
     recordDrillTitle,
     recordDrillPass,
+    markSyntaxHintUsed,
+    incrementTaskAttempt,
+    clearTaskAttemptMeta,
     recordDiagnosticsForAdaptiveDrills,
     decayResolvedErrorCounts,
     clearErrorCounts,
@@ -102,7 +107,6 @@ export function App() {
   } | null>(null);
   const [masteryNavRequest, setMasteryNavRequest] = useState<MasteryNavigationRequest | null>(null);
   const [rustRuntime, setRustRuntime] = useState<RustRuntimeInfo>(DEFAULT_RUST_RUNTIME);
-  const [taskAttemptsById, setTaskAttemptsById] = useState<Record<string, number>>({});
   const [bugExerciseRunsByKey, setBugExerciseRunsByKey] = useState<Record<string, number>>({});
   const [mobilePane, setMobilePane] = useState<'lesson' | 'editor' | 'output'>('lesson');
   const [isDesktop, setIsDesktop] = useState<boolean>(() =>
@@ -145,7 +149,8 @@ export function App() {
   const lastFailedErrorCodesRef = useRef<Set<string>>(new Set());
   const taskAttemptsRef = useRef<Record<string, number>>(taskAttemptsById);
   taskAttemptsRef.current = taskAttemptsById;
-  const syntaxHintUsedByTaskIdRef = useRef<Set<string>>(new Set());
+  const syntaxHintUsedByTaskIdRef = useRef<Set<string>>(new Set(syntaxHintUsedTaskIds));
+  syntaxHintUsedByTaskIdRef.current = new Set(syntaxHintUsedTaskIds);
   const latestCodeRef = useRef<string>(currentCode);
   latestCodeRef.current = currentCode;
   const codeByTaskIdRef = useRef<Record<string, string>>(codeByTaskId);
@@ -234,10 +239,7 @@ export function App() {
             ...taskAttemptsRef.current,
             [tid]: currentTaskAttemptCount,
           };
-          setTaskAttemptsById((prev) => ({
-            ...prev,
-            [tid]: (prev[tid] ?? 0) + 1,
-          }));
+          incrementTaskAttempt(tid);
         }
         if (activeBugExerciseKey) {
           const bugKey = activeBugExerciseKey;
@@ -343,6 +345,7 @@ export function App() {
       activeMiniTask,
       activeTaskMeta.id,
       decayResolvedErrorCounts,
+      incrementTaskAttempt,
       markTaskAndLessonPassed,
       recordDiagnosticsForAdaptiveDrills,
     ]
@@ -555,6 +558,15 @@ export function App() {
         ...prev,
         [matchedTask.id]: matchedTask.starterCode,
       }));
+      clearTaskAttemptMeta(matchedTask.id);
+      syntaxHintUsedByTaskIdRef.current.delete(matchedTask.id);
+      setBugExerciseRunsByKey((prev) => {
+        const key = `task:${matchedTask.id}`;
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
     }
     clearTransientCoachState();
   }, [
@@ -562,6 +574,7 @@ export function App() {
     activeLesson,
     activeTaskMeta.id,
     clearExecution,
+    clearTaskAttemptMeta,
     clearTransientCoachState,
     setCodeByLesson,
     setCodeByTaskId,
@@ -746,7 +759,6 @@ export function App() {
       applyImportedProgress(backup);
       clearTransientCoachState();
       setQuirkError(null);
-      setTaskAttemptsById({});
       taskAttemptsRef.current = {};
       setBugExerciseRunsByKey({});
       syntaxHintUsedByTaskIdRef.current.clear();
@@ -768,7 +780,6 @@ export function App() {
     resetAllStoredProgress();
     clearTransientCoachState();
     setQuirkError(null);
-    setTaskAttemptsById({});
     taskAttemptsRef.current = {};
     setBugExerciseRunsByKey({});
     syntaxHintUsedByTaskIdRef.current.clear();
@@ -782,9 +793,13 @@ export function App() {
     setQuirkError,
   ]);
 
-  const handleSyntaxHintRevealed = useCallback((taskId: string) => {
-    syntaxHintUsedByTaskIdRef.current.add(taskId);
-  }, []);
+  const handleSyntaxHintRevealed = useCallback(
+    (taskId: string) => {
+      syntaxHintUsedByTaskIdRef.current.add(taskId);
+      markSyntaxHintUsed(taskId);
+    },
+    [markSyntaxHintUsed]
+  );
 
   const handleVerifyLessonMastery = useCallback(() => {
     setLeftPaneTab('mastery');
@@ -1058,6 +1073,7 @@ export function App() {
             nextBestAction={nextBestAction}
             onExecuteNextBestAction={handleExecuteNextBestAction}
             taskAttemptsById={taskAttemptsById}
+            syntaxHintUsedTaskIds={syntaxHintUsedTaskIds}
             onSyntaxHintRevealed={handleSyntaxHintRevealed}
             masteryNavRequest={masteryNavRequest}
             masteryStats={masteryStats}

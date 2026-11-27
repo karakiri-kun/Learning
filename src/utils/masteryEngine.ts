@@ -25,6 +25,7 @@ export const DEFAULT_MASTERY_STATS: MasteryStats = {
   sprintsCompleted: 0,
   missedProgress: {},
   seenQuestionIds: [],
+  passedQuestionIds: [],
   solvedDrillIds: [],
   taskMastery: {},
 };
@@ -613,6 +614,16 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
       ].slice(-80)
     : [];
 
+  const passedQuestionIds = Array.isArray(obj.passedQuestionIds)
+    ? [
+        ...new Set(
+          obj.passedQuestionIds
+            .filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+            .map((id) => id.trim().slice(0, 64))
+        ),
+      ].slice(-100)
+    : [];
+
   const solvedDrillIds = Array.isArray(obj.solvedDrillIds)
     ? [
         ...new Set(
@@ -658,6 +669,7 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
     sprintsCompleted,
     missedProgress,
     seenQuestionIds,
+    passedQuestionIds,
     solvedDrillIds,
     taskMastery,
   };
@@ -1090,13 +1102,17 @@ export function computeSprintSummary(
         : 'Needs Review';
 
   const missedRounds = rounds.filter((r) => !r.correct);
-  const missedQuestionIds = [...new Set(missedRounds.map((r) => r.questionId))];
+  // Only attempted wrong answers enter missedQuestionIds (unread timeouts stay visible on the scorecard without corrupting the missed queue)
+  const attemptedMissedIds = [
+    ...new Set(missedRounds.filter((r) => !r.timedOut).map((r) => r.questionId)),
+  ];
   const missedProperties = missedRounds.map((r) => ({
     questionId: r.questionId,
     title: r.title,
     skillFocus: r.skillFocus,
     specRefs: r.specRefs,
     propertyTakeaway: r.propertyTakeaway,
+    ...(r.timedOut ? { timedOut: true } : {}),
   }));
 
   return {
@@ -1106,9 +1122,96 @@ export function computeSprintSummary(
     totalElapsedSec: safeElapsed,
     avgSecondsPerRound,
     gradeLabel,
-    missedQuestionIds,
+    missedQuestionIds: attemptedMissedIds,
     missedProperties,
   };
+}
+
+/**
+ * Pure helper for finalizing a Timed Mastery Sprint cleanly:
+ * - If the learner had already selected a choice on the active question when time expired,
+ *   grades that active question fairly and includes it in `recordableRounds`.
+ * - Keeps all remaining unanswered/unread questions in `allRounds` (`timedOut: true`) for
+ *   honest exam scoring, while excluding unread/timed-out questions from `recordableRounds`
+ *   so `seenQuestionIds`, `missedQuestionIds`, and `bySkill` are never polluted.
+ */
+export function finalizeSprintRounds(params: {
+  completedRounds: readonly SprintRoundResult[];
+  remainingQuestions: readonly PredictQuestion[];
+  activeSelectedChoiceId?: string | null;
+  activeRoundElapsedSec?: number;
+  totalElapsedSec: number;
+}): {
+  allRounds: SprintRoundResult[];
+  recordableRounds: SprintRoundResult[];
+  summary: SprintSummary;
+} {
+  const {
+    completedRounds,
+    remainingQuestions,
+    activeSelectedChoiceId = null,
+    activeRoundElapsedSec = 1,
+    totalElapsedSec,
+  } = params;
+
+  const recordableRounds: SprintRoundResult[] = [...completedRounds];
+  let unreadQuestions = remainingQuestions;
+
+  // Rescue an already-selected active choice if the countdown hit 0 before clicking Submit
+  if (activeSelectedChoiceId && remainingQuestions.length > 0) {
+    const activeQ = remainingQuestions[0];
+    recordableRounds.push({
+      questionId: activeQ.id,
+      title: activeQ.title,
+      skillFocus: activeQ.skillFocus,
+      specRefs: activeQ.specRefs,
+      selectedChoiceId: activeSelectedChoiceId,
+      correctChoiceId: activeQ.correctChoiceId,
+      correct: activeSelectedChoiceId === activeQ.correctChoiceId,
+      timedOut: false,
+      elapsedSec: Math.max(1, Math.round(activeRoundElapsedSec)),
+      propertyTakeaway: activeQ.propertyTakeaway,
+    });
+    unreadQuestions = remainingQuestions.slice(1);
+  }
+
+  const timedOutRounds: SprintRoundResult[] = unreadQuestions.map((q) => ({
+    questionId: q.id,
+    title: q.title,
+    skillFocus: q.skillFocus,
+    specRefs: q.specRefs,
+    selectedChoiceId: null,
+    correctChoiceId: q.correctChoiceId,
+    correct: false,
+    timedOut: true,
+    elapsedSec: 0,
+    propertyTakeaway: q.propertyTakeaway,
+  }));
+
+  const allRounds = [...recordableRounds, ...timedOutRounds];
+  const summary = computeSprintSummary(allRounds, totalElapsedSec);
+  return { allRounds, recordableRounds, summary };
+}
+
+/**
+ * Computes the next Predict deck index when advancing from a pinned/locked question.
+ * Because locking an answer immediately updates `seenQuestionIds` and `missedQuestionIds`,
+ * the ranked deck may already have moved the locked question to the back or removed it
+ * (e.g., cleared at 2/2 in `missedOnly`). This prevents silently skipping the next unseen item.
+ */
+export function resolveNextPredictIndex(params: {
+  filteredIds: readonly string[];
+  currentIndex: number;
+  lockedQuestionId: string | null;
+}): number {
+  const { filteredIds, currentIndex, lockedQuestionId } = params;
+  if (filteredIds.length === 0) return 0;
+  const safeCurrent = ((currentIndex % filteredIds.length) + filteredIds.length) % filteredIds.length;
+  if (lockedQuestionId && filteredIds[safeCurrent] !== lockedQuestionId) {
+    // Re-ranking or clearance already shifted a fresh question into safeCurrent
+    return safeCurrent;
+  }
+  return (safeCurrent + 1) % filteredIds.length;
 }
 
 /**
@@ -1116,7 +1219,7 @@ export function computeSprintSummary(
  * - Updates rolling `recentOutcomes` and `lastPracticedAt` for recency-weighted mastery + forgetting decay.
  * - Enforces 2-hit spaced clearance for missed questions: answering a previously missed item correctly
  *   once moves it to 1/2 recalls (with a 20-minute review window); answering correctly a 2nd time clears it.
- * - Persists `seenQuestionIds` so page refreshes don't cause amnesia.
+ * - Persists `seenQuestionIds` (deduped) and `passedQuestionIds` (only items answered correctly, removed on miss).
  */
 export function recordMasteryOutcome(
   stats: MasteryStats,
@@ -1164,6 +1267,11 @@ export function recordMasteryOutcome(
   const prevSeen = stats.seenQuestionIds ?? [];
   const nextSeen = [...prevSeen.filter((id) => id !== question.id), question.id].slice(-80);
 
+  const prevPassed = stats.passedQuestionIds ?? [];
+  const nextPassed = correct
+    ? [...prevPassed.filter((id) => id !== question.id), question.id].slice(-100)
+    : prevPassed.filter((id) => id !== question.id);
+
   return {
     ...stats,
     totalAnswered: stats.totalAnswered + 1,
@@ -1171,6 +1279,7 @@ export function recordMasteryOutcome(
     missedQuestionIds: nextMissed,
     missedProgress: prevMissedProgress,
     seenQuestionIds: nextSeen,
+    passedQuestionIds: nextPassed,
     bySkill: {
       ...stats.bySkill,
       [question.skillFocus]: {

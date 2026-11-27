@@ -11,8 +11,8 @@ import {
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/masteryBank';
 import {
   buildSprintDeck,
-  computeSprintSummary,
   filterPredictQuestions,
+  finalizeSprintRounds,
   formatCountdown,
   getAvailableSkillsForScope,
   getAvailableTiersForScope,
@@ -89,32 +89,34 @@ export const SprintTab = memo(function SprintTab({
   }, []);
 
   const finalizeSprint = useCallback(
-    (completedRounds: SprintRoundResult[], remainingQuestions: PredictQuestion[]) => {
-      const timedOutRounds: SprintRoundResult[] = remainingQuestions.map((q) => ({
-        questionId: q.id,
-        title: q.title,
-        skillFocus: q.skillFocus,
-        specRefs: q.specRefs,
-        selectedChoiceId: null,
-        correctChoiceId: q.correctChoiceId,
-        correct: false,
-        timedOut: true,
-        elapsedSec: 0,
-        propertyTakeaway: q.propertyTakeaway,
-      }));
-      const allRounds = [...completedRounds, ...timedOutRounds];
+    (
+      completedRounds: SprintRoundResult[],
+      remainingQuestions: PredictQuestion[],
+      activeSelectedChoiceId?: string | null
+    ) => {
       const elapsedSec = Math.min(
         sprintTotalDurationSec,
         Math.max(1, Math.round((Date.now() - sprintStartMsRef.current) / 1000))
       );
-      const summary = computeSprintSummary(allRounds, elapsedSec);
+      const activeRoundElapsedSec = Math.max(
+        1,
+        Math.round((Date.now() - roundStartMsRef.current) / 1000)
+      );
+      const { allRounds, recordableRounds, summary } = finalizeSprintRounds({
+        completedRounds,
+        remainingQuestions,
+        activeSelectedChoiceId,
+        activeRoundElapsedSec,
+        totalElapsedSec: elapsedSec,
+      });
 
       setSprintRounds(allRounds);
       setSprintSummary(summary);
       setSprintPhase('summary');
       setStats((prev) => {
         let next = prev;
-        for (const r of allRounds) {
+        // Only record rounds the learner actually attempted—never pollute seen/missed/bySkill with unread timed-out cards
+        for (const r of recordableRounds) {
           next = recordMasteryOutcome(
             next,
             { id: r.questionId, skillFocus: r.skillFocus },
@@ -136,13 +138,21 @@ export const SprintTab = memo(function SprintTab({
     return () => window.clearInterval(timer);
   }, [sprintPhase]);
 
-  // Auto-finalize when countdown reaches 0
+  // Auto-finalize when countdown reaches 0 (rescuing any already-selected active choice)
   useEffect(() => {
     if (sprintPhase === 'active' && sprintRemainingSec === 0) {
       const remaining = sprintDeck.slice(sprintRoundIdx);
-      finalizeSprint(sprintRounds, remaining);
+      finalizeSprint(sprintRounds, remaining, sprintSelectedChoice);
     }
-  }, [sprintPhase, sprintRemainingSec, sprintDeck, sprintRoundIdx, sprintRounds, finalizeSprint]);
+  }, [
+    sprintPhase,
+    sprintRemainingSec,
+    sprintDeck,
+    sprintRoundIdx,
+    sprintRounds,
+    sprintSelectedChoice,
+    finalizeSprint,
+  ]);
 
   const handleStartSprint = () => {
     const preset =
@@ -356,7 +366,13 @@ export const SprintTab = memo(function SprintTab({
 
       if (e.key === 'Enter' && state.sprintSelectedChoice) {
         const el = e.target as HTMLElement | null;
-        if (el && (el.tagName === 'BUTTON' || el.tagName === 'A')) return;
+        if (
+          el &&
+          (el.tagName === 'A' ||
+            (el.tagName === 'BUTTON' && el.getAttribute('role') !== 'radio'))
+        ) {
+          return;
+        }
         e.preventDefault();
         state.handleSubmitSprintRound();
       }
@@ -593,7 +609,7 @@ export const SprintTab = memo(function SprintTab({
           </pre>
 
           <p className="text-xs font-medium text-[#D4D9E2]">
-            {activeSprintQuestion.prompt}
+            <InlineFormattedText text={activeSprintQuestion.prompt} />
           </p>
 
           <div role="radiogroup" aria-label="Sprint choices" className="space-y-1.5">
@@ -706,7 +722,8 @@ export const SprintTab = memo(function SprintTab({
                     <div className="font-medium text-white">
                       <InlineFormattedText text={prop.title} />{' '}
                       <span className="font-mono text-[11px] text-amber-300">
-                        ({prop.specRefs.join(', ')})
+                        ({prop.specRefs.join(', ')}
+                        {prop.timedOut ? ' · Timed out' : ''})
                       </span>
                     </div>
                     <p className="text-[#D0D5DF]">
@@ -778,7 +795,7 @@ export const SprintTab = memo(function SprintTab({
               className="tactile-primary flex-1 px-3 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#F38C63]"
             >
               <span>
-                {sprintSummary.missedProperties.length > 0
+                {sprintSummary.missedQuestionIds.length > 0
                   ? 'Drill Missed Properties'
                   : 'Launch Multi-Lesson Drill'}
               </span>

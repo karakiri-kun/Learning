@@ -74,6 +74,7 @@ interface LessonPaneProps {
   nextBestAction?: NextBestAction | null;
   onExecuteNextBestAction?: (action: NextBestAction) => void;
   taskAttemptsById?: Record<string, number>;
+  syntaxHintUsedTaskIds?: string[];
   onSyntaxHintRevealed?: (taskId: string) => void;
   masteryNavRequest?: MasteryNavigationRequest | null;
   masteryStats: MasteryStats;
@@ -148,6 +149,7 @@ export const LessonPane = memo(function LessonPane({
   nextBestAction,
   onExecuteNextBestAction,
   taskAttemptsById = {},
+  syntaxHintUsedTaskIds = [],
   onSyntaxHintRevealed,
   masteryNavRequest,
   masteryStats,
@@ -242,9 +244,10 @@ export const LessonPane = memo(function LessonPane({
   };
 
   const toggleNudge = (taskId: string) => {
+    const alreadyRevealedSyntax = syntaxHintUsedTaskIds.includes(taskId);
     setHintStageByTaskId((prev) => ({
       ...prev,
-      [taskId]: (prev[taskId] ?? 0) === 0 ? 1 : 0,
+      [taskId]: (prev[taskId] ?? 0) === 0 ? (alreadyRevealedSyntax ? 2 : 1) : 0,
     }));
   };
 

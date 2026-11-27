@@ -41,6 +41,8 @@ const STORAGE_KEYS = {
   quirkHistoryByLesson: 'rbw.quirkHistoryByLesson.v1',
   recentDrillTitlesByLesson: 'rbw.recentDrillTitlesByLesson.v1',
   masteryStats: 'rbw.mastery.v1',
+  syntaxHintUsedTasks: 'rbw.syntaxHintUsedTasks.v1',
+  taskAttemptsById: 'rbw.taskAttemptsById.v1',
 };
 
 export function buildInitialCodeMap(): Record<number, string> {
@@ -243,6 +245,36 @@ export function useWorkbenchProgress() {
     {
       delayMs: 200,
       parse: (raw) => sanitizeMasteryStats(raw),
+    }
+  );
+
+  // Persist Stage-2 syntax hint reveals & attempt counts alongside codeByTaskId so refreshing
+  // after viewing a syntax hint cannot upgrade a hint-assisted solution to "Independent".
+  const [syntaxHintUsedTaskIds, setSyntaxHintUsedTaskIds] = useDebouncedLocalStorage<string[]>(
+    STORAGE_KEYS.syntaxHintUsedTasks,
+    [],
+    {
+      parse: (raw) =>
+        Array.isArray(raw)
+          ? [...new Set(raw.filter((x): x is string => typeof x === 'string' && VALID_TASK_IDS.has(x)))]
+          : null,
+    }
+  );
+
+  const [taskAttemptsById, setTaskAttemptsById] = useDebouncedLocalStorage<Record<string, number>>(
+    STORAGE_KEYS.taskAttemptsById,
+    {},
+    {
+      parse: (raw) => {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+        const clean: Record<string, number> = {};
+        for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+          if (VALID_TASK_IDS.has(k) && typeof v === 'number' && Number.isFinite(v) && v > 0) {
+            clean[k] = Math.min(500, Math.floor(v));
+          }
+        }
+        return clean;
+      },
     }
   );
 
@@ -568,6 +600,8 @@ export function useWorkbenchProgress() {
       setErrorCountsByLesson(normalized.errorCountsByLesson);
       setRecentDrillTitlesByLesson(normalized.recentDrillTitlesByLesson);
       setMasteryStats(normalized.masteryStats);
+      setSyntaxHintUsedTaskIds([]);
+      setTaskAttemptsById({});
       if (normalized.rules) {
         setRules(normalized.rules);
       }
@@ -586,6 +620,8 @@ export function useWorkbenchProgress() {
       setQuirkHistoryByLesson,
       setRecentDrillTitlesByLesson,
       setRules,
+      setSyntaxHintUsedTaskIds,
+      setTaskAttemptsById,
     ]
   );
 
@@ -602,6 +638,8 @@ export function useWorkbenchProgress() {
     setQuirkHistoryByLesson({});
     setRecentDrillTitlesByLesson({});
     setMasteryStats(DEFAULT_MASTERY_STATS);
+    setSyntaxHintUsedTaskIds([]);
+    setTaskAttemptsById({});
   }, [
     setActiveDrillByLesson,
     setActiveLessonId,
@@ -615,7 +653,43 @@ export function useWorkbenchProgress() {
     setMasteryStats,
     setQuirkHistoryByLesson,
     setRecentDrillTitlesByLesson,
+    setSyntaxHintUsedTaskIds,
+    setTaskAttemptsById,
   ]);
+
+  const markSyntaxHintUsed = useCallback(
+    (taskId: string) => {
+      if (!VALID_TASK_IDS.has(taskId)) return;
+      setSyntaxHintUsedTaskIds((prev) => (prev.includes(taskId) ? prev : [...prev, taskId]));
+    },
+    [setSyntaxHintUsedTaskIds]
+  );
+
+  const incrementTaskAttempt = useCallback(
+    (taskId: string) => {
+      if (!VALID_TASK_IDS.has(taskId)) return;
+      setTaskAttemptsById((prev) => ({
+        ...prev,
+        [taskId]: Math.min(500, (prev[taskId] ?? 0) + 1),
+      }));
+    },
+    [setTaskAttemptsById]
+  );
+
+  const clearTaskAttemptMeta = useCallback(
+    (taskId: string) => {
+      setSyntaxHintUsedTaskIds((prev) =>
+        prev.includes(taskId) ? prev.filter((id) => id !== taskId) : prev
+      );
+      setTaskAttemptsById((prev) => {
+        if (!(taskId in prev)) return prev;
+        const next = { ...prev };
+        delete next[taskId];
+        return next;
+      });
+    },
+    [setSyntaxHintUsedTaskIds, setTaskAttemptsById]
+  );
 
   return {
     activeLessonId,
@@ -648,12 +722,17 @@ export function useWorkbenchProgress() {
     recentDrillTitlesByLesson,
     masteryStats,
     setMasteryStats,
+    syntaxHintUsedTaskIds,
+    taskAttemptsById,
     learnerProgress,
     progressSummary,
     addQuirkQA,
     clearQuirkHistory,
     recordDrillTitle,
     recordDrillPass,
+    markSyntaxHintUsed,
+    incrementTaskAttempt,
+    clearTaskAttemptMeta,
     recordDiagnosticsForAdaptiveDrills,
     decayResolvedErrorCounts,
     clearErrorCounts,
