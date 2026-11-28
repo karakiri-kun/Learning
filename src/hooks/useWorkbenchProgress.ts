@@ -222,6 +222,7 @@ export function useWorkbenchProgress() {
       errorCountsByLesson: telemetry.errorCountsByLesson,
       recentDrillTitlesByLesson: telemetry.recentDrillTitlesByLesson,
       masteryStats: telemetry.masteryStats,
+      campFrontier: telemetry.campFrontier,
       rules,
       ...(storedMentor.length > 0 ? { mentorHistory: storedMentor } : {}),
       ...(telemetry.aiPredictQuestions.length > 0
@@ -240,6 +241,7 @@ export function useWorkbenchProgress() {
     telemetry.errorCountsByLesson,
     telemetry.recentDrillTitlesByLesson,
     telemetry.masteryStats,
+    telemetry.campFrontier,
     telemetry.aiPredictQuestions,
     rules,
   ]);
@@ -260,11 +262,13 @@ export function useWorkbenchProgress() {
       telemetry.setErrorCountsByLesson(normalized.errorCountsByLesson);
       telemetry.setRecentDrillTitlesByLesson(normalized.recentDrillTitlesByLesson);
       telemetry.setMasteryStats(normalized.masteryStats);
+      telemetry.setCampFrontier(normalized.campFrontier);
       telemetry.setAiPredictQuestions(normalized.aiPredictQuestions);
       telemetry.setSyntaxHintUsedTaskIds([]);
       telemetry.setTaskAttemptsById({});
       persistMentorMessages(normalized.mentorHistory);
       persistAiPredictQuestions(normalized.aiPredictQuestions);
+      persistCampFrontier(normalized.campFrontier);
       if (normalized.rules) {
         setRules(normalized.rules);
       }
@@ -286,6 +290,7 @@ export function useWorkbenchProgress() {
     telemetry.setQuirkHistoryByLesson({});
     telemetry.setRecentDrillTitlesByLesson({});
     telemetry.setMasteryStats(DEFAULT_MASTERY_STATS);
+    telemetry.setCampFrontier(DEFAULT_CAMP_FRONTIER);
     telemetry.setAiPredictQuestions([]);
     telemetry.setSyntaxHintUsedTaskIds([]);
     telemetry.setTaskAttemptsById({});
@@ -327,6 +332,8 @@ export function useWorkbenchProgress() {
     recentDrillTitlesByLesson: telemetry.recentDrillTitlesByLesson,
     masteryStats: telemetry.masteryStats,
     setMasteryStats: telemetry.setMasteryStats,
+    campFrontier: telemetry.campFrontier,
+    setCampFrontier: telemetry.setCampFrontier,
     aiPredictQuestions: telemetry.aiPredictQuestions,
     addAiPredictQuestion: telemetry.addAiPredictQuestion,
     syntaxHintUsedTaskIds: telemetry.syntaxHintUsedTaskIds,

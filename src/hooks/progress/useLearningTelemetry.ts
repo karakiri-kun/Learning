@@ -4,14 +4,18 @@ import { VALID_TASK_IDS } from '../../data/lessonRegistry';
 import { MASTERY_PREDICT_BANK } from '../../data/masteryBank';
 import {
   AI_PREDICT_QUESTIONS_STORAGE_KEY,
+  CAMP_FRONTIER_STORAGE_KEY,
   computeSkillMasteryScore,
+  DEFAULT_CAMP_FRONTIER,
   DEFAULT_MASTERY_STATS,
   getWeakMasterySkills,
   MAX_STORED_AI_PREDICT_QUESTIONS,
   NON_AUTO_SKILL_KEYS,
   recordDrillPassOutcome,
+  sanitizeCampFrontier,
   sanitizeMasteryStats,
   sanitizeStoredAiPredictQuestions,
+  type CampFrontierProgress,
 } from '../../utils/masteryEngine';
 import { parseRustcStderr } from '../../utils/rustcParser';
 import { useDebouncedLocalStorage } from '../useDebouncedStorage';
@@ -85,6 +89,16 @@ export function useLearningTelemetry(params: {
     {
       delayMs: 200,
       parse: (raw) => sanitizeMasteryStats(raw),
+    }
+  );
+
+  // Reactive source of truth for Training Camp frontier progression (depth, provenNuances, shakyNuances)
+  const [campFrontier, setCampFrontier] = useDebouncedLocalStorage<CampFrontierProgress>(
+    CAMP_FRONTIER_STORAGE_KEY,
+    DEFAULT_CAMP_FRONTIER,
+    {
+      delayMs: 200,
+      parse: (raw) => sanitizeCampFrontier(raw),
     }
   );
 
@@ -412,6 +426,8 @@ export function useLearningTelemetry(params: {
     setRecentDrillTitlesByLesson,
     masteryStats,
     setMasteryStats,
+    campFrontier,
+    setCampFrontier,
     aiPredictQuestions,
     setAiPredictQuestions,
     addAiPredictQuestion,

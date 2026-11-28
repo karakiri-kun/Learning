@@ -1,7 +1,12 @@
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
 import { normalizePassingSnippetKey, prunePassingSnippetMap } from './codeCacheKey.ts';
-import { sanitizeMasteryStats, sanitizeStoredAiPredictQuestions } from './masteryEngine.ts';
+import {
+  sanitizeCampFrontier,
+  sanitizeMasteryStats,
+  sanitizeStoredAiPredictQuestions,
+  type CampFrontierProgress,
+} from './masteryEngine.ts';
 import { sanitizeStoredMentorMessages, type MentorMessage } from './mentorEngine.ts';
 import { sanitizeUntrustedRuleText, validateCurriculumImport } from './specGuard.ts';
 import type { CurriculumRules, MasteryStats, PredictQuestion, QuirkQAItem } from '../types/workbench.ts';
@@ -20,6 +25,7 @@ export interface WorkbenchProgressBackup {
   errorCountsByLesson?: Record<number, Record<string, number>>;
   recentDrillTitlesByLesson?: Record<number, string[]>;
   masteryStats?: MasteryStats;
+  campFrontier?: CampFrontierProgress;
   rules?: CurriculumRules;
   mentorHistory?: MentorMessage[];
   aiPredictQuestions?: PredictQuestion[];
@@ -284,6 +290,11 @@ export function validateProgressBackup(rawJson: string):
     masteryStats = sanitizeMasteryStats(obj.masteryStats);
   }
 
+  let campFrontier: CampFrontierProgress | undefined;
+  if (obj.campFrontier && typeof obj.campFrontier === 'object' && !Array.isArray(obj.campFrontier)) {
+    campFrontier = sanitizeCampFrontier(obj.campFrontier);
+  }
+
   let rules: CurriculumRules | undefined;
   if (obj.rules && typeof obj.rules === 'object' && !Array.isArray(obj.rules)) {
     const validatedRules = validateCurriculumImport(JSON.stringify(obj.rules));
@@ -324,6 +335,7 @@ export function validateProgressBackup(rawJson: string):
       ...(errorCountsByLesson ? { errorCountsByLesson } : {}),
       ...(recentDrillTitlesByLesson ? { recentDrillTitlesByLesson } : {}),
       ...(masteryStats ? { masteryStats } : {}),
+      ...(campFrontier ? { campFrontier } : {}),
       ...(rules ? { rules } : {}),
       ...(mentorHistory ? { mentorHistory } : {}),
       ...(aiPredictQuestions ? { aiPredictQuestions } : {}),

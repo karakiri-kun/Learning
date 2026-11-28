@@ -1,12 +1,8 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { formatRustCode } from '../../src/utils/rustFormatter.ts';
 import {
-  compactRustcStderr,
   isValidBugDrillStderr,
   parseRustcStderr,
 } from '../../src/utils/rustcParser.ts';
-import { detectForbiddenRustConcepts } from '../../src/utils/specGuard.ts';
-import { classifyRustcOutcome } from '../../src/utils/masteryEngine.ts';
 import {
   CAMP_NUANCE_BY_ID,
   type CampInteractiveChallenge,
@@ -22,7 +18,10 @@ import {
   runWithAttemptSignal,
 } from './routing.ts';
 import { recordAiUsage, recordRouteSelection } from './telemetry.ts';
-import type { RustExecVerifier } from './predictGenerator.ts';
+import {
+  verifyCandidateRustSnippet,
+  type RustExecVerifier,
+} from './rustCandidateVerifier.ts';
 import type { DrillDifficulty, DrillSkillFocus, LessonSpec } from '../../src/types/workbench.ts';
 
 export interface CampExplanationGradeResult {
@@ -221,28 +220,25 @@ export async function generateCampChallenge(params: {
       }
 
       const raw = JSON.parse((resp.text ?? '{}').trim()) as Record<string, unknown>;
-      const rawCode = typeof raw.code === 'string' ? raw.code : '';
-      const formattedCode = rawCode.trim() ? formatRustCode(rawCode) : '';
-      if (!formattedCode || !/\bfn\s+main\s*\(\s*\)/.test(formattedCode)) {
-        throw new Error('Generated snippet missing fn main().');
+      const verified = await verifyCandidateRustSnippet({
+        rawCode: raw.code,
+        requireFnMain: true,
+        timeoutMs: 5_000,
+        maxStderrChars: 500,
+        abortSignal,
+        verifyExec,
+      });
+      if (!verified.ok) {
+        throw new Error(verified.reason);
       }
 
-      const violations = detectForbiddenRustConcepts(formattedCode);
-      if (violations.length > 0) {
-        throw new Error(
-          `Generated snippet used forbidden concepts: ${violations.map((v) => v.concept).join(', ')}`
-        );
-      }
-
-      // Real rustc ground-truth verification
-      const exec = await verifyExec(formattedCode, 5_000, 'high', abortSignal);
-      if (!exec.ok) {
-        throw new Error(`Could not verify generated snippet with rustc: ${exec.error}`);
-      }
-
-      const actualOutcome = classifyRustcOutcome(exec);
-      const stdoutTrim = exec.stdout.trim();
-      const stderrCompact = exec.success ? '' : compactRustcStderr(exec.stderr, 500);
+      const {
+        formattedCode,
+        exec,
+        outcomeCategory: actualOutcome,
+        stdoutTrim,
+        compactStderr: stderrCompact,
+      } = verified;
       const specRefs = Array.isArray(raw.specRefs)
         ? raw.specRefs
             .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)

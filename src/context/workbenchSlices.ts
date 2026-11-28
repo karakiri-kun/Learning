@@ -2,6 +2,7 @@ import { createContext, useContext, type Dispatch, type SetStateAction } from 'r
 import type { LeftPaneTab } from '../components/LessonPane';
 import type { AskQuirkOptions } from '../hooks/useTutorCoach';
 import type { NextBestAction } from '../utils/learningCompass';
+import type { CampFrontierProgress } from '../utils/masteryEngine';
 import type {
   MentorAction,
   MentorLearnerSnapshot,
@@ -101,6 +102,8 @@ export interface MasteryPaneStateValue {
   errorCountsByLesson: Record<number, Record<string, number>>;
   masteryStats: MasteryStats;
   onUpdateMasteryStats: Dispatch<SetStateAction<MasteryStats>>;
+  campFrontier: CampFrontierProgress;
+  onUpdateCampFrontier: Dispatch<SetStateAction<CampFrontierProgress>>;
   aiPredictQuestions: PredictQuestion[];
   onAddAiPredictQuestion: (question: PredictQuestion) => void;
   drillConfig: DrillConfig;

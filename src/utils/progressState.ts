@@ -1,4 +1,9 @@
-import { DEFAULT_MASTERY_STATS, sanitizeMasteryStats } from './masteryEngine';
+import {
+  DEFAULT_CAMP_FRONTIER,
+  DEFAULT_MASTERY_STATS,
+  sanitizeCampFrontier,
+  sanitizeMasteryStats,
+} from './masteryEngine';
 import type { LessonSpec } from '../types/workbench';
 import type { WorkbenchProgressBackup } from './progressBackup';
 
@@ -66,6 +71,9 @@ export function normalizeImportedBackupState(
     masteryStats: backup.masteryStats
       ? sanitizeMasteryStats(backup.masteryStats)
       : DEFAULT_MASTERY_STATS,
+    campFrontier: backup.campFrontier
+      ? sanitizeCampFrontier(backup.campFrontier)
+      : DEFAULT_CAMP_FRONTIER,
     rules: backup.rules ?? null,
     mentorHistory: backup.mentorHistory ?? [],
     aiPredictQuestions: backup.aiPredictQuestions ?? [],

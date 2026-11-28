@@ -1,8 +1,7 @@
 import { FunctionCallingConfigMode, GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { Content, FunctionDeclaration } from '@google/genai';
 import { formatRustCode } from '../src/utils/rustFormatter.ts';
-import { compactRustcStderr, isValidBugDrillStderr } from '../src/utils/rustcParser.ts';
-import { detectForbiddenRustConcepts } from '../src/utils/specGuard.ts';
+import { isValidBugDrillStderr } from '../src/utils/rustcParser.ts';
 import { executeOnRustPlayground } from './rustPlayground.ts';
 import {
   acquireGeminiSlot,
@@ -52,10 +51,13 @@ import {
   PREDICT_QUIZ_SCHEMA,
   runQuirkSnippetVerification,
   shouldVerifyQuirkWithRustc,
+} from './ai/predictGenerator.ts';
+import {
   validateLessonTopicRelevance,
   validateScratchStarterTemplate,
+  verifyCandidateRustSnippet,
   type RustExecVerifier,
-} from './ai/predictGenerator.ts';
+} from './ai/rustCandidateVerifier.ts';
 import type {
   LessonSpec,
   TutorMode,
@@ -100,6 +102,7 @@ export {
   shouldVerifyQuirkWithRustc,
   validateLessonTopicRelevance,
   validateScratchStarterTemplate,
+  verifyCandidateRustSnippet,
   withTimeout,
 };
 export type { AiTelemetrySnapshot, ModelAttempt, RustExecVerifier, StreamFanoutEvent };
@@ -424,80 +427,39 @@ async function tryToolGuidedDrill(params: {
     const responseParts: NonNullable<Content['parts']> = [];
     for (const call of calls) {
       if (call.name !== toolName) continue;
-      const rawCode = typeof call.args?.code === 'string' ? call.args.code : '';
-      const formatted = rawCode.trim() ? formatRustCode(rawCode) : '';
-      const violations = formatted ? detectForbiddenRustConcepts(formatted) : [];
+      const verified = await verifyCandidateRustSnippet({
+        rawCode: call.args?.code,
+        ...(isBugMode
+          ? { topicTargetLessons: relevanceTarget }
+          : { requireScratchTemplate: true }),
+        toolName,
+        timeoutMs: 4_500,
+        maxStderrChars: 700,
+        abortSignal,
+        verifyExec,
+      });
 
-      if (!formatted) {
+      if (!verified.ok) {
         responseParts.push({
           functionResponse: {
             id: call.id,
             name: call.name,
-            response: { ok: false, reason: 'Empty code snippet.' },
+            response:
+              verified.stage === 'exec-error'
+                ? {
+                    ...verified.toolErrorResponse,
+                    ...(isBugMode ? { validBugDrill: false } : { validStarter: false }),
+                  }
+                : verified.toolErrorResponse,
           },
         });
         continue;
       }
 
-      if (violations.length > 0) {
-        responseParts.push({
-          functionResponse: {
-            id: call.id,
-            name: call.name,
-            response: {
-              ok: false,
-              specClean: false,
-              forbiddenConcepts: violations.map((v) => v.concept),
-              instruction: `Remove forbidden concepts and call ${toolName} again.`,
-            },
-          },
-        });
-        continue;
-      }
-
-      if (isBugMode) {
-        const topicCheck = validateLessonTopicRelevance(relevanceTarget, formatted);
-        if (!topicCheck.relevant) {
-          responseParts.push({
-            functionResponse: {
-              id: call.id,
-              name: call.name,
-              response: {
-                ok: false,
-                specClean: true,
-                topicRelevant: false,
-                reason: topicCheck.reason,
-                instruction: `Rewrite the buggy snippet to directly test Lesson(s) ${relevanceTarget.join(', ')} and call ${toolName} again.`,
-              },
-            },
-          });
-          continue;
-        }
-      } else {
-        const templateCheck = validateScratchStarterTemplate(formatted);
-        if (!templateCheck.valid) {
-          responseParts.push({
-            functionResponse: {
-              id: call.id,
-              name: call.name,
-              response: {
-                ok: false,
-                specClean: true,
-                validStarter: false,
-                reason: templateCheck.reason,
-                instruction: `Revise to a clean fn main() { // TODO ... } template and call ${toolName} again.`,
-              },
-            },
-          });
-          continue;
-        }
-      }
-
-      const exec = await verifyExec(formatted, 4_500, 'high', abortSignal);
-      const compactStderr = exec.ok && !exec.success ? compactRustcStderr(exec.stderr, 700) : '';
+      const { formattedCode: formatted, exec, compactStderr } = verified;
       const passed = isBugMode
-        ? exec.ok && !exec.success && isValidBugDrillStderr(exec.stderr)
-        : exec.ok && exec.success;
+        ? !exec.success && isValidBugDrillStderr(exec.stderr)
+        : exec.success;
 
       if (passed) {
         verifiedCode = formatted;
@@ -510,11 +472,11 @@ async function tryToolGuidedDrill(params: {
           id: call.id,
           name: call.name,
           response: {
-            ok: exec.ok,
+            ok: true,
             specClean: true,
-            compiles: exec.ok ? exec.success : null,
+            compiles: exec.success,
             ...(isBugMode ? { validBugDrill: passed } : { validStarter: passed }),
-            compactStderr: exec.ok ? compactStderr : exec.error,
+            compactStderr,
           },
         },
       });

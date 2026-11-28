@@ -32,6 +32,8 @@ export const MasteryView = memo(function MasteryView() {
     errorCountsByLesson,
     masteryStats: stats,
     onUpdateMasteryStats,
+    campFrontier,
+    onUpdateCampFrontier,
     aiPredictQuestions,
     onAddAiPredictQuestion,
     drillConfig,
@@ -146,10 +148,10 @@ export const MasteryView = memo(function MasteryView() {
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-baseline gap-2 min-w-0">
             <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight truncate">
-              {viewMode === 'camp' ? 'Rust Training Camp' : 'Custom Mastery Lab'}
+              {viewMode === 'camp' ? 'Rust Training Camp' : 'Practice Tools Sandbox'}
             </h1>
             <span className="text-[11px] font-mono text-[#8B92A0] whitespace-nowrap shrink-0">
-              Ch. 8 &amp; 10
+              {viewMode === 'camp' ? 'Guided 7-Round Examiner · Ch. 8 & 10' : 'Free-Practice Sandbox · Ch. 8 & 10'}
             </span>
           </div>
 
@@ -161,12 +163,12 @@ export const MasteryView = memo(function MasteryView() {
             {viewMode === 'camp' ? (
               <>
                 <SlidersHorizontal className="w-3 h-3 text-[#9CA3AF]" aria-hidden="true" />
-                <span>Custom Lab</span>
+                <span>Practice Tools</span>
               </>
             ) : (
               <>
                 <Flame className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
-                <span>Training Camp</span>
+                <span>Return to Training Camp</span>
               </>
             )}
           </button>
@@ -360,28 +362,24 @@ export const MasteryView = memo(function MasteryView() {
         )}
       </div>
 
-      {/* Primary Experience: Rigorous Training Camp */}
+      {/* Primary Experience: Rigorous Training Camp (Guided 7-Round Examiner) */}
       <div hidden={viewMode !== 'camp'}>
         <TrainingCampView
           activeLesson={activeLesson}
           completedLessons={completedLessons}
           errorCountsByLesson={errorCountsByLesson}
-          allQuestions={allQuestions}
-          stats={stats}
+          masteryStats={stats}
           onUpdateMasteryStats={onUpdateMasteryStats}
-          onAddAiQuestion={onAddAiPredictQuestion}
-          onGeneratePredictQuiz={onGeneratePredictQuiz}
+          frontier={campFrontier}
+          onUpdateFrontier={onUpdateCampFrontier}
           isTutorLoading={isTutorLoading}
           tutorLoadingMode={tutorLoadingMode}
-          tutorError={tutorError}
           drillResponse={drillResponse}
           drillCheckResult={drillCheckResult}
           activeDrill={activeDrill}
+          onDrillConfigChange={onDrillConfigChange}
           onRunDrill={onRunDrill}
-          onPrefetchSingleDrill={onPrefetchSingleDrill}
-          onCancelTutor={onCancelTutor}
           onLoadDrillCode={onLoadDrillCode}
-          onLoadPracticeCode={onLoadPracticeCode}
         />
       </div>
 

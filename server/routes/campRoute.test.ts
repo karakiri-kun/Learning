@@ -4,6 +4,9 @@ import express from 'express';
 import type { GoogleGenAI } from '@google/genai';
 import { createCampRouter } from './campRoute.ts';
 import { ModelCircuitBreaker } from '../ai/routing.ts';
+import { verifyCandidateRustSnippet } from '../ai/rustCandidateVerifier.ts';
+import { validateProgressBackup } from '../../src/utils/progressBackup.ts';
+import { normalizeImportedBackupState } from '../../src/utils/progressState.ts';
 
 async function withTestServer(
   app: express.Express,
@@ -196,3 +199,103 @@ test('POST /api/camp/grade-explanation returns partial pushback on Attempt 1 and
     assert.equal(d2.verdict, 'missed', 'Attempt 2 must resolve strictly to proven or missed');
   });
 });
+
+test('validateProgressBackup and normalizeImportedBackupState round-trip campFrontier and sanitize overlapping/invalid nuances', () => {
+  const backupJson = JSON.stringify({
+    schema: 'rust-workbench-progress.v1',
+    exportedAt: '2026-11-27T00:00:00.000Z',
+    activeLessonId: 1,
+    completedLessons: [1],
+    completedTaskIds: ['l1-t1'],
+    codeByLesson: { 1: 'fn main() {}' },
+    quirkHistoryByLesson: {},
+    campFrontier: {
+      frontierDepth: 4,
+      peakFrontierDepth: 6,
+      sessionsCompleted: 3,
+      totalRoundsPassed: 18,
+      totalRoundsAttempted: 21,
+      provenNuances: ['shadowing-vs-mut', 'char-u8-vs-u32', 'nonexistent-nuance'],
+      shakyNuances: ['shadowing-vs-mut', 'int-wrap-truncation'],
+      recentComboSignatures: ['sig-1', 'sig-2'],
+    },
+  });
+
+  const parsed = validateProgressBackup(backupJson);
+  assert.equal(parsed.ok, true);
+  if (!parsed.ok) return;
+
+  assert.ok(parsed.data.campFrontier);
+  assert.equal(parsed.data.campFrontier?.frontierDepth, 4);
+  assert.equal(parsed.data.campFrontier?.peakFrontierDepth, 6);
+  assert.deepEqual(parsed.data.campFrontier?.provenNuances, [
+    'shadowing-vs-mut',
+    'char-u8-vs-u32',
+  ]);
+  assert.deepEqual(parsed.data.campFrontier?.shakyNuances, ['int-wrap-truncation']);
+
+  const normalized = normalizeImportedBackupState(parsed.data, {});
+  assert.equal(normalized.campFrontier.frontierDepth, 4);
+  assert.equal(normalized.campFrontier.peakFrontierDepth, 6);
+  assert.deepEqual(normalized.campFrontier.provenNuances, [
+    'shadowing-vs-mut',
+    'char-u8-vs-u32',
+  ]);
+  assert.deepEqual(normalized.campFrontier.shakyNuances, ['int-wrap-truncation']);
+  assert.deepEqual(normalized.campFrontier.recentComboSignatures, ['sig-1', 'sig-2']);
+});
+
+test('verifyCandidateRustSnippet enforces fn main(), specGuard, lesson topic relevance, and rustc classification', async () => {
+  const dummyExec = async () => ({
+    ok: true as const,
+    success: true,
+    stdout: '42\n',
+    stderr: '',
+    cached: false,
+  });
+
+  const missingMain = await verifyCandidateRustSnippet({
+    rawCode: 'let x = 1;',
+    requireFnMain: true,
+    verifyExec: dummyExec,
+  });
+  assert.equal(missingMain.ok, false);
+  if (!missingMain.ok) {
+    assert.equal(missingMain.stage, 'missing-main');
+  }
+
+  const forbiddenLoop = await verifyCandidateRustSnippet({
+    rawCode: 'fn main() { while true { println!("hi"); } }',
+    requireFnMain: true,
+    verifyExec: dummyExec,
+  });
+  assert.equal(forbiddenLoop.ok, false);
+  if (!forbiddenLoop.ok) {
+    assert.equal(forbiddenLoop.stage, 'forbidden-concepts');
+    assert.match(forbiddenLoop.reason, /forbidden concepts/i);
+  }
+
+  const offTopic = await verifyCandidateRustSnippet({
+    rawCode: 'fn main() { let x = 10; println!("{}", x); }',
+    requireFnMain: true,
+    topicTargetLessons: [6],
+    verifyExec: dummyExec,
+  });
+  assert.equal(offTopic.ok, false);
+  if (!offTopic.ok) {
+    assert.equal(offTopic.stage, 'topic-relevance');
+  }
+
+  const valid = await verifyCandidateRustSnippet({
+    rawCode: "fn main() { let c: char = '🦀'; println!(\"{}\", c as u32); }",
+    requireFnMain: true,
+    topicTargetLessons: [3, 6],
+    verifyExec: dummyExec,
+  });
+  assert.equal(valid.ok, true);
+  if (valid.ok) {
+    assert.equal(valid.outcomeCategory, 'compiles');
+    assert.equal(valid.stdoutTrim, '42');
+  }
+});
+
