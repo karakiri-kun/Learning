@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { ClipboardCheck, Loader2, MessageSquare, Terminal } from 'lucide-react';
 import { useCoachOutputState, useTutorStream } from '../context/WorkbenchContext';
 import { cleanStreamingPreview } from '../utils/sseParser';
@@ -36,6 +36,14 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
   );
 
   const isCheckingCode = isTutorLoading && tutorLoadingMode === 'check-code';
+  const scrollBodyRef = useRef<HTMLDivElement | null>(null);
+
+  // Keep fresh compiler status and AI drill verification cards immediately visible
+  useEffect(() => {
+    if (runSeq > 0 || isCheckingCode || drillCheckResult) {
+      scrollBodyRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }, [runSeq, isCheckingCode, drillCheckResult]);
 
   return (
     <section
@@ -51,10 +59,13 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
           </div>
           {activeDrill && (
             <>
-              <span aria-hidden="true" className="hidden @[560px]:inline text-[#525866] text-xs">
+              <span aria-hidden="true" className="hidden @[380px]:inline text-[#525866] text-xs">
                 ·
               </span>
-              <span className="hidden @[560px]:inline text-[11px] font-mono text-[#E05A2B] truncate">
+              <span
+                title={`${activeDrill.mode === 'fix-bug' ? 'Bug Drill' : 'Scratch Drill'}: ${activeDrill.title}`}
+                className="hidden @[380px]:inline text-[11px] font-mono text-[#E05A2B] truncate"
+              >
                 {activeDrill.mode === 'fix-bug' ? 'Bug Drill' : 'Scratch Drill'}:{' '}
                 {activeDrill.title}
               </span>
@@ -75,7 +86,13 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
               <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
             )}
             <span>
-              Check<span className="hidden @[480px]:inline"> My Code</span>
+              {isCheckingCode ? (
+                'Grading...'
+              ) : (
+                <>
+                  Check<span className="hidden @[480px]:inline"> My Code</span>
+                </>
+              )}
             </span>
           </button>
 
@@ -99,7 +116,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
       </div>
 
       {/* Pane Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div ref={scrollBodyRef} className="flex-1 overflow-y-auto p-4 space-y-4">
         <CompilerOutputView
           lessonId={lesson.id}
           rustRuntime={rustRuntime}

@@ -12,6 +12,8 @@ import {
   Zap,
 } from 'lucide-react';
 import { getQuickErrorCard } from '../data/rustcQuickCards';
+import { SKILL_FOCUS_META } from '../data/masteryBank';
+import { resolveDrillSkillFocus } from '../utils/masteryEngine';
 import { InlineFormattedText } from './InlineFormattedText';
 import type {
   ActiveDrillContext,
@@ -104,6 +106,11 @@ export const CompilerOutputView = memo(function CompilerOutputView({
   };
 
   const isCheckingDrill = isTutorLoading && tutorLoadingMode === 'check-code';
+  const activeDrillSkillLabel = useMemo(() => {
+    if (!activeDrill) return null;
+    const skill = resolveDrillSkillFocus(activeDrill);
+    return SKILL_FOCUS_META[skill]?.shortLabel ?? SKILL_FOCUS_META[skill]?.label ?? skill;
+  }, [activeDrill]);
 
   return (
     <>
@@ -143,15 +150,51 @@ export const CompilerOutputView = memo(function CompilerOutputView({
 
       {/* Empty / Ready State */}
       {!isRunningRust && !isCheckingDrill && !executeResult && (
-        <div className="p-5 rounded-md bg-[#131518] border border-[#24272E] space-y-2">
-          <h2 className="text-sm font-semibold text-[#ECEEF2]">Ready to compile with rustc</h2>
-          <p className="text-[13px] leading-relaxed text-[#9CA3AF]">
-            Click <strong className="text-[#ECEEF2] font-medium">Run with rustc</strong> (or press{' '}
-            <code className="font-mono text-xs text-[#CBD1DC]">Ctrl+Enter</code>) to compile your
-            code on the real Rust compiler and inspect{' '}
-            <code className="font-mono text-xs text-[#CBD1DC]">stdout</code> and{' '}
-            <code className="font-mono text-xs text-[#CBD1DC]">stderr</code>.
-          </p>
+        <div className="p-5 rounded-md bg-[#131518] border border-[#24272E] space-y-2.5">
+          {activeDrill ? (
+            <>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-mono text-[11px] text-[#E05A2B]">
+                  {activeDrill.mode === 'fix-bug' ? 'Active Bug Drill' : 'Active Scratch Drill'}
+                </span>
+                <span className="text-sm font-semibold text-[#F3F4F6]">{activeDrill.title}</span>
+              </div>
+              <p className="text-[13px] leading-relaxed text-[#9CA3AF]">
+                Click <strong className="text-[#ECEEF2] font-medium">Run with rustc</strong> (or
+                press <code className="font-mono text-xs text-[#CBD1DC]">Ctrl+Enter</code>) to
+                compile and automatically grade your solution against the drill spec—passing counts
+                as coding proof for{' '}
+                <strong className="text-emerald-300 font-medium">
+                  {activeDrillSkillLabel ?? 'Mastery'}
+                </strong>
+                .
+              </p>
+              {activeDrill.requirements && activeDrill.requirements.length > 0 && (
+                <ul className="pt-2 border-t border-[#24272E] space-y-1 text-xs text-[#B8BECB]">
+                  {activeDrill.requirements.map((req, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <Circle
+                        className="w-3 h-3 text-[#7D8594] shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <span>{req}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : (
+            <>
+              <h2 className="text-sm font-semibold text-[#ECEEF2]">Ready to compile with rustc</h2>
+              <p className="text-[13px] leading-relaxed text-[#9CA3AF]">
+                Click <strong className="text-[#ECEEF2] font-medium">Run with rustc</strong> (or
+                press <code className="font-mono text-xs text-[#CBD1DC]">Ctrl+Enter</code>) to
+                compile your code on the real Rust compiler and inspect{' '}
+                <code className="font-mono text-xs text-[#CBD1DC]">stdout</code> and{' '}
+                <code className="font-mono text-xs text-[#CBD1DC]">stderr</code>.
+              </p>
+            </>
+          )}
         </div>
       )}
 
@@ -396,6 +439,15 @@ export const CompilerOutputView = memo(function CompilerOutputView({
                   </div>
                 ) : drillCheckResult ? (
                   <div className="space-y-2.5">
+                    {drillCheckResult.verdict === 'pass' && activeDrill && (
+                      <div className="flex items-center gap-2 text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-[4px] px-2.5 py-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                        <span>
+                          Mastery credited · +coding proof for{' '}
+                          {activeDrillSkillLabel ?? 'this skill'} (unlocks 85%+ tier)
+                        </span>
+                      </div>
+                    )}
                     <p className="text-xs leading-relaxed text-[#E5E7EB] whitespace-pre-line">
                       <InlineFormattedText text={drillCheckResult.explanation} />
                     </p>

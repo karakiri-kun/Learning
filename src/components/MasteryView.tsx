@@ -1,5 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Code2, Crosshair, Flame, Timer } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  Code2,
+  Crosshair,
+  Flame,
+  SlidersHorizontal,
+  Timer,
+} from 'lucide-react';
 import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../data/masteryBank';
 import {
   computeSkillMasteryScore,
@@ -10,6 +18,7 @@ import { useMasteryPaneState } from '../context/WorkbenchContext';
 import { DrillLabTab } from './mastery/DrillLabTab';
 import { PredictTab } from './mastery/PredictTab';
 import { SprintTab } from './mastery/SprintTab';
+import { TrainingCampView } from './mastery/TrainingCampView';
 import type { DrillConfig, DrillSkillFocus } from '../types/workbench';
 
 const MASTERY_TABS = ['predict', 'sprint', 'focused'] as const;
@@ -43,6 +52,7 @@ export const MasteryView = memo(function MasteryView() {
     onGeneratePredictQuiz,
     navigationRequest,
   } = useMasteryPaneState();
+  const [viewMode, setViewMode] = useState<'camp' | 'custom'>('camp');
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
   const [reviewMissedToken, setReviewMissedToken] = useState<number>(0);
   const [showSkillBreakdown, setShowSkillBreakdown] = useState<boolean>(false);
@@ -51,6 +61,7 @@ export const MasteryView = memo(function MasteryView() {
   useEffect(() => {
     if (!navigationRequest || navigationRequest.seq === lastNavSeqRef.current) return;
     lastNavSeqRef.current = navigationRequest.seq;
+    setViewMode('custom');
     if (navigationRequest.subTab === 'drills') {
       setSubTab('focused');
       if (navigationRequest.lessonIds || navigationRequest.skillFocus) {
@@ -77,12 +88,14 @@ export const MasteryView = memo(function MasteryView() {
 
   const handleReviewMissedFromSprint = useCallback(() => {
     setReviewMissedToken((prev) => prev + 1);
+    setViewMode('custom');
     setSubTab('predict');
   }, []);
 
   const handleLaunchDeepDrillFromSprint = useCallback(
     (deepConfig: DrillConfig) => {
       onDrillConfigChange(deepConfig);
+      setViewMode('custom');
       setSubTab('focused');
       onRunDrill('scratch-challenge', deepConfig);
     },
@@ -119,6 +132,7 @@ export const MasteryView = memo(function MasteryView() {
         targetMisconception: `Prove independent Rust writing on ${meta.label} to unlock full mastery`,
       };
       onDrillConfigChange(nextConfig);
+      setViewMode('custom');
       setSubTab('focused');
       onRunDrill('scratch-challenge', nextConfig);
     },
@@ -130,12 +144,32 @@ export const MasteryView = memo(function MasteryView() {
       {/* Header + Quiet Unboxed Mastery Metrics */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight">
-            Mastery &amp; AI Drill Lab
-          </h1>
-          <span className="text-[11px] font-mono text-[#E05A2B] whitespace-nowrap">
-            Ch. 8 &amp; 10 Spec
-          </span>
+          <div className="flex items-baseline gap-2 min-w-0">
+            <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight truncate">
+              {viewMode === 'camp' ? 'Rust Training Camp' : 'Custom Mastery Lab'}
+            </h1>
+            <span className="text-[11px] font-mono text-[#8B92A0] whitespace-nowrap shrink-0">
+              Ch. 8 &amp; 10
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setViewMode((prev) => (prev === 'camp' ? 'custom' : 'camp'))}
+            className="tactile-surface px-2.5 py-1 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#1D2028] hover:bg-[#262A35] border border-[#2C313E] rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+          >
+            {viewMode === 'camp' ? (
+              <>
+                <SlidersHorizontal className="w-3 h-3 text-[#9CA3AF]" aria-hidden="true" />
+                <span>Custom Lab</span>
+              </>
+            ) : (
+              <>
+                <Flame className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                <span>Training Camp</span>
+              </>
+            )}
+          </button>
         </div>
 
         <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] flex items-center gap-1.5 flex-wrap">
@@ -169,17 +203,6 @@ export const MasteryView = memo(function MasteryView() {
               {stats.missedQuestionIds.length}
             </span>
           </span>
-          {aiPredictQuestions.length > 0 && (
-            <>
-              <span aria-hidden="true" className="text-[#525866]">
-                ·
-              </span>
-              <span>
-                Tailored AI:{' '}
-                <span className="text-[#F38C63]">{aiPredictQuestions.length}</span>
-              </span>
-            </>
-          )}
           {solvedDrillsCount > 0 && (
             <>
               <span aria-hidden="true" className="text-[#525866]">
@@ -278,118 +301,148 @@ export const MasteryView = memo(function MasteryView() {
           </div>
         )}
 
-        {/* 3-Way Sub-Mode Switcher */}
-        <div
-          role="tablist"
-          aria-label="Mastery modes"
-          onKeyDown={(e) => handleTablistKeyDown(e, MASTERY_TABS, subTab, setSubTab)}
-          className="flex items-center gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] w-full"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'predict'}
-            tabIndex={subTab === 'predict' ? 0 : -1}
-            onClick={() => setSubTab('predict')}
-            className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-              subTab === 'predict'
-                ? 'bg-[#262932] text-white'
-                : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-            }`}
+        {/* Custom Lab 3-Way Switcher (hidden in Training Camp mode for zero buffet clutter) */}
+        {viewMode === 'custom' && (
+          <div
+            role="tablist"
+            aria-label="Mastery modes"
+            onKeyDown={(e) => handleTablistKeyDown(e, MASTERY_TABS, subTab, setSubTab)}
+            className="flex items-center gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] w-full"
           >
-            <Crosshair className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Predict rustc</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'predict'}
+              tabIndex={subTab === 'predict' ? 0 : -1}
+              onClick={() => setSubTab('predict')}
+              className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                subTab === 'predict'
+                  ? 'bg-[#262932] text-white'
+                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+              }`}
+            >
+              <Crosshair className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Predict rustc</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'sprint'}
-            tabIndex={subTab === 'sprint' ? 0 : -1}
-            onClick={() => setSubTab('sprint')}
-            className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-              subTab === 'sprint'
-                ? 'bg-[#262932] text-white'
-                : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-            }`}
-          >
-            <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Timed Sprint</span>
-          </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'sprint'}
+              tabIndex={subTab === 'sprint' ? 0 : -1}
+              onClick={() => setSubTab('sprint')}
+              className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                subTab === 'sprint'
+                  ? 'bg-[#262932] text-white'
+                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+              }`}
+            >
+              <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Timed Sprint</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={subTab === 'focused'}
-            tabIndex={subTab === 'focused' ? 0 : -1}
-            onClick={() => setSubTab('focused')}
-            className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-              subTab === 'focused'
-                ? 'bg-[#262932] text-white'
-                : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-            }`}
-          >
-            <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>AI Drill Lab</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subTab === 'focused'}
+              tabIndex={subTab === 'focused' ? 0 : -1}
+              onClick={() => setSubTab('focused')}
+              className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                subTab === 'focused'
+                  ? 'bg-[#262932] text-white'
+                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+              }`}
+            >
+              <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>AI Drill Lab</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      <PredictTab
-        isActive={subTab === 'predict'}
-        activeLesson={activeLesson}
-        lessons={lessons}
-        completedLessons={completedLessons}
-        errorCountsByLesson={errorCountsByLesson}
-        allQuestions={allQuestions}
-        stats={stats}
-        onUpdateMasteryStats={onUpdateMasteryStats}
-        onAddAiQuestion={onAddAiPredictQuestion}
-        onLoadPracticeCode={onLoadPracticeCode}
-        onGeneratePredictQuiz={onGeneratePredictQuiz}
-        reviewMissedToken={reviewMissedToken}
-        navigationRequest={navigationRequest}
-      />
+      {/* Primary Experience: Rigorous Training Camp */}
+      <div hidden={viewMode !== 'camp'}>
+        <TrainingCampView
+          activeLesson={activeLesson}
+          completedLessons={completedLessons}
+          errorCountsByLesson={errorCountsByLesson}
+          allQuestions={allQuestions}
+          stats={stats}
+          onUpdateMasteryStats={onUpdateMasteryStats}
+          onAddAiQuestion={onAddAiPredictQuestion}
+          onGeneratePredictQuiz={onGeneratePredictQuiz}
+          isTutorLoading={isTutorLoading}
+          tutorLoadingMode={tutorLoadingMode}
+          tutorError={tutorError}
+          drillResponse={drillResponse}
+          drillCheckResult={drillCheckResult}
+          activeDrill={activeDrill}
+          onRunDrill={onRunDrill}
+          onPrefetchSingleDrill={onPrefetchSingleDrill}
+          onCancelTutor={onCancelTutor}
+          onLoadDrillCode={onLoadDrillCode}
+          onLoadPracticeCode={onLoadPracticeCode}
+        />
+      </div>
 
-      <SprintTab
-        isActive={subTab === 'sprint'}
-        activeLesson={activeLesson}
-        lessons={lessons}
-        completedLessons={completedLessons}
-        errorCountsByLesson={errorCountsByLesson}
-        allQuestions={allQuestions}
-        stats={stats}
-        onUpdateMasteryStats={onUpdateMasteryStats}
-        onAddAiQuestion={onAddAiPredictQuestion}
-        onGeneratePredictQuiz={onGeneratePredictQuiz}
-        onLoadPracticeCode={onLoadPracticeCode}
-        onReviewMissed={handleReviewMissedFromSprint}
-        onLaunchDeepDrill={handleLaunchDeepDrillFromSprint}
-      />
+      {/* Optional Custom Lab (manual filter & sandbox tools) */}
+      <div hidden={viewMode !== 'custom'} className="space-y-4">
+        <PredictTab
+          isActive={viewMode === 'custom' && subTab === 'predict'}
+          activeLesson={activeLesson}
+          lessons={lessons}
+          completedLessons={completedLessons}
+          errorCountsByLesson={errorCountsByLesson}
+          allQuestions={allQuestions}
+          stats={stats}
+          onUpdateMasteryStats={onUpdateMasteryStats}
+          onAddAiQuestion={onAddAiPredictQuestion}
+          onLoadPracticeCode={onLoadPracticeCode}
+          onGeneratePredictQuiz={onGeneratePredictQuiz}
+          reviewMissedToken={reviewMissedToken}
+          navigationRequest={navigationRequest}
+        />
 
-      <DrillLabTab
-        isActive={subTab === 'focused'}
-        activeLesson={activeLesson}
-        lessons={lessons}
-        completedLessons={completedLessons}
-        errorCountsByLesson={errorCountsByLesson}
-        allQuestions={allQuestions}
-        stats={stats}
-        drillConfig={drillConfig}
-        isTutorLoading={isTutorLoading}
-        tutorLoadingMode={tutorLoadingMode}
-        tutorError={tutorError}
-        drillResponse={drillResponse}
-        drillCheckResult={drillCheckResult}
-        activeDrill={activeDrill}
-        activeTaskSpec={activeTaskSpec}
-        onDrillConfigChange={onDrillConfigChange}
-        onRunDrill={onRunDrill}
-        onPrefetchSingleDrill={onPrefetchSingleDrill}
-        onCancelTutor={onCancelTutor}
-        onLoadDrillCode={onLoadDrillCode}
-        onSelectActiveDrillPreview={onSelectActiveDrillPreview}
-      />
+        <SprintTab
+          isActive={viewMode === 'custom' && subTab === 'sprint'}
+          activeLesson={activeLesson}
+          lessons={lessons}
+          completedLessons={completedLessons}
+          errorCountsByLesson={errorCountsByLesson}
+          allQuestions={allQuestions}
+          stats={stats}
+          onUpdateMasteryStats={onUpdateMasteryStats}
+          onAddAiQuestion={onAddAiPredictQuestion}
+          onGeneratePredictQuiz={onGeneratePredictQuiz}
+          onLoadPracticeCode={onLoadPracticeCode}
+          onReviewMissed={handleReviewMissedFromSprint}
+          onLaunchDeepDrill={handleLaunchDeepDrillFromSprint}
+        />
+
+        <DrillLabTab
+          isActive={viewMode === 'custom' && subTab === 'focused'}
+          activeLesson={activeLesson}
+          lessons={lessons}
+          completedLessons={completedLessons}
+          errorCountsByLesson={errorCountsByLesson}
+          allQuestions={allQuestions}
+          stats={stats}
+          drillConfig={drillConfig}
+          isTutorLoading={isTutorLoading}
+          tutorLoadingMode={tutorLoadingMode}
+          tutorError={tutorError}
+          drillResponse={drillResponse}
+          drillCheckResult={drillCheckResult}
+          activeDrill={activeDrill}
+          activeTaskSpec={activeTaskSpec}
+          onDrillConfigChange={onDrillConfigChange}
+          onRunDrill={onRunDrill}
+          onPrefetchSingleDrill={onPrefetchSingleDrill}
+          onCancelTutor={onCancelTutor}
+          onLoadDrillCode={onLoadDrillCode}
+          onSelectActiveDrillPreview={onSelectActiveDrillPreview}
+        />
+      </div>
     </div>
   );
 });

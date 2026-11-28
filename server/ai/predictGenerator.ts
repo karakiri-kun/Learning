@@ -7,6 +7,7 @@ import { detectForbiddenRustConcepts, stripRustComments } from '../../src/utils/
 import { executeOnRustPlayground, type ExecOutcome } from '../rustPlayground.ts';
 import {
   acquireGeminiSlot,
+  isGemini4Model,
   isTransientError,
   ModelCircuitBreaker,
   modelCircuitBreaker,
@@ -359,7 +360,7 @@ async function runPredictWithCompilerTool(params: {
           contents: history,
           config: {
             systemInstruction,
-            temperature: 0.7,
+            ...(!isGemini4Model(attempt.model) ? { temperature: 0.7 } : {}),
             maxOutputTokens: 512,
             tools: [{ functionDeclarations: [verifyPredictSnippetTool] }],
             toolConfig: {
@@ -519,7 +520,7 @@ async function runPredictWithCompilerTool(params: {
         contents: compactFinalPrompt,
         config: {
           systemInstruction,
-          temperature: 0.4,
+          ...(!isGemini4Model(attempt.model) ? { temperature: 0.4 } : {}),
           maxOutputTokens: 1000,
           responseMimeType: 'application/json',
           responseSchema: PREDICT_QUIZ_SCHEMA,
@@ -680,7 +681,7 @@ export async function generatePredictQuizResponse(params: {
               contents: promptText,
               config: {
                 systemInstruction,
-                temperature: 0.7,
+                ...(!isGemini4Model(attempt.model) ? { temperature: 0.7 } : {}),
                 maxOutputTokens: 1100,
                 responseMimeType: 'application/json',
                 responseSchema: PREDICT_QUIZ_SCHEMA,
@@ -752,7 +753,7 @@ export async function generatePredictQuizResponse(params: {
                 contents: repairPrompt,
                 config: {
                   systemInstruction,
-                  temperature: 0.3,
+                  ...(!isGemini4Model(attempt.model) ? { temperature: 0.3 } : {}),
                   maxOutputTokens: 1100,
                   responseMimeType: 'application/json',
                   responseSchema: PREDICT_QUIZ_SCHEMA,

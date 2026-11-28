@@ -191,9 +191,9 @@ export const DrillLabTab = memo(function DrillLabTab({
       explanation: resp.explanation,
       requirements: resp.requirements,
       starterCode: resp.starterCode,
-      lessonIds: drillConfig.lessonIds,
-      difficulty: drillConfig.difficulty,
-      skillFocus: drillConfig.skillFocus,
+      lessonIds: effectiveDrillConfig.lessonIds,
+      difficulty: effectiveDrillConfig.difficulty,
+      skillFocus: effectiveDrillConfig.skillFocus,
     });
     setJustLoadedDrill(true);
     if (drillLoadTimerRef.current) window.clearTimeout(drillLoadTimerRef.current);

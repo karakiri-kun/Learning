@@ -103,7 +103,16 @@ export function useCodeBuffers(params: {
     id: null,
     label: `Lesson ${activeLesson.id} Example (${activeLesson.sections[0]})`,
   };
-  const activeDrill = activeDrillByLesson[activeLesson.id] ?? null;
+  const directActiveDrill = activeDrillByLesson[activeLesson.id] ?? null;
+  const activeDrill =
+    directActiveDrill ??
+    (activeTaskMeta.id === null && activeTaskMeta.label.startsWith('AI Drill: ')
+      ? Object.values(activeDrillByLesson).find(
+          (candidate) =>
+            Boolean(candidate) &&
+            candidate!.title === activeTaskMeta.label.slice('AI Drill: '.length)
+        ) ?? null
+      : null);
   const drillResponse = drillResponseByLesson[activeLesson.id] ?? null;
 
   const setDrillResponse = useCallback(
@@ -126,9 +135,11 @@ export function useCodeBuffers(params: {
     (drill: ActiveDrillContext | null, targetLessonIds?: number | number[]) => {
       const ids = Array.isArray(targetLessonIds)
         ? targetLessonIds
-        : drill?.lessonIds && drill.lessonIds.length > 0
-          ? drill.lessonIds
-          : [targetLessonIds ?? activeLesson.id];
+        : typeof targetLessonIds === 'number'
+          ? [targetLessonIds]
+          : drill?.lessonIds && drill.lessonIds.length > 0
+            ? Array.from(new Set([activeLesson.id, ...drill.lessonIds]))
+            : [activeLesson.id];
       setActiveDrillByLesson((prev) => {
         const next = { ...prev };
         for (const id of ids) {

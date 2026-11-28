@@ -17,6 +17,10 @@ const DEFAULT_MODELS = resolveGeminiModels();
 export const MODEL_FAST = DEFAULT_MODELS.fast;
 export const MODEL_REASONING = DEFAULT_MODELS.reasoning;
 
+export function isGemini4Model(model: string): boolean {
+  return /^gemini-4\b/i.test(model.trim());
+}
+
 // Cap concurrent upstream Gemini API requests to prevent burst-induced 429 cascades
 const geminiSemaphore = new AsyncSemaphore(6);
 

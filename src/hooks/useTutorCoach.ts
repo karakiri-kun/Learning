@@ -133,6 +133,7 @@ export function useTutorCoach({
     takePrefetchedDrill,
     awaitInFlightPrefetch,
     clearPrefetchQueue,
+    abortInFlightPrefetch,
     generatePredictQuiz,
   } = useDrillPrefetchAndQuiz({
     activeLesson,
@@ -200,11 +201,12 @@ export function useTutorCoach({
       tutorAbortRef.current.abort();
       tutorAbortRef.current = null;
     }
+    abortInFlightPrefetch();
     setIsTutorLoading(false);
     setTutorLoadingMode(null);
     setStreamingText('');
     setTutorStatusText('');
-  }, []);
+  }, [abortInFlightPrefetch]);
 
   const abortAllTutor = useCallback(() => {
     abortTutor();

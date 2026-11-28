@@ -9,6 +9,7 @@ import {
   consumeStreamWithWatchdog,
   formatGeminiError,
   getGeminiClient,
+  isGemini4Model,
   isTransientError,
   MODEL_FAST,
   MODEL_REASONING,
@@ -300,7 +301,7 @@ export async function generateStructuredTutorResponse(params: {
             contents: promptText,
             config: {
               systemInstruction,
-              temperature,
+              ...(!isGemini4Model(attempt.model) ? { temperature } : {}),
               maxOutputTokens: 1100,
               responseMimeType: 'application/json',
               responseSchema: TUTOR_RESPONSE_SCHEMA,
@@ -391,7 +392,7 @@ async function tryToolGuidedDrill(params: {
           contents: history,
           config: {
             systemInstruction,
-            temperature,
+            ...(!isGemini4Model(attempt.model) ? { temperature } : {}),
             maxOutputTokens: 512,
             tools: [{ functionDeclarations: [toolDecl] }],
             toolConfig: {
@@ -558,7 +559,7 @@ async function tryToolGuidedDrill(params: {
         contents: compactFinalPrompt,
         config: {
           systemInstruction,
-          temperature: 0.4,
+          ...(!isGemini4Model(attempt.model) ? { temperature: 0.4 } : {}),
           maxOutputTokens: 900,
           responseMimeType: 'application/json',
           responseSchema: DRILL_FINAL_SCHEMA,

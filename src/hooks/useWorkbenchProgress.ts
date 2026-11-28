@@ -2,8 +2,10 @@ import { useCallback, useMemo, useRef } from 'react';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
 import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
 import {
+  DEFAULT_CAMP_FRONTIER,
   DEFAULT_MASTERY_STATS,
   persistAiPredictQuestions,
+  persistCampFrontier,
   recordTaskCompletionEvidence,
 } from '../utils/masteryEngine';
 import {
@@ -289,6 +291,7 @@ export function useWorkbenchProgress() {
     telemetry.setTaskAttemptsById({});
     persistMentorMessages([]);
     persistAiPredictQuestions([]);
+    persistCampFrontier(DEFAULT_CAMP_FRONTIER);
   }, [buffers, setActiveLessonId, setCompletedLessons, setCompletedTaskIds, telemetry]);
 
   return {

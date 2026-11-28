@@ -147,6 +147,12 @@ export function useDrillPrefetchAndQuiz({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const abortInFlightPrefetch = useCallback(() => {
+    prefetchAbortRef.current?.abort();
+    prefetchAbortRef.current = null;
+    prefetchInFlightRef.current.clear();
+  }, []);
+
   const takePrefetchedDrill = useCallback((key: string, fingerprint: string): TutorResponse | null => {
     const queue = getPrefetchQueue();
     const prefetched = queue.get(key);
@@ -400,6 +406,7 @@ export function useDrillPrefetchAndQuiz({
     takePrefetchedDrill,
     awaitInFlightPrefetch,
     clearPrefetchQueue,
+    abortInFlightPrefetch,
     generatePredictQuiz,
   };
 }

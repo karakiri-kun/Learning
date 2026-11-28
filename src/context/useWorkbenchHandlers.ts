@@ -237,10 +237,9 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
         [activeLesson.id]: { id: null, label: `AI Drill: ${title}` },
       }));
       if (drillContext) {
-        const targetLessonIds =
-          drillContext.lessonIds && drillContext.lessonIds.length > 0
-            ? drillContext.lessonIds
-            : activeLesson.id;
+        const targetLessonIds = Array.from(
+          new Set([activeLesson.id, ...(drillContext.lessonIds ?? [])])
+        );
         setActiveDrill({ ...drillContext, starterCode: formatted }, targetLessonIds);
       }
       clearTransientCoachState();
