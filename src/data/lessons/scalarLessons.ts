@@ -5,6 +5,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
     id: 1,
     shortLabel: 'bool',
     title: 'First Steps in Rust & Booleans',
+    primarySkill: 'mutability-shadowing',
     sections: ['§10.1.1'],
     summary:
       'Start from zero: learn how a minimal Rust program runs inside fn main(), how to store values with let, and how the bool type represents true or false.',
@@ -165,6 +166,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
     id: 2,
     shortLabel: 'Numbers',
     title: 'Numeric Types & Literals',
+    primarySkill: 'numeric-overflow-casts',
     sections: ['§10.1.2', '§8.2.1'],
     summary:
       'Learn how Rust chooses exact container sizes for whole numbers (signed i8–i128, unsigned u8–u128, isize/usize) and decimals (f32, f64), and how to write clear number literals.',
@@ -334,6 +336,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
     id: 3,
     shortLabel: 'char',
     title: 'Character Type & Literals',
+    primarySkill: 'unicode-scalars',
     sections: ['§10.1.3', '§8.2.1'],
     summary:
       'Learn what a single character (char) is in Rust: a 4-byte Unicode scalar value written inside single quotes—capable of holding English letters, accents, CJK symbols, or emoji.',

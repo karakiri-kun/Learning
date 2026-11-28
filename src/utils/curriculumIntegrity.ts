@@ -1,6 +1,8 @@
+import { SKILL_FOCUS_META } from '../data/mastery/metadata.ts';
 import { detectForbiddenRustConcepts, stripRustComments } from './specGuard.ts';
 import type {
   CurriculumRules,
+  DrillSkillFocus,
   LessonSpec,
   PredictQuestion,
 } from '../types/workbench.ts';
@@ -11,25 +13,48 @@ export interface CurriculumIntegrityIssue {
   message: string;
 }
 
+export interface CampChallengeIntegrityLike {
+  id: string;
+  lessons: readonly number[];
+  skillFocus: Exclude<DrillSkillFocus, 'auto'>;
+}
+
 export interface CurriculumIntegrityAuditInput {
   lessons: readonly LessonSpec[];
   rules: CurriculumRules;
   masteryQuestions: readonly PredictQuestion[];
   hasTaskVerifier: (taskId: string) => boolean;
   registeredTaskVerifierIds: readonly string[];
+  campChallenges?: readonly CampChallengeIntegrityLike[];
+  lessonPrimarySkills?: Readonly<Record<number, Exclude<DrillSkillFocus, 'auto'>>>;
 }
+
+const VALID_NON_AUTO_SKILLS = new Set<Exclude<DrillSkillFocus, 'auto'>>(
+  (Object.keys(SKILL_FOCUS_META) as DrillSkillFocus[]).filter(
+    (k): k is Exclude<DrillSkillFocus, 'auto'> => k !== 'auto'
+  )
+);
 
 /**
  * Developer safety net for adding, removing, or restructuring lessons.
  *
  * Verifies every cross-module invariant in one shot so a curriculum change can never
  * silently leave behind missing task verifiers, orphaned verifiers, missing coach notes,
- * broken topic matchers, forbidden beginner syntax, or stale Mastery question lesson IDs.
+ * unattributed lesson skills, broken topic matchers, forbidden beginner syntax, or stale
+ * Mastery / Training Camp lesson IDs.
  */
 export function auditCurriculumIntegrity(
   input: CurriculumIntegrityAuditInput
 ): CurriculumIntegrityIssue[] {
-  const { lessons, rules, masteryQuestions, hasTaskVerifier, registeredTaskVerifierIds } = input;
+  const {
+    lessons,
+    rules,
+    masteryQuestions,
+    hasTaskVerifier,
+    registeredTaskVerifierIds,
+    campChallenges,
+    lessonPrimarySkills,
+  } = input;
   const issues: CurriculumIntegrityIssue[] = [];
 
   if (lessons.length === 0) {
@@ -74,6 +99,30 @@ export function auditCurriculumIntegrity(
         area: 'lesson',
         message: `Lesson ${lesson.id} must declare at least one Rust Reference section (e.g. "§10.1.1").`,
       });
+    }
+
+    if (!lesson.primarySkill || !VALID_NON_AUTO_SKILLS.has(lesson.primarySkill)) {
+      issues.push({
+        severity: 'error',
+        area: 'mastery',
+        message: `Lesson ${lesson.id} is missing a valid primarySkill from SKILL_FOCUS_META.`,
+      });
+    } else {
+      const skillMeta = SKILL_FOCUS_META[lesson.primarySkill];
+      if (!skillMeta.lessons.includes(lesson.id)) {
+        issues.push({
+          severity: 'error',
+          area: 'mastery',
+          message: `Lesson ${lesson.id} declares primarySkill "${lesson.primarySkill}", but SKILL_FOCUS_META["${lesson.primarySkill}"].lessons does not include ${lesson.id}.`,
+        });
+      }
+      if (lessonPrimarySkills && lessonPrimarySkills[lesson.id] !== lesson.primarySkill) {
+        issues.push({
+          severity: 'error',
+          area: 'mastery',
+          message: `LESSON_TO_PRIMARY_SKILL[${lesson.id}] is out of sync with Lesson ${lesson.id}.primarySkill ("${lesson.primarySkill}").`,
+        });
+      }
     }
 
     if (!lesson.coachNote || !lesson.coachNote.trim()) {
@@ -191,6 +240,28 @@ export function auditCurriculumIntegrity(
     }
   }
 
+  // Verify SKILL_FOCUS_META lesson references remain valid and auto/compound-nesting cover all lessons
+  for (const [skillKey, meta] of Object.entries(SKILL_FOCUS_META)) {
+    for (const lid of meta.lessons) {
+      if (!seenLessonIds.has(lid)) {
+        issues.push({
+          severity: 'error',
+          area: 'mastery',
+          message: `SKILL_FOCUS_META["${skillKey}"] references unknown lesson ID ${lid}.`,
+        });
+      }
+    }
+  }
+  for (const lesson of lessons) {
+    if (!SKILL_FOCUS_META.auto.lessons.includes(lesson.id)) {
+      issues.push({
+        severity: 'error',
+        area: 'mastery',
+        message: `SKILL_FOCUS_META.auto.lessons is missing Lesson ${lesson.id}.`,
+      });
+    }
+  }
+
   // Verify Mastery Predict Bank coverage & referential integrity
   const coveredLessons = new Set<number>();
   for (const q of masteryQuestions) {
@@ -222,6 +293,36 @@ export function auditCurriculumIntegrity(
         area: 'mastery',
         message: `Lesson ${lesson.id} ("${lesson.title}") has no curated Predict-rustc question in src/data/masteryBank.ts.`,
       });
+    }
+  }
+
+  // Verify Training Camp challenge bank referential integrity when supplied
+  if (campChallenges) {
+    for (const challenge of campChallenges) {
+      if (!VALID_NON_AUTO_SKILLS.has(challenge.skillFocus)) {
+        issues.push({
+          severity: 'error',
+          area: 'mastery',
+          message: `Training Camp challenge "${challenge.id}" has unknown skillFocus "${challenge.skillFocus}".`,
+        });
+      }
+      if (!challenge.lessons || challenge.lessons.length === 0) {
+        issues.push({
+          severity: 'error',
+          area: 'mastery',
+          message: `Training Camp challenge "${challenge.id}" must reference at least one valid lesson ID.`,
+        });
+        continue;
+      }
+      for (const lid of challenge.lessons) {
+        if (!seenLessonIds.has(lid)) {
+          issues.push({
+            severity: 'error',
+            area: 'mastery',
+            message: `Training Camp challenge "${challenge.id}" references unknown lesson ID ${lid}.`,
+          });
+        }
+      }
     }
   }
 

@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRateLimiter } from './server/rateLimit.ts';
 import {
+  assertSafeServerBindConfig,
   createApiJsonErrorHandler,
   createCompressedStaticMiddleware,
   createCompressionMiddleware,
@@ -13,6 +14,12 @@ import {
   resolveServerHost,
 } from './server/middleware/security.ts';
 import { isLocalRustcEnabled, resolveRustEdition } from './server/localRustc.ts';
+import {
+  formatAiTelemetrySummary,
+  getAiTelemetryReport,
+  startAiTelemetryLogger,
+} from './server/ai/telemetry.ts';
+import { getCoalescedInFlightCounts } from './server/ai/coalesce.ts';
 import { createRustRouter } from './server/routes/rustRoutes.ts';
 import { createTutorStreamRouter } from './server/routes/tutorStreamRoute.ts';
 import { createTutorDrillRouter } from './server/routes/tutorDrillRoute.ts';
@@ -49,6 +56,7 @@ async function createServer() {
   const app = express();
   const isProd = process.env.NODE_ENV === 'production';
   const bindConfig = resolveServerHost();
+  const bindCheck = assertSafeServerBindConfig(bindConfig);
 
   // Never trust proxy headers when local host rustc execution is enabled
   app.set('trust proxy', bindConfig.localRustc ? false : 1);
@@ -86,6 +94,28 @@ async function createServer() {
       ok: true,
       rustEdition: resolveRustEdition(),
       executionBackend: isLocalRustcEnabled() ? 'local-rustc' : 'rust-playground',
+    });
+  });
+
+  // Aggregate read-only operational telemetry (loopback-only unless ENABLE_TELEMETRY_ENDPOINT=true)
+  app.get('/api/telemetry', (req, res) => {
+    const publicEnabled = process.env.ENABLE_TELEMETRY_ENDPOINT?.trim().toLowerCase() === 'true';
+    const isLoopbackPeer =
+      isLoopbackAddress(req.socket?.remoteAddress) &&
+      !req.headers['x-forwarded-for'] &&
+      !req.headers.forwarded;
+    if (!publicEnabled && !isLoopbackPeer) {
+      res.status(403).json({
+        error: 'Telemetry endpoint is restricted to loopback requests unless ENABLE_TELEMETRY_ENDPOINT=true.',
+      });
+      return;
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      executionBackend: isLocalRustcEnabled() ? 'local-rustc' : 'rust-playground',
+      ai: getAiTelemetryReport(),
+      inFlight: getCoalescedInFlightCounts(),
     });
   });
 
@@ -167,25 +197,31 @@ async function createServer() {
     });
   }
 
+  const stopTelemetryLogger = startAiTelemetryLogger();
+
   const server = app.listen(PORT, bindConfig.host, () => {
     const displayHost =
       bindConfig.host === '0.0.0.0' || bindConfig.host === '::' ? 'localhost' : bindConfig.host;
     console.log(
       `Rust Beginner Workbench server listening on http://${displayHost}:${PORT} (bound to ${bindConfig.host})`
     );
-    if (
-      bindConfig.localRustc &&
-      bindConfig.explicit &&
-      !isLoopbackAddress(bindConfig.host) &&
-      bindConfig.host.toLowerCase() !== 'localhost'
-    ) {
+    if (bindCheck.unsafeOverrideUsed) {
       console.warn(
-        '[security] RUST_LOCAL_EXECUTION=true with non-loopback bind host; /api/rust/* remains restricted to loopback peers.'
+        '[security] ALLOW_UNSAFE_LOCAL_RUSTC_NON_LOOPBACK=true accepted; /api/rust/* remains restricted to loopback peers.'
       );
     }
   });
 
   const shutdown = () => {
+    stopTelemetryLogger?.();
+    const report = getAiTelemetryReport();
+    if (
+      report.derived.totalRoutedRequests > 0 ||
+      report.derived.totalCacheLookups > 0 ||
+      report.shortCircuits.deterministicCheck > 0
+    ) {
+      console.log(formatAiTelemetrySummary(report));
+    }
     server.close(() => process.exit(0));
     // Close idle/keep-alive and SSE sockets promptly so restarts never stall
     setTimeout(() => {

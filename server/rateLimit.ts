@@ -6,40 +6,48 @@ interface SlidingCounterBucket {
   currCount: number;
 }
 
+export interface RateLimitDecision {
+  allowed: boolean;
+  retryAfterSec?: number;
+}
+
 /**
- * O(1)-time, O(1)-memory per-IP sliding-window counter rate limiter (zero external dependencies).
- * Uses the standard weighted two-window approximation (previous window overlap + current window)
- * so each IP stores 3 numbers instead of allocating/filtering a timestamp array on every request.
- * Protects Gemini quota and Rust Playground from accidental loops or rapid-fire spam.
+ * Pluggable storage boundary for sliding-window rate limiting.
+ * Defaults to `InMemorySlidingWindowStore` for single-node/local runs;
+ * swap in a Redis/Upstash adapter to share quota state across horizontal replicas.
  */
-export function createRateLimiter(options: {
-  windowMs: number;
-  maxRequests: number;
-  message: string;
-  maxBuckets?: number;
-}) {
-  const { windowMs, maxRequests, message, maxBuckets = 2000 } = options;
-  const buckets = new Map<string, SlidingCounterBucket>();
+export interface RateLimitStore {
+  consume(
+    key: string,
+    nowMs: number,
+    windowMs: number,
+    maxRequests: number
+  ): RateLimitDecision | Promise<RateLimitDecision>;
+}
 
-  // Periodic cleanup to keep memory bounded
-  const cleanup = setInterval(() => {
-    const now = Date.now();
-    for (const [ip, bucket] of buckets) {
-      if (now - bucket.windowStart >= windowMs * 2) {
-        buckets.delete(ip);
+export class InMemorySlidingWindowStore implements RateLimitStore {
+  private readonly buckets = new Map<string, SlidingCounterBucket>();
+  private readonly maxBuckets: number;
+
+  constructor(windowMs: number, maxBuckets = 2000) {
+    this.maxBuckets = maxBuckets;
+    // Periodic cleanup to keep memory bounded
+    const cleanup = setInterval(() => {
+      const now = Date.now();
+      for (const [ip, bucket] of this.buckets) {
+        if (now - bucket.windowStart >= windowMs * 2) {
+          this.buckets.delete(ip);
+        }
       }
-    }
-  }, Math.max(30_000, windowMs));
-  cleanup.unref?.();
+    }, Math.max(30_000, windowMs));
+    cleanup.unref?.();
+  }
 
-  return (req: Request, res: Response, next: NextFunction): void => {
-    // Rely on Express's req.ip (respects `app.set('trust proxy', 1)`) instead of raw spoofable X-Forwarded-For
-    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-    const now = Date.now();
-    const currentWindowStart = Math.floor(now / windowMs) * windowMs;
-    const elapsedInWindow = now - currentWindowStart;
+  consume(key: string, nowMs: number, windowMs: number, maxRequests: number): RateLimitDecision {
+    const currentWindowStart = Math.floor(nowMs / windowMs) * windowMs;
+    const elapsedInWindow = nowMs - currentWindowStart;
 
-    let bucket = buckets.get(ip);
+    let bucket = this.buckets.get(key);
     if (!bucket) {
       bucket = { windowStart: currentWindowStart, prevCount: 0, currCount: 0 };
     } else if (bucket.windowStart !== currentWindowStart) {
@@ -62,24 +70,60 @@ export function createRateLimiter(options: {
         const neededElapsed = windowMs * (1 - allowedPrevWeight);
         waitMs = Math.max(0, neededElapsed - elapsedInWindow);
       }
-      const retryAfterSec = Math.max(1, Math.ceil(waitMs / 1000));
-      res.setHeader('Retry-After', String(retryAfterSec));
-      res.status(429).json({ error: message });
-      return;
+      return {
+        allowed: false,
+        retryAfterSec: Math.max(1, Math.ceil(waitMs / 1000)),
+      };
     }
 
     bucket.currCount += 1;
     // Refresh LRU order and enforce hard bucket cap to block IP-spray memory exhaustion
-    if (buckets.has(ip)) {
-      buckets.delete(ip);
+    if (this.buckets.has(key)) {
+      this.buckets.delete(key);
     }
-    buckets.set(ip, bucket);
-    while (buckets.size > maxBuckets) {
-      const oldestKey = buckets.keys().next().value;
+    this.buckets.set(key, bucket);
+    while (this.buckets.size > this.maxBuckets) {
+      const oldestKey = this.buckets.keys().next().value;
       if (oldestKey === undefined) break;
-      buckets.delete(oldestKey);
+      this.buckets.delete(oldestKey);
     }
-    next();
+    return { allowed: true };
+  }
+}
+
+/**
+ * O(1)-time, O(1)-memory per-IP sliding-window counter rate limiter (zero external dependencies).
+ * Accepts an optional external `RateLimitStore` (e.g. Redis/Upstash) for multi-instance deployments.
+ */
+export function createRateLimiter(options: {
+  windowMs: number;
+  maxRequests: number;
+  message: string;
+  maxBuckets?: number;
+  store?: RateLimitStore;
+}) {
+  const { windowMs, maxRequests, message, maxBuckets = 2000 } = options;
+  const store = options.store ?? new InMemorySlidingWindowStore(windowMs, maxBuckets);
+
+  return (req: Request, res: Response, next: NextFunction): void => {
+    // Rely on Express's req.ip (respects `app.set('trust proxy', 1)`) instead of raw spoofable X-Forwarded-For
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const result = store.consume(ip, Date.now(), windowMs, maxRequests);
+
+    const finalize = (decision: RateLimitDecision) => {
+      if (!decision.allowed) {
+        res.setHeader('Retry-After', String(decision.retryAfterSec ?? 1));
+        res.status(429).json({ error: message });
+        return;
+      }
+      next();
+    };
+
+    if (result instanceof Promise) {
+      result.then(finalize).catch(() => next());
+    } else {
+      finalize(result);
+    }
   };
 }
 

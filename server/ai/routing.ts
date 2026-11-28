@@ -99,14 +99,77 @@ export class ModelCircuitBreaker {
 
 export const modelCircuitBreaker = new ModelCircuitBreaker(60_000, 2);
 
-const DEEP_CONCEPTUAL_QUIRK_RE =
-  /\b(why|difference between|vs\.?|versus|memory|layout|unicode|scalar|surrogate|overflow|underflow|two's complement|ieee|alignment|under the hood|representation|precedence|short[- ]circuit|truncat(?:e|ed|ing|ion)|saturat(?:e|ed|ing|ion)|cast(?:s|ing)?|xor|chained|lexicographical|nan)\b/i;
+const DEEP_MECHANISM_RE =
+  /\b(memory|layout|unicode|scalar|surrogate|overflow|underflow|two'?s complement|ieee\s*754|subnormal|denormal|mantissa|significand|exponent\s+bias|signed\s+zero|alignment|under the hood|representation|precedence|short[- ]circuit|truncat(?:e|ed|ing|ion)|saturat(?:e|ed|ing|ion)|xor|chained|lexicographical|bit\s*(?:pattern|layout|shift|representation|level)|endian|type\s+inference|coercion|implicitly|explicitly|4\s*bytes|utf-?8|utf-?32|nan\s+payload|quiet\s+nan|signaling\s+nan|cohort|rounding)\b/i;
+
+const COMPARISON_OR_DEEP_WHY_RE =
+  /\b(difference between|vs\.?|versus|compare|instead of|rather than|why does rust|why doesn't rust|why won't rust|why can't rust|why is [a-z0-9_]+ \d+ bytes|why do(?:es)? [a-z0-9_]+ reject|how does .+ interact)\b/i;
+
+const SURFACE_WHY_OR_CAST_RE = /\b(why|cast(?:s|ing)?)\b/i;
+const RUST_OPERATOR_OR_CODE_RE =
+  /(?:`[^`]+`|\bas\s+(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|char|bool)\b|<<|>>|&&|\|\||!=|<=|>=|::|\b(?:nan|infinity|to_bits|from_bits|min_positive)\b)/i;
+
+export interface QuirkComplexityAssessment {
+  score: number;
+  escalate: boolean;
+  signals: string[];
+}
+
+/**
+ * Multi-signal complexity scorer for `ask-quirk` routing.
+ * Prevents simple surface questions ("Why do I need a semicolon?", "Can I cast 5 as i64?")
+ * from over-escalating to the reasoning model while catching subtle technical questions
+ * even when they do not start with "why" (e.g. "What happens to 300_u16 as u8 bit pattern?").
+ */
+export function scoreQuirkComplexity(
+  userQuestion: string,
+  errorCount = 0
+): QuirkComplexityAssessment {
+  const q = userQuestion.trim();
+  const signals: string[] = [];
+  let score = 0;
+
+  if (errorCount >= 1) {
+    score += 2;
+    signals.push('compiler-error');
+  }
+  if (q.length > 140) {
+    score += 2;
+    signals.push('long-multi-clause');
+  }
+  if (DEEP_MECHANISM_RE.test(q)) {
+    score += 2;
+    signals.push('deep-spec-mechanism');
+  }
+  if (COMPARISON_OR_DEEP_WHY_RE.test(q)) {
+    score += 2;
+    signals.push('comparative-or-design-why');
+  } else if (SURFACE_WHY_OR_CAST_RE.test(q)) {
+    // Bare "why" or "cast" alone (+1) does not escalate unless paired with another complexity signal
+    score += 1;
+    signals.push('surface-why-or-cast');
+  }
+  if (RUST_OPERATOR_OR_CODE_RE.test(q)) {
+    score += 1;
+    signals.push('code-or-operator-syntax');
+  }
+  if ((q.match(/\?/g) ?? []).length >= 2) {
+    score += 1;
+    signals.push('multi-question');
+  }
+
+  return {
+    score,
+    escalate: score >= 2,
+    signals,
+  };
+}
 
 /**
  * Complexity-aware smart model router:
- * - Single-error explain-error, simple factual ask-quirk, & 1-2 requirement clean check-code -> flash-lite first
+ * - Single-error explain-error, simple factual/surface ask-quirk, & 1-2 requirement clean check-code -> fast model first
  * - Multi-error explain-error (>=2 errors), multi-requirement drill check-code (>=3 reqs or error),
- *   deep conceptual "why"/memory/Unicode ask-quirk, or verified drill generation -> hydrogen first
+ *   multi-signal deep conceptual ask-quirk (score >= 2), or verified drill generation -> reasoning model first
  * - Pure-concept ask-quirk ignores unrelated stale editor stderr so it never over-escalates.
  */
 export function selectSmartModelRoute(params: {
@@ -142,10 +205,7 @@ export function selectSmartModelRoute(params: {
     hasActiveDrillSpec &&
     (drillRequirementCount === undefined || drillRequirementCount >= 3 || errorCount >= 1);
 
-  const isDeepQuirk =
-    userQuestion.length > 140 ||
-    errorCount >= 1 ||
-    DEEP_CONCEPTUAL_QUIRK_RE.test(userQuestion);
+  const isDeepQuirk = scoreQuirkComplexity(userQuestion, errorCount).escalate;
 
   const preferReasoning =
     mode === 'fix-bug' ||

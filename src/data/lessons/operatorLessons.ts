@@ -5,6 +5,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
     id: 6,
     shortLabel: 'Type Casts',
     title: 'Type Casting & Type Alignment (as)',
+    primarySkill: 'numeric-overflow-casts',
     sections: ['§8.2.15'],
     summary:
       'Convert values explicitly between primitive types using the as keyword—aligning mismatched integer widths, truncating floats to integers, and converting between u8, char, u32, and bool.',
@@ -187,6 +188,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
     id: 7,
     shortLabel: 'Comparisons',
     title: 'Comparison Operators',
+    primarySkill: 'operators-precedence-logic',
     sections: ['§8.2.8'],
     summary:
       'Turn any two values of the exact same type into a bool using equality (==, !=) and ordering (<, >, <=, >=)—across numbers, chars, booleans, tuples, and arrays.',
@@ -355,6 +357,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
     id: 8,
     shortLabel: 'Logical Ops',
     title: 'Logical & Boolean Operators',
+    primarySkill: 'operators-precedence-logic',
     sections: ['§8.2.4', '§8.2.8', '§8.2.9'],
     summary:
       'Combine and invert boolean conditions using logical NOT (!), short-circuit AND (&&), short-circuit OR (||), and eager boolean XOR (^), mastering operator precedence.',

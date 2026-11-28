@@ -35,6 +35,15 @@ export function createWorkbenchStore<T>(initialState: T): WorkbenchStore<T> {
     getState: () => state,
     setState: (next: T) => {
       if (Object.is(state, next)) return;
+      if (
+        state &&
+        next &&
+        typeof state === 'object' &&
+        typeof next === 'object' &&
+        shallowEqualRecord(state as object, next as object)
+      ) {
+        return;
+      }
       state = next;
       for (const listener of listeners) {
         listener();

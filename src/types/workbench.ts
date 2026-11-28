@@ -54,6 +54,8 @@ export interface LessonSpec {
   specTable: SpecRow[];
   starterCode: string;
   miniTasks: MiniTask[];
+  /** Canonical mastery skill domain credited when tasks in this lesson are verified. */
+  primarySkill: Exclude<DrillSkillFocus, 'auto'>;
   /** Default AI tutor guidance note for this lesson (automatically populates DEFAULT_CURRICULUM_RULES.lessonNotes). */
   coachNote: string;
   /** Keyword matcher used for cross-lesson Rust Reference retrieval in Ask-a-Quirk chat. */

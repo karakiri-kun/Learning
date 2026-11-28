@@ -5,6 +5,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
     id: 4,
     shortLabel: 'Tuples',
     title: 'Tuple Types & Unit Type',
+    primarySkill: 'tuple-shape-unit',
     sections: ['§10.1.6'],
     summary:
       'Group a fixed number of values of DIFFERENT types into one bundle—like pairing a score (u16), a letter grade (char), and a pass flag (bool) together.',
@@ -167,6 +168,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
     id: 5,
     shortLabel: 'Arrays',
     title: 'Fixed-Size Array Types',
+    primarySkill: 'array-types-bounds',
     sections: ['§10.1.7'],
     summary:
       'Store a fixed number of values that ALL share the exact same type in a row. Both the element type T and the exact count N are baked into the array\'s type [T; N].',

@@ -220,16 +220,18 @@ const UNSAFE_MACRO_NAMES = new Set([
   'asm!',
   'global_asm!',
   'llvm_asm!',
+  'macro_rules!',
+  'concat!',
 ]);
 
 const UNSAFE_LOCAL_HOST_PATTERNS: RegExp[] = [
-  // Direct or grouped std/core/alloc host/FFI/pointer/arch paths (including `use std::{fs}`, `::std::arch::asm!`)
-  /\b(?:std|core|alloc)\s*::\s*\{?[^;]*\b(?:fs|process|net|env|os|ffi|path|ptr|thread|arch|intrinsics)\b/,
-  // Compile-time file/env inclusion & inline assembly macros
-  /\b(?:include_str|include_bytes|include|env|option_env|asm|global_asm|llvm_asm)\s*!/,
-  // Low-level linker/symbol or file-path attributes (`#[link...]`, `#[export_name...]`, `#[no_mangle]`, `#[path = "..."]`)
-  /#\s*!?\s*\[\s*(?:link|link_name|link_section|export_name|no_mangle|path|proc_macro)\b/,
-  /#\s*!?\s*\[[^\]]*\b(?:path|export_name|link_section|link_name|no_mangle)\s*[=(,\]]/,
+  // Direct or grouped std/core/alloc host/FFI/pointer/arch/mem paths (including `use std::{fs}`, `::std::arch::asm!`)
+  /\b(?:std|core|alloc)\s*::\s*\{?[^;]*\b(?:fs|process|net|env|os|ffi|path|ptr|thread|arch|intrinsics|mem)\b/,
+  // Compile-time file/env inclusion, inline assembly, token-pasting, and custom macro definitions (macro bombs / bypasses)
+  /\b(?:include_str|include_bytes|include|env|option_env|asm|global_asm|llvm_asm|macro_rules|concat)\s*!/,
+  // Low-level linker/symbol, recursion/type-length exhaustion, or file-path attributes
+  /#\s*!?\s*\[\s*(?:link|link_name|link_section|export_name|no_mangle|path|proc_macro|macro_export|recursion_limit|type_length_limit)\b/,
+  /#\s*!?\s*\[[^\]]*\b(?:path|export_name|link_section|link_name|no_mangle|recursion_limit|type_length_limit)\s*[=(,\]]/,
   // External module declarations (`mod foo;`) that cause rustc to load other files from disk
   /\bmod\s+[a-zA-Z_][a-zA-Z0-9_]*\s*;/,
   // Crate/root aliasing (`use std as s;`, `use core as c;`)

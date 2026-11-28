@@ -1,0 +1,177 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import App from '../App';
+import { CompilerOutputView } from './CompilerOutputView';
+import { CurriculumRulesModal } from './CurriculumRulesModal';
+import { QuirkQAView } from './QuirkQAView';
+import { WorkbenchProvider } from '../context/WorkbenchContext';
+import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
+import { TOTAL_LESSONS, TOTAL_MINI_TASKS } from '../data/lessonRegistry';
+import type { WorkbenchProgressBackup } from '../utils/progressBackup';
+
+const noop = () => {};
+
+test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 12-lesson progress, and accessible splitters', () => {
+  const html = renderToStaticMarkup(React.createElement(App));
+  const visibleText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+  assert.match(visibleText, /Rust Beginner Workbench/);
+  assert.match(visibleText, /First Steps in Rust &amp; Booleans/);
+  assert.match(visibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}\\s+completed`));
+  assert.match(html, /role="tablist"/);
+  assert.match(html, /role="separator"/);
+  assert.match(visibleText, /Ready to compile with rustc/);
+});
+
+test('CompilerOutputView renders ready state, rustc error quick-card, and verified pass banners accurately', () => {
+  const readyHtml = renderToStaticMarkup(
+    React.createElement(CompilerOutputView, {
+      lessonId: 1,
+      isRunningRust: false,
+      executeResult: null,
+      isOutputStale: false,
+      diagnostics: [],
+      taskVerification: null,
+      activeDrill: null,
+      drillCheckResult: null,
+      hasNextTaskInLesson: false,
+      onLoadNextTask: noop,
+      isTutorLoading: false,
+      tutorLoadingMode: null,
+      liveStreamBody: '',
+      tutorStatusText: '',
+      tutorError: null,
+      errorExplanation: null,
+      onExplainError: noop,
+      onCheckDrillCode: noop,
+      onAskWhy: noop,
+      onJumpToLine: noop,
+    })
+  );
+  assert.match(readyHtml, /Ready to compile with rustc/);
+
+  const errorHtml = renderToStaticMarkup(
+    React.createElement(CompilerOutputView, {
+      lessonId: 6,
+      isRunningRust: false,
+      executeResult: {
+        success: false,
+        stdout: '',
+        stderr: 'error[E0604]: only `u8` can be cast as `char`, not `u16`\n --> src/main.rs:2:13',
+        durationMs: 42,
+      },
+      isOutputStale: false,
+      diagnostics: [
+        {
+          severity: 'error',
+          code: 'E0604',
+          message: 'only `u8` can be cast as `char`, not `u16`',
+          line: 2,
+        },
+      ],
+      taskVerification: null,
+      activeDrill: null,
+      drillCheckResult: null,
+      hasNextTaskInLesson: false,
+      onLoadNextTask: noop,
+      isTutorLoading: false,
+      tutorLoadingMode: null,
+      liveStreamBody: '',
+      tutorStatusText: '',
+      tutorError: null,
+      errorExplanation: null,
+      onExplainError: noop,
+      onCheckDrillCode: noop,
+      onAskWhy: noop,
+      onJumpToLine: noop,
+    })
+  );
+  assert.match(errorHtml, /E0604/);
+  assert.match(errorHtml, /Explain This Error for a Beginner/);
+
+  const passHtml = renderToStaticMarkup(
+    React.createElement(CompilerOutputView, {
+      lessonId: 9,
+      isRunningRust: false,
+      executeResult: {
+        success: true,
+        stdout: 'exact = true\n',
+        stderr: '',
+        durationMs: 18,
+      },
+      isOutputStale: false,
+      diagnostics: [],
+      taskVerification: {
+        taskId: 'l9-t1',
+        status: 'pass',
+        message: 'Step 1 passed! Dyadic fractions are exact in binary64.',
+        checks: [
+          { label: 'Compiles cleanly with rustc', passed: true },
+          { label: 'Demonstrates exact dyadic fraction addition', passed: true },
+        ],
+      },
+      activeDrill: null,
+      drillCheckResult: null,
+      hasNextTaskInLesson: true,
+      onLoadNextTask: noop,
+      isTutorLoading: false,
+      tutorLoadingMode: null,
+      liveStreamBody: '',
+      tutorStatusText: '',
+      tutorError: null,
+      errorExplanation: null,
+      onExplainError: noop,
+      onCheckDrillCode: noop,
+      onAskWhy: noop,
+      onJumpToLine: noop,
+    })
+  );
+  assert.match(passHtml, /Step 1 passed!/);
+  assert.match(passHtml, /exact = true/);
+});
+
+test('CurriculumRulesModal and QuirkQAView render cleanly with live curriculum metadata', () => {
+  const dummyBackup: WorkbenchProgressBackup = {
+    schema: 'rust-workbench-progress.v1',
+    exportedAt: new Date().toISOString(),
+    activeLessonId: 1,
+    completedLessons: [1],
+    completedTaskIds: ['l1-t1'],
+    codeByLesson: {},
+    codeByTaskId: {},
+    errorCountsByLesson: {},
+    quirkHistoryByLesson: {},
+    rules: DEFAULT_CURRICULUM_RULES,
+  };
+
+  const modalHtml = renderToStaticMarkup(
+    React.createElement(CurriculumRulesModal, {
+      isOpen: true,
+      rules: DEFAULT_CURRICULUM_RULES,
+      progressSummary: {
+        completedLessons: 1,
+        totalLessons: TOTAL_LESSONS,
+        completedTasks: 1,
+        totalTasks: TOTAL_MINI_TASKS,
+        savedQuirks: 0,
+      },
+      onExportProgress: () => dummyBackup,
+      onImportProgress: noop,
+      onResetAllProgress: noop,
+      onSave: noop,
+      onClose: noop,
+    })
+  );
+  assert.match(modalHtml, /Edit Curriculum Rules/);
+  assert.match(modalHtml, /Syntax Rules/);
+  assert.match(modalHtml, /Progress &amp; Data/);
+
+  const quirkHtml = renderToStaticMarkup(
+    React.createElement(WorkbenchProvider, null, React.createElement(QuirkQAView))
+  );
+  assert.match(quirkHtml, /Quirk &amp; Spec Chat/);
+  assert.match(quirkHtml, /IEEE 754-2019/);
+  assert.match(quirkHtml, new RegExp(DEFAULT_LESSONS[0].sections[0].replace('.', '\\.')));
+});

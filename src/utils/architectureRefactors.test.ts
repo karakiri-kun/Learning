@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import type { Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import {
   createShallowSelectorSnapshot,
   createWorkbenchStore,
@@ -17,17 +17,53 @@ import {
   sanitizeMentorSnapshot,
 } from '../../server/routes/mentorRoute';
 import {
+  MODEL_FAST,
+  MODEL_REASONING,
+  ModelCircuitBreaker,
+  scoreQuirkComplexity,
+  selectSmartModelRoute,
+} from '../../server/ai/routing';
+import {
+  formatAiTelemetrySummary,
+  getAiTelemetryReport,
+  recordAiUsage,
+  recordCacheHit,
+  recordCacheMiss,
+  recordDeterministicShortCircuit,
+  recordRouteSelection,
+  recordToolOutcome,
+  resetAiTelemetry,
+} from '../../server/ai/telemetry';
+import { parseStreamedCoachOutput } from '../../server/prompts/streamParsers';
+import { assertSafeServerBindConfig } from '../../server/middleware/security';
+import { containsUnsafeLocalHostOps } from '../../server/localRustc';
+import { createRateLimiter, type RateLimitStore } from '../../server/rateLimit';
+import {
   normalizeCurriculumRulesFields,
   validateCurriculumImport,
 } from './specGuard';
 import { sanitizeDrillConfig, sanitizeRules } from '../../server/prompts/sanitizers';
+import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
 import { TOTAL_LESSONS, TOTAL_MINI_TASKS } from '../data/lessonRegistry';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../data/mastery/metadata';
+import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
+import {
+  CURATED_EXACT_RECALL,
+  CURATED_EXPLAIN_WHY,
+  CURATED_SPOT_FAULT,
+  CURATED_VERDICT_BLITZ,
+} from '../data/mastery/campChallengeBank';
+import { auditCurriculumIntegrity } from './curriculumIntegrity';
 import {
   DIFFICULTY_TIER_KEYS,
+  LESSON_TO_PRIMARY_SKILL,
   NON_AUTO_SKILL_KEYS,
 } from './mastery/masteryModel';
-import { verifyMiniTask } from './taskVerifier';
+import {
+  getRegisteredMiniTaskVerifierIds,
+  hasMiniTaskVerifier,
+  verifyMiniTask,
+} from './taskVerifier';
 import type { RustExecuteResult } from '../types/workbench';
 
 function okExec(stdout: string): RustExecuteResult {
@@ -39,7 +75,7 @@ function okExec(stdout: string): RustExecuteResult {
   };
 }
 
-test('workbenchStore shallowEqualRecord and createShallowSelectorSnapshot isolate unrelated slice updates', () => {
+test('workbenchStore shallowEqualRecord, setState short-circuit, and createShallowSelectorSnapshot isolate updates', () => {
   assert.equal(shallowEqualRecord({ a: 1, b: 'x' }, { a: 1, b: 'x' }), true);
   assert.equal(shallowEqualRecord({ a: 1, b: 'x' }, { a: 1, b: 'y' }), false);
   assert.equal(shallowEqualRecord({ a: 1 }, { a: 1, b: undefined } as { a: number }), false);
@@ -71,6 +107,10 @@ test('workbenchStore shallowEqualRecord and createShallowSelectorSnapshot isolat
 
   const initialLesson = getLessonSlice();
   const initialDrawer = getDrawerSlice();
+
+  // Publishing a fresh object with shallow-identical fields must skip subscriber wakeups completely
+  store.setState({ lessonId: 1, code: 'fn main() {}', drawerOpen: false });
+  assert.equal(notifications, 0);
 
   // Updating code should notify subscribers, but neither lesson nor drawer slice references should change
   store.setState({ lessonId: 1, code: 'fn main() { println!("hi"); }', drawerOpen: false });
@@ -174,7 +214,7 @@ test('mentorRoute uses TOTAL_MINI_TASKS (36) and isValidLessonId instead of stal
   assert.match(prompt, new RegExp(`Lessons Completed: 2/${TOTAL_LESSONS} \\[1, 12\\]`));
 });
 
-test('curriculum rules normalization and skill/difficulty allowlists derive from single sources of truth', () => {
+test('curriculum rules normalization, derived primarySkill map, and deep curriculum integrity audit', () => {
   const rawRules = {
     allowedSyntax: ['let', '  println!  ', '<< / >>'],
     forbiddenConcepts: ['if', 'while'],
@@ -201,12 +241,233 @@ test('curriculum rules normalization and skill/difficulty allowlists derive from
   const expectedDifficulties = Object.keys(DIFFICULTY_META);
   assert.deepEqual([...DIFFICULTY_TIER_KEYS].sort(), expectedDifficulties.sort());
 
+  // LESSON_TO_PRIMARY_SKILL is derived directly from DEFAULT_LESSONS.primarySkill
+  for (const lesson of DEFAULT_LESSONS) {
+    assert.equal(LESSON_TO_PRIMARY_SKILL[lesson.id], lesson.primarySkill);
+  }
+
+  // Full cross-module audit including Training Camp banks & primarySkill sync passes cleanly
+  const allCampChallenges = [
+    ...CURATED_VERDICT_BLITZ,
+    ...CURATED_EXACT_RECALL,
+    ...CURATED_SPOT_FAULT,
+    ...CURATED_EXPLAIN_WHY,
+  ];
+  const liveIssues = auditCurriculumIntegrity({
+    lessons: DEFAULT_LESSONS,
+    rules: DEFAULT_CURRICULUM_RULES,
+    masteryQuestions: MASTERY_PREDICT_BANK,
+    hasTaskVerifier: hasMiniTaskVerifier,
+    registeredTaskVerifierIds: getRegisteredMiniTaskVerifierIds(),
+    campChallenges: allCampChallenges,
+    lessonPrimarySkills: LESSON_TO_PRIMARY_SKILL,
+  });
+  assert.deepEqual(liveIssues, []);
+
+  // Audit catches a synthetic Lesson 13 missing primarySkill attribution or stale Camp challenge ID
+  const brokenIssues = auditCurriculumIntegrity({
+    lessons: [
+      ...DEFAULT_LESSONS,
+      { ...DEFAULT_LESSONS[0], id: 13, primarySkill: '' as unknown as typeof DEFAULT_LESSONS[0]['primarySkill'] },
+    ],
+    rules: DEFAULT_CURRICULUM_RULES,
+    masteryQuestions: MASTERY_PREDICT_BANK,
+    hasTaskVerifier: hasMiniTaskVerifier,
+    registeredTaskVerifierIds: getRegisteredMiniTaskVerifierIds(),
+    campChallenges: [
+      { id: 'bad-camp', lessons: [999], skillFocus: 'mutability-shadowing' },
+    ],
+    lessonPrimarySkills: LESSON_TO_PRIMARY_SKILL,
+  });
+  assert.ok(brokenIssues.some((i) => i.message.includes('Lesson 13 is missing a valid primarySkill')));
+  assert.ok(brokenIssues.some((i) => i.message.includes('Training Camp challenge "bad-camp" references unknown lesson ID 999')));
+
   // Server drill sanitizer accepts every skill & difficulty from metadata
   for (const skill of expectedSkills) {
     const cfg = sanitizeDrillConfig({ skillFocus: skill, difficulty: 'core', lessonIds: [12] }, 1);
     assert.equal(cfg.skillFocus, skill);
     assert.deepEqual(cfg.lessonIds, [12]);
   }
+});
+
+test('multi-signal scoreQuirkComplexity avoids over-escalating simple why/cast questions while catching subtle questions', () => {
+  const breaker = new ModelCircuitBreaker(60_000, 2);
+
+  // Simple surface "why" or "cast" questions stay on MODEL_FAST (score = 1 < 2)
+  const simpleWhy = scoreQuirkComplexity('Why do I need a semicolon here?');
+  assert.equal(simpleWhy.escalate, false);
+  assert.equal(
+    selectSmartModelRoute({
+      mode: 'ask-quirk',
+      userQuestion: 'Why do I need a semicolon here?',
+      isContextDependent: false,
+      breaker,
+    })[0].model,
+    MODEL_FAST
+  );
+
+  const simpleCast = scoreQuirkComplexity('How do I cast a number?');
+  assert.equal(simpleCast.escalate, false);
+  assert.equal(
+    selectSmartModelRoute({
+      mode: 'ask-quirk',
+      userQuestion: 'How do I cast a number?',
+      isContextDependent: false,
+      breaker,
+    })[0].model,
+    MODEL_FAST
+  );
+
+  // Subtle technical question WITHOUT "why" escalates to MODEL_REASONING
+  const subtleBitPattern = scoreQuirkComplexity('What happens to 300_u16 as u8 bit pattern?');
+  assert.equal(subtleBitPattern.escalate, true);
+  assert.equal(
+    selectSmartModelRoute({
+      mode: 'ask-quirk',
+      userQuestion: 'What happens to 300_u16 as u8 bit pattern?',
+      isContextDependent: false,
+      breaker,
+    })[0].model,
+    MODEL_REASONING
+  );
+
+  // Deep conceptual "Why is char 4 bytes?" escalates to MODEL_REASONING
+  assert.equal(scoreQuirkComplexity('Why is char 4 bytes?').escalate, true);
+});
+
+test('AI telemetry report computes hit/routing percentages and formatAiTelemetrySummary stays concise', () => {
+  resetAiTelemetry();
+  recordCacheHit('explain');
+  recordCacheMiss('explain');
+  recordCacheHit('quirk');
+  recordRouteSelection(MODEL_FAST);
+  recordRouteSelection(MODEL_REASONING);
+  recordToolOutcome('turn1Pass');
+  recordDeterministicShortCircuit();
+  recordAiUsage({ promptTokenCount: 1200, candidatesTokenCount: 300 });
+
+  const report = getAiTelemetryReport();
+  assert.equal(report.derived.totalCacheLookups, 3);
+  assert.equal(report.derived.cacheHitRatePct, 66.7);
+  assert.equal(report.derived.totalRoutedRequests, 2);
+  assert.equal(report.derived.reasoningRoutePct, 50);
+  assert.equal(report.derived.totalTokens, 1500);
+
+  const line = formatAiTelemetrySummary(report);
+  assert.match(line, /hitRate=66\.7%/);
+  assert.match(line, /reasoningPct=50%/);
+  assert.match(line, /tokens\(in=1200, out=300\)/);
+  resetAiTelemetry();
+});
+
+test('parseStreamedCoachOutput handles markdown-decorated headers, outer fences, and accidental JSON fallback', () => {
+  const decorated = [
+    '```text',
+    '**TITLE:** Understanding Binary32 Subnormals',
+    '**VERDICT:** pass',
+    '### CITATIONS: IEEE 754 §3.4(d), §10.1.2',
+    '',
+    'When the biased exponent E is 0 and T != 0, the implicit leading bit flips from 1 to 0.',
+    '',
+    '### CHECKS:',
+    '- **[PASS]** Unpacks exponent E = 0',
+    '- **[PASS]** Prints smallest subnormal',
+    '',
+    '**HINTS:**',
+    '- Compare f32::from_bits(1) with f32::MIN_POSITIVE.',
+    '```',
+  ].join('\n');
+
+  const parsed = parseStreamedCoachOutput(decorated, 'check-code', ['IEEE 754 §3.4']);
+  assert.equal(parsed.title, 'Understanding Binary32 Subnormals');
+  assert.equal(parsed.verdict, 'pass');
+  assert.deepEqual(parsed.specCitations, ['IEEE 754 §3.4(d)', '§10.1.2']);
+  assert.equal(parsed.checks?.length, 2);
+  assert.equal(parsed.hints.length, 1);
+
+  const jsonFallback = parseStreamedCoachOutput(
+    JSON.stringify({
+      title: 'Signed Zero Bit Difference',
+      verdict: 'info',
+      specCitations: ['IEEE 754 §3.4(e)'],
+      explanation: '-0.0 and +0.0 compare equal under == but differ in sign bit.',
+      hints: ['Inspect (-0.0_f32).to_bits() vs (0.0_f32).to_bits().'],
+      followUpSuggestions: ['What does 1.0 / -0.0 produce?'],
+    }),
+    'ask-quirk',
+    ['IEEE 754 §3.4']
+  );
+  assert.equal(jsonFallback.title, 'Signed Zero Bit Difference');
+  assert.match(jsonFallback.explanation, /sign bit/);
+  assert.deepEqual(jsonFallback.followUpSuggestions, ['What does 1.0 / -0.0 produce?']);
+});
+
+test('fail-closed local-rustc bind guard, hardened static filter, and pluggable RateLimitStore work cleanly', async () => {
+  // 1. Fail-closed non-loopback bind guard
+  assert.deepEqual(
+    assertSafeServerBindConfig({ host: '127.0.0.1', explicit: false, localRustc: true }, {}),
+    { allowed: true, unsafeOverrideUsed: false }
+  );
+  assert.deepEqual(
+    assertSafeServerBindConfig({ host: '0.0.0.0', explicit: false, localRustc: false }, {}),
+    { allowed: true, unsafeOverrideUsed: false }
+  );
+  assert.throws(
+    () => assertSafeServerBindConfig({ host: '0.0.0.0', explicit: true, localRustc: true }, {}),
+    /Refusing to bind non-loopback host/
+  );
+  assert.deepEqual(
+    assertSafeServerBindConfig(
+      { host: '0.0.0.0', explicit: true, localRustc: true },
+      { ALLOW_UNSAFE_LOCAL_RUSTC_NON_LOOPBACK: 'true' }
+    ),
+    { allowed: true, unsafeOverrideUsed: true }
+  );
+
+  // 2. Hardened localRustc static safety filter blocks macro bombs, concat!, recursion limits, and std::mem
+  assert.equal(containsUnsafeLocalHostOps('macro_rules! bomb { () => {}; } fn main() {}'), true);
+  assert.equal(containsUnsafeLocalHostOps('fn main() { let s = concat!("a", "b"); println!("{s}"); }'), true);
+  assert.equal(containsUnsafeLocalHostOps('#![recursion_limit = "999999"] fn main() {}'), true);
+  assert.equal(containsUnsafeLocalHostOps('fn main() { let _ = std::mem::size_of::<u8>(); }'), true);
+  assert.equal(containsUnsafeLocalHostOps('fn main() { let x: f32 = 1.5; println!("{:08x}", x.to_bits()); }'), false);
+
+  // 3. Pluggable async RateLimitStore boundary
+  let calls = 0;
+  const asyncStore: RateLimitStore = {
+    async consume() {
+      calls += 1;
+      return calls <= 1 ? { allowed: true } : { allowed: false, retryAfterSec: 9 };
+    },
+  };
+  const limiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: 1,
+    message: 'Too fast',
+    store: asyncStore,
+  });
+
+  const runReq = () =>
+    new Promise<{ status: number; retryAfter?: string }>((resolve) => {
+      let retryAfter: string | undefined;
+      const req = { ip: '127.0.0.1', socket: { remoteAddress: '127.0.0.1' } } as Request;
+      const res = {
+        setHeader(name: string, value: string) {
+          if (name === 'Retry-After') retryAfter = value;
+        },
+        status(code: number) {
+          return {
+            json() {
+              resolve({ status: code, retryAfter });
+            },
+          };
+        },
+      } as unknown as Response;
+      const next: NextFunction = () => resolve({ status: 200 });
+      limiter(req, res, next);
+    });
+
+  assert.deepEqual(await runReq(), { status: 200 });
+  assert.deepEqual(await runReq(), { status: 429, retryAfter: '9' });
 });
 
 test('compoundVerifiers accept flexible valid Rust solutions with suffixed literals and variable indirection', () => {

@@ -153,6 +153,33 @@ export function resolveServerHost(
 }
 
 /**
+ * Fail-closed startup guard: when `RUST_LOCAL_EXECUTION=true`, refuses to bind a non-loopback
+ * interface (e.g. `--host 0.0.0.0` or `HOST=0.0.0.0`) unless the operator explicitly sets
+ * `ALLOW_UNSAFE_LOCAL_RUSTC_NON_LOOPBACK=true`.
+ */
+export function assertSafeServerBindConfig(
+  bindConfig: { host: string; explicit: boolean; localRustc: boolean },
+  env: NodeJS.ProcessEnv = process.env
+): { allowed: true; unsafeOverrideUsed: boolean } {
+  if (!bindConfig.localRustc) {
+    return { allowed: true, unsafeOverrideUsed: false };
+  }
+  const normalizedHost = bindConfig.host.trim().toLowerCase();
+  const isLoopbackHost = isLoopbackAddress(normalizedHost) || normalizedHost === 'localhost';
+  if (isLoopbackHost) {
+    return { allowed: true, unsafeOverrideUsed: false };
+  }
+  const allowUnsafe = env.ALLOW_UNSAFE_LOCAL_RUSTC_NON_LOOPBACK?.trim().toLowerCase() === 'true';
+  if (allowUnsafe) {
+    return { allowed: true, unsafeOverrideUsed: true };
+  }
+  throw new Error(
+    `Refusing to bind non-loopback host "${bindConfig.host}" while RUST_LOCAL_EXECUTION=true. ` +
+      'Bind 127.0.0.1/localhost (recommended), disable RUST_LOCAL_EXECUTION, or explicitly acknowledge the risk with ALLOW_UNSAFE_LOCAL_RUSTC_NON_LOOPBACK=true.'
+  );
+}
+
+/**
  * Defense-in-depth middleware for `/api/rust/*`:
  * Whenever local `rustc` execution is enabled, blocks any non-loopback TCP peer AND any
  * proxied request carrying `X-Forwarded-For` / `Forwarded` headers so host code execution

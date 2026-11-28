@@ -1,3 +1,4 @@
+import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/mastery/metadata.ts';
 import type {
   ActiveDrillContext,
@@ -54,20 +55,17 @@ export const VALID_SKILL_FOCUS_KEYS = new Set<Exclude<DrillSkillFocus, 'auto'>>(
   NON_AUTO_SKILL_KEYS
 );
 
-export const LESSON_TO_PRIMARY_SKILL: Record<number, Exclude<DrillSkillFocus, 'auto'>> = {
-  1: 'mutability-shadowing',
-  2: 'numeric-overflow-casts',
-  3: 'unicode-scalars',
-  4: 'tuple-shape-unit',
-  5: 'array-types-bounds',
-  6: 'numeric-overflow-casts',
-  7: 'operators-precedence-logic',
-  8: 'operators-precedence-logic',
-  9: 'ieee754-formats-bits',
-  10: 'ieee754-formats-bits',
-  11: 'ieee754-formats-bits',
-  12: 'ieee754-formats-bits',
-};
+/**
+ * Derived directly from `DEFAULT_LESSONS` (`LessonSpec.primarySkill`) so adding or
+ * restructuring lessons can never silently fall out of sync with mastery attribution.
+ */
+export const LESSON_TO_PRIMARY_SKILL: Readonly<Record<number, Exclude<DrillSkillFocus, 'auto'>>> =
+  Object.freeze(
+    Object.fromEntries(DEFAULT_LESSONS.map((lesson) => [lesson.id, lesson.primarySkill])) as Record<
+      number,
+      Exclude<DrillSkillFocus, 'auto'>
+    >
+  );
 
 export type SkillMasteryTier =
   | 'untested'

@@ -3,50 +3,18 @@ import {
   useContext,
   useMemo,
   useSyncExternalStore,
-  type Dispatch,
-  type SetStateAction,
 } from 'react';
 import { DEFAULT_LESSONS } from '../data/curriculum';
-import type { LeftPaneTab } from '../components/LessonPane';
-import type { AskQuirkOptions, useTutorCoach } from '../hooks/useTutorCoach';
+import type { useTutorCoach } from '../hooks/useTutorCoach';
 import type { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
 import type { useRustRunner } from '../hooks/useRustRunner';
 import type { useMasteryMentor } from '../hooks/useMasteryMentor';
 import type { usePostRunVerifier } from '../hooks/usePostRunVerifier';
 import type { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
-import type { NextBestAction } from '../utils/learningCompass';
-import type { CampFrontierProgress } from '../utils/masteryEngine';
-import type {
-  MentorAction,
-  MentorLearnerSnapshot,
-  MentorMessage,
-  MentorNudge,
-} from '../utils/mentorEngine';
+import type { MentorLearnerSnapshot, MentorNudge } from '../utils/mentorEngine';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { ForbiddenMatch } from '../utils/specGuard';
-import type {
-  ActiveDragHandle,
-  ResolvedDesktopGridLayout,
-  WorkspaceFocusMode,
-} from '../utils/workspaceLayout';
-import type {
-  ActiveDrillContext,
-  ActiveTaskSpecContext,
-  CurriculumRules,
-  DrillConfig,
-  LessonSpec,
-  MasteryNavigationRequest,
-  MasteryStats,
-  MiniTask,
-  PredictQuestion,
-  QuirkQAItem,
-  RustcDiagnostic,
-  RustExecuteResult,
-  RustRuntimeInfo,
-  TaskVerificationResult,
-  TutorMode,
-  TutorResponse,
-} from '../types/workbench';
+import type { MiniTask, RustcDiagnostic, RustRuntimeInfo } from '../types/workbench';
 import type { useWorkbenchLayout } from './useWorkbenchLayout';
 import type { useWorkbenchHandlers } from './useWorkbenchHandlers';
 import { createShallowSelectorSnapshot, type WorkbenchStore } from './workbenchStore';
@@ -79,227 +47,6 @@ export interface WorkbenchRootState {
   handleLoadMiniTask: (task: MiniTask) => void;
   handleLoadPracticeCode: (code: string, title: string) => void;
 }
-
-export interface ShellStateValue {
-  totalLessons: number;
-  completedLessonsCount: number;
-  isMentorOpen: boolean;
-  isRulesModalOpen: boolean;
-  isDesktop: boolean;
-  isLgDesktop: boolean;
-  mobilePane: 'lesson' | 'editor' | 'output';
-  setMobilePane: Dispatch<SetStateAction<'lesson' | 'editor' | 'output'>>;
-  focusMode: WorkspaceFocusMode;
-  leftPanePct: number;
-  setLeftPanePct: Dispatch<SetStateAction<number>>;
-  resetLeftPanePct: () => void;
-  mentorWidthPx: number;
-  setMentorWidthPx: Dispatch<SetStateAction<number>>;
-  resetMentorWidthPx: () => void;
-  editorSplitPct: number;
-  setEditorSplitPct: Dispatch<SetStateAction<number>>;
-  activeDragHandle: ActiveDragHandle;
-  setActiveDragHandle: Dispatch<SetStateAction<ActiveDragHandle>>;
-  desktopGridLayout: ResolvedDesktopGridLayout;
-  handleToggleMentor: () => void;
-  handleOpenRulesModal: () => void;
-}
-
-export interface LessonPaneStateValue {
-  paneTab: LeftPaneTab;
-  onPaneTabChange: (tab: LeftPaneTab) => void;
-  lesson: LessonSpec;
-  lessons: LessonSpec[];
-  completedLessons: number[];
-  totalLessons: number;
-  nextLessonLabel: string | null;
-  customNote: string;
-  isLessonCompleted: boolean;
-  completedTaskIds: string[];
-  activeTaskId: string | null;
-  modifiedLessonIds: ReadonlySet<number>;
-  errorCountsByLesson: Record<number, Record<string, number>>;
-  lessonErrorCounts: Record<string, number>;
-  masteryStats: MasteryStats;
-  taskAttemptsById: Record<string, number>;
-  syntaxHintUsedTaskIds: string[];
-  nextBestAction: NextBestAction | null;
-  onSelectLesson: (id: number) => void;
-  onPrefetchLesson: (id: number) => void;
-  onClearErrorCounts: () => void;
-  onToggleLessonComplete: (lessonId?: number) => void;
-  onToggleTaskComplete: (taskId: string) => void;
-  onLoadMiniTask: (task: MiniTask) => void;
-  onLoadLessonStarter: () => void;
-  onPrefetchCode: (code: string) => void;
-  onNextLesson: () => void;
-  onVerifyLessonMastery: () => void;
-  onExecuteNextBestAction: (action: NextBestAction) => void;
-  onSyntaxHintRevealed: (taskId: string) => void;
-  isPaneExpanded: boolean;
-  onToggleExpandPane: () => void;
-}
-
-export interface MasteryPaneStateValue {
-  activeLesson: LessonSpec;
-  lessons: LessonSpec[];
-  completedLessons: number[];
-  errorCountsByLesson: Record<number, Record<string, number>>;
-  masteryStats: MasteryStats;
-  onUpdateMasteryStats: Dispatch<SetStateAction<MasteryStats>>;
-  campFrontier: CampFrontierProgress;
-  onUpdateCampFrontier: Dispatch<SetStateAction<CampFrontierProgress>>;
-  aiPredictQuestions: PredictQuestion[];
-  onAddAiPredictQuestion: (question: PredictQuestion) => void;
-  drillConfig: DrillConfig;
-  isTutorLoading: boolean;
-  tutorLoadingMode: TutorMode | null;
-  tutorError: string | null;
-  drillResponse: TutorResponse | null;
-  drillCheckResult: TutorResponse | null;
-  activeDrill: ActiveDrillContext | null;
-  activeTaskSpec: ActiveTaskSpecContext | null;
-  onDrillConfigChange: Dispatch<SetStateAction<DrillConfig>>;
-  onRunDrill: (
-    mode: 'scratch-challenge' | 'fix-bug' | 'check-code',
-    configOverride?: DrillConfig
-  ) => void;
-  onPrefetchSingleDrill: (
-    mode: 'scratch-challenge' | 'fix-bug',
-    config?: DrillConfig
-  ) => void;
-  onCancelTutor: () => void;
-  onLoadDrillCode: (code: string, title: string, drillContext?: ActiveDrillContext) => void;
-  onSelectActiveDrillPreview: () => void;
-  onLoadPracticeCode: (code: string, title: string) => void;
-  onGeneratePredictQuiz: (
-    config: DrillConfig,
-    previousTitles: string[]
-  ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
-  navigationRequest: MasteryNavigationRequest | null;
-}
-
-export interface QuirkPaneStateValue {
-  lesson: LessonSpec;
-  isQuirkLoading: boolean;
-  pendingQuirkQuestion: string;
-  quirkError: string | null;
-  quirkHistory: QuirkQAItem[];
-  allQuirkHistory: QuirkQAItem[];
-  prefillRequest: { text: string; seq: number } | null;
-  onAskQuirk: (question: string, options?: AskQuirkOptions) => void;
-  onClearQuirkHistory: (scope?: 'lesson' | 'all') => void;
-  onCancelQuirk: () => void;
-  onEscalateToMentor: (prompt: string) => void;
-}
-
-export interface EditorPaneStateValue {
-  sessionKey: string;
-  code: string;
-  activeContextLabel: string;
-  isRunning: boolean;
-  diagnostics: RustcDiagnostic[];
-  specWarnings: ForbiddenMatch[];
-  jumpRequest: { line: number; seq: number } | null;
-  resetEpoch: number;
-  rustRuntime: RustRuntimeInfo;
-  preFlightSuppression: 'none' | 'quick-fixes' | 'all';
-  canRestoreLastPass: boolean;
-  onChange: (nextCode: string) => void;
-  onRun: () => void;
-  onFormat: () => void;
-  onReset: () => void;
-  onRestoreLastPass: () => void;
-  onAskCoach: () => void;
-  isEditorExpanded: boolean;
-  onToggleExpandEditor: () => void;
-}
-
-export interface CoachOutputStateValue {
-  lesson: LessonSpec;
-  rustRuntime: RustRuntimeInfo;
-  isRunningRust: boolean;
-  runSeq: number;
-  executeResult: RustExecuteResult | null;
-  isOutputStale: boolean;
-  diagnostics: RustcDiagnostic[];
-  taskVerification: TaskVerificationResult | null;
-  hasNextTaskInLesson: boolean;
-  onLoadNextTask: () => void;
-  onVerifyLessonMastery: () => void;
-  isTutorLoading: boolean;
-  tutorLoadingMode: TutorMode | null;
-  tutorError: string | null;
-  errorExplanation: TutorResponse | null;
-  drillCheckResult: TutorResponse | null;
-  activeDrill: ActiveDrillContext | null;
-  onExplainError: () => void;
-  onCheckDrillCode: () => void;
-  onOpenQuirkChat: (prefillQuestion: string) => void;
-  onCancelTutor: () => void;
-  onJumpToLine: (line: number) => void;
-}
-
-export interface MentorDrawerStateValue {
-  isOpen: boolean;
-  onClose: () => void;
-  snapshot: MentorLearnerSnapshot;
-  nudge: MentorNudge | null;
-  messages: MentorMessage[];
-  isLoading: boolean;
-  error: string | null;
-  lastFailedPrompt: string | null;
-  onSendMessage: (message: string) => void;
-  onCancel: () => void;
-  onClearHistory: () => void;
-  onRetry: () => void;
-  onExecuteAction: (action: MentorAction) => void;
-}
-
-export interface RulesModalStateValue {
-  isOpen: boolean;
-  rules: CurriculumRules;
-  progressSummary: {
-    completedLessons: number;
-    totalLessons: number;
-    completedTasks: number;
-    totalTasks: number;
-    savedQuirks: number;
-  };
-  onExportProgress: () => WorkbenchProgressBackup;
-  onImportProgress: (backup: WorkbenchProgressBackup) => void;
-  onResetAllProgress: () => void;
-  onSave: Dispatch<SetStateAction<CurriculumRules>>;
-  onClose: () => void;
-}
-
-export interface TutorStreamContextValue {
-  streamingText: string;
-  tutorStatusText: string;
-}
-
-export interface QuirkStreamContextValue {
-  quirkStreamingText: string;
-  quirkStatusText: string;
-}
-
-export interface MentorStreamContextValue {
-  mentorStreamingText: string;
-  mentorStatusText: string;
-}
-
-export const DEFAULT_TUTOR_STREAM: TutorStreamContextValue = {
-  streamingText: '',
-  tutorStatusText: '',
-};
-export const DEFAULT_QUIRK_STREAM: QuirkStreamContextValue = {
-  quirkStreamingText: '',
-  quirkStatusText: '',
-};
-export const DEFAULT_MENTOR_STREAM: MentorStreamContextValue = {
-  mentorStreamingText: '',
-  mentorStatusText: '',
-};
 
 export const WorkbenchStoreContext =
   createContext<WorkbenchStore<WorkbenchRootState> | null>(null);
@@ -337,7 +84,11 @@ function useOptionalSlice<S extends object>(
   );
 }
 
-const selectShellState = (s: WorkbenchRootState): ShellStateValue => ({
+/**
+ * Single-definition slice selectors — each exported slice type is derived directly via
+ * `ReturnType<typeof select...>` so adding UI state requires editing only one place.
+ */
+const selectShellState = (s: WorkbenchRootState) => ({
   totalLessons: DEFAULT_LESSONS.length,
   completedLessonsCount: s.progress.completedLessons.length,
   isMentorOpen: s.isMentorOpen,
@@ -362,7 +113,7 @@ const selectShellState = (s: WorkbenchRootState): ShellStateValue => ({
   handleOpenRulesModal: s.handlers.handleOpenRulesModal,
 });
 
-const selectLessonPaneState = (s: WorkbenchRootState): LessonPaneStateValue => ({
+const selectLessonPaneState = (s: WorkbenchRootState) => ({
   paneTab: s.nav.leftPaneTab,
   onPaneTabChange: s.nav.handleLeftPaneTabChange,
   lesson: s.progress.activeLesson,
@@ -397,7 +148,7 @@ const selectLessonPaneState = (s: WorkbenchRootState): LessonPaneStateValue => (
   onToggleExpandPane: s.layout.toggleLeftFocus,
 });
 
-const selectMasteryPaneState = (s: WorkbenchRootState): MasteryPaneStateValue => ({
+const selectMasteryPaneState = (s: WorkbenchRootState) => ({
   activeLesson: s.progress.activeLesson,
   lessons: DEFAULT_LESSONS,
   completedLessons: s.progress.completedLessons,
@@ -427,7 +178,7 @@ const selectMasteryPaneState = (s: WorkbenchRootState): MasteryPaneStateValue =>
   navigationRequest: s.nav.masteryNavRequest,
 });
 
-const selectQuirkPaneState = (s: WorkbenchRootState): QuirkPaneStateValue => ({
+const selectQuirkPaneState = (s: WorkbenchRootState) => ({
   lesson: s.progress.activeLesson,
   isQuirkLoading: s.coach.isQuirkLoading,
   pendingQuirkQuestion: s.coach.pendingQuirkQuestion,
@@ -441,7 +192,7 @@ const selectQuirkPaneState = (s: WorkbenchRootState): QuirkPaneStateValue => ({
   onEscalateToMentor: s.handlers.handleEscalateQuirkToMentor,
 });
 
-const selectEditorPaneState = (s: WorkbenchRootState): EditorPaneStateValue => ({
+const selectEditorPaneState = (s: WorkbenchRootState) => ({
   sessionKey: `${s.progress.activeLesson.id}:${s.progress.activeTaskMeta.id ?? s.progress.activeTaskMeta.label}`,
   code: s.progress.currentCode,
   activeContextLabel: s.progress.activeTaskMeta.label,
@@ -463,7 +214,7 @@ const selectEditorPaneState = (s: WorkbenchRootState): EditorPaneStateValue => (
   onToggleExpandEditor: s.layout.toggleEditorFocus,
 });
 
-const selectCoachOutputState = (s: WorkbenchRootState): CoachOutputStateValue => ({
+const selectCoachOutputState = (s: WorkbenchRootState) => ({
   lesson: s.progress.activeLesson,
   rustRuntime: s.rustRuntime,
   isRunningRust: s.runner.isRunningRust,
@@ -488,7 +239,7 @@ const selectCoachOutputState = (s: WorkbenchRootState): CoachOutputStateValue =>
   onJumpToLine: s.handlers.handleJumpToLine,
 });
 
-const selectMentorDrawerState = (s: WorkbenchRootState): MentorDrawerStateValue => ({
+const selectMentorDrawerState = (s: WorkbenchRootState) => ({
   isOpen: s.isMentorOpen,
   onClose: s.handlers.handleCloseMentor,
   snapshot: s.mentorSnapshot,
@@ -504,7 +255,7 @@ const selectMentorDrawerState = (s: WorkbenchRootState): MentorDrawerStateValue 
   onExecuteAction: s.nav.handleExecuteMentorAction,
 });
 
-const selectRulesModalState = (s: WorkbenchRootState): RulesModalStateValue => ({
+const selectRulesModalState = (s: WorkbenchRootState) => ({
   isOpen: s.isRulesModalOpen,
   rules: s.progress.rules,
   progressSummary: s.progress.progressSummary,
@@ -515,20 +266,45 @@ const selectRulesModalState = (s: WorkbenchRootState): RulesModalStateValue => (
   onClose: s.handlers.handleCloseRulesModal,
 });
 
-const selectTutorStream = (s: WorkbenchRootState): TutorStreamContextValue => ({
+const selectTutorStream = (s: WorkbenchRootState) => ({
   streamingText: s.coach.streamingText,
   tutorStatusText: s.coach.tutorStatusText,
 });
 
-const selectQuirkStream = (s: WorkbenchRootState): QuirkStreamContextValue => ({
+const selectQuirkStream = (s: WorkbenchRootState) => ({
   quirkStreamingText: s.coach.quirkStreamingText,
   quirkStatusText: s.coach.quirkStatusText,
 });
 
-const selectMentorStream = (s: WorkbenchRootState): MentorStreamContextValue => ({
+const selectMentorStream = (s: WorkbenchRootState) => ({
   mentorStreamingText: s.mentor.streamingText,
   mentorStatusText: s.mentor.statusText,
 });
+
+export type ShellStateValue = ReturnType<typeof selectShellState>;
+export type LessonPaneStateValue = ReturnType<typeof selectLessonPaneState>;
+export type MasteryPaneStateValue = ReturnType<typeof selectMasteryPaneState>;
+export type QuirkPaneStateValue = ReturnType<typeof selectQuirkPaneState>;
+export type EditorPaneStateValue = ReturnType<typeof selectEditorPaneState>;
+export type CoachOutputStateValue = ReturnType<typeof selectCoachOutputState>;
+export type MentorDrawerStateValue = ReturnType<typeof selectMentorDrawerState>;
+export type RulesModalStateValue = ReturnType<typeof selectRulesModalState>;
+export type TutorStreamContextValue = ReturnType<typeof selectTutorStream>;
+export type QuirkStreamContextValue = ReturnType<typeof selectQuirkStream>;
+export type MentorStreamContextValue = ReturnType<typeof selectMentorStream>;
+
+export const DEFAULT_TUTOR_STREAM: TutorStreamContextValue = {
+  streamingText: '',
+  tutorStatusText: '',
+};
+export const DEFAULT_QUIRK_STREAM: QuirkStreamContextValue = {
+  quirkStreamingText: '',
+  quirkStatusText: '',
+};
+export const DEFAULT_MENTOR_STREAM: MentorStreamContextValue = {
+  mentorStreamingText: '',
+  mentorStatusText: '',
+};
 
 export function useShellState(): ShellStateValue {
   return useRequiredSlice('useShellState', selectShellState);

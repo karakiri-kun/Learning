@@ -8,30 +8,17 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { DEFAULT_LESSONS } from '../data/curriculum';
-import { getAdjacentLessons } from '../data/lessonRegistry';
-import { detectForbiddenRustConcepts } from '../utils/specGuard';
-import { parseRustcStderr } from '../utils/rustcParser';
 import { formatRustCode } from '../utils/rustFormatter';
-import { buildDrillPassingKey, normalizeRustCacheKey } from '../utils/codeCacheKey';
-import { buildMentorLearnerSnapshot, computeMentorNudge } from '../utils/mentorEngine';
 import { DEFAULT_RUST_RUNTIME, fetchRustRuntimeInfo } from '../utils/rustExecuteClient';
 import { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
-import { useRustRunner } from '../hooks/useRustRunner';
-import { useTutorCoach } from '../hooks/useTutorCoach';
 import { useMasteryMentor } from '../hooks/useMasteryMentor';
-import { usePostRunVerifier } from '../hooks/usePostRunVerifier';
 import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
-import type {
-  ActiveDrillContext,
-  MiniTask,
-  RustExecuteResult,
-  RustRuntimeInfo,
-  TutorResponse,
-} from '../types/workbench';
+import type { MiniTask, RustRuntimeInfo } from '../types/workbench';
 import { useWorkbenchLayout } from './useWorkbenchLayout';
 import { useWorkbenchHandlers } from './useWorkbenchHandlers';
+import { useWorkbenchExecutionCoach } from './useWorkbenchExecutionCoach';
+import { useWorkbenchDerivedState } from './useWorkbenchDerivedState';
 import { createWorkbenchStore, type WorkbenchStore } from './workbenchStore';
 import {
   WorkbenchStoreContext,
@@ -92,7 +79,6 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     activeLesson,
     completedLessons,
     completedTaskIds,
-    codeByLesson,
     setCodeByLesson,
     codeByTaskId,
     setCodeByTaskId,
@@ -103,27 +89,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     setActiveDrill,
     setDrillResponse,
     errorCountsByLesson,
-    weakErrorCodes,
     rules,
-    rulesFingerprint,
     setEditorSplitPct,
-    allQuirkHistory,
-    recentDrillTitlesByLesson,
     masteryStats,
-    syntaxHintUsedTaskIds,
-    taskAttemptsById,
-    lastPassingCodeByTaskId,
-    learnerProgress,
-    addQuirkQA,
-    recordDrillTitle,
-    recordDrillPass,
-    recordPassingSnippet,
-    markSyntaxHintUsed,
-    incrementTaskAttempt,
-    clearTaskAttemptMeta,
-    recordDiagnosticsForAdaptiveDrills,
-    decayResolvedErrorCounts,
-    markTaskAndLessonPassed,
     exportProgress,
     applyImportedProgress,
     resetAllStoredProgress,
@@ -151,150 +119,6 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const warmedLessonsRef = useRef<Set<number>>(new Set());
-  const latestCodeRef = useRef<string>(currentCode);
-  latestCodeRef.current = currentCode;
-  const codeByTaskIdRef = useRef<Record<string, string>>(codeByTaskId);
-  codeByTaskIdRef.current = codeByTaskId;
-
-  const deferredCode = useDeferredValue(currentCode);
-  const specWarnings = useMemo(() => detectForbiddenRustConcepts(deferredCode), [deferredCode]);
-
-  const modifiedLessonIdsKey = useMemo(() => {
-    const ids: number[] = [];
-    for (const lesson of DEFAULT_LESSONS) {
-      const candidate = lesson.id === activeLesson.id ? deferredCode : codeByLesson[lesson.id];
-      if (
-        typeof candidate === 'string' &&
-        normalizeRustCacheKey(candidate) !== normalizeRustCacheKey(lesson.starterCode)
-      ) {
-        ids.push(lesson.id);
-      }
-    }
-    return ids.join(',');
-  }, [activeLesson.id, codeByLesson, deferredCode]);
-
-  const modifiedLessonIds = useMemo<ReadonlySet<number>>(
-    () => new Set(modifiedLessonIdsKey ? modifiedLessonIdsKey.split(',').map(Number) : []),
-    [modifiedLessonIdsKey]
-  );
-
-  const tutorBridgeRef = useRef<{
-    prefetchScratch: () => void;
-    setDrillCheckResult: (resp: TutorResponse | null) => void;
-    checkDrillAfterRun: (
-      codeRan: string,
-      result: RustExecuteResult,
-      drill: ActiveDrillContext
-    ) => void;
-    clearCoachUiOnRun: () => void;
-  }>({
-    prefetchScratch: () => {},
-    setDrillCheckResult: () => {},
-    checkDrillAfterRun: () => {},
-    clearCoachUiOnRun: () => {},
-  });
-
-  const verifier = usePostRunVerifier({
-    activeLesson,
-    activeTaskId: activeTaskMeta.id,
-    activeDrill,
-    taskAttemptsById,
-    syntaxHintUsedTaskIds,
-    setRustRuntime,
-    incrementTaskAttempt,
-    markSyntaxHintUsed,
-    clearTaskAttemptMeta,
-    recordDiagnosticsForAdaptiveDrills,
-    decayResolvedErrorCounts,
-    markTaskAndLessonPassed,
-    onPrefetchScratchDrill: () => tutorBridgeRef.current.prefetchScratch(),
-    onSetDrillCheckResult: (resp) => tutorBridgeRef.current.setDrillCheckResult(resp),
-    onCheckDrillAfterRun: (codeRan, result, drill) =>
-      tutorBridgeRef.current.checkDrillAfterRun(codeRan, result, drill),
-  });
-
-  const mobilePaneSetterRef = useRef<(pane: 'lesson' | 'editor' | 'output') => void>(() => {});
-  const handleBeforeRustRun = useCallback(() => {
-    mobilePaneSetterRef.current('output');
-    verifier.setTaskVerification(null);
-    tutorBridgeRef.current.clearCoachUiOnRun();
-  }, [verifier]);
-
-  const runner = useRustRunner({
-    latestCodeRef,
-    rustEdition: rustRuntime.rustEdition,
-    onBeforeRun: handleBeforeRustRun,
-    onAfterRun: verifier.applyPostRunVerification,
-  });
-
-  const diagnostics = useMemo(
-    () => (runner.executeResult?.stderr ? parseRustcStderr(runner.executeResult.stderr) : []),
-    [runner.executeResult]
-  );
-
-  const isOutputStale = useMemo(() => {
-    if (!runner.executeResult || runner.lastCompiledCode === null) return false;
-    return normalizeRustCacheKey(deferredCode) !== normalizeRustCacheKey(runner.lastCompiledCode);
-  }, [runner.executeResult, runner.lastCompiledCode, deferredCode]);
-
-  const handleDrillPassed = useCallback(
-    (drill: ActiveDrillContext, codeChecked: string) => {
-      recordDrillPass(drill);
-      if (codeChecked && codeChecked.trim()) {
-        recordPassingSnippet(buildDrillPassingKey(drill), codeChecked);
-      }
-    },
-    [recordDrillPass, recordPassingSnippet]
-  );
-
-  const coach = useTutorCoach({
-    activeLesson,
-    rules,
-    rulesFingerprint,
-    latestCodeRef,
-    executeResult: runner.executeResult,
-    lastCompiledCode: runner.lastCompiledCode,
-    isOutputStale,
-    activeDrill,
-    activeTaskSpec: verifier.activeTaskSpec,
-    weakErrorCodes,
-    errorCountsByLesson,
-    recentDrillTitlesByLesson,
-    learnerProgress,
-    onSetDrillResponse: setDrillResponse,
-    onAddQuirkQA: addQuirkQA,
-    onRecordDrillTitle: recordDrillTitle,
-    onDrillPassed: handleDrillPassed,
-    onExecStreamEvent: runner.applyExternalExecResult,
-  });
-
-  tutorBridgeRef.current = {
-    prefetchScratch: () => coach.prefetchSingleDrill('scratch-challenge'),
-    setDrillCheckResult: coach.setDrillCheckResult,
-    checkDrillAfterRun: (codeRan, result, drill) => {
-      void coach.callTutorStream('check-code', {
-        code: codeRan,
-        execResult: result,
-        activeDrill: drill,
-      });
-    },
-    clearCoachUiOnRun: () => {
-      coach.setErrorExplanation(null);
-      coach.setDrillCheckResult(null);
-      coach.setTutorError(null);
-    },
-  };
-
-  useEffect(() => {
-    if ((!coach.isTutorLoading && !coach.isQuirkLoading) || isRulesModalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') coach.abortAllTutor();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [coach.isTutorLoading, coach.isQuirkLoading, isRulesModalOpen, coach.abortAllTutor]);
-
   useEffect(() => {
     if (isRulesModalOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -307,25 +131,28 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isRulesModalOpen]);
 
-  useEffect(() => {
-    if (warmedLessonsRef.current.has(activeLesson.id)) return;
-    const timer = window.setTimeout(() => {
-      warmedLessonsRef.current.add(activeLesson.id);
-      runner.warmSnippetsOnServer([
-        activeLesson.starterCode,
-        ...activeLesson.miniTasks.map((t) => t.starterCode),
-      ]);
-    }, 450);
-    return () => window.clearTimeout(timer);
-  }, [activeLesson, runner.warmSnippetsOnServer]);
+  const latestCodeRef = useRef<string>(currentCode);
+  latestCodeRef.current = currentCode;
+  const codeByTaskIdRef = useRef<Record<string, string>>(codeByTaskId);
+  codeByTaskIdRef.current = codeByTaskId;
 
-  const clearTransientCoachState = useCallback(() => {
-    coach.setErrorExplanation(null);
-    coach.setDrillCheckResult(null);
-    coach.setTutorError(null);
-    verifier.setTaskVerification(null);
-    verifier.clearLastFailedErrorCodes();
-  }, [coach, verifier]);
+  const deferredCode = useDeferredValue(currentCode);
+
+  const mobilePaneSetterRef = useRef<(pane: 'lesson' | 'editor' | 'output') => void>(() => {});
+  const focusMobileOutput = useCallback(() => {
+    mobilePaneSetterRef.current('output');
+  }, []);
+
+  const { verifier, runner, coach, diagnostics, isOutputStale, clearTransientCoachState } =
+    useWorkbenchExecutionCoach({
+      progress,
+      deferredCode,
+      latestCodeRef,
+      rustRuntime,
+      setRustRuntime,
+      isRulesModalOpen,
+      onFocusMobileOutput: focusMobileOutput,
+    });
 
   const handleSelectLesson = useCallback(
     (id: number) => {
@@ -431,76 +258,16 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   mobilePaneSetterRef.current = nav.setMobilePane;
 
-  const activePassingKey = useMemo(() => {
-    if (activeTaskMeta.id) return activeTaskMeta.id;
-    if (activeDrill) return buildDrillPassingKey(activeDrill);
-    return null;
-  }, [activeDrill, activeTaskMeta.id]);
-
-  const lastPassingCodeForActiveContext = activePassingKey
-    ? lastPassingCodeByTaskId[activePassingKey] ?? null
-    : null;
-
-  const canRestoreLastPass = useMemo(() => {
-    if (!lastPassingCodeForActiveContext) return false;
-    return (
-      normalizeRustCacheKey(deferredCode) !==
-      normalizeRustCacheKey(lastPassingCodeForActiveContext)
-    );
-  }, [deferredCode, lastPassingCodeForActiveContext]);
-
-  const nextTaskInLesson = useMemo<MiniTask | null>(() => {
-    if (!activeTaskMeta.id) return null;
-    const idx = activeLesson.miniTasks.findIndex((t) => t.id === activeTaskMeta.id);
-    if (idx === -1 || idx + 1 >= activeLesson.miniTasks.length) return null;
-    return activeLesson.miniTasks[idx + 1];
-  }, [activeLesson, activeTaskMeta.id]);
-
-  const nextLessonLabel = useMemo(() => {
-    const { next, crossesTrackBoundary } = getAdjacentLessons(activeLesson.id);
-    if (!next) return null;
-    return crossesTrackBoundary
-      ? `Track II (IEEE 754-2019) · Lesson ${next.id}: ${next.title}`
-      : `Lesson ${next.id}: ${next.title}`;
-  }, [activeLesson.id]);
-
-  const mentorSnapshot = useMemo(
-    () =>
-      buildMentorLearnerSnapshot({
-        lessons: DEFAULT_LESSONS,
-        activeLesson,
-        completedLessons,
-        completedTaskIds,
-        activeTaskSpec: verifier.activeTaskSpec,
-        activeDrill,
-        taskAttemptsById,
-        syntaxHintUsedTaskIds,
-        errorCountsByLesson,
-        masteryStats,
-        executeResult: runner.executeResult,
-        isOutputStale,
-        allQuirkHistory,
-      }),
-    [
-      activeDrill,
-      activeLesson,
-      allQuirkHistory,
-      completedLessons,
-      completedTaskIds,
-      errorCountsByLesson,
-      isOutputStale,
-      masteryStats,
-      runner.executeResult,
-      syntaxHintUsedTaskIds,
-      taskAttemptsById,
-      verifier.activeTaskSpec,
-    ]
-  );
-
-  const mentorNudge = useMemo(() => computeMentorNudge(mentorSnapshot), [mentorSnapshot]);
+  const derived = useWorkbenchDerivedState({
+    progress,
+    deferredCode,
+    activeTaskSpec: verifier.activeTaskSpec,
+    executeResult: runner.executeResult,
+    isOutputStale,
+  });
 
   const mentor = useMasteryMentor({
-    snapshot: mentorSnapshot,
+    snapshot: derived.mentorSnapshot,
     rules,
     latestCodeRef,
   });
@@ -514,9 +281,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     activeLesson,
     activeTaskMeta,
     activeDrill,
-    nextTaskInLesson,
+    nextTaskInLesson: derived.nextTaskInLesson,
     latestCodeRef,
-    lastPassingCodeForActiveContext,
+    lastPassingCodeForActiveContext: derived.lastPassingCodeForActiveContext,
     setCodeByLesson,
     setCodeByTaskId,
     setActiveTaskByLesson,
@@ -546,34 +313,64 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     onEnsureSplitVisible: layout.ensureSplitVisible,
   });
 
-  const rootState: WorkbenchRootState = {
-    progress,
-    layout,
-    nav,
-    verifier,
-    runner,
-    coach,
-    mentor,
-    handlers,
-    rustRuntime,
-    isRulesModalOpen,
-    isMentorOpen,
-    jumpRequest,
-    editorResetEpoch,
-    modifiedLessonIds,
-    specWarnings,
-    diagnostics,
-    isOutputStale,
-    canRestoreLastPass,
-    nextTaskInLesson,
-    nextLessonLabel,
-    mentorSnapshot,
-    mentorNudge,
-    exportProgressWithMentor,
-    handleSelectLesson,
-    handleLoadMiniTask,
-    handleLoadPracticeCode,
-  };
+  const rootState = useMemo<WorkbenchRootState>(
+    () => ({
+      progress,
+      layout,
+      nav,
+      verifier,
+      runner,
+      coach,
+      mentor,
+      handlers,
+      rustRuntime,
+      isRulesModalOpen,
+      isMentorOpen,
+      jumpRequest,
+      editorResetEpoch,
+      modifiedLessonIds: derived.modifiedLessonIds,
+      specWarnings: derived.specWarnings,
+      diagnostics,
+      isOutputStale,
+      canRestoreLastPass: derived.canRestoreLastPass,
+      nextTaskInLesson: derived.nextTaskInLesson,
+      nextLessonLabel: derived.nextLessonLabel,
+      mentorSnapshot: derived.mentorSnapshot,
+      mentorNudge: derived.mentorNudge,
+      exportProgressWithMentor,
+      handleSelectLesson,
+      handleLoadMiniTask,
+      handleLoadPracticeCode,
+    }),
+    [
+      coach,
+      derived.canRestoreLastPass,
+      derived.mentorNudge,
+      derived.mentorSnapshot,
+      derived.modifiedLessonIds,
+      derived.nextLessonLabel,
+      derived.nextTaskInLesson,
+      derived.specWarnings,
+      diagnostics,
+      editorResetEpoch,
+      exportProgressWithMentor,
+      handleLoadMiniTask,
+      handleLoadPracticeCode,
+      handleSelectLesson,
+      handlers,
+      isMentorOpen,
+      isOutputStale,
+      isRulesModalOpen,
+      jumpRequest,
+      layout,
+      mentor,
+      nav,
+      progress,
+      runner,
+      rustRuntime,
+      verifier,
+    ]
+  );
 
   const storeRef = useRef<WorkbenchStore<WorkbenchRootState> | null>(null);
   if (!storeRef.current) {
@@ -583,7 +380,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   useLayoutEffect(() => {
     store.setState(rootState);
-  });
+  }, [store, rootState]);
 
   return (
     <WorkbenchStoreContext.Provider value={store}>
