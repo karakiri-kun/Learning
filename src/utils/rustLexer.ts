@@ -79,7 +79,7 @@ const PUNCTUATION_CHARS = new Set([
 const IDENT_START_RE = /[a-zA-Z_]/;
 const IDENT_CONT_RE = /[a-zA-Z0-9_]/;
 const NUMBER_RE =
-  /^(?:0x[0-9a-fA-F_]+|0b[01_]+|0o[0-7_]+|\d[\d_]*(?:\.[\d_]+)?)(?:[iu](?:8|16|32|64|128|size)|f(?:32|64))?/;
+  /^(?:0x[0-9a-fA-F_]+|0b[01_]+|0o[0-7_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?[\d_]+)?)(?:_?(?:[iu](?:8|16|32|64|128|size)|f(?:32|64)))?/;
 
 /**
  * Checks if `text` starts a Rust raw string literal (`r"..."`, `r#"..."#`, `br#"..."#`) at `idx`.

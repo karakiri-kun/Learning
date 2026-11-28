@@ -1,8 +1,9 @@
-import { execFile as execFileCallback } from 'node:child_process';
+import { execFile as execFileCallback, spawn } from 'node:child_process';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { getCachedRustTokens } from '../src/utils/rustLexer.ts';
 import { stripRustComments } from '../src/utils/specGuard.ts';
 
 const execFileAsync = promisify(execFileCallback);
@@ -136,20 +137,87 @@ export function buildSafeChildEnv(
   return safe;
 }
 
+const UNSAFE_MODULE_IDENTIFIERS = new Set([
+  'fs',
+  'process',
+  'net',
+  'env',
+  'os',
+  'ffi',
+  'path',
+  'ptr',
+  'thread',
+  'arch',
+  'intrinsics',
+  'libc',
+  'unix',
+  'windows',
+]);
+
+const UNSAFE_MACRO_NAMES = new Set([
+  'include_str!',
+  'include_bytes!',
+  'include!',
+  'env!',
+  'option_env!',
+  'asm!',
+  'global_asm!',
+  'llvm_asm!',
+]);
+
 const UNSAFE_LOCAL_HOST_PATTERNS: RegExp[] = [
-  /\b(?:std|core)\s*::\s*(?:fs|process|net|env|os|ffi|path)\b/,
-  /\b(?:include_str|include_bytes|include|env|option_env)\s*!/,
-  /#\s*\[\s*link\b/,
-  /\bextern\s+(?:"|crate\b)/,
+  // Direct or grouped std/core/alloc host/FFI/pointer/arch paths (including `use std::{fs}`, `std::arch::asm!`)
+  /\b(?:std|core|alloc)\s*::\s*\{?[^;]*\b(?:fs|process|net|env|os|ffi|path|ptr|thread|arch|intrinsics)\b/,
+  // Compile-time file/env inclusion & inline assembly macros
+  /\b(?:include_str|include_bytes|include|env|option_env|asm|global_asm|llvm_asm)\s*!/,
+  // Low-level linker/symbol attributes (`#[link...]`, `#[export_name...]`, `#[no_mangle]`, `#[link_section...]`)
+  /#\s*!?\s*\[\s*(?:link|link_name|link_section|export_name|no_mangle)\b/,
+  // FFI extern blocks, functions, or crates
+  /\bextern\b/,
+  // Raw `unsafe` blocks, functions, traits, or impls
+  /\bunsafe\b/,
+  // Wildcard imports from std or core (`use std::*;`)
+  /\buse\s+(?:::\s*)?(?:std|core)\s*::\s*\*/,
 ];
 
 /**
- * Defense-in-depth check: detects Rust constructs that access the host filesystem,
- * environment, network, FFI, or compile-time file inclusion (`include_str!`, `std::fs`,
- * `std::process`, etc.) so those snippets automatically fall back to the sandboxed
- * official Rust Playground instead of running directly on the host OS.
+ * Defense-in-depth heuristic check (paired with opt-in `RUST_LOCAL_EXECUTION=true` and loopback-only
+ * access): inspects both the lexer token stream and stripped source to detect Rust constructs that
+ * access the host filesystem, environment, network, threads, raw pointers, inline assembly, FFI,
+ * linker symbols, or compile-time file inclusion (`use std::{fs}`, `include_str!`, `asm!`, `unsafe`,
+ * `#[export_name]`, etc.) so those snippets defer to the sandboxed official Rust Playground.
  */
 export function containsUnsafeLocalHostOps(code: string): boolean {
+  const tokens = getCachedRustTokens(code);
+
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    if (tok.type === 'comment' || tok.type === 'string' || tok.type === 'char') {
+      continue;
+    }
+    if (tok.type === 'macro' && UNSAFE_MACRO_NAMES.has(tok.value)) {
+      return true;
+    }
+    if (
+      (tok.type === 'keyword' || tok.type === 'plain') &&
+      (tok.value === 'unsafe' || tok.value === 'extern')
+    ) {
+      return true;
+    }
+    // Check if any identifier in a `use` or `::` path references an unsafe host module
+    if (tok.type === 'plain' && UNSAFE_MODULE_IDENTIFIERS.has(tok.value)) {
+      // Look behind or ahead for `::` or `{` in a `std`/`core` path
+      let prevIdx = i - 1;
+      while (prevIdx >= 0 && (tokens[prevIdx].type === 'comment' || /^\s+$/.test(tokens[prevIdx].value))) {
+        prevIdx--;
+      }
+      const prevVal = prevIdx >= 0 ? tokens[prevIdx].value.trim() : '';
+      if (prevVal.endsWith('::') || prevVal.endsWith('{') || prevVal.endsWith(',')) {
+        return true;
+      }
+    }
+  }
+
   const stripped = stripRustComments(code);
   return UNSAFE_LOCAL_HOST_PATTERNS.some((re) => re.test(stripped));
 }
@@ -158,6 +226,33 @@ function isTimeoutError(err: ExecErrorLike): boolean {
   return Boolean(err.killed || err.signal === 'SIGTERM' || err.signal === 'SIGKILL');
 }
 
+function killProcessTree(pid: number | undefined, platform: NodeJS.Platform): void {
+  if (!pid || pid <= 0) return;
+  if (platform === 'win32') {
+    try {
+      execFileCallback('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true }, () => {});
+    } catch {
+      // ignore cleanup errors
+    }
+    return;
+  }
+  try {
+    // Negative PID kills the entire POSIX process group when spawned with detached: true
+    process.kill(-pid, 'SIGKILL');
+  } catch {
+    try {
+      process.kill(pid, 'SIGKILL');
+    } catch {
+      // already exited
+    }
+  }
+}
+
+/**
+ * Default process runner using `spawn` with POSIX process-group isolation (`detached: true` on non-Windows)
+ * so timeouts, output-buffer overflows, or caller aborts deterministically kill the child process and any
+ * grandchildren (`process.kill(-pid, 'SIGKILL')` / `taskkill /T /F`).
+ */
 function defaultExecFile(
   file: string,
   args: readonly string[],
@@ -170,23 +265,142 @@ function defaultExecFile(
     windowsHide?: boolean;
   }
 ): Promise<{ stdout: string; stderr: string }> {
-  return execFileAsync(file, [...args], {
-    ...options,
-    encoding: 'utf8',
-    shell: false,
+  const platform = process.platform;
+  if (platform === 'win32') {
+    return execFileAsync(file, [...args], {
+      ...options,
+      encoding: 'utf8',
+      shell: false,
+    });
+  }
+
+  return new Promise((resolve, reject) => {
+    if (options.signal?.aborted) {
+      const abortErr = new Error('The operation was aborted') as ExecErrorLike;
+      abortErr.name = 'AbortError';
+      reject(abortErr);
+      return;
+    }
+
+    const maxBuffer = options.maxBuffer ?? RUN_MAX_BUFFER;
+    let child: ReturnType<typeof spawn>;
+    try {
+      child = spawn(file, [...args], {
+        cwd: options.cwd,
+        env: options.env,
+        detached: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: options.windowsHide ?? true,
+      });
+    } catch (err) {
+      reject(err);
+      return;
+    }
+
+    let stdout = '';
+    let stderr = '';
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
+    let settled = false;
+    let timedOut = false;
+
+    const finish = (err?: ExecErrorLike, result?: { stdout: string; stderr: string }) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      if (options.signal && onAbort) {
+        options.signal.removeEventListener('abort', onAbort);
+      }
+      if (err) {
+        reject(err);
+      } else if (result) {
+        resolve(result);
+      }
+    };
+
+    const timer =
+      options.timeout && options.timeout > 0
+        ? setTimeout(() => {
+            timedOut = true;
+            killProcessTree(child.pid, platform);
+            const err = new Error(`Process timed out after ${options.timeout}ms`) as ExecErrorLike;
+            err.killed = true;
+            err.signal = 'SIGKILL';
+            err.stdout = stdout;
+            err.stderr = stderr;
+            finish(err);
+          }, options.timeout)
+        : null;
+
+    const onAbort = () => {
+      killProcessTree(child.pid, platform);
+      const abortErr = new Error('The operation was aborted') as ExecErrorLike;
+      abortErr.name = 'AbortError';
+      finish(abortErr);
+    };
+
+    options.signal?.addEventListener('abort', onAbort, { once: true });
+
+    child.stdout?.on('data', (chunk: Buffer) => {
+      stdoutBytes += chunk.byteLength;
+      if (stdoutBytes <= maxBuffer) {
+        stdout += chunk.toString('utf8');
+      } else {
+        killProcessTree(child.pid, platform);
+        const err = new Error('stdout maxBuffer length exceeded') as ExecErrorLike;
+        err.code = 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER';
+        err.stdout = stdout;
+        err.stderr = stderr;
+        finish(err);
+      }
+    });
+
+    child.stderr?.on('data', (chunk: Buffer) => {
+      stderrBytes += chunk.byteLength;
+      if (stderrBytes <= maxBuffer) {
+        stderr += chunk.toString('utf8');
+      } else {
+        killProcessTree(child.pid, platform);
+        const err = new Error('stderr maxBuffer length exceeded') as ExecErrorLike;
+        err.code = 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER';
+        err.stdout = stdout;
+        err.stderr = stderr;
+        finish(err);
+      }
+    });
+
+    child.on('error', (err: ExecErrorLike) => {
+      finish(err);
+    });
+
+    child.on('close', (code, signal) => {
+      if (settled) return;
+      if (code === 0 && !timedOut) {
+        finish(undefined, { stdout, stderr });
+        return;
+      }
+      const err = new Error(
+        `Command failed: ${file} (exit code ${code ?? 'null'}, signal ${signal ?? 'null'})`
+      ) as ExecErrorLike;
+      err.code = code ?? undefined;
+      err.signal = signal;
+      err.killed = timedOut || Boolean(signal);
+      err.stdout = stdout;
+      err.stderr = stderr;
+      finish(err);
+    });
   });
 }
 
 /**
  * Compiles and runs Rust source in an isolated temporary directory using local `rustc`.
- * - Never invokes a shell (`execFile` with fixed args and `shell: false`).
- * - Defers host-escape constructs (`std::fs`, `std::process`, `include_str!`, etc.) to
- *   the sandboxed `play.rust-lang.org` container by returning `{ available: false }`.
+ * - Never invokes a shell (`shell: false`).
+ * - Defers host-escape constructs (`std::fs`, `use std::{fs}`, `std::process`, `include_str!`,
+ *   `asm!`, `unsafe`, `#[export_name]`, etc.) to the sandboxed `play.rust-lang.org` container
+ *   by returning `{ available: false }`.
  * - Runs the compiled binary with `buildSafeChildEnv()` (empty on POSIX; Windows system root only)
- *   so server secrets such as `GEMINI_API_KEY` are never exposed to user code.
- * - Cleans up the temporary workspace unconditionally in `finally`.
- * - Returns `{ available: false }` if `rustc` is unavailable or hits an OS/DLL-loader failure
- *   so callers fall back to `play.rust-lang.org` without caching host-environment failures.
+ *   and process-group termination (`killProcessTree`) so server secrets never leak and runaway
+ *   child process trees are killed cleanly.
  */
 export async function executeWithLocalRustc(
   code: string,

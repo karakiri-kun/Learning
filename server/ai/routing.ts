@@ -8,8 +8,14 @@ export function resolveGeminiModels(env: NodeJS.ProcessEnv = process.env): {
   reasoning: string;
 } {
   return {
-    fast: env.GEMINI_MODEL_FAST?.trim() || 'gemini-3.1-flash-lite',
-    reasoning: env.GEMINI_MODEL_REASONING?.trim() || 'gemini-4-hydrogen',
+    fast:
+      env.GEMINI_MODEL_FAST?.trim() ||
+      env.GEMINI_FAST_MODEL?.trim() ||
+      'gemini-3.1-flash-lite',
+    reasoning:
+      env.GEMINI_MODEL_REASONING?.trim() ||
+      env.GEMINI_REASONING_MODEL?.trim() ||
+      'gemini-4-hydrogen',
   };
 }
 
@@ -164,22 +170,33 @@ export function selectSmartModelRoute(params: {
 
 // Singleton Gemini client
 let cachedGeminiKey: string | null = null;
+let cachedGeminiUserAgent: string | null = null;
 let cachedGeminiClient: GoogleGenAI | null = null;
 
-export function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+export function getGeminiClient(env: NodeJS.ProcessEnv = process.env): GoogleGenAI | null {
+  const apiKey = env.GEMINI_API_KEY?.trim();
   if (!apiKey) return null;
-  if (cachedGeminiClient && cachedGeminiKey === apiKey) {
+  const userAgent = env.GEMINI_USER_AGENT?.trim() || 'aistudio-build';
+  if (
+    cachedGeminiClient &&
+    cachedGeminiKey === apiKey &&
+    cachedGeminiUserAgent === userAgent
+  ) {
     return cachedGeminiClient;
   }
   cachedGeminiKey = apiKey;
+  cachedGeminiUserAgent = userAgent;
   cachedGeminiClient = new GoogleGenAI({
     apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
+    ...(userAgent.toLowerCase() !== 'none'
+      ? {
+          httpOptions: {
+            headers: {
+              'User-Agent': userAgent,
+            },
+          },
+        }
+      : {}),
   });
   return cachedGeminiClient;
 }

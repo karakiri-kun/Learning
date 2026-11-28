@@ -19,9 +19,19 @@ export interface ForbiddenMatch {
   snippet: string;
 }
 
+const FORMAT_STRING_MACROS = new Set([
+  'println!',
+  'print!',
+  'eprintln!',
+  'eprint!',
+  'format_args!',
+]);
+
 /**
- * Strips Rust comments and format string literals inside println!(...) using the Rust lexer
- * so forbidden-syntax checks inspect real Rust code rather than comment text or display text.
+ * Strips Rust comments and format string literals inside output macros (`println!`, `print!`,
+ * `eprintln!`, `eprint!`, `format_args!`) using the Rust lexer, while normalizing any other
+ * string or raw-string literal (`"..."`, `r#"..."#`) to `"__STR_LIT__"` so forbidden-syntax
+ * checks inspect real Rust tokens rather than comment text or format strings.
  */
 export function stripCommentsAndPrintlnFormats(code: string): string {
   const tokens = getCachedRustTokens(code);
@@ -34,7 +44,7 @@ export function stripCommentsAndPrintlnFormats(code: string): string {
       continue;
     }
 
-    // Replace the first string literal inside println!("...", ...) with __PRINTLN_FMT__
+    // Replace the first string literal inside println!/print!/eprintln!/eprint! with __PRINTLN_FMT__
     if (tok.type === 'string') {
       let j = i - 1;
       while (j >= 0 && tokens[j].type === 'plain' && /^\s+$/.test(tokens[j].value)) j--;
@@ -46,11 +56,17 @@ export function stripCommentsAndPrintlnFormats(code: string): string {
         if (
           prevMacro &&
           prevMacro.type === 'macro' &&
-          (prevMacro.value === 'println!' || prevMacro.value === 'print!')
+          FORMAT_STRING_MACROS.has(prevMacro.value)
         ) {
           parts.push('__PRINTLN_FMT__');
           continue;
         }
+      }
+      // Normalize any non-format string (including raw strings r#"..."#) so &str checks detect it
+      // without being fooled by tokens inside the string literal body.
+      if (tok.value.startsWith('r') || tok.value.startsWith('br')) {
+        parts.push('"__RAW_STR_LIT__"');
+        continue;
       }
     }
 
@@ -109,7 +125,7 @@ export function detectForbiddenRustConcepts(code: string): ForbiddenMatch[] {
     }
   };
 
-  // Detect &str, bare str type, or inferred string-slice variables (string literals outside println!).
+  // Detect &str, bare str type, or inferred string-slice variables (string literals outside output macros).
   // Exclude valid char literals (e.g. '"') so two `'"'` chars cannot pair up into a fake string match,
   // and exclude `: char = "R"` single-character quote typos so Lesson 3's drill is handled by rustc.
   const cleanedForStrCheck = cleaned
@@ -173,8 +189,13 @@ export function detectForbiddenRustConcepts(code: string): ForbiddenMatch[] {
     }
   }
 
-  // Detect lifetimes ('a, 'static) — single quote followed by identifier WITHOUT closing single quote
-  if (/'[a-zA-Z_][a-zA-Z0-9_]*(?!')/.test(cleaned)) {
+  // Detect lifetimes ('a, 'static) ONLY in genuine lifetime syntax contexts (`&'a`, `<'a`, `:'a`, `+'a`)
+  // or multi-character `'static`, so an unclosed 1-character char literal typo like `let c = 'a;`
+  // is diagnosed by rustc as an unterminated character literal rather than a false "lifetimes" violation.
+  if (
+    /(?:&|<|:|\+)\s*'[a-zA-Z_][a-zA-Z0-9_]*(?!')/.test(cleanedForStrCheck) ||
+    /'(?:static|[a-zA-Z_][a-zA-Z0-9_]{2,})(?!')/.test(cleanedForStrCheck)
+  ) {
     add('lifetimes', "'a");
   }
 

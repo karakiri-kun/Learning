@@ -235,3 +235,111 @@ export function verifyGateOpenTruthTable(
 
   return { matches: true };
 }
+
+export interface ParsedLetBinding {
+  name: string;
+  mutable: boolean;
+  typeAnnotation: string | null;
+  rhs: string;
+}
+
+/**
+ * Extracts all simple `let [mut] <name> [: <type>] = <rhs>;` bindings from comment-stripped Rust code.
+ */
+export function extractLetBindings(cleanCode: string): ParsedLetBinding[] {
+  const bindings: ParsedLetBinding[] = [];
+  const re =
+    /\blet\s+(mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*(?::\s*([^=;]+?))?\s*=\s*([^;]+);/g;
+  for (const match of cleanCode.matchAll(re)) {
+    bindings.push({
+      name: match[2],
+      mutable: Boolean(match[1]),
+      typeAnnotation: match[3]?.trim() ?? null,
+      rhs: match[4].trim(),
+    });
+  }
+  return bindings;
+}
+
+/**
+ * Checks whether an identifier (and NOT a hardcoded literal like `false`) is passed as a value argument
+ * after the format string in `println!(..., <ident>)` or interpolated via `{<ident>:?}` / `{<ident>}`.
+ */
+export function isBindingPrintedInPrintln(cleanCode: string, varName: string): boolean {
+  if (!varName) return false;
+  const escaped = varName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Either passed as an argument after the comma: `println!("...", ..., varName)`
+  // or interpolated directly in the format string: `println!("... {varName} ...")`
+  const argRe = new RegExp(
+    `\\b(?:println|print)!\\s*\\(\\s*"[^"]*"\\s*,[^;)]*\\b${escaped}\\b`
+  );
+  const interpRe = new RegExp(
+    `\\b(?:println|print)!\\s*\\(\\s*"[^"]*\\{\\s*${escaped}(?::[^}]*)?\\}[^"]*"`
+  );
+  return argRe.test(cleanCode) || interpRe.test(cleanCode);
+}
+
+/**
+ * Determines whether a boolean binding's initial RHS (or subsequent reassignment `<name> = <rhs>;`)
+ * evaluates to `false` (e.g. `false`, `!true`, `true && false`, `5 < 3`, etc.) rather than `true`.
+ */
+export function doesBoolBindingResolveToFalse(cleanCode: string, varName: string): boolean {
+  const bindings = extractLetBindings(cleanCode).filter((b) => b.name === varName);
+  if (bindings.length === 0) return false;
+
+  let latestExpr = bindings[bindings.length - 1].rhs.trim();
+  const escaped = varName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const reassignRe = new RegExp(`(?:^|[;{]\\s*)${escaped}\\s*=\\s*([^;=][^;]*);`, 'gm');
+  for (const match of cleanCode.matchAll(reassignRe)) {
+    latestExpr = match[1].trim();
+  }
+
+  const normalized = latestExpr.replace(/\s+/g, '');
+  if (normalized === 'true' || normalized === '!false') return false;
+  if (
+    normalized === 'false' ||
+    normalized === '!true' ||
+    normalized === '!!false' ||
+    normalized.includes('&&false') ||
+    normalized.startsWith('false&&')
+  ) {
+    return true;
+  }
+  // If it's another non-true boolean expression (and stdout confirmed false), accept it
+  return normalized !== 'true';
+}
+
+/**
+ * Finds any `f64` binding declared via:
+ * 1. Explicit `: f64` annotation (`let speed: f64 = 10.0 + 2.5;`), OR
+ * 2. Inferred float expression containing a decimal literal (`12.5`, `10.0 + 2.5`),
+ *    scientific notation (`1e2`, `2.5e-3`), `f64` suffix (`42f64`, `100_f64`), or `as f64` cast.
+ */
+export function findInferredOrAnnotatedF64Binding(cleanCode: string): ParsedLetBinding | null {
+  const starterNames = new Set(['coins', 'binary_ten', 'answer']);
+  const bindings = extractLetBindings(cleanCode);
+
+  for (const b of bindings) {
+    if (starterNames.has(b.name)) continue;
+    if (b.typeAnnotation === 'f64') {
+      return b;
+    }
+    if (b.typeAnnotation && b.typeAnnotation !== 'f64') {
+      continue;
+    }
+    const rhs = b.rhs;
+    const hasDecimalFloat =
+      /(?:^|[^.\w])\d[\d_]*\.\d[\d_]*(?:[eE][+-]?[\d_]+)?(?:_?f64)?\b/.test(rhs);
+    const hasScientificFloat =
+      /\b\d[\d_]*(?:\.\d[\d_]*)?[eE][+-]?[\d_]+(?:_?f64)?\b/.test(rhs) &&
+      !/f32\b/.test(rhs);
+    const hasF64Suffix = /\b\d[\d_]*(?:\.\d[\d_]*)?_?f64\b/.test(rhs);
+    const hasAsF64Cast = /\bas\s+f64\b/.test(rhs);
+
+    if (hasDecimalFloat || hasScientificFloat || hasF64Suffix || hasAsF64Cast) {
+      return b;
+    }
+  }
+  return null;
+}
+

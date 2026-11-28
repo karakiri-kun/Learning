@@ -1,23 +1,49 @@
 import type { TaskSpecCheck } from '../../types/workbench.ts';
-import { buildResult, type MiniTaskVerifierFn } from './helpers.ts';
+import {
+  buildResult,
+  doesBoolBindingResolveToFalse,
+  extractLetBindings,
+  findInferredOrAnnotatedF64Binding,
+  isBindingPrintedInPrintln,
+  type MiniTaskVerifierFn,
+} from './helpers.ts';
 
 export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   // -----------------------------------------------------------------------
   // Lesson 1: Booleans (§10.1.1)
   // -----------------------------------------------------------------------
   'l1-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasVar = /\blet\s+(?:mut\s+)?door_locked\b/.test(cleanCode);
-    const printedBool = /door_locked\s*=\s*(true|false)/.test(out);
-    const hardcodedFalseInPrintln = /\bprintln!\s*\([^;]*door_locked\s*=\s*false/.test(cleanCode);
+    const bindings = extractLetBindings(cleanCode);
+    const targetBinding =
+      bindings.find((b) => b.name === 'door_locked') ??
+      bindings.find((b) => b.typeAnnotation === 'bool' || b.rhs === 'true' || b.rhs === 'false');
+    const varName = targetBinding?.name ?? '';
+    const hasVar = Boolean(targetBinding);
+    const printedVar = isBindingPrintedInPrintln(cleanCode, varName);
+    const printedBool =
+      /door_locked\s*=\s*(true|false)/.test(out) ||
+      (printedVar && /\b(true|false)\b/.test(out));
+    const bindingIsFalse = hasVar && doesBoolBindingResolveToFalse(cleanCode, varName);
+    const hardcodedLiteralArg =
+      /\bprintln!\s*\(\s*"[^"]*"\s*,\s*false\s*\)/.test(cleanCode) ||
+      /\bprintln!\s*\([^;]*door_locked\s*=\s*false/.test(cleanCode);
     const changedToFalse =
-      hasVar && !hardcodedFalseInPrintln && /door_locked\s*=\s*false\b/.test(out);
+      hasVar &&
+      printedVar &&
+      bindingIsFalse &&
+      !hardcodedLiteralArg &&
+      (/door_locked\s*=\s*false\b/.test(out) || /\bfalse\b/.test(out));
+
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles and runs with rustc', passed: compiled },
-      { label: 'Declares door_locked and prints it', passed: hasVar && printedBool },
+      { label: 'Declares door_locked and prints it', passed: hasVar && printedVar && printedBool },
       {
         label: 'Changed door_locked from true to false and ran again',
         passed: changedToFalse,
-        detail: !changedToFalse && printedBool ? 'Currently prints true — edit true to false' : undefined,
+        detail:
+          !changedToFalse && printedBool
+            ? 'Currently evaluates to true — edit door_locked to false'
+            : undefined,
       },
     ];
     return buildResult(
@@ -31,8 +57,14 @@ export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l1-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasMut = /\blet\s+mut\s+power_on\b/.test(cleanCode);
-    const hasReassign = /\bpower_on\s*=\s*/.test(cleanCode);
+    const bindings = extractLetBindings(cleanCode);
+    const mutBinding =
+      bindings.find((b) => b.name === 'power_on' && b.mutable) ??
+      bindings.find((b) => b.mutable);
+    const hasMut = Boolean(mutBinding);
+    const targetName = mutBinding?.name ?? 'power_on';
+    const escaped = targetName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const hasReassign = new RegExp(`(?:^|[;{]\\s*)${escaped}\\s*=\\s*[^=]`, 'm').test(cleanCode);
     const printedBefore = out.includes('before: false');
     const printedAfter = out.includes('after: true');
     const checks: TaskSpecCheck[] = [
@@ -84,25 +116,17 @@ export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   // -----------------------------------------------------------------------
   'l2-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const printsOriginal = out.includes('1000') && out.includes('10') && out.includes('42');
-    const f64DeclMatch =
-      /\blet\s+(?:mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*:\s*f64\s*=\s*([^;]+);/.exec(cleanCode) ||
-      /\blet\s+(?:mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d[\d_]*\.\d[\d_]*(?:_?f64)?)\s*;/.exec(
-        cleanCode
-      ) ||
-      /\blet\s+(?:mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*(-?\d[\d_]*_?f64)\s*;/.exec(cleanCode);
-    const declaresF64 = Boolean(f64DeclMatch);
-    const f64VarName = f64DeclMatch?.[1] ?? '';
-    const f64Rhs = f64DeclMatch?.[2]?.trim() ?? '';
-    const wholeFloatMatch = /^(-?\d[\d_]*)\.0+(?:_?f64)?$|^(-?\d[\d_]*)_?f64$/.exec(f64Rhs);
-    const wholeFloatVal = (wholeFloatMatch?.[1] ?? wholeFloatMatch?.[2] ?? '').replace(/_/g, '');
-    const f64PassedToPrintln = Boolean(
-      f64VarName && new RegExp(`\\bprintln!\\s*\\([^;]*\\b${f64VarName}\\b[^;]*\\)`).test(cleanCode)
-    );
+    const f64Binding = findInferredOrAnnotatedF64Binding(cleanCode);
+    const declaresF64 = Boolean(f64Binding);
+    const f64VarName = f64Binding?.name ?? '';
+    const f64PassedToPrintln = isBindingPrintedInPrintln(cleanCode, f64VarName);
     const stdoutLines = out.trim().split(/\r?\n/).filter(Boolean);
     const printsDecimal =
       /-?\d+\.\d+/.test(out) ||
       (f64PassedToPrintln &&
-        (stdoutLines.length >= 4 || (Boolean(wholeFloatVal) && out.includes(wholeFloatVal))));
+        (stdoutLines.length >= 2 ||
+          out.replace(/1000|10|42/g, '').match(/-?\d+/)));
+
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
       { label: 'Prints coins (1000), binary_ten (10), and answer (42)', passed: printsOriginal },
@@ -113,8 +137,10 @@ export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
       },
       {
         label: 'Prints your f64 decimal value in stdout',
-        passed: printsDecimal,
-        detail: !printsDecimal ? 'Add a println! showing your f64 variable' : undefined,
+        passed: Boolean(printsDecimal && f64PassedToPrintln),
+        detail: !(printsDecimal && f64PassedToPrintln)
+          ? 'Add a println! showing your f64 variable'
+          : undefined,
       },
     ];
     return buildResult(
@@ -128,14 +154,15 @@ export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l2-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const widerSensors =
-      /\blet\s+(?:mut\s+)?sensors\s*:\s*(?:u16|u32|u64|u128|usize|i16|i32|i64|i128|isize)\s*=\s*300(?:_?(?:u16|u32|u64|u128|usize|i16|i32|i64|i128|isize))?\b/.test(
-        cleanCode
-      ) ||
-      /\blet\s+(?:mut\s+)?sensors\s*=\s*300(?:_?(?:u16|u32|u64|u128|usize|i16|i32|i64|i128|isize))?\b/.test(
-        cleanCode
-      );
-    const printsSensors = /sensors\s*=\s*300\b/.test(out);
+    const widerTypeRe = /^(?:u16|u32|u64|u128|usize|i16|i32|i64|i128|isize)$/;
+    const widerSuffixRe = /^300_?(?:u16|u32|u64|u128|usize|i16|i32|i64|i128|isize)$/;
+    const bindings = extractLetBindings(cleanCode);
+    const widerSensors = bindings.some(
+      (b) =>
+        (b.typeAnnotation && widerTypeRe.test(b.typeAnnotation) && /^300\b/.test(b.rhs.replace(/_/g, ''))) ||
+        widerSuffixRe.test(b.rhs.replace(/_/g, ''))
+    );
+    const printsSensors = /sensors\s*=\s*300\b/.test(out) || /\b300\b/.test(out);
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles without u8 literal overflow', passed: compiled },
       { label: 'Uses a wider integer type (e.g. u16 or 300u16) for sensors = 300', passed: widerSensors },
@@ -152,13 +179,19 @@ export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l2-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasBase = /\blet\s+(?:mut\s+)?base\b/.test(cleanCode);
-    const hasBonus = /\blet\s+(?:mut\s+)?bonus\b/.test(cleanCode);
-    const addsVars = /\bbase\s*\+\s*bonus\b|\bbonus\s*\+\s*base\b/.test(cleanCode);
+    const bindings = extractLetBindings(cleanCode);
+    const hasBaseAndBonus =
+      bindings.some((b) => b.name === 'base') && bindings.some((b) => b.name === 'bonus');
+    const addsVars =
+      /\bbase\s*\+\s*bonus\b|\bbonus\s*\+\s*base\b/.test(cleanCode) ||
+      (bindings.length >= 2 && /\b[a-zA-Z_]\w*\s*\+\s*[a-zA-Z_]\w*/.test(cleanCode));
     const printsTotal = /total\s*=\s*260\b/.test(out);
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles with matching numeric operand types', passed: compiled },
-      { label: 'Declares both base and bonus and adds them (base + bonus)', passed: hasBase && hasBonus && addsVars },
+      {
+        label: 'Declares both base and bonus and adds them (base + bonus)',
+        passed: (hasBaseAndBonus || bindings.length >= 3) && addsVars,
+      },
       { label: 'Prints "total = 260"', passed: printsTotal },
     ];
     return buildResult(
@@ -221,7 +254,10 @@ export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l3-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const declaresSymbol = /\blet\s+(?:mut\s+)?symbol\b/.test(cleanCode);
+    const bindings = extractLetBindings(cleanCode);
+    const declaresSymbol =
+      bindings.some((b) => b.name === 'symbol') ||
+      bindings.some((b) => b.typeAnnotation === 'char');
     const codeWithoutStrings = cleanCode.replace(/"(?:\\.|[^"\\])*"/g, '""');
     const noSurrogateInCode =
       !/\\u\{0*d[89ab][0-9a-f]{2}\}/i.test(codeWithoutStrings) &&
@@ -229,7 +265,10 @@ export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     const printsSymbol = /symbol\s*=\s*\S+/.test(out);
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles without invalid surrogate escape error', passed: compiled },
-      { label: 'Declares symbol with a valid Unicode scalar char', passed: declaresSymbol && noSurrogateInCode },
+      {
+        label: 'Declares symbol with a valid Unicode scalar char',
+        passed: declaresSymbol && noSurrogateInCode,
+      },
       { label: 'Prints the valid Unicode char value (symbol = ...)', passed: printsSymbol },
     ];
     return buildResult(

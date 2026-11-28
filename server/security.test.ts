@@ -345,3 +345,166 @@ test('resolveServerHost binds 127.0.0.1 by default when RUST_LOCAL_EXECUTION=tru
   assert.equal(proxiedBlocked.statusCode, 403);
 });
 
+test('containsUnsafeLocalHostOps blocks grouped imports, wildcard std imports, inline asm, unsafe blocks, raw pointers, threads, and linker symbol attributes', async () => {
+  const { containsUnsafeLocalHostOps } = await import('./localRustc.ts');
+
+  // Safe beginner snippets (even with comments or variable names containing keywords)
+  assert.equal(
+    containsUnsafeLocalHostOps(`fn main() {
+      // use std::{fs}; unsafe { core::arch::asm!("nop"); }
+      let unsafe_count: i32 = 42;
+      println!("unsafe_count = {}", unsafe_count);
+    }`),
+    false
+  );
+
+  // Blocked patterns that previously bypassed simple std::fs:: regexes
+  const blockedSnippets = [
+    'use std::{fs}; fn main() {}',
+    'use std::{env, process::Command}; fn main() {}',
+    'use std::*; fn main() {}',
+    'use core::{ptr, arch}; fn main() {}',
+    'fn main() { unsafe { } }',
+    'fn main() { core::arch::asm!("nop"); }',
+    'core::arch::global_asm!("nop"); fn main() {}',
+    'fn main() { let p = std::ptr::null::<u8>(); }',
+    'fn main() { std::thread::spawn(|| {}); }',
+    '#[export_name = "system"] fn hijack() {} fn main() {}',
+    '#[no_mangle] pub extern "C" fn hijack() {} fn main() {}',
+    '#[link_section = ".init_array"] static X: usize = 0; fn main() {}',
+  ];
+
+  for (const snippet of blockedSnippets) {
+    assert.equal(
+      containsUnsafeLocalHostOps(snippet),
+      true,
+      `Expected containsUnsafeLocalHostOps to block: ${snippet}`
+    );
+  }
+});
+
+test('rustLexer scientific notation and specGuard eprintln!, raw-string &str, and unclosed char literal vs lifetime accuracy', async () => {
+  const { tokenizeRust } = await import('../src/utils/rustLexer.ts');
+  const { detectForbiddenRustConcepts } = await import('../src/utils/specGuard.ts');
+
+  // 1. Scientific notation floats tokenize as single number tokens
+  const sciTokens = tokenizeRust('let a = 1e5; let b = 2.5e-3; let c = 1_000.0E+4f64;').filter(
+    (t) => t.type === 'number'
+  );
+  assert.deepEqual(
+    sciTokens.map((t) => t.value),
+    ['1e5', '2.5e-3', '1_000.0E+4f64']
+  );
+
+  // 2. eprintln! and eprint! format strings are allowed without triggering &str warnings
+  assert.deepEqual(
+    detectForbiddenRustConcepts('fn main() { let x = 5; eprintln!("debug x = {}", x); }'),
+    []
+  );
+
+  // 3. Raw string literal bindings are caught as &str outside format macros
+  const rawStrMatches = detectForbiddenRustConcepts(
+    'fn main() { let s = r#"raw string variable"#; println!("{}", s); }'
+  );
+  assert.ok(
+    rawStrMatches.some((m) => m.concept.includes('&str')),
+    'Expected raw string binding outside println! to be flagged as string (&str)'
+  );
+
+  // 4. Unclosed 1-character char literal typo is NOT misdiagnosed as a lifetime
+  const unclosedCharMatches = detectForbiddenRustConcepts("fn main() { let c: char = 'a; }");
+  assert.equal(
+    unclosedCharMatches.some((m) => m.concept.includes('lifetime')),
+    false,
+    'Unclosed char literal should not be misdiagnosed as a forbidden lifetime'
+  );
+
+  // 5. Genuine lifetimes (&'a, &'static, <'a>) ARE still flagged
+  assert.ok(
+    detectForbiddenRustConcepts("fn main() { let r: &'static i32 = &5; }").some(
+      (m) => m.concept.includes('lifetime')
+    )
+  );
+});
+
+test('Scalar task verifiers block println!(false) gaming on l1-t1 and accept f64 arithmetic/scientific expressions on l2-t1', async () => {
+  const { verifyMiniTask } = await import('../src/utils/taskVerifier.ts');
+  const okExec = (stdout: string) => ({
+    success: true,
+    exitCode: 0,
+    stdout,
+    stderr: '',
+    durationMs: 12,
+    cached: false,
+  });
+
+  // 1. Gaming l1-t1 by printing literal false while door_locked stays true -> rejected as partial
+  const gamedL1T1 = verifyMiniTask(
+    'l1-t1',
+    `fn main() {
+      let door_locked: bool = true;
+      println!("door_locked = {}", false);
+    }`,
+    okExec('door_locked = false\n')
+  );
+  assert.notEqual(gamedL1T1?.status, 'pass');
+
+  // 2. Legitimate l1-t1 with door_locked = false -> passes
+  const validL1T1 = verifyMiniTask(
+    'l1-t1',
+    `fn main() {
+      let door_locked: bool = false;
+      println!("door_locked = {}", door_locked);
+    }`,
+    okExec('door_locked = false\n')
+  );
+  assert.equal(validL1T1?.status, 'pass');
+
+  // 3. l2-t1 with f64 arithmetic expression (no type annotation) -> passes
+  const exprL2T1 = verifyMiniTask(
+    'l2-t1',
+    `fn main() {
+      let coins = 1_000;
+      let binary_ten = 0b1010;
+      let answer = 42u8;
+      let speed = 10.0 + 2.5;
+      println!("{} {} {} {}", coins, binary_ten, answer, speed);
+    }`,
+    okExec('1000 10 42 12.5\n')
+  );
+  assert.equal(exprL2T1?.status, 'pass');
+
+  // 4. l2-t1 with scientific notation float literal -> passes
+  const sciL2T1 = verifyMiniTask(
+    'l2-t1',
+    `fn main() {
+      let coins = 1_000;
+      let binary_ten = 0b1010;
+      let answer = 42u8;
+      let speed = 1.25e1;
+      println!("{} {} {} {}", coins, binary_ten, answer, speed);
+    }`,
+    okExec('1000 10 42 12.5\n')
+  );
+  assert.equal(sciL2T1?.status, 'pass');
+});
+
+test('resolveGeminiModels supports GEMINI_FAST_MODEL and GEMINI_REASONING_MODEL environment overrides', async () => {
+  const { resolveGeminiModels } = await import('./ai/routing.ts');
+  const prevFast = process.env.GEMINI_FAST_MODEL;
+  const prevReasoning = process.env.GEMINI_REASONING_MODEL;
+  try {
+    process.env.GEMINI_FAST_MODEL = 'gemini-custom-fast';
+    process.env.GEMINI_REASONING_MODEL = 'gemini-custom-pro';
+    const models = resolveGeminiModels();
+    assert.equal(models.fast, 'gemini-custom-fast');
+    assert.equal(models.reasoning, 'gemini-custom-pro');
+  } finally {
+    if (prevFast === undefined) delete process.env.GEMINI_FAST_MODEL;
+    else process.env.GEMINI_FAST_MODEL = prevFast;
+    if (prevReasoning === undefined) delete process.env.GEMINI_REASONING_MODEL;
+    else process.env.GEMINI_REASONING_MODEL = prevReasoning;
+  }
+});
+
+
