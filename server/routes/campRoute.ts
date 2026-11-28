@@ -1,17 +1,22 @@
 import { Router, type RequestHandler } from 'express';
 import type { GoogleGenAI } from '@google/genai';
-import { getLessonById, isValidLessonId } from '../../src/data/lessonRegistry.ts';
+import { getLessonById, sanitizeLessonIdList } from '../../src/data/lessonRegistry.ts';
+import { DIFFICULTY_META } from '../../src/data/mastery/metadata.ts';
 import { NON_AUTO_SKILL_KEYS } from '../../src/utils/masteryEngine.ts';
 import type { CampInteractiveFormat } from '../../src/data/mastery/campChallengeBank.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
 import {
   formatGeminiError,
-  getGeminiClient,
   modelCircuitBreaker,
   type ModelCircuitBreaker,
-  type RustExecVerifier,
-} from '../aiRouter.ts';
+} from '../ai/routing.ts';
+import type { RustExecVerifier } from '../ai/rustCandidateVerifier.ts';
 import { generateCampChallenge, gradeCampExplanation } from '../ai/campGenerator.ts';
+import {
+  createRequestAbortSignal,
+  requireGeminiClient,
+  sanitizeStringList,
+} from './routeHelpers.ts';
 import type { DrillDifficulty, DrillSkillFocus } from '../../src/types/workbench.ts';
 
 const ALLOWED_FORMATS = new Set<CampInteractiveFormat>([
@@ -21,11 +26,9 @@ const ALLOWED_FORMATS = new Set<CampInteractiveFormat>([
   'explain-why',
 ]);
 const ALLOWED_SKILLS = new Set<Exclude<DrillSkillFocus, 'auto'>>(NON_AUTO_SKILL_KEYS);
-const ALLOWED_DIFFICULTIES = new Set<DrillDifficulty>([
-  'standard',
-  'edge-case',
-  'spec-deep-dive',
-]);
+const ALLOWED_DIFFICULTIES = new Set<DrillDifficulty>(
+  Object.keys(DIFFICULTY_META) as DrillDifficulty[]
+);
 
 export interface CampRouterOptions {
   tutorLimiter: RequestHandler;
@@ -49,16 +52,8 @@ export function createCampRouter({
       return;
     }
 
-    const rawLessons: unknown[] = Array.isArray(req.body?.lessonIds) ? req.body.lessonIds : [];
-    const lessonIds: number[] = Array.from(
-      new Set<number>(
-        rawLessons
-          .map((n) => Number(n))
-          .filter((id): id is number => Number.isInteger(id) && isValidLessonId(id))
-      )
-    ).slice(0, 4);
-    const primaryLesson = getLessonById(lessonIds[0] ?? 1) ?? getLessonById(1)!;
-    const effectiveLessons = lessonIds.length > 0 ? lessonIds : [primaryLesson.id];
+    const effectiveLessons = sanitizeLessonIdList(req.body?.lessonIds, 1).slice(0, 4);
+    const primaryLesson = getLessonById(effectiveLessons[0]) ?? getLessonById(1)!;
 
     const rawSkill = req.body?.skillFocus as Exclude<DrillSkillFocus, 'auto'>;
     const skillFocus: Exclude<DrillSkillFocus, 'auto'> = ALLOWED_SKILLS.has(rawSkill)
@@ -77,26 +72,16 @@ export function createCampRouter({
       typeof req.body?.nuanceId === 'string' ? req.body.nuanceId.trim().slice(0, 64) : '';
     const targetAngle =
       typeof req.body?.targetAngle === 'string' ? req.body.targetAngle.trim().slice(0, 260) : '';
-    const previousTitles = Array.isArray(req.body?.previousTitles)
-      ? req.body.previousTitles
-          .filter((x: unknown): x is string => typeof x === 'string' && x.trim().length > 0)
-          .slice(-15)
-          .map((t: string) => t.trim().slice(0, 100))
-      : [];
-
-    const ai = aiClient ?? getGeminiClient();
-    if (!ai) {
-      res.status(503).json({
-        error:
-          'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in your server environment to enable live AI challenge synthesis.',
-      });
-      return;
-    }
-
-    const abortController = new AbortController();
-    res.on('close', () => {
-      if (!res.writableEnded) abortController.abort();
+    const previousTitles = sanitizeStringList(req.body?.previousTitles, {
+      maxItems: 15,
+      maxLength: 100,
+      sliceFromEnd: true,
     });
+
+    const ai = requireGeminiClient(res, aiClient, 'live AI challenge synthesis');
+    if (!ai) return;
+
+    const abortSignal = createRequestAbortSignal(res);
 
     try {
       const challenge = await generateCampChallenge({
@@ -110,16 +95,16 @@ export function createCampRouter({
         nuanceId,
         targetAngle,
         previousTitles,
-        abortSignal: abortController.signal,
+        abortSignal,
         verifyExec,
         breaker,
       });
 
-      if (!res.writableEnded && !abortController.signal.aborted) {
+      if (!res.writableEnded && !abortSignal.aborted) {
         res.json({ challenge });
       }
     } catch (err) {
-      if (!res.writableEnded && !abortController.signal.aborted) {
+      if (!res.writableEnded && !abortSignal.aborted) {
         res.status(502).json({
           error: `Could not synthesize compiler-verified camp round: ${formatGeminiError(err)}`,
         });
@@ -145,31 +130,20 @@ export function createCampRouter({
     const rawAttempt = Number(req.body?.attemptNumber);
     const attemptNumber =
       Number.isFinite(rawAttempt) && rawAttempt >= 1 ? Math.min(2, Math.floor(rawAttempt)) : 1;
-    const requiredConcepts = Array.isArray(req.body?.requiredConcepts)
-      ? req.body.requiredConcepts
-          .filter((x: unknown): x is string => typeof x === 'string' && x.trim().length > 0)
-          .slice(0, 6)
-          .map((c: string) => c.trim().slice(0, 80))
-      : [];
+    const requiredConcepts = sanitizeStringList(req.body?.requiredConcepts, {
+      maxItems: 6,
+      maxLength: 80,
+    });
 
     if (!code || !prompt || !learnerAnswer) {
       res.status(400).json({ error: 'Code, prompt, and explanation answer are required.' });
       return;
     }
 
-    const ai = aiClient ?? getGeminiClient();
-    if (!ai) {
-      res.status(503).json({
-        error:
-          'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in your server environment to enable AI explanation grading.',
-      });
-      return;
-    }
+    const ai = requireGeminiClient(res, aiClient, 'AI explanation grading');
+    if (!ai) return;
 
-    const abortController = new AbortController();
-    res.on('close', () => {
-      if (!res.writableEnded) abortController.abort();
-    });
+    const abortSignal = createRequestAbortSignal(res);
 
     try {
       const result = await gradeCampExplanation({
@@ -181,15 +155,15 @@ export function createCampRouter({
         learnerAnswer,
         attemptNumber,
         priorAnswer,
-        abortSignal: abortController.signal,
+        abortSignal,
         breaker,
       });
 
-      if (!res.writableEnded && !abortController.signal.aborted) {
+      if (!res.writableEnded && !abortSignal.aborted) {
         res.json(result);
       }
     } catch (err) {
-      if (!res.writableEnded && !abortController.signal.aborted) {
+      if (!res.writableEnded && !abortSignal.aborted) {
         res.status(502).json({
           error: `Explanation grading failed: ${formatGeminiError(err)}`,
         });

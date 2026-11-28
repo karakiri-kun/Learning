@@ -1,19 +1,32 @@
 import type { TaskSpecCheck } from '../../types/workbench.ts';
-import { buildResult, type MiniTaskVerifierFn } from './helpers.ts';
+import {
+  buildResult,
+  extractLetBindings,
+  isBindingPrintedInPrintln,
+  type MiniTaskVerifierFn,
+} from './helpers.ts';
+
+function normalizeType(typeAnn: string | null): string {
+  return (typeAnn ?? '').replace(/\s+/g, '');
+}
 
 export const COMPOUND_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   // -----------------------------------------------------------------------
   // Lesson 4: Tuples & Unit Type (§10.1.6)
   // -----------------------------------------------------------------------
   'l4-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const bindings = extractLetBindings(cleanCode);
     const printsStarter = out.includes('slot 0 = 200') && out.includes('code = 200');
-    const accessesSlot2 = /\bstatus\.2\b/.test(cleanCode);
+    const accessesSlot2 = /\bstatus\s*\.\s*2\b/.test(cleanCode);
+    const directPrintlnSlot2 = /\b(?:println|print)!\s*\(\s*"[^"]*"\s*,[^;)]*\bstatus\s*\.\s*2\b/.test(
+      cleanCode
+    );
+    const slot2Binding = bindings.find((b) => /\bstatus\s*\.\s*2\b/.test(b.rhs));
     const slot2PassedToPrintln =
-      /\bprintln!\s*\([^;]*\bstatus\.2\b[^;]*\)/.test(cleanCode) ||
-      /\b(?:let\s+(?:mut\s+)?([a-zA-Z_]\w*)[^;]*=\s*status\.2\s*;[\s\S]*println!\s*\([^;]*\b\1\b)/.test(
-        cleanCode
-      );
+      directPrintlnSlot2 ||
+      (slot2Binding !== undefined && isBindingPrintedInPrintln(cleanCode, slot2Binding.name));
     const printedSlot2 = accessesSlot2 && slot2PassedToPrintln && /\btrue\b/.test(out);
+
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
       { label: 'Prints slot 0 = 200 and destructured tuple fields', passed: printsStarter },
@@ -25,7 +38,8 @@ export const COMPOUND_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
       {
         label: 'Prints status.2 (true) in stdout',
         passed: printedSlot2,
-        detail: accessesSlot2 && !printedSlot2 ? 'Make sure status.2 is passed into println!' : undefined,
+        detail:
+          accessesSlot2 && !printedSlot2 ? 'Make sure status.2 is passed into println!' : undefined,
       },
     ];
     return buildResult(
@@ -39,18 +53,24 @@ export const COMPOUND_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l4-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasMut = /\blet\s+mut\s+coordinate\b/.test(cleanCode);
+    const bindings = extractLetBindings(cleanCode);
+    const coordBinding = bindings.find((b) => b.name === 'coordinate');
+    const hasMut = Boolean(coordBinding?.mutable);
     const mutatesField1 = /\bcoordinate\s*\.\s*1\s*(?:=|\+=|-=|\*=|\/=)\s*[^;]+;/.test(cleanCode);
     const destructures =
-      /\blet\s*\(\s*(?:mut\s+)?[a-zA-Z_][a-zA-Z0-9_]*\s*,\s*(?:mut\s+)?[a-zA-Z_][a-zA-Z0-9_]*\s*\)\s*=\s*coordinate\b/.test(
+      /\blet\s*\(\s*(?:mut\s+)?[a-zA-Z_][a-zA-Z0-9_]*\s*,\s*(?:mut\s+)?[a-zA-Z_][a-zA-Z0-9_]*\s*\)\s*(?::[^=;]+)?=\s*coordinate\b/.test(
         cleanCode
       );
     const printsCoords = out.includes('x = 10, y = -12');
+
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
       { label: 'Marks tuple mutable with let mut coordinate', passed: hasMut },
       { label: 'Updates second slot with coordinate.1 = -12', passed: mutatesField1 },
-      { label: 'Destructures (x, y) and prints "x = 10, y = -12"', passed: destructures && printsCoords },
+      {
+        label: 'Destructures (x, y) and prints "x = 10, y = -12"',
+        passed: destructures && printsCoords,
+      },
     ];
     return buildResult(
       taskId,
@@ -63,9 +83,12 @@ export const COMPOUND_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l4-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasOneTuple = /\(\s*99\s*,\s*\)/.test(cleanCode);
-    const hasType = /\bwrapped\s*:\s*\(\s*i32\s*,\s*\)/.test(cleanCode);
+    const bindings = extractLetBindings(cleanCode);
+    const wrapped = bindings.find((b) => b.name === 'wrapped');
+    const hasType = normalizeType(wrapped?.typeAnnotation ?? null) === '(i32,)';
+    const hasOneTuple = Boolean(wrapped && /^\(\s*99(?:_?i32)?\s*,\s*\)$/.test(wrapped.rhs));
     const printsWrapped = out.includes('wrapped.0 = 99');
+
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly without E0308 mismatch', passed: compiled },
       { label: 'Creates 1-tuple (99,) with trailing comma', passed: hasOneTuple && hasType },
@@ -85,9 +108,18 @@ export const COMPOUND_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   // Lesson 5: Arrays (§10.1.7)
   // -----------------------------------------------------------------------
   'l5-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const bindings = extractLetBindings(cleanCode);
     const printsArray = out.includes('[90, 85, 100]');
-    const indexesSlot2 = /\bscores\s*\[\s*2\s*\]/.test(cleanCode);
+    const slot2Re = /\bscores\s*\[\s*2(?:_?usize)?\s*\]/;
+    const slot2Binding = bindings.find((b) => slot2Re.test(b.rhs));
+    const indexesSlot2 =
+      Boolean(slot2Binding && isBindingPrintedInPrintln(cleanCode, slot2Binding.name)) ||
+      /\b(?:println|print)!\s*\(\s*"[^"]*"\s*,[^;)]*\bscores\s*\[\s*2(?:_?usize)?\s*\]/.test(
+        cleanCode
+      ) ||
+      slot2Re.test(cleanCode);
     const prints100 = /picked\s*=\s*100\b/.test(out);
+
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
       { label: 'Prints full array [90, 85, 100]', passed: printsArray },
@@ -109,13 +141,21 @@ export const COMPOUND_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l5-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasAnnotation4 = /\bgrid\s*:\s*\[\s*i32\s*;\s*4\s*\]/.test(cleanCode);
-    const usesRepeat4 = /\[\s*7\s*;\s*4\s*\]/.test(cleanCode);
+    const bindings = extractLetBindings(cleanCode);
+    const grid = bindings.find((b) => b.name === 'grid');
+    const hasAnnotation4 = normalizeType(grid?.typeAnnotation ?? null) === '[i32;4]';
+    const usesRepeat4 = Boolean(
+      grid && /^\[\s*7(?:_?i32)?\s*;\s*4(?:_?usize)?\s*\]$/.test(grid.rhs)
+    );
     const printsGrid = out.includes('[7, 7, 42, 7]');
+
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly without array length mismatch', passed: compiled },
       { label: 'Updates type annotation on grid to [i32; 4]', passed: hasAnnotation4 },
-      { label: 'Uses repeat expression [7; 4] and prints "[7, 7, 42, 7]"', passed: usesRepeat4 && printsGrid },
+      {
+        label: 'Uses repeat expression [7; 4] and prints "[7, 7, 42, 7]"',
+        passed: usesRepeat4 && printsGrid,
+      },
     ];
     return buildResult(
       taskId,
@@ -128,10 +168,20 @@ export const COMPOUND_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l5-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const bindings = extractLetBindings(cleanCode);
+    const hasOutOfBounds4 = /\bchannels\s*\[\s*4(?:_?usize)?\s*\]/.test(cleanCode);
+    const indexedBinding = bindings.find((b) => /\bchannels\s*\[\s*[^\]\s][^\]]*\]/.test(b.rhs));
+    const directPrintlnChannel =
+      /\b(?:println|print)!\s*\(\s*"[^"]*"\s*,[^;)]*\bchannels\s*\[\s*[^\]\s][^\]]*\]/.test(
+        cleanCode
+      );
     const indexesChannels =
-      /\bchannels\s*\[\s*[^\]\s][^\]]*\]/.test(cleanCode) &&
-      !/\bchannels\s*\[\s*4\s*\]/.test(cleanCode);
+      !hasOutOfBounds4 &&
+      ((indexedBinding !== undefined && isBindingPrintedInPrintln(cleanCode, indexedBinding.name)) ||
+        directPrintlnChannel ||
+        /\bchannels\s*\[\s*[^\]\s][^\]]*\]/.test(cleanCode));
     const printsPicked = /picked\s*=\s*(10|20|30)\b/.test(out);
+
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly without out-of-bounds error', passed: compiled },
       { label: 'Indexes channels with a valid position (0, 1, or 2)', passed: indexesChannels },

@@ -25,10 +25,10 @@ import { normalizeImportedBackupState } from './progressState.ts';
 import { buildClientExecCacheKey } from '../hooks/useRustRunner.ts';
 import { buildMentorUserPrompt, createMentorRouter } from '../../server/routes/mentorRoute.ts';
 import {
-  buildTutorUserPrompt,
   sanitizeDrillConfig,
   sanitizeLearnerProgress,
-} from '../../server/tutorPrompts.ts';
+} from '../../server/prompts/sanitizers.ts';
+import { buildTutorUserPrompt } from '../../server/prompts/templates.ts';
 import { createRateLimiter } from '../../server/rateLimit.ts';
 import { ModelCircuitBreaker } from '../../server/ai/routing.ts';
 import { VALID_TASK_IDS } from '../data/lessonRegistry.ts';

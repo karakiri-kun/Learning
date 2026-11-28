@@ -19,15 +19,19 @@ import { createTutorDrillRouter } from './routes/tutorDrillRoute.ts';
 import { createTutorStreamRouter } from './routes/tutorStreamRoute.ts';
 import { AsyncSemaphore, createRateLimiter } from './rateLimit.ts';
 import {
-  getAiTelemetrySnapshot,
+  runCoalescedStreamJob,
+  type StreamFanoutEvent,
+} from './ai/coalesce.ts';
+import {
   MODEL_FAST,
   MODEL_REASONING,
   ModelCircuitBreaker,
+} from './ai/routing.ts';
+import type { RustExecVerifier } from './ai/rustCandidateVerifier.ts';
+import {
+  getAiTelemetrySnapshot,
   resetAiTelemetry,
-  runCoalescedStreamJob,
-  type RustExecVerifier,
-  type StreamFanoutEvent,
-} from './aiRouter.ts';
+} from './ai/telemetry.ts';
 import {
   clearExecCacheForTests,
   executeOnRustPlayground,

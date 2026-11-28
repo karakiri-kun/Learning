@@ -9,25 +9,31 @@ import { isValidBugDrillStderr } from '../../src/utils/rustcParser.ts';
 import { normalizeRustCacheKey, simpleHash } from '../../src/utils/codeCacheKey.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
 import {
-  buildTutorUserPrompt,
   sanitizeActiveDrill,
   sanitizeActiveTask,
   sanitizeDrillConfig,
   sanitizeLearnerProgress,
   sanitizeRules,
-} from '../tutorPrompts.ts';
+} from '../prompts/sanitizers.ts';
+import { buildTutorUserPrompt } from '../prompts/templates.ts';
+import { generateStructuredTutorResponse } from '../aiRouter.ts';
+import { coalesceTutorJob } from '../ai/coalesce.ts';
+import { generatePredictQuizResponse } from '../ai/predictGenerator.ts';
 import {
-  coalesceTutorJob,
   formatGeminiError,
-  generatePredictQuizResponse,
-  generateStructuredTutorResponse,
-  getGeminiClient,
   modelCircuitBreaker,
+  type ModelCircuitBreaker,
+} from '../ai/routing.ts';
+import {
   validateLessonTopicRelevance,
   validateScratchStarterTemplate,
-  type ModelCircuitBreaker,
   type RustExecVerifier,
-} from '../aiRouter.ts';
+} from '../ai/rustCandidateVerifier.ts';
+import {
+  createRequestAbortSignal,
+  requireGeminiClient,
+  sanitizeStringList,
+} from './routeHelpers.ts';
 import type { TutorMode } from '../../src/types/workbench.ts';
 
 const ALLOWED_MODES = new Set<TutorMode>([
@@ -71,14 +77,8 @@ export function createTutorDrillRouter({
       return;
     }
 
-    const ai = aiClient ?? getGeminiClient();
-    if (!ai) {
-      res.status(503).json({
-        error:
-          'GEMINI_API_KEY is not configured on the server. Set GEMINI_API_KEY in your server environment (or .env) to enable the AI Coding Coach.',
-      });
-      return;
-    }
+    const ai = requireGeminiClient(res, aiClient, 'the AI Coding Coach');
+    if (!ai) return;
 
     const code = typeof req.body?.code === 'string' ? req.body.code.slice(0, maxCodeLength) : '';
     const compilerStderr =
@@ -89,18 +89,15 @@ export function createTutorDrillRouter({
       typeof req.body?.compilerStdout === 'string'
         ? req.body.compilerStdout.slice(0, 4_000)
         : '';
-    const previousDrillTitles = Array.isArray(req.body?.previousDrillTitles)
-      ? req.body.previousDrillTitles
-          .filter((x: unknown): x is string => typeof x === 'string' && x.trim().length > 0)
-          .slice(-10)
-          .map((t: string) => t.trim().slice(0, 120))
-      : [];
-    const weakErrorCodes = Array.isArray(req.body?.weakErrorCodes)
-      ? req.body.weakErrorCodes
-          .filter((x: unknown): x is string => typeof x === 'string' && x.trim().length > 0)
-          .slice(0, 4)
-          .map((c: string) => c.trim().slice(0, 24))
-      : [];
+    const previousDrillTitles = sanitizeStringList(req.body?.previousDrillTitles, {
+      maxItems: 10,
+      maxLength: 120,
+      sliceFromEnd: true,
+    });
+    const weakErrorCodes = sanitizeStringList(req.body?.weakErrorCodes, {
+      maxItems: 4,
+      maxLength: 24,
+    });
     const activeDrill = sanitizeActiveDrill(req.body?.activeDrill);
     const activeTask = sanitizeActiveTask(req.body?.activeTask);
     const drillConfig = sanitizeDrillConfig(req.body?.drillConfig, lesson.id);
@@ -108,12 +105,7 @@ export function createTutorDrillRouter({
     const rulesHash = simpleHash(JSON.stringify(rules));
     const learnerProgress = sanitizeLearnerProgress(req.body?.learnerProgress);
 
-    const requestAbort = new AbortController();
-    res.on('close', () => {
-      if (!res.writableEnded) {
-        requestAbort.abort();
-      }
-    });
+    const requestSignal = createRequestAbortSignal(res);
 
     const systemInstruction = buildSpecLockedSystemPrompt({
       lesson,
@@ -322,14 +314,14 @@ export function createTutorDrillRouter({
 
           return generated;
         },
-        requestAbort.signal
+        requestSignal
       );
 
-      if (!res.writableEnded && !requestAbort.signal.aborted) {
+      if (!res.writableEnded && !requestSignal.aborted) {
         res.json(result);
       }
     } catch (err) {
-      if (!res.writableEnded && !requestAbort.signal.aborted) {
+      if (!res.writableEnded && !requestSignal.aborted) {
         res.status(502).json({
           error: `AI Coding Coach request failed: ${formatGeminiError(err)}`,
         });

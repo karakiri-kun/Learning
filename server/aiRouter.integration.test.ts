@@ -4,35 +4,41 @@ import http from 'node:http';
 import express from 'express';
 import { FunctionCallingConfigMode, type GoogleGenAI } from '@google/genai';
 import { DEFAULT_LESSONS } from '../src/data/curriculum.ts';
+import { generateStructuredTutorResponse } from './aiRouter.ts';
+import {
+  coalesceTutorJob,
+  getCoalescedInFlightCounts,
+  runCoalescedStreamJob,
+  type StreamFanoutEvent,
+} from './ai/coalesce.ts';
+import {
+  generatePredictQuizResponse,
+  runQuirkSnippetVerification,
+  shouldVerifyQuirkWithRustc,
+} from './ai/predictGenerator.ts';
 import {
   acquireGeminiSlot,
-  coalesceTutorJob,
-  generatePredictQuizResponse,
-  generateStructuredTutorResponse,
-  getAiTelemetrySnapshot,
-  getCoalescedInFlightCounts,
   MODEL_FAST,
   MODEL_REASONING,
   ModelCircuitBreaker,
-  recordRouteSelection,
-  resetAiTelemetry,
-  runCoalescedStreamJob,
-  runQuirkSnippetVerification,
   runWithAttemptSignal,
   selectSmartModelRoute,
-  shouldVerifyQuirkWithRustc,
+} from './ai/routing.ts';
+import {
   validateLessonTopicRelevance,
   validateScratchStarterTemplate,
   type RustExecVerifier,
-  type StreamFanoutEvent,
-} from './aiRouter.ts';
+} from './ai/rustCandidateVerifier.ts';
+import {
+  getAiTelemetrySnapshot,
+  recordRouteSelection,
+  resetAiTelemetry,
+} from './ai/telemetry.ts';
 import { createTutorStreamRouter } from './routes/tutorStreamRoute.ts';
 import { runGeminiStreamWithFailover } from './ai/streamFailover.ts';
-import {
-  buildDeterministicCheckCodeFallback,
-  buildTutorUserPrompt,
-  sanitizeDrillConfig,
-} from './tutorPrompts.ts';
+import { sanitizeDrillConfig } from './prompts/sanitizers.ts';
+import { buildTutorUserPrompt } from './prompts/templates.ts';
+import { buildDeterministicCheckCodeFallback } from './prompts/offlineFallbacks.ts';
 import { drainSseRemainder, extractSseEvents } from '../src/utils/sseParser.ts';
 import { validateProgressBackup } from '../src/utils/progressBackup.ts';
 

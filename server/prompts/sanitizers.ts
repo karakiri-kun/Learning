@@ -1,10 +1,14 @@
-import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
+import { DEFAULT_CURRICULUM_RULES } from '../../src/data/curriculum.ts';
 import {
   sanitizeLessonIdList,
   TOTAL_LESSONS,
   TOTAL_MINI_TASKS,
 } from '../../src/data/lessonRegistry.ts';
-import { sanitizeUntrustedRuleText } from '../../src/utils/specGuard.ts';
+import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../src/data/mastery/metadata.ts';
+import {
+  normalizeCurriculumRulesFields,
+  sanitizeUntrustedRuleText,
+} from '../../src/utils/specGuard.ts';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -16,18 +20,12 @@ import type {
   TaskSpecCheck,
 } from '../../src/types/workbench.ts';
 
-const VALID_DIFFICULTIES = new Set<DrillDifficulty>(['standard', 'edge-case', 'spec-deep-dive']);
-const VALID_SKILLS = new Set<DrillSkillFocus>([
-  'auto',
-  'mutability-shadowing',
-  'numeric-overflow-casts',
-  'unicode-scalars',
-  'tuple-shape-unit',
-  'array-types-bounds',
-  'operators-precedence-logic',
-  'ieee754-formats-bits',
-  'compound-nesting',
-]);
+const VALID_DIFFICULTIES = new Set<DrillDifficulty>(
+  Object.keys(DIFFICULTY_META) as DrillDifficulty[]
+);
+const VALID_SKILLS = new Set<DrillSkillFocus>(
+  Object.keys(SKILL_FOCUS_META) as DrillSkillFocus[]
+);
 
 export interface QuirkHistoryTurn {
   question: string;
@@ -35,37 +33,13 @@ export interface QuirkHistoryTurn {
 }
 
 export function sanitizeRules(input: unknown): CurriculumRules {
-  if (!input || typeof input !== 'object') {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
     return DEFAULT_CURRICULUM_RULES;
   }
-  const obj = input as Record<string, unknown>;
-  const allowedSyntax =
-    Array.isArray(obj.allowedSyntax) && obj.allowedSyntax.every((x) => typeof x === 'string')
-      ? obj.allowedSyntax
-          .slice(0, 40)
-          .map((s) => sanitizeUntrustedRuleText(s, 300))
-          .filter(Boolean)
-      : DEFAULT_CURRICULUM_RULES.allowedSyntax;
-
-  const forbiddenConcepts =
-    Array.isArray(obj.forbiddenConcepts) &&
-    obj.forbiddenConcepts.every((x) => typeof x === 'string')
-      ? obj.forbiddenConcepts
-          .slice(0, 40)
-          .map((s) => sanitizeUntrustedRuleText(s, 300))
-          .filter(Boolean)
-      : DEFAULT_CURRICULUM_RULES.forbiddenConcepts;
-
-  const lessonNotes: Record<number, string> = { ...DEFAULT_CURRICULUM_RULES.lessonNotes };
-  if (obj.lessonNotes && typeof obj.lessonNotes === 'object') {
-    const rawNotes = obj.lessonNotes as Record<string, unknown>;
-    for (const lesson of DEFAULT_LESSONS) {
-      const id = lesson.id;
-      if (typeof rawNotes[String(id)] === 'string') {
-        lessonNotes[id] = sanitizeUntrustedRuleText(rawNotes[String(id)] as string, 1000);
-      }
-    }
-  }
+  const { allowedSyntax, forbiddenConcepts, lessonNotes } = normalizeCurriculumRulesFields(
+    input as Record<string, unknown>,
+    { maxItems: 40 }
+  );
 
   return {
     version: 1,

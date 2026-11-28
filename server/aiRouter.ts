@@ -5,56 +5,20 @@ import { isValidBugDrillStderr } from '../src/utils/rustcParser.ts';
 import { executeOnRustPlayground } from './rustPlayground.ts';
 import {
   acquireGeminiSlot,
-  consumeStreamWithWatchdog,
-  formatGeminiError,
-  getGeminiClient,
   isGemini4Model,
   isTransientError,
-  MODEL_FAST,
-  MODEL_REASONING,
-  ModelCircuitBreaker,
   modelCircuitBreaker,
-  resolveGeminiModels,
   runWithAttemptSignal,
   selectSmartModelRoute,
-  withTimeout,
   type ModelAttempt,
+  type ModelCircuitBreaker,
 } from './ai/routing.ts';
 import {
-  getAiTelemetrySnapshot,
   recordAiUsage,
-  recordCacheHit,
-  recordCacheMiss,
-  recordDeterministicShortCircuit,
   recordRouteSelection,
   recordToolOutcome,
-  resetAiTelemetry,
-  type AiTelemetrySnapshot,
 } from './ai/telemetry.ts';
 import {
-  getCachedCheckCode,
-  getCachedExplain,
-  getCachedQuirk,
-  pruneExpiredTutorCaches,
-  setCachedCheckCode,
-  setCachedExplain,
-  setCachedQuirk,
-} from './ai/cache.ts';
-import {
-  coalesceTutorJob,
-  getCoalescedInFlightCounts,
-  runCoalescedStreamJob,
-  type StreamFanoutEvent,
-} from './ai/coalesce.ts';
-import {
-  generatePredictQuizResponse,
-  PREDICT_QUIZ_SCHEMA,
-  runQuirkSnippetVerification,
-  shouldVerifyQuirkWithRustc,
-} from './ai/predictGenerator.ts';
-import {
-  validateLessonTopicRelevance,
-  validateScratchStarterTemplate,
   verifyCandidateRustSnippet,
   type RustExecVerifier,
 } from './ai/rustCandidateVerifier.ts';
@@ -63,49 +27,6 @@ import type {
   TutorMode,
   TutorResponse,
 } from '../src/types/workbench.ts';
-
-// Re-export modular AI subsystems so existing imports stay backwards-compatible
-export {
-  acquireGeminiSlot,
-  coalesceTutorJob,
-  consumeStreamWithWatchdog,
-  formatGeminiError,
-  generatePredictQuizResponse,
-  getAiTelemetrySnapshot,
-  getCachedCheckCode,
-  getCachedExplain,
-  getCachedQuirk,
-  getCoalescedInFlightCounts,
-  getGeminiClient,
-  isTransientError,
-  MODEL_FAST,
-  MODEL_REASONING,
-  ModelCircuitBreaker,
-  modelCircuitBreaker,
-  PREDICT_QUIZ_SCHEMA,
-  pruneExpiredTutorCaches,
-  recordAiUsage,
-  recordCacheHit,
-  recordCacheMiss,
-  recordDeterministicShortCircuit,
-  recordRouteSelection,
-  recordToolOutcome,
-  resetAiTelemetry,
-  resolveGeminiModels,
-  runCoalescedStreamJob,
-  runQuirkSnippetVerification,
-  runWithAttemptSignal,
-  selectSmartModelRoute,
-  setCachedCheckCode,
-  setCachedExplain,
-  setCachedQuirk,
-  shouldVerifyQuirkWithRustc,
-  validateLessonTopicRelevance,
-  validateScratchStarterTemplate,
-  verifyCandidateRustSnippet,
-  withTimeout,
-};
-export type { AiTelemetrySnapshot, ModelAttempt, RustExecVerifier, StreamFanoutEvent };
 
 export const TUTOR_RESPONSE_SCHEMA = {
   type: Type.OBJECT,

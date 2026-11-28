@@ -7,7 +7,7 @@ import type {
   MissedQuestionProgress,
   PredictQuestion,
 } from '../../types/workbench.ts';
-import { DIFFICULTY_TIER_KEYS, NON_AUTO_SKILL_KEYS } from './masteryScoring.ts';
+import { DIFFICULTY_TIER_KEYS, NON_AUTO_SKILL_KEYS } from './masteryModel.ts';
 
 export interface PredictFilterOptions {
   lessonIds?: number[];

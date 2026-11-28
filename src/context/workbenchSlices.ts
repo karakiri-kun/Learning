@@ -1,6 +1,19 @@
-import { createContext, useContext, type Dispatch, type SetStateAction } from 'react';
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
+import { DEFAULT_LESSONS } from '../data/curriculum';
 import type { LeftPaneTab } from '../components/LessonPane';
-import type { AskQuirkOptions } from '../hooks/useTutorCoach';
+import type { AskQuirkOptions, useTutorCoach } from '../hooks/useTutorCoach';
+import type { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
+import type { useRustRunner } from '../hooks/useRustRunner';
+import type { useMasteryMentor } from '../hooks/useMasteryMentor';
+import type { usePostRunVerifier } from '../hooks/usePostRunVerifier';
+import type { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import type { NextBestAction } from '../utils/learningCompass';
 import type { CampFrontierProgress } from '../utils/masteryEngine';
 import type {
@@ -34,6 +47,38 @@ import type {
   TutorMode,
   TutorResponse,
 } from '../types/workbench';
+import type { useWorkbenchLayout } from './useWorkbenchLayout';
+import type { useWorkbenchHandlers } from './useWorkbenchHandlers';
+import { createShallowSelectorSnapshot, type WorkbenchStore } from './workbenchStore';
+
+export interface WorkbenchRootState {
+  progress: ReturnType<typeof useWorkbenchProgress>;
+  layout: ReturnType<typeof useWorkbenchLayout>;
+  nav: ReturnType<typeof useWorkbenchNavigation>;
+  verifier: ReturnType<typeof usePostRunVerifier>;
+  runner: ReturnType<typeof useRustRunner>;
+  coach: ReturnType<typeof useTutorCoach>;
+  mentor: ReturnType<typeof useMasteryMentor>;
+  handlers: ReturnType<typeof useWorkbenchHandlers>;
+  rustRuntime: RustRuntimeInfo;
+  isRulesModalOpen: boolean;
+  isMentorOpen: boolean;
+  jumpRequest: { line: number; seq: number } | null;
+  editorResetEpoch: number;
+  modifiedLessonIds: ReadonlySet<number>;
+  specWarnings: ForbiddenMatch[];
+  diagnostics: RustcDiagnostic[];
+  isOutputStale: boolean;
+  canRestoreLastPass: boolean;
+  nextTaskInLesson: MiniTask | null;
+  nextLessonLabel: string | null;
+  mentorSnapshot: MentorLearnerSnapshot;
+  mentorNudge: MentorNudge | null;
+  exportProgressWithMentor: () => WorkbenchProgressBackup;
+  handleSelectLesson: (id: number) => void;
+  handleLoadMiniTask: (task: MiniTask) => void;
+  handleLoadPracticeCode: (code: string, title: string) => void;
+}
 
 export interface ShellStateValue {
   totalLessons: number;
@@ -256,57 +301,266 @@ export const DEFAULT_MENTOR_STREAM: MentorStreamContextValue = {
   mentorStatusText: '',
 };
 
-export const ShellStateContext = createContext<ShellStateValue | null>(null);
-export const LessonPaneContext = createContext<LessonPaneStateValue | null>(null);
-export const MasteryPaneContext = createContext<MasteryPaneStateValue | null>(null);
-export const QuirkPaneContext = createContext<QuirkPaneStateValue | null>(null);
-export const EditorPaneContext = createContext<EditorPaneStateValue | null>(null);
-export const CoachOutputContext = createContext<CoachOutputStateValue | null>(null);
-export const MentorDrawerContext = createContext<MentorDrawerStateValue | null>(null);
-export const RulesModalContext = createContext<RulesModalStateValue | null>(null);
+export const WorkbenchStoreContext =
+  createContext<WorkbenchStore<WorkbenchRootState> | null>(null);
 
-export const TutorStreamContext = createContext<TutorStreamContextValue>(DEFAULT_TUTOR_STREAM);
-export const QuirkStreamContext = createContext<QuirkStreamContextValue>(DEFAULT_QUIRK_STREAM);
-export const MentorStreamContext = createContext<MentorStreamContextValue>(DEFAULT_MENTOR_STREAM);
+const NOOP_SUBSCRIBE = () => () => {};
 
-function requireContext<T>(ctx: T | null, name: string): T {
-  if (!ctx) {
-    throw new Error(`${name} must be used inside a WorkbenchProvider`);
+function useRequiredSlice<S extends object>(
+  hookName: string,
+  selector: (state: WorkbenchRootState) => S
+): S {
+  const store = useContext(WorkbenchStoreContext);
+  if (!store) {
+    throw new Error(`${hookName} must be used inside a WorkbenchProvider`);
   }
-  return ctx;
+  const getSnapshot = useMemo(
+    () => createShallowSelectorSnapshot(store, selector),
+    [store, selector]
+  );
+  return useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
 }
+
+function useOptionalSlice<S extends object>(
+  selector: (state: WorkbenchRootState) => S,
+  fallback: S
+): S {
+  const store = useContext(WorkbenchStoreContext);
+  const getSnapshot = useMemo(
+    () => (store ? createShallowSelectorSnapshot(store, selector) : () => fallback),
+    [store, selector, fallback]
+  );
+  return useSyncExternalStore(
+    store ? store.subscribe : NOOP_SUBSCRIBE,
+    getSnapshot,
+    getSnapshot
+  );
+}
+
+const selectShellState = (s: WorkbenchRootState): ShellStateValue => ({
+  totalLessons: DEFAULT_LESSONS.length,
+  completedLessonsCount: s.progress.completedLessons.length,
+  isMentorOpen: s.isMentorOpen,
+  isRulesModalOpen: s.isRulesModalOpen,
+  isDesktop: s.layout.isDesktop,
+  isLgDesktop: s.layout.isLgDesktop,
+  mobilePane: s.nav.mobilePane,
+  setMobilePane: s.nav.setMobilePane,
+  focusMode: s.layout.focusMode,
+  leftPanePct: s.layout.leftPanePct,
+  setLeftPanePct: s.layout.setLeftPanePct,
+  resetLeftPanePct: s.layout.resetLeftPanePct,
+  mentorWidthPx: s.layout.mentorWidthPx,
+  setMentorWidthPx: s.layout.setMentorWidthPx,
+  resetMentorWidthPx: s.layout.resetMentorWidthPx,
+  editorSplitPct: s.progress.editorSplitPct,
+  setEditorSplitPct: s.progress.setEditorSplitPct,
+  activeDragHandle: s.layout.activeDragHandle,
+  setActiveDragHandle: s.layout.setActiveDragHandle,
+  desktopGridLayout: s.layout.desktopGridLayout,
+  handleToggleMentor: s.handlers.handleToggleMentor,
+  handleOpenRulesModal: s.handlers.handleOpenRulesModal,
+});
+
+const selectLessonPaneState = (s: WorkbenchRootState): LessonPaneStateValue => ({
+  paneTab: s.nav.leftPaneTab,
+  onPaneTabChange: s.nav.handleLeftPaneTabChange,
+  lesson: s.progress.activeLesson,
+  lessons: DEFAULT_LESSONS,
+  completedLessons: s.progress.completedLessons,
+  totalLessons: DEFAULT_LESSONS.length,
+  nextLessonLabel: s.nextLessonLabel,
+  customNote: s.progress.rules.lessonNotes[s.progress.activeLesson.id] ?? '',
+  isLessonCompleted: s.progress.completedLessons.includes(s.progress.activeLesson.id),
+  completedTaskIds: s.progress.completedTaskIds,
+  activeTaskId: s.progress.activeTaskMeta.id,
+  modifiedLessonIds: s.modifiedLessonIds,
+  errorCountsByLesson: s.progress.errorCountsByLesson,
+  lessonErrorCounts: s.progress.activeLessonErrorCounts,
+  masteryStats: s.progress.masteryStats,
+  taskAttemptsById: s.progress.taskAttemptsById,
+  syntaxHintUsedTaskIds: s.progress.syntaxHintUsedTaskIds,
+  nextBestAction: s.nav.nextBestAction,
+  onSelectLesson: s.handleSelectLesson,
+  onPrefetchLesson: s.handlers.handlePrefetchLesson,
+  onClearErrorCounts: s.progress.clearErrorCounts,
+  onToggleLessonComplete: s.progress.toggleLessonComplete,
+  onToggleTaskComplete: s.progress.toggleTaskComplete,
+  onLoadMiniTask: s.handleLoadMiniTask,
+  onLoadLessonStarter: s.handlers.handleLoadLessonStarter,
+  onPrefetchCode: s.handlers.handlePrefetchCode,
+  onNextLesson: s.nav.handleNextLesson,
+  onVerifyLessonMastery: s.nav.handleVerifyLessonMastery,
+  onExecuteNextBestAction: s.nav.handleExecuteNextBestAction,
+  onSyntaxHintRevealed: s.verifier.handleSyntaxHintRevealed,
+  isPaneExpanded: s.layout.focusMode === 'focus-left',
+  onToggleExpandPane: s.layout.toggleLeftFocus,
+});
+
+const selectMasteryPaneState = (s: WorkbenchRootState): MasteryPaneStateValue => ({
+  activeLesson: s.progress.activeLesson,
+  lessons: DEFAULT_LESSONS,
+  completedLessons: s.progress.completedLessons,
+  errorCountsByLesson: s.progress.errorCountsByLesson,
+  masteryStats: s.progress.masteryStats,
+  onUpdateMasteryStats: s.progress.setMasteryStats,
+  campFrontier: s.progress.campFrontier,
+  onUpdateCampFrontier: s.progress.setCampFrontier,
+  aiPredictQuestions: s.progress.aiPredictQuestions,
+  onAddAiPredictQuestion: s.progress.addAiPredictQuestion,
+  drillConfig: s.nav.drillConfig,
+  isTutorLoading: s.coach.isTutorLoading,
+  tutorLoadingMode: s.coach.tutorLoadingMode,
+  tutorError: s.coach.tutorError,
+  drillResponse: s.progress.drillResponse,
+  drillCheckResult: s.coach.drillCheckResult,
+  activeDrill: s.progress.activeDrill,
+  activeTaskSpec: s.verifier.activeTaskSpec,
+  onDrillConfigChange: s.nav.setDrillConfig,
+  onRunDrill: s.nav.handleRunDrill,
+  onPrefetchSingleDrill: s.coach.prefetchSingleDrill,
+  onCancelTutor: s.coach.abortTutor,
+  onLoadDrillCode: s.handlers.handleLoadDrillCode,
+  onSelectActiveDrillPreview: s.handlers.handleSelectActiveDrillPreview,
+  onLoadPracticeCode: s.handleLoadPracticeCode,
+  onGeneratePredictQuiz: s.coach.generatePredictQuiz,
+  navigationRequest: s.nav.masteryNavRequest,
+});
+
+const selectQuirkPaneState = (s: WorkbenchRootState): QuirkPaneStateValue => ({
+  lesson: s.progress.activeLesson,
+  isQuirkLoading: s.coach.isQuirkLoading,
+  pendingQuirkQuestion: s.coach.pendingQuirkQuestion,
+  quirkError: s.coach.quirkError,
+  quirkHistory: s.progress.quirkHistory,
+  allQuirkHistory: s.progress.allQuirkHistory,
+  prefillRequest: s.nav.quirkPrefillRequest,
+  onAskQuirk: s.coach.askQuirk,
+  onClearQuirkHistory: s.progress.clearQuirkHistory,
+  onCancelQuirk: s.coach.abortQuirk,
+  onEscalateToMentor: s.handlers.handleEscalateQuirkToMentor,
+});
+
+const selectEditorPaneState = (s: WorkbenchRootState): EditorPaneStateValue => ({
+  sessionKey: `${s.progress.activeLesson.id}:${s.progress.activeTaskMeta.id ?? s.progress.activeTaskMeta.label}`,
+  code: s.progress.currentCode,
+  activeContextLabel: s.progress.activeTaskMeta.label,
+  isRunning: s.runner.isRunningRust,
+  diagnostics: s.diagnostics,
+  specWarnings: s.specWarnings,
+  jumpRequest: s.jumpRequest,
+  resetEpoch: s.editorResetEpoch,
+  rustRuntime: s.rustRuntime,
+  preFlightSuppression: s.verifier.preFlightSuppression,
+  canRestoreLastPass: s.canRestoreLastPass,
+  onChange: s.handlers.handleCodeChange,
+  onRun: s.runner.runRust,
+  onFormat: s.handlers.handleFormatEditor,
+  onReset: s.handlers.handleResetEditor,
+  onRestoreLastPass: s.handlers.handleRestoreLastPassingCode,
+  onAskCoach: s.handlers.handleAskCoachFromEditor,
+  isEditorExpanded: s.layout.focusMode === 'focus-editor',
+  onToggleExpandEditor: s.layout.toggleEditorFocus,
+});
+
+const selectCoachOutputState = (s: WorkbenchRootState): CoachOutputStateValue => ({
+  lesson: s.progress.activeLesson,
+  rustRuntime: s.rustRuntime,
+  isRunningRust: s.runner.isRunningRust,
+  runSeq: s.runner.runSeq,
+  executeResult: s.runner.executeResult,
+  isOutputStale: s.isOutputStale,
+  diagnostics: s.diagnostics,
+  taskVerification: s.verifier.taskVerification,
+  hasNextTaskInLesson: Boolean(s.nextTaskInLesson),
+  onLoadNextTask: s.handlers.handleLoadNextTask,
+  onVerifyLessonMastery: s.nav.handleVerifyLessonMastery,
+  isTutorLoading: s.coach.isTutorLoading,
+  tutorLoadingMode: s.coach.tutorLoadingMode,
+  tutorError: s.coach.tutorError,
+  errorExplanation: s.coach.errorExplanation,
+  drillCheckResult: s.coach.drillCheckResult,
+  activeDrill: s.progress.activeDrill,
+  onExplainError: s.handlers.handleExplainError,
+  onCheckDrillCode: s.handlers.handleCheckDrillCode,
+  onOpenQuirkChat: s.nav.handleOpenQuirkChat,
+  onCancelTutor: s.coach.abortTutor,
+  onJumpToLine: s.handlers.handleJumpToLine,
+});
+
+const selectMentorDrawerState = (s: WorkbenchRootState): MentorDrawerStateValue => ({
+  isOpen: s.isMentorOpen,
+  onClose: s.handlers.handleCloseMentor,
+  snapshot: s.mentorSnapshot,
+  nudge: s.mentorNudge,
+  messages: s.mentor.messages,
+  isLoading: s.mentor.isLoading,
+  error: s.mentor.error,
+  lastFailedPrompt: s.mentor.lastFailedPrompt,
+  onSendMessage: s.mentor.sendMessage,
+  onCancel: s.mentor.cancelMentor,
+  onClearHistory: s.mentor.clearHistory,
+  onRetry: s.mentor.retryLastPrompt,
+  onExecuteAction: s.nav.handleExecuteMentorAction,
+});
+
+const selectRulesModalState = (s: WorkbenchRootState): RulesModalStateValue => ({
+  isOpen: s.isRulesModalOpen,
+  rules: s.progress.rules,
+  progressSummary: s.progress.progressSummary,
+  onExportProgress: s.exportProgressWithMentor,
+  onImportProgress: s.handlers.handleImportProgress,
+  onResetAllProgress: s.handlers.handleResetAllProgress,
+  onSave: s.progress.setRules,
+  onClose: s.handlers.handleCloseRulesModal,
+});
+
+const selectTutorStream = (s: WorkbenchRootState): TutorStreamContextValue => ({
+  streamingText: s.coach.streamingText,
+  tutorStatusText: s.coach.tutorStatusText,
+});
+
+const selectQuirkStream = (s: WorkbenchRootState): QuirkStreamContextValue => ({
+  quirkStreamingText: s.coach.quirkStreamingText,
+  quirkStatusText: s.coach.quirkStatusText,
+});
+
+const selectMentorStream = (s: WorkbenchRootState): MentorStreamContextValue => ({
+  mentorStreamingText: s.mentor.streamingText,
+  mentorStatusText: s.mentor.statusText,
+});
 
 export function useShellState(): ShellStateValue {
-  return requireContext(useContext(ShellStateContext), 'useShellState');
+  return useRequiredSlice('useShellState', selectShellState);
 }
 export function useLessonPaneState(): LessonPaneStateValue {
-  return requireContext(useContext(LessonPaneContext), 'useLessonPaneState');
+  return useRequiredSlice('useLessonPaneState', selectLessonPaneState);
 }
 export function useMasteryPaneState(): MasteryPaneStateValue {
-  return requireContext(useContext(MasteryPaneContext), 'useMasteryPaneState');
+  return useRequiredSlice('useMasteryPaneState', selectMasteryPaneState);
 }
 export function useQuirkPaneState(): QuirkPaneStateValue {
-  return requireContext(useContext(QuirkPaneContext), 'useQuirkPaneState');
+  return useRequiredSlice('useQuirkPaneState', selectQuirkPaneState);
 }
 export function useEditorPaneState(): EditorPaneStateValue {
-  return requireContext(useContext(EditorPaneContext), 'useEditorPaneState');
+  return useRequiredSlice('useEditorPaneState', selectEditorPaneState);
 }
 export function useCoachOutputState(): CoachOutputStateValue {
-  return requireContext(useContext(CoachOutputContext), 'useCoachOutputState');
+  return useRequiredSlice('useCoachOutputState', selectCoachOutputState);
 }
 export function useMentorDrawerState(): MentorDrawerStateValue {
-  return requireContext(useContext(MentorDrawerContext), 'useMentorDrawerState');
+  return useRequiredSlice('useMentorDrawerState', selectMentorDrawerState);
 }
 export function useRulesModalState(): RulesModalStateValue {
-  return requireContext(useContext(RulesModalContext), 'useRulesModalState');
+  return useRequiredSlice('useRulesModalState', selectRulesModalState);
 }
 
 export function useTutorStream(): TutorStreamContextValue {
-  return useContext(TutorStreamContext);
+  return useOptionalSlice(selectTutorStream, DEFAULT_TUTOR_STREAM);
 }
 export function useQuirkStream(): QuirkStreamContextValue {
-  return useContext(QuirkStreamContext);
+  return useOptionalSlice(selectQuirkStream, DEFAULT_QUIRK_STREAM);
 }
 export function useMentorStream(): MentorStreamContextValue {
-  return useContext(MentorStreamContext);
+  return useOptionalSlice(selectMentorStream, DEFAULT_MENTOR_STREAM);
 }

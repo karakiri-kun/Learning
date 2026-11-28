@@ -222,6 +222,52 @@ export function detectForbiddenRustConcepts(code: string): ForbiddenMatch[] {
 }
 
 /**
+ * Shared normalizer for CurriculumRules fields (`allowedSyntax`, `forbiddenConcepts`, `lessonNotes`)
+ * used by both client JSON import validation and server-side request sanitization.
+ */
+export function normalizeCurriculumRulesFields(
+  obj: Record<string, unknown>,
+  options: { maxItems?: number } = {}
+): {
+  allowedSyntax: string[];
+  forbiddenConcepts: string[];
+  lessonNotes: Record<number, string>;
+} {
+  const { maxItems = 40 } = options;
+
+  const allowedSyntax =
+    Array.isArray(obj.allowedSyntax) && obj.allowedSyntax.every((x) => typeof x === 'string')
+      ? obj.allowedSyntax
+          .slice(0, maxItems)
+          .map((s) => sanitizeUntrustedRuleText(s, 300))
+          .filter(Boolean)
+      : [];
+
+  const forbiddenConcepts =
+    Array.isArray(obj.forbiddenConcepts) &&
+    obj.forbiddenConcepts.every((x) => typeof x === 'string')
+      ? obj.forbiddenConcepts
+          .slice(0, maxItems)
+          .map((s) => sanitizeUntrustedRuleText(s, 300))
+          .filter(Boolean)
+      : [];
+
+  const lessonNotes: Record<number, string> = { ...DEFAULT_CURRICULUM_RULES.lessonNotes };
+  if (obj.lessonNotes && typeof obj.lessonNotes === 'object' && !Array.isArray(obj.lessonNotes)) {
+    const rawNotes = obj.lessonNotes as Record<string, unknown>;
+    for (const lesson of DEFAULT_LESSONS) {
+      const id = lesson.id;
+      const val = rawNotes[String(id)];
+      if (typeof val === 'string') {
+        lessonNotes[id] = sanitizeUntrustedRuleText(val, 1000);
+      }
+    }
+  }
+
+  return { allowedSyntax, forbiddenConcepts, lessonNotes };
+}
+
+/**
  * Validates and normalizes JSON imported into the Edit Curriculum Rules modal.
  */
 export function validateCurriculumImport(rawJson: string):
@@ -269,28 +315,14 @@ export function validateCurriculumImport(rawJson: string):
     };
   }
 
-  const cleanAllowed = obj.allowedSyntax
-    .map((s) => sanitizeUntrustedRuleText(s, 300))
-    .filter(Boolean);
-  const cleanForbidden = obj.forbiddenConcepts
-    .map((s) => sanitizeUntrustedRuleText(s, 300))
-    .filter(Boolean);
+  const { allowedSyntax: cleanAllowed, forbiddenConcepts: cleanForbidden, lessonNotes } =
+    normalizeCurriculumRulesFields(obj);
 
   if (cleanAllowed.length === 0) {
     return { ok: false, error: 'Provide at least one allowed syntax rule.' };
   }
   if (cleanForbidden.length === 0) {
     return { ok: false, error: 'Provide at least one forbidden concept rule.' };
-  }
-
-  const rawNotes = obj.lessonNotes as Record<string, unknown>;
-  const lessonNotes: Record<number, string> = { ...DEFAULT_CURRICULUM_RULES.lessonNotes };
-  for (const lesson of DEFAULT_LESSONS) {
-    const id = lesson.id;
-    const val = rawNotes[String(id)];
-    if (typeof val === 'string') {
-      lessonNotes[id] = sanitizeUntrustedRuleText(val, 1000);
-    }
   }
 
   return {

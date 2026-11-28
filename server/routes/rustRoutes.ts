@@ -4,6 +4,7 @@ import {
   executeOnRustPlayground,
   hasCachedOrInFlightExec,
 } from '../rustPlayground.ts';
+import { createRequestAbortSignal } from './routeHelpers.ts';
 
 export interface RustRouterOptions {
   maxCodeLength: number;
@@ -35,16 +36,11 @@ export function createRustRouter({
       return;
     }
 
-    const callerAbort = new AbortController();
-    res.on('close', () => {
-      if (!res.writableEnded) {
-        callerAbort.abort();
-      }
-    });
+    const callerSignal = createRequestAbortSignal(res);
 
     const startedAt = Date.now();
-    const result = await executeOnRustPlayground(code, 15_000, 'high', callerAbort.signal);
-    if (callerAbort.signal.aborted || res.writableEnded) {
+    const result = await executeOnRustPlayground(code, 15_000, 'high', callerSignal);
+    if (callerSignal.aborted || res.writableEnded) {
       return;
     }
 

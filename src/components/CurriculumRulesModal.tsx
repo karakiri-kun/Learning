@@ -1,14 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Download, RotateCcw, Trash2, Upload, X } from 'lucide-react';
-import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
+import { RotateCcw, X } from 'lucide-react';
+import { DEFAULT_CURRICULUM_RULES } from '../data/curriculum';
 import { validateCurriculumImport } from '../utils/specGuard';
 import {
   validateProgressBackup,
   type WorkbenchProgressBackup,
 } from '../utils/progressBackup';
 import type { CurriculumRules } from '../types/workbench';
+import { RulesEditorTabs } from './rules/RulesEditorTabs';
+import { ProgressBackupTab } from './rules/ProgressBackupTab';
 
 const MAX_UPLOAD_BYTES = 512 * 1024; // 512 KB cap for imported JSON files
+
+function downloadJsonFile(payload: string, filename: string): void {
+  const blob = new Blob([payload], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 interface CurriculumRulesModalProps {
   isOpen: boolean;
@@ -186,13 +198,7 @@ export function CurriculumRulesModal({
 
   const handleExportDownload = () => {
     const payload = activeTab === 'json' ? importJsonText : JSON.stringify(buildDraftRules(), null, 2);
-    const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'rust-workbench-curriculum-rules.json';
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadJsonFile(payload, 'rust-workbench-curriculum-rules.json');
   };
 
   const handleCopyJson = async () => {
@@ -243,14 +249,7 @@ export function CurriculumRulesModal({
   };
 
   const handleDownloadProgressBackup = () => {
-    const payload = JSON.stringify(onExportProgress(), null, 2);
-    const blob = new Blob([payload], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'rust-workbench-progress-backup.json';
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadJsonFile(JSON.stringify(onExportProgress(), null, 2), 'rust-workbench-progress-backup.json');
     setErrorMsg(null);
     setStatusMsg('Progress backup JSON downloaded.');
   };
@@ -267,6 +266,20 @@ export function CurriculumRulesModal({
     }
   };
 
+  const applyValidatedProgress = (rawJson: string) => {
+    const validated = validateProgressBackup(rawJson);
+    if (!validated.ok) {
+      setErrorMsg(validated.error);
+      setStatusMsg(null);
+      return;
+    }
+    onImportProgress(validated.data);
+    setErrorMsg(null);
+    setStatusMsg(
+      `Restored ${validated.data.completedLessons.length} lessons and ${validated.data.completedTaskIds.length} guided steps.`
+    );
+  };
+
   const handleProgressFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -280,17 +293,7 @@ export function CurriculumRulesModal({
     reader.onload = () => {
       const content = typeof reader.result === 'string' ? reader.result : '';
       setProgressJsonText(content);
-      const validated = validateProgressBackup(content);
-      if (!validated.ok) {
-        setErrorMsg(validated.error);
-        setStatusMsg(null);
-        return;
-      }
-      onImportProgress(validated.data);
-      setErrorMsg(null);
-      setStatusMsg(
-        `Restored ${validated.data.completedLessons.length} lessons and ${validated.data.completedTaskIds.length} guided steps.`
-      );
+      applyValidatedProgress(content);
     };
     reader.readAsText(file);
   };
@@ -300,17 +303,7 @@ export function CurriculumRulesModal({
       setErrorMsg('Paste a progress backup JSON payload first or upload a backup file.');
       return;
     }
-    const validated = validateProgressBackup(progressJsonText);
-    if (!validated.ok) {
-      setErrorMsg(validated.error);
-      setStatusMsg(null);
-      return;
-    }
-    onImportProgress(validated.data);
-    setErrorMsg(null);
-    setStatusMsg(
-      `Restored ${validated.data.completedLessons.length} lessons and ${validated.data.completedTaskIds.length} guided steps.`
-    );
+    applyValidatedProgress(progressJsonText);
   };
 
   const handleConfirmedResetProgress = () => {
@@ -320,6 +313,13 @@ export function CurriculumRulesModal({
     setErrorMsg(null);
     setStatusMsg('All saved progress, editor buffers, and Q&A history have been reset.');
   };
+
+  const tabs: Array<{ id: 'rules' | 'notes' | 'json' | 'progress'; label: string }> = [
+    { id: 'rules', label: 'Syntax Rules' },
+    { id: 'notes', label: 'Lesson Notes' },
+    { id: 'json', label: 'JSON Export / Import' },
+    { id: 'progress', label: 'Progress & Data' },
+  ];
 
   return (
     <div
@@ -336,10 +336,7 @@ export function CurriculumRulesModal({
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#252932] flex items-center justify-between gap-4 shrink-0">
           <div>
-            <h2
-              id="curriculum-modal-title"
-              className="text-base font-semibold text-[#F3F4F6]"
-            >
+            <h2 id="curriculum-modal-title" className="text-base font-semibold text-[#F3F4F6]">
               Edit Curriculum Rules
             </h2>
             <p className="text-xs text-[#9CA3AF] mt-0.5">
@@ -365,58 +362,22 @@ export function CurriculumRulesModal({
             aria-label="Curriculum rules sections"
             className="flex items-center gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] max-w-full overflow-x-auto"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'rules'}
-              onClick={() => switchToTab('rules')}
-              className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'rules'
-                  ? 'bg-[#262932] text-white'
-                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-              }`}
-            >
-              Syntax Rules
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'notes'}
-              onClick={() => switchToTab('notes')}
-              className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'notes'
-                  ? 'bg-[#262932] text-white'
-                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-              }`}
-            >
-              Lesson Notes
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'json'}
-              onClick={() => switchToTab('json')}
-              className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'json'
-                  ? 'bg-[#262932] text-white'
-                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-              }`}
-            >
-              JSON Export / Import
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'progress'}
-              onClick={() => switchToTab('progress')}
-              className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'progress'
-                  ? 'bg-[#262932] text-white'
-                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-              }`}
-            >
-              Progress &amp; Data
-            </button>
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === tab.id}
+                onClick={() => switchToTab(tab.id)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 ${
+                  activeTab === tab.id
+                    ? 'bg-[#262932] text-white'
+                    : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
 
           {activeTab !== 'progress' && (
@@ -451,267 +412,35 @@ export function CurriculumRulesModal({
             </div>
           )}
 
-          {activeTab === 'rules' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="allowed-syntax-input"
-                  className="block text-xs font-semibold text-[#ECEEF2]"
-                >
-                  Allowed Beginner Syntax (one rule per line)
-                </label>
-                <textarea
-                  id="allowed-syntax-input"
-                  rows={12}
-                  value={allowedText}
-                  onChange={(e) => setAllowedText(e.target.value)}
-                  className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="forbidden-concepts-input"
-                  className="block text-xs font-semibold text-[#ECEEF2]"
-                >
-                  Strictly Forbidden Concepts (one rule per line)
-                </label>
-                <textarea
-                  id="forbidden-concepts-input"
-                  rows={12}
-                  value={forbiddenText}
-                  onChange={(e) => setForbiddenText(e.target.value)}
-                  className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
-                />
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'notes' && (
-            <div className="space-y-4">
-              {DEFAULT_LESSONS.map((lesson) => (
-                <div key={lesson.id} className="space-y-1.5">
-                  <label
-                    htmlFor={`lesson-note-${lesson.id}`}
-                    className="block text-xs font-semibold text-[#ECEEF2]"
-                  >
-                    Lesson {lesson.id}: {lesson.title}{' '}
-                    <span className="font-mono font-normal text-[#E05A2B]">
-                      ({lesson.sections.join(', ')})
-                    </span>
-                  </label>
-                  <textarea
-                    id={`lesson-note-${lesson.id}`}
-                    rows={2}
-                    value={lessonNotes[lesson.id] ?? ''}
-                    onChange={(e) =>
-                      setLessonNotes((prev) => ({
-                        ...prev,
-                        [lesson.id]: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-2.5 text-xs leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === 'json' && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="text-xs text-[#9CA3AF]">
-                  Paste a curriculum JSON configuration below, upload a file, or export your current
-                  rules.
-                </span>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleCopyJson}
-                    className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313E] border border-[#323745] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
-                  >
-                    {copied ? (
-                      <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                    ) : (
-                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                    <span>{copied ? 'Copied' : 'Copy JSON'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleExportDownload}
-                    className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313E] border border-[#323745] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
-                  >
-                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Export JSON</span>
-                  </button>
-
-                  <label className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313E] border border-[#323745] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Import File</span>
-                    <input
-                      type="file"
-                      accept="application/json,.json"
-                      onChange={handleFileUpload}
-                      className="sr-only"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              <label htmlFor="curriculum-json-textarea" className="sr-only">
-                Curriculum Rules JSON
-              </label>
-              <textarea
-                id="curriculum-json-textarea"
-                rows={14}
-                value={importJsonText}
-                onChange={(e) => setImportJsonText(e.target.value)}
-                spellCheck={false}
-                className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
-              />
-            </div>
-          )}
-
-          {activeTab === 'progress' && (
-            <div className="space-y-4">
-              {/* Progress Summary */}
-              <div className="p-4 rounded-md bg-[#111214] border border-[#252932] space-y-3">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div>
-                    <h3 className="text-xs font-semibold text-[#F3F4F6]">
-                      Local Workbench Progress Backup
-                    </h3>
-                    <p className="text-xs text-[#9CA3AF] mt-0.5">
-                      Export your completed lessons, guided steps, code buffers, and saved Q&amp;As
-                      to move across devices or browsers.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="p-2.5 rounded bg-[#16181D] border border-[#24272E]">
-                    <div className="font-mono text-sm font-semibold text-[#F3F4F6] tabular-nums">
-                      {progressSummary.completedLessons}/{progressSummary.totalLessons}
-                    </div>
-                    <div className="text-[11px] text-[#9CA3AF] mt-0.5">Lessons Done</div>
-                  </div>
-                  <div className="p-2.5 rounded bg-[#16181D] border border-[#24272E]">
-                    <div className="font-mono text-sm font-semibold text-[#F3F4F6] tabular-nums">
-                      {progressSummary.completedTasks}/{progressSummary.totalTasks}
-                    </div>
-                    <div className="text-[11px] text-[#9CA3AF] mt-0.5">Guided Steps</div>
-                  </div>
-                  <div className="p-2.5 rounded bg-[#16181D] border border-[#24272E]">
-                    <div className="font-mono text-sm font-semibold text-[#F3F4F6] tabular-nums">
-                      {progressSummary.savedQuirks}
-                    </div>
-                    <div className="text-[11px] text-[#9CA3AF] mt-0.5">Saved Q&amp;As</div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 flex-wrap pt-1">
-                  <button
-                    type="button"
-                    onClick={handleDownloadProgressBackup}
-                    className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313E] border border-[#323745] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
-                  >
-                    <Download className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Export Progress JSON</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleCopyProgressBackup}
-                    className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313E] border border-[#323745] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
-                  >
-                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Copy Backup JSON</span>
-                  </button>
-
-                  <label className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313E] border border-[#323745] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-                    <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Import Backup File</span>
-                    <input
-                      type="file"
-                      accept="application/json,.json"
-                      onChange={handleProgressFileUpload}
-                      className="sr-only"
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {/* Paste Progress JSON */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <label
-                    htmlFor="progress-backup-textarea"
-                    className="text-xs font-medium text-[#D8DCE4]"
-                  >
-                    Restore from pasted backup JSON
-                  </label>
-                  <button
-                    type="button"
-                    onClick={handleApplyPastedProgress}
-                    className="px-3 py-1 text-xs font-medium text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] transition-colors"
-                  >
-                    Restore Backup
-                  </button>
-                </div>
-                <textarea
-                  id="progress-backup-textarea"
-                  rows={5}
-                  value={progressJsonText}
-                  onChange={(e) => setProgressJsonText(e.target.value)}
-                  placeholder='Paste exported "rust-workbench-progress.v1" JSON here...'
-                  spellCheck={false}
-                  className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
-                />
-              </div>
-
-              {/* 2-Step Reset All Progress (iframe-safe, never uses window.confirm) */}
-              <div className="p-3.5 rounded-md bg-red-500/5 border border-red-500/25 flex items-center justify-between gap-3 flex-wrap">
-                <div className="text-xs">
-                  <div className="font-semibold text-red-300">Reset All Local Progress</div>
-                  <div className="text-[#9CA3AF] mt-0.5">
-                    Clears completed lessons, guided step checkmarks, custom code edits, and Q&amp;A
-                    history.
-                  </div>
-                </div>
-
-                {confirmResetProgress ? (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setConfirmResetProgress(false)}
-                      className="px-3 py-1.5 text-xs font-medium text-[#C4C9D4] hover:text-white bg-[#1E2128] hover:bg-[#272B34] border border-[#2E333E] rounded-[4px]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleConfirmedResetProgress}
-                      className="px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-500 rounded-[4px] flex items-center gap-1.5"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Confirm Reset</span>
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmResetProgress(true)}
-                    className="px-3 py-1.5 text-xs font-medium text-red-300 hover:text-white bg-red-500/10 hover:bg-red-600/80 border border-red-500/35 rounded-[4px] transition-colors flex items-center gap-1.5 shrink-0"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Reset All Progress</span>
-                  </button>
-                )}
-              </div>
-            </div>
+          {activeTab === 'progress' ? (
+            <ProgressBackupTab
+              progressSummary={progressSummary}
+              progressJsonText={progressJsonText}
+              setProgressJsonText={setProgressJsonText}
+              confirmResetProgress={confirmResetProgress}
+              setConfirmResetProgress={setConfirmResetProgress}
+              onDownloadProgressBackup={handleDownloadProgressBackup}
+              onCopyProgressBackup={handleCopyProgressBackup}
+              onProgressFileUpload={handleProgressFileUpload}
+              onApplyPastedProgress={handleApplyPastedProgress}
+              onConfirmedResetProgress={handleConfirmedResetProgress}
+            />
+          ) : (
+            <RulesEditorTabs
+              activeTab={activeTab}
+              allowedText={allowedText}
+              setAllowedText={setAllowedText}
+              forbiddenText={forbiddenText}
+              setForbiddenText={setForbiddenText}
+              lessonNotes={lessonNotes}
+              setLessonNotes={setLessonNotes}
+              importJsonText={importJsonText}
+              setImportJsonText={setImportJsonText}
+              copied={copied}
+              onCopyJson={handleCopyJson}
+              onExportDownload={handleExportDownload}
+              onFileUpload={handleFileUpload}
+            />
           )}
         </div>
 

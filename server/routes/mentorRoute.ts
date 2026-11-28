@@ -1,6 +1,11 @@
 import { Router, type RequestHandler } from 'express';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
-import { getLessonById } from '../../src/data/lessonRegistry.ts';
+import {
+  getLessonById,
+  isValidLessonId,
+  TOTAL_LESSONS,
+  TOTAL_MINI_TASKS,
+} from '../../src/data/lessonRegistry.ts';
 import { SKILL_FOCUS_META } from '../../src/data/masteryBank.ts';
 import {
   buildDeterministicMentorFallback,
@@ -10,7 +15,7 @@ import {
   type MentorLearnerSnapshot,
 } from '../../src/utils/mentorEngine.ts';
 import { sanitizeCodeForPromptFence } from '../../src/utils/specGuard.ts';
-import { sanitizeRules } from '../tutorPrompts.ts';
+import { sanitizeRules } from '../prompts/sanitizers.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
 import { createSseSession } from '../ai/sseSession.ts';
 import { runGeminiStreamWithFailover } from '../ai/streamFailover.ts';
@@ -18,11 +23,13 @@ import {
   getGeminiClient,
   modelCircuitBreaker,
   resolveGeminiModels,
+  type ModelAttempt,
+  type ModelCircuitBreaker,
 } from '../ai/routing.ts';
+import type { RustExecVerifier } from '../ai/rustCandidateVerifier.ts';
+import { sanitizeStringList } from './routeHelpers.ts';
 import type { GoogleGenAI } from '@google/genai';
 import type { CurriculumRules } from '../../src/types/workbench.ts';
-import type { RustExecVerifier } from '../aiRouter.ts';
-import type { ModelAttempt, ModelCircuitBreaker } from '../ai/routing.ts';
 
 export interface MentorRouterOptions {
   maxCodeLength: number;
@@ -42,20 +49,28 @@ function fenceUntrusted(label: string, text: string, maxLen = 3_500): string {
   return `<${label}>\n${cleaned}\n</${label}>`;
 }
 
-function sanitizeSnapshot(raw: unknown): Partial<MentorLearnerSnapshot> {
+export function sanitizeMentorSnapshot(raw: unknown): Partial<MentorLearnerSnapshot> {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const obj = raw as Record<string, unknown>;
   const safeNum = (v: unknown, fallback = 0) =>
     typeof v === 'number' && Number.isFinite(v) ? v : fallback;
-  const safeNumArray = (v: unknown) =>
-    Array.isArray(v) ? v.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 20).slice(0, 20) : [];
-  const safeStrArray = (v: unknown, max = 10) =>
+  const safeLessonId = (v: unknown, fallback = 1) => {
+    const n = typeof v === 'number' && Number.isInteger(v) ? v : Number(v);
+    return Number.isInteger(n) && isValidLessonId(n) ? n : fallback;
+  };
+  const safeLessonIdArray = (v: unknown) =>
     Array.isArray(v)
-      ? v.filter((s): s is string => typeof s === 'string' && s.trim().length > 0).map((s) => s.trim().slice(0, 60)).slice(0, max)
+      ? Array.from(
+          new Set(
+            v.map(Number).filter((n) => Number.isInteger(n) && isValidLessonId(n))
+          )
+        ).slice(0, TOTAL_LESSONS)
       : [];
+  const safeStrArray = (v: unknown, max = 10) =>
+    sanitizeStringList(v, { maxItems: max, maxLength: 60 });
 
   return {
-    activeLessonId: safeNum(obj.activeLessonId, 1),
+    activeLessonId: safeLessonId(obj.activeLessonId, 1),
     activeLessonTitle: typeof obj.activeLessonTitle === 'string' ? obj.activeLessonTitle.slice(0, 120) : '',
     activeLessonSections: safeStrArray(obj.activeLessonSections, 6),
     activeTask:
@@ -90,13 +105,13 @@ function sanitizeSnapshot(raw: unknown): Partial<MentorLearnerSnapshot> {
                 : undefined,
           }
         : null,
-    completedLessonIds: safeNumArray(obj.completedLessonIds),
-    totalLessons: safeNum(obj.totalLessons, DEFAULT_LESSONS.length),
+    completedLessonIds: safeLessonIdArray(obj.completedLessonIds),
+    totalLessons: safeNum(obj.totalLessons, TOTAL_LESSONS),
     completedTaskCount: safeNum(obj.completedTaskCount, 0),
-    totalTaskCount: safeNum(obj.totalTaskCount, 24),
+    totalTaskCount: safeNum(obj.totalTaskCount, TOTAL_MINI_TASKS),
     independentTaskCount: safeNum(obj.independentTaskCount, 0),
     hintAssistedTaskCount: safeNum(obj.hintAssistedTaskCount, 0),
-    unverifiedCompletedLessons: safeNumArray(obj.unverifiedCompletedLessons),
+    unverifiedCompletedLessons: safeLessonIdArray(obj.unverifiedCompletedLessons),
     predictTotalAnswered: safeNum(obj.predictTotalAnswered, 0),
     predictAccuracyPct:
       typeof obj.predictAccuracyPct === 'number' && Number.isFinite(obj.predictAccuracyPct)
@@ -165,7 +180,7 @@ function sanitizeSnapshot(raw: unknown): Partial<MentorLearnerSnapshot> {
             label: String((obj.nextBestAction as Record<string, unknown>).label ?? '').slice(0, 120),
             detail: String((obj.nextBestAction as Record<string, unknown>).detail ?? '').slice(0, 200),
             ctaLabel: String((obj.nextBestAction as Record<string, unknown>).ctaLabel ?? '').slice(0, 40),
-            lessonId: safeNum((obj.nextBestAction as Record<string, unknown>).lessonId, 1),
+            lessonId: safeLessonId((obj.nextBestAction as Record<string, unknown>).lessonId, 1),
           }
         : null,
     recentQuirkQuestions: Array.isArray(obj.recentQuirkQuestions)
@@ -173,7 +188,7 @@ function sanitizeSnapshot(raw: unknown): Partial<MentorLearnerSnapshot> {
           .filter((q): q is Record<string, unknown> => Boolean(q && typeof q === 'object'))
           .slice(-4)
           .map((q) => ({
-            lessonId: safeNum(q.lessonId, 1),
+            lessonId: safeLessonId(q.lessonId, 1),
             question: String(q.question ?? '').trim().slice(0, 180),
             title: String(q.title ?? '').trim().slice(0, 120),
           }))
@@ -199,7 +214,7 @@ export function buildMentorSystemInstruction(rules: CurriculumRules): string {
     'Your mission: stay continuously aware of the learner’s real progress, celebrate genuine independent wins, pinpoint subtle misconceptions or hint reliance, and proactively push them to the next level of mastery.',
     '',
     'PEDAGOGICAL RULES (STRICT):',
-    '1. Ground every technical explanation in The Rust Reference (Chapters 8 & 10: Primitive Types, Sequence Types, Type Casts, Comparison Operators, Logical & Boolean Operators).',
+    '1. Ground every technical explanation in The Rust Reference (Chapters 8 & 10: Primitive Types, Sequence Types, Type Casts, Comparison Operators, Logical & Boolean Operators) and IEEE Std 754-2019 Clause 3 (Formats, Bit Encodings, Subnormals, Signed Zero, Inf/NaN, and Decimal Cohorts).',
     `2. Allowed Rust syntax ONLY: ${rules.allowedSyntax.join('; ')}.`,
     `3. FORBIDDEN concepts (NEVER teach, mention as solutions, or put in code): ${rules.forbiddenConcepts.join('; ')}.`,
     '4. Socratic mastery: when coaching an incomplete guided task or active drill, explain the Rust mental model and point to the exact rule without spoiling the full solution code.',
@@ -277,8 +292,8 @@ export function buildMentorUserPrompt(params: {
   return [
     'LIVE LEARNER PROGRESS TELEMETRY:',
     `- Active Lesson: Lesson ${activeLesson.id} — ${activeLesson.title} (${activeLesson.sections.join(', ')})`,
-    `- Lessons Completed: ${snapshot.completedLessonIds?.length ?? 0}/${snapshot.totalLessons ?? DEFAULT_LESSONS.length} [${(snapshot.completedLessonIds ?? []).join(', ') || 'none'}]`,
-    `- Guided Tasks Completed: ${snapshot.completedTaskCount ?? 0}/${snapshot.totalTaskCount ?? 24} (Independent: ${snapshot.independentTaskCount ?? 0}, Hint-assisted: ${snapshot.hintAssistedTaskCount ?? 0})`,
+    `- Lessons Completed: ${snapshot.completedLessonIds?.length ?? 0}/${snapshot.totalLessons ?? TOTAL_LESSONS} [${(snapshot.completedLessonIds ?? []).join(', ') || 'none'}]`,
+    `- Guided Tasks Completed: ${snapshot.completedTaskCount ?? 0}/${snapshot.totalTaskCount ?? TOTAL_MINI_TASKS} (Independent: ${snapshot.independentTaskCount ?? 0}, Hint-assisted: ${snapshot.hintAssistedTaskCount ?? 0})`,
     `- Completed Lessons Still Unverified in Predict rustc: [${(snapshot.unverifiedCompletedLessons ?? []).join(', ') || 'none'}]`,
     `- Predict rustc Accuracy: ${snapshot.predictAccuracyPct !== null && snapshot.predictAccuracyPct !== undefined ? `${snapshot.predictAccuracyPct}% (${snapshot.predictTotalAnswered} answered)` : 'Not started yet'} | Due missed reviews: ${snapshot.dueMissedCount ?? 0} (Total in spaced queue: ${snapshot.pendingMissedCount ?? 0})`,
     `- Solved AI Drills: ${snapshot.solvedDrillCount ?? 0} | Timed Sprints: ${snapshot.sprintsCompleted ?? 0} (Best: ${snapshot.bestSprintPct !== null && snapshot.bestSprintPct !== undefined ? `${snapshot.bestSprintPct}%` : 'none'})`,
@@ -337,7 +352,7 @@ export function createMentorRouter({
     const ai = aiClient ?? getGeminiClient();
     const code = typeof req.body?.code === 'string' ? req.body.code.slice(0, maxCodeLength) : '';
     const rules = sanitizeRules(req.body?.rules);
-    const snapshot = sanitizeSnapshot(req.body?.snapshot);
+    const snapshot = sanitizeMentorSnapshot(req.body?.snapshot);
     const history = sanitizeMentorHistory(req.body?.history);
 
     const { signal: upstreamSignal, isClosed, sendEvent, endStream } = createSseSession(res);
@@ -357,7 +372,7 @@ export function createMentorRouter({
     const userPrompt = buildMentorUserPrompt({ message, snapshot, code, history });
     const { fast, reasoning } = resolveGeminiModels();
     const needsDeepReasoning =
-      /\b(audit|diagnos|why|overflow|cast|unicode|surrogate|precedence|short[- ]circuit|edge[- ]case|trap|bug|error|E\d{4})\b/i.test(
+      /\b(audit|diagnos|why|overflow|cast|unicode|surrogate|precedence|short[- ]circuit|edge[- ]case|trap|bug|error|E\d{4}|ieee|subnormal|mantissa|significand|qnan|snan|to_bits|from_bits|cohort|declet)\b/i.test(
         message
       ) || snapshot.latestRunSummary?.status === 'error';
     const preferredAttempts: ModelAttempt[] = needsDeepReasoning

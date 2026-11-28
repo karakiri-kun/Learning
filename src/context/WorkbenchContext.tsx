@@ -2,6 +2,7 @@ import {
   useCallback,
   useDeferredValue,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -31,19 +32,9 @@ import type {
 } from '../types/workbench';
 import { useWorkbenchLayout } from './useWorkbenchLayout';
 import { useWorkbenchHandlers } from './useWorkbenchHandlers';
-import { useWorkbenchContextSlices } from './useWorkbenchContextSlices';
+import { createWorkbenchStore, type WorkbenchStore } from './workbenchStore';
 import {
-  CoachOutputContext,
-  EditorPaneContext,
-  LessonPaneContext,
-  MasteryPaneContext,
-  MentorDrawerContext,
-  MentorStreamContext,
-  QuirkPaneContext,
-  QuirkStreamContext,
-  RulesModalContext,
-  ShellStateContext,
-  TutorStreamContext,
+  WorkbenchStoreContext,
   useCoachOutputState,
   useEditorPaneState,
   useLessonPaneState,
@@ -66,6 +57,7 @@ import {
   type RulesModalStateValue,
   type ShellStateValue,
   type TutorStreamContextValue,
+  type WorkbenchRootState,
 } from './workbenchSlices';
 
 export {
@@ -109,32 +101,20 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     activeTaskMeta,
     activeDrill,
     setActiveDrill,
-    drillResponse,
     setDrillResponse,
     errorCountsByLesson,
-    activeLessonErrorCounts,
     weakErrorCodes,
     rules,
-    setRules,
     rulesFingerprint,
-    editorSplitPct,
     setEditorSplitPct,
-    quirkHistory,
     allQuirkHistory,
     recentDrillTitlesByLesson,
     masteryStats,
-    setMasteryStats,
-    campFrontier,
-    setCampFrontier,
-    aiPredictQuestions,
-    addAiPredictQuestion,
     syntaxHintUsedTaskIds,
     taskAttemptsById,
     lastPassingCodeByTaskId,
     learnerProgress,
-    progressSummary,
     addQuirkQA,
-    clearQuirkHistory,
     recordDrillTitle,
     recordDrillPass,
     recordPassingSnippet,
@@ -143,9 +123,6 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     clearTaskAttemptMeta,
     recordDiagnosticsForAdaptiveDrills,
     decayResolvedErrorCounts,
-    clearErrorCounts,
-    toggleLessonComplete,
-    toggleTaskComplete,
     markTaskAndLessonPassed,
     exportProgress,
     applyImportedProgress,
@@ -569,54 +546,21 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     onEnsureSplitVisible: layout.ensureSplitVisible,
   });
 
-  const {
-    shellState,
-    lessonPaneState,
-    masteryPaneState,
-    quirkPaneState,
-    editorPaneState,
-    coachOutputState,
-    mentorDrawerState,
-    rulesModalState,
-    tutorStream,
-    quirkStream,
-    mentorStream,
-  } = useWorkbenchContextSlices({
-    activeLesson,
-    completedLessons,
-    completedTaskIds,
-    activeTaskMeta,
-    currentCode,
-    modifiedLessonIds,
-    errorCountsByLesson,
-    activeLessonErrorCounts,
-    masteryStats,
-    setMasteryStats,
-    campFrontier,
-    setCampFrontier,
-    aiPredictQuestions,
-    addAiPredictQuestion,
-    taskAttemptsById,
-    syntaxHintUsedTaskIds,
-    rules,
-    setRules,
-    editorSplitPct,
-    setEditorSplitPct,
-    quirkHistory,
-    allQuirkHistory,
-    clearQuirkHistory,
-    clearErrorCounts,
-    toggleLessonComplete,
-    toggleTaskComplete,
-    progressSummary,
-    exportProgressWithMentor,
-    activeDrill,
-    drillResponse,
+  const rootState: WorkbenchRootState = {
+    progress,
+    layout,
+    nav,
+    verifier,
+    runner,
+    coach,
+    mentor,
+    handlers,
     rustRuntime,
     isRulesModalOpen,
     isMentorOpen,
     jumpRequest,
     editorResetEpoch,
+    modifiedLessonIds,
     specWarnings,
     diagnostics,
     isOutputStale,
@@ -625,41 +569,25 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     nextLessonLabel,
     mentorSnapshot,
     mentorNudge,
-    layout,
-    handlers,
+    exportProgressWithMentor,
     handleSelectLesson,
     handleLoadMiniTask,
     handleLoadPracticeCode,
-    nav,
-    verifier,
-    runner,
-    coach,
-    mentor,
+  };
+
+  const storeRef = useRef<WorkbenchStore<WorkbenchRootState> | null>(null);
+  if (!storeRef.current) {
+    storeRef.current = createWorkbenchStore(rootState);
+  }
+  const store = storeRef.current;
+
+  useLayoutEffect(() => {
+    store.setState(rootState);
   });
 
   return (
-    <ShellStateContext.Provider value={shellState}>
-      <LessonPaneContext.Provider value={lessonPaneState}>
-        <MasteryPaneContext.Provider value={masteryPaneState}>
-          <QuirkPaneContext.Provider value={quirkPaneState}>
-            <EditorPaneContext.Provider value={editorPaneState}>
-              <CoachOutputContext.Provider value={coachOutputState}>
-                <MentorDrawerContext.Provider value={mentorDrawerState}>
-                  <RulesModalContext.Provider value={rulesModalState}>
-                    <TutorStreamContext.Provider value={tutorStream}>
-                      <QuirkStreamContext.Provider value={quirkStream}>
-                        <MentorStreamContext.Provider value={mentorStream}>
-                          {children}
-                        </MentorStreamContext.Provider>
-                      </QuirkStreamContext.Provider>
-                    </TutorStreamContext.Provider>
-                  </RulesModalContext.Provider>
-                </MentorDrawerContext.Provider>
-              </CoachOutputContext.Provider>
-            </EditorPaneContext.Provider>
-          </QuirkPaneContext.Provider>
-        </MasteryPaneContext.Provider>
-      </LessonPaneContext.Provider>
-    </ShellStateContext.Provider>
+    <WorkbenchStoreContext.Provider value={store}>
+      {children}
+    </WorkbenchStoreContext.Provider>
   );
 }

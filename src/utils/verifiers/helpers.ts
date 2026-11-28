@@ -244,20 +244,108 @@ export interface ParsedLetBinding {
 }
 
 /**
+ * Scans forward from `start` until one of `stopChars` is encountered at delimiter depth 0
+ * outside string/char literals. Returns the index of the stop char, or -1 if not found.
+ */
+function findTopLevelDelimiter(code: string, start: number, stopChars: string): number {
+  let depthParen = 0;
+  let depthBracket = 0;
+  let depthBrace = 0;
+  let i = start;
+  while (i < code.length) {
+    const ch = code[i];
+    if (ch === '"') {
+      i++;
+      while (i < code.length) {
+        if (code[i] === '\\') {
+          i += 2;
+          continue;
+        }
+        if (code[i] === '"') {
+          i++;
+          break;
+        }
+        i++;
+      }
+      continue;
+    }
+    if (ch === "'" && i + 1 < code.length) {
+      // Char literal ('a', '\n', '\u{1F980}') — skip to matching quote on same line
+      let j = i + 1;
+      if (code[j] === '\\') {
+        j += 2;
+      }
+      while (j < code.length && code[j] !== "'" && code[j] !== '\n') {
+        j++;
+      }
+      if (j < code.length && code[j] === "'") {
+        i = j + 1;
+        continue;
+      }
+    }
+    if (ch === '(') depthParen++;
+    else if (ch === ')' && depthParen > 0) depthParen--;
+    else if (ch === '[') depthBracket++;
+    else if (ch === ']' && depthBracket > 0) depthBracket--;
+    else if (ch === '{') depthBrace++;
+    else if (ch === '}' && depthBrace > 0) depthBrace--;
+    else if (
+      depthParen === 0 &&
+      depthBracket === 0 &&
+      depthBrace === 0 &&
+      stopChars.includes(ch)
+    ) {
+      return i;
+    }
+    i++;
+  }
+  return -1;
+}
+
+/**
  * Extracts all simple `let [mut] <name> [: <type>] = <rhs>;` bindings from comment-stripped Rust code.
+ * Delimiter-aware so array type annotations (`[i32; 4]`) and repeat expressions (`[7; 4]`) parse cleanly.
  */
 export function extractLetBindings(cleanCode: string): ParsedLetBinding[] {
   const bindings: ParsedLetBinding[] = [];
-  const re =
-    /\blet\s+(mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*(?::\s*([^=;]+?))?\s*=\s*([^;]+);/g;
-  for (const match of cleanCode.matchAll(re)) {
+  const headRe = /\blet\s+(mut\s+)?([a-zA-Z_][a-zA-Z0-9_]*)\s*/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = headRe.exec(cleanCode)) !== null) {
+    const mutable = Boolean(match[1]);
+    const name = match[2];
+    let pos = headRe.lastIndex;
+    let typeAnnotation: string | null = null;
+
+    if (cleanCode[pos] === ':') {
+      const eqIdx = findTopLevelDelimiter(cleanCode, pos + 1, '=;');
+      if (eqIdx === -1 || cleanCode[eqIdx] !== '=') {
+        continue;
+      }
+      typeAnnotation = cleanCode.slice(pos + 1, eqIdx).trim();
+      pos = eqIdx;
+    }
+
+    while (pos < cleanCode.length && /\s/.test(cleanCode[pos])) pos++;
+    if (cleanCode[pos] !== '=' || cleanCode[pos + 1] === '=') {
+      continue;
+    }
+
+    const semiIdx = findTopLevelDelimiter(cleanCode, pos + 1, ';');
+    if (semiIdx === -1) continue;
+
+    const rhs = cleanCode.slice(pos + 1, semiIdx).trim();
+    if (!rhs) continue;
+
     bindings.push({
-      name: match[2],
-      mutable: Boolean(match[1]),
-      typeAnnotation: match[3]?.trim() ?? null,
-      rhs: match[4].trim(),
+      name,
+      mutable,
+      typeAnnotation,
+      rhs,
     });
+    headRe.lastIndex = semiIdx + 1;
   }
+
   return bindings;
 }
 

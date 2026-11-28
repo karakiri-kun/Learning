@@ -10,7 +10,7 @@ import {
   validateCurriculumImport,
 } from './specGuard';
 import { compactRustcStderr, isValidBugDrillStderr, parseRustcStderr } from './rustcParser';
-import { tokenizeRust } from './rustHighlighter';
+import { tokenizeRust } from './rustLexer';
 import { formatRustCode } from './rustFormatter';
 import { runRustPreFlightLint } from './rustPreFlight';
 import {
@@ -51,25 +51,29 @@ import {
   MODEL_FAST,
   MODEL_REASONING,
   ModelCircuitBreaker,
-  coalesceTutorJob,
+  selectSmartModelRoute,
+} from '../../server/ai/routing';
+import { coalesceTutorJob } from '../../server/ai/coalesce';
+import {
   getCachedQuirk,
   pruneExpiredTutorCaches,
-  selectSmartModelRoute,
   setCachedQuirk,
-  shouldVerifyQuirkWithRustc,
-  validateLessonTopicRelevance,
-} from '../../server/aiRouter';
+} from '../../server/ai/cache';
+import { shouldVerifyQuirkWithRustc } from '../../server/ai/predictGenerator';
+import { validateLessonTopicRelevance } from '../../server/ai/rustCandidateVerifier';
 import { createRateLimiter } from '../../server/rateLimit';
 import { createSameOriginApiGuard } from '../../server/middleware/security';
 import { clampPlaygroundOutput, pruneExpiredExecCache } from '../../server/rustPlayground';
 import {
   buildDeterministicExplainFallback,
   buildDeterministicQuirkFallback,
+} from '../../server/prompts/offlineFallbacks';
+import {
   buildTutorUserPrompt,
   findCrossLessonReferenceNotes,
-  parseStreamedCoachOutput,
-  sanitizeDrillConfig,
-} from '../../server/tutorPrompts';
+} from '../../server/prompts/templates';
+import { parseStreamedCoachOutput } from '../../server/prompts/streamParsers';
+import { sanitizeDrillConfig } from '../../server/prompts/sanitizers';
 import { validateProgressBackup } from './progressBackup';
 import {
   computeTaskAndLessonCompletion,

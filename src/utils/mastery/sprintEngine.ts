@@ -8,7 +8,7 @@ import {
   filterPredictQuestions,
   shuffleWithRng,
   type PredictFilterOptions,
-} from './predictEngine.ts';
+} from './predictFilters.ts';
 
 /**
  * Builds a balanced Timed Mastery Sprint deck:

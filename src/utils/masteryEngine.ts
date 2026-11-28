@@ -16,44 +16,57 @@ export {
   MISSED_INITIAL_COOLDOWN_MS,
   MISSED_REVIEW_COOLDOWN_MS,
   NON_AUTO_SKILL_KEYS,
+  resolveDrillSkillFocus,
+  resolveTaskSkillFocus,
+  type SkillMasteryScore,
+  type SkillMasteryTier,
+} from './mastery/masteryModel.ts';
+
+export { sanitizeMasteryStats } from './mastery/masterySanitizer.ts';
+
+export {
   recordCompletedSprint,
   recordDrillPassOutcome,
   recordMasteryOutcome,
   recordTaskCompletionEvidence,
-  resolveDrillSkillFocus,
-  resolveTaskSkillFocus,
-  sanitizeMasteryStats,
-  type SkillMasteryScore,
-  type SkillMasteryTier,
 } from './mastery/masteryScoring.ts';
 
 export {
-  AI_PREDICT_QUESTIONS_STORAGE_KEY,
-  classifyRustcOutcome,
-  computeAdaptiveProblemTarget,
-  evaluatePredictionAnswer,
   filterPredictQuestions,
   getAvailableSkillsForScope,
   getAvailableTiersForScope,
   isSkillRelevantToLessons,
-  loadStoredAiPredictQuestions,
-  MAX_STORED_AI_PREDICT_QUESTIONS,
-  persistAiPredictQuestions,
   rankPredictQuestions,
   reconcileDrillConfigForLessons,
   reconcilePredictFilterState,
-  reconcilePredictionWithRustc,
   recordSeenPredictQuestion,
   resolveNextPredictIndex,
-  sanitizeStoredAiPredictQuestions,
-  verifyPredictionAgainstRustc,
-  type AdaptiveProblemFocusTag,
-  type AdaptiveProblemTarget,
-  type AdaptiveTargetInput,
   type AvailableSkillOption,
   type AvailableTierOption,
   type PredictFilterOptions,
-} from './mastery/predictEngine.ts';
+} from './mastery/predictFilters.ts';
+
+export {
+  classifyRustcOutcome,
+  evaluatePredictionAnswer,
+  reconcilePredictionWithRustc,
+  verifyPredictionAgainstRustc,
+} from './mastery/predictVerification.ts';
+
+export {
+  AI_PREDICT_QUESTIONS_STORAGE_KEY,
+  loadStoredAiPredictQuestions,
+  MAX_STORED_AI_PREDICT_QUESTIONS,
+  persistAiPredictQuestions,
+  sanitizeStoredAiPredictQuestions,
+} from './mastery/aiPredictStorage.ts';
+
+export {
+  computeAdaptiveProblemTarget,
+  type AdaptiveProblemFocusTag,
+  type AdaptiveProblemTarget,
+  type AdaptiveTargetInput,
+} from './mastery/adaptiveTarget.ts';
 
 export {
   buildSprintDeck,
@@ -63,13 +76,8 @@ export {
 } from './mastery/sprintEngine.ts';
 
 export {
-  advanceCampAfterRound,
-  applyCampSessionToFrontier,
-  buildCampDebrief,
   CAMP_FRONTIER_STORAGE_KEY,
   CAMP_SESSION_ROUNDS,
-  computeCampReadiness,
-  createInitialCampSession,
   DEFAULT_CAMP_FRONTIER,
   evaluateExactRecallAnswer,
   formatCampDifficultyBadge,
@@ -79,14 +87,7 @@ export {
   isActiveProofKind,
   isCodingCampKind,
   isInteractiveCampKind,
-  loadCampFrontier,
   normalizeExactRecallValue,
-  persistCampFrontier,
-  pickFallbackCampChallenge,
-  planNextCampRound,
-  sanitizeCampFrontier,
-  selectPriorityNuance,
-  synthesizeCombinatorialEdge,
   type CampDebriefSummary,
   type CampFrontierProgress,
   type CampFrontierTransition,
@@ -95,4 +96,25 @@ export {
   type CampRoundOutcome,
   type CampRoundPlan,
   type CampSessionState,
-} from './mastery/trainingCampEngine.ts';
+} from './mastery/camp/campTypes.ts';
+
+export {
+  applyCampSessionToFrontier,
+  buildCampDebrief,
+  loadCampFrontier,
+  persistCampFrontier,
+  sanitizeCampFrontier,
+} from './mastery/camp/campFrontierStorage.ts';
+
+export {
+  computeCampReadiness,
+  createInitialCampSession,
+  selectPriorityNuance,
+} from './mastery/camp/campReadiness.ts';
+
+export {
+  advanceCampAfterRound,
+  pickFallbackCampChallenge,
+  planNextCampRound,
+  synthesizeCombinatorialEdge,
+} from './mastery/camp/campRoundPlanner.ts';

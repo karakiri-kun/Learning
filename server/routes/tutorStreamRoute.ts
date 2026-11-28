@@ -17,38 +17,47 @@ import { executeOnRustPlayground } from '../rustPlayground.ts';
 import { createSseSession } from '../ai/sseSession.ts';
 import { runGeminiStreamWithFailover } from '../ai/streamFailover.ts';
 import {
-  buildDeterministicCheckCodeFallback,
-  buildDeterministicExplainFallback,
-  buildDeterministicQuirkFallback,
-  buildTutorUserPrompt,
-  parseStreamedCoachOutput,
   sanitizeActiveDrill,
   sanitizeActiveTask,
   sanitizeLearnerProgress,
   sanitizeQuirkHistory,
   sanitizeRules,
-} from '../tutorPrompts.ts';
+} from '../prompts/sanitizers.ts';
+import { buildTutorUserPrompt } from '../prompts/templates.ts';
 import {
-  formatGeminiError,
+  buildDeterministicCheckCodeFallback,
+  buildDeterministicExplainFallback,
+  buildDeterministicQuirkFallback,
+} from '../prompts/offlineFallbacks.ts';
+import { parseStreamedCoachOutput } from '../prompts/streamParsers.ts';
+import {
   getCachedCheckCode,
   getCachedExplain,
   getCachedQuirk,
-  getGeminiClient,
-  modelCircuitBreaker,
-  recordCacheHit,
-  recordCacheMiss,
-  recordDeterministicShortCircuit,
-  runCoalescedStreamJob,
-  runQuirkSnippetVerification,
-  selectSmartModelRoute,
   setCachedCheckCode,
   setCachedExplain,
   setCachedQuirk,
+} from '../ai/cache.ts';
+import { runCoalescedStreamJob } from '../ai/coalesce.ts';
+import {
+  runQuirkSnippetVerification,
   shouldVerifyQuirkWithRustc,
-} from '../aiRouter.ts';
+} from '../ai/predictGenerator.ts';
+import {
+  formatGeminiError,
+  getGeminiClient,
+  modelCircuitBreaker,
+  selectSmartModelRoute,
+  type ModelCircuitBreaker,
+} from '../ai/routing.ts';
+import type { RustExecVerifier } from '../ai/rustCandidateVerifier.ts';
+import {
+  recordCacheHit,
+  recordCacheMiss,
+  recordDeterministicShortCircuit,
+} from '../ai/telemetry.ts';
 import type { GoogleGenAI } from '@google/genai';
 import type { TaskSpecCheck, TutorMode, TutorResponse } from '../../src/types/workbench.ts';
-import type { ModelCircuitBreaker, RustExecVerifier } from '../aiRouter.ts';
 
 export interface TutorStreamTimeouts {
   openMs?: number;

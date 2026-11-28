@@ -12,7 +12,7 @@ import {
   DIFFICULTY_TIER_KEYS,
   NON_AUTO_SKILL_KEYS,
   resolveDrillSkillFocus,
-} from './masteryScoring.ts';
+} from './masteryModel.ts';
 
 export const AI_PREDICT_QUESTIONS_STORAGE_KEY = 'rbw.aiPredictQuestions.v1';
 export const MAX_STORED_AI_PREDICT_QUESTIONS = 24;

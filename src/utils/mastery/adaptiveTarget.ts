@@ -12,7 +12,7 @@ import {
   getWeakMasterySkills,
   NON_AUTO_SKILL_KEYS,
   resolveDrillSkillFocus,
-} from './masteryScoring.ts';
+} from './masteryModel.ts';
 import { isSkillRelevantToLessons } from './predictFilters.ts';
 
 export type AdaptiveProblemFocusTag =
