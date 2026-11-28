@@ -25,6 +25,7 @@ const VALID_SKILLS = new Set<DrillSkillFocus>([
   'tuple-shape-unit',
   'array-types-bounds',
   'operators-precedence-logic',
+  'ieee754-formats-bits',
   'compound-nesting',
 ]);
 

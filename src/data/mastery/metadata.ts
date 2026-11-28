@@ -8,7 +8,7 @@ export const SKILL_FOCUS_META: Record<
     label: 'Auto (Weak Spots)',
     shortLabel: 'Auto',
     description: 'Adapts automatically to your recent rustc errors and missed properties.',
-    lessons: [1, 2, 3, 4, 5, 6, 7, 8],
+    lessons: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   },
   'mutability-shadowing': {
     label: 'Mutability & Shadowing',
@@ -20,7 +20,7 @@ export const SKILL_FOCUS_META: Record<
     label: 'Numeric Overflow & Casts',
     shortLabel: 'Overflow & Casts',
     description: 'Literal bounds, debug arithmetic panics, mixed widths, and explicit as casts.',
-    lessons: [1, 2, 6],
+    lessons: [1, 2, 6, 9, 12],
   },
   'unicode-scalars': {
     label: 'Unicode Scalar Rules',
@@ -44,14 +44,21 @@ export const SKILL_FOCUS_META: Record<
     label: 'Comparisons & Logical Precedence',
     shortLabel: 'Comparisons & Logic',
     description:
-      'Comparison operators (==, !=, <, >, <=, >=, §8.2.8), chained-comparison prohibition, logical precedence (! > && > ||, §8.2.9), and boolean XOR (^).',
-    lessons: [1, 7, 8],
+      'Comparison operators (==, !=, <, >, <=, >=, §8.2.8), chained-comparison prohibition, logical precedence (! > && > ||, §8.2.9), and bitwise shifts/masks.',
+    lessons: [1, 7, 8, 10, 11, 12],
+  },
+  'ieee754-formats-bits': {
+    label: 'IEEE 754-2019 Formats & Bit Encodings',
+    shortLabel: 'IEEE 754 Float Bits',
+    description:
+      'Clause 3 specification levels, (S, E, T) bit layout, bias & implicit leading bit, subnormals, signed zero, Inf/NaN payloads, and decimal cohorts.',
+    lessons: [2, 6, 7, 9, 10, 11, 12],
   },
   'compound-nesting': {
     label: 'Compound Nesting (Multi-Lesson)',
     shortLabel: 'Compound Mix',
-    description: 'Combining bool, numbers, char, tuples, and arrays inside nested structures.',
-    lessons: [1, 2, 3, 4, 5, 6, 7, 8],
+    description: 'Combining bool, numbers, char, tuples, arrays, and IEEE 754 float bits inside nested structures.',
+    lessons: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   },
 };
 

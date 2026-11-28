@@ -55,6 +55,7 @@ export const NON_AUTO_SKILL_KEYS: readonly Exclude<DrillSkillFocus, 'auto'>[] = 
   'tuple-shape-unit',
   'array-types-bounds',
   'operators-precedence-logic',
+  'ieee754-formats-bits',
   'compound-nesting',
 ];
 
@@ -88,6 +89,10 @@ const LESSON_TO_PRIMARY_SKILL: Record<number, Exclude<DrillSkillFocus, 'auto'>> 
   6: 'numeric-overflow-casts',
   7: 'operators-precedence-logic',
   8: 'operators-precedence-logic',
+  9: 'ieee754-formats-bits',
+  10: 'ieee754-formats-bits',
+  11: 'ieee754-formats-bits',
+  12: 'ieee754-formats-bits',
 };
 
 export type SkillMasteryTier =

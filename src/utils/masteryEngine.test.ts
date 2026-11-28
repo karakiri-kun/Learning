@@ -84,7 +84,7 @@ test('MASTERY_PREDICT_BANK invariants: 18+ spec-locked questions with zero forbi
 
     assert.ok(q.lessons.length >= 1, `Question ${q.id} must map to >= 1 lesson`);
     for (const lid of q.lessons) {
-      assert.ok(lid >= 1 && lid <= 8, `Invalid lessonId ${lid} in ${q.id}`);
+      assert.ok(lid >= 1 && lid <= 12, `Invalid lessonId ${lid} in ${q.id}`);
       lessonsCovered.add(lid);
     }
 
@@ -107,8 +107,11 @@ test('MASTERY_PREDICT_BANK invariants: 18+ spec-locked questions with zero forbi
     outcomesCovered.add(q.expectedOutcome);
   }
 
-  assert.deepEqual([...lessonsCovered].sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
-  assert.equal(skillsCovered.size, 7);
+  assert.deepEqual(
+    [...lessonsCovered].sort((a, b) => a - b),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  );
+  assert.equal(skillsCovered.size, 8);
   assert.deepEqual([...difficultiesCovered].sort(), [
     'edge-case',
     'spec-deep-dive',
@@ -1121,14 +1124,14 @@ test('Mastery rigor: Bayesian shrinkage, weighted anti-farming, stability-scaled
 });
 
 test('Curated Training Camp multi-format challenge bank invariants: zero forbidden syntax, valid fault lines, and full nuance coverage', () => {
-  assert.equal(CAMP_NUANCES.length, 12);
+  assert.equal(CAMP_NUANCES.length, 16);
   const allChallenges = [
     ...CURATED_VERDICT_BLITZ,
     ...CURATED_EXACT_RECALL,
     ...CURATED_SPOT_FAULT,
     ...CURATED_EXPLAIN_WHY,
   ];
-  assert.ok(allChallenges.length >= 28);
+  assert.ok(allChallenges.length >= 34);
 
   const ids = new Set<string>();
   const lessonsCovered = new Set<number>();
@@ -1147,7 +1150,7 @@ test('Curated Training Camp multi-format challenge bank invariants: zero forbidd
 
     assert.ok(item.lessons.length >= 1, `Challenge ${item.id} must map to >= 1 lesson`);
     for (const lid of item.lessons) {
-      assert.ok(lid >= 1 && lid <= 8, `Invalid lessonId ${lid} in ${item.id}`);
+      assert.ok(lid >= 1 && lid <= 12, `Invalid lessonId ${lid} in ${item.id}`);
       lessonsCovered.add(lid);
     }
 
@@ -1165,7 +1168,10 @@ test('Curated Training Camp multi-format challenge bank invariants: zero forbidd
     }
   }
 
-  assert.deepEqual([...lessonsCovered].sort(), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(
+    [...lessonsCovered].sort((a, b) => a - b),
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  );
 
   const allCodingDrills = [...CURATED_BUG_SURGERY, ...CURATED_WRITE_SCRATCH];
   assert.ok(allCodingDrills.length >= 12);
@@ -1212,7 +1218,7 @@ test('Training Camp Examiner engine: 7-round 6-format circuit, Verdict->Exact es
   });
   assert.equal(freshReadiness.startingDepth, 1);
   assert.equal(freshReadiness.provenNuancesCount, 0);
-  assert.equal(freshReadiness.totalNuancesCount, 12);
+  assert.equal(freshReadiness.totalNuancesCount, 16);
   assert.ok(freshReadiness.examinerOpeningWant.length > 15);
 
   const baseSession = createInitialCampSession(1, DEFAULT_CAMP_FRONTIER);

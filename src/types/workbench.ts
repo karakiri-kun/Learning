@@ -34,10 +34,13 @@ export interface LessonTopicCheck {
   mismatchReason: string;
 }
 
+export type CurriculumTrackId = 'rust-core' | 'ieee-754';
+
 export interface LessonSpec {
   id: number;
   shortLabel: string;
   title: string;
+  track?: CurriculumTrackId;
   sections: string[];
   summary: string;
   everydayAnalogy: string;
@@ -113,6 +116,7 @@ export type DrillSkillFocus =
   | 'tuple-shape-unit'
   | 'array-types-bounds'
   | 'operators-precedence-logic'
+  | 'ieee754-formats-bits'
   | 'compound-nesting';
 
 export interface DrillConfig {

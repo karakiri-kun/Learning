@@ -490,7 +490,9 @@ export async function generatePredictQuizResponse(params: {
                       ? 'tuple-shape-unit'
                       : lesson.id === 5
                         ? 'array-types-bounds'
-                        : 'operators-precedence-logic';
+                        : lesson.id >= 9
+                          ? 'ieee754-formats-bits'
+                          : 'operators-precedence-logic';
 
         return {
           id: `ai-pred-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,

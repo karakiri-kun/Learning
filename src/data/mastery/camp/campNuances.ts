@@ -186,6 +186,42 @@ export const CAMP_NUANCES: readonly CampNuanceSpec[] = [
     specRefs: ['§8.2.7', '§10.1.2', '§10.1.5'],
     invariant: 'Rust refuses implicit numeric widening; once a literal binds to `u8`/`i32`/`usize`, mismatched slots fail with E0308.',
   },
+  {
+    id: 'ieee754-radix2-precision-cliff',
+    label: 'IEEE 754 §3.2–§3.3 radix-2 dyadic exactness vs `binary32` (`p = 24`) `2^24 + 1` cliff',
+    shortLabel: 'Radix-2 & 2^p cliff',
+    lessons: [2, 7, 9],
+    skillFocus: 'ieee754-formats-bits',
+    specRefs: ['IEEE 754 §3.2', 'IEEE 754 §3.3', 'Table 3.2'],
+    invariant: 'In radix 2, only dyadic fractions (`k / 2^n`) terminate, and at `2^p` (`16,777,216` in `f32`) the quantum step `2^q` reaches `2`, rounding `2^p + 1` back to `2^p`.',
+  },
+  {
+    id: 'ieee754-biased-exp-hidden-bit',
+    label: 'IEEE 754 §3.4 & §3.6 `(S, E, T)` bit unpacking, exponent bias (`127`/`1023`), and implicit leading `1` bit',
+    shortLabel: '(S, E, T) & hidden 1-bit',
+    lessons: [6, 10],
+    skillFocus: 'ieee754-formats-bits',
+    specRefs: ['IEEE 754 §3.4(c)', 'IEEE 754 §3.6', 'Table 3.5'],
+    invariant: 'Normal floats (`1 <= E <= 2^w - 2`) omit the implicit leading `d0 = 1` bit and decode as `(-1)^S * 2^(E - bias) * (1 + 2^(1-p) * T)`.',
+  },
+  {
+    id: 'ieee754-subnormal-signed-zero',
+    label: 'IEEE 754 §3.4(d)–(e) reserved `E = 0`: subnormal fixed `emin` (`d0 = 0`) & signed zeros (`-0.0 == +0.0` vs `.to_bits()`)',
+    shortLabel: 'Subnormals & ±0.0',
+    lessons: [7, 10, 11],
+    skillFocus: 'ieee754-formats-bits',
+    specRefs: ['IEEE 754 §3.3', 'IEEE 754 §3.4(d)–(e)'],
+    invariant: 'At `E = 0`, `T != 0` clamps the exponent to `emin = 1 - emax` with implicit `d0 = 0` (`2^-149` quantum), while `T = 0` encodes `+0.0`/`-0.0` (`==` is `true`, `.to_bits()` and `1.0 / ±0.0` differ).',
+  },
+  {
+    id: 'ieee754-nan-inf-payload-cohorts',
+    label: 'IEEE 754 §3.4(a)–(b) & §3.5 `E = 2^w - 1` (`±Inf` vs `qNaN`/`sNaN` `d1` bit & payloads) and decimal cohorts',
+    shortLabel: 'Inf, qNaN/sNaN & cohorts',
+    lessons: [6, 8, 12],
+    skillFocus: 'ieee754-formats-bits',
+    specRefs: ['IEEE 754 §3.4(a)–(b)', 'IEEE 754 §3.5', '§8.2.15'],
+    invariant: 'At `E = 2^w - 1`, `T = 0` is `±Infinity` and `T != 0` is `NaN` with top bit `d1 = 1` (`qNaN`) vs `d1 = 0` (`sNaN`); decimal formats use `bias = emax + p - 2` and cohorts of size `p - n + 1`.',
+  },
 ];
 
 export const CAMP_NUANCE_BY_ID: Readonly<Record<string, CampNuanceSpec>> = Object.fromEntries(

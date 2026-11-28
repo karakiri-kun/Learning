@@ -56,7 +56,8 @@ export const DEFAULT_ALLOWED_SYNTAX: string[] = [
   'Tuple construction (a, b), unit type (), single-element tuples (x,), dot indexing (t.0), and destructuring let (a, b) = t;',
   'Fixed-size arrays [T; N], repeat syntax [val; N], and indexing arr[0]',
   'Explicit primitive type casts with as (e.g., val as u16, 3.9f64 as i32, 65u8 as char, \'A\' as u32, true as u8)',
-  'Comparison operators (==, !=, <, >, <=, >=) and logical/boolean operators (!, &&, ||, ^, &, |)',
+  'Comparison operators (==, !=, <, >, <=, >=) and logical/bitwise operators (!, &&, ||, ^, &, |, <<, >>)',
+  'IEEE 754 float bit inspection & constants: f32/f64::to_bits(), f32/f64::from_bits(...), INFINITY, NEG_INFINITY, NAN, MIN_POSITIVE (IEEE Std 754-2019 Clause 3)',
   'println!("{:?}", value) and println!("{}", value) solely for inspecting values',
 ];
 

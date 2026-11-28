@@ -11,6 +11,7 @@ import {
 import { SCALAR_LESSONS } from './lessons/scalarLessons.ts';
 import { COMPOUND_LESSONS } from './lessons/compoundLessons.ts';
 import { OPERATOR_LESSONS } from './lessons/operatorLessons.ts';
+import { IEEE754_LESSONS } from './lessons/ieee754Lessons.ts';
 
 export { CORE_RUST_GLOSSARY, DEFAULT_ALLOWED_SYNTAX, DEFAULT_FORBIDDEN_CONCEPTS };
 
@@ -18,6 +19,7 @@ export const DEFAULT_LESSONS: LessonSpec[] = [
   ...SCALAR_LESSONS,
   ...COMPOUND_LESSONS,
   ...OPERATOR_LESSONS,
+  ...IEEE754_LESSONS,
 ];
 
 export const DEFAULT_CURRICULUM_RULES: CurriculumRules = {

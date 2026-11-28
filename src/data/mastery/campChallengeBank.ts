@@ -29,6 +29,12 @@ import {
   OPERATOR_VERDICT_BLITZ,
 } from './camp/campOperatorChallenges.ts';
 import {
+  IEEE754_EXACT_RECALL,
+  IEEE754_EXPLAIN_WHY,
+  IEEE754_SPOT_FAULT,
+  IEEE754_VERDICT_BLITZ,
+} from './camp/campIeee754Challenges.ts';
+import {
   CURATED_BUG_SURGERY,
   CURATED_WRITE_SCRATCH,
   pickFallbackCodingDrill,
@@ -56,22 +62,26 @@ export const CURATED_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   ...SCALAR_VERDICT_BLITZ,
   ...COMPOUND_VERDICT_BLITZ,
   ...OPERATOR_VERDICT_BLITZ,
+  ...IEEE754_VERDICT_BLITZ,
 ];
 
 export const CURATED_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   ...SCALAR_EXACT_RECALL,
   ...COMPOUND_EXACT_RECALL,
   ...OPERATOR_EXACT_RECALL,
+  ...IEEE754_EXACT_RECALL,
 ];
 
 export const CURATED_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   ...SCALAR_SPOT_FAULT,
   ...COMPOUND_SPOT_FAULT,
   ...OPERATOR_SPOT_FAULT,
+  ...IEEE754_SPOT_FAULT,
 ];
 
 export const CURATED_EXPLAIN_WHY: readonly CampExplainWhyChallenge[] = [
   ...SCALAR_EXPLAIN_WHY,
   ...COMPOUND_EXPLAIN_WHY,
   ...OPERATOR_EXPLAIN_WHY,
+  ...IEEE754_EXPLAIN_WHY,
 ];

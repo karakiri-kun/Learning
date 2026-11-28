@@ -1,6 +1,6 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
-import type { LessonSpec } from '../../types/workbench';
+import type { CurriculumTrackId, LessonSpec } from '../../types/workbench';
 
 interface CoursesTabProps {
   lesson: LessonSpec;
@@ -15,6 +15,25 @@ interface CoursesTabProps {
   onOpenMastery: () => void;
 }
 
+type TrackFilter = 'all' | CurriculumTrackId;
+
+interface TrackSectionMeta {
+  id: CurriculumTrackId;
+  badge: string;
+  title: string;
+  subtitle: string;
+  lessons: LessonSpec[];
+}
+
+function getLessonTrack(item: LessonSpec): CurriculumTrackId {
+  if (item.track) return item.track;
+  return item.id <= 8 ? 'rust-core' : 'ieee-754';
+}
+
+function formatLessonIndex(id: number): string {
+  return id < 10 ? `0${id}.` : `${id}.`;
+}
+
 export const CoursesTab = memo(function CoursesTab({
   lesson,
   lessons,
@@ -27,6 +46,8 @@ export const CoursesTab = memo(function CoursesTab({
   onToggleLessonComplete,
   onOpenMastery,
 }: CoursesTabProps) {
+  const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
+
   const totalPracticeTasks = useMemo(
     () => lessons.reduce((sum, item) => sum + item.miniTasks.length, 0),
     [lessons]
@@ -50,6 +71,141 @@ export const CoursesTab = memo(function CoursesTab({
     [lessons, completedLessons]
   );
 
+  const trackSections = useMemo<TrackSectionMeta[]>(() => {
+    const coreLessons = lessons.filter((item) => getLessonTrack(item) === 'rust-core');
+    const ieeeLessons = lessons.filter((item) => getLessonTrack(item) === 'ieee-754');
+    const sections: TrackSectionMeta[] = [
+      {
+        id: 'rust-core',
+        badge: 'Track I · The Rust Reference Ch. 8 & 10',
+        title: 'Rust Types, Casts & Operators',
+        subtitle:
+          'Bindings, scalar & compound types ([T; N], tuples), explicit `as` casts, and relational & logical operators.',
+        lessons: coreLessons,
+      },
+    ];
+    if (ieeeLessons.length > 0) {
+      sections.push({
+        id: 'ieee-754',
+        badge: 'Track II · IEEE Std 754-2019 Clause 3',
+        title: 'IEEE 754 Floating-Point Formats & Bit Encodings',
+        subtitle:
+          'Specification levels 1–4, radix & precision (p, emax, emin), (S, E, T) bit layout, subnormals, ±0.0, Inf/NaN payloads, and decimal cohorts.',
+        lessons: ieeeLessons,
+      });
+    }
+    return sections;
+  }, [lessons]);
+
+  const visibleSections = useMemo(
+    () =>
+      trackFilter === 'all'
+        ? trackSections
+        : trackSections.filter((section) => section.id === trackFilter),
+    [trackFilter, trackSections]
+  );
+
+  const renderLessonCard = (item: LessonSpec) => {
+    const isActive = item.id === lesson.id;
+    const isDone = completedLessons.includes(item.id);
+    const doneSteps = item.miniTasks.filter((t) => completedTaskIds.includes(t.id)).length;
+    const isModified = Boolean(modifiedLessonIds?.has(item.id));
+    const topErrorEntry = Object.entries(errorCountsByLesson[item.id] ?? {})
+      .filter(([, count]) => count > 0)
+      .sort((a, b) => b[1] - a[1])[0];
+
+    return (
+      <div
+        key={item.id}
+        className={`rounded-md border transition-colors ${
+          isActive
+            ? 'bg-[#20242D] border-[#E05A2B]/65'
+            : 'bg-[#1A1C22] border-[#292D36] hover:bg-[#1E2129] hover:border-[#3A404F]'
+        }`}
+      >
+        <div className="flex items-start gap-1">
+          <button
+            type="button"
+            aria-current={isActive ? 'page' : undefined}
+            onClick={() => onSelectLessonFromList(item.id)}
+            onPointerEnter={() => onPrefetchLesson?.(item.id)}
+            onFocus={() => onPrefetchLesson?.(item.id)}
+            className="flex-1 min-w-0 text-left p-3.5 pr-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded-l-md"
+          >
+            <div className="flex items-center gap-2 text-[11px] font-mono mb-1 flex-wrap">
+              <span className="text-[#E05A2B] tabular-nums">{formatLessonIndex(item.id)}</span>
+              <span className="text-[#8B92A0] truncate">Ref {item.sections.join(', ')}</span>
+              {isActive && (
+                <>
+                  <span aria-hidden="true" className="text-[#525866]">
+                    ·
+                  </span>
+                  <span className="text-[#F3A683]">Current</span>
+                </>
+              )}
+              {isModified && (
+                <>
+                  <span aria-hidden="true" className="text-[#525866]">
+                    ·
+                  </span>
+                  <span className="text-sky-300/90">Edited</span>
+                </>
+              )}
+            </div>
+
+            <div className="text-[14px] font-semibold text-[#F3F4F6] leading-snug">
+              {item.title}
+            </div>
+
+            <p className="mt-1.5 text-xs leading-relaxed text-[#9CA3AF] line-clamp-2">
+              {item.summary}
+            </p>
+
+            <div className="mt-2.5 pt-2 border-t border-[#252933] flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  className={
+                    doneSteps === item.miniTasks.length ? 'text-emerald-400' : 'text-[#8B92A0]'
+                  }
+                >
+                  {doneSteps}/{item.miniTasks.length} steps
+                </span>
+                {topErrorEntry && (
+                  <span className="text-[#F3A683] truncate">
+                    · {topErrorEntry[0]} ×{topErrorEntry[1]}
+                  </span>
+                )}
+              </div>
+              <span className="text-[#C4C9D4] flex items-center gap-1 shrink-0">
+                <span>{isActive ? 'Open lesson' : 'Start lesson'}</span>
+                <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onToggleLessonComplete(item.id)}
+            aria-pressed={isDone}
+            aria-label={
+              isDone
+                ? `Mark Lesson ${item.id} (${item.shortLabel}) incomplete`
+                : `Mark Lesson ${item.id} (${item.shortLabel}) complete`
+            }
+            title={isDone ? 'Mark incomplete' : 'Mark complete'}
+            className="mt-3 mr-2.5 p-1.5 rounded-[4px] text-[#525866] hover:text-emerald-400 hover:bg-[#252933] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+          >
+            {isDone ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+            ) : (
+              <Circle className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-5">
       {/* Course Overview Card */}
@@ -59,7 +215,7 @@ export const CoursesTab = memo(function CoursesTab({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-mono text-[#E05A2B]">
-            Course Track · Rust Reference Ch. 8 &amp; 10
+            2-Track Curriculum · Rust Reference Ch. 8 &amp; 10 + IEEE Std 754-2019
           </span>
           <span className="text-[11px] font-mono tabular-nums text-[#9CA3AF]">
             {courseProgressPct}%
@@ -71,10 +227,10 @@ export const CoursesTab = memo(function CoursesTab({
             id="course-overview-heading"
             className="text-base font-semibold text-[#F5F7FA] tracking-tight"
           >
-            Rust Types, Casts &amp; Operators
+            Rust Types, Casts, Operators &amp; IEEE 754 Float Encodings
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-[#9CA3AF]">
-            Master foundational Rust types, explicit `as` casts, and comparison &amp; logical operators step by step with real rustc feedback.
+            Master foundational Rust types, explicit `as` casts, comparison &amp; logical operators, and IEEE 754-2019 Clause 3 floating-point bit representations step by step with real rustc feedback.
           </p>
         </div>
 
@@ -103,119 +259,91 @@ export const CoursesTab = memo(function CoursesTab({
             </span>
           </div>
         </div>
-      </section>
 
-      {/* Interactive Lesson List */}
-      <nav aria-label="Course lesson list" className="grid grid-cols-1 @2xl:grid-cols-2 gap-3">
-        {lessons.map((item) => {
-          const isActive = item.id === lesson.id;
-          const isDone = completedLessons.includes(item.id);
-          const doneSteps = item.miniTasks.filter((t) =>
-            completedTaskIds.includes(t.id)
-          ).length;
-          const isModified = Boolean(modifiedLessonIds?.has(item.id));
-          const topErrorEntry = Object.entries(errorCountsByLesson[item.id] ?? {})
-            .filter(([, count]) => count > 0)
-            .sort((a, b) => b[1] - a[1])[0];
-
-          return (
-            <div
-              key={item.id}
-              className={`rounded-md border transition-colors ${
-                isActive
-                  ? 'bg-[#20242D] border-[#E05A2B]/65'
-                  : 'bg-[#1A1C22] border-[#292D36] hover:bg-[#1E2129] hover:border-[#3A404F]'
+        {/* Track Filter Bar */}
+        {trackSections.length > 1 && (
+          <div
+            role="group"
+            aria-label="Filter lessons by curriculum track"
+            className="pt-2 border-t border-[#252933] flex flex-wrap items-center gap-1.5"
+          >
+            <button
+              type="button"
+              onClick={() => setTrackFilter('all')}
+              aria-pressed={trackFilter === 'all'}
+              className={`px-2.5 py-1 rounded text-[11px] font-mono transition-colors ${
+                trackFilter === 'all'
+                  ? 'bg-[#E05A2B] text-white font-semibold'
+                  : 'bg-[#14161B] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#2A2E38]'
               }`}
             >
-              <div className="flex items-start gap-1">
+              All Tracks ({lessons.length})
+            </button>
+            {trackSections.map((section) => {
+              const doneInTrack = section.lessons.filter((l) =>
+                completedLessons.includes(l.id)
+              ).length;
+              return (
                 <button
+                  key={section.id}
                   type="button"
-                  aria-current={isActive ? 'page' : undefined}
-                  onClick={() => onSelectLessonFromList(item.id)}
-                  onPointerEnter={() => onPrefetchLesson?.(item.id)}
-                  onFocus={() => onPrefetchLesson?.(item.id)}
-                  className="flex-1 min-w-0 text-left p-3.5 pr-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded-l-md"
+                  onClick={() => setTrackFilter(section.id)}
+                  aria-pressed={trackFilter === section.id}
+                  className={`px-2.5 py-1 rounded text-[11px] font-mono transition-colors ${
+                    trackFilter === section.id
+                      ? 'bg-[#E05A2B] text-white font-semibold'
+                      : 'bg-[#14161B] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#2A2E38]'
+                  }`}
                 >
-                  <div className="flex items-center gap-2 text-[11px] font-mono mb-1 flex-wrap">
-                    <span className="text-[#E05A2B] tabular-nums">
-                      0{item.id}.
-                    </span>
-                    <span className="text-[#8B92A0] truncate">
-                      Ref {item.sections.join(', ')}
-                    </span>
-                    {isActive && (
-                      <>
-                        <span aria-hidden="true" className="text-[#525866]">
-                          ·
-                        </span>
-                        <span className="text-[#F3A683]">Current</span>
-                      </>
-                    )}
-                    {isModified && (
-                      <>
-                        <span aria-hidden="true" className="text-[#525866]">
-                          ·
-                        </span>
-                        <span className="text-sky-300/90">Edited</span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="text-[14px] font-semibold text-[#F3F4F6] leading-snug">
-                    {item.title}
-                  </div>
-
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#9CA3AF] line-clamp-2">
-                    {item.summary}
-                  </p>
-
-                  <div className="mt-2.5 pt-2 border-t border-[#252933] flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={
-                          doneSteps === item.miniTasks.length
-                            ? 'text-emerald-400'
-                            : 'text-[#8B92A0]'
-                        }
-                      >
-                        {doneSteps}/{item.miniTasks.length} steps
-                      </span>
-                      {topErrorEntry && (
-                        <span className="text-[#F3A683] truncate">
-                          · {topErrorEntry[0]} ×{topErrorEntry[1]}
-                        </span>
-                      )}
-                    </div>
-                    <span className="text-[#C4C9D4] flex items-center gap-1 shrink-0">
-                      <span>{isActive ? 'Open lesson' : 'Start lesson'}</span>
-                      <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
-                    </span>
-                  </div>
+                  {section.id === 'rust-core' ? 'Track I: Core Rust' : 'Track II: IEEE 754-2019'} (
+                  {doneInTrack}/{section.lessons.length})
                 </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
-                <button
-                  type="button"
-                  onClick={() => onToggleLessonComplete(item.id)}
-                  aria-pressed={isDone}
-                  aria-label={
-                    isDone
-                      ? `Mark Lesson ${item.id} (${item.shortLabel}) incomplete`
-                      : `Mark Lesson ${item.id} (${item.shortLabel}) complete`
-                  }
-                  title={isDone ? 'Mark incomplete' : 'Mark complete'}
-                  className="mt-3 mr-2.5 p-1.5 rounded-[4px] text-[#525866] hover:text-emerald-400 hover:bg-[#252933] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-                >
-                  {isDone ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                  ) : (
-                    <Circle className="w-4 h-4" aria-hidden="true" />
-                  )}
-                </button>
+      {/* Track Sections & Lesson Grids */}
+      <div className="space-y-6">
+        {visibleSections.map((section) => {
+          const doneInTrack = section.lessons.filter((l) =>
+            completedLessons.includes(l.id)
+          ).length;
+          const stepsInTrack = section.lessons.reduce((s, l) => s + l.miniTasks.length, 0);
+          const doneStepsInTrack = section.lessons.reduce(
+            (s, l) => s + l.miniTasks.filter((t) => completedTaskIds.includes(t.id)).length,
+            0
+          );
+
+          return (
+            <section
+              key={section.id}
+              aria-label={section.title}
+              className="space-y-3"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#252933] pb-2">
+                <div>
+                  <div className="text-[11px] font-mono text-[#E05A2B]">{section.badge}</div>
+                  <h2 className="text-sm font-semibold text-[#F3F4F6]">{section.title}</h2>
+                  <p className="text-xs text-[#8B92A0] mt-0.5">{section.subtitle}</p>
+                </div>
+                <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] shrink-0">
+                  {doneInTrack}/{section.lessons.length} lessons · {doneStepsInTrack}/{stepsInTrack}{' '}
+                  steps
+                </div>
               </div>
-            </div>
+
+              <nav
+                aria-label={`${section.title} lesson list`}
+                className="grid grid-cols-1 @2xl:grid-cols-2 gap-3"
+              >
+                {section.lessons.map(renderLessonCard)}
+              </nav>
+            </section>
           );
         })}
-      </nav>
+      </div>
 
       {nextIncompleteLesson && nextIncompleteLesson.id !== lesson.id ? (
         <div className="pt-2 border-t border-[#24272E]">

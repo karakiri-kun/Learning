@@ -4,6 +4,7 @@ import type { MiniTaskVerifierContext, MiniTaskVerifierFn } from './verifiers/he
 import { SCALAR_TASK_VERIFIERS } from './verifiers/scalarVerifiers.ts';
 import { COMPOUND_TASK_VERIFIERS } from './verifiers/compoundVerifiers.ts';
 import { OPERATOR_TASK_VERIFIERS } from './verifiers/operatorVerifiers.ts';
+import { IEEE754_TASK_VERIFIERS } from './verifiers/ieee754Verifiers.ts';
 
 export type { MiniTaskVerifierContext, MiniTaskVerifierFn };
 
@@ -18,6 +19,7 @@ export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   ...SCALAR_TASK_VERIFIERS,
   ...COMPOUND_TASK_VERIFIERS,
   ...OPERATOR_TASK_VERIFIERS,
+  ...IEEE754_TASK_VERIFIERS,
 };
 
 export const BUILT_IN_TASK_VERIFIER_IDS: readonly string[] = Object.keys(BUILT_IN_TASK_VERIFIERS);

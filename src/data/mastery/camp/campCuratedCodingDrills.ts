@@ -162,6 +162,31 @@ export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] = [
       compilerVerified: true,
     },
   },
+  {
+    id: 'camp-bug-ieee754-exp-unpack',
+    mode: 'fix-bug',
+    nuanceId: 'ieee754-biased-exp-hidden-bit',
+    skillFocus: 'ieee754-formats-bits',
+    lessons: [6, 10],
+    drill: {
+      mode: 'fix-bug',
+      title: 'Fix `binary64` Biased Exponent Type Mismatch (`E0308`)',
+      explanation:
+        'In IEEE Std 754-2019 Table 3.5, `binary64` (`f64`) has storage width `k = 64` bits (`1/11/52`, `bias = 1023`), so `val.to_bits()` returns `u64`. Subtracting `1023_i32` from a `u64` fails with `E0308` unless you explicitly cast `biased_e as i32` first.',
+      requirements: [
+        'Keep `val: f64 = 8.0_f64` and `biased_e: u64 = (bits >> 52) & 0x7ff`.',
+        'Cast `biased_e as i32` before subtracting `1023` to compute `unbiased_e: i32`.',
+        'Compile cleanly and print `(1026, 3)`.',
+      ],
+      specCitations: ['IEEE 754 §3.4(c)', 'IEEE 754 §3.6 Table 3.5', '§8.2.15'],
+      hints: [
+        'Change `biased_e - 1023` to `(biased_e as i32) - 1023`.',
+      ],
+      starterCode: `fn main() {\n    let val: f64 = 8.0_f64;\n    let bits: u64 = val.to_bits();\n    let biased_e: u64 = (bits >> 52) & 0x7ff;\n    let unbiased_e: i32 = biased_e - 1023;\n    println!("{:?}", (biased_e, unbiased_e));\n}`,
+      verdict: 'needs-work',
+      compilerVerified: true,
+    },
+  },
 ];
 
 export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
@@ -320,6 +345,31 @@ export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
         'Binary `0b1010 & 0b1100` is `0b1000` (8); XORing with `0b0011` sets the low two bits (`0b1011` = 11).',
       ],
       starterCode: `fn main() {\n    // TODO: Combine bitwise & and ^ on u8 with logical && and ! and print (8, 11, true)\n}`,
+      verdict: 'info',
+      compilerVerified: true,
+    },
+  },
+  {
+    id: 'camp-scratch-ieee754-pack-and-unpack',
+    mode: 'scratch-challenge',
+    nuanceId: 'ieee754-biased-exp-hidden-bit',
+    skillFocus: 'ieee754-formats-bits',
+    lessons: [9, 10, 11, 12],
+    drill: {
+      mode: 'scratch-challenge',
+      title: 'Synthesize a `binary32` Normal Float & Decode a `qNaN` Payload',
+      explanation:
+        'Combine IEEE Std 754-2019 §3.4(c) normal `(S, E, T)` bit packing (bias `127`, implicit leading `d0 = 1`) with §3.4(b) quiet NaN (`E = 255, d1 = 1`) payload extraction.',
+      requirements: [
+        'Pack `S = 0, E = 129, T = 1u32 << 22` into `let built: f32 = f32::from_bits((0u32 << 31) | (129u32 << 23) | (1u32 << 22));` (`+6.0_f32`).',
+        'Inspect `let qnan_bits: u32 = 0x7fc0_002a;` and extract `let d1: u32 = (qnan_bits >> 22) & 1;` and `let payload: u32 = qnan_bits & 0x3f_ffff;`.',
+        'Print `(built, d1, payload)` with `{:?}` so stdout is `(6.0, 1, 42)`.',
+      ],
+      specCitations: ['IEEE 754 §3.4(b)', 'IEEE 754 §3.4(c)', 'Table 3.5'],
+      hints: [
+        'With `E = 129`, `e = 129 - 127 = 2`, and `T = 1 << 22` adds `0.5` to the implicit leading `1.0`, giving `1.5 * 2^2 = 6.0`.',
+      ],
+      starterCode: `fn main() {\n    // TODO: Pack +6.0_f32 via f32::from_bits, unpack d1 & payload from 0x7fc0_002a, and print (6.0, 1, 42)\n}`,
       verdict: 'info',
       compilerVerified: true,
     },

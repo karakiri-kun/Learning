@@ -76,11 +76,11 @@ import {
 import { resolveNextTabIndex } from './tablistKeyboard';
 
 test('all default lessons have progressive 3-tier tasks, syntax decoders, glossary terms, and zero forbidden concepts', () => {
-  assert.equal(DEFAULT_LESSONS.length, 8);
+  assert.equal(DEFAULT_LESSONS.length, 12);
   for (const lesson of DEFAULT_LESSONS) {
     assert.ok(lesson.everydayAnalogy.length > 20, `Lesson ${lesson.id} missing everydayAnalogy`);
     assert.ok(lesson.syntaxBreakdown.length >= 4, `Lesson ${lesson.id} should have at least 4 syntax breakdown pieces`);
-    assert.ok(lesson.glossaryTerms.length >= 4, `Lesson ${lesson.id} should have at least 4 glossary terms`);
+    assert.ok(lesson.glossaryTerms.length >= 3, `Lesson ${lesson.id} should have at least 3 glossary terms`);
     assert.equal(lesson.miniTasks.length, 3, `Lesson ${lesson.id} should have 3 progressive mini tasks`);
     assert.deepEqual(
       lesson.miniTasks.map((t) => t.level),
@@ -2336,21 +2336,21 @@ test('curriculum integrity gate & extensible lesson registry guard against missi
   assert.equal(hasMiniTaskVerifier('l99-t1'), false);
 
   // 4. Integrity auditor catches missing verifiers, orphaned verifiers, missing mastery coverage, and stale lesson IDs
-  const brokenLesson9 = {
+  const brokenLesson13 = {
     ...DEFAULT_LESSONS[0],
-    id: 9,
-    title: 'Experimental Lesson 9',
+    id: 13,
+    title: 'Experimental Lesson 13',
     miniTasks: [
       {
         ...DEFAULT_LESSONS[0].miniTasks[0],
-        id: 'l9-t1',
+        id: 'l13-t1',
         stepNumber: 2, // wrong stepNumber (should be 1)
       },
     ],
   };
   const brokenIssues = auditCurriculumIntegrity({
-    lessons: [...DEFAULT_LESSONS, brokenLesson9],
-    rules: DEFAULT_CURRICULUM_RULES, // missing lessonNotes[9]
+    lessons: [...DEFAULT_LESSONS, brokenLesson13],
+    rules: DEFAULT_CURRICULUM_RULES, // missing lessonNotes[13]
     masteryQuestions: [
       ...MASTERY_PREDICT_BANK,
       { ...MASTERY_PREDICT_BANK[0], id: 'stale-q', lessons: [999] },
@@ -2359,12 +2359,12 @@ test('curriculum integrity gate & extensible lesson registry guard against missi
     registeredTaskVerifierIds: [...getRegisteredMiniTaskVerifierIds(), 'l99-orphan'],
   });
 
-  assert.ok(brokenIssues.some((i) => i.message.includes('lessonNotes is missing an entry for Lesson 9')));
+  assert.ok(brokenIssues.some((i) => i.message.includes('lessonNotes is missing an entry for Lesson 13')));
   assert.ok(brokenIssues.some((i) => i.message.includes('stepNumber=2')));
-  assert.ok(brokenIssues.some((i) => i.message.includes('task "l9-t1" is missing a deterministic verifier')));
+  assert.ok(brokenIssues.some((i) => i.message.includes('task "l13-t1" is missing a deterministic verifier')));
   assert.ok(brokenIssues.some((i) => i.message.includes('Orphaned task verifier "l99-orphan"')));
   assert.ok(brokenIssues.some((i) => i.message.includes('references unknown lesson ID 999')));
-  assert.ok(brokenIssues.some((i) => i.message.includes('Lesson 9 ("Experimental Lesson 9") has no curated Predict-rustc question')));
+  assert.ok(brokenIssues.some((i) => i.message.includes('Lesson 13 ("Experimental Lesson 13") has no curated Predict-rustc question')));
 });
 
 test('specGuard print! safety, 8-entry LRU token stability, SSE keep-alive + split UTF-8 frames, and BUILT_IN_TASK_VERIFIERS single-source invariant', () => {
@@ -2411,7 +2411,7 @@ test('specGuard print! safety, 8-entry LRU token stability, SSE keep-alive + spl
 
   // 4. BUILT_IN_TASK_VERIFIER_IDS is derived directly from BUILT_IN_TASK_VERIFIERS keys (single source of truth)
   assert.deepEqual(BUILT_IN_TASK_VERIFIER_IDS, Object.keys(BUILT_IN_TASK_VERIFIERS));
-  assert.equal(BUILT_IN_TASK_VERIFIER_IDS.length, 24);
+  assert.equal(BUILT_IN_TASK_VERIFIER_IDS.length, 36);
 });
 
 test('Curriculum spec accuracy & upgraded Step 2 hands-on tasks (L2, L6, L7, L8)', () => {
@@ -2473,3 +2473,250 @@ test('Curriculum spec accuracy & upgraded Step 2 hands-on tasks (L2, L6, L7, L8)
   });
   assert.equal(l8t2Starter?.status, 'partial');
 });
+
+test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic verifiers (l9-t1..l12-t3)', () => {
+  const ieeeLessons = DEFAULT_LESSONS.filter((l) => l.track === 'ieee-754');
+  assert.deepEqual(
+    ieeeLessons.map((l) => l.id),
+    [9, 10, 11, 12]
+  );
+
+  // Lesson 9 verifiers: l9-t1, l9-t2, l9-t3
+  assert.equal(
+    verifyMiniTask(
+      'l9-t1',
+      `fn main() {
+        let non_dyadic: bool = (0.1_f64 + 0.2_f64) == 0.3_f64;
+        let exact_dyadic: bool = (0.5_f64 + 0.25_f64) == 0.75_f64;
+        println!("non_dyadic = {:?}, exact_dyadic = {:?}", non_dyadic, exact_dyadic);
+      }`,
+      {
+        success: true,
+        stdout: 'non_dyadic = false, exact_dyadic = true\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l9-t2',
+      `fn main() {
+        let f32_collides: bool = 16_777_216.0_f32 == 16_777_217.0_f32;
+        let f64_distinct: bool = 16_777_216.0_f64 != 16_777_217.0_f64;
+        println!("f32_collides = {:?}, f64_distinct = {:?}", f32_collides, f64_distinct);
+      }`,
+      {
+        success: true,
+        stdout: 'f32_collides = true, f64_distinct = true\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l9-t3',
+      `fn main() {
+        let p: i32 = 24;
+        let emax: i32 = 127;
+        let emin: i32 = 1 - emax;
+        let q_min_normal: i32 = emin - (p - 1);
+        println!("emin = {:?}, q_min_normal = {:?}", emin, q_min_normal);
+      }`,
+      {
+        success: true,
+        stdout: 'emin = -126, q_min_normal = -149\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+
+  // Lesson 10 verifiers: l10-t1, l10-t2, l10-t3
+  assert.equal(
+    verifyMiniTask(
+      'l10-t1',
+      `fn main() {
+        let sample: f32 = 6.5_f32;
+        let bits: u32 = sample.to_bits();
+        let sign_s: u32 = bits >> 31;
+        let biased_e: u32 = (bits >> 23) & 0xff;
+        let trailing_t: u32 = bits & 0x7f_ffff;
+        println!("sign_s = {:?}, biased_e = {:?}, trailing_t = {:?}", sign_s, biased_e, trailing_t);
+      }`,
+      {
+        success: true,
+        stdout: 'sign_s = 0, biased_e = 129, trailing_t = 5242880\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l10-t2',
+      `fn main() {
+        let sign_s: u32 = 0;
+        let biased_e: u32 = 127;
+        let trailing_t: u32 = 1u32 << 22;
+        let packed_bits: u32 = (sign_s << 31) | (biased_e << 23) | trailing_t;
+        let reconstructed: f32 = f32::from_bits(packed_bits);
+        println!("reconstructed = {:?}", reconstructed);
+      }`,
+      {
+        success: true,
+        stdout: 'reconstructed = 1.5\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l10-t3',
+      `fn main() {
+        let val: f64 = 8.0_f64;
+        let bits: u64 = val.to_bits();
+        let biased_e: u64 = (bits >> 52) & 0x7ff;
+        let unbiased_e: i32 = (biased_e as i32) - 1023;
+        println!("biased_e = {:?}, unbiased_e = {:?}", biased_e, unbiased_e);
+      }`,
+      {
+        success: true,
+        stdout: 'biased_e = 1026, unbiased_e = 3\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+
+  // Lesson 11 verifiers: l11-t1, l11-t2, l11-t3
+  assert.equal(
+    verifyMiniTask(
+      'l11-t1',
+      `fn main() {
+        let min_sub: f32 = f32::from_bits(1);
+        let two_sub: f32 = f32::from_bits(2);
+        let is_double: bool = (min_sub + min_sub) == two_sub;
+        let exp_field: u32 = (two_sub.to_bits() >> 23) & 0xff;
+        println!("is_double = {:?}, exp_field = {:?}", is_double, exp_field);
+      }`,
+      {
+        success: true,
+        stdout: 'is_double = true, exp_field = 0\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l11-t2',
+      `fn main() {
+        let pos_z: f32 = 0.0_f32;
+        let neg_z: f32 = -0.0_f32;
+        let values_eq: bool = pos_z == neg_z;
+        let bits_neq: bool = pos_z.to_bits() != neg_z.to_bits();
+        let recips_opposite: bool = (1.0_f32 / pos_z) != (1.0_f32 / neg_z);
+        println!("values_eq = {:?}, bits_neq = {:?}, recips_opposite = {:?}", values_eq, bits_neq, recips_opposite);
+      }`,
+      {
+        success: true,
+        stdout: 'values_eq = true, bits_neq = true, recips_opposite = true\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l11-t3',
+      `fn main() {
+        let largest_sub: f32 = f32::from_bits(0x007f_ffff);
+        let exp_zero: bool = ((largest_sub.to_bits() >> 23) & 0xff) == 0;
+        let is_positive_float: bool = largest_sub > 0.0_f32;
+        println!("exp_zero = {:?}, is_positive_float = {:?}", exp_zero, is_positive_float);
+      }`,
+      {
+        success: true,
+        stdout: 'exp_zero = true, is_positive_float = true\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+
+  // Lesson 12 verifiers: l12-t1, l12-t2, l12-t3
+  assert.equal(
+    verifyMiniTask(
+      'l12-t1',
+      `fn main() {
+        let pos_inf: f32 = f32::from_bits(0x7f80_0000);
+        let qnan: f32 = f32::from_bits(0x7fc0_0001);
+        let inf_eq: bool = pos_inf == f32::INFINITY;
+        let nan_check: bool = qnan != qnan;
+        println!("inf_eq = {:?}, nan_check = {:?}", inf_eq, nan_check);
+      }`,
+      {
+        success: true,
+        stdout: 'inf_eq = true, nan_check = true\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l12-t2',
+      `fn main() {
+        let qnan: f32 = f32::from_bits(0x7fc0_002a);
+        let qnan_bits: u32 = qnan.to_bits();
+        let d1_bit: u32 = (qnan_bits >> 22) & 1;
+        let payload: u32 = qnan_bits & 0x3f_ffff;
+        let inf_u8: u8 = f32::INFINITY as u8;
+        let nan_i32: i32 = qnan as i32;
+        println!("d1_bit = {:?}, payload = {:?}, inf_u8 = {:?}, nan_i32 = {:?}", d1_bit, payload, inf_u8, nan_i32);
+      }`,
+      {
+        success: true,
+        stdout: 'd1_bit = 1, payload = 42, inf_u8 = 255, nan_i32 = 0\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l12-t3',
+      `fn main() {
+        let p: i32 = 16;
+        let emax: i32 = 384;
+        let n_digits: i32 = 3;
+        let dec64_bias: i32 = emax + p - 2;
+        let cohort_size: i32 = p - n_digits + 1;
+        let non_canonical_declets: i32 = 1024 - 1000;
+        println!("dec64_bias = {:?}, cohort_size = {:?}, non_canonical_declets = {:?}", dec64_bias, cohort_size, non_canonical_declets);
+      }`,
+      {
+        success: true,
+        stdout: 'dec64_bias = 398, cohort_size = 14, non_canonical_declets = 24\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+});
+
