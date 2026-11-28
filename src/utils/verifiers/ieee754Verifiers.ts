@@ -1,22 +1,122 @@
 import type { TaskSpecCheck } from '../../types/workbench.ts';
-import { buildResult, type MiniTaskVerifierFn } from './helpers.ts';
+import {
+  buildResult,
+  extractLetBindings,
+  isBindingPrintedInPrintln,
+  type MiniTaskVerifierFn,
+} from './helpers.ts';
+
+function hasCommutativeDyadicSum(code: string): boolean {
+  const bindings = extractLetBindings(code);
+  const sources = [code, ...bindings.map((b) => b.rhs)];
+  const hasHalfAndQuarter = sources.some(
+    (src) =>
+      /0\.5(?:_?f(?:32|64))?\s*\+\s*0\.25(?:_?f(?:32|64))?/.test(src) ||
+      /0\.25(?:_?f(?:32|64))?\s*\+\s*0\.5(?:_?f(?:32|64))?/.test(src)
+  );
+  const hasThreeQuarters = sources.some((src) => /0\.75(?:_?f(?:32|64))?/.test(src));
+  if (hasHalfAndQuarter && hasThreeQuarters) return true;
+
+  // Also support indirect bindings: e.g. let a = 0.5; let b = 0.25; (a + b) == 0.75
+  const hasHalfBinding = bindings.some((b) => /^0\.5(?:_?f(?:32|64))?$/.test(b.rhs.trim()));
+  const hasQuarterBinding = bindings.some((b) => /^0\.25(?:_?f(?:32|64))?$/.test(b.rhs.trim()));
+  return hasHalfBinding && hasQuarterBinding && hasThreeQuarters;
+}
+
+function hasPrecisionCliffComparisons(code: string): { hasF32Cliff: boolean; hasF64Distinct: boolean } {
+  const bindings = extractLetBindings(code);
+  const mentions24BitPair =
+    /16_?777_?216\.0/.test(code) && /16_?777_?217\.0/.test(code);
+
+  const directF32 =
+    /16_?777_?216\.0(?:_?f32)?\s*==\s*16_?777_?217\.0(?:_?f32)?/.test(code) ||
+    /16_?777_?217\.0(?:_?f32)?\s*==\s*16_?777_?216\.0(?:_?f32)?/.test(code);
+  const directF64 =
+    /16_?777_?216\.0(?:_?f64)?\s*!=\s*16_?777_?217\.0(?:_?f64)?/.test(code) ||
+    /16_?777_?217\.0(?:_?f64)?\s*!=\s*16_?777_?216\.0(?:_?f64)?/.test(code);
+
+  const f32Bindings = bindings.filter(
+    (b) => b.typeAnnotation === 'f32' || /_?f32\b/.test(b.rhs)
+  );
+  const f64Bindings = bindings.filter(
+    (b) => b.typeAnnotation === 'f64' || /_?f64\b/.test(b.rhs)
+  );
+
+  const hasF32Cliff =
+    directF32 ||
+    (mentions24BitPair &&
+      (f32Bindings.length >= 2 || bindings.some((b) => b.name === 'f32_collides' && /==/.test(b.rhs))));
+  const hasF64Distinct =
+    directF64 ||
+    (mentions24BitPair &&
+      (f64Bindings.length >= 2 || bindings.some((b) => b.name === 'f64_distinct' && /!=/.test(b.rhs))));
+
+  return { hasF32Cliff, hasF64Distinct };
+}
+
+function hasEminFormula(code: string): boolean {
+  const bindings = extractLetBindings(code);
+  const sources = [code, ...bindings.map((b) => b.rhs)];
+  return sources.some(
+    (src) =>
+      /\b1\s*-\s*emax\b/.test(src) ||
+      /-\s*emax\s*\+\s*1\b/.test(src) ||
+      /-\s*\(\s*emax\s*-\s*1\s*\)/.test(src)
+  );
+}
+
+function has11BitExponentMask(code: string): boolean {
+  return (
+    /0x0*7ff\b/i.test(code) ||
+    /\b2047(?:_?[iu](?:32|64))?\b/.test(code) ||
+    /\(\s*1(?:_?[iu](?:32|64))?\s*<<\s*11\s*\)\s*-\s*1\b/.test(code)
+  );
+}
+
+function has22BitPayloadMask(code: string): boolean {
+  return (
+    /0x0*3f_?ffff\b/i.test(code) ||
+    /\b4_?194_?303(?:_?[iu](?:32|64))?\b/.test(code) ||
+    /\(\s*1(?:_?[iu](?:32|64))?\s*<<\s*22\s*\)\s*-\s*1\b/.test(code)
+  );
+}
+
+function has23BitSignificandMask(code: string): boolean {
+  return (
+    /0x0*7f_?ffff\b/i.test(code) ||
+    /\b8_?388_?607(?:_?[iu](?:32|64))?\b/.test(code) ||
+    /\(\s*1(?:_?[iu](?:32|64))?\s*<<\s*23\s*\)\s*-\s*1\b/.test(code)
+  );
+}
+
+function hasCommutativeDecimal64Bias(code: string): boolean {
+  const bindings = extractLetBindings(code);
+  const sources = [code, ...bindings.map((b) => b.rhs)];
+  return sources.some((src) => {
+    const mentionsEmax = /\bemax\b/.test(src);
+    const mentionsP = /\bp\b/.test(src);
+    const subtractsTwo = /-\s*2\b/.test(src);
+    return mentionsEmax && mentionsP && subtractsTwo;
+  });
+}
 
 export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   // -----------------------------------------------------------------------
   // Lesson 9: IEEE 754-2019 Levels, Radix & Precision (p, emax, emin)
   // -----------------------------------------------------------------------
   'l9-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasDyadicComparison =
-      /0\.5(?:_?f64)?\s*\+\s*0\.25(?:_?f64)?/.test(cleanCode) && /0\.75(?:_?f64)?/.test(cleanCode);
+    const hasDyadicComparison = hasCommutativeDyadicSum(cleanCode);
+    const printsBindings =
+      isBindingPrintedInPrintln(cleanCode, 'exact_dyadic') || /exact_dyadic\s*=/.test(out);
     const printsExpected =
       /non_dyadic\s*=\s*false\b/.test(out) && /exact_dyadic\s*=\s*true\b/.test(out);
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
       {
         label: 'Compares dyadic sum (0.5_f64 + 0.25_f64) == 0.75_f64',
-        passed: hasDyadicComparison,
+        passed: hasDyadicComparison && printsBindings,
         detail: !hasDyadicComparison
-          ? 'Set exact_dyadic to (0.5_f64 + 0.25_f64) == 0.75_f64'
+          ? 'Set exact_dyadic to (0.5_f64 + 0.25_f64) == 0.75_f64 (or 0.25_f64 + 0.5_f64 == 0.75_f64)'
           : undefined,
       },
       {
@@ -38,12 +138,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l9-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasF32Cliff =
-      /16_?777_?216\.0(?:_?f32)?\s*==\s*16_?777_?217\.0(?:_?f32)?/.test(cleanCode) ||
-      /16_?777_?217\.0(?:_?f32)?\s*==\s*16_?777_?216\.0(?:_?f32)?/.test(cleanCode);
-    const hasF64Distinct =
-      /16_?777_?216\.0(?:_?f64)?\s*!=\s*16_?777_?217\.0(?:_?f64)?/.test(cleanCode) ||
-      /16_?777_?217\.0(?:_?f64)?\s*!=\s*16_?777_?216\.0(?:_?f64)?/.test(cleanCode);
+    const { hasF32Cliff, hasF64Distinct } = hasPrecisionCliffComparisons(cleanCode);
     const printsExpected =
       /f32_collides\s*=\s*true\b/.test(out) && /f64_distinct\s*=\s*true\b/.test(out);
     const checks: TaskSpecCheck[] = [
@@ -71,7 +166,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l9-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const usesEminFormula = /\b1\s*-\s*emax\b/.test(cleanCode);
+    const usesEminFormula = hasEminFormula(cleanCode);
     const printsExpected =
       /emin\s*=\s*-126\b/.test(out) && /q_min_normal\s*=\s*-149\b/.test(out);
     const checks: TaskSpecCheck[] = [
@@ -154,7 +249,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l10-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const unpacksExp52 = />>\s*52/.test(cleanCode) && /0x7ff\b/i.test(cleanCode);
+    const unpacksExp52 = />>\s*52/.test(cleanCode) && has11BitExponentMask(cleanCode);
     const printsExpected =
       /biased_e\s*=\s*1026\b/.test(out) && /unbiased_e\s*=\s*3\b/.test(out);
     const checks: TaskSpecCheck[] = [
@@ -208,7 +303,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
 
   'l11-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const usesToBits = /\.to_bits\s*\(\s*\)/.test(cleanCode);
-    const usesReciprocal = /1\.0(?:_?f32)?\s*\/\s*(?:pos_z|neg_z)/.test(cleanCode);
+    const usesReciprocal = /1\.0(?:_?f32)?\s*\/\s*(?:pos_z|neg_z|0\.0|-0\.0)/.test(cleanCode);
     const printsExpected =
       /values_eq\s*=\s*true\b/.test(out) &&
       /bits_neq\s*=\s*true\b/.test(out) &&
@@ -238,7 +333,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l11-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasLargestSub = /0x007f_?ffff/i.test(cleanCode);
+    const hasLargestSub = has23BitSignificandMask(cleanCode);
     const printsExpected =
       /exp_zero\s*=\s*true\b/.test(out) && /is_positive_float\s*=\s*true\b/.test(out);
     const checks: TaskSpecCheck[] = [
@@ -266,7 +361,10 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   // Lesson 12: Infinities, Quiet/Signaling NaNs & Decimal Cohorts (E = 2^w - 1)
   // -----------------------------------------------------------------------
   'l12-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const usesNanSelfNeq = /\bqnan\s*!=\s*qnan\b/.test(cleanCode);
+    const bindings = extractLetBindings(cleanCode);
+    const usesNanSelfNeq =
+      /\b([A-Za-z_][A-Za-z0-9_]*)\s*!=\s*\1\b/.test(cleanCode) ||
+      bindings.some((b) => /\b([A-Za-z_][A-Za-z0-9_]*)\s*!=\s*\1\b/.test(b.rhs));
     const printsExpected =
       /inf_eq\s*=\s*true\b/.test(out) && /nan_check\s*=\s*true\b/.test(out);
     const checks: TaskSpecCheck[] = [
@@ -292,8 +390,8 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l12-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const extractsD1 = />>\s*22/.test(cleanCode);
-    const extractsPayload = /0x3f_?ffff/i.test(cleanCode);
+    const extractsD1 = />>\s*22/.test(cleanCode) || /0x0*40_?0000\b/i.test(cleanCode);
+    const extractsPayload = has22BitPayloadMask(cleanCode);
     const hasCasts = /\bas\s+u8\b/.test(cleanCode) && /\bas\s+i32\b/.test(cleanCode);
     const printsExpected =
       /d1_bit\s*=\s*1\b/.test(out) &&
@@ -303,7 +401,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly with rustc', passed: compiled },
       {
-        label: 'Extracts qNaN discriminator bit d1 (>> 22) and 22-bit payload (& 0x3f_ffff)',
+        label: 'Extracts qNaN discriminator bit d1 (>> 22) and 22-bit payload (& 0x3f_ffff or (1 << 22) - 1)',
         passed: extractsD1 && extractsPayload,
       },
       {
@@ -326,11 +424,13 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l12-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const computesDec64 = /\bemax\s*\+\s*p\s*-\s*2\b/.test(cleanCode);
-    const printsExpected =
+    const computesDec64 = hasCommutativeDecimal64Bias(cleanCode);
+    const printsDec64 =
       /dec64_bias\s*=\s*398\b/.test(out) &&
       /cohort_size\s*=\s*14\b/.test(out) &&
       /non_canonical_declets\s*=\s*24\b/.test(out);
+    const hasSnanCheck = !/\bis_snan\b/.test(cleanCode) || /is_snan\s*=\s*true\b/.test(out);
+    const printsExpected = printsDec64 && hasSnanCheck;
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly without E0308 i32/u32 mismatch', passed: compiled },
       {
@@ -338,14 +438,14 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
         passed: compiled && computesDec64,
       },
       {
-        label: 'Prints dec64_bias = 398, cohort_size = 14, non_canonical_declets = 24',
+        label: 'Prints dec64_bias = 398, cohort_size = 14, non_canonical_declets = 24 (and is_snan = true when present)',
         passed: printsExpected,
       },
     ];
     return buildResult(
       taskId,
       checks,
-      'Step 3 passed! In IEEE 754 §3.5 (Table 3.6), `decimal64` (`p = 16, emax = 384`) has exponent bias `398`, a 3-digit significand has `16 - 3 + 1 = 14` cohort members, and each 10-bit declet has `1024 - 1000 = 24` non-canonical patterns.',
+      'Step 3 passed! `0x7F80_0001` decodes as a signaling `sNaN` (`E = 255, d1 = 0, payload = 1`), and in IEEE 754 §3.5 (Table 3.6), `decimal64` (`p = 16, emax = 384`) has exponent bias `398`, `16 - 3 + 1 = 14` cohort members for a 3-digit significand, and `1024 - 1000 = 24` non-canonical 10-bit declet patterns.',
       'Compiles! Make sure it prints `dec64_bias = 398, cohort_size = 14, non_canonical_declets = 24`.',
       'Change `n_digits` from `u32` to `i32` (or cast `n_digits as i32`) so `p - n_digits + 1` has matching integer types.',
       compiled

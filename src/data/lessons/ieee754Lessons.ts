@@ -530,9 +530,9 @@ export const IEEE754_LESSONS: LessonSpec[] = [
       },
       {
         code: 'E = 2^w - 1 (255), T != 0  =>  qNaN (d1 = 1) · sNaN (d1 = 0, T != 0)',
-        label: 'Quiet vs. Signaling NaN & Diagnostic Payload (§3.4(b))',
+        label: 'Quiet vs. Signaling NaN & Diagnostic Payload (§3.4(b) & §6.2.1)',
         meaning:
-          'When E = 2^w - 1 and T != 0, the datum is NaN regardless of sign S. The top trailing bit d1 (bit 22 in f32) exclusively distinguishes quiet qNaN (d1 = 1, e.g. 0x7FC0_002A) from signaling sNaN (d1 = 0, e.g. 0x7F80_002A); the lower 22 bits carry the diagnostic payload.',
+          'When E = 2^w - 1 and T != 0, the datum is NaN regardless of sign S. Per §3.4(b), the top trailing bit d1 (bit 22 in f32) exclusively distinguishes qNaN from sNaN; under the §6.2.1 preferred convention (used by x86_64, ARM64, RISC-V, and modern Rust targets; legacy MIPS/PA-RISC inverted it), d1 = 1 is qNaN (e.g. 0x7FC0_002A) and d1 = 0 with non-zero lower 22-bit payload is sNaN (e.g. 0x7F80_002A).',
       },
       {
         code: 'let nan = f32::NAN;   nan == nan // false!   nan != nan // true!',
@@ -562,9 +562,9 @@ export const IEEE754_LESSONS: LessonSpec[] = [
       'At Level 2, IEEE 754 has only one abstract `NaN`, at Level 3 it splits into `qNaN` and `sNaN`, and at Level 4 (`binary32`) there are `2^24 - 2 = 16,777,214` distinct bit patterns with `E = 255` and `T != 0`! Because `==` operates at Level 2 comparison semantics (where `NaN` is unordered), even two identical `qNaN` bit patterns (`0x7FC0_002A`) evaluate `qnan == qnan` as `false` while `qnan.to_bits() == qnan.to_bits()` is `true`.',
     glossaryTerms: [
       {
-        term: 'Quiet NaN (qNaN) vs. Signaling NaN (sNaN) (§3.4(b))',
+        term: 'Quiet NaN (qNaN) vs. Signaling NaN (sNaN) (§3.4(b) & §6.2.1)',
         plainEnglish:
-          'In binary interchange formats, the most-significant bit of T (d1, bit 22 in f32, bit 51 in f64) distinguishes qNaN (d1 = 1, propagates quietly through arithmetic) from sNaN (d1 = 0 with T != 0, signals an invalid operation exception).',
+          'In binary interchange formats, §3.4(b) designates the most-significant bit of T (d1, bit 22 in f32, bit 51 in f64) as the qNaN/sNaN discriminator. Under the §6.2.1 preferred convention (x86_64, ARM64, RISC-V), d1 = 1 encodes qNaN (propagates quietly) and d1 = 0 with non-zero payload encodes sNaN (signals invalid operation).',
       },
       {
         term: 'NaN Diagnostic Payload (§3.4(b))',
@@ -584,14 +584,14 @@ export const IEEE754_LESSONS: LessonSpec[] = [
     ],
     referenceNotes: [
       'IEEE 754 §3.4(a): If E = 2^w - 1 and T = 0, the datum is +Infinity (S = 0, 0x7F80_0000 in binary32) or -Infinity (S = 1, 0xFF80_0000 in binary32).',
-      'IEEE 754 §3.4(b): If E = 2^w - 1 and T != 0, the representation is NaN regardless of S. The first bit d1 of T exclusively distinguishes qNaN (d1 = 1) from sNaN (d1 = 0, with at least one remaining bit of T non-zero to stay distinct from Infinity).',
+      'IEEE 754 §3.4(b) & §6.2.1: If E = 2^w - 1 and T != 0, the representation is NaN regardless of S. Bit d1 of T exclusively distinguishes qNaN from sNaN; §6.2.1 recommends d1 = 1 for qNaN and d1 = 0 (with at least one remaining bit of T non-zero to stay distinct from Infinity) for sNaN.',
       'IEEE 754 §3.5: Decimal representations (-1)^s * 10^q * c (0 <= c < 10^p) are not normalized; an n-digit nonzero value has p - n + 1 cohort members. The biased exponent E = q + bias uses bias = emax + p - 2 (398 for decimal64, 6176 for decimal128).',
       'IEEE 754 §3.5.2 & §3.7: Decimal trailing significands use 10-bit densely packed decimal declets (3 decimal digits per 10 bits: 1000 canonical patterns and 24 non-canonical patterns that decode to the same values).',
     ],
     specTableHeading: 'IEEE Std 754-2019 §3.4(a)–(b) & §3.5 — Special Values & Decimal Cohorts',
     specTable: [
       { item: '+Infinity / -Infinity', specDetail: 'E = 2^w - 1 (255), T = 0', rangeOrRule: 'f32: 0x7F80_0000 (+inf), 0xFF80_0000 (-inf); `as u8` saturates to 255 / 0' },
-      { item: 'Quiet NaN (qNaN)', specDetail: 'E = 2^w - 1, d1 = 1', rangeOrRule: 'f32: 0x7FC0_0000 | payload; `nan != nan` is true; `nan as i32` is 0' },
+      { item: 'Quiet NaN (qNaN)', specDetail: 'E = 2^w - 1, d1 = 1 (§6.2.1)', rangeOrRule: 'f32: 0x7FC0_0000 | payload; `nan != nan` is true; `nan as i32` is 0' },
       { item: 'Signaling NaN (sNaN)', specDetail: 'E = 2^w - 1, d1 = 0, payload != 0', rangeOrRule: 'f32: 0x7F80_0001..=0x7FBF_FFFF (payload must be non-zero so T != 0)' },
       { item: 'decimal64 / decimal128 (§3.5)', specDetail: 'bias = emax + p - 2 (398 / 6176)', rangeOrRule: 'Cohort size = p - n + 1; 10-bit declet = 1000 canonical + 24 non-canonical' },
     ],
@@ -663,12 +663,19 @@ export const IEEE754_LESSONS: LessonSpec[] = [
         id: 'l12-t3',
         stepNumber: 3,
         level: 'Fix the Error',
-        title: 'Fix the Decimal64 Bias, Cohort & Declet Calculation (§3.5)',
-        goal: 'Run this code to see `rustc` reject mixing `u32` and `i32` in the `decimal64` cohort formula (`E0308`). Align `n_digits` to `i32` (or cast `n_digits as i32`) so `dec64_bias = 398, cohort_size = 14, non_canonical_declets = 24` prints.',
+        title: 'Decode Signaling sNaN (`d1 = 0, payload != 0`) & Decimal64 Cohorts (§3.4(b) & §3.5)',
+        goal: 'Run this code to see `rustc` reject mixing `u32` and `i32` (`E0308`) when verifying signaling `sNaN` (`0x7f80_0001`: `E = 255, d1 = 0, payload = 1`) alongside `decimal64` (`p = 16, emax = 384`) bias and cohort parameters. Align `n_digits` to `i32` (or cast `n_digits as i32`) so `is_snan = true, dec64_bias = 398, cohort_size = 14, non_canonical_declets = 24` prints.',
         hint: 'Change "let n_digits: u32 = 3;" to "let n_digits: i32 = 3;" (or cast "(n_digits as i32)").',
-        expectedCue: 'First fails with E0308 (i32 vs u32); after fix prints dec64_bias = 398, cohort_size = 14, non_canonical_declets = 24',
+        expectedCue: 'First fails with E0308 (i32 vs u32); after fix prints is_snan = true, dec64_bias = 398, cohort_size = 14, non_canonical_declets = 24',
         starterCode: `fn main() {
-    // IEEE 754 §3.5 Table 3.6: decimal64 has p = 16, emax = 384
+    // 1. IEEE 754 §3.4(b) & §6.2.1: sNaN has E = 255, d1 = 0, and non-zero 22-bit payload
+    let snan: f32 = f32::from_bits(0x7f80_0001);
+    let snan_bits: u32 = snan.to_bits();
+    let is_snan: bool = ((snan_bits >> 23) & 0xff == 255)
+        && (((snan_bits >> 22) & 1) == 0)
+        && ((snan_bits & 0x3f_ffff) != 0);
+
+    // 2. IEEE 754 §3.5 Table 3.6: decimal64 has p = 16, emax = 384
     let p: i32 = 16;
     let emax: i32 = 384;
     let n_digits: u32 = 3;
@@ -677,12 +684,15 @@ export const IEEE754_LESSONS: LessonSpec[] = [
     let cohort_size: i32 = p - n_digits + 1;
     let non_canonical_declets: i32 = 1024 - 1000;
 
-    println!("dec64_bias = {:?}, cohort_size = {:?}, non_canonical_declets = {:?}", dec64_bias, cohort_size, non_canonical_declets);
+    println!(
+        "is_snan = {:?}, dec64_bias = {:?}, cohort_size = {:?}, non_canonical_declets = {:?}",
+        is_snan, dec64_bias, cohort_size, non_canonical_declets
+    );
 }`,
       },
     ],
     coachNote:
-      'Explain IEEE Std 754-2019 §3.4(a)–(b), §3.5, & §3.7: reserved exponent E = 2^w - 1 for ±Infinity (T = 0) and NaNs (T != 0), quiet qNaN (d1 = 1) vs signaling sNaN (d1 = 0, payload != 0), why NaN != NaN is true, how Rust §8.2.15 `as` casts saturate ±Infinity and map NaN to 0, and how decimal formats (§3.5) use bias = emax + p - 2, cohorts of p - n + 1 representations, and 10-bit declets (1000 canonical + 24 non-canonical patterns).',
+      'Explain IEEE Std 754-2019 §3.4(a)–(b), §6.2.1, §3.5, & §3.7: reserved exponent E = 2^w - 1 for ±Infinity (T = 0) and NaNs (T != 0), §6.2.1 preferred convention for quiet qNaN (d1 = 1) vs signaling sNaN (d1 = 0, payload != 0), why NaN != NaN is true, how Rust §8.2.15 `as` casts saturate ±Infinity and map NaN to 0, and how decimal formats (§3.5) use bias = emax + p - 2, cohorts of p - n + 1 representations, and 10-bit declets (1000 canonical + 24 non-canonical patterns).',
     crossLessonKeywords:
       /\b(infinity|neg_infinity|nan|qnan|snan|payload|cohort|declet|decimal64|decimal128|0x7f80_0000|0x7fc0)\b/,
     topicCheck: {

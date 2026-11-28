@@ -1,5 +1,5 @@
 import { DEFAULT_LESSONS } from './curriculum.ts';
-import type { LessonSpec } from '../types/workbench.ts';
+import type { CurriculumTrackId, LessonSpec } from '../types/workbench.ts';
 
 /**
  * Single Source of Truth registry derived dynamically from `DEFAULT_LESSONS`.
@@ -27,6 +27,21 @@ export const TOTAL_MINI_TASKS: number = DEFAULT_LESSONS.reduce(
   0
 );
 
+export function getLessonTrack(lesson: Pick<LessonSpec, 'track'>): CurriculumTrackId {
+  return lesson.track ?? 'rust-core';
+}
+
+export function getTrackBadgeLabel(track: CurriculumTrackId): string {
+  return track === 'ieee-754' ? 'Track II · IEEE 754' : 'Track I · Rust Ref';
+}
+
+export function getLessonsByTrack(
+  track: CurriculumTrackId,
+  lessons: readonly LessonSpec[] = DEFAULT_LESSONS
+): LessonSpec[] {
+  return lessons.filter((lesson) => getLessonTrack(lesson) === track);
+}
+
 export function getDefaultLesson(lessons: readonly LessonSpec[] = DEFAULT_LESSONS): LessonSpec {
   return lessons[0];
 }
@@ -49,7 +64,8 @@ export function getLessonById(
 }
 
 /**
- * Returns the 0-based position and adjacent previous/next lessons in curriculum order.
+ * Returns the 0-based position and adjacent previous/next lessons in curriculum order,
+ * along with `crossesTrackBoundary` when `next` transitions into a new curriculum track.
  * Safe even when lessons are reordered or temporarily have non-contiguous IDs during restructuring.
  */
 export function getAdjacentLessons(
@@ -59,15 +75,22 @@ export function getAdjacentLessons(
   index: number;
   prev: LessonSpec | null;
   next: LessonSpec | null;
+  crossesTrackBoundary: boolean;
 } {
   const index = lessons.findIndex((lesson) => lesson.id === lessonId);
   if (index === -1) {
-    return { index: -1, prev: null, next: null };
+    return { index: -1, prev: null, next: null, crossesTrackBoundary: false };
   }
+  const current = lessons[index];
+  const prev = index > 0 ? lessons[index - 1] : null;
+  const next = index < lessons.length - 1 ? lessons[index + 1] : null;
+  const crossesTrackBoundary =
+    next !== null && getLessonTrack(current) !== getLessonTrack(next);
   return {
     index,
-    prev: index > 0 ? lessons[index - 1] : null,
-    next: index < lessons.length - 1 ? lessons[index + 1] : null,
+    prev,
+    next,
+    crossesTrackBoundary,
   };
 }
 

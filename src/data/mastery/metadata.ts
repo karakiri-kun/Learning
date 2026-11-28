@@ -84,7 +84,8 @@ export const DIFFICULTY_META: Record<
 };
 
 /**
- * 22 spec-locked, non-trivial Predict-rustc mastery questions derived directly from
- * Rust Reference Ch. 8 & 10 (§10.1.1, §10.1.2, §10.1.3, §10.1.6, §10.1.7, §8.2.1, §8.2.4, §8.2.8, §8.2.9, §8.2.15).
+ * 30 spec-locked, non-trivial Predict-rustc mastery questions derived directly from
+ * Rust Reference Ch. 8 & 10 (§10.1.1, §10.1.2, §10.1.3, §10.1.6, §10.1.7, §8.2.1, §8.2.4, §8.2.8, §8.2.9, §8.2.15)
+ * and IEEE Std 754-2019 Clause 3 (§3.1–§3.7, Tables 3.1–3.7).
  * Every snippet stays 100% inside beginner-approved syntax (zero Vec, &str, loops, or generics).
  */

@@ -41,7 +41,7 @@ const CAMP_CHALLENGE_SCHEMA = {
     code: {
       type: Type.STRING,
       description:
-        'Multi-line Rust fn main() { ... } snippet (5-9 lines) using ONLY Ch. 8 & 10 beginner syntax (bool, integer/float literals, char, tuples, fixed arrays, as casts, comparisons, logical/bitwise ops, let/let mut, println!). NO if, loops, fn helpers, String, Vec, match, or slices.',
+        'Multi-line Rust fn main() { ... } snippet (5-9 lines) using ONLY Ch. 8 & 10 + IEEE 754 Clause 3 beginner syntax (bool, integer/float literals, char, tuples, fixed arrays, as casts, comparisons, logical/bitwise ops including << and >>, f32/f64::to_bits/from_bits/INFINITY/NEG_INFINITY/NAN/MIN_POSITIVE, let/let mut, println!). NO if, loops, fn helpers, String, Vec, match, or slices.',
     },
     prompt: {
       type: Type.STRING,

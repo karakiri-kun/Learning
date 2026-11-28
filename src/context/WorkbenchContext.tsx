@@ -480,8 +480,11 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   }, [activeLesson, activeTaskMeta.id]);
 
   const nextLessonLabel = useMemo(() => {
-    const { next } = getAdjacentLessons(activeLesson.id);
-    return next ? `Lesson ${next.id}: ${next.title}` : null;
+    const { next, crossesTrackBoundary } = getAdjacentLessons(activeLesson.id);
+    if (!next) return null;
+    return crossesTrackBoundary
+      ? `Track II (IEEE 754-2019) · Lesson ${next.id}: ${next.title}`
+      : `Lesson ${next.id}: ${next.title}`;
   }, [activeLesson.id]);
 
   const mentorSnapshot = useMemo(

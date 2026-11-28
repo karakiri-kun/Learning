@@ -19,26 +19,29 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
       {
         id: 'a',
         label:
-          'Compiles and prints: true (at e = 24 the quantum step is 2^1 = 2, so 16_777_217.0_f32 rounds to 16_777_216.0_f32)',
+          'Compiles and prints: false (both integers remain distinct below 2^31 in 32-bit binary32)',
         category: 'compiles',
       },
       {
         id: 'b',
-        label: 'Compiles and prints: false (both integers are distinct in f32)',
+        label:
+          'Compiles and prints: true (at e = 24 the quantum step is 2^1 = 2, so 16_777_217.0 rounds to 16_777_216.0)',
         category: 'compiles',
       },
       {
         id: 'c',
-        label: 'Compile error: float literal exceeds exact f32 integer range',
+        label:
+          'Compile error: float literal 16_777_217.0_f32 exceeds the exact 24-bit f32 significand range',
         category: 'compile-error',
       },
       {
         id: 'd',
-        label: 'Compiles, then panics at runtime on floating-point precision loss',
+        label:
+          'Compiles, then panics at runtime when an f32 literal loses integer least-significant-bit precision',
         category: 'runtime-panic',
       },
     ],
-    correctChoiceId: 'a',
+    correctChoiceId: 'b',
     expectedOutcome: 'compiles',
     explanation:
       'Per IEEE Std 754-2019 §3.3 (Table 3.2), `binary32` (`f32`) has precision `p = 24`, meaning the integer significand `c` satisfies `0 <= c < 2^24 = 16,777,216`. At `16,777,216.0_f32` (`e = 24`), the quantum exponent is `q = e - (p - 1) = 1`, so adjacent representable floats are spaced by `2^1 = 2` and `16,777,217.0_f32` rounds to even (`16,777,216.0_f32`).',
@@ -65,26 +68,26 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
     choices: [
       {
         id: 'a',
-        label: 'Compiles and prints: -3.0 ((-1)^1 * 2^(128 - 127) * (1 + 0.5) = -3.0)',
+        label: 'Compiles and prints: -1.0 (using raw fraction 0.5 without an implicit leading 1 bit: -1 * 2^1 * 0.5)',
         category: 'compiles',
       },
       {
         id: 'b',
-        label: 'Compiles and prints: -1.0 (without an implicit leading 1 bit: -1 * 2^1 * 0.5)',
+        label: 'Compiles and prints: -1.5 (including the implicit leading 1 bit at unscaled exponent 2^0)',
         category: 'compiles',
       },
       {
         id: 'c',
-        label: 'Compiles and prints: -1.5 (forgetting exponent e = 128 - 127 = 1)',
+        label: 'Compiles and prints: -3.0 (applying (-1)^1 * 2^(128 - 127) * (1 + 0.5) = -3.0)',
         category: 'compiles',
       },
       {
         id: 'd',
-        label: 'Compile error: f32::from_bits requires an i32 argument',
+        label: 'Compile error (E0308): f32::from_bits expects a signed i32 bit pattern rather than u32',
         category: 'compile-error',
       },
     ],
-    correctChoiceId: 'a',
+    correctChoiceId: 'c',
     expectedOutcome: 'compiles',
     explanation:
       'Per IEEE Std 754-2019 §3.4(c), normal `binary32` numbers (`1 <= E <= 254`) have unbiased exponent `e = E - 127 = 1`, implicit leading bit `d0 = 1`, and fractional significand `T * 2^-23 = 0.5`. Therefore `v = (-1)^1 * 2^1 * (1 + 0.5) = -3.0`.',
@@ -109,22 +112,25 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
       {
         id: 'a',
         label:
-          'Compiles and prints: true false (equal as Level 2 numbers, but 0x0000_0000 != 0x8000_0000 at Level 4)',
+          'Compiles and prints: true false (equal under == comparison, but 0x0000_0000 != 0x8000_0000 in u32 bits)',
         category: 'compiles',
       },
       {
         id: 'b',
-        label: 'Compiles and prints: true true (-0.0 and +0.0 share the exact same 32-bit pattern)',
+        label:
+          'Compiles and prints: true true (rustc canonicalizes -0.0_f32 to 0x0000_0000 at compile time)',
         category: 'compiles',
       },
       {
         id: 'c',
-        label: 'Compiles and prints: false false (-0.0 is strictly less than +0.0)',
+        label:
+          'Compiles and prints: false false (sign bit S = 1 makes -0.0_f32 compare distinct from +0.0_f32)',
         category: 'compiles',
       },
       {
         id: 'd',
-        label: 'Compile error: unary `-` cannot be applied to 0.0_f32',
+        label:
+          'Compile error: unary negation operator `-` cannot be applied to a zero floating-point literal',
         category: 'compile-error',
       },
     ],
@@ -153,26 +159,29 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
       {
         id: 'a',
         label:
-          'Compiles and prints: false true (NaN is never equal to itself via ==, but its u32 bit string equals itself)',
+          'Compiles and prints: true true (two NaNs constructed from the exact same payload 42 compare equal)',
         category: 'compiles',
       },
       {
         id: 'b',
-        label: 'Compiles and prints: true true (identical NaN bit patterns compare equal with ==)',
+        label:
+          'Compiles and prints: false false (both float equality and .to_bits() return false on any NaN payload)',
         category: 'compiles',
       },
       {
         id: 'c',
-        label: 'Compiles, then panics at runtime when comparing a NaN value',
+        label:
+          'Compiles, then panics at runtime when evaluating `==` on an unordered IEEE 754 NaN datum',
         category: 'runtime-panic',
       },
       {
         id: 'd',
-        label: 'Compiles and prints: false false',
+        label:
+          'Compiles and prints: false true (NaN is unordered under float ==, while its u32 bit string equals itself)',
         category: 'compiles',
       },
     ],
-    correctChoiceId: 'a',
+    correctChoiceId: 'd',
     expectedOutcome: 'compiles',
     explanation:
       'Per IEEE Std 754-2019 §3.4(b) and Clause 5, any datum with `E = 2^w - 1` (`255`) and `T != 0` is `NaN`. At the floating-point comparison level, `NaN == NaN` is always `false` (and `NaN != NaN` is `true`), even when the underlying Level 4 `u32` bit pattern `0x7fc0_002a` is identical.',
@@ -198,27 +207,29 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
       {
         id: 'a',
         label:
-          'Compiles and prints: true (0x0080_0000 is E = 1, T = 0, d0 = 1 => 2^-126 == f32::MIN_POSITIVE)',
+          'Compiles and prints: false (0x0080_0000 decodes to 0.0_f32 because trailing significand T is all zeros)',
         category: 'compiles',
       },
       {
         id: 'b',
         label:
-          'Compiles and prints: false (there is a gap between the largest subnormal and f32::MIN_POSITIVE)',
-        category: 'compiles',
-      },
-      {
-        id: 'c',
-        label: 'Compiles, then panics at runtime on mantissa carry overflow into the exponent field',
+          'Compiles, then panics at runtime when significand carry overflows into the 8-bit biased exponent field',
         category: 'runtime-panic',
       },
       {
+        id: 'c',
+        label:
+          'Compiles and prints: true (0x0080_0000 is E = 1, T = 0, d0 = 1 => 2^-126 == f32::MIN_POSITIVE)',
+        category: 'compiles',
+      },
+      {
         id: 'd',
-        label: 'Compile error: f32::MIN_POSITIVE is an integer u32 constant',
+        label:
+          'Compile error (E0308): f32::MIN_POSITIVE is a raw u32 bit mask rather than an f32 value',
         category: 'compile-error',
       },
     ],
-    correctChoiceId: 'a',
+    correctChoiceId: 'c',
     expectedOutcome: 'compiles',
     explanation:
       'This is the crown jewel of IEEE 754 §3.4(c)–(d): because subnormals (`E = 0`) use fixed exponent `emin = -126` with implicit leading bit `d0 = 0`, `0x007F_FFFF` equals `(1 - 2^-23) * 2^-126`. Adding `1` to the raw `u32` integer carries straight into the biased exponent (`0x0080_0000`: `E = 1, T = 0`), which turns on the implicit leading bit `d0 = 1` for `1.0 * 2^-126 == f32::MIN_POSITIVE`!',
@@ -246,26 +257,29 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
       {
         id: 'a',
         label:
+          'Compiles, then panics at runtime when casting non-finite IEEE 754 Infinity or NaN to integers',
+        category: 'runtime-panic',
+      },
+      {
+        id: 'b',
+        label:
           'Compiles and prints: (255, -128, 0) (+inf saturates to MAX, -inf saturates to MIN, NaN maps to 0)',
         category: 'compiles',
       },
       {
-        id: 'b',
-        label: 'Compiles, then panics at runtime when casting Infinity or NaN to an integer',
-        category: 'runtime-panic',
-      },
-      {
         id: 'c',
-        label: 'Compiles and prints: (0, 0, 1) (truncating low bits of the IEEE 754 encoding)',
+        label:
+          'Compiles and prints: (0, 0, 1) (extracting the low integer payload bits from each IEEE 754 encoding)',
         category: 'compiles',
       },
       {
         id: 'd',
-        label: 'Compile error: cannot cast non-finite floats to integer types',
+        label:
+          'Compile error: `as` casts from f32 to integer types require finite floating-point operands',
         category: 'compile-error',
       },
     ],
-    correctChoiceId: 'a',
+    correctChoiceId: 'b',
     expectedOutcome: 'compiles',
     explanation:
       'Rust Reference §8.2.15 defines float-to-integer `as` casts deterministically for all IEEE 754 §3.4 special encodings: `+Infinity` saturates to the target integer type\'s `MAX` (`255` for `u8`), `-Infinity` saturates to the target integer type\'s `MIN` (`-128` for `i8`), and any `NaN` maps to `0`.',
@@ -296,17 +310,20 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
       },
       {
         id: 'b',
-        label: 'Compiles and prints: 1065353216 (automatically downcasts to binary32 bits)',
+        label:
+          'Compiles and prints: 1065353216 (implicitly re-encodes 1.0_f64 into binary32 0x3f80_0000)',
         category: 'compiles',
       },
       {
         id: 'c',
-        label: 'Compiles and prints: 0 (truncates the lower 32 bits of the 64-bit float)',
+        label:
+          'Compiles and prints: 0 (truncates the upper 32 bits and returns the lower 32 significand bits)',
         category: 'compiles',
       },
       {
         id: 'd',
-        label: 'Runtime panic: 64-bit float bit pattern does not fit in u32',
+        label:
+          'Compiles, then panics at runtime because a 64-bit IEEE 754 bit string overflows `u32::MAX`',
         category: 'runtime-panic',
       },
     ],
@@ -324,7 +341,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
     lessons: [8, 10, 12],
     skillFocus: 'ieee754-formats-bits',
     difficulty: 'spec-deep-dive',
-    specRefs: ['IEEE 754 §3.4(b)', '§8.2.9'],
+    specRefs: ['IEEE 754 §3.4(b)', 'IEEE 754 §6.2.1'],
     code: `fn main() {
     let bits: u32 = 0x7f80_0001;
     let exp_all_ones: bool = ((bits >> 23) & 0xff) == 255;
@@ -334,38 +351,39 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
     println!("{:?} {:?}", is_snan, d1_bit);
 }`,
     prompt:
-      'According to IEEE Std 754-2019 §3.4(b), what does `bits = 0x7f80_0001` encode, and what does this program print?',
+      'According to IEEE Std 754-2019 §3.4(b) and the §6.2.1 preferred convention, what does `bits = 0x7f80_0001` encode, and what does this program print?',
     choices: [
       {
         id: 'a',
         label:
-          'Compiles and prints: true 0 (E = 255, T = 1 != 0, and top trailing bit d1 = 0 encodes a signaling sNaN)',
+          'Compiles and prints: false 1 (0x7f80_0001 sets top trailing bit d1 = 1 for a quiet qNaN)',
         category: 'compiles',
       },
       {
         id: 'b',
         label:
-          'Compiles and prints: false 1 (0x7f80_0001 is a quiet qNaN with d1 = 1)',
+          'Compiles and prints: false 0 (0x7f80_0001 decodes as +Infinity because bit 22 is zero)',
         category: 'compiles',
       },
       {
         id: 'c',
         label:
-          'Compiles and prints: false 0 (0x7f80_0001 is +Infinity because bit 22 is 0)',
-        category: 'compiles',
+          'Compiles, then panics at runtime when masking the raw u32 bit pattern of a signaling sNaN',
+        category: 'runtime-panic',
       },
       {
         id: 'd',
-        label: 'Compiles, then panics at runtime when inspecting sNaN integer bits',
-        category: 'runtime-panic',
+        label:
+          'Compiles and prints: true 0 (E = 255, T = 1 != 0, and top trailing bit d1 = 0 encodes sNaN)',
+        category: 'compiles',
       },
     ],
-    correctChoiceId: 'a',
+    correctChoiceId: 'd',
     expectedOutcome: 'compiles',
     explanation:
-      'In IEEE Std 754-2019 §3.4(b), when `E = 2^w - 1 = 255` (`0x7f80_0000`), any non-zero trailing significand `T != 0` is a `NaN`. Bit 22 (`d1`, the most-significant bit of `T`) is `0` in `0x7f80_0001` while the lowest bit is `1`, making it a signaling NaN (`sNaN`) with payload `1`.',
+      'In IEEE Std 754-2019 §3.4(b) & §6.2.1, when `E = 2^w - 1 = 255` (`0x7f80_0000`), any non-zero trailing significand `T != 0` is a `NaN`. Under the §6.2.1 preferred convention (x86_64, ARM64, RISC-V), bit 22 (`d1`, the most-significant bit of `T`) is `0` in `0x7f80_0001` while the lowest bit is `1`, making it a signaling NaN (`sNaN`) with payload `1`.',
     propertyTakeaway:
-      'When `E = 2^w - 1` and `T != 0`, the top bit `d1` of `T` (`(bits >> 22) & 1` in `binary32`) is `1` for quiet `qNaN` and `0` for signaling `sNaN` (with at least one remaining payload bit non-zero).',
+      'When `E = 2^w - 1` and `T != 0`, the top bit `d1` of `T` (`(bits >> 22) & 1` in `binary32`) is `1` for quiet `qNaN` and `0` for signaling `sNaN` under IEEE 754-2019 §6.2.1 (with at least one remaining payload bit non-zero).',
     source: 'curated',
   },
 ];

@@ -359,14 +359,14 @@ export function buildTutorUserPrompt(params: {
         ? [`Targeted Rust property: ${SKILL_FOCUS_INSTRUCTIONS[effectiveConfig.skillFocus]}`]
         : [
             adaptiveSkillLine ||
-              'Target a subtle, non-trivial property derived strictly from Rust Reference Ch. 8 & 10 premises (e.g. shadowing type changes, 1-tuple trailing comma, bool/char `as` casts, debug arithmetic overflow vs literal overflow, copy-on-destructure, `[T; N]` static length, `usize` indexing, chained-comparison prohibition, logical precedence `!` > `&&` > `||`, lexicographical ordering).',
+              'Target a subtle, non-trivial property derived strictly from Rust Reference Ch. 8 & 10 and IEEE Std 754-2019 Clause 3 premises (e.g. shadowing type changes, 1-tuple trailing comma, bool/char `as` casts, debug arithmetic overflow vs literal overflow, copy-on-destructure, `[T; N]` static length, `usize` indexing, chained-comparison prohibition, logical precedence `!` > `&&` > `||`, lexicographical ordering, IEEE 754 radix-2 precision cliffs, `(S, E, T)` bit unpacking via `.to_bits()`/`from_bits()`, subnormals, `-0.0 == +0.0`, `±Infinity`, `qNaN`/`sNaN` payloads).',
           ]),
       progressContextLine,
       ...masteryCalibrationLines,
       ...(cappedPrevTitles.length > 0
         ? [`Do NOT repeat any prior quiz title: ${cappedPrevTitles.join(' | ')}.`]
         : []),
-      'STRICT SYNTAX RULES: The Rust snippet MUST be a short 4-8 line `fn main() { ... }` (keep each line <= 54 chars so it never wraps awkwardly) using ONLY bool, numeric primitives, char, tuples, arrays, let/let mut, arithmetic/comparisons, `as` casts, and println!. ZERO &str variables, ZERO String, ZERO Vec, ZERO loops, ZERO custom functions, ZERO generics.',
+      'STRICT SYNTAX RULES: The Rust snippet MUST be a short 4-8 line `fn main() { ... }` (keep each line <= 54 chars so it never wraps awkwardly) using ONLY bool, numeric primitives, char, tuples, arrays, let/let mut, arithmetic/comparisons/bitwise shifts (`<<`, `>>`, `&`, `|`, `^`), `as` casts, `f32`/`f64` `.to_bits()`/`from_bits()`/`INFINITY`/`NEG_INFINITY`/`NAN`/`MIN_POSITIVE`, and println!. ZERO &str variables, ZERO String, ZERO Vec, ZERO loops, ZERO custom functions, ZERO generics.',
       'CRITICAL: Your snippet WILL be compiled and executed on the real `rustc` compiler (debug mode). Make sure `expectedOutcome` ("compiles", "compile-error", or "runtime-panic") and the correct choice EXACTLY match real rustc behavior, and provide 4 distinct, plausible choices (ids "a", "b", "c", "d").'
     );
   } else if (mode === 'ask-quirk') {

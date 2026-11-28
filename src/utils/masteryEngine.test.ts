@@ -1474,7 +1474,14 @@ test('Training Camp Examiner engine: 7-round 6-format circuit, Verdict->Exact es
   assert.ok(getCampRoundDurationSec('verdict-blitz', 7) < getCampRoundDurationSec('verdict-blitz', 1));
   assert.ok(getCampRoundDurationSec('exact-recall', 10) >= 24);
   assert.ok(getCampRoundDurationSec('write-scratch', 10) >= 110);
+
+  // 10. IEEE 754 Predict questions balance correctChoiceId across 'a', 'b', 'c', and 'd'
+  const ieeeQuestions = MASTERY_PREDICT_BANK.filter((q) => q.id.startsWith('pred-ieee754-'));
+  assert.equal(ieeeQuestions.length, 8);
+  const choiceDistribution = new Set(ieeeQuestions.map((q) => q.correctChoiceId));
+  assert.deepEqual([...choiceDistribution].sort(), ['a', 'b', 'c', 'd']);
 });
+
 
 
 

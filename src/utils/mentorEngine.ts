@@ -386,9 +386,9 @@ export function computeMentorNudge(snapshot: MentorLearnerSnapshot): MentorNudge
     return {
       id: `sprint-push:${snapshot.sprintsCompleted}`,
       tone: 'push',
-      headline: 'All 8 lessons complete — push for spec fluency',
-      detail: 'Time to combine Chapters 8 & 10 under clock pressure and edge-case drills.',
-      prompt: 'I completed all 8 lessons. Challenge me with cross-lesson edge cases and a plan to hit 90%+ on Timed Sprint.',
+      headline: `All ${snapshot.totalLessons} lessons complete — push for spec fluency`,
+      detail: 'Time to combine Rust Reference Chapters 8 & 10 and IEEE 754 Clause 3 under clock pressure and edge-case drills.',
+      prompt: `I completed all ${snapshot.totalLessons} lessons across Track I (Rust Reference) and Track II (IEEE 754-2019). Challenge me with cross-lesson edge cases and a plan to hit 90%+ on Timed Sprint.`,
     };
   }
 

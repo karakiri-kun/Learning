@@ -128,6 +128,53 @@ export function buildDeterministicQuirkFallback(
     };
   }
 
+  if (
+    /\b(0\.1\s*\+\s*0\.2|dyadic|16_?777_?216|16_?777_?217|2\^24|precision\s+cliff)\b/.test(q)
+  ) {
+    return {
+      mode: 'ask-quirk',
+      title: 'Radix-2 Dyadic Rounding & The `binary32` (`p = 24`) Precision Cliff (IEEE 754 §3.2–§3.3)',
+      explanation:
+        'In IEEE Std 754-2019 §3.2 & §3.3 (Table 3.2), `binary32` (`f32`) has radix `b = 2` and significand precision `p = 24` (`0 <= c < 2^24 = 16,777,216`), while `binary64` (`f64`) has `p = 53`. In radix 2, only dyadic fractions (`k / 2^n`, like `0.5 + 0.25 = 0.75`) terminate; `0.1` and `0.2` are infinite repeating binary fractions that round at Level 2. At `2^24 = 16,777,216.0_f32` (`e = 24`), the quantum step is `2^(e - (p - 1)) = 2^1 = 2`, so `16,777,217.0_f32` rounds to even (`16,777,216.0_f32`).',
+      specCitations: ['IEEE 754 §3.2', 'IEEE 754 §3.3', 'Table 3.2'],
+      hints: [
+        'Use `f64` (`p = 53`, exact integers up to `2^53 = 9,007,199,254,740,992`) when `2^24` integer precision is insufficient.',
+      ],
+      verdict: 'info',
+      fallback: true,
+    };
+  }
+
+  if (/\b(subnormal|signed\s+zero|-0\.0|min_positive|0x007f_?ffff|0x8000_?0000)\b/.test(q)) {
+    return {
+      mode: 'ask-quirk',
+      title: 'Reserved Exponent `E = 0`: Subnormals (`d0 = 0`) & Signed Zeros `±0.0` (IEEE 754 §3.4(d)–(e))',
+      explanation:
+        'In IEEE Std 754-2019 §3.4(d)–(e), biased exponent `E = 0` serves two roles. When `T != 0`, it encodes a subnormal number with fixed unbiased exponent `emin = 1 - emax` (`-126` in `f32`, NOT `-127`) and implicit leading bit `d0 = 0`, stepping in uniform `2^-149` quanta up to `0x007F_FFFF` (one quantum below `f32::MIN_POSITIVE = 0x0080_0000`). When `T = 0`, `E = 0` encodes `+0.0` (`0x0000_0000`) and `-0.0` (`0x8000_0000`), which compare equal via `==` (`-0.0 == 0.0` is `true`) but differ in `.to_bits()` and `1.0 / ±0.0` (`+inf` vs `-inf`).',
+      specCitations: ['IEEE 754 §3.3', 'IEEE 754 §3.4(d)', 'IEEE 754 §3.4(e)'],
+      hints: [
+        'Use `val.to_bits() >> 31` or `1.0 / val` to distinguish `-0.0` from `+0.0`.',
+      ],
+      verdict: 'info',
+      fallback: true,
+    };
+  }
+
+  if (/\b(qnan|snan|nan|infinity|to_bits|from_bits|cohort|declet)\b/.test(q)) {
+    return {
+      mode: 'ask-quirk',
+      title: 'All-Ones Exponent `E = 2^w - 1`: `±Infinity`, `qNaN`/`sNaN` Payloads & Cohorts (IEEE 754 §3.4–§3.7)',
+      explanation:
+        'In IEEE Std 754-2019 §3.4(a)–(b), when all `w` biased exponent bits are `1` (`E = 255` in `f32`, `E = 2047` in `f64`), `T = 0` encodes `±Infinity` (`0x7F80_0000` / `0xFF80_0000`) and `T != 0` encodes `NaN`. Under IEEE 754 §3.4(b) & §6.2.1 preferred convention (used by Rust on modern targets), top trailing bit `d1 = 1` indicates a quiet `qNaN` and `d1 = 0` (with non-zero remaining payload) indicates a signaling `sNaN`. Because `NaN` is unordered, `nan != nan` is `true` while `nan.to_bits() == nan.to_bits()` is `true`.',
+      specCitations: ['IEEE 754 §3.4(a)–(b)', 'IEEE 754 §3.5', 'IEEE 754 §6.2.1', '§8.2.15'],
+      hints: [
+        'In Rust Reference §8.2.15, float-to-integer `as` casts saturate `+inf` to `MAX`, `-inf` to `MIN`, and map `NaN` to `0`.',
+      ],
+      verdict: 'info',
+      fallback: true,
+    };
+  }
+
   const keywords = q
     .replace(/[^a-z0-9_!()[\],.\s]/g, ' ')
     .split(/\s+/)

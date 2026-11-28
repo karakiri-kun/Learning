@@ -14,6 +14,7 @@ import {
   Target,
 } from 'lucide-react';
 import { useLessonPaneState } from '../context/WorkbenchContext';
+import { getLessonTrack, getTrackBadgeLabel } from '../data/lessonRegistry';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { MasteryView } from './MasteryView';
 import { QuirkQAView } from './QuirkQAView';
@@ -266,7 +267,20 @@ export const LessonPane = memo(function LessonPane() {
         <div className="px-5 pt-4 pb-3.5 border-b border-[#24272E] shrink-0">
           <div className="w-full max-w-3xl mx-auto">
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <div className="text-xs font-mono text-[#E05A2B] flex items-center gap-1.5 whitespace-nowrap">
+            <div className="text-xs font-mono text-[#E05A2B] flex items-center gap-1.5 flex-wrap">
+              <span
+                data-testid="lesson-track-badge"
+                className={`text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${
+                  getLessonTrack(lesson) === 'ieee-754'
+                    ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                    : 'bg-[#E05A2B]/15 text-[#F38C63] border-[#E05A2B]/30'
+                }`}
+              >
+                {getTrackBadgeLabel(getLessonTrack(lesson))}
+              </span>
+              <span aria-hidden="true" className="text-[#525866]">
+                ·
+              </span>
               <span>
                 Lesson {lesson.id}/{totalLessons}
               </span>

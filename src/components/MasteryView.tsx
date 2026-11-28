@@ -151,7 +151,9 @@ export const MasteryView = memo(function MasteryView() {
               {viewMode === 'camp' ? 'Rust Training Camp' : 'Practice Tools Sandbox'}
             </h1>
             <span className="text-[11px] font-mono text-[#8B92A0] whitespace-nowrap shrink-0">
-              {viewMode === 'camp' ? 'Guided 7-Round Examiner · Ch. 8 & 10' : 'Free-Practice Sandbox · Ch. 8 & 10'}
+              {viewMode === 'camp'
+                ? 'Guided 7-Round Examiner · Ch. 8 & 10 + IEEE 754'
+                : 'Free-Practice Sandbox · Ch. 8 & 10 + IEEE 754'}
             </span>
           </div>
 
@@ -232,7 +234,7 @@ export const MasteryView = memo(function MasteryView() {
                 ) : (
                   <ChevronRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
                 )}
-                <span>Skills ({skillBreakdown.length}/7)</span>
+                <span>Skills ({skillBreakdown.length}/{NON_AUTO_SKILL_KEYS.length})</span>
               </button>
             </>
           )}
@@ -245,7 +247,7 @@ export const MasteryView = memo(function MasteryView() {
           >
             <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#8B92A0]">
               <span>Bayesian-shrunk mastery · coding proof required above 85%</span>
-              <span>{skillBreakdown.length}/7 active</span>
+              <span>{skillBreakdown.length}/{NON_AUTO_SKILL_KEYS.length} active</span>
             </div>
             <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-2">
               {skillBreakdown.map(({ skill, meta, score }) => {

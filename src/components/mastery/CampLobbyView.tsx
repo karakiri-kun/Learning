@@ -129,11 +129,11 @@ export function CampLobbyView({
         </button>
       </div>
 
-      {/* 12 Core Reference Nuance Ledger */}
+      {/* 16 Core Reference & IEEE 754 Nuance Ledger */}
       <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
-            Reference Nuance Proof Ledger (Ch. 8 & 10)
+            Reference Nuance Proof Ledger (Ch. 8 & 10 · IEEE 754 §3)
           </span>
           <span className="font-mono text-[10px] text-zinc-400">
             Active Recall & Synthesis Required

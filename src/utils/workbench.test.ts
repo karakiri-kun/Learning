@@ -27,6 +27,9 @@ import { auditCurriculumIntegrity } from './curriculumIntegrity';
 import {
   formatValidLessonRange,
   getAdjacentLessons,
+  getLessonTrack,
+  getLessonsByTrack,
+  getTrackBadgeLabel,
   sanitizeLessonIdList,
 } from '../data/lessonRegistry';
 import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
@@ -2718,5 +2721,113 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
     )?.status,
     'pass'
   );
+
+  // Commutative & equivalent expression resilience across IEEE 754 verifiers:
+  // 1) l9-t1 accepts commutative `0.25_f64 + 0.5_f64 == 0.75_f64`
+  assert.equal(
+    verifyMiniTask(
+      'l9-t1',
+      `fn main() {
+        let non_dyadic: bool = (0.1_f64 + 0.2_f64) == 0.3_f64;
+        let exact_dyadic: bool = (0.25_f64 + 0.5_f64) == 0.75_f64;
+        println!("non_dyadic = {:?}, exact_dyadic = {:?}", non_dyadic, exact_dyadic);
+      }`,
+      {
+        success: true,
+        stdout: 'non_dyadic = false, exact_dyadic = true\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+
+  // 2) l12-t2 accepts shift-computed mask `(1u32 << 22) - 1`
+  assert.equal(
+    verifyMiniTask(
+      'l12-t2',
+      `fn main() {
+        let qnan: f32 = f32::from_bits(0x7fc0_002a);
+        let qnan_bits: u32 = qnan.to_bits();
+        let d1_bit: u32 = (qnan_bits >> 22) & 1;
+        let payload: u32 = qnan_bits & ((1u32 << 22) - 1);
+        let inf_u8: u8 = f32::INFINITY as u8;
+        let nan_i32: i32 = qnan as i32;
+        println!("d1_bit = {:?}, payload = {:?}, inf_u8 = {:?}, nan_i32 = {:?}", d1_bit, payload, inf_u8, nan_i32);
+      }`,
+      {
+        success: true,
+        stdout: 'd1_bit = 1, payload = 42, inf_u8 = 255, nan_i32 = 0\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+
+  // 3) l12-t3 accepts commutative `p + emax - 2` and live sNaN bit decoding
+  assert.equal(
+    verifyMiniTask(
+      'l12-t3',
+      `fn main() {
+        let snan: f32 = f32::from_bits(0x7f80_0001);
+        let snan_bits: u32 = snan.to_bits();
+        let is_snan: bool = ((snan_bits >> 23) & 0xff == 255)
+            && (((snan_bits >> 22) & 1) == 0)
+            && ((snan_bits & ((1u32 << 22) - 1)) != 0);
+        let p: i32 = 16;
+        let emax: i32 = 384;
+        let n_digits: i32 = 3;
+        let dec64_bias: i32 = p + emax - 2;
+        let cohort_size: i32 = p + 1 - n_digits;
+        let non_canonical_declets: i32 = 1024 - 1000;
+        println!("is_snan = {:?}, dec64_bias = {:?}, cohort_size = {:?}, non_canonical_declets = {:?}", is_snan, dec64_bias, cohort_size, non_canonical_declets);
+      }`,
+      {
+        success: true,
+        stdout: 'is_snan = true, dec64_bias = 398, cohort_size = 14, non_canonical_declets = 24\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+
+  // 4) AI Coach system prompts (including compact rules) and offline fallbacks cover IEEE 754 Clause 3
+  const compactExplainSys = buildSpecLockedSystemPrompt({
+    lesson: DEFAULT_LESSONS[8],
+    rules: DEFAULT_CURRICULUM_RULES,
+    mode: 'explain-error',
+  });
+  assert.ok(compactExplainSys.includes('IEEE Std 754-2019 Clause 3'));
+  assert.ok(compactExplainSys.includes('.to_bits()'));
+  assert.ok(compactExplainSys.includes('from_bits'));
+  assert.ok(compactExplainSys.includes('MIN_POSITIVE'));
+  assert.ok(compactExplainSys.includes('<<'));
+
+  const predictSys = buildSpecLockedSystemPrompt({
+    lesson: DEFAULT_LESSONS[9],
+    rules: DEFAULT_CURRICULUM_RULES,
+    mode: 'predict-quiz',
+  });
+  assert.ok(predictSys.includes('IEEE Std 754-2019 Clause 3'));
+  assert.ok(predictSys.includes('to_bits()'));
+
+  const ieeeFallback = buildDeterministicQuirkFallback(
+    DEFAULT_LESSONS[10],
+    'How do IEEE 754 subnormals and signed zero work when biased exponent E = 0?'
+  );
+  assert.equal(ieeeFallback.fallback, true);
+  assert.ok(ieeeFallback.specCitations.some((c) => c.includes('3.4')));
+
+  // 5) Multi-track lessonRegistry helpers identify Track I vs Track II and flag Lesson 8 -> Lesson 9 boundary
+  assert.equal(getLessonsByTrack('rust-core').length, 8);
+  assert.equal(getLessonsByTrack('ieee-754').length, 4);
+  assert.equal(getTrackBadgeLabel(getLessonTrack(DEFAULT_LESSONS[0])), 'Track I · Rust Ref');
+  assert.equal(getTrackBadgeLabel(getLessonTrack(DEFAULT_LESSONS[8])), 'Track II · IEEE 754');
+  assert.equal(getAdjacentLessons(7).crossesTrackBoundary, false);
+  assert.equal(getAdjacentLessons(8).crossesTrackBoundary, true);
+  assert.equal(getAdjacentLessons(9).crossesTrackBoundary, false);
 });
+
 
