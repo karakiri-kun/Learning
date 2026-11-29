@@ -41,6 +41,59 @@ export function buildResult(
   };
 }
 
+export interface DeclarativeTaskCheckSpec {
+  label: string;
+  test: (ctx: MiniTaskVerifierContext) => boolean;
+  /** When true, automatically requires `ctx.compiled` in addition to `test(ctx)`. */
+  requiresCompile?: boolean;
+  /** Optional failure hint shown when `test(ctx)` is false. */
+  detail?: string | ((ctx: MiniTaskVerifierContext) => string | undefined);
+}
+
+export interface DeclarativeTaskVerifierSpec {
+  compileLabel?: string;
+  checks: readonly DeclarativeTaskCheckSpec[];
+  passMessage: string;
+  partialMessage: string;
+  failMessage: string;
+}
+
+/**
+ * Declarative builder for deterministic mini-task verifiers.
+ * Eliminates repetitive `compiled` + `TaskSpecCheck[]` + `buildResult(...)` boilerplate
+ * while keeping full access to AST/binding helpers and stdout assertions.
+ */
+export function defineTaskVerifier(spec: DeclarativeTaskVerifierSpec): MiniTaskVerifierFn {
+  return (ctx) => {
+    const checks: TaskSpecCheck[] = [
+      { label: spec.compileLabel ?? 'Compiles cleanly with rustc', passed: ctx.compiled },
+      ...spec.checks.map((item) => {
+        const rawPassed = item.test(ctx);
+        const passed = item.requiresCompile ? ctx.compiled && rawPassed : rawPassed;
+        const detail =
+          !passed && item.detail
+            ? typeof item.detail === 'function'
+              ? item.detail(ctx)
+              : item.detail
+            : undefined;
+        return {
+          label: item.label,
+          passed,
+          ...(detail ? { detail } : {}),
+        };
+      }),
+    ];
+    return buildResult(
+      ctx.taskId,
+      checks,
+      spec.passMessage,
+      spec.partialMessage,
+      spec.failMessage,
+      ctx.compiled
+    );
+  };
+}
+
 type BoolToken =
   | { kind: 'id'; value: 'is_admin' | 'has_ticket' | 'is_banned' }
   | { kind: 'lit'; value: boolean }

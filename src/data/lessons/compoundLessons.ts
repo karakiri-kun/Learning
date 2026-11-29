@@ -3,9 +3,13 @@ import type { LessonSpec } from '../../types/workbench.ts';
 export const COMPOUND_LESSONS: LessonSpec[] = [
   {
     id: 4,
+    slug: 'rust-tuples',
+    contentRevision: 1,
+    track: 'rust-core',
     shortLabel: 'Tuples',
     title: 'Tuple Types & Unit Type',
     primarySkill: 'tuple-shape-unit',
+    secondarySkills: ['mutability-shadowing'],
     sections: ['§10.1.6'],
     summary:
       'Group a fixed number of values of DIFFERENT types into one bundle—like pairing a score (u16), a letter grade (char), and a pass flag (bool) together.',
@@ -108,6 +112,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l4-t1',
+        slug: 'tuple-destructure',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Inspect & Destructure a Tuple',
@@ -124,6 +129,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l4-t2',
+        slug: 'tuple-mutate-field',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Mutate a Tuple Field',
@@ -141,6 +147,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l4-t3',
+        slug: 'tuple-single-comma',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Fix the Missing 1-Tuple Trailing Comma',
@@ -166,6 +173,9 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
   },
   {
     id: 5,
+    slug: 'rust-arrays',
+    contentRevision: 1,
+    track: 'rust-core',
     shortLabel: 'Arrays',
     title: 'Fixed-Size Array Types',
     primarySkill: 'array-types-bounds',
@@ -259,6 +269,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l5-t1',
+        slug: 'array-index-last',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Create & Index Your First Array',
@@ -275,6 +286,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l5-t2',
+        slug: 'array-length-type',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Fix an Array Length Mismatch',
@@ -290,6 +302,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l5-t3',
+        slug: 'array-bounds-fix',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Trigger & Fix a Compile-Time Bounds Error',

@@ -35,6 +35,7 @@ interface CurriculumRulesModalProps {
   onExportProgress: () => WorkbenchProgressBackup;
   onImportProgress: (backup: WorkbenchProgressBackup) => void;
   onResetAllProgress: () => void;
+  onOpenWhatsNew?: () => void;
   onSave: (nextRules: CurriculumRules) => void;
   onClose: () => void;
 }
@@ -46,6 +47,7 @@ export function CurriculumRulesModal({
   onExportProgress,
   onImportProgress,
   onResetAllProgress,
+  onOpenWhatsNew,
   onSave,
   onClose,
 }: CurriculumRulesModalProps) {
@@ -275,8 +277,12 @@ export function CurriculumRulesModal({
     }
     onImportProgress(validated.data);
     setErrorMsg(null);
+    const migratedNote =
+      validated.data.upgradeReport && validated.data.upgradeReport.migratedLessonIds.length > 0
+        ? ` Legacy IEEE 754 progress was automatically shifted to Lessons ${validated.data.upgradeReport.migratedLessonIds.join(', ')}.`
+        : '';
     setStatusMsg(
-      `Restored ${validated.data.completedLessons.length} lessons and ${validated.data.completedTaskIds.length} guided steps.`
+      `Restored ${validated.data.completedLessons.length} lessons and ${validated.data.completedTaskIds.length} guided steps.${migratedNote}`
     );
   };
 
@@ -424,6 +430,7 @@ export function CurriculumRulesModal({
               onProgressFileUpload={handleProgressFileUpload}
               onApplyPastedProgress={handleApplyPastedProgress}
               onConfirmedResetProgress={handleConfirmedResetProgress}
+              onOpenWhatsNew={onOpenWhatsNew}
             />
           ) : (
             <RulesEditorTabs

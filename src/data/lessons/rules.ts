@@ -1,4 +1,7 @@
 import type { GlossaryTerm } from '../../types/workbench.ts';
+import { DEFAULT_FORBIDDEN_CONCEPTS } from './forbiddenRules.ts';
+
+export { DEFAULT_FORBIDDEN_CONCEPTS };
 
 export const CORE_RUST_GLOSSARY: GlossaryTerm[] = [
   {
@@ -29,6 +32,12 @@ export const CORE_RUST_GLOSSARY: GlossaryTerm[] = [
     example: 'let mut score: u8 = 0; score = 10;',
   },
   {
+    term: 'Shadowing (Re-declaring with let)',
+    plainEnglish:
+      'Writing a new `let` with the same variable name creates a brand-new binding that hides ("shadows") the earlier one—and unlike `let mut`, shadowing can even change the value\'s type (e.g., from an integer `1` to a `bool`).',
+    example: 'let flag: u8 = 1; let flag: bool = flag != 0;',
+  },
+  {
     term: 'Type Annotation (: type)',
     plainEnglish:
       'A colon followed by a type name right after a variable name. It tells rustc the exact kind of data this variable is allowed to hold.',
@@ -48,7 +57,7 @@ export const CORE_RUST_GLOSSARY: GlossaryTerm[] = [
 
 export const DEFAULT_ALLOWED_SYNTAX: string[] = [
   'fn main() { ... } as the only function',
-  'let bindings (immutable by default) and let mut bindings (mutable)',
+  'let bindings (immutable by default), let shadowing (including across types), and let mut bindings (mutable)',
   'Explicit type annotations (e.g., let count: u8 = 5;)',
   'Boolean literals (true, false) and logical operators (!, &&, ||, ==, !=, <, >)',
   'Numeric literals, type suffixes (42u8, 3.14f32), underscores (1_000), hex (0xff), binary (0b1010), octal (0o77)',
@@ -59,17 +68,4 @@ export const DEFAULT_ALLOWED_SYNTAX: string[] = [
   'Comparison operators (==, !=, <, >, <=, >=) and logical/bitwise operators (!, &&, ||, ^, &, |, <<, >>)',
   'IEEE 754 float bit inspection & constants: f32/f64::to_bits(), f32/f64::from_bits(...), INFINITY, NEG_INFINITY, NAN, MIN_POSITIVE (IEEE Std 754-2019 Clause 3)',
   'println!("{:?}", value) and println!("{}", value) solely for inspecting values',
-];
-
-export const DEFAULT_FORBIDDEN_CONCEPTS: string[] = [
-  '§10.1.4 str / &str string slice variables or types (only format templates inside println!)',
-  '§10.1.8 [T] dynamically sized slices and slice indexing (&arr[0..2])',
-  'Anything from §10.1.9 onward (structs, enums, unions, closures, trait objects, function items)',
-  'String and Vec heap-allocated collections',
-  'References and borrowing (&x, &mut x) and dereferencing (*x)',
-  'Lifetimes (\'a, \'static)',
-  'Generics (<T>) and Traits (impl, trait, derive)',
-  'Loops and iterators (for, while, loop, .iter(), .map())',
-  'Custom functions beyond fn main()',
-  'Option, Result, .unwrap(), and .expect()',
 ];

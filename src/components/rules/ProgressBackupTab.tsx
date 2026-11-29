@@ -1,5 +1,6 @@
 import type { ChangeEvent } from 'react';
-import { Copy, Download, Trash2, Upload } from 'lucide-react';
+import { Copy, Download, Sparkles, Trash2, Upload } from 'lucide-react';
+import { CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest';
 
 interface ProgressBackupTabProps {
   progressSummary: {
@@ -18,6 +19,7 @@ interface ProgressBackupTabProps {
   onProgressFileUpload: (e: ChangeEvent<HTMLInputElement>) => void;
   onApplyPastedProgress: () => void;
   onConfirmedResetProgress: () => void;
+  onOpenWhatsNew?: () => void;
 }
 
 export function ProgressBackupTab({
@@ -31,6 +33,7 @@ export function ProgressBackupTab({
   onProgressFileUpload,
   onApplyPastedProgress,
   onConfirmedResetProgress,
+  onOpenWhatsNew,
 }: ProgressBackupTabProps) {
   return (
     <div className="space-y-4">
@@ -38,14 +41,29 @@ export function ProgressBackupTab({
       <div className="p-4 rounded-md bg-[#111214] border border-[#252932] space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <h3 className="text-xs font-semibold text-[#F3F4F6]">
-              Local Workbench Progress Backup
-            </h3>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-xs font-semibold text-[#F3F4F6]">
+                Local Workbench Progress Backup
+              </h3>
+              <span className="text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-[#1C2028] text-[#B4BAC6] border border-[#2C313E]">
+                {CURRICULUM_VERSION_LABEL}
+              </span>
+            </div>
             <p className="text-xs text-[#9CA3AF] mt-0.5">
-              Export your completed lessons, guided steps, code buffers, and saved Q&amp;As
-              to move across devices or browsers.
+              Exports slug-aware v2 JSON so your progress survives future lesson reordering, and
+              automatically migrates older v1 backups on import.
             </p>
           </div>
+          {onOpenWhatsNew && (
+            <button
+              type="button"
+              onClick={onOpenWhatsNew}
+              className="px-2.5 py-1 text-[11px] font-mono font-medium text-[#F38C63] bg-[#E05A2B]/10 hover:bg-[#E05A2B]/20 border border-[#E05A2B]/35 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+            >
+              <Sparkles className="w-3 h-3" aria-hidden="true" />
+              <span>What&apos;s New in v3</span>
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-3 gap-2 text-center">
@@ -123,7 +141,7 @@ export function ProgressBackupTab({
           rows={5}
           value={progressJsonText}
           onChange={(e) => setProgressJsonText(e.target.value)}
-          placeholder='Paste exported "rust-workbench-progress.v1" JSON here...'
+          placeholder='Paste exported "rust-workbench-progress.v2" or "v1" JSON here...'
           spellCheck={false}
           className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
         />

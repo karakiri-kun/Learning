@@ -77,6 +77,7 @@ export function normalizeImportedBackupState(
     rules: backup.rules ?? null,
     mentorHistory: backup.mentorHistory ?? [],
     aiPredictQuestions: backup.aiPredictQuestions ?? [],
+    upgradeReport: backup.upgradeReport ?? null,
   };
 }
 

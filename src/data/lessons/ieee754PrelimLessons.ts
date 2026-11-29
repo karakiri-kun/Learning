@@ -1,24 +1,26 @@
 import type { LessonSpec } from '../../types/workbench.ts';
 
 /**
- * Track II Preliminary Ramp-Up Lessons (Lessons 9–10).
+ * Track II Bit-Level Bridge Lessons (Lessons 9–10).
  *
- * Bridges beginners from Track I (basic Rust types, casts, and boolean logic) into
- * Track II (IEEE Std 754-2019 Clause 3) by teaching two essential building blocks
- * in plain English first:
- *   - Lesson 9: Binary (0b), Hex (0x), Binary Fractions, and Binary Scientific Notation
+ * Bridges learners from Lesson 6–8 operators into Track III (IEEE Std 754-2019 Clause 3)
+ * by building directly on Lesson 2's `0b`/`0x` literals with:
+ *   - Lesson 9: 4-Bit Nibble-to-Hex Grouping, Binary Fractions, and Binary Scientific Notation
  *   - Lesson 10: Bit Shifts (<<, >>), Bitmasks (&, |), Field Packing, and .to_bits() vs `as`
  */
 export const IEEE754_PRELIM_LESSONS: LessonSpec[] = [
   {
     id: 9,
-    shortLabel: 'Prelim 1: Binary & Fractions',
-    title: 'Binary Numbers, Fractions & Why Floating Point Exists',
-    track: 'ieee-754',
+    slug: 'bit-binary-fractions',
+    contentRevision: 2,
+    shortLabel: 'Binary & Fractions',
+    title: 'Nibble-to-Hex Grouping, Binary Fractions & Scientific Notation',
+    track: 'expressions-bits',
     primarySkill: 'ieee754-formats-bits',
-    sections: ['Prelim 1 · Binary & Scientific Notation'],
+    secondarySkills: ['numeric-overflow-casts'],
+    sections: ['Track II · Binary & Scientific Notation'],
     summary:
-      'Before diving into IEEE 754 notation, build rock-solid intuition for base-2 (0b), hex shorthand (0x), binary fractions (1/2, 1/4, 1/8), why 0.1 repeats forever in binary just like 1/3 repeats in base 10, and how "floating point" is simply scientific notation in base 2.',
+      'Build on Lesson 2\'s 0b and 0x literals: group 8-bit bytes into 4-bit hex nibbles, compute binary fractions (1/2, 1/4, 1/8), see why 0.1 repeats forever in base 2 just like 1/3 repeats in base 10, and understand floating point as base-2 scientific notation.',
     everydayAnalogy:
       'In everyday base-10 math, 1/3 = 0.3333... never ends no matter how many decimal places you write. Computers count in base 2 (powers of 2: 1/2, 1/4, 1/8...), so 0.5 and 0.25 fit cleanly—but 1/10 (0.1) is base-2\'s version of 1/3 and repeats forever!',
     syntaxBreakdownTitle: 'Decode Base-2, Hex & Binary Scientific Notation in Rust',
@@ -116,25 +118,28 @@ export const IEEE754_PRELIM_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l9-t1',
+        slug: 'bit-nibble-hex-grouping',
         stepNumber: 1,
         level: 'Warm-up',
-        title: 'Match Binary (0b) and Hex (0x) to Decimal 15',
-        goal: 'Run this code to see `0b1010` and `0x0A` both equal `10`. Then update `bin_fifteen` to `0b1111` (`8 + 4 + 2 + 1`) and `hex_fifteen` to `0x0F` so `matches_fifteen = true` prints.',
-        hint: 'Change "let bin_fifteen: u8 = 0b1110;" to "let bin_fifteen: u8 = 0b1111;" and "let hex_fifteen: u8 = 0x0E;" to "let hex_fifteen: u8 = 0x0F;".',
-        expectedCue: 'Prints matches_ten = true, matches_fifteen = true',
+        title: 'Group an 8-Bit Byte into Two 4-Bit Hex Nibbles',
+        goal: 'Building on Lesson 2\'s `0b`/`0x` literals, every 4 bits form one hex digit: `1010` = `A` (10) and `1111` = `F` (15), so `0b1010_1111` = `0xAF` = `175`. Update `bin_byte` from `0b1010_1110` to `0b1010_1111` and `hex_byte` from `0xAE` to `0xAF` so `byte_dec = 175, nibbles_match = true` prints.',
+        hint: 'Change "let bin_byte: u8 = 0b1010_1110;" to "let bin_byte: u8 = 0b1010_1111;" and "let hex_byte: u8 = 0xAE;" to "let hex_byte: u8 = 0xAF;".',
+        expectedCue: 'Prints byte_dec = 175, nibbles_match = true',
         starterCode: `fn main() {
-    let matches_ten: bool = (0b1010_u8 == 10) && (0x0A_u8 == 10);
+    // High 4-bit nibble 1010 = 0xA (10), low 4-bit nibble 1111 = 0xF (15) => 10*16 + 15 = 175
+    // TODO: Update the low nibble from 1110 (E) -> 1111 (F) in both binary and hex
+    let bin_byte: u8 = 0b1010_1110;
+    let hex_byte: u8 = 0xAE;
 
-    // TODO: Update 0b1110 (14) -> 0b1111 (15) and 0x0E (14) -> 0x0F (15)
-    let bin_fifteen: u8 = 0b1110;
-    let hex_fifteen: u8 = 0x0E;
-    let matches_fifteen: bool = (bin_fifteen == 15) && (hex_fifteen == 15);
+    let byte_dec: u8 = bin_byte;
+    let nibbles_match: bool = (bin_byte == hex_byte) && (byte_dec == 175);
 
-    println!("matches_ten = {:?}, matches_fifteen = {:?}", matches_ten, matches_fifteen);
+    println!("byte_dec = {:?}, nibbles_match = {:?}", byte_dec, nibbles_match);
 }`,
       },
       {
         id: 'l9-t2',
+        slug: 'bit-dyadic-vs-tenth',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Build 0.875 from Binary Fractions (1/2 + 1/4 + 1/8)',
@@ -156,16 +161,18 @@ export const IEEE754_PRELIM_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l9-t3',
+        slug: 'bit-scientific-exponent',
         stepNumber: 3,
         level: 'Fix the Error',
-        title: 'Fix a Type Mismatch in Binary Scientific Notation (1.5 × 2²)',
-        goal: 'Run this code to see `rustc` reject multiplying `1.5_f64` by integer `power_of_two: i32` (`E0277`). Change `power_of_two` to `f64` (`4.0_f64`, or cast `power_of_two as f64`) so `sci_value = 6.0, matches_six = true` prints.',
-        hint: 'Change "let power_of_two: i32 = 4;" to "let power_of_two: f64 = 4.0_f64;" (or multiply "significand * (power_of_two as f64)").',
-        expectedCue: 'First fails to compile (f64 * i32 mismatch); after fix prints sci_value = 6.0, matches_six = true',
+        title: 'Fix `^` Used as Exponent in Binary Scientific Notation (1.5 × 2²)',
+        goal: 'Run this code to catch a classic Rust gotcha: `^` is bitwise XOR (never exponentiation!), so `rustc` rejects `2.0_f64 ^ 2.0_f64` (`E0369`). Replace `2.0_f64 ^ 2.0_f64` with `4.0_f64` (or `2.0_f64 * 2.0_f64`) so `sci_value = 6.0, matches_six = true` prints.',
+        hint: 'Change "let power_of_two: f64 = 2.0_f64 ^ 2.0_f64;" to "let power_of_two: f64 = 4.0_f64;" (or "2.0_f64 * 2.0_f64").',
+        expectedCue: 'First fails with E0369 (^ is XOR, not power); after fix prints sci_value = 6.0, matches_six = true',
         starterCode: `fn main() {
     // Binary scientific notation for 6.0 is (+1.1_2) * 2^2 = 1.5 * 4.0
+    // Beginner bug: in Rust, ^ is XOR (not exponentiation!), so floats reject ^
     let significand: f64 = 1.5_f64;
-    let power_of_two: i32 = 4;
+    let power_of_two: f64 = 2.0_f64 ^ 2.0_f64;
 
     let sci_value: f64 = significand * power_of_two;
     let matches_six: bool = sci_value == 6.0_f64;
@@ -190,11 +197,14 @@ export const IEEE754_PRELIM_LESSONS: LessonSpec[] = [
   },
   {
     id: 10,
-    shortLabel: 'Prelim 2: Shifts, Masks & Bits',
+    slug: 'bit-shifts-masks',
+    contentRevision: 1,
+    shortLabel: 'Shifts, Masks & Bits',
     title: 'Bit Shifts, Masks & Peeking Inside Floats (<<, >>, &, |, .to_bits())',
-    track: 'ieee-754',
+    track: 'expressions-bits',
     primarySkill: 'ieee754-formats-bits',
-    sections: ['Prelim 2 · Bitwise Tools & .to_bits()'],
+    secondarySkills: ['operators-precedence-logic'],
+    sections: ['Track II · Bitwise Tools & .to_bits()'],
     summary:
       'Practice the exact four bit-level tools you will use throughout IEEE 754—left shift (<<), right shift (>>), stencil mask (&), and field glue (|)—on simple 8-bit integers first, then discover why val.to_bits() shows raw float switches instead of truncating like `as u32`.',
     everydayAnalogy:
@@ -294,6 +304,7 @@ export const IEEE754_PRELIM_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l10-t1',
+        slug: 'bit-shift-mask-nibble',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Shift a Bit Left (<<) and Mask the Bottom 4 Bits (&)',
@@ -312,6 +323,7 @@ export const IEEE754_PRELIM_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l10-t2',
+        slug: 'bit-pack-unpack-byte',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Pack and Unpack Two 4-Bit Fields in One Byte (<<, |, >>, &)',
@@ -334,6 +346,7 @@ export const IEEE754_PRELIM_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l10-t3',
+        slug: 'bit-to-bits-sign',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Use .to_bits() Before Shifting a Float\'s Sign Bit (Fix E0369)',

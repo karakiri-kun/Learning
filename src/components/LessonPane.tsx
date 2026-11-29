@@ -19,6 +19,7 @@ import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { MasteryView } from './MasteryView';
 import { QuirkQAView } from './QuirkQAView';
 import { CoursesTab } from './lesson/CoursesTab';
+import { CurriculumUpgradeBanner } from './lesson/CurriculumUpgradeBanner';
 import { GlossaryTab } from './lesson/GlossaryTab';
 import { LessonGuideTab } from './lesson/LessonGuideTab';
 import { SpecRefTab } from './lesson/SpecRefTab';
@@ -60,6 +61,10 @@ export const LessonPane = memo(function LessonPane() {
     onVerifyLessonMastery,
     onExecuteNextBestAction,
     onSyntaxHintRevealed,
+    upgradeReport,
+    onApplyUpgradeRecommendation,
+    onDismissUpgradeReport,
+    onOpenWhatsNewReport,
     isPaneExpanded,
     onToggleExpandPane,
   } = useLessonPaneState();
@@ -273,7 +278,9 @@ export const LessonPane = memo(function LessonPane() {
                 className={`text-[10.5px] font-mono font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${
                   getLessonTrack(lesson) === 'ieee-754'
                     ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
-                    : 'bg-[#E05A2B]/15 text-[#F38C63] border-[#E05A2B]/30'
+                    : getLessonTrack(lesson) === 'expressions-bits'
+                      ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                      : 'bg-[#E05A2B]/15 text-[#F38C63] border-[#E05A2B]/30'
                 }`}
               >
                 {getTrackBadgeLabel(getLessonTrack(lesson))}
@@ -398,6 +405,14 @@ export const LessonPane = memo(function LessonPane() {
             paneTab === 'lesson' ? 'max-w-3xl' : 'max-w-5xl'
           }`}
         >
+          {upgradeReport && (paneTab === 'lesson' || paneTab === 'courses') && (
+            <CurriculumUpgradeBanner
+              report={upgradeReport}
+              onApplyRecommendation={onApplyUpgradeRecommendation}
+              onDismiss={onDismissUpgradeReport}
+            />
+          )}
+
           {paneTab === 'courses' && (
             <CoursesTab
               lesson={lesson}
@@ -410,6 +425,7 @@ export const LessonPane = memo(function LessonPane() {
               onPrefetchLesson={onPrefetchLesson}
               onToggleLessonComplete={onToggleLessonComplete}
               onOpenMastery={() => onPaneTabChange('mastery')}
+              onOpenWhatsNew={onOpenWhatsNewReport}
             />
           )}
 

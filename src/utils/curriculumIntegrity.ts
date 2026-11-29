@@ -67,7 +67,9 @@ export function auditCurriculumIntegrity(
   }
 
   const seenLessonIds = new Set<number>();
+  const seenLessonSlugs = new Set<string>();
   const seenTaskIds = new Set<string>();
+  const seenTaskSlugs = new Set<string>();
 
   for (const lesson of lessons) {
     if (!Number.isInteger(lesson.id) || lesson.id < 1) {
@@ -84,6 +86,30 @@ export function auditCurriculumIntegrity(
       });
     }
     seenLessonIds.add(lesson.id);
+
+    if (!lesson.slug || !/^[a-z0-9-]+$/.test(lesson.slug)) {
+      issues.push({
+        severity: 'error',
+        area: 'lesson',
+        message: `Lesson ${lesson.id} must declare a lowercase kebab-case slug (got "${lesson.slug}").`,
+      });
+    } else if (seenLessonSlugs.has(lesson.slug)) {
+      issues.push({
+        severity: 'error',
+        area: 'lesson',
+        message: `Duplicate lesson slug "${lesson.slug}" found on Lesson ${lesson.id}.`,
+      });
+    } else {
+      seenLessonSlugs.add(lesson.slug);
+    }
+
+    if (!Number.isInteger(lesson.contentRevision) || lesson.contentRevision < 1) {
+      issues.push({
+        severity: 'error',
+        area: 'lesson',
+        message: `Lesson ${lesson.id} must declare a positive integer contentRevision (got ${lesson.contentRevision}).`,
+      });
+    }
 
     if (!lesson.title.trim() || !lesson.shortLabel.trim()) {
       issues.push({
@@ -200,6 +226,24 @@ export function auditCurriculumIntegrity(
         });
       }
       seenTaskIds.add(task.id);
+
+      if (task.slug) {
+        if (!/^[a-z0-9-]+$/.test(task.slug)) {
+          issues.push({
+            severity: 'error',
+            area: 'task',
+            message: `Lesson ${lesson.id} task "${task.id}" has invalid slug "${task.slug}".`,
+          });
+        } else if (seenTaskSlugs.has(task.slug)) {
+          issues.push({
+            severity: 'error',
+            area: 'task',
+            message: `Duplicate miniTask slug "${task.slug}" found in Lesson ${lesson.id}.`,
+          });
+        } else {
+          seenTaskSlugs.add(task.slug);
+        }
+      }
 
       const expectedStep = idx + 1;
       if (task.stepNumber !== expectedStep) {

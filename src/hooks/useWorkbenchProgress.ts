@@ -1,6 +1,8 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
+import { buildWhatsNewCatalogReport } from '../data/curriculumManifest';
 import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
+import { runLocalStorageCurriculumMigration } from '../utils/curriculumMigration';
 import {
   DEFAULT_CAMP_FRONTIER,
   DEFAULT_MASTERY_STATS,
@@ -15,8 +17,16 @@ import {
 } from '../utils/progressState';
 import { loadStoredMentorMessages, persistMentorMessages } from './useMasteryMentor';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
-import type { WorkbenchProgressBackup } from '../utils/progressBackup';
-import type { CurriculumRules, QuirkQAItem, TaskMasteryEvidence } from '../types/workbench';
+import {
+  buildBackupCurriculumMetadata,
+  type WorkbenchProgressBackup,
+} from '../utils/progressBackup';
+import type {
+  CurriculumRules,
+  CurriculumUpgradeReport,
+  QuirkQAItem,
+  TaskMasteryEvidence,
+} from '../types/workbench';
 import {
   buildInitialActiveTaskMap,
   buildInitialCodeMap,
@@ -27,7 +37,35 @@ import { useLearningTelemetry } from './progress/useLearningTelemetry';
 
 export { buildInitialActiveTaskMap, buildInitialCodeMap };
 
+function runInitialBrowserCurriculumMigration(): CurriculumUpgradeReport | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    return runLocalStorageCurriculumMigration(window.localStorage, STORAGE_KEYS);
+  } catch {
+    return null;
+  }
+}
+
+function persistPendingUpgradeReport(report: CurriculumUpgradeReport | null): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    if (!report || report.manualPreview) {
+      window.localStorage.removeItem(STORAGE_KEYS.pendingUpgradeReport);
+    } else {
+      window.localStorage.setItem(STORAGE_KEYS.pendingUpgradeReport, JSON.stringify(report));
+    }
+  } catch {
+    // ignore storage write restrictions
+  }
+}
+
 export function useWorkbenchProgress() {
+  // Run synchronous, idempotent curriculum migration BEFORE reading any localStorage hooks
+  // so legacy v2 IEEE 754 IDs (9-12 -> 11-14) are already normalized on first render.
+  const [upgradeReport, setUpgradeReport] = useState<CurriculumUpgradeReport | null>(() =>
+    runInitialBrowserCurriculumMigration()
+  );
+
   const [activeLessonId, setActiveLessonId] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.activeLessonId,
     getDefaultLesson().id,
@@ -204,10 +242,29 @@ export function useWorkbenchProgress() {
     [activeLesson, buffers, setCompletedLessons, setCompletedTaskIds, telemetry]
   );
 
+  const dismissUpgradeReport = useCallback(() => {
+    setUpgradeReport(null);
+    persistPendingUpgradeReport(null);
+  }, []);
+
+  const dismissUpgradeRecommendation = useCallback((recommendationId: string) => {
+    setUpgradeReport((prev) => {
+      if (!prev) return null;
+      const remaining = prev.recommendations.filter((r) => r.id !== recommendationId);
+      const next = remaining.length > 0 ? { ...prev, recommendations: remaining } : null;
+      persistPendingUpgradeReport(next);
+      return next;
+    });
+  }, []);
+
+  const openWhatsNewReport = useCallback(() => {
+    setUpgradeReport(buildWhatsNewCatalogReport());
+  }, []);
+
   const exportProgress = useCallback((): WorkbenchProgressBackup => {
     const storedMentor = loadStoredMentorMessages();
     return {
-      schema: 'rust-workbench-progress.v1',
+      ...buildBackupCurriculumMetadata(completedLessons, completedTaskIds),
       exportedAt: new Date().toISOString(),
       activeLessonId,
       completedLessons,
@@ -272,6 +329,10 @@ export function useWorkbenchProgress() {
       if (normalized.rules) {
         setRules(normalized.rules);
       }
+      if (normalized.upgradeReport) {
+        setUpgradeReport(normalized.upgradeReport);
+        persistPendingUpgradeReport(normalized.upgradeReport);
+      }
     },
     [buffers, setActiveLessonId, setCompletedLessons, setCompletedTaskIds, setRules, telemetry]
   );
@@ -297,6 +358,8 @@ export function useWorkbenchProgress() {
     persistMentorMessages([]);
     persistAiPredictQuestions([]);
     persistCampFrontier(DEFAULT_CAMP_FRONTIER);
+    setUpgradeReport(null);
+    persistPendingUpgradeReport(null);
   }, [buffers, setActiveLessonId, setCompletedLessons, setCompletedTaskIds, telemetry]);
 
   return {
@@ -353,6 +416,10 @@ export function useWorkbenchProgress() {
     toggleLessonComplete,
     toggleTaskComplete,
     markTaskAndLessonPassed,
+    upgradeReport,
+    dismissUpgradeReport,
+    dismissUpgradeRecommendation,
+    openWhatsNewReport,
     exportProgress,
     applyImportedProgress,
     resetAllStoredProgress,

@@ -3,9 +3,13 @@ import type { LessonSpec } from '../../types/workbench.ts';
 export const OPERATOR_LESSONS: LessonSpec[] = [
   {
     id: 6,
+    slug: 'rust-casts',
+    contentRevision: 1,
+    track: 'expressions-bits',
     shortLabel: 'Type Casts',
     title: 'Type Casting & Type Alignment (as)',
     primarySkill: 'numeric-overflow-casts',
+    secondarySkills: ['unicode-scalars', 'ieee754-formats-bits'],
     sections: ['§8.2.15'],
     summary:
       'Convert values explicitly between primitive types using the as keyword—aligning mismatched integer widths, truncating floats to integers, and converting between u8, char, u32, and bool.',
@@ -110,6 +114,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l6-t1',
+        slug: 'cast-widen-truncate',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Widen an Integer & Truncate a Float with as',
@@ -128,6 +133,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l6-t2',
+        slug: 'cast-u8-char-u32',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Cast Between u8, char, and u32 Code Points',
@@ -148,6 +154,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l6-t3',
+        slug: 'cast-fix-u16-char',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Fix a Forbidden u16 as char Cast',
@@ -186,9 +193,13 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
   },
   {
     id: 7,
+    slug: 'rust-comparisons',
+    contentRevision: 1,
+    track: 'expressions-bits',
     shortLabel: 'Comparisons',
     title: 'Comparison Operators',
     primarySkill: 'operators-precedence-logic',
+    secondarySkills: ['tuple-shape-unit', 'ieee754-formats-bits'],
     sections: ['§8.2.8'],
     summary:
       'Turn any two values of the exact same type into a bool using equality (==, !=) and ordering (<, >, <=, >=)—across numbers, chars, booleans, tuples, and arrays.',
@@ -291,6 +302,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l7-t1',
+        slug: 'cmp-altitude-target',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Compare Altitude Against Minimum & Target',
@@ -310,6 +322,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l7-t2',
+        slug: 'cmp-tuple-version',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Compare Tuple Versions Lexicographically',
@@ -327,6 +340,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l7-t3',
+        slug: 'cmp-align-widths',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Align Mismatched Types in a Comparison (u8 vs u16)',
@@ -355,6 +369,9 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
   },
   {
     id: 8,
+    slug: 'rust-logical-ops',
+    contentRevision: 1,
+    track: 'expressions-bits',
     shortLabel: 'Logical Ops',
     title: 'Logical & Boolean Operators',
     primarySkill: 'operators-precedence-logic',
@@ -460,6 +477,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l8-t1',
+        slug: 'logic-launch-and',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Combine Launch Checks with >= and &&',
@@ -478,6 +496,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l8-t2',
+        slug: 'logic-gate-precedence',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Combine !, &&, and || with Precedence',
@@ -496,6 +515,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l8-t3',
+        slug: 'logic-no-chaining',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Rewrite a Chained Comparison Using &&',

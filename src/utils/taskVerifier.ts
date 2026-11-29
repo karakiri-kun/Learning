@@ -1,10 +1,7 @@
 import type { RustExecuteResult, TaskVerificationResult } from '../types/workbench.ts';
+import { CURRICULUM_BUNDLES } from '../data/curriculumBundles.ts';
 import { detectForbiddenRustConcepts, stripRustComments } from './specGuard.ts';
 import type { MiniTaskVerifierContext, MiniTaskVerifierFn } from './verifiers/helpers.ts';
-import { SCALAR_TASK_VERIFIERS } from './verifiers/scalarVerifiers.ts';
-import { COMPOUND_TASK_VERIFIERS } from './verifiers/compoundVerifiers.ts';
-import { OPERATOR_TASK_VERIFIERS } from './verifiers/operatorVerifiers.ts';
-import { IEEE754_TASK_VERIFIERS } from './verifiers/ieee754Verifiers.ts';
 
 export type { MiniTaskVerifierContext, MiniTaskVerifierFn };
 
@@ -12,15 +9,13 @@ const CUSTOM_TASK_VERIFIERS = new Map<string, MiniTaskVerifierFn>();
 
 /**
  * Single source of truth for all built-in deterministic mini-task verifiers.
- * Adding a new built-in verifier key here automatically updates BUILT_IN_TASK_VERIFIER_IDS,
- * hasMiniTaskVerifier(), and curriculum integrity validation.
+ * Derived automatically from `CURRICULUM_BUNDLES` so adding a lesson bundle updates
+ * BUILT_IN_TASK_VERIFIER_IDS, hasMiniTaskVerifier(), and curriculum integrity validation.
  */
-export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
-  ...SCALAR_TASK_VERIFIERS,
-  ...COMPOUND_TASK_VERIFIERS,
-  ...OPERATOR_TASK_VERIFIERS,
-  ...IEEE754_TASK_VERIFIERS,
-};
+export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = Object.assign(
+  {},
+  ...CURRICULUM_BUNDLES.map((bundle) => bundle.verifiers)
+);
 
 export const BUILT_IN_TASK_VERIFIER_IDS: readonly string[] = Object.keys(BUILT_IN_TASK_VERIFIERS);
 

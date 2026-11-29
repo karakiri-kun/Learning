@@ -2481,29 +2481,28 @@ test('Curriculum spec accuracy & upgraded Step 2 hands-on tasks (L2, L6, L7, L8)
   assert.equal(l8t2Starter?.status, 'partial');
 });
 
-test('Track II IEEE 754 Foundations + Clause 3 lessons (L9..L14) and deterministic verifiers (l9-t1..l14-t3)', () => {
+test('3-Track Ops & Bits (L6..L10) + IEEE 754 Clause 3 (L11..L14) lessons and deterministic verifiers (l9-t1..l14-t3)', () => {
+  const coreLessons = DEFAULT_LESSONS.filter((l) => l.track === 'rust-core');
+  const opsBitsLessons = DEFAULT_LESSONS.filter((l) => l.track === 'expressions-bits');
   const ieeeLessons = DEFAULT_LESSONS.filter((l) => l.track === 'ieee-754');
-  assert.deepEqual(
-    ieeeLessons.map((l) => l.id),
-    [9, 10, 11, 12, 13, 14]
-  );
+  assert.deepEqual(coreLessons.map((l) => l.id), [1, 2, 3, 4, 5]);
+  assert.deepEqual(opsBitsLessons.map((l) => l.id), [6, 7, 8, 9, 10]);
+  assert.deepEqual(ieeeLessons.map((l) => l.id), [11, 12, 13, 14]);
 
-  // Lesson 9 (Prelim 1) verifiers: l9-t1, l9-t2, l9-t3
+  // Lesson 9 (Track II Bit Bridge 1) verifiers: l9-t1 (nibble-to-hex grouping), l9-t2, l9-t3 (^ XOR vs power)
   assert.equal(
     verifyMiniTask(
       'l9-t1',
       `fn main() {
-        let bin_ten: u8 = 0b1010;
-        let hex_ten: u8 = 0x0A;
-        let matches_ten: bool = bin_ten == 10 && hex_ten == 10;
-        let bin_fifteen: u8 = 0b1111;
-        let hex_fifteen: u8 = 0x0F;
-        let matches_fifteen: bool = bin_fifteen == 15 && hex_fifteen == 15;
-        println!("matches_ten = {:?}, matches_fifteen = {:?}", matches_ten, matches_fifteen);
+        let bin_byte: u8 = 0b1010_1111;
+        let hex_byte: u8 = 0xAF;
+        let byte_dec: u8 = bin_byte;
+        let nibbles_match: bool = bin_byte == hex_byte && byte_dec == 175;
+        println!("byte_dec = {:?}, nibbles_match = {:?}", byte_dec, nibbles_match);
       }`,
       {
         success: true,
-        stdout: 'matches_ten = true, matches_fifteen = true\n',
+        stdout: 'byte_dec = 175, nibbles_match = true\n',
         stderr: '',
         durationMs: 10,
       }
@@ -2605,18 +2604,20 @@ test('Track II IEEE 754 Foundations + Clause 3 lessons (L9..L14) and determinist
     'pass'
   );
 
-  // Lesson 11 (Clause 3.1-3.3) verifiers: l11-t1, l11-t2, l11-t3
+  // Lesson 11 (Clause 3.1-3.3) verifiers: l11-t1 (ULP quantum step), l11-t2, l11-t3
   assert.equal(
     verifyMiniTask(
       'l11-t1',
       `fn main() {
-        let non_dyadic: bool = (0.1_f64 + 0.2_f64) == 0.3_f64;
-        let exact_dyadic: bool = (0.5_f64 + 0.25_f64) == 0.75_f64;
-        println!("non_dyadic = {:?}, exact_dyadic = {:?}", non_dyadic, exact_dyadic);
+        let ulp_at_one: f32 = 1.0_f32 / 8_388_608.0_f32;
+        let half_ulp: f32 = ulp_at_one / 2.0_f32;
+        let full_ulp_steps: bool = (1.0_f32 + ulp_at_one) > 1.0_f32;
+        let half_ulp_rounds_back: bool = (1.0_f32 + half_ulp) == 1.0_f32;
+        println!("full_ulp_steps = {:?}, half_ulp_rounds_back = {:?}", full_ulp_steps, half_ulp_rounds_back);
       }`,
       {
         success: true,
-        stdout: 'non_dyadic = false, exact_dyadic = true\n',
+        stdout: 'full_ulp_steps = true, half_ulp_rounds_back = true\n',
         stderr: '',
         durationMs: 10,
       }
@@ -2844,18 +2845,20 @@ test('Track II IEEE 754 Foundations + Clause 3 lessons (L9..L14) and determinist
   );
 
   // Commutative & equivalent expression resilience across IEEE 754 verifiers:
-  // 1) l11-t1 accepts commutative `0.25_f64 + 0.5_f64 == 0.75_f64`
+  // 1) l11-t1 accepts `f32::EPSILON` and commutative `1.0_f32 == (1.0_f32 + half_ulp)`
   assert.equal(
     verifyMiniTask(
       'l11-t1',
       `fn main() {
-        let non_dyadic: bool = (0.1_f64 + 0.2_f64) == 0.3_f64;
-        let exact_dyadic: bool = (0.25_f64 + 0.5_f64) == 0.75_f64;
-        println!("non_dyadic = {:?}, exact_dyadic = {:?}", non_dyadic, exact_dyadic);
+        let ulp_at_one: f32 = f32::EPSILON;
+        let half_ulp: f32 = ulp_at_one / 2.0_f32;
+        let full_ulp_steps: bool = (1.0_f32 + ulp_at_one) > 1.0_f32;
+        let half_ulp_rounds_back: bool = 1.0_f32 == (1.0_f32 + half_ulp);
+        println!("full_ulp_steps = {:?}, half_ulp_rounds_back = {:?}", full_ulp_steps, half_ulp_rounds_back);
       }`,
       {
         success: true,
-        stdout: 'non_dyadic = false, exact_dyadic = true\n',
+        stdout: 'full_ulp_steps = true, half_ulp_rounds_back = true\n',
         stderr: '',
         durationMs: 10,
       }
@@ -2941,14 +2944,18 @@ test('Track II IEEE 754 Foundations + Clause 3 lessons (L9..L14) and determinist
   assert.equal(ieeeFallback.fallback, true);
   assert.ok(ieeeFallback.specCitations.some((c) => c.includes('3.4')));
 
-  // 5) Multi-track lessonRegistry helpers identify Track I vs Track II and flag Lesson 8 -> Lesson 9 boundary
-  assert.equal(getLessonsByTrack('rust-core').length, 8);
-  assert.equal(getLessonsByTrack('ieee-754').length, 6);
-  assert.equal(getTrackBadgeLabel(getLessonTrack(DEFAULT_LESSONS[0])), 'Track I · Rust Ref');
-  assert.equal(getTrackBadgeLabel(getLessonTrack(DEFAULT_LESSONS[8])), 'Track II · IEEE 754');
-  assert.equal(getAdjacentLessons(7).crossesTrackBoundary, false);
-  assert.equal(getAdjacentLessons(8).crossesTrackBoundary, true);
+  // 5) 3-track lessonRegistry helpers identify Tracks I/II/III and flag boundaries at L5->L6 and L10->L11
+  assert.equal(getLessonsByTrack('rust-core').length, 5);
+  assert.equal(getLessonsByTrack('expressions-bits').length, 5);
+  assert.equal(getLessonsByTrack('ieee-754').length, 4);
+  assert.equal(getTrackBadgeLabel(getLessonTrack(DEFAULT_LESSONS[0])), 'Track I · Core Types');
+  assert.equal(getTrackBadgeLabel(getLessonTrack(DEFAULT_LESSONS[5])), 'Track II · Ops & Bits');
+  assert.equal(getTrackBadgeLabel(getLessonTrack(DEFAULT_LESSONS[10])), 'Track III · IEEE 754');
+  assert.equal(getAdjacentLessons(4).crossesTrackBoundary, false);
+  assert.equal(getAdjacentLessons(5).crossesTrackBoundary, true);
   assert.equal(getAdjacentLessons(9).crossesTrackBoundary, false);
+  assert.equal(getAdjacentLessons(10).crossesTrackBoundary, true);
+  assert.equal(getAdjacentLessons(11).crossesTrackBoundary, false);
 });
 
 

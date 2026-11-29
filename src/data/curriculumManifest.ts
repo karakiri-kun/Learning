@@ -1,0 +1,152 @@
+import { DEFAULT_LESSONS } from './curriculum.ts';
+import type {
+  CurriculumUpgradeRecommendation,
+  CurriculumUpgradeReport,
+} from '../types/workbench.ts';
+
+/**
+ * Monotonic curriculum schema version.
+ *
+ * - v1: Original 8-lesson Rust Reference Ch. 8 & 10 curriculum (Lessons 1–8)
+ * - v2: Added 4-lesson IEEE Std 754-2019 Clause 3 track at Lessons 9–12
+ * - v3: Reorganized into 3 progressive tracks (Track I Core Types L1–5, Track II Ops & Bits L6–10,
+ *       Track III IEEE 754 L11–14), inserted bit-level bridge lessons at L9–10, shifted IEEE 754
+ *       Clause 3 lessons 9–12 -> 11–14, added `let` shadowing to L1, streamlined L1/L8, and
+ *       upgraded L9-T1 (nibble grouping), L9-T3 (`^` XOR vs power), and L11-T1 (ULP/quantum).
+ */
+export const CURRICULUM_VERSION = 3;
+
+export const CURRICULUM_VERSION_LABEL = 'v3 · 3-Track Curriculum';
+
+/**
+ * Legacy v2 -> v3 numeric lesson ID shift map (when L9–10 bit foundations were inserted before IEEE 754).
+ */
+export const LEGACY_V2_TO_V3_LESSON_MAP: Readonly<Record<number, number>> = {
+  9: 11,
+  10: 12,
+  11: 13,
+  12: 14,
+};
+
+export const LEGACY_V2_TO_V3_TASK_MAP: Readonly<Record<string, string>> = {
+  'l9-t1': 'l11-t1',
+  'l9-t2': 'l11-t2',
+  'l9-t3': 'l11-t3',
+  'l10-t1': 'l12-t1',
+  'l10-t2': 'l12-t2',
+  'l10-t3': 'l12-t3',
+  'l11-t1': 'l13-t1',
+  'l11-t2': 'l13-t2',
+  'l11-t3': 'l13-t3',
+  'l12-t1': 'l14-t1',
+  'l12-t2': 'l14-t2',
+  'l12-t3': 'l14-t3',
+};
+
+/**
+ * Current revision map keyed by immutable lesson slug (`{ [slug]: contentRevision }`).
+ */
+export const CURRENT_LESSON_REVISIONS: Readonly<Record<string, number>> = Object.fromEntries(
+  DEFAULT_LESSONS.map((lesson) => [lesson.slug, lesson.contentRevision])
+);
+
+export interface CurriculumUpgradeDescriptor {
+  readonly id: string;
+  readonly introducedInVersion: number;
+  readonly lessonSlug: string;
+  readonly minRevision: number;
+  readonly taskId?: string;
+  readonly kind: 'redo-step' | 'review-concept' | 'new-lesson';
+  readonly title: string;
+  readonly reason: string;
+  readonly actionLabel: string;
+}
+
+/**
+ * Declarative catalog of curriculum improvements in v3 used both for personalized
+ * returning-learner upgrade guidance and for the on-demand "What's New in v3" drawer.
+ */
+export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] = [
+  {
+    id: 'v3-l1-shadowing-redo',
+    introducedInVersion: 3,
+    lessonSlug: 'rust-bool',
+    minRevision: 2,
+    taskId: 'l1-t3',
+    kind: 'redo-step',
+    title: 'Lesson 1 upgraded: let shadowing & refreshed Step 3',
+    reason:
+      'Lesson 1 now introduces `let` shadowing across types and leaves `&&`/`||` for Lesson 8. Redo Step 3 to try the updated shadowing + bool fix.',
+    actionLabel: 'Redo L1 Step 3',
+  },
+  {
+    id: 'v3-l11-quantum-ulp-redo',
+    introducedInVersion: 3,
+    lessonSlug: 'ieee-levels',
+    minRevision: 2,
+    taskId: 'l11-t1',
+    kind: 'redo-step',
+    title: 'Lesson 11 Step 1 upgraded: IEEE 754 §3.3 Quantum / ULP',
+    reason:
+      'Step 1 no longer repeats 0.5 + 0.25 from Lesson 9 — it now proves ULP spacing (`2^-23`) vs half-ULP (`2^-24`) roundTiesToEven at `1.0_f32`.',
+    actionLabel: 'Redo L11 Step 1',
+  },
+  {
+    id: 'v3-l9-new-bridge',
+    introducedInVersion: 3,
+    lessonSlug: 'bit-binary-fractions',
+    minRevision: 1,
+    kind: 'new-lesson',
+    title: 'New Track II Lesson 9: Nibble-to-Hex & Binary Fractions',
+    reason:
+      'Builds on Lesson 2 with 4-bit hex nibble grouping (`0b1010_1111 == 0xAF`), exact binary fractions, and why `^` is XOR (not exponentiation) in Rust.',
+    actionLabel: 'Open Lesson 9',
+  },
+  {
+    id: 'v3-l10-new-bridge',
+    introducedInVersion: 3,
+    lessonSlug: 'bit-shifts-masks',
+    minRevision: 1,
+    kind: 'new-lesson',
+    title: 'New Track II Lesson 10: Bit Shifts, Masks & .to_bits()',
+    reason:
+      'Practice `<<`, `>>`, `&`, `|`, field packing, and `.to_bits()` X-rays on simple 8-bit bytes before decoding 32-bit IEEE 754 bit strings.',
+    actionLabel: 'Open Lesson 10',
+  },
+];
+
+/**
+ * Builds an on-demand "What's New in Curriculum v3" report that any learner can
+ * open manually from the Lessons tab or Progress & Data modal.
+ */
+export function buildWhatsNewCatalogReport(): CurriculumUpgradeReport {
+  const slugToLesson = new Map(DEFAULT_LESSONS.map((l) => [l.slug, l]));
+  const recommendations: CurriculumUpgradeRecommendation[] = [];
+
+  for (const item of CURRICULUM_UPGRADE_CATALOG) {
+    const lesson = slugToLesson.get(item.lessonSlug);
+    if (!lesson) continue;
+    recommendations.push({
+      id: item.id,
+      kind: item.kind,
+      lessonId: lesson.id,
+      lessonSlug: lesson.slug,
+      ...(item.taskId ? { taskId: item.taskId } : {}),
+      title: item.title,
+      reason: item.reason,
+      actionLabel: item.actionLabel,
+    });
+  }
+
+  return {
+    fromVersion: CURRICULUM_VERSION - 1,
+    toVersion: CURRICULUM_VERSION,
+    detectedAt: new Date().toISOString(),
+    headline: `What's New in Curriculum ${CURRICULUM_VERSION_LABEL}`,
+    summary:
+      'Reorganized into 3 clear tracks (Core Types, Ops & Bits, IEEE 754), added let shadowing to Lesson 1, inserted bit-level bridge Lessons 9–10, and upgraded Lesson 11 Step 1 to IEEE 754 §3.3 quantum ULP spacing.',
+    migratedLessonIds: [],
+    recommendations,
+    manualPreview: true,
+  };
+}

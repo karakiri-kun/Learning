@@ -13,8 +13,13 @@ import { DEFAULT_RUST_RUNTIME, fetchRustRuntimeInfo } from '../utils/rustExecute
 import { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
 import { useMasteryMentor } from '../hooks/useMasteryMentor';
 import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
+import { LESSON_BY_ID } from '../data/lessonRegistry';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
-import type { MiniTask, RustRuntimeInfo } from '../types/workbench';
+import type {
+  CurriculumUpgradeRecommendation,
+  MiniTask,
+  RustRuntimeInfo,
+} from '../types/workbench';
 import { useWorkbenchLayout } from './useWorkbenchLayout';
 import { useWorkbenchHandlers } from './useWorkbenchHandlers';
 import { useWorkbenchExecutionCoach } from './useWorkbenchExecutionCoach';
@@ -166,7 +171,11 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   );
 
   const handleLoadTaskForLesson = useCallback(
-    (task: MiniTask, targetLessonId: number = activeLesson.id) => {
+    (
+      task: MiniTask,
+      targetLessonId: number = activeLesson.id,
+      options?: { forceStarter?: boolean }
+    ) => {
       if (targetLessonId !== activeLesson.id) {
         coach.abortAllTutor();
         coach.setQuirkError(null);
@@ -175,7 +184,13 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         coach.abortTutor();
       }
       runner.clearExecution();
-      const restoredCode = codeByTaskIdRef.current[task.id] ?? task.starterCode;
+      const restoredCode = options?.forceStarter
+        ? task.starterCode
+        : codeByTaskIdRef.current[task.id] ?? task.starterCode;
+      if (options?.forceStarter) {
+        setCodeByTaskId((prev) => ({ ...prev, [task.id]: task.starterCode }));
+        verifier.resetTaskRunTracking(task.id);
+      }
       setCodeByLesson((prev) => ({ ...prev, [targetLessonId]: restoredCode }));
       setActiveTaskByLesson((prev) => ({
         ...prev,
@@ -196,6 +211,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       setActiveLessonId,
       setActiveTaskByLesson,
       setCodeByLesson,
+      setCodeByTaskId,
+      verifier,
     ]
   );
 
@@ -257,6 +274,39 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   });
 
   mobilePaneSetterRef.current = nav.setMobilePane;
+
+  const handleApplyUpgradeRecommendation = useCallback(
+    (rec: CurriculumUpgradeRecommendation) => {
+      const targetLesson = LESSON_BY_ID.get(rec.lessonId);
+      if (!targetLesson) return;
+      nav.handleLeftPaneTabChange('lesson');
+      if (rec.taskId) {
+        const targetTask = targetLesson.miniTasks.find((t) => t.id === rec.taskId);
+        if (targetTask) {
+          handleLoadTaskForLesson(targetTask, targetLesson.id, { forceStarter: true });
+          if (progress.upgradeReport?.manualPreview) {
+            progress.dismissUpgradeReport();
+          } else {
+            progress.dismissUpgradeRecommendation(rec.id);
+          }
+          return;
+        }
+      }
+      handleSelectLesson(targetLesson.id);
+      if (progress.upgradeReport?.manualPreview) {
+        progress.dismissUpgradeReport();
+      } else {
+        progress.dismissUpgradeRecommendation(rec.id);
+      }
+    },
+    [handleLoadTaskForLesson, handleSelectLesson, nav, progress]
+  );
+
+  const handleOpenWhatsNewFromModal = useCallback(() => {
+    setIsRulesModalOpen(false);
+    progress.openWhatsNewReport();
+    nav.handleLeftPaneTabChange('courses');
+  }, [nav, progress]);
 
   const derived = useWorkbenchDerivedState({
     progress,
@@ -341,6 +391,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       handleSelectLesson,
       handleLoadMiniTask,
       handleLoadPracticeCode,
+      handleApplyUpgradeRecommendation,
+      handleOpenWhatsNewFromModal,
     }),
     [
       coach,
@@ -354,8 +406,10 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       diagnostics,
       editorResetEpoch,
       exportProgressWithMentor,
+      handleApplyUpgradeRecommendation,
       handleLoadMiniTask,
       handleLoadPracticeCode,
+      handleOpenWhatsNewFromModal,
       handleSelectLesson,
       handlers,
       isMentorOpen,

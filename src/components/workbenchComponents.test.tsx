@@ -5,9 +5,12 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import App from '../App';
 import { CompilerOutputView } from './CompilerOutputView';
 import { CurriculumRulesModal } from './CurriculumRulesModal';
+import { CurriculumUpgradeBanner } from './lesson/CurriculumUpgradeBanner';
+import { CoursesTab } from './lesson/CoursesTab';
 import { QuirkQAView } from './QuirkQAView';
 import { WorkbenchProvider } from '../context/WorkbenchContext';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
+import { buildWhatsNewCatalogReport } from '../data/curriculumManifest';
 import { TOTAL_LESSONS, TOTAL_MINI_TASKS } from '../data/lessonRegistry';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 
@@ -18,7 +21,7 @@ test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 12-lesson
   const visibleText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
   assert.match(visibleText, /Rust Beginner Workbench/);
-  assert.match(visibleText, /First Steps in Rust &amp; Booleans/);
+  assert.match(visibleText, /First Steps in Rust, Bindings &amp; Booleans/);
   assert.match(visibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}\\s+completed`));
   assert.match(html, /role="tablist"/);
   assert.match(html, /role="separator"/);
@@ -174,4 +177,38 @@ test('CurriculumRulesModal and QuirkQAView render cleanly with live curriculum m
   assert.match(quirkHtml, /Quirk &amp; Spec Chat/);
   assert.match(quirkHtml, /IEEE 754-2019/);
   assert.match(quirkHtml, new RegExp(DEFAULT_LESSONS[0].sections[0].replace('.', '\\.')));
+});
+
+test('CoursesTab renders 3 curriculum tracks and CurriculumUpgradeBanner renders guided redo actions', () => {
+  const coursesHtml = renderToStaticMarkup(
+    React.createElement(CoursesTab, {
+      lesson: DEFAULT_LESSONS[0],
+      lessons: DEFAULT_LESSONS,
+      completedLessons: [1],
+      completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+      errorCountsByLesson: {},
+      onSelectLessonFromList: noop,
+      onToggleLessonComplete: noop,
+      onOpenMastery: noop,
+      onOpenWhatsNew: noop,
+    })
+  );
+  assert.match(coursesHtml, /3-Track Curriculum/);
+  assert.match(coursesHtml, /track-section-rust-core/);
+  assert.match(coursesHtml, /track-section-expressions-bits/);
+  assert.match(coursesHtml, /track-section-ieee-754/);
+  assert.match(coursesHtml, /What&#x27;s new in v3|What's new in v3/);
+
+  const bannerHtml = renderToStaticMarkup(
+    React.createElement(CurriculumUpgradeBanner, {
+      report: buildWhatsNewCatalogReport(),
+      onApplyRecommendation: noop,
+      onDismiss: noop,
+    })
+  );
+  assert.match(bannerHtml, /curriculum-upgrade-banner/);
+  assert.match(bannerHtml, /Redo L1 Step 3/);
+  assert.match(bannerHtml, /Redo L11 Step 1/);
+  assert.match(bannerHtml, /Open Lesson 9/);
+  assert.match(bannerHtml, /Open Lesson 10/);
 });

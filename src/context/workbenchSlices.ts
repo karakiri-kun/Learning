@@ -14,7 +14,12 @@ import type { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import type { MentorLearnerSnapshot, MentorNudge } from '../utils/mentorEngine';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { ForbiddenMatch } from '../utils/specGuard';
-import type { MiniTask, RustcDiagnostic, RustRuntimeInfo } from '../types/workbench';
+import type {
+  CurriculumUpgradeRecommendation,
+  MiniTask,
+  RustcDiagnostic,
+  RustRuntimeInfo,
+} from '../types/workbench';
 import type { useWorkbenchLayout } from './useWorkbenchLayout';
 import type { useWorkbenchHandlers } from './useWorkbenchHandlers';
 import { createShallowSelectorSnapshot, type WorkbenchStore } from './workbenchStore';
@@ -46,6 +51,8 @@ export interface WorkbenchRootState {
   handleSelectLesson: (id: number) => void;
   handleLoadMiniTask: (task: MiniTask) => void;
   handleLoadPracticeCode: (code: string, title: string) => void;
+  handleApplyUpgradeRecommendation: (rec: CurriculumUpgradeRecommendation) => void;
+  handleOpenWhatsNewFromModal: () => void;
 }
 
 export const WorkbenchStoreContext =
@@ -144,6 +151,10 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   onVerifyLessonMastery: s.nav.handleVerifyLessonMastery,
   onExecuteNextBestAction: s.nav.handleExecuteNextBestAction,
   onSyntaxHintRevealed: s.verifier.handleSyntaxHintRevealed,
+  upgradeReport: s.progress.upgradeReport,
+  onApplyUpgradeRecommendation: s.handleApplyUpgradeRecommendation,
+  onDismissUpgradeReport: s.progress.dismissUpgradeReport,
+  onOpenWhatsNewReport: s.progress.openWhatsNewReport,
   isPaneExpanded: s.layout.focusMode === 'focus-left',
   onToggleExpandPane: s.layout.toggleLeftFocus,
 });
@@ -262,6 +273,7 @@ const selectRulesModalState = (s: WorkbenchRootState) => ({
   onExportProgress: s.exportProgressWithMentor,
   onImportProgress: s.handlers.handleImportProgress,
   onResetAllProgress: s.handlers.handleResetAllProgress,
+  onOpenWhatsNew: s.handleOpenWhatsNewFromModal,
   onSave: s.progress.setRules,
   onClose: s.handlers.handleCloseRulesModal,
 });

@@ -1,5 +1,11 @@
 import { memo, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Circle } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle, Sparkles } from 'lucide-react';
+import {
+  CURRICULUM_TRACK_ORDER,
+  getLessonTrack,
+  TRACK_META,
+} from '../../data/lessonRegistry';
+import { CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest';
 import type { CurriculumTrackId, LessonSpec } from '../../types/workbench';
 
 interface CoursesTabProps {
@@ -13,6 +19,7 @@ interface CoursesTabProps {
   onPrefetchLesson?: (lessonId: number) => void;
   onToggleLessonComplete: (lessonId: number) => void;
   onOpenMastery: () => void;
+  onOpenWhatsNew?: () => void;
 }
 
 type TrackFilter = 'all' | CurriculumTrackId;
@@ -20,18 +27,21 @@ type TrackFilter = 'all' | CurriculumTrackId;
 interface TrackSectionMeta {
   id: CurriculumTrackId;
   badge: string;
+  shortTitle: string;
   title: string;
   subtitle: string;
+  accentTextClass: string;
   lessons: LessonSpec[];
-}
-
-function getLessonTrack(item: LessonSpec): CurriculumTrackId {
-  if (item.track) return item.track;
-  return item.id <= 8 ? 'rust-core' : 'ieee-754';
 }
 
 function formatLessonIndex(id: number): string {
   return id < 10 ? `0${id}.` : `${id}.`;
+}
+
+function getTrackAccentTextClass(track: CurriculumTrackId): string {
+  if (track === 'ieee-754') return 'text-sky-300';
+  if (track === 'expressions-bits') return 'text-amber-300';
+  return 'text-[#E05A2B]';
 }
 
 export const CoursesTab = memo(function CoursesTab({
@@ -45,6 +55,7 @@ export const CoursesTab = memo(function CoursesTab({
   onPrefetchLesson,
   onToggleLessonComplete,
   onOpenMastery,
+  onOpenWhatsNew,
 }: CoursesTabProps) {
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
 
@@ -72,26 +83,19 @@ export const CoursesTab = memo(function CoursesTab({
   );
 
   const trackSections = useMemo<TrackSectionMeta[]>(() => {
-    const coreLessons = lessons.filter((item) => getLessonTrack(item) === 'rust-core');
-    const ieeeLessons = lessons.filter((item) => getLessonTrack(item) === 'ieee-754');
-    const sections: TrackSectionMeta[] = [
-      {
-        id: 'rust-core',
-        badge: 'Track I · The Rust Reference Ch. 8 & 10',
-        title: 'Rust Types, Casts & Operators',
-        subtitle:
-          'Bindings, scalar & compound types ([T; N], tuples), explicit `as` casts, and relational & logical operators.',
-        lessons: coreLessons,
-      },
-    ];
-    if (ieeeLessons.length > 0) {
+    const sections: TrackSectionMeta[] = [];
+    for (const trackId of CURRICULUM_TRACK_ORDER) {
+      const trackLessons = lessons.filter((item) => getLessonTrack(item) === trackId);
+      if (trackLessons.length === 0) continue;
+      const meta = TRACK_META[trackId];
       sections.push({
-        id: 'ieee-754',
-        badge: 'Track II · Foundations + IEEE Std 754-2019 Clause 3',
-        title: 'IEEE 754 Floating-Point Formats & Bit Encodings',
-        subtitle:
-          'Starts with 2 gentle preliminaries on binary fractions & bit-slicing, then covers IEEE 754-2019 levels 1–4, (S, E, T) bit layout, subnormals, ±0.0, Inf/NaN payloads, and decimal cohorts.',
-        lessons: ieeeLessons,
+        id: trackId,
+        badge: `${meta.badgeLabel} · ${meta.specReference}`,
+        shortTitle: meta.shortTitle,
+        title: meta.heading,
+        subtitle: meta.subtitle,
+        accentTextClass: getTrackAccentTextClass(trackId),
+        lessons: trackLessons,
       });
     }
     return sections;
@@ -217,13 +221,26 @@ export const CoursesTab = memo(function CoursesTab({
         aria-labelledby="course-overview-heading"
         className="p-3.5 rounded-md bg-[#1B1E25] border border-[#2A2E38] space-y-2.5"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="text-[11px] font-mono text-[#E05A2B]">
-            2-Track Curriculum · Rust Reference Ch. 8 &amp; 10 + IEEE Std 754-2019
+            3-Track Curriculum · Rust Reference Ch. 8 &amp; 10 + IEEE Std 754-2019
           </span>
-          <span className="text-[11px] font-mono tabular-nums text-[#9CA3AF]">
-            {courseProgressPct}%
-          </span>
+          <div className="flex items-center gap-2">
+            {onOpenWhatsNew && (
+              <button
+                type="button"
+                onClick={onOpenWhatsNew}
+                title={`View upgrades in ${CURRICULUM_VERSION_LABEL}`}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono text-[#F38C63] bg-[#E05A2B]/10 hover:bg-[#E05A2B]/20 border border-[#E05A2B]/30 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+              >
+                <Sparkles className="w-3 h-3" aria-hidden="true" />
+                <span>What&apos;s new in v3</span>
+              </button>
+            )}
+            <span className="text-[11px] font-mono tabular-nums text-[#9CA3AF]">
+              {courseProgressPct}%
+            </span>
+          </div>
         </div>
 
         <div>
@@ -231,10 +248,11 @@ export const CoursesTab = memo(function CoursesTab({
             id="course-overview-heading"
             className="text-base font-semibold text-[#F5F7FA] tracking-tight"
           >
-            Rust Types, Casts, Operators &amp; IEEE 754 Float Encodings
+            Rust Types, Operators, Bit Representation &amp; IEEE 754 Floats
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-[#9CA3AF]">
-            Master foundational Rust types, explicit `as` casts, comparison &amp; logical operators, and IEEE 754-2019 Clause 3 floating-point bit representations step by step with real rustc feedback.
+            Progress through Core Types (Track I), Expressions &amp; Bit Foundations (Track II), and
+            IEEE 754-2019 Clause 3 floating-point formats (Track III) with real rustc feedback.
           </p>
         </div>
 
@@ -264,7 +282,7 @@ export const CoursesTab = memo(function CoursesTab({
           </div>
         </div>
 
-        {/* Track Filter Bar */}
+        {/* 3-Track Filter Bar */}
         {trackSections.length > 1 && (
           <div
             role="group"
@@ -299,8 +317,7 @@ export const CoursesTab = memo(function CoursesTab({
                       : 'bg-[#14161B] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#2A2E38]'
                   }`}
                 >
-                  {section.id === 'rust-core' ? 'Track I: Core Rust' : 'Track II: IEEE 754-2019'} (
-                  {doneInTrack}/{section.lessons.length})
+                  {section.shortTitle} ({doneInTrack}/{section.lessons.length})
                 </button>
               );
             })}
@@ -323,12 +340,15 @@ export const CoursesTab = memo(function CoursesTab({
           return (
             <section
               key={section.id}
+              data-testid={`track-section-${section.id}`}
               aria-label={section.title}
               className="space-y-3"
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#252933] pb-2">
                 <div>
-                  <div className="text-[11px] font-mono text-[#E05A2B]">{section.badge}</div>
+                  <div className={`text-[11px] font-mono ${section.accentTextClass}`}>
+                    {section.badge}
+                  </div>
                   <h2 className="text-sm font-semibold text-[#F3F4F6]">{section.title}</h2>
                   <p className="text-xs text-[#8B92A0] mt-0.5">{section.subtitle}</p>
                 </div>

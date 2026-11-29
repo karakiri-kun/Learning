@@ -18,6 +18,9 @@ export const STORAGE_KEYS = {
   masteryStats: 'rbw.mastery.v1',
   syntaxHintUsedTasks: 'rbw.syntaxHintUsedTasks.v1',
   taskAttemptsById: 'rbw.taskAttemptsById.v1',
+  curriculumVersion: 'rbw.curriculumVersion.v1',
+  lessonRevisions: 'rbw.lessonRevisions.v1',
+  pendingUpgradeReport: 'rbw.pendingUpgradeReport.v1',
 } as const;
 
 export function buildInitialCodeMap(): Record<number, string> {

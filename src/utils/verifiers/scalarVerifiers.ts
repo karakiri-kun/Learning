@@ -84,29 +84,40 @@ export const SCALAR_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   'l1-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
-    const hasIsActive = /\blet\s+(?:mut\s+)?is_active\b[^;]*=\s*([^;]+);/.exec(cleanCode);
-    const rhs = hasIsActive?.[1]?.trim() ?? '';
+    const bindings = extractLetBindings(cleanCode);
+    const activeBindings = bindings.filter((b) => b.name === 'is_active');
+    const finalActive = activeBindings[activeBindings.length - 1];
+    const rhs = finalActive?.rhs?.trim() ?? '';
     const isPlainNumberLiteral = /^-?\d[\d_]*(?:\.\d+)?$/.test(rhs);
     const validBoolExpr =
-      Boolean(hasIsActive) &&
+      Boolean(finalActive) &&
       !isPlainNumberLiteral &&
       (compiled || rhs === 'true' || rhs === 'false' || /[!&|]|==|!=|[<>]=?/.test(rhs));
-    const usesAnd = /&&/.test(cleanCode);
+    const usesBoolOpOrShadow =
+      /!\s*[a-zA-Z_(]/.test(cleanCode) ||
+      /&&/.test(cleanCode) ||
+      bindings.filter((b) => b.name === 'allowed').length >= 2 ||
+      activeBindings.length >= 2;
     const printsAllowedTrue = /allowed\s*=\s*true\b/.test(out);
+    const printsActiveTrue =
+      !/is_active\s*=/.test(out) || /is_active\s*=\s*true\b/.test(out);
     const checks: TaskSpecCheck[] = [
       { label: 'Compiles cleanly without E0308 bool mismatch', passed: compiled },
       {
-        label: 'Sets is_active to a real bool (e.g. true or 5 > 3)',
+        label: 'Sets is_active to a real bool (e.g. true or !false)',
         passed: validBoolExpr,
       },
-      { label: 'Combines flags with && and prints "allowed = true"', passed: usesAnd && printsAllowedTrue },
+      {
+        label: 'Evaluates bool logic / shadowing and prints "allowed = true"',
+        passed: usesBoolOpOrShadow && printsAllowedTrue && printsActiveTrue,
+      },
     ];
     return buildResult(
       taskId,
       checks,
-      'Step 3 passed! You fixed the bool type mismatch and printed `allowed = true`.',
-      'Compiles! Make sure `is_active` is a real bool (`true` or a comparison like `5 > 3`) combined with `&&` so `allowed = true` prints.',
-      'You triggered the real rustc E0308 error! Replace `1` with `true` (or a comparison like `5 > 3`) and run again.',
+      'Step 3 passed! You fixed the bool type mismatch (`1` -> real `bool`) and printed `allowed = true`.',
+      'Compiles! Make sure `is_active` is a real bool (`true`) and `allowed = true` prints.',
+      'You triggered the real rustc E0308 error! Replace `1` with `true` (or `!false`) and run again.',
       compiled
     );
   },

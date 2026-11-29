@@ -3,12 +3,16 @@ import type { LessonSpec } from '../../types/workbench.ts';
 export const SCALAR_LESSONS: LessonSpec[] = [
   {
     id: 1,
+    slug: 'rust-bool',
+    contentRevision: 2,
+    track: 'rust-core',
     shortLabel: 'bool',
-    title: 'First Steps in Rust & Booleans',
+    title: 'First Steps in Rust, Bindings & Booleans',
     primarySkill: 'mutability-shadowing',
+    secondarySkills: ['numeric-overflow-casts', 'operators-precedence-logic'],
     sections: ['§10.1.1'],
     summary:
-      'Start from zero: learn how a minimal Rust program runs inside fn main(), how to store values with let, and how the bool type represents true or false.',
+      'Start from zero: learn how a minimal Rust program runs inside fn main(), how let, let mut, and let shadowing bind values, and how the bool type represents true or false.',
     everydayAnalogy:
       'Think of a bool like a physical light switch: it can only be ON (true) or OFF (false). There is no "halfway" and no number shortcut—only true or false.',
     syntaxBreakdownTitle: 'Decode Your First Rust Program',
@@ -29,28 +33,28 @@ export const SCALAR_LESSONS: LessonSpec[] = [
         code: 'let mut light_on: bool = false;',
         label: 'Changeable Variable (Mutable)',
         meaning:
-          'Adding mut unlocks the variable so you are allowed to assign a new bool value to it on a later line.',
+          'Adding mut unlocks the variable so you are allowed to assign a new bool value (same type!) to it on a later line.',
       },
       {
-        code: 'println!("{:?}", is_ready);',
-        label: 'Print to Screen',
+        code: 'let status: u8 = 1;  let status: bool = true;',
+        label: 'Shadowing (Re-declaring with let)',
         meaning:
-          'Displays a value in the Compiler Output panel. The {:?} slot gets replaced by whatever value you pass after the comma.',
+          'Writing a fresh let with the same name creates a brand-new binding that hides ("shadows") the old one—even with a different type, unlike let mut.',
       },
       {
-        code: '!  &&  ||',
-        label: 'Boolean Operators',
+        code: '!light_on  ·  println!("{:?}", is_ready);',
+        label: 'Unary NOT (!) & Printing',
         meaning:
-          '! flips true/false (NOT), && means both sides must be true (AND), and || means at least one side must be true (OR).',
+          '! flips a bool (!true is false, !false is true). println!("{:?}", value) displays values in the Compiler Output panel.',
       },
     ],
     howToCode: [
       'Put every statement inside fn main() { ... } and end each statement with a semicolon ;.',
-      'Start with let name: bool = true;. Only add mut (let mut name = false;) when you plan to change the value later.',
-      'Use println!("{:?}", name); whenever you want to check what value a variable currently holds.',
+      'Use let name: bool = true; by default, add mut (let mut name = false;) to reassign the same type, or write a new let name = ...; to shadow it cleanly (even across types!).',
+      'Use !flag to invert a bool and println!("{:?}", name); whenever you want to inspect what a variable holds.',
     ],
     compilerMentalModel:
-      'Rust is strict on purpose: bool is NEVER a number. Unlike JavaScript or C, rustc will refuse 1 or 0 where a bool is expected—it only accepts true or false.',
+      'Rust is strict on purpose: bool is NEVER a number. Unlike JavaScript or C, rustc refuses 1 or 0 where a bool is expected—it only accepts true or false. Meanwhile, let mut mutates one typed slot in place, whereas let shadowing creates a fresh binding that can even change type.',
     glossaryTerms: [
       {
         term: 'Boolean (bool)',
@@ -65,9 +69,10 @@ export const SCALAR_LESSONS: LessonSpec[] = [
         example: 'let done: bool = false;',
       },
       {
-        term: 'Short-Circuiting (&& and ||)',
+        term: 'Shadowing (Re-declaring with let)',
         plainEnglish:
-          'If the left side of && is already false, Rust skips checking the right side because the result is guaranteed to be false. Same for true || ...',
+          'Declaring a new variable with the same name using let. Unlike let mut reassignment, shadowing creates a fresh binding and can even change the variable\'s type.',
+        example: 'let flag: u8 = 1; let flag: bool = true;',
       },
       {
         term: 'Bit Validity (0x00 / 0x01)',
@@ -79,14 +84,15 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       '§10.1.1: The boolean type bool represents a value that is either true or false.',
       '§10.1.1: A bool value has the exact size and alignment of 1 byte (same memory size as u8).',
       '§10.1.1: Bit validity — false is represented by bit pattern 0x00 and true by 0x01; any other byte pattern is invalid.',
-      '§10.1.1: Logical operators && and || short-circuit (the right operand is not evaluated if the left determines the answer).',
+      'Bindings & Shadowing: let creates an immutable binding; let mut permits same-type reassignment; a subsequent let with the same name shadows the prior binding and may change its type.',
     ],
-    specTableHeading: '§10.1.1 Boolean Specification',
+    specTableHeading: '§10.1.1 Boolean & Binding Specification',
     specTable: [
       { item: 'bool', specDetail: '1 byte (8 bits)', rangeOrRule: 'Strictly true (0x01) or false (0x00)' },
       { item: 'let x = true;', specDetail: 'Immutable binding', rangeOrRule: 'Cannot be reassigned after creation' },
-      { item: 'let mut x = false;', specDetail: 'Mutable binding', rangeOrRule: 'May be reassigned to another bool' },
-      { item: '!, &&, ||', specDetail: 'Boolean operators', rangeOrRule: 'Operands must be bool (no 0/1 truthiness)' },
+      { item: 'let mut x = false;', specDetail: 'Mutable binding', rangeOrRule: 'May be reassigned to another value of the same type' },
+      { item: 'let x = 1u8; let x = true;', specDetail: 'let shadowing', rangeOrRule: 'Creates a fresh binding; may change type (unlike let mut)' },
+      { item: '!flag', specDetail: 'Unary logical NOT', rangeOrRule: 'Flips true <-> false (binary && / || come in Lesson 8)' },
     ],
     starterCode: `fn main() {
     // 1. Create a locked (immutable) boolean value
@@ -94,18 +100,18 @@ export const SCALAR_LESSONS: LessonSpec[] = [
 
     // 2. Create a changeable (mutable) boolean value
     let mut light_on: bool = false;
+    light_on = !light_on; // Flip false -> true with !
 
-    // 3. Print both values to stdout
-    println!("is_ready = {:?}", is_ready);
-    println!("light_on = {:?}", light_on);
+    // 3. Shadowing: re-declare "status" with a new type (u8 -> bool)
+    let status: u8 = 1;
+    let status: bool = is_ready;
 
-    // 4. Flip light_on using ! (NOT) and print again
-    light_on = !light_on;
-    println!("light_on after flip = {:?}", light_on);
+    println!("is_ready = {:?}, light_on = {:?}, status = {:?}", is_ready, light_on, status);
 }`,
     miniTasks: [
       {
         id: 'l1-t1',
+        slug: 'bool-first-program',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Run Your Very First Rust Program',
@@ -119,6 +125,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l1-t2',
+        slug: 'bool-let-mut-flip',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Unlock a Variable with let mut',
@@ -137,36 +144,43 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l1-t3',
+        slug: 'bool-shadow-not-number',
         stepNumber: 3,
         level: 'Fix the Error',
-        title: 'See rustc Reject a Number as a Bool',
-        goal: 'Run this code as-is to see a real Rust compiler error (rustc refuses to treat 1 as true). Click "Explain This Error for a Beginner", then fix is_active so it compiles.',
-        hint: 'Replace 1 with true (or a comparison like 5 > 3, which produces a bool).',
-        expectedCue: 'First triggers E0308; after fix prints allowed = true',
+        title: 'Fix a Number-as-Bool Error & Shadow Cleanly',
+        goal: 'Run this code as-is to see rustc refuse to treat 1 as a bool (E0308). Fix is_active to a real bool (true, or shadow a u8 raw_flag into a bool via `let is_active: bool = true;`) so `is_active = true, allowed = true` prints.',
+        hint: 'Replace `let is_active: bool = 1;` with `let is_active: bool = true;` (or `!false`). Notice how `let allowed` shadows `u8` into `bool`!',
+        expectedCue: 'First triggers E0308; after fix prints is_active = true, allowed = true',
         starterCode: `fn main() {
     // Deliberate beginner bug: 1 is a number, NOT a bool!
     let is_active: bool = 1;
-    let is_verified: bool = true;
+    let is_locked: bool = false;
 
-    let allowed: bool = is_active && is_verified;
-    println!("allowed = {:?}", allowed);
+    // Shadowing lets you re-declare "allowed" with a fresh bool type:
+    let allowed: u8 = 0;
+    let allowed: bool = !is_locked;
+    println!("is_active = {:?}, allowed = {:?}", is_active, allowed);
 }`,
       },
     ],
     coachNote:
-      'Assume zero Rust knowledge. Gently explain fn main(), let vs let mut, semicolons, println!("{:?}", ...), bool literals (true/false), and why Rust has no 0/1 truthiness.',
-    crossLessonKeywords: /\b(bool|boolean|true|false|mut|mutable|immutable|println)\b/,
+      'Assume zero Rust knowledge. Gently explain fn main(), let vs let mut vs let shadowing (including across types), semicolons, println!("{:?}", ...), bool literals (true/false), unary !, and why Rust has no 0/1 truthiness. Save binary && / || short-circuiting for Lesson 8.',
+    crossLessonKeywords: /\b(bool|boolean|true|false|mut|mutable|immutable|shadow|shadowing|println)\b/,
     topicCheck: {
       match: (stripped) => /\b(?:bool|true|false)\b|!\s*[a-zA-Z_(]|&&|\|\|/.test(stripped),
       mismatchReason:
-        'Lesson 1 bug drills must focus on bool values, boolean operators, or mutability with bool flags.',
+        'Lesson 1 bug drills must focus on bool values, unary !, let mut, or let shadowing with bool flags.',
     },
   },
   {
     id: 2,
+    slug: 'rust-numbers',
+    contentRevision: 2,
+    track: 'rust-core',
     shortLabel: 'Numbers',
     title: 'Numeric Types & Literals',
     primarySkill: 'numeric-overflow-casts',
+    secondarySkills: ['mutability-shadowing', 'ieee754-formats-bits'],
     sections: ['§10.1.2', '§8.2.1'],
     summary:
       'Learn how Rust chooses exact container sizes for whole numbers (signed i8–i128, unsigned u8–u128, isize/usize) and decimals (f32, f64), and how to write clear number literals.',
@@ -245,7 +259,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
     referenceNotes: [
       '§10.1.2: Signed integers i8, i16, i32, i64, i128 use two\'s complement; unsigned u8–u128 store non-negative values.',
       '§10.1.2: isize and usize are pointer-sized (32 bits on 32-bit targets, 64 bits on 64-bit targets). Array indices require usize.',
-      '§10.1.2: Floating-point types f32 (single) and f64 (double) follow IEEE 754-2008 binary32 and binary64.',
+      '§10.1.2: Floating-point types f32 (single) and f64 (double) follow IEEE Std 754-2019 binary32 and binary64.',
       '§8.2.1: Unconstrained integer literals default to i32; unconstrained float literals default to f64. Underscores are ignored anywhere after the prefix.',
       '§10.1.2: Every bit pattern is valid for all primitive integer and float types (unlike bool and char).',
       '§10.1.2 & §8.2.4: Arithmetic overflow panics at runtime in debug builds (like this workbench) to catch bugs early, whereas in release builds it wraps using two\'s complement.',
@@ -273,6 +287,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l2-t1',
+        slug: 'num-literals-f64',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Read Underscores, Suffixes & Binary',
@@ -289,6 +304,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l2-t2',
+        slug: 'num-wider-u16',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Choose a Wider Integer Type',
@@ -303,6 +319,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l2-t3',
+        slug: 'num-align-types',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Fix Mismatched Numeric Types',
@@ -334,6 +351,9 @@ export const SCALAR_LESSONS: LessonSpec[] = [
   },
   {
     id: 3,
+    slug: 'rust-char',
+    contentRevision: 1,
+    track: 'rust-core',
     shortLabel: 'char',
     title: 'Character Type & Literals',
     primarySkill: 'unicode-scalars',
@@ -424,6 +444,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l3-t1',
+        slug: 'char-unicode-heart',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Print ASCII, Symbol & Emoji Chars',
@@ -440,6 +461,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l3-t2',
+        slug: 'char-single-quotes',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Fix Single-Quote vs. Double-Quote',
@@ -456,6 +478,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l3-t3',
+        slug: 'char-no-surrogate',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Catch a Forbidden Surrogate Code Point',

@@ -5,6 +5,10 @@ import type {
   TutorMode,
 } from '../types/workbench.ts';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum.ts';
+import {
+  formatForbiddenConceptsPromptLine,
+  getActiveForbiddenConceptRules,
+} from '../data/lessons/forbiddenRules.ts';
 import { formatValidLessonRange } from '../data/lessonRegistry.ts';
 import {
   getCachedRustTokens,
@@ -111,111 +115,28 @@ export function sanitizeCodeForPromptFence(code: string, maxLen = 8000): string 
 }
 
 /**
- * Scans Rust code for strictly forbidden concepts outside the approved beginner curriculum.
+ * Scans Rust code for strictly forbidden concepts outside the approved beginner curriculum,
+ * driven directly by the unified `FORBIDDEN_CONCEPT_RULES` table (supporting optional
+ * `lessonId`-scoped progressive unlocks).
  */
-export function detectForbiddenRustConcepts(code: string): ForbiddenMatch[] {
+export function detectForbiddenRustConcepts(
+  code: string,
+  options?: { lessonId?: number }
+): ForbiddenMatch[] {
   const cleaned = stripCommentsAndPrintlnFormats(code);
-  const findings: ForbiddenMatch[] = [];
-  const seen = new Set<string>();
-
-  const add = (concept: string, snippet: string) => {
-    if (!seen.has(concept)) {
-      seen.add(concept);
-      findings.push({ concept, snippet });
-    }
-  };
-
-  // Detect &str, bare str type, or inferred string-slice variables (string literals outside output macros).
-  // Exclude valid char literals (e.g. '"') so two `'"'` chars cannot pair up into a fake string match,
-  // and exclude `: char = "R"` single-character quote typos so Lesson 3's drill is handled by rustc.
   const cleanedForStrCheck = cleaned
     .replace(/'(?:\\u\{[0-9a-fA-F_]{1,6}\}|\\x[0-9a-fA-F]{2}|\\.|[^'\\\n])'/g, '__CHAR_LIT__')
     .replace(/:\s*char\s*=\s*"[^"\n]{1,2}"/g, ': char = __CHAR_TYPO__');
-  if (/\b&str\b|&\s*str\b|:\s*str\b/.test(cleaned) || /"[^"]*"/.test(cleanedForStrCheck)) {
-    add('str / &str string slices (§10.1.4)', '&str / str');
-  }
 
-  // Detect String or Vec
-  if (/\bString\b/.test(cleaned)) {
-    add('String heap type', 'String');
-  }
-  if (/\bVec\b|vec!\s*[\[(]/.test(cleaned)) {
-    add('Vec / vec! collection', 'Vec');
-  }
+  const findings: ForbiddenMatch[] = [];
+  const seen = new Set<string>();
 
-  // Detect Option / Result and their variants
-  if (/\b(Option|Result)\b|\b(Some|Ok|Err)\s*\(|\bNone\b/.test(cleaned)) {
-    add('Option / Result error-handling types', 'Option / Result');
-  }
-
-  // Detect generics (<T>, turbofish ::<...>, or generic type annotations) without tripping on a < b comparisons
-  if (
-    /::\s*<[^>\n]+>/.test(cleaned) ||
-    /\b(?:fn|struct|enum|impl|trait)\s+[a-zA-Z_]\w*\s*<[^>\n]+>/.test(cleaned) ||
-    /:\s*[A-Z][a-zA-Z0-9_]*\s*<[^>\n]+>/.test(cleaned)
-  ) {
-    add('generics (<T>)', '<T>');
-  }
-
-  // Detect struct / enum / trait / impl
-  if (/\bstruct\s+\w+/.test(cleaned)) {
-    add('struct (§10.1.9+)', 'struct');
-  }
-  if (/\benum\s+\w+/.test(cleaned)) {
-    add('enum (§10.1.9+)', 'enum');
-  }
-  if (/\b(trait|impl)\b/.test(cleaned)) {
-    add('traits / impl blocks', 'trait / impl');
-  }
-
-  // Detect loops & iterators
-  if (/\b(for|while|loop)\b/.test(cleaned)) {
-    add('loops (for / while / loop)', 'loop keyword');
-  }
-  if (/\.(iter|into_iter|iter_mut|map|filter|collect)\s*\(/.test(cleaned)) {
-    add('iterators', '.iter()');
-  }
-
-  // Detect .unwrap() / .expect()
-  if (/\.(unwrap|expect)\s*\(/.test(cleaned)) {
-    add('.unwrap() / .expect()', '.unwrap()');
-  }
-
-  // Detect borrowing / references (&x, &mut x) while allowing boolean && and bitwise & between numbers
-  if (/(^|[^&])&\s*(mut\s+)?([a-zA-Z_\[])/.test(cleaned)) {
-    const refRegex = /(?:^|[=(,;\[{!]\s*)&\s*(?:mut\s+)?(?:[a-zA-Z_\[])/m;
-    if (refRegex.test(cleaned)) {
-      add('references / borrowing (&)', '&');
+  for (const rule of getActiveForbiddenConceptRules(options?.lessonId)) {
+    const matchedSnippet = rule.detect(cleaned, cleanedForStrCheck);
+    if (matchedSnippet !== null && !seen.has(rule.conceptLabel)) {
+      seen.add(rule.conceptLabel);
+      findings.push({ concept: rule.conceptLabel, snippet: matchedSnippet });
     }
-  }
-
-  // Detect lifetimes ('a, 'static) ONLY in genuine lifetime syntax contexts (`&'a`, `<'a`, `:'a`, `+'a`)
-  // or multi-character `'static`, so an unclosed 1-character char literal typo like `let c = 'a;`
-  // is diagnosed by rustc as an unterminated character literal rather than a false "lifetimes" violation.
-  if (
-    /(?:&|<|:|\+)\s*'[a-zA-Z_][a-zA-Z0-9_]*(?!')/.test(cleanedForStrCheck) ||
-    /'(?:static|[a-zA-Z_][a-zA-Z0-9_]{2,})(?!')/.test(cleanedForStrCheck)
-  ) {
-    add('lifetimes', "'a");
-  }
-
-  // Detect closures like `= |x|`, `(|x, y| ...)`, `move |x|` — anchored to expression-start tokens
-  // so valid non-spaced boolean/bitwise OR chains like `a |b| c` or `(a|b)|(c|d)` never false-positive.
-  if (/(?:^|[=(,;\[{?:]|=>|\breturn\b)\s*(?:move\s+)?\|[a-zA-Z_][a-zA-Z0-9_,\s:]*\|/m.test(cleaned)) {
-    add('closures', '|...|');
-  }
-
-  // Detect custom functions beyond fn main()
-  const fnMatches = [...cleaned.matchAll(/\bfn\s+([a-zA-Z_][a-zA-Z0-9_]*)\s*\(/g)];
-  for (const match of fnMatches) {
-    if (match[1] !== 'main') {
-      add('custom functions beyond fn main()', `fn ${match[1]}(...)`);
-    }
-  }
-
-  // Detect slice range syntax like [0..2] or [..2]
-  if (/\[\s*\d*\s*\.\.=?\s*\d*\s*\]/.test(cleaned)) {
-    add('[T] slices (§10.1.8)', '[..]');
   }
 
   return findings;
@@ -425,7 +346,7 @@ export function buildSpecLockedSystemPrompt(params: {
     'Spec Facts: ' + lesson.referenceNotes.join(' | '),
     ...rulesBlock,
     'Hard Rules:',
-    '1. Never use str/&str variables, String, Vec, struct, enum, references (&), lifetimes, generics, traits, closures, loops, iterators, helper fns beyond fn main(), Option, Result, or .unwrap().',
+    formatForbiddenConceptsPromptLine(lesson.id),
     '2. Explain technical Rust and IEEE 754 terms in plain English on first mention and cite exact § sections.',
     '3. Format any starterCode as clean multi-line Rust (\\n newlines, 4-space indent, one statement per line).',
     `4. Task (${mode}): ${modeDirective[mode]}`,

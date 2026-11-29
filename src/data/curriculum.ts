@@ -1,6 +1,6 @@
 /**
  * Curriculum Single Source of Truth (`DEFAULT_LESSONS`).
- * Composed from focused lesson-group modules under `src/data/lessons/`.
+ * Derived automatically from co-located bundles in `src/data/curriculumBundles.ts`.
  */
 import type { CurriculumRules, LessonSpec } from '../types/workbench.ts';
 import {
@@ -8,21 +8,13 @@ import {
   DEFAULT_ALLOWED_SYNTAX,
   DEFAULT_FORBIDDEN_CONCEPTS,
 } from './lessons/rules.ts';
-import { SCALAR_LESSONS } from './lessons/scalarLessons.ts';
-import { COMPOUND_LESSONS } from './lessons/compoundLessons.ts';
-import { OPERATOR_LESSONS } from './lessons/operatorLessons.ts';
-import { IEEE754_PRELIM_LESSONS } from './lessons/ieee754PrelimLessons.ts';
-import { IEEE754_LESSONS } from './lessons/ieee754Lessons.ts';
+import { CURRICULUM_BUNDLES } from './curriculumBundles.ts';
 
 export { CORE_RUST_GLOSSARY, DEFAULT_ALLOWED_SYNTAX, DEFAULT_FORBIDDEN_CONCEPTS };
 
-export const DEFAULT_LESSONS: LessonSpec[] = [
-  ...SCALAR_LESSONS,
-  ...COMPOUND_LESSONS,
-  ...OPERATOR_LESSONS,
-  ...IEEE754_PRELIM_LESSONS,
-  ...IEEE754_LESSONS,
-];
+export const DEFAULT_LESSONS: LessonSpec[] = CURRICULUM_BUNDLES.flatMap(
+  (bundle) => [...bundle.lessons]
+);
 
 export const DEFAULT_CURRICULUM_RULES: CurriculumRules = {
   version: 1,

@@ -3,10 +3,13 @@ import type { LessonSpec } from '../../types/workbench.ts';
 export const IEEE754_LESSONS: LessonSpec[] = [
   {
     id: 11,
+    slug: 'ieee-levels',
+    contentRevision: 2,
     shortLabel: 'IEEE 754 Levels & Precision',
     title: 'IEEE 754-2019 Levels, Radix & Precision (p, emax, emin)',
     track: 'ieee-754',
     primarySkill: 'ieee754-formats-bits',
+    secondarySkills: ['numeric-overflow-casts'],
     sections: ['IEEE 754 §3.1', 'IEEE 754 §3.2', 'IEEE 754 §3.3'],
     summary:
       'Building directly on Lessons 9–10, see how IEEE Std 754-2019 Clause 3 formalizes binary scientific notation into 4 specification levels, radix b, significand precision p, and exponent bounds (emax, emin = 1 - emax)—and why 2^24 + 1 hits the f32 precision cliff.',
@@ -109,23 +112,28 @@ export const IEEE754_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l11-t1',
+        slug: 'ieee-levels-quantum-ulp',
         stepNumber: 1,
         level: 'Warm-up',
-        title: 'Contrast Radix-2 Rounding with Exact Dyadic Fractions (§3.2)',
-        goal: 'Run this code to see `(0.1_f64 + 0.2_f64) == 0.3_f64` evaluate to `false` because 1/10 is infinite in base 2. Then update `exact_dyadic` to compare `(0.5_f64 + 0.25_f64) == 0.75_f64` (2^-1 + 2^-2 = 3 * 2^-2) so `non_dyadic = false, exact_dyadic = true` prints.',
-        hint: 'Change "let exact_dyadic: bool = false;" to "let exact_dyadic: bool = (0.5_f64 + 0.25_f64) == 0.75_f64;".',
-        expectedCue: 'Prints non_dyadic = false, exact_dyadic = true',
+        title: 'Measure Quantum Spacing (ULP = 2^-23) at 1.0_f32 (§3.3)',
+        goal: 'At `1.0_f32` (`e = 0, p = 24`), IEEE 754 §3.3 sets quantum exponent `q = e - (p - 1) = -23`, so the gap to the next float is `2^-23 = 1 / 8_388_608`. Run this code to see `full_ulp_steps = true`, then set `half_ulp_rounds_back` to `(1.0_f32 + half_ulp) == 1.0_f32` to watch half a quantum (`2^-24`) round back to `1.0_f32` under roundTiesToEven!',
+        hint: 'Change "let half_ulp_rounds_back: bool = false;" to "let half_ulp_rounds_back: bool = (1.0_f32 + half_ulp) == 1.0_f32;".',
+        expectedCue: 'Prints full_ulp_steps = true, half_ulp_rounds_back = true',
         starterCode: `fn main() {
-    let non_dyadic: bool = (0.1_f64 + 0.2_f64) == 0.3_f64;
+    // At 1.0_f32 (e = 0, p = 24): quantum b^q = 2^-23 = 1 / 8_388_608
+    let ulp_at_one: f32 = 1.0_f32 / 8_388_608.0_f32;
+    let half_ulp: f32 = 1.0_f32 / 16_777_216.0_f32; // 2^-24 (half a quantum!)
 
-    // TODO: Compare (0.5_f64 + 0.25_f64) == 0.75_f64 to prove dyadic fractions are exact in radix 2
-    let exact_dyadic: bool = false;
+    let full_ulp_steps: bool = (1.0_f32 + ulp_at_one) > 1.0_f32;
+    // TODO: Prove (1.0_f32 + half_ulp) == 1.0_f32 under IEEE 754 roundTiesToEven
+    let half_ulp_rounds_back: bool = false;
 
-    println!("non_dyadic = {:?}, exact_dyadic = {:?}", non_dyadic, exact_dyadic);
+    println!("full_ulp_steps = {:?}, half_ulp_rounds_back = {:?}", full_ulp_steps, half_ulp_rounds_back);
 }`,
       },
       {
         id: 'l11-t2',
+        slug: 'ieee-levels-precision-cliff',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Prove the binary32 (p = 24) vs binary64 (p = 53) Precision Cliff (§3.3)',
@@ -144,6 +152,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l11-t3',
+        slug: 'ieee-levels-emin-formula',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Fix the binary32 emin & Quantum Exponent Formula (§3.3)',
@@ -177,10 +186,13 @@ export const IEEE754_LESSONS: LessonSpec[] = [
   },
   {
     id: 12,
+    slug: 'ieee-bit-layout',
+    contentRevision: 1,
     shortLabel: 'Binary32/64 Bit Layout',
     title: 'Binary Interchange Bit Layout (S, E, T & Implicit Leading Bit)',
     track: 'ieee-754',
     primarySkill: 'ieee754-formats-bits',
+    secondarySkills: ['operators-precedence-logic'],
     sections: ['IEEE 754 §3.4', 'IEEE 754 §3.6'],
     summary:
       'Inspect and construct Level 4 binary interchange bit strings [ S (1 bit) | E (w bits) | T (t = p - 1 bits) ] using .to_bits(), from_bits(), bit shifts (>>, <<), and masks (&, |)—mastering exponent bias (127 / 1023) and the implicit leading 1 bit (d0 = 1) of normal numbers.',
@@ -275,6 +287,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l12-t1',
+        slug: 'ieee-bits-unpack-f32',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Unpack (S, E, T) from a binary32 Float (§3.4)',
@@ -294,6 +307,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l12-t2',
+        slug: 'ieee-bits-build-one-half',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Synthesize +1.5_f32 from Raw (S, E, T) Bit Fields (§3.4(c))',
@@ -315,6 +329,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l12-t3',
+        slug: 'ieee-bits-unpack-f64',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Fix a binary64 (1/11/52, bias 1023) Exponent Unpack Bug (§3.6)',
@@ -347,10 +362,13 @@ export const IEEE754_LESSONS: LessonSpec[] = [
   },
   {
     id: 13,
+    slug: 'ieee-subnormals',
+    contentRevision: 1,
     shortLabel: 'Subnormals & Signed Zero',
     title: 'Subnormal Numbers & Signed Zeros (Reserved Exponent E = 0)',
     track: 'ieee-754',
     primarySkill: 'ieee754-formats-bits',
+    secondarySkills: ['operators-precedence-logic'],
     sections: ['IEEE 754 §3.3', 'IEEE 754 §3.4(d)', 'IEEE 754 §3.4(e)'],
     summary:
       'Master what happens when the biased exponent hits E = 0: gradual underflow via subnormal numbers (T != 0, fixed exponent emin = 1 - emax, implicit leading bit d0 = 0, and quantum 2^-149) and the signed zero pair +0.0 vs -0.0 (T = 0, equal under == yet distinct in bit patterns and reciprocals).',
@@ -445,6 +463,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l13-t1',
+        slug: 'ieee-subnormal-quanta',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Step Across Subnormal Quanta at E = 0 (§3.4(d))',
@@ -463,6 +482,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l13-t2',
+        slug: 'ieee-signed-zero-paradox',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Prove the Signed Zero Paradox (+0.0 vs -0.0) (§3.4(e))',
@@ -483,6 +503,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l13-t3',
+        slug: 'ieee-largest-subnormal',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Fix a Type Mismatch Comparing Subnormal Bits with f32 (§3.4(d))',
@@ -515,10 +536,13 @@ export const IEEE754_LESSONS: LessonSpec[] = [
   },
   {
     id: 14,
+    slug: 'ieee-special-values',
+    contentRevision: 1,
     shortLabel: 'Infinities, NaNs & Cohorts',
     title: 'Infinities, Quiet/Signaling NaNs & Decimal Cohorts (E = 2^w - 1 & §3.5)',
     track: 'ieee-754',
     primarySkill: 'ieee754-formats-bits',
+    secondarySkills: ['numeric-overflow-casts', 'operators-precedence-logic'],
     sections: ['IEEE 754 §3.4(a)–(b)', 'IEEE 754 §3.5', 'IEEE 754 §3.7'],
     summary:
       'Decode the all-ones exponent E = 2^w - 1 (255 in f32, 2047 in f64) for ±Infinity (T = 0) and NaNs (T != 0), distinguish quiet qNaN (d1 = 1) from signaling sNaN (d1 = 0) and extract NaN payloads, combine with Rust saturating `as` casts, and contrast canonical binary encodings with IEEE 754 §3.5 decimal cohorts and 10-bit declets.',
@@ -624,6 +648,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
     miniTasks: [
       {
         id: 'l14-t1',
+        slug: 'ieee-inf-vs-nan',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Contrast +Infinity (T = 0) with Unordered NaN (T != 0) (§3.4(a)–(b))',
@@ -642,6 +667,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l14-t2',
+        slug: 'ieee-qnan-payload-casts',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Extract qNaN Bit d1, Diagnostic Payload & Saturating Casts (§3.4(b) & §8.2.15)',
@@ -665,6 +691,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
       },
       {
         id: 'l14-t3',
+        slug: 'ieee-snan-decimal-cohorts',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Decode Signaling sNaN (`d1 = 0, payload != 0`) & Decimal64 Cohorts (§3.4(b) & §3.5)',

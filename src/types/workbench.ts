@@ -18,6 +18,8 @@ export interface GlossaryTerm {
 
 export interface MiniTask {
   id: string;
+  /** Immutable semantic task slug that stays constant even if lessons are renumbered. */
+  slug?: string;
   stepNumber: number;
   level: 'Warm-up' | 'Hands-on' | 'Fix the Error';
   title: string;
@@ -34,10 +36,14 @@ export interface LessonTopicCheck {
   mismatchReason: string;
 }
 
-export type CurriculumTrackId = 'rust-core' | 'ieee-754';
+export type CurriculumTrackId = 'rust-core' | 'expressions-bits' | 'ieee-754';
 
 export interface LessonSpec {
   id: number;
+  /** Immutable semantic slug (e.g. 'rust-bool', 'ieee-levels') preserved across curriculum renumberings. */
+  slug: string;
+  /** Monotonic content revision bumped whenever this lesson's concepts or guided tasks materially upgrade. */
+  contentRevision: number;
   shortLabel: string;
   title: string;
   track?: CurriculumTrackId;
@@ -56,6 +62,8 @@ export interface LessonSpec {
   miniTasks: MiniTask[];
   /** Canonical mastery skill domain credited when tasks in this lesson are verified. */
   primarySkill: Exclude<DrillSkillFocus, 'auto'>;
+  /** Additional mastery skills practiced in this lesson (used to derive SKILL_FOCUS_META.lessons dynamically). */
+  secondarySkills?: readonly Exclude<DrillSkillFocus, 'auto'>[];
   /** Default AI tutor guidance note for this lesson (automatically populates DEFAULT_CURRICULUM_RULES.lessonNotes). */
   coachNote: string;
   /** Keyword matcher used for cross-lesson Rust Reference retrieval in Ask-a-Quirk chat. */
@@ -353,4 +361,31 @@ export interface QuickErrorCard {
   plainEnglish: string;
   specRef: string;
   quickCheck: string;
+}
+
+export type CurriculumUpgradeActionKind =
+  | 'redo-step'
+  | 'review-concept'
+  | 'new-lesson';
+
+export interface CurriculumUpgradeRecommendation {
+  id: string;
+  kind: CurriculumUpgradeActionKind;
+  lessonId: number;
+  lessonSlug: string;
+  taskId?: string;
+  title: string;
+  reason: string;
+  actionLabel: string;
+}
+
+export interface CurriculumUpgradeReport {
+  fromVersion: number;
+  toVersion: number;
+  detectedAt: string;
+  headline: string;
+  summary: string;
+  migratedLessonIds: number[];
+  recommendations: CurriculumUpgradeRecommendation[];
+  manualPreview?: boolean;
 }

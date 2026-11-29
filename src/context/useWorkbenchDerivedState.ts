@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { DEFAULT_LESSONS } from '../data/curriculum';
-import { getAdjacentLessons } from '../data/lessonRegistry';
+import { getAdjacentLessons, getLessonTrack, TRACK_META } from '../data/lessonRegistry';
 import { detectForbiddenRustConcepts } from '../utils/specGuard';
 import { buildDrillPassingKey, normalizeRustCacheKey } from '../utils/codeCacheKey';
 import { buildMentorLearnerSnapshot, computeMentorNudge } from '../utils/mentorEngine';
@@ -91,9 +91,11 @@ export function useWorkbenchDerivedState({
   const nextLessonLabel = useMemo(() => {
     const { next, crossesTrackBoundary } = getAdjacentLessons(activeLesson.id);
     if (!next) return null;
-    return crossesTrackBoundary
-      ? `Track II (IEEE 754-2019) · Lesson ${next.id}: ${next.title}`
-      : `Lesson ${next.id}: ${next.title}`;
+    if (crossesTrackBoundary) {
+      const nextTrackMeta = TRACK_META[getLessonTrack(next)];
+      return `${nextTrackMeta.shortTitle} · Lesson ${next.id}: ${next.title}`;
+    }
+    return `Lesson ${next.id}: ${next.title}`;
   }, [activeLesson.id]);
 
   const mentorSnapshot = useMemo(

@@ -1,15 +1,46 @@
 import { DEFAULT_LESSONS } from './curriculum.ts';
-import type { CurriculumTrackId, LessonSpec } from '../types/workbench.ts';
+import type { CurriculumTrackId, LessonSpec, MiniTask } from '../types/workbench.ts';
 
 /**
  * Single Source of Truth registry derived dynamically from `DEFAULT_LESSONS`.
  *
- * Adding, removing, or reordering a lesson in `src/data/curriculum.ts` automatically
- * updates all lookups, API lessonId validators, prev/next navigation, cross-lesson
- * keyword retrieval, and topic relevance guards across both frontend and backend.
+ * Adding, removing, or reordering a lesson in `src/data/curriculumBundles.ts` automatically
+ * updates all lookups (by numeric ID or immutable semantic slug), API lessonId validators,
+ * prev/next navigation, cross-lesson keyword retrieval, and topic relevance guards across
+ * both frontend and backend.
  */
 export const LESSON_BY_ID: ReadonlyMap<number, LessonSpec> = new Map(
   DEFAULT_LESSONS.map((lesson) => [lesson.id, lesson])
+);
+
+export const LESSON_BY_SLUG: ReadonlyMap<string, LessonSpec> = new Map(
+  DEFAULT_LESSONS.map((lesson) => [lesson.slug, lesson])
+);
+
+export const LESSON_SLUG_BY_ID: ReadonlyMap<number, string> = new Map(
+  DEFAULT_LESSONS.map((lesson) => [lesson.id, lesson.slug])
+);
+
+export const TASK_BY_ID: ReadonlyMap<string, { lessonId: number; task: MiniTask }> = new Map(
+  DEFAULT_LESSONS.flatMap((lesson) =>
+    lesson.miniTasks.map((task) => [task.id, { lessonId: lesson.id, task }] as const)
+  )
+);
+
+export const TASK_SLUG_BY_ID: ReadonlyMap<string, string> = new Map(
+  DEFAULT_LESSONS.flatMap((lesson) =>
+    lesson.miniTasks
+      .filter((task): task is MiniTask & { slug: string } => Boolean(task.slug))
+      .map((task) => [task.id, task.slug] as const)
+  )
+);
+
+export const TASK_ID_BY_SLUG: ReadonlyMap<string, string> = new Map(
+  DEFAULT_LESSONS.flatMap((lesson) =>
+    lesson.miniTasks
+      .filter((task): task is MiniTask & { slug: string } => Boolean(task.slug))
+      .map((task) => [task.slug, task.id] as const)
+  )
 );
 
 export const ALL_LESSON_IDS: readonly number[] = DEFAULT_LESSONS.map((lesson) => lesson.id);
@@ -27,12 +58,58 @@ export const TOTAL_MINI_TASKS: number = DEFAULT_LESSONS.reduce(
   0
 );
 
+export const CURRICULUM_TRACK_ORDER: readonly CurriculumTrackId[] = [
+  'rust-core',
+  'expressions-bits',
+  'ieee-754',
+];
+
+export const TRACK_META: Record<
+  CurriculumTrackId,
+  {
+    id: CurriculumTrackId;
+    badgeLabel: string;
+    shortTitle: string;
+    heading: string;
+    subtitle: string;
+    specReference: string;
+  }
+> = {
+  'rust-core': {
+    id: 'rust-core',
+    badgeLabel: 'Track I · Core Types',
+    shortTitle: 'Track I: Core Types',
+    heading: 'Track I — Core Values & Compound Types',
+    subtitle:
+      'Rust Reference Ch. 8 & 10 fundamentals: bindings, shadowing, bool, fixed-width numbers, 4-byte Unicode char, tuples, and fixed-size arrays.',
+    specReference: 'Rust Ref §10.1.1–§10.1.7',
+  },
+  'expressions-bits': {
+    id: 'expressions-bits',
+    badgeLabel: 'Track II · Ops & Bits',
+    shortTitle: 'Track II: Ops & Bits',
+    heading: 'Track II — Expressions, Conversions & Bit Representation',
+    subtitle:
+      'Explicit `as` casts, comparison & logical operators, nibble-to-hex grouping, binary fractions, shifts/masks, and `.to_bits()` X-rays.',
+    specReference: 'Rust Ref §8.2 & Bit Foundations',
+  },
+  'ieee-754': {
+    id: 'ieee-754',
+    badgeLabel: 'Track III · IEEE 754',
+    shortTitle: 'Track III: IEEE 754',
+    heading: 'Track III — IEEE Std 754-2019 Clause 3',
+    subtitle:
+      'Formal floating-point specification: 4 abstraction levels, quantum/ULP precision, `(S, E, T)` bit layouts, subnormals, signed zeros, Inf/NaN payloads, and decimal cohorts.',
+    specReference: 'IEEE Std 754-2019 §3.1–§3.7',
+  },
+};
+
 export function getLessonTrack(lesson: Pick<LessonSpec, 'track'>): CurriculumTrackId {
   return lesson.track ?? 'rust-core';
 }
 
 export function getTrackBadgeLabel(track: CurriculumTrackId): string {
-  return track === 'ieee-754' ? 'Track II · IEEE 754' : 'Track I · Rust Ref';
+  return TRACK_META[track]?.badgeLabel ?? 'Track I · Core Types';
 }
 
 export function getLessonsByTrack(
@@ -61,6 +138,14 @@ export function getLessonById(
 ): LessonSpec | undefined {
   if (!lessons) return LESSON_BY_ID.get(id);
   return lessons.find((lesson) => lesson.id === id);
+}
+
+export function getLessonBySlug(
+  slug: string,
+  lessons?: readonly LessonSpec[]
+): LessonSpec | undefined {
+  if (!lessons) return LESSON_BY_SLUG.get(slug);
+  return lessons.find((lesson) => lesson.slug === slug);
 }
 
 /**
@@ -123,7 +208,7 @@ export function sanitizeLessonIdList(
 
 /**
  * Formats the active curriculum's valid lesson IDs for API/validation messages:
- * e.g. `"1 to 8"` when contiguous, or `"1, 2, 4, 6"` when non-contiguous during restructuring.
+ * e.g. `"1 to 14"` when contiguous, or `"1, 2, 4, 6"` when non-contiguous during restructuring.
  */
 export function formatValidLessonRange(
   lessons: readonly LessonSpec[] = DEFAULT_LESSONS
