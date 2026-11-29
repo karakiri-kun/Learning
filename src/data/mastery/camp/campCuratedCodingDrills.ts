@@ -167,7 +167,7 @@ export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] = [
     mode: 'fix-bug',
     nuanceId: 'ieee754-biased-exp-hidden-bit',
     skillFocus: 'ieee754-formats-bits',
-    lessons: [6, 10],
+    lessons: [6, 10, 12],
     drill: {
       mode: 'fix-bug',
       title: 'Fix `binary64` Biased Exponent Type Mismatch (`E0308`)',
@@ -354,7 +354,7 @@ export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
     mode: 'scratch-challenge',
     nuanceId: 'ieee754-biased-exp-hidden-bit',
     skillFocus: 'ieee754-formats-bits',
-    lessons: [9, 10, 11, 12],
+    lessons: [10, 11, 12, 13, 14],
     drill: {
       mode: 'scratch-challenge',
       title: 'Synthesize a `binary32` Normal Float & Decode a `qNaN` Payload',

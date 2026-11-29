@@ -287,7 +287,11 @@ export const LessonPane = memo(function LessonPane() {
               <span aria-hidden="true" className="text-[#525866]">
                 ·
               </span>
-              <span>Ref {lesson.sections.join(', ')}</span>
+              <span>
+                {lesson.sections[0]?.startsWith('§')
+                  ? `Ref ${lesson.sections.join(', ')}`
+                  : lesson.sections.join(', ')}
+              </span>
             </div>
 
             <button

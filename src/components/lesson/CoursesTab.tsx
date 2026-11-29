@@ -87,10 +87,10 @@ export const CoursesTab = memo(function CoursesTab({
     if (ieeeLessons.length > 0) {
       sections.push({
         id: 'ieee-754',
-        badge: 'Track II · IEEE Std 754-2019 Clause 3',
+        badge: 'Track II · Foundations + IEEE Std 754-2019 Clause 3',
         title: 'IEEE 754 Floating-Point Formats & Bit Encodings',
         subtitle:
-          'Specification levels 1–4, radix & precision (p, emax, emin), (S, E, T) bit layout, subnormals, ±0.0, Inf/NaN payloads, and decimal cohorts.',
+          'Starts with 2 gentle preliminaries on binary fractions & bit-slicing, then covers IEEE 754-2019 levels 1–4, (S, E, T) bit layout, subnormals, ±0.0, Inf/NaN payloads, and decimal cohorts.',
         lessons: ieeeLessons,
       });
     }
@@ -134,7 +134,11 @@ export const CoursesTab = memo(function CoursesTab({
           >
             <div className="flex items-center gap-2 text-[11px] font-mono mb-1 flex-wrap">
               <span className="text-[#E05A2B] tabular-nums">{formatLessonIndex(item.id)}</span>
-              <span className="text-[#8B92A0] truncate">Ref {item.sections.join(', ')}</span>
+              <span className="text-[#8B92A0] truncate">
+                {item.sections[0]?.startsWith('§')
+                  ? `Ref ${item.sections.join(', ')}`
+                  : item.sections.join(', ')}
+              </span>
               {isActive && (
                 <>
                   <span aria-hidden="true" className="text-[#525866]">

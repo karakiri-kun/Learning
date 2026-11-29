@@ -190,19 +190,19 @@ test('routeHelpers createRequestAbortSignal, requireGeminiClient, and sanitizeSt
   assert.deepEqual(sanitizeStringList('not-an-array', { maxItems: 5, maxLength: 10 }), []);
 });
 
-test('mentorRoute uses TOTAL_MINI_TASKS (36) and isValidLessonId instead of stale 24 / 20 constants', () => {
+test('mentorRoute uses TOTAL_MINI_TASKS (42) and isValidLessonId instead of stale 24 / 20 constants', () => {
   const sanitized = sanitizeMentorSnapshot({
-    activeLessonId: 19, // invalid (only 1..12 exist)
-    completedLessonIds: [1, 12, 15, 99, 0, -1, 12],
-    unverifiedCompletedLessons: [9, 14, 20],
+    activeLessonId: 19, // invalid (only 1..14 exist)
+    completedLessonIds: [1, 14, 15, 99, 0, -1, 14],
+    unverifiedCompletedLessons: [9, 15, 20],
   });
 
   assert.equal(sanitized.activeLessonId, 1);
-  assert.deepEqual(sanitized.completedLessonIds, [1, 12]);
+  assert.deepEqual(sanitized.completedLessonIds, [1, 14]);
   assert.deepEqual(sanitized.unverifiedCompletedLessons, [9]);
   assert.equal(sanitized.totalLessons, TOTAL_LESSONS);
   assert.equal(sanitized.totalTaskCount, TOTAL_MINI_TASKS);
-  assert.equal(TOTAL_MINI_TASKS, 36);
+  assert.equal(TOTAL_MINI_TASKS, 42);
 
   const prompt = buildMentorUserPrompt({
     message: 'What should I study next?',
@@ -211,7 +211,7 @@ test('mentorRoute uses TOTAL_MINI_TASKS (36) and isValidLessonId instead of stal
     history: [],
   });
   assert.match(prompt, new RegExp(`Guided Tasks Completed: 0/${TOTAL_MINI_TASKS}`));
-  assert.match(prompt, new RegExp(`Lessons Completed: 2/${TOTAL_LESSONS} \\[1, 12\\]`));
+  assert.match(prompt, new RegExp(`Lessons Completed: 2/${TOTAL_LESSONS} \\[1, 14\\]`));
 });
 
 test('curriculum rules normalization, derived primarySkill map, and deep curriculum integrity audit', () => {

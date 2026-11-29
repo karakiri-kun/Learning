@@ -62,18 +62,18 @@ async function main() {
     assert.equal(initial.hasEditor, true);
     assert.equal(initial.hasSeparator, true);
 
-    // Navigate to Lessons tab -> select Lesson 9 (IEEE 754-2019)
+    // Navigate to Lessons tab -> select Track II Lesson 9 (Prelim 1: Binary Numbers, Fractions & Why Floating Point Exists)
     const l9Title = pwEval(`async () => {
       const wait = (ms = 120) => new Promise((r) => setTimeout(r, ms));
       const tab = Array.from(document.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Lessons');
       tab?.click();
       await wait();
-      const btn = Array.from(document.querySelectorAll('button')).find((b) => /IEEE 754-2019 Levels/i.test(b.textContent || ''));
+      const btn = Array.from(document.querySelectorAll('button')).find((b) => /Binary Numbers, Fractions/i.test(b.textContent || ''));
       btn?.click();
       await wait();
       return document.querySelector('h1')?.textContent?.trim() || '';
     }`);
-    assert.match(l9Title, /IEEE 754-2019 Levels/i);
+    assert.match(l9Title, /Binary Numbers, Fractions/i);
 
     // 3. Verify keyboard-accessible desktop splitter resize + Home reset
     const splitterResult = pwEval(`async () => {
@@ -101,7 +101,7 @@ async function main() {
     }`);
     assert.ok(editorCheck.beforeLen > 40, 'Expected CodeMirror editor to load Lesson 9 starter code');
 
-    // 5. Open Rules Modal (lazy-loaded) -> Progress & Data -> verify 0/12 lessons and 0/36 mini-tasks
+    // 5. Open Rules Modal (lazy-loaded) -> Progress & Data -> verify 0/14 lessons and 0/42 mini-tasks
     const modalResult = pwEval(`async () => {
       const waitFor = async (fn, timeoutMs = 4000) => {
         const start = Date.now();
@@ -120,7 +120,7 @@ async function main() {
         Array.from(document.querySelectorAll('[role="dialog"] [role="tab"], [role="dialog"] button')).find((el) => /Progress & Data/i.test(el.textContent || ''))
       );
       progressTab?.click();
-      await waitFor(() => /0\\/12/.test(document.querySelector('[role="dialog"]')?.textContent || ''));
+      await waitFor(() => /0\\/14/.test(document.querySelector('[role="dialog"]')?.textContent || ''));
       const dialogText = document.querySelector('[role="dialog"]')?.textContent || '';
       const done = Array.from(document.querySelectorAll('[role="dialog"] button')).find((b) => b.textContent?.trim() === 'Done');
       done?.click();
@@ -128,8 +128,8 @@ async function main() {
       return { dialogOpen, dialogText, dialogClosed };
     }`);
     assert.equal(modalResult.dialogOpen, true, 'Expected Edit Curriculum Rules modal to open');
-    assert.match(modalResult.dialogText, /0\/12/);
-    assert.match(modalResult.dialogText, /0\/36/);
+    assert.match(modalResult.dialogText, /0\/14/);
+    assert.match(modalResult.dialogText, /0\/42/);
     assert.equal(modalResult.dialogClosed, true, 'Expected Edit Curriculum Rules modal to close');
 
     // 6. Verify Quirks tab and Training Camp launch (lazy-loaded panes)
@@ -145,7 +145,9 @@ async function main() {
       };
       const quirksTab = Array.from(document.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Quirks');
       quirksTab?.click();
-      const hasIeeeQuirks = Boolean(await waitFor(() => document.body.textContent?.includes('IEEE 754-2019')));
+      const hasTrack2Quirks = Boolean(await waitFor(() =>
+        /0\\.1\\s*\\+\\s*0\\.2|IEEE 754-2019|binary/i.test(document.body.textContent || '')
+      ));
 
       const masteryTab = Array.from(document.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Mastery');
       masteryTab?.click();
@@ -158,9 +160,9 @@ async function main() {
         /ROUND\\s*1\\s*\\/\\s*7/i.test(document.body.textContent || '') ||
         Boolean(document.querySelector('[data-testid="camp-round-stage"]'))
       ));
-      return { hasIeeeQuirks, campLaunched };
+      return { hasTrack2Quirks, campLaunched };
     }`);
-    assert.equal(quirksAndCamp.hasIeeeQuirks, true, 'Expected Quirks view to show IEEE 754-2019 copy');
+    assert.equal(quirksAndCamp.hasTrack2Quirks, true, 'Expected Quirks view to show Track II binary/IEEE 754 copy');
     assert.equal(quirksAndCamp.campLaunched, true, 'Expected Training Camp Round 1/7 to launch');
 
     // 7. Verify zero console errors

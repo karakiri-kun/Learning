@@ -990,7 +990,7 @@ test('runCoalescedStreamJob emits SSE error event on uncaught producer crash, an
     });
     assert.equal(badStream.status, 400);
     const badStreamJson = (await badStream.json()) as { error: string };
-    assert.match(badStreamJson.error, /1 to 12/);
+    assert.match(badStreamJson.error, /1 to 14/);
 
     const badDrill = await fetch(`${baseUrl}/api/tutor`, {
       method: 'POST',
@@ -999,7 +999,7 @@ test('runCoalescedStreamJob emits SSE error event on uncaught producer crash, an
     });
     assert.equal(badDrill.status, 400);
     const badDrillJson = (await badDrill.json()) as { error: string };
-    assert.match(badDrillJson.error, /1 to 12/);
+    assert.match(badDrillJson.error, /1 to 14/);
 
     const missingApi = await fetch(`${baseUrl}/api/does-not-exist`, {
       method: 'POST',

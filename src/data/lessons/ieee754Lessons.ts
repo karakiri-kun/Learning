@@ -2,14 +2,14 @@ import type { LessonSpec } from '../../types/workbench.ts';
 
 export const IEEE754_LESSONS: LessonSpec[] = [
   {
-    id: 9,
+    id: 11,
     shortLabel: 'IEEE 754 Levels & Precision',
     title: 'IEEE 754-2019 Levels, Radix & Precision (p, emax, emin)',
     track: 'ieee-754',
     primarySkill: 'ieee754-formats-bits',
     sections: ['IEEE 754 §3.1', 'IEEE 754 §3.2', 'IEEE 754 §3.3'],
     summary:
-      'Explore the 4 specification levels of IEEE Std 754-2019 Clause 3, how radix b, significand precision p, and exponent bounds (emax, emin = 1 - emax) define binary32 (f32) and binary64 (f64), why non-dyadic decimal fractions round, and why 2^24 + 1 hits the f32 integer significand cliff.',
+      'Building directly on Lessons 9–10, see how IEEE Std 754-2019 Clause 3 formalizes binary scientific notation into 4 specification levels, radix b, significand precision p, and exponent bounds (emax, emin = 1 - emax)—and why 2^24 + 1 hits the f32 precision cliff.',
     everydayAnalogy:
       'Think of a floating-point format like a scientific odometer with a fixed number of digit wheels (p) and a power-of-two multiplier dial (e): once the digit wheels fill up at 2^p, adding +1 in the least-significant place cannot click a new wheel unless you upgrade from a 24-wheel f32 odometer to a 53-wheel f64 odometer.',
     syntaxBreakdownTitle: 'Decode IEEE 754 §3.2–§3.3 Format Parameters in Rust',
@@ -108,7 +108,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
     miniTasks: [
       {
-        id: 'l9-t1',
+        id: 'l11-t1',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Contrast Radix-2 Rounding with Exact Dyadic Fractions (§3.2)',
@@ -125,7 +125,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
       },
       {
-        id: 'l9-t2',
+        id: 'l11-t2',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Prove the binary32 (p = 24) vs binary64 (p = 53) Precision Cliff (§3.3)',
@@ -143,7 +143,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
       },
       {
-        id: 'l9-t3',
+        id: 'l11-t3',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Fix the binary32 emin & Quantum Exponent Formula (§3.3)',
@@ -172,11 +172,11 @@ export const IEEE754_LESSONS: LessonSpec[] = [
         /\d+\.\d+/.test(stripped) ||
         /\b(?:emax|emin|q_min|p_f32|binary32|binary64)\b/.test(stripped),
       mismatchReason:
-        'Lesson 9 drills must exercise IEEE 754 §3.1–§3.3 floating-point precision (`f32`/`f64`), radix-2 rounding, or format parameters (`p`, `emax`, `emin = 1 - emax`).',
+        'Lesson 11 drills must exercise IEEE 754 §3.1–§3.3 floating-point precision (`f32`/`f64`), radix-2 rounding, or format parameters (`p`, `emax`, `emin = 1 - emax`).',
     },
   },
   {
-    id: 10,
+    id: 12,
     shortLabel: 'Binary32/64 Bit Layout',
     title: 'Binary Interchange Bit Layout (S, E, T & Implicit Leading Bit)',
     track: 'ieee-754',
@@ -274,7 +274,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
     miniTasks: [
       {
-        id: 'l10-t1',
+        id: 'l12-t1',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Unpack (S, E, T) from a binary32 Float (§3.4)',
@@ -293,7 +293,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
       },
       {
-        id: 'l10-t2',
+        id: 'l12-t2',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Synthesize +1.5_f32 from Raw (S, E, T) Bit Fields (§3.4(c))',
@@ -314,7 +314,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
       },
       {
-        id: 'l10-t3',
+        id: 'l12-t3',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Fix a binary64 (1/11/52, bias 1023) Exponent Unpack Bug (§3.6)',
@@ -342,11 +342,11 @@ export const IEEE754_LESSONS: LessonSpec[] = [
         /\b(?:to_bits|from_bits)\b/.test(stripped) ||
         (/(?:>>|<<)/.test(stripped) && /\b(?:f32|f64|u32|u64)\b/.test(stripped)),
       mismatchReason:
-        'Lesson 10 drills must exercise IEEE 754 §3.4/§3.6 binary interchange bit layouts (`(S, E, T)`, `.to_bits()`, `from_bits()`, biased exponents, or implicit leading bit unpacking).',
+        'Lesson 12 drills must exercise IEEE 754 §3.4/§3.6 binary interchange bit layouts (`(S, E, T)`, `.to_bits()`, `from_bits()`, biased exponents, or implicit leading bit unpacking).',
     },
   },
   {
-    id: 11,
+    id: 13,
     shortLabel: 'Subnormals & Signed Zero',
     title: 'Subnormal Numbers & Signed Zeros (Reserved Exponent E = 0)',
     track: 'ieee-754',
@@ -444,7 +444,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
     miniTasks: [
       {
-        id: 'l11-t1',
+        id: 'l13-t1',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Step Across Subnormal Quanta at E = 0 (§3.4(d))',
@@ -462,7 +462,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
       },
       {
-        id: 'l11-t2',
+        id: 'l13-t2',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Prove the Signed Zero Paradox (+0.0 vs -0.0) (§3.4(e))',
@@ -482,7 +482,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
       },
       {
-        id: 'l11-t3',
+        id: 'l13-t3',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Fix a Type Mismatch Comparing Subnormal Bits with f32 (§3.4(d))',
@@ -510,11 +510,11 @@ export const IEEE754_LESSONS: LessonSpec[] = [
         /-0\.0/.test(stripped) ||
         /0x007f_ffff|0x8000_0000/i.test(stripped),
       mismatchReason:
-        'Lesson 11 drills must exercise IEEE 754 §3.4(d)–(e) reserved exponent `E = 0` mechanics: subnormal bit patterns (`E = 0, T != 0`) or signed zeros (`+0.0` vs `-0.0`).',
+        'Lesson 13 drills must exercise IEEE 754 §3.4(d)–(e) reserved exponent `E = 0` mechanics: subnormal bit patterns (`E = 0, T != 0`) or signed zeros (`+0.0` vs `-0.0`).',
     },
   },
   {
-    id: 12,
+    id: 14,
     shortLabel: 'Infinities, NaNs & Cohorts',
     title: 'Infinities, Quiet/Signaling NaNs & Decimal Cohorts (E = 2^w - 1 & §3.5)',
     track: 'ieee-754',
@@ -623,7 +623,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
     miniTasks: [
       {
-        id: 'l12-t1',
+        id: 'l14-t1',
         stepNumber: 1,
         level: 'Warm-up',
         title: 'Contrast +Infinity (T = 0) with Unordered NaN (T != 0) (§3.4(a)–(b))',
@@ -641,7 +641,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
       },
       {
-        id: 'l12-t2',
+        id: 'l14-t2',
         stepNumber: 2,
         level: 'Hands-on',
         title: 'Extract qNaN Bit d1, Diagnostic Payload & Saturating Casts (§3.4(b) & §8.2.15)',
@@ -664,7 +664,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
 }`,
       },
       {
-        id: 'l12-t3',
+        id: 'l14-t3',
         stepNumber: 3,
         level: 'Fix the Error',
         title: 'Decode Signaling sNaN (`d1 = 0, payload != 0`) & Decimal64 Cohorts (§3.4(b) & §3.5)',
@@ -705,7 +705,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
           stripped
         ) || /0x7f[8c]0/i.test(stripped),
       mismatchReason:
-        'Lesson 12 drills must exercise IEEE 754 §3.4(a)–(b)/§3.5 special exponent `E = 2^w - 1` (`INFINITY`, `NAN`, `qNaN`/`sNaN` payloads) or decimal format cohorts/declets.',
+        'Lesson 14 drills must exercise IEEE 754 §3.4(a)–(b)/§3.5 special exponent `E = 2^w - 1` (`INFINITY`, `NAN`, `qNaN`/`sNaN` payloads) or decimal format cohorts/declets.',
     },
   },
 ];

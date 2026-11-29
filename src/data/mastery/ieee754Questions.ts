@@ -2,9 +2,106 @@ import type { PredictQuestion } from '../../types/workbench.ts';
 
 export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
+    id: 'pred-ieee754-prelim-binary-fractions',
+    title: 'Exact Powers-of-Two Fractions (`0.5 + 0.25 + 0.125`) vs `0.1 + 0.2`',
+    lessons: [9],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'standard',
+    specRefs: ['Prelim 1 · Binary & Scientific Notation'],
+    code: `fn main() {
+    let bin_ok: bool = (0.5_f64 + 0.25_f64 + 0.125_f64) == 0.875_f64;
+    let dec_ok: bool = (0.1_f64 + 0.2_f64) == 0.3_f64;
+    println!("{:?} {:?}", bin_ok, dec_ok);
+}`,
+    prompt:
+      'Both lines add decimals in `f64`, but the first uses powers of two (`1/2 + 1/4 + 1/8`) and the second uses tenths (`1/10 + 2/10`). What prints?',
+    choices: [
+      {
+        id: 'a',
+        label:
+          'Compiles and prints: true false (1/2, 1/4, and 1/8 terminate cleanly in base 2, while 1/10 repeats and rounds)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label:
+          'Compiles and prints: true true (64-bit f64 keeps enough digits so both decimal sums compare equal)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label:
+          'Compiles and prints: false false (every fractional floating-point addition loses precision under ==)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label:
+          'Compile error: Rust forbids comparing f64 values directly with the == operator',
+        category: 'compile-error',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'In base 2, `0.5 = 2^-1`, `0.25 = 2^-2`, and `0.125 = 2^-3` are exact binary fractions (`0.111_2 = 0.875`), so `bin_ok` is `true`. By contrast, `1/10` repeats forever in binary (just like `1/3` repeats in base 10), so rounding makes `0.1_f64 + 0.2_f64 != 0.3_f64`.',
+    propertyTakeaway:
+      'Fractions built from powers of 2 (`1/2, 1/4, 1/8...`) are exact in binary floats, while `0.1` repeats infinitely and must round.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-ieee754-prelim-pack-unpack-bits',
+    title: 'Packing Two 4-Bit Fields (`<<`, `|`) & Peeking at Float Sign Bit (`.to_bits()`)',
+    lessons: [10],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'standard',
+    specRefs: ['Prelim 2 · Bitwise Tools & .to_bits()'],
+    code: `fn main() {
+    let packed: u8 = (0b1010_u8 << 4) | 0b0110_u8;
+    let low: u8 = packed & 0x0f;
+    let sign: u32 = (-2.5_f32).to_bits() >> 31;
+    println!("{:?} {:?}", low, sign);
+}`,
+    prompt:
+      '`packed` glues `0b1010` (high 4 bits) and `0b0110` (low 4 bits), `& 0x0f` masks the bottom 4 bits, and `(-2.5_f32).to_bits() >> 31` reads bit 31. What prints?',
+    choices: [
+      {
+        id: 'a',
+        label:
+          'Compiles and prints: 10 0 (packed & 0x0f extracts the upper nibble and >> 31 clears the sign bit)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label:
+          'Compile error (E0369): bitwise right shift >> cannot be applied to the result of .to_bits()',
+        category: 'compile-error',
+      },
+      {
+        id: 'c',
+        label:
+          'Compiles and prints: 6 1 (0x0f keeps the lower 4 bits 0b0110 = 6, and bit 31 of -2.5_f32 is 1)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label:
+          'Compiles and prints: 6 2 (>> 31 shifts the integer part -2 without inspecting raw float bits)',
+        category: 'compiles',
+      },
+    ],
+    correctChoiceId: 'c',
+    expectedOutcome: 'compiles',
+    explanation:
+      'Bitwise `& 0x0f` (`0b0000_1111`) masks out the upper 4 bits and keeps the lower 4 bits `0b0110` (`6`). Calling `.to_bits()` on `-2.5_f32` returns its raw `u32` IEEE 754 bit pattern, and `>> 31` slides the top sign bit (`1` for negative) down to position 0.',
+    propertyTakeaway:
+      'Use `<<` and `|` to pack fields, `>>` and `& mask` to slice them back out, and `.to_bits()` to X-ray a float into an integer before shifting.',
+    source: 'curated',
+  },
+  {
     id: 'pred-ieee754-f32-precision-cliff',
     title: 'The `binary32` (`p = 24`) Integer Significand Cliff at `2^24 + 1`',
-    lessons: [9],
+    lessons: [11],
     skillFocus: 'ieee754-formats-bits',
     difficulty: 'edge-case',
     specRefs: ['IEEE 754 §3.3', 'Table 3.2'],
@@ -52,7 +149,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-ieee754-binary32-pack-bits',
     title: 'Implicit Leading Bit `d0 = 1` When Packing `binary32` `(S, E, T)`',
-    lessons: [10],
+    lessons: [10, 12],
     skillFocus: 'ieee754-formats-bits',
     difficulty: 'standard',
     specRefs: ['IEEE 754 §3.4(c)', 'Table 3.5'],
@@ -98,7 +195,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-ieee754-signed-zero-bits-recip',
     title: 'Signed Zeros `+0.0` vs `-0.0`: Value `==` vs `.to_bits()`',
-    lessons: [11],
+    lessons: [13],
     skillFocus: 'ieee754-formats-bits',
     difficulty: 'edge-case',
     specRefs: ['IEEE 754 §3.3', 'IEEE 754 §3.4(e)'],
@@ -145,7 +242,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-ieee754-nan-self-equality-bits',
     title: 'Quiet NaN (`E = 255, d1 = 1`): `nan == nan` vs `nan.to_bits() == nan.to_bits()`',
-    lessons: [12],
+    lessons: [14],
     skillFocus: 'ieee754-formats-bits',
     difficulty: 'edge-case',
     specRefs: ['IEEE 754 §3.4(b)', '§8.2.8'],
@@ -192,7 +289,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-ieee754-subnormal-bridge-min-positive',
     title: 'Stepping 1 Bit Above Largest Subnormal `0x007F_FFFF`',
-    lessons: [10, 11],
+    lessons: [12, 13],
     skillFocus: 'ieee754-formats-bits',
     difficulty: 'spec-deep-dive',
     specRefs: ['IEEE 754 §3.4(c)', 'IEEE 754 §3.4(d)'],
@@ -240,7 +337,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-ieee754-saturating-inf-nan-casts',
     title: 'Rust `as` Casts on IEEE 754 `+Infinity`, `-Infinity`, and `qNaN`',
-    lessons: [6, 12],
+    lessons: [6, 14],
     skillFocus: 'numeric-overflow-casts',
     difficulty: 'spec-deep-dive',
     specRefs: ['§8.2.15', 'IEEE 754 §3.4(a)–(b)'],
@@ -290,7 +387,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-ieee754-to-bits-type-strictness',
     title: '`f64::to_bits()` Return Width vs `u32` Annotation',
-    lessons: [2, 10],
+    lessons: [2, 10, 12],
     skillFocus: 'ieee754-formats-bits',
     difficulty: 'standard',
     specRefs: ['IEEE 754 §3.6 Table 3.5', '§10.1.2'],
@@ -338,7 +435,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-ieee754-snan-vs-qnan-d1-bit',
     title: 'Distinguishing `sNaN` (`d1 = 0, T != 0`) from `qNaN` (`d1 = 1`) in `binary32`',
-    lessons: [8, 10, 12],
+    lessons: [8, 12, 14],
     skillFocus: 'ieee754-formats-bits',
     difficulty: 'spec-deep-dive',
     specRefs: ['IEEE 754 §3.4(b)', 'IEEE 754 §6.2.1'],

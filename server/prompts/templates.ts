@@ -101,21 +101,31 @@ const BUG_ANGLES_BY_LESSON: Record<number, string[]> = {
     'assigning or combining booleans with mismatched types in a compound && / || / ^ expression',
   ],
   9: [
+    'mixing integer power-of-two scale (i32) with f64 scientific significand without matching float types (E0277)',
+    'mistyping a binary (0b) or hex (0x) literal width/value when matching decimal powers of two',
+    'assuming non-dyadic decimal fractions like 0.1 + 0.2 equal 0.3 instead of powers-of-two fractions like 0.5 + 0.25 + 0.125',
+  ],
+  10: [
+    'applying bitwise shifts (>> or <<) or masks (&) directly to an f32/f64 instead of calling .to_bits() first (E0369)',
+    'forgetting parentheses around bit shifts or mixing u8 and u32 widths when packing/unpacking fields with <<, >>, &, and |',
+    'confusing math truncation cast (val as u32) with raw bit inspection (val.to_bits())',
+  ],
+  11: [
     'mixing f32 (p=24, emax=127) and f64 (p=53, emax=1023) without an explicit as cast or assuming 2^24 + 1 is distinct in f32',
     'computing emin as -emax instead of 1 - emax or mixing integer exponent math (i32) with f32/f64 variables',
     'assuming non-dyadic decimal fractions like 0.1 + 0.2 equal 0.3 exactly in radix-2 floating-point format',
   ],
-  10: [
+  12: [
     'unpacking binary32 (1/8/23, bias 127) or binary64 (1/11/52, bias 1023) fields with the wrong shift/mask widths or missing parentheses around bit shifts',
     'forgetting the implicit leading 1 bit (d0 = 1) when encoding or decoding a normal IEEE 754 significand T',
     'passing a signed i32 or f32 directly to f32::from_bits(u32) / f64::from_bits(u64) without matching unsigned bit-string width',
   ],
-  11: [
+  13: [
     'treating subnormal numbers (E = 0, T != 0) as having an implicit leading 1 bit or exponent -127 instead of fixed emin = -126 and implicit leading 0',
     'comparing +0.0.to_bits() and (-0.0).to_bits() expecting equality (0x0000_0000 vs 0x8000_0000) or mixing u32 bit patterns with f32 values',
     'forgetting that 1.0 / 0.0 (+inf) and 1.0 / -0.0 (-inf) have opposite signs even though -0.0 == 0.0 is true',
   ],
-  12: [
+  14: [
     'expecting NaN == NaN to be true (IEEE 754 NaN is unordered and unequal to itself) or confusing E = 255, T = 0 (Infinity) with E = 255, T != 0 (NaN)',
     'extracting the quiet vs signaling NaN bit d1 from the wrong bit position (bit 22 in binary32, bit 51 in binary64) or wrong payload mask',
     'miscomputing decimal format exponent bias (emax + p - 2) or cohort member count (p - n + 1) with mismatched integer types',

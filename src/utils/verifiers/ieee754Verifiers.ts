@@ -100,11 +100,202 @@ function hasCommutativeDecimal64Bias(code: string): boolean {
   });
 }
 
+function hasFourBitMask(code: string): boolean {
+  return (
+    /&\s*0x0*f(?:_?u(?:8|16|32|64))?\b/i.test(code) ||
+    /&\s*0b0*1111(?:_?u(?:8|16|32|64))?\b/i.test(code) ||
+    /&\s*15(?:_?u(?:8|16|32|64))?\b/.test(code)
+  );
+}
+
+function hasEighthsBinarySum(code: string): boolean {
+  const hasHalf = /0\.5(?:_?f(?:32|64))?\b/.test(code);
+  const hasQuarter = /0\.25(?:_?f(?:32|64))?\b/.test(code);
+  const hasEighth = /0\.125(?:_?f(?:32|64))?\b/.test(code);
+  const hasTarget = /0\.875(?:_?f(?:32|64))?\b/.test(code);
+  return hasHalf && hasQuarter && hasEighth && hasTarget;
+}
+
 export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   // -----------------------------------------------------------------------
-  // Lesson 9: IEEE 754-2019 Levels, Radix & Precision (p, emax, emin)
+  // Lesson 9 (Prelim 1): Binary Numbers, Fractions & Why Floating Point Exists
   // -----------------------------------------------------------------------
   'l9-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const hasBinFifteen = /0b0*1111(?:_?u8)?\b/i.test(cleanCode);
+    const hasHexFifteen = /0x0*f(?:_?u8)?\b/i.test(cleanCode);
+    const printsExpected =
+      /matches_ten\s*=\s*true\b/.test(out) && /matches_fifteen\s*=\s*true\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly with rustc', passed: compiled },
+      {
+        label: 'Uses binary 0b1111 and hex 0x0F (both equal to 15)',
+        passed: hasBinFifteen && hasHexFifteen,
+        detail: !(hasBinFifteen && hasHexFifteen)
+          ? 'Set bin_fifteen to 0b1111 and hex_fifteen to 0x0F'
+          : undefined,
+      },
+      {
+        label: 'Prints matches_ten = true, matches_fifteen = true',
+        passed: printsExpected,
+      },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 1 passed! `0b1111`, `0x0F`, and `15` are three notations for the exact same 4-bit pattern (8 + 4 + 2 + 1).',
+      'Ran cleanly! Now update `bin_fifteen` to `0b1111` and `hex_fifteen` to `0x0F` so `matches_fifteen = true` prints.',
+      'Check your binary (`0b`) and hex (`0x`) literal syntax.',
+      compiled
+    );
+  },
+
+  'l9-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const hasSum = hasEighthsBinarySum(cleanCode);
+    const hasTenthCheck =
+      /0\.1(?:_?f(?:32|64))?/.test(cleanCode) &&
+      /0\.2(?:_?f(?:32|64))?/.test(cleanCode) &&
+      /0\.3(?:_?f(?:32|64))?/.test(cleanCode);
+    const printsExpected =
+      /binary_fraction_exact\s*=\s*true\b/.test(out) &&
+      /decimal_tenth_rounds\s*=\s*true\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly with rustc', passed: compiled },
+      {
+        label: 'Checks binary fraction sum (0.5 + 0.25 + 0.125 == 0.875) and non-exact 0.1 + 0.2 != 0.3',
+        passed: hasSum && hasTenthCheck,
+        detail: !(hasSum && hasTenthCheck)
+          ? 'Compare (0.5_f64 + 0.25_f64 + 0.125_f64) == 0.875_f64 and (0.1_f64 + 0.2_f64) != 0.3_f64'
+          : undefined,
+      },
+      {
+        label: 'Prints binary_fraction_exact = true, decimal_tenth_rounds = true',
+        passed: printsExpected,
+      },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 2 passed! Fractions built from 1/2, 1/4, and 1/8 terminate cleanly in base 2, whereas 0.1 repeats forever just like 1/3 does in base 10.',
+      'Compiles! Now set `binary_fraction_exact` to `(0.5_f64 + 0.25_f64 + 0.125_f64) == 0.875_f64` and `decimal_tenth_rounds` to `(0.1_f64 + 0.2_f64) != 0.3_f64`.',
+      'Make sure both sides of each comparison use `_f64` floats.',
+      compiled
+    );
+  },
+
+  'l9-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const multipliesSci = /\*/.test(cleanCode) && /1\.5(?:_?f64)?/.test(cleanCode);
+    const printsExpected =
+      /sci_value\s*=\s*6\.0\b/.test(out) && /matches_six\s*=\s*true\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly without f64 * i32 type mismatch', passed: compiled },
+      {
+        label: 'Multiplies significand (1.5_f64) by power-of-two scale (4.0_f64)',
+        passed: compiled && multipliesSci,
+      },
+      {
+        label: 'Prints sci_value = 6.0, matches_six = true',
+        passed: printsExpected,
+      },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 3 passed! `6.0 = 1.5 * 2^2` (`1.1_2 * 2^2`) is binary scientific notation—and Rust ensures both sides are `f64` before multiplying.',
+      'Compiles! Make sure `sci_value = 6.0, matches_six = true` prints.',
+      'Change `power_of_two` from `i32` (`4`) to `f64` (`4.0_f64`), or cast `power_of_two as f64`.',
+      compiled
+    );
+  },
+
+  // -----------------------------------------------------------------------
+  // Lesson 10 (Prelim 2): Bit Shifts, Masks & Peeking Inside Floats
+  // -----------------------------------------------------------------------
+  'l10-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const hasShift = /<<\s*3\b/.test(cleanCode);
+    const hasMask = hasFourBitMask(cleanCode);
+    const printsExpected = /shifted\s*=\s*8\b/.test(out) && /low_nibble\s*=\s*6\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly with rustc', passed: compiled },
+      {
+        label: 'Uses left shift (<< 3) and 4-bit mask (& 0x0f or & 0b0000_1111)',
+        passed: hasShift && hasMask,
+        detail: !hasMask ? 'Update the mask from 0x03 to 0x0f (or 0b0000_1111)' : undefined,
+      },
+      {
+        label: 'Prints shifted = 8, low_nibble = 6',
+        passed: printsExpected,
+      },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 1 passed! `1u8 << 3` builds `2^3 = 8`, and `& 0x0f` acts like a 4-bit stencil keeping only the lower nibble (`0b0110 = 6`).',
+      'Ran cleanly! Now change `& 0x03` to `& 0x0f` (or `& 0b0000_1111`) so `low_nibble = 6` prints.',
+      'Check your shift and bitwise AND mask syntax.',
+      compiled
+    );
+  },
+
+  'l10-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const packs = /<<\s*4\b/.test(cleanCode) && /\|/.test(cleanCode);
+    const unpacks = />>\s*4\b/.test(cleanCode) && hasFourBitMask(cleanCode);
+    const printsExpected =
+      /packed\s*=\s*165\b/.test(out) &&
+      /high_back\s*=\s*10\b/.test(out) &&
+      /low_back\s*=\s*5\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly with rustc', passed: compiled },
+      {
+        label: 'Packs two 4-bit fields with (high << 4) | low and unpacks with >> 4 and & 0x0f',
+        passed: packs && unpacks,
+        detail: !(packs && unpacks)
+          ? 'Use (high << 4) | low to pack, (packed >> 4) & 0x0f for high_back, and packed & 0x0f for low_back'
+          : undefined,
+      },
+      {
+        label: 'Prints packed = 165, high_back = 10, low_back = 5',
+        passed: printsExpected,
+      },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 2 passed! You just used the exact pack (`<<` + `|`) and unpack (`>>` + `&`) pattern that IEEE 754 uses for `(S, E, T)` fields!',
+      'Compiles! Now set `packed = (high << 4) | low`, `high_back = (packed >> 4) & 0x0f`, and `low_back = packed & 0x0f`.',
+      'Wrap shifts in parentheses like `(high << 4) | low` and `(packed >> 4) & 0x0f`.',
+      compiled
+    );
+  },
+
+  'l10-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+    const usesToBits = /\.to_bits\s*\(\s*\)/.test(cleanCode) && />>\s*31\b/.test(cleanCode);
+    const printsExpected =
+      /as_int\s*=\s*-1\b/.test(out) && /sign_bit\s*=\s*1\b/.test(out);
+    const checks: TaskSpecCheck[] = [
+      { label: 'Compiles cleanly without E0369 float shift error', passed: compiled },
+      {
+        label: 'Calls .to_bits() before shifting right by 31 bits (>> 31)',
+        passed: compiled && usesToBits,
+      },
+      {
+        label: 'Prints as_int = -1, sign_bit = 1',
+        passed: printsExpected,
+      },
+    ];
+    return buildResult(
+      taskId,
+      checks,
+      'Step 3 passed! `num as i32` converts the math value (`-1`), while `num.to_bits() >> 31` X-rays the raw 32-bit switchboard to read the sign bit (`1` = negative).',
+      'Compiles! Make sure it prints `as_int = -1, sign_bit = 1`.',
+      'Call `num.to_bits() >> 31` because Rust only allows `>>` on integer bit patterns (`u32`), not directly on `f32`.',
+      compiled
+    );
+  },
+
+  // -----------------------------------------------------------------------
+  // Lesson 11: IEEE 754-2019 Levels, Radix & Precision (p, emax, emin)
+  // -----------------------------------------------------------------------
+  'l11-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const hasDyadicComparison = hasCommutativeDyadicSum(cleanCode);
     const printsBindings =
       isBindingPrintedInPrintln(cleanCode, 'exact_dyadic') || /exact_dyadic\s*=/.test(out);
@@ -137,7 +328,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     );
   },
 
-  'l9-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l11-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const { hasF32Cliff, hasF64Distinct } = hasPrecisionCliffComparisons(cleanCode);
     const printsExpected =
       /f32_collides\s*=\s*true\b/.test(out) && /f64_distinct\s*=\s*true\b/.test(out);
@@ -165,7 +356,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     );
   },
 
-  'l9-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l11-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const usesEminFormula = hasEminFormula(cleanCode);
     const printsExpected =
       /emin\s*=\s*-126\b/.test(out) && /q_min_normal\s*=\s*-149\b/.test(out);
@@ -191,9 +382,9 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   // -----------------------------------------------------------------------
-  // Lesson 10: Binary Interchange Bit Layout (S, E, T & Implicit Leading Bit)
+  // Lesson 12: Binary Interchange Bit Layout (S, E, T & Implicit Leading Bit)
   // -----------------------------------------------------------------------
-  'l10-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l12-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const usesToBits = /\.to_bits\s*\(\s*\)/.test(cleanCode);
     const printsExpected =
       /sign_s\s*=\s*0\b/.test(out) &&
@@ -220,7 +411,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     );
   },
 
-  'l10-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l12-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const usesFromBits = /\bf32::from_bits\s*\(/.test(cleanCode);
     const packsFields = /<<\s*31/.test(cleanCode) && /<<\s*23/.test(cleanCode);
     const printsExpected = /reconstructed\s*=\s*1\.5\b/.test(out);
@@ -248,7 +439,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     );
   },
 
-  'l10-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l12-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const unpacksExp52 = />>\s*52/.test(cleanCode) && has11BitExponentMask(cleanCode);
     const printsExpected =
       /biased_e\s*=\s*1026\b/.test(out) && /unbiased_e\s*=\s*3\b/.test(out);
@@ -274,9 +465,9 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   // -----------------------------------------------------------------------
-  // Lesson 11: Subnormal Numbers & Signed Zeros (Reserved Exponent E = 0)
+  // Lesson 13: Subnormal Numbers & Signed Zeros (Reserved Exponent E = 0)
   // -----------------------------------------------------------------------
-  'l11-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l13-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const usesFromBits = /\bf32::from_bits\s*\(/.test(cleanCode);
     const printsExpected =
       /is_double\s*=\s*true\b/.test(out) && /exp_field\s*=\s*0\b/.test(out);
@@ -301,7 +492,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     );
   },
 
-  'l11-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l13-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const usesToBits = /\.to_bits\s*\(\s*\)/.test(cleanCode);
     const usesReciprocal = /1\.0(?:_?f32)?\s*\/\s*(?:pos_z|neg_z|0\.0|-0\.0)/.test(cleanCode);
     const printsExpected =
@@ -332,7 +523,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     );
   },
 
-  'l11-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l13-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const hasLargestSub = has23BitSignificandMask(cleanCode);
     const printsExpected =
       /exp_zero\s*=\s*true\b/.test(out) && /is_positive_float\s*=\s*true\b/.test(out);
@@ -358,9 +549,9 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
   },
 
   // -----------------------------------------------------------------------
-  // Lesson 12: Infinities, Quiet/Signaling NaNs & Decimal Cohorts (E = 2^w - 1)
+  // Lesson 14: Infinities, Quiet/Signaling NaNs & Decimal Cohorts (E = 2^w - 1)
   // -----------------------------------------------------------------------
-  'l12-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l14-t1': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const bindings = extractLetBindings(cleanCode);
     const usesNanSelfNeq =
       /\b([A-Za-z_][A-Za-z0-9_]*)\s*!=\s*\1\b/.test(cleanCode) ||
@@ -389,7 +580,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     );
   },
 
-  'l12-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l14-t2': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const extractsD1 = />>\s*22/.test(cleanCode) || /0x0*40_?0000\b/i.test(cleanCode);
     const extractsPayload = has22BitPayloadMask(cleanCode);
     const hasCasts = /\bas\s+u8\b/.test(cleanCode) && /\bas\s+i32\b/.test(cleanCode);
@@ -423,7 +614,7 @@ export const IEEE754_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = {
     );
   },
 
-  'l12-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
+  'l14-t3': ({ taskId, cleanCode, stdout: out, compiled }) => {
     const computesDec64 = hasCommutativeDecimal64Bias(cleanCode);
     const printsDec64 =
       /dec64_bias\s*=\s*398\b/.test(out) &&

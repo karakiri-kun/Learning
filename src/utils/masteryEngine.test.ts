@@ -84,7 +84,7 @@ test('MASTERY_PREDICT_BANK invariants: 18+ spec-locked questions with zero forbi
 
     assert.ok(q.lessons.length >= 1, `Question ${q.id} must map to >= 1 lesson`);
     for (const lid of q.lessons) {
-      assert.ok(lid >= 1 && lid <= 12, `Invalid lessonId ${lid} in ${q.id}`);
+      assert.ok(lid >= 1 && lid <= DEFAULT_LESSONS.length, `Invalid lessonId ${lid} in ${q.id}`);
       lessonsCovered.add(lid);
     }
 
@@ -109,7 +109,7 @@ test('MASTERY_PREDICT_BANK invariants: 18+ spec-locked questions with zero forbi
 
   assert.deepEqual(
     [...lessonsCovered].sort((a, b) => a - b),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    DEFAULT_LESSONS.map((l) => l.id)
   );
   assert.equal(skillsCovered.size, 8);
   assert.deepEqual([...difficultiesCovered].sort(), [
@@ -1150,7 +1150,7 @@ test('Curated Training Camp multi-format challenge bank invariants: zero forbidd
 
     assert.ok(item.lessons.length >= 1, `Challenge ${item.id} must map to >= 1 lesson`);
     for (const lid of item.lessons) {
-      assert.ok(lid >= 1 && lid <= 12, `Invalid lessonId ${lid} in ${item.id}`);
+      assert.ok(lid >= 1 && lid <= DEFAULT_LESSONS.length, `Invalid lessonId ${lid} in ${item.id}`);
       lessonsCovered.add(lid);
     }
 
@@ -1170,7 +1170,7 @@ test('Curated Training Camp multi-format challenge bank invariants: zero forbidd
 
   assert.deepEqual(
     [...lessonsCovered].sort((a, b) => a - b),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    DEFAULT_LESSONS.map((l) => l.id)
   );
 
   const allCodingDrills = [...CURATED_BUG_SURGERY, ...CURATED_WRITE_SCRATCH];
@@ -1477,7 +1477,7 @@ test('Training Camp Examiner engine: 7-round 6-format circuit, Verdict->Exact es
 
   // 10. IEEE 754 Predict questions balance correctChoiceId across 'a', 'b', 'c', and 'd'
   const ieeeQuestions = MASTERY_PREDICT_BANK.filter((q) => q.id.startsWith('pred-ieee754-'));
-  assert.equal(ieeeQuestions.length, 8);
+  assert.equal(ieeeQuestions.length, 10);
   const choiceDistribution = new Set(ieeeQuestions.map((q) => q.correctChoiceId));
   assert.deepEqual([...choiceDistribution].sort(), ['a', 'b', 'c', 'd']);
 });

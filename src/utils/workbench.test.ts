@@ -83,7 +83,7 @@ import {
 import { resolveNextTabIndex } from './tablistKeyboard';
 
 test('all default lessons have progressive 3-tier tasks, syntax decoders, glossary terms, and zero forbidden concepts', () => {
-  assert.equal(DEFAULT_LESSONS.length, 12);
+  assert.equal(DEFAULT_LESSONS.length, 14);
   for (const lesson of DEFAULT_LESSONS) {
     assert.ok(lesson.everydayAnalogy.length > 20, `Lesson ${lesson.id} missing everydayAnalogy`);
     assert.ok(lesson.syntaxBreakdown.length >= 4, `Lesson ${lesson.id} should have at least 4 syntax breakdown pieces`);
@@ -2343,21 +2343,21 @@ test('curriculum integrity gate & extensible lesson registry guard against missi
   assert.equal(hasMiniTaskVerifier('l99-t1'), false);
 
   // 4. Integrity auditor catches missing verifiers, orphaned verifiers, missing mastery coverage, and stale lesson IDs
-  const brokenLesson13 = {
+  const brokenLesson15 = {
     ...DEFAULT_LESSONS[0],
-    id: 13,
-    title: 'Experimental Lesson 13',
+    id: 15,
+    title: 'Experimental Lesson 15',
     miniTasks: [
       {
         ...DEFAULT_LESSONS[0].miniTasks[0],
-        id: 'l13-t1',
+        id: 'l15-t1',
         stepNumber: 2, // wrong stepNumber (should be 1)
       },
     ],
   };
   const brokenIssues = auditCurriculumIntegrity({
-    lessons: [...DEFAULT_LESSONS, brokenLesson13],
-    rules: DEFAULT_CURRICULUM_RULES, // missing lessonNotes[13]
+    lessons: [...DEFAULT_LESSONS, brokenLesson15],
+    rules: DEFAULT_CURRICULUM_RULES, // missing lessonNotes[15]
     masteryQuestions: [
       ...MASTERY_PREDICT_BANK,
       { ...MASTERY_PREDICT_BANK[0], id: 'stale-q', lessons: [999] },
@@ -2366,12 +2366,12 @@ test('curriculum integrity gate & extensible lesson registry guard against missi
     registeredTaskVerifierIds: [...getRegisteredMiniTaskVerifierIds(), 'l99-orphan'],
   });
 
-  assert.ok(brokenIssues.some((i) => i.message.includes('lessonNotes is missing an entry for Lesson 13')));
+  assert.ok(brokenIssues.some((i) => i.message.includes('lessonNotes is missing an entry for Lesson 15')));
   assert.ok(brokenIssues.some((i) => i.message.includes('stepNumber=2')));
-  assert.ok(brokenIssues.some((i) => i.message.includes('task "l13-t1" is missing a deterministic verifier')));
+  assert.ok(brokenIssues.some((i) => i.message.includes('task "l15-t1" is missing a deterministic verifier')));
   assert.ok(brokenIssues.some((i) => i.message.includes('Orphaned task verifier "l99-orphan"')));
   assert.ok(brokenIssues.some((i) => i.message.includes('references unknown lesson ID 999')));
-  assert.ok(brokenIssues.some((i) => i.message.includes('Lesson 13 ("Experimental Lesson 13") has no curated Predict-rustc question')));
+  assert.ok(brokenIssues.some((i) => i.message.includes('Lesson 15 ("Experimental Lesson 15") has no curated Predict-rustc question')));
 });
 
 test('specGuard print! safety, 8-entry LRU token stability, SSE keep-alive + split UTF-8 frames, and BUILT_IN_TASK_VERIFIERS single-source invariant', () => {
@@ -2418,7 +2418,7 @@ test('specGuard print! safety, 8-entry LRU token stability, SSE keep-alive + spl
 
   // 4. BUILT_IN_TASK_VERIFIER_IDS is derived directly from BUILT_IN_TASK_VERIFIERS keys (single source of truth)
   assert.deepEqual(BUILT_IN_TASK_VERIFIER_IDS, Object.keys(BUILT_IN_TASK_VERIFIERS));
-  assert.equal(BUILT_IN_TASK_VERIFIER_IDS.length, 36);
+  assert.equal(BUILT_IN_TASK_VERIFIER_IDS.length, 42);
 });
 
 test('Curriculum spec accuracy & upgraded Step 2 hands-on tasks (L2, L6, L7, L8)', () => {
@@ -2481,17 +2481,134 @@ test('Curriculum spec accuracy & upgraded Step 2 hands-on tasks (L2, L6, L7, L8)
   assert.equal(l8t2Starter?.status, 'partial');
 });
 
-test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic verifiers (l9-t1..l12-t3)', () => {
+test('Track II IEEE 754 Foundations + Clause 3 lessons (L9..L14) and deterministic verifiers (l9-t1..l14-t3)', () => {
   const ieeeLessons = DEFAULT_LESSONS.filter((l) => l.track === 'ieee-754');
   assert.deepEqual(
     ieeeLessons.map((l) => l.id),
-    [9, 10, 11, 12]
+    [9, 10, 11, 12, 13, 14]
   );
 
-  // Lesson 9 verifiers: l9-t1, l9-t2, l9-t3
+  // Lesson 9 (Prelim 1) verifiers: l9-t1, l9-t2, l9-t3
   assert.equal(
     verifyMiniTask(
       'l9-t1',
+      `fn main() {
+        let bin_ten: u8 = 0b1010;
+        let hex_ten: u8 = 0x0A;
+        let matches_ten: bool = bin_ten == 10 && hex_ten == 10;
+        let bin_fifteen: u8 = 0b1111;
+        let hex_fifteen: u8 = 0x0F;
+        let matches_fifteen: bool = bin_fifteen == 15 && hex_fifteen == 15;
+        println!("matches_ten = {:?}, matches_fifteen = {:?}", matches_ten, matches_fifteen);
+      }`,
+      {
+        success: true,
+        stdout: 'matches_ten = true, matches_fifteen = true\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l9-t2',
+      `fn main() {
+        let binary_fraction_exact: bool = (0.5_f64 + 0.25_f64 + 0.125_f64) == 0.875_f64;
+        let decimal_tenth_rounds: bool = (0.1_f64 + 0.2_f64) != 0.3_f64;
+        println!("binary_fraction_exact = {:?}, decimal_tenth_rounds = {:?}", binary_fraction_exact, decimal_tenth_rounds);
+      }`,
+      {
+        success: true,
+        stdout: 'binary_fraction_exact = true, decimal_tenth_rounds = true\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l9-t3',
+      `fn main() {
+        let significand: f64 = 1.5_f64;
+        let power_of_two: f64 = 4.0_f64;
+        let sci_value: f64 = significand * power_of_two;
+        let matches_six: bool = sci_value == 6.0_f64;
+        println!("sci_value = {:?}, matches_six = {:?}", sci_value, matches_six);
+      }`,
+      {
+        success: true,
+        stdout: 'sci_value = 6.0, matches_six = true\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+
+  // Lesson 10 (Prelim 2) verifiers: l10-t1, l10-t2, l10-t3
+  assert.equal(
+    verifyMiniTask(
+      'l10-t1',
+      `fn main() {
+        let shifted: u8 = 1u8 << 3;
+        let byte: u8 = 0b1010_0110;
+        let low_nibble: u8 = byte & 0x0f;
+        println!("shifted = {:?}, low_nibble = {:?}", shifted, low_nibble);
+      }`,
+      {
+        success: true,
+        stdout: 'shifted = 8, low_nibble = 6\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l10-t2',
+      `fn main() {
+        let high: u8 = 0b1010;
+        let low: u8 = 0b0101;
+        let packed: u8 = (high << 4) | low;
+        let high_back: u8 = (packed >> 4) & 0x0f;
+        let low_back: u8 = packed & 0x0f;
+        println!("packed = {:?}, high_back = {:?}, low_back = {:?}", packed, high_back, low_back);
+      }`,
+      {
+        success: true,
+        stdout: 'packed = 165, high_back = 10, low_back = 5\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+  assert.equal(
+    verifyMiniTask(
+      'l10-t3',
+      `fn main() {
+        let num: f32 = -1.5_f32;
+        let as_int: i32 = num as i32;
+        let sign_bit: u32 = num.to_bits() >> 31;
+        println!("as_int = {:?}, sign_bit = {:?}", as_int, sign_bit);
+      }`,
+      {
+        success: true,
+        stdout: 'as_int = -1, sign_bit = 1\n',
+        stderr: '',
+        durationMs: 10,
+      }
+    )?.status,
+    'pass'
+  );
+
+  // Lesson 11 (Clause 3.1-3.3) verifiers: l11-t1, l11-t2, l11-t3
+  assert.equal(
+    verifyMiniTask(
+      'l11-t1',
       `fn main() {
         let non_dyadic: bool = (0.1_f64 + 0.2_f64) == 0.3_f64;
         let exact_dyadic: bool = (0.5_f64 + 0.25_f64) == 0.75_f64;
@@ -2508,7 +2625,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   );
   assert.equal(
     verifyMiniTask(
-      'l9-t2',
+      'l11-t2',
       `fn main() {
         let f32_collides: bool = 16_777_216.0_f32 == 16_777_217.0_f32;
         let f64_distinct: bool = 16_777_216.0_f64 != 16_777_217.0_f64;
@@ -2525,7 +2642,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   );
   assert.equal(
     verifyMiniTask(
-      'l9-t3',
+      'l11-t3',
       `fn main() {
         let p: i32 = 24;
         let emax: i32 = 127;
@@ -2543,10 +2660,10 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
     'pass'
   );
 
-  // Lesson 10 verifiers: l10-t1, l10-t2, l10-t3
+  // Lesson 12 (Clause 3.4) verifiers: l12-t1, l12-t2, l12-t3
   assert.equal(
     verifyMiniTask(
-      'l10-t1',
+      'l12-t1',
       `fn main() {
         let sample: f32 = 6.5_f32;
         let bits: u32 = sample.to_bits();
@@ -2566,7 +2683,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   );
   assert.equal(
     verifyMiniTask(
-      'l10-t2',
+      'l12-t2',
       `fn main() {
         let sign_s: u32 = 0;
         let biased_e: u32 = 127;
@@ -2586,7 +2703,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   );
   assert.equal(
     verifyMiniTask(
-      'l10-t3',
+      'l12-t3',
       `fn main() {
         let val: f64 = 8.0_f64;
         let bits: u64 = val.to_bits();
@@ -2604,10 +2721,10 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
     'pass'
   );
 
-  // Lesson 11 verifiers: l11-t1, l11-t2, l11-t3
+  // Lesson 13 (Subnormals & Signed Zero) verifiers: l13-t1, l13-t2, l13-t3
   assert.equal(
     verifyMiniTask(
-      'l11-t1',
+      'l13-t1',
       `fn main() {
         let min_sub: f32 = f32::from_bits(1);
         let two_sub: f32 = f32::from_bits(2);
@@ -2626,7 +2743,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   );
   assert.equal(
     verifyMiniTask(
-      'l11-t2',
+      'l13-t2',
       `fn main() {
         let pos_z: f32 = 0.0_f32;
         let neg_z: f32 = -0.0_f32;
@@ -2646,7 +2763,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   );
   assert.equal(
     verifyMiniTask(
-      'l11-t3',
+      'l13-t3',
       `fn main() {
         let largest_sub: f32 = f32::from_bits(0x007f_ffff);
         let exp_zero: bool = ((largest_sub.to_bits() >> 23) & 0xff) == 0;
@@ -2663,10 +2780,10 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
     'pass'
   );
 
-  // Lesson 12 verifiers: l12-t1, l12-t2, l12-t3
+  // Lesson 14 (Infinities, NaNs & Decimal Cohorts) verifiers: l14-t1, l14-t2, l14-t3
   assert.equal(
     verifyMiniTask(
-      'l12-t1',
+      'l14-t1',
       `fn main() {
         let pos_inf: f32 = f32::from_bits(0x7f80_0000);
         let qnan: f32 = f32::from_bits(0x7fc0_0001);
@@ -2685,7 +2802,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   );
   assert.equal(
     verifyMiniTask(
-      'l12-t2',
+      'l14-t2',
       `fn main() {
         let qnan: f32 = f32::from_bits(0x7fc0_002a);
         let qnan_bits: u32 = qnan.to_bits();
@@ -2706,7 +2823,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   );
   assert.equal(
     verifyMiniTask(
-      'l12-t3',
+      'l14-t3',
       `fn main() {
         let p: i32 = 16;
         let emax: i32 = 384;
@@ -2727,10 +2844,10 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   );
 
   // Commutative & equivalent expression resilience across IEEE 754 verifiers:
-  // 1) l9-t1 accepts commutative `0.25_f64 + 0.5_f64 == 0.75_f64`
+  // 1) l11-t1 accepts commutative `0.25_f64 + 0.5_f64 == 0.75_f64`
   assert.equal(
     verifyMiniTask(
-      'l9-t1',
+      'l11-t1',
       `fn main() {
         let non_dyadic: bool = (0.1_f64 + 0.2_f64) == 0.3_f64;
         let exact_dyadic: bool = (0.25_f64 + 0.5_f64) == 0.75_f64;
@@ -2746,10 +2863,10 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
     'pass'
   );
 
-  // 2) l12-t2 accepts shift-computed mask `(1u32 << 22) - 1`
+  // 2) l14-t2 accepts shift-computed mask `(1u32 << 22) - 1`
   assert.equal(
     verifyMiniTask(
-      'l12-t2',
+      'l14-t2',
       `fn main() {
         let qnan: f32 = f32::from_bits(0x7fc0_002a);
         let qnan_bits: u32 = qnan.to_bits();
@@ -2769,10 +2886,10 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
     'pass'
   );
 
-  // 3) l12-t3 accepts commutative `p + emax - 2` and live sNaN bit decoding
+  // 3) l14-t3 accepts commutative `p + emax - 2` and live sNaN bit decoding
   assert.equal(
     verifyMiniTask(
-      'l12-t3',
+      'l14-t3',
       `fn main() {
         let snan: f32 = f32::from_bits(0x7f80_0001);
         let snan_bits: u32 = snan.to_bits();
@@ -2810,7 +2927,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   assert.ok(compactExplainSys.includes('<<'));
 
   const predictSys = buildSpecLockedSystemPrompt({
-    lesson: DEFAULT_LESSONS[9],
+    lesson: DEFAULT_LESSONS[11],
     rules: DEFAULT_CURRICULUM_RULES,
     mode: 'predict-quiz',
   });
@@ -2818,7 +2935,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
   assert.ok(predictSys.includes('to_bits()'));
 
   const ieeeFallback = buildDeterministicQuirkFallback(
-    DEFAULT_LESSONS[10],
+    DEFAULT_LESSONS[12],
     'How do IEEE 754 subnormals and signed zero work when biased exponent E = 0?'
   );
   assert.equal(ieeeFallback.fallback, true);
@@ -2826,7 +2943,7 @@ test('Track II IEEE Std 754-2019 Clause 3 lessons (L9..L12) and deterministic ve
 
   // 5) Multi-track lessonRegistry helpers identify Track I vs Track II and flag Lesson 8 -> Lesson 9 boundary
   assert.equal(getLessonsByTrack('rust-core').length, 8);
-  assert.equal(getLessonsByTrack('ieee-754').length, 4);
+  assert.equal(getLessonsByTrack('ieee-754').length, 6);
   assert.equal(getTrackBadgeLabel(getLessonTrack(DEFAULT_LESSONS[0])), 'Track I · Rust Ref');
   assert.equal(getTrackBadgeLabel(getLessonTrack(DEFAULT_LESSONS[8])), 'Track II · IEEE 754');
   assert.equal(getAdjacentLessons(7).crossesTrackBoundary, false);
