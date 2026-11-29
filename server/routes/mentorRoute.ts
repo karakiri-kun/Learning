@@ -112,6 +112,7 @@ export function sanitizeMentorSnapshot(raw: unknown): Partial<MentorLearnerSnaps
     independentTaskCount: safeNum(obj.independentTaskCount, 0),
     hintAssistedTaskCount: safeNum(obj.hintAssistedTaskCount, 0),
     unverifiedCompletedLessons: safeLessonIdArray(obj.unverifiedCompletedLessons),
+    staleTaskIds: safeStrArray(obj.staleTaskIds, 12),
     predictTotalAnswered: safeNum(obj.predictTotalAnswered, 0),
     predictAccuracyPct:
       typeof obj.predictAccuracyPct === 'number' && Number.isFinite(obj.predictAccuracyPct)
@@ -295,6 +296,9 @@ export function buildMentorUserPrompt(params: {
     `- Lessons Completed: ${snapshot.completedLessonIds?.length ?? 0}/${snapshot.totalLessons ?? TOTAL_LESSONS} [${(snapshot.completedLessonIds ?? []).join(', ') || 'none'}]`,
     `- Guided Tasks Completed: ${snapshot.completedTaskCount ?? 0}/${snapshot.totalTaskCount ?? TOTAL_MINI_TASKS} (Independent: ${snapshot.independentTaskCount ?? 0}, Hint-assisted: ${snapshot.hintAssistedTaskCount ?? 0})`,
     `- Completed Lessons Still Unverified in Predict rustc: [${(snapshot.unverifiedCompletedLessons ?? []).join(', ') || 'none'}]`,
+    snapshot.staleTaskIds && snapshot.staleTaskIds.length > 0
+      ? `- Upgraded v3 Tasks Requiring rustc Re-Verification (DO NOT congratulate 100% completion until cleared): [${snapshot.staleTaskIds.join(', ')}]`
+      : '',
     `- Predict rustc Accuracy: ${snapshot.predictAccuracyPct !== null && snapshot.predictAccuracyPct !== undefined ? `${snapshot.predictAccuracyPct}% (${snapshot.predictTotalAnswered} answered)` : 'Not started yet'} | Due missed reviews: ${snapshot.dueMissedCount ?? 0} (Total in spaced queue: ${snapshot.pendingMissedCount ?? 0})`,
     `- Solved AI Drills: ${snapshot.solvedDrillCount ?? 0} | Timed Sprints: ${snapshot.sprintsCompleted ?? 0} (Best: ${snapshot.bestSprintPct !== null && snapshot.bestSprintPct !== undefined ? `${snapshot.bestSprintPct}%` : 'none'})`,
     `- Skill Mastery Breakdown: ${skillSummary}`,

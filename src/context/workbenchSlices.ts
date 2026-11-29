@@ -52,6 +52,7 @@ export interface WorkbenchRootState {
   handleLoadMiniTask: (task: MiniTask) => void;
   handleLoadPracticeCode: (code: string, title: string) => void;
   handleApplyUpgradeRecommendation: (rec: CurriculumUpgradeRecommendation) => void;
+  handleOpenUpgradeChecklist: () => void;
   handleOpenWhatsNewFromModal: () => void;
 }
 
@@ -98,6 +99,9 @@ function useOptionalSlice<S extends object>(
 const selectShellState = (s: WorkbenchRootState) => ({
   totalLessons: DEFAULT_LESSONS.length,
   completedLessonsCount: s.progress.completedLessons.length,
+  pendingUpgradeCount: s.progress.pendingUpgradeCount,
+  staleTaskCount: s.progress.staleTaskIds.length,
+  onOpenUpgradeChecklist: s.handleOpenUpgradeChecklist,
   isMentorOpen: s.isMentorOpen,
   isRulesModalOpen: s.isRulesModalOpen,
   isDesktop: s.layout.isDesktop,
@@ -131,6 +135,7 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   customNote: s.progress.rules.lessonNotes[s.progress.activeLesson.id] ?? '',
   isLessonCompleted: s.progress.completedLessons.includes(s.progress.activeLesson.id),
   completedTaskIds: s.progress.completedTaskIds,
+  staleTaskIds: s.progress.staleTaskIds,
   activeTaskId: s.progress.activeTaskMeta.id,
   modifiedLessonIds: s.modifiedLessonIds,
   errorCountsByLesson: s.progress.errorCountsByLesson,
@@ -152,6 +157,8 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   onExecuteNextBestAction: s.nav.handleExecuteNextBestAction,
   onSyntaxHintRevealed: s.verifier.handleSyntaxHintRevealed,
   upgradeReport: s.progress.upgradeReport,
+  isUpgradeBannerMinimized: s.progress.isUpgradeBannerMinimized,
+  onToggleMinimizeUpgradeBanner: s.progress.toggleUpgradeBannerMinimized,
   onApplyUpgradeRecommendation: s.handleApplyUpgradeRecommendation,
   onDismissUpgradeReport: s.progress.dismissUpgradeReport,
   onOpenWhatsNewReport: s.progress.openWhatsNewReport,

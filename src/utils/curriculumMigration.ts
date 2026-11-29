@@ -6,6 +6,8 @@ import {
   CURRENT_LESSON_REVISIONS,
   LEGACY_V2_TO_V3_LESSON_MAP,
   LEGACY_V2_TO_V3_TASK_MAP,
+  UPGRADED_TASK_LESSON_MAP,
+  UPGRADED_TASK_REVISIONS,
 } from '../data/curriculumManifest.ts';
 import {
   LESSON_BY_ID,
@@ -42,6 +44,7 @@ export interface MigratableProgressSnapshot {
   activeLessonId?: number;
   completedLessons?: number[];
   completedTaskIds?: string[];
+  staleTaskIds?: string[];
   codeByLesson?: Record<number, string>;
   codeByTaskId?: Record<string, string>;
   lastPassingCodeByTaskId?: Record<string, string>;
@@ -57,7 +60,9 @@ export interface MigratableProgressSnapshot {
 export interface ProgressMigrationOutcome {
   migrated: MigratableProgressSnapshot;
   didShiftLegacyIeeeIds: boolean;
+  didInvalidateStaleTasks: boolean;
   migratedLessonIds: number[];
+  invalidatedTaskIds: string[];
   upgradeReport: CurriculumUpgradeReport | null;
 }
 
@@ -143,6 +148,7 @@ export function detectLegacyV2IeeeProgress(snapshot: MigratableProgressSnapshot)
 export function hasAnyMeaningfulProgress(snapshot: MigratableProgressSnapshot): boolean {
   if ((snapshot.completedLessons?.length ?? 0) > 0) return true;
   if ((snapshot.completedTaskIds?.length ?? 0) > 0) return true;
+  if ((snapshot.staleTaskIds?.length ?? 0) > 0) return true;
   if (typeof snapshot.activeLessonId === 'number' && snapshot.activeLessonId > 1) return true;
   if (Object.values(snapshot.quirkHistoryByLesson ?? {}).some((list) => list.length > 0)) {
     return true;
@@ -209,14 +215,15 @@ function remapTaskKeyedRecord<T>(
 
 /**
  * Computes a personalized CurriculumUpgradeReport tailored to the learner's actual
- * progress, directing them to redo upgraded steps or try newly inserted bridge lessons.
- * Returns null for brand-new learners or already up-to-date v3 learners.
+ * progress, directing them to prove upgraded steps in rustc or complete newly inserted bridge lessons.
+ * Returns null for brand-new learners or already up-to-date v3 learners with zero stale obligations.
  */
 export function buildPersonalizedUpgradeReport(params: {
   fromVersion: number;
   storedRevisions: Record<string, number>;
   completedLessons: readonly number[];
   completedTaskIds: readonly string[];
+  staleTaskIds: readonly string[];
   activeLessonId: number;
   migratedLessonIds: readonly number[];
   hasProgress: boolean;
@@ -226,6 +233,7 @@ export function buildPersonalizedUpgradeReport(params: {
     storedRevisions,
     completedLessons,
     completedTaskIds,
+    staleTaskIds,
     activeLessonId,
     migratedLessonIds,
     hasProgress,
@@ -236,20 +244,23 @@ export function buildPersonalizedUpgradeReport(params: {
   const hasRevisionDrift = DEFAULT_LESSONS.some(
     (lesson) => (storedRevisions[lesson.slug] ?? 1) < lesson.contentRevision
   );
-  const needsUpgradeCheck = fromVersion < CURRICULUM_VERSION || hasRevisionDrift;
+  const needsUpgradeCheck =
+    fromVersion < CURRICULUM_VERSION || hasRevisionDrift || staleTaskIds.length > 0;
   if (!needsUpgradeCheck) return null;
 
   const completedLessonSet = new Set(completedLessons);
   const completedTaskSet = new Set(completedTaskIds);
+  const staleTaskSet = new Set(staleTaskIds);
+  const allTouchedTaskIds = [...completedTaskIds, ...staleTaskIds];
+
   const highestTouchedLesson = Math.max(
     activeLessonId,
     0,
     ...completedLessons,
-    ...completedTaskIds
-      .map((id) => {
-        const m = /^l(\d+)-t\d+$/.exec(id);
-        return m ? Number(m[1]) : 0;
-      })
+    ...allTouchedTaskIds.map((id) => {
+      const m = /^l(\d+)-t\d+$/.exec(id);
+      return m ? Number(m[1]) : 0;
+    })
   );
 
   const recommendations: CurriculumUpgradeRecommendation[] = [];
@@ -257,36 +268,43 @@ export function buildPersonalizedUpgradeReport(params: {
   for (const desc of CURRICULUM_UPGRADE_CATALOG) {
     const lesson = LESSON_BY_SLUG.get(desc.lessonSlug);
     if (!lesson) continue;
-    const prevRev = storedRevisions[lesson.slug] ?? (fromVersion < desc.introducedInVersion ? 1 : lesson.contentRevision);
+    const prevRev =
+      storedRevisions[lesson.slug] ??
+      (fromVersion < desc.introducedInVersion ? 1 : lesson.contentRevision);
 
     if (desc.lessonSlug === 'rust-bool') {
+      const isStaleStep3 = staleTaskSet.has('l1-t3');
       const touchedL1 =
+        isStaleStep3 ||
         completedLessonSet.has(lesson.id) ||
         completedTaskSet.has('l1-t3') ||
         completedTaskSet.has('l1-t2') ||
         highestTouchedLesson >= 2;
-      if (touchedL1 && prevRev < desc.minRevision) {
-        const completedStep3 = completedTaskSet.has('l1-t3') || completedLessonSet.has(lesson.id);
+      if (isStaleStep3 || (touchedL1 && prevRev < desc.minRevision)) {
+        const needsStep3Redo =
+          isStaleStep3 || completedTaskSet.has('l1-t3') || completedLessonSet.has(lesson.id);
         recommendations.push({
           id: desc.id,
-          kind: completedStep3 ? 'redo-step' : 'review-concept',
+          kind: needsStep3Redo ? 'redo-step' : 'review-concept',
           lessonId: lesson.id,
           lessonSlug: lesson.slug,
           taskId: desc.taskId,
           title: desc.title,
           reason: desc.reason,
-          actionLabel: completedStep3 ? desc.actionLabel : 'Review Lesson 1',
+          actionLabel: needsStep3Redo ? desc.actionLabel : 'Review Lesson 1',
         });
       }
       continue;
     }
 
     if (desc.lessonSlug === 'ieee-levels') {
+      const isStaleStep1 = staleTaskSet.has('l11-t1');
       const touchedL11 =
+        isStaleStep1 ||
         completedLessonSet.has(lesson.id) ||
         completedTaskSet.has('l11-t1') ||
         migratedLessonIds.includes(lesson.id);
-      if (touchedL11 && prevRev < desc.minRevision) {
+      if (isStaleStep1 || (touchedL11 && prevRev < desc.minRevision)) {
         recommendations.push({
           id: desc.id,
           kind: 'redo-step',
@@ -304,7 +322,11 @@ export function buildPersonalizedUpgradeReport(params: {
     if (desc.lessonSlug === 'bit-binary-fractions' || desc.lessonSlug === 'bit-shifts-masks') {
       const reachedOperatorsOrBeyond =
         highestTouchedLesson >= 6 || migratedLessonIds.length > 0;
-      if (reachedOperatorsOrBeyond && !completedLessonSet.has(lesson.id) && fromVersion < 3) {
+      const shouldSuggestBridge =
+        reachedOperatorsOrBeyond &&
+        !completedLessonSet.has(lesson.id) &&
+        (fromVersion < 3 || staleTaskSet.has('l11-t1'));
+      if (shouldSuggestBridge) {
         recommendations.push({
           id: desc.id,
           kind: 'new-lesson',
@@ -322,10 +344,23 @@ export function buildPersonalizedUpgradeReport(params: {
     return null;
   }
 
+  const invalidatedLessonNumbers = [
+    ...new Set(
+      staleTaskIds
+        .map((tid) => UPGRADED_TASK_LESSON_MAP[tid])
+        .filter((lid): lid is number => typeof lid === 'number')
+    ),
+  ].sort((a, b) => a - b);
+
+  const reverifyClause =
+    invalidatedLessonNumbers.length > 0
+      ? ` Lesson${invalidatedLessonNumbers.length > 1 ? 's' : ''} ${invalidatedLessonNumbers.join(' & ')} ${invalidatedLessonNumbers.length > 1 ? 'were' : 'was'} reopened until you compile and verify the upgraded step${invalidatedLessonNumbers.length > 1 ? 's' : ''} with rustc.`
+      : '';
+
   const shiftedSummary =
     migratedLessonIds.length > 0
-      ? `Your existing IEEE 754 progress was safely shifted to Lessons ${migratedLessonIds.join(', ')} so new Track II bridge Lessons 9–10 fit cleanly ahead of them.`
-      : 'The curriculum has been upgraded to 3 tracks with `let` shadowing in Lesson 1, new bit-level bridge Lessons 9–10, and upgraded guided steps.';
+      ? `Your existing IEEE 754 progress was safely shifted to Lessons ${migratedLessonIds.join(', ')} so new Track II bridge Lessons 9–10 fit ahead of them.${reverifyClause}`
+      : `The curriculum has been upgraded to 3 tracks with \`let\` shadowing in Lesson 1, new bit-level bridge Lessons 9–10, and upgraded guided steps.${reverifyClause}`;
 
   return {
     fromVersion,
@@ -333,8 +368,8 @@ export function buildPersonalizedUpgradeReport(params: {
     detectedAt: new Date().toISOString(),
     headline:
       migratedLessonIds.length > 0
-        ? `Curriculum upgraded to ${CURRICULUM_VERSION_LABEL} · Progress migrated safely`
-        : `Curriculum upgraded to ${CURRICULUM_VERSION_LABEL}`,
+        ? `Curriculum upgraded to ${CURRICULUM_VERSION_LABEL} · Re-verification required`
+        : `Curriculum upgraded to ${CURRICULUM_VERSION_LABEL} · Verify new concepts`,
     summary: shiftedSummary,
     migratedLessonIds: [...migratedLessonIds],
     recommendations,
@@ -344,11 +379,14 @@ export function buildPersonalizedUpgradeReport(params: {
 /**
  * Pure migration engine for both browser localStorage snapshots and imported JSON backups.
  * Resolves immutable slugs when present, safely shifts legacy v2 IEEE 754 IDs (9–12 -> 11–14),
- * and produces a targeted CurriculumUpgradeReport when returning learners have upgrades to review.
+ * strictly invalidates outdated completions on materially upgraded tasks so completion percentages
+ * remain 100% honest, and produces a targeted CurriculumUpgradeReport.
  */
 export function migrateProgressPayload(
-  rawSnapshot: MigratableProgressSnapshot
+  rawSnapshot: MigratableProgressSnapshot,
+  options?: { strictRevisionAudit?: boolean }
 ): ProgressMigrationOutcome {
+  const strictRevisionAudit = Boolean(options?.strictRevisionAudit);
   const fromVersion =
     typeof rawSnapshot.curriculumVersion === 'number' &&
     Number.isInteger(rawSnapshot.curriculumVersion) &&
@@ -408,7 +446,10 @@ export function migrateProgressPayload(
         (rawSnapshot.completedLessons ?? []).includes(oldId) ||
         rawSnapshot.activeLessonId === oldId ||
         (rawSnapshot.completedTaskIds ?? []).some((t) => t.startsWith(`l${oldId}-t`)) ||
-        Boolean(rawSnapshot.codeByLesson?.[oldId] && LEGACY_V2_IEEE_CODE_MARKERS.test(rawSnapshot.codeByLesson[oldId]));
+        Boolean(
+          rawSnapshot.codeByLesson?.[oldId] &&
+            LEGACY_V2_IEEE_CODE_MARKERS.test(rawSnapshot.codeByLesson[oldId])
+        );
       if (hadLesson) migratedLessonIdsSet.add(newId);
     }
   }
@@ -509,12 +550,88 @@ export function migrateProgressPayload(
     didShiftLegacyIeeeIds
   );
 
+  // 4. Strict invalidation of materially upgraded tasks whose prior pass occurred on an older revision
   const storedRevisions = rawSnapshot.lessonRevisionBySlug ?? {};
+  const staleTaskSet = new Set<string>(
+    (rawSnapshot.staleTaskIds ?? [])
+      .map((id) => (didShiftLegacyIeeeIds ? mapLegacyTaskId(id) : id))
+      .filter((id) => VALID_TASK_IDS.has(id))
+  );
+  const invalidatedTaskIds: string[] = [];
+
+  if (hasProgress) {
+    for (const [taskId, requiredRev] of Object.entries(UPGRADED_TASK_REVISIONS)) {
+      const parentLessonId = UPGRADED_TASK_LESSON_MAP[taskId];
+      const parentLesson = LESSON_BY_ID.get(parentLessonId);
+      if (!parentLesson) continue;
+
+      const prevRev =
+        storedRevisions[parentLesson.slug] ??
+        (fromVersion < CURRICULUM_VERSION ? 1 : parentLesson.contentRevision);
+      const ev = masteryStats?.taskMastery?.[taskId];
+      const verifiedAtRequiredRev = Boolean(
+        ev && ev.independence !== 'manual' && (ev.verifiedRevision ?? 0) >= requiredRev
+      );
+
+      if (verifiedAtRequiredRev) {
+        staleTaskSet.delete(taskId);
+        continue;
+      }
+
+      const hadPriorCompletion =
+        completedTaskIds.includes(taskId) || completedLessons.includes(parentLesson.id);
+
+      const shouldInvalidate =
+        hadPriorCompletion && (prevRev < requiredRev || strictRevisionAudit);
+
+      if (shouldInvalidate) {
+        staleTaskSet.add(taskId);
+        invalidatedTaskIds.push(taskId);
+        if (codeByTaskId && taskId in codeByTaskId) {
+          delete codeByTaskId[taskId];
+        }
+        if (codeByLesson) {
+          const upgradedTask = parentLesson.miniTasks.find((t) => t.id === taskId);
+          if (activeTaskByLesson?.[parentLesson.id]?.id === taskId && upgradedTask) {
+            codeByLesson[parentLesson.id] = upgradedTask.starterCode;
+          } else if (
+            taskId === 'l11-t1' &&
+            typeof codeByLesson[parentLesson.id] === 'string' &&
+            /\bexact_dyadic\b/.test(codeByLesson[parentLesson.id])
+          ) {
+            codeByLesson[parentLesson.id] = parentLesson.starterCode;
+          }
+        }
+      }
+    }
+  }
+
+  // Invariant: any task in staleTaskSet MUST NOT remain in completedTaskIds, and its parent lesson
+  // MUST NOT remain marked 100% completed in completedLessons until re-verified with rustc.
+  const staleTaskIds = [...staleTaskSet];
+  let didInvalidateStaleTasks = invalidatedTaskIds.length > 0;
+  if (staleTaskSet.size > 0) {
+    const prevTaskLen = completedTaskIds.length;
+    completedTaskIds = completedTaskIds.filter((id) => !staleTaskSet.has(id));
+    if (completedTaskIds.length !== prevTaskLen) didInvalidateStaleTasks = true;
+
+    const lessonsWithStaleTasks = new Set<number>();
+    for (const lesson of DEFAULT_LESSONS) {
+      if (lesson.miniTasks.some((t) => staleTaskSet.has(t.id))) {
+        lessonsWithStaleTasks.add(lesson.id);
+      }
+    }
+    const prevLessonLen = completedLessons.length;
+    completedLessons = completedLessons.filter((id) => !lessonsWithStaleTasks.has(id));
+    if (completedLessons.length !== prevLessonLen) didInvalidateStaleTasks = true;
+  }
+
   const upgradeReport = buildPersonalizedUpgradeReport({
     fromVersion,
     storedRevisions,
     completedLessons,
     completedTaskIds,
+    staleTaskIds,
     activeLessonId,
     migratedLessonIds,
     hasProgress,
@@ -527,6 +644,7 @@ export function migrateProgressPayload(
       activeLessonId,
       completedLessons,
       completedTaskIds,
+      staleTaskIds,
       ...(codeByLesson ? { codeByLesson } : {}),
       ...(codeByTaskId ? { codeByTaskId } : {}),
       ...(lastPassingCodeByTaskId ? { lastPassingCodeByTaskId } : {}),
@@ -539,7 +657,9 @@ export function migrateProgressPayload(
       ...(taskAttemptsById ? { taskAttemptsById } : {}),
     },
     didShiftLegacyIeeeIds,
+    didInvalidateStaleTasks,
     migratedLessonIds,
+    invalidatedTaskIds,
     upgradeReport,
   };
 }
@@ -548,6 +668,7 @@ export interface LocalStorageMigrationKeys {
   curriculumVersion: string;
   lessonRevisions: string;
   pendingUpgradeReport: string;
+  staleTaskIds: string;
   activeLessonId: string;
   completedLessons: string;
   completedTasks: string;
@@ -581,11 +702,31 @@ function writeJson(storage: StorageLike, key: string, value: unknown): void {
   }
 }
 
+function mergeUpgradeReports(
+  existing: CurriculumUpgradeReport | undefined,
+  incoming: CurriculumUpgradeReport | null
+): CurriculumUpgradeReport | null {
+  if (!incoming) return existing ?? null;
+  if (!existing || existing.manualPreview) return incoming;
+  const byId = new Map<string, CurriculumUpgradeRecommendation>();
+  for (const rec of existing.recommendations) byId.set(rec.id, rec);
+  for (const rec of incoming.recommendations) byId.set(rec.id, rec);
+  return {
+    ...incoming,
+    migratedLessonIds: [
+      ...new Set([...existing.migratedLessonIds, ...incoming.migratedLessonIds]),
+    ].sort((a, b) => a - b),
+    recommendations: [...byId.values()],
+  };
+}
+
 /**
  * Synchronous, idempotent localStorage migration executed once before React state hydrates.
- * - Brand-new users: stamps current version/revisions silently (no upgrade banner).
- * - Returning pre-v3 users: safely migrates legacy IEEE 754 IDs (9–12 -> 11–14) and stores
- *   a personalized `CurriculumUpgradeReport` in `pendingUpgradeReport`.
+ * - Brand-new users: stamps current version/revisions & empty `staleTaskIds` silently (no upgrade banner).
+ * - Returning pre-v3 users: safely shifts legacy IEEE 754 IDs (9–12 -> 11–14), revokes outdated
+ *   completions on upgraded tasks/lessons into `staleTaskIds`, and persists a live `CurriculumUpgradeReport`.
+ * - Returning v3 users who upgraded before strict re-verification audit existed: runs a one-time
+ *   `strictRevisionAudit` to revoke unverified pre-v3 completions and require real rustc proof.
  */
 export function runLocalStorageCurriculumMigration(
   storage: StorageLike,
@@ -593,13 +734,14 @@ export function runLocalStorageCurriculumMigration(
 ): CurriculumUpgradeReport | null {
   const storedVersion = readJson<number>(storage, keys.curriculumVersion);
   const storedRevisions = readJson<Record<string, number>>(storage, keys.lessonRevisions) ?? {};
+  const hasStaleAuditStamp = storage.getItem(keys.staleTaskIds) !== null;
 
   const hasRevisionDrift = DEFAULT_LESSONS.some(
     (lesson) => (storedRevisions[lesson.slug] ?? 0) < lesson.contentRevision
   );
 
-  // Fast path: already migrated to current version and current lesson revisions
-  if (storedVersion === CURRICULUM_VERSION && !hasRevisionDrift) {
+  // Fast path: already migrated to current version, current revisions, and strict audit completed
+  if (storedVersion === CURRICULUM_VERSION && !hasRevisionDrift && hasStaleAuditStamp) {
     return readJson<CurriculumUpgradeReport>(storage, keys.pendingUpgradeReport) ?? null;
   }
 
@@ -609,6 +751,7 @@ export function runLocalStorageCurriculumMigration(
     activeLessonId: readJson<number>(storage, keys.activeLessonId),
     completedLessons: readJson<number[]>(storage, keys.completedLessons),
     completedTaskIds: readJson<string[]>(storage, keys.completedTasks),
+    staleTaskIds: readJson<string[]>(storage, keys.staleTaskIds),
     codeByLesson: readJson<Record<number, string>>(storage, keys.codeByLesson),
     codeByTaskId: readJson<Record<string, string>>(storage, keys.codeByTaskId),
     lastPassingCodeByTaskId: readJson<Record<string, string>>(
@@ -636,7 +779,9 @@ export function runLocalStorageCurriculumMigration(
     taskAttemptsById: readJson<Record<string, number>>(storage, keys.taskAttemptsById),
   };
 
-  const outcome = migrateProgressPayload(snapshot);
+  // Run one-time strict audit if the browser upgraded to v3 before staleTaskIds enforcement existed
+  const strictRevisionAudit = !hasStaleAuditStamp && storedVersion === CURRICULUM_VERSION;
+  const outcome = migrateProgressPayload(snapshot, { strictRevisionAudit });
 
   if (outcome.didShiftLegacyIeeeIds) {
     if (outcome.migrated.activeLessonId !== undefined) {
@@ -682,15 +827,31 @@ export function runLocalStorageCurriculumMigration(
     if (outcome.migrated.taskAttemptsById) {
       writeJson(storage, keys.taskAttemptsById, outcome.migrated.taskAttemptsById);
     }
+  } else if (outcome.didInvalidateStaleTasks) {
+    if (outcome.migrated.completedLessons) {
+      writeJson(storage, keys.completedLessons, outcome.migrated.completedLessons);
+    }
+    if (outcome.migrated.completedTaskIds) {
+      writeJson(storage, keys.completedTasks, outcome.migrated.completedTaskIds);
+    }
+    if (outcome.migrated.codeByLesson) {
+      writeJson(storage, keys.codeByLesson, outcome.migrated.codeByLesson);
+    }
+    if (outcome.migrated.codeByTaskId) {
+      writeJson(storage, keys.codeByTaskId, outcome.migrated.codeByTaskId);
+    }
   }
 
+  writeJson(storage, keys.staleTaskIds, outcome.migrated.staleTaskIds ?? []);
   writeJson(storage, keys.curriculumVersion, CURRICULUM_VERSION);
   writeJson(storage, keys.lessonRevisions, CURRENT_LESSON_REVISIONS);
 
-  if (outcome.upgradeReport) {
-    writeJson(storage, keys.pendingUpgradeReport, outcome.upgradeReport);
-    return outcome.upgradeReport;
+  const existingReport = readJson<CurriculumUpgradeReport>(storage, keys.pendingUpgradeReport);
+  const mergedReport = mergeUpgradeReports(existingReport, outcome.upgradeReport);
+  if (mergedReport) {
+    writeJson(storage, keys.pendingUpgradeReport, mergedReport);
+    return mergedReport;
   }
 
-  return readJson<CurriculumUpgradeReport>(storage, keys.pendingUpgradeReport) ?? null;
+  return null;
 }

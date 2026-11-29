@@ -246,6 +246,8 @@ export interface TaskMasteryEvidence {
   attempts: number;
   hintsUsed: number;
   completedAt: number;
+  /** Curriculum lesson contentRevision at which this task was verified by rustc. */
+  verifiedRevision?: number;
 }
 
 export interface MasteryStats {
@@ -388,4 +390,20 @@ export interface CurriculumUpgradeReport {
   migratedLessonIds: number[];
   recommendations: CurriculumUpgradeRecommendation[];
   manualPreview?: boolean;
+}
+
+export type UpgradeItemStatus = 'pending' | 'in-progress' | 'verified';
+
+export interface ResolvedCurriculumUpgradeRecommendation extends CurriculumUpgradeRecommendation {
+  status: UpgradeItemStatus;
+  verified: boolean;
+  progressLabel: string;
+}
+
+export interface ReconciledUpgradeReport extends Omit<CurriculumUpgradeReport, 'recommendations'> {
+  recommendations: ResolvedCurriculumUpgradeRecommendation[];
+  totalCount: number;
+  verifiedCount: number;
+  remainingCount: number;
+  allSatisfied: boolean;
 }

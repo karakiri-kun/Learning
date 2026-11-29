@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Circle,
   Compass,
+  Lock,
 } from 'lucide-react';
 import {
   buildTaskConceptualNudge,
@@ -17,6 +18,7 @@ import type { LessonSpec, MasteryStats, MiniTask } from '../../types/workbench';
 interface LessonGuideTabProps {
   lesson: LessonSpec;
   completedTaskIds: string[];
+  staleTaskIds?: string[];
   activeTaskId: string | null;
   taskAttemptsById: Record<string, number>;
   syntaxHintUsedTaskIds: string[];
@@ -38,6 +40,7 @@ interface LessonGuideTabProps {
 export const LessonGuideTab = memo(function LessonGuideTab({
   lesson,
   completedTaskIds,
+  staleTaskIds = [],
   activeTaskId,
   taskAttemptsById,
   syntaxHintUsedTaskIds,
@@ -64,6 +67,9 @@ export const LessonGuideTab = memo(function LessonGuideTab({
 
   const completedInLesson = lesson.miniTasks.filter((t) =>
     completedTaskIds.includes(t.id)
+  ).length;
+  const staleInLessonCount = lesson.miniTasks.filter((t) =>
+    staleTaskIds.includes(t.id)
   ).length;
 
   const toggleNudge = (taskId: string) => {
@@ -248,14 +254,22 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           >
             04. Progressive Practice Tasks
           </h2>
-          <span className="text-xs font-mono tabular-nums text-[#8B92A0]">
-            {completedInLesson}/{lesson.miniTasks.length} done
+          <span className="text-xs font-mono tabular-nums text-[#8B92A0] flex items-center gap-1.5">
+            <span>
+              {completedInLesson}/{lesson.miniTasks.length} done
+            </span>
+            {staleInLessonCount > 0 && (
+              <span className="text-amber-300">
+                · {staleInLessonCount} needs v3 rustc pass
+              </span>
+            )}
           </span>
         </div>
 
         <div className="space-y-3">
           {lesson.miniTasks.map((task) => {
-            const isDone = completedTaskIds.includes(task.id);
+            const isStale = staleTaskIds.includes(task.id);
+            const isDone = !isStale && completedTaskIds.includes(task.id);
             const isLoaded = activeTaskId === task.id;
             const hintStage = hintStageByTaskId[task.id] ?? 0;
             const taskAttempts = taskAttemptsById[task.id] ?? 0;
@@ -265,10 +279,16 @@ export const LessonGuideTab = memo(function LessonGuideTab({
             return (
               <div
                 key={task.id}
+                data-testid={`task-card-${task.id}`}
+                data-stale={isStale ? 'true' : 'false'}
                 className={`p-3.5 rounded-md border transition-colors ${
-                  isLoaded
-                    ? 'bg-[#1D2028] border-[#E05A2B]/60'
-                    : 'bg-[#1A1C22] border-[#292D36]'
+                  isStale
+                    ? isLoaded
+                      ? 'bg-[#211C16] border-[#E05A2B]/80'
+                      : 'bg-[#1D1914] border-amber-500/50'
+                    : isLoaded
+                      ? 'bg-[#1D2028] border-[#E05A2B]/60'
+                      : 'bg-[#1A1C22] border-[#292D36]'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -287,6 +307,14 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                       >
                         {task.level}
                       </span>
+                      {isStale && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-amber-300 font-semibold">
+                            Updated in v3 · Needs rustc pass
+                          </span>
+                        </>
+                      )}
                       {isLoaded && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -319,23 +347,33 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                     </h3>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onToggleTaskComplete(task.id)}
-                    aria-label={
-                      isDone
-                        ? `Mark "${task.title}" incomplete`
-                        : `Mark "${task.title}" complete`
-                    }
-                    aria-pressed={isDone}
-                    className="p-1 text-[#9CA3AF] hover:text-emerald-400 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded"
-                  >
-                    {isDone ? (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    ) : (
-                      <Circle className="w-4 h-4" />
-                    )}
-                  </button>
+                  {isStale ? (
+                    <span
+                      title="Compile & pass this updated v3 step with rustc — manual check-off is locked"
+                      aria-label={`"${task.title}" requires rustc verification for v3 update`}
+                      className="p-1 text-amber-400/90 shrink-0 rounded"
+                    >
+                      <Lock className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onToggleTaskComplete(task.id)}
+                      aria-label={
+                        isDone
+                          ? `Mark "${task.title}" incomplete`
+                          : `Mark "${task.title}" complete`
+                      }
+                      aria-pressed={isDone}
+                      className="p-1 text-[#9CA3AF] hover:text-emerald-400 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded"
+                    >
+                      {isDone ? (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      ) : (
+                        <Circle className="w-4 h-4" />
+                      )}
+                    </button>
+                  )}
                 </div>
 
                 <p className="mt-1.5 text-[13px] leading-relaxed text-[#B8BECB]">
@@ -355,7 +393,9 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                     className={`tactile-surface px-3 py-1.5 text-xs font-medium rounded-[4px] border flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
                       justLoadedKey === task.id
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/45'
-                        : 'bg-[#252932] hover:bg-[#303542] text-[#F3F4F6] border-[#363B47]'
+                        : isStale
+                          ? 'bg-[#2B2118] hover:bg-[#E05A2B] text-amber-100 hover:text-white border-amber-500/45 hover:border-[#E05A2B]'
+                          : 'bg-[#252932] hover:bg-[#303542] text-[#F3F4F6] border-[#363B47]'
                     }`}
                   >
                     {justLoadedKey === task.id ? (
@@ -365,7 +405,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                       </>
                     ) : (
                       <>
-                        <span>Load into Editor</span>
+                        <span>{isStale ? 'Load Updated v3 Step' : 'Load into Editor'}</span>
                         <ArrowRight className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
                       </>
                     )}

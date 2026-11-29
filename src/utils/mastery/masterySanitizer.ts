@@ -161,11 +161,13 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
       const independence = VALID_INDEPENDENCE.has(rec.independence as TaskIndependenceLevel)
         ? (rec.independence as TaskIndependenceLevel)
         : 'manual';
+      const verifiedRevision = clampInt(rec.verifiedRevision, 100);
       taskMastery[taskId.trim().slice(0, 48)] = {
         independence,
         attempts: clampInt(rec.attempts, 500),
         hintsUsed: clampInt(rec.hintsUsed, 50),
         completedAt: clampTs(rec.completedAt) ?? 0,
+        ...(verifiedRevision > 0 ? { verifiedRevision } : {}),
       };
     }
   }

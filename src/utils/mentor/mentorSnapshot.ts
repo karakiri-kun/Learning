@@ -90,6 +90,7 @@ export interface MentorLearnerSnapshot {
   independentTaskCount: number;
   hintAssistedTaskCount: number;
   unverifiedCompletedLessons: number[];
+  staleTaskIds?: string[];
   predictTotalAnswered: number;
   predictAccuracyPct: number | null;
   dueMissedCount: number;
@@ -144,6 +145,7 @@ export function buildMentorLearnerSnapshot(params: {
   activeLesson: LessonSpec;
   completedLessons: readonly number[];
   completedTaskIds: readonly string[];
+  staleTaskIds?: readonly string[];
   activeTaskSpec: ActiveTaskSpecContext | null;
   activeDrill: ActiveDrillContext | null;
   taskAttemptsById: Record<string, number>;
@@ -160,6 +162,7 @@ export function buildMentorLearnerSnapshot(params: {
     activeLesson,
     completedLessons,
     completedTaskIds,
+    staleTaskIds = [],
     activeTaskSpec,
     activeDrill,
     taskAttemptsById,
@@ -276,6 +279,7 @@ export function buildMentorLearnerSnapshot(params: {
     activeLessonId: activeLesson.id,
     completedLessons,
     completedTaskIds,
+    staleTaskIds,
     errorCountsByLesson,
     masteryStats,
     now,
@@ -316,6 +320,7 @@ export function buildMentorLearnerSnapshot(params: {
     independentTaskCount,
     hintAssistedTaskCount,
     unverifiedCompletedLessons,
+    ...(staleTaskIds.length > 0 ? { staleTaskIds: [...staleTaskIds] } : {}),
     predictTotalAnswered: masteryStats.totalAnswered,
     predictAccuracyPct,
     dueMissedCount,
@@ -352,6 +357,17 @@ export function computeMentorNudge(snapshot: MentorLearnerSnapshot): MentorNudge
     };
   }
 
+  if (snapshot.staleTaskIds && snapshot.staleTaskIds.length > 0) {
+    const count = snapshot.staleTaskIds.length;
+    return {
+      id: `reverify-v3:${snapshot.staleTaskIds.join(',')}`,
+      tone: 'focus',
+      headline: `${count} upgraded v3 ${count === 1 ? 'step needs' : 'steps need'} rustc proof`,
+      detail: `Re-verify ${snapshot.staleTaskIds.join(', ')} with rustc to confirm you truly understand the new curriculum concepts.`,
+      prompt: `Walk me through what changed in the upgraded v3 task${count === 1 ? '' : 's'} (${snapshot.staleTaskIds.join(', ')}) and test my mental model before I compile.`,
+    };
+  }
+
   if (snapshot.dueMissedCount > 0) {
     return {
       id: `due-missed:${snapshot.dueMissedCount}`,
@@ -385,6 +401,7 @@ export function computeMentorNudge(snapshot: MentorLearnerSnapshot): MentorNudge
   }
 
   if (
+    (!snapshot.staleTaskIds || snapshot.staleTaskIds.length === 0) &&
     snapshot.completedLessonIds.length >= snapshot.totalLessons &&
     (snapshot.bestSprintPct === null || snapshot.bestSprintPct < 90)
   ) {

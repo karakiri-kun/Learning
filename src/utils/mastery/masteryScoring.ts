@@ -111,6 +111,13 @@ export function recordTaskCompletionEvidence(
       ? existing.independence
       : evidence.independence;
 
+  const nextVerifiedRevision =
+    evidence.independence !== 'manual' &&
+    typeof evidence.verifiedRevision === 'number' &&
+    evidence.verifiedRevision > 0
+      ? Math.max(existing?.verifiedRevision ?? 0, Math.floor(evidence.verifiedRevision))
+      : existing?.verifiedRevision;
+
   const nextTaskMastery: Record<string, TaskMasteryEvidence> = {
     ...prevMap,
     [taskId]: {
@@ -121,6 +128,7 @@ export function recordTaskCompletionEvidence(
           ? 0
           : Math.max(existing?.hintsUsed ?? 0, evidence.hintsUsed),
       completedAt: evidence.completedAt,
+      ...(nextVerifiedRevision !== undefined ? { verifiedRevision: nextVerifiedRevision } : {}),
     },
   };
 

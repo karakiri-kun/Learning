@@ -18,10 +18,15 @@ interface UseWorkbenchNavigationParams {
   activeLesson: LessonSpec;
   completedLessons: number[];
   completedTaskIds: string[];
+  staleTaskIds: string[];
   errorCountsByLesson: Record<number, Record<string, number>>;
   masteryStats: MasteryStats;
   onSelectLesson: (id: number) => void;
-  onLoadTaskForLesson: (task: MiniTask, targetLessonId?: number) => void;
+  onLoadTaskForLesson: (
+    task: MiniTask,
+    targetLessonId?: number,
+    options?: { forceStarter?: boolean }
+  ) => void;
   onLoadPracticeCode: (code: string, title: string) => void;
   onCallTutor: (mode: 'scratch-challenge' | 'fix-bug' | 'check-code', config?: DrillConfig) => void;
   onClearTutorAndQuirkErrors: () => void;
@@ -32,6 +37,7 @@ export function useWorkbenchNavigation({
   activeLesson,
   completedLessons,
   completedTaskIds,
+  staleTaskIds,
   errorCountsByLesson,
   masteryStats,
   onSelectLesson,
@@ -99,6 +105,7 @@ export function useWorkbenchNavigation({
         activeLessonId: activeLesson.id,
         completedLessons,
         completedTaskIds,
+        staleTaskIds,
         errorCountsByLesson,
         masteryStats,
       }),
@@ -106,6 +113,7 @@ export function useWorkbenchNavigation({
       activeLesson.id,
       completedLessons,
       completedTaskIds,
+      staleTaskIds,
       errorCountsByLesson,
       masteryStats,
     ]
@@ -113,6 +121,25 @@ export function useWorkbenchNavigation({
 
   const handleExecuteNextBestAction = useCallback(
     (action: NextBestAction) => {
+      if (action.kind === 'reverify-upgraded-task') {
+        const targetLesson =
+          DEFAULT_LESSONS.find((l) => l.id === action.lessonId) ?? activeLesson;
+        const targetTask = action.taskId
+          ? targetLesson.miniTasks.find((t) => t.id === action.taskId)
+          : targetLesson.miniTasks[0];
+        if (targetTask) {
+          onLoadTaskForLesson(targetTask, targetLesson.id, { forceStarter: true });
+          setLeftPaneTab('lesson');
+          return;
+        }
+        if (targetLesson.id !== activeLesson.id) {
+          onSelectLesson(targetLesson.id);
+        }
+        setLeftPaneTab('lesson');
+        setMobilePane('lesson');
+        return;
+      }
+
       if (action.kind === 'review-missed') {
         setLeftPaneTab('mastery');
         setMobilePane('lesson');

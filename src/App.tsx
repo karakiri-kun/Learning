@@ -45,6 +45,8 @@ function WorkbenchShell() {
   const {
     totalLessons,
     completedLessonsCount,
+    pendingUpgradeCount,
+    onOpenUpgradeChecklist,
     isMentorOpen,
     isDesktop,
     mobilePane,
@@ -84,6 +86,8 @@ function WorkbenchShell() {
       <TopBar
         totalLessons={totalLessons}
         completedCount={completedLessonsCount}
+        pendingUpgradeCount={pendingUpgradeCount}
+        onOpenUpgradeChecklist={onOpenUpgradeChecklist}
         isMentorOpen={isMentorOpen}
         onToggleMentor={handleToggleMentor}
         onOpenRulesModal={handleOpenRulesModal}

@@ -23,26 +23,43 @@ export function toggleLessonInList(completedLessons: number[], lessonId: number)
 export function computeTaskAndLessonCompletion(params: {
   completedTaskIds: string[];
   completedLessons: number[];
+  staleTaskIds?: string[];
   activeLesson: LessonSpec;
   passedTaskId: string;
 }): {
   nextTaskIds: string[];
   nextCompletedLessons: number[];
+  nextStaleTaskIds: string[];
   lessonNewlyCompleted: boolean;
 } {
-  const { completedTaskIds, completedLessons, activeLesson, passedTaskId } = params;
+  const {
+    completedTaskIds,
+    completedLessons,
+    staleTaskIds = [],
+    activeLesson,
+    passedTaskId,
+  } = params;
   const nextTaskIds = completedTaskIds.includes(passedTaskId)
     ? completedTaskIds
     : [...completedTaskIds, passedTaskId];
 
-  const allStepsPassed = activeLesson.miniTasks.every((t) => nextTaskIds.includes(t.id));
+  const nextStaleTaskIds = staleTaskIds.includes(passedTaskId)
+    ? staleTaskIds.filter((id) => id !== passedTaskId)
+    : staleTaskIds;
+
+  const hasRemainingStaleInLesson = activeLesson.miniTasks.some((t) =>
+    nextStaleTaskIds.includes(t.id)
+  );
+  const allStepsPassed =
+    !hasRemainingStaleInLesson &&
+    activeLesson.miniTasks.every((t) => nextTaskIds.includes(t.id));
   const alreadyDone = completedLessons.includes(activeLesson.id);
   const lessonNewlyCompleted = allStepsPassed && !alreadyDone;
   const nextCompletedLessons = lessonNewlyCompleted
     ? [...completedLessons, activeLesson.id]
     : completedLessons;
 
-  return { nextTaskIds, nextCompletedLessons, lessonNewlyCompleted };
+  return { nextTaskIds, nextCompletedLessons, nextStaleTaskIds, lessonNewlyCompleted };
 }
 
 /**
@@ -57,6 +74,7 @@ export function normalizeImportedBackupState(
     activeLessonId: backup.activeLessonId,
     completedLessons: backup.completedLessons,
     completedTaskIds: backup.completedTaskIds,
+    staleTaskIds: backup.staleTaskIds ?? [],
     codeByLesson: backup.codeByLesson,
     codeByTaskId: backup.codeByTaskId ?? {},
     lastPassingCodeByTaskId: backup.lastPassingCodeByTaskId ?? {},

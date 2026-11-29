@@ -21,6 +21,7 @@ export const STORAGE_KEYS = {
   curriculumVersion: 'rbw.curriculumVersion.v1',
   lessonRevisions: 'rbw.lessonRevisions.v1',
   pendingUpgradeReport: 'rbw.pendingUpgradeReport.v1',
+  staleTaskIds: 'rbw.staleTaskIds.v1',
 } as const;
 
 export function buildInitialCodeMap(): Record<number, string> {

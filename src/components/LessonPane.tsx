@@ -11,6 +11,7 @@ import {
   Layers,
   Maximize2,
   MessageSquare,
+  RotateCcw,
   Target,
 } from 'lucide-react';
 import { useLessonPaneState } from '../context/WorkbenchContext';
@@ -41,6 +42,7 @@ export const LessonPane = memo(function LessonPane() {
     customNote,
     isLessonCompleted,
     completedTaskIds,
+    staleTaskIds,
     activeTaskId,
     modifiedLessonIds,
     errorCountsByLesson,
@@ -62,6 +64,8 @@ export const LessonPane = memo(function LessonPane() {
     onExecuteNextBestAction,
     onSyntaxHintRevealed,
     upgradeReport,
+    isUpgradeBannerMinimized,
+    onToggleMinimizeUpgradeBanner,
     onApplyUpgradeRecommendation,
     onDismissUpgradeReport,
     onOpenWhatsNewReport,
@@ -121,6 +125,8 @@ export const LessonPane = memo(function LessonPane() {
     activeLessonIndex >= 0 && activeLessonIndex < lessons.length - 1
       ? lessons[activeLessonIndex + 1]
       : null;
+  const staleTasksInActiveLesson = lesson.miniTasks.filter((t) => staleTaskIds.includes(t.id));
+  const lessonNeedsReverify = staleTasksInActiveLesson.length > 0;
 
   return (
     <aside
@@ -301,23 +307,39 @@ export const LessonPane = memo(function LessonPane() {
               </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => onToggleLessonComplete(lesson.id)}
-              aria-pressed={isLessonCompleted}
-              className={`text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 px-2 py-1 rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-                isLessonCompleted
-                  ? 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15'
-                  : 'text-[#9CA3AF] hover:text-[#ECEEF2] hover:bg-[#22252C]'
-              }`}
-            >
-              {isLessonCompleted ? (
-                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <Circle className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-              <span>{isLessonCompleted ? 'Completed' : 'Mark Complete'}</span>
-            </button>
+            {lessonNeedsReverify ? (
+              <button
+                type="button"
+                data-testid="lesson-reverify-badge"
+                onClick={() => {
+                  setActiveSubTab('guide');
+                  handleLoadTaskClick(staleTasksInActiveLesson[0]);
+                }}
+                title={`Lesson ${lesson.id} has updated v3 requirements — compile Step ${staleTasksInActiveLesson[0].stepNumber} with rustc to restore completion`}
+                className="text-xs font-semibold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 px-2 py-1 rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Re-verify v3</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onToggleLessonComplete(lesson.id)}
+                aria-pressed={isLessonCompleted}
+                className={`text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 px-2 py-1 rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                  isLessonCompleted
+                    ? 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15'
+                    : 'text-[#9CA3AF] hover:text-[#ECEEF2] hover:bg-[#22252C]'
+                }`}
+              >
+                {isLessonCompleted ? (
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Circle className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
+                <span>{isLessonCompleted ? 'Completed' : 'Mark Complete'}</span>
+              </button>
+            )}
           </div>
 
           <h1 className="text-lg font-semibold text-[#F5F7FA] tracking-tight leading-snug">
@@ -408,6 +430,8 @@ export const LessonPane = memo(function LessonPane() {
           {upgradeReport && (paneTab === 'lesson' || paneTab === 'courses') && (
             <CurriculumUpgradeBanner
               report={upgradeReport}
+              isMinimized={isUpgradeBannerMinimized}
+              onToggleMinimize={onToggleMinimizeUpgradeBanner}
               onApplyRecommendation={onApplyUpgradeRecommendation}
               onDismiss={onDismissUpgradeReport}
             />
@@ -419,6 +443,7 @@ export const LessonPane = memo(function LessonPane() {
               lessons={lessons}
               completedLessons={completedLessons}
               completedTaskIds={completedTaskIds}
+              staleTaskIds={staleTaskIds}
               modifiedLessonIds={modifiedLessonIds}
               errorCountsByLesson={errorCountsByLesson}
               onSelectLessonFromList={handleSelectLessonFromList}
@@ -436,6 +461,7 @@ export const LessonPane = memo(function LessonPane() {
               key={lesson.id}
               lesson={lesson}
               completedTaskIds={completedTaskIds}
+              staleTaskIds={staleTaskIds}
               activeTaskId={activeTaskId}
               taskAttemptsById={taskAttemptsById}
               syntaxHintUsedTaskIds={syntaxHintUsedTaskIds}

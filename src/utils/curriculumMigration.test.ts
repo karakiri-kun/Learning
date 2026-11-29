@@ -6,6 +6,7 @@ import {
   CURRICULUM_VERSION,
   CURRENT_LESSON_REVISIONS,
   buildWhatsNewCatalogReport,
+  reconcileUpgradeReportWithProgress,
 } from '../data/curriculumManifest.ts';
 import {
   LESSON_BY_SLUG,
@@ -25,6 +26,13 @@ import {
   buildBackupCurriculumMetadata,
   validateProgressBackup,
 } from './progressBackup.ts';
+import { computeTaskAndLessonCompletion } from './progressState.ts';
+import { computeNextBestAction } from './learningCompass.ts';
+import {
+  buildMentorLearnerSnapshot,
+  computeMentorNudge,
+} from './mentor/mentorSnapshot.ts';
+import { DEFAULT_MASTERY_STATS } from './masteryEngine.ts';
 import { STORAGE_KEYS } from '../hooks/progress/storageKeys.ts';
 
 function createMemoryStorage(initial: Record<string, unknown> = {}): StorageLike & {
@@ -93,7 +101,7 @@ test('CURRICULUM_BUNDLES co-locates lessons, verifiers, mastery questions, and d
   assert.equal(MASTERY_PREDICT_BANK.length, bundleQuestionCount);
 });
 
-test('Brand-new localStorage stamps curriculum v3 silently without showing an upgrade banner', () => {
+test('Brand-new localStorage stamps curriculum v3 silently with empty staleTaskIds and no banner', () => {
   const storage = createMemoryStorage();
   const report = runLocalStorageCurriculumMigration(storage, STORAGE_KEYS);
   assert.equal(report, null);
@@ -101,10 +109,11 @@ test('Brand-new localStorage stamps curriculum v3 silently without showing an up
   const dumped = storage.dump();
   assert.equal(dumped[STORAGE_KEYS.curriculumVersion], CURRICULUM_VERSION);
   assert.deepEqual(dumped[STORAGE_KEYS.lessonRevisions], CURRENT_LESSON_REVISIONS);
+  assert.deepEqual(dumped[STORAGE_KEYS.staleTaskIds], []);
   assert.equal(dumped[STORAGE_KEYS.pendingUpgradeReport], undefined);
 });
 
-test('Returning v2 learner with legacy IEEE 754 IDs (9..12) is safely shifted to 11..14, is idempotent, and receives targeted redo recommendations', () => {
+test('Returning v2 learner has IEEE 754 IDs shifted AND materially upgraded tasks/lessons revoked until re-verified with rustc', () => {
   const legacyStorage = createMemoryStorage({
     [STORAGE_KEYS.activeLessonId]: 10,
     [STORAGE_KEYS.completedLessons]: [1, 8, 9],
@@ -115,6 +124,7 @@ test('Returning v2 learner with legacy IEEE 754 IDs (9..12) is safely shifted to
       10: 'fn main() { let biased_e: u32 = (6.5_f32.to_bits() >> 23) & 0xff; println!("{biased_e}"); }',
     },
     [STORAGE_KEYS.codeByTaskId]: {
+      'l1-t3': 'fn main() { let old_bool = true && true; println!("{old_bool}"); }',
       'l9-t1': 'fn main() { let exact_dyadic = true; println!("{exact_dyadic}"); }',
       'l10-t1': 'fn main() { let biased_e = 129; println!("{biased_e}"); }',
     },
@@ -154,34 +164,82 @@ test('Returning v2 learner with legacy IEEE 754 IDs (9..12) is safely shifted to
 
   const dumped = legacyStorage.dump();
   assert.equal(dumped[STORAGE_KEYS.activeLessonId], 12);
-  assert.deepEqual(dumped[STORAGE_KEYS.completedLessons], [1, 8, 11]);
+
+  // Strict revocation: Lesson 1 and Lesson 11 are NO LONGER marked 100% completed!
+  assert.deepEqual(dumped[STORAGE_KEYS.completedLessons], [8]);
+  // l1-t3 and l11-t1 are revoked from completedTasks and placed in staleTaskIds
   assert.deepEqual(dumped[STORAGE_KEYS.completedTasks], [
     'l1-t1',
     'l1-t2',
-    'l1-t3',
-    'l11-t1',
     'l11-t2',
     'l12-t1',
   ]);
+  assert.deepEqual(dumped[STORAGE_KEYS.staleTaskIds], ['l1-t3', 'l11-t1']);
 
   const migratedCodeByLesson = dumped[STORAGE_KEYS.codeByLesson] as Record<string, string>;
-  assert.ok(migratedCodeByLesson['11'].includes('exact_dyadic'));
+  // Lesson 11 was active on invalidated l11-t1 -> reset to fresh v3 starter code (quantum/ULP)
+  assert.ok(!migratedCodeByLesson['11'].includes('exact_dyadic'));
   assert.ok(migratedCodeByLesson['12'].includes('biased_e'));
   // Newly inserted Lessons 9 & 10 receive clean starter code, never leftover IEEE 754 code
   assert.ok(!migratedCodeByLesson['9'].includes('exact_dyadic'));
   assert.ok(!migratedCodeByLesson['10'].includes('biased_e'));
 
+  // Stale task code snapshots are cleared so user gets fresh v3 starter code
   const migratedCodeByTask = dumped[STORAGE_KEYS.codeByTaskId] as Record<string, string>;
-  assert.ok(migratedCodeByTask['l11-t1'].includes('exact_dyadic'));
+  assert.equal(migratedCodeByTask['l1-t3'], undefined);
+  assert.equal(migratedCodeByTask['l11-t1'], undefined);
   assert.ok(migratedCodeByTask['l12-t1'].includes('biased_e'));
   assert.equal(migratedCodeByTask['l9-t1'], undefined);
 
-  // Idempotency: running migration a second time MUST NOT shift 11..12 again!
+  // Idempotency: running migration a second time MUST NOT shift 11..12 again or lose staleTaskIds!
   const secondReport = runLocalStorageCurriculumMigration(legacyStorage, STORAGE_KEYS);
   assert.deepEqual(secondReport?.migratedLessonIds, [11, 12]);
   const dumpedAgain = legacyStorage.dump();
   assert.equal(dumpedAgain[STORAGE_KEYS.activeLessonId], 12);
-  assert.deepEqual(dumpedAgain[STORAGE_KEYS.completedLessons], [1, 8, 11]);
+  assert.deepEqual(dumpedAgain[STORAGE_KEYS.completedLessons], [8]);
+  assert.deepEqual(dumpedAgain[STORAGE_KEYS.staleTaskIds], ['l1-t3', 'l11-t1']);
+});
+
+test('One-time strictRevisionAudit catches browsers that already migrated to v3 before strict revocation shipped', () => {
+  const preAuditV3Storage = createMemoryStorage({
+    [STORAGE_KEYS.curriculumVersion]: CURRICULUM_VERSION,
+    [STORAGE_KEYS.lessonRevisions]: CURRENT_LESSON_REVISIONS,
+    // Note: no STORAGE_KEYS.staleTaskIds stamped yet!
+    [STORAGE_KEYS.activeLessonId]: 1,
+    [STORAGE_KEYS.completedLessons]: [1, 8, 11],
+    [STORAGE_KEYS.completedTasks]: ['l1-t1', 'l1-t2', 'l1-t3', 'l11-t1', 'l11-t2', 'l11-t3'],
+    [STORAGE_KEYS.masteryStats]: {
+      ...DEFAULT_MASTERY_STATS,
+      taskMastery: {
+        // l1-t3 passed without verifiedRevision: 2 (legacy)
+        'l1-t3': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000 },
+        // l11-t1 ALREADY verified at revision 2 with rustc -> must NOT be revoked!
+        'l11-t1': {
+          independence: 'independent',
+          attempts: 1,
+          hintsUsed: 0,
+          completedAt: 2000,
+          verifiedRevision: 2,
+        },
+      },
+    },
+  });
+
+  const auditReport = runLocalStorageCurriculumMigration(preAuditV3Storage, STORAGE_KEYS);
+  assert.ok(auditReport, 'Expected audit report when unverified pre-v3 completion was revoked');
+  assert.ok(auditReport.recommendations.some((r) => r.id === 'v3-l1-shadowing-redo'));
+  assert.ok(!auditReport.recommendations.some((r) => r.id === 'v3-l11-quantum-ulp-redo'));
+
+  const dumped = preAuditV3Storage.dump();
+  assert.deepEqual(dumped[STORAGE_KEYS.staleTaskIds], ['l1-t3']);
+  assert.deepEqual(dumped[STORAGE_KEYS.completedLessons], [8, 11]);
+  assert.deepEqual(dumped[STORAGE_KEYS.completedTasks], [
+    'l1-t1',
+    'l1-t2',
+    'l11-t1',
+    'l11-t2',
+    'l11-t3',
+  ]);
 });
 
 test('v3 learners working on new Track II bridge Lessons 9–10 are NEVER falsely shifted', () => {
@@ -198,17 +256,18 @@ test('v3 learners working on new Track II bridge Lessons 9–10 are NEVER falsel
   const outcome = migrateProgressPayload(v3BridgeSnapshot);
   assert.equal(outcome.didShiftLegacyIeeeIds, false);
   assert.equal(outcome.migrated.activeLessonId, 9);
-  assert.deepEqual(outcome.migrated.completedLessons, [1, 2, 9]);
+  assert.deepEqual(outcome.migrated.completedLessons, [2, 9]); // Lesson 1 revoked until l1-t3 verified
+  assert.deepEqual(outcome.migrated.staleTaskIds, ['l1-t3']);
 });
 
-test('validateProgressBackup supports both legacy v1 migration and slug-aware v2 round-trips', () => {
-  // 1) Legacy v1 backup with IEEE 754 progress under ID 9 shifts to 11 + emits upgradeReport
+test('validateProgressBackup enforces strict revocation on legacy v1 backups and preserves verified v2 round-trips', () => {
+  // 1) Legacy v1 backup with IEEE 754 progress under ID 9 shifts to 11 AND revokes stale upgraded tasks
   const legacyV1Json = JSON.stringify({
     schema: 'rust-workbench-progress.v1',
     exportedAt: '2026-01-01T00:00:00.000Z',
     activeLessonId: 9,
-    completedLessons: [1, 9],
-    completedTaskIds: ['l1-t3', 'l9-t1'],
+    completedLessons: [1, 8, 9],
+    completedTaskIds: ['l1-t1', 'l1-t3', 'l9-t1'],
     codeByLesson: {
       9: 'fn main() { let exact_dyadic = true; println!("{exact_dyadic}"); }',
     },
@@ -218,8 +277,9 @@ test('validateProgressBackup supports both legacy v1 migration and slug-aware v2
   assert.equal(importedV1.ok, true);
   if (importedV1.ok) {
     assert.equal(importedV1.data.activeLessonId, 11);
-    assert.deepEqual(importedV1.data.completedLessons, [1, 11]);
-    assert.deepEqual(importedV1.data.completedTaskIds, ['l1-t3', 'l11-t1']);
+    assert.deepEqual(importedV1.data.completedLessons, [8]);
+    assert.deepEqual(importedV1.data.completedTaskIds, ['l1-t1']);
+    assert.deepEqual(importedV1.data.staleTaskIds, ['l1-t3', 'l11-t1']);
     assert.ok(importedV1.data.upgradeReport);
     assert.deepEqual(importedV1.data.upgradeReport.migratedLessonIds, [11]);
   }
@@ -237,6 +297,7 @@ test('validateProgressBackup supports both legacy v1 migration and slug-aware v2
     activeLessonId: 11,
     completedLessons: [999], // intentionally wrong numeric ID to prove slug resolution wins
     completedTaskIds: ['l99-t9'],
+    staleTaskIds: [],
     codeByLesson: {},
     quirkHistoryByLesson: {},
   });
@@ -245,8 +306,154 @@ test('validateProgressBackup supports both legacy v1 migration and slug-aware v2
   if (importedV2.ok) {
     assert.deepEqual(importedV2.data.completedLessons, [1, 11]);
     assert.deepEqual(importedV2.data.completedTaskIds, ['l1-t3', 'l11-t1']);
+    assert.deepEqual(importedV2.data.staleTaskIds ?? [], []);
     assert.equal(importedV2.data.upgradeReport, undefined);
   }
+});
+
+test('reconcileUpgradeReportWithProgress rejects manual self-marks and only verifies real rustc passes', () => {
+  const catalog = { ...buildWhatsNewCatalogReport(), manualPreview: false };
+
+  // 1) Manual self-mark on l1-t3 & l9-t1..t3 MUST NOT count as verified with rustc!
+  const manualOnly = reconcileUpgradeReportWithProgress(catalog, {
+    completedLessons: [1, 9],
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3', 'l9-t1', 'l9-t2', 'l9-t3'],
+    staleTaskIds: ['l1-t3', 'l11-t1'],
+    masteryStats: {
+      ...DEFAULT_MASTERY_STATS,
+      taskMastery: {
+        'l1-t3': { independence: 'manual', attempts: 0, hintsUsed: 0, completedAt: 1000 },
+        'l9-t1': { independence: 'manual', attempts: 0, hintsUsed: 0, completedAt: 1000 },
+        'l9-t2': { independence: 'manual', attempts: 0, hintsUsed: 0, completedAt: 1000 },
+        'l9-t3': { independence: 'manual', attempts: 0, hintsUsed: 0, completedAt: 1000 },
+      },
+    },
+  });
+  assert.equal(manualOnly.verifiedCount, 0);
+  assert.equal(manualOnly.remainingCount, 4);
+  assert.equal(manualOnly.allSatisfied, false);
+
+  // 2) Partial rustc verification: l1-t3 passed at rev 2 + 1/3 steps of Lesson 9 passed
+  const partial = reconcileUpgradeReportWithProgress(catalog, {
+    completedLessons: [1],
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3', 'l9-t1'],
+    staleTaskIds: ['l11-t1'],
+    masteryStats: {
+      ...DEFAULT_MASTERY_STATS,
+      taskMastery: {
+        'l1-t3': {
+          independence: 'independent',
+          attempts: 1,
+          hintsUsed: 0,
+          completedAt: 1000,
+          verifiedRevision: 2,
+        },
+        'l9-t1': {
+          independence: 'independent',
+          attempts: 1,
+          hintsUsed: 0,
+          completedAt: 1000,
+          verifiedRevision: 1,
+        },
+      },
+    },
+  });
+  assert.equal(partial.verifiedCount, 1);
+  assert.equal(partial.remainingCount, 3);
+  assert.equal(partial.allSatisfied, false);
+  const l1Item = partial.recommendations.find((r) => r.id === 'v3-l1-shadowing-redo');
+  const l9Item = partial.recommendations.find((r) => r.id === 'v3-l9-new-bridge');
+  assert.equal(l1Item?.verified, true);
+  assert.equal(l1Item?.status, 'verified');
+  assert.equal(l9Item?.verified, false);
+  assert.equal(l9Item?.status, 'in-progress');
+  assert.equal(l9Item?.progressLabel, '1/3 steps verified');
+
+  // 3) Full rustc verification across all 4 recommendations flips allSatisfied to true
+  const allVerified = reconcileUpgradeReportWithProgress(catalog, {
+    completedLessons: [1, 9, 10, 11],
+    completedTaskIds: [
+      'l1-t3',
+      'l11-t1',
+      'l9-t1',
+      'l9-t2',
+      'l9-t3',
+      'l10-t1',
+      'l10-t2',
+      'l10-t3',
+    ],
+    staleTaskIds: [],
+    masteryStats: {
+      ...DEFAULT_MASTERY_STATS,
+      taskMastery: {
+        'l1-t3': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 2 },
+        'l11-t1': { independence: 'hint-assisted', attempts: 2, hintsUsed: 1, completedAt: 1000, verifiedRevision: 2 },
+        'l9-t1': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 1 },
+        'l9-t2': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 1 },
+        'l9-t3': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 1 },
+        'l10-t1': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 1 },
+        'l10-t2': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 1 },
+        'l10-t3': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 1 },
+      },
+    },
+  });
+  assert.equal(allVerified.verifiedCount, 4);
+  assert.equal(allVerified.remainingCount, 0);
+  assert.equal(allVerified.allSatisfied, true);
+});
+
+test('computeTaskAndLessonCompletion clears staleTaskIds on rustc pass and restores parent lesson completion', () => {
+  const lesson1 = DEFAULT_LESSONS.find((l) => l.id === 1)!;
+  const result = computeTaskAndLessonCompletion({
+    activeLesson: lesson1,
+    passedTaskId: 'l1-t3',
+    completedTaskIds: ['l1-t1', 'l1-t2'],
+    completedLessons: [8],
+    staleTaskIds: ['l1-t3', 'l11-t1'],
+  });
+  assert.deepEqual(result.nextStaleTaskIds, ['l11-t1']);
+  assert.equal(result.lessonNewlyCompleted, true);
+  assert.deepEqual(result.nextCompletedLessons, [8, 1]);
+  assert.ok(result.nextTaskIds.includes('l1-t3'));
+});
+
+test('Learning Compass and AI Mentor prioritize stale v3 re-verification and never celebrate false 100% completion', () => {
+  const compassAction = computeNextBestAction({
+    lessons: DEFAULT_LESSONS,
+    activeLessonId: 8,
+    completedLessons: [8],
+    completedTaskIds: ['l1-t1', 'l1-t2'],
+    staleTaskIds: ['l1-t3', 'l11-t1'],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    errorCountsByLesson: {},
+  });
+  assert.ok(compassAction);
+  assert.equal(compassAction.kind, 'reverify-upgraded-task');
+  assert.equal(compassAction.lessonId, 1);
+  assert.equal(compassAction.taskId, 'l1-t3');
+
+  // Even if all lessons somehow look complete, a stale task suppresses "all complete" celebration
+  const snapshot = buildMentorLearnerSnapshot({
+    lessons: DEFAULT_LESSONS,
+    activeLesson: DEFAULT_LESSONS[0],
+    completedLessons: DEFAULT_LESSONS.map((l) => l.id),
+    completedTaskIds: DEFAULT_LESSONS.flatMap((l) => l.miniTasks.map((t) => t.id)).filter(
+      (id) => id !== 'l1-t3'
+    ),
+    staleTaskIds: ['l1-t3'],
+    activeTaskSpec: null,
+    activeDrill: null,
+    taskAttemptsById: {},
+    syntaxHintUsedTaskIds: [],
+    errorCountsByLesson: {},
+    masteryStats: DEFAULT_MASTERY_STATS,
+    executeResult: null,
+    isOutputStale: false,
+  });
+  const mentorNudge = computeMentorNudge(snapshot);
+  assert.ok(mentorNudge);
+  assert.equal(mentorNudge.id, 'reverify-v3:l1-t3');
+  assert.match(mentorNudge.headline, /v3/i);
 });
 
 test('Upgraded Lesson 1 Step 3 (shadowing/bool) and What\'s New catalog work as designed', () => {

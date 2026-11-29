@@ -1,34 +1,52 @@
 import { Fragment, memo } from 'react';
-import { ArrowRight, RotateCcw, Sparkles, X } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
+  ShieldAlert,
+  Sparkles,
+  X,
+} from 'lucide-react';
 import type {
   CurriculumUpgradeRecommendation,
-  CurriculumUpgradeReport,
+  ReconciledUpgradeReport,
+  ResolvedCurriculumUpgradeRecommendation,
 } from '../../types/workbench';
 
 interface CurriculumUpgradeBannerProps {
-  report: CurriculumUpgradeReport;
+  report: ReconciledUpgradeReport;
+  isMinimized?: boolean;
+  onToggleMinimize?: () => void;
   onApplyRecommendation: (recommendation: CurriculumUpgradeRecommendation) => void;
   onDismiss: () => void;
 }
 
-function getKindBadge(kind: CurriculumUpgradeRecommendation['kind']): {
+function getKindBadge(rec: ResolvedCurriculumUpgradeRecommendation): {
   label: string;
   className: string;
 } {
-  if (kind === 'redo-step') {
+  if (rec.verified) {
     return {
-      label: 'Upgraded Step',
+      label: 'Verified',
+      className: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35',
+    };
+  }
+  if (rec.kind === 'redo-step') {
+    return {
+      label: 'Re-verify Step',
       className: 'bg-[#E05A2B]/15 text-[#F38C63] border-[#E05A2B]/35',
     };
   }
-  if (kind === 'new-lesson') {
+  if (rec.kind === 'new-lesson') {
     return {
       label: 'New Lesson',
       className: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
     };
   }
   return {
-    label: 'New Concept',
+    label: 'Updated Concept',
     className: 'bg-sky-500/15 text-sky-300 border-sky-500/35',
   };
 }
@@ -52,72 +70,210 @@ function renderInlineCodeText(text: string) {
 
 export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
   report,
+  isMinimized = false,
+  onToggleMinimize,
   onApplyRecommendation,
   onDismiss,
 }: CurriculumUpgradeBannerProps) {
-  return (
-    <section
-      data-testid="curriculum-upgrade-banner"
-      aria-label={report.headline}
-      className="rounded-md bg-[#1B1E26] border border-[#E05A2B]/40 p-3.5 space-y-3"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-[#F38C63]">
-            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{report.headline}</span>
-          </div>
-          <p className="text-xs leading-relaxed text-[#B4BAC6]">
-            {renderInlineCodeText(report.summary)}
-          </p>
+  const isMandatoryObligation = !report.manualPreview && !report.allSatisfied;
+  const canDismiss = Boolean(report.manualPreview || report.allSatisfied);
+  const progressPct =
+    report.totalCount > 0 ? Math.round((report.verifiedCount / report.totalCount) * 100) : 100;
+
+  // Compact persistent bar when minimized while unverified v3 obligations still remain
+  if (isMinimized && isMandatoryObligation) {
+    return (
+      <section
+        data-testid="curriculum-upgrade-minimized"
+        aria-label="Pending curriculum v3 verification checklist"
+        className="rounded-md bg-[#1E1A16] border border-amber-500/45 px-3 py-2 flex items-center justify-between gap-2"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+          <span className="text-xs font-medium text-[#F3F4F6] truncate">
+            v3 Check:{' '}
+            <span className="font-mono text-amber-300">
+              {report.verifiedCount}/{report.totalCount} verified
+            </span>
+            <span className="text-[11px] font-mono text-[#9CA3AF]">
+              {' '}
+              · {report.remainingCount} left
+            </span>
+          </span>
         </div>
 
         <button
           type="button"
-          onClick={onDismiss}
-          aria-label="Dismiss curriculum upgrade notice"
-          title="Dismiss"
-          className="p-1 rounded-[4px] text-[#8B92A0] hover:text-white hover:bg-[#262A34] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+          onClick={onToggleMinimize}
+          className="px-2 py-1 text-[11px] font-semibold rounded-[4px] bg-[#29231D] hover:bg-[#352C24] text-amber-200 border border-amber-500/35 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
         >
-          <X className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Show checklist</span>
+          <ChevronDown className="w-3 h-3" aria-hidden="true" />
         </button>
+      </section>
+    );
+  }
+
+  const isCompletedCelebration = !report.manualPreview && report.allSatisfied;
+
+  return (
+    <section
+      data-testid="curriculum-upgrade-banner"
+      aria-label={report.headline}
+      className={`rounded-md p-3.5 space-y-3 border ${
+        isCompletedCelebration
+          ? 'bg-[#161F1B] border-emerald-500/45'
+          : 'bg-[#1B1E26] border-[#E05A2B]/45'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 space-y-1 flex-1">
+          <div
+            className={`flex items-center gap-1.5 text-[11px] font-mono font-semibold ${
+              isCompletedCelebration ? 'text-emerald-400' : 'text-[#F38C63]'
+            }`}
+          >
+            {isCompletedCelebration ? (
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : isMandatoryObligation ? (
+              <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+            ) : (
+              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {isCompletedCelebration
+                ? 'All v3 curriculum updates verified with rustc'
+                : report.headline}
+            </span>
+          </div>
+          <p className="text-xs leading-relaxed text-[#B4BAC6]">
+            {isCompletedCelebration
+              ? 'Every upgraded v3 step and new Track II bridge lesson in your checklist has been compiled and verified with rustc.'
+              : renderInlineCodeText(report.summary)}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          {isMandatoryObligation && onToggleMinimize && (
+            <button
+              type="button"
+              onClick={onToggleMinimize}
+              aria-label="Minimize v3 verification checklist"
+              title="Minimize checklist (stays active until verified with rustc)"
+              className="px-2 py-1 rounded-[4px] text-[11px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#262A34] transition-colors flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            >
+              <span>Minimize</span>
+              <ChevronUp className="w-3 h-3" aria-hidden="true" />
+            </button>
+          )}
+          {canDismiss && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label={
+                isCompletedCelebration
+                  ? 'Clear completed upgrade checklist'
+                  : 'Close What is new preview'
+              }
+              title={isCompletedCelebration ? 'Done' : 'Close'}
+              className="p-1 rounded-[4px] text-[#8B92A0] hover:text-white hover:bg-[#262A34] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Live Verification Progress Bar */}
+      {report.totalCount > 0 && (
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] font-mono tabular-nums">
+            <span className={isCompletedCelebration ? 'text-emerald-400' : 'text-amber-300'}>
+              {report.verifiedCount}/{report.totalCount} verified with rustc
+            </span>
+            <span className="text-[#8B92A0]">
+              {report.remainingCount === 0
+                ? '100% proven'
+                : 'Clicking a button loads it — only rustc pass clears it'}
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-valuenow={progressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Curriculum v3 upgrade verification progress"
+            className="h-1.5 w-full rounded-full bg-[#111214] border border-[#24272E] overflow-hidden"
+          >
+            <div
+              className={`h-full transition-all duration-300 ${
+                report.allSatisfied ? 'bg-emerald-500' : 'bg-amber-400'
+              }`}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+      )}
 
       {report.recommendations.length > 0 && (
         <ul className="space-y-2">
           {report.recommendations.map((rec) => {
-            const badge = getKindBadge(rec.kind);
+            const badge = getKindBadge(rec);
             const isRedo = rec.kind === 'redo-step';
             return (
               <li
                 key={rec.id}
-                className="rounded bg-[#14161B] border border-[#262A34] p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                data-testid={`upgrade-item-${rec.id}`}
+                data-verified={rec.verified ? 'true' : 'false'}
+                className={`rounded p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border ${
+                  rec.verified
+                    ? 'bg-emerald-500/[0.04] border-emerald-500/30'
+                    : 'bg-[#14161B] border-[#262A34]'
+                }`}
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <span
-                      className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap ${badge.className}`}
+                      className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap inline-flex items-center gap-1 ${badge.className}`}
                     >
-                      {badge.label}
+                      {rec.verified && (
+                        <CheckCircle2 className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{badge.label}</span>
                     </span>
                     <span className="text-xs font-semibold text-[#F3F4F6]">{rec.title}</span>
                   </div>
                   <p className="text-[11.5px] leading-relaxed text-[#9CA3AF]">
                     {renderInlineCodeText(rec.reason)}
                   </p>
+                  <div
+                    className={`text-[11px] font-mono ${
+                      rec.verified
+                        ? 'text-emerald-400'
+                        : rec.status === 'in-progress'
+                          ? 'text-sky-300'
+                          : 'text-amber-300/90'
+                    }`}
+                  >
+                    Status: {rec.progressLabel}
+                  </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => onApplyRecommendation(rec)}
-                  className="px-2.5 py-1.5 text-[11.5px] font-semibold rounded-[4px] bg-[#242832] hover:bg-[#E05A2B] text-[#F3F4F6] hover:text-white border border-[#323846] hover:border-[#E05A2B] transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-center focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                  className={`px-2.5 py-1.5 text-[11.5px] font-semibold rounded-[4px] border transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-center focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                    rec.verified
+                      ? 'bg-[#1A2029] hover:bg-[#242B37] text-[#C4C9D4] hover:text-white border-[#2E3544]'
+                      : 'bg-[#242832] hover:bg-[#E05A2B] text-[#F3F4F6] hover:text-white border-[#323846] hover:border-[#E05A2B]'
+                  }`}
                 >
                   {isRedo ? (
                     <RotateCcw className="w-3 h-3 shrink-0" aria-hidden="true" />
                   ) : (
                     <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
                   )}
-                  <span>{rec.actionLabel}</span>
+                  <span>{rec.verified ? 'Revisit' : rec.actionLabel}</span>
                 </button>
               </li>
             );

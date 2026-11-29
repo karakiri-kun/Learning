@@ -1,9 +1,11 @@
 import { memo } from 'react';
-import { Compass, SlidersHorizontal } from 'lucide-react';
+import { Compass, ShieldAlert, SlidersHorizontal } from 'lucide-react';
 
 interface TopBarProps {
   totalLessons: number;
   completedCount: number;
+  pendingUpgradeCount?: number;
+  onOpenUpgradeChecklist?: () => void;
   isMentorOpen: boolean;
   onToggleMentor: () => void;
   onOpenRulesModal: () => void;
@@ -13,6 +15,8 @@ interface TopBarProps {
 export const TopBar = memo(function TopBar({
   totalLessons,
   completedCount,
+  pendingUpgradeCount = 0,
+  onOpenUpgradeChecklist,
   isMentorOpen,
   onToggleMentor,
   onOpenRulesModal,
@@ -31,7 +35,7 @@ export const TopBar = memo(function TopBar({
         </span>
       </div>
 
-      {/* Right Utility Zone: Progress Readout + AI Mentor + Rules Action */}
+      {/* Right Utility Zone: Progress Readout + Pending v3 Re-verify + AI Mentor + Rules Action */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0">
         <span
           className="hidden sm:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
@@ -39,6 +43,22 @@ export const TopBar = memo(function TopBar({
         >
           {completedCount}/{totalLessons} completed
         </span>
+
+        {pendingUpgradeCount > 0 && onOpenUpgradeChecklist && (
+          <button
+            type="button"
+            data-testid="topbar-upgrade-indicator"
+            onClick={onOpenUpgradeChecklist}
+            title="View pending curriculum v3 updates requiring rustc verification"
+            aria-label={`${pendingUpgradeCount} curriculum v3 updates require rustc verification`}
+            className="px-2 py-1 text-[11px] font-mono font-semibold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 rounded-[4px] whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+          >
+            <ShieldAlert className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>
+              {pendingUpgradeCount} v3 {pendingUpgradeCount === 1 ? 'update' : 'updates'}
+            </span>
+          </button>
+        )}
 
         <button
           type="button"

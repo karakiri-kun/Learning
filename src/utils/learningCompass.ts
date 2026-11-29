@@ -13,6 +13,7 @@ import type {
 
 export interface NextBestAction {
   kind:
+    | 'reverify-upgraded-task'
     | 'review-missed'
     | 'reinforce-skill'
     | 'verify-lesson-mastery'
@@ -34,20 +35,22 @@ export interface ComputeNextBestActionParams {
   activeLessonId: number;
   completedLessons: readonly number[];
   completedTaskIds: readonly string[];
+  staleTaskIds?: readonly string[];
   errorCountsByLesson: Record<number, Record<string, number>>;
   masteryStats: MasteryStats;
   now?: number;
 }
 
 /**
- * Synthesizes guided progress, compiler error patterns, spaced-repetition misses, and
- * recency/forgetting-decayed skill scores into a single prioritized "What should I do next?" action.
+ * Synthesizes upgraded-task re-verification obligations, guided progress, compiler error patterns,
+ * spaced-repetition misses, and recency/forgetting-decayed skill scores into a single prioritized action.
  */
 export function computeNextBestAction({
   lessons,
   activeLessonId,
   completedLessons,
   completedTaskIds,
+  staleTaskIds = [],
   errorCountsByLesson,
   masteryStats,
   now = Date.now(),
@@ -57,6 +60,36 @@ export function computeNextBestAction({
   const activeLesson = lessons.find((l) => l.id === activeLessonId) ?? lessons[0];
   const completedTaskSet = new Set(completedTaskIds);
   const completedLessonSet = new Set(completedLessons);
+  const staleTaskSet = new Set(staleTaskIds);
+
+  // 0. Upgraded v3 tasks requiring real rustc re-verification (prefer active lesson first)
+  if (staleTaskSet.size > 0) {
+    const activeStaleTask = activeLesson.miniTasks.find((t) => staleTaskSet.has(t.id));
+    if (activeStaleTask) {
+      return {
+        kind: 'reverify-upgraded-task',
+        label: `Re-verify Lesson ${activeLesson.id} · Step ${activeStaleTask.stepNumber} (Upgraded in v3)`,
+        detail: `"${activeStaleTask.title}" was upgraded — compile & pass with rustc to prove mastery and restore Lesson ${activeLesson.id}.`,
+        ctaLabel: `Verify Step ${activeStaleTask.stepNumber}`,
+        lessonId: activeLesson.id,
+        taskId: activeStaleTask.id,
+      };
+    }
+
+    for (const candidateLesson of lessons) {
+      const candidateTask = candidateLesson.miniTasks.find((t) => staleTaskSet.has(t.id));
+      if (candidateTask) {
+        return {
+          kind: 'reverify-upgraded-task',
+          label: `Re-verify Lesson ${candidateLesson.id} · Step ${candidateTask.stepNumber} (Upgraded in v3)`,
+          detail: `"${candidateTask.title}" changed in v3 — compile & pass with rustc to restore Lesson ${candidateLesson.id} completion.`,
+          ctaLabel: `Verify L${candidateLesson.id} Step ${candidateTask.stepNumber}`,
+          lessonId: candidateLesson.id,
+          taskId: candidateTask.id,
+        };
+      }
+    }
+  }
 
   // 1. Due spaced-repetition misses (waiting for 2-hit clearance)
   const missedIds = masteryStats.missedQuestionIds ?? [];

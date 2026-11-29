@@ -954,7 +954,7 @@ test('quirkCache, shouldVerifyQuirkWithRustc, coalesceTutorJob, clampPlaygroundO
       schema: 'rust-workbench-progress.v1',
       exportedAt: '2026-01-01T00:00:00.000Z',
       activeLessonId: 2,
-      completedLessons: [1, 99],
+      completedLessons: [1, 2, 99],
       completedTaskIds: ['l1-t1', 'invalid-id'],
       codeByLesson: { 1: 'fn main() {}' },
       quirkHistoryByLesson: {},
@@ -962,8 +962,9 @@ test('quirkCache, shouldVerifyQuirkWithRustc, coalesceTutorJob, clampPlaygroundO
   );
   assert.equal(validBackup.ok, true);
   if (validBackup.ok) {
-    assert.deepEqual(validBackup.data.completedLessons, [1]);
+    assert.deepEqual(validBackup.data.completedLessons, [2]);
     assert.deepEqual(validBackup.data.completedTaskIds, ['l1-t1']);
+    assert.deepEqual(validBackup.data.staleTaskIds, ['l1-t3']);
     assert.equal(validBackup.data.activeLessonId, 2);
   }
 

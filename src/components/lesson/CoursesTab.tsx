@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Circle, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle, RotateCcw, Sparkles } from 'lucide-react';
 import {
   CURRICULUM_TRACK_ORDER,
   getLessonTrack,
@@ -13,6 +13,7 @@ interface CoursesTabProps {
   lessons: LessonSpec[];
   completedLessons: number[];
   completedTaskIds: string[];
+  staleTaskIds?: string[];
   modifiedLessonIds?: ReadonlySet<number>;
   errorCountsByLesson: Record<number, Record<string, number>>;
   onSelectLessonFromList: (lessonId: number) => void;
@@ -49,6 +50,7 @@ export const CoursesTab = memo(function CoursesTab({
   lessons,
   completedLessons,
   completedTaskIds,
+  staleTaskIds = [],
   modifiedLessonIds,
   errorCountsByLesson,
   onSelectLessonFromList,
@@ -58,6 +60,12 @@ export const CoursesTab = memo(function CoursesTab({
   onOpenWhatsNew,
 }: CoursesTabProps) {
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
+
+  const staleLessonCount = useMemo(
+    () =>
+      lessons.filter((item) => item.miniTasks.some((t) => staleTaskIds.includes(t.id))).length,
+    [lessons, staleTaskIds]
+  );
 
   const totalPracticeTasks = useMemo(
     () => lessons.reduce((sum, item) => sum + item.miniTasks.length, 0),
@@ -111,8 +119,12 @@ export const CoursesTab = memo(function CoursesTab({
 
   const renderLessonCard = (item: LessonSpec) => {
     const isActive = item.id === lesson.id;
-    const isDone = completedLessons.includes(item.id);
-    const doneSteps = item.miniTasks.filter((t) => completedTaskIds.includes(t.id)).length;
+    const staleStepsInLesson = item.miniTasks.filter((t) => staleTaskIds.includes(t.id));
+    const needsReverify = staleStepsInLesson.length > 0;
+    const isDone = !needsReverify && completedLessons.includes(item.id);
+    const doneSteps = item.miniTasks.filter(
+      (t) => completedTaskIds.includes(t.id) && !staleTaskIds.includes(t.id)
+    ).length;
     const isModified = Boolean(modifiedLessonIds?.has(item.id));
     const topErrorEntry = Object.entries(errorCountsByLesson[item.id] ?? {})
       .filter(([, count]) => count > 0)
@@ -121,10 +133,14 @@ export const CoursesTab = memo(function CoursesTab({
     return (
       <div
         key={item.id}
+        data-testid={`course-card-${item.id}`}
+        data-reverify={needsReverify ? 'true' : 'false'}
         className={`rounded-md border transition-colors ${
           isActive
             ? 'bg-[#20242D] border-[#E05A2B]/65'
-            : 'bg-[#1A1C22] border-[#292D36] hover:bg-[#1E2129] hover:border-[#3A404F]'
+            : needsReverify
+              ? 'bg-[#1D1915] border-amber-500/45 hover:bg-[#231E18] hover:border-amber-400/60'
+              : 'bg-[#1A1C22] border-[#292D36] hover:bg-[#1E2129] hover:border-[#3A404F]'
         }`}
       >
         <div className="flex items-start gap-1">
@@ -143,6 +159,14 @@ export const CoursesTab = memo(function CoursesTab({
                   ? `Ref ${item.sections.join(', ')}`
                   : item.sections.join(', ')}
               </span>
+              {needsReverify && (
+                <>
+                  <span aria-hidden="true" className="text-[#525866]">
+                    ·
+                  </span>
+                  <span className="text-amber-300 font-semibold">Re-verify v3</span>
+                </>
+              )}
               {isActive && (
                 <>
                   <span aria-hidden="true" className="text-[#525866]">
@@ -173,7 +197,11 @@ export const CoursesTab = memo(function CoursesTab({
               <div className="flex items-center gap-2 min-w-0">
                 <span
                   className={
-                    doneSteps === item.miniTasks.length ? 'text-emerald-400' : 'text-[#8B92A0]'
+                    needsReverify
+                      ? 'text-amber-300'
+                      : doneSteps === item.miniTasks.length
+                        ? 'text-emerald-400'
+                        : 'text-[#8B92A0]'
                   }
                 >
                   {doneSteps}/{item.miniTasks.length} steps
@@ -185,30 +213,44 @@ export const CoursesTab = memo(function CoursesTab({
                 )}
               </div>
               <span className="text-[#C4C9D4] flex items-center gap-1 shrink-0">
-                <span>{isActive ? 'Open lesson' : 'Start lesson'}</span>
+                <span>
+                  {needsReverify ? 'Re-verify' : isActive ? 'Open lesson' : 'Start lesson'}
+                </span>
                 <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
               </span>
             </div>
           </button>
 
-          <button
-            type="button"
-            onClick={() => onToggleLessonComplete(item.id)}
-            aria-pressed={isDone}
-            aria-label={
-              isDone
-                ? `Mark Lesson ${item.id} (${item.shortLabel}) incomplete`
-                : `Mark Lesson ${item.id} (${item.shortLabel}) complete`
-            }
-            title={isDone ? 'Mark incomplete' : 'Mark complete'}
-            className="mt-3 mr-2.5 p-1.5 rounded-[4px] text-[#525866] hover:text-emerald-400 hover:bg-[#252933] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-          >
-            {isDone ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-            ) : (
-              <Circle className="w-4 h-4" aria-hidden="true" />
-            )}
-          </button>
+          {needsReverify ? (
+            <button
+              type="button"
+              onClick={() => onSelectLessonFromList(item.id)}
+              aria-label={`Open Lesson ${item.id} (${item.shortLabel}) to re-verify updated v3 step with rustc`}
+              title={`Updated in v3 — compile Step ${staleStepsInLesson[0].stepNumber} with rustc to restore completion`}
+              className="mt-3 mr-2.5 p-1.5 rounded-[4px] text-amber-400 hover:text-amber-200 hover:bg-amber-500/15 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            >
+              <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onToggleLessonComplete(item.id)}
+              aria-pressed={isDone}
+              aria-label={
+                isDone
+                  ? `Mark Lesson ${item.id} (${item.shortLabel}) incomplete`
+                  : `Mark Lesson ${item.id} (${item.shortLabel}) complete`
+              }
+              title={isDone ? 'Mark incomplete' : 'Mark complete'}
+              className="mt-3 mr-2.5 p-1.5 rounded-[4px] text-[#525866] hover:text-emerald-400 hover:bg-[#252933] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            >
+              {isDone ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+              ) : (
+                <Circle className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -272,9 +314,16 @@ export const CoursesTab = memo(function CoursesTab({
               style={{ width: `${courseProgressPct}%` }}
             />
           </div>
-          <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#8B92A0]">
+          <div className="flex items-center justify-between gap-x-3 gap-y-1 flex-wrap text-[11px] font-mono tabular-nums text-[#8B92A0]">
             <span>
               {completedLessons.length}/{lessons.length} lessons completed
+              {staleLessonCount > 0 && (
+                <span className="text-amber-300">
+                  {' '}
+                  · {staleLessonCount}{' '}
+                  {staleLessonCount === 1 ? 'lesson needs' : 'lessons need'} v3 re-verify
+                </span>
+              )}
             </span>
             <span>
               {completedPracticeTasks}/{totalPracticeTasks} practice steps
@@ -384,7 +433,7 @@ export const CoursesTab = memo(function CoursesTab({
             <ArrowRight className="w-4 h-4 text-[#E05A2B] shrink-0" aria-hidden="true" />
           </button>
         </div>
-      ) : completedLessons.length === lessons.length ? (
+      ) : completedLessons.length === lessons.length && staleTaskIds.length === 0 ? (
         <div className="pt-2 border-t border-[#24272E]">
           <button
             type="button"

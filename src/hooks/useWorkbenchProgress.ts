@@ -1,7 +1,15 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
-import { buildWhatsNewCatalogReport } from '../data/curriculumManifest';
-import { getDefaultLesson, VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
+import {
+  buildWhatsNewCatalogReport,
+  reconcileUpgradeReportWithProgress,
+} from '../data/curriculumManifest';
+import {
+  getDefaultLesson,
+  LESSON_BY_ID,
+  VALID_LESSON_IDS,
+  VALID_TASK_IDS,
+} from '../data/lessonRegistry';
 import { runLocalStorageCurriculumMigration } from '../utils/curriculumMigration';
 import {
   DEFAULT_CAMP_FRONTIER,
@@ -25,6 +33,7 @@ import type {
   CurriculumRules,
   CurriculumUpgradeReport,
   QuirkQAItem,
+  ReconciledUpgradeReport,
   TaskMasteryEvidence,
 } from '../types/workbench';
 import {
@@ -61,10 +70,11 @@ function persistPendingUpgradeReport(report: CurriculumUpgradeReport | null): vo
 
 export function useWorkbenchProgress() {
   // Run synchronous, idempotent curriculum migration BEFORE reading any localStorage hooks
-  // so legacy v2 IEEE 754 IDs (9-12 -> 11-14) are already normalized on first render.
-  const [upgradeReport, setUpgradeReport] = useState<CurriculumUpgradeReport | null>(() =>
+  // so legacy v2 IEEE 754 IDs (9-12 -> 11-14) and stale upgraded tasks are normalized on first render.
+  const [rawUpgradeReport, setRawUpgradeReport] = useState<CurriculumUpgradeReport | null>(() =>
     runInitialBrowserCurriculumMigration()
   );
+  const [isUpgradeBannerMinimized, setIsUpgradeBannerMinimized] = useState<boolean>(false);
 
   const [activeLessonId, setActiveLessonId] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.activeLessonId,
@@ -87,6 +97,17 @@ export function useWorkbenchProgress() {
 
   const [completedTaskIds, setCompletedTaskIds] = useDebouncedLocalStorage<string[]>(
     STORAGE_KEYS.completedTasks,
+    [],
+    {
+      parse: (raw) =>
+        Array.isArray(raw)
+          ? [...new Set(raw.filter((x): x is string => typeof x === 'string' && VALID_TASK_IDS.has(x)))]
+          : null,
+    }
+  );
+
+  const [staleTaskIds, setStaleTaskIds] = useDebouncedLocalStorage<string[]>(
+    STORAGE_KEYS.staleTaskIds,
     [],
     {
       parse: (raw) =>
@@ -167,12 +188,42 @@ export function useWorkbenchProgress() {
     trimQuirkHistoryStateRef,
   });
 
-  const completionStateRef = useRef({ completedTaskIds, completedLessons });
-  completionStateRef.current = { completedTaskIds, completedLessons };
+  const upgradeReport = useMemo<ReconciledUpgradeReport | null>(() => {
+    if (!rawUpgradeReport) return null;
+    return reconcileUpgradeReportWithProgress(rawUpgradeReport, {
+      completedLessons,
+      completedTaskIds,
+      staleTaskIds,
+      masteryStats: telemetry.masteryStats,
+    });
+  }, [rawUpgradeReport, completedLessons, completedTaskIds, staleTaskIds, telemetry.masteryStats]);
+
+  const pendingUpgradeCount =
+    upgradeReport && !upgradeReport.manualPreview ? upgradeReport.remainingCount : 0;
+
+  // Once every real upgrade obligation is genuinely verified in rustc, clear the persisted
+  // pending report from localStorage while letting the learner see the live "Verified!" state now.
+  useEffect(() => {
+    if (upgradeReport && !upgradeReport.manualPreview && upgradeReport.allSatisfied) {
+      persistPendingUpgradeReport(null);
+    }
+  }, [upgradeReport]);
+
+  const completionStateRef = useRef({ completedTaskIds, completedLessons, staleTaskIds });
+  completionStateRef.current = { completedTaskIds, completedLessons, staleTaskIds };
 
   const toggleLessonComplete = useCallback(
     (targetLessonId?: number) => {
       const idToToggle = typeof targetLessonId === 'number' ? targetLessonId : activeLesson.id;
+      const targetLesson = LESSON_BY_ID.get(idToToggle);
+      const hasStaleTask = Boolean(
+        targetLesson?.miniTasks.some((t) => completionStateRef.current.staleTaskIds.includes(t.id))
+      );
+      const isCurrentlyDone = completionStateRef.current.completedLessons.includes(idToToggle);
+      // Refuse manual bypass when upgraded v3 steps in this lesson still require rustc verification
+      if (hasStaleTask && !isCurrentlyDone) {
+        return;
+      }
       setCompletedLessons((prev) => toggleLessonInList(prev, idToToggle));
     },
     [activeLesson.id, setCompletedLessons]
@@ -180,6 +231,10 @@ export function useWorkbenchProgress() {
 
   const toggleTaskComplete = useCallback(
     (taskId: string) => {
+      // Stale upgraded v3 tasks CANNOT be manually checked off — require real rustc verification
+      if (completionStateRef.current.staleTaskIds.includes(taskId)) {
+        return;
+      }
       const wasDone = completionStateRef.current.completedTaskIds.includes(taskId);
       setCompletedTaskIds((prev) =>
         prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
@@ -204,10 +259,11 @@ export function useWorkbenchProgress() {
       evidence?: Omit<TaskMasteryEvidence, 'completedAt'>,
       passingCode?: string
     ) => {
-      const { nextTaskIds, nextCompletedLessons, lessonNewlyCompleted } =
+      const { nextTaskIds, nextCompletedLessons, nextStaleTaskIds, lessonNewlyCompleted } =
         computeTaskAndLessonCompletion({
           completedTaskIds: completionStateRef.current.completedTaskIds,
           completedLessons: completionStateRef.current.completedLessons,
+          staleTaskIds: completionStateRef.current.staleTaskIds,
           activeLesson,
           passedTaskId: taskId,
         });
@@ -215,6 +271,10 @@ export function useWorkbenchProgress() {
       if (nextTaskIds !== completionStateRef.current.completedTaskIds) {
         completionStateRef.current.completedTaskIds = nextTaskIds;
         setCompletedTaskIds(nextTaskIds);
+      }
+      if (nextStaleTaskIds !== completionStateRef.current.staleTaskIds) {
+        completionStateRef.current.staleTaskIds = nextStaleTaskIds;
+        setStaleTaskIds(nextStaleTaskIds);
       }
       if (lessonNewlyCompleted) {
         completionStateRef.current.completedLessons = nextCompletedLessons;
@@ -233,32 +293,45 @@ export function useWorkbenchProgress() {
             {
               ...evidence,
               completedAt: Date.now(),
+              ...(evidence.independence !== 'manual'
+                ? { verifiedRevision: activeLesson.contentRevision }
+                : {}),
             },
             activeLesson.id
           )
         );
       }
     },
-    [activeLesson, buffers, setCompletedLessons, setCompletedTaskIds, telemetry]
+    [activeLesson, buffers, setCompletedLessons, setCompletedTaskIds, setStaleTaskIds, telemetry]
   );
 
+  const upgradeReportRef = useRef<ReconciledUpgradeReport | null>(upgradeReport);
+  upgradeReportRef.current = upgradeReport;
+
   const dismissUpgradeReport = useCallback(() => {
-    setUpgradeReport(null);
+    const current = upgradeReportRef.current;
+    // Never permanently drop real pending upgrade obligations — collapse instead until verified
+    if (current && !current.manualPreview && !current.allSatisfied) {
+      setIsUpgradeBannerMinimized(true);
+      return;
+    }
+    setRawUpgradeReport(null);
+    setIsUpgradeBannerMinimized(false);
     persistPendingUpgradeReport(null);
   }, []);
 
-  const dismissUpgradeRecommendation = useCallback((recommendationId: string) => {
-    setUpgradeReport((prev) => {
-      if (!prev) return null;
-      const remaining = prev.recommendations.filter((r) => r.id !== recommendationId);
-      const next = remaining.length > 0 ? { ...prev, recommendations: remaining } : null;
-      persistPendingUpgradeReport(next);
-      return next;
-    });
+  const toggleUpgradeBannerMinimized = useCallback(() => {
+    setIsUpgradeBannerMinimized((prev) => !prev);
   }, []);
 
   const openWhatsNewReport = useCallback(() => {
-    setUpgradeReport(buildWhatsNewCatalogReport());
+    const current = upgradeReportRef.current;
+    if (current && !current.manualPreview && !current.allSatisfied) {
+      setIsUpgradeBannerMinimized(false);
+      return;
+    }
+    setRawUpgradeReport(buildWhatsNewCatalogReport());
+    setIsUpgradeBannerMinimized(false);
   }, []);
 
   const exportProgress = useCallback((): WorkbenchProgressBackup => {
@@ -269,6 +342,7 @@ export function useWorkbenchProgress() {
       activeLessonId,
       completedLessons,
       completedTaskIds,
+      ...(staleTaskIds.length > 0 ? { staleTaskIds } : {}),
       codeByLesson: buffers.codeByLesson,
       codeByTaskId: buffers.codeByTaskId,
       ...(Object.keys(buffers.lastPassingCodeByTaskId).length > 0
@@ -290,6 +364,7 @@ export function useWorkbenchProgress() {
     activeLessonId,
     completedLessons,
     completedTaskIds,
+    staleTaskIds,
     buffers.codeByLesson,
     buffers.codeByTaskId,
     buffers.lastPassingCodeByTaskId,
@@ -309,6 +384,7 @@ export function useWorkbenchProgress() {
       setActiveLessonId(normalized.activeLessonId);
       setCompletedLessons(normalized.completedLessons);
       setCompletedTaskIds(normalized.completedTaskIds);
+      setStaleTaskIds(normalized.staleTaskIds);
       buffers.setCodeByLesson(normalized.codeByLesson);
       buffers.setCodeByTaskId(normalized.codeByTaskId);
       buffers.setLastPassingCodeByTaskId(normalized.lastPassingCodeByTaskId);
@@ -330,17 +406,27 @@ export function useWorkbenchProgress() {
         setRules(normalized.rules);
       }
       if (normalized.upgradeReport) {
-        setUpgradeReport(normalized.upgradeReport);
+        setRawUpgradeReport(normalized.upgradeReport);
+        setIsUpgradeBannerMinimized(false);
         persistPendingUpgradeReport(normalized.upgradeReport);
       }
     },
-    [buffers, setActiveLessonId, setCompletedLessons, setCompletedTaskIds, setRules, telemetry]
+    [
+      buffers,
+      setActiveLessonId,
+      setCompletedLessons,
+      setCompletedTaskIds,
+      setRules,
+      setStaleTaskIds,
+      telemetry,
+    ]
   );
 
   const resetAllStoredProgress = useCallback(() => {
     setActiveLessonId(getDefaultLesson().id);
     setCompletedLessons([]);
     setCompletedTaskIds([]);
+    setStaleTaskIds([]);
     buffers.setCodeByLesson(buildInitialCodeMap());
     buffers.setCodeByTaskId({});
     buffers.setLastPassingCodeByTaskId({});
@@ -358,9 +444,10 @@ export function useWorkbenchProgress() {
     persistMentorMessages([]);
     persistAiPredictQuestions([]);
     persistCampFrontier(DEFAULT_CAMP_FRONTIER);
-    setUpgradeReport(null);
+    setRawUpgradeReport(null);
+    setIsUpgradeBannerMinimized(false);
     persistPendingUpgradeReport(null);
-  }, [buffers, setActiveLessonId, setCompletedLessons, setCompletedTaskIds, telemetry]);
+  }, [buffers, setActiveLessonId, setCompletedLessons, setCompletedTaskIds, setStaleTaskIds, telemetry]);
 
   return {
     activeLessonId,
@@ -368,6 +455,7 @@ export function useWorkbenchProgress() {
     activeLesson,
     completedLessons,
     completedTaskIds,
+    staleTaskIds,
     codeByLesson: buffers.codeByLesson,
     setCodeByLesson: buffers.setCodeByLesson,
     codeByTaskId: buffers.codeByTaskId,
@@ -417,8 +505,11 @@ export function useWorkbenchProgress() {
     toggleTaskComplete,
     markTaskAndLessonPassed,
     upgradeReport,
+    pendingUpgradeCount,
+    isUpgradeBannerMinimized,
+    setIsUpgradeBannerMinimized,
+    toggleUpgradeBannerMinimized,
     dismissUpgradeReport,
-    dismissUpgradeRecommendation,
     openWhatsNewReport,
     exportProgress,
     applyImportedProgress,

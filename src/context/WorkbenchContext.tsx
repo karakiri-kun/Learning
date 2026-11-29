@@ -84,6 +84,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     activeLesson,
     completedLessons,
     completedTaskIds,
+    staleTaskIds,
     setCodeByLesson,
     codeByTaskId,
     setCodeByTaskId,
@@ -261,6 +262,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     activeLesson,
     completedLessons,
     completedTaskIds,
+    staleTaskIds,
     errorCountsByLesson,
     masteryStats,
     onSelectLesson: handleSelectLesson,
@@ -287,7 +289,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
           if (progress.upgradeReport?.manualPreview) {
             progress.dismissUpgradeReport();
           } else {
-            progress.dismissUpgradeRecommendation(rec.id);
+            // Never dismiss real upgrade obligations on click — minimize into persistent tracker until rustc verifies!
+            progress.setIsUpgradeBannerMinimized(true);
           }
           return;
         }
@@ -296,11 +299,19 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       if (progress.upgradeReport?.manualPreview) {
         progress.dismissUpgradeReport();
       } else {
-        progress.dismissUpgradeRecommendation(rec.id);
+        progress.setIsUpgradeBannerMinimized(true);
       }
     },
     [handleLoadTaskForLesson, handleSelectLesson, nav, progress]
   );
+
+  const handleOpenUpgradeChecklist = useCallback(() => {
+    progress.setIsUpgradeBannerMinimized(false);
+    if (nav.leftPaneTab !== 'lesson' && nav.leftPaneTab !== 'courses') {
+      nav.handleLeftPaneTabChange('lesson');
+    }
+    nav.setMobilePane('lesson');
+  }, [nav, progress]);
 
   const handleOpenWhatsNewFromModal = useCallback(() => {
     setIsRulesModalOpen(false);
@@ -392,6 +403,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       handleLoadMiniTask,
       handleLoadPracticeCode,
       handleApplyUpgradeRecommendation,
+      handleOpenUpgradeChecklist,
       handleOpenWhatsNewFromModal,
     }),
     [
@@ -409,6 +421,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       handleApplyUpgradeRecommendation,
       handleLoadMiniTask,
       handleLoadPracticeCode,
+      handleOpenUpgradeChecklist,
       handleOpenWhatsNewFromModal,
       handleSelectLesson,
       handlers,

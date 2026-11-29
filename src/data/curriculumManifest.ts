@@ -2,6 +2,10 @@ import { DEFAULT_LESSONS } from './curriculum.ts';
 import type {
   CurriculumUpgradeRecommendation,
   CurriculumUpgradeReport,
+  MasteryStats,
+  ReconciledUpgradeReport,
+  ResolvedCurriculumUpgradeRecommendation,
+  UpgradeItemStatus,
 } from '../types/workbench.ts';
 
 /**
@@ -76,7 +80,7 @@ export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] 
     kind: 'redo-step',
     title: 'Lesson 1 upgraded: let shadowing & refreshed Step 3',
     reason:
-      'Lesson 1 now introduces `let` shadowing across types and leaves `&&`/`||` for Lesson 8. Redo Step 3 to try the updated shadowing + bool fix.',
+      'Lesson 1 now introduces `let` shadowing across types and leaves `&&`/`||` for Lesson 8. Compile & pass Step 3 in rustc to prove the updated shadowing + bool fix.',
     actionLabel: 'Redo L1 Step 3',
   },
   {
@@ -88,7 +92,7 @@ export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] 
     kind: 'redo-step',
     title: 'Lesson 11 Step 1 upgraded: IEEE 754 §3.3 Quantum / ULP',
     reason:
-      'Step 1 no longer repeats 0.5 + 0.25 from Lesson 9 — it now proves ULP spacing (`2^-23`) vs half-ULP (`2^-24`) roundTiesToEven at `1.0_f32`.',
+      'Step 1 no longer repeats 0.5 + 0.25 from Lesson 9 — compile & pass the new ULP spacing (`2^-23`) vs half-ULP (`2^-24`) roundTiesToEven proof at `1.0_f32`.',
     actionLabel: 'Redo L11 Step 1',
   },
   {
@@ -115,16 +119,164 @@ export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] 
   },
 ];
 
+const SLUG_TO_LESSON = new Map(DEFAULT_LESSONS.map((l) => [l.slug, l]));
+const ID_TO_LESSON = new Map(DEFAULT_LESSONS.map((l) => [l.id, l]));
+
+/**
+ * Single source of truth for tasks whose requirements materially changed in a higher
+ * lesson `contentRevision` (e.g., `l1-t3 -> 2`, `l11-t1 -> 2`).
+ */
+export const UPGRADED_TASK_REVISIONS: Readonly<Record<string, number>> = Object.fromEntries(
+  CURRICULUM_UPGRADE_CATALOG.filter(
+    (item): item is CurriculumUpgradeDescriptor & { taskId: string } =>
+      Boolean(item.taskId) && item.minRevision > 1
+  ).map((item) => [item.taskId, item.minRevision])
+);
+
+/**
+ * Maps each materially upgraded task ID to its parent lesson ID.
+ */
+export const UPGRADED_TASK_LESSON_MAP: Readonly<Record<string, number>> = Object.fromEntries(
+  CURRICULUM_UPGRADE_CATALOG.filter(
+    (item): item is CurriculumUpgradeDescriptor & { taskId: string } =>
+      Boolean(item.taskId) && SLUG_TO_LESSON.has(item.lessonSlug)
+  ).map((item) => [item.taskId, SLUG_TO_LESSON.get(item.lessonSlug)!.id])
+);
+
+/**
+ * Returns true if the learner has real rustc-verified mastery (not manual self-marking)
+ * for `taskId` at or above the required lesson `contentRevision`.
+ */
+export function isTaskCompilerVerifiedAtCurrentRevision(
+  taskId: string,
+  state: {
+    completedTaskIds: readonly string[];
+    staleTaskIds: readonly string[];
+    masteryStats: MasteryStats;
+  }
+): boolean {
+  if (state.staleTaskIds.includes(taskId)) return false;
+  if (!state.completedTaskIds.includes(taskId)) return false;
+  const ev = state.masteryStats.taskMastery?.[taskId];
+  if (!ev || ev.independence === 'manual') return false;
+  const requiredRev = UPGRADED_TASK_REVISIONS[taskId] ?? 1;
+  if (requiredRev > 1) {
+    return (ev.verifiedRevision ?? 0) >= requiredRev;
+  }
+  return true;
+}
+
+/**
+ * Live-reconciles a CurriculumUpgradeReport against real learner progress so:
+ * - Tapping/visiting a lesson NEVER marks an upgrade done;
+ * - Passing the upgraded task or all steps of a new lesson with rustc IMMEDIATELY registers it as verified;
+ * - Self-marking without compiling with rustc is honestly flagged as unverified.
+ */
+export function reconcileUpgradeReportWithProgress(
+  report: CurriculumUpgradeReport,
+  state: {
+    completedLessons: readonly number[];
+    completedTaskIds: readonly string[];
+    staleTaskIds: readonly string[];
+    masteryStats: MasteryStats;
+  }
+): ReconciledUpgradeReport {
+  const completedTaskSet = new Set(state.completedTaskIds);
+  const staleTaskSet = new Set(state.staleTaskIds);
+
+  const resolved: ResolvedCurriculumUpgradeRecommendation[] = report.recommendations.map((rec) => {
+    if ((rec.kind === 'redo-step' || rec.kind === 'review-concept') && rec.taskId) {
+      const taskId = rec.taskId;
+      const verified = isTaskCompilerVerifiedAtCurrentRevision(taskId, state);
+      const isStale = staleTaskSet.has(taskId);
+      const isSelfMarkedOnly =
+        !verified &&
+        !isStale &&
+        completedTaskSet.has(taskId) &&
+        state.masteryStats.taskMastery?.[taskId]?.independence === 'manual';
+
+      const status: UpgradeItemStatus = verified ? 'verified' : 'pending';
+      const progressLabel = verified
+        ? 'Verified with rustc'
+        : isSelfMarkedOnly
+          ? 'Self-marked only · run rustc to verify'
+          : 'Needs rustc pass';
+
+      return {
+        ...rec,
+        status,
+        verified,
+        progressLabel,
+      };
+    }
+
+    // New lesson (or lesson-level recommendation): requires real rustc verification on all guided steps
+    const lesson = ID_TO_LESSON.get(rec.lessonId) ?? SLUG_TO_LESSON.get(rec.lessonSlug);
+    const tasks = lesson?.miniTasks ?? [];
+    const totalSteps = tasks.length;
+
+    if (totalSteps === 0) {
+      const done = state.completedLessons.includes(rec.lessonId);
+      return {
+        ...rec,
+        status: done ? 'verified' : 'pending',
+        verified: done,
+        progressLabel: done ? 'Completed' : 'Not started',
+      };
+    }
+
+    const verifiedSteps = tasks.filter((t) =>
+      isTaskCompilerVerifiedAtCurrentRevision(t.id, state)
+    ).length;
+    const completedSteps = tasks.filter(
+      (t) => completedTaskSet.has(t.id) && !staleTaskSet.has(t.id)
+    ).length;
+
+    const verified = verifiedSteps >= totalSteps;
+    const status: UpgradeItemStatus = verified
+      ? 'verified'
+      : verifiedSteps > 0
+        ? 'in-progress'
+        : 'pending';
+
+    const progressLabel = verified
+      ? `${verifiedSteps}/${totalSteps} steps verified with rustc`
+      : completedSteps > verifiedSteps
+        ? `${verifiedSteps}/${totalSteps} verified · self-marked steps need rustc`
+        : `${verifiedSteps}/${totalSteps} steps verified`;
+
+    return {
+      ...rec,
+      status,
+      verified,
+      progressLabel,
+    };
+  });
+
+  const totalCount = resolved.length;
+  const verifiedCount = resolved.filter((r) => r.verified).length;
+  const remainingCount = totalCount - verifiedCount;
+  const allSatisfied = remainingCount === 0;
+
+  return {
+    ...report,
+    recommendations: resolved,
+    totalCount,
+    verifiedCount,
+    remainingCount,
+    allSatisfied,
+  };
+}
+
 /**
  * Builds an on-demand "What's New in Curriculum v3" report that any learner can
  * open manually from the Lessons tab or Progress & Data modal.
  */
 export function buildWhatsNewCatalogReport(): CurriculumUpgradeReport {
-  const slugToLesson = new Map(DEFAULT_LESSONS.map((l) => [l.slug, l]));
   const recommendations: CurriculumUpgradeRecommendation[] = [];
 
   for (const item of CURRICULUM_UPGRADE_CATALOG) {
-    const lesson = slugToLesson.get(item.lessonSlug);
+    const lesson = SLUG_TO_LESSON.get(item.lessonSlug);
     if (!lesson) continue;
     recommendations.push({
       id: item.id,

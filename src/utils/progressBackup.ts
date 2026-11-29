@@ -41,6 +41,7 @@ export interface WorkbenchProgressBackup {
   activeLessonId: number;
   completedLessons: number[];
   completedTaskIds: string[];
+  staleTaskIds?: string[];
   codeByLesson: Record<number, string>;
   codeByTaskId?: Record<string, string>;
   lastPassingCodeByTaskId?: Record<string, string>;
@@ -157,6 +158,9 @@ export function validateProgressBackup(rawJson: string):
     completedTaskIds: Array.isArray(obj.completedTaskIds)
       ? obj.completedTaskIds.filter((s): s is string => typeof s === 'string')
       : undefined,
+    staleTaskIds: Array.isArray(obj.staleTaskIds)
+      ? obj.staleTaskIds.filter((s): s is string => typeof s === 'string')
+      : undefined,
     codeByLesson: toNumericKeyedRecord<string>(obj.codeByLesson),
     codeByTaskId:
       obj.codeByTaskId && typeof obj.codeByTaskId === 'object' && !Array.isArray(obj.codeByTaskId)
@@ -202,6 +206,16 @@ export function validateProgressBackup(rawJson: string):
     ? [
         ...new Set(
           src.completedTaskIds.filter(
+            (s): s is string => typeof s === 'string' && VALID_TASK_IDS.has(s)
+          )
+        ),
+      ]
+    : [];
+
+  const staleTaskIds = Array.isArray(src.staleTaskIds)
+    ? [
+        ...new Set(
+          src.staleTaskIds.filter(
             (s): s is string => typeof s === 'string' && VALID_TASK_IDS.has(s)
           )
         ),
@@ -431,6 +445,7 @@ export function validateProgressBackup(rawJson: string):
       activeLessonId,
       completedLessons,
       completedTaskIds,
+      ...(staleTaskIds.length > 0 ? { staleTaskIds } : {}),
       codeByLesson,
       ...(codeByTaskId ? { codeByTaskId } : {}),
       ...(lastPassingCodeByTaskId ? { lastPassingCodeByTaskId } : {}),
