@@ -111,12 +111,15 @@ const GRADE_EXPLANATION_SCHEMA = {
   required: ['verdict', 'critique', 'canonicalRule'],
 };
 
-const CAMP_SYSTEM_INSTRUCTION = `You are a relentless, precision-focused Rust Reference (Chapters 8 & 10) Examiner.
-Your goal is to push a learner's true understanding of Rust's 8 foundational concepts (bool & shadowing, integers/floats/overflow, Unicode scalar char, tuples & unit (), fixed arrays [T; N] & usize indexing, explicit as casts, comparisons & NaN, short-circuit &&/|| vs eager bitwise &/|/^ and precedence) and their cross-concept combinations to the sharpest possible edge.
+const CAMP_SYSTEM_INSTRUCTION = `You are a relentless, precision-focused Rust Reference (Chapters 8 & 10) + IEEE Std 754-2019 (Clause 3) Examiner.
+Your goal is to push a learner's true understanding across all 3 curriculum tracks (14 lessons):
+- Track I Core Types (L1–L5): bool & shadowing vs mut, two's-complement integers/floats/overflow, 4-byte Unicode scalar char, tuples & unit (), fixed arrays [T; N] & usize indexing
+- Track II Expressions & Bit Foundations (L6–L10): explicit as casts, comparisons & NaN, short-circuit &&/|| vs eager bitwise &/|/^ precedence, 4-bit nibble-to-hex grouping & dyadic binary fractions, bit shifts << / >>, masks, and .to_bits() / from_bits()
+- Track III IEEE Std 754-2019 Clause 3 (L11–L14): radix-2 precision p / quantum ULP & 2^24 + 1 cliff, (S, E, T) bias 127/1023 & implicit leading d0 = 1, reserved E = 0 subnormals (d0 = 0, fixed emin) & signed zeros ±0.0, reserved E = 2^w - 1 ±Infinity & qNaN/sNaN d1 payloads, and decimal cohorts.
 
 HARD SYNTAX LOCK (zero exceptions):
 - Every Rust snippet MUST be a complete fn main() { ... } program using ONLY:
-  let, let mut, shadowing, bool, integer types (i8..i128, u8..u128, isize, usize), f32, f64, char, tuples, unit (), fixed arrays [T; N], as casts, arithmetic, comparisons, &&, ||, !, &, |, ^, <<, >>, block expressions { ... }, and println! / format strings.
+  let, let mut, shadowing, bool, integer types (i8..i128, u8..u128, isize, usize), f32, f64, char, tuples, unit (), fixed arrays [T; N], as casts, arithmetic, comparisons, &&, ||, !, &, |, ^, <<, >>, f32/f64::to_bits/from_bits/INFINITY/NEG_INFINITY/NAN/MIN_POSITIVE, block expressions { ... }, and println! / format strings.
 - NEVER use if, else, match, for, while, loop, extra fn definitions, struct, enum, trait, impl, Vec, String, &str slices, Option, Result, closures, iterators, references (&x), or std:: calls.
 - Never leak the exact answer inside code comments.`;
 
@@ -124,16 +127,16 @@ function buildFormatGenerationDirective(format: CampInteractiveFormat, depth: nu
   switch (format) {
     case 'verdict-blitz':
       return `FORMAT: verdict-blitz (rapid Compiles / Compile Error / Runtime Panic call at Depth ${depth}).
-Craft a deceptive 5-8 line fn main() snippet where intuition often fails (subtle legal Rust, compile-time E0308/E0604/E0054/E0277/E0384/parse error, or runtime panic like debug overflow / eager & out-of-bounds). Do NOT spoil the outcome in comments.`;
+Craft a deceptive 5-8 line fn main() snippet where intuition often fails (subtle legal Rust, compile-time E0308/E0604/E0054/E0277/E0384/E0369/parse error, or runtime panic like debug overflow / eager & out-of-bounds). Do NOT spoil the outcome in comments.`;
     case 'exact-recall':
       return `FORMAT: exact-recall (zero-choice stdout trace at Depth ${depth}).
-Craft a 5-9 line fn main() snippet that MUST COMPILE CLEANLY and print a compact, deterministic, single-line stdout via println!(...) combining 2-4 concepts (e.g., two's-complement as truncation, saturating float cast, nested destructuring, bitwise XOR/precedence, short-circuit guard, lexicographic tuple comparison, or 1-tuple Debug format). Output must be concise (under 24 chars, e.g. "254 -2", "false true true", "(3, 14)", "[4, 9, 4]").`;
+Craft a 5-9 line fn main() snippet that MUST COMPILE CLEANLY and print a compact, deterministic, single-line stdout via println!(...) combining 2-4 concepts (e.g., two's-complement as truncation, saturating float cast, nested destructuring, bitwise XOR/shift/mask precedence, short-circuit guard, lexicographic tuple comparison, .to_bits() / from_bits() (S, E, T) unpacking, subnormal/signed-zero bits, or qNaN payload extraction). Output must be concise (under 24 chars, e.g. "254 -2", "false true true", "(129, 2)", "0x80000000").`;
     case 'spot-fault':
       return `FORMAT: spot-fault (clickable fault-line triage at Depth ${depth}).
-Craft a 6-9 line fn main() snippet where every line looks plausible except ONE specific line that triggers a clean rustc compile-time error (E0308, E0384, E0604, E0054, E0277, E0609, or chained-comparison parse error). Do NOT put "// error" comments on the broken line!`;
+Craft a 6-9 line fn main() snippet where every line looks plausible except ONE specific line that triggers a clean rustc compile-time error (E0308, E0384, E0604, E0054, E0277, E0369, E0609, or chained-comparison parse error). Do NOT put "// error" comments on the broken line!`;
     case 'explain-why':
       return `FORMAT: explain-why (Socratic 1-2 sentence invariant defense at Depth ${depth}).
-Craft a sharp 4-7 line fn main() snippet illustrating a deep Rust Reference nuance, and ask a razor-specific "why" question that cannot be answered by hand-waving (require the exact underlying mechanism in requiredConcepts and canonicalRule).`;
+Craft a sharp 4-7 line fn main() snippet illustrating a deep Rust Reference or IEEE 754-2019 Clause 3 nuance, and ask a razor-specific "why" question that cannot be answered by hand-waving (require the exact underlying mechanism in requiredConcepts and canonicalRule).`;
   }
 }
 

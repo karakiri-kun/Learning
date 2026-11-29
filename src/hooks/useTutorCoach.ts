@@ -275,7 +275,7 @@ export function useTutorCoach({
       const targetSpecId = taskSpec
         ? `task:${taskSpec.id}`
         : drill
-          ? `drill:${drill.mode}:${drill.title}:${(drill.requirements ?? []).join('|')}`
+          ? `drill:${drill.mode}:${drill.title}:${(drill.requirements ?? []).join('|')}:${drill.verificationHarness?.signature ?? ''}`
           : `lesson:${lesson.id}`;
 
       const checkKey =

@@ -19,10 +19,18 @@ import {
   recordToolOutcome,
 } from './ai/telemetry.ts';
 import {
+  HARNESS_OK_SENTINEL,
+  injectHarnessIntoFnMain,
+  normalizeStdoutForHarness,
+  validateRustAssertions,
+} from '../src/utils/drillHarness.ts';
+import { signDrillHarness } from './ai/harnessSigner.ts';
+import {
   verifyCandidateRustSnippet,
   type RustExecVerifier,
 } from './ai/rustCandidateVerifier.ts';
 import type {
+  DrillVerificationHarness,
   LessonSpec,
   TutorMode,
   TutorResponse,
@@ -85,13 +93,32 @@ const DRILL_FINAL_SCHEMA = {
 const verifyBugCandidateTool: FunctionDeclaration = {
   name: 'verify_rust_bug_candidate',
   description:
-    'Checks a candidate Rust Fix-the-Bug snippet against the beginner Curriculum Spec Guard (forbidden concepts), active lesson topic relevance, AND the real rustc compiler. Call this to confirm your buggy code stays on-topic with zero forbidden concepts and triggers a clean compile-time error.',
+    'Checks a candidate Rust Fix-the-Bug snippet against the beginner Curriculum Spec Guard (forbidden concepts), active lesson topic relevance, AND the real rustc compiler. Also optionally compiles and runs your referenceSolution + rustAssertions so the learner solution can be graded deterministically by rustc.',
   parameters: {
     type: Type.OBJECT,
     properties: {
       code: {
         type: Type.STRING,
-        description: 'Multi-line Rust program inside fn main() { ... } to verify.',
+        description: 'Multi-line buggy Rust program inside fn main() { ... } to verify.',
+      },
+      referenceSolution: {
+        type: Type.STRING,
+        description:
+          'Optional clean, compiling fn main() { ... } reference fix so rustc can lock expectedStdout and test rustAssertions.',
+      },
+      rustAssertions: {
+        type: Type.ARRAY,
+        items: { type: Type.STRING },
+        description:
+          'Optional 1-3 single-line assert_eq!/assert! statements checking exact binding names, static types, and values in referenceSolution (e.g. "assert_eq!(result, 42u8);"). No strings/comments/blocks.',
+      },
+      forbidMut: {
+        type: Type.BOOLEAN,
+        description: 'Optional: true if the drill specifically requires zero `mut` bindings (shadowing only).',
+      },
+      requireExplicitCast: {
+        type: Type.BOOLEAN,
+        description: 'Optional: true if the drill specifically requires an explicit `as` type cast.',
       },
     },
     required: ['code'],
@@ -101,13 +128,32 @@ const verifyBugCandidateTool: FunctionDeclaration = {
 const verifyScratchStarterTool: FunctionDeclaration = {
   name: 'verify_rust_scratch_starter',
   description:
-    'Checks a candidate Write-from-Scratch starter template against BOTH the beginner Curriculum Spec Guard AND the real rustc compiler. Confirms zero forbidden concepts, clean compilation, and that it stays a minimal // TODO template without spoiling the solution.',
+    'Checks a candidate Write-from-Scratch starter template against BOTH the beginner Curriculum Spec Guard AND the real rustc compiler. Also optionally compiles and runs your referenceSolution + rustAssertions so the learner solution can be graded deterministically by rustc.',
   parameters: {
     type: Type.OBJECT,
     properties: {
       code: {
         type: Type.STRING,
         description: 'Minimal multi-line compiling fn main() { // TODO ... } starter template to verify.',
+      },
+      referenceSolution: {
+        type: Type.STRING,
+        description:
+          'Optional complete, compiling fn main() { ... } reference solution so rustc can lock expectedStdout and test rustAssertions.',
+      },
+      rustAssertions: {
+        type: Type.ARRAY,
+        items: { type: Type.STRING },
+        description:
+          'Optional 1-3 single-line assert_eq!/assert! statements checking exact binding names, static types, and values in referenceSolution (e.g. "assert_eq!(pair, (1u8, false));"). No strings/comments/blocks.',
+      },
+      forbidMut: {
+        type: Type.BOOLEAN,
+        description: 'Optional: true if the challenge forbids `mut` bindings (shadowing only).',
+      },
+      requireExplicitCast: {
+        type: Type.BOOLEAN,
+        description: 'Optional: true if the challenge requires an explicit `as` cast.',
       },
     },
     required: ['code'],
@@ -297,12 +343,13 @@ async function tryToolGuidedDrill(params: {
   const toolName = toolDecl.name!;
 
   const toolPrompt = isBugMode
-    ? `${promptText}\n\nTOOL WORKFLOW: First call ${toolName} with your proposed buggy fn main() code to verify it stays on-topic for Lesson ${lesson.id}, has zero forbidden concepts, and fails cleanly in rustc. Wait for the compiler output before writing the final drill.`
-    : `${promptText}\n\nTOOL WORKFLOW: First call ${toolName} with a minimal, cleanly compiling fn main() { // TODO ... } starter template (do NOT include the finished solution). Wait for rustc confirmation before writing the final challenge JSON.`;
+    ? `${promptText}\n\nTOOL WORKFLOW: First call ${toolName} with:\n1. \`code\`: your proposed buggy fn main() code (on-topic for Lesson ${lesson.id}, zero forbidden concepts, fails cleanly in rustc).\n2. \`referenceSolution\`: the clean compiling fixed fn main() that prints the expected output.\n3. \`rustAssertions\`: 1-3 single-line assert_eq!/assert! checks on the exact binding names & typed values (no string literals or blocks) so rustc can deterministically grade the learner.\nWait for the compiler output before writing the final drill.`
+    : `${promptText}\n\nTOOL WORKFLOW: First call ${toolName} with:\n1. \`code\`: a minimal, cleanly compiling fn main() { // TODO ... } starter template (do NOT spoil the solution).\n2. \`referenceSolution\`: a complete compiling fn main() solution that prints the expected output.\n3. \`rustAssertions\`: 1-3 single-line assert_eq!/assert! checks on the exact required binding names & typed values (no string literals or blocks) so rustc can deterministically grade the learner.\nWait for rustc confirmation before writing the final challenge JSON.`;
 
   const history: Content[] = [{ role: 'user', parts: [{ text: toolPrompt }] }];
   let verifiedCode: string | null = null;
   let verifiedStderr = '';
+  let verifiedHarness: DrillVerificationHarness | null = null;
   let passedTurn = 0;
 
   for (let turn = 0; turn < 2; turn++) {
@@ -317,7 +364,7 @@ async function tryToolGuidedDrill(params: {
           config: {
             systemInstruction,
             ...(!isGemini4Model(attempt.model) ? { temperature } : {}),
-            maxOutputTokens: 512,
+            maxOutputTokens: 768,
             tools: [{ functionDeclarations: [toolDecl] }],
             toolConfig: {
               functionCallingConfig: {
@@ -382,9 +429,79 @@ async function tryToolGuidedDrill(params: {
         ? !exec.success && isValidBugDrillStderr(exec.stderr)
         : exec.success;
 
+      let candidateHarness: DrillVerificationHarness | null = null;
+      let harnessFeedback: string | undefined;
+
+      // Optional compiler-verified assertion harness from referenceSolution + rustAssertions
+      const rawRefSolution =
+        typeof call.args?.referenceSolution === 'string' && call.args.referenceSolution.trim()
+          ? call.args.referenceSolution
+          : null;
+
+      if (passed && rawRefSolution) {
+        const refVerified = await verifyCandidateRustSnippet({
+          rawCode: rawRefSolution,
+          toolName: `${toolName}:reference`,
+          timeoutMs: 4_500,
+          maxStderrChars: 500,
+          abortSignal,
+          verifyExec,
+        });
+
+        if (refVerified.ok && refVerified.exec.success) {
+          const refStdout = normalizeStdoutForHarness(refVerified.exec.stdout);
+          const rawAssertions = Array.isArray(call.args?.rustAssertions)
+            ? call.args.rustAssertions
+            : [];
+          const validatedAssertions = validateRustAssertions(rawAssertions);
+          let verifiedAssertions: string[] = [];
+
+          if (validatedAssertions.valid && validatedAssertions.assertions.length > 0) {
+            const injected = injectHarnessIntoFnMain(
+              refVerified.formattedCode,
+              validatedAssertions.assertions
+            );
+            if (injected.ok && injected.instrumentedCode) {
+              const assertExec = await verifyExec(
+                injected.instrumentedCode,
+                4_500,
+                'low',
+                abortSignal
+              );
+              if (
+                assertExec.ok &&
+                assertExec.success &&
+                assertExec.stdout.includes(HARNESS_OK_SENTINEL)
+              ) {
+                verifiedAssertions = validatedAssertions.assertions;
+              } else {
+                harnessFeedback =
+                  'rustAssertions failed on referenceSolution; dropped unverified assertions.';
+              }
+            }
+          }
+
+          const forbidMut = call.args?.forbidMut === true ? true : undefined;
+          const requireExplicitCast =
+            call.args?.requireExplicitCast === true ? true : undefined;
+
+          if (refStdout.length > 0 || verifiedAssertions.length > 0) {
+            candidateHarness = {
+              ...(refStdout.length > 0 ? { expectedStdout: refStdout } : {}),
+              ...(verifiedAssertions.length > 0 ? { rustAssertions: verifiedAssertions } : {}),
+              ...(forbidMut ? { forbidMut: true } : {}),
+              ...(requireExplicitCast ? { requireExplicitCast: true } : {}),
+            };
+          }
+        } else {
+          harnessFeedback = 'referenceSolution did not compile cleanly; harness omitted.';
+        }
+      }
+
       if (passed) {
         verifiedCode = formatted;
         verifiedStderr = compactStderr;
+        verifiedHarness = candidateHarness;
         passedTurn = turn + 1;
       }
 
@@ -398,6 +515,11 @@ async function tryToolGuidedDrill(params: {
             compiles: exec.success,
             ...(isBugMode ? { validBugDrill: passed } : { validStarter: passed }),
             compactStderr,
+            harnessVerified: Boolean(candidateHarness),
+            ...(candidateHarness?.expectedStdout
+              ? { verifiedExpectedStdout: candidateHarness.expectedStdout }
+              : {}),
+            ...(harnessFeedback ? { harnessFeedback } : {}),
           },
         },
       });
@@ -409,6 +531,23 @@ async function tryToolGuidedDrill(params: {
 
   if (!verifiedCode) return null;
 
+  const harnessSummaryLines = verifiedHarness
+    ? [
+        '',
+        'LOCKED RUSTC VERIFICATION HARNESS (make sure your requirements state these exact binding names and expected stdout so the learner knows what rustc will assert):',
+        ...(verifiedHarness.expectedStdout
+          ? [`Expected stdout: ${verifiedHarness.expectedStdout}`]
+          : []),
+        ...(verifiedHarness.rustAssertions && verifiedHarness.rustAssertions.length > 0
+          ? [`Verified assertions: ${verifiedHarness.rustAssertions.join(' ')}`]
+          : []),
+        ...(verifiedHarness.forbidMut ? ['Constraint: Do NOT use `mut` (shadowing only).'] : []),
+        ...(verifiedHarness.requireExplicitCast
+          ? ['Constraint: Must use an explicit `as` type cast.']
+          : []),
+      ]
+    : [];
+
   // Compact final synthesis prompt: omits failed Turn-1 transcripts to save input tokens
   const compactFinalPrompt = isBugMode
     ? [
@@ -419,6 +558,7 @@ async function tryToolGuidedDrill(params: {
         verifiedCode,
         '```',
         ...(verifiedStderr ? [`Verified rustc stderr:\n${verifiedStderr}`] : []),
+        ...harnessSummaryLines,
         '',
         'Now output the final Fix-the-Type-Error drill as JSON matching the schema (including 2-3 concrete, testable requirements the learner fix must satisfy). Do NOT reveal the exact fixed line in explanation.',
       ].join('\n')
@@ -429,6 +569,7 @@ async function tryToolGuidedDrill(params: {
         '```rust',
         verifiedCode,
         '```',
+        ...harnessSummaryLines,
         '',
         'Now output the final Write-from-Scratch challenge as JSON matching the schema (including 3-4 concrete, testable requirements the learner solution must satisfy). Keep the verified starter template untouched.',
       ].join('\n');
@@ -459,5 +600,11 @@ async function tryToolGuidedDrill(params: {
   const parsed = parseTutorJsonPayload(finalResp.text ?? '{}', mode, lesson.sections);
   parsed.starterCode = verifiedCode;
   parsed.compilerVerified = true;
+  if (verifiedHarness) {
+    const signed = signDrillHarness({ mode, title: parsed.title }, verifiedHarness);
+    if (signed) {
+      parsed.verificationHarness = signed;
+    }
+  }
   return parsed;
 }

@@ -54,6 +54,7 @@ import {
   CURATED_VERDICT_BLITZ,
 } from '../data/mastery/campChallengeBank';
 import { auditCurriculumIntegrity } from './curriculumIntegrity';
+import { CAMP_CONCEPT_AXES } from './mastery/camp/campRoundPlanner';
 import {
   DIFFICULTY_TIER_KEYS,
   LESSON_TO_PRIMARY_SKILL,
@@ -261,10 +262,11 @@ test('curriculum rules normalization, derived primarySkill map, and deep curricu
     registeredTaskVerifierIds: getRegisteredMiniTaskVerifierIds(),
     campChallenges: allCampChallenges,
     lessonPrimarySkills: LESSON_TO_PRIMARY_SKILL,
+    campConceptAxisLessonIds: CAMP_CONCEPT_AXES.map((axis) => axis.lessonId),
   });
   assert.deepEqual(liveIssues, []);
 
-  // Audit catches a synthetic Lesson 13 missing primarySkill attribution or stale Camp challenge ID
+  // Audit catches a synthetic Lesson 13 missing primarySkill attribution, missing Camp axis, or stale Camp challenge ID
   const brokenIssues = auditCurriculumIntegrity({
     lessons: [
       ...DEFAULT_LESSONS,
@@ -278,9 +280,11 @@ test('curriculum rules normalization, derived primarySkill map, and deep curricu
       { id: 'bad-camp', lessons: [999], skillFocus: 'mutability-shadowing' },
     ],
     lessonPrimarySkills: LESSON_TO_PRIMARY_SKILL,
+    campConceptAxisLessonIds: CAMP_CONCEPT_AXES.filter((a) => a.lessonId <= 8).map((a) => a.lessonId),
   });
   assert.ok(brokenIssues.some((i) => i.message.includes('Lesson 13 is missing a valid primarySkill')));
   assert.ok(brokenIssues.some((i) => i.message.includes('Training Camp challenge "bad-camp" references unknown lesson ID 999')));
+  assert.ok(brokenIssues.some((i) => i.message.includes('CAMP_CONCEPT_AXES is missing Lesson 9')));
 
   // Server drill sanitizer accepts every skill & difficulty from metadata
   for (const skill of expectedSkills) {

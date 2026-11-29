@@ -294,6 +294,9 @@ export function useTrainingCampSession({
         skillFocus: currentRound.nuance.skillFocus,
         difficulty: currentRound.drillConfig.difficulty,
         lessonIds: currentRound.drillConfig.lessonIds,
+        ...(activeCodingDrill.verificationHarness
+          ? { verificationHarness: activeCodingDrill.verificationHarness }
+          : {}),
       }
     );
   }, [

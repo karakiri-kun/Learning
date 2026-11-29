@@ -26,6 +26,7 @@ export interface CurriculumIntegrityAuditInput {
   hasTaskVerifier: (taskId: string) => boolean;
   registeredTaskVerifierIds: readonly string[];
   campChallenges?: readonly CampChallengeIntegrityLike[];
+  campConceptAxisLessonIds?: readonly number[];
   lessonPrimarySkills?: Readonly<Record<number, Exclude<DrillSkillFocus, 'auto'>>>;
 }
 
@@ -53,6 +54,7 @@ export function auditCurriculumIntegrity(
     hasTaskVerifier,
     registeredTaskVerifierIds,
     campChallenges,
+    campConceptAxisLessonIds,
     lessonPrimarySkills,
   } = input;
   const issues: CurriculumIntegrityIssue[] = [];
@@ -366,6 +368,28 @@ export function auditCurriculumIntegrity(
             message: `Training Camp challenge "${challenge.id}" references unknown lesson ID ${lid}.`,
           });
         }
+      }
+    }
+  }
+
+  if (campConceptAxisLessonIds) {
+    const axisSet = new Set(campConceptAxisLessonIds);
+    for (const lesson of lessons) {
+      if (!axisSet.has(lesson.id)) {
+        issues.push({
+          severity: 'error',
+          area: 'mastery',
+          message: `Training Camp CAMP_CONCEPT_AXES is missing Lesson ${lesson.id} ("${lesson.title}").`,
+        });
+      }
+    }
+    for (const axisLessonId of axisSet) {
+      if (!seenLessonIds.has(axisLessonId)) {
+        issues.push({
+          severity: 'error',
+          area: 'mastery',
+          message: `Training Camp CAMP_CONCEPT_AXES references unknown lesson ID ${axisLessonId}.`,
+        });
       }
     }
   }

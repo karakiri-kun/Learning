@@ -179,7 +179,7 @@ test('fix-bug 2-turn tool loop: enforces ANY mode + maxOutputTokens, rejects for
     maxOutputTokens?: number;
     toolConfig?: { functionCallingConfig?: { mode?: string; allowedFunctionNames?: string[] } };
   };
-  assert.equal(turn1Cfg.maxOutputTokens, 512);
+  assert.equal(turn1Cfg.maxOutputTokens, 768);
   assert.equal(turn1Cfg.toolConfig?.functionCallingConfig?.mode, FunctionCallingConfigMode.ANY);
   assert.deepEqual(turn1Cfg.toolConfig?.functionCallingConfig?.allowedFunctionNames, [
     'verify_rust_bug_candidate',

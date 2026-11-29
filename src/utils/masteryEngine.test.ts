@@ -1124,7 +1124,7 @@ test('Mastery rigor: Bayesian shrinkage, weighted anti-farming, stability-scaled
 });
 
 test('Curated Training Camp multi-format challenge bank invariants: zero forbidden syntax, valid fault lines, and full nuance coverage', () => {
-  assert.equal(CAMP_NUANCES.length, 16);
+  assert.equal(CAMP_NUANCES.length, 18);
   const allChallenges = [
     ...CURATED_VERDICT_BLITZ,
     ...CURATED_EXACT_RECALL,
@@ -1218,7 +1218,7 @@ test('Training Camp Examiner engine: 7-round 6-format circuit, Verdict->Exact es
   });
   assert.equal(freshReadiness.startingDepth, 1);
   assert.equal(freshReadiness.provenNuancesCount, 0);
-  assert.equal(freshReadiness.totalNuancesCount, 16);
+  assert.equal(freshReadiness.totalNuancesCount, 18);
   assert.ok(freshReadiness.examinerOpeningWant.length > 15);
 
   const baseSession = createInitialCampSession(1, DEFAULT_CAMP_FRONTIER);

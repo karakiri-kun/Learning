@@ -187,6 +187,7 @@ export const DrillLabTab = memo(function DrillLabTab({
       lessonIds: effectiveDrillConfig.lessonIds,
       difficulty: effectiveDrillConfig.difficulty,
       skillFocus: effectiveDrillConfig.skillFocus,
+      ...(resp.verificationHarness ? { verificationHarness: resp.verificationHarness } : {}),
     });
     setJustLoadedDrill(true);
     if (drillLoadTimerRef.current) window.clearTimeout(drillLoadTimerRef.current);

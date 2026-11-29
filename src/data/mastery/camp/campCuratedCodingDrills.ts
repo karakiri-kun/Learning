@@ -34,6 +34,14 @@ export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    let mut flag: bool = true;\n    flag = flag as u8;\n    let status: (u8, bool) = (flag, false);\n    println!("{:?}", status);\n}`,
       verdict: 'needs-work',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(1, false)',
+        rustAssertions: [
+          'assert_eq!(flag, 1u8);',
+          'assert_eq!(status, (1u8, false));',
+        ],
+        requireExplicitCast: true,
+      },
     },
   },
   {
@@ -60,6 +68,15 @@ export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    let code: u32 = 65;\n    let letter: char = code as char;\n    let pair: (char, u32) = (letter, letter as u32);\n    println!("{:?}", pair);\n}`,
       verdict: 'needs-work',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: "('A', 65)",
+        rustAssertions: [
+          'assert_eq!(code, 65u8);',
+          "assert_eq!(letter, 'A');",
+          "assert_eq!(pair, ('A', 65u32));",
+        ],
+        requireExplicitCast: true,
+      },
     },
   },
   {
@@ -85,6 +102,13 @@ export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    let single: (u8,) = (42);\n    let doubled: u8 = single.0 * 2;\n    println!("{}", doubled);\n}`,
       verdict: 'needs-work',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '84',
+        rustAssertions: [
+          'assert_eq!(single, (42u8,));',
+          'assert_eq!(doubled, 84u8);',
+        ],
+      },
     },
   },
   {
@@ -110,6 +134,13 @@ export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    let scores: [u16; 3] = [10, 20, 30];\n    let idx: u8 = 2;\n    let picked: u16 = scores[idx];\n    println!("{}", picked);\n}`,
       verdict: 'needs-work',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '30',
+        rustAssertions: [
+          'assert_eq!(scores, [10u16, 20, 30]);',
+          'assert_eq!(picked, 30u16);',
+        ],
+      },
     },
   },
   {
@@ -135,6 +166,15 @@ export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    let raw: i16 = -2;\n    let byte: u8 = raw;\n    let pair: (i16, u8) = (raw, byte);\n    println!("{:?}", pair);\n}`,
       verdict: 'needs-work',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(-2, 254)',
+        rustAssertions: [
+          'assert_eq!(raw, -2i16);',
+          'assert_eq!(byte, 254u8);',
+          'assert_eq!(pair, (-2i16, 254u8));',
+        ],
+        requireExplicitCast: true,
+      },
     },
   },
   {
@@ -160,6 +200,48 @@ export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    let temp: i32 = 22;\n    let in_range: bool = 10 < temp < 30;\n    println!("{}", in_range);\n}`,
       verdict: 'needs-work',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: 'true',
+        rustAssertions: [
+          'assert_eq!(temp, 22i32);',
+          'assert_eq!(in_range, true);',
+        ],
+      },
+    },
+  },
+  {
+    id: 'camp-bug-nibble-xor-vs-pow',
+    mode: 'fix-bug',
+    nuanceId: 'bit-nibble-hex-xor',
+    skillFocus: 'operators-precedence-logic',
+    lessons: [9, 6],
+    drill: {
+      mode: 'fix-bug',
+      title: 'Fix Mixed-Width Nibble XOR & Hex Mask (`E0308`)',
+      explanation:
+        'Bitwise `^` (XOR) and `&` require matching integer types on both sides (`E0308`), and in Rust `^` is bitwise XOR—never exponentiation (§8.2.4). Align widths explicitly so the high and low nibbles combine cleanly.',
+      requirements: [
+        'Keep `byte: u8 = 0b1010_0101` (`0xA5`) and `low_mask: u16 = 0x000F`.',
+        'Cast `low_mask as u8` when masking `low_nibble: u8` and compute `toggled: u8 = byte ^ low_nibble`.',
+        'Compile cleanly and print `(5, 160)` (`0x05` and `0xA0`).',
+      ],
+      specCitations: ['§8.2.4', '§8.2.7', '§10.1.2'],
+      hints: [
+        'Masking a `u8` with a `u16` fails with `E0308` unless you write `byte & (low_mask as u8)`.',
+        '`0xA5 ^ 0x05` clears the low nibble, leaving `0xA0` (`160`).',
+      ],
+      starterCode: `fn main() {\n    let byte: u8 = 0b1010_0101;\n    let low_mask: u16 = 0x000F;\n    let low_nibble: u8 = byte & low_mask;\n    let toggled: u8 = byte ^ low_nibble;\n    println!("{:?}", (low_nibble, toggled));\n}`,
+      verdict: 'needs-work',
+      compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(5, 160)',
+        rustAssertions: [
+          'assert_eq!(byte, 0xA5u8);',
+          'assert_eq!(low_nibble, 5u8);',
+          'assert_eq!(toggled, 160u8);',
+        ],
+        requireExplicitCast: true,
+      },
     },
   },
   {
@@ -185,6 +267,15 @@ export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    let val: f64 = 8.0_f64;\n    let bits: u64 = val.to_bits();\n    let biased_e: u64 = (bits >> 52) & 0x7ff;\n    let unbiased_e: i32 = biased_e - 1023;\n    println!("{:?}", (biased_e, unbiased_e));\n}`,
       verdict: 'needs-work',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(1026, 3)',
+        rustAssertions: [
+          'assert_eq!(val.to_bits(), 8.0_f64.to_bits());',
+          'assert_eq!(biased_e, 1026u64);',
+          'assert_eq!(unbiased_e, 3i32);',
+        ],
+        requireExplicitCast: true,
+      },
     },
   },
 ];
@@ -215,6 +306,12 @@ export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    // TODO: Shadow state across bool -> u8 -> (u8, bool) with zero mut bindings\n}`,
       verdict: 'info',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(1, false)',
+        rustAssertions: ['assert_eq!(state, (1u8, false));'],
+        forbidMut: true,
+        requireExplicitCast: true,
+      },
     },
   },
   {
@@ -242,6 +339,15 @@ export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    // TODO: Cast -1i16 -> u8 -> u16 and print (byte, wide)\n}`,
       verdict: 'info',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(255, 255)',
+        rustAssertions: [
+          'assert_eq!(raw, -1i16);',
+          'assert_eq!(byte, 255u8);',
+          'assert_eq!(wide, 255u16);',
+        ],
+        requireExplicitCast: true,
+      },
     },
   },
   {
@@ -269,6 +375,15 @@ export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    // TODO: Convert 66u8 -> char -> u32 and print the (char, u32) tuple\n}`,
       verdict: 'info',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: "('B', 66)",
+        rustAssertions: [
+          'assert_eq!(code, 66u8);',
+          "assert_eq!(letter, 'B');",
+          'assert_eq!(scalar, 66u32);',
+        ],
+        requireExplicitCast: true,
+      },
     },
   },
   {
@@ -295,6 +410,14 @@ export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    // TODO: Build [(u8,); 2] from a 1-element tuple, destructure it, and print (9, 9)\n}`,
       verdict: 'info',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(9, 9)',
+        rustAssertions: [
+          'assert_eq!(single, (9u8,));',
+          'assert_eq!(pair, [(9u8,); 2]);',
+          'assert_eq!((a, b), (9u8, 9u8));',
+        ],
+      },
     },
   },
   {
@@ -321,6 +444,14 @@ export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    // TODO: Mutate a [u8; 4] repeat array at index (true as usize) and print (buf, buf[1] > buf[0])\n}`,
       verdict: 'info',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '([5, 9, 5, 5], true)',
+        rustAssertions: [
+          'assert_eq!(buf, [5u8, 9, 5, 5]);',
+          'assert_eq!(higher, true);',
+        ],
+        requireExplicitCast: true,
+      },
     },
   },
   {
@@ -347,6 +478,49 @@ export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    // TODO: Combine bitwise & and ^ on u8 with logical && and ! and print (8, 11, true)\n}`,
       verdict: 'info',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(8, 11, true)',
+        rustAssertions: [
+          'assert_eq!(mask, 8u8);',
+          'assert_eq!(toggled, 11u8);',
+          'assert_eq!(ok, true);',
+        ],
+      },
+    },
+  },
+  {
+    id: 'camp-scratch-bit-pack-unpack',
+    mode: 'scratch-challenge',
+    nuanceId: 'bit-shift-mask-to-bits',
+    skillFocus: 'ieee754-formats-bits',
+    lessons: [10, 9],
+    drill: {
+      mode: 'scratch-challenge',
+      title: 'Pack & Unpack Bitfields With `<<`, `|`, `>>`, `&`, and `.to_bits()`',
+      explanation:
+        'Contrast raw bitfield packing (`(flag << 7) | (tag << 4) | val`) and `f32::to_bits()` against numeric `as u32` conversion (§8.2.4, §8.2.7).',
+      requirements: [
+        'Pack `let packed: u8 = (1u8 << 7) | (0b101u8 << 4) | 0b0011u8;` (`0xD3` = `211`).',
+        'Unpack the middle 3-bit field: `let tag: u8 = (packed >> 4) & 0b111;`.',
+        'Capture raw IEEE bits of `1.0_f32`: `let raw_one: u32 = 1.0_f32.to_bits();` (`0x3f80_0000`).',
+        'Print `(packed, tag, raw_one)` with `{:?}` so stdout is `(211, 5, 1065353216)`.',
+      ],
+      specCitations: ['§8.2.4', '§8.2.7'],
+      hints: [
+        '`1u8 << 7` is `128`, `5u8 << 4` is `80`, and `128 | 80 | 3 = 211`.',
+        'Use `1.0_f32.to_bits()` (not `1.0_f32 as u32`, which produces `1`).',
+      ],
+      starterCode: `fn main() {\n    // TODO: Pack (1, 5, 3) into packed: u8, unpack tag: u8, read 1.0_f32.to_bits(), and print (211, 5, 1065353216)\n}`,
+      verdict: 'info',
+      compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(211, 5, 1065353216)',
+        rustAssertions: [
+          'assert_eq!(packed, 211u8);',
+          'assert_eq!(tag, 5u8);',
+          'assert_eq!(raw_one, 0x3f80_0000u32);',
+        ],
+      },
     },
   },
   {
@@ -372,6 +546,14 @@ export const CURATED_WRITE_SCRATCH: readonly CampCuratedCodingDrill[] = [
       starterCode: `fn main() {\n    // TODO: Pack +6.0_f32 via f32::from_bits, unpack d1 & payload from 0x7fc0_002a, and print (6.0, 1, 42)\n}`,
       verdict: 'info',
       compilerVerified: true,
+      verificationHarness: {
+        expectedStdout: '(6.0, 1, 42)',
+        rustAssertions: [
+          'assert_eq!(built.to_bits(), 0x40c0_0000u32);',
+          'assert_eq!(d1, 1u32);',
+          'assert_eq!(payload, 42u32);',
+        ],
+      },
     },
   },
 ];

@@ -7,6 +7,7 @@ import {
 } from '../../src/utils/specGuard.ts';
 import { verifyMiniTask } from '../../src/utils/taskVerifier.ts';
 import { runDeterministicDrillPreChecks } from '../../src/utils/drillVerifier.ts';
+import { evaluateDrillWithRustcHarness } from '../../src/utils/drillHarness.ts';
 import {
   buildCheckCodeCacheKey,
   buildExplainCacheKey,
@@ -14,6 +15,7 @@ import {
   simpleHash,
 } from '../../src/utils/codeCacheKey.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
+import { resolveTrustedDrillHarness } from '../ai/harnessSigner.ts';
 import { createSseSession } from '../ai/sseSession.ts';
 import { runGeminiStreamWithFailover } from '../ai/streamFailover.ts';
 import {
@@ -290,6 +292,58 @@ export function createTutorStreamRouter({
           endStream();
           return;
         }
+
+        // Authoritative 0-token rustc assertion harness verification for curated & server-signed AI drills
+        const trustedHarness = resolveTrustedDrillHarness(activeDrill);
+        if (trustedHarness) {
+          sendEvent({
+            type: 'status',
+            message: 'Verifying drill invariants with rustc assertion harness...',
+          });
+          const harnessEval = await evaluateDrillWithRustcHarness({
+            code,
+            baseResult: freshResult,
+            harness: trustedHarness,
+            verifyExec,
+            timeoutMs: 8_000,
+            abortSignal: upstreamSignal,
+          });
+          if (isClosed()) {
+            endStream();
+            return;
+          }
+
+          const combinedChecks = [...preCheck.checks, ...harnessEval.checks];
+          deterministicChecks = combinedChecks;
+          recordDeterministicShortCircuit();
+
+          const failedHarnessChecks = harnessEval.checks.filter((c) => !c.passed);
+          const assertionCount = trustedHarness.rustAssertions?.length ?? 0;
+          const harnessVerdict: TutorResponse = {
+            mode: 'check-code',
+            title: harnessEval.passed
+              ? 'Drill Proven With rustc Assertions!'
+              : 'rustc Assertion Harness Found Unmet Requirements',
+            explanation: harnessEval.passed
+              ? assertionCount > 0
+                ? `Your solution compiled cleanly and satisfied all ${assertionCount} compiler-checked rustc binding, type, and output invariants for "${activeDrill.title}".`
+                : `Your solution compiled cleanly and matched the exact rustc verification checks for "${activeDrill.title}".`
+              : `Your code compiled, but ${failedHarnessChecks.length} compiler-verified drill invariant${
+                  failedHarnessChecks.length === 1 ? '' : 's'
+                } did not pass. Fix the flagged items below and re-run with rustc.`,
+            specCitations: lesson.sections,
+            checks: combinedChecks,
+            hints: harnessEval.passed
+              ? ['Ready for the next round or a harder difficulty tier.']
+              : failedHarnessChecks.map((item) => item.detail || item.label).slice(0, 3),
+            verdict: harnessEval.passed ? 'pass' : 'needs-work',
+            compilerVerified: true,
+          };
+
+          sendEvent({ type: 'done', response: harnessVerdict, cached: false });
+          endStream();
+          return;
+        }
       } else {
         // Free-editor lesson example check: 0-token deterministic short-circuit for compile errors or forbidden concepts
         const forbidden = detectForbiddenRustConcepts(code);
@@ -338,7 +392,7 @@ export function createTutorStreamRouter({
     const checkTargetSpecId = activeTask
       ? `task:${activeTask.id}`
       : activeDrill
-        ? `drill:${activeDrill.mode}:${activeDrill.title}:${(activeDrill.requirements ?? []).join('|')}`
+        ? `drill:${activeDrill.mode}:${activeDrill.title}:${(activeDrill.requirements ?? []).join('|')}:${activeDrill.verificationHarness?.signature ?? ''}`
         : `lesson:${lesson.id}`;
 
     const checkCodeCacheKey =

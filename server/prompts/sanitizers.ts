@@ -6,6 +6,11 @@ import {
 } from '../../src/data/lessonRegistry.ts';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../src/data/mastery/metadata.ts';
 import {
+  MAX_HARNESS_STDOUT_LENGTH,
+  normalizeStdoutForHarness,
+  validateRustAssertions,
+} from '../../src/utils/drillHarness.ts';
+import {
   normalizeCurriculumRulesFields,
   sanitizeUntrustedRuleText,
 } from '../../src/utils/specGuard.ts';
@@ -16,6 +21,7 @@ import type {
   DrillConfig,
   DrillDifficulty,
   DrillSkillFocus,
+  DrillVerificationHarness,
   LearnerProgressContext,
   TaskSpecCheck,
 } from '../../src/types/workbench.ts';
@@ -102,12 +108,48 @@ export function sanitizeActiveDrill(input: unknown): ActiveDrillContext | null {
       ? obj.starterCode.slice(0, 4000)
       : undefined;
 
+  let verificationHarness: DrillVerificationHarness | undefined;
+  if (
+    obj.verificationHarness &&
+    typeof obj.verificationHarness === 'object' &&
+    !Array.isArray(obj.verificationHarness)
+  ) {
+    const rawHarness = obj.verificationHarness as Record<string, unknown>;
+    const expectedStdout =
+      typeof rawHarness.expectedStdout === 'string' && rawHarness.expectedStdout.trim()
+        ? normalizeStdoutForHarness(rawHarness.expectedStdout).slice(0, MAX_HARNESS_STDOUT_LENGTH)
+        : undefined;
+    const validated = Array.isArray(rawHarness.rustAssertions)
+      ? validateRustAssertions(rawHarness.rustAssertions)
+      : { valid: true, assertions: [] as string[], rejected: [] as string[] };
+    const forbidMut = rawHarness.forbidMut === true ? true : undefined;
+    const requireExplicitCast = rawHarness.requireExplicitCast === true ? true : undefined;
+    const signature =
+      typeof rawHarness.signature === 'string' && /^[0-9a-f]{64}$/i.test(rawHarness.signature.trim())
+        ? rawHarness.signature.trim().toLowerCase()
+        : undefined;
+
+    if (
+      validated.valid &&
+      (expectedStdout || validated.assertions.length > 0 || forbidMut || requireExplicitCast)
+    ) {
+      verificationHarness = {
+        ...(expectedStdout ? { expectedStdout } : {}),
+        ...(validated.assertions.length > 0 ? { rustAssertions: validated.assertions } : {}),
+        ...(forbidMut ? { forbidMut: true } : {}),
+        ...(requireExplicitCast ? { requireExplicitCast: true } : {}),
+        ...(signature ? { signature } : {}),
+      };
+    }
+  }
+
   return {
     mode,
     title,
     explanation,
     ...(requirements && requirements.length > 0 ? { requirements } : {}),
     ...(starterCode ? { starterCode } : {}),
+    ...(verificationHarness ? { verificationHarness } : {}),
   };
 }
 

@@ -88,6 +88,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
   const handleRestoreLastPassingCode = useCallback(() => {
     if (!lastPassingCodeForActiveContext) return;
     clearExecution();
+    latestCodeRef.current = lastPassingCodeForActiveContext;
     setCodeByLesson((prev) => ({
       ...prev,
       [activeLesson.id]: lastPassingCodeForActiveContext,
@@ -130,6 +131,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
 
   const handleCodeChange = useCallback(
     (nextCode: string) => {
+      latestCodeRef.current = nextCode;
       setCodeByLesson((prev) => ({
         ...prev,
         [activeLesson.id]: nextCode,
@@ -142,7 +144,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
         }));
       }
     },
-    [activeLesson.id, activeTaskMeta.id, setCodeByLesson, setCodeByTaskId]
+    [activeLesson.id, activeTaskMeta.id, latestCodeRef, setCodeByLesson, setCodeByTaskId]
   );
 
   const handleResetEditor = useCallback(() => {
@@ -155,6 +157,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
         ? activeDrill.starterCode
         : activeLesson.starterCode;
     const resetCode = matchedTask ? matchedTask.starterCode : fallbackStarter;
+    latestCodeRef.current = resetCode;
     setCodeByLesson((prev) => ({
       ...prev,
       [activeLesson.id]: resetCode,
@@ -180,6 +183,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
 
   const handleFormatEditor = useCallback(() => {
     const formatted = formatRustCode(latestCodeRef.current);
+    latestCodeRef.current = formatted;
     setCodeByLesson((prev) => ({
       ...prev,
       [activeLesson.id]: formatted,
@@ -196,6 +200,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
   const handleLoadLessonStarter = useCallback(() => {
     abortTutor();
     clearExecution();
+    latestCodeRef.current = activeLesson.starterCode;
     setCodeByLesson((prev) => ({
       ...prev,
       [activeLesson.id]: activeLesson.starterCode,
@@ -228,6 +233,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       abortTutor();
       clearExecution();
       const formatted = formatRustCode(code);
+      latestCodeRef.current = formatted;
       setCodeByLesson((prev) => ({
         ...prev,
         [activeLesson.id]: formatted,
@@ -294,6 +300,9 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
         explanation: activeDrill.explanation,
         requirements: activeDrill.requirements,
         starterCode: activeDrill.starterCode,
+        ...(activeDrill.verificationHarness
+          ? { verificationHarness: activeDrill.verificationHarness }
+          : {}),
         specCitations: activeLesson.sections,
         hints: [],
         verdict: 'info',

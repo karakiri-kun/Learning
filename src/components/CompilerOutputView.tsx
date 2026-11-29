@@ -146,6 +146,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-mono text-[11px] text-[#E05A2B]">
                   {activeDrill.mode === 'fix-bug' ? 'Active Bug Drill' : 'Active Scratch Drill'}
+                  {activeDrill.verificationHarness ? ' · rustc assertions' : ''}
                 </span>
                 <span className="text-sm font-semibold text-[#F3F4F6]">{activeDrill.title}</span>
               </div>

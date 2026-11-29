@@ -114,7 +114,11 @@ export {
 
 export {
   advanceCampAfterRound,
+  CAMP_CONCEPT_AXES,
+  CAMP_EDGE_PRESSURE_ANGLES,
   pickFallbackCampChallenge,
   planNextCampRound,
   synthesizeCombinatorialEdge,
+  type CampConceptAxis,
+  type CampPressureAngle,
 } from './mastery/camp/campRoundPlanner.ts';

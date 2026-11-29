@@ -108,6 +108,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                   Spec Check ·{' '}
                   {drillCheckResult.specCitations.join(' · ') ||
                     activeLesson.sections.join(' · ')}
+                  {drillCheckResult.compilerVerified ? ' · rustc assertions' : ''}
                 </div>
                 <h3 className="text-sm font-semibold text-[#F3F4F6]">
                   {drillCheckResult.title}
@@ -213,7 +214,11 @@ export const DrillResultCards = memo(function DrillResultCards({
                   ·{' '}
                   {drillResponse.specCitations.join(' · ') ||
                     activeLesson.sections.join(' · ')}
-                  {drillResponse.compilerVerified ? ' · rustc verified' : ''}
+                  {drillResponse.verificationHarness
+                    ? ' · rustc assertions'
+                    : drillResponse.compilerVerified
+                      ? ' · rustc verified'
+                      : ''}
                 </span>
                 {isPreviewingDifferentDrill && (
                   <span className="text-[11px] font-mono text-amber-300 whitespace-nowrap shrink-0">
