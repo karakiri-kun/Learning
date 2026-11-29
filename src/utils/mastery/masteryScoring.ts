@@ -14,13 +14,16 @@ import type {
   TaskMasteryEvidence,
 } from '../../types/workbench.ts';
 import {
+  buildLegacySolvedDrillId,
   buildSolvedDrillId,
   getDrillEvidenceWeight,
   getPredictEvidenceWeight,
+  LESSON_TO_PRIMARY_SKILL,
   MISSED_CLEARANCE_TARGET,
   MISSED_INITIAL_COOLDOWN_MS,
   MISSED_REVIEW_COOLDOWN_MS,
   RECENT_OUTCOMES_WINDOW,
+  resolveDrillConstituentSkills,
   resolveDrillSkillFocus,
   resolveTaskSkillFocus,
 } from './masteryModel.ts';
@@ -36,19 +39,24 @@ function hydrateRecentSamples(entry: SkillMasteryEntry): SkillOutcomeSample[] {
 }
 
 /**
- * Idempotently credits a passed AI drill (`scratch-challenge` or `fix-bug`) to `masteryStats`:
- * - Adds the drill to `solvedDrillIds` (preventing double-credit if the learner re-clicks Check My Code).
- * - Credits the drill's skill in `bySkill` with high-weight coding evidence (`1.7` fix-bug / `2.0` scratch-challenge),
- *   adds `drill:${drillId}` to `distinctPassedIds`, and unlocks the coding-independence mastery ceiling.
+ * Idempotently credits a passed AI/curated drill (`scratch-challenge` or `fix-bug`) to `masteryStats`:
+ * - Adds the content-fingerprinted drill ID to `solvedDrillIds` (preventing double-credit on re-runs while
+ *   avoiding collision when two distinct drills share a generic title).
+ * - Credits the drill's primary/frontier skill in `bySkill` with high-weight coding evidence, AND
+ *   refreshes `lastPracticedAt` across all constituent skills in `drill.lessonIds` on combined synthesis drills.
  */
 export function recordDrillPassOutcome(
   stats: MasteryStats,
-  drill: Pick<ActiveDrillContext, 'mode' | 'title' | 'lessonIds' | 'skillFocus' | 'difficulty'>,
+  drill: Pick<ActiveDrillContext, 'mode' | 'title' | 'lessonIds' | 'skillFocus' | 'difficulty'> & {
+    starterCode?: string;
+  },
   now = Date.now(),
   options: { compilerVerified?: boolean } = {}
 ): { stats: MasteryStats; newlyCredited: boolean; skill: Exclude<DrillSkillFocus, 'auto'> } {
   const drillId = buildSolvedDrillId(drill);
+  const legacyId = buildLegacySolvedDrillId(drill);
   const skill = resolveDrillSkillFocus(drill);
+  const constituentSkills = resolveDrillConstituentSkills(drill);
   const existingSolved = stats.solvedDrillIds ?? [];
   const normalizedLessonIds = [
     ...new Set(
@@ -59,10 +67,16 @@ export function recordDrillPassOutcome(
   ].sort((a, b) => a - b);
 
   const existingHistory = stats.drillPassHistory ?? [];
-  const alreadyRecordedInHistory = existingHistory.some((r) => r.id === drillId);
-  const compilerVerified = options.compilerVerified ?? true;
+  const alreadyRecordedInHistory = existingHistory.some(
+    (r) => r.id === drillId || (!drill.starterCode && r.id === legacyId)
+  );
+  const compilerVerified = options.compilerVerified === undefined ? true : options.compilerVerified === true;
 
-  if (existingSolved.includes(drillId)) {
+  const isAlreadySolved =
+    existingSolved.includes(drillId) ||
+    (!drill.starterCode && existingSolved.includes(legacyId));
+
+  if (isAlreadySolved) {
     // Backfill structured history entry if an older solvedDrillId is re-passed with explicit lesson scope
     if (!alreadyRecordedInHistory && normalizedLessonIds.length > 0) {
       const record: DrillPassRecord = {
@@ -110,6 +124,32 @@ export function recordDrillPassOutcome(
     compilerVerified,
   };
 
+  const nextBySkill: MasteryStats['bySkill'] = {
+    ...stats.bySkill,
+    [skill]: {
+      ...prevSkill,
+      answered: prevSkill.answered + 1,
+      correct: prevSkill.correct + 1,
+      recentOutcomes: nextRecent,
+      recentSamples: nextSamples,
+      distinctPassedIds: nextDistinct,
+      lastPracticedAt: now,
+      drillsPassed: (prevSkill.drillsPassed ?? 0) + 1,
+    },
+  };
+
+  // Refresh forgetting-curve timestamps on all constituent skills covered by a multi-lesson drill
+  for (const constituent of constituentSkills) {
+    if (constituent === skill) continue;
+    const existingConstituent = nextBySkill[constituent];
+    if (existingConstituent) {
+      nextBySkill[constituent] = {
+        ...existingConstituent,
+        lastPracticedAt: Math.max(existingConstituent.lastPracticedAt ?? 0, now),
+      };
+    }
+  }
+
   return {
     newlyCredited: true,
     skill,
@@ -120,19 +160,7 @@ export function recordDrillPassOutcome(
         ...existingHistory.filter((r) => r.id !== drillId),
         nextDrillRecord,
       ].slice(-120),
-      bySkill: {
-        ...stats.bySkill,
-        [skill]: {
-          ...prevSkill,
-          answered: prevSkill.answered + 1,
-          correct: prevSkill.correct + 1,
-          recentOutcomes: nextRecent,
-          recentSamples: nextSamples,
-          distinctPassedIds: nextDistinct,
-          lastPracticedAt: now,
-          drillsPassed: (prevSkill.drillsPassed ?? 0) + 1,
-        },
-      },
+      bySkill: nextBySkill,
     },
   };
 }
@@ -396,6 +424,7 @@ export function recordCompletedSprint(
     : [];
 
   let nextCumulativeHistory = stats.cumulativeSprintHistory ?? [];
+  let nextBySkill = stats.bySkill;
   if (coveredLessons.length > 0 && summary.totalCount > 0) {
     const passedAt = scope?.now ?? Date.now();
     const record: CumulativeSprintRecord = {
@@ -408,12 +437,33 @@ export function recordCompletedSprint(
       passedAt,
     };
     nextCumulativeHistory = [...nextCumulativeHistory, record].slice(-80);
+
+    if (summary.accuracyPct >= 80) {
+      const updatedBySkill: MasteryStats['bySkill'] = { ...stats.bySkill };
+      let touched = false;
+      for (const lid of coveredLessons) {
+        const sk = LESSON_TO_PRIMARY_SKILL[lid];
+        const existing = sk ? updatedBySkill[sk] : undefined;
+        if (sk && existing) {
+          updatedBySkill[sk] = {
+            ...existing,
+            lastPracticedAt: Math.max(existing.lastPracticedAt ?? 0, passedAt),
+          };
+          touched = true;
+        }
+      }
+      if (touched) {
+        nextBySkill = updatedBySkill;
+      }
+    }
   }
 
   return {
     ...stats,
+    bySkill: nextBySkill,
     bestSprintPct,
     sprintsCompleted: stats.sprintsCompleted + 1,
     cumulativeSprintHistory: nextCumulativeHistory,
   };
 }
+

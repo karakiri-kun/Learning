@@ -300,4 +300,89 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
     propertyTakeaway: 'Only `u8 as char` is valid with `as`, because all 256 `u8` values are valid Unicode scalars while arbitrary `u32` values are not.',
     source: 'curated',
   },
+  {
+    id: 'pred-bool-shadowing-no-mut',
+    title: 'Shadowing an Immutable `bool` with a Second `let`',
+    lessons: [1],
+    skillFocus: 'mutability-shadowing',
+    difficulty: 'standard',
+    specRefs: ['§10.1.1'],
+    code: `fn main() {
+    let armed: bool = false;
+    let armed: bool = !armed;
+    println!("{:?}", armed);
+}`,
+    prompt: '`armed` is declared without `mut`, then a second `let armed` uses `!armed`. What happens?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: true (`let armed` creates a fresh binding that shadows the previous one)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compile error (E0384): cannot assign twice to immutable variable `armed`',
+        category: 'compile-error',
+      },
+      {
+        id: 'c',
+        label: 'Compile error: variable `armed` cannot reference itself in its own `let` initializer',
+        category: 'compile-error',
+      },
+      {
+        id: 'd',
+        label: 'Compiles and prints: false',
+        category: 'compiles',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'Unlike bare reassignment (`armed = !armed;`), writing `let armed: bool = !armed;` introduces a brand-new binding that reads the old `armed` (`false`), negates it to `true`, and shadows the old name in scope without requiring `mut`.',
+    propertyTakeaway: 'Shadowing with a new `let` creates a fresh binding and works even when the prior binding was immutable.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-char-null-vs-ascii-zero',
+    title: 'Null Escape `\'\\0\'` vs Digit Character `\'0\'`',
+    lessons: [2, 3],
+    skillFocus: 'unicode-scalars',
+    difficulty: 'standard',
+    specRefs: ['§10.1.3', '§8.2.1'],
+    code: `fn main() {
+    let null_ch: char = '\\0';
+    let zero_ch: char = '0';
+    println!("{:?}", null_ch == zero_ch);
+}`,
+    prompt: 'Do the character literals `\'\\0\'` and `\'0\'` represent the same Unicode scalar value?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: false (`\'\\0\'` is U+0000 while ASCII digit `\'0\'` is U+0030 = 48)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compiles and prints: true (both represent the numeric zero character)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label: 'Compile error: `\'\\0\'` is a C null terminator and is not permitted in Rust `char`',
+        category: 'compile-error',
+      },
+      {
+        id: 'd',
+        label: 'Compile error (E0308): cannot compare escaped and unescaped `char` literals',
+        category: 'compile-error',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'In Rust Reference §8.2.1, `\'\\0\'` is a valid `char` escape for Unicode scalar `U+0000` (code point `0`), whereas the printable digit `\'0\'` has Unicode scalar value `U+0030` (code point `48`). Because `0 != 48`, `null_ch == zero_ch` prints `false`.',
+    propertyTakeaway: 'Rust strings are not null-terminated, but `\'\\0\'` (`U+0000`) is a valid 4-byte `char` distinct from the digit `\'0\'` (`U+0030`).',
+    source: 'curated',
+  },
 ];
+

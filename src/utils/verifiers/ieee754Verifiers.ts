@@ -1,5 +1,8 @@
 import {
   defineTaskVerifier,
+  doesActiveBindingMatchSymbolicFormula,
+  doesActiveCodeContainIntMask,
+  extractActiveLetBindings,
   extractLetBindings,
   isBindingPrintedInPrintln,
   type MiniTaskVerifierFn,
@@ -9,7 +12,7 @@ function hasPrecisionCliffComparisons(code: string): {
   hasF32Cliff: boolean;
   hasF64Distinct: boolean;
 } {
-  const bindings = extractLetBindings(code);
+  const bindings = extractActiveLetBindings(code);
   const mentions24BitPair = /16_?777_?216\.0/.test(code) && /16_?777_?217\.0/.test(code);
 
   const directF32 =
@@ -41,57 +44,33 @@ function hasPrecisionCliffComparisons(code: string): {
 }
 
 function hasEminFormula(code: string): boolean {
-  const bindings = extractLetBindings(code);
-  const sources = [code, ...bindings.map((b) => b.rhs)];
-  return sources.some(
-    (src) =>
-      /\b1\s*-\s*emax\b/.test(src) ||
-      /-\s*emax\s*\+\s*1\b/.test(src) ||
-      /-\s*\(\s*emax\s*-\s*1\s*\)/.test(src)
-  );
+  return doesActiveBindingMatchSymbolicFormula(code, [
+    { env: { emax: 127n, p: 24n }, expected: -126n },
+    { env: { emax: 1023n, p: 53n }, expected: -1022n },
+  ]);
 }
 
 function has11BitExponentMask(code: string): boolean {
-  return (
-    /0x0*7ff\b/i.test(code) ||
-    /\b2047(?:_?[iu](?:32|64))?\b/.test(code) ||
-    /\(\s*1(?:_?[iu](?:32|64))?\s*<<\s*11\s*\)\s*-\s*1\b/.test(code)
-  );
+  return doesActiveCodeContainIntMask(code, 0x7ffn);
 }
 
 function has22BitPayloadMask(code: string): boolean {
-  return (
-    /0x0*3f_?ffff\b/i.test(code) ||
-    /\b4_?194_?303(?:_?[iu](?:32|64))?\b/.test(code) ||
-    /\(\s*1(?:_?[iu](?:32|64))?\s*<<\s*22\s*\)\s*-\s*1\b/.test(code)
-  );
+  return doesActiveCodeContainIntMask(code, 0x3f_ffffn);
 }
 
 function has23BitSignificandMask(code: string): boolean {
-  return (
-    /0x0*7f_?ffff\b/i.test(code) ||
-    /\b8_?388_?607(?:_?[iu](?:32|64))?\b/.test(code) ||
-    /\(\s*1(?:_?[iu](?:32|64))?\s*<<\s*23\s*\)\s*-\s*1\b/.test(code)
-  );
+  return doesActiveCodeContainIntMask(code, 0x7f_ffffn);
 }
 
 function hasCommutativeDecimal64Bias(code: string): boolean {
-  const bindings = extractLetBindings(code);
-  const sources = [code, ...bindings.map((b) => b.rhs)];
-  return sources.some((src) => {
-    const mentionsEmax = /\bemax\b/.test(src);
-    const mentionsP = /\bp\b/.test(src);
-    const subtractsTwo = /-\s*2\b/.test(src);
-    return mentionsEmax && mentionsP && subtractsTwo;
-  });
+  return doesActiveBindingMatchSymbolicFormula(code, [
+    { env: { emax: 384n, p: 16n, n_digits: 3n }, expected: 398n },
+    { env: { emax: 6144n, p: 34n, n_digits: 3n }, expected: 6176n },
+  ]);
 }
 
 function hasFourBitMask(code: string): boolean {
-  return (
-    /&\s*0x0*f(?:_?u(?:8|16|32|64))?\b/i.test(code) ||
-    /&\s*0b0*1111(?:_?u(?:8|16|32|64))?\b/i.test(code) ||
-    /&\s*15(?:_?u(?:8|16|32|64))?\b/.test(code)
-  );
+  return doesActiveCodeContainIntMask(code, 0x0fn);
 }
 
 function hasEighthsBinarySum(code: string): boolean {

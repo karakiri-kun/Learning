@@ -219,7 +219,7 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
         skillFocus,
         ...(difficulty ? { difficulty } : {}),
         passedAt: clampTs(rec.passedAt) ?? 0,
-        compilerVerified: rec.compilerVerified !== false,
+        compilerVerified: rec.compilerVerified === true,
       });
     }
   }

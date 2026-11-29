@@ -13,10 +13,10 @@ import { computeSkillMasteryScore } from './masteryModel.ts';
 
 /**
  * ============================================================================
- * RUST BEGINNER WORKBENCH — MANDATORY DEEP MASTERY GATE STANDARD (v4.0)
+ * RUST BEGINNER WORKBENCH — MANDATORY DEEP MASTERY GATE STANDARD (v4.1)
  * ============================================================================
  *
- * Every lesson N >= 2 stays LOCKED until Lesson N-1 satisfies the full gate:
+ * Every lesson N >= 2 stays LOCKED until Lesson N-1 satisfies its full gate:
  *
  *  Stage A — Guided rustc Proof (Lesson K):
  *    • All 3 guided mini-tasks compiled & verified by rustc at current revision
@@ -24,23 +24,22 @@ import { computeSkillMasteryScore } from './masteryModel.ts';
  *
  *  Stage B — Lesson K Deep Mastery:
  *    • 0 unresolved missed Predict items targeting Lesson K.
- *    • Pass >= 2 distinct Predict-rustc questions for Lesson K (capped at bank count if < 2).
- *    • Primary skill effective mastery >= 80% (Bayesian-shrunk, coding-coupled, non-stale).
- *    • Pass >= 1 rustc-verified coding drill (Fix-Bug or Write-from-Scratch) covering Lesson K.
+ *    • Pass >= 2 distinct Predict-rustc questions for Lesson K (capped at self-contained bank count if < 2).
+ *    • Primary skill effective mastery >= 80% (Bayesian-shrunk, coding-coupled).
+ *    • Pass >= 1 rustc-verified coding drill (`compilerVerified === true`) covering Lesson K.
  *
- *  Stage C — Cumulative Synthesis Gate (Lessons 1..K, mandatory for every K >= 2):
+ *  Stage C — Cumulative Synthesis Checkpoint (Lessons 1..K at cognitive & track boundaries):
+ *    • Checkpoints: L3 (Core Scalars 1..3), L5 (Track I Capstone 1..5), L8 (Operators & Logic 1..8),
+ *      L10 (Track II Capstone 1..10), L12 (IEEE 754 Interchange 1..12), L14 (Full-Course Capstone 1..14).
  *    • 0 unresolved missed Predict items across Lessons 1..K.
  *    • Pass a Combined 1..K Timed Sprint or Training Camp exam with >= 85% accuracy
  *      (>= 4 rounds covering Lesson K AND earlier lesson(s) in 1..K-1, spanning >= min(K, 4) lessons).
  *    • Pass >= 1 rustc-verified Combined Coding Drill uniting Lesson K with earlier lesson(s) in 1..K-1.
  *
- * Progression Chain:
- *   • Unlock L2  <= L1 Guided + L1 Deep Mastery
- *   • Unlock L3  <= L2 Guided + L2 Deep Mastery + Combined (1..2) Synthesis
- *   • Unlock L4  <= L3 Guided + L3 Deep Mastery + Combined (1..3) Synthesis
- *   • ...
- *   • Unlock L(K+1) <= L(K) Guided + L(K) Deep Mastery + Combined (1..K) Synthesis
- *   • 100% Course Complete <= L14 Guided + L14 Deep Mastery + Combined (1..14) Capstone Synthesis
+ * Non-Collapsing Retention Persistence:
+ *   • Once a lesson earns full structural proof (`structuralGatePassed === true`), time-based
+ *     forgetting decay (`isStaleReviewDue === true`) flags the lesson's skill for retention refresh
+ *     without domino-collapsing already-unlocked lessons or booting the learner back to Lesson 1.
  */
 
 export const MASTERY_GATE_MIN_SKILL_PCT = 80;
@@ -50,6 +49,18 @@ export const SYNTHESIS_GATE_MIN_SPRINT_PCT = 85;
 export const SYNTHESIS_GATE_MIN_SPRINT_ROUNDS = 4;
 export const SYNTHESIS_GATE_MIN_COMBINED_DRILLS = 1;
 
+/**
+ * Natural cognitive & track-boundary checkpoints where Stage C (Combined 1..K Synthesis)
+ * is required before advancing to the next concept block.
+ */
+export const SYNTHESIS_CHECKPOINT_LESSON_IDS: readonly number[] = Object.freeze([
+  3, 5, 8, 10, 12, 14,
+]);
+
+export function isSynthesisCheckpointLesson(lessonId: number): boolean {
+  return SYNTHESIS_CHECKPOINT_LESSON_IDS.includes(lessonId);
+}
+
 export interface EvaluateMasteryGateInput {
   lessons?: readonly LessonSpec[];
   completedTaskIds: readonly string[];
@@ -57,6 +68,8 @@ export interface EvaluateMasteryGateInput {
   masteryStats: MasteryStats;
   aiPredictQuestions?: readonly PredictQuestion[];
   now?: number;
+  /** Optional override for tests that explicitly want Stage C on every lesson >= 2. */
+  enforceAllLessonsSynthesis?: boolean;
 }
 
 function isGuidedTaskCompilerVerified(
@@ -87,7 +100,7 @@ export function getRequiredSynthesisLessonBreadth(lessonId: number): number {
 
 /**
  * Evaluates Stage A (Guided rustc Steps), Stage B (Lesson K Deep Mastery), and
- * Stage C (Combined 1..K Synthesis for K >= 2) for a single lesson.
+ * Stage C (Combined 1..K Synthesis Checkpoint) for a single lesson.
  */
 export function evaluateLessonMasteryGate(
   lesson: LessonSpec,
@@ -98,6 +111,7 @@ export function evaluateLessonMasteryGate(
     allQuestions: readonly PredictQuestion[];
     isUnlocked: boolean;
     now: number;
+    enforceAllLessonsSynthesis?: boolean;
   }
 ): LessonMasteryGateStatus {
   const {
@@ -107,6 +121,7 @@ export function evaluateLessonMasteryGate(
     allQuestions,
     isUnlocked,
     now,
+    enforceAllLessonsSynthesis,
   } = ctx;
 
   // --- Stage A: Guided rustc steps ---
@@ -147,9 +162,16 @@ export function evaluateLessonMasteryGate(
   const missedQuestionSet = new Set(masteryStats.missedQuestionIds ?? []);
 
   const lessonQuestions = allQuestions.filter((q) => q.lessons.includes(lesson.id));
+  const selfContainedLessonQuestions = lessonQuestions.filter((q) =>
+    q.lessons.every((lid) => lid <= lesson.id)
+  );
+  const effectiveBankSize =
+    selfContainedLessonQuestions.length > 0
+      ? selfContainedLessonQuestions.length
+      : lessonQuestions.length;
   const requiredPredictCount = Math.min(
     MASTERY_GATE_MIN_PREDICT_PER_LESSON,
-    Math.max(1, lessonQuestions.length)
+    Math.max(1, effectiveBankSize)
   );
   const passedPredictCount = lessonQuestions.filter(
     (q) => passedQuestionSet.has(q.id) && !missedQuestionSet.has(q.id)
@@ -164,12 +186,16 @@ export function evaluateLessonMasteryGate(
     now
   );
   const primarySkillPct = primarySkillScore.effectivePct;
+  const structuralSkillPct = primarySkillScore.structuralEffectivePct;
   const primarySkillStale = primarySkillScore.isStaleReviewDue;
   const skillThresholdMet =
     primarySkillPct >= MASTERY_GATE_MIN_SKILL_PCT && !primarySkillStale;
+  const skillStructuralThresholdMet =
+    structuralSkillPct >= MASTERY_GATE_MIN_SKILL_PCT;
 
+  // Anti-cheating invariant (Fix 2.1): require strict `compilerVerified === true`
   const verifiedDrills = (masteryStats.drillPassHistory ?? []).filter(
-    (d) => d.compilerVerified !== false
+    (d) => d.compilerVerified === true
   );
   const lessonDrills = verifiedDrills.filter((d) => d.lessonIds.includes(lesson.id));
   const lessonDrillCount = lessonDrills.length;
@@ -177,8 +203,9 @@ export function evaluateLessonMasteryGate(
 
   const predictRecallMet = passedPredictCount >= requiredPredictCount;
   const zeroLessonMissesMet = unresolvedLessonMissCount === 0;
-  const lessonMasteryPassed =
-    predictRecallMet && zeroLessonMissesMet && skillThresholdMet && lessonDrillMet;
+  const structuralLessonMasteryPassed =
+    predictRecallMet && zeroLessonMissesMet && skillStructuralThresholdMet && lessonDrillMet;
+  const lessonMasteryPassed = structuralLessonMasteryPassed;
 
   const skillMeta = SKILL_FOCUS_META[primarySkill];
   const lessonMasteryCriteria: MasteryGateCriterion[] = [
@@ -198,12 +225,16 @@ export function evaluateLessonMasteryGate(
       id: `l${lesson.id}-skill`,
       label: `${skillMeta.shortLabel} mastery >= ${MASTERY_GATE_MIN_SKILL_PCT}%`,
       detail: primarySkillStale
-        ? `Retention review is overdue (${primarySkillPct}%) — refresh ${skillMeta.shortLabel} to restore proficiency.`
+        ? skillStructuralThresholdMet
+          ? `Retention review is due (${primarySkillPct}% active / ${structuralSkillPct}% structural) — unlocked lessons stay open; refresh ${skillMeta.shortLabel} anytime.`
+          : `Retention review is overdue (${primarySkillPct}%) — refresh ${skillMeta.shortLabel} to restore proficiency.`
         : skillThresholdMet
           ? `Bayesian-shrunk skill score is ${primarySkillPct}% (non-stale).`
           : `Current Bayesian-shrunk score is ${primarySkillPct}% — combine clean Predict recall and coding proof to reach ${MASTERY_GATE_MIN_SKILL_PCT}%.`,
-      passed: skillThresholdMet,
-      currentText: `${primarySkillPct}%`,
+      passed: skillStructuralThresholdMet,
+      currentText: primarySkillStale && skillStructuralThresholdMet
+        ? `${structuralSkillPct}% (refresh due)`
+        : `${primarySkillPct}%`,
       targetText: `${MASTERY_GATE_MIN_SKILL_PCT}%`,
       actionKind: 'lesson-predict',
       actionLabel: `Practice ${skillMeta.shortLabel}`,
@@ -235,8 +266,10 @@ export function evaluateLessonMasteryGate(
     });
   }
 
-  // --- Stage C: Cumulative Synthesis Gate (Lessons 1..K for K >= 2) ---
-  const requiresSynthesis = lesson.id >= 2;
+  // --- Stage C: Cumulative Synthesis Checkpoint (Lessons 1..K at cognitive boundaries) ---
+  const requiresSynthesis = enforceAllLessonsSynthesis
+    ? lesson.id >= 2
+    : isSynthesisCheckpointLesson(lesson.id);
   let synthesisBestSprintPct: number | null = null;
   let synthesisSprintPassed = !requiresSynthesis;
   let synthesisCombinedDrillCount = 0;
@@ -331,13 +364,18 @@ export function evaluateLessonMasteryGate(
   }
 
   const gatePassed = guidedTasksPassed && lessonMasteryPassed && synthesisPassed;
+  const structuralGatePassed =
+    guidedTasksPassed && structuralLessonMasteryPassed && synthesisPassed;
 
+  const prevNeedsSynthesis = enforceAllLessonsSynthesis
+    ? lesson.id - 1 >= 2
+    : isSynthesisCheckpointLesson(lesson.id - 1);
   const unlockRequirementSummary =
     lesson.id === 1
       ? 'Always unlocked'
-      : lesson.id === 2
-        ? 'Prove Lesson 1 Deep Mastery to unlock'
-        : `Prove Lesson ${lesson.id - 1} Mastery + Combined L1–${lesson.id - 1} Synthesis to unlock`;
+      : prevNeedsSynthesis
+        ? `Prove Lesson ${lesson.id - 1} Mastery + Combined L1–${lesson.id - 1} Synthesis Checkpoint to unlock`
+        : `Prove Lesson ${lesson.id - 1} Deep Mastery to unlock`;
 
   return {
     lessonId: lesson.id,
@@ -349,8 +387,10 @@ export function evaluateLessonMasteryGate(
     requiresSynthesis,
     synthesisPassed,
     gatePassed,
+    structuralGatePassed,
     primarySkill,
     primarySkillPct,
+    structuralSkillPct,
     primarySkillStale,
     passedPredictCount,
     requiredPredictCount,
@@ -371,12 +411,12 @@ export function evaluateLessonMasteryGate(
 /**
  * Evaluates the entire 14-lesson progressive unlock chain sequentially.
  *
- * Contiguous unlock invariant:
+ * Contiguous unlock & non-collapsing retention invariant:
  * - Lesson 1 is always unlocked.
- * - Lesson K+1 unlocks if and only if Lesson K is unlocked AND Lesson K's full gate passes
- *   (Guided rustc Steps + Lesson K Deep Mastery + Combined 1..K Synthesis when K >= 2).
- * - `verifiedCompletedLessons` contains strictly the contiguous prefix of lessons whose full
- *   Mastery Gate passed, so the completion bar never over-reports unverified progress.
+ * - Lesson K+1 unlocks if and only if Lesson K is unlocked AND Lesson K's structural gate passes
+ *   (Guided rustc Steps + Lesson K Deep Mastery + Combined 1..K Synthesis when K is a checkpoint).
+ * - Time-based forgetting decay (`primarySkillStale === true`) surfaces in `staleReviewLessonIds`
+ *   without ever re-locking already-earned lessons or retracting structural completion!
  */
 export function evaluateCurriculumGates(
   input: EvaluateMasteryGateInput
@@ -394,11 +434,12 @@ export function evaluateCurriculumGates(
   const unlockedLessonIds: number[] = [];
   const lockedLessonIds: number[] = [];
   const verifiedCompletedLessons: number[] = [];
+  const staleReviewLessonIds: number[] = [];
 
-  let chainOpen = true;
+  let structuralChainOpen = true;
   for (let i = 0; i < lessons.length; i++) {
     const lesson = lessons[i];
-    const isUnlocked = i === 0 ? true : chainOpen;
+    const isUnlocked = i === 0 ? true : structuralChainOpen;
     const status = evaluateLessonMasteryGate(lesson, {
       completedTaskSet,
       staleTaskSet,
@@ -406,6 +447,7 @@ export function evaluateCurriculumGates(
       allQuestions,
       isUnlocked,
       now,
+      enforceAllLessonsSynthesis: input.enforceAllLessonsSynthesis,
     });
     byLessonId[lesson.id] = status;
 
@@ -415,10 +457,13 @@ export function evaluateCurriculumGates(
       lockedLessonIds.push(lesson.id);
     }
 
-    if (isUnlocked && status.gatePassed) {
+    if (isUnlocked && status.structuralGatePassed) {
       verifiedCompletedLessons.push(lesson.id);
+      if (status.primarySkillStale) {
+        staleReviewLessonIds.push(lesson.id);
+      }
     } else {
-      chainOpen = false;
+      structuralChainOpen = false;
     }
   }
 
@@ -430,6 +475,7 @@ export function evaluateCurriculumGates(
     unlockedLessonIds,
     lockedLessonIds,
     verifiedCompletedLessons,
+    staleReviewLessonIds,
     byLessonId,
   };
 }

@@ -339,6 +339,22 @@ export function auditCurriculumIntegrity(
         area: 'mastery',
         message: `Lesson ${lesson.id} ("${lesson.title}") has no curated Predict-rustc question in src/data/masteryBank.ts.`,
       });
+      continue;
+    }
+    if (lessons.length >= 10) {
+      const selfContainedCount = masteryQuestions.filter(
+        (q) =>
+          Array.isArray(q.lessons) &&
+          q.lessons.includes(lesson.id) &&
+          q.lessons.every((lid) => lid <= lesson.id)
+      ).length;
+      if (selfContainedCount < 2) {
+        issues.push({
+          severity: 'error',
+          area: 'mastery',
+          message: `Lesson ${lesson.id} ("${lesson.title}") only has ${selfContainedCount} self-contained curated Predict question(s) with lessons <= ${lesson.id}; at least 2 are required for offline progression.`,
+        });
+      }
     }
   }
 

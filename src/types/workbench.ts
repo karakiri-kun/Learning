@@ -331,13 +331,16 @@ export interface LessonMasteryGateStatus {
   totalTaskCount: number;
   /** Stage B: Lesson K deep mastery (recall, primary skill >= 80%, coding drill, 0 missed). */
   lessonMasteryPassed: boolean;
-  /** Stage C: Combined 1..K synthesis (required for K >= 2; automatically satisfied for K === 1). */
+  /** Stage C: Combined 1..K synthesis (required on cognitive-boundary checkpoint lessons [3, 5, 8, 10, 12, 14]). */
   requiresSynthesis: boolean;
   synthesisPassed: boolean;
-  /** True when Stage A + Stage B + (Stage C if K >= 2) are all satisfied -> lesson verified complete & unlocks K+1. */
+  /** True when Stage A + Stage B + (Stage C if checkpoint) are all satisfied and primary skill is non-stale. */
   gatePassed: boolean;
+  /** True when all structural proof (Stage A + non-decayed Stage B >= 80% + Stage C) is earned, preserving unlock persistence across forgetting decay. */
+  structuralGatePassed?: boolean;
   primarySkill: Exclude<DrillSkillFocus, 'auto'>;
   primarySkillPct: number;
+  structuralSkillPct?: number;
   primarySkillStale: boolean;
   passedPredictCount: number;
   requiredPredictCount: number;
@@ -366,6 +369,8 @@ export interface CurriculumGateSnapshot {
   lockedLessonIds: number[];
   /** Contiguous verified completed lessons under the Mastery Gate Standard. */
   verifiedCompletedLessons: number[];
+  /** Structurally verified lessons whose primary skill currently has an overdue retention review. */
+  staleReviewLessonIds?: number[];
   /** Per-lesson detailed gate evaluation keyed by lessonId. */
   byLessonId: Record<number, LessonMasteryGateStatus>;
 }

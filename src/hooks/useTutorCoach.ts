@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
+import { pickCuratedOfflineDrill } from '../data/mastery/camp/campCuratedCodingDrills';
 import { formatRustCode } from '../utils/rustFormatter';
 import {
   buildCheckCodeCacheKey,
@@ -597,16 +598,46 @@ export function useTutorCoach({
 
         const contentType = response.headers.get('content-type') ?? '';
         if (!contentType.includes('application/json')) {
-          setTutorError(
-            'The backend AI Coach service is temporarily waking up. Please retry in a moment.'
-          );
+          const offlineDrill = pickCuratedOfflineDrill({
+            mode,
+            lessonIds: targetLessonIds,
+            skillFocus: drillConfig?.skillFocus,
+            excludedTitles: combinedPrevTitles,
+          });
+          const formattedFallback: TutorResponse = {
+            ...offlineDrill,
+            starterCode: offlineDrill.starterCode ? formatRustCode(offlineDrill.starterCode) : undefined,
+            compilerVerified: true,
+            fallback: true,
+          };
+          setDrillCheckResult(null);
+          setDrillResp(formattedFallback, syncLessonIds);
+          if (formattedFallback.title) {
+            recordTitle(syncLessonIds, formattedFallback.title);
+          }
           return;
         }
 
         const data = (await response.json()) as TutorResponse & { error?: string };
         if (controller.signal.aborted) return;
         if (!response.ok || data.error) {
-          setTutorError(data.error || `AI Coding Coach returned HTTP ${response.status}.`);
+          const offlineDrill = pickCuratedOfflineDrill({
+            mode,
+            lessonIds: targetLessonIds,
+            skillFocus: drillConfig?.skillFocus,
+            excludedTitles: combinedPrevTitles,
+          });
+          const formattedFallback: TutorResponse = {
+            ...offlineDrill,
+            starterCode: offlineDrill.starterCode ? formatRustCode(offlineDrill.starterCode) : undefined,
+            compilerVerified: true,
+            fallback: true,
+          };
+          setDrillCheckResult(null);
+          setDrillResp(formattedFallback, syncLessonIds);
+          if (formattedFallback.title) {
+            recordTitle(syncLessonIds, formattedFallback.title);
+          }
           return;
         }
 
@@ -622,11 +653,26 @@ export function useTutorCoach({
         }
       } catch (err) {
         if (controller.signal.aborted) return;
-        setTutorError(
-          err instanceof Error
-            ? `Failed to contact AI Coding Coach: ${err.message}`
-            : 'Failed to contact AI Coding Coach.'
-        );
+        const combinedPrevTitles = [
+          ...new Set(syncLessonIds.flatMap((id) => recentMap[id] ?? [])),
+        ].slice(-10);
+        const offlineDrill = pickCuratedOfflineDrill({
+          mode,
+          lessonIds: targetLessonIds,
+          skillFocus: drillConfig?.skillFocus,
+          excludedTitles: combinedPrevTitles,
+        });
+        const formattedFallback: TutorResponse = {
+          ...offlineDrill,
+          starterCode: offlineDrill.starterCode ? formatRustCode(offlineDrill.starterCode) : undefined,
+          compilerVerified: true,
+          fallback: true,
+        };
+        setDrillCheckResult(null);
+        setDrillResp(formattedFallback, syncLessonIds);
+        if (formattedFallback.title) {
+          recordTitle(syncLessonIds, formattedFallback.title);
+        }
       } finally {
         if (!controller.signal.aborted) {
           setIsTutorLoading(false);

@@ -455,4 +455,47 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
     propertyTakeaway: '`&&` skips its right-hand side when the left is `false`, and `||` skips its right-hand side when the left is `true`.',
     source: 'curated',
   },
+  {
+    id: 'pred-comp-bool-ordering',
+    title: 'Relational Ordering `<` and `>` on `bool` Values',
+    lessons: [1, 7],
+    skillFocus: 'operators-precedence-logic',
+    difficulty: 'edge-case',
+    specRefs: ['§10.1.1', '§8.2.8'],
+    code: `fn main() {
+    let ordered: bool = false < true;
+    let chained: bool = (5i32 > 2i32) > false;
+    println!("{:?}, {:?}", ordered, chained);
+}`,
+    prompt: 'Can relational comparison operators `<` and `>` compare two `bool` values in Rust?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: true, true (`bool` implements ordering where `false` (0x00) < `true` (0x01))',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compile error (E0369): `<` and `>` only apply to numbers and `char`, not `bool`',
+        category: 'compile-error',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: false, false',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Compile error: cannot compare `(5i32 > 2i32)` with `false` without an `as u8` cast',
+        category: 'compile-error',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'In Rust (§10.1.1 & §8.2.8), `bool` has bit patterns `false = 0x00` and `true = 0x01` and implements total ordering (`Ord`) where `false < true`. Since `5i32 > 2i32` evaluates to `true`, `true > false` also evaluates to `true`.',
+    propertyTakeaway: 'Rust `bool` supports `<`, `<=`, `>`, and `>=` with `false < true` (`0x00 < 0x01`), as long as both operands are `bool`.',
+    source: 'curated',
+  },
 ];
+

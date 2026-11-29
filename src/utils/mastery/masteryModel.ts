@@ -1,5 +1,7 @@
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/mastery/metadata.ts';
+import { normalizeRustCacheKey, simpleHash } from '../codeCacheKey.ts';
+import { stripRustComments } from '../specGuard.ts';
 import type {
   ActiveDrillContext,
   DrillDifficulty,
@@ -79,6 +81,8 @@ export type SkillMasteryTier =
 export interface SkillMasteryScore {
   /** Bayesian-shrunk, weighted, coding-coupled, and forgetting-decayed mastery percentage (0-100). */
   effectivePct: number;
+  /** Non-decayed structural mastery percentage (0-100) before forgetting-curve time decay. */
+  structuralEffectivePct: number;
   /** Raw lifetime correct/answered percentage (0-100). */
   lifetimePct: number;
   /** True when elapsed time since lastPracticedAt exceeds the skill's stability grace window. */
@@ -89,6 +93,8 @@ export interface SkillMasteryScore {
   samples: number;
   /** Stability-scaled forgetting half-life in days (7–45 days). */
   halfLifeDays: number;
+  /** Stability-scaled grace period in days before forgetting decay begins (4–21 days). */
+  graceDays: number;
   /** Active retention multiplier after forgetting decay (0.30–1.0). */
   retentionFactor: number;
   /** True when capped at 85% because no coding drill or independent guided task is verified yet. */
@@ -118,7 +124,7 @@ export function getDrillEvidenceWeight(
 }
 
 /**
- * Resolves the canonical skill key for a guided lesson task (`l1-t1` .. `l12-t3`) so
+ * Resolves the canonical skill key for a guided lesson task (`l1-t1` .. `l14-t3`) so
  * verified independent coding tasks couple directly into skill mastery.
  */
 export function resolveTaskSkillFocus(
@@ -139,7 +145,9 @@ export function resolveTaskSkillFocus(
 }
 
 /**
- * Resolves a concrete skill key for an AI drill so passing a drill always credits the learner's skill profile.
+ * Resolves a concrete primary skill key for an AI/curated drill.
+ * When `skillFocus === 'auto'` (including Combined L1..K Synthesis Drills), attributes primary
+ * credit to the frontier lesson (`Math.max(...lessonIds)`) rather than hardcoding `'compound-nesting'`.
  */
 export function resolveDrillSkillFocus(
   drill: Pick<ActiveDrillContext, 'skillFocus' | 'lessonIds'>
@@ -151,21 +159,77 @@ export function resolveDrillSkillFocus(
   ) {
     return drill.skillFocus;
   }
-  const lessonIds = drill.lessonIds ?? [];
-  if (lessonIds.length >= 2) {
-    return 'compound-nesting';
-  }
-  const primaryLesson = lessonIds[0];
-  if (typeof primaryLesson === 'number' && LESSON_TO_PRIMARY_SKILL[primaryLesson]) {
-    return LESSON_TO_PRIMARY_SKILL[primaryLesson];
+  const validLessonIds = (drill.lessonIds ?? []).filter(
+    (id): id is number => typeof id === 'number' && Boolean(LESSON_TO_PRIMARY_SKILL[id])
+  );
+  if (validLessonIds.length > 0) {
+    const frontierLesson = Math.max(...validLessonIds);
+    return LESSON_TO_PRIMARY_SKILL[frontierLesson] ?? 'compound-nesting';
   }
   return 'compound-nesting';
 }
 
-export function buildSolvedDrillId(
-  drill: Pick<ActiveDrillContext, 'mode' | 'title'>
+/**
+ * Returns all distinct primary skills covered by a drill's `lessonIds` (plus its primary `skillFocus`),
+ * allowing Combined Synthesis Drills to refresh forgetting-curve timestamps across constituent skills.
+ */
+export function resolveDrillConstituentSkills(
+  drill: Pick<ActiveDrillContext, 'skillFocus' | 'lessonIds'>
+): Array<Exclude<DrillSkillFocus, 'auto'>> {
+  const primary = resolveDrillSkillFocus(drill);
+  const skills = new Set<Exclude<DrillSkillFocus, 'auto'>>([primary]);
+  for (const lid of drill.lessonIds ?? []) {
+    const mapped = LESSON_TO_PRIMARY_SKILL[lid];
+    if (mapped) {
+      skills.add(mapped);
+    }
+  }
+  return [...skills];
+}
+
+export function buildLegacySolvedDrillId(
+  drillOrMode: Pick<ActiveDrillContext, 'mode' | 'title'> | ActiveDrillContext['mode'],
+  maybeTitle?: string
 ): string {
-  return `${drill.mode}:${drill.title.trim().toLowerCase()}`.slice(0, 120);
+  const mode = typeof drillOrMode === 'string' ? drillOrMode : drillOrMode.mode;
+  const rawTitle = typeof drillOrMode === 'string' ? (maybeTitle ?? '') : (drillOrMode.title ?? '');
+  return `${mode}:${rawTitle.trim().toLowerCase()}`.slice(0, 120);
+}
+
+export function buildSolvedDrillId(
+  drillOrMode:
+    | (Pick<ActiveDrillContext, 'mode' | 'title'> & {
+        starterCode?: string;
+        lessonIds?: readonly number[];
+      })
+    | ActiveDrillContext['mode'],
+  maybeTitle?: string,
+  maybeOpts?: {
+    starterCode?: string;
+    lessonIds?: readonly number[];
+  }
+): string {
+  const drill =
+    typeof drillOrMode === 'string'
+      ? {
+          mode: drillOrMode,
+          title: maybeTitle ?? '',
+          starterCode: maybeOpts?.starterCode,
+          lessonIds: maybeOpts?.lessonIds,
+        }
+      : drillOrMode;
+  const base = buildLegacySolvedDrillId(drill);
+  const rawStarter = typeof drill.starterCode === 'string' ? drill.starterCode.trim() : '';
+  if (!rawStarter) {
+    return base;
+  }
+  const normalizedCode = normalizeRustCacheKey(stripRustComments(rawStarter));
+  const sortedLessons = [...new Set(drill.lessonIds ?? [])]
+    .filter((id): id is number => typeof id === 'number' && Number.isInteger(id))
+    .sort((a, b) => a - b)
+    .join(',');
+  const fingerprint = simpleHash(`${normalizedCode}|${sortedLessons}`).slice(0, 10);
+  return `${base.slice(0, 108)}#${fingerprint}`;
 }
 
 /**
@@ -196,6 +260,7 @@ export function computeSkillMasteryScore(
   if (!entry || entry.answered <= 0) {
     return {
       effectivePct: 0,
+      structuralEffectivePct: 0,
       lifetimePct: 0,
       isStaleReviewDue: false,
       drillsPassed,
@@ -203,6 +268,7 @@ export function computeSkillMasteryScore(
       distinctItemsPassed: 0,
       samples: 0,
       halfLifeDays: BASE_HALF_LIFE_DAYS,
+      graceDays: 4,
       retentionFactor: 1,
       cappedByMcOnly: false,
       cappedByLowBreadth: false,
@@ -212,6 +278,8 @@ export function computeSkillMasteryScore(
 
   const lifetimeRatio = Math.max(0, Math.min(1, entry.correct / entry.answered));
   const lifetimePct = Math.round(lifetimeRatio * 100);
+  const hasTrackedDistinct = Array.isArray(entry.distinctPassedIds);
+  const distinctPassedSet = new Set<string>(hasTrackedDistinct ? entry.distinctPassedIds! : []);
 
   let recencyCorrectSum = 0;
   let recencyWeightTotal = 0;
@@ -232,6 +300,13 @@ export function computeSkillMasteryScore(
           repeatMultiplier = 0.25;
         } else {
           seenPassItems.add(sample.itemId);
+        }
+      } else if (sample.ok === 0 && sample.itemId) {
+        // If this previously missed item has since been mastered/cleared into distinctPassedIds
+        // (or passed more recently in the window), discount the stale historical miss penalty
+        // so clearing a miss on a small 2-3 item lesson bank recovers above 80% cleanly.
+        if (distinctPassedSet.has(sample.itemId) || seenPassItems.has(sample.itemId)) {
+          repeatMultiplier = 0.25;
         }
       }
 
@@ -259,21 +334,20 @@ export function computeSkillMasteryScore(
   const recencyRatio =
     recencyWeightTotal > 0 ? recencyCorrectSum / recencyWeightTotal : lifetimeRatio;
 
-  const shrunkRatio =
-    (recencyRatio * evidenceWeight + BAYESIAN_PRIOR_WEIGHT * BAYESIAN_PRIOR_MEAN) /
-    (evidenceWeight + BAYESIAN_PRIOR_WEIGHT);
+  const hasFullHandsOnProof = drillsPassed > 0 && independentTasksPassed >= 2;
+  const effectivePriorMean = hasFullHandsOnProof ? 0.5 : BAYESIAN_PRIOR_MEAN;
+  const effectivePriorWeight = hasFullHandsOnProof ? 1.5 : BAYESIAN_PRIOR_WEIGHT;
 
-  const hasTrackedDistinct = Array.isArray(entry.distinctPassedIds);
+  const shrunkRatio =
+    (recencyRatio * evidenceWeight + effectivePriorWeight * effectivePriorMean) /
+    (evidenceWeight + effectivePriorWeight);
+
   const distinctItemsPassed = hasTrackedDistinct
     ? entry.distinctPassedIds!.length
     : entry.correct;
   const hasCodingProof = drillsPassed > 0 || independentTasksPassed > 0;
 
   const stabilityEvidence = Math.max(0, distinctItemsPassed);
-  const graceDays = Math.min(
-    10,
-    3 + Math.floor((stabilityEvidence + drillsPassed * 2 + independentTasksPassed * 1.5) * 0.65)
-  );
   const halfLifeDays = Math.min(
     MAX_HALF_LIFE_DAYS,
     BASE_HALF_LIFE_DAYS +
@@ -281,6 +355,15 @@ export function computeSkillMasteryScore(
         MAX_HALF_LIFE_BONUS_DAYS,
         stabilityEvidence * 3 + drillsPassed * 5 + independentTasksPassed * 3
       )
+  );
+  // Scale graceDays with stability & halfLifeDays (up to 21 days for deeply stabilized skills)
+  const graceDays = Math.min(
+    21,
+    Math.max(
+      4,
+      Math.round(halfLifeDays * 0.32) +
+        Math.floor((drillsPassed * 1.5 + independentTasksPassed) * 0.6)
+    )
   );
 
   let retentionFactor = 1;
@@ -295,27 +378,35 @@ export function computeSkillMasteryScore(
     }
   }
 
+  const rawStructuralPct = Math.max(0, Math.min(100, Math.round(shrunkRatio * 100)));
   const uncappedPct = Math.max(
     0,
     Math.min(100, Math.round(shrunkRatio * retentionFactor * 100))
   );
 
+  let structuralEffectivePct = rawStructuralPct;
   let effectivePct = uncappedPct;
   let cappedByMcOnly = false;
   let cappedByLowBreadth = false;
 
-  if (!hasCodingProof && effectivePct > MC_ONLY_MASTERY_CAP) {
-    effectivePct = MC_ONLY_MASTERY_CAP;
-    cappedByMcOnly = true;
+  if (!hasCodingProof) {
+    if (structuralEffectivePct > MC_ONLY_MASTERY_CAP) {
+      structuralEffectivePct = MC_ONLY_MASTERY_CAP;
+    }
+    if (effectivePct > MC_ONLY_MASTERY_CAP) {
+      effectivePct = MC_ONLY_MASTERY_CAP;
+      cappedByMcOnly = true;
+    }
   }
 
-  if (
-    hasTrackedDistinct &&
-    distinctItemsPassed < MIN_DISTINCT_ITEMS_FOR_FULL_MASTERY &&
-    effectivePct > LOW_BREADTH_MASTERY_CAP
-  ) {
-    effectivePct = LOW_BREADTH_MASTERY_CAP;
-    cappedByLowBreadth = true;
+  if (hasTrackedDistinct && distinctItemsPassed < MIN_DISTINCT_ITEMS_FOR_FULL_MASTERY) {
+    if (structuralEffectivePct > LOW_BREADTH_MASTERY_CAP) {
+      structuralEffectivePct = LOW_BREADTH_MASTERY_CAP;
+    }
+    if (effectivePct > LOW_BREADTH_MASTERY_CAP) {
+      effectivePct = LOW_BREADTH_MASTERY_CAP;
+      cappedByLowBreadth = true;
+    }
   }
 
   const tier: SkillMasteryTier =
@@ -329,6 +420,7 @@ export function computeSkillMasteryScore(
 
   return {
     effectivePct,
+    structuralEffectivePct,
     lifetimePct,
     isStaleReviewDue,
     drillsPassed,
@@ -336,6 +428,7 @@ export function computeSkillMasteryScore(
     distinctItemsPassed,
     samples: entry.answered,
     halfLifeDays,
+    graceDays,
     retentionFactor: Math.round(retentionFactor * 1000) / 1000,
     cappedByMcOnly,
     cappedByLowBreadth,

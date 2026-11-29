@@ -219,11 +219,11 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
             >
               {gateStatus.gatePassed
                 ? nextLessonLabel
-                  ? `You proved deep understanding of Lesson ${lesson.id}${gateStatus.requiresSynthesis ? ` and Combined Lessons 1–${lesson.id}` : ''}. Lesson ${lesson.id + 1} is now unlocked.`
+                  ? `You proved deep understanding of Lesson ${lesson.id}${gateStatus.requiresSynthesis ? ` and Combined Lessons 1–${lesson.id}` : ''}. Lesson ${lesson.id + 1} is now unlocked.${gateStatus.primarySkillStale ? ' (Spaced-retention refresh recommended.)' : ''}`
                   : 'Every Lesson 1–14 deep mastery and cumulative synthesis check is verified.'
                 : gateStatus.requiresSynthesis
-                  ? `Prove Lesson ${lesson.id} mastery AND combined Lessons 1–${lesson.id} synthesis to unlock the next lesson.`
-                  : `Prove deep understanding of Lesson ${lesson.id} with rustc and Predict checks before unlocking Lesson 2.`}
+                  ? `Prove Lesson ${lesson.id} mastery AND combined Lessons 1–${lesson.id} synthesis checkpoint to unlock Lesson ${lesson.id + 1}.`
+                  : `Prove deep understanding of Lesson ${lesson.id} with rustc and Predict checks before unlocking Lesson ${lesson.id + 1}.`}
             </h2>
           </div>
 

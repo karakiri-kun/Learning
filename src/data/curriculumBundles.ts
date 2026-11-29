@@ -21,6 +21,18 @@ import { SCALAR_PREDICT_QUESTIONS } from './mastery/scalarQuestions.ts';
 import { COMPOUND_PREDICT_QUESTIONS } from './mastery/compoundQuestions.ts';
 import { OPERATOR_PREDICT_QUESTIONS } from './mastery/operatorQuestions.ts';
 import { IEEE754_PREDICT_QUESTIONS } from './mastery/ieee754Questions.ts';
+import {
+  ALL_CURATED_CODING_DRILLS,
+  type CampCuratedCodingDrill,
+} from './mastery/camp/campCuratedCodingDrills.ts';
+
+function drillsForLessons(lessons: readonly LessonSpec[]): readonly CampCuratedCodingDrill[] {
+  const ids = new Set(lessons.map((l) => l.id));
+  return ALL_CURATED_CODING_DRILLS.filter((d) => {
+    const maxId = Math.max(...d.lessons);
+    return ids.has(maxId);
+  });
+}
 
 export interface CurriculumBundle {
   readonly id: string;
@@ -28,6 +40,7 @@ export interface CurriculumBundle {
   readonly lessons: readonly LessonSpec[];
   readonly verifiers: Readonly<Record<string, MiniTaskVerifierFn>>;
   readonly predictQuestions: readonly PredictQuestion[];
+  readonly curatedDrills: readonly CampCuratedCodingDrill[];
 }
 
 export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
@@ -37,6 +50,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     lessons: SCALAR_LESSONS,
     verifiers: SCALAR_TASK_VERIFIERS,
     predictQuestions: SCALAR_PREDICT_QUESTIONS,
+    curatedDrills: drillsForLessons(SCALAR_LESSONS),
   },
   {
     id: 'rust-compounds',
@@ -44,6 +58,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     lessons: COMPOUND_LESSONS,
     verifiers: COMPOUND_TASK_VERIFIERS,
     predictQuestions: COMPOUND_PREDICT_QUESTIONS,
+    curatedDrills: drillsForLessons(COMPOUND_LESSONS),
   },
   {
     id: 'rust-operators',
@@ -51,6 +66,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     lessons: OPERATOR_LESSONS,
     verifiers: OPERATOR_TASK_VERIFIERS,
     predictQuestions: OPERATOR_PREDICT_QUESTIONS,
+    curatedDrills: drillsForLessons(OPERATOR_LESSONS),
   },
   {
     id: 'bits-and-ieee754',
@@ -58,5 +74,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     lessons: [...IEEE754_PRELIM_LESSONS, ...IEEE754_LESSONS],
     verifiers: IEEE754_TASK_VERIFIERS,
     predictQuestions: IEEE754_PREDICT_QUESTIONS,
+    curatedDrills: drillsForLessons([...IEEE754_PRELIM_LESSONS, ...IEEE754_LESSONS]),
   },
 ];
+

@@ -136,14 +136,16 @@ export function computeNextBestAction({
     };
   }
 
-  // 2. Weak or stale skill belonging to an already unlocked lesson
+  // 2. Weak (with actual misses) or stale skill belonging to an already unlocked lesson
   const weakSkills = getWeakMasterySkills(masteryStats, 3, now);
   for (const topWeak of weakSkills) {
     const meta = SKILL_FOCUS_META[topWeak];
     const unlockedTargetLesson = meta.lessons.find((lid) => unlockedSet.has(lid));
     if (!unlockedTargetLesson) continue;
-    const score = computeSkillMasteryScore(masteryStats.bySkill[topWeak], now);
-    if (score.effectivePct < 75 || score.isStaleReviewDue) {
+    const entry = masteryStats.bySkill[topWeak];
+    const hasMistakes = Boolean(entry && entry.correct < entry.answered);
+    const score = computeSkillMasteryScore(entry, now);
+    if ((hasMistakes && score.effectivePct < 75) || score.isStaleReviewDue) {
       return {
         kind: 'reinforce-skill',
         label: score.isStaleReviewDue
@@ -263,7 +265,7 @@ export function computeNextBestAction({
       ctaLabel: `Synthesize L1–${activeLesson.id}`,
       lessonId: activeLesson.id,
       masterySubTab: 'drills',
-      skillFocus: 'compound-nesting',
+      skillFocus: 'auto',
       synthesisUpToLessonId: activeLesson.id,
     };
   }

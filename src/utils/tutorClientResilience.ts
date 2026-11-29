@@ -1,10 +1,14 @@
+import { ALL_CURATED_CODING_DRILLS } from '../data/mastery/camp/campCuratedCodingDrills.ts';
 import { getQuickErrorCard } from '../data/rustcQuickCards.ts';
+import { normalizeStdoutForHarness } from './drillHarness.ts';
 import { runDeterministicDrillPreChecks } from './drillVerifier.ts';
 import { parseRustcStderr } from './rustcParser.ts';
+import { stripRustComments } from './specGuard.ts';
 import { verifyMiniTask } from './taskVerifier.ts';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
+  DrillVerificationHarness,
   LessonSpec,
   RustExecuteResult,
   TutorResponse,
@@ -142,6 +146,18 @@ export function buildClientOfflineExplainFallback(
   };
 }
 
+function resolveClientDrillHarness(
+  activeDrill: ActiveDrillContext
+): DrillVerificationHarness | undefined {
+  const cleanTitle = activeDrill.title.trim().toLowerCase().replace(/\s+/g, ' ');
+  const curated = ALL_CURATED_CODING_DRILLS.find(
+    (entry) =>
+      entry.mode === activeDrill.mode &&
+      entry.drill.title.trim().toLowerCase().replace(/\s+/g, ' ') === cleanTitle
+  );
+  return curated?.drill.verificationHarness ?? activeDrill.verificationHarness;
+}
+
 /**
  * Client-side 0-ms deterministic fallback for `check-code` when `/api/tutor/stream`
  * remains unreachable after retry.
@@ -185,22 +201,83 @@ export function buildClientOfflineCheckCodeFallback(params: {
       code,
       result: executeResult,
     });
-    const failed = preCheck.checks.filter((c) => !c.passed);
+    const harness = resolveClientDrillHarness(activeDrill);
+    const checks = [...preCheck.checks];
+
+    if (preCheck.allPreChecksPassed && harness) {
+      const stripped = stripRustComments(code);
+      let harnessPassed = true;
+
+      if (harness.forbidMut) {
+        const noMut = !/\bmut\b/.test(stripped);
+        checks.push({
+          label: 'Zero `mut` bindings (pure shadowing / immutability)',
+          passed: noMut,
+          detail: noMut ? 'Verified zero `mut` declarations.' : 'Remove `mut` and use shadowing (`let`).',
+        });
+        if (!noMut) harnessPassed = false;
+      }
+
+      if (harness.requireExplicitCast) {
+        const hasCast = /\bas\s+(?:u8|u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|char|bool)\b/.test(
+          stripped
+        );
+        checks.push({
+          label: 'Uses explicit `as` type cast (§8.2.15)',
+          passed: hasCast,
+          detail: hasCast ? 'Found explicit `as` cast.' : 'Include an explicit `as <Type>` cast.',
+        });
+        if (!hasCast) harnessPassed = false;
+      }
+
+      if (typeof harness.expectedStdout === 'string' && harness.expectedStdout.trim().length > 0) {
+        const actualOut = normalizeStdoutForHarness(executeResult.stdout);
+        const expectedOut = normalizeStdoutForHarness(harness.expectedStdout);
+        const stdoutMatch = actualOut === expectedOut;
+        checks.push({
+          label: `Printed stdout matches expected "${expectedOut}"`,
+          passed: stdoutMatch,
+          detail: stdoutMatch
+            ? `Stdout matched "${actualOut}".`
+            : `Expected stdout "${expectedOut}", but got "${actualOut || '(empty)'}".`,
+        });
+        if (!stdoutMatch) harnessPassed = false;
+      } else {
+        harnessPassed = false;
+      }
+
+      if (harnessPassed) {
+        return {
+          mode: 'check-code',
+          title: `Offline rustc Verification: "${activeDrill.title}" Passed!`,
+          explanation:
+            'Your solution compiled cleanly in rustc and passed every deterministic verification harness check.',
+          specCitations: lesson.sections,
+          checks,
+          hints: ['All rustc harness checks passed.'],
+          verdict: 'pass',
+          compilerVerified: true,
+          fallback: true,
+        };
+      }
+    }
+
+    const failed = checks.filter((c) => !c.passed);
     return {
       mode: 'check-code',
-      title: !preCheck.allPreChecksPassed
-        ? 'Offline Spec Check: Pre-Checks Need Attention'
+      title: !preCheck.allPreChecksPassed || failed.length > 0
+        ? 'Offline Spec Check: Verification Checks Need Attention'
         : 'Offline Spec Check: Compiled Cleanly',
-      explanation: !preCheck.allPreChecksPassed
-        ? 'The AI coach is temporarily reconnecting, and local pre-checks found items that still need work.'
+      explanation: !preCheck.allPreChecksPassed || failed.length > 0
+        ? 'Local rustc pre-checks and verification harness found items that still need work.'
         : 'Your code compiled cleanly and passed local pre-checks. Retry in a moment for a full AI rubric review.',
       specCitations: lesson.sections,
-      checks: preCheck.checks,
+      checks,
       hints:
         failed.length > 0
           ? failed.map((c) => c.detail || c.label).slice(0, 3)
           : ['Compare your printed stdout against every bullet in the drill prompt.'],
-      verdict: preCheck.allPreChecksPassed ? 'info' : 'needs-work',
+      verdict: !preCheck.allPreChecksPassed || failed.length > 0 ? 'needs-work' : 'info',
       fallback: true,
     };
   }

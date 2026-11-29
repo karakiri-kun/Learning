@@ -21,9 +21,12 @@ import { coalesceTutorJob } from '../ai/coalesce.ts';
 import { generatePredictQuizResponse } from '../ai/predictGenerator.ts';
 import {
   formatGeminiError,
+  getGeminiClient,
   modelCircuitBreaker,
   type ModelCircuitBreaker,
 } from '../ai/routing.ts';
+import { signDrillHarness } from '../ai/harnessSigner.ts';
+import { pickCuratedOfflineDrill } from '../../src/data/mastery/camp/campCuratedCodingDrills.ts';
 import {
   validateLessonTopicRelevance,
   validateScratchStarterTemplate,
@@ -34,7 +37,7 @@ import {
   requireGeminiClient,
   sanitizeStringList,
 } from './routeHelpers.ts';
-import type { TutorMode } from '../../src/types/workbench.ts';
+import type { DrillConfig, TutorMode, TutorResponse } from '../../src/types/workbench.ts';
 
 const ALLOWED_MODES = new Set<TutorMode>([
   'explain-error',
@@ -44,6 +47,28 @@ const ALLOWED_MODES = new Set<TutorMode>([
   'ask-quirk',
   'predict-quiz',
 ]);
+
+function buildSignedCuratedDrillFallback(
+  mode: 'scratch-challenge' | 'fix-bug',
+  drillConfig: DrillConfig,
+  previousDrillTitles: readonly string[]
+): TutorResponse {
+  const curated = pickCuratedOfflineDrill({
+    mode,
+    lessonIds: drillConfig.lessonIds,
+    skillFocus: drillConfig.skillFocus,
+    excludedTitles: previousDrillTitles,
+  });
+  const signedHarness = curated.verificationHarness
+    ? signDrillHarness({ mode: curated.mode as 'scratch-challenge' | 'fix-bug', title: curated.title }, curated.verificationHarness)
+    : undefined;
+  return {
+    ...curated,
+    verificationHarness: signedHarness ?? curated.verificationHarness,
+    compilerVerified: true,
+    fallback: true,
+  };
+}
 
 export interface TutorDrillRouterOptions {
   maxCodeLength: number;
@@ -77,6 +102,19 @@ export function createTutorDrillRouter({
       return;
     }
 
+    const previousDrillTitles = sanitizeStringList(req.body?.previousDrillTitles, {
+      maxItems: 10,
+      maxLength: 120,
+      sliceFromEnd: true,
+    });
+    const drillConfig = sanitizeDrillConfig(req.body?.drillConfig, lesson.id);
+
+    const hasGemini = Boolean(aiClient ?? getGeminiClient());
+    if (!hasGemini && (mode === 'scratch-challenge' || mode === 'fix-bug')) {
+      res.json(buildSignedCuratedDrillFallback(mode, drillConfig, previousDrillTitles));
+      return;
+    }
+
     const ai = requireGeminiClient(res, aiClient, 'the AI Coding Coach');
     if (!ai) return;
 
@@ -89,18 +127,12 @@ export function createTutorDrillRouter({
       typeof req.body?.compilerStdout === 'string'
         ? req.body.compilerStdout.slice(0, 4_000)
         : '';
-    const previousDrillTitles = sanitizeStringList(req.body?.previousDrillTitles, {
-      maxItems: 10,
-      maxLength: 120,
-      sliceFromEnd: true,
-    });
     const weakErrorCodes = sanitizeStringList(req.body?.weakErrorCodes, {
       maxItems: 4,
       maxLength: 24,
     });
     const activeDrill = sanitizeActiveDrill(req.body?.activeDrill);
     const activeTask = sanitizeActiveTask(req.body?.activeTask);
-    const drillConfig = sanitizeDrillConfig(req.body?.drillConfig, lesson.id);
     const rules = sanitizeRules(req.body?.rules);
     const rulesHash = simpleHash(JSON.stringify(rules));
     const learnerProgress = sanitizeLearnerProgress(req.body?.learnerProgress);
@@ -322,6 +354,10 @@ export function createTutorDrillRouter({
       }
     } catch (err) {
       if (!res.writableEnded && !requestSignal.aborted) {
+        if (mode === 'scratch-challenge' || mode === 'fix-bug') {
+          res.json(buildSignedCuratedDrillFallback(mode, drillConfig, previousDrillTitles));
+          return;
+        }
         res.status(502).json({
           error: `AI Coding Coach request failed: ${formatGeminiError(err)}`,
         });
@@ -331,3 +367,4 @@ export function createTutorDrillRouter({
 
   return router;
 }
+

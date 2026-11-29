@@ -1,6 +1,7 @@
 export {
   BAYESIAN_PRIOR_MEAN,
   BAYESIAN_PRIOR_WEIGHT,
+  buildLegacySolvedDrillId,
   buildSolvedDrillId,
   computeSkillMasteryScore,
   DEFAULT_MASTERY_STATS,
@@ -16,11 +17,14 @@ export {
   MISSED_INITIAL_COOLDOWN_MS,
   MISSED_REVIEW_COOLDOWN_MS,
   NON_AUTO_SKILL_KEYS,
+  resolveDrillConstituentSkills,
   resolveDrillSkillFocus,
   resolveTaskSkillFocus,
   type SkillMasteryScore,
   type SkillMasteryTier,
 } from './mastery/masteryModel.ts';
+
+export { pickCuratedOfflineDrill } from '../data/mastery/camp/campCuratedCodingDrills.ts';
 
 export { sanitizeMasteryStats } from './mastery/masterySanitizer.ts';
 
@@ -38,10 +42,12 @@ export {
   evaluateCurriculumGates,
   evaluateLessonMasteryGate,
   getRequiredSynthesisLessonBreadth,
+  isSynthesisCheckpointLesson,
   MASTERY_GATE_MIN_DRILLS_PER_LESSON,
   MASTERY_GATE_MIN_PREDICT_PER_LESSON,
   MASTERY_GATE_MIN_SKILL_PCT,
   reconcileGatedCompletedLessons,
+  SYNTHESIS_CHECKPOINT_LESSON_IDS,
   SYNTHESIS_GATE_MIN_COMBINED_DRILLS,
   SYNTHESIS_GATE_MIN_SPRINT_PCT,
   SYNTHESIS_GATE_MIN_SPRINT_ROUNDS,

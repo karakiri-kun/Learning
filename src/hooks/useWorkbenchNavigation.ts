@@ -167,7 +167,7 @@ export function useWorkbenchNavigation({
       const lessonIds = buildCumulativeLessonRange(clampedUpTo);
       setDrillConfig({
         lessonIds,
-        skillFocus: 'compound-nesting',
+        skillFocus: 'auto',
         difficulty: 'edge-case',
       });
       setLeftPaneTab('mastery');
@@ -177,7 +177,7 @@ export function useWorkbenchNavigation({
         seq: Date.now(),
         subTab: 'drills',
         lessonIds,
-        skillFocus: 'compound-nesting',
+        skillFocus: 'auto',
         synthesisUpToLessonId: clampedUpTo,
       });
     },

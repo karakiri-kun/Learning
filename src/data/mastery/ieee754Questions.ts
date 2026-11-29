@@ -483,4 +483,368 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
       'When `E = 2^w - 1` and `T != 0`, the top bit `d1` of `T` (`(bits >> 22) & 1` in `binary32`) is `1` for quiet `qNaN` and `0` for signaling `sNaN` under IEEE 754-2019 §6.2.1 (with at least one remaining payload bit non-zero).',
     source: 'curated',
   },
+  {
+    id: 'pred-ieee754-prelim-nibble-hex-grouping',
+    title: '4-Bit Nibble-to-Hex Grouping (`0b1100_1010 == 0xCA`) & `1.5e2_f64`',
+    lessons: [2, 9],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'standard',
+    specRefs: ['Prelim 1 · Binary & Scientific Notation', '§8.2.1'],
+    code: `fn main() {
+    let bin_byte: u8 = 0b1100_1010;
+    let hex_byte: u8 = 0xCA;
+    let sci_match: bool = 1.5e2_f64 == 150.0_f64;
+    println!("{:?} {:?}", bin_byte == hex_byte, sci_match);
+}`,
+    prompt:
+      'Upper nibble `0b1100` is `12` (`C`) and lower nibble `0b1010` is `10` (`A`), while `1.5e2_f64` means `1.5 * 10^2`. What does this print?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: true true (0b1100_1010 is 0xCA = 202, and 1.5e2_f64 is 150.0)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compiles and prints: true false (1.5e2_f64 means 1.5 * 2^2 = 6.0 in Rust)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: false true (0xCA has decimal value 192 rather than 202)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Compile error: binary and hexadecimal integer literals cannot be compared directly with ==',
+        category: 'compile-error',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'Every 4 binary bits map to exactly one hex digit: `0b1100 = 12 = 0xC` and `0b1010 = 10 = 0xA`, so `0b1100_1010_u8` and `0xCA_u8` are the exact same `u8` value (`202`). In float literals, `e` denotes base-10 scientific notation (`1.5 * 10^2 = 150.0`).',
+    propertyTakeaway:
+      'One hex digit (`0..F`) always packs exactly 4 binary bits (`0000..1111`), and `1.5e2_f64` means `1.5 * 10^2`.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-ieee754-prelim-float-caret-error',
+    title: 'Why `10.0_f64 ^ 2.0_f64` Is Not Exponentiation in Rust',
+    lessons: [8, 9],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'edge-case',
+    specRefs: ['Prelim 1 · Binary & Scientific Notation', '§8.2.4'],
+    code: `fn main() {
+    let hundred: f64 = 10.0_f64 ^ 2.0_f64;
+    println!("{:?}", hundred);
+}`,
+    prompt: 'A learner writes `10.0_f64 ^ 2.0_f64` hoping to compute `10^2 = 100.0`. What does `rustc` do?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compile error (E0369): `^` is bitwise XOR (defined for integers and bool, not `f64`), not exponentiation',
+        category: 'compile-error',
+      },
+      {
+        id: 'b',
+        label: 'Compiles and prints: 100.0',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: 8.0 (XORs the integer parts 10 ^ 2)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Runtime panic: bitwise XOR is undefined on fractional floats',
+        category: 'runtime-panic',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compile-error',
+    explanation:
+      'In Rust Reference §8.2.4, `^` is bitwise exclusive-OR (`BitXor`), which is implemented for integers and `bool`, never for floating-point types (`f32`/`f64`). To write `10^2` as a float literal, use scientific notation `1.0e2_f64` (or `10.0_f64.powi(2)`).',
+    propertyTakeaway:
+      '`^` in Rust is always bitwise XOR, never power/exponentiation; use scientific notation (`1.0e2_f64`) or `.powi()` for powers.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-ieee754-prelim-to-bits-vs-as-cast',
+    title: 'Value Conversion `1.0_f32 as u32` vs Raw Bit X-Ray `(1.0_f32).to_bits()`',
+    lessons: [6, 10],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'standard',
+    specRefs: ['Prelim 2 · Bitwise Tools & .to_bits()', '§8.2.15'],
+    code: `fn main() {
+    let x: f32 = 1.0_f32;
+    let by_cast: u32 = x as u32;
+    let by_bits: u32 = x.to_bits();
+    println!("{:?} {:?}", by_cast, by_bits == 0x3f80_0000);
+}`,
+    prompt:
+      'How does casting `1.0_f32 as u32` differ from calling `(1.0_f32).to_bits()`?',
+    choices: [
+      {
+        id: 'a',
+        label:
+          'Compiles and prints: 1 true (`as u32` converts the numeric value to 1, while `.to_bits()` reinterprets the IEEE 754 bit pattern 0x3f80_0000)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label:
+          'Compiles and prints: 1065353216 true (both `as u32` and `.to_bits()` return the raw 32-bit pattern)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label:
+          'Compiles and prints: 1 false (`.to_bits()` also returns 1 because 1.0 has no fractional bits)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label:
+          'Compile error: `f32` cannot be converted to `u32` with `as` when `.to_bits()` is available',
+        category: 'compile-error',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      '`1.0_f32 as u32` performs a numeric value conversion (truncating `1.0` to the integer `1`). By contrast, `(1.0_f32).to_bits()` preserves the exact 32-bit IEEE 754 memory representation (`S = 0, E = 127, T = 0` -> `0x3f80_0000 = 1,065,353,216`).',
+    propertyTakeaway:
+      '`as u32` converts a float\'s mathematical value (truncating toward zero), while `.to_bits()` exposes its raw 32-bit IEEE 754 representation unchanged.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-ieee754-prelim-shift-mask-field',
+    title: 'Slicing the 8-Bit Biased Exponent Field from `3.0_f32.to_bits()`',
+    lessons: [8, 10],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'edge-case',
+    specRefs: ['Prelim 2 · Bitwise Tools & .to_bits()', '§8.2.4'],
+    code: `fn main() {
+    let bits: u32 = (3.0_f32).to_bits();
+    let exp_field: u32 = (bits >> 23) & 0xff;
+    let frac_top: u32 = (bits >> 22) & 1;
+    println!("{:?} {:?}", exp_field, frac_top);
+}`,
+    prompt:
+      '`3.0_f32` is `1.5 * 2^1`, so its raw `u32` bits are `0x4040_0000` (`S = 0`, `E = 128`, bit 22 = `1`). What do `exp_field` and `frac_top` print?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: 128 1 (`>> 23 & 0xff` isolates the 8-bit exponent 128, and bit 22 is 1)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compiles and prints: 1 0 (`>> 23` yields the unbiased exponent 1 directly)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: 256 1 (because the sign bit is included in `& 0xff`)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Compile error: shift amount 23 exceeds the 8-bit mask width of `0xff`',
+        category: 'compile-error',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'In `0x4040_0000`, bits `30..=23` hold the 8-bit biased exponent `E = 127 + 1 = 128` (`0b1000_0000`), and bit 22 holds the top fractional bit `d1 = 1` (`0.5`). Shifting right by `23` and masking with `0xff` (`8` ones) isolates `128`, while `(bits >> 22) & 1` isolates `1`.',
+    propertyTakeaway:
+      'To extract an `n`-bit field starting at bit `pos`, shift right by `pos` (`bits >> pos`) and mask with `(1 << n) - 1`.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-ieee754-emin-qmin-formula',
+    title: 'Deriving `emin = 1 - emax` and Smallest Subnormal Quantum `qmin` in `binary32`',
+    lessons: [2, 11],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'standard',
+    specRefs: ['IEEE 754 §3.3', 'Table 3.2'],
+    code: `fn main() {
+    let p: i32 = 24;
+    let emax: i32 = 127;
+    let emin: i32 = 1 - emax;
+    let qmin: i32 = emin - (p - 1);
+    println!("{:?} {:?}", emin, qmin);
+}`,
+    prompt:
+      'Using IEEE Std 754-2019 §3.3 definitions (`emin = 1 - emax` and `q = e - (p - 1)`), what are `emin` and `qmin` for `binary32` (`p = 24, emax = 127`)?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: -126 -149 (emin = 1 - 127 = -126, and qmin = -126 - 23 = -149)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compiles and prints: -127 -151 (emin = -emax and qmin subtracts full p = 24)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: -126 -150 (subtracting p = 24 instead of p - 1 = 23)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Compiles, then panics at runtime on signed i32 subtraction',
+        category: 'runtime-panic',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'Per IEEE Std 754-2019 §3.3 Table 3.2, `binary32` has `p = 24` and `emax = 127`, which fixes `emin = 1 - emax = -126`. Because the quantum exponent is `q = e - (p - 1)`, the minimum quantum exponent at `e = emin` is `qmin = -126 - 23 = -149` (so the smallest positive `f32` step is `2^-149`).',
+    propertyTakeaway:
+      'In every IEEE 754 format, `emin = 1 - emax` and `qmin = emin - (p - 1)` (`-126` and `-149` for `binary32`).',
+    source: 'curated',
+  },
+  {
+    id: 'pred-ieee754-level2-significand-views',
+    title: 'IEEE 754 §3.3 Dual Significand Views: Normal `m * 2^e` vs Integer `c * 2^q`',
+    lessons: [9, 11],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'standard',
+    specRefs: ['IEEE 754 §3.3'],
+    code: `fn main() {
+    let from_m_e: f32 = 1.25_f32 * 2.0_f32;
+    let c: f32 = 10_485_760.0_f32;
+    let two_to_q: f32 = 1.0_f32 / 4_194_304.0_f32;
+    let from_c_q: f32 = c * two_to_q;
+    println!("{:?} {:?}", from_m_e == 2.5_f32, from_m_e == from_c_q);
+}`,
+    prompt:
+      'For `2.5_f32` (`p = 24`), view 1 uses `(m = 1.25, e = 1)` and view 2 uses integer significand `c = 1.25 * 2^23 = 10,485,760` with quantum `2^q = 2^-22 = 1 / 4,194,304`. What prints?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: true true (both m * 2^e and c * 2^q represent the exact same datum 2.5_f32)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compiles and prints: true false (multiplying by 2^-22 introduces binary rounding error)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: false false',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Compile error: 10_485_760.0_f32 exceeds the 24-bit f32 integer significand limit',
+        category: 'compile-error',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'In IEEE Std 754-2019 §3.3, a finite specification tuple `(s, m, e)` with radix-`b` significand `m = 1.25` and `e = 1` is algebraically identical to `(s, c, q)` with integer significand `c = m * 2^(p-1) = 10,485,760 < 2^24` and quantum `q = e - (p - 1) = -22`. Because all factors are exact powers of 2, both equal `2.5_f32`.',
+    propertyTakeaway:
+      'IEEE 754 §3.3 links the normalized view `m * 2^e` and the discrete quantum view `c * 2^q` via `c = m * 2^(p-1)` and `q = e - (p - 1)`.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-ieee754-binary64-exp-bias-1023',
+    title: 'Extracting the 11-Bit Biased Exponent `E` from `(1.0_f64).to_bits()`',
+    lessons: [10, 12],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'standard',
+    specRefs: ['IEEE 754 §3.4(c)', 'Table 3.5'],
+    code: `fn main() {
+    let bits: u64 = (1.0_f64).to_bits();
+    let biased_e: u64 = (bits >> 52) & 0x7ff;
+    let trailing_t: u64 = bits & ((1u64 << 52) - 1);
+    println!("{:?} {:?}", biased_e, trailing_t);
+}`,
+    prompt:
+      'In `binary64` (`f64`), storage width is `k = 64` with `w = 11` exponent bits and `t = 52` trailing significand bits. What are `biased_e` and `trailing_t` for `1.0_f64`?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: 1023 0 (bias is 2^(11-1) - 1 = 1023 for e = 0, and implicit d0 = 1 leaves T = 0)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compiles and prints: 127 1 (using the 8-bit bias 127 and storing the leading 1 in T)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: 1024 0 (bias is 2^10 = 1024)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Compile error: shift count 52 overflows u64 shift width',
+        category: 'compile-error',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'Per IEEE Std 754-2019 Table 3.5, `binary64` (`f64`) has `w = 11` exponent bits (`bias = 2^(11-1) - 1 = 1023`) and `t = 52` trailing significand bits. Because `1.0_f64 = 1.0 * 2^0`, its biased exponent is `E = 0 + 1023 = 1023` and its trailing significand field is `T = 0` (the leading `1` is implicit).',
+    propertyTakeaway:
+      'In `binary64` (`f64`), `(bits >> 52) & 0x7ff` extracts the 11-bit biased exponent `E` (`bias = 1023`), and the low 52 bits hold `T`.',
+    source: 'curated',
+  },
+  {
+    id: 'pred-ieee754-subnormal-linear-step',
+    title: 'Linear Spacing of Adjacent `binary32` Subnormals (`E = 0`, `T = 1` vs `T = 2`)',
+    lessons: [11, 13],
+    skillFocus: 'ieee754-formats-bits',
+    difficulty: 'standard',
+    specRefs: ['IEEE 754 §3.4(d)'],
+    code: `fn main() {
+    let sub1: f32 = f32::from_bits(1);
+    let sub2: f32 = f32::from_bits(2);
+    let exp_is_zero: bool = ((sub2.to_bits() >> 23) & 0xff) == 0;
+    println!("{:?} {:?}", exp_is_zero, sub2 == (sub1 + sub1));
+}`,
+    prompt:
+      '`f32::from_bits(1)` and `f32::from_bits(2)` both have biased exponent `E = 0` (subnormal, `d0 = 0`, `qmin = -149`). What does this snippet print?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compiles and prints: true true (both have E = 0, and sub2 = 2 * 2^-149 is exactly twice sub1 = 1 * 2^-149)',
+        category: 'compiles',
+      },
+      {
+        id: 'b',
+        label: 'Compiles and prints: true false (because an implicit leading d0 = 1 makes sub2 equal 1.0 + 2 * 2^-149)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: false false (sub1 + sub1 flushes to 0.0_f32 under standard IEEE 754 addition)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Compiles, then panics at runtime on subnormal underflow',
+        category: 'runtime-panic',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compiles',
+    explanation:
+      'In IEEE Std 754-2019 §3.4(d), when `E = 0` and `T != 0`, the implicit leading bit is `d0 = 0` and the value is `v = (-1)^S * 2^qmin * T = T * 2^-149`. Consequently, subnormals are spaced uniformly by `2^-149`: `T = 2` is literally `2 * 2^-149 = sub1 + sub1`!',
+    propertyTakeaway:
+      'All subnormals (`E = 0, T > 0`) share the fixed quantum `2^qmin` (`2^-149` in `f32`) with `d0 = 0`, so their values scale linearly with `T`.',
+    source: 'curated',
+  },
 ];
+

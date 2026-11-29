@@ -320,7 +320,7 @@ export const DrillLabTab = memo(function DrillLabTab({
                               unlockedSet.has(id)
                             ),
                             difficulty: 'edge-case',
-                            skillFocus: 'compound-nesting',
+                            skillFocus: 'auto',
                           })
                         }
                         className="text-emerald-300 hover:text-emerald-200 font-medium"

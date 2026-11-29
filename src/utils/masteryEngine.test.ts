@@ -1491,7 +1491,7 @@ test('Training Camp Examiner engine: 7-round 6-format circuit, Verdict->Exact es
 
   // 10. IEEE 754 Predict questions balance correctChoiceId across 'a', 'b', 'c', and 'd'
   const ieeeQuestions = MASTERY_PREDICT_BANK.filter((q) => q.id.startsWith('pred-ieee754-'));
-  assert.equal(ieeeQuestions.length, 10);
+  assert.equal(ieeeQuestions.length, 18);
   const choiceDistribution = new Set(ieeeQuestions.map((q) => q.correctChoiceId));
   assert.deepEqual([...choiceDistribution].sort(), ['a', 'b', 'c', 'd']);
 });

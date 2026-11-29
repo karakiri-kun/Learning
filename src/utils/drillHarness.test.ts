@@ -163,9 +163,9 @@ test('injectHarnessIntoFnMain handles comments/strings/raw-strings containing br
   assert.match(blocked.reason ?? '', /early `return`/i);
 });
 
-test('all 16 curated coding drills carry valid compiler verification harnesses and server-authoritative curated resolution', () => {
+test('all 33 curated coding drills carry valid compiler verification harnesses and server-authoritative curated resolution', () => {
   const allCurated = [...CURATED_BUG_SURGERY, ...CURATED_WRITE_SCRATCH];
-  assert.equal(allCurated.length, 16);
+  assert.equal(allCurated.length, 33);
 
   for (const entry of allCurated) {
     const harness = entry.drill.verificationHarness;
