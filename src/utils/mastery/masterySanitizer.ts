@@ -1,4 +1,7 @@
 import type {
+  CumulativeSprintRecord,
+  DrillDifficulty,
+  DrillPassRecord,
   DrillSkillFocus,
   MasteryEvidenceModality,
   MasteryStats,
@@ -10,6 +13,7 @@ import type {
 } from '../../types/workbench.ts';
 import {
   DEFAULT_MASTERY_STATS,
+  DIFFICULTY_TIER_KEYS,
   MISSED_CLEARANCE_TARGET,
   RECENT_OUTCOMES_WINDOW,
   VALID_SKILL_FOCUS_KEYS,
@@ -172,6 +176,97 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
     }
   }
 
+  const validDifficulties = new Set<DrillDifficulty>(DIFFICULTY_TIER_KEYS);
+  const drillPassHistory: DrillPassRecord[] = [];
+  if (Array.isArray(obj.drillPassHistory)) {
+    const seenIds = new Set<string>();
+    for (const rawItem of obj.drillPassHistory.slice(-120)) {
+      if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) continue;
+      const rec = rawItem as Record<string, unknown>;
+      const id =
+        typeof rec.id === 'string' && rec.id.trim().length > 0
+          ? rec.id.trim().slice(0, 120)
+          : null;
+      if (!id || seenIds.has(id)) continue;
+      const mode =
+        rec.mode === 'fix-bug' || rec.mode === 'scratch-challenge' ? rec.mode : null;
+      if (!mode) continue;
+      const lessonIds = Array.isArray(rec.lessonIds)
+        ? [
+            ...new Set(
+              rec.lessonIds.filter(
+                (n): n is number =>
+                  typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 100
+              )
+            ),
+          ].sort((a, b) => a - b)
+        : [];
+      const skillFocus =
+        typeof rec.skillFocus === 'string' &&
+        VALID_SKILL_FOCUS_KEYS.has(rec.skillFocus as Exclude<DrillSkillFocus, 'auto'>)
+          ? (rec.skillFocus as Exclude<DrillSkillFocus, 'auto'>)
+          : 'compound-nesting';
+      const difficulty =
+        typeof rec.difficulty === 'string' &&
+        validDifficulties.has(rec.difficulty as DrillDifficulty)
+          ? (rec.difficulty as DrillDifficulty)
+          : undefined;
+      seenIds.add(id);
+      drillPassHistory.push({
+        id,
+        mode,
+        lessonIds,
+        skillFocus,
+        ...(difficulty ? { difficulty } : {}),
+        passedAt: clampTs(rec.passedAt) ?? 0,
+        compilerVerified: rec.compilerVerified !== false,
+      });
+    }
+  }
+
+  const cumulativeSprintHistory: CumulativeSprintRecord[] = [];
+  if (Array.isArray(obj.cumulativeSprintHistory)) {
+    const seenSprintIds = new Set<string>();
+    for (const rawItem of obj.cumulativeSprintHistory.slice(-80)) {
+      if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) continue;
+      const rec = rawItem as Record<string, unknown>;
+      const id =
+        typeof rec.id === 'string' && rec.id.trim().length > 0
+          ? rec.id.trim().slice(0, 80)
+          : `sprint-${cumulativeSprintHistory.length}`;
+      if (seenSprintIds.has(id)) continue;
+      const lessonIds = Array.isArray(rec.lessonIds)
+        ? [
+            ...new Set(
+              rec.lessonIds.filter(
+                (n): n is number =>
+                  typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 100
+              )
+            ),
+          ].sort((a, b) => a - b)
+        : [];
+      if (lessonIds.length === 0) continue;
+      const totalCount = clampInt(rec.totalCount, 100);
+      if (totalCount <= 0) continue;
+      const correctCount = Math.min(totalCount, clampInt(rec.correctCount, 100));
+      const accuracyPct =
+        typeof rec.accuracyPct === 'number' && Number.isFinite(rec.accuracyPct)
+          ? Math.max(0, Math.min(100, Math.round(rec.accuracyPct)))
+          : Math.round((correctCount / totalCount) * 100);
+      const source = rec.source === 'camp' ? 'camp' : 'sprint';
+      seenSprintIds.add(id);
+      cumulativeSprintHistory.push({
+        id,
+        lessonIds,
+        accuracyPct,
+        correctCount,
+        totalCount,
+        source,
+        passedAt: clampTs(rec.passedAt) ?? 0,
+      });
+    }
+  }
+
   const bestSprintPct =
     typeof obj.bestSprintPct === 'number' && Number.isFinite(obj.bestSprintPct)
       ? Math.max(0, Math.min(100, Math.round(obj.bestSprintPct)))
@@ -190,6 +285,8 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
     seenQuestionIds,
     passedQuestionIds,
     solvedDrillIds,
+    drillPassHistory,
+    cumulativeSprintHistory,
     taskMastery,
   };
 }

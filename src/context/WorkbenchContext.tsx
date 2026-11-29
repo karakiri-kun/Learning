@@ -162,13 +162,16 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   const handleSelectLesson = useCallback(
     (id: number) => {
+      if (!progress.gateSnapshot.unlockedLessonIds.includes(id)) {
+        return;
+      }
       runner.clearExecution();
       coach.abortAllTutor();
       setActiveLessonId(id);
       clearTransientCoachState();
       coach.setQuirkError(null);
     },
-    [clearTransientCoachState, coach, runner, setActiveLessonId]
+    [clearTransientCoachState, coach, progress.gateSnapshot.unlockedLessonIds, runner, setActiveLessonId]
   );
 
   const handleLoadTaskForLesson = useCallback(
@@ -177,6 +180,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       targetLessonId: number = activeLesson.id,
       options?: { forceStarter?: boolean }
     ) => {
+      if (!progress.gateSnapshot.unlockedLessonIds.includes(targetLessonId)) {
+        return;
+      }
       if (targetLessonId !== activeLesson.id) {
         coach.abortAllTutor();
         coach.setQuirkError(null);
@@ -207,6 +213,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       clearTransientCoachState,
       coach,
       layout.ensureSplitVisible,
+      progress.gateSnapshot.unlockedLessonIds,
       runner,
       setActiveDrill,
       setActiveLessonId,
@@ -263,6 +270,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     completedLessons,
     completedTaskIds,
     staleTaskIds,
+    gateSnapshot: progress.gateSnapshot,
     errorCountsByLesson,
     masteryStats,
     onSelectLesson: handleSelectLesson,
@@ -282,6 +290,12 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       const targetLesson = LESSON_BY_ID.get(rec.lessonId);
       if (!targetLesson) return;
       nav.handleLeftPaneTabChange('lesson');
+      const isUnlocked = progress.gateSnapshot.unlockedLessonIds.includes(targetLesson.id);
+      if (!isUnlocked) {
+        handleSelectLesson(progress.gateSnapshot.maxUnlockedLessonId);
+        progress.setIsUpgradeBannerMinimized(true);
+        return;
+      }
       if (rec.taskId) {
         const targetTask = targetLesson.miniTasks.find((t) => t.id === rec.taskId);
         if (targetTask) {

@@ -595,25 +595,35 @@ export function useTrainingCampSession({
       setDebrief(summary);
       setSession(nextState);
       setPhase('debrief');
+      const coveredCampLessons = [
+        ...new Set(nextState.outcomes.flatMap((o) => o.lessonIds)),
+      ].sort((a, b) => a - b);
       onUpdateMasteryStats((prev) =>
-        recordCompletedSprint(prev, {
-          totalCount: summary.totalCount,
-          correctCount: summary.passedCount,
-          accuracyPct: summary.accuracyPct,
-          totalElapsedSec: summary.totalElapsedSec,
-          avgSecondsPerRound:
-            summary.totalCount > 0
-              ? Math.round(summary.totalElapsedSec / summary.totalCount)
-              : 0,
-          gradeLabel:
-            summary.accuracyPct >= 80
-              ? 'Spec Fluent'
-              : summary.accuracyPct >= 60
-                ? 'Solid Foundation'
-                : 'Needs Review',
-          missedQuestionIds: [],
-          missedProperties: [],
-        })
+        recordCompletedSprint(
+          prev,
+          {
+            totalCount: summary.totalCount,
+            correctCount: summary.passedCount,
+            accuracyPct: summary.accuracyPct,
+            totalElapsedSec: summary.totalElapsedSec,
+            avgSecondsPerRound:
+              summary.totalCount > 0
+                ? Math.round(summary.totalElapsedSec / summary.totalCount)
+                : 0,
+            gradeLabel:
+              summary.accuracyPct >= 80
+                ? 'Spec Fluent'
+                : summary.accuracyPct >= 60
+                  ? 'Solid Foundation'
+                  : 'Needs Review',
+            missedQuestionIds: [],
+            missedProperties: [],
+          },
+          {
+            lessonIds: coveredCampLessons,
+            source: 'camp',
+          }
+        )
       );
       return;
     }

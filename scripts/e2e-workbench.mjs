@@ -12,9 +12,14 @@
  *  4. Full page reload -> verifies `1/3 done` and edited code persist across reload
  *  5. Trigger `Check My Code` -> verifies live `/api/tutor/stream` SSE completes and renders
  *     `"Step 3 Verified!"` in the UI
- *  6. Track II (Lesson 9) & Track III (Lesson 11) navigation + keyboard splitter resize (`ArrowRight`, `Home`)
- *  7. Rules modal -> Progress & Data -> verifies `0/14` lessons and `1/42` mini-tasks
- *  8. Quirks tab + Mastery Training Camp Round 1/7 launch + 0 browser console/page errors
+ *  6. Mandatory Mastery Gate lockout check: Lesson 1 Mastery Gate card + Next Lesson locked CTA +
+ *     Courses tab verifies Lessons 2, 9, and 11 are LOCKED (`data-locked="true"`) until mastery proven
+ *  7. Keyboard splitter resize (`ArrowRight`, `Home`) + Rules modal -> Progress & Data (`0/14`, `1/42`)
+ *  8. Quirks tab + Mastery Training Camp Round 1/7 launch
+ *  9. Previous-version v3 learner migration: seeds `completedLessons: [1..11]`, `activeLessonId: 11`,
+ *     and rich `masteryStats` (15/18 = 83%) -> reloads -> verifies completion bar retracts to `0/14 verified`,
+ *     active lesson clamps to Lesson 1, retraction notice renders, Lessons 2–14 lock, AND Mastery tab retains `83% (15/18)`
+ * 10. Zero browser console/page errors
  */
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -270,8 +275,8 @@ async function main() {
     assert.equal(sseCheck.error, undefined, `SSE check error: ${sseCheck.error}`);
     assert.equal(sseCheck.sawVerified, true, 'Expected /api/tutor/stream Check My Code SSE verdict to render in DOM');
 
-    // 6. Navigate to Track II Lesson 9 & Track III Lesson 11
-    const multiTrack = pwEval(`async () => {
+    // 6. Verify Mandatory Mastery Gate card & strict lockout of Lessons 2, 9, and 11
+    const gateLockCheck = pwEval(`async () => {
       const waitFor = async (fn, timeoutMs = 4000) => {
         const start = Date.now();
         while (Date.now() - start < timeoutMs) {
@@ -281,32 +286,38 @@ async function main() {
         }
         return null;
       };
-      const lessonsTab = Array.from(document.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Lessons');
-      lessonsTab?.click();
-      const l9Btn = await waitFor(() =>
-        Array.from(document.querySelectorAll('button')).find((b) => /Nibble-to-Hex Grouping/i.test(b.textContent || ''))
-      );
-      l9Btn?.click();
-      const l9H1 = await waitFor(() => {
-        const h1 = document.querySelector('h1')?.textContent?.trim() || '';
-        return /Nibble-to-Hex Grouping/i.test(h1) ? h1 : null;
-      });
+      const leftTabs = document.querySelector('[aria-label="Left pane tabs"]') || document;
+      const lessonTab = Array.from(leftTabs.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Lesson');
+      lessonTab?.click();
+      const gateCard = await waitFor(() => document.querySelector('[data-testid="lesson-mastery-gate"]'));
+      const lockedNextBtn = document.querySelector('[data-testid="next-lesson-locked-cta"]');
 
+      const lessonsTab = Array.from(leftTabs.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Lessons');
       lessonsTab?.click();
-      const l11Btn = await waitFor(() =>
-        Array.from(document.querySelectorAll('button')).find((b) => /IEEE 754-2019 Levels/i.test(b.textContent || ''))
-      );
-      l11Btn?.click();
-      const l11H1 = await waitFor(() => {
-        const h1 = document.querySelector('h1')?.textContent?.trim() || '';
-        return /IEEE 754-2019 Levels/i.test(h1) ? h1 : null;
-      });
-      const editorLen = (document.querySelector('.cm-content')?.textContent || '').length;
-      return { l9H1: l9H1 || '', l11H1: l11H1 || '', editorLen };
+      const card2 = await waitFor(() => document.querySelector('[data-testid="course-card-2"]'));
+      const card9 = document.querySelector('[data-testid="course-card-9"]');
+      const card11 = document.querySelector('[data-testid="course-card-11"]');
+
+      const c2Btn = card2?.querySelector('button');
+      c2Btn?.click();
+      const h1AfterLockedClick = document.querySelector('h1')?.textContent?.trim() || '';
+
+      return {
+        hasGateCard: Boolean(gateCard),
+        hasLockedNextBtn: Boolean(lockedNextBtn && lockedNextBtn.hasAttribute('disabled')),
+        c2Locked: card2?.getAttribute('data-locked') === 'true' && Boolean(c2Btn?.disabled),
+        c9Locked: card9?.getAttribute('data-locked') === 'true',
+        c11Locked: card11?.getAttribute('data-locked') === 'true',
+        h1AfterLockedClick,
+      };
     }`);
-    assert.match(multiTrack.l9H1, /Nibble-to-Hex Grouping/i);
-    assert.match(multiTrack.l11H1, /IEEE 754-2019 Levels/i);
-    assert.ok(multiTrack.editorLen > 40, 'Expected Lesson 11 starter code to load in CodeMirror');
+    assert.equal(gateLockCheck.hasGateCard, true, 'Expected Lesson 1 Mastery Gate card to render');
+    assert.equal(gateLockCheck.hasLockedNextBtn, true, 'Expected Next Lesson CTA to be locked/disabled');
+    assert.equal(gateLockCheck.c2Locked, true, 'Expected Lesson 2 to be locked until Lesson 1 Deep Mastery is proven');
+    assert.equal(gateLockCheck.c9Locked, true, 'Expected Track II Lesson 9 to be locked');
+    assert.equal(gateLockCheck.c11Locked, true, 'Expected Track III Lesson 11 to be locked');
+    assert.match(gateLockCheck.h1AfterLockedClick, /Rust Types, Operators|3-Track Curriculum|First Steps in Rust/i);
+    assert.doesNotMatch(gateLockCheck.h1AfterLockedClick, /Numeric Types & Literals/i);
 
     // 7. Verify keyboard-accessible desktop splitter resize + Home reset
     const splitterResult = pwEval(`async () => {
@@ -396,11 +407,76 @@ async function main() {
     assert.equal(quirksAndCamp.hasIeeeQuirks, true, 'Expected Quirks view to show IEEE 754 / binary copy');
     assert.equal(quirksAndCamp.campLaunched, true, 'Expected Training Camp Round 1/7 to launch');
 
-    // 10. Verify zero browser console errors
+    // 10. Previous-version v3 learner migration: completion bar retracts, downstream locks, prior mastery metrics preserved
+    pwEval(`() => {
+      localStorage.clear();
+      localStorage.setItem('rbw.curriculumVersion.v1', '3');
+      localStorage.setItem('rbw.activeLessonId.v1', '11');
+      localStorage.setItem('rbw.completedLessons.v1', JSON.stringify([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]));
+      localStorage.setItem('rbw.completedTasks.v2', JSON.stringify(['l1-t1', 'l1-t2', 'l1-t3']));
+      localStorage.setItem('rbw.staleTaskIds.v1', JSON.stringify([]));
+      localStorage.setItem('rbw.mastery.v1', JSON.stringify({
+        totalAnswered: 18,
+        totalCorrect: 15,
+        seenQuestionIds: ['p-bool-1', 'p-num-1'],
+        passedQuestionIds: ['p-bool-1', 'p-num-1'],
+        missedQuestionIds: [],
+        bySkill: {
+          'mutability-shadowing': { answered: 6, correct: 5, drillsPassed: 0, distinctPassedIds: ['p-bool-1'], recentSamples: [] },
+          'numeric-overflow-casts': { answered: 12, correct: 10, drillsPassed: 1, distinctPassedIds: ['p-num-1'], recentSamples: [] },
+        },
+        bestSprintPct: 90,
+        sprintsCompleted: 3,
+        taskMastery: {
+          'l1-t1': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: Date.now(), verifiedRevision: 1 },
+          'l1-t2': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: Date.now(), verifiedRevision: 1 },
+          'l1-t3': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: Date.now(), verifiedRevision: 2 },
+        },
+      }));
+      return true;
+    }`);
+    pw('reload');
+
+    const retractionCheck = pwEval(`async () => {
+      const waitFor = async (fn, timeoutMs = 6000) => {
+        const start = Date.now();
+        while (Date.now() - start < timeoutMs) {
+          const val = fn();
+          if (val) return val;
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        return null;
+      };
+      await waitFor(() => document.querySelector('[data-testid="curriculum-retraction-notice"]'));
+      const headerText = document.querySelector('header')?.textContent || '';
+      const h1 = document.querySelector('h1')?.textContent?.trim() || '';
+      const hasRetractionNotice = Boolean(document.querySelector('[data-testid="curriculum-retraction-notice"]'));
+
+      // Check Mastery tab still shows preserved 83% (15/18) and 90% best sprint
+      const masteryTab = Array.from(document.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Mastery');
+      masteryTab?.click();
+      const sawPreservedMetrics = Boolean(await waitFor(() => {
+        const text = document.body.textContent || '';
+        return text.includes('83% (15/18)') && text.includes('90%');
+      }, 4000));
+
+      return {
+        headerHasZeroVerified: /0\\s*\\/\\s*14\\s*verified/i.test(headerText),
+        clampedToL1: /First Steps in Rust, Bindings & Booleans/.test(h1),
+        hasRetractionNotice,
+        sawPreservedMetrics,
+      };
+    }`);
+    assert.equal(retractionCheck.headerHasZeroVerified, true, 'Expected v3 learner completion bar to retract to 0/14 verified');
+    assert.equal(retractionCheck.clampedToL1, true, 'Expected active lesson to clamp from Lesson 11 back to unlocked Lesson 1');
+    assert.equal(retractionCheck.hasRetractionNotice, true, 'Expected curriculum-retraction-notice banner to render');
+    assert.equal(retractionCheck.sawPreservedMetrics, true, 'Expected prior mastery metrics 83% (15/18) & 90% sprint to remain intact');
+
+    // 11. Verify zero browser console errors
     const consoleOut = pw('console');
     assert.match(consoleOut, /Errors: 0/, `Expected 0 browser console errors, got:\n${consoleOut}`);
     console.log(
-      'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc E0308 fail -> fix -> pass -> reload persistence -> SSE check-code -> Track II/III -> splitter -> backup 1/42 -> quirks -> camp -> 0 errors).'
+      'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc E0308 fail -> fix -> pass -> reload persistence -> SSE check-code -> v4 Mastery Gate lockout -> splitter -> backup 1/42 -> quirks -> camp -> v3 retraction with preserved metrics -> 0 errors).'
     );
   } finally {
     try {

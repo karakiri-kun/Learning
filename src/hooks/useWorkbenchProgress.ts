@@ -6,7 +6,6 @@ import {
 } from '../data/curriculumManifest';
 import {
   getDefaultLesson,
-  LESSON_BY_ID,
   VALID_LESSON_IDS,
   VALID_TASK_IDS,
 } from '../data/lessonRegistry';
@@ -14,6 +13,8 @@ import { runLocalStorageCurriculumMigration } from '../utils/curriculumMigration
 import {
   DEFAULT_CAMP_FRONTIER,
   DEFAULT_MASTERY_STATS,
+  clampLessonIdToUnlocked,
+  evaluateCurriculumGates,
   persistAiPredictQuestions,
   persistCampFrontier,
   recordTaskCompletionEvidence,
@@ -21,7 +22,6 @@ import {
 import {
   computeTaskAndLessonCompletion,
   normalizeImportedBackupState,
-  toggleLessonInList,
 } from '../utils/progressState';
 import { loadStoredMentorMessages, persistMentorMessages } from './useMasteryMentor';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
@@ -76,7 +76,7 @@ export function useWorkbenchProgress() {
   );
   const [isUpgradeBannerMinimized, setIsUpgradeBannerMinimized] = useState<boolean>(false);
 
-  const [activeLessonId, setActiveLessonId] = useDebouncedLocalStorage<number>(
+  const [rawActiveLessonId, setRawActiveLessonId] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.activeLessonId,
     getDefaultLesson().id,
     {
@@ -168,35 +168,93 @@ export function useWorkbenchProgress() {
     trimQuirkHistoryStateRef.current();
   }, []);
 
-  const activeLesson = useMemo(
-    () => DEFAULT_LESSONS.find((l) => l.id === activeLessonId) ?? DEFAULT_LESSONS[0],
-    [activeLessonId]
+  const rawActiveLesson = useMemo(
+    () => DEFAULT_LESSONS.find((l) => l.id === rawActiveLessonId) ?? DEFAULT_LESSONS[0],
+    [rawActiveLessonId]
   );
 
   const rulesFingerprint = useMemo(() => JSON.stringify(rules), [rules]);
 
   const buffers = useCodeBuffers({
-    activeLesson,
+    activeLesson: rawActiveLesson,
     onQuotaExceeded: evictDisposableStorage,
   });
 
   const telemetry = useLearningTelemetry({
-    activeLesson,
+    activeLesson: rawActiveLesson,
     completedLessons,
     completedTaskIds,
     onQuotaExceeded: evictDisposableStorage,
     trimQuirkHistoryStateRef,
   });
 
+  const gateSnapshot = useMemo(
+    () =>
+      evaluateCurriculumGates({
+        lessons: DEFAULT_LESSONS,
+        completedTaskIds,
+        staleTaskIds,
+        masteryStats: telemetry.masteryStats,
+        aiPredictQuestions: telemetry.aiPredictQuestions,
+      }),
+    [completedTaskIds, staleTaskIds, telemetry.masteryStats, telemetry.aiPredictQuestions]
+  );
+
+  const gateSnapshotRef = useRef(gateSnapshot);
+  gateSnapshotRef.current = gateSnapshot;
+
+  const verifiedCompletedLessons = gateSnapshot.verifiedCompletedLessons;
+  const activeLessonId = clampLessonIdToUnlocked(rawActiveLessonId, gateSnapshot);
+  const activeLesson = useMemo(
+    () => DEFAULT_LESSONS.find((l) => l.id === activeLessonId) ?? DEFAULT_LESSONS[0],
+    [activeLessonId]
+  );
+  const activeLessonGateStatus = gateSnapshot.byLessonId[activeLesson.id];
+
+  // Keep persisted completedLessons strictly synchronized with v4 verified Mastery Gate completions
+  useEffect(() => {
+    const sameLength = completedLessons.length === verifiedCompletedLessons.length;
+    const isSame =
+      sameLength && completedLessons.every((id, idx) => id === verifiedCompletedLessons[idx]);
+    if (!isSame) {
+      setCompletedLessons(verifiedCompletedLessons);
+    }
+  }, [completedLessons, setCompletedLessons, verifiedCompletedLessons]);
+
+  // Keep persisted activeLessonId strictly clamped within unlocked lessons
+  useEffect(() => {
+    if (rawActiveLessonId !== activeLessonId) {
+      setRawActiveLessonId(activeLessonId);
+    }
+  }, [activeLessonId, rawActiveLessonId, setRawActiveLessonId]);
+
+  const setActiveLessonId = useCallback(
+    (nextId: number) => {
+      if (!gateSnapshotRef.current.unlockedLessonIds.includes(nextId)) {
+        return;
+      }
+      setRawActiveLessonId(nextId);
+    },
+    [setRawActiveLessonId]
+  );
+
   const upgradeReport = useMemo<ReconciledUpgradeReport | null>(() => {
     if (!rawUpgradeReport) return null;
     return reconcileUpgradeReportWithProgress(rawUpgradeReport, {
-      completedLessons,
+      completedLessons: verifiedCompletedLessons,
       completedTaskIds,
       staleTaskIds,
       masteryStats: telemetry.masteryStats,
+      gateSnapshot,
     });
-  }, [rawUpgradeReport, completedLessons, completedTaskIds, staleTaskIds, telemetry.masteryStats]);
+  }, [
+    rawUpgradeReport,
+    verifiedCompletedLessons,
+    completedTaskIds,
+    staleTaskIds,
+    telemetry.masteryStats,
+    gateSnapshot,
+  ]);
 
   const pendingUpgradeCount =
     upgradeReport && !upgradeReport.manualPreview ? upgradeReport.remainingCount : 0;
@@ -209,49 +267,26 @@ export function useWorkbenchProgress() {
     }
   }, [upgradeReport]);
 
-  const completionStateRef = useRef({ completedTaskIds, completedLessons, staleTaskIds });
-  completionStateRef.current = { completedTaskIds, completedLessons, staleTaskIds };
+  const completionStateRef = useRef({
+    completedTaskIds,
+    completedLessons: verifiedCompletedLessons,
+    staleTaskIds,
+  });
+  completionStateRef.current = {
+    completedTaskIds,
+    completedLessons: verifiedCompletedLessons,
+    staleTaskIds,
+  };
 
-  const toggleLessonComplete = useCallback(
-    (targetLessonId?: number) => {
-      const idToToggle = typeof targetLessonId === 'number' ? targetLessonId : activeLesson.id;
-      const targetLesson = LESSON_BY_ID.get(idToToggle);
-      const hasStaleTask = Boolean(
-        targetLesson?.miniTasks.some((t) => completionStateRef.current.staleTaskIds.includes(t.id))
-      );
-      const isCurrentlyDone = completionStateRef.current.completedLessons.includes(idToToggle);
-      // Refuse manual bypass when upgraded v3 steps in this lesson still require rustc verification
-      if (hasStaleTask && !isCurrentlyDone) {
-        return;
-      }
-      setCompletedLessons((prev) => toggleLessonInList(prev, idToToggle));
-    },
-    [activeLesson.id, setCompletedLessons]
-  );
+  // Manual lesson & task completion toggles are disabled under v4 Mandatory Mastery Gates:
+  // every step and lesson completion requires real rustc & Mastery Gate proof.
+  const toggleLessonComplete = useCallback((_targetLessonId?: number) => {
+    // Intentionally disabled — completion is strictly computed from verified Mastery Gates.
+  }, []);
 
-  const toggleTaskComplete = useCallback(
-    (taskId: string) => {
-      // Stale upgraded v3 tasks CANNOT be manually checked off — require real rustc verification
-      if (completionStateRef.current.staleTaskIds.includes(taskId)) {
-        return;
-      }
-      const wasDone = completionStateRef.current.completedTaskIds.includes(taskId);
-      setCompletedTaskIds((prev) =>
-        prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
-      );
-      if (!wasDone) {
-        telemetry.setMasteryStats((prev) =>
-          recordTaskCompletionEvidence(prev, taskId, {
-            independence: 'manual',
-            attempts: 0,
-            hintsUsed: 0,
-            completedAt: Date.now(),
-          })
-        );
-      }
-    },
-    [setCompletedTaskIds, telemetry]
-  );
+  const toggleTaskComplete = useCallback((_taskId: string) => {
+    // Intentionally disabled — guided steps require real rustc verification.
+  }, []);
 
   const markTaskAndLessonPassed = useCallback(
     (
@@ -337,10 +372,10 @@ export function useWorkbenchProgress() {
   const exportProgress = useCallback((): WorkbenchProgressBackup => {
     const storedMentor = loadStoredMentorMessages();
     return {
-      ...buildBackupCurriculumMetadata(completedLessons, completedTaskIds),
+      ...buildBackupCurriculumMetadata(verifiedCompletedLessons, completedTaskIds),
       exportedAt: new Date().toISOString(),
       activeLessonId,
-      completedLessons,
+      completedLessons: verifiedCompletedLessons,
       completedTaskIds,
       ...(staleTaskIds.length > 0 ? { staleTaskIds } : {}),
       codeByLesson: buffers.codeByLesson,
@@ -362,7 +397,7 @@ export function useWorkbenchProgress() {
     };
   }, [
     activeLessonId,
-    completedLessons,
+    verifiedCompletedLessons,
     completedTaskIds,
     staleTaskIds,
     buffers.codeByLesson,
@@ -381,7 +416,7 @@ export function useWorkbenchProgress() {
   const applyImportedProgress = useCallback(
     (backup: WorkbenchProgressBackup) => {
       const normalized = normalizeImportedBackupState(backup, buildInitialActiveTaskMap());
-      setActiveLessonId(normalized.activeLessonId);
+      setRawActiveLessonId(normalized.activeLessonId);
       setCompletedLessons(normalized.completedLessons);
       setCompletedTaskIds(normalized.completedTaskIds);
       setStaleTaskIds(normalized.staleTaskIds);
@@ -413,7 +448,7 @@ export function useWorkbenchProgress() {
     },
     [
       buffers,
-      setActiveLessonId,
+      setRawActiveLessonId,
       setCompletedLessons,
       setCompletedTaskIds,
       setRules,
@@ -423,7 +458,7 @@ export function useWorkbenchProgress() {
   );
 
   const resetAllStoredProgress = useCallback(() => {
-    setActiveLessonId(getDefaultLesson().id);
+    setRawActiveLessonId(getDefaultLesson().id);
     setCompletedLessons([]);
     setCompletedTaskIds([]);
     setStaleTaskIds([]);
@@ -447,13 +482,22 @@ export function useWorkbenchProgress() {
     setRawUpgradeReport(null);
     setIsUpgradeBannerMinimized(false);
     persistPendingUpgradeReport(null);
-  }, [buffers, setActiveLessonId, setCompletedLessons, setCompletedTaskIds, setStaleTaskIds, telemetry]);
+  }, [
+    buffers,
+    setRawActiveLessonId,
+    setCompletedLessons,
+    setCompletedTaskIds,
+    setStaleTaskIds,
+    telemetry,
+  ]);
 
   return {
     activeLessonId,
     setActiveLessonId,
     activeLesson,
-    completedLessons,
+    completedLessons: verifiedCompletedLessons,
+    gateSnapshot,
+    activeLessonGateStatus,
     completedTaskIds,
     staleTaskIds,
     codeByLesson: buffers.codeByLesson,

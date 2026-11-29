@@ -18,7 +18,8 @@ export function toggleLessonInList(completedLessons: number[], lessonId: number)
 
 /**
  * Pure computation of updated task and lesson completion lists when a guided practice step passes.
- * Separating this from React hooks eliminates nested setState calls inside updater callbacks.
+ * Under v4 Mandatory Mastery Gates, completing all guided steps verifies Stage A and clears any
+ * stale upgrade obligation, while `completedLessons` only advances when `gatePassed` is true.
  */
 export function computeTaskAndLessonCompletion(params: {
   completedTaskIds: string[];
@@ -26,11 +27,13 @@ export function computeTaskAndLessonCompletion(params: {
   staleTaskIds?: string[];
   activeLesson: LessonSpec;
   passedTaskId: string;
+  gatePassed?: boolean;
 }): {
   nextTaskIds: string[];
   nextCompletedLessons: number[];
   nextStaleTaskIds: string[];
   lessonNewlyCompleted: boolean;
+  allGuidedStepsPassed: boolean;
 } {
   const {
     completedTaskIds,
@@ -38,6 +41,7 @@ export function computeTaskAndLessonCompletion(params: {
     staleTaskIds = [],
     activeLesson,
     passedTaskId,
+    gatePassed = false,
   } = params;
   const nextTaskIds = completedTaskIds.includes(passedTaskId)
     ? completedTaskIds
@@ -50,16 +54,22 @@ export function computeTaskAndLessonCompletion(params: {
   const hasRemainingStaleInLesson = activeLesson.miniTasks.some((t) =>
     nextStaleTaskIds.includes(t.id)
   );
-  const allStepsPassed =
+  const allGuidedStepsPassed =
     !hasRemainingStaleInLesson &&
     activeLesson.miniTasks.every((t) => nextTaskIds.includes(t.id));
   const alreadyDone = completedLessons.includes(activeLesson.id);
-  const lessonNewlyCompleted = allStepsPassed && !alreadyDone;
+  const lessonNewlyCompleted = allGuidedStepsPassed && gatePassed && !alreadyDone;
   const nextCompletedLessons = lessonNewlyCompleted
     ? [...completedLessons, activeLesson.id]
     : completedLessons;
 
-  return { nextTaskIds, nextCompletedLessons, nextStaleTaskIds, lessonNewlyCompleted };
+  return {
+    nextTaskIds,
+    nextCompletedLessons,
+    nextStaleTaskIds,
+    lessonNewlyCompleted,
+    allGuidedStepsPassed,
+  };
 }
 
 /**

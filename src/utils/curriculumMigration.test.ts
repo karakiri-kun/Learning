@@ -163,10 +163,13 @@ test('Returning v2 learner has IEEE 754 IDs shifted AND materially upgraded task
   assert.ok(recIds.includes('v3-l10-new-bridge'), 'Should recommend new Track II Lesson 10');
 
   const dumped = legacyStorage.dump();
-  assert.equal(dumped[STORAGE_KEYS.activeLessonId], 12);
+  // v4 Mandatory Mastery Gates: activeLessonId clamps to unlocked frontier (Lesson 1) and unverified completions retract
+  assert.equal(dumped[STORAGE_KEYS.activeLessonId], 1);
+  assert.deepEqual(firstReport.retractedLessonIds, [1, 8, 11]);
+  assert.equal(firstReport.retractedFromLessonId, 12);
 
-  // Strict revocation: Lesson 1 and Lesson 11 are NO LONGER marked 100% completed!
-  assert.deepEqual(dumped[STORAGE_KEYS.completedLessons], [8]);
+  // Strict revocation + v4 gating: no lesson is falsely marked 100% completed without Mastery Gate proof!
+  assert.deepEqual(dumped[STORAGE_KEYS.completedLessons], []);
   // l1-t3 and l11-t1 are revoked from completedTasks and placed in staleTaskIds
   assert.deepEqual(dumped[STORAGE_KEYS.completedTasks], [
     'l1-t1',
@@ -195,8 +198,8 @@ test('Returning v2 learner has IEEE 754 IDs shifted AND materially upgraded task
   const secondReport = runLocalStorageCurriculumMigration(legacyStorage, STORAGE_KEYS);
   assert.deepEqual(secondReport?.migratedLessonIds, [11, 12]);
   const dumpedAgain = legacyStorage.dump();
-  assert.equal(dumpedAgain[STORAGE_KEYS.activeLessonId], 12);
-  assert.deepEqual(dumpedAgain[STORAGE_KEYS.completedLessons], [8]);
+  assert.equal(dumpedAgain[STORAGE_KEYS.activeLessonId], 1);
+  assert.deepEqual(dumpedAgain[STORAGE_KEYS.completedLessons], []);
   assert.deepEqual(dumpedAgain[STORAGE_KEYS.staleTaskIds], ['l1-t3', 'l11-t1']);
 });
 
@@ -226,13 +229,13 @@ test('One-time strictRevisionAudit catches browsers that already migrated to v3 
   });
 
   const auditReport = runLocalStorageCurriculumMigration(preAuditV3Storage, STORAGE_KEYS);
-  assert.ok(auditReport, 'Expected audit report when unverified pre-v3 completion was revoked');
+  assert.ok(auditReport, 'Expected audit report when unverified completion was revoked');
   assert.ok(auditReport.recommendations.some((r) => r.id === 'v3-l1-shadowing-redo'));
   assert.ok(!auditReport.recommendations.some((r) => r.id === 'v3-l11-quantum-ulp-redo'));
 
   const dumped = preAuditV3Storage.dump();
   assert.deepEqual(dumped[STORAGE_KEYS.staleTaskIds], ['l1-t3']);
-  assert.deepEqual(dumped[STORAGE_KEYS.completedLessons], [8, 11]);
+  assert.deepEqual(dumped[STORAGE_KEYS.completedLessons], []);
   assert.deepEqual(dumped[STORAGE_KEYS.completedTasks], [
     'l1-t1',
     'l1-t2',
@@ -255,8 +258,9 @@ test('v3 learners working on new Track II bridge Lessons 9–10 are NEVER falsel
 
   const outcome = migrateProgressPayload(v3BridgeSnapshot);
   assert.equal(outcome.didShiftLegacyIeeeIds, false);
-  assert.equal(outcome.migrated.activeLessonId, 9);
-  assert.deepEqual(outcome.migrated.completedLessons, [2, 9]); // Lesson 1 revoked until l1-t3 verified
+  assert.equal(outcome.migrated.activeLessonId, 1);
+  assert.deepEqual(outcome.migrated.completedLessons, []);
+  assert.deepEqual(outcome.retractedLessonIds, [1, 2, 9]);
   assert.deepEqual(outcome.migrated.staleTaskIds, ['l1-t3']);
 });
 
@@ -276,15 +280,16 @@ test('validateProgressBackup enforces strict revocation on legacy v1 backups and
   const importedV1 = validateProgressBackup(legacyV1Json);
   assert.equal(importedV1.ok, true);
   if (importedV1.ok) {
-    assert.equal(importedV1.data.activeLessonId, 11);
-    assert.deepEqual(importedV1.data.completedLessons, [8]);
+    assert.equal(importedV1.data.activeLessonId, 1);
+    assert.deepEqual(importedV1.data.completedLessons, []);
     assert.deepEqual(importedV1.data.completedTaskIds, ['l1-t1']);
     assert.deepEqual(importedV1.data.staleTaskIds, ['l1-t3', 'l11-t1']);
     assert.ok(importedV1.data.upgradeReport);
     assert.deepEqual(importedV1.data.upgradeReport.migratedLessonIds, [11]);
+    assert.deepEqual(importedV1.data.upgradeReport.retractedLessonIds, [1, 8, 11]);
   }
 
-  // 2) Slug-aware v2 backup resolves completions via immutable slugs cleanly without upgrade noise
+  // 2) Slug-aware v2 backup resolves task slugs cleanly and enforces v4 mastery gates on completions
   const meta = buildBackupCurriculumMetadata([1, 11], ['l1-t3', 'l11-t1']);
   assert.equal(meta.schema, 'rust-workbench-progress.v2');
   assert.equal(meta.curriculumVersion, CURRICULUM_VERSION);
@@ -295,7 +300,7 @@ test('validateProgressBackup enforces strict revocation on legacy v1 backups and
     ...meta,
     exportedAt: new Date().toISOString(),
     activeLessonId: 11,
-    completedLessons: [999], // intentionally wrong numeric ID to prove slug resolution wins
+    completedLessons: [999], // intentionally wrong numeric ID to prove slug resolution runs before gating
     completedTaskIds: ['l99-t9'],
     staleTaskIds: [],
     codeByLesson: {},
@@ -304,10 +309,12 @@ test('validateProgressBackup enforces strict revocation on legacy v1 backups and
   const importedV2 = validateProgressBackup(v2Json);
   assert.equal(importedV2.ok, true);
   if (importedV2.ok) {
-    assert.deepEqual(importedV2.data.completedLessons, [1, 11]);
+    // Task slugs resolved accurately while unverified lessons retract under v4 gates
+    assert.deepEqual(importedV2.data.completedLessons, []);
     assert.deepEqual(importedV2.data.completedTaskIds, ['l1-t3', 'l11-t1']);
     assert.deepEqual(importedV2.data.staleTaskIds ?? [], []);
-    assert.equal(importedV2.data.upgradeReport, undefined);
+    assert.equal(importedV2.data.activeLessonId, 1);
+    assert.deepEqual(importedV2.data.upgradeReport?.retractedLessonIds, [1, 11]);
   }
 });
 
@@ -402,19 +409,30 @@ test('reconcileUpgradeReportWithProgress rejects manual self-marks and only veri
   assert.equal(allVerified.allSatisfied, true);
 });
 
-test('computeTaskAndLessonCompletion clears staleTaskIds on rustc pass and restores parent lesson completion', () => {
+test('computeTaskAndLessonCompletion clears staleTaskIds on rustc pass and only marks lesson completed when gatePassed is true', () => {
   const lesson1 = DEFAULT_LESSONS.find((l) => l.id === 1)!;
-  const result = computeTaskAndLessonCompletion({
+  const guidedOnly = computeTaskAndLessonCompletion({
     activeLesson: lesson1,
     passedTaskId: 'l1-t3',
     completedTaskIds: ['l1-t1', 'l1-t2'],
     completedLessons: [8],
     staleTaskIds: ['l1-t3', 'l11-t1'],
   });
-  assert.deepEqual(result.nextStaleTaskIds, ['l11-t1']);
-  assert.equal(result.lessonNewlyCompleted, true);
-  assert.deepEqual(result.nextCompletedLessons, [8, 1]);
-  assert.ok(result.nextTaskIds.includes('l1-t3'));
+  assert.deepEqual(guidedOnly.nextStaleTaskIds, ['l11-t1']);
+  assert.equal(guidedOnly.lessonNewlyCompleted, false);
+  assert.deepEqual(guidedOnly.nextCompletedLessons, [8]);
+  assert.ok(guidedOnly.nextTaskIds.includes('l1-t3'));
+
+  const gatedPass = computeTaskAndLessonCompletion({
+    activeLesson: lesson1,
+    passedTaskId: 'l1-t3',
+    completedTaskIds: ['l1-t1', 'l1-t2'],
+    completedLessons: [8],
+    staleTaskIds: ['l1-t3', 'l11-t1'],
+    gatePassed: true,
+  });
+  assert.equal(gatedPass.lessonNewlyCompleted, true);
+  assert.deepEqual(gatedPass.nextCompletedLessons, [8, 1]);
 });
 
 test('Learning Compass and AI Mentor prioritize stale v3 re-verification and never celebrate false 100% completion', () => {

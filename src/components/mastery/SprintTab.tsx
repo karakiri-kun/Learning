@@ -1,20 +1,26 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Loader2,
+  Lock,
+  ShieldCheck,
   Sparkles,
   Timer,
 } from 'lucide-react';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/masteryBank';
 import {
+  buildCumulativeLessonRange,
   buildSprintDeck,
   computeAdaptiveProblemTarget,
   filterPredictQuestions,
   finalizeSprintRounds,
   getAvailableSkillsForScope,
   getAvailableTiersForScope,
+  getRequiredSynthesisLessonBreadth,
   isSkillRelevantToLessons,
   recordCompletedSprint,
   recordMasteryOutcome,
+  SYNTHESIS_GATE_MIN_SPRINT_PCT,
+  SYNTHESIS_GATE_MIN_SPRINT_ROUNDS,
 } from '../../utils/masteryEngine';
 import { DarkSelect, type DarkSelectOption } from '../DarkSelect';
 import { SprintRoundCard } from './SprintRoundCard';
@@ -30,6 +36,7 @@ import type {
   DrillDifficulty,
   DrillSkillFocus,
   LessonSpec,
+  MasteryNavigationRequest,
   MasteryStats,
   PredictQuestion,
   SprintRoundResult,
@@ -40,6 +47,8 @@ interface SprintTabProps {
   isActive: boolean;
   activeLesson: LessonSpec;
   lessons: LessonSpec[];
+  unlockedLessonIds?: number[];
+  maxUnlockedLessonId?: number;
   completedLessons?: number[];
   errorCountsByLesson?: Record<number, Record<string, number>>;
   allQuestions: PredictQuestion[];
@@ -55,12 +64,15 @@ interface SprintTabProps {
   onLoadPracticeCode: (code: string, title: string) => void;
   onReviewMissed: () => void;
   onLaunchDeepDrill: (config: DrillConfig) => void;
+  navigationRequest?: MasteryNavigationRequest | null;
 }
 
 export const SprintTab = memo(function SprintTab({
   isActive,
   activeLesson,
   lessons,
+  unlockedLessonIds,
+  maxUnlockedLessonId,
   completedLessons = [],
   errorCountsByLesson = {},
   allQuestions,
@@ -71,6 +83,7 @@ export const SprintTab = memo(function SprintTab({
   onLoadPracticeCode,
   onReviewMissed,
   onLaunchDeepDrill,
+  navigationRequest,
 }: SprintTabProps) {
   const [sprintPresetId, setSprintPresetId] = useState<SprintPresetId>('quick');
   const [sprintLessonIds, setSprintLessonIds] = useState<number[]>([]);
@@ -88,15 +101,56 @@ export const SprintTab = memo(function SprintTab({
   const [loadedSnippetId, setLoadedSnippetId] = useState<string | null>(null);
   const [isConstructingSprintRound, setIsConstructingSprintRound] = useState<boolean>(false);
   const [sprintConstructNote, setSprintConstructNote] = useState<string | null>(null);
+  const [synthesisTargetUpTo, setSynthesisTargetUpTo] = useState<number | null>(null);
   const roundStartMsRef = useRef<number>(Date.now());
   const sprintStartMsRef = useRef<number>(Date.now());
   const loadFlashRef = useRef<number | null>(null);
+  const lastSprintNavSeqRef = useRef<number>(0);
+
+  const unlockedList = useMemo(
+    () =>
+      unlockedLessonIds && unlockedLessonIds.length > 0
+        ? unlockedLessonIds
+        : lessons.map((l) => l.id),
+    [unlockedLessonIds, lessons]
+  );
+  const unlockedSet = useMemo(() => new Set(unlockedList), [unlockedList]);
+  const frontierLessonId =
+    maxUnlockedLessonId ?? unlockedList[unlockedList.length - 1] ?? activeLesson.id;
+
+  const effectiveSprintLessonIds = useMemo(() => {
+    const filtered = sprintLessonIds.filter((id) => unlockedSet.has(id));
+    if (filtered.length > 0) return filtered;
+    return unlockedList.length < lessons.length ? unlockedList : [];
+  }, [sprintLessonIds, unlockedSet, unlockedList, lessons.length]);
 
   useEffect(() => {
     return () => {
       if (loadFlashRef.current) window.clearTimeout(loadFlashRef.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (!navigationRequest || navigationRequest.subTab !== 'sprint') return;
+    if (navigationRequest.seq === lastSprintNavSeqRef.current) return;
+    lastSprintNavSeqRef.current = navigationRequest.seq;
+
+    const targetRange =
+      navigationRequest.synthesisUpToLessonId && navigationRequest.synthesisUpToLessonId >= 2
+        ? buildCumulativeLessonRange(navigationRequest.synthesisUpToLessonId)
+        : navigationRequest.lessonIds ?? [];
+    const safeRange = targetRange.filter((id) => unlockedSet.has(id));
+    setSprintLessonIds(safeRange);
+    setSprintDifficulty('all');
+    setSprintSkill(navigationRequest.skillFocus ?? 'auto');
+    setSprintPresetId('quick');
+    setSprintPhase('setup');
+    setSynthesisTargetUpTo(
+      navigationRequest.synthesisUpToLessonId && navigationRequest.synthesisUpToLessonId >= 2
+        ? navigationRequest.synthesisUpToLessonId
+        : null
+    );
+  }, [navigationRequest, unlockedSet]);
 
   const finalizeSprint = useCallback(
     (
@@ -120,6 +174,17 @@ export const SprintTab = memo(function SprintTab({
         totalElapsedSec: elapsedSec,
       });
 
+      const coveredLessonSet = new Set<number>();
+      for (const r of recordableRounds) {
+        const matchedQ = sprintDeck.find((q) => q.id === r.questionId);
+        if (matchedQ) {
+          for (const lid of matchedQ.lessons) {
+            coveredLessonSet.add(lid);
+          }
+        }
+      }
+      const coveredLessons = [...coveredLessonSet].sort((a, b) => a - b);
+
       setSprintRounds(allRounds);
       setSprintSummary(summary);
       setSprintPhase('summary');
@@ -135,10 +200,13 @@ export const SprintTab = memo(function SprintTab({
             { modality: 'sprint' }
           );
         }
-        return recordCompletedSprint(next, summary);
+        return recordCompletedSprint(next, summary, {
+          lessonIds: coveredLessons,
+          source: 'sprint',
+        });
       });
     },
-    [sprintTotalDurationSec, setStats]
+    [sprintDeck, sprintTotalDurationSec, setStats]
   );
 
   // Countdown tick during active sprint
@@ -170,7 +238,7 @@ export const SprintTab = memo(function SprintTab({
     const preset =
       SPRINT_PRESETS.find((p) => p.id === sprintPresetId) ?? SPRINT_PRESETS[0];
     const deck = buildSprintDeck(allQuestions, {
-      lessonIds: sprintLessonIds,
+      lessonIds: effectiveSprintLessonIds,
       difficulty: sprintDifficulty,
       skillFocus: sprintSkill,
       missedIds: prioritizeMissed ? stats.missedQuestionIds : [],
@@ -229,7 +297,7 @@ export const SprintTab = memo(function SprintTab({
       onReviewMissed();
     } else {
       onLaunchDeepDrill({
-        lessonIds: lessons.map((l) => l.id),
+        lessonIds: unlockedList,
         difficulty: 'spec-deep-dive',
         skillFocus: 'compound-nesting',
       });
@@ -246,15 +314,15 @@ export const SprintTab = memo(function SprintTab({
   const sprintAvailableSkills = useMemo(
     () =>
       getAvailableSkillsForScope(allQuestions, {
-        lessonIds: sprintLessonIds,
+        lessonIds: effectiveSprintLessonIds,
         difficulty: sprintDifficulty,
       }),
-    [allQuestions, sprintLessonIds, sprintDifficulty]
+    [allQuestions, effectiveSprintLessonIds, sprintDifficulty]
   );
 
   const sprintTierOptions = useMemo<DarkSelectOption<DrillDifficulty | 'all'>[]>(() => {
     const tiers = getAvailableTiersForScope(allQuestions, {
-      lessonIds: sprintLessonIds,
+      lessonIds: effectiveSprintLessonIds,
       skillFocus: sprintSkill,
     });
     return tiers.map((tier) =>
@@ -274,11 +342,11 @@ export const SprintTab = memo(function SprintTab({
             count: tier.count,
           }
     );
-  }, [allQuestions, sprintLessonIds, sprintSkill]);
+  }, [allQuestions, effectiveSprintLessonIds, sprintSkill]);
 
   const sprintSkillOptions = useMemo<DarkSelectOption<DrillSkillFocus>[]>(() => {
     const allCount = filterPredictQuestions(allQuestions, {
-      lessonIds: sprintLessonIds,
+      lessonIds: effectiveSprintLessonIds,
       difficulty: sprintDifficulty,
     }).length;
     const relevant = sprintAvailableSkills.filter(
@@ -303,21 +371,21 @@ export const SprintTab = memo(function SprintTab({
     ];
   }, [
     allQuestions,
+    effectiveSprintLessonIds,
     lessons.length,
     sprintAvailableSkills,
     sprintDifficulty,
-    sprintLessonIds,
     sprintSkill,
   ]);
 
   const sprintExactPoolCount = useMemo(
     () =>
       filterPredictQuestions(allQuestions, {
-        lessonIds: sprintLessonIds,
+        lessonIds: effectiveSprintLessonIds,
         difficulty: sprintDifficulty,
         skillFocus: sprintSkill,
       }).length,
-    [allQuestions, sprintDifficulty, sprintLessonIds, sprintSkill]
+    [allQuestions, effectiveSprintLessonIds, sprintDifficulty, sprintSkill]
   );
 
   const activeSprintPreset =
@@ -348,9 +416,11 @@ export const SprintTab = memo(function SprintTab({
   );
 
   const handleCalibrateSprintScope = () => {
-    setSprintLessonIds(adaptiveTarget.config.lessonIds);
+    const safeLessons = adaptiveTarget.config.lessonIds.filter((id) => unlockedSet.has(id));
+    setSprintLessonIds(safeLessons.length > 0 ? safeLessons : [activeLesson.id]);
     setSprintSkill(adaptiveTarget.config.skillFocus);
     setSprintDifficulty(adaptiveTarget.config.difficulty);
+    setSynthesisTargetUpTo(null);
     setSprintConstructNote(`Scope updated → ${adaptiveTarget.rationale}`);
   };
 
@@ -359,8 +429,12 @@ export const SprintTab = memo(function SprintTab({
     setIsConstructingSprintRound(true);
     setSprintConstructNote(null);
     const previousTitles = allQuestions.map((q) => q.title).slice(0, 18);
+    const safeLessons = adaptiveTarget.config.lessonIds.filter((id) => unlockedSet.has(id));
     const { question, error } = await onGeneratePredictQuiz(
-      adaptiveTarget.config,
+      {
+        ...adaptiveTarget.config,
+        lessonIds: safeLessons.length > 0 ? safeLessons : [activeLesson.id],
+      },
       previousTitles
     );
     setIsConstructingSprintRound(false);
@@ -375,13 +449,24 @@ export const SprintTab = memo(function SprintTab({
   };
 
   const handleUpdateSprintLessons = (nextLessonIds: number[]) => {
-    setSprintLessonIds(nextLessonIds);
+    const safeNext = nextLessonIds.filter((id) => unlockedSet.has(id));
+    setSprintLessonIds(safeNext);
+    setSynthesisTargetUpTo(null);
     if (
       sprintSkill !== 'auto' &&
-      !isSkillRelevantToLessons(sprintSkill, nextLessonIds, allQuestions)
+      !isSkillRelevantToLessons(sprintSkill, safeNext, allQuestions)
     ) {
       setSprintSkill('auto');
     }
+  };
+
+  const handleSelectCumulativeSynthesis = (upToLessonId: number) => {
+    const range = buildCumulativeLessonRange(upToLessonId).filter((id) => unlockedSet.has(id));
+    setSprintLessonIds(range);
+    setSprintDifficulty('all');
+    setSprintSkill('auto');
+    setSprintPresetId('quick');
+    setSynthesisTargetUpTo(upToLessonId);
   };
 
   const activeSprintQuestion =
@@ -485,9 +570,32 @@ export const SprintTab = memo(function SprintTab({
             </div>
           </div>
 
+          {synthesisTargetUpTo && synthesisTargetUpTo >= 2 && (
+            <div
+              data-testid="sprint-synthesis-banner"
+              className="p-2.5 rounded-[4px] bg-[#13151A] border border-[#E05A2B]/45 flex items-start gap-2 text-[11px] text-[#D7DCE5]"
+            >
+              <ShieldCheck
+                className="w-3.5 h-3.5 text-[#E05A2B] shrink-0 mt-0.5"
+                aria-hidden="true"
+              />
+              <div className="space-y-0.5">
+                <div className="font-mono font-semibold text-[#F5F7FA]">
+                  Combined Lessons 1–{synthesisTargetUpTo} Synthesis Exam Mode
+                </div>
+                <div className="text-[#9CA3AF] leading-relaxed">
+                  Score &gt;= {SYNTHESIS_GATE_MIN_SPRINT_PCT}% across &gt;={' '}
+                  {SYNTHESIS_GATE_MIN_SPRINT_ROUNDS} rounds covering at least{' '}
+                  {getRequiredSynthesisLessonBreadth(synthesisTargetUpTo)} lessons (including L
+                  {synthesisTargetUpTo}) to satisfy Stage 3 Synthesis.
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Topic Scope */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <div className="text-[11px] font-mono text-[#9CA3AF]">Topics Included</div>
               <div className="flex items-center gap-2 text-[11px]">
                 <button
@@ -495,8 +603,24 @@ export const SprintTab = memo(function SprintTab({
                   onClick={() => handleUpdateSprintLessons([])}
                   className="text-[#E05A2B] hover:text-[#F07347] font-medium"
                 >
-                  All {lessons.length}
+                  {unlockedList.length < lessons.length
+                    ? `All Unlocked (${unlockedList.length})`
+                    : `All ${lessons.length}`}
                 </button>
+                {frontierLessonId >= 2 && (
+                  <>
+                    <span aria-hidden="true" className="text-[#525866]">
+                      ·
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCumulativeSynthesis(frontierLessonId)}
+                      className="text-emerald-300 hover:text-emerald-200 font-medium"
+                    >
+                      Combined L1–{frontierLessonId}
+                    </button>
+                  </>
+                )}
                 <span aria-hidden="true" className="text-[#525866]">
                   ·
                 </span>
@@ -520,29 +644,44 @@ export const SprintTab = memo(function SprintTab({
                     : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
                 }`}
               >
-                All {lessons.length} Lessons
+                {unlockedList.length < lessons.length
+                  ? `All Unlocked (${unlockedList.length})`
+                  : `All ${lessons.length} Lessons`}
               </button>
               {lessons.map((l) => {
-                const active = sprintLessonIds.includes(l.id);
+                const isLocked = !unlockedSet.has(l.id);
+                const active = !isLocked && sprintLessonIds.includes(l.id);
                 return (
                   <button
                     key={l.id}
                     type="button"
+                    disabled={isLocked}
                     aria-pressed={active}
+                    title={
+                      isLocked
+                        ? `Locked — prove mastery of Lesson ${l.id - 1} first`
+                        : `${l.id}. ${l.shortLabel}`
+                    }
                     onClick={() =>
+                      !isLocked &&
                       handleUpdateSprintLessons(
                         sprintLessonIds.includes(l.id)
                           ? sprintLessonIds.filter((item) => item !== l.id)
                           : [...sprintLessonIds, l.id].sort((a, b) => a - b)
                       )
                     }
-                    className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-                      active
-                        ? 'bg-[#262932] text-white border-[#E05A2B]/60'
-                        : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
+                    className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                      isLocked
+                        ? 'bg-[#111317] text-[#5B6270] border-[#20232C] opacity-65 cursor-not-allowed'
+                        : active
+                          ? 'bg-[#262932] text-white border-[#E05A2B]/60'
+                          : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
                     }`}
                   >
-                    {l.id}. {l.shortLabel}
+                    {isLocked && <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />}
+                    <span>
+                      {l.id}. {l.shortLabel}
+                    </span>
                   </button>
                 );
               })}

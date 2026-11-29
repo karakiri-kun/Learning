@@ -1,8 +1,11 @@
-import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../data/masteryBank.ts';
+import { SKILL_FOCUS_META } from '../data/masteryBank.ts';
 import {
-  computeSkillMasteryScore,
-  getWeakMasterySkills,
+  MASTERY_GATE_MIN_SKILL_PCT,
   MISSED_CLEARANCE_TARGET,
+  SYNTHESIS_GATE_MIN_SPRINT_PCT,
+  computeSkillMasteryScore,
+  evaluateCurriculumGates,
+  getWeakMasterySkills,
 } from './masteryEngine.ts';
 import type {
   DrillSkillFocus,
@@ -17,6 +20,8 @@ export interface NextBestAction {
     | 'review-missed'
     | 'reinforce-skill'
     | 'verify-lesson-mastery'
+    | 'synthesis-exam'
+    | 'synthesis-drill'
     | 'continue-task'
     | 'next-lesson'
     | 'timed-sprint';
@@ -28,6 +33,7 @@ export interface NextBestAction {
   masterySubTab?: 'predict' | 'sprint' | 'drills';
   skillFocus?: DrillSkillFocus;
   missedOnly?: boolean;
+  synthesisUpToLessonId?: number;
 }
 
 export interface ComputeNextBestActionParams {
@@ -42,13 +48,13 @@ export interface ComputeNextBestActionParams {
 }
 
 /**
- * Synthesizes upgraded-task re-verification obligations, guided progress, compiler error patterns,
- * spaced-repetition misses, and recency/forgetting-decayed skill scores into a single prioritized action.
+ * Synthesizes v4 Mastery Gates, upgraded-task re-verification obligations, guided progress,
+ * compiler error patterns, spaced-repetition misses, and forgetting-decayed skill scores into
+ * a single prioritized action that never recommends locked lessons.
  */
 export function computeNextBestAction({
   lessons,
   activeLessonId,
-  completedLessons,
   completedTaskIds,
   staleTaskIds = [],
   errorCountsByLesson,
@@ -57,19 +63,32 @@ export function computeNextBestAction({
 }: ComputeNextBestActionParams): NextBestAction | null {
   if (lessons.length === 0) return null;
 
-  const activeLesson = lessons.find((l) => l.id === activeLessonId) ?? lessons[0];
+  const gateSnapshot = evaluateCurriculumGates({
+    lessons,
+    completedTaskIds,
+    staleTaskIds,
+    masteryStats,
+    now,
+  });
+  const unlockedSet = new Set(gateSnapshot.unlockedLessonIds);
+  const verifiedCompletedSet = new Set(gateSnapshot.verifiedCompletedLessons);
+
+  const clampedActiveId = unlockedSet.has(activeLessonId)
+    ? activeLessonId
+    : gateSnapshot.maxUnlockedLessonId;
+  const activeLesson = lessons.find((l) => l.id === clampedActiveId) ?? lessons[0];
+  const activeGate = gateSnapshot.byLessonId[activeLesson.id];
   const completedTaskSet = new Set(completedTaskIds);
-  const completedLessonSet = new Set(completedLessons);
   const staleTaskSet = new Set(staleTaskIds);
 
-  // 0. Upgraded v3 tasks requiring real rustc re-verification (prefer active lesson first)
+  // 0. Upgraded tasks requiring real rustc re-verification (only among unlocked lessons!)
   if (staleTaskSet.size > 0) {
     const activeStaleTask = activeLesson.miniTasks.find((t) => staleTaskSet.has(t.id));
     if (activeStaleTask) {
       return {
         kind: 'reverify-upgraded-task',
-        label: `Re-verify Lesson ${activeLesson.id} · Step ${activeStaleTask.stepNumber} (Upgraded in v3)`,
-        detail: `"${activeStaleTask.title}" was upgraded — compile & pass with rustc to prove mastery and restore Lesson ${activeLesson.id}.`,
+        label: `Re-verify Lesson ${activeLesson.id} · Step ${activeStaleTask.stepNumber} (Upgraded)`,
+        detail: `"${activeStaleTask.title}" was upgraded — compile & pass with rustc to verify Lesson ${activeLesson.id}.`,
         ctaLabel: `Verify Step ${activeStaleTask.stepNumber}`,
         lessonId: activeLesson.id,
         taskId: activeStaleTask.id,
@@ -77,12 +96,13 @@ export function computeNextBestAction({
     }
 
     for (const candidateLesson of lessons) {
+      if (!unlockedSet.has(candidateLesson.id)) continue;
       const candidateTask = candidateLesson.miniTasks.find((t) => staleTaskSet.has(t.id));
       if (candidateTask) {
         return {
           kind: 'reverify-upgraded-task',
-          label: `Re-verify Lesson ${candidateLesson.id} · Step ${candidateTask.stepNumber} (Upgraded in v3)`,
-          detail: `"${candidateTask.title}" changed in v3 — compile & pass with rustc to restore Lesson ${candidateLesson.id} completion.`,
+          label: `Re-verify Lesson ${candidateLesson.id} · Step ${candidateTask.stepNumber} (Upgraded)`,
+          detail: `"${candidateTask.title}" changed — compile & pass with rustc to verify Lesson ${candidateLesson.id}.`,
           ctaLabel: `Verify L${candidateLesson.id} Step ${candidateTask.stepNumber}`,
           lessonId: candidateLesson.id,
           taskId: candidateTask.id,
@@ -116,14 +136,14 @@ export function computeNextBestAction({
     };
   }
 
-  // 2. Weak or stale skill (effective mastery < 75% or overdue after 7-day grace period)
-  const weakSkills = getWeakMasterySkills(masteryStats, 2, now);
-  if (weakSkills.length > 0) {
-    const topWeak = weakSkills[0];
+  // 2. Weak or stale skill belonging to an already unlocked lesson
+  const weakSkills = getWeakMasterySkills(masteryStats, 3, now);
+  for (const topWeak of weakSkills) {
+    const meta = SKILL_FOCUS_META[topWeak];
+    const unlockedTargetLesson = meta.lessons.find((lid) => unlockedSet.has(lid));
+    if (!unlockedTargetLesson) continue;
     const score = computeSkillMasteryScore(masteryStats.bySkill[topWeak], now);
     if (score.effectivePct < 75 || score.isStaleReviewDue) {
-      const meta = SKILL_FOCUS_META[topWeak];
-      const targetLesson = meta.lessons[0] ?? activeLesson.id;
       return {
         kind: 'reinforce-skill',
         label: score.isStaleReviewDue
@@ -131,17 +151,21 @@ export function computeNextBestAction({
           : `Strengthen ${meta.shortLabel} (${score.effectivePct}% recent)`,
         detail: score.isStaleReviewDue
           ? 'Not practiced in over a week — quick drill locks retention back in.'
-          : 'Targeted AI drill clears weak signals and updates your skill mastery.',
+          : 'Targeted rustc drill clears weak signals and raises your skill mastery toward the 80% gate.',
         ctaLabel: 'Practice Skill',
-        lessonId: targetLesson,
+        lessonId: unlockedTargetLesson,
         masterySubTab: 'drills',
         skillFocus: topWeak,
       };
     }
   }
 
-  // 3. Current lesson has incomplete guided practice steps
-  const nextTaskInActive = activeLesson.miniTasks.find((t) => !completedTaskSet.has(t.id));
+  // 3. Stage A: Current lesson has incomplete or unverified guided practice steps
+  const nextTaskInActive = activeLesson.miniTasks.find((t) => {
+    if (!completedTaskSet.has(t.id) || staleTaskSet.has(t.id)) return true;
+    const ev = masteryStats.taskMastery?.[t.id];
+    return !ev || ev.independence === 'manual';
+  });
   if (nextTaskInActive) {
     const lessonErrors = errorCountsByLesson[activeLesson.id] ?? {};
     const topError = Object.entries(lessonErrors)
@@ -162,55 +186,113 @@ export function computeNextBestAction({
     };
   }
 
-  // 4. Current lesson's guided tasks are all done, but learner hasn't PASSED a Predict rustc check for this lesson yet
-  const passedSet = new Set(masteryStats.passedQuestionIds ?? []);
-  const missedSet = new Set(missedIds);
-  const lessonPredictItems = MASTERY_PREDICT_BANK.filter((q) =>
-    q.lessons.includes(activeLesson.id)
-  );
-  const hasVerifiedLessonInPredict = lessonPredictItems.some(
-    (q) => passedSet.has(q.id) && !missedSet.has(q.id)
-  );
-  const hasUnresolvedLessonMiss = lessonPredictItems.some((q) => missedSet.has(q.id));
-
-  if (lessonPredictItems.length > 0 && !hasVerifiedLessonInPredict) {
+  // 4. Stage B: Lesson K Deep Mastery Gate (Predict recall, coding drill, >= 80% skill, 0 misses)
+  if (activeGate && !activeGate.lessonMasteryPassed) {
+    if (activeGate.unresolvedLessonMissCount > 0) {
+      return {
+        kind: 'review-missed',
+        label: `Clear ${activeGate.unresolvedLessonMissCount} Lesson ${activeLesson.id} missed ${activeGate.unresolvedLessonMissCount === 1 ? 'item' : 'items'}`,
+        detail: `Resolve all Lesson ${activeLesson.id} misses to satisfy the Mastery Gate.`,
+        ctaLabel: 'Clear Missed',
+        lessonId: activeLesson.id,
+        masterySubTab: 'predict',
+        missedOnly: true,
+      };
+    }
+    if (activeGate.passedPredictCount < activeGate.requiredPredictCount) {
+      const remaining = activeGate.requiredPredictCount - activeGate.passedPredictCount;
+      return {
+        kind: 'verify-lesson-mastery',
+        label: `Prove Lesson ${activeLesson.id} Predict-rustc recall (${activeGate.passedPredictCount}/${activeGate.requiredPredictCount})`,
+        detail: `Pass ${remaining} more distinct Lesson ${activeLesson.id} Predict-rustc ${remaining === 1 ? 'check' : 'checks'} to unlock the next lesson.`,
+        ctaLabel: `Predict L${activeLesson.id}`,
+        lessonId: activeLesson.id,
+        masterySubTab: 'predict',
+      };
+    }
+    if (activeGate.lessonDrillCount < activeGate.requiredLessonDrillCount) {
+      return {
+        kind: 'reinforce-skill',
+        label: `Pass a Lesson ${activeLesson.id} rustc coding drill`,
+        detail: `Solve 1 Fix-the-Error or Write-from-Scratch drill targeting Lesson ${activeLesson.id} in rustc.`,
+        ctaLabel: `Drill L${activeLesson.id}`,
+        lessonId: activeLesson.id,
+        masterySubTab: 'drills',
+        skillFocus: activeLesson.primarySkill,
+      };
+    }
+    const skillMeta = SKILL_FOCUS_META[activeLesson.primarySkill];
     return {
       kind: 'verify-lesson-mastery',
-      label: hasUnresolvedLessonMiss
-        ? `Retry Lesson ${activeLesson.id} mastery check before moving on`
-        : `Verify Lesson ${activeLesson.id} mastery before moving on`,
-      detail: hasUnresolvedLessonMiss
-        ? 'A recent check was missed — nail 1 clean Predict rustc item to unlock the next lesson.'
-        : 'Guided tasks passed — prove recall on 1 clean Predict rustc question.',
+      label: `Reach ${MASTERY_GATE_MIN_SKILL_PCT}% in ${skillMeta.shortLabel} (currently ${activeGate.primarySkillPct}%)`,
+      detail: `Lesson ${activeLesson.id} unlocks next only once ${skillMeta.shortLabel} reaches ${MASTERY_GATE_MIN_SKILL_PCT}% under Bayesian-shrunk scoring.`,
       ctaLabel: `Predict L${activeLesson.id}`,
       lessonId: activeLesson.id,
       masterySubTab: 'predict',
     };
   }
 
-  // 5. Next incomplete lesson
-  const nextIncompleteLesson = lessons.find(
-    (l) => l.id > activeLesson.id && !completedLessonSet.has(l.id)
-  ) ?? lessons.find((l) => !completedLessonSet.has(l.id));
+  // 5. Stage C: Cumulative Lessons 1..K Synthesis Gate (required for K >= 2)
+  if (activeGate && activeGate.requiresSynthesis && !activeGate.synthesisPassed) {
+    if (activeGate.synthesisUnresolvedMissCount > 0) {
+      return {
+        kind: 'review-missed',
+        label: `Clear ${activeGate.synthesisUnresolvedMissCount} missed ${activeGate.synthesisUnresolvedMissCount === 1 ? 'item' : 'items'} in Lessons 1–${activeLesson.id}`,
+        detail: `Zero unresolved misses across Lessons 1–${activeLesson.id} are required before advancing.`,
+        ctaLabel: 'Review Missed',
+        lessonId: activeLesson.id,
+        masterySubTab: 'predict',
+        missedOnly: true,
+      };
+    }
+    if (!activeGate.synthesisSprintPassed) {
+      return {
+        kind: 'synthesis-exam',
+        label: `Pass Combined Lessons 1–${activeLesson.id} Synthesis Exam (>= ${SYNTHESIS_GATE_MIN_SPRINT_PCT}%)`,
+        detail: `Prove cumulative retention across Lessons 1–${activeLesson.id} in a Timed Sprint or Training Camp to unlock Lesson ${Math.min(lessons.length, activeLesson.id + 1)}.`,
+        ctaLabel: `Exam L1–${activeLesson.id}`,
+        lessonId: activeLesson.id,
+        masterySubTab: 'sprint',
+        synthesisUpToLessonId: activeLesson.id,
+      };
+    }
+    return {
+      kind: 'synthesis-drill',
+      label: `Pass a Combined Lessons 1–${activeLesson.id} Coding Drill`,
+      detail: `Solve 1 rustc-verified coding drill combining Lesson ${activeLesson.id} with earlier lessons to unlock Lesson ${Math.min(lessons.length, activeLesson.id + 1)}.`,
+      ctaLabel: `Synthesize L1–${activeLesson.id}`,
+      lessonId: activeLesson.id,
+      masterySubTab: 'drills',
+      skillFocus: 'compound-nesting',
+      synthesisUpToLessonId: activeLesson.id,
+    };
+  }
+
+  // 6. Next unlocked incomplete lesson (strictly verified as unlocked!)
+  const nextIncompleteLesson =
+    lessons.find(
+      (l) => l.id > activeLesson.id && unlockedSet.has(l.id) && !verifiedCompletedSet.has(l.id)
+    ) ?? lessons.find((l) => unlockedSet.has(l.id) && !verifiedCompletedSet.has(l.id));
 
   if (nextIncompleteLesson && nextIncompleteLesson.id !== activeLesson.id) {
     return {
       kind: 'next-lesson',
-      label: `Ready for Lesson ${nextIncompleteLesson.id}: ${nextIncompleteLesson.shortLabel}`,
-      detail: `Ref ${nextIncompleteLesson.sections.join(', ')} · Build on Lesson ${activeLesson.id}.`,
+      label: `Unlocked Lesson ${nextIncompleteLesson.id}: ${nextIncompleteLesson.shortLabel}`,
+      detail: `Mastery Gate passed · Ref ${nextIncompleteLesson.sections.join(', ')}.`,
       ctaLabel: `Start Lesson ${nextIncompleteLesson.id}`,
       lessonId: nextIncompleteLesson.id,
     };
   }
 
-  // 6. All lessons solid -> cross-lesson Timed Sprint
+  // 7. All 14 lessons verified complete -> Capstone Timed Sprint
   return {
     kind: 'timed-sprint',
-    label: 'All lessons complete — test fluency under time',
-    detail: 'Run a 5-question cross-lesson Timed Sprint to lock in Chapters 8 & 10.',
+    label: 'All 14 Mastery Gates verified — test full fluency',
+    detail: 'Run a cross-track Timed Sprint to keep Chapters 8 & 10 and IEEE 754 razor-sharp.',
     ctaLabel: 'Start Sprint',
     lessonId: activeLesson.id,
     masterySubTab: 'sprint',
+    synthesisUpToLessonId: lessons.length,
   };
 }
 

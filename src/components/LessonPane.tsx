@@ -5,13 +5,14 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Circle,
   Code2,
   Columns2,
   Layers,
+  Lock,
   Maximize2,
   MessageSquare,
   RotateCcw,
+  ShieldCheck,
   Target,
 } from 'lucide-react';
 import { useLessonPaneState } from '../context/WorkbenchContext';
@@ -37,6 +38,8 @@ export const LessonPane = memo(function LessonPane() {
     lesson,
     lessons,
     completedLessons,
+    gateSnapshot,
+    activeLessonGateStatus,
     totalLessons,
     nextLessonLabel,
     customNote,
@@ -54,13 +57,15 @@ export const LessonPane = memo(function LessonPane() {
     onSelectLesson,
     onPrefetchLesson,
     onClearErrorCounts,
-    onToggleLessonComplete,
-    onToggleTaskComplete,
     onLoadMiniTask,
     onLoadLessonStarter,
     onPrefetchCode,
     onNextLesson,
-    onVerifyLessonMastery,
+    onStartLessonMasteryPredict,
+    onStartLessonMasteryDrill,
+    onStartSynthesisSprint,
+    onStartSynthesisDrill,
+    onReviewMissedQueue,
     onExecuteNextBestAction,
     onSyntaxHintRevealed,
     upgradeReport,
@@ -113,6 +118,9 @@ export const LessonPane = memo(function LessonPane() {
   };
 
   const handleSelectLessonFromList = (lessonId: number) => {
+    if (!gateSnapshot.unlockedLessonIds.includes(lessonId)) {
+      return;
+    }
     if (lessonId !== lesson.id) {
       onSelectLesson(lessonId);
     }
@@ -125,6 +133,9 @@ export const LessonPane = memo(function LessonPane() {
     activeLessonIndex >= 0 && activeLessonIndex < lessons.length - 1
       ? lessons[activeLessonIndex + 1]
       : null;
+  const isNextLessonUnlocked = Boolean(
+    nextLessonItem && gateSnapshot.unlockedLessonIds.includes(nextLessonItem.id)
+  );
   const staleTasksInActiveLesson = lesson.miniTasks.filter((t) => staleTaskIds.includes(t.id));
   const lessonNeedsReverify = staleTasksInActiveLesson.length > 0;
 
@@ -230,22 +241,42 @@ export const LessonPane = memo(function LessonPane() {
               </span>
               <button
                 type="button"
-                disabled={!nextLessonItem}
-                onClick={() => nextLessonItem && onSelectLesson(nextLessonItem.id)}
-                onPointerEnter={() => nextLessonItem && onPrefetchLesson?.(nextLessonItem.id)}
-                onFocus={() => nextLessonItem && onPrefetchLesson?.(nextLessonItem.id)}
-                aria-label={
-                  nextLessonItem ? `Next lesson: ${nextLessonItem.title}` : 'No next lesson'
+                disabled={!nextLessonItem || !isNextLessonUnlocked}
+                onClick={() =>
+                  nextLessonItem && isNextLessonUnlocked && onSelectLesson(nextLessonItem.id)
                 }
-                title={nextLessonItem ? `Next: ${nextLessonItem.shortLabel}` : 'Last lesson'}
+                onPointerEnter={() =>
+                  nextLessonItem && isNextLessonUnlocked && onPrefetchLesson?.(nextLessonItem.id)
+                }
+                onFocus={() =>
+                  nextLessonItem && isNextLessonUnlocked && onPrefetchLesson?.(nextLessonItem.id)
+                }
+                aria-label={
+                  !nextLessonItem
+                    ? 'No next lesson'
+                    : isNextLessonUnlocked
+                      ? `Next lesson: ${nextLessonItem.title}`
+                      : `Locked next lesson: ${nextLessonItem.title}. Complete Lesson ${lesson.id} Mastery Gate first.`
+                }
+                title={
+                  !nextLessonItem
+                    ? 'Last lesson'
+                    : isNextLessonUnlocked
+                      ? `Next: ${nextLessonItem.shortLabel}`
+                      : `Locked — pass Lesson ${lesson.id} Mastery Gate to unlock Lesson ${nextLessonItem.id}`
+                }
                 className="p-1 rounded-[4px] text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
               >
-                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                {nextLessonItem && !isNextLessonUnlocked ? (
+                  <Lock className="w-3 h-3 text-amber-400/90" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
               </button>
             </div>
           ) : (
             <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] whitespace-nowrap shrink-0 hidden @[480px]:inline">
-              {completedLessons.length}/{lessons.length} done
+              {completedLessons.length}/{lessons.length} verified
             </span>
           )}
 
@@ -315,30 +346,29 @@ export const LessonPane = memo(function LessonPane() {
                   setActiveSubTab('guide');
                   handleLoadTaskClick(staleTasksInActiveLesson[0]);
                 }}
-                title={`Lesson ${lesson.id} has updated v3 requirements — compile Step ${staleTasksInActiveLesson[0].stepNumber} with rustc to restore completion`}
+                title={`Lesson ${lesson.id} has updated requirements — compile Step ${staleTasksInActiveLesson[0].stepNumber} with rustc`}
                 className="text-xs font-semibold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 px-2 py-1 rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Re-verify v3</span>
+                <span>Re-verify</span>
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => onToggleLessonComplete(lesson.id)}
-                aria-pressed={isLessonCompleted}
-                className={`text-xs font-medium transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 px-2 py-1 rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-                  isLessonCompleted
-                    ? 'text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15'
-                    : 'text-[#9CA3AF] hover:text-[#ECEEF2] hover:bg-[#22252C]'
-                }`}
+            ) : isLessonCompleted ? (
+              <span
+                data-testid="lesson-verified-badge"
+                className="text-xs font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-1.5 whitespace-nowrap shrink-0 px-2 py-1 rounded-[4px]"
               >
-                {isLessonCompleted ? (
-                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                ) : (
-                  <Circle className="w-3.5 h-3.5" aria-hidden="true" />
-                )}
-                <span>{isLessonCompleted ? 'Completed' : 'Mark Complete'}</span>
-              </button>
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Verified</span>
+              </span>
+            ) : (
+              <span
+                data-testid="lesson-gate-status-badge"
+                title="Complete Guided Steps, Lesson Deep Mastery, and Combined Synthesis to verify this lesson"
+                className="text-xs font-mono text-[#9CA3AF] bg-[#1D2028] border border-[#2C313E] flex items-center gap-1.5 whitespace-nowrap shrink-0 px-2 py-1 rounded-[4px]"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+                <span>Gate Open</span>
+              </span>
             )}
           </div>
 
@@ -442,13 +472,13 @@ export const LessonPane = memo(function LessonPane() {
               lesson={lesson}
               lessons={lessons}
               completedLessons={completedLessons}
+              gateSnapshot={gateSnapshot}
               completedTaskIds={completedTaskIds}
               staleTaskIds={staleTaskIds}
               modifiedLessonIds={modifiedLessonIds}
               errorCountsByLesson={errorCountsByLesson}
               onSelectLessonFromList={handleSelectLessonFromList}
               onPrefetchLesson={onPrefetchLesson}
-              onToggleLessonComplete={onToggleLessonComplete}
               onOpenMastery={() => onPaneTabChange('mastery')}
               onOpenWhatsNew={onOpenWhatsNewReport}
             />
@@ -460,6 +490,7 @@ export const LessonPane = memo(function LessonPane() {
             <LessonGuideTab
               key={lesson.id}
               lesson={lesson}
+              gateStatus={activeLessonGateStatus}
               completedTaskIds={completedTaskIds}
               staleTaskIds={staleTaskIds}
               activeTaskId={activeTaskId}
@@ -473,10 +504,13 @@ export const LessonPane = memo(function LessonPane() {
               onLoadStarterClick={handleLoadStarterClick}
               onLoadTaskClick={handleLoadTaskClick}
               onPrefetchCode={onPrefetchCode}
-              onToggleTaskComplete={onToggleTaskComplete}
               onSyntaxHintRevealed={onSyntaxHintRevealed}
               onOpenFullGlossary={() => setActiveSubTab('glossary')}
-              onVerifyLessonMastery={onVerifyLessonMastery}
+              onStartLessonMasteryPredict={onStartLessonMasteryPredict}
+              onStartLessonMasteryDrill={onStartLessonMasteryDrill}
+              onStartSynthesisSprint={onStartSynthesisSprint}
+              onStartSynthesisDrill={onStartSynthesisDrill}
+              onReviewMissedQueue={onReviewMissedQueue}
               onNextLesson={onNextLesson}
             />
           )}

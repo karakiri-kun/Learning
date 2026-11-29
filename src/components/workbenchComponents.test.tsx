@@ -15,20 +15,21 @@ import {
   reconcileUpgradeReportWithProgress,
 } from '../data/curriculumManifest';
 import { TOTAL_LESSONS, TOTAL_MINI_TASKS } from '../data/lessonRegistry';
-import { DEFAULT_MASTERY_STATS } from '../utils/masteryEngine';
+import { DEFAULT_MASTERY_STATS, evaluateCurriculumGates } from '../utils/masteryEngine';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 
 const noop = () => {};
 
-test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 12-lesson progress, and accessible splitters', () => {
+test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 14-lesson verified progress, and accessible splitters', () => {
   const html = renderToStaticMarkup(React.createElement(App));
   const visibleText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
   assert.match(visibleText, /Rust Beginner Workbench/);
   assert.match(visibleText, /First Steps in Rust, Bindings &amp; Booleans/);
-  assert.match(visibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}\\s+completed`));
+  assert.match(visibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}\\s+verified`));
   assert.match(html, /role="tablist"/);
   assert.match(html, /role="separator"/);
+  assert.match(html, /data-testid="lesson-mastery-gate"/);
   assert.match(visibleText, /Ready to compile with rustc/);
 });
 
@@ -183,7 +184,14 @@ test('CurriculumRulesModal and QuirkQAView render cleanly with live curriculum m
   assert.match(quirkHtml, new RegExp(DEFAULT_LESSONS[0].sections[0].replace('.', '\\.')));
 });
 
-test('CoursesTab renders 3 curriculum tracks + stale re-verify flags and CurriculumUpgradeBanner shows live rustc verification', () => {
+test('CoursesTab renders 3 curriculum tracks, locked downstream lessons + stale re-verify flags and CurriculumUpgradeBanner shows live rustc verification', () => {
+  const gateSnapshot = evaluateCurriculumGates({
+    lessons: DEFAULT_LESSONS,
+    completedTaskIds: ['l1-t1', 'l1-t2'],
+    staleTaskIds: ['l1-t3'],
+    masteryStats: DEFAULT_MASTERY_STATS,
+  });
+
   const coursesHtml = renderToStaticMarkup(
     React.createElement(CoursesTab, {
       lesson: DEFAULT_LESSONS[0],
@@ -192,8 +200,8 @@ test('CoursesTab renders 3 curriculum tracks + stale re-verify flags and Curricu
       completedTaskIds: ['l1-t1', 'l1-t2'],
       staleTaskIds: ['l1-t3'],
       errorCountsByLesson: {},
+      gateSnapshot,
       onSelectLessonFromList: noop,
-      onToggleLessonComplete: noop,
       onOpenMastery: noop,
       onOpenWhatsNew: noop,
     })
@@ -202,8 +210,9 @@ test('CoursesTab renders 3 curriculum tracks + stale re-verify flags and Curricu
   assert.match(coursesHtml, /track-section-rust-core/);
   assert.match(coursesHtml, /track-section-expressions-bits/);
   assert.match(coursesHtml, /track-section-ieee-754/);
-  assert.match(coursesHtml, /Re-verify v3/);
-  assert.match(coursesHtml, /1 lesson needs v3 re-verify/);
+  assert.match(coursesHtml, /data-locked="true"/);
+  assert.match(coursesHtml, /Re-verify/);
+  assert.match(coursesHtml, /1\/14 unlocked/);
 
   const reconciled = reconcileUpgradeReportWithProgress(buildWhatsNewCatalogReport(), {
     completedLessons: [1],

@@ -35,13 +35,13 @@ export const TopBar = memo(function TopBar({
         </span>
       </div>
 
-      {/* Right Utility Zone: Progress Readout + Pending v3 Re-verify + AI Mentor + Rules Action */}
+      {/* Right Utility Zone: Progress Readout + Pending v4 Check + AI Mentor + Rules Action */}
       <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0">
         <span
           className="hidden sm:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
-          aria-label={`Progress: ${completedCount} of ${totalLessons} lessons completed`}
+          aria-label={`Progress: ${completedCount} of ${totalLessons} lessons verified`}
         >
-          {completedCount}/{totalLessons} completed
+          {completedCount}/{totalLessons} verified
         </span>
 
         {pendingUpgradeCount > 0 && onOpenUpgradeChecklist && (
@@ -49,13 +49,13 @@ export const TopBar = memo(function TopBar({
             type="button"
             data-testid="topbar-upgrade-indicator"
             onClick={onOpenUpgradeChecklist}
-            title="View pending curriculum v3 updates requiring rustc verification"
-            aria-label={`${pendingUpgradeCount} curriculum v3 updates require rustc verification`}
+            title="View pending curriculum v4 updates & mastery gates"
+            aria-label={`${pendingUpgradeCount} curriculum v4 checks require verification`}
             className="px-2 py-1 text-[11px] font-mono font-semibold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 rounded-[4px] whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
           >
             <ShieldAlert className="w-3 h-3 shrink-0" aria-hidden="true" />
             <span>
-              {pendingUpgradeCount} v3 {pendingUpgradeCount === 1 ? 'update' : 'updates'}
+              {pendingUpgradeCount} v4 {pendingUpgradeCount === 1 ? 'check' : 'checks'}
             </span>
           </button>
         )}

@@ -3,10 +3,14 @@ import { DEFAULT_LESSONS } from '../data/curriculum';
 import { getAdjacentLessons } from '../data/lessonRegistry';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
 import type { LeftPaneTab } from '../components/LessonPane';
-import { reconcileDrillConfigForLessons } from '../utils/masteryEngine';
+import {
+  buildCumulativeLessonRange,
+  reconcileDrillConfigForLessons,
+} from '../utils/masteryEngine';
 import { computeNextBestAction, type NextBestAction } from '../utils/learningCompass';
 import type { MentorAction } from '../utils/mentorEngine';
 import type {
+  CurriculumGateSnapshot,
   DrillConfig,
   LessonSpec,
   MasteryNavigationRequest,
@@ -19,6 +23,7 @@ interface UseWorkbenchNavigationParams {
   completedLessons: number[];
   completedTaskIds: string[];
   staleTaskIds: string[];
+  gateSnapshot: CurriculumGateSnapshot;
   errorCountsByLesson: Record<number, Record<string, number>>;
   masteryStats: MasteryStats;
   onSelectLesson: (id: number) => void;
@@ -38,6 +43,7 @@ export function useWorkbenchNavigation({
   completedLessons,
   completedTaskIds,
   staleTaskIds,
+  gateSnapshot,
   errorCountsByLesson,
   masteryStats,
   onSelectLesson,
@@ -86,17 +92,112 @@ export function useWorkbenchNavigation({
     [drillConfig, onCallTutor]
   );
 
-  const handleVerifyLessonMastery = useCallback(() => {
+  const unlockedLessonSet = useMemo(
+    () => new Set(gateSnapshot.unlockedLessonIds),
+    [gateSnapshot.unlockedLessonIds]
+  );
+
+  const handleStartLessonMasteryPredict = useCallback(
+    (lessonId: number = activeLesson.id) => {
+      const targetId = unlockedLessonSet.has(lessonId)
+        ? lessonId
+        : gateSnapshot.maxUnlockedLessonId;
+      setLeftPaneTab('mastery');
+      setMobilePane('lesson');
+      onClearTutorAndQuirkErrors();
+      setMasteryNavRequest({
+        seq: Date.now(),
+        subTab: 'predict',
+        lessonIds: [targetId],
+        missedOnly: false,
+      });
+    },
+    [
+      activeLesson.id,
+      gateSnapshot.maxUnlockedLessonId,
+      onClearTutorAndQuirkErrors,
+      unlockedLessonSet,
+    ]
+  );
+
+  const handleStartLessonMasteryDrill = useCallback(
+    (lessonId: number = activeLesson.id) => {
+      const targetId = unlockedLessonSet.has(lessonId)
+        ? lessonId
+        : gateSnapshot.maxUnlockedLessonId;
+      const targetLesson = DEFAULT_LESSONS.find((l) => l.id === targetId) ?? activeLesson;
+      setDrillConfig((prev) => ({
+        ...prev,
+        lessonIds: [targetLesson.id],
+        skillFocus: targetLesson.primarySkill,
+      }));
+      setLeftPaneTab('mastery');
+      setMobilePane('lesson');
+      onClearTutorAndQuirkErrors();
+      setMasteryNavRequest({
+        seq: Date.now(),
+        subTab: 'drills',
+        lessonIds: [targetLesson.id],
+        skillFocus: targetLesson.primarySkill,
+      });
+    },
+    [activeLesson, gateSnapshot.maxUnlockedLessonId, onClearTutorAndQuirkErrors, unlockedLessonSet]
+  );
+
+  const handleStartSynthesisSprint = useCallback(
+    (upToLessonId: number = activeLesson.id) => {
+      const clampedUpTo = Math.min(Math.max(1, upToLessonId), gateSnapshot.maxUnlockedLessonId);
+      const lessonIds = buildCumulativeLessonRange(clampedUpTo);
+      setLeftPaneTab('mastery');
+      setMobilePane('lesson');
+      onClearTutorAndQuirkErrors();
+      setMasteryNavRequest({
+        seq: Date.now(),
+        subTab: 'sprint',
+        lessonIds,
+        synthesisUpToLessonId: clampedUpTo,
+      });
+    },
+    [activeLesson.id, gateSnapshot.maxUnlockedLessonId, onClearTutorAndQuirkErrors]
+  );
+
+  const handleStartSynthesisDrill = useCallback(
+    (upToLessonId: number = activeLesson.id) => {
+      const clampedUpTo = Math.min(Math.max(1, upToLessonId), gateSnapshot.maxUnlockedLessonId);
+      const lessonIds = buildCumulativeLessonRange(clampedUpTo);
+      setDrillConfig({
+        lessonIds,
+        skillFocus: 'compound-nesting',
+        difficulty: 'edge-case',
+      });
+      setLeftPaneTab('mastery');
+      setMobilePane('lesson');
+      onClearTutorAndQuirkErrors();
+      setMasteryNavRequest({
+        seq: Date.now(),
+        subTab: 'drills',
+        lessonIds,
+        skillFocus: 'compound-nesting',
+        synthesisUpToLessonId: clampedUpTo,
+      });
+    },
+    [activeLesson.id, gateSnapshot.maxUnlockedLessonId, onClearTutorAndQuirkErrors]
+  );
+
+  const handleReviewMissedQueue = useCallback(() => {
     setLeftPaneTab('mastery');
     setMobilePane('lesson');
     onClearTutorAndQuirkErrors();
     setMasteryNavRequest({
       seq: Date.now(),
       subTab: 'predict',
-      lessonIds: [activeLesson.id],
-      missedOnly: false,
+      missedOnly: true,
     });
-  }, [activeLesson.id, onClearTutorAndQuirkErrors]);
+  }, [onClearTutorAndQuirkErrors]);
+
+  const handleVerifyLessonMastery = useCallback(() => {
+    handleStartLessonMasteryPredict(activeLesson.id);
+  }, [activeLesson.id, handleStartLessonMasteryPredict]);
 
   const nextBestAction = useMemo(
     () =>
@@ -152,9 +253,12 @@ export function useWorkbenchNavigation({
       }
 
       if (action.kind === 'reinforce-skill') {
-        const targetLessons = action.skillFocus
+        const rawTargetLessons = action.skillFocus
           ? [...SKILL_FOCUS_META[action.skillFocus].lessons]
           : [action.lessonId];
+        const unlockedTargets = rawTargetLessons.filter((id) => unlockedLessonSet.has(id));
+        const targetLessons =
+          unlockedTargets.length > 0 ? unlockedTargets : [activeLesson.id];
         setDrillConfig((prev) => ({
           ...prev,
           lessonIds: targetLessons,
@@ -172,20 +276,24 @@ export function useWorkbenchNavigation({
       }
 
       if (action.kind === 'verify-lesson-mastery') {
-        setLeftPaneTab('mastery');
-        setMobilePane('lesson');
-        setMasteryNavRequest({
-          seq: Date.now(),
-          subTab: 'predict',
-          lessonIds: [action.lessonId],
-          missedOnly: false,
-        });
+        handleStartLessonMasteryPredict(action.lessonId);
+        return;
+      }
+
+      if (action.kind === 'synthesis-exam') {
+        handleStartSynthesisSprint(action.synthesisUpToLessonId ?? action.lessonId);
+        return;
+      }
+
+      if (action.kind === 'synthesis-drill') {
+        handleStartSynthesisDrill(action.synthesisUpToLessonId ?? action.lessonId);
         return;
       }
 
       if (action.kind === 'continue-task') {
         const targetLesson =
           DEFAULT_LESSONS.find((l) => l.id === action.lessonId) ?? activeLesson;
+        if (!unlockedLessonSet.has(targetLesson.id)) return;
         const targetTask = action.taskId
           ? targetLesson.miniTasks.find((t) => t.id === action.taskId)
           : targetLesson.miniTasks[0];
@@ -203,6 +311,7 @@ export function useWorkbenchNavigation({
       }
 
       if (action.kind === 'next-lesson') {
+        if (!unlockedLessonSet.has(action.lessonId)) return;
         onSelectLesson(action.lessonId);
         setLeftPaneTab('lesson');
         setMobilePane('lesson');
@@ -210,15 +319,19 @@ export function useWorkbenchNavigation({
       }
 
       if (action.kind === 'timed-sprint') {
-        setLeftPaneTab('mastery');
-        setMobilePane('lesson');
-        setMasteryNavRequest({
-          seq: Date.now(),
-          subTab: 'sprint',
-        });
+        handleStartSynthesisSprint(action.synthesisUpToLessonId ?? gateSnapshot.maxUnlockedLessonId);
       }
     },
-    [activeLesson, onLoadTaskForLesson, onSelectLesson]
+    [
+      activeLesson,
+      gateSnapshot.maxUnlockedLessonId,
+      handleStartLessonMasteryPredict,
+      handleStartSynthesisDrill,
+      handleStartSynthesisSprint,
+      onLoadTaskForLesson,
+      onSelectLesson,
+      unlockedLessonSet,
+    ]
   );
 
   const handleExecuteMentorAction = useCallback(
@@ -227,6 +340,7 @@ export function useWorkbenchNavigation({
         const targetLesson =
           DEFAULT_LESSONS.find((l) => l.miniTasks.some((t) => t.id === action.taskId)) ??
           activeLesson;
+        if (!unlockedLessonSet.has(targetLesson.id)) return;
         const targetTask = targetLesson.miniTasks.find((t) => t.id === action.taskId);
         if (!targetTask) return;
         onLoadTaskForLesson(targetTask, targetLesson.id);
@@ -235,6 +349,7 @@ export function useWorkbenchNavigation({
       }
 
       if (action.kind === 'open-lesson' && action.lessonId) {
+        if (!unlockedLessonSet.has(action.lessonId)) return;
         onSelectLesson(action.lessonId);
         setLeftPaneTab('lesson');
         setMobilePane('lesson');
@@ -242,12 +357,16 @@ export function useWorkbenchNavigation({
       }
 
       if (action.kind === 'open-predict') {
+        const unlockedTarget =
+          action.lessonId && unlockedLessonSet.has(action.lessonId)
+            ? [action.lessonId]
+            : undefined;
         setLeftPaneTab('mastery');
         setMobilePane('lesson');
         setMasteryNavRequest({
           seq: Date.now(),
           subTab: 'predict',
-          lessonIds: action.lessonId ? [action.lessonId] : undefined,
+          lessonIds: unlockedTarget,
           skillFocus: action.skillFocus,
           missedOnly: Boolean(action.missedOnly),
         });
@@ -255,12 +374,15 @@ export function useWorkbenchNavigation({
       }
 
       if (action.kind === 'generate-drill') {
-        const nextLessonIds =
+        const rawLessonIds =
           action.lessonIds && action.lessonIds.length > 0
             ? action.lessonIds
             : action.skillFocus && action.skillFocus !== 'auto'
               ? [...SKILL_FOCUS_META[action.skillFocus].lessons]
               : [activeLesson.id];
+        const filteredUnlocked = rawLessonIds.filter((id) => unlockedLessonSet.has(id));
+        const nextLessonIds =
+          filteredUnlocked.length > 0 ? filteredUnlocked : [activeLesson.id];
         const nextConfig: DrillConfig = {
           lessonIds: nextLessonIds,
           skillFocus: action.skillFocus ?? 'auto',
@@ -298,15 +420,16 @@ export function useWorkbenchNavigation({
       onLoadPracticeCode,
       onLoadTaskForLesson,
       onSelectLesson,
+      unlockedLessonSet,
     ]
   );
 
   const handleNextLesson = useCallback(() => {
     const { next } = getAdjacentLessons(activeLesson.id);
-    if (next) {
+    if (next && unlockedLessonSet.has(next.id)) {
       onSelectLesson(next.id);
     }
-  }, [activeLesson.id, onSelectLesson]);
+  }, [activeLesson.id, onSelectLesson, unlockedLessonSet]);
 
   const handleLeftPaneTabChange = useCallback(
     (tab: LeftPaneTab) => {
@@ -339,6 +462,11 @@ export function useWorkbenchNavigation({
     nextBestAction,
     handleRunDrill,
     handleVerifyLessonMastery,
+    handleStartLessonMasteryPredict,
+    handleStartLessonMasteryDrill,
+    handleStartSynthesisSprint,
+    handleStartSynthesisDrill,
+    handleReviewMissedQueue,
     handleExecuteNextBestAction,
     handleExecuteMentorAction,
     handleNextLesson,

@@ -29,7 +29,24 @@ export {
   recordDrillPassOutcome,
   recordMasteryOutcome,
   recordTaskCompletionEvidence,
+  type CompletedSprintScope,
 } from './mastery/masteryScoring.ts';
+
+export {
+  buildCumulativeLessonRange,
+  clampLessonIdToUnlocked,
+  evaluateCurriculumGates,
+  evaluateLessonMasteryGate,
+  getRequiredSynthesisLessonBreadth,
+  MASTERY_GATE_MIN_DRILLS_PER_LESSON,
+  MASTERY_GATE_MIN_PREDICT_PER_LESSON,
+  MASTERY_GATE_MIN_SKILL_PCT,
+  reconcileGatedCompletedLessons,
+  SYNTHESIS_GATE_MIN_COMBINED_DRILLS,
+  SYNTHESIS_GATE_MIN_SPRINT_PCT,
+  SYNTHESIS_GATE_MIN_SPRINT_ROUNDS,
+  type EvaluateMasteryGateInput,
+} from './mastery/masteryGate.ts';
 
 export {
   filterPredictQuestions,

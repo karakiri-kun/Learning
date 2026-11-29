@@ -53,6 +53,7 @@ export const MasteryView = memo(function MasteryView() {
     onLoadPracticeCode,
     onGeneratePredictQuiz,
     navigationRequest,
+    gateSnapshot,
   } = useMasteryPaneState();
   const [viewMode, setViewMode] = useState<'camp' | 'custom'>('camp');
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
@@ -127,8 +128,13 @@ export const MasteryView = memo(function MasteryView() {
   const handleProveSkillInDrill = useCallback(
     (skill: Exclude<DrillSkillFocus, 'auto'>) => {
       const meta = SKILL_FOCUS_META[skill];
+      const unlockedSet = new Set(gateSnapshot.unlockedLessonIds);
+      const unlockedSkillLessons = meta.lessons.filter((id) => unlockedSet.has(id));
       const nextConfig: DrillConfig = {
-        lessonIds: meta.lessons.slice(0, 2),
+        lessonIds:
+          unlockedSkillLessons.length > 0
+            ? unlockedSkillLessons.slice(0, 2)
+            : [activeLesson.id],
         difficulty: 'edge-case',
         skillFocus: skill,
         targetMisconception: `Prove independent Rust writing on ${meta.label} to unlock full mastery`,
@@ -138,23 +144,23 @@ export const MasteryView = memo(function MasteryView() {
       setSubTab('focused');
       onRunDrill('scratch-challenge', nextConfig);
     },
-    [onDrillConfigChange, onRunDrill]
+    [activeLesson.id, gateSnapshot.unlockedLessonIds, onDrillConfigChange, onRunDrill]
   );
 
   return (
     <div className="space-y-4">
       {/* Header + Quiet Unboxed Mastery Metrics */}
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2 min-w-0">
-            <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight truncate">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight leading-snug">
               {viewMode === 'camp' ? 'Rust Training Camp' : 'Practice Tools Sandbox'}
             </h1>
-            <span className="text-[11px] font-mono text-[#8B92A0] whitespace-nowrap shrink-0">
+            <div className="text-[11px] font-mono text-[#8B92A0] truncate">
               {viewMode === 'camp'
                 ? 'Guided 7-Round Examiner · Ch. 8 & 10 + IEEE 754'
                 : 'Free-Practice Sandbox · Ch. 8 & 10 + IEEE 754'}
-            </span>
+            </div>
           </div>
 
           <button
@@ -391,6 +397,7 @@ export const MasteryView = memo(function MasteryView() {
           isActive={viewMode === 'custom' && subTab === 'predict'}
           activeLesson={activeLesson}
           lessons={lessons}
+          unlockedLessonIds={gateSnapshot.unlockedLessonIds}
           completedLessons={completedLessons}
           errorCountsByLesson={errorCountsByLesson}
           allQuestions={allQuestions}
@@ -407,6 +414,8 @@ export const MasteryView = memo(function MasteryView() {
           isActive={viewMode === 'custom' && subTab === 'sprint'}
           activeLesson={activeLesson}
           lessons={lessons}
+          unlockedLessonIds={gateSnapshot.unlockedLessonIds}
+          maxUnlockedLessonId={gateSnapshot.maxUnlockedLessonId}
           completedLessons={completedLessons}
           errorCountsByLesson={errorCountsByLesson}
           allQuestions={allQuestions}
@@ -417,12 +426,15 @@ export const MasteryView = memo(function MasteryView() {
           onLoadPracticeCode={onLoadPracticeCode}
           onReviewMissed={handleReviewMissedFromSprint}
           onLaunchDeepDrill={handleLaunchDeepDrillFromSprint}
+          navigationRequest={navigationRequest}
         />
 
         <DrillLabTab
           isActive={viewMode === 'custom' && subTab === 'focused'}
           activeLesson={activeLesson}
           lessons={lessons}
+          unlockedLessonIds={gateSnapshot.unlockedLessonIds}
+          maxUnlockedLessonId={gateSnapshot.maxUnlockedLessonId}
           completedLessons={completedLessons}
           errorCountsByLesson={errorCountsByLesson}
           allQuestions={allQuestions}

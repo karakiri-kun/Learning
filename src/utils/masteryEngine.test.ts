@@ -678,26 +678,35 @@ test('computeNextBestAction prioritizes due misses, weak skills, incomplete task
   assert.equal(missAction?.kind, 'review-missed');
   assert.equal(missAction?.missedOnly, true);
 
-  // 3. All tasks of Lesson 1 done, not yet verified in Predict -> Mastery Bridge
+  // 3. All tasks of Lesson 1 verified by rustc, not yet verified in Predict -> Mastery Bridge
   const lesson1TaskIds = lesson1.miniTasks.map((t) => t.id);
+  let l1GuidedStats = DEFAULT_MASTERY_STATS;
+  for (const tid of lesson1TaskIds) {
+    l1GuidedStats = recordTaskCompletionEvidence(l1GuidedStats, tid, {
+      independence: 'independent',
+      attempts: 1,
+      hintsUsed: 0,
+      completedAt: now,
+      verifiedRevision: 2,
+    });
+  }
   const bridgeAction = computeNextBestAction({
     lessons: DEFAULT_LESSONS,
     activeLessonId: 1,
-    completedLessons: [1],
+    completedLessons: [],
     completedTaskIds: lesson1TaskIds,
     errorCountsByLesson: {},
-    masteryStats: DEFAULT_MASTERY_STATS,
+    masteryStats: l1GuidedStats,
     now,
   });
   assert.equal(bridgeAction?.kind, 'verify-lesson-mastery');
   assert.equal(bridgeAction?.lessonId, 1);
 
   // 3b. Failing a Lesson 1 Predict check (even while miss is on 10m cooldown) must NEVER unlock next-lesson:
-  //   (i) With no prior strength in that skill, skill drops < 75% -> steers to reinforce-skill
-  const lesson1Predict = MASTERY_PREDICT_BANK.find((q) => q.lessons.includes(1))!;
-  const lesson1PredictId = lesson1Predict.id;
+  const lesson1Predicts = MASTERY_PREDICT_BANK.filter((q) => q.lessons.includes(1));
+  const lesson1Predict = lesson1Predicts[0];
   const failedFromCold = recordMasteryOutcome(
-    DEFAULT_MASTERY_STATS,
+    l1GuidedStats,
     lesson1Predict,
     false,
     now - 60_000 // still within 10m cooldown, so not yet due for review-missed
@@ -706,7 +715,7 @@ test('computeNextBestAction prioritizes due misses, weak skills, incomplete task
   const coldFailAction = computeNextBestAction({
     lessons: DEFAULT_LESSONS,
     activeLessonId: 1,
-    completedLessons: [1],
+    completedLessons: [],
     completedTaskIds: lesson1TaskIds,
     errorCountsByLesson: {},
     masteryStats: failedFromCold,
@@ -714,7 +723,7 @@ test('computeNextBestAction prioritizes due misses, weak skills, incomplete task
   });
   assert.equal(coldFailAction?.kind, 'reinforce-skill');
 
-  //   (ii) Even if the skill is still >= 80% overall (e.g., from strong prior drills + distinct questions), Lesson 1 still requires a clean pass
+  //   (ii) Even if the skill is still >= 80% overall, an unresolved miss blocks Lesson 2 unlock
   const failedWhileSkillStrong = {
     ...failedFromCold,
     bySkill: {
@@ -743,52 +752,57 @@ test('computeNextBestAction prioritizes due misses, weak skills, incomplete task
   const retryAction = computeNextBestAction({
     lessons: DEFAULT_LESSONS,
     activeLessonId: 1,
-    completedLessons: [1],
+    completedLessons: [],
     completedTaskIds: lesson1TaskIds,
     errorCountsByLesson: {},
     masteryStats: failedWhileSkillStrong,
     now,
   });
-  assert.equal(retryAction?.kind, 'verify-lesson-mastery');
+  assert.equal(retryAction?.kind, 'review-missed');
   assert.equal(retryAction?.lessonId, 1);
-  assert.ok(retryAction?.label.includes('Retry Lesson 1'));
 
-  // 4. Once Lesson 1 has been passed cleanly in Predict -> recommends Lesson 2
+  // 4. Once Lesson 1 satisfies its full v4 Mastery Gate (Predict + >= 80% skill + coding drill) -> recommends Lesson 2
+  let l1FullStats = l1GuidedStats;
+  const touchedSkills = new Set<typeof lesson1.primarySkill>([lesson1.primarySkill]);
+  for (const q of lesson1Predicts.slice(0, 2)) {
+    l1FullStats = recordMasteryOutcome(l1FullStats, q, true, now);
+    touchedSkills.add(q.skillFocus);
+  }
+  for (const sk of touchedSkills) {
+    for (let i = 1; i <= 4; i++) {
+      l1FullStats = recordMasteryOutcome(
+        l1FullStats,
+        { id: `l1-proof-${sk}-${i}`, skillFocus: sk, difficulty: 'edge-case' },
+        true,
+        now
+      );
+    }
+  }
+  l1FullStats = recordDrillPassOutcome(
+    l1FullStats,
+    {
+      mode: 'scratch-challenge',
+      title: 'L1 Gate Drill',
+      lessonIds: [1],
+      difficulty: 'edge-case',
+      skillFocus: lesson1.primarySkill,
+    },
+    now
+  ).stats;
+
   const nextLessonAction = computeNextBestAction({
     lessons: DEFAULT_LESSONS,
     activeLessonId: 1,
     completedLessons: [1],
     completedTaskIds: lesson1TaskIds,
     errorCountsByLesson: {},
-    masteryStats: {
-      ...DEFAULT_MASTERY_STATS,
-      seenQuestionIds: [lesson1PredictId],
-      passedQuestionIds: [lesson1PredictId],
-    },
+    masteryStats: l1FullStats,
     now,
   });
   assert.equal(nextLessonAction?.kind, 'next-lesson');
   assert.equal(nextLessonAction?.lessonId, 2);
 
-  // 5. All lessons completed & passed -> cross-lesson Timed Sprint
-  const allLessonIds = DEFAULT_LESSONS.map((l) => l.id);
-  const allTaskIds = DEFAULT_LESSONS.flatMap((l) => l.miniTasks.map((t) => t.id));
-  const sprintAction = computeNextBestAction({
-    lessons: DEFAULT_LESSONS,
-    activeLessonId: 1,
-    completedLessons: allLessonIds,
-    completedTaskIds: allTaskIds,
-    errorCountsByLesson: {},
-    masteryStats: {
-      ...DEFAULT_MASTERY_STATS,
-      seenQuestionIds: MASTERY_PREDICT_BANK.map((q) => q.id),
-      passedQuestionIds: MASTERY_PREDICT_BANK.map((q) => q.id),
-    },
-    now,
-  });
-  assert.equal(sprintAction?.kind, 'timed-sprint');
-
-  // 6. Stage-1 conceptual nudge gives a spec cue without copying the raw task hint verbatim
+  // 5. Stage-1 conceptual nudge gives a spec cue without copying the raw task hint verbatim
   const fixTask = lesson1.miniTasks.find((t) => t.level === 'Fix the Error')!;
   const nudge = buildTaskConceptualNudge(fixTask, lesson1);
   assert.ok(nudge.includes(lesson1.sections[0]));

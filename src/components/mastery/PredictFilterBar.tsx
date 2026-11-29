@@ -1,4 +1,4 @@
-import { Layers, Loader2, Shuffle, Sparkles } from 'lucide-react';
+import { Layers, Loader2, Lock, Shuffle, Sparkles } from 'lucide-react';
 import { DarkSelect, type DarkSelectOption } from '../DarkSelect';
 import type {
   DrillDifficulty,
@@ -8,6 +8,7 @@ import type {
 
 interface PredictFilterBarProps {
   lessons: LessonSpec[];
+  unlockedLessonIds?: number[];
   filteredCount: number;
   predictLessonIds: number[];
   multiSelectLessons: boolean;
@@ -36,6 +37,7 @@ interface PredictFilterBarProps {
 
 export function PredictFilterBar({
   lessons,
+  unlockedLessonIds,
   filteredCount,
   predictLessonIds,
   multiSelectLessons,
@@ -61,6 +63,13 @@ export function PredictFilterBar({
   onToggleAutoTailor,
   onConstructTailored,
 }: PredictFilterBarProps) {
+  const unlockedList =
+    unlockedLessonIds && unlockedLessonIds.length > 0
+      ? unlockedLessonIds
+      : lessons.map((l) => l.id);
+  const unlockedSet = new Set(unlockedList);
+  const isPartiallyLocked = unlockedList.length < lessons.length;
+
   return (
     <div className="p-3 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-2.5">
       <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -72,7 +81,9 @@ export function PredictFilterBar({
           </span>
           <span>
             {predictLessonIds.length === 0
-              ? `All ${lessons.length} lessons`
+              ? isPartiallyLocked
+                ? `Unlocked (${unlockedList.length}/${lessons.length})`
+                : `All ${lessons.length} lessons`
               : predictLessonIds.length === 1
                 ? `L${predictLessonIds[0]} ${lessons.find((l) => l.id === predictLessonIds[0])?.shortLabel ?? ''}`
                 : `Mix: L${predictLessonIds.join('+')}`}
@@ -119,23 +130,35 @@ export function PredictFilterBar({
               : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
           }`}
         >
-          All {lessons.length}
+          {isPartiallyLocked ? `Unlocked (${unlockedList.length})` : `All ${lessons.length}`}
         </button>
         {lessons.map((l) => {
-          const active = predictLessonIds.includes(l.id);
+          const isLocked = !unlockedSet.has(l.id);
+          const active = !isLocked && predictLessonIds.includes(l.id);
           return (
             <button
               key={l.id}
               type="button"
+              disabled={isLocked}
               aria-pressed={active}
-              onClick={() => onToggleLesson(l.id)}
-              className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-                active
-                  ? 'bg-[#262932] text-white border-[#E05A2B]/65'
-                  : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
+              title={
+                isLocked
+                  ? `Locked — prove mastery of Lesson ${l.id - 1} first`
+                  : `${l.id}. ${l.shortLabel}`
+              }
+              onClick={() => !isLocked && onToggleLesson(l.id)}
+              className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                isLocked
+                  ? 'bg-[#111317] text-[#5B6270] border-[#20232C] opacity-65 cursor-not-allowed'
+                  : active
+                    ? 'bg-[#262932] text-white border-[#E05A2B]/65'
+                    : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
               }`}
             >
-              {l.id}. {l.shortLabel}
+              {isLocked && <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />}
+              <span>
+                {l.id}. {l.shortLabel}
+              </span>
             </button>
           );
         })}

@@ -19,6 +19,8 @@ export const DEFAULT_MASTERY_STATS: MasteryStats = {
   seenQuestionIds: [],
   passedQuestionIds: [],
   solvedDrillIds: [],
+  drillPassHistory: [],
+  cumulativeSprintHistory: [],
   taskMastery: {},
 };
 

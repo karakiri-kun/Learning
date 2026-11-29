@@ -20,8 +20,15 @@ import type {
   CurriculumUpgradeRecommendation,
   CurriculumUpgradeReport,
   MasteryStats,
+  PredictQuestion,
   QuirkQAItem,
 } from '../types/workbench.ts';
+import {
+  DEFAULT_MASTERY_STATS,
+  clampLessonIdToUnlocked,
+  evaluateCurriculumGates,
+  reconcileGatedCompletedLessons,
+} from './masteryEngine.ts';
 
 /**
  * Content fingerprints that unambiguously identify pre-v3 IEEE 754 lessons when
@@ -53,6 +60,7 @@ export interface MigratableProgressSnapshot {
   errorCountsByLesson?: Record<number, Record<string, number>>;
   recentDrillTitlesByLesson?: Record<number, string[]>;
   masteryStats?: MasteryStats;
+  aiPredictQuestions?: PredictQuestion[];
   syntaxHintUsedTasks?: string[];
   taskAttemptsById?: Record<string, number>;
 }
@@ -61,8 +69,11 @@ export interface ProgressMigrationOutcome {
   migrated: MigratableProgressSnapshot;
   didShiftLegacyIeeeIds: boolean;
   didInvalidateStaleTasks: boolean;
+  didRetractForMasteryGates: boolean;
   migratedLessonIds: number[];
   invalidatedTaskIds: string[];
+  retractedLessonIds: number[];
+  retractedFromLessonId?: number;
   upgradeReport: CurriculumUpgradeReport | null;
 }
 
@@ -222,40 +233,57 @@ export function buildPersonalizedUpgradeReport(params: {
   fromVersion: number;
   storedRevisions: Record<string, number>;
   completedLessons: readonly number[];
+  historicalCompletedLessons?: readonly number[];
   completedTaskIds: readonly string[];
   staleTaskIds: readonly string[];
   activeLessonId: number;
+  historicalActiveLessonId?: number;
   migratedLessonIds: readonly number[];
+  retractedLessonIds?: readonly number[];
+  retractedFromLessonId?: number;
+  maxUnlockedLessonId?: number;
   hasProgress: boolean;
 }): CurriculumUpgradeReport | null {
   const {
     fromVersion,
     storedRevisions,
     completedLessons,
+    historicalCompletedLessons = completedLessons,
     completedTaskIds,
     staleTaskIds,
     activeLessonId,
+    historicalActiveLessonId = activeLessonId,
     migratedLessonIds,
+    retractedLessonIds = [],
+    retractedFromLessonId,
+    maxUnlockedLessonId = 1,
     hasProgress,
   } = params;
 
   if (!hasProgress) return null;
 
+  const hasRetraction =
+    retractedLessonIds.length > 0 || typeof retractedFromLessonId === 'number';
   const hasRevisionDrift = DEFAULT_LESSONS.some(
     (lesson) => (storedRevisions[lesson.slug] ?? 1) < lesson.contentRevision
   );
   const needsUpgradeCheck =
-    fromVersion < CURRICULUM_VERSION || hasRevisionDrift || staleTaskIds.length > 0;
+    fromVersion < CURRICULUM_VERSION ||
+    hasRevisionDrift ||
+    staleTaskIds.length > 0 ||
+    hasRetraction;
   if (!needsUpgradeCheck) return null;
 
-  const completedLessonSet = new Set(completedLessons);
+  const completedLessonSet = new Set(historicalCompletedLessons);
   const completedTaskSet = new Set(completedTaskIds);
   const staleTaskSet = new Set(staleTaskIds);
   const allTouchedTaskIds = [...completedTaskIds, ...staleTaskIds];
 
   const highestTouchedLesson = Math.max(
+    historicalActiveLessonId,
     activeLessonId,
     0,
+    ...historicalCompletedLessons,
     ...completedLessons,
     ...allTouchedTaskIds.map((id) => {
       const m = /^l(\d+)-t\d+$/.exec(id);
@@ -264,6 +292,23 @@ export function buildPersonalizedUpgradeReport(params: {
   );
 
   const recommendations: CurriculumUpgradeRecommendation[] = [];
+
+  if (hasRetraction) {
+    const gateLesson = LESSON_BY_ID.get(maxUnlockedLessonId) ?? DEFAULT_LESSONS[0];
+    const isSynthesisGate = gateLesson.id >= 2;
+    recommendations.push({
+      id: `v4-mastery-gate-l${gateLesson.id}`,
+      kind: 'mastery-gate',
+      lessonId: gateLesson.id,
+      lessonSlug: gateLesson.slug,
+      title: isSynthesisGate
+        ? `Prove Lesson ${gateLesson.id} Mastery + Combined L1–${gateLesson.id} Synthesis`
+        : 'Prove Lesson 1 Deep Mastery to unlock Lesson 2',
+      reason:
+        'v4 locks further lessons until deep mastery is verified (rustc steps, >= 80% skill score, Predict recall, coding drill, and Combined 1–K Synthesis from Lesson 2 onward). All your prior mastery scores, drill history, and error metrics were preserved.',
+      actionLabel: `Open Lesson ${gateLesson.id} Gate`,
+    });
+  }
 
   for (const desc of CURRICULUM_UPGRADE_CATALOG) {
     const lesson = LESSON_BY_SLUG.get(desc.lessonSlug);
@@ -340,7 +385,7 @@ export function buildPersonalizedUpgradeReport(params: {
     }
   }
 
-  if (recommendations.length === 0 && migratedLessonIds.length === 0) {
+  if (recommendations.length === 0 && migratedLessonIds.length === 0 && !hasRetraction) {
     return null;
   }
 
@@ -357,21 +402,32 @@ export function buildPersonalizedUpgradeReport(params: {
       ? ` Lesson${invalidatedLessonNumbers.length > 1 ? 's' : ''} ${invalidatedLessonNumbers.join(' & ')} ${invalidatedLessonNumbers.length > 1 ? 'were' : 'was'} reopened until you compile and verify the upgraded step${invalidatedLessonNumbers.length > 1 ? 's' : ''} with rustc.`
       : '';
 
+  const retractionClause = hasRetraction
+    ? retractedLessonIds.length > 0
+      ? ` Your completion bar was retracted (${retractedLessonIds.length} previously marked ${retractedLessonIds.length === 1 ? 'lesson' : 'lessons'} locked under the v4 Mastery Gate Standard) and all prior mastery scores, drill passes, and compiler telemetry were preserved.`
+      : ` Lesson ${retractedFromLessonId} is now locked until Lesson ${maxUnlockedLessonId}'s Mastery Gate passes — all prior mastery scores, drill passes, and compiler telemetry were preserved.`
+    : '';
+
   const shiftedSummary =
     migratedLessonIds.length > 0
-      ? `Your existing IEEE 754 progress was safely shifted to Lessons ${migratedLessonIds.join(', ')} so new Track II bridge Lessons 9–10 fit ahead of them.${reverifyClause}`
-      : `The curriculum has been upgraded to 3 tracks with \`let\` shadowing in Lesson 1, new bit-level bridge Lessons 9–10, and upgraded guided steps.${reverifyClause}`;
+      ? `Your existing IEEE 754 progress was safely shifted to Lessons ${migratedLessonIds.join(', ')} so Track II bridge Lessons 9–10 fit ahead of them.${reverifyClause}${retractionClause}`
+      : hasRetraction
+        ? `Curriculum v4 now enforces Mandatory Deep Mastery Gates and Cumulative 1–K Synthesis before unlocking further lessons.${reverifyClause}${retractionClause}`
+        : `The curriculum has been upgraded to 3 tracks with \`let\` shadowing in Lesson 1, new bit-level bridge Lessons 9–10, and upgraded guided steps.${reverifyClause}`;
 
   return {
     fromVersion,
     toVersion: CURRICULUM_VERSION,
     detectedAt: new Date().toISOString(),
-    headline:
-      migratedLessonIds.length > 0
+    headline: hasRetraction
+      ? `Curriculum upgraded to ${CURRICULUM_VERSION_LABEL} · Completion bar retracted until mastery verified`
+      : migratedLessonIds.length > 0
         ? `Curriculum upgraded to ${CURRICULUM_VERSION_LABEL} · Re-verification required`
         : `Curriculum upgraded to ${CURRICULUM_VERSION_LABEL} · Verify new concepts`,
     summary: shiftedSummary,
     migratedLessonIds: [...migratedLessonIds],
+    ...(retractedLessonIds.length > 0 ? { retractedLessonIds: [...retractedLessonIds] } : {}),
+    ...(typeof retractedFromLessonId === 'number' ? { retractedFromLessonId } : {}),
     recommendations,
   };
 }
@@ -384,7 +440,7 @@ export function buildPersonalizedUpgradeReport(params: {
  */
 export function migrateProgressPayload(
   rawSnapshot: MigratableProgressSnapshot,
-  options?: { strictRevisionAudit?: boolean }
+  options?: { strictRevisionAudit?: boolean; now?: number }
 ): ProgressMigrationOutcome {
   const strictRevisionAudit = Boolean(options?.strictRevisionAudit);
   const fromVersion =
@@ -416,6 +472,7 @@ export function migrateProgressPayload(
       ),
     ];
   }
+  const completedLessonsBeforeRevocation = [...completedLessons];
 
   // 2. Resolve task completions (prefer immutable task slugs when present, else remap task IDs)
   let completedTaskIds: string[] = [];
@@ -626,14 +683,43 @@ export function migrateProgressPayload(
     if (completedLessons.length !== prevLessonLen) didInvalidateStaleTasks = true;
   }
 
+  const activeLessonIdBeforeGate = activeLessonId;
+
+  // 5. v4 Mandatory Deep Mastery Gate enforcement:
+  //    Retract unverified completions & clamp activeLessonId into the unlocked frontier
+  //    WHILE preserving 100% of masteryStats, completedTaskIds (non-stale), error telemetry, and saved code.
+  const gateSnapshot = evaluateCurriculumGates({
+    completedTaskIds,
+    staleTaskIds,
+    masteryStats: masteryStats ?? DEFAULT_MASTERY_STATS,
+    aiPredictQuestions: rawSnapshot.aiPredictQuestions,
+    now: options?.now,
+  });
+  const { nextCompletedLessons, retractedLessonIds } = reconcileGatedCompletedLessons(
+    completedLessonsBeforeRevocation,
+    gateSnapshot
+  );
+  completedLessons = nextCompletedLessons;
+
+  const gatedActiveLessonId = clampLessonIdToUnlocked(activeLessonId, gateSnapshot);
+  const retractedFromLessonId =
+    gatedActiveLessonId !== activeLessonId ? activeLessonId : undefined;
+  const didRetractForMasteryGates =
+    retractedLessonIds.length > 0 || typeof retractedFromLessonId === 'number';
+
   const upgradeReport = buildPersonalizedUpgradeReport({
     fromVersion,
     storedRevisions,
     completedLessons,
+    historicalCompletedLessons: completedLessonsBeforeRevocation,
     completedTaskIds,
     staleTaskIds,
-    activeLessonId,
+    activeLessonId: gatedActiveLessonId,
+    historicalActiveLessonId: activeLessonIdBeforeGate,
     migratedLessonIds,
+    retractedLessonIds,
+    retractedFromLessonId,
+    maxUnlockedLessonId: gateSnapshot.maxUnlockedLessonId,
     hasProgress,
   });
 
@@ -641,7 +727,7 @@ export function migrateProgressPayload(
     migrated: {
       curriculumVersion: CURRICULUM_VERSION,
       lessonRevisionBySlug: { ...CURRENT_LESSON_REVISIONS },
-      activeLessonId,
+      activeLessonId: gatedActiveLessonId,
       completedLessons,
       completedTaskIds,
       staleTaskIds,
@@ -658,8 +744,11 @@ export function migrateProgressPayload(
     },
     didShiftLegacyIeeeIds,
     didInvalidateStaleTasks,
+    didRetractForMasteryGates,
     migratedLessonIds,
     invalidatedTaskIds,
+    retractedLessonIds,
+    ...(typeof retractedFromLessonId === 'number' ? { retractedFromLessonId } : {}),
     upgradeReport,
   };
 }
@@ -711,11 +800,20 @@ function mergeUpgradeReports(
   const byId = new Map<string, CurriculumUpgradeRecommendation>();
   for (const rec of existing.recommendations) byId.set(rec.id, rec);
   for (const rec of incoming.recommendations) byId.set(rec.id, rec);
+  const mergedRetracted = [
+    ...new Set([...(existing.retractedLessonIds ?? []), ...(incoming.retractedLessonIds ?? [])]),
+  ].sort((a, b) => a - b);
   return {
     ...incoming,
     migratedLessonIds: [
       ...new Set([...existing.migratedLessonIds, ...incoming.migratedLessonIds]),
     ].sort((a, b) => a - b),
+    ...(mergedRetracted.length > 0 ? { retractedLessonIds: mergedRetracted } : {}),
+    ...(incoming.retractedFromLessonId !== undefined
+      ? { retractedFromLessonId: incoming.retractedFromLessonId }
+      : existing.retractedFromLessonId !== undefined
+        ? { retractedFromLessonId: existing.retractedFromLessonId }
+        : {}),
     recommendations: [...byId.values()],
   };
 }
@@ -827,7 +925,10 @@ export function runLocalStorageCurriculumMigration(
     if (outcome.migrated.taskAttemptsById) {
       writeJson(storage, keys.taskAttemptsById, outcome.migrated.taskAttemptsById);
     }
-  } else if (outcome.didInvalidateStaleTasks) {
+  } else if (outcome.didInvalidateStaleTasks || outcome.didRetractForMasteryGates) {
+    if (outcome.migrated.activeLessonId !== undefined) {
+      writeJson(storage, keys.activeLessonId, outcome.migrated.activeLessonId);
+    }
     if (outcome.migrated.completedLessons) {
       writeJson(storage, keys.completedLessons, outcome.migrated.completedLessons);
     }

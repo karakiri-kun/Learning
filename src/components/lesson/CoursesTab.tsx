@@ -1,24 +1,35 @@
 import { memo, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Circle, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Lock,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import {
   CURRICULUM_TRACK_ORDER,
   getLessonTrack,
   TRACK_META,
 } from '../../data/lessonRegistry';
 import { CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest';
-import type { CurriculumTrackId, LessonSpec } from '../../types/workbench';
+import type {
+  CurriculumGateSnapshot,
+  CurriculumTrackId,
+  LessonSpec,
+} from '../../types/workbench';
 
 interface CoursesTabProps {
   lesson: LessonSpec;
   lessons: LessonSpec[];
   completedLessons: number[];
+  gateSnapshot: CurriculumGateSnapshot;
   completedTaskIds: string[];
   staleTaskIds?: string[];
   modifiedLessonIds?: ReadonlySet<number>;
   errorCountsByLesson: Record<number, Record<string, number>>;
   onSelectLessonFromList: (lessonId: number) => void;
   onPrefetchLesson?: (lessonId: number) => void;
-  onToggleLessonComplete: (lessonId: number) => void;
   onOpenMastery: () => void;
   onOpenWhatsNew?: () => void;
 }
@@ -49,13 +60,13 @@ export const CoursesTab = memo(function CoursesTab({
   lesson,
   lessons,
   completedLessons,
+  gateSnapshot,
   completedTaskIds,
   staleTaskIds = [],
   modifiedLessonIds,
   errorCountsByLesson,
   onSelectLessonFromList,
   onPrefetchLesson,
-  onToggleLessonComplete,
   onOpenMastery,
   onOpenWhatsNew,
 }: CoursesTabProps) {
@@ -85,9 +96,16 @@ export const CoursesTab = memo(function CoursesTab({
   const courseProgressPct =
     lessons.length > 0 ? Math.round((completedLessons.length / lessons.length) * 100) : 0;
 
+  const unlockedSet = useMemo(
+    () => new Set(gateSnapshot.unlockedLessonIds),
+    [gateSnapshot.unlockedLessonIds]
+  );
+
   const nextIncompleteLesson = useMemo(
-    () => lessons.find((item) => !completedLessons.includes(item.id)) ?? null,
-    [lessons, completedLessons]
+    () =>
+      lessons.find((item) => unlockedSet.has(item.id) && !completedLessons.includes(item.id)) ??
+      null,
+    [lessons, completedLessons, unlockedSet]
   );
 
   const trackSections = useMemo<TrackSectionMeta[]>(() => {
@@ -119,40 +137,91 @@ export const CoursesTab = memo(function CoursesTab({
 
   const renderLessonCard = (item: LessonSpec) => {
     const isActive = item.id === lesson.id;
+    const gateStatus = gateSnapshot.byLessonId[item.id];
+    const isUnlocked = gateStatus ? gateStatus.isUnlocked : item.id === 1;
     const staleStepsInLesson = item.miniTasks.filter((t) => staleTaskIds.includes(t.id));
-    const needsReverify = staleStepsInLesson.length > 0;
-    const isDone = !needsReverify && completedLessons.includes(item.id);
-    const doneSteps = item.miniTasks.filter(
-      (t) => completedTaskIds.includes(t.id) && !staleTaskIds.includes(t.id)
-    ).length;
+    const needsReverify = isUnlocked && staleStepsInLesson.length > 0;
+    const isDone = isUnlocked && !needsReverify && Boolean(gateStatus?.gatePassed);
+    const doneSteps = gateStatus?.verifiedTaskCount ?? 0;
     const isModified = Boolean(modifiedLessonIds?.has(item.id));
     const topErrorEntry = Object.entries(errorCountsByLesson[item.id] ?? {})
       .filter(([, count]) => count > 0)
       .sort((a, b) => b[1] - a[1])[0];
 
+    if (!isUnlocked) {
+      return (
+        <div
+          key={item.id}
+          data-testid={`course-card-${item.id}`}
+          data-locked="true"
+          data-reverify="false"
+          className="rounded-md border border-[#23262F] bg-[#14161B] opacity-75"
+        >
+          <button
+            type="button"
+            disabled
+            aria-label={`Lesson ${item.id}: ${item.title} (Locked). ${gateStatus?.unlockRequirementSummary ?? 'Complete previous lesson Mastery Gate to unlock.'}`}
+            className="w-full text-left p-3.5 cursor-not-allowed"
+          >
+            <div className="flex items-center justify-between gap-2 text-[11px] font-mono mb-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[#6B7280] tabular-nums">{formatLessonIndex(item.id)}</span>
+                <span className="text-[#6B7280] truncate">
+                  {item.sections[0]?.startsWith('§')
+                    ? `Ref ${item.sections.join(', ')}`
+                    : item.sections.join(', ')}
+                </span>
+              </div>
+              <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-[#8B92A0] shrink-0">
+                <Lock className="w-3 h-3 text-amber-400/80 shrink-0" aria-hidden="true" />
+                <span>Locked</span>
+              </span>
+            </div>
+
+            <div className="text-[14px] font-semibold text-[#9CA3AF] leading-snug">
+              {item.title}
+            </div>
+
+            <p className="mt-1.5 text-xs leading-relaxed text-[#7C8393] line-clamp-2">
+              {item.summary}
+            </p>
+
+            <div className="mt-2.5 pt-2 border-t border-[#1F222A] flex items-center justify-between gap-2 text-[11px] font-mono text-amber-300/85">
+              <span className="truncate">
+                {gateStatus?.unlockRequirementSummary ?? 'Complete prior Mastery Gate to unlock'}
+              </span>
+            </div>
+          </button>
+        </div>
+      );
+    }
+
     return (
       <div
         key={item.id}
         data-testid={`course-card-${item.id}`}
+        data-locked="false"
         data-reverify={needsReverify ? 'true' : 'false'}
         className={`rounded-md border transition-colors ${
           isActive
             ? 'bg-[#20242D] border-[#E05A2B]/65'
             : needsReverify
               ? 'bg-[#1D1915] border-amber-500/45 hover:bg-[#231E18] hover:border-amber-400/60'
-              : 'bg-[#1A1C22] border-[#292D36] hover:bg-[#1E2129] hover:border-[#3A404F]'
+              : isDone
+                ? 'bg-[#171E1B] border-emerald-500/35 hover:border-emerald-400/55'
+                : 'bg-[#1A1C22] border-[#292D36] hover:bg-[#1E2129] hover:border-[#3A404F]'
         }`}
       >
-        <div className="flex items-start gap-1">
-          <button
-            type="button"
-            aria-current={isActive ? 'page' : undefined}
-            onClick={() => onSelectLessonFromList(item.id)}
-            onPointerEnter={() => onPrefetchLesson?.(item.id)}
-            onFocus={() => onPrefetchLesson?.(item.id)}
-            className="flex-1 min-w-0 text-left p-3.5 pr-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded-l-md"
-          >
-            <div className="flex items-center gap-2 text-[11px] font-mono mb-1 flex-wrap">
+        <button
+          type="button"
+          aria-current={isActive ? 'page' : undefined}
+          onClick={() => onSelectLessonFromList(item.id)}
+          onPointerEnter={() => onPrefetchLesson?.(item.id)}
+          onFocus={() => onPrefetchLesson?.(item.id)}
+          className="w-full min-w-0 text-left p-3.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded-md"
+        >
+          <div className="flex items-center justify-between gap-2 text-[11px] font-mono mb-1">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
               <span className="text-[#E05A2B] tabular-nums">{formatLessonIndex(item.id)}</span>
               <span className="text-[#8B92A0] truncate">
                 {item.sections[0]?.startsWith('§')
@@ -164,7 +233,7 @@ export const CoursesTab = memo(function CoursesTab({
                   <span aria-hidden="true" className="text-[#525866]">
                     ·
                   </span>
-                  <span className="text-amber-300 font-semibold">Re-verify v3</span>
+                  <span className="text-amber-300 font-semibold">Re-verify</span>
                 </>
               )}
               {isActive && (
@@ -185,73 +254,63 @@ export const CoursesTab = memo(function CoursesTab({
               )}
             </div>
 
-            <div className="text-[14px] font-semibold text-[#F3F4F6] leading-snug">
-              {item.title}
-            </div>
+            {needsReverify ? (
+              <RotateCcw className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+            ) : isDone ? (
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            ) : (
+              <ShieldCheck className="w-4 h-4 text-[#E05A2B]/80 shrink-0" aria-hidden="true" />
+            )}
+          </div>
 
-            <p className="mt-1.5 text-xs leading-relaxed text-[#9CA3AF] line-clamp-2">
-              {item.summary}
-            </p>
+          <div className="text-[14px] font-semibold text-[#F3F4F6] leading-snug">
+            {item.title}
+          </div>
 
-            <div className="mt-2.5 pt-2 border-t border-[#252933] flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className={
-                    needsReverify
-                      ? 'text-amber-300'
+          <p className="mt-1.5 text-xs leading-relaxed text-[#9CA3AF] line-clamp-2">
+            {item.summary}
+          </p>
+
+          <div className="mt-2.5 pt-2 border-t border-[#252933] flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className={
+                  needsReverify
+                    ? 'text-amber-300'
+                    : isDone
+                      ? 'text-emerald-400'
                       : doneSteps === item.miniTasks.length
-                        ? 'text-emerald-400'
+                        ? 'text-sky-300'
                         : 'text-[#8B92A0]'
-                  }
-                >
-                  {doneSteps}/{item.miniTasks.length} steps
-                </span>
-                {topErrorEntry && (
-                  <span className="text-[#F3A683] truncate">
-                    · {topErrorEntry[0]} ×{topErrorEntry[1]}
-                  </span>
-                )}
-              </div>
-              <span className="text-[#C4C9D4] flex items-center gap-1 shrink-0">
-                <span>
-                  {needsReverify ? 'Re-verify' : isActive ? 'Open lesson' : 'Start lesson'}
-                </span>
-                <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                }
+              >
+                {doneSteps}/{item.miniTasks.length} steps
+                {isDone
+                  ? ' · Gate passed'
+                  : doneSteps === item.miniTasks.length
+                    ? ' · Gate pending'
+                    : ''}
               </span>
-            </div>
-          </button>
-
-          {needsReverify ? (
-            <button
-              type="button"
-              onClick={() => onSelectLessonFromList(item.id)}
-              aria-label={`Open Lesson ${item.id} (${item.shortLabel}) to re-verify updated v3 step with rustc`}
-              title={`Updated in v3 — compile Step ${staleStepsInLesson[0].stepNumber} with rustc to restore completion`}
-              className="mt-3 mr-2.5 p-1.5 rounded-[4px] text-amber-400 hover:text-amber-200 hover:bg-amber-500/15 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-            >
-              <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onToggleLessonComplete(item.id)}
-              aria-pressed={isDone}
-              aria-label={
-                isDone
-                  ? `Mark Lesson ${item.id} (${item.shortLabel}) incomplete`
-                  : `Mark Lesson ${item.id} (${item.shortLabel}) complete`
-              }
-              title={isDone ? 'Mark incomplete' : 'Mark complete'}
-              className="mt-3 mr-2.5 p-1.5 rounded-[4px] text-[#525866] hover:text-emerald-400 hover:bg-[#252933] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-            >
-              {isDone ? (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-              ) : (
-                <Circle className="w-4 h-4" aria-hidden="true" />
+              {topErrorEntry && (
+                <span className="text-[#F3A683] truncate">
+                  · {topErrorEntry[0]} ×{topErrorEntry[1]}
+                </span>
               )}
-            </button>
-          )}
-        </div>
+            </div>
+            <span className="text-[#C4C9D4] flex items-center gap-1 shrink-0">
+              <span>
+                {needsReverify
+                  ? 'Re-verify'
+                  : isActive
+                    ? 'Open lesson'
+                    : isDone
+                      ? 'Review'
+                      : 'Continue'}
+              </span>
+              <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+            </span>
+          </div>
+        </button>
       </div>
     );
   };
@@ -276,7 +335,7 @@ export const CoursesTab = memo(function CoursesTab({
                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-mono text-[#F38C63] bg-[#E05A2B]/10 hover:bg-[#E05A2B]/20 border border-[#E05A2B]/30 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
               >
                 <Sparkles className="w-3 h-3" aria-hidden="true" />
-                <span>What&apos;s new in v3</span>
+                <span>What&apos;s new in v4</span>
               </button>
             )}
             <span className="text-[11px] font-mono tabular-nums text-[#9CA3AF]">
@@ -293,8 +352,8 @@ export const CoursesTab = memo(function CoursesTab({
             Rust Types, Operators, Bit Representation &amp; IEEE 754 Floats
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-[#9CA3AF]">
-            Progress through Core Types (Track I), Expressions &amp; Bit Foundations (Track II), and
-            IEEE 754-2019 Clause 3 floating-point formats (Track III) with real rustc feedback.
+            Sequential Mastery Gates: pass each lesson&apos;s rustc steps, deep mastery checks, and
+            cumulative 1–K synthesis to unlock the next lesson.
           </p>
         </div>
 
@@ -316,12 +375,13 @@ export const CoursesTab = memo(function CoursesTab({
           </div>
           <div className="flex items-center justify-between gap-x-3 gap-y-1 flex-wrap text-[11px] font-mono tabular-nums text-[#8B92A0]">
             <span>
-              {completedLessons.length}/{lessons.length} lessons completed
+              {completedLessons.length}/{lessons.length} verified ·{' '}
+              {gateSnapshot.unlockedLessonIds.length}/{lessons.length} unlocked
               {staleLessonCount > 0 && (
                 <span className="text-amber-300">
                   {' '}
                   · {staleLessonCount}{' '}
-                  {staleLessonCount === 1 ? 'lesson needs' : 'lessons need'} v3 re-verify
+                  {staleLessonCount === 1 ? 'lesson needs' : 'lessons need'} re-verify
                 </span>
               )}
             </span>

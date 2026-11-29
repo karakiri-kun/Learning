@@ -141,6 +141,14 @@ export function validateProgressBackup(rawJson: string):
         )
       : undefined;
 
+  const preSanitizedMasteryStats =
+    obj.masteryStats && typeof obj.masteryStats === 'object' && !Array.isArray(obj.masteryStats)
+      ? sanitizeMasteryStats(obj.masteryStats)
+      : undefined;
+  const preSanitizedAiPredictQuestions = Array.isArray(obj.aiPredictQuestions)
+    ? sanitizeStoredAiPredictQuestions(obj.aiPredictQuestions)
+    : undefined;
+
   const rawSnapshot: MigratableProgressSnapshot = {
     curriculumVersion:
       typeof obj.curriculumVersion === 'number' ? obj.curriculumVersion : undefined,
@@ -178,10 +186,8 @@ export function validateProgressBackup(rawJson: string):
     ),
     errorCountsByLesson: toNumericKeyedRecord<Record<string, number>>(obj.errorCountsByLesson),
     recentDrillTitlesByLesson: toNumericKeyedRecord<string[]>(obj.recentDrillTitlesByLesson),
-    masteryStats:
-      obj.masteryStats && typeof obj.masteryStats === 'object' && !Array.isArray(obj.masteryStats)
-        ? (obj.masteryStats as MasteryStats)
-        : undefined,
+    masteryStats: preSanitizedMasteryStats,
+    aiPredictQuestions: preSanitizedAiPredictQuestions,
   };
 
   const migrationOutcome = migrateProgressPayload(rawSnapshot);

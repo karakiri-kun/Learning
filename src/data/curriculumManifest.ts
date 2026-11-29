@@ -1,5 +1,6 @@
 import { DEFAULT_LESSONS } from './curriculum.ts';
 import type {
+  CurriculumGateSnapshot,
   CurriculumUpgradeRecommendation,
   CurriculumUpgradeReport,
   MasteryStats,
@@ -17,10 +18,14 @@ import type {
  *       Track III IEEE 754 L11–14), inserted bit-level bridge lessons at L9–10, shifted IEEE 754
  *       Clause 3 lessons 9–12 -> 11–14, added `let` shadowing to L1, streamlined L1/L8, and
  *       upgraded L9-T1 (nibble grouping), L9-T3 (`^` XOR vs power), and L11-T1 (ULP/quantum).
+ * - v4: Mandatory Deep Mastery Gates & Cumulative 1..K Synthesis progression — every lesson N >= 2
+ *       is locked until Lesson N-1 passes Guided rustc Steps + Lesson Deep Mastery (>= 80% skill,
+ *       Predict recall, rustc drill) + Combined 1..K Synthesis (>= 85% exam + combined drill for K >= 2).
+ *       Unverified completions from earlier versions are retracted while preserving all mastery metrics.
  */
-export const CURRICULUM_VERSION = 3;
+export const CURRICULUM_VERSION = 4;
 
-export const CURRICULUM_VERSION_LABEL = 'v3 · 3-Track Curriculum';
+export const CURRICULUM_VERSION_LABEL = 'v4 · Mandatory Mastery Gates';
 
 /**
  * Legacy v2 -> v3 numeric lesson ID shift map (when L9–10 bit foundations were inserted before IEEE 754).
@@ -179,12 +184,48 @@ export function reconcileUpgradeReportWithProgress(
     completedTaskIds: readonly string[];
     staleTaskIds: readonly string[];
     masteryStats: MasteryStats;
+    gateSnapshot?: CurriculumGateSnapshot;
   }
 ): ReconciledUpgradeReport {
   const completedTaskSet = new Set(state.completedTaskIds);
   const staleTaskSet = new Set(state.staleTaskIds);
 
   const resolved: ResolvedCurriculumUpgradeRecommendation[] = report.recommendations.map((rec) => {
+    if (rec.kind === 'mastery-gate') {
+      const gateStatus = state.gateSnapshot?.byLessonId[rec.lessonId];
+      if (gateStatus) {
+        const allCriteria = [
+          ...gateStatus.guidedCriteria,
+          ...gateStatus.lessonMasteryCriteria,
+          ...gateStatus.synthesisCriteria,
+        ];
+        const passedCount = allCriteria.filter((c) => c.passed).length;
+        const remainingCount = allCriteria.length - passedCount;
+        const verified = gateStatus.gatePassed;
+        const status: UpgradeItemStatus = verified
+          ? 'verified'
+          : passedCount > 0
+            ? 'in-progress'
+            : 'pending';
+        const progressLabel = verified
+          ? `Lesson ${rec.lessonId} Mastery Gate passed`
+          : `${passedCount}/${allCriteria.length} gate checks passed · ${remainingCount} remaining`;
+        return {
+          ...rec,
+          status,
+          verified,
+          progressLabel,
+        };
+      }
+      const done = state.completedLessons.includes(rec.lessonId);
+      return {
+        ...rec,
+        status: done ? 'verified' : 'pending',
+        verified: done,
+        progressLabel: done ? 'Mastery Gate passed' : 'Mastery Gate required',
+      };
+    }
+
     if ((rec.kind === 'redo-step' || rec.kind === 'review-concept') && rec.taskId) {
       const taskId = rec.taskId;
       const verified = isTaskCompilerVerifiedAtCurrentRevision(taskId, state);
@@ -296,7 +337,7 @@ export function buildWhatsNewCatalogReport(): CurriculumUpgradeReport {
     detectedAt: new Date().toISOString(),
     headline: `What's New in Curriculum ${CURRICULUM_VERSION_LABEL}`,
     summary:
-      'Reorganized into 3 clear tracks (Core Types, Ops & Bits, IEEE 754), added let shadowing to Lesson 1, inserted bit-level bridge Lessons 9–10, and upgraded Lesson 11 Step 1 to IEEE 754 §3.3 quantum ULP spacing.',
+      'v4 enforces Mandatory Deep Mastery Gates: each lesson requires rustc-verified steps, >= 80% skill mastery, Predict recall, and a rustc coding drill — plus Combined 1–K Synthesis (>= 85% exam + combined drill) from Lesson 2 onward to unlock the next lesson.',
     migratedLessonIds: [],
     recommendations,
     manualPreview: true,

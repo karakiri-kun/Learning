@@ -1,6 +1,7 @@
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../../data/masteryBank.ts';
 import { computeSkillMasteryScore, getWeakMasterySkills } from '../mastery/masteryModel.ts';
+import { evaluateCurriculumGates } from '../mastery/masteryGate.ts';
 import { computeNextBestAction, type NextBestAction } from '../learningCompass.ts';
 import { parseRustcStderr } from '../rustcParser.ts';
 import type {
@@ -85,6 +86,8 @@ export interface MentorLearnerSnapshot {
   } | null;
   completedLessonIds: number[];
   totalLessons: number;
+  maxUnlockedLessonId?: number;
+  lockedLessonCount?: number;
   completedTaskCount: number;
   totalTaskCount: number;
   independentTaskCount: number;
@@ -274,6 +277,14 @@ export function buildMentorLearnerSnapshot(params: {
     };
   }
 
+  const gateSnapshot = evaluateCurriculumGates({
+    lessons,
+    completedTaskIds,
+    staleTaskIds,
+    masteryStats,
+    now,
+  });
+
   const nextBestAction = computeNextBestAction({
     lessons,
     activeLessonId: activeLesson.id,
@@ -315,6 +326,8 @@ export function buildMentorLearnerSnapshot(params: {
       : null,
     completedLessonIds: [...completedLessons].sort((a, b) => a - b),
     totalLessons: lessons.length,
+    maxUnlockedLessonId: gateSnapshot.maxUnlockedLessonId,
+    lockedLessonCount: gateSnapshot.lockedLessonIds.length,
     completedTaskCount: completedTaskSet.size,
     totalTaskCount,
     independentTaskCount,

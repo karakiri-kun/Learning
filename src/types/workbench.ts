@@ -250,6 +250,27 @@ export interface TaskMasteryEvidence {
   verifiedRevision?: number;
 }
 
+export interface DrillPassRecord {
+  id: string;
+  mode: 'scratch-challenge' | 'fix-bug';
+  lessonIds: number[];
+  skillFocus: Exclude<DrillSkillFocus, 'auto'>;
+  difficulty?: DrillDifficulty;
+  passedAt: number;
+  compilerVerified: boolean;
+}
+
+export interface CumulativeSprintRecord {
+  id: string;
+  /** Lessons actually covered by questions in this Sprint or Training Camp session. */
+  lessonIds: number[];
+  accuracyPct: number;
+  correctCount: number;
+  totalCount: number;
+  source: 'sprint' | 'camp';
+  passedAt: number;
+}
+
 export interface MasteryStats {
   totalAnswered: number;
   totalCorrect: number;
@@ -265,6 +286,10 @@ export interface MasteryStats {
   passedQuestionIds?: string[];
   /** Distinct AI drills verified as passing (`mode:title`). */
   solvedDrillIds?: string[];
+  /** Structured per-drill pass records capturing lesson scope & rustc verification for Mastery Gates. */
+  drillPassHistory?: DrillPassRecord[];
+  /** Structured multi-lesson Sprint / Training Camp exam records for Cumulative Synthesis Gates. */
+  cumulativeSprintHistory?: CumulativeSprintRecord[];
   /** Per-guided-task completion evidence distinguishing independent recall from hints/manual toggles. */
   taskMastery?: Record<string, TaskMasteryEvidence>;
 }
@@ -275,6 +300,74 @@ export interface MasteryNavigationRequest {
   lessonIds?: number[];
   skillFocus?: DrillSkillFocus;
   missedOnly?: boolean;
+  /** When true, highlights and pre-configures Combined 1..K Synthesis mode in Sprint or Drills. */
+  synthesisUpToLessonId?: number;
+}
+
+export interface MasteryGateCriterion {
+  id: string;
+  label: string;
+  detail: string;
+  passed: boolean;
+  currentText: string;
+  targetText: string;
+  actionKind?:
+    | 'load-task'
+    | 'review-missed'
+    | 'lesson-predict'
+    | 'lesson-drill'
+    | 'synthesis-sprint'
+    | 'synthesis-drill';
+  actionLabel?: string;
+  taskId?: string;
+}
+
+export interface LessonMasteryGateStatus {
+  lessonId: number;
+  isUnlocked: boolean;
+  /** Stage A: all 3 guided mini-tasks verified by rustc at current revision (no manual bypass). */
+  guidedTasksPassed: boolean;
+  verifiedTaskCount: number;
+  totalTaskCount: number;
+  /** Stage B: Lesson K deep mastery (recall, primary skill >= 80%, coding drill, 0 missed). */
+  lessonMasteryPassed: boolean;
+  /** Stage C: Combined 1..K synthesis (required for K >= 2; automatically satisfied for K === 1). */
+  requiresSynthesis: boolean;
+  synthesisPassed: boolean;
+  /** True when Stage A + Stage B + (Stage C if K >= 2) are all satisfied -> lesson verified complete & unlocks K+1. */
+  gatePassed: boolean;
+  primarySkill: Exclude<DrillSkillFocus, 'auto'>;
+  primarySkillPct: number;
+  primarySkillStale: boolean;
+  passedPredictCount: number;
+  requiredPredictCount: number;
+  unresolvedLessonMissCount: number;
+  lessonDrillCount: number;
+  requiredLessonDrillCount: number;
+  /** Stage C (1..K) cumulative synthesis metrics */
+  synthesisBestSprintPct: number | null;
+  synthesisSprintPassed: boolean;
+  synthesisCombinedDrillCount: number;
+  synthesisUnresolvedMissCount: number;
+  /** Actionable itemized criteria split by stage for transparent UI rendering. */
+  guidedCriteria: MasteryGateCriterion[];
+  lessonMasteryCriteria: MasteryGateCriterion[];
+  synthesisCriteria: MasteryGateCriterion[];
+  /** Concise single-line reason shown on locked downstream lessons. */
+  unlockRequirementSummary: string;
+}
+
+export interface CurriculumGateSnapshot {
+  /** Highest lesson ID currently unlocked (always >= 1). */
+  maxUnlockedLessonId: number;
+  /** Ordered list of unlocked lesson IDs (contiguous 1..maxUnlockedLessonId). */
+  unlockedLessonIds: number[];
+  /** Ordered list of locked lesson IDs ((maxUnlockedLessonId + 1)..14). */
+  lockedLessonIds: number[];
+  /** Contiguous verified completed lessons under the Mastery Gate Standard. */
+  verifiedCompletedLessons: number[];
+  /** Per-lesson detailed gate evaluation keyed by lessonId. */
+  byLessonId: Record<number, LessonMasteryGateStatus>;
 }
 
 export interface DrillVerificationHarness {
@@ -383,7 +476,8 @@ export interface QuickErrorCard {
 export type CurriculumUpgradeActionKind =
   | 'redo-step'
   | 'review-concept'
-  | 'new-lesson';
+  | 'new-lesson'
+  | 'mastery-gate';
 
 export interface CurriculumUpgradeRecommendation {
   id: string;
@@ -403,6 +497,10 @@ export interface CurriculumUpgradeReport {
   headline: string;
   summary: string;
   migratedLessonIds: number[];
+  /** Lessons whose previous-version completion was retracted until verified under the v4 Mastery Gate Standard. */
+  retractedLessonIds?: number[];
+  /** Previous active lesson ID before v4 lockout clamped the learner back to their active gate. */
+  retractedFromLessonId?: number;
   recommendations: CurriculumUpgradeRecommendation[];
   manualPreview?: boolean;
 }

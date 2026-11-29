@@ -15,6 +15,7 @@ interface PredictTabProps {
   isActive: boolean;
   activeLesson: LessonSpec;
   lessons: LessonSpec[];
+  unlockedLessonIds?: number[];
   completedLessons?: number[];
   errorCountsByLesson?: Record<number, Record<string, number>>;
   allQuestions: PredictQuestion[];
@@ -36,6 +37,7 @@ export const PredictTab = memo(function PredictTab({
   isActive,
   activeLesson,
   lessons,
+  unlockedLessonIds,
   completedLessons = [],
   errorCountsByLesson = {},
   allQuestions,
@@ -51,6 +53,7 @@ export const PredictTab = memo(function PredictTab({
     isActive,
     activeLesson,
     lessons,
+    unlockedLessonIds,
     completedLessons,
     errorCountsByLesson,
     allQuestions,
@@ -67,6 +70,7 @@ export const PredictTab = memo(function PredictTab({
     <div className="space-y-3.5" hidden={!isActive}>
       <PredictFilterBar
         lessons={lessons}
+        unlockedLessonIds={unlockedLessonIds}
         filteredCount={session.filteredQuestions.length}
         predictLessonIds={session.predictLessonIds}
         multiSelectLessons={session.multiSelectLessons}

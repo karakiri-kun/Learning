@@ -962,10 +962,10 @@ test('quirkCache, shouldVerifyQuirkWithRustc, coalesceTutorJob, clampPlaygroundO
   );
   assert.equal(validBackup.ok, true);
   if (validBackup.ok) {
-    assert.deepEqual(validBackup.data.completedLessons, [2]);
+    assert.deepEqual(validBackup.data.completedLessons, []);
     assert.deepEqual(validBackup.data.completedTaskIds, ['l1-t1']);
     assert.deepEqual(validBackup.data.staleTaskIds, ['l1-t3']);
-    assert.equal(validBackup.data.activeLessonId, 2);
+    assert.equal(validBackup.data.activeLessonId, 1);
   }
 
   const badBackup = validateProgressBackup(JSON.stringify({ schema: 'wrong' }));
@@ -1560,8 +1560,19 @@ test('progressState pure helpers toggle target lessons cleanly, compute task/les
     passedTaskId: lesson1.miniTasks[2].id,
   });
   assert.deepEqual(step3Res.nextTaskIds, ['l1-t1', 'l1-t2', 'l1-t3']);
-  assert.deepEqual(step3Res.nextCompletedLessons, [1]);
-  assert.equal(step3Res.lessonNewlyCompleted, true);
+  // Guided steps alone no longer mark lesson completed without Mastery Gate proof
+  assert.deepEqual(step3Res.nextCompletedLessons, []);
+  assert.equal(step3Res.lessonNewlyCompleted, false);
+
+  const step3GatedRes = computeTaskAndLessonCompletion({
+    completedTaskIds: ['l1-t1', 'l1-t2'],
+    completedLessons: [],
+    activeLesson: lesson1,
+    passedTaskId: lesson1.miniTasks[2].id,
+    gatePassed: true,
+  });
+  assert.deepEqual(step3GatedRes.nextCompletedLessons, [1]);
+  assert.equal(step3GatedRes.lessonNewlyCompleted, true);
 
   // normalizeImportedBackupState resets active drills, error counts, and recent titles when absent in older backups
   const normalized = normalizeImportedBackupState(

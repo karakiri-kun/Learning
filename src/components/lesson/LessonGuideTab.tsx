@@ -13,10 +13,17 @@ import {
   buildTaskConceptualNudge,
   type NextBestAction,
 } from '../../utils/learningCompass';
-import type { LessonSpec, MasteryStats, MiniTask } from '../../types/workbench';
+import type {
+  LessonMasteryGateStatus,
+  LessonSpec,
+  MasteryStats,
+  MiniTask,
+} from '../../types/workbench';
+import { LessonMasteryGateCard } from './LessonMasteryGateCard';
 
 interface LessonGuideTabProps {
   lesson: LessonSpec;
+  gateStatus?: LessonMasteryGateStatus;
   completedTaskIds: string[];
   staleTaskIds?: string[];
   activeTaskId: string | null;
@@ -30,15 +37,19 @@ interface LessonGuideTabProps {
   onLoadStarterClick: () => void;
   onLoadTaskClick: (task: MiniTask) => void;
   onPrefetchCode?: (code: string) => void;
-  onToggleTaskComplete: (taskId: string) => void;
   onSyntaxHintRevealed?: (taskId: string) => void;
   onOpenFullGlossary: () => void;
-  onVerifyLessonMastery?: () => void;
+  onStartLessonMasteryPredict?: (lessonId: number) => void;
+  onStartLessonMasteryDrill?: (lessonId: number) => void;
+  onStartSynthesisSprint?: (upToLessonId: number) => void;
+  onStartSynthesisDrill?: (upToLessonId: number) => void;
+  onReviewMissedQueue?: () => void;
   onNextLesson: () => void;
 }
 
 export const LessonGuideTab = memo(function LessonGuideTab({
   lesson,
+  gateStatus,
   completedTaskIds,
   staleTaskIds = [],
   activeTaskId,
@@ -52,10 +63,13 @@ export const LessonGuideTab = memo(function LessonGuideTab({
   onLoadStarterClick,
   onLoadTaskClick,
   onPrefetchCode,
-  onToggleTaskComplete,
   onSyntaxHintRevealed,
   onOpenFullGlossary,
-  onVerifyLessonMastery,
+  onStartLessonMasteryPredict,
+  onStartLessonMasteryDrill,
+  onStartSynthesisSprint,
+  onStartSynthesisDrill,
+  onReviewMissedQueue,
   onNextLesson,
 }: LessonGuideTabProps) {
   const [selectedPieceIndex, setSelectedPieceIndex] = useState<number>(0);
@@ -349,30 +363,28 @@ export const LessonGuideTab = memo(function LessonGuideTab({
 
                   {isStale ? (
                     <span
-                      title="Compile & pass this updated v3 step with rustc — manual check-off is locked"
-                      aria-label={`"${task.title}" requires rustc verification for v3 update`}
+                      title="Compile & pass this updated step with rustc — manual check-off is locked"
+                      aria-label={`"${task.title}" requires rustc verification`}
                       className="p-1 text-amber-400/90 shrink-0 rounded"
                     >
                       <Lock className="w-4 h-4" aria-hidden="true" />
                     </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onToggleTaskComplete(task.id)}
-                      aria-label={
-                        isDone
-                          ? `Mark "${task.title}" incomplete`
-                          : `Mark "${task.title}" complete`
-                      }
-                      aria-pressed={isDone}
-                      className="p-1 text-[#9CA3AF] hover:text-emerald-400 transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded"
+                  ) : isDone && evidence && evidence.independence !== 'manual' ? (
+                    <span
+                      title="Verified with rustc"
+                      aria-label={`"${task.title}" verified with rustc`}
+                      className="p-1 text-emerald-400 shrink-0 rounded"
                     >
-                      {isDone ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                      ) : (
-                        <Circle className="w-4 h-4" />
-                      )}
-                    </button>
+                      <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <span
+                      title="Compile and pass this step with rustc to verify"
+                      aria-label={`"${task.title}" awaiting rustc pass`}
+                      className="p-1 text-[#525866] shrink-0 rounded"
+                    >
+                      <Circle className="w-4 h-4" aria-hidden="true" />
+                    </span>
                   )}
                 </div>
 
@@ -492,38 +504,21 @@ export const LessonGuideTab = memo(function LessonGuideTab({
         </p>
       </section>
 
-      {/* Step 3 -> Mastery Verification Bridge + Next Lesson Progression */}
-      <div className="pt-2 border-t border-[#24272E] space-y-2">
-        {onVerifyLessonMastery && (
-          <button
-            type="button"
-            onClick={onVerifyLessonMastery}
-            className={`w-full px-3.5 py-2.5 text-xs font-semibold rounded-md transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#F38C63] ${
-              completedInLesson === lesson.miniTasks.length
-                ? 'text-white bg-[#E05A2B] hover:bg-[#EB6A3D]'
-                : 'text-[#F3F4F6] bg-[#1E222B] hover:bg-[#272C38] border border-[#323745]'
-            }`}
-          >
-            <span>
-              {completedInLesson === lesson.miniTasks.length
-                ? `Verify Lesson ${lesson.id} Mastery (Predict rustc)`
-                : `Test Lesson ${lesson.id} Recall in Mastery`}
-            </span>
-            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-          </button>
-        )}
-
-        {nextLessonLabel && (
-          <button
-            type="button"
-            onClick={onNextLesson}
-            className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#F3F4F6] bg-[#20242D] hover:bg-[#2A2F3B] border border-[#323745] rounded-md transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-          >
-            <span>Continue to {nextLessonLabel}</span>
-            <ArrowRight className="w-4 h-4 text-[#E05A2B] shrink-0" aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      {/* Stage 5: Mandatory Mastery Gate & Progressive Unlock Standard */}
+      {gateStatus && (
+        <LessonMasteryGateCard
+          lesson={lesson}
+          gateStatus={gateStatus}
+          nextLessonLabel={nextLessonLabel}
+          onLoadTaskClick={onLoadTaskClick}
+          onStartLessonMasteryPredict={(lid) => onStartLessonMasteryPredict?.(lid)}
+          onStartLessonMasteryDrill={(lid) => onStartLessonMasteryDrill?.(lid)}
+          onStartSynthesisSprint={(upTo) => onStartSynthesisSprint?.(upTo)}
+          onStartSynthesisDrill={(upTo) => onStartSynthesisDrill?.(upTo)}
+          onReviewMissedQueue={() => onReviewMissedQueue?.()}
+          onNextLesson={onNextLesson}
+        />
+      )}
     </>
   );
 });

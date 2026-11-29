@@ -47,6 +47,7 @@ export interface UsePredictSessionOptions {
   isActive: boolean;
   activeLesson: LessonSpec;
   lessons: LessonSpec[];
+  unlockedLessonIds?: number[];
   completedLessons: number[];
   errorCountsByLesson: Record<number, Record<string, number>>;
   allQuestions: PredictQuestion[];
@@ -68,6 +69,7 @@ export function usePredictSession({
   isActive,
   activeLesson,
   lessons,
+  unlockedLessonIds,
   completedLessons,
   errorCountsByLesson,
   allQuestions,
@@ -210,16 +212,32 @@ export function usePredictSession({
     });
   }, []);
 
+  const unlockedList = useMemo(
+    () =>
+      unlockedLessonIds && unlockedLessonIds.length > 0
+        ? unlockedLessonIds
+        : lessons.map((l) => l.id),
+    [unlockedLessonIds, lessons]
+  );
+  const unlockedSet = useMemo(() => new Set(unlockedList), [unlockedList]);
+
+  const effectivePredictLessonIds = useMemo(() => {
+    if (missedOnly && predictLessonIds.length === 0) return [];
+    const safeExplicit = predictLessonIds.filter((id) => unlockedSet.has(id));
+    if (safeExplicit.length > 0) return safeExplicit;
+    return unlockedList.length < lessons.length ? unlockedList : [];
+  }, [missedOnly, predictLessonIds, unlockedSet, unlockedList, lessons.length]);
+
   const filteredQuestions = useMemo(() => {
     const matched = filterPredictQuestions(allQuestions, {
-      lessonIds: predictLessonIds,
+      lessonIds: effectivePredictLessonIds,
       difficulty: predictDifficulty,
       skillFocus: predictSkill,
       missedOnly,
       missedIds: stats.missedQuestionIds,
     });
     return rankPredictQuestions(matched, {
-      lessonIds: predictLessonIds,
+      lessonIds: effectivePredictLessonIds,
       activeLessonId: activeLesson.id,
       missedIds: stats.missedQuestionIds,
       missedProgress: stats.missedProgress,
@@ -229,7 +247,7 @@ export function usePredictSession({
     });
   }, [
     allQuestions,
-    predictLessonIds,
+    effectivePredictLessonIds,
     predictDifficulty,
     predictSkill,
     missedOnly,
@@ -244,23 +262,23 @@ export function usePredictSession({
   const availablePredictSkills = useMemo(
     () =>
       getAvailableSkillsForScope(allQuestions, {
-        lessonIds: predictLessonIds,
+        lessonIds: effectivePredictLessonIds,
         difficulty: predictDifficulty,
         missedOnly,
         missedIds: stats.missedQuestionIds,
       }),
-    [allQuestions, predictLessonIds, predictDifficulty, missedOnly, stats.missedQuestionIds]
+    [allQuestions, effectivePredictLessonIds, predictDifficulty, missedOnly, stats.missedQuestionIds]
   );
 
   const availablePredictTiers = useMemo(
     () =>
       getAvailableTiersForScope(allQuestions, {
-        lessonIds: predictLessonIds,
+        lessonIds: effectivePredictLessonIds,
         skillFocus: predictSkill,
         missedOnly,
         missedIds: stats.missedQuestionIds,
       }),
-    [allQuestions, predictLessonIds, predictSkill, missedOnly, stats.missedQuestionIds]
+    [allQuestions, effectivePredictLessonIds, predictSkill, missedOnly, stats.missedQuestionIds]
   );
 
   const predictTierOptions = useMemo<DarkSelectOption<DrillDifficulty | 'all'>[]>(
@@ -287,7 +305,7 @@ export function usePredictSession({
 
   const predictSkillOptions = useMemo<DarkSelectOption<DrillSkillFocus>[]>(() => {
     const allCount = filterPredictQuestions(allQuestions, {
-      lessonIds: predictLessonIds,
+      lessonIds: effectivePredictLessonIds,
       difficulty: predictDifficulty,
       missedOnly,
       missedIds: stats.missedQuestionIds,
@@ -323,6 +341,7 @@ export function usePredictSession({
   }, [
     allQuestions,
     availablePredictSkills,
+    effectivePredictLessonIds,
     lessons.length,
     missedOnly,
     predictDifficulty,
@@ -397,6 +416,7 @@ export function usePredictSession({
   );
 
   const handleTogglePredictLesson = (id: number) => {
+    if (!unlockedSet.has(id)) return;
     if (multiSelectLessons) {
       const next = predictLessonIds.includes(id)
         ? predictLessonIds.filter((item) => item !== id)
@@ -467,17 +487,22 @@ export function usePredictSession({
           filterSkill: predictSkill,
           filterDifficulty: predictDifficulty,
         });
-        const bgConfig: DrillConfig = justMissedQuestion
+        const rawBgConfig: DrillConfig = justMissedQuestion
           ? {
               lessonIds:
-                predictLessonIds.length > 0
-                  ? predictLessonIds
+                effectivePredictLessonIds.length > 0
+                  ? effectivePredictLessonIds
                   : justMissedQuestion.lessons,
               difficulty: nextTarget.config.difficulty,
               skillFocus: justMissedQuestion.skillFocus,
               targetMisconception: justMissedQuestion.propertyTakeaway,
             }
           : nextTarget.config;
+        const safeBgLessons = rawBgConfig.lessonIds.filter((id) => unlockedSet.has(id));
+        const bgConfig: DrillConfig = {
+          ...rawBgConfig,
+          lessonIds: safeBgLessons.length > 0 ? safeBgLessons : [activeLesson.id],
+        };
         const previousTitles = allQuestions.map((q) => q.title).slice(0, 18);
         const { question } = await onGeneratePredictQuiz(bgConfig, previousTitles);
         if (question) {
@@ -494,6 +519,7 @@ export function usePredictSession({
       activeLesson.id,
       allQuestions,
       completedLessons,
+      effectivePredictLessonIds,
       errorCountsByLesson,
       isGeneratingQuiz,
       onAddAiQuestion,
@@ -501,6 +527,7 @@ export function usePredictSession({
       predictDifficulty,
       predictLessonIds,
       predictSkill,
+      unlockedSet,
     ]
   );
 
@@ -624,7 +651,12 @@ export function usePredictSession({
     if (isGeneratingQuiz) return;
     setIsGeneratingQuiz(true);
     setQuizGenError(null);
-    const quizConfig: DrillConfig = configOverride ?? adaptiveTarget.config;
+    const rawConfig: DrillConfig = configOverride ?? adaptiveTarget.config;
+    const safeLessons = rawConfig.lessonIds.filter((id) => unlockedSet.has(id));
+    const quizConfig: DrillConfig = {
+      ...rawConfig,
+      lessonIds: safeLessons.length > 0 ? safeLessons : [activeLesson.id],
+    };
     const previousTitles = allQuestions.map((q) => q.title).slice(0, 18);
     const { question, error } = await onGeneratePredictQuiz(quizConfig, previousTitles);
     setIsGeneratingQuiz(false);

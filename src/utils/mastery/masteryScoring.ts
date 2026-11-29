@@ -1,6 +1,8 @@
 import type {
   ActiveDrillContext,
+  CumulativeSprintRecord,
   DrillDifficulty,
+  DrillPassRecord,
   DrillSkillFocus,
   MasteryEvidenceModality,
   MasteryStats,
@@ -42,12 +44,45 @@ function hydrateRecentSamples(entry: SkillMasteryEntry): SkillOutcomeSample[] {
 export function recordDrillPassOutcome(
   stats: MasteryStats,
   drill: Pick<ActiveDrillContext, 'mode' | 'title' | 'lessonIds' | 'skillFocus' | 'difficulty'>,
-  now = Date.now()
+  now = Date.now(),
+  options: { compilerVerified?: boolean } = {}
 ): { stats: MasteryStats; newlyCredited: boolean; skill: Exclude<DrillSkillFocus, 'auto'> } {
   const drillId = buildSolvedDrillId(drill);
   const skill = resolveDrillSkillFocus(drill);
   const existingSolved = stats.solvedDrillIds ?? [];
+  const normalizedLessonIds = [
+    ...new Set(
+      (drill.lessonIds ?? []).filter(
+        (id): id is number => typeof id === 'number' && Number.isInteger(id) && id >= 1
+      )
+    ),
+  ].sort((a, b) => a - b);
+
+  const existingHistory = stats.drillPassHistory ?? [];
+  const alreadyRecordedInHistory = existingHistory.some((r) => r.id === drillId);
+  const compilerVerified = options.compilerVerified ?? true;
+
   if (existingSolved.includes(drillId)) {
+    // Backfill structured history entry if an older solvedDrillId is re-passed with explicit lesson scope
+    if (!alreadyRecordedInHistory && normalizedLessonIds.length > 0) {
+      const record: DrillPassRecord = {
+        id: drillId,
+        mode: drill.mode,
+        lessonIds: normalizedLessonIds,
+        skillFocus: skill,
+        ...(drill.difficulty ? { difficulty: drill.difficulty } : {}),
+        passedAt: now,
+        compilerVerified,
+      };
+      return {
+        newlyCredited: true,
+        skill,
+        stats: {
+          ...stats,
+          drillPassHistory: [...existingHistory, record].slice(-120),
+        },
+      };
+    }
     return { stats, newlyCredited: false, skill };
   }
 
@@ -65,12 +100,26 @@ export function recordDrillPassOutcome(
     ? prevDistinct
     : [...prevDistinct, itemKey].slice(-60);
 
+  const nextDrillRecord: DrillPassRecord = {
+    id: drillId,
+    mode: drill.mode,
+    lessonIds: normalizedLessonIds,
+    skillFocus: skill,
+    ...(drill.difficulty ? { difficulty: drill.difficulty } : {}),
+    passedAt: now,
+    compilerVerified,
+  };
+
   return {
     newlyCredited: true,
     skill,
     stats: {
       ...stats,
       solvedDrillIds: [...existingSolved, drillId].slice(-100),
+      drillPassHistory: [
+        ...existingHistory.filter((r) => r.id !== drillId),
+        nextDrillRecord,
+      ].slice(-120),
       bySkill: {
         ...stats.bySkill,
         [skill]: {
@@ -317,20 +366,54 @@ export function recordMasteryOutcome(
   };
 }
 
+export interface CompletedSprintScope {
+  lessonIds: number[];
+  source?: 'sprint' | 'camp';
+  now?: number;
+}
+
 /**
- * Pure immutable update to persistent MasteryStats when a Timed Mastery Sprint finishes.
+ * Pure immutable update to persistent MasteryStats when a Timed Mastery Sprint or Training Camp finishes.
  */
 export function recordCompletedSprint(
   stats: MasteryStats,
-  summary: SprintSummary
+  summary: SprintSummary,
+  scope?: CompletedSprintScope
 ): MasteryStats {
   const bestSprintPct =
     stats.bestSprintPct === null
       ? summary.accuracyPct
       : Math.max(stats.bestSprintPct, summary.accuracyPct);
+
+  const coveredLessons = scope
+    ? [
+        ...new Set(
+          scope.lessonIds.filter(
+            (id): id is number => typeof id === 'number' && Number.isInteger(id) && id >= 1
+          )
+        ),
+      ].sort((a, b) => a - b)
+    : [];
+
+  let nextCumulativeHistory = stats.cumulativeSprintHistory ?? [];
+  if (coveredLessons.length > 0 && summary.totalCount > 0) {
+    const passedAt = scope?.now ?? Date.now();
+    const record: CumulativeSprintRecord = {
+      id: `${scope?.source ?? 'sprint'}-${passedAt}-${coveredLessons.join('_')}`.slice(0, 80),
+      lessonIds: coveredLessons,
+      accuracyPct: Math.max(0, Math.min(100, Math.round(summary.accuracyPct))),
+      correctCount: Math.max(0, Math.floor(summary.correctCount)),
+      totalCount: Math.max(1, Math.floor(summary.totalCount)),
+      source: scope?.source ?? 'sprint',
+      passedAt,
+    };
+    nextCumulativeHistory = [...nextCumulativeHistory, record].slice(-80);
+  }
+
   return {
     ...stats,
     bestSprintPct,
     sprintsCompleted: stats.sprintsCompleted + 1,
+    cumulativeSprintHistory: nextCumulativeHistory,
   };
 }
