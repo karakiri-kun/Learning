@@ -334,37 +334,58 @@ export const DEFAULT_MENTOR_STREAM: MentorStreamContextValue = {
   mentorStatusText: '',
 };
 
-export function useShellState(): ShellStateValue {
-  return useRequiredSlice('useShellState', selectShellState);
-}
-export function useLessonPaneState(): LessonPaneStateValue {
-  return useRequiredSlice('useLessonPaneState', selectLessonPaneState);
-}
-export function useMasteryPaneState(): MasteryPaneStateValue {
-  return useRequiredSlice('useMasteryPaneState', selectMasteryPaneState);
-}
-export function useQuirkPaneState(): QuirkPaneStateValue {
-  return useRequiredSlice('useQuirkPaneState', selectQuirkPaneState);
-}
-export function useEditorPaneState(): EditorPaneStateValue {
-  return useRequiredSlice('useEditorPaneState', selectEditorPaneState);
-}
-export function useCoachOutputState(): CoachOutputStateValue {
-  return useRequiredSlice('useCoachOutputState', selectCoachOutputState);
-}
-export function useMentorDrawerState(): MentorDrawerStateValue {
-  return useRequiredSlice('useMentorDrawerState', selectMentorDrawerState);
-}
-export function useRulesModalState(): RulesModalStateValue {
-  return useRequiredSlice('useRulesModalState', selectRulesModalState);
+function createRequiredSliceHook<S extends object>(
+  hookName: string,
+  selector: (state: WorkbenchRootState) => S
+): () => S {
+  return function useSliceHook(): S {
+    return useRequiredSlice(hookName, selector);
+  };
 }
 
-export function useTutorStream(): TutorStreamContextValue {
-  return useOptionalSlice(selectTutorStream, DEFAULT_TUTOR_STREAM);
+function createOptionalSliceHook<S extends object>(
+  selector: (state: WorkbenchRootState) => S,
+  fallback: S
+): () => S {
+  return function useOptionalSliceHook(): S {
+    return useOptionalSlice(selector, fallback);
+  };
 }
-export function useQuirkStream(): QuirkStreamContextValue {
-  return useOptionalSlice(selectQuirkStream, DEFAULT_QUIRK_STREAM);
-}
-export function useMentorStream(): MentorStreamContextValue {
-  return useOptionalSlice(selectMentorStream, DEFAULT_MENTOR_STREAM);
-}
+
+export const useShellState = createRequiredSliceHook('useShellState', selectShellState);
+export const useLessonPaneState = createRequiredSliceHook(
+  'useLessonPaneState',
+  selectLessonPaneState
+);
+export const useMasteryPaneState = createRequiredSliceHook(
+  'useMasteryPaneState',
+  selectMasteryPaneState
+);
+export const useQuirkPaneState = createRequiredSliceHook(
+  'useQuirkPaneState',
+  selectQuirkPaneState
+);
+export const useEditorPaneState = createRequiredSliceHook(
+  'useEditorPaneState',
+  selectEditorPaneState
+);
+export const useCoachOutputState = createRequiredSliceHook(
+  'useCoachOutputState',
+  selectCoachOutputState
+);
+export const useMentorDrawerState = createRequiredSliceHook(
+  'useMentorDrawerState',
+  selectMentorDrawerState
+);
+export const useRulesModalState = createRequiredSliceHook(
+  'useRulesModalState',
+  selectRulesModalState
+);
+
+export const useTutorStream = createOptionalSliceHook(selectTutorStream, DEFAULT_TUTOR_STREAM);
+export const useQuirkStream = createOptionalSliceHook(selectQuirkStream, DEFAULT_QUIRK_STREAM);
+export const useMentorStream = createOptionalSliceHook(
+  selectMentorStream,
+  DEFAULT_MENTOR_STREAM
+);
+

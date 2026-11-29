@@ -10,17 +10,16 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react';
-import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/masteryBank';
+import { DIFFICULTY_META, MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../../data/masteryBank';
 import {
   buildCumulativeLessonRange,
   computeAdaptiveProblemTarget,
-  DEFAULT_MASTERY_STATS,
   DIFFICULTY_TIER_KEYS,
   isSkillRelevantToLessons,
   NON_AUTO_SKILL_KEYS,
   reconcileDrillConfigForLessons,
 } from '../../utils/masteryEngine';
-import { useTutorStream } from '../../context/WorkbenchContext';
+import { useMasteryPaneState, useTutorStream } from '../../context/WorkbenchContext';
 import { cleanStreamingPreview } from '../../utils/sseParser';
 import { DarkSelect, type DarkSelectOption } from '../DarkSelect';
 import { DrillResultCards } from './DrillResultCards';
@@ -37,26 +36,26 @@ import type {
   TutorResponse,
 } from '../../types/workbench';
 
-interface DrillLabTabProps {
+export interface DrillLabTabProps {
   isActive: boolean;
-  activeLesson: LessonSpec;
-  lessons: LessonSpec[];
+  activeLesson?: LessonSpec;
+  lessons?: LessonSpec[];
   unlockedLessonIds?: number[];
   maxUnlockedLessonId?: number;
   completedLessons?: number[];
   errorCountsByLesson?: Record<number, Record<string, number>>;
   allQuestions?: PredictQuestion[];
   stats?: MasteryStats;
-  drillConfig: DrillConfig;
-  isTutorLoading: boolean;
-  tutorLoadingMode: TutorMode | null;
-  tutorError: string | null;
-  drillResponse: TutorResponse | null;
-  drillCheckResult: TutorResponse | null;
-  activeDrill: ActiveDrillContext | null;
-  activeTaskSpec: ActiveTaskSpecContext | null;
-  onDrillConfigChange: (next: DrillConfig) => void;
-  onRunDrill: (
+  drillConfig?: DrillConfig;
+  isTutorLoading?: boolean;
+  tutorLoadingMode?: TutorMode | null;
+  tutorError?: string | null;
+  drillResponse?: TutorResponse | null;
+  drillCheckResult?: TutorResponse | null;
+  activeDrill?: ActiveDrillContext | null;
+  activeTaskSpec?: ActiveTaskSpecContext | null;
+  onDrillConfigChange?: (next: DrillConfig) => void;
+  onRunDrill?: (
     mode: 'scratch-challenge' | 'fix-bug' | 'check-code',
     configOverride?: DrillConfig
   ) => void;
@@ -65,35 +64,47 @@ interface DrillLabTabProps {
     config?: DrillConfig
   ) => void;
   onCancelTutor?: () => void;
-  onLoadDrillCode: (code: string, title: string, drillContext?: ActiveDrillContext) => void;
+  onLoadDrillCode?: (code: string, title: string, drillContext?: ActiveDrillContext) => void;
   onSelectActiveDrillPreview?: () => void;
 }
 
-export const DrillLabTab = memo(function DrillLabTab({
-  isActive,
-  activeLesson,
-  lessons,
-  unlockedLessonIds,
-  maxUnlockedLessonId,
-  completedLessons = [],
-  errorCountsByLesson = {},
-  allQuestions = [],
-  stats = DEFAULT_MASTERY_STATS,
-  drillConfig,
-  isTutorLoading,
-  tutorLoadingMode,
-  tutorError,
-  drillResponse,
-  drillCheckResult,
-  activeDrill,
-  activeTaskSpec,
-  onDrillConfigChange,
-  onRunDrill,
-  onPrefetchSingleDrill,
-  onCancelTutor,
-  onLoadDrillCode,
-  onSelectActiveDrillPreview,
-}: DrillLabTabProps) {
+export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
+  const pane = useMasteryPaneState();
+  const isActive = props.isActive;
+  const activeLesson = props.activeLesson ?? pane.activeLesson;
+  const lessons = props.lessons ?? pane.lessons;
+  const unlockedLessonIds = props.unlockedLessonIds ?? pane.gateSnapshot.unlockedLessonIds;
+  const maxUnlockedLessonId =
+    props.maxUnlockedLessonId ?? pane.gateSnapshot.maxUnlockedLessonId;
+  const completedLessons = props.completedLessons ?? pane.completedLessons;
+  const errorCountsByLesson = props.errorCountsByLesson ?? pane.errorCountsByLesson;
+  const stats = props.stats ?? pane.masteryStats;
+  const drillConfig = props.drillConfig ?? pane.drillConfig;
+  const isTutorLoading = props.isTutorLoading ?? pane.isTutorLoading;
+  const tutorLoadingMode =
+    props.tutorLoadingMode !== undefined ? props.tutorLoadingMode : pane.tutorLoadingMode;
+  const tutorError = props.tutorError !== undefined ? props.tutorError : pane.tutorError;
+  const drillResponse =
+    props.drillResponse !== undefined ? props.drillResponse : pane.drillResponse;
+  const drillCheckResult =
+    props.drillCheckResult !== undefined ? props.drillCheckResult : pane.drillCheckResult;
+  const activeDrill = props.activeDrill !== undefined ? props.activeDrill : pane.activeDrill;
+  const activeTaskSpec =
+    props.activeTaskSpec !== undefined ? props.activeTaskSpec : pane.activeTaskSpec;
+  const onDrillConfigChange = props.onDrillConfigChange ?? pane.onDrillConfigChange;
+  const onRunDrill = props.onRunDrill ?? pane.onRunDrill;
+  const onPrefetchSingleDrill = props.onPrefetchSingleDrill ?? pane.onPrefetchSingleDrill;
+  const onCancelTutor = props.onCancelTutor ?? pane.onCancelTutor;
+  const onLoadDrillCode = props.onLoadDrillCode ?? pane.onLoadDrillCode;
+  const onSelectActiveDrillPreview =
+    props.onSelectActiveDrillPreview ?? pane.onSelectActiveDrillPreview;
+
+  const fallbackAllQuestions = useMemo(
+    () => [...pane.aiPredictQuestions, ...MASTERY_PREDICT_BANK],
+    [pane.aiPredictQuestions]
+  );
+  const allQuestions = props.allQuestions ?? fallbackAllQuestions;
+
   const { streamingText, tutorStatusText } = useTutorStream();
   const liveStreamBody = useMemo(
     () => (isActive && streamingText ? cleanStreamingPreview(streamingText) : ''),
@@ -583,4 +594,3 @@ export const DrillLabTab = memo(function DrillLabTab({
     </div>
   );
 });
-

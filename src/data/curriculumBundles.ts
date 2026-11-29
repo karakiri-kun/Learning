@@ -1,10 +1,11 @@
 /**
  * Co-located Curriculum Bundle Registry (`CURRICULUM_BUNDLES`).
  *
- * Adding a new lesson module now registers its lessons, deterministic task verifiers,
- * and curated Predict-rustc mastery questions in ONE place — automatically wiring
- * `DEFAULT_LESSONS`, `BUILT_IN_TASK_VERIFIERS`, `MASTERY_PREDICT_BANK`,
- * `SKILL_FOCUS_META`, and curriculum integrity audits with zero duplicate lists.
+ * Adding a new lesson module registers its lessons, deterministic task verifiers,
+ * curated Predict-rustc mastery questions, and curated `rustc`-verified coding drills
+ * in ONE place — automatically wiring `DEFAULT_LESSONS`, `BUILT_IN_TASK_VERIFIERS`,
+ * `MASTERY_PREDICT_BANK`, `ALL_CURATED_CODING_DRILLS`, `SKILL_FOCUS_META`, and
+ * curriculum integrity audits with zero duplicate lists.
  */
 import type { LessonSpec, PredictQuestion } from '../types/workbench.ts';
 import type { MiniTaskVerifierFn } from '../utils/verifiers/helpers.ts';
@@ -22,17 +23,15 @@ import { COMPOUND_PREDICT_QUESTIONS } from './mastery/compoundQuestions.ts';
 import { OPERATOR_PREDICT_QUESTIONS } from './mastery/operatorQuestions.ts';
 import { IEEE754_PREDICT_QUESTIONS } from './mastery/ieee754Questions.ts';
 import {
-  ALL_CURATED_CODING_DRILLS,
+  COMPOUND_CURATED_DRILLS,
+  SCALAR_CURATED_DRILLS,
   type CampCuratedCodingDrill,
-} from './mastery/camp/campCuratedCodingDrills.ts';
-
-function drillsForLessons(lessons: readonly LessonSpec[]): readonly CampCuratedCodingDrill[] {
-  const ids = new Set(lessons.map((l) => l.id));
-  return ALL_CURATED_CODING_DRILLS.filter((d) => {
-    const maxId = Math.max(...d.lessons);
-    return ids.has(maxId);
-  });
-}
+} from './mastery/camp/scalarCompoundCuratedDrills.ts';
+import {
+  BITWISE_PRELIM_CURATED_DRILLS,
+  OPERATOR_CURATED_DRILLS,
+} from './mastery/camp/operatorBitwiseCuratedDrills.ts';
+import { IEEE754_CURATED_DRILLS } from './mastery/camp/ieee754CuratedDrills.ts';
 
 export interface CurriculumBundle {
   readonly id: string;
@@ -50,7 +49,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     lessons: SCALAR_LESSONS,
     verifiers: SCALAR_TASK_VERIFIERS,
     predictQuestions: SCALAR_PREDICT_QUESTIONS,
-    curatedDrills: drillsForLessons(SCALAR_LESSONS),
+    curatedDrills: SCALAR_CURATED_DRILLS,
   },
   {
     id: 'rust-compounds',
@@ -58,7 +57,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     lessons: COMPOUND_LESSONS,
     verifiers: COMPOUND_TASK_VERIFIERS,
     predictQuestions: COMPOUND_PREDICT_QUESTIONS,
-    curatedDrills: drillsForLessons(COMPOUND_LESSONS),
+    curatedDrills: COMPOUND_CURATED_DRILLS,
   },
   {
     id: 'rust-operators',
@@ -66,7 +65,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     lessons: OPERATOR_LESSONS,
     verifiers: OPERATOR_TASK_VERIFIERS,
     predictQuestions: OPERATOR_PREDICT_QUESTIONS,
-    curatedDrills: drillsForLessons(OPERATOR_LESSONS),
+    curatedDrills: OPERATOR_CURATED_DRILLS,
   },
   {
     id: 'bits-and-ieee754',
@@ -74,7 +73,6 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     lessons: [...IEEE754_PRELIM_LESSONS, ...IEEE754_LESSONS],
     verifiers: IEEE754_TASK_VERIFIERS,
     predictQuestions: IEEE754_PREDICT_QUESTIONS,
-    curatedDrills: drillsForLessons([...IEEE754_PRELIM_LESSONS, ...IEEE754_LESSONS]),
+    curatedDrills: [...BITWISE_PRELIM_CURATED_DRILLS, ...IEEE754_CURATED_DRILLS],
   },
 ];
-

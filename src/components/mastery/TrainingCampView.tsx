@@ -5,6 +5,8 @@ import {
   getCampRoundLabel,
   type CampFrontierProgress,
 } from '../../utils/masteryEngine';
+import { useMasteryPaneState } from '../../context/WorkbenchContext';
+import { useTrainingCampSession } from '../../hooks/mastery/useTrainingCampSession';
 import type {
   ActiveDrillContext,
   DrillConfig,
@@ -17,30 +19,35 @@ import { CampCodingRoundStage } from './CampCodingRoundStage';
 import { CampDebriefView } from './CampDebriefView';
 import { CampLobbyView } from './CampLobbyView';
 import { CampRoundStage } from './CampRoundStage';
-import { useTrainingCampSession } from './useTrainingCampSession';
 
 export interface TrainingCampViewProps {
-  activeLesson: LessonSpec;
-  completedLessons: number[];
-  errorCountsByLesson: Record<number, Record<string, number>>;
-  masteryStats: MasteryStats;
-  onUpdateMasteryStats: Dispatch<SetStateAction<MasteryStats>>;
-  frontier: CampFrontierProgress;
-  onUpdateFrontier: Dispatch<SetStateAction<CampFrontierProgress>>;
-  isTutorLoading: boolean;
-  tutorLoadingMode: TutorMode | null;
-  drillResponse: TutorResponse | null;
-  drillCheckResult: TutorResponse | null;
-  activeDrill: ActiveDrillContext | null;
-  onDrillConfigChange: Dispatch<SetStateAction<DrillConfig>>;
-  onRunDrill: (
+  activeLesson?: LessonSpec;
+  completedLessons?: number[];
+  errorCountsByLesson?: Record<number, Record<string, number>>;
+  masteryStats?: MasteryStats;
+  onUpdateMasteryStats?: Dispatch<SetStateAction<MasteryStats>>;
+  frontier?: CampFrontierProgress;
+  onUpdateFrontier?: Dispatch<SetStateAction<CampFrontierProgress>>;
+  isTutorLoading?: boolean;
+  tutorLoadingMode?: TutorMode | null;
+  drillResponse?: TutorResponse | null;
+  drillCheckResult?: TutorResponse | null;
+  activeDrill?: ActiveDrillContext | null;
+  onDrillConfigChange?: Dispatch<SetStateAction<DrillConfig>>;
+  onRunDrill?: (
     mode: 'scratch-challenge' | 'fix-bug' | 'check-code',
     configOverride?: DrillConfig
   ) => void;
-  onLoadDrillCode: (code: string, title: string, drillContext?: ActiveDrillContext) => void;
+  onLoadDrillCode?: (code: string, title: string, drillContext?: ActiveDrillContext) => void;
 }
 
-export function TrainingCampView(props: TrainingCampViewProps) {
+export function TrainingCampView(props: TrainingCampViewProps = {}) {
+  const pane = useMasteryPaneState();
+  const frontier = props.frontier ?? pane.campFrontier;
+  const drillCheckResult =
+    props.drillCheckResult !== undefined ? props.drillCheckResult : pane.drillCheckResult;
+  const onLoadDrillCode = props.onLoadDrillCode ?? pane.onLoadDrillCode;
+
   const {
     phase,
     session,
@@ -73,12 +80,30 @@ export function TrainingCampView(props: TrainingCampViewProps) {
     handleForfeitCodingRound,
     handleAdvanceRound,
     handleReturnToLobby,
-  } = useTrainingCampSession(props);
+  } = useTrainingCampSession({
+    activeLesson: props.activeLesson ?? pane.activeLesson,
+    completedLessons: props.completedLessons ?? pane.completedLessons,
+    errorCountsByLesson: props.errorCountsByLesson ?? pane.errorCountsByLesson,
+    masteryStats: props.masteryStats ?? pane.masteryStats,
+    onUpdateMasteryStats: props.onUpdateMasteryStats ?? pane.onUpdateMasteryStats,
+    frontier,
+    onUpdateFrontier: props.onUpdateFrontier ?? pane.onUpdateCampFrontier,
+    isTutorLoading: props.isTutorLoading ?? pane.isTutorLoading,
+    tutorLoadingMode:
+      props.tutorLoadingMode !== undefined ? props.tutorLoadingMode : pane.tutorLoadingMode,
+    drillResponse:
+      props.drillResponse !== undefined ? props.drillResponse : pane.drillResponse,
+    drillCheckResult,
+    activeDrill: props.activeDrill !== undefined ? props.activeDrill : pane.activeDrill,
+    onDrillConfigChange: props.onDrillConfigChange ?? pane.onDrillConfigChange,
+    onRunDrill: props.onRunDrill ?? pane.onRunDrill,
+    onLoadDrillCode,
+  });
 
   if (phase === 'lobby') {
     return (
       <CampLobbyView
-        frontier={props.frontier}
+        frontier={frontier}
         readiness={readiness}
         onStartCampSession={handleStartCampSession}
       />
@@ -218,10 +243,10 @@ export function TrainingCampView(props: TrainingCampViewProps) {
           <CampCodingRoundStage
             currentRound={currentRound}
             activeCodingDrill={activeCodingDrill}
-            drillCheckResult={props.drillCheckResult}
+            drillCheckResult={drillCheckResult}
             roundSolved={roundSolved}
             roundPassed={roundPassed}
-            onLoadDrillCode={props.onLoadDrillCode}
+            onLoadDrillCode={onLoadDrillCode}
             onForfeitCodingRound={handleForfeitCodingRound}
             onAdvanceRound={handleAdvanceRound}
           />

@@ -3,8 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import { getCachedRustTokens } from '../src/utils/rustLexer.ts';
-import { stripRustComments } from '../src/utils/specGuard.ts';
+import { getCachedRustTokens, stripRustComments } from '../shared/verifiers.ts';
 
 export type SupportedRustEdition = '2018' | '2021' | '2024';
 

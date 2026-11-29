@@ -1,19 +1,18 @@
-import { DEFAULT_CURRICULUM_RULES } from '../../src/data/curriculum.ts';
 import {
+  DEFAULT_CURRICULUM_RULES,
+  DIFFICULTY_META,
   sanitizeLessonIdList,
+  SKILL_FOCUS_META,
   TOTAL_LESSONS,
   TOTAL_MINI_TASKS,
-} from '../../src/data/lessonRegistry.ts';
-import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../src/data/mastery/metadata.ts';
+} from '../../shared/curriculum.ts';
 import {
   MAX_HARNESS_STDOUT_LENGTH,
-  normalizeStdoutForHarness,
-  validateRustAssertions,
-} from '../../src/utils/drillHarness.ts';
-import {
   normalizeCurriculumRulesFields,
+  normalizeStdoutForHarness,
   sanitizeUntrustedRuleText,
-} from '../../src/utils/specGuard.ts';
+  validateRustAssertions,
+} from '../../shared/verifiers.ts';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -24,7 +23,7 @@ import type {
   DrillVerificationHarness,
   LearnerProgressContext,
   TaskSpecCheck,
-} from '../../src/types/workbench.ts';
+} from '../../shared/types.ts';
 
 const VALID_DIFFICULTIES = new Set<DrillDifficulty>(
   Object.keys(DIFFICULTY_META) as DrillDifficulty[]

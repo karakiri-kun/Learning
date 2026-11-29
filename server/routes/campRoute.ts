@@ -1,9 +1,12 @@
 import { Router, type RequestHandler } from 'express';
 import type { GoogleGenAI } from '@google/genai';
-import { getLessonById, sanitizeLessonIdList } from '../../src/data/lessonRegistry.ts';
-import { DIFFICULTY_META } from '../../src/data/mastery/metadata.ts';
-import { NON_AUTO_SKILL_KEYS } from '../../src/utils/masteryEngine.ts';
-import type { CampInteractiveFormat } from '../../src/data/mastery/campChallengeBank.ts';
+import {
+  DIFFICULTY_META,
+  getLessonById,
+  sanitizeLessonIdList,
+  type CampInteractiveFormat,
+} from '../../shared/curriculum.ts';
+import { NON_AUTO_SKILL_KEYS } from '../../shared/mastery.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
 import {
   formatGeminiError,
@@ -17,7 +20,7 @@ import {
   requireGeminiClient,
   sanitizeStringList,
 } from './routeHelpers.ts';
-import type { DrillDifficulty, DrillSkillFocus } from '../../src/types/workbench.ts';
+import type { DrillDifficulty, DrillSkillFocus } from '../../shared/types.ts';
 
 const ALLOWED_FORMATS = new Set<CampInteractiveFormat>([
   'verdict-blitz',

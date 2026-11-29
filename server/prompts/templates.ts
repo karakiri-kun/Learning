@@ -1,11 +1,11 @@
-import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
-import { compactRustcStderr } from '../../src/utils/rustcParser.ts';
+import { DEFAULT_LESSONS } from '../../shared/curriculum.ts';
 import {
+  compactRustcStderr,
   detectForbiddenRustConcepts,
   isContextDependentQuirk,
   sanitizeCodeForPromptFence,
   sanitizeUntrustedRuleText,
-} from '../../src/utils/specGuard.ts';
+} from '../../shared/verifiers.ts';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -16,7 +16,7 @@ import type {
   LessonSpec,
   TaskSpecCheck,
   TutorMode,
-} from '../../src/types/workbench.ts';
+} from '../../shared/types.ts';
 import type { QuirkHistoryTurn } from './sanitizers.ts';
 
 /**

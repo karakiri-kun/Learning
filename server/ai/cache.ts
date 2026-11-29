@@ -1,5 +1,5 @@
-import { LruCache } from '../../src/utils/lruCache.ts';
-import type { TutorResponse } from '../../src/types/workbench.ts';
+import { LruCache } from '../../shared/verifiers.ts';
+import type { TutorResponse } from '../../shared/types.ts';
 
 const MAX_EXPLAIN_CACHE = 80;
 const EXPLAIN_CACHE_TTL_MS = 30 * 60 * 1000;

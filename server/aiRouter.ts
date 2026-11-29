@@ -1,7 +1,13 @@
 import { FunctionCallingConfigMode, GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { Content, FunctionDeclaration } from '@google/genai';
-import { formatRustCode } from '../src/utils/rustFormatter.ts';
-import { isValidBugDrillStderr } from '../src/utils/rustcParser.ts';
+import {
+  formatRustCode,
+  HARNESS_OK_SENTINEL,
+  injectHarnessIntoFnMain,
+  isValidBugDrillStderr,
+  normalizeStdoutForHarness,
+  validateRustAssertions,
+} from '../shared/verifiers.ts';
 import { executeOnRustPlayground } from './rustPlayground.ts';
 import {
   acquireGeminiSlot,
@@ -18,12 +24,6 @@ import {
   recordRouteSelection,
   recordToolOutcome,
 } from './ai/telemetry.ts';
-import {
-  HARNESS_OK_SENTINEL,
-  injectHarnessIntoFnMain,
-  normalizeStdoutForHarness,
-  validateRustAssertions,
-} from '../src/utils/drillHarness.ts';
 import { signDrillHarness } from './ai/harnessSigner.ts';
 import {
   verifyCandidateRustSnippet,
@@ -34,7 +34,7 @@ import type {
   LessonSpec,
   TutorMode,
   TutorResponse,
-} from '../src/types/workbench.ts';
+} from '../shared/types.ts';
 
 export const TUTOR_RESPONSE_SCHEMA = {
   type: Type.OBJECT,

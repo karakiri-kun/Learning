@@ -1,7 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
-import { parseRustcStderr } from '../../src/utils/rustcParser.ts';
+import { parseRustcStderr } from '../../shared/verifiers.ts';
 import { AsyncSemaphore } from '../rateLimit.ts';
-import type { TutorMode } from '../../src/types/workbench.ts';
+import type { TutorMode } from '../../shared/types.ts';
 
 export function resolveGeminiModels(env: NodeJS.ProcessEnv = process.env): {
   fast: string;

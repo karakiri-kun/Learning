@@ -1,20 +1,15 @@
 import { Router, type RequestHandler } from 'express';
 import type { GoogleGenAI } from '@google/genai';
-import { formatValidLessonRange, getLessonById } from '../../src/data/lessonRegistry.ts';
+import { pickCuratedOfflineDrill } from '../../shared/curriculum.ts';
 import {
   buildSpecLockedSystemPrompt,
   detectForbiddenRustConcepts,
-} from '../../src/utils/specGuard.ts';
-import { isValidBugDrillStderr } from '../../src/utils/rustcParser.ts';
-import { normalizeRustCacheKey, simpleHash } from '../../src/utils/codeCacheKey.ts';
+  isValidBugDrillStderr,
+  normalizeRustCacheKey,
+  simpleHash,
+} from '../../shared/verifiers.ts';
+import type { DrillConfig, TutorMode, TutorResponse } from '../../shared/types.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
-import {
-  sanitizeActiveDrill,
-  sanitizeActiveTask,
-  sanitizeDrillConfig,
-  sanitizeLearnerProgress,
-  sanitizeRules,
-} from '../prompts/sanitizers.ts';
 import { buildTutorUserPrompt } from '../prompts/templates.ts';
 import { generateStructuredTutorResponse } from '../aiRouter.ts';
 import { coalesceTutorJob } from '../ai/coalesce.ts';
@@ -26,7 +21,6 @@ import {
   type ModelCircuitBreaker,
 } from '../ai/routing.ts';
 import { signDrillHarness } from '../ai/harnessSigner.ts';
-import { pickCuratedOfflineDrill } from '../../src/data/mastery/camp/campCuratedCodingDrills.ts';
 import {
   validateLessonTopicRelevance,
   validateScratchStarterTemplate,
@@ -35,9 +29,8 @@ import {
 import {
   createRequestAbortSignal,
   requireGeminiClient,
-  sanitizeStringList,
 } from './routeHelpers.ts';
-import type { DrillConfig, TutorMode, TutorResponse } from '../../src/types/workbench.ts';
+import { parseSharedTutorRequestContext } from './sharedTutorContext.ts';
 
 const ALLOWED_MODES = new Set<TutorMode>([
   'explain-error',
@@ -60,7 +53,10 @@ function buildSignedCuratedDrillFallback(
     excludedTitles: previousDrillTitles,
   });
   const signedHarness = curated.verificationHarness
-    ? signDrillHarness({ mode: curated.mode as 'scratch-challenge' | 'fix-bug', title: curated.title }, curated.verificationHarness)
+    ? signDrillHarness(
+        { mode: curated.mode as 'scratch-challenge' | 'fix-bug', title: curated.title },
+        curated.verificationHarness
+      )
     : undefined;
   return {
     ...curated,
@@ -87,27 +83,29 @@ export function createTutorDrillRouter({
 }: TutorDrillRouterOptions): Router {
   const router = Router();
 
-  // Spec-locked Structured Drill Generator (rustc-verified for BOTH fix-bug and scratch-challenge)
   router.post('/api/tutor', tutorLimiter, async (req, res) => {
-    const mode = req.body?.mode as TutorMode;
-    if (!ALLOWED_MODES.has(mode)) {
-      res.status(400).json({ error: 'Invalid tutor mode.' });
-      return;
-    }
-
-    const lessonId = Number(req.body?.lessonId);
-    const lesson = getLessonById(lessonId);
-    if (!lesson) {
-      res.status(400).json({ error: `Invalid lessonId (must be ${formatValidLessonRange()}).` });
-      return;
-    }
-
-    const previousDrillTitles = sanitizeStringList(req.body?.previousDrillTitles, {
-      maxItems: 10,
-      maxLength: 120,
-      sliceFromEnd: true,
+    const parsedCtx = parseSharedTutorRequestContext(req, res, {
+      maxCodeLength,
+      allowedModes: ALLOWED_MODES,
+      invalidModeMessage: 'Invalid tutor mode.',
     });
-    const drillConfig = sanitizeDrillConfig(req.body?.drillConfig, lesson.id);
+    if (!parsedCtx) return;
+
+    const {
+      mode,
+      lesson,
+      code,
+      compilerStderr,
+      compilerStdout,
+      activeDrill,
+      activeTask,
+      rules,
+      rulesHash,
+      learnerProgress,
+      drillConfig,
+      previousDrillTitles,
+      weakErrorCodes,
+    } = parsedCtx;
 
     const hasGemini = Boolean(aiClient ?? getGeminiClient());
     if (!hasGemini && (mode === 'scratch-challenge' || mode === 'fix-bug')) {
@@ -117,25 +115,6 @@ export function createTutorDrillRouter({
 
     const ai = requireGeminiClient(res, aiClient, 'the AI Coding Coach');
     if (!ai) return;
-
-    const code = typeof req.body?.code === 'string' ? req.body.code.slice(0, maxCodeLength) : '';
-    const compilerStderr =
-      typeof req.body?.compilerStderr === 'string'
-        ? req.body.compilerStderr.slice(0, 12_000)
-        : '';
-    const compilerStdout =
-      typeof req.body?.compilerStdout === 'string'
-        ? req.body.compilerStdout.slice(0, 4_000)
-        : '';
-    const weakErrorCodes = sanitizeStringList(req.body?.weakErrorCodes, {
-      maxItems: 4,
-      maxLength: 24,
-    });
-    const activeDrill = sanitizeActiveDrill(req.body?.activeDrill);
-    const activeTask = sanitizeActiveTask(req.body?.activeTask);
-    const rules = sanitizeRules(req.body?.rules);
-    const rulesHash = simpleHash(JSON.stringify(rules));
-    const learnerProgress = sanitizeLearnerProgress(req.body?.learnerProgress);
 
     const requestSignal = createRequestAbortSignal(res);
 
@@ -194,16 +173,9 @@ export function createTutorDrillRouter({
             breaker,
           });
 
-          // Cap fallback repairs to at most 1 single-shot JSON call (skipToolLoop: true)
-          // to prevent multi-turn retry amplification when the tool loop already fell back.
           let repairUsed = false;
 
-          // Post-verification safety net for non-tool responses (forbidden syntax)
-          if (
-            generated.starterCode &&
-            !generated.compilerVerified &&
-            !sharedSignal.aborted
-          ) {
+          if (generated.starterCode && !generated.compilerVerified && !sharedSignal.aborted) {
             const aiViolations = detectForbiddenRustConcepts(generated.starterCode);
             if (aiViolations.length > 0 && !repairUsed) {
               repairUsed = true;
@@ -229,7 +201,6 @@ export function createTutorDrillRouter({
             }
           }
 
-          // Fallback verification if scratch-challenge bypassed tool-calling path
           if (
             mode === 'scratch-challenge' &&
             generated.starterCode &&
@@ -279,7 +250,6 @@ export function createTutorDrillRouter({
             }
           }
 
-          // Safety net for fallback fix-bug responses
           if (
             mode === 'fix-bug' &&
             generated.starterCode &&
@@ -367,4 +337,3 @@ export function createTutorDrillRouter({
 
   return router;
 }
-

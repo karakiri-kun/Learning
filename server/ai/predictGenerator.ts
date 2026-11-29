@@ -1,8 +1,23 @@
 import { FunctionCallingConfigMode, GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { Content, FunctionDeclaration } from '@google/genai';
-import { formatRustCode } from '../../src/utils/rustFormatter.ts';
-import { compactRustcStderr } from '../../src/utils/rustcParser.ts';
-import { detectForbiddenRustConcepts } from '../../src/utils/specGuard.ts';
+import {
+  compactRustcStderr,
+  detectForbiddenRustConcepts,
+  formatRustCode,
+} from '../../shared/verifiers.ts';
+import {
+  classifyRustcOutcome,
+  reconcilePredictionWithRustc,
+} from '../../shared/mastery.ts';
+import type {
+  DrillConfig,
+  DrillSkillFocus,
+  LessonSpec,
+  PredictChoice,
+  PredictOutcomeCategory,
+  PredictQuestion,
+  TutorResponse,
+} from '../../shared/types.ts';
 import { executeOnRustPlayground, type ExecOutcome } from '../rustPlayground.ts';
 import {
   acquireGeminiSlot,
@@ -10,7 +25,6 @@ import {
   isTransientError,
   ModelCircuitBreaker,
   modelCircuitBreaker,
-  resolveGeminiModels,
   runWithAttemptSignal,
   selectSmartModelRoute,
   type ModelAttempt,
@@ -21,131 +35,22 @@ import {
   recordToolOutcome,
 } from './telemetry.ts';
 import {
-  classifyRustcOutcome,
-  reconcilePredictionWithRustc,
-} from '../../src/utils/masteryEngine.ts';
-import {
+  runQuirkSnippetVerification,
+  shouldVerifyQuirkWithRustc,
   validateLessonTopicRelevance,
   validateScratchStarterTemplate,
   verifyCandidateRustSnippet,
   type RustExecVerifier,
 } from './rustCandidateVerifier.ts';
-import type {
-  DrillConfig,
-  DrillSkillFocus,
-  LessonSpec,
-  PredictChoice,
-  PredictOutcomeCategory,
-  PredictQuestion,
-  TutorResponse,
-} from '../../src/types/workbench.ts';
 
 export {
+  runQuirkSnippetVerification,
+  shouldVerifyQuirkWithRustc,
   validateLessonTopicRelevance,
   validateScratchStarterTemplate,
   verifyCandidateRustSnippet,
   type RustExecVerifier,
 };
-
-const testRustSnippetTool: FunctionDeclaration = {
-  name: 'test_rust_snippet',
-  description:
-    'Compiles and runs a short Rust fn main() snippet with the real rustc compiler to empirically verify whether a syntax or behavior compiles, what it prints, or what exact error code rustc produces.',
-  parameters: {
-    type: Type.OBJECT,
-    properties: {
-      code: {
-        type: Type.STRING,
-        description: 'Short valid or experimental Rust fn main() { ... } snippet to test.',
-      },
-    },
-    required: ['code'],
-  },
-};
-
-/**
- * Detects empirical "what happens if / does this compile / why does X fail / what is the size of"
- * quirk questions where a 1-turn real rustc verification makes the explanation measurably more accurate.
- */
-export function shouldVerifyQuirkWithRustc(question: string): boolean {
-  const q = question.trim();
-  if (q.length < 10) return false;
-  return (
-    /\b(what happens (?:if|when)|does\s+.+\s+(?:compile|work|overflow|panic)|will\s+.+\s+(?:compile|work|overflow|panic)|can (?:i|you|rust|a tuple|an array|a char)\s+(?:write|assign|add|mix|index|shadow|mutate|hold|store|contain)|is\s+`[^`]+`\s+valid|why does\s+.+\s+(?:fail|error|panic|not compile|rejected)|what is the (?:size|byte size) of)\b/i.test(
-      q
-    ) || /'[^'\n]{0,6}'.*(?:work|valid|compile|error)/i.test(q)
-  );
-}
-
-/**
- * Bounded 1-turn read-only rustc verification for empirical `ask-quirk` questions.
- * Respects the model circuit breaker and returns a compact compiler-verified fact summary.
- */
-export async function runQuirkSnippetVerification(params: {
-  ai: GoogleGenAI;
-  lesson: LessonSpec;
-  userQuestion: string;
-  abortSignal?: AbortSignal;
-  verifyExec?: RustExecVerifier;
-  breaker?: ModelCircuitBreaker;
-}): Promise<{ testedCode: string; compiles: boolean; stdout: string; compactStderr: string } | null> {
-  const {
-    ai,
-    lesson,
-    userQuestion,
-    abortSignal,
-    verifyExec = executeOnRustPlayground,
-    breaker = modelCircuitBreaker,
-  } = params;
-  if (abortSignal?.aborted) return null;
-
-  const { fast: fastModel, reasoning: reasoningModel } = resolveGeminiModels();
-  const snippetModel = breaker.isCoolingDown(fastModel) ? reasoningModel : fastModel;
-
-  try {
-    const release = await acquireGeminiSlot(abortSignal);
-    let resp;
-    try {
-      resp = await runWithAttemptSignal(5_500, abortSignal, (attemptSignal) =>
-        ai.models.generateContent({
-          model: snippetModel,
-          contents: `Lesson ${lesson.id} (${lesson.title}): A beginner asked: "${userQuestion}". If testing a tiny 3-6 line fn main() Rust snippet in rustc would verify the exact compiler behavior, call test_rust_snippet once using only beginner syntax (bool, numbers, char, tuples, arrays, println!). Otherwise reply "NO_TEST".`,
-          config: {
-            temperature: 0.1,
-            maxOutputTokens: 320,
-            tools: [{ functionDeclarations: [testRustSnippetTool] }],
-            abortSignal: attemptSignal,
-          },
-        })
-      );
-      recordAiUsage(resp.usageMetadata);
-    } finally {
-      release();
-    }
-
-    const call = resp.functionCalls?.find((c) => c.name === 'test_rust_snippet');
-    const rawCode = typeof call?.args?.code === 'string' ? call.args.code.trim() : '';
-    if (!rawCode || rawCode.length > 2000) return null;
-
-    const verified = await verifyCandidateRustSnippet({
-      rawCode,
-      timeoutMs: 4_500,
-      maxStderrChars: 600,
-      abortSignal,
-      verifyExec,
-    });
-    if (!verified.ok) return null;
-
-    return {
-      testedCode: verified.formattedCode,
-      compiles: verified.exec.success,
-      stdout: verified.exec.stdout.slice(0, 400).trim(),
-      compactStderr: verified.compactStderr,
-    };
-  } catch {
-    return null;
-  }
-}
 
 export const PREDICT_QUIZ_SCHEMA = {
   type: Type.OBJECT,
@@ -520,7 +425,6 @@ export async function generatePredictQuizResponse(params: {
         };
       };
 
-      // Primary path: native Gemini Function Calling compiles & verifies snippet BEFORE drafting choices
       let preVerifiedExec: Extract<ExecOutcome, { ok: true }> | null = null;
       let raw: Record<string, unknown> | null = null;
 
@@ -546,7 +450,6 @@ export async function generatePredictQuizResponse(params: {
         recordToolOutcome('fallback');
       }
 
-      // Fallback path when tool calling is unsupported or returns null: single-shot JSON + compiler verification
       if (!raw) {
         const release = await acquireGeminiSlot(abortSignal);
         let resp;
@@ -580,7 +483,6 @@ export async function generatePredictQuizResponse(params: {
         throw new Error('Generated prediction quiz failed spec or choice validation.');
       }
 
-      // Empirically verify topic relevance + real rustc outcome so we NEVER serve an off-topic or wrong prediction quiz
       const initialTopic = validateLessonTopicRelevance(drillConfig.lessonIds, initialQuestion.code);
       const exec =
         preVerifiedExec ?? (await verifyExec(initialQuestion.code, 5_000, 'high', abortSignal));
@@ -592,7 +494,6 @@ export async function generatePredictQuizResponse(params: {
         finalQuestion = reconciled.question;
         verifiedOk = reconciled.verified && initialTopic.relevant;
 
-        // 1-turn self-healing repair if choices disagree with real rustc output OR snippet drifted off-topic
         if (!verifiedOk && !abortSignal?.aborted) {
           const actualOutcome = classifyRustcOutcome(exec);
           const actualDetails =
@@ -665,7 +566,6 @@ export async function generatePredictQuizResponse(params: {
           }
         }
 
-        // Fail-closed: never serve a Mastery quiz that contradicts real rustc or drifted off-topic
         if (!verifiedOk) {
           throw new Error(
             'Generated prediction quiz could not be verified against real rustc and target lesson scope.'

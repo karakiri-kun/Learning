@@ -1,4 +1,4 @@
-import type { TaskSpecCheck, TutorMode, TutorResponse } from '../../src/types/workbench.ts';
+import type { TaskSpecCheck, TutorMode, TutorResponse } from '../../shared/types.ts';
 
 /**
  * Normalizes a potentially markdown-decorated header line (e.g. `**TITLE:** foo`, `### CHECKS:`)

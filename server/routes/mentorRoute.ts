@@ -1,20 +1,20 @@
 import { Router, type RequestHandler } from 'express';
-import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
 import {
+  DEFAULT_LESSONS,
   getLessonById,
   isValidLessonId,
+  SKILL_FOCUS_META,
   TOTAL_LESSONS,
   TOTAL_MINI_TASKS,
-} from '../../src/data/lessonRegistry.ts';
-import { SKILL_FOCUS_META } from '../../src/data/masteryBank.ts';
+} from '../../shared/curriculum.ts';
 import {
   buildDeterministicMentorFallback,
   parseMentorStreamOutput,
   sanitizeMentorHistory,
   type MentorAction,
   type MentorLearnerSnapshot,
-} from '../../src/utils/mentorEngine.ts';
-import { sanitizeCodeForPromptFence } from '../../src/utils/specGuard.ts';
+} from '../../shared/mastery.ts';
+import { sanitizeCodeForPromptFence } from '../../shared/verifiers.ts';
 import { sanitizeRules } from '../prompts/sanitizers.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
 import { createSseSession } from '../ai/sseSession.ts';
@@ -29,7 +29,7 @@ import {
 import type { RustExecVerifier } from '../ai/rustCandidateVerifier.ts';
 import { sanitizeStringList } from './routeHelpers.ts';
 import type { GoogleGenAI } from '@google/genai';
-import type { CurriculumRules } from '../../src/types/workbench.ts';
+import type { CurriculumRules } from '../../shared/types.ts';
 
 export interface MentorRouterOptions {
   maxCodeLength: number;

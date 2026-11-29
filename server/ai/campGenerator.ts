@@ -2,12 +2,12 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
   isValidBugDrillStderr,
   parseRustcStderr,
-} from '../../src/utils/rustcParser.ts';
+} from '../../shared/verifiers.ts';
 import {
   CAMP_NUANCE_BY_ID,
   type CampInteractiveChallenge,
   type CampInteractiveFormat,
-} from '../../src/data/mastery/campChallengeBank.ts';
+} from '../../shared/curriculum.ts';
 import { executeOnRustPlayground } from '../rustPlayground.ts';
 import {
   acquireGeminiSlot,
@@ -22,7 +22,7 @@ import {
   verifyCandidateRustSnippet,
   type RustExecVerifier,
 } from './rustCandidateVerifier.ts';
-import type { DrillDifficulty, DrillSkillFocus, LessonSpec } from '../../src/types/workbench.ts';
+import type { DrillDifficulty, DrillSkillFocus, LessonSpec } from '../../shared/types.ts';
 
 export interface CampExplanationGradeResult {
   verdict: 'proven' | 'partial' | 'missed';

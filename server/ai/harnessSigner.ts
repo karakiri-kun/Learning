@@ -2,13 +2,13 @@ import crypto from 'node:crypto';
 import {
   CURATED_BUG_SURGERY,
   CURATED_WRITE_SCRATCH,
-} from '../../src/data/mastery/camp/campCuratedCodingDrills.ts';
+} from '../../shared/curriculum.ts';
 import {
   MAX_HARNESS_STDOUT_LENGTH,
   normalizeStdoutForHarness,
   validateRustAssertions,
-} from '../../src/utils/drillHarness.ts';
-import type { ActiveDrillContext, DrillVerificationHarness } from '../../src/types/workbench.ts';
+} from '../../shared/verifiers.ts';
+import type { ActiveDrillContext, DrillVerificationHarness } from '../../shared/types.ts';
 
 // Process-scoped ephemeral HMAC key; clients cannot forge or mutate verification harnesses.
 const HARNESS_HMAC_KEY = crypto.randomBytes(32);

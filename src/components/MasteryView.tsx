@@ -8,7 +8,7 @@ import {
   SlidersHorizontal,
   Timer,
 } from 'lucide-react';
-import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../data/masteryBank';
+import { SKILL_FOCUS_META } from '../data/masteryBank';
 import {
   computeSkillMasteryScore,
   NON_AUTO_SKILL_KEYS,
@@ -27,31 +27,10 @@ export type MasteryTab = (typeof MASTERY_TABS)[number];
 export const MasteryView = memo(function MasteryView() {
   const {
     activeLesson,
-    lessons,
-    completedLessons,
-    errorCountsByLesson,
     masteryStats: stats,
-    onUpdateMasteryStats,
-    campFrontier,
-    onUpdateCampFrontier,
-    aiPredictQuestions,
-    onAddAiPredictQuestion,
     drillConfig,
-    isTutorLoading,
-    tutorLoadingMode,
-    tutorError,
-    drillResponse,
-    drillCheckResult,
-    activeDrill,
-    activeTaskSpec,
     onDrillConfigChange,
     onRunDrill,
-    onPrefetchSingleDrill,
-    onCancelTutor,
-    onLoadDrillCode,
-    onSelectActiveDrillPreview,
-    onLoadPracticeCode,
-    onGeneratePredictQuiz,
     navigationRequest,
     gateSnapshot,
   } = useMasteryPaneState();
@@ -83,11 +62,6 @@ export const MasteryView = memo(function MasteryView() {
       setSubTab('predict');
     }
   }, [navigationRequest, drillConfig, onDrillConfigChange]);
-
-  const allQuestions = useMemo(
-    () => [...aiPredictQuestions, ...MASTERY_PREDICT_BANK],
-    [aiPredictQuestions]
-  );
 
   const handleReviewMissedFromSprint = useCallback(() => {
     setReviewMissedToken((prev) => prev + 1);
@@ -372,88 +346,23 @@ export const MasteryView = memo(function MasteryView() {
 
       {/* Primary Experience: Rigorous Training Camp (Guided 7-Round Examiner) */}
       <div hidden={viewMode !== 'camp'}>
-        <TrainingCampView
-          activeLesson={activeLesson}
-          completedLessons={completedLessons}
-          errorCountsByLesson={errorCountsByLesson}
-          masteryStats={stats}
-          onUpdateMasteryStats={onUpdateMasteryStats}
-          frontier={campFrontier}
-          onUpdateFrontier={onUpdateCampFrontier}
-          isTutorLoading={isTutorLoading}
-          tutorLoadingMode={tutorLoadingMode}
-          drillResponse={drillResponse}
-          drillCheckResult={drillCheckResult}
-          activeDrill={activeDrill}
-          onDrillConfigChange={onDrillConfigChange}
-          onRunDrill={onRunDrill}
-          onLoadDrillCode={onLoadDrillCode}
-        />
+        <TrainingCampView />
       </div>
 
       {/* Optional Custom Lab (manual filter & sandbox tools) */}
       <div hidden={viewMode !== 'custom'} className="space-y-4">
         <PredictTab
           isActive={viewMode === 'custom' && subTab === 'predict'}
-          activeLesson={activeLesson}
-          lessons={lessons}
-          unlockedLessonIds={gateSnapshot.unlockedLessonIds}
-          completedLessons={completedLessons}
-          errorCountsByLesson={errorCountsByLesson}
-          allQuestions={allQuestions}
-          stats={stats}
-          onUpdateMasteryStats={onUpdateMasteryStats}
-          onAddAiQuestion={onAddAiPredictQuestion}
-          onLoadPracticeCode={onLoadPracticeCode}
-          onGeneratePredictQuiz={onGeneratePredictQuiz}
           reviewMissedToken={reviewMissedToken}
-          navigationRequest={navigationRequest}
         />
 
         <SprintTab
           isActive={viewMode === 'custom' && subTab === 'sprint'}
-          activeLesson={activeLesson}
-          lessons={lessons}
-          unlockedLessonIds={gateSnapshot.unlockedLessonIds}
-          maxUnlockedLessonId={gateSnapshot.maxUnlockedLessonId}
-          completedLessons={completedLessons}
-          errorCountsByLesson={errorCountsByLesson}
-          allQuestions={allQuestions}
-          stats={stats}
-          onUpdateMasteryStats={onUpdateMasteryStats}
-          onAddAiQuestion={onAddAiPredictQuestion}
-          onGeneratePredictQuiz={onGeneratePredictQuiz}
-          onLoadPracticeCode={onLoadPracticeCode}
           onReviewMissed={handleReviewMissedFromSprint}
           onLaunchDeepDrill={handleLaunchDeepDrillFromSprint}
-          navigationRequest={navigationRequest}
         />
 
-        <DrillLabTab
-          isActive={viewMode === 'custom' && subTab === 'focused'}
-          activeLesson={activeLesson}
-          lessons={lessons}
-          unlockedLessonIds={gateSnapshot.unlockedLessonIds}
-          maxUnlockedLessonId={gateSnapshot.maxUnlockedLessonId}
-          completedLessons={completedLessons}
-          errorCountsByLesson={errorCountsByLesson}
-          allQuestions={allQuestions}
-          stats={stats}
-          drillConfig={drillConfig}
-          isTutorLoading={isTutorLoading}
-          tutorLoadingMode={tutorLoadingMode}
-          tutorError={tutorError}
-          drillResponse={drillResponse}
-          drillCheckResult={drillCheckResult}
-          activeDrill={activeDrill}
-          activeTaskSpec={activeTaskSpec}
-          onDrillConfigChange={onDrillConfigChange}
-          onRunDrill={onRunDrill}
-          onPrefetchSingleDrill={onPrefetchSingleDrill}
-          onCancelTutor={onCancelTutor}
-          onLoadDrillCode={onLoadDrillCode}
-          onSelectActiveDrillPreview={onSelectActiveDrillPreview}
-        />
+        <DrillLabTab isActive={viewMode === 'custom' && subTab === 'focused'} />
       </div>
     </div>
   );

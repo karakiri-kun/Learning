@@ -1,5 +1,4 @@
-import { normalizeRustCacheKey } from '../src/utils/codeCacheKey.ts';
-import { clampOutputText, LruCache } from '../src/utils/lruCache.ts';
+import { clampOutputText, LruCache, normalizeRustCacheKey } from '../shared/verifiers.ts';
 import {
   executeWithLocalRustc,
   isLocalRustcEnabled,

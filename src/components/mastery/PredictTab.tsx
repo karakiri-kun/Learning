@@ -1,8 +1,10 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
+import { MASTERY_PREDICT_BANK } from '../../data/masteryBank';
+import { useMasteryPaneState } from '../../context/WorkbenchContext';
+import { usePredictSession } from '../../hooks/mastery/usePredictSession';
 import { PredictFilterBar } from './PredictFilterBar';
 import { PredictQuestionCard } from './PredictQuestionCard';
-import { usePredictSession } from './usePredictSession';
 import type {
   DrillConfig,
   LessonSpec,
@@ -11,46 +13,51 @@ import type {
   PredictQuestion,
 } from '../../types/workbench';
 
-interface PredictTabProps {
+export interface PredictTabProps {
   isActive: boolean;
-  activeLesson: LessonSpec;
-  lessons: LessonSpec[];
+  reviewMissedToken: number;
+  activeLesson?: LessonSpec;
+  lessons?: LessonSpec[];
   unlockedLessonIds?: number[];
   completedLessons?: number[];
   errorCountsByLesson?: Record<number, Record<string, number>>;
-  allQuestions: PredictQuestion[];
-  stats: MasteryStats;
-  onUpdateMasteryStats: (
+  allQuestions?: PredictQuestion[];
+  stats?: MasteryStats;
+  onUpdateMasteryStats?: (
     updater: MasteryStats | ((prev: MasteryStats) => MasteryStats)
   ) => void;
-  onAddAiQuestion: (question: PredictQuestion) => void;
-  onLoadPracticeCode: (code: string, title: string) => void;
-  onGeneratePredictQuiz: (
+  onAddAiQuestion?: (question: PredictQuestion) => void;
+  onLoadPracticeCode?: (code: string, title: string) => void;
+  onGeneratePredictQuiz?: (
     config: DrillConfig,
     previousTitles: string[]
   ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
-  reviewMissedToken: number;
   navigationRequest?: MasteryNavigationRequest | null;
 }
 
-export const PredictTab = memo(function PredictTab({
-  isActive,
-  activeLesson,
-  lessons,
-  unlockedLessonIds,
-  completedLessons = [],
-  errorCountsByLesson = {},
-  allQuestions,
-  stats,
-  onUpdateMasteryStats,
-  onAddAiQuestion,
-  onLoadPracticeCode,
-  onGeneratePredictQuiz,
-  reviewMissedToken,
-  navigationRequest,
-}: PredictTabProps) {
+export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
+  const pane = useMasteryPaneState();
+  const activeLesson = props.activeLesson ?? pane.activeLesson;
+  const lessons = props.lessons ?? pane.lessons;
+  const unlockedLessonIds = props.unlockedLessonIds ?? pane.gateSnapshot.unlockedLessonIds;
+  const completedLessons = props.completedLessons ?? pane.completedLessons;
+  const errorCountsByLesson = props.errorCountsByLesson ?? pane.errorCountsByLesson;
+  const stats = props.stats ?? pane.masteryStats;
+  const onUpdateMasteryStats = props.onUpdateMasteryStats ?? pane.onUpdateMasteryStats;
+  const onAddAiQuestion = props.onAddAiQuestion ?? pane.onAddAiPredictQuestion;
+  const onLoadPracticeCode = props.onLoadPracticeCode ?? pane.onLoadPracticeCode;
+  const onGeneratePredictQuiz = props.onGeneratePredictQuiz ?? pane.onGeneratePredictQuiz;
+  const navigationRequest =
+    props.navigationRequest !== undefined ? props.navigationRequest : pane.navigationRequest;
+
+  const fallbackAllQuestions = useMemo(
+    () => [...pane.aiPredictQuestions, ...MASTERY_PREDICT_BANK],
+    [pane.aiPredictQuestions]
+  );
+  const allQuestions = props.allQuestions ?? fallbackAllQuestions;
+
   const session = usePredictSession({
-    isActive,
+    isActive: props.isActive,
     activeLesson,
     lessons,
     unlockedLessonIds,
@@ -62,12 +69,12 @@ export const PredictTab = memo(function PredictTab({
     onAddAiQuestion,
     onLoadPracticeCode,
     onGeneratePredictQuiz,
-    reviewMissedToken,
+    reviewMissedToken: props.reviewMissedToken,
     navigationRequest,
   });
 
   return (
-    <div className="space-y-3.5" hidden={!isActive}>
+    <div className="space-y-3.5" hidden={!props.isActive}>
       <PredictFilterBar
         lessons={lessons}
         unlockedLessonIds={unlockedLessonIds}

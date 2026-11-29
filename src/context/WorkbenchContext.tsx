@@ -25,57 +25,8 @@ import { useWorkbenchHandlers } from './useWorkbenchHandlers';
 import { useWorkbenchExecutionCoach } from './useWorkbenchExecutionCoach';
 import { useWorkbenchDerivedState } from './useWorkbenchDerivedState';
 import { createWorkbenchStore, type WorkbenchStore } from './workbenchStore';
-import {
-  WorkbenchStoreContext,
-  useCoachOutputState,
-  useEditorPaneState,
-  useLessonPaneState,
-  useMasteryPaneState,
-  useMentorDrawerState,
-  useMentorStream,
-  useQuirkPaneState,
-  useQuirkStream,
-  useRulesModalState,
-  useShellState,
-  useTutorStream,
-  type CoachOutputStateValue,
-  type EditorPaneStateValue,
-  type LessonPaneStateValue,
-  type MasteryPaneStateValue,
-  type MentorDrawerStateValue,
-  type MentorStreamContextValue,
-  type QuirkPaneStateValue,
-  type QuirkStreamContextValue,
-  type RulesModalStateValue,
-  type ShellStateValue,
-  type TutorStreamContextValue,
-  type WorkbenchRootState,
-} from './workbenchSlices';
-
-export {
-  useCoachOutputState,
-  useEditorPaneState,
-  useLessonPaneState,
-  useMasteryPaneState,
-  useMentorDrawerState,
-  useMentorStream,
-  useQuirkPaneState,
-  useQuirkStream,
-  useRulesModalState,
-  useShellState,
-  useTutorStream,
-  type CoachOutputStateValue,
-  type EditorPaneStateValue,
-  type LessonPaneStateValue,
-  type MasteryPaneStateValue,
-  type MentorDrawerStateValue,
-  type MentorStreamContextValue,
-  type QuirkPaneStateValue,
-  type QuirkStreamContextValue,
-  type RulesModalStateValue,
-  type ShellStateValue,
-  type TutorStreamContextValue,
-};
+import { WorkbenchStoreContext, type WorkbenchRootState } from './workbenchSlices';
+export * from './workbenchSlices';
 
 export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const progress = useWorkbenchProgress();
