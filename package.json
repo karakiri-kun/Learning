@@ -10,9 +10,11 @@
     "preview": "vite preview",
     "clean": "node -e \"const fs = require('node:fs'); for (const p of ['dist', 'server.js']) fs.rmSync(p, { recursive: true, force: true });\"",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/workbench.test.ts src/utils/masteryEngine.test.ts src/utils/masteryGate.test.ts src/utils/mentorEngine.test.ts src/utils/architectureRefactors.test.ts src/utils/curriculumMigration.test.ts src/utils/drillHarness.test.ts src/components/workbenchComponents.test.tsx server/server.integration.test.ts server/aiRouter.integration.test.ts server/routes/campRoute.test.ts server/rustPlayground.test.ts server/security.test.ts",
+    "doctor": "tsx scripts/curriculum-doctor.mjs",
+    "test": "tsx --test src/utils/workbench.test.ts src/utils/masteryEngine.test.ts src/utils/masteryGate.test.ts src/utils/mentorEngine.test.ts src/utils/architectureRefactors.test.ts src/utils/architectureBoundaries.test.ts src/utils/curriculumMigration.test.ts src/utils/drillHarness.test.ts src/components/workbenchComponents.test.tsx server/server.integration.test.ts server/aiRouter.integration.test.ts server/routes/campRoute.test.ts server/rustPlayground.test.ts server/security.test.ts",
     "test:e2e": "node scripts/e2e-workbench.mjs"
   },
+
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.1",

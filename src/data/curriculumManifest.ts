@@ -69,13 +69,14 @@ export interface CurriculumUpgradeDescriptor {
   readonly title: string;
   readonly reason: string;
   readonly actionLabel: string;
+  /** When true, learners who touched the lesson (or passed it) without completing `taskId` get a `review-concept` recommendation. */
+  readonly allowReviewFallbackWhenLessonTouched?: boolean;
+  readonly reviewActionLabel?: string;
+  /** For `new-lesson` items, minimum highest touched lesson ID required before recommending the bridge lesson. */
+  readonly minHighestTouchedLessonToSuggest?: number;
 }
 
-/**
- * Declarative catalog of curriculum improvements in v3 used both for personalized
- * returning-learner upgrade guidance and for the on-demand "What's New in v3" drawer.
- */
-export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] = [
+const EXPLICIT_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] = [
   {
     id: 'v3-l1-shadowing-redo',
     introducedInVersion: 3,
@@ -87,6 +88,8 @@ export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] 
     reason:
       'Lesson 1 now introduces `let` shadowing across types and leaves `&&`/`||` for Lesson 8. Compile & pass Step 3 in rustc to prove the updated shadowing + bool fix.',
     actionLabel: 'Redo L1 Step 3',
+    allowReviewFallbackWhenLessonTouched: true,
+    reviewActionLabel: 'Review Lesson 1',
   },
   {
     id: 'v3-l11-quantum-ulp-redo',
@@ -110,6 +113,7 @@ export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] 
     reason:
       'Builds on Lesson 2 with 4-bit hex nibble grouping (`0b1010_1111 == 0xAF`), exact binary fractions, and why `^` is XOR (not exponentiation) in Rust.',
     actionLabel: 'Open Lesson 9',
+    minHighestTouchedLessonToSuggest: 6,
   },
   {
     id: 'v3-l10-new-bridge',
@@ -121,32 +125,81 @@ export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] 
     reason:
       'Practice `<<`, `>>`, `&`, `|`, field packing, and `.to_bits()` X-rays on simple 8-bit bytes before decoding 32-bit IEEE 754 bit strings.',
     actionLabel: 'Open Lesson 10',
+    minHighestTouchedLessonToSuggest: 6,
   },
 ];
+
+/**
+ * Automatically derives upgrade descriptors from any `MiniTask` across `DEFAULT_LESSONS`
+ * that specifies `contentRevision > 1` or `upgradeNote`, merging with `EXPLICIT_UPGRADE_CATALOG`.
+ */
+function buildDerivedUpgradeCatalog(): readonly CurriculumUpgradeDescriptor[] {
+  const explicitTaskIds = new Set(
+    EXPLICIT_UPGRADE_CATALOG.map((item) => item.taskId).filter((id): id is string => Boolean(id))
+  );
+  const derived: CurriculumUpgradeDescriptor[] = [...EXPLICIT_UPGRADE_CATALOG];
+
+  for (const lesson of DEFAULT_LESSONS) {
+    for (const task of lesson.miniTasks) {
+      if (explicitTaskIds.has(task.id)) continue;
+      const minRevision = task.contentRevision ?? (task.upgradeNote ? Math.max(2, lesson.contentRevision) : 1);
+      if (minRevision <= 1 && !task.upgradeNote) continue;
+      derived.push({
+        id: task.upgradeNote?.id ?? `v${CURRICULUM_VERSION}-${task.id}-redo`,
+        introducedInVersion: task.upgradeNote?.introducedInVersion ?? CURRICULUM_VERSION,
+        lessonSlug: lesson.slug,
+        minRevision,
+        taskId: task.id,
+        kind: 'redo-step',
+        title:
+          task.upgradeNote?.title ??
+          `Lesson ${lesson.id} Step ${task.stepNumber} upgraded: ${task.title}`,
+        reason:
+          task.upgradeNote?.reason ??
+          `Step ${task.stepNumber} (${task.title}) was updated in revision ${minRevision}. Compile & pass it with rustc to verify the new requirements.`,
+        actionLabel:
+          task.upgradeNote?.actionLabel ?? `Redo L${lesson.id} Step ${task.stepNumber}`,
+      });
+    }
+  }
+  return derived;
+}
+
+export const CURRICULUM_UPGRADE_CATALOG: readonly CurriculumUpgradeDescriptor[] =
+  buildDerivedUpgradeCatalog();
 
 const SLUG_TO_LESSON = new Map(DEFAULT_LESSONS.map((l) => [l.slug, l]));
 const ID_TO_LESSON = new Map(DEFAULT_LESSONS.map((l) => [l.id, l]));
 
 /**
  * Single source of truth for tasks whose requirements materially changed in a higher
- * lesson `contentRevision` (e.g., `l1-t3 -> 2`, `l11-t1 -> 2`).
+ * lesson/task `contentRevision` (e.g., `l1-t3 -> 2`, `l11-t1 -> 2`, plus any task declaring `contentRevision > 1`).
  */
-export const UPGRADED_TASK_REVISIONS: Readonly<Record<string, number>> = Object.fromEntries(
-  CURRICULUM_UPGRADE_CATALOG.filter(
+export const UPGRADED_TASK_REVISIONS: Readonly<Record<string, number>> = Object.fromEntries([
+  ...DEFAULT_LESSONS.flatMap((lesson) =>
+    lesson.miniTasks
+      .filter((task) => typeof task.contentRevision === 'number' && task.contentRevision > 1)
+      .map((task) => [task.id, task.contentRevision!] as const)
+  ),
+  ...CURRICULUM_UPGRADE_CATALOG.filter(
     (item): item is CurriculumUpgradeDescriptor & { taskId: string } =>
       Boolean(item.taskId) && item.minRevision > 1
-  ).map((item) => [item.taskId, item.minRevision])
-);
+  ).map((item) => [item.taskId, item.minRevision] as const),
+]);
 
 /**
- * Maps each materially upgraded task ID to its parent lesson ID.
+ * Maps every mini-task ID (and any catalog task ID) to its parent lesson ID automatically.
  */
-export const UPGRADED_TASK_LESSON_MAP: Readonly<Record<string, number>> = Object.fromEntries(
-  CURRICULUM_UPGRADE_CATALOG.filter(
+export const UPGRADED_TASK_LESSON_MAP: Readonly<Record<string, number>> = Object.fromEntries([
+  ...DEFAULT_LESSONS.flatMap((lesson) =>
+    lesson.miniTasks.map((task) => [task.id, lesson.id] as const)
+  ),
+  ...CURRICULUM_UPGRADE_CATALOG.filter(
     (item): item is CurriculumUpgradeDescriptor & { taskId: string } =>
       Boolean(item.taskId) && SLUG_TO_LESSON.has(item.lessonSlug)
-  ).map((item) => [item.taskId, SLUG_TO_LESSON.get(item.lessonSlug)!.id])
-);
+  ).map((item) => [item.taskId, SLUG_TO_LESSON.get(item.lessonSlug)!.id] as const),
+]);
+
 
 /**
  * Returns true if the learner has real rustc-verified mastery (not manual self-marking)

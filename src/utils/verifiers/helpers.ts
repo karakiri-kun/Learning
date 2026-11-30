@@ -11,3 +11,5 @@ export * from './verifierBuilder.ts';
 export * from './boolExprEval.ts';
 export * from './rustBindingAnalyzer.ts';
 export * from './intExprEval.ts';
+export * from './declarativeTaskVerifier.ts';
+

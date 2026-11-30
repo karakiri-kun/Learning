@@ -155,3 +155,175 @@ test('split god-files stay within strict modular line-count ceilings', () => {
     );
   }
 });
+
+test('defineDeclarativeTaskVerifier DSL verifies bindings, symbolic integer formulas, shadowing, and stdout declaratively', async () => {
+  const { defineDeclarativeTaskVerifier } = await import('./verifiers/helpers.ts');
+  const { stripRustComments } = await import('./specGuard.ts');
+
+  const verifier = defineDeclarativeTaskVerifier({
+    bindings: [
+      {
+        label: 'Declares immutable u8 binding `high_nibble` = 0x0A',
+        name: 'high_nibble',
+        mutable: false,
+        typeAnnotation: 'u8',
+        intValue: 0x0a,
+      },
+      {
+        label: 'Computes `shifted` as `high_nibble << 4` via symbolic formula',
+        name: 'shifted',
+        symbolicFormula: {
+          formula: (env) => ((env.high_nibble ?? 0n) << 4n) & 0xffn,
+          requiredRefs: ['high_nibble'],
+        },
+        printedInPrintln: true,
+      },
+
+      {
+        label: 'Shadows `flag` at least once and resolves to false',
+        name: 'flag',
+        requiresShadowing: true,
+        resolvesToBool: false,
+      },
+    ],
+    sourcePatterns: [
+      {
+        label: 'Uses left-shift operator `<<`',
+        pattern: /<</,
+      },
+    ],
+    stdoutChecks: [
+      {
+        label: 'Prints 160 in stdout',
+        match: /\b160\b/,
+      },
+    ],
+    passMessage: 'Declarative verifier passed!',
+    partialMessage: 'Almost there.',
+    failMessage: 'Compilation failed.',
+  });
+
+  const passingCode = `
+fn main() {
+    let high_nibble: u8 = 0x0A;
+    let shifted: u8 = high_nibble << 4;
+    let flag = true;
+    let flag = !flag;
+    println!("{shifted} {flag}");
+}
+`;
+  const passResult = verifier({
+    taskId: 'dsl-test-1',
+    code: passingCode,
+    cleanCode: stripRustComments(passingCode),
+    stdout: '160 false\n',
+    stderr: '',
+    compiled: true,
+    result: {
+      success: true,
+      stdout: '160 false\n',
+      stderr: '',
+      durationMs: 2,
+    },
+  });
+  assert.equal(passResult.status, 'pass');
+  assert.ok(passResult.checks.every((c) => c.passed));
+
+  const hardcodedCheatCode = `
+fn main() {
+    let high_nibble: u8 = 0x0A;
+    let shifted: u8 = 160;
+    let flag = false;
+    println!("{shifted} {flag}");
+}
+`;
+  const partialResult = verifier({
+    taskId: 'dsl-test-1',
+    code: hardcodedCheatCode,
+    cleanCode: stripRustComments(hardcodedCheatCode),
+    stdout: '160 false\n',
+    stderr: '',
+    compiled: true,
+    result: {
+      success: true,
+      stdout: '160 false\n',
+      stderr: '',
+      durationMs: 2,
+    },
+  });
+
+  assert.equal(partialResult.status, 'partial');
+});
+
+test('auditStarterCodeNotPreSolved & auditOfflineProgressionSolvability verify all 14 lessons and 42 tasks', async () => {
+  const {
+    auditOfflineProgressionSolvability,
+    auditStarterCodeNotPreSolved,
+  } = await import('./curriculumIntegrity.ts');
+  const { verifyMiniTask } = await import('./taskVerifier.ts');
+  const { MASTERY_PREDICT_BANK } = await import('../data/masteryBank.ts');
+
+  const starterIssues = auditStarterCodeNotPreSolved(DEFAULT_LESSONS, verifyMiniTask);
+  assert.deepEqual(
+    starterIssues,
+    [],
+    `No miniTask starterCode may pre-pass its verifier: ${starterIssues.map((i) => i.message).join('; ')}`
+  );
+
+  const offlineIssues = auditOfflineProgressionSolvability({
+    lessons: DEFAULT_LESSONS,
+    masteryQuestions: MASTERY_PREDICT_BANK,
+    curatedDrills: ALL_CURATED_CODING_DRILLS,
+  });
+  assert.deepEqual(
+    offlineIssues,
+    [],
+    `All 14 lessons and 6 synthesis checkpoints must be 100% solvable offline: ${offlineIssues.map((i) => i.message).join('; ')}`
+  );
+
+  // Verify the simulator immediately catches if a lesson's curated coding drills are missing
+  const brokenDrills = ALL_CURATED_CODING_DRILLS.filter((d) => !d.lessons.includes(4));
+  const brokenIssues = auditOfflineProgressionSolvability({
+    lessons: DEFAULT_LESSONS,
+    masteryQuestions: MASTERY_PREDICT_BANK,
+    curatedDrills: brokenDrills,
+  });
+  assert.ok(
+    brokenIssues.some((i) => i.message.includes('Lesson 4')),
+    'Expected offline simulator to detect missing Lesson 4 curated coding drill'
+  );
+});
+
+test('UPGRADED_TASK_LESSON_MAP and buildPersonalizedUpgradeReport automatically handle arbitrary task revisions without hardcoded slugs', async () => {
+  const { UPGRADED_TASK_LESSON_MAP } = await import('../data/curriculumManifest.ts');
+  const { buildPersonalizedUpgradeReport } = await import('./migration/upgradeReport.ts');
+
+  for (const lesson of DEFAULT_LESSONS) {
+    for (const task of lesson.miniTasks) {
+      assert.equal(
+        UPGRADED_TASK_LESSON_MAP[task.id],
+        lesson.id,
+        `UPGRADED_TASK_LESSON_MAP must auto-map ${task.id} -> Lesson ${lesson.id}`
+      );
+    }
+  }
+
+  // Simulate a future revision bump on Lesson 4 task `l4-t2` with zero hardcoded branch in upgradeReport.ts
+  const report = buildPersonalizedUpgradeReport({
+    fromVersion: 4,
+    storedRevisions: { 'rust-tuples': 1 },
+    completedLessons: [1, 2, 3],
+    completedTaskIds: ['l4-t1'],
+    staleTaskIds: ['l4-t2'],
+    activeLessonId: 4,
+    migratedLessonIds: [],
+    hasProgress: true,
+  });
+  assert.ok(report, 'Expected personalized upgrade report for stale l4-t2');
+  const l4Rec = report.recommendations.find((r) => r.taskId === 'l4-t2');
+  assert.ok(l4Rec, 'Expected generic redo-step recommendation for l4-t2');
+  assert.equal(l4Rec.lessonId, 4);
+  assert.equal(l4Rec.kind, 'redo-step');
+  assert.match(report.summary, /Lesson 4 was reopened/);
+});
+

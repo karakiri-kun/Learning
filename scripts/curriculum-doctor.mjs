@@ -1,0 +1,90 @@
+/**
+ * Curriculum & Mastery Doctor CLI (`npm run doctor`).
+ *
+ * Runs the complete Cross-Verification Matrix, Pre-Solved Starter Guard, and
+ * 100% Offline Mastery Gate Progression Simulator in one command so any developer
+ * adding or updating a lesson, task, verifier, or mastery drill gets instant,
+ * actionable feedback.
+ */
+import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../src/data/curriculum.ts';
+import { CURRICULUM_BUNDLES } from '../src/data/curriculumBundles.ts';
+import { MASTERY_PREDICT_BANK } from '../src/data/masteryBank.ts';
+import { ALL_CURATED_CODING_DRILLS } from '../src/data/mastery/camp/campCuratedCodingDrills.ts';
+import {
+  CURATED_EXACT_RECALL,
+  CURATED_EXPLAIN_WHY,
+  CURATED_SPOT_FAULT,
+  CURATED_VERDICT_BLITZ,
+} from '../src/data/mastery/campChallengeBank.ts';
+
+import {
+  auditCurriculumIntegrity,
+  auditOfflineProgressionSolvability,
+  auditStarterCodeNotPreSolved,
+} from '../src/utils/curriculumIntegrity.ts';
+import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
+import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
+import {
+  getRegisteredMiniTaskVerifierIds,
+  hasMiniTaskVerifier,
+  verifyMiniTask,
+} from '../src/utils/taskVerifier.ts';
+
+const totalTasks = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
+const registeredVerifiers = getRegisteredMiniTaskVerifierIds();
+const campChallenges = [
+  ...CURATED_SPOT_FAULT,
+  ...CURATED_EXACT_RECALL,
+  ...CURATED_EXPLAIN_WHY,
+  ...CURATED_VERDICT_BLITZ,
+  ...ALL_CURATED_CODING_DRILLS,
+];
+
+const matrixIssues = auditCurriculumIntegrity({
+  lessons: DEFAULT_LESSONS,
+  rules: DEFAULT_CURRICULUM_RULES,
+  masteryQuestions: MASTERY_PREDICT_BANK,
+  hasTaskVerifier: hasMiniTaskVerifier,
+  registeredTaskVerifierIds: registeredVerifiers,
+  campChallenges,
+  campConceptAxisLessonIds: CAMP_CONCEPT_AXES.map((a) => a.lessonId),
+  lessonPrimarySkills: LESSON_TO_PRIMARY_SKILL,
+});
+
+
+const starterIssues = auditStarterCodeNotPreSolved(DEFAULT_LESSONS, verifyMiniTask);
+const offlineIssues = auditOfflineProgressionSolvability({
+  lessons: DEFAULT_LESSONS,
+  masteryQuestions: MASTERY_PREDICT_BANK,
+  curatedDrills: ALL_CURATED_CODING_DRILLS,
+});
+
+const allIssues = [...matrixIssues, ...starterIssues, ...offlineIssues];
+
+console.log('==============================================================');
+console.log(' RUST BEGINNER WORKBENCH — CURRICULUM & MASTERY DOCTOR');
+console.log('==============================================================');
+console.log(`  Bundles            : ${CURRICULUM_BUNDLES.length} co-located curriculum bundles`);
+console.log(`  Lessons            : ${DEFAULT_LESSONS.length} lessons`);
+console.log(`  Guided Mini-Tasks  : ${totalTasks} tasks (${registeredVerifiers.length} verifiers)`);
+console.log(`  Predict-rustc Bank : ${MASTERY_PREDICT_BANK.length} curated questions`);
+console.log(`  Curated Drills     : ${ALL_CURATED_CODING_DRILLS.length} rustc-asserted offline drills`);
+console.log(`  Training Camp Axes : ${CAMP_CONCEPT_AXES.length} combinatorial concept axes`);
+console.log('--------------------------------------------------------------');
+console.log(
+  `  [1] Cross-Verification Matrix  : ${matrixIssues.length === 0 ? 'PASS (0 issues)' : `FAIL (${matrixIssues.length} issues)`}`
+);
+console.log(
+  `  [2] Unsolved Starter Guard     : ${starterIssues.length === 0 ? 'PASS (0 pre-solved tasks)' : `FAIL (${starterIssues.length} issues)`}`
+);
+console.log(
+  `  [3] Offline Gate Simulator     : ${offlineIssues.length === 0 ? `PASS (Lessons 1..${DEFAULT_LESSONS.length} 100% solvable offline)` : `FAIL (${offlineIssues.length} issues)`}`
+);
+console.log('==============================================================');
+
+if (allIssues.length > 0) {
+  for (const issue of allIssues) {
+    console.error(`  [${issue.severity.toUpperCase()}] (${issue.area}) ${issue.message}`);
+  }
+  process.exit(1);
+}

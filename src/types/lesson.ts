@@ -19,6 +19,14 @@ export interface GlossaryTerm {
   example?: string;
 }
 
+export interface MiniTaskUpgradeNote {
+  id?: string;
+  introducedInVersion?: number;
+  title?: string;
+  reason: string;
+  actionLabel?: string;
+}
+
 export interface MiniTask {
   id: string;
   /** Immutable semantic task slug that stays constant even if lessons are renumbered. */
@@ -30,7 +38,16 @@ export interface MiniTask {
   hint: string;
   starterCode: string;
   expectedCue: string;
+  /**
+   * Optional task-level content revision. When > 1 (or bumped alongside `lesson.contentRevision`),
+   * `curriculumManifest` automatically registers this task in `UPGRADED_TASK_REVISIONS`,
+   * `UPGRADED_TASK_LESSON_MAP`, and `CURRICULUM_UPGRADE_CATALOG` without editing migration files.
+   */
+  contentRevision?: number;
+  /** Optional returning-learner explanation shown when `contentRevision` increases. */
+  upgradeNote?: MiniTaskUpgradeNote;
 }
+
 
 export interface LessonTopicCheck {
   /** Returns true when comment-stripped Rust code exercises this lesson's core constructs. */

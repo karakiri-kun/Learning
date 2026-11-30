@@ -100,6 +100,8 @@ export function buildPersonalizedUpgradeReport(params: {
     });
   }
 
+  const coveredTaskIds = new Set<string>();
+
   for (const desc of CURRICULUM_UPGRADE_CATALOG) {
     const lesson = LESSON_BY_SLUG.get(desc.lessonSlug);
     if (!lesson) continue;
@@ -107,60 +109,49 @@ export function buildPersonalizedUpgradeReport(params: {
       storedRevisions[lesson.slug] ??
       (fromVersion < desc.introducedInVersion ? 1 : lesson.contentRevision);
 
-    if (desc.lessonSlug === 'rust-bool') {
-      const isStaleStep3 = staleTaskSet.has('l1-t3');
-      const touchedL1 =
-        isStaleStep3 ||
-        completedLessonSet.has(lesson.id) ||
-        completedTaskSet.has('l1-t3') ||
-        completedTaskSet.has('l1-t2') ||
-        highestTouchedLesson >= 2;
-      if (isStaleStep3 || (touchedL1 && prevRev < desc.minRevision)) {
-        const needsStep3Redo =
-          isStaleStep3 || completedTaskSet.has('l1-t3') || completedLessonSet.has(lesson.id);
+    if (desc.taskId) {
+      const isStaleTask = staleTaskSet.has(desc.taskId);
+      const hasCompletedTaskOrLesson =
+        isStaleTask ||
+        completedTaskSet.has(desc.taskId) ||
+        completedLessonSet.has(lesson.id);
+      const hasTouchedLesson =
+        hasCompletedTaskOrLesson ||
+        migratedLessonIds.includes(lesson.id) ||
+        lesson.miniTasks.some((t) => completedTaskSet.has(t.id)) ||
+        (desc.allowReviewFallbackWhenLessonTouched
+          ? highestTouchedLesson > lesson.id
+          : false);
+
+      if (isStaleTask || (hasTouchedLesson && prevRev < desc.minRevision)) {
+        const useRedoStep =
+          hasCompletedTaskOrLesson || !desc.allowReviewFallbackWhenLessonTouched;
         recommendations.push({
           id: desc.id,
-          kind: needsStep3Redo ? 'redo-step' : 'review-concept',
+          kind: useRedoStep ? 'redo-step' : 'review-concept',
           lessonId: lesson.id,
           lessonSlug: lesson.slug,
           taskId: desc.taskId,
           title: desc.title,
           reason: desc.reason,
-          actionLabel: needsStep3Redo ? desc.actionLabel : 'Review Lesson 1',
+          actionLabel: useRedoStep
+            ? desc.actionLabel
+            : (desc.reviewActionLabel ?? `Review Lesson ${lesson.id}`),
         });
+        coveredTaskIds.add(desc.taskId);
       }
       continue;
     }
 
-    if (desc.lessonSlug === 'ieee-levels') {
-      const isStaleStep1 = staleTaskSet.has('l11-t1');
-      const touchedL11 =
-        isStaleStep1 ||
-        completedLessonSet.has(lesson.id) ||
-        completedTaskSet.has('l11-t1') ||
-        migratedLessonIds.includes(lesson.id);
-      if (isStaleStep1 || (touchedL11 && prevRev < desc.minRevision)) {
-        recommendations.push({
-          id: desc.id,
-          kind: 'redo-step',
-          lessonId: lesson.id,
-          lessonSlug: lesson.slug,
-          taskId: desc.taskId,
-          title: desc.title,
-          reason: desc.reason,
-          actionLabel: desc.actionLabel,
-        });
-      }
-      continue;
-    }
-
-    if (desc.lessonSlug === 'bit-binary-fractions' || desc.lessonSlug === 'bit-shifts-masks') {
-      const reachedOperatorsOrBeyond =
-        highestTouchedLesson >= 6 || migratedLessonIds.length > 0;
+    if (desc.kind === 'new-lesson') {
+      const minThreshold =
+        desc.minHighestTouchedLessonToSuggest ?? Math.max(1, lesson.id - 3);
+      const reachedPrerequisite =
+        highestTouchedLesson >= minThreshold || migratedLessonIds.length > 0;
       const shouldSuggestBridge =
-        reachedOperatorsOrBeyond &&
+        reachedPrerequisite &&
         !completedLessonSet.has(lesson.id) &&
-        (fromVersion < 3 || staleTaskSet.has('l11-t1'));
+        (fromVersion < desc.introducedInVersion || staleTaskIds.length > 0);
       if (shouldSuggestBridge) {
         recommendations.push({
           id: desc.id,
@@ -174,6 +165,32 @@ export function buildPersonalizedUpgradeReport(params: {
       }
     }
   }
+
+  // Generic fallback for any future task in `staleTaskIds` not already represented in `CURRICULUM_UPGRADE_CATALOG`
+  for (const staleTaskId of staleTaskIds) {
+    if (coveredTaskIds.has(staleTaskId)) continue;
+    const lessonId = UPGRADED_TASK_LESSON_MAP[staleTaskId];
+    const lesson = typeof lessonId === 'number' ? LESSON_BY_ID.get(lessonId) : undefined;
+    const task = lesson?.miniTasks.find((t) => t.id === staleTaskId);
+    if (!lesson || !task) continue;
+    recommendations.push({
+      id: task.upgradeNote?.id ?? `upgrade-${task.id}-redo`,
+      kind: 'redo-step',
+      lessonId: lesson.id,
+      lessonSlug: lesson.slug,
+      taskId: task.id,
+      title:
+        task.upgradeNote?.title ??
+        `Lesson ${lesson.id} Step ${task.stepNumber} upgraded: ${task.title}`,
+      reason:
+        task.upgradeNote?.reason ??
+        `Step ${task.stepNumber} (${task.title}) has updated verification criteria. Compile & pass it with rustc to re-verify your mastery.`,
+      actionLabel:
+        task.upgradeNote?.actionLabel ?? `Redo L${lesson.id} Step ${task.stepNumber}`,
+    });
+    coveredTaskIds.add(staleTaskId);
+  }
+
 
   if (recommendations.length === 0 && migratedLessonIds.length === 0 && !hasRetraction) {
     return null;
