@@ -156,6 +156,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           </h2>
           <button
             type="button"
+            data-testid="load-lesson-starter"
             onClick={onLoadStarterClick}
             onPointerEnter={() => onPrefetchCode?.(lesson.starterCode)}
             onFocus={() => onPrefetchCode?.(lesson.starterCode)}
@@ -399,6 +400,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                 <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
                   <button
                     type="button"
+                    data-testid={`load-task-${task.id}`}
                     onClick={() => onLoadTaskClick(task)}
                     onPointerEnter={() => onPrefetchCode?.(task.starterCode)}
                     onFocus={() => onPrefetchCode?.(task.starterCode)}

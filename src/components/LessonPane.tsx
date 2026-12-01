@@ -155,6 +155,7 @@ export const LessonPane = memo(function LessonPane() {
           <button
             type="button"
             role="tab"
+            data-testid="left-tab-lesson"
             aria-selected={paneTab === 'lesson'}
             tabIndex={paneTab === 'lesson' ? 0 : -1}
             onClick={() => onPaneTabChange('lesson')}
@@ -171,6 +172,7 @@ export const LessonPane = memo(function LessonPane() {
           <button
             type="button"
             role="tab"
+            data-testid="left-tab-courses"
             aria-selected={paneTab === 'courses'}
             tabIndex={paneTab === 'courses' ? 0 : -1}
             onClick={() => onPaneTabChange('courses')}
@@ -187,6 +189,7 @@ export const LessonPane = memo(function LessonPane() {
           <button
             type="button"
             role="tab"
+            data-testid="left-tab-mastery"
             aria-selected={paneTab === 'mastery'}
             tabIndex={paneTab === 'mastery' ? 0 : -1}
             onClick={() => onPaneTabChange('mastery')}
@@ -203,6 +206,7 @@ export const LessonPane = memo(function LessonPane() {
           <button
             type="button"
             role="tab"
+            data-testid="left-tab-quirk"
             aria-selected={paneTab === 'quirk'}
             tabIndex={paneTab === 'quirk' ? 0 : -1}
             onClick={() => onPaneTabChange('quirk')}

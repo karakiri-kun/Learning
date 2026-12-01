@@ -549,6 +549,7 @@ export const RustEditorPane = memo(function RustEditorPane({
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
+            data-testid="format-editor-btn"
             onClick={handleFormatClick}
             title="Format Rust code (Shift+Alt+F)"
             aria-label="Format Rust code"
@@ -569,6 +570,7 @@ export const RustEditorPane = memo(function RustEditorPane({
           {(canRestoreLastPass || justRestoredPass) && onRestoreLastPass && (
             <button
               type="button"
+              data-testid="restore-pass-btn"
               onClick={handleRestorePassClick}
               title="Restore your last verified passing code for this step"
               aria-label="Restore last passing code"
@@ -587,6 +589,7 @@ export const RustEditorPane = memo(function RustEditorPane({
 
           <button
             type="button"
+            data-testid="reset-editor-btn"
             onClick={handleResetClick}
             aria-label="Reset editor code"
             title="Reset editor back to original starter template"
@@ -606,6 +609,7 @@ export const RustEditorPane = memo(function RustEditorPane({
 
           <button
             type="button"
+            data-testid="run-rustc-btn"
             onClick={onRun}
             disabled={isRunning}
             className="tactile-primary px-3 @[460px]:px-4 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] active:bg-[#D14F22] disabled:opacity-60 disabled:cursor-not-allowed rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38C63]"

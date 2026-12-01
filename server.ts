@@ -51,6 +51,8 @@ function resolveServerPort(): number {
 
 const PORT = resolveServerPort();
 const MAX_CODE_LENGTH = 32_768;
+const SERVER_STARTED_AT_MS = Date.now();
+const SERVER_STARTED_AT = new Date(SERVER_STARTED_AT_MS).toISOString();
 
 async function createServer() {
   const app = express();
@@ -92,6 +94,8 @@ async function createServer() {
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
+      startedAt: SERVER_STARTED_AT,
+      startedAtMs: SERVER_STARTED_AT_MS,
       rustEdition: resolveRustEdition(),
       executionBackend: isLocalRustcEnabled() ? 'local-rustc' : 'rust-playground',
     });

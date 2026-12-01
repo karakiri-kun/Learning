@@ -386,4 +386,134 @@ test('resolveTaskLoadPlan resets completed tasks, completed lessons, and stale s
   assert.equal(staleReload.code, starter);
 });
 
+test('editorSession atomic transition planners keep code, task meta, drill state, tracking, and reset epoch synchronized', async () => {
+  const {
+    planLoadDrillTransition,
+    planLoadLessonStarterTransition,
+    planLoadPracticeCodeTransition,
+    planLoadTaskTransition,
+    planResetActiveBufferTransition,
+    planSelectLessonTransition,
+  } = await import('./editorSession.ts');
+
+  const lesson1 = DEFAULT_LESSONS[0];
+  const task3 = lesson1.miniTasks[2];
+
+  // 1. Selecting an uncompleted lesson does not overwrite its buffer; completed lesson resets cleanly
+  assert.equal(
+    planSelectLessonTransition({ targetLesson: lesson1, completedLessons: [] }),
+    null
+  );
+  const completedSelect = planSelectLessonTransition({
+    targetLesson: lesson1,
+    completedLessons: [lesson1.id],
+  });
+  assert.ok(completedSelect);
+  assert.equal(completedSelect.nextCode, lesson1.starterCode);
+  assert.equal(completedSelect.nextTaskMeta.id, null);
+  assert.deepEqual(completedSelect.nextActiveDrill, { drill: null, targetLessonIds: [lesson1.id] });
+  assert.equal(completedSelect.bumpResetEpoch, true);
+
+  // 2. Loading a task preserves in-progress drafts without bumping reset epoch, but resets completed tasks atomically
+  const inProgressDraft = 'fn main() {\n    // work in progress\n}';
+  const loadDraft = planLoadTaskTransition({
+    task: task3,
+    targetLessonId: lesson1.id,
+    savedTaskCode: inProgressDraft,
+    completedTaskIds: [],
+    completedLessons: [],
+  });
+  assert.equal(loadDraft.nextCode, inProgressDraft);
+  assert.equal(loadDraft.nextTaskMeta.id, task3.id);
+  assert.equal(loadDraft.nextTaskCodeEntry, undefined);
+  assert.equal(loadDraft.resetTaskTrackingId, undefined);
+  assert.equal(loadDraft.bumpResetEpoch, false);
+
+  const loadCompleted = planLoadTaskTransition({
+    task: task3,
+    targetLessonId: lesson1.id,
+    savedTaskCode: inProgressDraft,
+    completedTaskIds: [task3.id],
+    completedLessons: [],
+  });
+  assert.equal(loadCompleted.nextCode, task3.starterCode);
+  assert.deepEqual(loadCompleted.nextTaskCodeEntry, {
+    taskId: task3.id,
+    code: task3.starterCode,
+  });
+  assert.equal(loadCompleted.resetTaskTrackingId, task3.id);
+  assert.equal(loadCompleted.bumpResetEpoch, true);
+
+  // 3. Resetting active buffer resolves active task, active drill, or lesson starter in priority order
+  const resetTask = planResetActiveBufferTransition({
+    activeLesson: lesson1,
+    activeTaskMeta: { id: task3.id, label: `Step ${task3.stepNumber}: ${task3.title}` },
+    activeDrill: null,
+  });
+  assert.equal(resetTask.nextCode, task3.starterCode);
+  assert.equal(resetTask.resetTaskTrackingId, task3.id);
+  assert.equal(resetTask.bumpResetEpoch, true);
+
+  const drillStarter = 'fn main() {\n    println!("drill");\n}';
+  const resetDrill = planResetActiveBufferTransition({
+    activeLesson: lesson1,
+    activeTaskMeta: { id: null, label: 'AI Drill: Shadowing Check' },
+    activeDrill: {
+      mode: 'fix-bug',
+      title: 'Shadowing Check',
+      explanation: 'Fix it',
+      requirements: ['Compile'],
+      starterCode: drillStarter,
+      lessonIds: [lesson1.id],
+    },
+  });
+  assert.equal(resetDrill.nextCode, drillStarter);
+  assert.equal(resetDrill.resetTaskTrackingId, undefined);
+  assert.equal(resetDrill.bumpResetEpoch, true);
+
+  const resetLessonStarter = planResetActiveBufferTransition({
+    activeLesson: lesson1,
+    activeTaskMeta: { id: null, label: 'Lesson 1 Example' },
+    activeDrill: null,
+  });
+  assert.equal(resetLessonStarter.nextCode, lesson1.starterCode);
+  assert.equal(resetLessonStarter.bumpResetEpoch, true);
+
+  // 4. Starter, drill, and practice planners format & clear/set drill context cleanly
+  const starterPlan = planLoadLessonStarterTransition(lesson1);
+  assert.equal(starterPlan.nextCode, lesson1.starterCode);
+  assert.equal(starterPlan.nextTaskMeta.id, null);
+  assert.deepEqual(starterPlan.nextActiveDrill, { drill: null, targetLessonIds: [lesson1.id] });
+  assert.equal(starterPlan.bumpResetEpoch, true);
+
+  const drillPlan = planLoadDrillTransition({
+    code: 'fn main() {\nlet x = 1;\nprintln!("{x}");\n}',
+    title: 'Type Fix',
+    activeLessonId: lesson1.id,
+    drillContext: {
+      mode: 'fix-bug',
+      title: 'Type Fix',
+      explanation: 'Fix the type',
+      requirements: ['Must compile'],
+      starterCode: '',
+      lessonIds: [1, 2],
+    },
+  });
+  assert.equal(drillPlan.nextTaskMeta.label, 'AI Drill: Type Fix');
+  assert.deepEqual(drillPlan.nextActiveDrill?.targetLessonIds, [1, 2]);
+  assert.equal(drillPlan.nextActiveDrill?.drill?.starterCode, drillPlan.nextCode);
+  assert.equal(drillPlan.bumpResetEpoch, true);
+
+  const practicePlan = planLoadPracticeCodeTransition({
+    code: 'fn main() {\nprintln!("hi");\n}',
+    title: 'Quirk Demo',
+    activeLessonId: lesson1.id,
+  });
+  assert.equal(practicePlan.nextTaskMeta.id, null);
+  assert.equal(practicePlan.nextTaskMeta.label, 'Quirk Demo');
+  assert.deepEqual(practicePlan.nextActiveDrill, { drill: null, targetLessonIds: [lesson1.id] });
+  assert.equal(practicePlan.bumpResetEpoch, true);
+});
+
+
 

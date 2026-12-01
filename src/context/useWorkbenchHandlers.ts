@@ -19,10 +19,6 @@ export interface UseWorkbenchHandlersParams {
   lastPassingCodeForActiveContext: string | null;
   setCodeByLesson: Dispatch<SetStateAction<Record<number, string>>>;
   setCodeByTaskId: Dispatch<SetStateAction<Record<string, string>>>;
-  setActiveTaskByLesson: Dispatch<
-    SetStateAction<Record<number, { id: string | null; label: string }>>
-  >;
-  setActiveDrill: (drill: ActiveDrillContext | null, targetLessonIds?: number | number[]) => void;
   setDrillResponse: (resp: TutorResponse | null, targetLessonIds?: number | number[]) => void;
   setMobilePane: Dispatch<SetStateAction<'lesson' | 'editor' | 'output'>>;
   setJumpRequest: Dispatch<SetStateAction<{ line: number; seq: number } | null>>;
@@ -33,10 +29,8 @@ export interface UseWorkbenchHandlersParams {
   setQuirkError: Dispatch<SetStateAction<string | null>>;
   clearExecution: () => void;
   clearTransientCoachState: () => void;
-  resetTaskRunTracking: (taskId: string) => void;
   resetAllRunTracking: () => void;
   warmSnippetsOnServer: (snippets: string[]) => void;
-  abortTutor: () => void;
   abortAllTutor: () => void;
   callTutorStream: (mode: 'explain-error' | 'check-code') => Promise<void>;
   sendMentorMessage: (message: string) => Promise<void>;
@@ -45,6 +39,9 @@ export interface UseWorkbenchHandlersParams {
   applyImportedProgress: (backup: WorkbenchProgressBackup) => void;
   resetAllStoredProgress: () => void;
   handleLoadMiniTask: (task: MiniTask) => void;
+  onResetActiveBuffer: () => void;
+  onLoadLessonStarter: () => void;
+  onLoadDrillCode: (code: string, title: string, drillContext?: ActiveDrillContext) => void;
   onEnsureSplitVisible: () => void;
 }
 
@@ -58,8 +55,6 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     lastPassingCodeForActiveContext,
     setCodeByLesson,
     setCodeByTaskId,
-    setActiveTaskByLesson,
-    setActiveDrill,
     setDrillResponse,
     setMobilePane,
     setJumpRequest,
@@ -70,10 +65,8 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     setQuirkError,
     clearExecution,
     clearTransientCoachState,
-    resetTaskRunTracking,
     resetAllRunTracking,
     warmSnippetsOnServer,
-    abortTutor,
     abortAllTutor,
     callTutorStream,
     sendMentorMessage,
@@ -82,6 +75,9 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     applyImportedProgress,
     resetAllStoredProgress,
     handleLoadMiniTask,
+    onResetActiveBuffer,
+    onLoadLessonStarter,
+    onLoadDrillCode,
     onEnsureSplitVisible,
   } = params;
 
@@ -147,41 +143,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     [activeLesson.id, activeTaskMeta.id, latestCodeRef, setCodeByLesson, setCodeByTaskId]
   );
 
-  const handleResetEditor = useCallback(() => {
-    clearExecution();
-    const matchedTask = activeTaskMeta.id
-      ? activeLesson.miniTasks.find((t) => t.id === activeTaskMeta.id)
-      : null;
-    const fallbackStarter =
-      !activeTaskMeta.id && activeDrill?.starterCode
-        ? activeDrill.starterCode
-        : activeLesson.starterCode;
-    const resetCode = matchedTask ? matchedTask.starterCode : fallbackStarter;
-    latestCodeRef.current = resetCode;
-    setCodeByLesson((prev) => ({
-      ...prev,
-      [activeLesson.id]: resetCode,
-    }));
-    if (matchedTask) {
-      setCodeByTaskId((prev) => ({
-        ...prev,
-        [matchedTask.id]: matchedTask.starterCode,
-      }));
-      resetTaskRunTracking(matchedTask.id);
-    }
-    setEditorResetEpoch((prev) => prev + 1);
-    clearTransientCoachState();
-  }, [
-    activeDrill,
-    activeLesson,
-    activeTaskMeta.id,
-    clearExecution,
-    clearTransientCoachState,
-    resetTaskRunTracking,
-    setCodeByLesson,
-    setCodeByTaskId,
-    setEditorResetEpoch,
-  ]);
+  const handleResetEditor = onResetActiveBuffer;
 
   const handleFormatEditor = useCallback(() => {
     const formatted = formatRustCode(latestCodeRef.current);
@@ -199,77 +161,9 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     }
   }, [activeLesson.id, activeTaskMeta.id, latestCodeRef, setCodeByLesson, setCodeByTaskId]);
 
-  const handleLoadLessonStarter = useCallback(() => {
-    abortTutor();
-    clearExecution();
-    latestCodeRef.current = activeLesson.starterCode;
-    setCodeByLesson((prev) => ({
-      ...prev,
-      [activeLesson.id]: activeLesson.starterCode,
-    }));
-    setActiveTaskByLesson((prev) => ({
-      ...prev,
-      [activeLesson.id]: {
-        id: null,
-        label: `Lesson ${activeLesson.id} Example (${activeLesson.sections[0]})`,
-      },
-    }));
-    setActiveDrill(null);
-    setEditorResetEpoch((prev) => prev + 1);
-    clearTransientCoachState();
-    onEnsureSplitVisible();
-    setMobilePane('editor');
-  }, [
-    abortTutor,
-    activeLesson,
-    clearExecution,
-    clearTransientCoachState,
-    onEnsureSplitVisible,
-    setActiveDrill,
-    setActiveTaskByLesson,
-    setCodeByLesson,
-    setEditorResetEpoch,
-    setMobilePane,
-  ]);
+  const handleLoadLessonStarter = onLoadLessonStarter;
 
-  const handleLoadDrillCode = useCallback(
-    (code: string, title: string, drillContext?: ActiveDrillContext) => {
-      abortTutor();
-      clearExecution();
-      const formatted = formatRustCode(code);
-      latestCodeRef.current = formatted;
-      setCodeByLesson((prev) => ({
-        ...prev,
-        [activeLesson.id]: formatted,
-      }));
-      setActiveTaskByLesson((prev) => ({
-        ...prev,
-        [activeLesson.id]: { id: null, label: `AI Drill: ${title}` },
-      }));
-      if (drillContext) {
-        const targetLessonIds = Array.from(
-          new Set([activeLesson.id, ...(drillContext.lessonIds ?? [])])
-        );
-        setActiveDrill({ ...drillContext, starterCode: formatted }, targetLessonIds);
-      }
-      setEditorResetEpoch((prev) => prev + 1);
-      clearTransientCoachState();
-      onEnsureSplitVisible();
-      setMobilePane('editor');
-    },
-    [
-      abortTutor,
-      activeLesson.id,
-      clearExecution,
-      clearTransientCoachState,
-      onEnsureSplitVisible,
-      setActiveDrill,
-      setActiveTaskByLesson,
-      setCodeByLesson,
-      setEditorResetEpoch,
-      setMobilePane,
-    ]
-  );
+  const handleLoadDrillCode = onLoadDrillCode;
 
   const handleJumpToLine = useCallback(
     (line: number) => {

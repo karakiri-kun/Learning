@@ -51,6 +51,8 @@ async function main() {
   assert.equal(healthRes.status, 200, 'Expected /api/health HTTP 200');
   const health = await healthRes.json();
   assert.equal(health.ok, true);
+  assert.equal(typeof health.startedAt, 'string', 'Expected /api/health to expose startedAt timestamp');
+  assert.equal(typeof health.startedAtMs, 'number', 'Expected /api/health to expose startedAtMs timestamp');
 
   const telemetryRes = await fetch(`${BASE_URL}/api/telemetry`);
   assert.equal(telemetryRes.status, 200, 'Expected loopback /api/telemetry HTTP 200');
@@ -93,13 +95,10 @@ async function main() {
         return null;
       };
 
-      // Click the Step 3 "Load into Editor" button (3rd task card in Lesson 1 Practice Steps)
-      const loadBtns = Array.from(document.querySelectorAll('button')).filter((b) =>
-        /Load into Editor/i.test(b.textContent || '')
-      );
-      const step3Btn = loadBtns[2];
+      // Click the Step 3 load button via stable data-testid
+      const step3Btn = document.querySelector('[data-testid="load-task-l1-t3"]');
       if (!step3Btn) {
-        return { error: 'Could not find Step 3 Load into Editor button (found ' + loadBtns.length + ')' };
+        return { error: 'Could not find [data-testid="load-task-l1-t3"] button' };
       }
       step3Btn.click();
 
@@ -111,10 +110,8 @@ async function main() {
       }
 
       // Run broken starter code via real rustc
-      const runBtn = Array.from(document.querySelectorAll('button')).find((b) =>
-        /Run with rustc/i.test(b.textContent || '')
-      );
-      if (!runBtn) return { error: 'Could not find Run with rustc button' };
+      const runBtn = document.querySelector('[data-testid="run-rustc-btn"]');
+      if (!runBtn) return { error: 'Could not find [data-testid="run-rustc-btn"] button' };
       runBtn.click();
 
       const sawError = Boolean(await waitFor(() => {
@@ -171,9 +168,7 @@ async function main() {
         (document.querySelector('.cm-content')?.textContent || '').includes('let is_active: bool = true;')
       , 5000);
 
-      const runBtn = Array.from(document.querySelectorAll('button')).find((b) =>
-        /Run with rustc/i.test(b.textContent || '')
-      );
+      const runBtn = document.querySelector('[data-testid="run-rustc-btn"]');
       runBtn?.click();
 
       const sawPass = Boolean(await waitFor(() => {
@@ -247,9 +242,7 @@ async function main() {
         return null;
       };
       // Switch to Mastery -> Drill Lab -> click Check My Code & Give Feedback
-      const masteryTab = Array.from(document.querySelectorAll('[role="tab"]')).find(
-        (el) => el.textContent?.trim() === 'Mastery'
-      );
+      const masteryTab = document.querySelector('[data-testid="left-tab-mastery"]');
       masteryTab?.click();
       const drillsSubTab = await waitFor(() =>
         Array.from(document.querySelectorAll('button, [role="tab"]')).find((el) =>
@@ -259,11 +252,9 @@ async function main() {
       drillsSubTab?.click();
 
       const checkBtn = await waitFor(() =>
-        Array.from(document.querySelectorAll('button')).find((b) =>
-          /Check My Code/i.test(b.textContent || '')
-        )
+        document.querySelector('[data-testid="check-code-btn"]')
       );
-      if (!checkBtn) return { error: 'Could not find Check My Code button' };
+      if (!checkBtn) return { error: 'Could not find [data-testid="check-code-btn"] button' };
       checkBtn.click();
 
       const sawVerified = Boolean(await waitFor(() => {
@@ -286,22 +277,25 @@ async function main() {
         }
         return null;
       };
-      const leftTabs = document.querySelector('[aria-label="Left pane tabs"]') || document;
-      const lessonTab = Array.from(leftTabs.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Lesson');
+      const lessonTab = document.querySelector('[data-testid="left-tab-lesson"]');
       lessonTab?.click();
       const practiceFreshBtn = await waitFor(() =>
-        Array.from(document.querySelectorAll('button')).find((b) =>
-          /Practice Fresh/i.test(b.textContent || '')
-        )
+        document.querySelector('[data-testid="load-task-l1-t3"]')
       );
-      if (!practiceFreshBtn) return { error: 'Could not find Practice Fresh button on completed Step 3' };
+      if (!practiceFreshBtn) return { error: 'Could not find [data-testid="load-task-l1-t3"] on completed Step 3' };
+      const labelMatchesPracticeFresh = /Practice Fresh/i.test(practiceFreshBtn.textContent || '');
       practiceFreshBtn.click();
       const resetToStarter = Boolean(await waitFor(() =>
         (document.querySelector('.cm-content')?.textContent || '').includes('let is_active: bool = 1;')
       , 4000));
-      return { resetToStarter };
+      return { resetToStarter, labelMatchesPracticeFresh };
     }`);
     assert.equal(freshReloadCheck.error, undefined, `Fresh reload check error: ${freshReloadCheck.error}`);
+    assert.equal(
+      freshReloadCheck.labelMatchesPracticeFresh,
+      true,
+      'Expected completed Step 3 load button to display "Practice Fresh"'
+    );
     assert.equal(
       freshReloadCheck.resetToStarter,
       true,
@@ -319,13 +313,12 @@ async function main() {
         }
         return null;
       };
-      const leftTabs = document.querySelector('[aria-label="Left pane tabs"]') || document;
-      const lessonTab = Array.from(leftTabs.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Lesson');
+      const lessonTab = document.querySelector('[data-testid="left-tab-lesson"]');
       lessonTab?.click();
       const gateCard = await waitFor(() => document.querySelector('[data-testid="lesson-mastery-gate"]'));
       const lockedNextBtn = document.querySelector('[data-testid="next-lesson-locked-cta"]');
 
-      const lessonsTab = Array.from(leftTabs.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Lessons');
+      const lessonsTab = document.querySelector('[data-testid="left-tab-courses"]');
       lessonsTab?.click();
       const card2 = await waitFor(() => document.querySelector('[data-testid="course-card-2"]'));
       const card9 = document.querySelector('[data-testid="course-card-9"]');
@@ -412,13 +405,13 @@ async function main() {
         }
         return null;
       };
-      const quirksTab = Array.from(document.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Quirks');
+      const quirksTab = document.querySelector('[data-testid="left-tab-quirk"]');
       quirksTab?.click();
       const hasIeeeQuirks = Boolean(await waitFor(() =>
         /0\\.1\\s*\\+\\s*0\\.2|IEEE 754-2019|binary/i.test(document.body.textContent || '')
       ));
 
-      const masteryTab = Array.from(document.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Mastery');
+      const masteryTab = document.querySelector('[data-testid="left-tab-mastery"]');
       masteryTab?.click();
       const campSubTab = await waitFor(() =>
         Array.from(document.querySelectorAll('button, [role="tab"]')).find((el) =>
@@ -486,7 +479,7 @@ async function main() {
       const hasRetractionNotice = Boolean(document.querySelector('[data-testid="curriculum-retraction-notice"]'));
 
       // Check Mastery tab still shows preserved 83% (15/18) and 90% best sprint
-      const masteryTab = Array.from(document.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Mastery');
+      const masteryTab = document.querySelector('[data-testid="left-tab-mastery"]');
       masteryTab?.click();
       const sawPreservedMetrics = Boolean(await waitFor(() => {
         const text = document.body.textContent || '';

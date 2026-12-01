@@ -263,6 +263,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                   </span>
                   <button
                     type="button"
+                    data-testid="load-drill-btn"
                     onClick={() => onLoadDrillClick(drillResponse)}
                     className={`tactile-primary px-3 py-1.5 text-xs font-semibold text-white rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63] ${
                       justLoadedDrill

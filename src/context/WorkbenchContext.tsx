@@ -8,10 +8,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { formatRustCode } from '../utils/rustFormatter';
-import { resolveTaskLoadPlan } from '../utils/progressState';
 import { DEFAULT_RUST_RUNTIME, fetchRustRuntimeInfo } from '../utils/rustExecuteClient';
 import { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
+import { useEditorSessionController } from '../hooks/useEditorSessionController';
 import { useMasteryMentor } from '../hooks/useMasteryMentor';
 import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
@@ -100,6 +99,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const focusMobileOutput = useCallback(() => {
     mobilePaneSetterRef.current('output');
   }, []);
+  const focusMobileEditor = useCallback(() => {
+    mobilePaneSetterRef.current('editor');
+  }, []);
 
   const { verifier, runner, coach, diagnostics, isOutputStale, clearTransientCoachState } =
     useWorkbenchExecutionCoach({
@@ -112,141 +114,6 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       onFocusMobileOutput: focusMobileOutput,
     });
 
-  const handleSelectLesson = useCallback(
-    (id: number) => {
-      if (!progress.gateSnapshot.unlockedLessonIds.includes(id)) {
-        return;
-      }
-      runner.clearExecution();
-      coach.abortAllTutor();
-      if (completedLessons.includes(id)) {
-        const targetLesson = LESSON_BY_ID.get(id);
-        if (targetLesson) {
-          setCodeByLesson((prev) => ({ ...prev, [id]: targetLesson.starterCode }));
-          setActiveTaskByLesson((prev) => ({
-            ...prev,
-            [id]: {
-              id: null,
-              label: `Lesson ${targetLesson.id} Example (${targetLesson.sections[0]})`,
-            },
-          }));
-          setActiveDrill(null, id);
-          setEditorResetEpoch((prev) => prev + 1);
-        }
-      }
-      setActiveLessonId(id);
-      clearTransientCoachState();
-      coach.setQuirkError(null);
-    },
-    [
-      clearTransientCoachState,
-      coach,
-      completedLessons,
-      progress.gateSnapshot.unlockedLessonIds,
-      runner,
-      setActiveDrill,
-      setActiveLessonId,
-      setActiveTaskByLesson,
-      setCodeByLesson,
-    ]
-  );
-
-  const handleLoadTaskForLesson = useCallback(
-    (
-      task: MiniTask,
-      targetLessonId: number = activeLesson.id,
-      options?: { forceStarter?: boolean }
-    ) => {
-      if (!progress.gateSnapshot.unlockedLessonIds.includes(targetLessonId)) {
-        return;
-      }
-      if (targetLessonId !== activeLesson.id) {
-        coach.abortAllTutor();
-        coach.setQuirkError(null);
-        setActiveLessonId(targetLessonId);
-      } else {
-        coach.abortTutor();
-      }
-      runner.clearExecution();
-      const { code: restoredCode, resetToStarter } = resolveTaskLoadPlan({
-        taskId: task.id,
-        targetLessonId,
-        starterCode: task.starterCode,
-        savedTaskCode: codeByTaskIdRef.current[task.id],
-        completedTaskIds,
-        completedLessons,
-        staleTaskIds,
-        forceStarter: options?.forceStarter,
-      });
-      if (resetToStarter) {
-        setCodeByTaskId((prev) => ({ ...prev, [task.id]: task.starterCode }));
-        verifier.resetTaskRunTracking(task.id);
-        setEditorResetEpoch((prev) => prev + 1);
-      }
-      if (targetLessonId === activeLesson.id) {
-        latestCodeRef.current = restoredCode;
-      }
-      setCodeByLesson((prev) => ({ ...prev, [targetLessonId]: restoredCode }));
-      setActiveTaskByLesson((prev) => ({
-        ...prev,
-        [targetLessonId]: { id: task.id, label: `Step ${task.stepNumber}: ${task.title}` },
-      }));
-      setActiveDrill(null, targetLessonId);
-      clearTransientCoachState();
-      layout.ensureSplitVisible();
-      mobilePaneSetterRef.current('editor');
-    },
-    [
-      activeLesson.id,
-      clearTransientCoachState,
-      coach,
-      completedLessons,
-      completedTaskIds,
-      layout.ensureSplitVisible,
-      progress.gateSnapshot.unlockedLessonIds,
-      runner,
-      setActiveDrill,
-      setActiveLessonId,
-      setActiveTaskByLesson,
-      setCodeByLesson,
-      setCodeByTaskId,
-      staleTaskIds,
-      verifier,
-    ]
-  );
-
-  const handleLoadMiniTask = useCallback(
-    (task: MiniTask) => handleLoadTaskForLesson(task, activeLesson.id),
-    [activeLesson.id, handleLoadTaskForLesson]
-  );
-
-  const handleLoadPracticeCode = useCallback(
-    (code: string, title: string) => {
-      coach.abortTutor();
-      runner.clearExecution();
-      const formatted = formatRustCode(code);
-      setCodeByLesson((prev) => ({ ...prev, [activeLesson.id]: formatted }));
-      setActiveTaskByLesson((prev) => ({
-        ...prev,
-        [activeLesson.id]: { id: null, label: title },
-      }));
-      setActiveDrill(null);
-      clearTransientCoachState();
-      layout.ensureSplitVisible();
-      mobilePaneSetterRef.current('editor');
-    },
-    [
-      activeLesson.id,
-      clearTransientCoachState,
-      coach,
-      layout.ensureSplitVisible,
-      runner,
-      setActiveDrill,
-      setActiveTaskByLesson,
-      setCodeByLesson,
-    ]
-  );
-
   const handleClearTutorAndQuirkErrors = useCallback(() => {
     coach.setTutorError(null);
     coach.setQuirkError(null);
@@ -255,6 +122,41 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const handleClearQuirkError = useCallback(() => {
     coach.setQuirkError(null);
   }, [coach]);
+
+  const editorSession = useEditorSessionController({
+    activeLesson,
+    activeTaskMeta,
+    activeDrill,
+    completedLessons,
+    completedTaskIds,
+    staleTaskIds,
+    unlockedLessonIds: progress.gateSnapshot.unlockedLessonIds,
+    latestCodeRef,
+    codeByTaskIdRef,
+    setActiveLessonId,
+    setCodeByLesson,
+    setCodeByTaskId,
+    setActiveTaskByLesson,
+    setActiveDrill,
+    setEditorResetEpoch,
+    clearExecution: runner.clearExecution,
+    clearTransientCoachState,
+    resetTaskRunTracking: verifier.resetTaskRunTracking,
+    abortTutor: coach.abortTutor,
+    abortAllTutor: coach.abortAllTutor,
+    clearQuirkError: handleClearQuirkError,
+    onEnsureSplitVisible: layout.ensureSplitVisible,
+    onFocusMobileEditor: focusMobileEditor,
+  });
+
+  const handleSelectLesson = editorSession.selectLesson;
+  const handleLoadTaskForLesson = editorSession.loadTaskForLesson;
+  const handleLoadPracticeCode = editorSession.loadPracticeCode;
+
+  const handleLoadMiniTask = useCallback(
+    (task: MiniTask) => handleLoadTaskForLesson(task, activeLesson.id),
+    [activeLesson.id, handleLoadTaskForLesson]
+  );
 
   const nav = useWorkbenchNavigation({
     activeLesson,
@@ -352,8 +254,6 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     lastPassingCodeForActiveContext: derived.lastPassingCodeForActiveContext,
     setCodeByLesson,
     setCodeByTaskId,
-    setActiveTaskByLesson,
-    setActiveDrill,
     setDrillResponse,
     setMobilePane: nav.setMobilePane,
     setJumpRequest,
@@ -364,10 +264,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     setQuirkError: coach.setQuirkError,
     clearExecution: runner.clearExecution,
     clearTransientCoachState,
-    resetTaskRunTracking: verifier.resetTaskRunTracking,
     resetAllRunTracking: verifier.resetAllRunTracking,
     warmSnippetsOnServer: runner.warmSnippetsOnServer,
-    abortTutor: coach.abortTutor,
     abortAllTutor: coach.abortAllTutor,
     callTutorStream: coach.callTutorStream,
     sendMentorMessage: mentor.sendMessage,
@@ -376,6 +274,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     applyImportedProgress,
     resetAllStoredProgress,
     handleLoadMiniTask,
+    onResetActiveBuffer: editorSession.resetActiveBuffer,
+    onLoadLessonStarter: editorSession.loadLessonStarter,
+    onLoadDrillCode: editorSession.loadDrillCode,
     onEnsureSplitVisible: layout.ensureSplitVisible,
   });
 

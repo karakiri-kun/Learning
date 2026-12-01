@@ -517,6 +517,7 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
 
           <button
             type="button"
+            data-testid="check-code-btn"
             disabled={isTutorLoading}
             onClick={() => handleDrillTrigger('check-code')}
             className="tactile-surface w-full px-3.5 py-2 text-xs font-medium text-[#F3F4F6] bg-[#14171D] hover:bg-[#1E222B] disabled:opacity-50 border border-[#2C313E] rounded-[4px] flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
