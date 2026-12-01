@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { formatRustCode } from '../utils/rustFormatter';
+import { resolveTaskLoadPlan } from '../utils/progressState';
 import { DEFAULT_RUST_RUNTIME, fetchRustRuntimeInfo } from '../utils/rustExecuteClient';
 import { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
 import { useMasteryMentor } from '../hooks/useMasteryMentor';
@@ -118,11 +119,36 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       }
       runner.clearExecution();
       coach.abortAllTutor();
+      if (completedLessons.includes(id)) {
+        const targetLesson = LESSON_BY_ID.get(id);
+        if (targetLesson) {
+          setCodeByLesson((prev) => ({ ...prev, [id]: targetLesson.starterCode }));
+          setActiveTaskByLesson((prev) => ({
+            ...prev,
+            [id]: {
+              id: null,
+              label: `Lesson ${targetLesson.id} Example (${targetLesson.sections[0]})`,
+            },
+          }));
+          setActiveDrill(null, id);
+          setEditorResetEpoch((prev) => prev + 1);
+        }
+      }
       setActiveLessonId(id);
       clearTransientCoachState();
       coach.setQuirkError(null);
     },
-    [clearTransientCoachState, coach, progress.gateSnapshot.unlockedLessonIds, runner, setActiveLessonId]
+    [
+      clearTransientCoachState,
+      coach,
+      completedLessons,
+      progress.gateSnapshot.unlockedLessonIds,
+      runner,
+      setActiveDrill,
+      setActiveLessonId,
+      setActiveTaskByLesson,
+      setCodeByLesson,
+    ]
   );
 
   const handleLoadTaskForLesson = useCallback(
@@ -142,12 +168,23 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         coach.abortTutor();
       }
       runner.clearExecution();
-      const restoredCode = options?.forceStarter
-        ? task.starterCode
-        : codeByTaskIdRef.current[task.id] ?? task.starterCode;
-      if (options?.forceStarter) {
+      const { code: restoredCode, resetToStarter } = resolveTaskLoadPlan({
+        taskId: task.id,
+        targetLessonId,
+        starterCode: task.starterCode,
+        savedTaskCode: codeByTaskIdRef.current[task.id],
+        completedTaskIds,
+        completedLessons,
+        staleTaskIds,
+        forceStarter: options?.forceStarter,
+      });
+      if (resetToStarter) {
         setCodeByTaskId((prev) => ({ ...prev, [task.id]: task.starterCode }));
         verifier.resetTaskRunTracking(task.id);
+        setEditorResetEpoch((prev) => prev + 1);
+      }
+      if (targetLessonId === activeLesson.id) {
+        latestCodeRef.current = restoredCode;
       }
       setCodeByLesson((prev) => ({ ...prev, [targetLessonId]: restoredCode }));
       setActiveTaskByLesson((prev) => ({
@@ -163,6 +200,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       activeLesson.id,
       clearTransientCoachState,
       coach,
+      completedLessons,
+      completedTaskIds,
       layout.ensureSplitVisible,
       progress.gateSnapshot.unlockedLessonIds,
       runner,
@@ -171,6 +210,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       setActiveTaskByLesson,
       setCodeByLesson,
       setCodeByTaskId,
+      staleTaskIds,
       verifier,
     ]
   );

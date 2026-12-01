@@ -417,7 +417,13 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                       </>
                     ) : (
                       <>
-                        <span>{isStale ? 'Load Updated v3 Step' : 'Load into Editor'}</span>
+                        <span>
+                          {isStale
+                            ? 'Load Updated v3 Step'
+                            : isDone
+                              ? 'Practice Fresh'
+                              : 'Load into Editor'}
+                        </span>
                         <ArrowRight className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
                       </>
                     )}

@@ -327,3 +327,63 @@ test('UPGRADED_TASK_LESSON_MAP and buildPersonalizedUpgradeReport automatically 
   assert.match(report.summary, /Lesson 4 was reopened/);
 });
 
+test('resolveTaskLoadPlan resets completed tasks, completed lessons, and stale steps to fresh starterCode while keeping in-progress drafts', async () => {
+  const { resolveTaskLoadPlan } = await import('./progressState.ts');
+
+  const starter = 'fn main() {\n    let is_active: bool = 1;\n}';
+  const solved = 'fn main() {\n    let is_active: bool = true;\n}';
+
+  // 1. In-progress (not completed, not stale) restores learner draft
+  const inProgress = resolveTaskLoadPlan({
+    taskId: 'l1-t3',
+    targetLessonId: 1,
+    starterCode: starter,
+    savedTaskCode: solved,
+    completedTaskIds: ['l1-t1'],
+    completedLessons: [],
+    staleTaskIds: [],
+  });
+  assert.equal(inProgress.resetToStarter, false);
+  assert.equal(inProgress.code, solved);
+
+  // 2. Completed task resets cleanly to starterCode when reloaded into editor
+  const completedTaskReload = resolveTaskLoadPlan({
+    taskId: 'l1-t3',
+    targetLessonId: 1,
+    starterCode: starter,
+    savedTaskCode: solved,
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+    completedLessons: [],
+    staleTaskIds: [],
+  });
+  assert.equal(completedTaskReload.resetToStarter, true);
+  assert.equal(completedTaskReload.code, starter);
+
+  // 3. Any task inside a completed lesson resets cleanly to starterCode
+  const completedLessonReload = resolveTaskLoadPlan({
+    taskId: 'l1-t2',
+    targetLessonId: 1,
+    starterCode: starter,
+    savedTaskCode: solved,
+    completedTaskIds: [],
+    completedLessons: [1],
+    staleTaskIds: [],
+  });
+  assert.equal(completedLessonReload.resetToStarter, true);
+  assert.equal(completedLessonReload.code, starter);
+
+  // 4. Stale upgraded task resets cleanly to starterCode
+  const staleReload = resolveTaskLoadPlan({
+    taskId: 'l1-t3',
+    targetLessonId: 1,
+    starterCode: starter,
+    savedTaskCode: solved,
+    completedTaskIds: [],
+    completedLessons: [],
+    staleTaskIds: ['l1-t3'],
+  });
+  assert.equal(staleReload.resetToStarter, true);
+  assert.equal(staleReload.code, starter);
+});
+
+

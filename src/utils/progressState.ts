@@ -109,3 +109,52 @@ export function normalizeImportedBackupState(
   };
 }
 
+/**
+ * Pure decision helper for loading a guided mini-task into the Rust editor.
+ *
+ * - In-progress (uncompleted, non-stale) tasks restore any saved draft from `codeByTaskId`.
+ * - Completed tasks, steps inside a completed lesson, stale upgraded tasks, or explicit
+ *   `forceStarter` requests always reset cleanly to `task.starterCode` (the learner's last
+ *   verified solution remains safely accessible via `lastPassingCodeByTaskId` / "Restore Pass").
+ */
+export function resolveTaskLoadPlan(params: {
+  taskId: string;
+  targetLessonId: number;
+  starterCode: string;
+  savedTaskCode?: string;
+  completedTaskIds: readonly string[];
+  completedLessons: readonly number[];
+  staleTaskIds?: readonly string[];
+  forceStarter?: boolean;
+}): { code: string; resetToStarter: boolean } {
+  const {
+    taskId,
+    targetLessonId,
+    starterCode,
+    savedTaskCode,
+    completedTaskIds,
+    completedLessons,
+    staleTaskIds = [],
+    forceStarter = false,
+  } = params;
+
+  const isCompletedTask = completedTaskIds.includes(taskId);
+  const isCompletedLesson = completedLessons.includes(targetLessonId);
+  const isStaleTask = staleTaskIds.includes(taskId);
+  const resetToStarter =
+    forceStarter || isCompletedTask || isCompletedLesson || isStaleTask;
+
+  if (resetToStarter) {
+    return { code: starterCode, resetToStarter: true };
+  }
+
+  return {
+    code:
+      typeof savedTaskCode === 'string' && savedTaskCode.trim().length > 0
+        ? savedTaskCode
+        : starterCode,
+    resetToStarter: false,
+  };
+}
+
+

@@ -275,6 +275,39 @@ async function main() {
     assert.equal(sseCheck.error, undefined, `SSE check error: ${sseCheck.error}`);
     assert.equal(sseCheck.sawVerified, true, 'Expected /api/tutor/stream Check My Code SSE verdict to render in DOM');
 
+    // 5b. Verify reloading a completed step into the editor ("Practice Fresh") resets CodeMirror cleanly to starterCode
+    const freshReloadCheck = pwEval(`async () => {
+      const waitFor = async (fn, timeoutMs = 4000) => {
+        const start = Date.now();
+        while (Date.now() - start < timeoutMs) {
+          const val = fn();
+          if (val) return val;
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        return null;
+      };
+      const leftTabs = document.querySelector('[aria-label="Left pane tabs"]') || document;
+      const lessonTab = Array.from(leftTabs.querySelectorAll('[role="tab"]')).find((el) => el.textContent?.trim() === 'Lesson');
+      lessonTab?.click();
+      const practiceFreshBtn = await waitFor(() =>
+        Array.from(document.querySelectorAll('button')).find((b) =>
+          /Practice Fresh/i.test(b.textContent || '')
+        )
+      );
+      if (!practiceFreshBtn) return { error: 'Could not find Practice Fresh button on completed Step 3' };
+      practiceFreshBtn.click();
+      const resetToStarter = Boolean(await waitFor(() =>
+        (document.querySelector('.cm-content')?.textContent || '').includes('let is_active: bool = 1;')
+      , 4000));
+      return { resetToStarter };
+    }`);
+    assert.equal(freshReloadCheck.error, undefined, `Fresh reload check error: ${freshReloadCheck.error}`);
+    assert.equal(
+      freshReloadCheck.resetToStarter,
+      true,
+      'Expected clicking Practice Fresh on completed Step 3 to reset CodeMirror to fresh starterCode'
+    );
+
     // 6. Verify Mandatory Mastery Gate card & strict lockout of Lessons 2, 9, and 11
     const gateLockCheck = pwEval(`async () => {
       const waitFor = async (fn, timeoutMs = 4000) => {

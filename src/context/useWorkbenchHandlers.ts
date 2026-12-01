@@ -169,6 +169,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       }));
       resetTaskRunTracking(matchedTask.id);
     }
+    setEditorResetEpoch((prev) => prev + 1);
     clearTransientCoachState();
   }, [
     activeDrill,
@@ -179,6 +180,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     resetTaskRunTracking,
     setCodeByLesson,
     setCodeByTaskId,
+    setEditorResetEpoch,
   ]);
 
   const handleFormatEditor = useCallback(() => {
@@ -213,6 +215,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       },
     }));
     setActiveDrill(null);
+    setEditorResetEpoch((prev) => prev + 1);
     clearTransientCoachState();
     onEnsureSplitVisible();
     setMobilePane('editor');
@@ -225,6 +228,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     setActiveDrill,
     setActiveTaskByLesson,
     setCodeByLesson,
+    setEditorResetEpoch,
     setMobilePane,
   ]);
 
@@ -248,6 +252,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
         );
         setActiveDrill({ ...drillContext, starterCode: formatted }, targetLessonIds);
       }
+      setEditorResetEpoch((prev) => prev + 1);
       clearTransientCoachState();
       onEnsureSplitVisible();
       setMobilePane('editor');
@@ -261,6 +266,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       setActiveDrill,
       setActiveTaskByLesson,
       setCodeByLesson,
+      setEditorResetEpoch,
       setMobilePane,
     ]
   );
