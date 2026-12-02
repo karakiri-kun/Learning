@@ -8,6 +8,7 @@ import {
   type GuideFocalPane,
   type LiveGuideDirective,
 } from '../utils/interactiveGuideEngine';
+import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import {
   WorkbenchStoreContext,
   useRequiredSlice,
@@ -182,9 +183,11 @@ export function useActiveGuideState(): {
           return;
         }
         case 'open-mentor': {
-          if (!s.isMentorOpen) {
-            s.onToggleMentor();
+          s.onLeftPaneTabChange('lesson');
+          if (!s.isDesktop) {
+            s.setMobilePane('lesson');
           }
+          focusUnifiedGuideComposer();
           return;
         }
         case 'focus-editor': {

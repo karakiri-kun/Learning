@@ -17,6 +17,7 @@ import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
 import type { LeftPaneTab } from '../components/LessonPane';
 import { extractPlannerBackupSnapshot } from '../utils/plannerBackup';
+import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type {
   CurriculumUpgradeRecommendation,
@@ -94,12 +95,13 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
         e.preventDefault();
-        setIsMentorOpen((open) => !open);
+        layout.ensureSplitVisible();
+        focusUnifiedGuideComposer();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isRulesModalOpen]);
+  }, [isRulesModalOpen, layout]);
 
   const latestCodeRef = useRef<string>(currentCode);
   latestCodeRef.current = currentCode;

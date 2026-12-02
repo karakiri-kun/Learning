@@ -1,12 +1,9 @@
-import { lazy, memo, Suspense, useCallback, useState, type CSSProperties } from 'react';
+import { lazy, memo, Suspense, useCallback, type CSSProperties } from 'react';
 import { BookOpen, Code2, Terminal } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { LessonPane } from './components/LessonPane';
 import { RustEditorPane } from './components/RustEditorPane';
 import { CoachOutputPane } from './components/CoachOutputPane';
-import { MasteryMentorDrawer } from './components/MasteryMentorDrawer';
-import { ActiveGuideBar } from './components/guide/ActiveGuideBar';
-import { WorkbenchWalkthroughModal } from './components/guide/WorkbenchWalkthroughModal';
 import { NotificationToastStack } from './components/planner/NotificationToastStack';
 import { StrictLockInModal } from './components/planner/StrictLockInModal';
 import { useActiveGuideState } from './context/activeGuideSlice';
@@ -20,9 +17,7 @@ import {
 import {
   DEFAULT_EDITOR_SPLIT_PCT,
   MAX_EDITOR_SPLIT_PCT,
-  MAX_MENTOR_WIDTH_PX,
   MIN_EDITOR_SPLIT_PCT,
-  MIN_MENTOR_WIDTH_PX,
 } from './utils/workspaceLayout';
 
 const loadCurriculumRulesModal = () =>
@@ -90,9 +85,6 @@ function WorkbenchShell() {
     leftPanePct,
     setLeftPanePct,
     resetLeftPanePct,
-    mentorWidthPx,
-    setMentorWidthPx,
-    resetMentorWidthPx,
     editorSplitPct,
     setEditorSplitPct,
     activeDragHandle,
@@ -101,47 +93,7 @@ function WorkbenchShell() {
     handleToggleMentor,
     handleOpenRulesModal,
   } = useShellState();
-  const { focalPane, leftPaneTab } = useActiveGuideState();
-
-  const [isGuideVisible, setIsGuideVisible] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('rbw.activeGuideVisible.v1');
-      return saved === null ? true : saved === 'true';
-    } catch {
-      return true;
-    }
-  });
-  const [isWalkthroughOpen, setIsWalkthroughOpen] = useState(false);
-
-  const handleSetGuideVisible = useCallback((next: boolean) => {
-    setIsGuideVisible(next);
-    try {
-      localStorage.setItem('rbw.activeGuideVisible.v1', String(next));
-      window.dispatchEvent(new Event('rbw:guide-visibility'));
-    } catch {
-      // ignore storage errors
-    }
-  }, []);
-
-  const handleToggleGuide = useCallback(() => {
-    setIsGuideVisible((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('rbw.activeGuideVisible.v1', String(next));
-        window.dispatchEvent(new Event('rbw:guide-visibility'));
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  }, []);
-
-  const handleOpenWalkthrough = useCallback(() => setIsWalkthroughOpen(true), []);
-  const handleCloseWalkthrough = useCallback(() => setIsWalkthroughOpen(false), []);
-  const handleEnsureGuideVisible = useCallback(
-    () => handleSetGuideVisible(true),
-    [handleSetGuideVisible]
-  );
+  const { focalPane } = useActiveGuideState();
 
   const handlePrefetchRulesModal = useCallback(() => {
     void loadCurriculumRulesModal();
@@ -154,7 +106,6 @@ function WorkbenchShell() {
     ? ({
         gridTemplateColumns: desktopGridLayout.gridTemplateColumns,
         '--left-pane-w': `${desktopGridLayout.resolvedLeftPx}px`,
-        '--mentor-pane-w': `${desktopGridLayout.resolvedMentorPx}px`,
       } as CSSProperties)
     : undefined;
 
@@ -169,24 +120,6 @@ function WorkbenchShell() {
         onToggleMentor={handleToggleMentor}
         onOpenRulesModal={handleOpenRulesModal}
         onPrefetchRulesModal={handlePrefetchRulesModal}
-      />
-
-      <ActiveGuideBar
-        isVisible={
-          isGuideVisible &&
-          !(isMentorOpen && isDesktop) &&
-          !(isDesktop && leftPaneTab === 'lesson' && desktopGridLayout.showLeftPane)
-        }
-        isMentorOpen={isMentorOpen}
-        onToggleMentor={handleToggleMentor}
-        onHide={() => handleSetGuideVisible(false)}
-        onOpenWalkthrough={handleOpenWalkthrough}
-      />
-
-      <WorkbenchWalkthroughModal
-        isOpen={isWalkthroughOpen}
-        onClose={handleCloseWalkthrough}
-        onEnsureGuideBarVisible={handleEnsureGuideVisible}
       />
 
       {/* Mobile / Narrow Pane Switcher (visible below md / 768px) */}
@@ -205,7 +138,7 @@ function WorkbenchShell() {
           }`}
         >
           <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Lesson</span>
+          <span>Guide &amp; Lesson</span>
         </button>
         <button
           type="button"
@@ -233,13 +166,13 @@ function WorkbenchShell() {
         </button>
       </div>
 
-      {/* Main Adjustable IDE Workbench */}
+      {/* Main 2-Column Guided IDE Workbench (Left: Unified Step-by-Step Guide, Right: Editor + Compiler Output) */}
       <main
         id="workbench-main-grid"
         style={mainGridStyle}
         className="flex-1 min-h-0 min-w-0 grid grid-cols-1 overflow-hidden"
       >
-        {/* Left Pane: Guided Lesson, Courses, Mastery & Quirks */}
+        {/* Left Pane: Unified Step-by-Step Guide, Courses, Mastery & Quirks */}
         {showLeft && (
           <div
             data-guide-target="lesson-pane"
@@ -250,7 +183,7 @@ function WorkbenchShell() {
           </div>
         )}
 
-        {/* Vertical Resizer: Left Pane ↔ IDE Workspace */}
+        {/* Vertical Resizer: Left Guide Pane ↔ IDE Workspace */}
         {desktopGridLayout.showLeftSplitter && (
           <div
             role="separator"
@@ -380,58 +313,6 @@ function WorkbenchShell() {
             </div>
           </div>
         )}
-
-        {/* Vertical Resizer: Workspace ↔ Docked AI Mentor Drawer (lg+) */}
-        {desktopGridLayout.showMentorSplitter && (
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize AI Mentor drawer (double-click to reset)"
-            aria-valuenow={Math.round(mentorWidthPx)}
-            aria-valuemin={MIN_MENTOR_WIDTH_PX}
-            aria-valuemax={MAX_MENTOR_WIDTH_PX}
-            tabIndex={0}
-            title="Drag to resize · Double-click to reset"
-            onPointerDown={() => setActiveDragHandle('mentor')}
-            onDoubleClick={resetMentorWidthPx}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                setMentorWidthPx((w) => w + 20);
-              } else if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                setMentorWidthPx((w) => w - 20);
-              } else if (e.key === 'Home') {
-                e.preventDefault();
-                resetMentorWidthPx();
-              }
-            }}
-            className="group relative h-full w-1.5 cursor-col-resize bg-[#131518] flex items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-          >
-            <span
-              aria-hidden="true"
-              className={`w-[1px] h-full transition-colors ${
-                activeDragHandle === 'mentor'
-                  ? 'bg-[#E05A2B]'
-                  : 'bg-[#2A2D34] group-hover:bg-[#E05A2B]/80'
-              }`}
-            />
-            <span
-              aria-hidden="true"
-              className={`absolute w-1 h-9 rounded-full transition-opacity ${
-                activeDragHandle === 'mentor'
-                  ? 'bg-[#E05A2B] opacity-100'
-                  : 'bg-[#6E7685] opacity-0 group-hover:opacity-90'
-              }`}
-            />
-          </div>
-        )}
-
-        <MasteryMentorDrawer
-          isGuideStripVisible={isGuideVisible}
-          onToggleGuideStrip={handleToggleGuide}
-          onOpenWalkthrough={handleOpenWalkthrough}
-        />
       </main>
 
       <ConnectedRulesModal />

@@ -113,6 +113,17 @@ export const LessonPane = memo(function LessonPane() {
   }, [paneTab]);
 
   useEffect(() => {
+    const onFocusGuide = () => {
+      setActiveSubTab('guide');
+      if (paneTab !== 'lesson') {
+        onPaneTabChange('lesson');
+      }
+    };
+    window.addEventListener('rbw:focus-unified-guide', onFocusGuide);
+    return () => window.removeEventListener('rbw:focus-unified-guide', onFocusGuide);
+  }, [onPaneTabChange, paneTab]);
+
+  useEffect(() => {
     return () => {
       if (loadFlashTimerRef.current) window.clearTimeout(loadFlashTimerRef.current);
     };
@@ -478,10 +489,10 @@ export const LessonPane = memo(function LessonPane() {
             )}
           </div>
 
-          <h1 className="text-lg font-semibold text-[#F5F7FA] tracking-tight leading-snug">
+          <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight leading-snug">
             {lesson.title}
           </h1>
-          <p className="mt-1.5 text-[13px] leading-relaxed text-[#B4BAC6]">
+          <p className="mt-1 text-xs leading-relaxed text-[#B4BAC6] line-clamp-2">
             {lesson.summary}
           </p>
 
@@ -490,7 +501,7 @@ export const LessonPane = memo(function LessonPane() {
             role="tablist"
             aria-label="Lesson view mode"
             onKeyDown={(e) => handleTablistKeyDown(e, SUB_TABS, activeSubTab, setActiveSubTab)}
-            className="mt-3.5 flex items-center gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] w-full"
+            className="mt-2.5 flex items-center gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] w-full"
           >
             <button
               type="button"

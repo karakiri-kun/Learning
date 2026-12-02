@@ -1,5 +1,6 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { DEFAULT_LESSONS } from '../data/curriculum';
+import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import { formatRustCode } from '../utils/rustFormatter';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type {
@@ -184,10 +185,12 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     () => setIsRulesModalOpen(false),
     [setIsRulesModalOpen]
   );
-  const handleToggleMentor = useCallback(
-    () => setIsMentorOpen((open) => !open),
-    [setIsMentorOpen]
-  );
+  const handleToggleMentor = useCallback(() => {
+    onEnsureSplitVisible();
+    setMobilePane('lesson');
+    setIsMentorOpen(false);
+    focusUnifiedGuideComposer();
+  }, [onEnsureSplitVisible, setIsMentorOpen, setMobilePane]);
   const handleCloseMentor = useCallback(
     () => setIsMentorOpen(false),
     [setIsMentorOpen]
@@ -215,10 +218,13 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
 
   const handleEscalateQuirkToMentor = useCallback(
     (prompt: string) => {
-      setIsMentorOpen(true);
+      onEnsureSplitVisible();
+      setMobilePane('lesson');
+      setIsMentorOpen(false);
+      focusUnifiedGuideComposer();
       void sendMentorMessage(prompt);
     },
-    [sendMentorMessage, setIsMentorOpen]
+    [onEnsureSplitVisible, sendMentorMessage, setIsMentorOpen, setMobilePane]
   );
 
   const handleImportProgress = useCallback(

@@ -40,3 +40,25 @@ export function pingGuideTarget(target: GuideHighlightTarget, durationMs = 1600)
 
   return true;
 }
+
+/**
+ * Switches the left pane to the unified Guided Path and smoothly scrolls/focuses
+ * the embedded Guide conversation composer so there is never a separate 4th panel.
+ */
+export function focusUnifiedGuideComposer(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('rbw:focus-unified-guide'));
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      const input = document.getElementById('unified-guide-composer-input') as
+        | HTMLTextAreaElement
+        | HTMLInputElement
+        | null;
+      if (input) {
+        input.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        input.focus();
+      }
+      pingGuideTarget('mentor-btn', 1600);
+    }, 40);
+  });
+}
