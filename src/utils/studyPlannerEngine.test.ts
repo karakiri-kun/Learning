@@ -18,8 +18,13 @@ import {
 import {
   buildGoogleCalendarEventPayload,
   buildGoogleCalendarSyncPreview,
+  executeCalendarFetchWithRetry,
+  GoogleCalendarAuthExpiredError,
+  hasGoogleCalendarEventChanged,
+  listAllWorkbenchCalendarEvents,
   planGoogleCalendarSyncDiff,
   RBW_CALENDAR_SOURCE_TAG,
+  verifyGoogleCalendarTokenPreflight,
 } from './googleCalendarSync.ts';
 import {
   evaluateScheduledNudges,
@@ -495,5 +500,118 @@ test('googleCalendarSync builds RFC 3339 payloads with reminders and performs id
   assert.equal(preview.firstDate, '2026-12-02');
   assert.equal(preview.lastDate, '2026-12-03');
   assert.equal(preview.totalMinutes, 60);
+
+  // Unchanged event (even with UTC Z equivalent timestamp) must land in `unchanged` with 0 updates
+  const exactExisting = {
+    id: 'gcal-unchanged',
+    summary: payload.summary,
+    description: payload.description,
+    start: { dateTime: new Date(payload.start.dateTime).toISOString() },
+    end: { dateTime: new Date(payload.end.dateTime).toISOString() },
+    reminders: {
+      useDefault: false,
+      overrides: [
+        { method: 'popup', minutes: 1 },
+        { method: 'popup', minutes: 10 },
+      ],
+    },
+    extendedProperties: {
+      private: { rbwSource: RBW_CALENDAR_SOURCE_TAG, rbwBlockId: 'blk-update' },
+    },
+  };
+  assert.equal(hasGoogleCalendarEventChanged(exactExisting, payload), false);
+
+  const noopDiff = planGoogleCalendarSyncDiff({
+    blocks: [blocks[1]],
+    existingEvents: [exactExisting],
+    timeZone: 'America/Los_Angeles',
+  });
+  assert.equal(noopDiff.toCreate.length, 0);
+  assert.equal(noopDiff.toUpdate.length, 0);
+  assert.equal(noopDiff.toDelete.length, 0);
+  assert.equal(noopDiff.unchanged.length, 1);
+  assert.equal(noopDiff.unchanged[0].eventId, 'gcal-unchanged');
 });
+
+test('listAllWorkbenchCalendarEvents follows nextPageToken pagination, pre-flight detects 401 expiry, and retry helper recovers from 429/503', async () => {
+  // 1. Multi-page listing follows nextPageToken cleanly
+  const requestedUrls: string[] = [];
+  const paginatedFetch = (async (input: string | URL) => {
+    const url = String(input);
+    requestedUrls.push(url);
+    if (!url.includes('pageToken=')) {
+      return new Response(
+        JSON.stringify({
+          items: [{ id: 'ev-1' }, { id: 'ev-2' }],
+          nextPageToken: 'page-2-token',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        items: [{ id: 'ev-3' }],
+      }),
+      { status: 200, headers: { 'Content-Type': 'application/json' } }
+    );
+  }) as unknown as typeof fetch;
+
+  const events = await listAllWorkbenchCalendarEvents({
+    fetchFn: paginatedFetch,
+    accessToken: 'tok-ok',
+    baseUrl: 'https://www.googleapis.com/calendar/v3/calendars/primary/events',
+  });
+  assert.deepEqual(
+    events.map((e) => e.id),
+    ['ev-1', 'ev-2', 'ev-3']
+  );
+  assert.equal(requestedUrls.length, 2);
+  assert.ok(requestedUrls[1].includes('pageToken=page-2-token'));
+
+  // 2. Pre-flight check throws GoogleCalendarAuthExpiredError and clears token on 401
+  let cleared = false;
+  const expiredFetch = (async () => new Response('Unauthorized', { status: 401 })) as unknown as typeof fetch;
+  await assert.rejects(
+    () =>
+      verifyGoogleCalendarTokenPreflight({
+        fetchFn: expiredFetch,
+        accessToken: 'tok-expired',
+        baseUrl: 'https://www.googleapis.com/calendar/v3/calendars/primary/events',
+        retryOptions: {
+          onAuthExpired: () => {
+            cleared = true;
+          },
+        },
+      }),
+    GoogleCalendarAuthExpiredError
+  );
+  assert.equal(cleared, true);
+
+  // 3. Transient 429 / 503 responses retry with backoff and succeed
+  let attempts = 0;
+  const sleeps: number[] = [];
+  const flakyFetch = (async () => {
+    attempts += 1;
+    if (attempts === 1) return new Response('Rate limited', { status: 429, headers: { 'Retry-After': '1' } });
+    if (attempts === 2) return new Response('Unavailable', { status: 503 });
+    return new Response(JSON.stringify({ id: 'created-ok' }), { status: 200 });
+  }) as unknown as typeof fetch;
+
+  const res = await executeCalendarFetchWithRetry(
+    flakyFetch,
+    'https://www.googleapis.com/calendar/v3/calendars/primary/events',
+    { method: 'POST' },
+    {
+      maxRetries: 3,
+      baseDelayMs: 50,
+      sleepFn: async (ms) => {
+        sleeps.push(ms);
+      },
+    }
+  );
+  assert.equal(res.status, 200);
+  assert.equal(attempts, 3);
+  assert.deepEqual(sleeps, [1000, 100]);
+});
+
 

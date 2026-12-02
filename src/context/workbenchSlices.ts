@@ -336,6 +336,7 @@ const selectPlannerState = (s: WorkbenchRootState) => ({
   isGoogleCalendarBusy: s.planner.isGoogleCalendarBusy,
   googleCalendarError: s.planner.googleCalendarError,
   googleCalendarLastSync: s.planner.googleCalendarLastSync,
+  googleCalendarProgress: s.planner.googleCalendarProgress,
   onSavePlan: s.planner.createOrUpdatePlan,
   onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
   onRebalanceOverdue: s.planner.rebalanceOverdue,

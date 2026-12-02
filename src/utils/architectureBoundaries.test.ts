@@ -142,6 +142,13 @@ test('split god-files stay within strict modular line-count ceilings', () => {
     ['src/data/mastery/camp/campCuratedCodingDrills.ts', 220],
     ['server/routes/tutorStreamRoute.ts', 350],
     ['src/hooks/useTutorCoach.ts', 270],
+    ['src/hooks/useStudyPlanner.ts', 150],
+    ['src/hooks/planner/plannerStorage.ts', 120],
+    ['src/hooks/planner/useStrictLockIn.ts', 90],
+    ['src/hooks/planner/usePlannerSchedule.ts', 260],
+    ['src/hooks/planner/usePlannerNotifications.ts', 300],
+    ['src/hooks/planner/useFocusTimer.ts', 440],
+    ['src/hooks/planner/useGoogleCalendarSync.ts', 220],
     ['src/components/mastery/SprintTab.tsx', 450],
     ['src/components/MasteryView.tsx', 410],
   ];
@@ -154,6 +161,32 @@ test('split god-files stay within strict modular line-count ceilings', () => {
       `Expected ${relPath} to stay <= ${maxLines} lines, found ${lineCount} lines`
     );
   }
+});
+
+test('Firebase SDK and googleCalendarClient are never statically imported on initial app load', () => {
+  const dirsToCheck = ['src/hooks', 'src/components', 'src/context'];
+  const staticFirebaseOrClientImport =
+    /^\s*import\s+(?!type\b)[\s\S]*?from\s+['"](?:firebase\/|[^'"]*googleCalendarClient)['"]/gm;
+  const violations: string[] = [];
+
+  for (const relDir of dirsToCheck) {
+    const files = collectTsFiles(path.join(REPO_ROOT, relDir)).filter(
+      (f) => !f.endsWith('.test.ts') && !f.endsWith('.test.tsx')
+    );
+    for (const file of files) {
+      const source = fs.readFileSync(file, 'utf8');
+      if (staticFirebaseOrClientImport.test(source)) {
+        violations.push(path.relative(REPO_ROOT, file).replace(/\\/g, '/'));
+      }
+      staticFirebaseOrClientImport.lastIndex = 0;
+    }
+  }
+
+  assert.deepEqual(
+    violations,
+    [],
+    `Static Firebase/googleCalendarClient imports defeat lazy chunking: ${violations.join(', ')}`
+  );
 });
 
 test('defineDeclarativeTaskVerifier DSL verifies bindings, symbolic integer formulas, shadowing, and stdout declaratively', async () => {

@@ -9,10 +9,11 @@ import {
   X,
 } from 'lucide-react';
 import {
+  buildGoogleCalendarSyncPreview,
   GOOGLE_CALENDAR_WEB_URL,
+  type GoogleCalendarSyncProgress,
   type GoogleCalendarUserSummary,
-} from '../../utils/googleCalendarClient';
-import { buildGoogleCalendarSyncPreview } from '../../utils/googleCalendarSync';
+} from '../../utils/googleCalendarSync';
 import { formatMinutesAsDuration } from '../../utils/studyPlannerEngine';
 import type { GoogleCalendarSyncMeta } from '../../hooks/useStudyPlanner';
 import type { ScheduledStudyBlock } from '../../types/workbench';
@@ -24,6 +25,7 @@ interface GoogleCalendarSyncCardProps {
   isBusy: boolean;
   error: string | null;
   lastSync: GoogleCalendarSyncMeta | null;
+  syncProgress: GoogleCalendarSyncProgress | null;
   onConnect: () => Promise<boolean>;
   onDisconnect: () => Promise<void>;
   onSync: () => Promise<unknown>;
@@ -32,6 +34,14 @@ interface GoogleCalendarSyncCardProps {
 
 type ConfirmAction = 'sync' | 'remove' | null;
 
+function formatProgressLabel(progress: GoogleCalendarSyncProgress | null): string {
+  if (!progress) return 'Working…';
+  if (progress.phase === 'checking') return 'Verifying session…';
+  if (progress.phase === 'listing') return 'Checking calendar…';
+  if (progress.total > 0) return `Syncing ${progress.done}/${progress.total}…`;
+  return 'Up to date…';
+}
+
 export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard({
   blocks,
   user,
@@ -39,6 +49,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard({
   isBusy,
   error,
   lastSync,
+  syncProgress,
   onConnect,
   onDisconnect,
   onSync,
@@ -85,8 +96,10 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard({
             </div>
             <p className="text-[11.5px] text-[#9CA3AF] leading-relaxed">
               {isConnected
-                ? `Connected as ${user?.email ?? user?.displayName ?? 'Google Account'}. Push all ${preview.pendingCount} pending study blocks with 10m & 1m popup reminders.`
-                : `Sign in once to push your ${preview.pendingCount}-block maximum mastery schedule directly to Google Calendar with automatic reminders.`}
+                ? `Connected as ${user?.email ?? user?.displayName ?? 'Google Account'}. Push ${preview.pendingCount} pending study blocks with 10m & 1m popup reminders (unchanged events are skipped).`
+                : preview.pendingCount > 0
+                  ? `Sign in once to push your ${preview.pendingCount}-block schedule directly to Google Calendar with automatic reminders.`
+                  : 'Curate or enable Autopilot above, then sign in with Google to push study blocks and reminders directly to your calendar.'}
             </p>
           </div>
 
@@ -143,7 +156,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard({
                 ) : (
                   <CalendarCheck2 className="w-3.5 h-3.5" aria-hidden="true" />
                 )}
-                <span>Sync {preview.pendingCount} Blocks</span>
+                <span>{isBusy ? formatProgressLabel(syncProgress) : `Sync ${preview.pendingCount} Blocks`}</span>
               </button>
 
               <button
@@ -178,7 +191,8 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard({
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>
                 Last sync: {lastSync.totalActive} active ({lastSync.created} added,{' '}
-                {lastSync.updated} updated, {lastSync.deleted} removed)
+                {lastSync.updated} updated, {lastSync.skipped} unchanged, {lastSync.deleted}{' '}
+                removed)
               </span>
             </span>
             <a
@@ -222,7 +236,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard({
                 </h3>
                 <p className="text-xs text-[#B4BAC6] leading-relaxed">
                   {confirmAction === 'sync'
-                    ? `This will create or update ${preview.pendingCount} study events (${formatMinutesAsDuration(preview.totalMinutes)} total${preview.firstDate && preview.lastDate ? `, ${preview.firstDate} to ${preview.lastDate}` : ''}) on ${user?.email ?? 'your primary Google Calendar'}, each with 10-minute and 1-minute popup reminders. Any completed or obsolete workbench events will be cleaned up; your personal calendar events are never touched.`
+                    ? `This will sync ${preview.pendingCount} study events (${formatMinutesAsDuration(preview.totalMinutes)} total${preview.firstDate && preview.lastDate ? `, ${preview.firstDate} to ${preview.lastDate}` : ''}) on ${user?.email ?? 'your primary Google Calendar'}, each with 10-minute and 1-minute popup reminders. Unchanged events are skipped automatically, obsolete workbench events are cleaned up, and your personal events are never touched.`
                     : `This will permanently delete all calendar events tagged by Rust Beginner Workbench from ${user?.email ?? 'your primary Google Calendar'}. Your other calendar events will remain untouched.`}
                 </p>
               </div>
@@ -259,9 +273,11 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard({
               >
                 {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                 <span>
-                  {confirmAction === 'sync'
-                    ? 'Confirm & Sync Calendar'
-                    : 'Confirm & Remove Events'}
+                  {isBusy
+                    ? formatProgressLabel(syncProgress)
+                    : confirmAction === 'sync'
+                      ? 'Confirm & Sync Calendar'
+                      : 'Confirm & Remove Events'}
                 </span>
               </button>
             </div>

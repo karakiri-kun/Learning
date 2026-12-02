@@ -23,8 +23,23 @@
  */
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import https from 'node:https';
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:3000';
+
+function fetchHeadersFresh(urlString) {
+  const url = new URL(urlString);
+  const mod = url.protocol === 'https:' ? https : http;
+  return new Promise((resolve, reject) => {
+    const req = mod.request(url, { method: 'GET', agent: false }, (res) => {
+      res.resume();
+      res.on('end', () => resolve(res.headers));
+    });
+    req.on('error', reject);
+    req.end();
+  });
+}
 
 function pw(...args) {
   return execFileSync('playwright-cli', args, {
@@ -498,7 +513,23 @@ async function main() {
     assert.equal(retractionCheck.hasRetractionNotice, true, 'Expected curriculum-retraction-notice banner to render');
     assert.equal(retractionCheck.sawPreservedMetrics, true, 'Expected prior mastery metrics 83% (15/18) & 90% sprint to remain intact');
 
-    // 11. Zero-Config Maximum Mastery Autopilot, Google Calendar Sync UI, Open-Format Exports, Focus Timer, Strict Lock-In & Notification Center
+    // 11. Verify live HTTP CSP permits Firebase Auth & Google Calendar origins + Calm First Visit -> 1-Click Autopilot -> Timer/Calendar/Strict Lock-In/Notifications
+    const rootHeaders = await fetchHeadersFresh(BASE_URL);
+    const liveCsp = String(rootHeaders['content-security-policy'] || '');
+    for (const origin of [
+      'https://apis.google.com',
+      'https://identitytoolkit.googleapis.com',
+      'https://securetoken.googleapis.com',
+      'https://www.googleapis.com',
+      'https://gen-lang-client-0356877739.firebaseapp.com',
+      'https://accounts.google.com',
+    ]) {
+      assert.ok(
+        liveCsp.includes(origin),
+        `Expected live CSP header to allow ${origin}, got: ${liveCsp}`
+      );
+    }
+
     const plannerCheck = pwEval(`async () => {
       const waitFor = async (fn, timeoutMs = 6000) => {
         const start = Date.now();
@@ -510,23 +541,34 @@ async function main() {
         return null;
       };
 
+      // First visit must be calm: 0 unread notifications before user opts into a plan
+      const initialUnreadBadge = document.querySelector('[data-testid="notification-unread-count"]');
+      const initialCalmNoUnread = !initialUnreadBadge;
+
       const planTab = await waitFor(() => document.querySelector('[data-testid="left-tab-plan"]'));
       planTab?.click();
 
-      // Autopilot should already have populated the projected finish date & Google Sign-In button with zero setup
+      // Onboarding card with 1-click Maximum Mastery Autopilot must render on first visit
+      const onboardingCard = await waitFor(() => document.querySelector('[data-testid="planner-onboarding-card"]'));
+      const enableAutopilotBtn = await waitFor(() => document.querySelector('[data-testid="enable-max-autopilot-btn"]'));
+      const hadCalmOnboarding = Boolean(onboardingCard && enableAutopilotBtn);
+
+      // Click 1-Click Maximum Mastery Autopilot to opt in
+      enableAutopilotBtn?.click();
+
       const projectedFinishEl = await waitFor(() => {
         const el = document.querySelector('[data-testid="planner-projected-finish"]');
         return el && /\\d{4}-\\d{2}-\\d{2}/.test(el.textContent || '') ? el : null;
       });
       const projectedFinish = projectedFinishEl?.textContent?.trim() || '';
-      const hasGoogleSignInOnToday = Boolean(document.querySelector('[data-testid="google-signin-calendar-btn"]'));
+      const hasGoogleSignInOnToday = Boolean(await waitFor(() => document.querySelector('[data-testid="google-signin-calendar-btn"]')));
       const hasOpenFormatTodayExports = Boolean(
         document.querySelector('[data-testid="today-export-ics-btn"]') &&
         document.querySelector('[data-testid="today-export-md-btn"]') &&
         document.querySelector('[data-testid="today-export-json-btn"]')
       );
 
-      // Start Focus Block immediately (Autopilot already enables Strict Lock-In)
+      // Start Focus Block immediately (Autopilot enables Strict Lock-In)
       const startTimerBtn = await waitFor(() => document.querySelector('[data-testid="start-focus-timer-btn"]'));
       startTimerBtn?.click();
 
@@ -544,7 +586,7 @@ async function main() {
         document.querySelector('[data-testid="export-json-btn"]')
       );
 
-      // Verify Strict Lock-In (pre-configured by Autopilot) blocks off-plan tab switch and Escape dismisses cleanly
+      // Verify Strict Lock-In blocks off-plan tab switch and Escape dismisses cleanly
       document.querySelector('[data-testid="left-tab-quirk"]')?.click();
       const lockInModalShown = Boolean(await waitFor(() => document.querySelector('[data-testid="strict-lockin-modal"]')));
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -566,6 +608,8 @@ async function main() {
       const timerClearedAfterComplete = Boolean(await waitFor(() => !document.querySelector('[data-testid="topbar-live-timer"]'), 3000));
 
       return {
+        initialCalmNoUnread,
+        hadCalmOnboarding,
         hasProjectedFinish: /\\d{4}-\\d{2}-\\d{2}/.test(projectedFinish),
         hasGoogleSignInOnToday,
         hasOpenFormatTodayExports,
@@ -580,14 +624,16 @@ async function main() {
         timerClearedAfterComplete,
       };
     }`);
-    assert.equal(plannerCheck.hasProjectedFinish, true, 'Expected zero-config Autopilot to pre-compute projected YYYY-MM-DD finish date');
+    assert.equal(plannerCheck.initialCalmNoUnread, true, 'Expected calm first visit with 0 unread notifications before opt-in');
+    assert.equal(plannerCheck.hadCalmOnboarding, true, 'Expected calm onboarding card with 1-click Autopilot opt-in');
+    assert.equal(plannerCheck.hasProjectedFinish, true, 'Expected 1-click Autopilot to compute projected YYYY-MM-DD finish date');
     assert.equal(plannerCheck.hasGoogleSignInOnToday, true, 'Expected official Sign in with Google button for Calendar sync on Today view');
     assert.equal(plannerCheck.hasOpenFormatTodayExports, true, 'Expected .ics, .md, and .json open-format exports on Today view');
     assert.equal(plannerCheck.hasLiveTimer, true, 'Expected live TopBar countdown timer when focus block starts');
     assert.equal(plannerCheck.titleHasCountdown, true, 'Expected browser document.title to include live focus countdown');
     assert.equal(plannerCheck.hasCalendarGrid, true, 'Expected monthly study calendar grid to render');
     assert.equal(plannerCheck.hasCalendarExports, true, 'Expected .ics, .md, and .json export buttons on Calendar view');
-    assert.equal(plannerCheck.lockInModalShown, true, 'Expected pre-enabled Strict Lock-In modal to block off-plan tab switch');
+    assert.equal(plannerCheck.lockInModalShown, true, 'Expected Strict Lock-In modal to block off-plan tab switch');
     assert.equal(plannerCheck.lockInDismissedByEsc, true, 'Expected Escape key to dismiss Strict Lock-In modal back to focus');
     assert.equal(plannerCheck.notifPopoverOpened, true, 'Expected Notification Center popover to open');
     assert.ok(plannerCheck.unreadCount >= 1, `Expected unread notifications >= 1, got ${plannerCheck.unreadCount}`);
@@ -597,7 +643,7 @@ async function main() {
     const consoleOut = pw('console');
     assert.match(consoleOut, /Errors: 0/, `Expected 0 browser console errors, got:\n${consoleOut}`);
     console.log(
-      'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc E0308 fail -> fix -> pass -> reload persistence -> SSE check-code -> v4 Mastery Gate lockout -> splitter -> backup 1/42 -> quirks -> camp -> v3 retraction with preserved metrics -> autopilot/google-calendar/open-exports/timer/strict-lockin/notifications -> 0 errors).'
+      'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc E0308 fail -> fix -> pass -> reload persistence -> SSE check-code -> v4 Mastery Gate lockout -> splitter -> backup 1/42 -> quirks -> camp -> v3 retraction -> CSP/calm-onboarding/1-click-autopilot/google-calendar/open-exports/timer/strict-lockin/notifications -> 0 errors).'
     );
   } finally {
     try {

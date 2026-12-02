@@ -15,7 +15,10 @@ import {
   toLocalDateKey,
 } from '../../utils/studyPlannerEngine';
 import type { GoogleCalendarSyncMeta } from '../../hooks/useStudyPlanner';
-import type { GoogleCalendarUserSummary } from '../../utils/googleCalendarClient';
+import type {
+  GoogleCalendarSyncProgress,
+  GoogleCalendarUserSummary,
+} from '../../utils/googleCalendarSync';
 import type { ScheduledStudyBlock } from '../../types/workbench';
 import { GoogleCalendarSyncCard } from './GoogleCalendarSyncCard';
 
@@ -27,6 +30,7 @@ interface PlannerCalendarPanelProps {
   isGoogleCalendarBusy: boolean;
   googleCalendarError: string | null;
   googleCalendarLastSync: GoogleCalendarSyncMeta | null;
+  googleCalendarProgress: GoogleCalendarSyncProgress | null;
   onConnectGoogleCalendar: () => Promise<boolean>;
   onDisconnectGoogleCalendar: () => Promise<void>;
   onSyncGoogleCalendar: () => Promise<unknown>;
@@ -48,6 +52,7 @@ export function PlannerCalendarPanel({
   isGoogleCalendarBusy,
   googleCalendarError,
   googleCalendarLastSync,
+  googleCalendarProgress,
   onConnectGoogleCalendar,
   onDisconnectGoogleCalendar,
   onSyncGoogleCalendar,
@@ -124,6 +129,7 @@ export function PlannerCalendarPanel({
         isBusy={isGoogleCalendarBusy}
         error={googleCalendarError}
         lastSync={googleCalendarLastSync}
+        syncProgress={googleCalendarProgress}
         onConnect={onConnectGoogleCalendar}
         onDisconnect={onDisconnectGoogleCalendar}
         onSync={onSyncGoogleCalendar}

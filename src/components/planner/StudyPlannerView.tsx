@@ -22,6 +22,7 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
     isGoogleCalendarBusy,
     googleCalendarError,
     googleCalendarLastSync,
+    googleCalendarProgress,
     onSavePlan,
     onApplyMaxVelocityAutopilot,
     onRebalanceOverdue,
@@ -55,8 +56,8 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           Mastery Planner &amp; Focus Timer
         </h2>
         <p className="text-xs text-[#9CA3AF] leading-relaxed">
-          Pre-loaded with Maximum Mastery Autopilot (120m/day · 7d/wk · Strict Lock-In). Launch
-          your next sprint immediately or sync straight to Google Calendar and open-format tools.
+          Start with 1-click Maximum Mastery Autopilot or curate your own pace, then lock into
+          timed focus sprints with optional Google Calendar and open-format sync.
         </p>
       </div>
 
@@ -133,6 +134,7 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           isGoogleCalendarBusy={isGoogleCalendarBusy}
           googleCalendarError={googleCalendarError}
           googleCalendarLastSync={googleCalendarLastSync}
+          googleCalendarProgress={googleCalendarProgress}
           onConnectGoogleCalendar={onConnectGoogleCalendar}
           onDisconnectGoogleCalendar={onDisconnectGoogleCalendar}
           onSyncGoogleCalendar={onSyncGoogleCalendar}
@@ -164,6 +166,7 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           isGoogleCalendarBusy={isGoogleCalendarBusy}
           googleCalendarError={googleCalendarError}
           googleCalendarLastSync={googleCalendarLastSync}
+          googleCalendarProgress={googleCalendarProgress}
           onConnectGoogleCalendar={onConnectGoogleCalendar}
           onDisconnectGoogleCalendar={onDisconnectGoogleCalendar}
           onSyncGoogleCalendar={onSyncGoogleCalendar}

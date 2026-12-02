@@ -1,6 +1,35 @@
 import type { ScheduledStudyBlock } from '../types/workbench.ts';
 
 export const RBW_CALENDAR_SOURCE_TAG = 'rust-beginner-workbench';
+export const GOOGLE_CALENDAR_WEB_URL = 'https://calendar.google.com/calendar/u/0/r';
+const MAX_CALENDAR_LIST_PAGES = 20;
+
+export class GoogleCalendarAuthExpiredError extends Error {
+  constructor(message = 'Google Calendar session expired. Please sign in with Google again.') {
+    super(message);
+    this.name = 'GoogleCalendarAuthExpiredError';
+  }
+}
+
+export interface GoogleCalendarUserSummary {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+}
+
+export interface GoogleCalendarSyncProgress {
+  phase: 'checking' | 'listing' | 'applying';
+  done: number;
+  total: number;
+}
+
+export interface GoogleCalendarSyncResult {
+  created: number;
+  updated: number;
+  deleted: number;
+  skipped: number;
+  totalActive: number;
+}
 
 export interface GoogleCalendarEventPayload {
   summary: string;
@@ -28,8 +57,13 @@ export interface GoogleCalendarEventPayload {
 export interface ExistingGoogleCalendarEvent {
   id: string;
   summary?: string;
-  start?: { dateTime?: string };
-  end?: { dateTime?: string };
+  description?: string;
+  start?: { dateTime?: string; timeZone?: string };
+  end?: { dateTime?: string; timeZone?: string };
+  reminders?: {
+    useDefault?: boolean;
+    overrides?: Array<{ method?: string; minutes?: number }>;
+  };
   extendedProperties?: {
     private?: {
       rbwSource?: string;
@@ -45,6 +79,7 @@ export interface GoogleCalendarSyncDiff {
     block: ScheduledStudyBlock;
     payload: GoogleCalendarEventPayload;
   }>;
+  unchanged: Array<{ eventId: string; block: ScheduledStudyBlock }>;
   toDelete: ExistingGoogleCalendarEvent[];
 }
 
@@ -57,7 +92,7 @@ export interface GoogleCalendarSyncPreview {
 
 /**
  * Formats a local date (YYYY-MM-DD) + local time (HH:MM) + offset minutes
- * into an RFC 3339 local wall-clock timestamp with explicit offset or Z,
+ * into an RFC 3339 local wall-clock timestamp with explicit offset,
  * suitable for Google Calendar API `start.dateTime` / `end.dateTime`.
  */
 export function formatLocalRfc3339DateTime(
@@ -130,10 +165,51 @@ export function buildGoogleCalendarEventPayload(
   };
 }
 
+function sameInstant(a?: string, b?: string): boolean {
+  if (!a || !b) return false;
+  const msA = Date.parse(a);
+  const msB = Date.parse(b);
+  if (Number.isNaN(msA) || Number.isNaN(msB)) return a === b;
+  return msA === msB;
+}
+
+function sameReminders(
+  existing: ExistingGoogleCalendarEvent['reminders'],
+  desired: GoogleCalendarEventPayload['reminders']
+): boolean {
+  if (!existing) return false;
+  if (existing.useDefault !== desired.useDefault) return false;
+  const exList = existing.overrides ?? [];
+  if (exList.length !== desired.overrides.length) return false;
+  const norm = (list: ReadonlyArray<{ method?: string; minutes?: number }>) =>
+    list
+      .map((r) => `${r.method ?? ''}:${r.minutes ?? -1}`)
+      .sort()
+      .join('|');
+  return norm(exList) === norm(desired.overrides);
+}
+
+/**
+ * Checks whether an existing Google Calendar event materially differs from the desired payload.
+ * Comparing instants in UTC ms avoids false diffs across equivalent RFC 3339 offsets (e.g. `Z` vs `+00:00`).
+ */
+export function hasGoogleCalendarEventChanged(
+  existing: ExistingGoogleCalendarEvent,
+  payload: GoogleCalendarEventPayload
+): boolean {
+  if ((existing.summary ?? '').trim() !== payload.summary.trim()) return true;
+  if ((existing.description ?? '').trim() !== payload.description.trim()) return true;
+  if (!sameInstant(existing.start?.dateTime, payload.start.dateTime)) return true;
+  if (!sameInstant(existing.end?.dateTime, payload.end.dateTime)) return true;
+  if (!sameReminders(existing.reminders, payload.reminders)) return true;
+  return false;
+}
+
 /**
  * Computes an idempotent upsert/cleanup diff between pending study blocks
- * and existing workbench-tagged Google Calendar events. Never touches events
- * that do not carry `rbwSource === 'rust-beginner-workbench'`.
+ * and existing workbench-tagged Google Calendar events.
+ * - Unchanged events are placed in `unchanged` (0 write API calls).
+ * - Never touches events without `rbwSource === 'rust-beginner-workbench'`.
  */
 export function planGoogleCalendarSyncDiff(params: {
   blocks: readonly ScheduledStudyBlock[];
@@ -161,16 +237,19 @@ export function planGoogleCalendarSyncDiff(params: {
 
   const toCreate: GoogleCalendarSyncDiff['toCreate'] = [];
   const toUpdate: GoogleCalendarSyncDiff['toUpdate'] = [];
+  const unchanged: GoogleCalendarSyncDiff['unchanged'] = [];
   const activeBlockIds = new Set<string>();
 
   for (const block of pendingBlocks) {
     activeBlockIds.add(block.id);
     const payload = buildGoogleCalendarEventPayload(block, timeZone);
     const existing = existingByBlockId.get(block.id);
-    if (existing) {
+    if (!existing) {
+      toCreate.push({ block, payload });
+    } else if (hasGoogleCalendarEventChanged(existing, payload)) {
       toUpdate.push({ eventId: existing.id, block, payload });
     } else {
-      toCreate.push({ block, payload });
+      unchanged.push({ eventId: existing.id, block });
     }
   }
 
@@ -181,7 +260,7 @@ export function planGoogleCalendarSyncDiff(params: {
     }
   }
 
-  return { toCreate, toUpdate, toDelete };
+  return { toCreate, toUpdate, unchanged, toDelete };
 }
 
 export function buildGoogleCalendarSyncPreview(
@@ -196,4 +275,121 @@ export function buildGoogleCalendarSyncPreview(
     lastDate: pending[pending.length - 1]?.date ?? null,
     totalMinutes: pending.reduce((sum, b) => sum + b.durationMinutes, 0),
   };
+}
+
+export interface CalendarFetchRetryOptions {
+  maxRetries?: number;
+  baseDelayMs?: number;
+  sleepFn?: (ms: number) => Promise<void>;
+  onAuthExpired?: () => void;
+}
+
+const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Executes a Google Calendar API request with fail-fast 401 expiry detection
+ * and bounded exponential backoff on transient 429/502/503/504 responses.
+ */
+export async function executeCalendarFetchWithRetry(
+  fetchFn: typeof fetch,
+  url: string,
+  init: RequestInit,
+  options: CalendarFetchRetryOptions = {}
+): Promise<Response> {
+  const maxRetries = options.maxRetries ?? 3;
+  const baseDelayMs = options.baseDelayMs ?? 300;
+  const sleep = options.sleepFn ?? defaultSleep;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const res = await fetchFn(url, init);
+    if (res.status === 401) {
+      options.onAuthExpired?.();
+      throw new GoogleCalendarAuthExpiredError();
+    }
+    const isRetryable =
+      res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504;
+    if (!isRetryable || attempt === maxRetries) {
+      return res;
+    }
+    const retryAfterRaw = res.headers?.get?.('retry-after');
+    const retryAfterSec = retryAfterRaw ? Number.parseInt(retryAfterRaw, 10) : Number.NaN;
+    const delayMs =
+      Number.isFinite(retryAfterSec) && retryAfterSec > 0
+        ? Math.min(retryAfterSec * 1_000, 10_000)
+        : baseDelayMs * Math.pow(2, attempt);
+    await sleep(delayMs);
+  }
+
+  throw new Error('Google Calendar request exhausted retries.');
+}
+
+/**
+ * Lists all workbench-tagged events across every `nextPageToken` page
+ * (bounded by MAX_CALENDAR_LIST_PAGES to guard against malformed loops).
+ */
+export async function listAllWorkbenchCalendarEvents(params: {
+  fetchFn: typeof fetch;
+  accessToken: string;
+  baseUrl: string;
+  retryOptions?: CalendarFetchRetryOptions;
+}): Promise<ExistingGoogleCalendarEvent[]> {
+  const { fetchFn, accessToken, baseUrl, retryOptions } = params;
+  const allEvents: ExistingGoogleCalendarEvent[] = [];
+  let pageToken: string | undefined;
+
+  for (let page = 0; page < MAX_CALENDAR_LIST_PAGES; page++) {
+    const url = new URL(baseUrl);
+    url.searchParams.set('privateExtendedProperty', `rbwSource=${RBW_CALENDAR_SOURCE_TAG}`);
+    url.searchParams.set('maxResults', '250');
+    url.searchParams.set('singleEvents', 'true');
+    if (pageToken) {
+      url.searchParams.set('pageToken', pageToken);
+    }
+
+    const res = await executeCalendarFetchWithRetry(
+      fetchFn,
+      url.toString(),
+      { headers: { Authorization: `Bearer ${accessToken}` } },
+      retryOptions
+    );
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`Could not read Google Calendar events (${res.status}): ${body.slice(0, 140)}`);
+    }
+    const data = (await res.json()) as {
+      items?: ExistingGoogleCalendarEvent[];
+      nextPageToken?: string;
+    };
+    if (Array.isArray(data.items)) {
+      allEvents.push(...data.items);
+    }
+    if (!data.nextPageToken) break;
+    pageToken = data.nextPageToken;
+  }
+
+  return allEvents;
+}
+
+/**
+ * Pre-flight token verification before any Calendar writes so an expired OAuth token
+ * fails cleanly up front instead of leaving a half-synced calendar.
+ */
+export async function verifyGoogleCalendarTokenPreflight(params: {
+  fetchFn: typeof fetch;
+  accessToken: string;
+  baseUrl: string;
+  retryOptions?: CalendarFetchRetryOptions;
+}): Promise<void> {
+  const url = new URL(params.baseUrl);
+  url.searchParams.set('maxResults', '1');
+  const res = await executeCalendarFetchWithRetry(
+    params.fetchFn,
+    url.toString(),
+    { headers: { Authorization: `Bearer ${params.accessToken}` } },
+    params.retryOptions
+  );
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Google Calendar pre-flight check failed (${res.status}): ${body.slice(0, 140)}`);
+  }
 }

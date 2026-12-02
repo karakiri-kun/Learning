@@ -1,0 +1,434 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from 'react';
+import { playNotificationChime } from '../../utils/audioChime';
+import { createPlannerNotification } from '../../utils/notificationEngine';
+import {
+  buildIdleTimerState,
+  formatSecondsClock,
+  toLocalDateKey,
+} from '../../utils/studyPlannerEngine';
+import type {
+  FocusTimerState,
+  NotificationPreferences,
+  PlannerNotification,
+  PlannerState,
+  ScheduledStudyBlock,
+  StudySessionLog,
+} from '../../types/workbench';
+import { MAX_NOTIFICATIONS, MAX_SESSION_LOGS } from './plannerStorage';
+
+const BASE_DOCUMENT_TITLE = 'Rust Beginner Workbench';
+
+interface UseFocusTimerParams {
+  timer: FocusTimerState;
+  tabTitleTimer: boolean;
+  stateRef: MutableRefObject<PlannerState>;
+  setState: Dispatch<SetStateAction<PlannerState>>;
+  deliverChannels: (notification: PlannerNotification, prefs: NotificationPreferences) => void;
+  onClearLockIn: () => void;
+}
+
+export function useFocusTimer({
+  timer,
+  tabTitleTimer,
+  stateRef,
+  setState,
+  deliverChannels,
+  onClearLockIn,
+}: UseFocusTimerParams) {
+  const lastActivityMsRef = useRef<number>(Date.now());
+
+  // Track learner interaction activity for idle pacing reminders during focus sessions
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const touch = () => {
+      lastActivityMsRef.current = Date.now();
+    };
+    window.addEventListener('pointerdown', touch, { passive: true });
+    window.addEventListener('keydown', touch, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', touch);
+      window.removeEventListener('keydown', touch);
+    };
+  }, []);
+
+  // Sync browser document title with live countdown when running
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (tabTitleTimer && timer.phase !== 'idle') {
+      const prefix = timer.phase === 'focus' ? 'Focus' : 'Break';
+      const clock = formatSecondsClock(timer.remainingSeconds);
+      document.title = `[${clock} ${prefix}] ${BASE_DOCUMENT_TITLE}`;
+      return;
+    }
+    if (document.title !== BASE_DOCUMENT_TITLE) {
+      document.title = BASE_DOCUMENT_TITLE;
+    }
+  }, [timer.phase, timer.remainingSeconds, tabTitleTimer]);
+
+  // Drift-free 1-second timer tick loop + halfway / final-stretch / completion / idle nudges
+  useEffect(() => {
+    if (!timer.isRunning || timer.phase === 'idle') return;
+
+    const interval = window.setInterval(() => {
+      const nowMs = Date.now();
+      let pendingToast: PlannerNotification | null = null;
+      let shouldClearLockIn = false;
+
+      setState((prev) => {
+        const t = prev.timer;
+        if (!t.isRunning || t.phase === 'idle') return prev;
+        const deltaSec = Math.max(1, Math.floor((nowMs - (t.lastTickMs ?? nowMs)) / 1000));
+        const nextRemaining = Math.max(0, t.remainingSeconds - deltaSec);
+        const nextElapsed = t.elapsedSeconds + deltaSec;
+
+        if (nextRemaining === 0) {
+          shouldClearLockIn = true;
+          if (t.phase === 'focus') {
+            const focusedSec = Math.max(60, nextElapsed);
+            const actualMinutes = Math.max(1, Math.round(focusedSec / 60));
+            const nextBlocks: ScheduledStudyBlock[] = prev.blocks.map((blk) =>
+              blk.id === t.activeBlockId
+                ? { ...blk, status: 'completed' as const, completedAt: nowMs, actualMinutes }
+                : blk
+            );
+            const logEntry: StudySessionLog = {
+              id: `log-${nowMs}`,
+              blockId: t.activeBlockId,
+              lessonId: t.activeLessonId ?? 1,
+              kind: t.activeBlockKind ?? 'lesson-tasks',
+              title: t.activeBlockTitle ?? 'Focused Rust Sprint',
+              startedAt: t.startedAtMs ?? nowMs - focusedSec * 1000,
+              endedAt: nowMs,
+              focusedSeconds: focusedSec,
+              completed: true,
+            };
+            pendingToast = createPlannerNotification({
+              category: 'milestone',
+              severity: 'success',
+              title: 'Focus block completed!',
+              message: `Logged ${actualMinutes} focused min on "${logEntry.title}". Take a ${prev.config.breakMinutes}-min break to consolidate memory.`,
+              nowMs,
+              action: {
+                label: `Start ${prev.config.breakMinutes}m Break`,
+                kind: 'start-break',
+              },
+            });
+            return {
+              ...prev,
+              updatedAt: nowMs,
+              blocks: nextBlocks,
+              sessionLogs: [logEntry, ...prev.sessionLogs].slice(0, MAX_SESSION_LOGS),
+              timer: buildIdleTimerState(toLocalDateKey(new Date(nowMs))),
+              notifications: [pendingToast, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
+            };
+          }
+
+          pendingToast = createPlannerNotification({
+            category: 'timer',
+            severity: 'info',
+            title: 'Break complete — ready for next block',
+            message: 'Your short recovery break just ended. Launch your next scheduled mastery block.',
+            nowMs,
+            action: { label: 'Open Plan', kind: 'open-plan' },
+          });
+          return {
+            ...prev,
+            updatedAt: nowMs,
+            timer: buildIdleTimerState(t.dailyCheckInDate),
+            notifications: [pendingToast, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
+          };
+        }
+
+        let halfwayNudged = t.halfwayNudged;
+        let finalStretchNudged = t.finalStretchNudged;
+        let idleNudged = t.idleNudged;
+
+        if (t.phase === 'focus') {
+          if (!halfwayNudged && t.plannedSeconds >= 600 && nextRemaining <= t.plannedSeconds / 2) {
+            halfwayNudged = true;
+            pendingToast = createPlannerNotification({
+              category: 'pacing',
+              severity: 'info',
+              title: 'Halfway checkpoint',
+              message: `${formatSecondsClock(nextRemaining)} left in "${t.activeBlockTitle ?? 'Focus Block'}". Run rustc early to verify your progress.`,
+              nowMs,
+            });
+          } else if (!finalStretchNudged && t.plannedSeconds >= 300 && nextRemaining <= 180) {
+            finalStretchNudged = true;
+            pendingToast = createPlannerNotification({
+              category: 'pacing',
+              severity: 'warning',
+              title: 'Final 3 minutes',
+              message: 'Wrap up your current code check and pass rustc before the timer expires.',
+              nowMs,
+            });
+          } else if (
+            !idleNudged &&
+            prev.notificationPrefs.idleReminderMinutes > 0 &&
+            nowMs - lastActivityMsRef.current >=
+              prev.notificationPrefs.idleReminderMinutes * 60_000
+          ) {
+            idleNudged = true;
+            pendingToast = createPlannerNotification({
+              category: 'pacing',
+              severity: 'warning',
+              title: 'Still working on your Rust block?',
+              message: `No editor or keyboard activity detected for ${prev.notificationPrefs.idleReminderMinutes} min. Pause the timer if you stepped away so your velocity stays accurate.`,
+              nowMs,
+            });
+          }
+        }
+
+        return {
+          ...prev,
+          timer: {
+            ...t,
+            remainingSeconds: nextRemaining,
+            elapsedSeconds: nextElapsed,
+            lastTickMs: nowMs,
+            halfwayNudged,
+            finalStretchNudged,
+            idleNudged,
+          },
+          ...(pendingToast
+            ? { notifications: [pendingToast, ...prev.notifications].slice(0, MAX_NOTIFICATIONS) }
+            : {}),
+        };
+      });
+
+      if (pendingToast) {
+        deliverChannels(pendingToast, stateRef.current.notificationPrefs);
+      }
+      if (shouldClearLockIn) {
+        onClearLockIn();
+      }
+    }, 1_000);
+
+    return () => window.clearInterval(interval);
+  }, [timer.isRunning, timer.phase, deliverChannels, onClearLockIn, setState, stateRef]);
+
+  const startFocusBlock = useCallback(
+    (blockOrCustom: ScheduledStudyBlock | { lessonId: number; title: string; durationMinutes: number }) => {
+      const nowMs = Date.now();
+      const today = toLocalDateKey(new Date(nowMs));
+      lastActivityMsRef.current = nowMs;
+
+      const isBlock = 'id' in blockOrCustom;
+      const durationMinutes = Math.max(1, blockOrCustom.durationMinutes);
+      const plannedSeconds = durationMinutes * 60;
+      const blockId = isBlock ? blockOrCustom.id : null;
+      const lessonId = blockOrCustom.lessonId;
+      const title = blockOrCustom.title;
+      const kind = isBlock ? blockOrCustom.kind : 'lesson-tasks';
+
+      const notification = createPlannerNotification({
+        category: 'timer',
+        severity: 'info',
+        title:
+          stateRef.current.config.enforcementMode === 'strict'
+            ? `Lock-In started (${durationMinutes}m)`
+            : `Focus block started (${durationMinutes}m)`,
+        message: `Locked onto "${title}". Stay in the editor and pass rustc before the clock runs out.`,
+        nowMs,
+      });
+
+      setState((prev) => ({
+        ...prev,
+        updatedAt: nowMs,
+        blocks: prev.blocks.map((b) =>
+          b.id === blockId
+            ? { ...b, status: 'in-progress' as const }
+            : b.status === 'in-progress'
+              ? { ...b, status: 'scheduled' as const }
+              : b
+        ),
+        timer: {
+          phase: 'focus',
+          activeBlockId: blockId,
+          activeLessonId: lessonId,
+          activeBlockTitle: title,
+          activeBlockKind: kind,
+          plannedSeconds,
+          remainingSeconds: plannedSeconds,
+          elapsedSeconds: 0,
+          isRunning: true,
+          startedAtMs: nowMs,
+          lastTickMs: nowMs,
+          halfwayNudged: false,
+          finalStretchNudged: false,
+          idleNudged: false,
+          dailyCheckInDate: today,
+        },
+        notifications: [notification, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
+      }));
+      onClearLockIn();
+      if (stateRef.current.notificationPrefs.soundChimes) {
+        playNotificationChime('start');
+      }
+      deliverChannels(notification, { ...stateRef.current.notificationPrefs, soundChimes: false });
+    },
+    [deliverChannels, onClearLockIn, setState, stateRef]
+  );
+
+  const pauseTimer = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      timer: { ...prev.timer, isRunning: false, lastTickMs: null },
+    }));
+  }, [setState]);
+
+  const resumeTimer = useCallback(() => {
+    const nowMs = Date.now();
+    lastActivityMsRef.current = nowMs;
+    setState((prev) => ({
+      ...prev,
+      timer:
+        prev.timer.phase === 'idle'
+          ? prev.timer
+          : { ...prev.timer, isRunning: true, lastTickMs: nowMs, idleNudged: false },
+    }));
+  }, [setState]);
+
+  const completeActiveBlock = useCallback(() => {
+    const nowMs = Date.now();
+    const t = stateRef.current.timer;
+    if (t.phase === 'idle') return;
+
+    if (t.phase === 'break') {
+      setState((prev) => ({
+        ...prev,
+        timer: buildIdleTimerState(prev.timer.dailyCheckInDate),
+      }));
+      return;
+    }
+
+    const focusedSeconds = Math.max(60, t.elapsedSeconds);
+    const actualMinutes = Math.max(1, Math.round(focusedSeconds / 60));
+    const logEntry: StudySessionLog = {
+      id: `log-${nowMs}`,
+      blockId: t.activeBlockId,
+      lessonId: t.activeLessonId ?? 1,
+      kind: t.activeBlockKind ?? 'lesson-tasks',
+      title: t.activeBlockTitle ?? 'Focused Rust Block',
+      startedAt: t.startedAtMs ?? nowMs - focusedSeconds * 1000,
+      endedAt: nowMs,
+      focusedSeconds,
+      completed: true,
+    };
+    const notification = createPlannerNotification({
+      category: 'milestone',
+      severity: 'success',
+      title: 'Block verified & logged!',
+      message: `Completed "${logEntry.title}" in ${actualMinutes}m. Great momentum.`,
+      nowMs,
+      action: {
+        label: `Take ${stateRef.current.config.breakMinutes}m Break`,
+        kind: 'start-break',
+      },
+    });
+
+    setState((prev) => ({
+      ...prev,
+      updatedAt: nowMs,
+      blocks: prev.blocks.map((b) =>
+        b.id === t.activeBlockId
+          ? { ...b, status: 'completed' as const, completedAt: nowMs, actualMinutes }
+          : b
+      ),
+      sessionLogs: [logEntry, ...prev.sessionLogs].slice(0, MAX_SESSION_LOGS),
+      timer: buildIdleTimerState(toLocalDateKey(new Date(nowMs))),
+      notifications: [notification, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
+    }));
+    onClearLockIn();
+    deliverChannels(notification, stateRef.current.notificationPrefs);
+  }, [deliverChannels, onClearLockIn, setState, stateRef]);
+
+  const abandonActiveBlock = useCallback(
+    (reason: string) => {
+      const nowMs = Date.now();
+      const t = stateRef.current.timer;
+      if (t.phase === 'idle') return;
+
+      const trimmedReason = reason.trim() || 'Ended session early';
+      const logEntry: StudySessionLog | null =
+        t.phase === 'focus'
+          ? {
+              id: `log-${nowMs}`,
+              blockId: t.activeBlockId,
+              lessonId: t.activeLessonId ?? 1,
+              kind: t.activeBlockKind ?? 'lesson-tasks',
+              title: t.activeBlockTitle ?? 'Focused Rust Block',
+              startedAt: t.startedAtMs ?? nowMs,
+              endedAt: nowMs,
+              focusedSeconds: t.elapsedSeconds,
+              completed: false,
+              abandonReason: trimmedReason,
+            }
+          : null;
+
+      const notification = createPlannerNotification({
+        category: 'lockin',
+        severity: 'warning',
+        title: 'Focus block ended early',
+        message: `Logged exit reason: "${trimmedReason}". Block returned to your scheduled queue.`,
+        nowMs,
+      });
+
+      setState((prev) => ({
+        ...prev,
+        updatedAt: nowMs,
+        blocks: prev.blocks.map((b) =>
+          b.id === t.activeBlockId && b.status === 'in-progress'
+            ? { ...b, status: 'scheduled' as const }
+            : b
+        ),
+        sessionLogs: logEntry
+          ? [logEntry, ...prev.sessionLogs].slice(0, MAX_SESSION_LOGS)
+          : prev.sessionLogs,
+        timer: buildIdleTimerState(prev.timer.dailyCheckInDate),
+        notifications: [notification, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
+      }));
+      onClearLockIn();
+      deliverChannels(notification, stateRef.current.notificationPrefs);
+    },
+    [deliverChannels, onClearLockIn, setState, stateRef]
+  );
+
+  const startBreakTimer = useCallback(
+    (minutes?: number) => {
+      const nowMs = Date.now();
+      const mins = Math.max(1, minutes ?? stateRef.current.config.breakMinutes);
+      const plannedSeconds = mins * 60;
+      setState((prev) => ({
+        ...prev,
+        timer: {
+          ...buildIdleTimerState(prev.timer.dailyCheckInDate),
+          phase: 'break',
+          activeBlockTitle: `${mins}m Consolidation Break`,
+          plannedSeconds,
+          remainingSeconds: plannedSeconds,
+          isRunning: true,
+          startedAtMs: nowMs,
+          lastTickMs: nowMs,
+        },
+      }));
+    },
+    [setState, stateRef]
+  );
+
+  return {
+    startFocusBlock,
+    pauseTimer,
+    resumeTimer,
+    completeActiveBlock,
+    abandonActiveBlock,
+    startBreakTimer,
+  };
+}

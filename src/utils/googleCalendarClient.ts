@@ -10,21 +10,40 @@ import {
 import firebaseConfig from '../../firebase-applet-config.json';
 import type { ScheduledStudyBlock } from '../types/workbench';
 import {
+  executeCalendarFetchWithRetry,
+  GoogleCalendarAuthExpiredError,
+  listAllWorkbenchCalendarEvents,
   planGoogleCalendarSyncDiff,
   RBW_CALENDAR_SOURCE_TAG,
-  type ExistingGoogleCalendarEvent,
+  verifyGoogleCalendarTokenPreflight,
+  type GoogleCalendarSyncProgress,
+  type GoogleCalendarSyncResult,
+  type GoogleCalendarUserSummary,
 } from './googleCalendarSync';
 
 export const SCOPES = ['https://www.googleapis.com/auth/calendar.events'] as const;
 
 const CALENDAR_API_BASE = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-export const GOOGLE_CALENDAR_WEB_URL = 'https://calendar.google.com/calendar/u/0/r';
+// Conservative 55-minute client-side TTL (Google OAuth access tokens expire at 60m)
+const ACCESS_TOKEN_TTL_MS = 55 * 60_000;
+const MUTATION_CONCURRENCY = 4;
 
 let firebaseApp: FirebaseApp | null = null;
 let firebaseAuth: Auth | null = null;
 let isSigningIn = false;
 // In-memory access token cache only — never persisted to localStorage or sessionStorage.
 let cachedAccessToken: string | null = null;
+let cachedAccessTokenExpiresAtMs: number | null = null;
+
+function clearCachedToken(): void {
+  cachedAccessToken = null;
+  cachedAccessTokenExpiresAtMs = null;
+}
+
+function isCachedTokenFresh(): boolean {
+  if (!cachedAccessToken || !cachedAccessTokenExpiresAtMs) return false;
+  return Date.now() < cachedAccessTokenExpiresAtMs;
+}
 
 function ensureAuth(): Auth {
   if (firebaseAuth) return firebaseAuth;
@@ -42,12 +61,6 @@ function buildProvider(): GoogleAuthProvider {
   return provider;
 }
 
-export interface GoogleCalendarUserSummary {
-  uid: string;
-  email: string | null;
-  displayName: string | null;
-}
-
 export function initGoogleCalendarAuth(
   onAuthSuccess?: (user: GoogleCalendarUserSummary, token: string) => void,
   onAuthFailure?: () => void
@@ -57,7 +70,7 @@ export function initGoogleCalendarAuth(
     const auth = ensureAuth();
     return onAuthStateChanged(auth, (user: User | null) => {
       if (user) {
-        if (cachedAccessToken) {
+        if (isCachedTokenFresh() && cachedAccessToken) {
           onAuthSuccess?.(
             {
               uid: user.uid,
@@ -67,11 +80,11 @@ export function initGoogleCalendarAuth(
             cachedAccessToken
           );
         } else if (!isSigningIn) {
-          cachedAccessToken = null;
+          clearCachedToken();
           onAuthFailure?.();
         }
       } else {
-        cachedAccessToken = null;
+        clearCachedToken();
         onAuthFailure?.();
       }
     });
@@ -95,6 +108,7 @@ export async function signInWithGoogleCalendar(): Promise<{
       throw new Error('Google sign-in succeeded but no Calendar access token was returned.');
     }
     cachedAccessToken = credential.accessToken;
+    cachedAccessTokenExpiresAtMs = Date.now() + ACCESS_TOKEN_TTL_MS;
     return {
       user: {
         uid: result.user.uid,
@@ -109,11 +123,15 @@ export async function signInWithGoogleCalendar(): Promise<{
 }
 
 export async function getGoogleCalendarAccessToken(): Promise<string | null> {
+  if (!isCachedTokenFresh()) {
+    clearCachedToken();
+    return null;
+  }
   return cachedAccessToken;
 }
 
 export async function signOutGoogleCalendar(): Promise<void> {
-  cachedAccessToken = null;
+  clearCachedToken();
   try {
     const auth = ensureAuth();
     await auth.signOut();
@@ -122,141 +140,205 @@ export async function signOutGoogleCalendar(): Promise<void> {
   }
 }
 
-async function listWorkbenchCalendarEvents(
-  accessToken: string
-): Promise<ExistingGoogleCalendarEvent[]> {
-  const url = new URL(CALENDAR_API_BASE);
-  url.searchParams.set('privateExtendedProperty', `rbwSource=${RBW_CALENDAR_SOURCE_TAG}`);
-  url.searchParams.set('maxResults', '250');
-  url.searchParams.set('singleEvents', 'true');
-
-  const res = await fetch(url.toString(), {
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-    },
+async function runWithConcurrency<T>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T) => Promise<void>
+): Promise<void> {
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const nextIdx = cursor++;
+      await worker(items[nextIdx]);
+    }
   });
-  if (res.status === 401) {
-    cachedAccessToken = null;
-    throw new Error('Google Calendar session expired. Please sign in with Google again.');
-  }
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw new Error(`Could not read Google Calendar events (${res.status}): ${body.slice(0, 140)}`);
-  }
-  const data = (await res.json()) as { items?: ExistingGoogleCalendarEvent[] };
-  return Array.isArray(data.items) ? data.items : [];
-}
-
-export interface GoogleCalendarSyncResult {
-  created: number;
-  updated: number;
-  deleted: number;
-  totalActive: number;
+  await Promise.all(runners);
 }
 
 export async function syncStudyPlanToGoogleCalendar(
   blocks: readonly ScheduledStudyBlock[],
-  timeZone: string = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  options: {
+    timeZone?: string;
+    onProgress?: (progress: GoogleCalendarSyncProgress) => void;
+  } = {}
 ): Promise<GoogleCalendarSyncResult> {
+  const timeZone = options.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const accessToken = await getGoogleCalendarAccessToken();
   if (!accessToken) {
-    throw new Error('Sign in with Google first to sync your study plan.');
+    throw new GoogleCalendarAuthExpiredError(
+      'Google Calendar session expired or not connected. Please sign in with Google again.'
+    );
   }
 
-  const existingEvents = await listWorkbenchCalendarEvents(accessToken);
+  const retryOptions = { onAuthExpired: clearCachedToken };
+
+  // 1. Pre-flight check ensures the OAuth token is still valid BEFORE mutating anything
+  options.onProgress?.({ phase: 'checking', done: 0, total: 1 });
+  await verifyGoogleCalendarTokenPreflight({
+    fetchFn: fetch,
+    accessToken,
+    baseUrl: CALENDAR_API_BASE,
+    retryOptions,
+  });
+
+  // 2. Paginated read of ALL workbench-tagged events (follows nextPageToken)
+  options.onProgress?.({ phase: 'listing', done: 0, total: 1 });
+  const existingEvents = await listAllWorkbenchCalendarEvents({
+    fetchFn: fetch,
+    accessToken,
+    baseUrl: CALENDAR_API_BASE,
+    retryOptions,
+  });
+
+  // 3. Diff with true change detection — unchanged events incur 0 write calls
   const diff = planGoogleCalendarSyncDiff({
     blocks,
     existingEvents,
     timeZone,
   });
 
+  const totalOps = diff.toCreate.length + diff.toUpdate.length + diff.toDelete.length;
+  let completedOps = 0;
   let created = 0;
   let updated = 0;
   let deleted = 0;
 
-  for (const item of diff.toCreate) {
-    const res = await fetch(CALENDAR_API_BASE, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(item.payload),
-    });
-    if (res.status === 401) {
-      cachedAccessToken = null;
-      throw new Error('Google Calendar session expired during sync. Please sign in again.');
-    }
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`Failed to create calendar event (${res.status}): ${body.slice(0, 120)}`);
-    }
-    created += 1;
-  }
+  const reportProgress = () => {
+    options.onProgress?.({ phase: 'applying', done: completedOps, total: totalOps });
+  };
+  reportProgress();
 
-  for (const item of diff.toUpdate) {
-    const res = await fetch(`${CALENDAR_API_BASE}/${encodeURIComponent(item.eventId)}`, {
-      method: 'PATCH',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(item.payload),
-    });
-    if (res.status === 401) {
-      cachedAccessToken = null;
-      throw new Error('Google Calendar session expired during sync. Please sign in again.');
-    }
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`Failed to update calendar event (${res.status}): ${body.slice(0, 120)}`);
-    }
-    updated += 1;
-  }
+  type MutationTask =
+    | { kind: 'create'; item: (typeof diff.toCreate)[number] }
+    | { kind: 'update'; item: (typeof diff.toUpdate)[number] }
+    | { kind: 'delete'; item: (typeof diff.toDelete)[number] };
 
-  for (const ev of diff.toDelete) {
-    const res = await fetch(`${CALENDAR_API_BASE}/${encodeURIComponent(ev.id)}`, {
-      method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-    if (res.ok || res.status === 404 || res.status === 410) {
-      deleted += 1;
+  const tasks: MutationTask[] = [
+    ...diff.toCreate.map((item) => ({ kind: 'create' as const, item })),
+    ...diff.toUpdate.map((item) => ({ kind: 'update' as const, item })),
+    ...diff.toDelete.map((item) => ({ kind: 'delete' as const, item })),
+  ];
+
+  await runWithConcurrency(tasks, MUTATION_CONCURRENCY, async (task) => {
+    if (task.kind === 'create') {
+      const res = await executeCalendarFetchWithRetry(
+        fetch,
+        CALENDAR_API_BASE,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(task.item.payload),
+        },
+        retryOptions
+      );
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw new Error(`Failed to create calendar event (${res.status}): ${body.slice(0, 120)}`);
+      }
+      created += 1;
+    } else if (task.kind === 'update') {
+      const res = await executeCalendarFetchWithRetry(
+        fetch,
+        `${CALENDAR_API_BASE}/${encodeURIComponent(task.item.eventId)}`,
+        {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(task.item.payload),
+        },
+        retryOptions
+      );
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw new Error(`Failed to update calendar event (${res.status}): ${body.slice(0, 120)}`);
+      }
+      updated += 1;
+    } else {
+      const res = await executeCalendarFetchWithRetry(
+        fetch,
+        `${CALENDAR_API_BASE}/${encodeURIComponent(task.item.id)}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+        },
+        retryOptions
+      );
+      if (res.ok || res.status === 404 || res.status === 410) {
+        deleted += 1;
+      }
     }
-  }
+    completedOps += 1;
+    reportProgress();
+  });
 
   return {
     created,
     updated,
     deleted,
-    totalActive: diff.toCreate.length + diff.toUpdate.length,
+    skipped: diff.unchanged.length,
+    totalActive: diff.toCreate.length + diff.toUpdate.length + diff.unchanged.length,
   };
 }
 
-export async function removeSyncedStudyPlanFromGoogleCalendar(): Promise<{ deleted: number }> {
+export async function removeSyncedStudyPlanFromGoogleCalendar(
+  onProgress?: (progress: GoogleCalendarSyncProgress) => void
+): Promise<{ deleted: number }> {
   const accessToken = await getGoogleCalendarAccessToken();
   if (!accessToken) {
-    throw new Error('Sign in with Google first to remove synced events.');
+    throw new GoogleCalendarAuthExpiredError(
+      'Google Calendar session expired or not connected. Please sign in with Google again.'
+    );
   }
 
-  const existingEvents = await listWorkbenchCalendarEvents(accessToken);
+  const retryOptions = { onAuthExpired: clearCachedToken };
+  onProgress?.({ phase: 'checking', done: 0, total: 1 });
+  await verifyGoogleCalendarTokenPreflight({
+    fetchFn: fetch,
+    accessToken,
+    baseUrl: CALENDAR_API_BASE,
+    retryOptions,
+  });
+
+  onProgress?.({ phase: 'listing', done: 0, total: 1 });
+  const existingEvents = await listAllWorkbenchCalendarEvents({
+    fetchFn: fetch,
+    accessToken,
+    baseUrl: CALENDAR_API_BASE,
+    retryOptions,
+  });
   const ownedEvents = existingEvents.filter(
     (ev) => ev.extendedProperties?.private?.rbwSource === RBW_CALENDAR_SOURCE_TAG
   );
 
   let deleted = 0;
-  for (const ev of ownedEvents) {
-    const res = await fetch(`${CALENDAR_API_BASE}/${encodeURIComponent(ev.id)}`, {
-      method: 'DELETE',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
+  let completedOps = 0;
+  onProgress?.({ phase: 'applying', done: 0, total: ownedEvents.length });
+
+  await runWithConcurrency(ownedEvents, MUTATION_CONCURRENCY, async (ev) => {
+    const res = await executeCalendarFetchWithRetry(
+      fetch,
+      `${CALENDAR_API_BASE}/${encodeURIComponent(ev.id)}`,
+      {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
       },
-    });
+      retryOptions
+    );
     if (res.ok || res.status === 404 || res.status === 410) {
       deleted += 1;
     }
-  }
+    completedOps += 1;
+    onProgress?.({ phase: 'applying', done: completedOps, total: ownedEvents.length });
+  });
 
   return { deleted };
 }

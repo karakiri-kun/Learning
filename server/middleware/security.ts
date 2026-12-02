@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import type { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
 import { isLocalRustcEnabled } from '../localRustc.ts';
 
@@ -7,28 +9,73 @@ export {
   matchesIfNoneMatch,
 } from './staticAssets.ts';
 
-/**
- * Baseline security headers including an iframe-safe Content-Security-Policy
- * compatible with AI Studio preview and official Rust Playground fallback.
- */
-export function createSecurityHeadersMiddleware(isProd: boolean) {
-  const scriptSrc = isProd
-    ? "script-src 'self'"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'";
-  const connectSrc = isProd
-    ? "connect-src 'self' https://play.rust-lang.org"
-    : "connect-src 'self' https://play.rust-lang.org ws: wss:";
+const SAFE_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 
-  const csp = [
+let cachedFirebaseAuthDomain: string | null | undefined;
+
+/**
+ * Reads the exact Firebase `authDomain` from `firebase-applet-config.json` when present
+ * so `frame-src` can pin the exact project origin instead of a wildcard subdomain.
+ */
+export function resolveConfiguredFirebaseAuthDomain(): string | null {
+  if (cachedFirebaseAuthDomain !== undefined) {
+    return cachedFirebaseAuthDomain;
+  }
+  try {
+    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    const raw = fs.readFileSync(configPath, 'utf8');
+    const parsed = JSON.parse(raw) as { authDomain?: unknown };
+    if (typeof parsed.authDomain === 'string' && SAFE_HOSTNAME_RE.test(parsed.authDomain.trim())) {
+      cachedFirebaseAuthDomain = parsed.authDomain.trim().toLowerCase();
+      return cachedFirebaseAuthDomain;
+    }
+  } catch {
+    // Config absent or unreadable; fall back gracefully
+  }
+  cachedFirebaseAuthDomain = null;
+  return null;
+}
+
+/**
+ * Builds the iframe-safe Content-Security-Policy header.
+ * Allows only the minimal origins required by the official Rust Playground fallback,
+ * Google Fonts, Firebase Auth popup sign-in, and Google Calendar v3 API calls.
+ */
+export function buildContentSecurityPolicy(
+  isProd: boolean,
+  firebaseAuthDomain: string | null = resolveConfiguredFirebaseAuthDomain()
+): string {
+  const scriptSrc = isProd
+    ? "script-src 'self' https://apis.google.com"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com";
+  const connectSrc = isProd
+    ? "connect-src 'self' https://play.rust-lang.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com"
+    : "connect-src 'self' https://play.rust-lang.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com ws: wss:";
+  const firebaseFrameOrigin =
+    firebaseAuthDomain && SAFE_HOSTNAME_RE.test(firebaseAuthDomain.trim())
+      ? `https://${firebaseAuthDomain.trim().toLowerCase()}`
+      : 'https://*.firebaseapp.com';
+
+  return [
     "default-src 'self'",
     scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     connectSrc,
-    "img-src 'self' data: blob:",
+    `frame-src 'self' ${firebaseFrameOrigin} https://accounts.google.com`,
+    "img-src 'self' data: blob: https://lh3.googleusercontent.com",
     "object-src 'none'",
     "base-uri 'self'",
   ].join('; ');
+}
+
+/**
+ * Baseline security headers including an iframe-safe Content-Security-Policy
+ * compatible with AI Studio preview, official Rust Playground fallback,
+ * Firebase Auth, and Google Calendar sync.
+ */
+export function createSecurityHeadersMiddleware(isProd: boolean) {
+  const csp = buildContentSecurityPolicy(isProd);
 
   return (_req: Request, res: Response, next: NextFunction): void => {
     res.setHeader('X-Content-Type-Options', 'nosniff');

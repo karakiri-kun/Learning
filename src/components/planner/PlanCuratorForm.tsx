@@ -98,7 +98,7 @@ export function PlanCuratorForm({
         <div className="space-y-0.5 min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F5F7FA]">
             <Zap className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
-            <span>Maximum Mastery Autopilot (Pre-Applied)</span>
+            <span>1-Click Maximum Mastery Autopilot</span>
           </div>
           <p className="text-[11.5px] text-[#C4C9D4]">
             120m/day · 7 days/week · 30m sprints / 5m breaks · Strict Lock-In · 1d/3d/7d spaced

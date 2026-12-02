@@ -7,6 +7,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import express from 'express';
 import {
+  buildContentSecurityPolicy,
   createApiJsonErrorHandler,
   createCompressedStaticMiddleware,
   createCompressionMiddleware,
@@ -648,6 +649,58 @@ test('killProcessTree, defaultExecFile on win32/POSIX, StringDecoder multibyte U
   assert.equal(containsUnsafeLocalHostOps('mod secret_file; fn main() {}'), true);
   assert.equal(containsUnsafeLocalHostOps('use std as s; fn main() {}'), true);
 });
+
+test('buildContentSecurityPolicy permits minimal Firebase Auth and Google Calendar origins while preserving strict production CSP', async () => {
+  const prodCsp = buildContentSecurityPolicy(true);
+  const devCsp = buildContentSecurityPolicy(false);
+
+  const directives = (csp: string) =>
+    Object.fromEntries(
+      csp.split(';').map((part) => {
+        const trimmed = part.trim();
+        const spaceIdx = trimmed.indexOf(' ');
+        return spaceIdx === -1
+          ? [trimmed, '']
+          : [trimmed.slice(0, spaceIdx), trimmed.slice(spaceIdx + 1)];
+      })
+    );
+
+  const prod = directives(prodCsp);
+  const dev = directives(devCsp);
+
+  // Required Google/Firebase origins present in both prod and dev (with exact pinned authDomain)
+  for (const d of [prod, dev]) {
+    assert.ok(d['script-src'].includes('https://apis.google.com'));
+    assert.ok(d['connect-src'].includes('https://play.rust-lang.org'));
+    assert.ok(d['connect-src'].includes('https://identitytoolkit.googleapis.com'));
+    assert.ok(d['connect-src'].includes('https://securetoken.googleapis.com'));
+    assert.ok(d['connect-src'].includes('https://www.googleapis.com'));
+    assert.ok(d['frame-src'].includes('https://gen-lang-client-0356877739.firebaseapp.com'));
+    assert.ok(d['frame-src'].includes('https://accounts.google.com'));
+    assert.equal(d['object-src'], "'none'");
+    assert.equal(d['base-uri'], "'self'");
+  }
+
+  // Production CSP stays strictly hardened: no unsafe-eval, no unsafe-inline in script-src, and ZERO wildcards
+  assert.equal(prod['script-src'].includes('unsafe-eval'), false);
+  assert.equal(prod['script-src'].includes('unsafe-inline'), false);
+  assert.equal(prodCsp.includes('*'), false);
+
+  // When no firebase-applet-config authDomain is provided, fallback still narrows frame-src to firebaseapp.com
+  const fallbackCsp = buildContentSecurityPolicy(true, null);
+  assert.ok(fallbackCsp.includes("frame-src 'self' https://*.firebaseapp.com https://accounts.google.com"));
+
+  // Verify middleware actually attaches the updated CSP header over HTTP
+  const app = express();
+  app.use(createSecurityHeadersMiddleware(true));
+  app.get('/csp-check', (_req, res) => res.json({ ok: true }));
+  await withServer(app, async (baseUrl) => {
+    const res = await fetch(`${baseUrl}/csp-check`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-security-policy'), prodCsp);
+  });
+});
+
 
 
 
