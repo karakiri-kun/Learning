@@ -4,6 +4,7 @@ import {
   ArrowUpRight,
   Compass,
   Loader2,
+  PanelTop,
   RefreshCw,
   Send,
   Square,
@@ -14,8 +15,19 @@ import { SKILL_FOCUS_META } from '../data/masteryBank';
 import { buildMentorQuickPrompts, type MentorAction } from '../utils/mentorEngine';
 import { useMentorDrawerState, useMentorStream } from '../context/WorkbenchContext';
 import { InlineFormattedText } from './InlineFormattedText';
+import { LiveGuideMissionCard } from './guide/LiveGuideMissionCard';
 
-export const MasteryMentorDrawer = memo(function MasteryMentorDrawer() {
+interface MasteryMentorDrawerProps {
+  isGuideStripVisible?: boolean;
+  onToggleGuideStrip?: () => void;
+  onOpenWalkthrough?: () => void;
+}
+
+export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
+  isGuideStripVisible = true,
+  onToggleGuideStrip,
+  onOpenWalkthrough,
+}: MasteryMentorDrawerProps) {
   const {
     isOpen,
     onClose,
@@ -107,7 +119,7 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer() {
     <aside
       role="dialog"
       aria-modal="false"
-      aria-label="AI Rust Mastery Mentor"
+      aria-label="Interactive Guide and AI Rust Mentor"
       className="fixed top-12 right-0 bottom-0 z-40 w-[390px] max-w-[94vw] lg:static lg:top-auto lg:right-auto lg:bottom-auto lg:z-auto lg:w-full lg:max-w-none lg:h-full bg-[#15171B] border-l lg:border-l-0 border-[#2A2D34] shadow-2xl lg:shadow-none flex flex-col overflow-hidden"
     >
       {/* Header */}
@@ -115,16 +127,36 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer() {
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <h2 className="text-[14px] font-semibold text-[#F3F4F6] tracking-tight truncate">
-              Rust Mastery Mentor
+              Guide &amp; AI Mentor
             </h2>
             <p className="text-[11px] text-[#8B92A0] truncate">
-              Progress-aware coach · Ch. 8 &amp; 10 ·{' '}
+              Step-by-step live guide · Ch. 8 &amp; 10 Q&amp;A ·{' '}
               <span className="text-[#A8B0BF]">
-                {messages.length > 0 ? 'Chat auto-saved' : 'Auto-saves locally'}
+                {messages.length > 0 ? 'Chat auto-saved' : 'Synced live'}
               </span>
             </p>
           </div>
-          <div className="flex items-center gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 shrink-0">
+            {onToggleGuideStrip && (
+              <button
+                type="button"
+                onClick={onToggleGuideStrip}
+                aria-pressed={isGuideStripVisible}
+                title={
+                  isGuideStripVisible
+                    ? 'Hide compact top Guide strip'
+                    : 'Show compact top Guide strip above the workbench'
+                }
+                className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border inline-flex items-center gap-1 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                  isGuideStripVisible
+                    ? 'bg-[#232732] text-[#ECEEF2] border-[#363C4B]'
+                    : 'bg-[#1D2027] text-[#8B92A0] hover:text-white border-[#2B2F3A]'
+                }`}
+              >
+                <PanelTop className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                <span>Top bar</span>
+              </button>
+            )}
             {messages.length > 0 && (
               <button
                 type="button"
@@ -186,9 +218,12 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer() {
         </div>
       </div>
 
-      {/* Scrollable Transcript + Coaching Surface */}
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-4 space-y-4">
-        {/* Proactive High-Signal Nudge Banner */}
+      {/* Scrollable Live Step-by-Step Guide + Coaching Transcript */}
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4 py-3.5 space-y-3.5">
+        {/* Persistent Live Step-by-Step Guide Mission Card */}
+        <LiveGuideMissionCard onOpenWalkthrough={onOpenWalkthrough} />
+
+        {/* Proactive High-Signal Mastery Signal */}
         {nudge && (
           <section
             aria-label="Active mastery signal"
@@ -211,54 +246,44 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer() {
               onClick={() => onSendMessage(nudge.prompt)}
               className="w-full px-3 py-1.5 text-xs font-medium text-[#F5F7FA] bg-[#242832] hover:bg-[#2E3340] border border-[#363C4A] rounded-[4px] disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
             >
-              <span>Coach me on this now</span>
+              <span>Deep-dive this with AI Mentor</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
             </button>
           </section>
         )}
 
-        {/* Empty / Welcome State */}
+        {/* Quick Deep-Dive Prompts when no chat transcript is open yet */}
         {messages.length === 0 && !isLoading && (
-          <div className="space-y-3 py-1">
-            <div className="space-y-1.5">
-              <h3 className="text-[13px] font-semibold text-[#ECEEF2]">
-                Your live Rust progress is already synced
-              </h3>
-              <p className="text-xs text-[#9BA3B0] leading-relaxed">
-                I track your active lesson, editor code, compiler diagnostics, independent vs.
-                hint-assisted tasks, spaced misses, and skill scores—so every reply pushes you
-                directly into the next concrete step.
+          <div className="space-y-2 pt-1 border-t border-[#23262E]">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-medium text-[#8B92A0]">
+                Want a deeper explanation or custom challenge?
               </p>
+              <button
+                type="button"
+                onClick={() =>
+                  onSendMessage(
+                    'Assess my current progress, pinpoint my highest-leverage gap, and push me into my next concrete mastery challenge.'
+                  )
+                }
+                className="text-[11px] font-semibold text-[#F38C63] hover:text-white inline-flex items-center gap-1 transition-colors"
+              >
+                <span>Audit my progress</span>
+                <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+              </button>
             </div>
-
-            <button
-              type="button"
-              onClick={() =>
-                onSendMessage(
-                  'Assess my current progress, pinpoint my highest-leverage gap, and push me into my next concrete mastery challenge.'
-                )
-              }
-              className="w-full px-3.5 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#C94D22] rounded-[4px] transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E05A2B]"
-            >
-              <span>Coach Me Next</span>
-              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-
-            <div className="pt-2 border-t border-[#23262E] space-y-1.5">
-              <p className="text-[11px] font-medium text-[#7D8594]">Suggested right now</p>
-              <div className="space-y-1.5">
-                {quickPrompts.map((qp) => (
-                  <button
-                    key={qp.label}
-                    type="button"
-                    onClick={() => onSendMessage(qp.prompt)}
-                    className="w-full text-left px-3 py-2 text-xs text-[#D4D9E2] bg-[#1A1D24] hover:bg-[#222630] border border-[#292D37] rounded-[4px] transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-                  >
-                    <span className="truncate">{qp.label}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-[#8B92A0] shrink-0" aria-hidden="true" />
-                  </button>
-                ))}
-              </div>
+            <div className="space-y-1.5">
+              {quickPrompts.map((qp) => (
+                <button
+                  key={qp.label}
+                  type="button"
+                  onClick={() => onSendMessage(qp.prompt)}
+                  className="w-full text-left px-3 py-2 text-xs text-[#D4D9E2] bg-[#1A1D24] hover:bg-[#222630] border border-[#292D37] rounded-[4px] transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                >
+                  <span className="truncate">{qp.label}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#8B92A0] shrink-0" aria-hidden="true" />
+                </button>
+              ))}
             </div>
           </div>
         )}

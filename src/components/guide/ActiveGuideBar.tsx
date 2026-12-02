@@ -20,6 +20,8 @@ import { pingGuideTarget } from '../../utils/guideSpotlight';
 
 interface ActiveGuideBarProps {
   isVisible: boolean;
+  isMentorOpen?: boolean;
+  onToggleMentor?: () => void;
   onHide: () => void;
   onOpenWalkthrough: () => void;
 }
@@ -46,6 +48,8 @@ function getToneIcon(tone: GuideTone) {
 
 export const ActiveGuideBar = memo(function ActiveGuideBar({
   isVisible,
+  isMentorOpen = false,
+  onToggleMentor,
   onHide,
   onOpenWalkthrough,
 }: ActiveGuideBarProps) {
@@ -180,19 +184,41 @@ export const ActiveGuideBar = memo(function ActiveGuideBar({
             type="button"
             data-testid="open-walkthrough-btn"
             onClick={onOpenWalkthrough}
-            title="Open the interactive 6-step Workbench Guide"
+            title="Open the interactive 6-step Workbench Tour"
             aria-label="Open interactive workbench walkthrough"
             className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-[#AEB5C2] hover:text-white hover:bg-[#242832] rounded-[4px] whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
           >
             <HelpCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden md:inline">How it works</span>
+            <span className="hidden md:inline">Tour</span>
           </button>
+
+          {onToggleMentor && (
+            <button
+              type="button"
+              data-testid="guide-bar-mentor-btn"
+              onClick={onToggleMentor}
+              aria-expanded={isMentorOpen}
+              title={
+                isMentorOpen
+                  ? 'Hide docked Guide & AI Mentor drawer'
+                  : 'Open docked Guide & AI Mentor drawer for deeper coaching and Q&A'
+              }
+              className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-[4px] border whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B] ${
+                isMentorOpen
+                  ? 'bg-[#282221] text-white border-[#E05A2B]/65'
+                  : 'bg-[#20232B] hover:bg-[#292D37] text-[#CBD1DC] hover:text-white border-[#2F3440]'
+              }`}
+            >
+              <Compass className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
+              <span>{isMentorOpen ? 'Mentor Open' : 'Ask Mentor'}</span>
+            </button>
+          )}
 
           <button
             type="button"
             data-testid="hide-guide-bar-btn"
             onClick={onHide}
-            title="Hide live guide bar (you can reopen it anytime from Guide in the top bar)"
+            title="Collapse top guide strip (always accessible inside Guide & Mentor)"
             aria-label="Hide live guide bar"
             className="p-1.5 text-[#7F8796] hover:text-[#ECEEF2] hover:bg-[#242832] rounded-[4px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
           >

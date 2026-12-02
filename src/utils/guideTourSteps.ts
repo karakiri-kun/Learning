@@ -198,14 +198,14 @@ export const WORKBENCH_TOUR_STEPS: readonly WorkbenchTourStep[] = [
   },
   {
     id: 'tour-mentor',
-    eyebrow: 'Step 6 of 6 · AI Mentor',
-    title: 'Escalate to AI Mentor whenever you want deeper Q&A',
-    body: 'While the Live Guide works 100% locally and offline to walk you through every step, you can open AI Mentor anytime to ask "why does Rust require this?" or get custom edge-case coaching.',
-    tip: 'Press Ctrl+Shift+M to toggle the AI Mentor drawer anytime.',
+    eyebrow: 'Step 6 of 6 · Unified Guide & AI Mentor',
+    title: 'One unified Guide & AI Mentor — step-by-step mission + live Q&A',
+    body: 'Click "Guide & Mentor" (or "Ask Mentor" on the top guide bar) anytime to dock your full Guide & AI Mentor panel. It shows your live 4-stage lesson journey and 1-click next action at the top, and lets you ask deeper "why does Rust require this?" questions right below.',
+    tip: 'Press Ctrl+Shift+M to toggle the Guide & AI Mentor drawer anytime.',
     target: 'mentor-btn',
     tryAction: {
       kind: 'open-mentor',
-      label: 'Open AI Mentor',
+      label: 'Open Guide & Mentor',
     },
   },
 ];

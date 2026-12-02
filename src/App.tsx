@@ -165,8 +165,6 @@ function WorkbenchShell() {
         completedCount={completedLessonsCount}
         pendingUpgradeCount={pendingUpgradeCount}
         onOpenUpgradeChecklist={onOpenUpgradeChecklist}
-        isGuideVisible={isGuideVisible}
-        onToggleGuide={handleToggleGuide}
         isMentorOpen={isMentorOpen}
         onToggleMentor={handleToggleMentor}
         onOpenRulesModal={handleOpenRulesModal}
@@ -174,7 +172,9 @@ function WorkbenchShell() {
       />
 
       <ActiveGuideBar
-        isVisible={isGuideVisible}
+        isVisible={isGuideVisible && !(isMentorOpen && isDesktop)}
+        isMentorOpen={isMentorOpen}
+        onToggleMentor={handleToggleMentor}
         onHide={() => handleSetGuideVisible(false)}
         onOpenWalkthrough={handleOpenWalkthrough}
       />
@@ -423,7 +423,11 @@ function WorkbenchShell() {
           </div>
         )}
 
-        <MasteryMentorDrawer />
+        <MasteryMentorDrawer
+          isGuideStripVisible={isGuideVisible}
+          onToggleGuideStrip={handleToggleGuide}
+          onOpenWalkthrough={handleOpenWalkthrough}
+        />
       </main>
 
       <ConnectedRulesModal />

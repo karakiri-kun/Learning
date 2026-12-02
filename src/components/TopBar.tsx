@@ -1,6 +1,5 @@
 import { memo } from 'react';
 import {
-  BookOpenCheck,
   CalendarClock,
   Compass,
   Lock,
@@ -19,8 +18,6 @@ interface TopBarProps {
   completedCount: number;
   pendingUpgradeCount?: number;
   onOpenUpgradeChecklist?: () => void;
-  isGuideVisible?: boolean;
-  onToggleGuide?: () => void;
   isMentorOpen: boolean;
   onToggleMentor: () => void;
   onOpenRulesModal: () => void;
@@ -187,8 +184,6 @@ export const TopBar = memo(function TopBar({
   completedCount,
   pendingUpgradeCount = 0,
   onOpenUpgradeChecklist,
-  isGuideVisible = true,
-  onToggleGuide,
   isMentorOpen,
   onToggleMentor,
   onOpenRulesModal,
@@ -207,7 +202,7 @@ export const TopBar = memo(function TopBar({
         </span>
       </div>
 
-      {/* Right Utility Zone: Verified Progress + Study Shortcut + Notifications + Guide + AI Mentor + Rules */}
+      {/* Right Utility Zone: Verified Progress + Study Shortcut + Notifications + Guide & Mentor + Rules */}
       <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
         <span
           className="hidden md:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
@@ -234,49 +229,27 @@ export const TopBar = memo(function TopBar({
 
         <TopBarPlannerControls />
 
-        {onToggleGuide && (
-          <button
-            type="button"
-            data-testid="topbar-guide-toggle"
-            onClick={onToggleGuide}
-            aria-pressed={isGuideVisible}
-            aria-label={isGuideVisible ? 'Hide Live Guide bar' : 'Show Live Guide bar'}
-            title={
-              isGuideVisible
-                ? 'Hide the Live Interactive Guide bar'
-                : 'Show the Live Interactive Guide bar'
-            }
-            className={`tactile-surface px-2 sm:px-2.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B] ${
-              isGuideVisible
-                ? 'bg-[#20242D] text-[#F3F4F6] border-[#383E4C]'
-                : 'bg-[#20232A] hover:bg-[#2A2E38] text-[#AEB5C2] hover:text-white border-[#323640]'
-            }`}
-          >
-            <BookOpenCheck className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-            <span className="hidden sm:inline">Guide</span>
-          </button>
-        )}
-
         <button
           type="button"
+          data-testid="topbar-guide-mentor-btn"
           data-guide-target="mentor-btn"
           onClick={onToggleMentor}
           aria-expanded={isMentorOpen}
-          aria-label={isMentorOpen ? 'Close AI Mentor' : 'Open AI Mentor'}
+          aria-label={isMentorOpen ? 'Close Guide & AI Mentor' : 'Open Guide & AI Mentor'}
           title={
             isMentorOpen
-              ? 'Close AI Mastery Mentor (Ctrl+Shift+M)'
-              : 'Open AI Mastery Mentor (Ctrl+Shift+M)'
+              ? 'Close Live Guide & AI Mentor drawer (Ctrl+Shift+M)'
+              : 'Open Live Guide & AI Mentor drawer (Ctrl+Shift+M)'
           }
-          className={`tactile-surface px-2 sm:px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B] ${
+          className={`tactile-surface px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B] ${
             isMentorOpen
               ? 'bg-[#282221] text-white border-[#E05A2B]/70'
               : 'bg-[#20232A] hover:bg-[#2A2E38] text-[#ECEEF2] border-[#323640]'
           }`}
         >
           <Compass className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-          <span className="sm:hidden">Mentor</span>
-          <span className="hidden sm:inline">AI Mentor</span>
+          <span className="sm:hidden">Guide</span>
+          <span className="hidden sm:inline">Guide &amp; Mentor</span>
         </button>
 
         <button
