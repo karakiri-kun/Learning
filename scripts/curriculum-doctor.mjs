@@ -25,11 +25,12 @@ import {
   auditStarterCodeNotPreSolved,
 } from '../src/utils/curriculumIntegrity.ts';
 import {
+  auditClientServerBoundaries,
   auditExternalOriginsAgainstCsp,
   auditIdempotentSyncAdapters,
   auditLazySdkQuarantine,
   auditModularLineCeilings,
-} from '../src/utils/integrationDoctor.ts';
+} from './integrationDoctor.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
 import {
@@ -68,6 +69,11 @@ const offlineIssues = auditOfflineProgressionSolvability({
   curatedDrills: ALL_CURATED_CODING_DRILLS,
 });
 
+const boundaryIssues = auditClientServerBoundaries(REPO_ROOT).map((message) => ({
+  severity: 'error',
+  area: 'client-server-boundary',
+  message,
+}));
 const cspIssues = auditExternalOriginsAgainstCsp(REPO_ROOT).map((message) => ({
   severity: 'error',
   area: 'csp-contract',
@@ -91,6 +97,7 @@ const allIssues = [
   ...matrixIssues,
   ...starterIssues,
   ...offlineIssues,
+  ...boundaryIssues,
   ...cspIssues,
   ...lazyQuarantineIssues,
   ...syncAndModularityIssues,
@@ -116,13 +123,16 @@ console.log(
   `  [3] Offline Gate Simulator     : ${offlineIssues.length === 0 ? `PASS (Lessons 1..${DEFAULT_LESSONS.length} 100% solvable offline)` : `FAIL (${offlineIssues.length} issues)`}`
 );
 console.log(
-  `  [4] External URL <-> CSP Guard : ${cspIssues.length === 0 ? 'PASS (all client origins registered, 0 prod wildcards)' : `FAIL (${cspIssues.length} issues)`}`
+  `  [4] 4-Way Boundary Firewall    : ${boundaryIssues.length === 0 ? 'PASS (0 src<->server or Node-in-browser leaks)' : `FAIL (${boundaryIssues.length} issues)`}`
 );
 console.log(
-  `  [5] Lazy SDK Bundle Quarantine : ${lazyQuarantineIssues.length === 0 ? 'PASS (0 static heavy-SDK imports in eager bundle)' : `FAIL (${lazyQuarantineIssues.length} issues)`}`
+  `  [5] External URL <-> CSP Guard : ${cspIssues.length === 0 ? 'PASS (all client origins registered, 0 prod wildcards)' : `FAIL (${cspIssues.length} issues)`}`
 );
 console.log(
-  `  [6] Idempotent Sync & Ceilings : ${syncAndModularityIssues.length === 0 ? 'PASS (2-pass 0-write sync convergence & line ceilings)' : `FAIL (${syncAndModularityIssues.length} issues)`}`
+  `  [6] Lazy SDK Bundle Quarantine : ${lazyQuarantineIssues.length === 0 ? 'PASS (0 static heavy-SDK imports in eager bundle)' : `FAIL (${lazyQuarantineIssues.length} issues)`}`
+);
+console.log(
+  `  [7] Idempotent Sync & Ceilings : ${syncAndModularityIssues.length === 0 ? 'PASS (2-pass 0-write sync & global 500-line cap)' : `FAIL (${syncAndModularityIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

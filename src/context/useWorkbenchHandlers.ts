@@ -37,6 +37,7 @@ export interface UseWorkbenchHandlersParams {
   clearMentorHistory: () => void;
   replaceMentorHistory: (messages: NonNullable<WorkbenchProgressBackup['mentorHistory']>) => void;
   applyImportedProgress: (backup: WorkbenchProgressBackup) => void;
+  restorePlannerFromBackup: (backup: WorkbenchProgressBackup) => void;
   resetAllStoredProgress: () => void;
   handleLoadMiniTask: (task: MiniTask) => void;
   onResetActiveBuffer: () => void;
@@ -73,6 +74,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     clearMentorHistory,
     replaceMentorHistory,
     applyImportedProgress,
+    restorePlannerFromBackup,
     resetAllStoredProgress,
     handleLoadMiniTask,
     onResetActiveBuffer,
@@ -224,6 +226,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       clearExecution();
       abortAllTutor();
       applyImportedProgress(backup);
+      restorePlannerFromBackup(backup);
       clearTransientCoachState();
       setQuirkError(null);
       resetAllRunTracking();
@@ -238,6 +241,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       clearTransientCoachState,
       replaceMentorHistory,
       resetAllRunTracking,
+      restorePlannerFromBackup,
       setEditorResetEpoch,
       setMasteryNavRequest,
       setQuirkError,

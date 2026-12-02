@@ -16,6 +16,7 @@ import { useMasteryMentor } from '../hooks/useMasteryMentor';
 import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
 import type { LeftPaneTab } from '../components/LessonPane';
+import { extractPlannerBackupSnapshot } from '../utils/plannerBackup';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type {
   CurriculumUpgradeRecommendation,
@@ -421,8 +422,13 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   const exportProgressWithMentor = useCallback((): WorkbenchProgressBackup => {
     const base = exportProgress();
-    return mentor.messages.length > 0 ? { ...base, mentorHistory: mentor.messages } : base;
-  }, [exportProgress, mentor.messages]);
+    const plannerSnapshot = extractPlannerBackupSnapshot(planner.state);
+    return {
+      ...base,
+      ...(mentor.messages.length > 0 ? { mentorHistory: mentor.messages } : {}),
+      ...(plannerSnapshot ? { plannerState: plannerSnapshot } : {}),
+    };
+  }, [exportProgress, mentor.messages, planner.state]);
 
   const handlers = useWorkbenchHandlers({
     activeLesson,
@@ -451,6 +457,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     clearMentorHistory: mentor.clearHistory,
     replaceMentorHistory: mentor.replaceHistory,
     applyImportedProgress,
+    restorePlannerFromBackup: planner.restorePlannerFromBackup,
     resetAllStoredProgress: handleResetAllStoredProgressWithPlanner,
     handleLoadMiniTask,
     onResetActiveBuffer: editorSession.resetActiveBuffer,

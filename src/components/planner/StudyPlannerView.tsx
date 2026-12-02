@@ -17,12 +17,6 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
     activeLessonId,
     activeLessonLabel,
     browserPermission,
-    googleCalendarUser,
-    isGoogleCalendarConnected,
-    isGoogleCalendarBusy,
-    googleCalendarError,
-    googleCalendarLastSync,
-    googleCalendarProgress,
     onSavePlan,
     onApplyMaxVelocityAutopilot,
     onRebalanceOverdue,
@@ -40,10 +34,6 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
     onExportIcs,
     onExportMarkdown,
     onExportJson,
-    onConnectGoogleCalendar,
-    onDisconnectGoogleCalendar,
-    onSyncGoogleCalendar,
-    onRemoveSyncedGoogleCalendar,
   } = usePlannerState();
 
   const [subTab, setSubTab] = useState<PlannerSubTab>('today');
@@ -129,16 +119,6 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           timer={state.timer}
           activeLessonId={activeLessonId}
           activeLessonLabel={activeLessonLabel}
-          googleCalendarUser={googleCalendarUser}
-          isGoogleCalendarConnected={isGoogleCalendarConnected}
-          isGoogleCalendarBusy={isGoogleCalendarBusy}
-          googleCalendarError={googleCalendarError}
-          googleCalendarLastSync={googleCalendarLastSync}
-          googleCalendarProgress={googleCalendarProgress}
-          onConnectGoogleCalendar={onConnectGoogleCalendar}
-          onDisconnectGoogleCalendar={onDisconnectGoogleCalendar}
-          onSyncGoogleCalendar={onSyncGoogleCalendar}
-          onRemoveSyncedGoogleCalendar={onRemoveSyncedGoogleCalendar}
           onApplyMaxVelocityAutopilot={onApplyMaxVelocityAutopilot}
           onExportIcs={onExportIcs}
           onExportMarkdown={onExportMarkdown}
@@ -161,16 +141,6 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
         <PlannerCalendarPanel
           blocks={blocks}
           todayKey={metrics.todayKey}
-          googleCalendarUser={googleCalendarUser}
-          isGoogleCalendarConnected={isGoogleCalendarConnected}
-          isGoogleCalendarBusy={isGoogleCalendarBusy}
-          googleCalendarError={googleCalendarError}
-          googleCalendarLastSync={googleCalendarLastSync}
-          googleCalendarProgress={googleCalendarProgress}
-          onConnectGoogleCalendar={onConnectGoogleCalendar}
-          onDisconnectGoogleCalendar={onDisconnectGoogleCalendar}
-          onSyncGoogleCalendar={onSyncGoogleCalendar}
-          onRemoveSyncedGoogleCalendar={onRemoveSyncedGoogleCalendar}
           onLaunchBlock={onLaunchBlock}
           onToggleBlockComplete={onToggleBlockComplete}
           onExportIcs={onExportIcs}

@@ -10,6 +10,12 @@ interface ProgressBackupTabProps {
     totalTasks: number;
     savedQuirks: number;
   };
+  plannerSummary?: {
+    isConfigured: boolean;
+    dailyMinutes: number;
+    scheduledBlocks: number;
+    totalFocusedMinutes: number;
+  };
   progressJsonText: string;
   setProgressJsonText: (value: string) => void;
   confirmResetProgress: boolean;
@@ -24,6 +30,7 @@ interface ProgressBackupTabProps {
 
 export function ProgressBackupTab({
   progressSummary,
+  plannerSummary,
   progressJsonText,
   setProgressJsonText,
   confirmResetProgress,
@@ -50,8 +57,8 @@ export function ProgressBackupTab({
               </span>
             </div>
             <p className="text-xs text-[#9CA3AF] mt-0.5">
-              Exports slug-aware v2 JSON so your progress survives future lesson reordering, and
-              automatically migrates older v1 backups on import.
+              Exports slug-aware v2 JSON including lessons, mastery stats, Study Planner schedule,
+              focus logs, and notification rules — automatically re-reconciling blocks on import.
             </p>
           </div>
           {onOpenWhatsNew && (
@@ -61,12 +68,12 @@ export function ProgressBackupTab({
               className="px-2.5 py-1 text-[11px] font-mono font-medium text-[#F38C63] bg-[#E05A2B]/10 hover:bg-[#E05A2B]/20 border border-[#E05A2B]/35 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
             >
               <Sparkles className="w-3 h-3" aria-hidden="true" />
-              <span>What&apos;s New in v3</span>
+              <span>What&apos;s New</span>
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
           <div className="p-2.5 rounded bg-[#16181D] border border-[#24272E]">
             <div className="font-mono text-sm font-semibold text-[#F3F4F6] tabular-nums">
               {progressSummary.completedLessons}/{progressSummary.totalLessons}
@@ -84,6 +91,18 @@ export function ProgressBackupTab({
               {progressSummary.savedQuirks}
             </div>
             <div className="text-[11px] text-[#9CA3AF] mt-0.5">Saved Q&amp;As</div>
+          </div>
+          <div className="p-2.5 rounded bg-[#16181D] border border-[#24272E]">
+            <div className="font-mono text-sm font-semibold text-[#F3F4F6] tabular-nums">
+              {plannerSummary?.isConfigured
+                ? `${plannerSummary.dailyMinutes}m/day`
+                : 'Unscheduled'}
+            </div>
+            <div className="text-[11px] text-[#9CA3AF] mt-0.5">
+              {plannerSummary?.isConfigured
+                ? `${plannerSummary.totalFocusedMinutes}m logged`
+                : 'Study Planner'}
+            </div>
           </div>
         </div>
 
@@ -152,8 +171,8 @@ export function ProgressBackupTab({
         <div className="text-xs">
           <div className="font-semibold text-red-300">Reset All Local Progress</div>
           <div className="text-[#9CA3AF] mt-0.5">
-            Clears completed lessons, guided step checkmarks, custom code edits, and Q&amp;A
-            history.
+            Clears completed lessons, guided steps, custom code edits, Q&amp;A history, and Study
+            Planner schedule &amp; logs.
           </div>
         </div>
 

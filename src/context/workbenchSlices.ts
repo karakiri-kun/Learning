@@ -76,7 +76,7 @@ export const WorkbenchStoreContext =
 
 const NOOP_SUBSCRIBE = () => () => {};
 
-function useRequiredSlice<S extends object>(
+export function useRequiredSlice<S extends object>(
   hookName: string,
   selector: (state: WorkbenchRootState) => S
 ): S {
@@ -317,6 +317,12 @@ const selectRulesModalState = (s: WorkbenchRootState) => ({
   isOpen: s.isRulesModalOpen,
   rules: s.progress.rules,
   progressSummary: s.progress.progressSummary,
+  plannerSummary: {
+    isConfigured: s.planner.state.isConfigured,
+    dailyMinutes: s.planner.state.config.dailyMinutes,
+    scheduledBlocks: s.planner.blocks.length,
+    totalFocusedMinutes: s.planner.metrics.totalFocusedMinutes,
+  },
   onExportProgress: s.exportProgressWithMentor,
   onImportProgress: s.handlers.handleImportProgress,
   onResetAllProgress: s.handlers.handleResetAllProgress,
@@ -347,12 +353,6 @@ const selectPlannerState = (s: WorkbenchRootState) => ({
   activeLessonId: s.progress.activeLesson.id,
   activeLessonLabel: s.progress.activeLesson.shortLabel,
   browserPermission: s.planner.browserPermission,
-  googleCalendarUser: s.planner.googleCalendarUser,
-  isGoogleCalendarConnected: s.planner.isGoogleCalendarConnected,
-  isGoogleCalendarBusy: s.planner.isGoogleCalendarBusy,
-  googleCalendarError: s.planner.googleCalendarError,
-  googleCalendarLastSync: s.planner.googleCalendarLastSync,
-  googleCalendarProgress: s.planner.googleCalendarProgress,
   onSavePlan: s.planner.createOrUpdatePlan,
   onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
   onRebalanceOverdue: s.planner.rebalanceOverdue,
@@ -370,10 +370,20 @@ const selectPlannerState = (s: WorkbenchRootState) => ({
   onExportIcs: s.planner.downloadIcsCalendar,
   onExportMarkdown: s.planner.downloadMarkdownChecklist,
   onExportJson: s.planner.downloadJsonSchedule,
-  onConnectGoogleCalendar: s.planner.connectGoogleCalendar,
-  onDisconnectGoogleCalendar: s.planner.disconnectGoogleCalendar,
-  onSyncGoogleCalendar: s.planner.syncToGoogleCalendar,
-  onRemoveSyncedGoogleCalendar: s.planner.removeSyncedGoogleCalendarEvents,
+});
+
+const selectGoogleCalendarState = (s: WorkbenchRootState) => ({
+  blocks: s.planner.blocks,
+  user: s.planner.googleCalendarUser,
+  isConnected: s.planner.isGoogleCalendarConnected,
+  isBusy: s.planner.isGoogleCalendarBusy,
+  error: s.planner.googleCalendarError,
+  lastSync: s.planner.googleCalendarLastSync,
+  syncProgress: s.planner.googleCalendarProgress,
+  onConnect: s.planner.connectGoogleCalendar,
+  onDisconnect: s.planner.disconnectGoogleCalendar,
+  onSync: s.planner.syncToGoogleCalendar,
+  onRemoveSynced: s.planner.removeSyncedGoogleCalendarEvents,
 });
 
 const selectPlannerTopBarState = (s: WorkbenchRootState) => ({
@@ -494,6 +504,10 @@ export const useRulesModalState = createRequiredSliceHook(
   selectRulesModalState
 );
 export const usePlannerState = createRequiredSliceHook('usePlannerState', selectPlannerState);
+export const useGoogleCalendarSlice = createRequiredSliceHook(
+  'useGoogleCalendarSlice',
+  selectGoogleCalendarState
+);
 export const usePlannerTopBarState = createRequiredSliceHook(
   'usePlannerTopBarState',
   selectPlannerTopBarState

@@ -47,6 +47,7 @@ import {
   type CursorInfo,
   type PreFlightMode,
 } from './editor/rustCodeMirrorSetup';
+import { InlineGuideCue } from './guide/InlineGuideCue';
 
 const EditorStatusBar = memo(function EditorStatusBar({
   subscribeCursor,
@@ -609,7 +610,7 @@ export const RustEditorPane = memo(function RustEditorPane({
 
           <button
             type="button"
-            data-testid="run-rustc-btn"
+            data-testid="run-rustc-btn" data-guide-target="run-button"
             onClick={onRun}
             disabled={isRunning}
             className="tactile-primary px-3 @[460px]:px-4 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] active:bg-[#D14F22] disabled:opacity-60 disabled:cursor-not-allowed rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38C63]"
@@ -659,7 +660,7 @@ export const RustEditorPane = memo(function RustEditorPane({
         className="flex-1 min-h-0 min-w-0 overflow-hidden bg-[#131518]"
       />
 
-      {/* Subtle IDE Status & Shortcut Bar (isolated memo child so cursor moves never re-render editor chrome) */}
+      <InlineGuideCue surface="editor" />
       <EditorStatusBar
         subscribeCursor={subscribeCursor}
         initialTotalLines={code.split('\n').length}

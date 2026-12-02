@@ -5,6 +5,9 @@ import {
   markOverdueBlocks,
   toLocalDateKey,
 } from '../utils/studyPlannerEngine';
+import { DEFAULT_MASTERY_STATS } from '../utils/masteryEngine';
+import { reconcilePlannerAfterProgressImport } from '../utils/plannerBackup';
+import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { MasteryStats, PlannerState } from '../types/workbench';
 import { loadStoredPlannerState, savePlannerState } from './planner/plannerStorage';
 import { useFocusTimer } from './planner/useFocusTimer';
@@ -95,6 +98,23 @@ export function useStudyPlanner({
     strictLockIn.dismissLockInViolation();
   }, [strictLockIn, notifications]);
 
+  const restorePlannerFromBackup = useCallback(
+    (backup: WorkbenchProgressBackup) => {
+      const reconciled = reconcilePlannerAfterProgressImport({
+        importedPlannerState: backup.plannerState,
+        currentPlannerState: stateRef.current,
+        completedLessons: backup.completedLessons,
+        completedTaskIds: backup.completedTaskIds,
+        staleTaskIds: backup.staleTaskIds ?? [],
+        masteryStats: backup.masteryStats ?? DEFAULT_MASTERY_STATS,
+      });
+      setState(reconciled.nextState);
+      notifications.clearToasts();
+      strictLockIn.dismissLockInViolation();
+    },
+    [notifications, strictLockIn]
+  );
+
   return {
     state,
     blocks: normalizedBlocks,
@@ -113,6 +133,7 @@ export function useStudyPlanner({
     updateNotificationPrefs: notifications.updateNotificationPrefs,
     requestBrowserNotificationPermission: notifications.requestBrowserNotificationPermission,
     sendTestNotification: notifications.sendTestNotification,
+    restorePlannerFromBackup,
     resetPlanner,
   };
 }

@@ -14,27 +14,12 @@ import {
   parseLocalDateKey,
   toLocalDateKey,
 } from '../../utils/studyPlannerEngine';
-import type { GoogleCalendarSyncMeta } from '../../hooks/useStudyPlanner';
-import type {
-  GoogleCalendarSyncProgress,
-  GoogleCalendarUserSummary,
-} from '../../utils/googleCalendarSync';
 import type { ScheduledStudyBlock } from '../../types/workbench';
 import { GoogleCalendarSyncCard } from './GoogleCalendarSyncCard';
 
 interface PlannerCalendarPanelProps {
   blocks: ScheduledStudyBlock[];
   todayKey: string;
-  googleCalendarUser: GoogleCalendarUserSummary | null;
-  isGoogleCalendarConnected: boolean;
-  isGoogleCalendarBusy: boolean;
-  googleCalendarError: string | null;
-  googleCalendarLastSync: GoogleCalendarSyncMeta | null;
-  googleCalendarProgress: GoogleCalendarSyncProgress | null;
-  onConnectGoogleCalendar: () => Promise<boolean>;
-  onDisconnectGoogleCalendar: () => Promise<void>;
-  onSyncGoogleCalendar: () => Promise<unknown>;
-  onRemoveSyncedGoogleCalendar: () => Promise<unknown>;
   onLaunchBlock: (block: ScheduledStudyBlock) => void;
   onToggleBlockComplete: (blockId: string) => void;
   onExportIcs: () => void;
@@ -47,16 +32,6 @@ const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as cons
 export function PlannerCalendarPanel({
   blocks,
   todayKey,
-  googleCalendarUser,
-  isGoogleCalendarConnected,
-  isGoogleCalendarBusy,
-  googleCalendarError,
-  googleCalendarLastSync,
-  googleCalendarProgress,
-  onConnectGoogleCalendar,
-  onDisconnectGoogleCalendar,
-  onSyncGoogleCalendar,
-  onRemoveSyncedGoogleCalendar,
   onLaunchBlock,
   onToggleBlockComplete,
   onExportIcs,
@@ -122,19 +97,7 @@ export function PlannerCalendarPanel({
 
   return (
     <div className="space-y-4">
-      <GoogleCalendarSyncCard
-        blocks={blocks}
-        user={googleCalendarUser}
-        isConnected={isGoogleCalendarConnected}
-        isBusy={isGoogleCalendarBusy}
-        error={googleCalendarError}
-        lastSync={googleCalendarLastSync}
-        syncProgress={googleCalendarProgress}
-        onConnect={onConnectGoogleCalendar}
-        onDisconnect={onDisconnectGoogleCalendar}
-        onSync={onSyncGoogleCalendar}
-        onRemoveSynced={onRemoveSyncedGoogleCalendar}
-      />
+      <GoogleCalendarSyncCard />
 
       {/* Calendar Header & Open-Format Exports */}
       <div className="flex items-center justify-between gap-2 flex-wrap">

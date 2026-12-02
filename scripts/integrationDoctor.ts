@@ -1,30 +1,42 @@
 /**
- * Automated Architecture & Integration Doctor (`src/utils/integrationDoctor.ts`).
+ * Automated Architecture & Integration Doctor (`scripts/integrationDoctor.ts`).
  *
- * Permanently prevents the three hardest integration regressions in this repository:
+ * Lives strictly in `scripts/` (never in browser-safe `src/`) and permanently prevents
+ * the hardest integration & architectural regressions in this repository:
  *  1. Silent CSP blocks when adding external APIs or OAuth popups (`auditExternalOriginsAgainstCsp`)
  *  2. Accidental initial-bundle bloat from static imports of heavy SDKs (`auditLazySdkQuarantine`)
- *  3. Non-idempotent external sync diffs or god-file regressions (`auditIdempotentSyncAdapters`, `auditModularLineCeilings`)
+ *  3. Reverse & forward client/server/shared/node boundary leaks (`auditClientServerBoundaries`)
+ *  4. Non-idempotent external sync diffs (`auditIdempotentSyncAdapters`)
+ *  5. God-file regressions via a GLOBAL 500-line ceiling + tight decomposed caps (`auditModularLineCeilings`)
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import {
   buildContentSecurityPolicy,
   resolveConfiguredFirebaseAuthDomain,
-} from '../../server/middleware/security.ts';
+} from '../server/middleware/security.ts';
 import {
   getExternalIntegrationSpecs,
   LAZY_QUARANTINED_MODULES,
-} from '../../shared/externalIntegrations.ts';
-import type { ScheduledStudyBlock } from '../types/workbench.ts';
+} from '../shared/externalIntegrations.ts';
+import type { ScheduledStudyBlock } from '../src/types/workbench.ts';
 import {
   createGoogleCalendarDiffAdapter,
   RBW_CALENDAR_SOURCE_TAG,
   type ExistingGoogleCalendarEvent,
   type GoogleCalendarEventPayload,
-} from './googleCalendarSync.ts';
-import { verifyIdempotentSyncAdapterConvergence } from './idempotentSyncEngine.ts';
+} from '../src/utils/googleCalendarSync.ts';
+import { verifyIdempotentSyncAdapterConvergence } from '../src/utils/idempotentSyncEngine.ts';
 
+/**
+ * Default maximum line count for ANY non-data, non-test `.ts`/`.tsx` file in `src/`, `server/`,
+ * or `shared/`. Brand-new files automatically inherit this cap without needing an allowlist entry.
+ */
+export const GLOBAL_DEFAULT_LINE_CEILING = 500;
+
+/**
+ * Tight per-file line ceilings for already-decomposed modules (stricter than the 500-line default).
+ */
 export const MODULAR_LINE_CEILINGS: ReadonlyArray<readonly [string, number]> = [
   ['src/types/workbench.ts', 40],
   ['src/utils/verifiers/helpers.ts', 40],
@@ -32,7 +44,7 @@ export const MODULAR_LINE_CEILINGS: ReadonlyArray<readonly [string, number]> = [
   ['src/data/mastery/camp/campCuratedCodingDrills.ts', 220],
   ['server/routes/tutorStreamRoute.ts', 350],
   ['src/hooks/useTutorCoach.ts', 270],
-  ['src/hooks/useStudyPlanner.ts', 150],
+  ['src/hooks/useStudyPlanner.ts', 165],
   ['src/hooks/planner/plannerStorage.ts', 120],
   ['src/hooks/planner/useStrictLockIn.ts', 90],
   ['src/hooks/planner/usePlannerSchedule.ts', 260],
@@ -43,9 +55,56 @@ export const MODULAR_LINE_CEILINGS: ReadonlyArray<readonly [string, number]> = [
   ['src/utils/lazyClientModule.ts', 80],
   ['src/utils/googleCalendarSync.ts', 400],
   ['src/utils/googleCalendarClient.ts', 350],
+  ['src/utils/plannerBackup.ts', 400],
+  ['src/components/planner/StudyPlannerView.tsx', 210],
+  ['src/components/planner/TodayFocusPanel.tsx', 240],
+  ['src/components/planner/ScheduleModeBanner.tsx', 220],
+  ['src/components/planner/FocusTimerCard.tsx', 250],
+  ['src/components/planner/TodayBlockList.tsx', 210],
+  ['src/components/planner/PlannerExportBar.tsx', 90],
+  ['src/components/planner/PlanCuratorForm.tsx', 410],
+  ['src/components/planner/NotificationPrefsSection.tsx', 185],
+  ['src/components/planner/PlannerCalendarPanel.tsx', 380],
+  ['src/components/planner/GoogleCalendarSyncCard.tsx', 300],
   ['src/components/mastery/SprintTab.tsx', 450],
   ['src/components/MasteryView.tsx', 410],
 ];
+
+/**
+ * Explicit frozen ceilings for pre-existing files above `GLOBAL_DEFAULT_LINE_CEILING`.
+ * No brand-new file may be added here — legacy files may only shrink or be split.
+ */
+export const LEGACY_LINE_CEILINGS: Readonly<Record<string, number>> = {
+  'src/utils/studyPlannerEngine.ts': 850,
+  'src/hooks/mastery/useTrainingCampSession.ts': 750,
+  'src/utils/curriculumIntegrity.ts': 740,
+  'src/hooks/mastery/usePredictSession.ts': 725,
+  'server/localRustc.ts': 725,
+  'src/utils/migration/migrationMapper.ts': 690,
+  'src/components/RustEditorPane.tsx': 680,
+  'src/utils/rustPreFlight.ts': 675,
+  'src/components/LessonPane.tsx': 660,
+  'server/ai/predictGenerator.ts': 625,
+  'server/aiRouter.ts': 620,
+  'src/components/mastery/DrillLabTab.tsx': 610,
+  'src/context/WorkbenchContext.tsx': 585,
+  'src/hooks/useWorkbenchProgress.ts': 575,
+  'src/utils/verifiers/ieee754Verifiers.ts': 560,
+  'src/utils/rustLexer.ts': 550,
+  'src/components/lesson/LessonGuideTab.tsx': 545,
+  'src/utils/mastery/masteryGate.ts': 540,
+  'src/context/workbenchSlices.ts': 540,
+  'src/hooks/mastery/useSprintSession.ts': 535,
+  'server/rustPlayground.ts': 525,
+  'src/components/lesson/CoursesTab.tsx': 520,
+  'server/ai/campGenerator.ts': 515,
+  'server/prompts/templates.ts': 515,
+  'src/utils/mentor/mentorParser.ts': 515,
+  'src/utils/drillHarness.ts': 515,
+};
+
+const NODE_BUILTIN_IMPORT_RE =
+  /(?:from\s+|import\s*\(\s*)['"](?:node:[^'"]+|fs|path|os|crypto|child_process|http|https|url|stream|net|tls|zlib|worker_threads|util)['"]/g;
 
 function collectSourceFiles(dir: string): string[] {
   const results: string[] = [];
@@ -157,7 +216,74 @@ export function auditExternalOriginsAgainstCsp(repoRoot: string): string[] {
 }
 
 /**
- * 2. Verifies that heavy optional SDKs listed in `LAZY_QUARANTINED_MODULES` are never
+ * 2. Verifies 4-way architectural boundary isolation:
+ *    - `server/` production files must never import from `src/`
+ *    - `src/` production files must never import from `server/`
+ *    - `src/` production files must never import Node.js built-ins (`node:*`, `fs`, `path`, etc.)
+ *    - `shared/` files must remain browser-safe (no `node:*`, `src/`, or `server/` imports)
+ */
+export function auditClientServerBoundaries(repoRoot: string): string[] {
+  const issues: string[] = [];
+
+  const serverFiles = collectSourceFiles(path.join(repoRoot, 'server'));
+  for (const file of serverFiles) {
+    const relPath = path.relative(repoRoot, file).replace(/\\/g, '/');
+    const stripped = stripJsComments(fs.readFileSync(file, 'utf8'));
+    if (/(?:from\s+|import\s*\(\s*)['"][^'"]*\/src\//.test(stripped)) {
+      issues.push(
+        `Boundary violation: ${relPath} imports from src/. Move shared code into shared/ instead.`
+      );
+    }
+  }
+
+  const srcFiles = collectSourceFiles(path.join(repoRoot, 'src'));
+  for (const file of srcFiles) {
+    const relPath = path.relative(repoRoot, file).replace(/\\/g, '/');
+    const stripped = stripJsComments(fs.readFileSync(file, 'utf8'));
+    if (/(?:from\s+|import\s*\(\s*)['"][^'"]*\/server\//.test(stripped)) {
+      issues.push(
+        `Reverse boundary violation: ${relPath} imports from server/. Move shared contracts into shared/ or Node tooling into scripts/.`
+      );
+    }
+    NODE_BUILTIN_IMPORT_RE.lastIndex = 0;
+    const nodeMatch = NODE_BUILTIN_IMPORT_RE.exec(stripped);
+    if (nodeMatch) {
+      issues.push(
+        `Browser-safety violation: ${relPath} imports Node built-in (${nodeMatch[0]}). Move Node-only tooling to scripts/ or server/.`
+      );
+    }
+    NODE_BUILTIN_IMPORT_RE.lastIndex = 0;
+  }
+
+  const sharedFiles = collectSourceFiles(path.join(repoRoot, 'shared'));
+  for (const file of sharedFiles) {
+    const relPath = path.relative(repoRoot, file).replace(/\\/g, '/');
+    const stripped = stripJsComments(fs.readFileSync(file, 'utf8'));
+    if (/(?:from\s+|import\s*\(\s*)['"][^'"]*\/server\//.test(stripped)) {
+      issues.push(`Shared boundary violation: ${relPath} must not import from server/.`);
+    }
+    if (
+      /(?:from\s+|import\s*\(\s*)['"][^'"]*\/src\/(?:components|hooks|context)\//.test(stripped)
+    ) {
+      issues.push(
+        `Shared UI-leak violation: ${relPath} must only re-export pure domain modules (never React components, hooks, or context).`
+      );
+    }
+    NODE_BUILTIN_IMPORT_RE.lastIndex = 0;
+    const nodeMatch = NODE_BUILTIN_IMPORT_RE.exec(stripped);
+    if (nodeMatch) {
+      issues.push(
+        `Shared browser-safety violation: ${relPath} imports Node built-in (${nodeMatch[0]}).`
+      );
+    }
+    NODE_BUILTIN_IMPORT_RE.lastIndex = 0;
+  }
+
+  return issues;
+}
+
+/**
+ * 3. Verifies that heavy optional SDKs listed in `LAZY_QUARANTINED_MODULES` are never
  *    statically imported outside their allowed lazy adapter files, and (when `dist/` exists)
  *    confirms they are emitted as separate lazy chunks and NOT preloaded in `dist/index.html`.
  */
@@ -211,7 +337,7 @@ export function auditLazySdkQuarantine(repoRoot: string): string[] {
 }
 
 /**
- * 3. Proves idempotent 2-pass convergence and personal-event isolation for all registered
+ * 4. Proves idempotent 2-pass convergence and personal-event isolation for all registered
  *    external sync adapters (`createGoogleCalendarDiffAdapter`).
  */
 export function auditIdempotentSyncAdapters(): string[] {
@@ -294,10 +420,16 @@ export function auditIdempotentSyncAdapters(): string[] {
 }
 
 /**
- * 4. Verifies that all decomposed modules remain within their strict line-count ceilings.
+ * 5. Enforces strict line-count ceilings across the ENTIRE codebase:
+ *    - Tight caps for every explicitly modularized file (`MODULAR_LINE_CEILINGS`)
+ *    - Frozen ceilings for pre-existing legacy files (`LEGACY_LINE_CEILINGS`)
+ *    - Automatic `GLOBAL_DEFAULT_LINE_CEILING` (500 lines) for EVERY other non-data, non-test
+ *      `.ts`/`.tsx` file in `src/`, `server/`, and `shared/` so no brand-new god-file can slip in.
  */
 export function auditModularLineCeilings(repoRoot: string): string[] {
   const issues: string[] = [];
+  const tightCapMap = new Map<string, number>(MODULAR_LINE_CEILINGS);
+
   for (const [relPath, maxLines] of MODULAR_LINE_CEILINGS) {
     const fullPath = path.join(repoRoot, relPath);
     if (!fs.existsSync(fullPath)) {
@@ -309,5 +441,30 @@ export function auditModularLineCeilings(repoRoot: string): string[] {
       issues.push(`Expected ${relPath} to stay <= ${maxLines} lines, found ${lineCount} lines.`);
     }
   }
+
+  const allProductionFiles = [
+    ...collectSourceFiles(path.join(repoRoot, 'src')),
+    ...collectSourceFiles(path.join(repoRoot, 'server')),
+    ...collectSourceFiles(path.join(repoRoot, 'shared')),
+  ];
+
+  for (const fullPath of allProductionFiles) {
+    const relPath = path.relative(repoRoot, fullPath).replace(/\\/g, '/');
+    if (relPath.startsWith('src/data/')) continue;
+    if (tightCapMap.has(relPath)) continue;
+
+    const lineCount = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/).length;
+    const legacyCeiling = LEGACY_LINE_CEILINGS[relPath];
+    const effectiveCeiling = legacyCeiling ?? GLOBAL_DEFAULT_LINE_CEILING;
+
+    if (lineCount > effectiveCeiling) {
+      issues.push(
+        legacyCeiling !== undefined
+          ? `Legacy file ${relPath} exceeded its frozen ceiling of ${legacyCeiling} lines (found ${lineCount} lines). Decompose it instead of growing it.`
+          : `${relPath} exceeded the global ${GLOBAL_DEFAULT_LINE_CEILING}-line default ceiling (found ${lineCount} lines). Split it into focused modules.`
+      );
+    }
+  }
+
   return issues;
 }

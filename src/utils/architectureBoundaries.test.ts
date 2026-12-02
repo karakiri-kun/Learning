@@ -134,23 +134,28 @@ test('CURRICULUM_BUNDLES is the single source of truth for curated coding drills
   }
 });
 
-test('split god-files stay within strict modular line-count ceilings', async () => {
-  const { auditModularLineCeilings } = await import('./integrationDoctor.ts');
+test('4-way client/server/shared/node boundary firewall catches reverse src->server and Node-in-browser leaks', async () => {
+  const { auditClientServerBoundaries } = await import('../../scripts/integrationDoctor.ts');
+  assert.deepEqual(auditClientServerBoundaries(REPO_ROOT), []);
+});
+
+test('all production files stay within strict modular & global 500-line default ceilings', async () => {
+  const { auditModularLineCeilings } = await import('../../scripts/integrationDoctor.ts');
   assert.deepEqual(auditModularLineCeilings(REPO_ROOT), []);
 });
 
 test('Firebase SDK and googleCalendarClient are never statically imported on initial app load', async () => {
-  const { auditLazySdkQuarantine } = await import('./integrationDoctor.ts');
+  const { auditLazySdkQuarantine } = await import('../../scripts/integrationDoctor.ts');
   assert.deepEqual(auditLazySdkQuarantine(REPO_ROOT), []);
 });
 
 test('External URLs in src/ are registered in shared/externalIntegrations.ts and permitted by production CSP', async () => {
-  const { auditExternalOriginsAgainstCsp } = await import('./integrationDoctor.ts');
+  const { auditExternalOriginsAgainstCsp } = await import('../../scripts/integrationDoctor.ts');
   assert.deepEqual(auditExternalOriginsAgainstCsp(REPO_ROOT), []);
 });
 
 test('Idempotent sync engine converges to 0 writes on second pass and catches broken hasChanged adapters', async () => {
-  const { auditIdempotentSyncAdapters } = await import('./integrationDoctor.ts');
+  const { auditIdempotentSyncAdapters } = await import('../../scripts/integrationDoctor.ts');
   const { verifyIdempotentSyncAdapterConvergence } = await import('./idempotentSyncEngine.ts');
 
   assert.deepEqual(auditIdempotentSyncAdapters(), []);
@@ -562,6 +567,177 @@ test('editorSession atomic transition planners keep code, task meta, drill state
   assert.deepEqual(practicePlan.nextActiveDrill, { drill: null, targetLessonIds: [lesson1.id] });
   assert.equal(practicePlan.bumpResetEpoch, true);
 });
+
+test('Study Planner state round-trips through Progress Backup v2, sanitizes untrusted payloads, and auto-reconciles on restore', async () => {
+  const {
+    extractPlannerBackupSnapshot,
+    reconcilePlannerAfterProgressImport,
+  } = await import('./plannerBackup.ts');
+  const {
+    buildBackupCurriculumMetadata,
+    validateProgressBackup,
+  } = await import('./progressBackup.ts');
+  const { DEFAULT_MASTERY_STATS } = await import('./masteryEngine.ts');
+  const {
+    buildDefaultPlannerState,
+    buildMaxVelocityStudyPlanConfig,
+    generateAdaptiveStudyPlan,
+  } = await import('./studyPlannerEngine.ts');
+
+  const todayKey = '2026-12-02';
+  const defaultState = buildDefaultPlannerState(todayKey);
+  assert.equal(
+    extractPlannerBackupSnapshot(defaultState),
+    undefined,
+    'Untouched unconfigured planner should be omitted from backup JSON'
+  );
+
+  const maxConfig = buildMaxVelocityStudyPlanConfig(todayKey);
+  const generated = generateAdaptiveStudyPlan({
+    config: maxConfig,
+    lessons: DEFAULT_LESSONS,
+    completedLessons: [1],
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+    staleTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    todayKey,
+  });
+
+  const activePlannerState = {
+    ...defaultState,
+    isConfigured: true,
+    createdAt: 1_700_000_000_000,
+    updatedAt: 1_700_000_500_000,
+    config: { ...maxConfig, dailyMinutes: generated.effectiveDailyMinutes },
+    blocks: [
+      {
+        ...generated.blocks[0],
+        id: 'completed-hist-1',
+        date: '2026-11-30',
+        lessonId: 1,
+        status: 'completed' as const,
+        completedAt: 1_700_000_400_000,
+        actualMinutes: 25,
+      },
+      ...generated.blocks.slice(0, 5),
+    ],
+    sessionLogs: [
+      {
+        id: 'log-1',
+        blockId: 'completed-hist-1',
+        lessonId: 1,
+        kind: 'lesson-tasks' as const,
+        title: 'Lesson 1 Guided Tasks',
+        startedAt: 1_700_000_000_000,
+        endedAt: 1_700_001_500_000,
+        focusedSeconds: 1500,
+        completed: true,
+      },
+    ],
+  };
+
+  const snapshot = extractPlannerBackupSnapshot(activePlannerState);
+  assert.ok(snapshot);
+  assert.equal(snapshot.isConfigured, true);
+  assert.equal(snapshot.config.dailyMinutes, 120);
+  assert.equal(snapshot.config.enforcementMode, 'strict');
+  assert.equal(snapshot.sessionLogs.length, 1);
+
+  const backupJson = JSON.stringify({
+    ...buildBackupCurriculumMetadata([1, 2], ['l1-t1', 'l1-t2', 'l1-t3', 'l2-t1', 'l2-t2', 'l2-t3']),
+    exportedAt: '2026-12-02T10:00:00.000Z',
+    activeLessonId: 3,
+    completedLessons: [1, 2],
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3', 'l2-t1', 'l2-t2', 'l2-t3'],
+    codeByLesson: {},
+    quirkHistoryByLesson: {},
+    plannerState: {
+      ...snapshot,
+      config: {
+        ...snapshot.config,
+        dailyMinutes: 9999, // out-of-range — must clamp to 240
+        studyDays: [0, 1, 99, -1, 1], // invalid & duplicate — must normalize to [0, 1]
+      },
+      blocks: [
+        ...snapshot.blocks,
+        {
+          id: 'bad-lesson-block',
+          date: '2026-12-02',
+          startTime: '19:00',
+          durationMinutes: 25,
+          kind: 'lesson-tasks',
+          lessonId: 999, // invalid lesson ID — must drop
+          title: 'Invalid',
+          subtitle: '',
+          status: 'scheduled',
+        },
+      ],
+    },
+  });
+
+  const validated = validateProgressBackup(backupJson);
+  assert.equal(validated.ok, true);
+  if (!validated.ok) return;
+  assert.ok(validated.data.plannerState);
+  assert.equal(validated.data.plannerState.config.dailyMinutes, 240);
+  assert.deepEqual(validated.data.plannerState.config.studyDays, [0, 1]);
+  assert.ok(
+    validated.data.plannerState.blocks.every((b) => b.id !== 'bad-lesson-block'),
+    'Sanitizer must drop blocks targeting unknown lesson IDs'
+  );
+
+  // Reconcile after import: all 6 guided tasks for Lessons 1 & 2 are completed in the backup,
+  // so no `lesson-tasks` block may reschedule L1/L2, while completed history is preserved!
+  const reconciled = reconcilePlannerAfterProgressImport({
+    importedPlannerState: validated.data.plannerState,
+    currentPlannerState: defaultState,
+    completedLessons: [1, 2],
+    completedTaskIds: validated.data.completedTaskIds,
+    staleTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    todayKey,
+  });
+  assert.equal(reconciled.restoredFromBackup, true);
+  assert.equal(reconciled.nextState.isConfigured, true);
+  assert.equal(reconciled.nextState.timer.phase, 'idle');
+  assert.equal(reconciled.nextState.sessionLogs.length, 1);
+  assert.ok(
+    reconciled.nextState.blocks.some((b) => b.id === 'completed-hist-1' && b.status === 'completed'),
+    'Historical completed blocks must be preserved on restore'
+  );
+  const pendingBlocks = reconciled.nextState.blocks.filter((b) => b.status !== 'completed');
+  assert.ok(pendingBlocks.length > 0);
+  assert.ok(
+    pendingBlocks.every((b) => b.date >= todayKey),
+    'Reconciled pending blocks must never be stranded in the past'
+  );
+  assert.ok(
+    pendingBlocks
+      .filter((b) => b.kind === 'lesson-tasks' || b.kind === 'mastery-gate')
+      .every((b) => b.lessonId !== 1 && b.lessonId !== 2),
+    'Reconciled lesson-tasks and mastery-gate blocks must not reschedule restored completedLessons [1, 2]'
+  );
+
+  // Legacy backup without plannerState re-syncs an already-configured local planner cleanly
+  const legacyReconciled = reconcilePlannerAfterProgressImport({
+    importedPlannerState: undefined,
+    currentPlannerState: activePlannerState,
+    completedLessons: [1, 2, 3],
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3', 'l2-t1', 'l2-t2', 'l2-t3', 'l3-t1', 'l3-t2', 'l3-t3'],
+    staleTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    todayKey,
+  });
+  assert.equal(legacyReconciled.restoredFromBackup, false);
+  const legacyPending = legacyReconciled.nextState.blocks.filter((b) => b.status !== 'completed');
+  assert.ok(
+    legacyPending
+      .filter((b) => b.kind === 'lesson-tasks' || b.kind === 'mastery-gate')
+      .every((b) => b.lessonId >= 4),
+    'Legacy restore must re-pack local planner so completed lessons 1..3 are no longer scheduled for tasks or gates'
+  );
+});
+
 
 
 

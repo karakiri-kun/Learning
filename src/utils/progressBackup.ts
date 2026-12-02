@@ -22,6 +22,10 @@ import {
   type CampFrontierProgress,
 } from './masteryEngine.ts';
 import { sanitizeStoredMentorMessages, type MentorMessage } from './mentorEngine.ts';
+import {
+  sanitizePlannerBackupSnapshot,
+  type PlannerBackupSnapshot,
+} from './plannerBackup.ts';
 import { sanitizeUntrustedRuleText, validateCurriculumImport } from './specGuard.ts';
 import type {
   CurriculumRules,
@@ -54,6 +58,8 @@ export interface WorkbenchProgressBackup {
   rules?: CurriculumRules;
   mentorHistory?: MentorMessage[];
   aiPredictQuestions?: PredictQuestion[];
+  /** Optional portable Study Planner snapshot (schedule, session logs, notification rules). */
+  plannerState?: PlannerBackupSnapshot;
   /** Populated transiently when importing an older backup triggers curriculum migration/upgrade notes. */
   upgradeReport?: CurriculumUpgradeReport;
 }
@@ -439,6 +445,8 @@ export function validateProgressBackup(rawJson: string):
     }
   }
 
+  const plannerState = sanitizePlannerBackupSnapshot(obj.plannerState);
+
   const meta = buildBackupCurriculumMetadata(completedLessons, completedTaskIds);
 
   return {
@@ -464,6 +472,7 @@ export function validateProgressBackup(rawJson: string):
       ...(rules ? { rules } : {}),
       ...(mentorHistory ? { mentorHistory } : {}),
       ...(aiPredictQuestions ? { aiPredictQuestions } : {}),
+      ...(plannerState ? { plannerState } : {}),
       ...(migrationOutcome.upgradeReport ? { upgradeReport: migrationOutcome.upgradeReport } : {}),
     },
   };

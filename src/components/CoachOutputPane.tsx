@@ -3,6 +3,7 @@ import { ClipboardCheck, Loader2, MessageSquare, Terminal } from 'lucide-react';
 import { useCoachOutputState, useTutorStream } from '../context/WorkbenchContext';
 import { cleanStreamingPreview } from '../utils/sseParser';
 import { CompilerOutputView } from './CompilerOutputView';
+import { InlineGuideCue } from './guide/InlineGuideCue';
 
 export const CoachOutputPane = memo(function CoachOutputPane() {
   const {
@@ -117,6 +118,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
 
       {/* Pane Body */}
       <div ref={scrollBodyRef} className="flex-1 overflow-y-auto p-4 space-y-4">
+        <InlineGuideCue surface="output" />
         <CompilerOutputView
           lessonId={lesson.id}
           rustRuntime={rustRuntime}

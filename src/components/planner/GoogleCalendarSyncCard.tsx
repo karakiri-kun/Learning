@@ -12,25 +12,9 @@ import {
   buildGoogleCalendarSyncPreview,
   GOOGLE_CALENDAR_WEB_URL,
   type GoogleCalendarSyncProgress,
-  type GoogleCalendarUserSummary,
 } from '../../utils/googleCalendarSync';
 import { formatMinutesAsDuration } from '../../utils/studyPlannerEngine';
-import type { GoogleCalendarSyncMeta } from '../../hooks/useStudyPlanner';
-import type { ScheduledStudyBlock } from '../../types/workbench';
-
-interface GoogleCalendarSyncCardProps {
-  blocks: ScheduledStudyBlock[];
-  user: GoogleCalendarUserSummary | null;
-  isConnected: boolean;
-  isBusy: boolean;
-  error: string | null;
-  lastSync: GoogleCalendarSyncMeta | null;
-  syncProgress: GoogleCalendarSyncProgress | null;
-  onConnect: () => Promise<boolean>;
-  onDisconnect: () => Promise<void>;
-  onSync: () => Promise<unknown>;
-  onRemoveSynced: () => Promise<unknown>;
-}
+import { useGoogleCalendarSlice } from '../../context/WorkbenchContext';
 
 type ConfirmAction = 'sync' | 'remove' | null;
 
@@ -42,19 +26,20 @@ function formatProgressLabel(progress: GoogleCalendarSyncProgress | null): strin
   return 'Up to date…';
 }
 
-export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard({
-  blocks,
-  user,
-  isConnected,
-  isBusy,
-  error,
-  lastSync,
-  syncProgress,
-  onConnect,
-  onDisconnect,
-  onSync,
-  onRemoveSynced,
-}: GoogleCalendarSyncCardProps) {
+export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
+  const {
+    blocks,
+    user,
+    isConnected,
+    isBusy,
+    error,
+    lastSync,
+    syncProgress,
+    onConnect,
+    onDisconnect,
+    onSync,
+    onRemoveSynced,
+  } = useGoogleCalendarSlice();
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
 
   const preview = useMemo(() => buildGoogleCalendarSyncPreview(blocks), [blocks]);

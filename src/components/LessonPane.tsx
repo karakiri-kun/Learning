@@ -172,7 +172,7 @@ export const LessonPane = memo(function LessonPane() {
           <button
             type="button"
             role="tab"
-            data-testid="left-tab-plan"
+            data-testid="left-tab-plan" data-guide-target="plan-tab"
             aria-selected={paneTab === 'plan'}
             tabIndex={paneTab === 'plan' ? 0 : -1}
             onClick={() => onPaneTabChange('plan')}
@@ -234,7 +234,7 @@ export const LessonPane = memo(function LessonPane() {
           <button
             type="button"
             role="tab"
-            data-testid="left-tab-mastery"
+            data-testid="left-tab-mastery" data-guide-target="mastery-tab"
             aria-selected={paneTab === 'mastery'}
             tabIndex={paneTab === 'mastery' ? 0 : -1}
             onClick={() => onPaneTabChange('mastery')}

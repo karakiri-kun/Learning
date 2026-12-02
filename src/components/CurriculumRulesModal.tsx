@@ -32,6 +32,12 @@ interface CurriculumRulesModalProps {
     totalTasks: number;
     savedQuirks: number;
   };
+  plannerSummary?: {
+    isConfigured: boolean;
+    dailyMinutes: number;
+    scheduledBlocks: number;
+    totalFocusedMinutes: number;
+  };
   onExportProgress: () => WorkbenchProgressBackup;
   onImportProgress: (backup: WorkbenchProgressBackup) => void;
   onResetAllProgress: () => void;
@@ -44,6 +50,7 @@ export function CurriculumRulesModal({
   isOpen,
   rules,
   progressSummary,
+  plannerSummary,
   onExportProgress,
   onImportProgress,
   onResetAllProgress,
@@ -281,8 +288,11 @@ export function CurriculumRulesModal({
       validated.data.upgradeReport && validated.data.upgradeReport.migratedLessonIds.length > 0
         ? ` Legacy IEEE 754 progress was automatically shifted to Lessons ${validated.data.upgradeReport.migratedLessonIds.join(', ')}.`
         : '';
+    const plannerNote = validated.data.plannerState?.isConfigured
+      ? ` Study Planner (${validated.data.plannerState.config.dailyMinutes}m/day) restored & reconciled.`
+      : '';
     setStatusMsg(
-      `Restored ${validated.data.completedLessons.length} lessons and ${validated.data.completedTaskIds.length} guided steps.${migratedNote}`
+      `Restored ${validated.data.completedLessons.length} lessons and ${validated.data.completedTaskIds.length} guided steps.${plannerNote}${migratedNote}`
     );
   };
 
@@ -421,6 +431,7 @@ export function CurriculumRulesModal({
           {activeTab === 'progress' ? (
             <ProgressBackupTab
               progressSummary={progressSummary}
+              plannerSummary={plannerSummary}
               progressJsonText={progressJsonText}
               setProgressJsonText={setProgressJsonText}
               confirmResetProgress={confirmResetProgress}

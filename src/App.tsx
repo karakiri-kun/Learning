@@ -1,12 +1,15 @@
-import { lazy, memo, Suspense, useCallback, type CSSProperties } from 'react';
+import { lazy, memo, Suspense, useCallback, useState, type CSSProperties } from 'react';
 import { BookOpen, Code2, Terminal } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { LessonPane } from './components/LessonPane';
 import { RustEditorPane } from './components/RustEditorPane';
 import { CoachOutputPane } from './components/CoachOutputPane';
 import { MasteryMentorDrawer } from './components/MasteryMentorDrawer';
+import { ActiveGuideBar } from './components/guide/ActiveGuideBar';
+import { WorkbenchWalkthroughModal } from './components/guide/WorkbenchWalkthroughModal';
 import { NotificationToastStack } from './components/planner/NotificationToastStack';
 import { StrictLockInModal } from './components/planner/StrictLockInModal';
+import { useActiveGuideState } from './context/activeGuideSlice';
 import {
   WorkbenchProvider,
   useEditorPaneState,
@@ -98,6 +101,45 @@ function WorkbenchShell() {
     handleToggleMentor,
     handleOpenRulesModal,
   } = useShellState();
+  const { focalPane } = useActiveGuideState();
+
+  const [isGuideVisible, setIsGuideVisible] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem('rbw.activeGuideVisible.v1');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [isWalkthroughOpen, setIsWalkthroughOpen] = useState(false);
+
+  const handleSetGuideVisible = useCallback((next: boolean) => {
+    setIsGuideVisible(next);
+    try {
+      localStorage.setItem('rbw.activeGuideVisible.v1', String(next));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleToggleGuide = useCallback(() => {
+    setIsGuideVisible((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('rbw.activeGuideVisible.v1', String(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+
+  const handleOpenWalkthrough = useCallback(() => setIsWalkthroughOpen(true), []);
+  const handleCloseWalkthrough = useCallback(() => setIsWalkthroughOpen(false), []);
+  const handleEnsureGuideVisible = useCallback(
+    () => handleSetGuideVisible(true),
+    [handleSetGuideVisible]
+  );
 
   const handlePrefetchRulesModal = useCallback(() => {
     void loadCurriculumRulesModal();
@@ -121,10 +163,24 @@ function WorkbenchShell() {
         completedCount={completedLessonsCount}
         pendingUpgradeCount={pendingUpgradeCount}
         onOpenUpgradeChecklist={onOpenUpgradeChecklist}
+        isGuideVisible={isGuideVisible}
+        onToggleGuide={handleToggleGuide}
         isMentorOpen={isMentorOpen}
         onToggleMentor={handleToggleMentor}
         onOpenRulesModal={handleOpenRulesModal}
         onPrefetchRulesModal={handlePrefetchRulesModal}
+      />
+
+      <ActiveGuideBar
+        isVisible={isGuideVisible}
+        onHide={() => handleSetGuideVisible(false)}
+        onOpenWalkthrough={handleOpenWalkthrough}
+      />
+
+      <WorkbenchWalkthroughModal
+        isOpen={isWalkthroughOpen}
+        onClose={handleCloseWalkthrough}
+        onEnsureGuideBarVisible={handleEnsureGuideVisible}
       />
 
       {/* Mobile / Narrow Pane Switcher (visible below md / 768px) */}
@@ -179,7 +235,11 @@ function WorkbenchShell() {
       >
         {/* Left Pane: Guided Lesson, Courses, Mastery & Quirks */}
         {showLeft && (
-          <div className="h-full min-h-0 min-w-0 overflow-hidden">
+          <div
+            data-guide-target="lesson-pane"
+            data-guide-focal={focalPane === 'lesson' ? 'true' : undefined}
+            className="h-full min-h-0 min-w-0 overflow-hidden"
+          >
             <LessonPane />
           </div>
         )}
@@ -238,6 +298,8 @@ function WorkbenchShell() {
             className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden"
           >
             <div
+              data-guide-target="editor-pane"
+              data-guide-focal={focalPane === 'editor' ? 'true' : undefined}
               className={
                 isDesktop
                   ? 'min-h-0 min-w-0 overflow-hidden'
@@ -298,6 +360,8 @@ function WorkbenchShell() {
             </div>
 
             <div
+              data-guide-target="output-pane"
+              data-guide-focal={focalPane === 'output' ? 'true' : undefined}
               className={
                 isDesktop
                   ? 'flex-1 min-h-0 min-w-0 overflow-hidden'
