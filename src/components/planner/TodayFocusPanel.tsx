@@ -205,16 +205,16 @@ export function TodayFocusPanel({
         </section>
       )}
 
-      {/* 4-Metric Velocity Strip (Clean hairline dividers, zero pill clutter) */}
+      {/* 4-Metric Velocity Strip (2x2 in split view, 4x1 when expanded >=640px — zero truncation) */}
       <section
         aria-label="Mastery pace metrics"
-        className="grid grid-cols-2 @[460px]:grid-cols-4 gap-px bg-[#262A34] border border-[#262A34] rounded-md overflow-hidden"
+        className="grid grid-cols-2 @[640px]:grid-cols-4 gap-px bg-[#262A34] border border-[#262A34] rounded-md overflow-hidden"
       >
-        <div className="bg-[#16181D] px-3 py-2.5">
+        <div className="bg-[#16181D] px-3.5 py-2.5">
           <div className="text-[11px] text-[#8B92A0]">Projected Finish</div>
           <div
             data-testid="planner-projected-finish"
-            className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6] truncate"
+            className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6] whitespace-nowrap"
           >
             {metrics.projectedFinishDate ?? 'Unscheduled'}
           </div>

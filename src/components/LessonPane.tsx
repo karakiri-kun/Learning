@@ -12,12 +12,16 @@ import {
   Lock,
   Maximize2,
   MessageSquare,
+  Play,
   RotateCcw,
   ShieldCheck,
   Target,
+  Timer,
+  Zap,
 } from 'lucide-react';
 import { useLessonPaneState } from '../context/WorkbenchContext';
 import { getLessonTrack, getTrackBadgeLabel } from '../data/lessonRegistry';
+import { formatSecondsClock } from '../utils/studyPlannerEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { MasteryView } from './MasteryView';
 import { QuirkQAView } from './QuirkQAView';
@@ -29,7 +33,7 @@ import { SpecRefTab } from './lesson/SpecRefTab';
 import { StudyPlannerView } from './planner/StudyPlannerView';
 import type { MiniTask } from '../types/workbench';
 
-const PANE_TABS = ['lesson', 'courses', 'mastery', 'plan', 'quirk'] as const;
+const PANE_TABS = ['plan', 'lesson', 'courses', 'mastery', 'quirk'] as const;
 export type LeftPaneTab = (typeof PANE_TABS)[number];
 const SUB_TABS = ['guide', 'glossary', 'reference'] as const;
 
@@ -78,6 +82,19 @@ export const LessonPane = memo(function LessonPane() {
     onOpenWhatsNewReport,
     isPaneExpanded,
     onToggleExpandPane,
+    isPlanConfigured,
+    planDailyMinutes,
+    planEnforcementMode,
+    todayFocusedMinutes,
+    todayCompletedBlocks,
+    todayTotalBlocks,
+    nextTodayBlock,
+    timerPhase,
+    timerRemainingSeconds,
+    timerIsRunning,
+    onOpenPlanTab,
+    onLaunchPlannedBlock,
+    onApplyMaxVelocityAutopilot,
   } = useLessonPaneState();
   const [activeSubTab, setActiveSubTab] = useState<'guide' | 'glossary' | 'reference'>('guide');
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
@@ -146,14 +163,42 @@ export const LessonPane = memo(function LessonPane() {
       aria-label="Guided Lesson and Course Navigation"
       className="@container h-full flex flex-col bg-[#16181D] border-r border-[#2A2D34] md:border-r-0 min-w-0 overflow-hidden"
     >
-      {/* Top Pane Tab Bar — aligned with RustEditorPane (h-11) */}
-      <div className="h-11 px-2.5 border-b border-[#24272E] bg-[#16181D] flex items-center justify-between gap-2 shrink-0 min-w-0">
+      {/* Row 1: Dedicated Full-Width 5-Column Mode Switcher (Zero horizontal scroll, Plan elevated first) */}
+      <div className="h-11 px-2.5 border-b border-[#24272E] bg-[#16181D] flex items-center shrink-0 min-w-0">
         <div
           role="tablist"
           aria-label="Left pane tabs"
           onKeyDown={(e) => handleTablistKeyDown(e, PANE_TABS, paneTab, onPaneTabChange)}
-          className="flex items-center gap-0.5 bg-[#111214] p-1 rounded-md border border-[#24272E] min-w-0 overflow-x-auto no-scrollbar"
+          className="grid grid-cols-5 gap-1 w-full bg-[#111214] p-1 rounded-md border border-[#24272E] min-w-0"
         >
+          <button
+            type="button"
+            role="tab"
+            data-testid="left-tab-plan"
+            aria-selected={paneTab === 'plan'}
+            tabIndex={paneTab === 'plan' ? 0 : -1}
+            onClick={() => onPaneTabChange('plan')}
+            className={`px-1.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+              paneTab === 'plan'
+                ? 'bg-[#28201E] text-white border border-[#E05A2B]/55'
+                : 'text-[#D1D5DB] hover:text-white'
+            }`}
+          >
+            <CalendarClock
+              className={`hidden @[380px]:inline w-3.5 h-3.5 shrink-0 ${
+                paneTab === 'plan' || isPlanConfigured ? 'text-[#E05A2B]' : ''
+              }`}
+              aria-hidden="true"
+            />
+            <span>Plan</span>
+            {timerPhase !== 'idle' && (
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full bg-[#E05A2B] shrink-0"
+              />
+            )}
+          </button>
+
           <button
             type="button"
             role="tab"
@@ -161,13 +206,13 @@ export const LessonPane = memo(function LessonPane() {
             aria-selected={paneTab === 'lesson'}
             tabIndex={paneTab === 'lesson' ? 0 : -1}
             onClick={() => onPaneTabChange('lesson')}
-            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`px-1.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               paneTab === 'lesson'
                 ? 'bg-[#262932] text-white'
                 : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
             }`}
           >
-            <BookOpen className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <BookOpen className="hidden @[380px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Lesson</span>
           </button>
 
@@ -178,13 +223,13 @@ export const LessonPane = memo(function LessonPane() {
             aria-selected={paneTab === 'courses'}
             tabIndex={paneTab === 'courses' ? 0 : -1}
             onClick={() => onPaneTabChange('courses')}
-            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`px-1.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               paneTab === 'courses'
                 ? 'bg-[#262932] text-white'
                 : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
             }`}
           >
-            <Layers className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Layers className="hidden @[380px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Lessons</span>
           </button>
 
@@ -195,31 +240,14 @@ export const LessonPane = memo(function LessonPane() {
             aria-selected={paneTab === 'mastery'}
             tabIndex={paneTab === 'mastery' ? 0 : -1}
             onClick={() => onPaneTabChange('mastery')}
-            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`px-1.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               paneTab === 'mastery'
                 ? 'bg-[#262932] text-white'
                 : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
             }`}
           >
-            <Target className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Target className="hidden @[380px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Mastery</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            data-testid="left-tab-plan"
-            aria-selected={paneTab === 'plan'}
-            tabIndex={paneTab === 'plan' ? 0 : -1}
-            onClick={() => onPaneTabChange('plan')}
-            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-              paneTab === 'plan'
-                ? 'bg-[#262932] text-white'
-                : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-            }`}
-          >
-            <CalendarClock className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Plan</span>
           </button>
 
           <button
@@ -229,20 +257,23 @@ export const LessonPane = memo(function LessonPane() {
             aria-selected={paneTab === 'quirk'}
             tabIndex={paneTab === 'quirk' ? 0 : -1}
             onClick={() => onPaneTabChange('quirk')}
-            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`px-1.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               paneTab === 'quirk'
                 ? 'bg-[#262932] text-white'
                 : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
             }`}
           >
-            <MessageSquare className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <MessageSquare className="hidden @[380px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Quirks</span>
           </button>
         </div>
+      </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          {paneTab === 'lesson' ? (
-            <div className="flex items-center gap-0.5 shrink-0">
+      {/* Row 2: Contextual Status, Study Mission Strip & Pane Expand Bar */}
+      <div className="px-3 py-1.5 border-b border-[#24272E] bg-[#13151A] flex items-center justify-between gap-2 shrink-0 min-w-0">
+        {paneTab === 'lesson' ? (
+          <div className="flex items-center gap-1.5 min-w-0">
+            <div className="flex items-center gap-0.5 bg-[#191C23] border border-[#262A34] rounded-[4px] px-1 py-0.5 shrink-0">
               <button
                 type="button"
                 disabled={!prevLessonItem}
@@ -255,11 +286,11 @@ export const LessonPane = memo(function LessonPane() {
                     : 'No previous lesson'
                 }
                 title={prevLessonItem ? `Previous: ${prevLessonItem.shortLabel}` : 'First lesson'}
-                className="p-1 rounded-[4px] text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                className="p-0.5 rounded-[3px] text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
               >
                 <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
-              <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] whitespace-nowrap px-0.5">
+              <span className="text-[11px] font-mono tabular-nums text-[#D1D5DB] whitespace-nowrap px-1">
                 {lesson.id}/{totalLessons}
               </span>
               <button
@@ -288,7 +319,7 @@ export const LessonPane = memo(function LessonPane() {
                       ? `Next: ${nextLessonItem.shortLabel}`
                       : `Locked — pass Lesson ${lesson.id} Mastery Gate to unlock Lesson ${nextLessonItem.id}`
                 }
-                className="p-1 rounded-[4px] text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                className="p-0.5 rounded-[3px] text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-[#9CA3AF] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
               >
                 {nextLessonItem && !isNextLessonUnlocked ? (
                   <Lock className="w-3 h-3 text-amber-400/90" aria-hidden="true" />
@@ -297,34 +328,90 @@ export const LessonPane = memo(function LessonPane() {
                 )}
               </button>
             </div>
-          ) : (
-            <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] whitespace-nowrap shrink-0 hidden @[480px]:inline">
+
+            {timerPhase !== 'idle' ? (
+              <button
+                type="button"
+                onClick={onOpenPlanTab}
+                className="px-2 py-0.5 rounded-[4px] bg-[#281E1A] border border-[#E05A2B]/55 text-[11px] font-mono tabular-nums text-[#F8D0C0] flex items-center gap-1 whitespace-nowrap truncate"
+              >
+                {planEnforcementMode === 'strict' && timerPhase === 'focus' && timerIsRunning ? (
+                  <Lock className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
+                ) : (
+                  <Timer className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
+                )}
+                <span>{formatSecondsClock(timerRemainingSeconds)}</span>
+              </button>
+            ) : isPlanConfigured && nextTodayBlock ? (
+              <button
+                type="button"
+                onClick={() => onLaunchPlannedBlock(nextTodayBlock)}
+                title={`Launch today's scheduled block: ${nextTodayBlock.title}`}
+                className="px-2 py-0.5 rounded-[4px] bg-[#1D2028] hover:bg-[#282C37] border border-[#2E3442] text-[11px] text-[#D1D5DB] hover:text-white flex items-center gap-1.5 min-w-0 truncate transition-colors"
+              >
+                <Play className="w-2.5 h-2.5 text-[#E05A2B] fill-current shrink-0" aria-hidden="true" />
+                <span className="truncate">
+                  Next: {nextTodayBlock.title} ({nextTodayBlock.durationMinutes}m)
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onApplyMaxVelocityAutopilot();
+                  onOpenPlanTab();
+                }}
+                title="Curate or enable 1-click Maximum Mastery Autopilot schedule"
+                className="px-2 py-0.5 rounded-[4px] bg-[#1E1A19] hover:bg-[#2A2220] border border-[#E05A2B]/40 text-[11px] text-[#F38C63] hover:text-white flex items-center gap-1 whitespace-nowrap truncate transition-colors"
+              >
+                <Zap className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">Enable Study Autopilot</span>
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-[#9CA3AF] min-w-0 truncate">
+            <span className="whitespace-nowrap">
               {completedLessons.length}/{lessons.length} verified
             </span>
-          )}
-
-          <button
-            type="button"
-            onClick={onToggleExpandPane}
-            aria-pressed={isPaneExpanded}
-            aria-label={isPaneExpanded ? 'Restore split view' : 'Expand learning pane'}
-            title={isPaneExpanded ? 'Restore split view (Alt+Z)' : 'Expand pane (Alt+Z)'}
-            className={`hidden md:inline-flex items-center gap-1.5 h-7 px-2 text-xs font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-              isPaneExpanded
-                ? 'bg-[#282221] text-white border-[#E05A2B]/65 hover:bg-[#322826]'
-                : 'bg-[#111214] text-[#9CA3AF] border-[#262B35] hover:text-white hover:border-[#3A404F]'
-            }`}
-          >
-            {isPaneExpanded ? (
-              <>
-                <Columns2 className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
-                <span>Split View</span>
-              </>
+            <span aria-hidden="true" className="text-[#4B5262]">
+              ·
+            </span>
+            {isPlanConfigured ? (
+              <span className="text-[#D1D5DB] truncate">
+                Today {todayCompletedBlocks}/{todayTotalBlocks} blocks · {todayFocusedMinutes}/
+                {planDailyMinutes}m
+              </span>
             ) : (
-              <Maximize2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span className="text-[#8B92A0] truncate">Schedule unconfigured</span>
             )}
-          </button>
-        </div>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={onToggleExpandPane}
+          aria-pressed={isPaneExpanded}
+          aria-label={isPaneExpanded ? 'Restore split view' : 'Expand learning pane'}
+          title={isPaneExpanded ? 'Restore split view (Alt+Z)' : 'Expand pane (Alt+Z)'}
+          className={`hidden md:inline-flex items-center gap-1 h-6 px-2 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            isPaneExpanded
+              ? 'bg-[#282221] text-white border-[#E05A2B]/65 hover:bg-[#322826]'
+              : 'bg-[#181B22] text-[#9CA3AF] border-[#262B35] hover:text-white hover:border-[#3A404F]'
+          }`}
+        >
+          {isPaneExpanded ? (
+            <>
+              <Columns2 className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
+              <span>Split View</span>
+            </>
+          ) : (
+            <>
+              <Maximize2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+              <span className="hidden @[440px]:inline">Expand</span>
+            </>
+          )}
+        </button>
       </div>
 
       {/* Lesson Header (shown only in active Lesson view) */}
@@ -466,7 +553,7 @@ export const LessonPane = memo(function LessonPane() {
         </div>
       )}
 
-      {/* Scrollable Body for Lesson, Lessons, and Mastery tabs */}
+      {/* Scrollable Body for Plan, Lesson, Lessons, and Mastery tabs */}
       <div
         ref={scrollBodyRef}
         className={

@@ -544,6 +544,14 @@ async function main() {
       // First visit must be calm: 0 unread notifications before user opts into a plan
       const initialUnreadBadge = document.querySelector('[data-testid="notification-unread-count"]');
       const initialCalmNoUnread = !initialUnreadBadge;
+      const hasTopBarStudyDock = Boolean(document.querySelector('[data-testid="topbar-study-dock"]'));
+
+      const tablist = document.querySelector('[aria-label="Left pane tabs"]');
+      const tabBarHasNoHorizontalOverflow = Boolean(
+        tablist && tablist.scrollWidth <= tablist.clientWidth + 1
+      );
+      const planIsFirstTab =
+        tablist?.firstElementChild?.getAttribute('data-testid') === 'left-tab-plan';
 
       const planTab = await waitFor(() => document.querySelector('[data-testid="left-tab-plan"]'));
       planTab?.click();
@@ -552,6 +560,12 @@ async function main() {
       const onboardingCard = await waitFor(() => document.querySelector('[data-testid="planner-onboarding-card"]'));
       const enableAutopilotBtn = await waitFor(() => document.querySelector('[data-testid="enable-max-autopilot-btn"]'));
       const hadCalmOnboarding = Boolean(onboardingCard && enableAutopilotBtn);
+
+      // Verify Unscheduled text is not truncated before enabling Autopilot
+      const unscheduledEl = document.querySelector('[data-testid="planner-projected-finish"]');
+      const unscheduledNotTruncated = Boolean(
+        unscheduledEl && unscheduledEl.scrollWidth <= unscheduledEl.clientWidth + 1
+      );
 
       // Click 1-Click Maximum Mastery Autopilot to opt in
       enableAutopilotBtn?.click();
@@ -609,6 +623,10 @@ async function main() {
 
       return {
         initialCalmNoUnread,
+        hasTopBarStudyDock,
+        tabBarHasNoHorizontalOverflow,
+        planIsFirstTab,
+        unscheduledNotTruncated,
         hadCalmOnboarding,
         hasProjectedFinish: /\\d{4}-\\d{2}-\\d{2}/.test(projectedFinish),
         hasGoogleSignInOnToday,
@@ -625,6 +643,10 @@ async function main() {
       };
     }`);
     assert.equal(plannerCheck.initialCalmNoUnread, true, 'Expected calm first visit with 0 unread notifications before opt-in');
+    assert.equal(plannerCheck.hasTopBarStudyDock, true, 'Expected TopBar Study Mission Command Dock to render');
+    assert.equal(plannerCheck.tabBarHasNoHorizontalOverflow, true, 'Expected left pane 5-column tab bar to have 0 horizontal scroll overflow');
+    assert.equal(plannerCheck.planIsFirstTab, true, 'Expected Plan to be the primary first tab in the left pane navigation');
+    assert.equal(plannerCheck.unscheduledNotTruncated, true, 'Expected Projected Finish metric not to truncate with ellipsis');
     assert.equal(plannerCheck.hadCalmOnboarding, true, 'Expected calm onboarding card with 1-click Autopilot opt-in');
     assert.equal(plannerCheck.hasProjectedFinish, true, 'Expected 1-click Autopilot to compute projected YYYY-MM-DD finish date');
     assert.equal(plannerCheck.hasGoogleSignInOnToday, true, 'Expected official Sign in with Google button for Calendar sync on Today view');

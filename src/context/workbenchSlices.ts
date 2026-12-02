@@ -187,6 +187,22 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   onOpenWhatsNewReport: s.progress.openWhatsNewReport,
   isPaneExpanded: s.layout.focusMode === 'focus-left',
   onToggleExpandPane: s.layout.toggleLeftFocus,
+  isPlanConfigured: s.planner.state.isConfigured,
+  planDailyMinutes: s.planner.state.config.dailyMinutes,
+  planEnforcementMode: s.planner.state.config.enforcementMode,
+  todayFocusedMinutes: s.planner.metrics.todayFocusedMinutes,
+  todayCompletedBlocks: s.planner.metrics.todayCompletedCount,
+  todayTotalBlocks: s.planner.blocks.filter((b) => b.date === s.planner.metrics.todayKey).length,
+  nextTodayBlock:
+    s.planner.blocks.find(
+      (b) => b.date === s.planner.metrics.todayKey && b.status !== 'completed'
+    ) ?? null,
+  timerPhase: s.planner.state.timer.phase,
+  timerRemainingSeconds: s.planner.state.timer.remainingSeconds,
+  timerIsRunning: s.planner.state.timer.isRunning,
+  onOpenPlanTab: s.handleOpenPlanTab,
+  onLaunchPlannedBlock: s.handleLaunchPlannedBlock,
+  onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
 });
 
 const selectMasteryPaneState = (s: WorkbenchRootState) => ({
@@ -361,12 +377,26 @@ const selectPlannerState = (s: WorkbenchRootState) => ({
 });
 
 const selectPlannerTopBarState = (s: WorkbenchRootState) => ({
+  isConfigured: s.planner.state.isConfigured,
+  dailyMinutes: s.planner.state.config.dailyMinutes,
+  focusBlockMinutes: s.planner.state.config.focusBlockMinutes,
+  todayFocusedMinutes: s.planner.metrics.todayFocusedMinutes,
+  todayCompletedCount: s.planner.metrics.todayCompletedCount,
+  todayTotalBlocks: s.planner.blocks.filter((b) => b.date === s.planner.metrics.todayKey).length,
+  nextTodayBlock:
+    s.planner.blocks.find(
+      (b) => b.date === s.planner.metrics.todayKey && b.status !== 'completed'
+    ) ?? null,
+  activePaneTab: s.nav.leftPaneTab,
   timer: s.planner.state.timer,
   enforcementMode: s.planner.state.config.enforcementMode,
   notifications: s.planner.state.notifications,
   unreadCount: s.planner.unreadCount,
   notificationPrefs: s.planner.state.notificationPrefs,
   onOpenPlanTab: s.handleOpenPlanTab,
+  onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
+  onLaunchPlannedBlock: s.handleLaunchPlannedBlock,
+  onStartQuickSprint: s.handleStartQuickSprint,
   onPauseTimer: s.planner.pauseTimer,
   onResumeTimer: s.planner.resumeTimer,
   onMarkRead: s.planner.markNotificationRead,

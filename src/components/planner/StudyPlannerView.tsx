@@ -61,12 +61,12 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
         </p>
       </div>
 
-      {/* 3 Sub-Tabs: Today & Timer | Calendar | Setup & Alerts */}
+      {/* 3 Sub-Tabs: Today & Timer | Calendar | Plan & Alerts */}
       <div
         role="tablist"
         aria-label="Planner sections"
         onKeyDown={(e) => handleTablistKeyDown(e, PLANNER_SUB_TABS, subTab, setSubTab)}
-        className="flex items-center gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E]"
+        className="grid grid-cols-3 gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E]"
       >
         <button
           type="button"
@@ -75,7 +75,7 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           aria-selected={subTab === 'today'}
           tabIndex={subTab === 'today' ? 0 : -1}
           onClick={() => setSubTab('today')}
-          className={`flex-1 px-2.5 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+          className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap min-w-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
             subTab === 'today'
               ? 'bg-[#262932] text-white'
               : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
@@ -92,7 +92,7 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           aria-selected={subTab === 'calendar'}
           tabIndex={subTab === 'calendar' ? 0 : -1}
           onClick={() => setSubTab('calendar')}
-          className={`flex-1 px-2.5 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+          className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap min-w-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
             subTab === 'calendar'
               ? 'bg-[#262932] text-white'
               : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
@@ -109,7 +109,7 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           aria-selected={subTab === 'setup'}
           tabIndex={subTab === 'setup' ? 0 : -1}
           onClick={() => setSubTab('setup')}
-          className={`flex-1 px-2.5 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+          className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap min-w-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
             subTab === 'setup'
               ? 'bg-[#262932] text-white'
               : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
