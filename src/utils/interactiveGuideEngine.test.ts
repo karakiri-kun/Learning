@@ -307,7 +307,7 @@ test('WORKBENCH_TOUR_STEPS covers all 6 interactive walkthrough zones', () => {
   }
 });
 
-test('resolveGuideSurfaces keeps desktop single-source and enables in-pane cue only as fallback', () => {
+test('resolveGuideSurfaces routes the active Guide Baton across lesson, editor, and output zones', () => {
   const welcome = computeLiveGuideDirective(baseInput());
   assert.deepEqual(resolveGuideSurfaces(welcome), {
     focalPane: 'lesson',
@@ -322,11 +322,6 @@ test('resolveGuideSurfaces keeps desktop single-source and enables in-pane cue o
     })
   );
   assert.deepEqual(resolveGuideSurfaces(taskLoaded, { isTopGuideVisible: true, isDesktop: true }), {
-    focalPane: 'editor',
-    showInEditor: false,
-    showInOutput: false,
-  });
-  assert.deepEqual(resolveGuideSurfaces(taskLoaded, { isTopGuideVisible: false, isDesktop: true }), {
     focalPane: 'editor',
     showInEditor: true,
     showInOutput: false,
@@ -343,12 +338,46 @@ test('resolveGuideSurfaces keeps desktop single-source and enables in-pane cue o
   assert.deepEqual(resolveGuideSurfaces(compileErr, { isTopGuideVisible: true, isDesktop: true }), {
     focalPane: 'output',
     showInEditor: false,
-    showInOutput: false,
+    showInOutput: true,
   });
-  assert.deepEqual(resolveGuideSurfaces(compileErr, { isTopGuideVisible: true, isDesktop: false }), {
+
+  const step1FreshPass = computeLiveGuideDirective(
+    baseInput({
+      activeTaskId: lesson1.miniTasks[0].id,
+      completedTaskIds: [lesson1.miniTasks[0].id],
+      executeResult: { success: true, stdout: 'ok\n', stderr: '', durationMs: 42 },
+      taskVerification: {
+        taskId: lesson1.miniTasks[0].id,
+        status: 'pass',
+        message: 'Step 1 passed!',
+        checks: [{ label: 'Compiled', passed: true }],
+      },
+    })
+  );
+  assert.deepEqual(resolveGuideSurfaces(step1FreshPass), {
     focalPane: 'output',
     showInEditor: false,
     showInOutput: true,
+  });
+
+  const masteryGateWhenIdle = computeLiveGuideDirective(
+    baseInput({
+      completedTaskIds: lesson1.miniTasks.map((t) => t.id),
+      executeResult: null,
+      activeLessonGateStatus: makeGate({
+        guidedTasksPassed: true,
+        verifiedTaskCount: 3,
+        passedPredictCount: 2,
+        requiredPredictCount: 2,
+        lessonDrillCount: 0,
+        requiredLessonDrillCount: 1,
+      }),
+    })
+  );
+  assert.deepEqual(resolveGuideSurfaces(masteryGateWhenIdle), {
+    focalPane: 'lesson',
+    showInEditor: false,
+    showInOutput: false,
   });
 
   const running = computeLiveGuideDirective(baseInput({ isRunningRust: true }));

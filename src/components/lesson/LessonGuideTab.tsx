@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronUp,
   Circle,
-  Compass,
   Lock,
 } from 'lucide-react';
 import {
@@ -19,6 +18,7 @@ import type {
   MasteryStats,
   MiniTask,
 } from '../../types/workbench';
+import { LiveGuideMissionCard } from '../guide/LiveGuideMissionCard';
 import { LessonMasteryGateCard } from './LessonMasteryGateCard';
 
 interface LessonGuideTabProps {
@@ -58,8 +58,6 @@ export const LessonGuideTab = memo(function LessonGuideTab({
   masteryStats,
   justLoadedKey,
   nextLessonLabel,
-  nextBestAction,
-  onExecuteNextBestAction,
   onLoadStarterClick,
   onLoadTaskClick,
   onPrefetchCode,
@@ -99,35 +97,16 @@ export const LessonGuideTab = memo(function LessonGuideTab({
     onSyntaxHintRevealed?.(taskId);
   };
 
+  const firstPendingTaskId =
+    lesson.miniTasks.find(
+      (t) => staleTaskIds.includes(t.id) || !completedTaskIds.includes(t.id)
+    )?.id ?? null;
+  const guidedTaskId = activeTaskId ?? firstPendingTaskId;
+
   return (
     <>
-      {/* Unified "Next Best Action" Learning Compass */}
-      {nextBestAction && onExecuteNextBestAction && (
-        <section
-          aria-label="Recommended next step"
-          className="px-3 py-2.5 rounded-md bg-[#1A1D24] border border-[#2C313E] border-l-2 border-l-[#E05A2B] flex items-center justify-between gap-2.5"
-        >
-          <div className="min-w-0 space-y-0.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#E05A2B]">
-              <Compass className="w-3 h-3 shrink-0" aria-hidden="true" />
-              <span className="truncate font-semibold text-[#F3F4F6]">
-                {nextBestAction.label}
-              </span>
-            </div>
-            <p className="text-[11px] leading-snug text-[#9CA3AF] truncate">
-              {nextBestAction.detail}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onExecuteNextBestAction(nextBestAction)}
-            className="tactile-surface px-2.5 py-1 text-[11px] font-semibold text-[#F3F4F6] bg-[#252932] hover:bg-[#303542] border border-[#363B47] rounded-[4px] whitespace-nowrap shrink-0 flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-          >
-            <span>{nextBestAction.ctaLabel}</span>
-            <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
-          </button>
-        </section>
-      )}
+      {/* Unified Active Step-by-Step Guide Hub */}
+      <LiveGuideMissionCard variant="lesson" />
 
       {/* Stage 1: Plain-English Analogy */}
       <section
@@ -286,6 +265,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
             const isStale = staleTaskIds.includes(task.id);
             const isDone = !isStale && completedTaskIds.includes(task.id);
             const isLoaded = activeTaskId === task.id;
+            const isCurrentGuided = !isDone && guidedTaskId === task.id;
             const hintStage = hintStageByTaskId[task.id] ?? 0;
             const taskAttempts = taskAttemptsById[task.id] ?? 0;
             const evidence = masteryStats.taskMastery?.[task.id];
@@ -301,8 +281,8 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                     ? isLoaded
                       ? 'bg-[#211C16] border-[#E05A2B]/80'
                       : 'bg-[#1D1914] border-amber-500/50'
-                    : isLoaded
-                      ? 'bg-[#1D2028] border-[#E05A2B]/60'
+                    : isLoaded || isCurrentGuided
+                      ? 'bg-[#1D2028] border-[#E05A2B]/65'
                       : 'bg-[#1A1C22] border-[#292D36]'
                 }`}
               >
@@ -330,12 +310,17 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                           </span>
                         </>
                       )}
-                      {isLoaded && (
+                      {isLoaded ? (
                         <>
                           <span aria-hidden="true">·</span>
-                          <span className="text-[#E05A2B]">In editor</span>
+                          <span className="text-[#E05A2B] font-semibold">Your Guide · In editor</span>
                         </>
-                      )}
+                      ) : isCurrentGuided ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="text-[#F38C63] font-semibold">Your Guide · Current Step</span>
+                        </>
+                      ) : null}
                       {isDone && evidence && (
                         <>
                           <span aria-hidden="true">·</span>

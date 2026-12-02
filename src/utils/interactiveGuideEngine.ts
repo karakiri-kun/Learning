@@ -159,7 +159,7 @@ export function computeLiveGuideDirective(input: LiveGuideInput): LiveGuideDirec
         headline: `Your code compiled — now click Check My Code to grade "${trimSentence(activeDrill.title, 42)}".`,
         detail: 'Grading verifies your solution against the drill requirements and counts toward your Mastery Gate.',
         primaryAction: { kind: 'check-code', label: 'Check My Code' },
-        secondaryAction: { kind: 'open-mentor', label: 'Ask AI Mentor' },
+        secondaryAction: { kind: 'open-mentor', label: 'Ask Guide' },
         highlightTarget: 'output-pane',
         journey,
       };
@@ -264,7 +264,7 @@ export function computeLiveGuideDirective(input: LiveGuideInput): LiveGuideDirec
             taskId: nextTask.id,
             lessonId: activeLesson.id,
           },
-          highlightTarget: 'lesson-pane',
+          highlightTarget: hasFreshRun ? 'output-pane' : 'lesson-pane',
           journey,
         };
       }
@@ -283,7 +283,7 @@ export function computeLiveGuideDirective(input: LiveGuideInput): LiveGuideDirec
           ? trimSentence(firstFailed.detail || firstFailed.label, 120)
           : trimSentence(taskVerification.message, 128),
         primaryAction: { kind: 'focus-editor', label: 'Edit Code' },
-        secondaryAction: { kind: 'open-mentor', label: 'Need a hint?' },
+        secondaryAction: { kind: 'run-code', label: 'Run with rustc' },
         highlightTarget: 'editor-pane',
         journey,
       };
@@ -403,13 +403,13 @@ export function computeLiveGuideDirective(input: LiveGuideInput): LiveGuideDirec
     tone: 'complete',
     stageLabel: `All ${totalLessons} Lessons Verified`,
     headline: `You verified all ${totalLessons} lessons! Keep your Rust edge sharp with a Timed Sprint.`,
-    detail: 'Mix concepts across Core Types, Ops & Bits, and IEEE 754-2019, or ask AI Mentor for an edge-case audit.',
+    detail: 'Mix concepts across Core Types, Ops & Bits, and IEEE 754-2019, or ask your Guide for an edge-case audit.',
     primaryAction: {
       kind: 'open-synthesis-sprint',
       label: 'Run Timed Sprint',
       lessonId: activeLesson.id,
     },
-    secondaryAction: { kind: 'open-mentor', label: 'Ask AI Mentor' },
+    secondaryAction: { kind: 'open-mentor', label: 'Ask Guide' },
     highlightTarget: 'mastery-tab',
     journey,
   };

@@ -3,8 +3,10 @@ import {
   AlertTriangle,
   ArrowRight,
   BookOpenCheck,
+  Check,
   CheckCircle2,
   Compass,
+  MessageSquare,
   Play,
   Wrench,
   X,
@@ -33,46 +35,26 @@ function getCueIcon(tone: GuideTone) {
 }
 
 /**
- * Contextual in-pane coaching strip placed directly in the learner's active gaze zone
- * (inside the Code Editor while editing, or inside Compiler Output right after running),
- * so guidance never relies solely on the top bar.
+ * The Active Guide Baton inside the Code Editor (`surface="editor"`) and Compiler Output (`surface="output"`).
+ * When the learner loads a step into the editor, the Guide Baton jumps to the top of the editor;
+ * when they click Run with rustc, the Guide Baton jumps to the top of Compiler Output.
  */
 const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
   surface,
 }: InlineGuideCueProps) {
   const { directive, isDesktop, isRunningRust, executeAction } = useActiveGuideState();
   const [dismissedId, setDismissedId] = useState<string | null>(null);
-  const [isTopGuideVisible, setIsTopGuideVisible] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('rbw.activeGuideVisible.v1') !== 'false';
-    } catch {
-      return true;
-    }
-  });
-
-  useEffect(() => {
-    const syncVisibility = () => {
-      try {
-        setIsTopGuideVisible(localStorage.getItem('rbw.activeGuideVisible.v1') !== 'false');
-      } catch {
-        setIsTopGuideVisible(true);
-      }
-    };
-    window.addEventListener('rbw:guide-visibility', syncVisibility);
-    return () => window.removeEventListener('rbw:guide-visibility', syncVisibility);
-  }, []);
 
   useEffect(() => {
     setDismissedId((prev) => (prev === directive.id ? prev : null));
   }, [directive.id]);
 
-  const placement = resolveGuideSurfaces(directive, { isTopGuideVisible, isDesktop });
+  const placement = resolveGuideSurfaces(directive, { isDesktop });
   const shouldShow = surface === 'editor' ? placement.showInEditor : placement.showInOutput;
 
   if (!shouldShow || dismissedId === directive.id) return null;
 
   const isEditor = surface === 'editor';
-  const showDetailInEditor = directive.tone === 'check-fix' ? directive.detail : directive.headline;
   const primaryForSurface =
     isEditor && directive.primaryAction.kind === 'focus-editor'
       ? directive.secondaryAction ?? null
@@ -80,63 +62,64 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
 
   const isRunAction = primaryForSurface?.kind === 'run-code';
 
-  if (isEditor) {
-    return (
-      <div
-        role="status"
-        data-testid="inline-guide-editor"
-        className="px-3.5 py-2 bg-[#191C24] border-t border-[#282D38] flex items-center justify-between gap-2.5 shrink-0 animate-pop"
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          {getCueIcon(directive.tone)}
-          <span className="text-[11px] font-mono uppercase tracking-wider text-[#8F98A8] shrink-0 hidden sm:inline">
-            Coach
-          </span>
-          <p className="text-xs text-[#E5E7EB] truncate" title={`${directive.headline} ${directive.detail}`}>
-            {showDetailInEditor}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {primaryForSurface && (
-            <button
-              type="button"
-              disabled={isRunningRust}
-              onClick={() => executeAction(primaryForSurface)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 text-[11.5px] font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-60 rounded-[4px] whitespace-nowrap transition-colors"
-            >
-              {isRunAction ? (
-                <Play className="w-2.5 h-2.5 fill-current shrink-0" aria-hidden="true" />
-              ) : (
-                <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
-              )}
-              <span>{primaryForSurface.label}</span>
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setDismissedId(directive.id)}
-            aria-label="Dismiss editor coach tip"
-            className="p-1 text-[#788091] hover:text-[#ECEEF2] rounded transition-colors"
-          >
-            <X className="w-3 h-3" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div
       role="status"
-      data-testid="inline-guide-output"
-      className="rounded-md bg-[#1B1E27] border border-[#2D3342] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 animate-pop"
+      data-testid={isEditor ? 'inline-guide-editor' : 'inline-guide-output'}
+      className={
+        isEditor
+          ? 'px-3.5 py-2.5 bg-[#1A1D26] border-b border-[#E05A2B]/45 flex flex-wrap items-center justify-between gap-2.5 shrink-0 animate-pop'
+          : 'rounded-md bg-[#1B1E27] border border-[#E05A2B]/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 animate-pop'
+      }
     >
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <div className="mt-0.5">{getCueIcon(directive.tone)}</div>
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-[#F3F4F6] leading-snug">{directive.headline}</p>
-          <p className="text-[11.5px] text-[#9CA3AF] leading-snug mt-0.5">{directive.detail}</p>
+        <span className="relative mt-0.5 flex items-center justify-center w-6 h-6 rounded-full bg-[#2A201D] border border-[#E05A2B]/50 shrink-0">
+          {getCueIcon(directive.tone)}
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#1A1D26]"
+          />
+        </span>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] leading-tight mb-0.5">
+            <span className="font-semibold text-[#F3F4F6]">Your Guide</span>
+            <span aria-hidden="true" className="text-[#4B5263]">
+              ·
+            </span>
+            <span className="font-mono text-[#F38C63]">{directive.stageLabel}</span>
+            <span aria-hidden="true" className="hidden sm:inline text-[#4B5263]">
+              ·
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10.5px] text-[#8E96A6]">
+              {directive.journey.map((st, idx) => (
+                <span key={st.id} className="inline-flex items-center gap-0.5">
+                  {idx > 0 && <span className="text-[#4B5263] mr-0.5">→</span>}
+                  {st.status === 'done' && (
+                    <Check className="w-2.5 h-2.5 text-emerald-400" aria-hidden="true" />
+                  )}
+                  <span
+                    className={
+                      st.status === 'done'
+                        ? 'text-emerald-400'
+                        : st.status === 'active'
+                          ? 'text-[#E5E7EB] font-semibold'
+                          : 'text-[#6E7685]'
+                    }
+                  >
+                    {st.label} {st.detail}
+                  </span>
+                </span>
+              ))}
+            </span>
+          </div>
+
+          <p className="text-xs font-semibold text-[#F5F7FA] leading-snug break-words">
+            {directive.headline}
+          </p>
+          <p className="text-[11.5px] text-[#B4BCCB] leading-snug mt-0.5 break-words">
+            {directive.detail}
+          </p>
         </div>
       </div>
 
@@ -146,16 +129,33 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
             type="button"
             disabled={isRunningRust}
             onClick={() => executeAction(primaryForSurface)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-60 rounded-[4px] whitespace-nowrap transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-60 rounded-[4px] whitespace-nowrap transition-colors"
           >
-            <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            {isRunAction ? (
+              <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
+            ) : (
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            )}
             <span>{primaryForSurface.label}</span>
           </button>
         )}
+
+        {primaryForSurface?.kind !== 'open-mentor' && (
+          <button
+            type="button"
+            onClick={() => executeAction({ kind: 'open-mentor', label: 'Ask Guide' })}
+            title="Ask your Guide a question about this step"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#232733] hover:bg-[#2C3140] border border-[#323847] rounded-[4px] whitespace-nowrap transition-colors"
+          >
+            <MessageSquare className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
+            <span>Ask Guide</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setDismissedId(directive.id)}
-          aria-label="Dismiss output coach tip"
+          aria-label={`Dismiss ${surface} guide tip`}
           className="p-1 text-[#788091] hover:text-[#ECEEF2] rounded transition-colors"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />

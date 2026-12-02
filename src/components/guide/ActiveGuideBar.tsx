@@ -200,8 +200,8 @@ export const ActiveGuideBar = memo(function ActiveGuideBar({
               aria-expanded={isMentorOpen}
               title={
                 isMentorOpen
-                  ? 'Hide docked Guide & AI Mentor drawer'
-                  : 'Open docked Guide & AI Mentor drawer for deeper coaching and Q&A'
+                  ? 'Minimize docked Guide panel'
+                  : 'Open docked Guide panel for step-by-step coaching and Q&A'
               }
               className={`hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-[4px] border whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B] ${
                 isMentorOpen
@@ -210,7 +210,7 @@ export const ActiveGuideBar = memo(function ActiveGuideBar({
               }`}
             >
               <Compass className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
-              <span>{isMentorOpen ? 'Mentor Open' : 'Ask Mentor'}</span>
+              <span>{isMentorOpen ? 'Guide Open' : 'Open Guide'}</span>
             </button>
           )}
 

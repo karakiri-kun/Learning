@@ -101,7 +101,7 @@ function WorkbenchShell() {
     handleToggleMentor,
     handleOpenRulesModal,
   } = useShellState();
-  const { focalPane } = useActiveGuideState();
+  const { focalPane, leftPaneTab } = useActiveGuideState();
 
   const [isGuideVisible, setIsGuideVisible] = useState<boolean>(() => {
     try {
@@ -172,7 +172,11 @@ function WorkbenchShell() {
       />
 
       <ActiveGuideBar
-        isVisible={isGuideVisible && !(isMentorOpen && isDesktop)}
+        isVisible={
+          isGuideVisible &&
+          !(isMentorOpen && isDesktop) &&
+          !(isDesktop && leftPaneTab === 'lesson' && desktopGridLayout.showLeftPane)
+        }
         isMentorOpen={isMentorOpen}
         onToggleMentor={handleToggleMentor}
         onHide={() => handleSetGuideVisible(false)}

@@ -633,6 +633,8 @@ export const RustEditorPane = memo(function RustEditorPane({
         </div>
       </div>
 
+      <InlineGuideCue surface="editor" />
+
       {/* Live Spec Guard Notice (only appears if user uses a forbidden concept) */}
       {specWarnings.length > 0 && (
         <div
@@ -660,7 +662,6 @@ export const RustEditorPane = memo(function RustEditorPane({
         className="flex-1 min-h-0 min-w-0 overflow-hidden bg-[#131518]"
       />
 
-      <InlineGuideCue surface="editor" />
       <EditorStatusBar
         subscribeCursor={subscribeCursor}
         initialTotalLines={code.split('\n').length}

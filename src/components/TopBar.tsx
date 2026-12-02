@@ -235,11 +235,11 @@ export const TopBar = memo(function TopBar({
           data-guide-target="mentor-btn"
           onClick={onToggleMentor}
           aria-expanded={isMentorOpen}
-          aria-label={isMentorOpen ? 'Close Guide & AI Mentor' : 'Open Guide & AI Mentor'}
+          aria-label={isMentorOpen ? 'Close Guide' : 'Open Guide'}
           title={
             isMentorOpen
-              ? 'Close Live Guide & AI Mentor drawer (Ctrl+Shift+M)'
-              : 'Open Live Guide & AI Mentor drawer (Ctrl+Shift+M)'
+              ? 'Close Interactive Guide drawer (Ctrl+Shift+M)'
+              : 'Open Interactive Guide drawer (Ctrl+Shift+M)'
           }
           className={`tactile-surface px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 border transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B] ${
             isMentorOpen
@@ -247,9 +247,14 @@ export const TopBar = memo(function TopBar({
               : 'bg-[#20232A] hover:bg-[#2A2E38] text-[#ECEEF2] border-[#323640]'
           }`}
         >
-          <Compass className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-          <span className="sm:hidden">Guide</span>
-          <span className="hidden sm:inline">Guide &amp; Mentor</span>
+          <span className="relative flex items-center justify-center">
+            <Compass className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-emerald-400"
+            />
+          </span>
+          <span>Guide</span>
         </button>
 
         <button

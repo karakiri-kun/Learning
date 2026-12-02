@@ -59,6 +59,9 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
 
   useEffect(() => {
     if (!isOpen) return;
+    const isDockedDesktop =
+      typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches;
+    if (isDockedDesktop) return;
     const handleKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') {
         onClose();
@@ -117,23 +120,24 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
 
   return (
     <aside
-      role="dialog"
-      aria-modal="false"
-      aria-label="Interactive Guide and AI Rust Mentor"
+      aria-label="Interactive Rust Guide"
       className="fixed top-12 right-0 bottom-0 z-40 w-[390px] max-w-[94vw] lg:static lg:top-auto lg:right-auto lg:bottom-auto lg:z-auto lg:w-full lg:max-w-none lg:h-full bg-[#15171B] border-l lg:border-l-0 border-[#2A2D34] shadow-2xl lg:shadow-none flex flex-col overflow-hidden"
     >
       {/* Header */}
       <div className="px-4 py-3 border-b border-[#2A2D34] bg-[#181A20] shrink-0">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <h2 className="text-[14px] font-semibold text-[#F3F4F6] tracking-tight truncate">
-              Guide &amp; AI Mentor
-            </h2>
-            <p className="text-[11px] text-[#8B92A0] truncate">
-              Step-by-step live guide · Ch. 8 &amp; 10 Q&amp;A ·{' '}
-              <span className="text-[#A8B0BF]">
-                {messages.length > 0 ? 'Chat auto-saved' : 'Synced live'}
-              </span>
+            <div className="flex items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="w-2 h-2 rounded-full bg-emerald-400 shrink-0"
+              />
+              <h2 className="text-[14px] font-semibold text-[#F3F4F6] tracking-tight truncate">
+                Your Rust Guide
+              </h2>
+            </div>
+            <p className="text-[11px] text-[#8B92A0] truncate mt-0.5">
+              Live step-by-step coach · Watching Lesson {snapshot.activeLessonId} in real time
             </p>
           </div>
           <div className="flex items-center gap-1 shrink-0">
@@ -144,8 +148,8 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
                 aria-pressed={isGuideStripVisible}
                 title={
                   isGuideStripVisible
-                    ? 'Hide compact top Guide strip'
-                    : 'Show compact top Guide strip above the workbench'
+                    ? 'Hide compact top Guide strip when drawer is closed'
+                    : 'Show compact top Guide strip when drawer is closed'
                 }
                 className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border inline-flex items-center gap-1 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
                   isGuideStripVisible
@@ -161,8 +165,8 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
               <button
                 type="button"
                 onClick={onClearHistory}
-                aria-label="Clear mentor conversation"
-                title="Start fresh mentor session"
+                aria-label="Clear guide conversation"
+                title="Clear conversation history"
                 className="p-1.5 text-[#8B92A0] hover:text-[#ECEEF2] hover:bg-[#23262F] rounded-[4px] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -171,7 +175,8 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close AI Mentor"
+              aria-label="Minimize Guide drawer"
+              title="Minimize to top Guide bar"
               className="p-1.5 text-[#8B92A0] hover:text-[#ECEEF2] hover:bg-[#23262F] rounded-[4px] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -246,7 +251,7 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
               onClick={() => onSendMessage(nudge.prompt)}
               className="w-full px-3 py-1.5 text-xs font-medium text-[#F5F7FA] bg-[#242832] hover:bg-[#2E3340] border border-[#363C4A] rounded-[4px] disabled:opacity-50 transition-colors flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
             >
-              <span>Deep-dive this with AI Mentor</span>
+              <span>Walk me through this</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
             </button>
           </section>
@@ -257,7 +262,7 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
           <div className="space-y-2 pt-1 border-t border-[#23262E]">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-medium text-[#8B92A0]">
-                Want a deeper explanation or custom challenge?
+                Ask your Guide anything about this step:
               </p>
               <button
                 type="button"
@@ -268,7 +273,7 @@ export const MasteryMentorDrawer = memo(function MasteryMentorDrawer({
                 }
                 className="text-[11px] font-semibold text-[#F38C63] hover:text-white inline-flex items-center gap-1 transition-colors"
               >
-                <span>Audit my progress</span>
+                <span>What next?</span>
                 <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
               </button>
             </div>

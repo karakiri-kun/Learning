@@ -83,10 +83,8 @@ export interface GuideSurfaceOptions {
  */
 export function resolveGuideSurfaces(
   directive: LiveGuideDirective,
-  options: GuideSurfaceOptions = {}
+  _options: GuideSurfaceOptions = {}
 ): GuideSurfacePlacement {
-  const { isTopGuideVisible = true, isDesktop = true } = options;
-
   if (directive.tone === 'running') {
     return { focalPane: 'output', showInEditor: false, showInOutput: false };
   }
@@ -97,35 +95,26 @@ export function resolveGuideSurfaces(
     directive.highlightTarget === 'run-button' ||
     directive.tone === 'check-fix';
 
-  // Output focal moments: compiler error, drill grading, step passed, or Mastery Gate reached right after run
+  // Output focal moments: fresh compiler error, drill ready to grade, or fresh step pass in output
   const isOutputMoment =
-    directive.highlightTarget === 'output-pane' ||
-    directive.tone === 'compiler-error' ||
-    directive.tone === 'celebrate' ||
-    directive.tone === 'mastery';
+    !isEditorMoment &&
+    (directive.highlightTarget === 'output-pane' ||
+      directive.tone === 'compiler-error');
 
   const focalPane: GuideFocalPane = isEditorMoment
     ? 'editor'
-    : isOutputMoment && directive.highlightTarget === 'output-pane'
+    : isOutputMoment
       ? 'output'
       : directive.highlightTarget === 'lesson-pane' ||
           directive.highlightTarget === 'mastery-tab' ||
           directive.highlightTarget === 'plan-tab'
         ? 'lesson'
-        : isOutputMoment
-          ? 'output'
-          : null;
-
-  // Single-source rule: when the top ActiveGuideBar is visible on desktop, it already
-  // displays the live directive right above all panes (while focalPane + spatial ping
-  // draw the eye to the target pane). Only render the in-pane fallback banner when the
-  // user hides the top guide bar OR is viewing a single pane on mobile.
-  const showFallbackInPanes = !isTopGuideVisible || !isDesktop;
+        : null;
 
   return {
     focalPane,
-    showInEditor: showFallbackInPanes && isEditorMoment,
-    showInOutput: showFallbackInPanes && isOutputMoment,
+    showInEditor: focalPane === 'editor',
+    showInOutput: focalPane === 'output',
   };
 }
 
@@ -198,14 +187,14 @@ export const WORKBENCH_TOUR_STEPS: readonly WorkbenchTourStep[] = [
   },
   {
     id: 'tour-mentor',
-    eyebrow: 'Step 6 of 6 · Unified Guide & AI Mentor',
-    title: 'One unified Guide & AI Mentor — step-by-step mission + live Q&A',
-    body: 'Click "Guide & Mentor" (or "Ask Mentor" on the top guide bar) anytime to dock your full Guide & AI Mentor panel. It shows your live 4-stage lesson journey and 1-click next action at the top, and lets you ask deeper "why does Rust require this?" questions right below.',
-    tip: 'Press Ctrl+Shift+M to toggle the Guide & AI Mentor drawer anytime.',
+    eyebrow: 'Step 6 of 6 · Your Rust Guide',
+    title: 'Your docked Guide walks with you step-by-step and answers questions live',
+    body: 'The docked Guide panel on the right tracks your 4-stage lesson journey in real time, gives you a 1-click button for your exact next action, and lets you ask "why does Rust require this?" or request a custom challenge right below.',
+    tip: 'Press Ctrl+Shift+M anytime to minimize or reopen the docked Guide drawer.',
     target: 'mentor-btn',
     tryAction: {
       kind: 'open-mentor',
-      label: 'Open Guide & Mentor',
+      label: 'Focus Guide Panel',
     },
   },
 ];
