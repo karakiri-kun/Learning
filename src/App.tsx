@@ -5,9 +5,12 @@ import { LessonPane } from './components/LessonPane';
 import { RustEditorPane } from './components/RustEditorPane';
 import { CoachOutputPane } from './components/CoachOutputPane';
 import { MasteryMentorDrawer } from './components/MasteryMentorDrawer';
+import { NotificationToastStack } from './components/planner/NotificationToastStack';
+import { StrictLockInModal } from './components/planner/StrictLockInModal';
 import {
   WorkbenchProvider,
   useEditorPaneState,
+  usePlannerOverlayState,
   useRulesModalState,
   useShellState,
 } from './context/WorkbenchContext';
@@ -38,6 +41,36 @@ const ConnectedRulesModal = memo(function ConnectedRulesModal() {
     <Suspense fallback={null}>
       <CurriculumRulesModal {...modal} />
     </Suspense>
+  );
+});
+
+const ConnectedPlannerOverlays = memo(function ConnectedPlannerOverlays() {
+  const {
+    toasts,
+    onDismissToast,
+    onTriggerNotificationAction,
+    lockInModalMode,
+    lockInViolation,
+    activeBlockTitle,
+    onStayFocused,
+    onConfirmBreakLockIn,
+  } = usePlannerOverlayState();
+
+  return (
+    <>
+      <NotificationToastStack
+        toasts={toasts}
+        onDismiss={onDismissToast}
+        onTriggerAction={onTriggerNotificationAction}
+      />
+      <StrictLockInModal
+        mode={lockInModalMode}
+        violation={lockInViolation}
+        activeBlockTitle={activeBlockTitle}
+        onStayFocused={onStayFocused}
+        onConfirmBreakLockIn={onConfirmBreakLockIn}
+      />
+    </>
   );
 });
 
@@ -328,6 +361,7 @@ function WorkbenchShell() {
       </main>
 
       <ConnectedRulesModal />
+      <ConnectedPlannerOverlays />
     </div>
   );
 }

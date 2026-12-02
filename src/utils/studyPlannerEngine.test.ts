@@ -1,0 +1,355 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { DEFAULT_LESSONS } from '../data/curriculum.ts';
+import { DEFAULT_MASTERY_STATS } from './masteryEngine.ts';
+import {
+  buildDefaultPlannerState,
+  buildDefaultStudyPlanConfig,
+  computePlannerMetrics,
+  evaluateStrictLockInNavigation,
+  exportStudyPlanToIcs,
+  generateAdaptiveStudyPlan,
+  rebalanceOverdueBlocks,
+} from './studyPlannerEngine.ts';
+import {
+  evaluateScheduledNudges,
+  isWithinQuietHours,
+  shouldDeliverNotificationChannels,
+} from './notificationEngine.ts';
+import type { MasteryStats } from '../types/workbench.ts';
+
+test('generateAdaptiveStudyPlan builds shortest-path schedule with spaced reviews and target-date auto-pacing', () => {
+  const todayKey = '2026-12-01';
+  const weakStats: MasteryStats = {
+    ...DEFAULT_MASTERY_STATS,
+    totalAnswered: 10,
+    totalCorrect: 6,
+    missedQuestionIds: ['p-bool-1'],
+    bySkill: {
+      'mutability-shadowing': {
+        answered: 5,
+        correct: 3,
+        drillsPassed: 0,
+        distinctPassedIds: [],
+        recentSamples: [],
+      },
+      'numeric-overflow-casts': {
+        answered: 5,
+        correct: 3,
+        drillsPassed: 0,
+        distinctPassedIds: [],
+        recentSamples: [],
+      },
+    },
+  };
+
+  // 1. Daily budget mode (60 min/day across Mon-Sat)
+  const dailyConfig = {
+    ...buildDefaultStudyPlanConfig(todayKey),
+    goalMode: 'daily-budget' as const,
+    dailyMinutes: 60,
+    studyDays: [1, 2, 3, 4, 5, 6],
+    includeSpacedReviews: true,
+  };
+  const dailyPlan = generateAdaptiveStudyPlan({
+    config: dailyConfig,
+    lessons: DEFAULT_LESSONS,
+    completedLessons: [1],
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3', 'l2-t1'],
+    staleTaskIds: [],
+    masteryStats: weakStats,
+    todayKey,
+  });
+
+  assert.equal(dailyPlan.effectiveDailyMinutes, 60);
+  // Lesson 1 is already completed so no Lesson 1 tasks or gate should be scheduled
+  assert.equal(
+    dailyPlan.blocks.some((b) => b.lessonId === 1 && b.kind !== 'spaced-review'),
+    false
+  );
+  // Lesson 2 should still schedule remaining tasks (l2-t2, l2-t3) and its mastery gate
+  const l2TaskBlock = dailyPlan.blocks.find((b) => b.lessonId === 2 && b.kind === 'lesson-tasks');
+  assert.ok(l2TaskBlock);
+  assert.deepEqual(l2TaskBlock.taskIds, ['l2-t2', 'l2-t3']);
+  // Spaced-repetition blocks injected for weak skills (1d and 3d offsets)
+  const reviewBlocks = dailyPlan.blocks.filter((b) => b.kind === 'spaced-review');
+  assert.equal(reviewBlocks.length, 2);
+  assert.equal(reviewBlocks[0].reviewIntervalDays, 1);
+  assert.equal(reviewBlocks[1].reviewIntervalDays, 3);
+  // Never schedules on Sunday (day 0)
+  for (const blk of dailyPlan.blocks) {
+    const dayOfWeek = new Date(`${blk.date}T12:00:00`).getDay();
+    assert.notEqual(dayOfWeek, 0, `Block ${blk.id} must not land on excluded Sunday`);
+  }
+
+  // 2. Target finish date mode computes required daily budget automatically
+  const targetConfig = {
+    ...dailyConfig,
+    goalMode: 'target-date' as const,
+    targetFinishDate: '2026-12-08',
+    dailyMinutes: 30,
+  };
+  const targetPlan = generateAdaptiveStudyPlan({
+    config: targetConfig,
+    lessons: DEFAULT_LESSONS,
+    completedLessons: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    todayKey,
+  });
+  assert.ok(
+    targetPlan.effectiveDailyMinutes >= 30,
+    `Expected target-date mode to compute effective daily budget, got ${targetPlan.effectiveDailyMinutes}`
+  );
+});
+
+test('rebalanceOverdueBlocks moves past missed blocks cleanly forward and updates metrics', () => {
+  const todayKey = '2026-12-05';
+  const config = {
+    ...buildDefaultStudyPlanConfig(todayKey),
+    dailyMinutes: 60,
+    studyDays: [1, 2, 3, 4, 5, 6],
+  };
+
+  const blocks = [
+    {
+      id: 'blk-1',
+      date: '2026-12-02',
+      startTime: '19:00',
+      durationMinutes: 25,
+      kind: 'lesson-tasks' as const,
+      lessonId: 1,
+      title: 'Lesson 1: Bindings',
+      subtitle: '3 rustc tasks',
+      status: 'completed' as const,
+      completedAt: new Date('2026-12-02T19:30:00').getTime(),
+      actualMinutes: 20,
+    },
+    {
+      id: 'blk-2',
+      date: '2026-12-03',
+      startTime: '19:00',
+      durationMinutes: 25,
+      kind: 'mastery-gate' as const,
+      lessonId: 1,
+      title: 'Lesson 1 Mastery Gate',
+      subtitle: 'Predict + drill',
+      status: 'scheduled' as const,
+    },
+    {
+      id: 'blk-3',
+      date: '2026-12-04',
+      startTime: '19:00',
+      durationMinutes: 30,
+      kind: 'lesson-tasks' as const,
+      lessonId: 2,
+      title: 'Lesson 2: Numeric Types',
+      subtitle: '3 rustc tasks',
+      status: 'scheduled' as const,
+    },
+  ];
+
+  const beforeMetrics = computePlannerMetrics({ blocks, sessionLogs: [], todayKey });
+  assert.equal(beforeMetrics.overdueBlocksCount, 2);
+  assert.equal(beforeMetrics.completedBlocksCount, 1);
+  assert.equal(beforeMetrics.velocityMultiplier, 1.25);
+
+  const rebalanced = rebalanceOverdueBlocks({ blocks, config, todayKey });
+  assert.equal(rebalanced.movedCount, 2);
+  const afterMetrics = computePlannerMetrics({
+    blocks: rebalanced.blocks,
+    sessionLogs: [],
+    todayKey,
+  });
+  assert.equal(afterMetrics.overdueBlocksCount, 0);
+  // Completed block stays on its original historical date
+  const completedBlk = rebalanced.blocks.find((b) => b.id === 'blk-1');
+  assert.equal(completedBlk?.date, '2026-12-02');
+  // Rebalanced blocks start on or after todayKey
+  for (const blk of rebalanced.blocks.filter((b) => b.status !== 'completed')) {
+    assert.ok(blk.date >= todayKey, `Expected ${blk.id} date ${blk.date} >= ${todayKey}`);
+  }
+});
+
+test('evaluateStrictLockInNavigation enforces lesson and tab boundaries only in strict active focus mode', () => {
+  const activeTimer = {
+    phase: 'focus' as const,
+    activeBlockId: 'blk-1',
+    activeLessonId: 2,
+    activeBlockTitle: 'Lesson 2: Numeric Types',
+    activeBlockKind: 'lesson-tasks' as const,
+    plannedSeconds: 1500,
+    remainingSeconds: 1200,
+    elapsedSeconds: 300,
+    isRunning: true,
+    startedAtMs: Date.now() - 300_000,
+    lastTickMs: Date.now(),
+    halfwayNudged: false,
+    finalStretchNudged: false,
+    idleNudged: false,
+    dailyCheckInDate: '2026-12-01',
+  };
+
+  // Guided and Firm modes never hard-block navigation
+  assert.equal(
+    evaluateStrictLockInNavigation({
+      enforcementMode: 'firm',
+      timer: activeTimer,
+      action: { type: 'select-lesson', targetLessonId: 3 },
+    }),
+    null
+  );
+
+  // Strict mode blocks switching to off-plan lesson
+  const lessonBlock = evaluateStrictLockInNavigation({
+    enforcementMode: 'strict',
+    timer: activeTimer,
+    action: { type: 'select-lesson', targetLessonId: 3 },
+  });
+  assert.ok(lessonBlock);
+  assert.equal(lessonBlock.activeLessonId, 2);
+
+  // Strict mode allows staying on the planned lesson and using Lesson, Mastery, or Plan tabs
+  assert.equal(
+    evaluateStrictLockInNavigation({
+      enforcementMode: 'strict',
+      timer: activeTimer,
+      action: { type: 'select-lesson', targetLessonId: 2 },
+    }),
+    null
+  );
+  assert.equal(
+    evaluateStrictLockInNavigation({
+      enforcementMode: 'strict',
+      timer: activeTimer,
+      action: { type: 'switch-tab', targetTab: 'mastery' },
+    }),
+    null
+  );
+
+  // Strict mode blocks detours to Courses catalog or Quirks chat while timer runs
+  const quirkBlock = evaluateStrictLockInNavigation({
+    enforcementMode: 'strict',
+    timer: activeTimer,
+    action: { type: 'switch-tab', targetTab: 'quirk' },
+  });
+  assert.ok(quirkBlock);
+  assert.match(quirkBlock.reason, /Strict Lock-In/);
+});
+
+test('exportStudyPlanToIcs produces valid RFC 5545 VCALENDAR with VALARM reminders for pending blocks', () => {
+  const ics = exportStudyPlanToIcs(
+    [
+      {
+        id: 'blk-done',
+        date: '2026-12-01',
+        startTime: '18:00',
+        durationMinutes: 25,
+        kind: 'lesson-tasks',
+        lessonId: 1,
+        title: 'Already Done',
+        subtitle: 'Completed',
+        status: 'completed',
+      },
+      {
+        id: 'blk-next',
+        date: '2026-12-02',
+        startTime: '19:30',
+        durationMinutes: 30,
+        kind: 'mastery-gate',
+        lessonId: 2,
+        title: 'Lesson 2 Mastery Gate',
+        subtitle: 'Predict + drill',
+        status: 'scheduled',
+      },
+    ],
+    new Date('2026-12-01T10:00:00Z')
+  );
+
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(ics, /END:VCALENDAR\r\n$/);
+  assert.equal(ics.includes('blk-done'), false, 'Completed blocks should not be exported as pending events');
+  assert.ok(ics.includes('UID:blk-next@rust-beginner-workbench.local'));
+  assert.ok(ics.includes('DTSTART:20261202T193000'));
+  assert.ok(ics.includes('DTEND:20261202T200000'));
+  assert.ok(ics.includes('BEGIN:VALARM'));
+  assert.ok(ics.includes('TRIGGER:-PT10M'));
+});
+
+test('notificationEngine handles overnight quiet hours, mute gating, and deduplicated scheduled nudges', () => {
+  const state = buildDefaultPlannerState('2026-12-01');
+  state.isConfigured = true;
+  state.config.preferredStartTime = '18:00';
+  state.notificationPrefs = {
+    ...state.notificationPrefs,
+    quietHoursEnabled: true,
+    quietHoursStart: '22:30',
+    quietHoursEnd: '07:30',
+    browserNotifications: true,
+  };
+
+  // Overnight quiet hours check
+  assert.equal(isWithinQuietHours(state.notificationPrefs, new Date('2026-12-01T23:15:00')), true);
+  assert.equal(isWithinQuietHours(state.notificationPrefs, new Date('2026-12-02T06:45:00')), true);
+  assert.equal(isWithinQuietHours(state.notificationPrefs, new Date('2026-12-02T14:00:00')), false);
+
+  const quietChannels = shouldDeliverNotificationChannels({
+    prefs: state.notificationPrefs,
+    severity: 'warning',
+    now: new Date('2026-12-01T23:15:00'),
+  });
+  assert.equal(quietChannels.toast, true);
+  assert.equal(quietChannels.sound, false);
+  assert.equal(quietChannels.browser, false);
+
+  // Scheduled nudges fire for overdue + open focus window and respect dedupe keys
+  state.blocks = [
+    {
+      id: 'blk-old',
+      date: '2026-11-30',
+      startTime: '18:00',
+      durationMinutes: 25,
+      kind: 'lesson-tasks',
+      lessonId: 1,
+      title: 'Lesson 1: Bindings',
+      subtitle: '3 rustc tasks',
+      status: 'scheduled',
+    },
+    {
+      id: 'blk-today',
+      date: '2026-12-01',
+      startTime: '18:00',
+      durationMinutes: 25,
+      kind: 'mastery-gate',
+      lessonId: 1,
+      title: 'Lesson 1 Mastery Gate',
+      subtitle: 'Predict + drill',
+      status: 'scheduled',
+    },
+  ];
+  const metrics = computePlannerMetrics({
+    blocks: state.blocks,
+    sessionLogs: [],
+    todayKey: '2026-12-01',
+  });
+  const firstPass = evaluateScheduledNudges({
+    state,
+    metrics,
+    now: new Date('2026-12-01T19:00:00'),
+  });
+  assert.equal(firstPass.length, 2);
+  assert.ok(firstPass.some((n) => n.action?.kind === 'rebalance-overdue'));
+  assert.ok(firstPass.some((n) => n.action?.kind === 'start-next-block'));
+
+  // Marking emitted keys suppresses duplicate notifications
+  for (const n of firstPass) {
+    if (n.dedupeKey) state.emittedDedupeKeys[n.dedupeKey] = Date.now();
+  }
+  const secondPass = evaluateScheduledNudges({
+    state,
+    metrics,
+    now: new Date('2026-12-01T19:05:00'),
+  });
+  assert.equal(secondPass.length, 0);
+});

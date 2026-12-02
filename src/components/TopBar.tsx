@@ -1,5 +1,8 @@
 import { memo } from 'react';
-import { Compass, ShieldAlert, SlidersHorizontal } from 'lucide-react';
+import { Compass, Lock, Pause, Play, ShieldAlert, SlidersHorizontal, Timer } from 'lucide-react';
+import { usePlannerTopBarState } from '../context/WorkbenchContext';
+import { formatSecondsClock } from '../utils/studyPlannerEngine';
+import { NotificationCenterPopover } from './planner/NotificationCenterPopover';
 
 interface TopBarProps {
   totalLessons: number;
@@ -11,6 +14,77 @@ interface TopBarProps {
   onOpenRulesModal: () => void;
   onPrefetchRulesModal?: () => void;
 }
+
+const TopBarPlannerControls = memo(function TopBarPlannerControls() {
+  const {
+    timer,
+    enforcementMode,
+    notifications,
+    unreadCount,
+    notificationPrefs,
+    onOpenPlanTab,
+    onPauseTimer,
+    onResumeTimer,
+    onMarkRead,
+    onMarkAllRead,
+    onClearAll,
+    onToggleMute1h,
+    onTriggerAction,
+  } = usePlannerTopBarState();
+
+  return (
+    <>
+      {timer.phase !== 'idle' && (
+        <div
+          data-testid="topbar-live-timer"
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
+            timer.phase === 'break'
+              ? 'bg-sky-500/10 border-sky-500/35 text-sky-200'
+              : 'bg-[#281E1A] border-[#E05A2B]/60 text-[#F8D0C0]'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={onOpenPlanTab}
+            title={timer.activeBlockTitle ?? 'Open Mastery Planner'}
+            className="flex items-center gap-1.5 hover:text-white transition-colors"
+          >
+            {enforcementMode === 'strict' && timer.phase === 'focus' && timer.isRunning ? (
+              <Lock className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+            ) : (
+              <Timer className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            )}
+            <span>{formatSecondsClock(timer.remainingSeconds)}</span>
+          </button>
+          <button
+            type="button"
+            onClick={timer.isRunning ? onPauseTimer : onResumeTimer}
+            aria-label={timer.isRunning ? 'Pause focus timer' : 'Resume focus timer'}
+            className="p-0.5 rounded hover:bg-white/10 text-[#F3F4F6]"
+          >
+            {timer.isRunning ? (
+              <Pause className="w-3 h-3" aria-hidden="true" />
+            ) : (
+              <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      )}
+
+      <NotificationCenterPopover
+        notifications={notifications}
+        unreadCount={unreadCount}
+        prefs={notificationPrefs}
+        onMarkRead={onMarkRead}
+        onMarkAllRead={onMarkAllRead}
+        onClearAll={onClearAll}
+        onToggleMute1h={onToggleMute1h}
+        onTriggerAction={(action) => onTriggerAction(action)}
+        onOpenPlannerSettings={onOpenPlanTab}
+      />
+    </>
+  );
+});
 
 export const TopBar = memo(function TopBar({
   totalLessons,
@@ -35,10 +109,10 @@ export const TopBar = memo(function TopBar({
         </span>
       </div>
 
-      {/* Right Utility Zone: Progress Readout + Pending v4 Check + AI Mentor + Rules Action */}
-      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 min-w-0">
+      {/* Right Utility Zone: Progress Readout + Live Focus Timer + Notifications + AI Mentor + Rules */}
+      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
         <span
-          className="hidden sm:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
+          className="hidden md:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
           aria-label={`Progress: ${completedCount} of ${totalLessons} lessons verified`}
         >
           {completedCount}/{totalLessons} verified
@@ -59,6 +133,8 @@ export const TopBar = memo(function TopBar({
             </span>
           </button>
         )}
+
+        <TopBarPlannerControls />
 
         <button
           type="button"

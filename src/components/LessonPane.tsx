@@ -2,6 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import {
   BookMarked,
   BookOpen,
+  CalendarClock,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -25,9 +26,10 @@ import { CurriculumUpgradeBanner } from './lesson/CurriculumUpgradeBanner';
 import { GlossaryTab } from './lesson/GlossaryTab';
 import { LessonGuideTab } from './lesson/LessonGuideTab';
 import { SpecRefTab } from './lesson/SpecRefTab';
+import { StudyPlannerView } from './planner/StudyPlannerView';
 import type { MiniTask } from '../types/workbench';
 
-const PANE_TABS = ['lesson', 'courses', 'mastery', 'quirk'] as const;
+const PANE_TABS = ['lesson', 'courses', 'mastery', 'plan', 'quirk'] as const;
 export type LeftPaneTab = (typeof PANE_TABS)[number];
 const SUB_TABS = ['guide', 'glossary', 'reference'] as const;
 
@@ -201,6 +203,23 @@ export const LessonPane = memo(function LessonPane() {
           >
             <Target className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Mastery</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            data-testid="left-tab-plan"
+            aria-selected={paneTab === 'plan'}
+            tabIndex={paneTab === 'plan' ? 0 : -1}
+            onClick={() => onPaneTabChange('plan')}
+            className={`px-2 @[440px]:px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+              paneTab === 'plan'
+                ? 'bg-[#262932] text-white'
+                : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+            }`}
+          >
+            <CalendarClock className="hidden @[400px]:inline w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Plan</span>
           </button>
 
           <button
@@ -489,6 +508,8 @@ export const LessonPane = memo(function LessonPane() {
           )}
 
           {paneTab === 'mastery' && <MasteryView />}
+
+          {paneTab === 'plan' && <StudyPlannerView />}
 
           {paneTab === 'lesson' && activeSubTab === 'guide' && (
             <LessonGuideTab

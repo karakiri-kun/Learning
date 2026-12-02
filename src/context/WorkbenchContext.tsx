@@ -11,14 +11,18 @@ import {
 import { DEFAULT_RUST_RUNTIME, fetchRustRuntimeInfo } from '../utils/rustExecuteClient';
 import { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
 import { useEditorSessionController } from '../hooks/useEditorSessionController';
+import { useStudyPlanner } from '../hooks/useStudyPlanner';
 import { useMasteryMentor } from '../hooks/useMasteryMentor';
 import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
+import type { LeftPaneTab } from '../components/LessonPane';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type {
   CurriculumUpgradeRecommendation,
   MiniTask,
+  NotificationAction,
   RustRuntimeInfo,
+  ScheduledStudyBlock,
 } from '../types/workbench';
 import { useWorkbenchLayout } from './useWorkbenchLayout';
 import { useWorkbenchHandlers } from './useWorkbenchHandlers';
@@ -57,8 +61,16 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const [rustRuntime, setRustRuntime] = useState<RustRuntimeInfo>(DEFAULT_RUST_RUNTIME);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState<boolean>(false);
   const [isMentorOpen, setIsMentorOpen] = useState<boolean>(false);
+  const [isAbandonPromptOpen, setIsAbandonPromptOpen] = useState<boolean>(false);
   const [jumpRequest, setJumpRequest] = useState<{ line: number; seq: number } | null>(null);
   const [editorResetEpoch, setEditorResetEpoch] = useState<number>(0);
+
+  const planner = useStudyPlanner({
+    completedLessons,
+    completedTaskIds,
+    staleTaskIds,
+    masteryStats,
+  });
 
   const layout = useWorkbenchLayout({
     isMentorOpen,
@@ -149,7 +161,15 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     onFocusMobileEditor: focusMobileEditor,
   });
 
-  const handleSelectLesson = editorSession.selectLesson;
+  const handleSelectLesson = useCallback(
+    (id: number) => {
+      if (!planner.checkStrictLockIn({ type: 'select-lesson', targetLessonId: id })) {
+        return;
+      }
+      editorSession.selectLesson(id);
+    },
+    [editorSession, planner]
+  );
   const handleLoadTaskForLesson = editorSession.loadTaskForLesson;
   const handleLoadPracticeCode = editorSession.loadPracticeCode;
 
@@ -177,6 +197,165 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   });
 
   mobilePaneSetterRef.current = nav.setMobilePane;
+
+  const handleGuardedLeftPaneTabChange = useCallback(
+    (tab: LeftPaneTab) => {
+      if (!planner.checkStrictLockIn({ type: 'switch-tab', targetTab: tab })) {
+        return;
+      }
+      nav.handleLeftPaneTabChange(tab);
+    },
+    [nav, planner]
+  );
+
+  const handleLaunchPlannedBlock = useCallback(
+    (block: ScheduledStudyBlock) => {
+      const targetLessonId = progress.gateSnapshot.unlockedLessonIds.includes(block.lessonId)
+        ? block.lessonId
+        : progress.gateSnapshot.maxUnlockedLessonId;
+      const targetLesson = LESSON_BY_ID.get(targetLessonId) ?? activeLesson;
+
+      // Start focus timer first on the actual resolved lesson so Strict Lock-In locks to it cleanly
+      planner.startFocusBlock({ ...block, lessonId: targetLesson.id });
+
+      if (block.kind === 'mastery-gate') {
+        if (targetLesson.id !== activeLesson.id) {
+          editorSession.selectLesson(targetLesson.id);
+        }
+        nav.handleStartLessonMasteryPredict(targetLesson.id);
+        return;
+      }
+
+      if (block.kind === 'synthesis-sprint') {
+        nav.handleStartSynthesisSprint(targetLesson.id);
+        return;
+      }
+
+      if (block.kind === 'spaced-review') {
+        if ((masteryStats.missedQuestionIds?.length ?? 0) > 0) {
+          nav.handleReviewMissedQueue();
+        } else {
+          nav.handleStartLessonMasteryPredict(targetLesson.id);
+        }
+        return;
+      }
+
+      // Guided rustc tasks: load first pending task in that lesson
+      const firstPendingTask =
+        targetLesson.miniTasks.find((t) => block.taskIds?.includes(t.id)) ??
+        targetLesson.miniTasks.find(
+          (t) => staleTaskIds.includes(t.id) || !completedTaskIds.includes(t.id)
+        ) ??
+        targetLesson.miniTasks[0];
+
+      if (firstPendingTask) {
+        editorSession.loadTaskForLesson(firstPendingTask, targetLesson.id);
+      } else if (targetLesson.id !== activeLesson.id) {
+        editorSession.selectLesson(targetLesson.id);
+      }
+      nav.handleLeftPaneTabChange('lesson');
+    },
+    [
+      activeLesson,
+      completedTaskIds,
+      editorSession,
+      masteryStats.missedQuestionIds,
+      nav,
+      planner,
+      progress.gateSnapshot.maxUnlockedLessonId,
+      progress.gateSnapshot.unlockedLessonIds,
+      staleTaskIds,
+    ]
+  );
+
+  const handleStartQuickSprint = useCallback(
+    (minutes: number) => {
+      planner.startFocusBlock({
+        lessonId: activeLesson.id,
+        title: `Lesson ${activeLesson.id}: ${activeLesson.shortLabel}`,
+        durationMinutes: minutes,
+      });
+    },
+    [activeLesson.id, activeLesson.shortLabel, planner]
+  );
+
+  const handleOpenPlanTab = useCallback(() => {
+    nav.handleLeftPaneTabChange('plan');
+    nav.setMobilePane('lesson');
+  }, [nav]);
+
+  const handleToggleMute1h = useCallback(() => {
+    const now = Date.now();
+    const currentlyMuted =
+      typeof planner.state.notificationPrefs.mutedUntilMs === 'number' &&
+      planner.state.notificationPrefs.mutedUntilMs > now;
+    planner.updateNotificationPrefs({
+      mutedUntilMs: currentlyMuted ? null : now + 60 * 60 * 1000,
+    });
+  }, [planner]);
+
+  const handleTriggerNotificationAction = useCallback(
+    (action: NotificationAction, toastId?: string) => {
+      if (toastId) {
+        planner.dismissToast(toastId);
+      }
+      if (action.kind === 'open-plan') {
+        handleOpenPlanTab();
+        return;
+      }
+      if (action.kind === 'rebalance-overdue') {
+        planner.rebalanceOverdue();
+        handleOpenPlanTab();
+        return;
+      }
+      if (action.kind === 'start-break') {
+        planner.startBreakTimer();
+        return;
+      }
+      if (action.kind === 'open-review') {
+        nav.handleReviewMissedQueue();
+        return;
+      }
+      if (action.kind === 'return-to-focus') {
+        planner.dismissLockInViolation();
+        nav.handleLeftPaneTabChange('lesson');
+        return;
+      }
+      if (action.kind === 'start-next-block') {
+        const target =
+          (action.blockId ? planner.blocks.find((b) => b.id === action.blockId) : null) ??
+          planner.metrics.nextDueBlock;
+        if (target) {
+          handleLaunchPlannedBlock(target);
+        } else {
+          handleOpenPlanTab();
+        }
+      }
+    },
+    [handleLaunchPlannedBlock, handleOpenPlanTab, nav, planner]
+  );
+
+  const handleOpenAbandonPrompt = useCallback(() => {
+    setIsAbandonPromptOpen(true);
+  }, []);
+
+  const handleStayFocused = useCallback(() => {
+    setIsAbandonPromptOpen(false);
+    planner.dismissLockInViolation();
+  }, [planner]);
+
+  const handleConfirmBreakLockIn = useCallback(
+    (reason: string) => {
+      setIsAbandonPromptOpen(false);
+      planner.abandonActiveBlock(reason);
+    },
+    [planner]
+  );
+
+  const handleResetAllStoredProgressWithPlanner = useCallback(() => {
+    resetAllStoredProgress();
+    planner.resetPlanner();
+  }, [planner, resetAllStoredProgress]);
 
   const handleApplyUpgradeRecommendation = useCallback(
     (rec: CurriculumUpgradeRecommendation) => {
@@ -272,7 +451,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     clearMentorHistory: mentor.clearHistory,
     replaceMentorHistory: mentor.replaceHistory,
     applyImportedProgress,
-    resetAllStoredProgress,
+    resetAllStoredProgress: handleResetAllStoredProgressWithPlanner,
     handleLoadMiniTask,
     onResetActiveBuffer: editorSession.resetActiveBuffer,
     onLoadLessonStarter: editorSession.loadLessonStarter,
@@ -289,10 +468,12 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       runner,
       coach,
       mentor,
+      planner,
       handlers,
       rustRuntime,
       isRulesModalOpen,
       isMentorOpen,
+      isAbandonPromptOpen,
       jumpRequest,
       editorResetEpoch,
       modifiedLessonIds: derived.modifiedLessonIds,
@@ -306,11 +487,20 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       mentorNudge: derived.mentorNudge,
       exportProgressWithMentor,
       handleSelectLesson,
+      handleGuardedLeftPaneTabChange,
       handleLoadMiniTask,
       handleLoadPracticeCode,
       handleApplyUpgradeRecommendation,
       handleOpenUpgradeChecklist,
       handleOpenWhatsNewFromModal,
+      handleLaunchPlannedBlock,
+      handleStartQuickSprint,
+      handleOpenPlanTab,
+      handleToggleMute1h,
+      handleTriggerNotificationAction,
+      handleOpenAbandonPrompt,
+      handleStayFocused,
+      handleConfirmBreakLockIn,
     }),
     [
       coach,
@@ -325,12 +515,22 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       editorResetEpoch,
       exportProgressWithMentor,
       handleApplyUpgradeRecommendation,
+      handleConfirmBreakLockIn,
+      handleGuardedLeftPaneTabChange,
+      handleLaunchPlannedBlock,
       handleLoadMiniTask,
       handleLoadPracticeCode,
+      handleOpenAbandonPrompt,
+      handleOpenPlanTab,
       handleOpenUpgradeChecklist,
       handleOpenWhatsNewFromModal,
       handleSelectLesson,
+      handleStartQuickSprint,
+      handleStayFocused,
+      handleToggleMute1h,
+      handleTriggerNotificationAction,
       handlers,
+      isAbandonPromptOpen,
       isMentorOpen,
       isOutputStale,
       isRulesModalOpen,
@@ -338,6 +538,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       layout,
       mentor,
       nav,
+      planner,
       progress,
       runner,
       rustRuntime,

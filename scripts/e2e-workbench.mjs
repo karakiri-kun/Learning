@@ -498,11 +498,99 @@ async function main() {
     assert.equal(retractionCheck.hasRetractionNotice, true, 'Expected curriculum-retraction-notice banner to render');
     assert.equal(retractionCheck.sawPreservedMetrics, true, 'Expected prior mastery metrics 83% (15/18) & 90% sprint to remain intact');
 
-    // 11. Verify zero browser console errors
+    // 11. Study Planner, Focus Timer, Calendar, Strict Lock-In Enforcement & Notification Center
+    const plannerCheck = pwEval(`async () => {
+      const waitFor = async (fn, timeoutMs = 6000) => {
+        const start = Date.now();
+        while (Date.now() - start < timeoutMs) {
+          const val = fn();
+          if (val) return val;
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        return null;
+      };
+
+      const planTab = await waitFor(() => document.querySelector('[data-testid="left-tab-plan"]'));
+      planTab?.click();
+
+      const setupSubTab = await waitFor(() => document.querySelector('[data-testid="planner-subtab-setup"]'));
+      setupSubTab?.click();
+
+      const strictBtn = await waitFor(() => document.querySelector('[data-testid="enforcement-mode-strict"]'));
+      strictBtn?.click();
+
+      const buildBtn = await waitFor(() => document.querySelector('[data-testid="build-mastery-schedule-btn"]'));
+      buildBtn?.click();
+
+      const projectedFinishEl = await waitFor(() => {
+        const el = document.querySelector('[data-testid="planner-projected-finish"]');
+        return el && /\\d{4}-\\d{2}-\\d{2}/.test(el.textContent || '') ? el : null;
+      });
+      const projectedFinish = projectedFinishEl?.textContent?.trim() || '';
+
+      const startTimerBtn = await waitFor(() => document.querySelector('[data-testid="start-focus-timer-btn"]'));
+      startTimerBtn?.click();
+
+      const liveTimerEl = await waitFor(() => document.querySelector('[data-testid="topbar-live-timer"]'));
+      const titleHasCountdown = Boolean(await waitFor(() => /^\\[\\d{2}:\\d{2}/.test(document.title), 3000));
+
+      // Verify Calendar subtab & ICS export button
+      document.querySelector('[data-testid="left-tab-plan"]')?.click();
+      const calSubTab = await waitFor(() => document.querySelector('[data-testid="planner-subtab-calendar"]'));
+      calSubTab?.click();
+      const hasCalendarGrid = Boolean(await waitFor(() => document.querySelector('[data-testid="planner-calendar-grid"]')));
+      const hasIcsExport = Boolean(document.querySelector('[data-testid="export-ics-btn"]'));
+
+      // Verify Strict Lock-In blocks off-plan tab switch and Escape dismisses cleanly
+      document.querySelector('[data-testid="left-tab-quirk"]')?.click();
+      const lockInModalShown = Boolean(await waitFor(() => document.querySelector('[data-testid="strict-lockin-modal"]')));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      const lockInDismissedByEsc = Boolean(await waitFor(() => !document.querySelector('[data-testid="strict-lockin-modal"]')));
+
+      // Verify Notification Center opens with unread alerts
+      document.querySelector('[data-testid="notification-center-btn"]')?.click();
+      const notifPopoverEl = await waitFor(() => document.querySelector('[data-testid="notification-center-popover"]'));
+      const notifPopoverOpened = Boolean(notifPopoverEl);
+      const unreadBadge = document.querySelector('[data-testid="notification-unread-count"]')?.textContent?.trim() || '0';
+      document.querySelector('[data-testid="notification-center-btn"]')?.click();
+
+      // Complete focus block & confirm topbar timer clears
+      document.querySelector('[data-testid="left-tab-plan"]')?.click();
+      const todaySubTab = await waitFor(() => document.querySelector('[data-testid="planner-subtab-today"]'));
+      todaySubTab?.click();
+      const completeBtn = await waitFor(() => document.querySelector('[data-testid="complete-focus-block-btn"]'));
+      completeBtn?.click();
+      const timerClearedAfterComplete = Boolean(await waitFor(() => !document.querySelector('[data-testid="topbar-live-timer"]'), 3000));
+
+      return {
+        hasProjectedFinish: /\\d{4}-\\d{2}-\\d{2}/.test(projectedFinish),
+        hasLiveTimer: Boolean(liveTimerEl),
+        titleHasCountdown,
+        hasCalendarGrid,
+        hasIcsExport,
+        lockInModalShown,
+        lockInDismissedByEsc,
+        notifPopoverOpened,
+        unreadCount: Number.parseInt(unreadBadge, 10) || 0,
+        timerClearedAfterComplete,
+      };
+    }`);
+    assert.equal(plannerCheck.hasProjectedFinish, true, 'Expected adaptive planner to compute projected YYYY-MM-DD finish date');
+    assert.equal(plannerCheck.hasLiveTimer, true, 'Expected live TopBar countdown timer when focus block starts');
+    assert.equal(plannerCheck.titleHasCountdown, true, 'Expected browser document.title to include live focus countdown');
+    assert.equal(plannerCheck.hasCalendarGrid, true, 'Expected monthly study calendar grid to render');
+    assert.equal(plannerCheck.hasIcsExport, true, 'Expected .ics calendar export button to render');
+    assert.equal(plannerCheck.lockInModalShown, true, 'Expected Strict Lock-In modal to block off-plan tab switch');
+    assert.equal(plannerCheck.lockInDismissedByEsc, true, 'Expected Escape key to dismiss Strict Lock-In modal back to focus');
+    assert.equal(plannerCheck.notifPopoverOpened, true, 'Expected Notification Center popover to open');
+    assert.ok(plannerCheck.unreadCount >= 1, `Expected unread notifications >= 1, got ${plannerCheck.unreadCount}`);
+    assert.equal(plannerCheck.timerClearedAfterComplete, true, 'Expected TopBar timer to clear after completing focus block');
+
+    // 12. Verify zero browser console errors
     const consoleOut = pw('console');
     assert.match(consoleOut, /Errors: 0/, `Expected 0 browser console errors, got:\n${consoleOut}`);
     console.log(
-      'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc E0308 fail -> fix -> pass -> reload persistence -> SSE check-code -> v4 Mastery Gate lockout -> splitter -> backup 1/42 -> quirks -> camp -> v3 retraction with preserved metrics -> 0 errors).'
+      'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc E0308 fail -> fix -> pass -> reload persistence -> SSE check-code -> v4 Mastery Gate lockout -> splitter -> backup 1/42 -> quirks -> camp -> v3 retraction with preserved metrics -> planner/timer/calendar/strict-lockin/notifications -> 0 errors).'
     );
   } finally {
     try {

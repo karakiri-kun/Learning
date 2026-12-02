@@ -11,14 +11,18 @@ import type { useRustRunner } from '../hooks/useRustRunner';
 import type { useMasteryMentor } from '../hooks/useMasteryMentor';
 import type { usePostRunVerifier } from '../hooks/usePostRunVerifier';
 import type { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
+import type { useStudyPlanner } from '../hooks/useStudyPlanner';
+import type { LeftPaneTab } from '../components/LessonPane';
 import type { MentorLearnerSnapshot, MentorNudge } from '../utils/mentorEngine';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { ForbiddenMatch } from '../utils/specGuard';
 import type {
   CurriculumUpgradeRecommendation,
   MiniTask,
+  NotificationAction,
   RustcDiagnostic,
   RustRuntimeInfo,
+  ScheduledStudyBlock,
 } from '../types/workbench';
 import type { useWorkbenchLayout } from './useWorkbenchLayout';
 import type { useWorkbenchHandlers } from './useWorkbenchHandlers';
@@ -32,10 +36,12 @@ export interface WorkbenchRootState {
   runner: ReturnType<typeof useRustRunner>;
   coach: ReturnType<typeof useTutorCoach>;
   mentor: ReturnType<typeof useMasteryMentor>;
+  planner: ReturnType<typeof useStudyPlanner>;
   handlers: ReturnType<typeof useWorkbenchHandlers>;
   rustRuntime: RustRuntimeInfo;
   isRulesModalOpen: boolean;
   isMentorOpen: boolean;
+  isAbandonPromptOpen: boolean;
   jumpRequest: { line: number; seq: number } | null;
   editorResetEpoch: number;
   modifiedLessonIds: ReadonlySet<number>;
@@ -49,11 +55,20 @@ export interface WorkbenchRootState {
   mentorNudge: MentorNudge | null;
   exportProgressWithMentor: () => WorkbenchProgressBackup;
   handleSelectLesson: (id: number) => void;
+  handleGuardedLeftPaneTabChange: (tab: LeftPaneTab) => void;
   handleLoadMiniTask: (task: MiniTask) => void;
   handleLoadPracticeCode: (code: string, title: string) => void;
   handleApplyUpgradeRecommendation: (rec: CurriculumUpgradeRecommendation) => void;
   handleOpenUpgradeChecklist: () => void;
   handleOpenWhatsNewFromModal: () => void;
+  handleLaunchPlannedBlock: (block: ScheduledStudyBlock) => void;
+  handleStartQuickSprint: (minutes: number) => void;
+  handleOpenPlanTab: () => void;
+  handleToggleMute1h: () => void;
+  handleTriggerNotificationAction: (action: NotificationAction, toastId?: string) => void;
+  handleOpenAbandonPrompt: () => void;
+  handleStayFocused: () => void;
+  handleConfirmBreakLockIn: (reason: string) => void;
 }
 
 export const WorkbenchStoreContext =
@@ -127,7 +142,7 @@ const selectShellState = (s: WorkbenchRootState) => ({
 
 const selectLessonPaneState = (s: WorkbenchRootState) => ({
   paneTab: s.nav.leftPaneTab,
-  onPaneTabChange: s.nav.handleLeftPaneTabChange,
+  onPaneTabChange: s.handleGuardedLeftPaneTabChange,
   lesson: s.progress.activeLesson,
   lessons: DEFAULT_LESSONS,
   completedLessons: s.progress.completedLessons,
@@ -309,6 +324,60 @@ const selectMentorStream = (s: WorkbenchRootState) => ({
   mentorStatusText: s.mentor.statusText,
 });
 
+const selectPlannerState = (s: WorkbenchRootState) => ({
+  state: s.planner.state,
+  blocks: s.planner.blocks,
+  metrics: s.planner.metrics,
+  activeLessonId: s.progress.activeLesson.id,
+  activeLessonLabel: s.progress.activeLesson.shortLabel,
+  browserPermission: s.planner.browserPermission,
+  onSavePlan: s.planner.createOrUpdatePlan,
+  onRebalanceOverdue: s.planner.rebalanceOverdue,
+  onLaunchBlock: s.handleLaunchPlannedBlock,
+  onStartQuickSprint: s.handleStartQuickSprint,
+  onPauseTimer: s.planner.pauseTimer,
+  onResumeTimer: s.planner.resumeTimer,
+  onCompleteActiveBlock: s.planner.completeActiveBlock,
+  onOpenAbandonPrompt: s.handleOpenAbandonPrompt,
+  onStartBreak: s.planner.startBreakTimer,
+  onToggleBlockComplete: s.planner.toggleBlockComplete,
+  onUpdateNotificationPrefs: s.planner.updateNotificationPrefs,
+  onRequestBrowserPermission: s.planner.requestBrowserNotificationPermission,
+  onSendTestNotification: s.planner.sendTestNotification,
+  onExportIcs: s.planner.downloadIcsCalendar,
+});
+
+const selectPlannerTopBarState = (s: WorkbenchRootState) => ({
+  timer: s.planner.state.timer,
+  enforcementMode: s.planner.state.config.enforcementMode,
+  notifications: s.planner.state.notifications,
+  unreadCount: s.planner.unreadCount,
+  notificationPrefs: s.planner.state.notificationPrefs,
+  onOpenPlanTab: s.handleOpenPlanTab,
+  onPauseTimer: s.planner.pauseTimer,
+  onResumeTimer: s.planner.resumeTimer,
+  onMarkRead: s.planner.markNotificationRead,
+  onMarkAllRead: s.planner.markAllNotificationsRead,
+  onClearAll: s.planner.clearNotifications,
+  onToggleMute1h: s.handleToggleMute1h,
+  onTriggerAction: s.handleTriggerNotificationAction,
+});
+
+const selectPlannerOverlayState = (s: WorkbenchRootState) => ({
+  toasts: s.planner.activeToasts,
+  onDismissToast: s.planner.dismissToast,
+  onTriggerNotificationAction: s.handleTriggerNotificationAction,
+  lockInModalMode: (s.planner.lockInViolation
+    ? 'violation'
+    : s.isAbandonPromptOpen
+      ? 'abandon'
+      : null) as 'violation' | 'abandon' | null,
+  lockInViolation: s.planner.lockInViolation,
+  activeBlockTitle: s.planner.state.timer.activeBlockTitle,
+  onStayFocused: s.handleStayFocused,
+  onConfirmBreakLockIn: s.handleConfirmBreakLockIn,
+});
+
 export type ShellStateValue = ReturnType<typeof selectShellState>;
 export type LessonPaneStateValue = ReturnType<typeof selectLessonPaneState>;
 export type MasteryPaneStateValue = ReturnType<typeof selectMasteryPaneState>;
@@ -380,6 +449,15 @@ export const useMentorDrawerState = createRequiredSliceHook(
 export const useRulesModalState = createRequiredSliceHook(
   'useRulesModalState',
   selectRulesModalState
+);
+export const usePlannerState = createRequiredSliceHook('usePlannerState', selectPlannerState);
+export const usePlannerTopBarState = createRequiredSliceHook(
+  'usePlannerTopBarState',
+  selectPlannerTopBarState
+);
+export const usePlannerOverlayState = createRequiredSliceHook(
+  'usePlannerOverlayState',
+  selectPlannerOverlayState
 );
 
 export const useTutorStream = createOptionalSliceHook(selectTutorStream, DEFAULT_TUTOR_STREAM);
