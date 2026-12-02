@@ -40,14 +40,33 @@ function getCueIcon(tone: GuideTone) {
 const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
   surface,
 }: InlineGuideCueProps) {
-  const { directive, isRunningRust, executeAction } = useActiveGuideState();
+  const { directive, isDesktop, isRunningRust, executeAction } = useActiveGuideState();
   const [dismissedId, setDismissedId] = useState<string | null>(null);
+  const [isTopGuideVisible, setIsTopGuideVisible] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('rbw.activeGuideVisible.v1') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    const syncVisibility = () => {
+      try {
+        setIsTopGuideVisible(localStorage.getItem('rbw.activeGuideVisible.v1') !== 'false');
+      } catch {
+        setIsTopGuideVisible(true);
+      }
+    };
+    window.addEventListener('rbw:guide-visibility', syncVisibility);
+    return () => window.removeEventListener('rbw:guide-visibility', syncVisibility);
+  }, []);
 
   useEffect(() => {
     setDismissedId((prev) => (prev === directive.id ? prev : null));
   }, [directive.id]);
 
-  const placement = resolveGuideSurfaces(directive);
+  const placement = resolveGuideSurfaces(directive, { isTopGuideVisible, isDesktop });
   const shouldShow = surface === 'editor' ? placement.showInEditor : placement.showInOutput;
 
   if (!shouldShow || dismissedId === directive.id) return null;

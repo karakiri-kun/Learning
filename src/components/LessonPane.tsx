@@ -353,15 +353,11 @@ export const LessonPane = memo(function LessonPane() {
                 </span>
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={onOpenPlanTab}
-                title="Open the Plan tab to choose Fast-Track Autopilot or a Custom Study Schedule"
-                className="px-2 py-0.5 rounded-[4px] bg-[#1E1A19] hover:bg-[#2A2220] border border-[#E05A2B]/40 text-[11px] text-[#F38C63] hover:text-white flex items-center gap-1 whitespace-nowrap truncate transition-colors"
-              >
-                <CalendarClock className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span className="truncate">Set Up Study Schedule →</span>
-              </button>
+              <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] truncate">
+                {completedTaskIds.filter((id) => lesson.miniTasks.some((t) => t.id === id)).length}/
+                {lesson.miniTasks.length} steps ·{' '}
+                {activeLessonGateStatus.gatePassed ? 'Gate verified' : 'Gate open'}
+              </span>
             )}
           </div>
         ) : (

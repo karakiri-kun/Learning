@@ -74,7 +74,7 @@ export function useWorkbenchProgress() {
   const [rawUpgradeReport, setRawUpgradeReport] = useState<CurriculumUpgradeReport | null>(() =>
     runInitialBrowserCurriculumMigration()
   );
-  const [isUpgradeBannerMinimized, setIsUpgradeBannerMinimized] = useState<boolean>(false);
+  const [isUpgradeBannerMinimized, setIsUpgradeBannerMinimized] = useState<boolean>(true);
 
   const [rawActiveLessonId, setRawActiveLessonId] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.activeLessonId,

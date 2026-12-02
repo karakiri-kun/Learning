@@ -53,6 +53,7 @@ const selectActiveGuideRawState = (s: WorkbenchRootState) => ({
 export function useActiveGuideState(): {
   directive: LiveGuideDirective;
   focalPane: GuideFocalPane;
+  isDesktop: boolean;
   isRunningRust: boolean;
   executeAction: (action: GuideAction) => void;
 } {
@@ -207,6 +208,7 @@ export function useActiveGuideState(): {
   return {
     directive,
     focalPane,
+    isDesktop: s.isDesktop,
     isRunningRust: s.isRunningRust,
     executeAction,
   };

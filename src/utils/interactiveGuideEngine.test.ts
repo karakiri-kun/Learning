@@ -189,7 +189,7 @@ test('transitions to Mastery Gate Predict and Coding Drill after all 3 guided st
       activeLessonGateStatus: makeGate({
         guidedTasksPassed: true,
         verifiedTaskCount: 3,
-        passedPredictCount: 2,
+        passedPredictCount: 3,
         requiredPredictCount: 2,
         lessonDrillCount: 0,
         requiredLessonDrillCount: 1,
@@ -199,7 +199,9 @@ test('transitions to Mastery Gate Predict and Coding Drill after all 3 guided st
   assert.equal(drillDir.tone, 'mastery');
   assert.equal(drillDir.primaryAction.kind, 'open-drill');
   assert.equal(drillDir.journey[1].status, 'done');
+  assert.equal(drillDir.journey[1].detail, '2/2');
   assert.equal(drillDir.journey[2].status, 'active');
+  assert.equal(drillDir.journey[2].detail, '0/1');
 });
 
 test('celebrates unlocking Lesson 2 once Lesson 1 Mastery Gate passes', () => {
@@ -211,9 +213,9 @@ test('celebrates unlocking Lesson 2 once Lesson 1 Mastery Gate passes', () => {
       activeLessonGateStatus: makeGate({
         guidedTasksPassed: true,
         verifiedTaskCount: 3,
-        passedPredictCount: 2,
+        passedPredictCount: 3,
         requiredPredictCount: 2,
-        lessonDrillCount: 1,
+        lessonDrillCount: 2,
         requiredLessonDrillCount: 1,
         lessonMasteryPassed: true,
         gatePassed: true,
@@ -223,6 +225,8 @@ test('celebrates unlocking Lesson 2 once Lesson 1 Mastery Gate passes', () => {
   assert.equal(dir.tone, 'celebrate');
   assert.equal(dir.primaryAction.kind, 'next-lesson');
   assert.equal(dir.primaryAction.lessonId, 2);
+  assert.equal(dir.journey[1].detail, '2/2');
+  assert.equal(dir.journey[2].detail, '1/1');
   assert.equal(dir.journey.every((s) => s.status === 'done'), true);
 });
 
@@ -303,7 +307,7 @@ test('WORKBENCH_TOUR_STEPS covers all 6 interactive walkthrough zones', () => {
   }
 });
 
-test('resolveGuideSurfaces routes focal attention across panes without pop-ups', () => {
+test('resolveGuideSurfaces keeps desktop single-source and enables in-pane cue only as fallback', () => {
   const welcome = computeLiveGuideDirective(baseInput());
   assert.deepEqual(resolveGuideSurfaces(welcome), {
     focalPane: 'lesson',
@@ -317,7 +321,12 @@ test('resolveGuideSurfaces routes focal attention across panes without pop-ups',
       currentCode: lesson1.miniTasks[0].starterCode,
     })
   );
-  assert.deepEqual(resolveGuideSurfaces(taskLoaded), {
+  assert.deepEqual(resolveGuideSurfaces(taskLoaded, { isTopGuideVisible: true, isDesktop: true }), {
+    focalPane: 'editor',
+    showInEditor: false,
+    showInOutput: false,
+  });
+  assert.deepEqual(resolveGuideSurfaces(taskLoaded, { isTopGuideVisible: false, isDesktop: true }), {
     focalPane: 'editor',
     showInEditor: true,
     showInOutput: false,
@@ -331,14 +340,19 @@ test('resolveGuideSurfaces routes focal attention across panes without pop-ups',
       diagnostics: [{ severity: 'error', code: 'E0308', message: 'mismatched types', line: 2 }],
     })
   );
-  assert.deepEqual(resolveGuideSurfaces(compileErr), {
+  assert.deepEqual(resolveGuideSurfaces(compileErr, { isTopGuideVisible: true, isDesktop: true }), {
+    focalPane: 'output',
+    showInEditor: false,
+    showInOutput: false,
+  });
+  assert.deepEqual(resolveGuideSurfaces(compileErr, { isTopGuideVisible: true, isDesktop: false }), {
     focalPane: 'output',
     showInEditor: false,
     showInOutput: true,
   });
 
   const running = computeLiveGuideDirective(baseInput({ isRunningRust: true }));
-  assert.deepEqual(resolveGuideSurfaces(running), {
+  assert.deepEqual(resolveGuideSurfaces(running, { isTopGuideVisible: false, isDesktop: false }), {
     focalPane: 'output',
     showInEditor: false,
     showInOutput: false,

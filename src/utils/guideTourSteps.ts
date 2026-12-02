@@ -69,45 +69,63 @@ export interface GuideSurfacePlacement {
   showInOutput: boolean;
 }
 
+export interface GuideSurfaceOptions {
+  /** Whether the top ActiveGuideBar is currently visible (default true). */
+  isTopGuideVisible?: boolean;
+  /** Whether the layout is in desktop split-pane mode (default true). */
+  isDesktop?: boolean;
+}
+
 /**
  * Routes each live coaching directive to the exact workbench pane where the
  * learner's gaze naturally sits right now — using in-flow focal guidance
- * without pop-ups or floating overlays.
+ * without duplicating the top guide bar when both are visible on desktop.
  */
-export function resolveGuideSurfaces(directive: LiveGuideDirective): GuideSurfacePlacement {
+export function resolveGuideSurfaces(
+  directive: LiveGuideDirective,
+  options: GuideSurfaceOptions = {}
+): GuideSurfacePlacement {
+  const { isTopGuideVisible = true, isDesktop = true } = options;
+
   if (directive.tone === 'running') {
     return { focalPane: 'output', showInEditor: false, showInOutput: false };
   }
 
   // Editor focal moments: step loaded, edits ready to run, or compiled with a missing edit
-  const showInEditor =
+  const isEditorMoment =
     directive.highlightTarget === 'editor-pane' ||
     directive.highlightTarget === 'run-button' ||
     directive.tone === 'check-fix';
 
   // Output focal moments: compiler error, drill grading, step passed, or Mastery Gate reached right after run
-  const showInOutput =
+  const isOutputMoment =
     directive.highlightTarget === 'output-pane' ||
     directive.tone === 'compiler-error' ||
     directive.tone === 'celebrate' ||
     directive.tone === 'mastery';
 
-  const focalPane: GuideFocalPane = showInEditor
+  const focalPane: GuideFocalPane = isEditorMoment
     ? 'editor'
-    : showInOutput && directive.highlightTarget === 'output-pane'
+    : isOutputMoment && directive.highlightTarget === 'output-pane'
       ? 'output'
       : directive.highlightTarget === 'lesson-pane' ||
           directive.highlightTarget === 'mastery-tab' ||
           directive.highlightTarget === 'plan-tab'
         ? 'lesson'
-        : showInOutput
+        : isOutputMoment
           ? 'output'
           : null;
 
+  // Single-source rule: when the top ActiveGuideBar is visible on desktop, it already
+  // displays the live directive right above all panes (while focalPane + spatial ping
+  // draw the eye to the target pane). Only render the in-pane fallback banner when the
+  // user hides the top guide bar OR is viewing a single pane on mobile.
+  const showFallbackInPanes = !isTopGuideVisible || !isDesktop;
+
   return {
     focalPane,
-    showInEditor,
-    showInOutput,
+    showInEditor: showFallbackInPanes && isEditorMoment,
+    showInOutput: showFallbackInPanes && isOutputMoment,
   };
 }
 

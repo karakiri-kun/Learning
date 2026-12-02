@@ -117,6 +117,7 @@ function WorkbenchShell() {
     setIsGuideVisible(next);
     try {
       localStorage.setItem('rbw.activeGuideVisible.v1', String(next));
+      window.dispatchEvent(new Event('rbw:guide-visibility'));
     } catch {
       // ignore storage errors
     }
@@ -127,6 +128,7 @@ function WorkbenchShell() {
       const next = !prev;
       try {
         localStorage.setItem('rbw.activeGuideVisible.v1', String(next));
+        window.dispatchEvent(new Event('rbw:guide-visibility'));
       } catch {
         // ignore storage errors
       }

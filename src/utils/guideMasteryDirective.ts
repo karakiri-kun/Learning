@@ -14,13 +14,22 @@ export function buildJourneyStages(
   nextLessonId: number | null
 ): GuideJourneyStage[] {
   const totalTasks = activeLesson.miniTasks.length;
-  const doneTasks = activeLesson.miniTasks.filter((t) => completedTaskSet.has(t.id)).length;
+  const doneTasks = Math.min(
+    totalTasks,
+    activeLesson.miniTasks.filter((t) => completedTaskSet.has(t.id)).length
+  );
   const guidedDone = gate ? gate.guidedTasksPassed : totalTasks > 0 && doneTasks >= totalTasks;
   const predictDone = gate
     ? gate.passedPredictCount >= gate.requiredPredictCount && gate.unresolvedLessonMissCount === 0
     : false;
   const drillDone = gate ? gate.lessonDrillCount >= gate.requiredLessonDrillCount : false;
   const unlockDone = gate ? gate.gatePassed : false;
+  const clampedPredictCount = gate
+    ? Math.min(gate.passedPredictCount, gate.requiredPredictCount)
+    : 0;
+  const clampedDrillCount = gate
+    ? Math.min(gate.lessonDrillCount, gate.requiredLessonDrillCount)
+    : 0;
 
   return [
     {
@@ -32,13 +41,13 @@ export function buildJourneyStages(
     {
       id: 'predict',
       label: 'Predict',
-      detail: gate ? `${gate.passedPredictCount}/${gate.requiredPredictCount}` : '0/2',
+      detail: gate ? `${clampedPredictCount}/${gate.requiredPredictCount}` : '0/2',
       status: predictDone ? 'done' : guidedDone ? 'active' : 'upcoming',
     },
     {
       id: 'drill',
       label: 'Drill',
-      detail: gate ? `${gate.lessonDrillCount}/${gate.requiredLessonDrillCount}` : '0/1',
+      detail: gate ? `${clampedDrillCount}/${gate.requiredLessonDrillCount}` : '0/1',
       status: drillDone ? 'done' : guidedDone && predictDone ? 'active' : 'upcoming',
     },
     {
@@ -79,6 +88,7 @@ export function computeMasteryGateDirective(params: {
 
   if (gate.passedPredictCount < gate.requiredPredictCount) {
     const remaining = gate.requiredPredictCount - gate.passedPredictCount;
+    const clampedPredict = Math.min(gate.passedPredictCount, gate.requiredPredictCount);
     return {
       id: `gate-predict:${activeLesson.id}:${remaining}`,
       tone: 'mastery',
@@ -87,7 +97,7 @@ export function computeMasteryGateDirective(params: {
       detail: 'Predict what rustc will do before running code—this is Stage 2 of unlocking the next lesson.',
       primaryAction: {
         kind: 'open-predict',
-        label: `Start Predict (${gate.passedPredictCount}/${gate.requiredPredictCount})`,
+        label: `Start Predict (${clampedPredict}/${gate.requiredPredictCount})`,
         lessonId: activeLesson.id,
       },
       highlightTarget: 'mastery-tab',

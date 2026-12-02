@@ -86,12 +86,17 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
   const progressPct =
     report.totalCount > 0 ? Math.round((report.verifiedCount / report.totalCount) * 100) : 100;
 
-  // Compact persistent bar when minimized while unverified v3 obligations still remain
+  const hasRetractionNotice =
+    !report.manualPreview &&
+    ((report.retractedLessonIds && report.retractedLessonIds.length > 0) ||
+      typeof report.retractedFromLessonId === 'number');
+
+  // Compact persistent bar when minimized while unverified obligations still remain
   if (isMinimized && isMandatoryObligation) {
     return (
       <section
         data-testid="curriculum-upgrade-minimized"
-        aria-label="Pending curriculum v3 verification checklist"
+        aria-label="Pending curriculum verification checklist"
         className="rounded-md bg-[#1E1A16] border border-amber-500/45 px-3 py-2 flex items-center justify-between gap-2"
       >
         <div className="flex items-center gap-2 min-w-0">
@@ -105,6 +110,14 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
               {' '}
               · {report.remainingCount} left
             </span>
+            {hasRetractionNotice && (
+              <span
+                data-testid="curriculum-retraction-notice"
+                className="text-[11px] text-amber-200/85 ml-1.5"
+              >
+                · Completion bar retracted until mastery verified (scores preserved)
+              </span>
+            )}
           </span>
         </div>
 
@@ -152,11 +165,13 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
                 : report.headline}
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-[#B4BAC6]">
-            {isCompletedCelebration
-              ? 'Every required curriculum update and mastery check in your checklist has been verified.'
-              : renderInlineCodeText(report.summary)}
-          </p>
+          {!hasRetractionNotice && (
+            <p className="text-xs leading-relaxed text-[#B4BAC6]">
+              {isCompletedCelebration
+                ? 'Every required curriculum update and mastery check in your checklist has been verified.'
+                : renderInlineCodeText(report.summary)}
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
@@ -190,33 +205,31 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
         </div>
       </div>
 
-      {/* Explicit Retraction Notice for Previous-Version Learners */}
-      {!report.manualPreview &&
-        ((report.retractedLessonIds && report.retractedLessonIds.length > 0) ||
-          typeof report.retractedFromLessonId === 'number') && (
-          <div
-            data-testid="curriculum-retraction-notice"
-            className="rounded-[4px] bg-[#1F1A15] border border-amber-500/40 px-3 py-2 text-[11.5px] leading-relaxed text-amber-200/95"
-          >
-            <span className="font-mono font-semibold text-amber-300">
-              Completion Bar Retracted:{' '}
+      {/* Explicit Retraction Notice for Previous-Version Learners (single source, no duplicate summary) */}
+      {hasRetractionNotice && (
+        <div
+          data-testid="curriculum-retraction-notice"
+          className="rounded-[4px] bg-[#1F1A15] border border-amber-500/40 px-3 py-2 text-[11.5px] leading-relaxed text-amber-200/95"
+        >
+          <span className="font-mono font-semibold text-amber-300">
+            Completion Bar Retracted:{' '}
+          </span>
+          {report.retractedLessonIds && report.retractedLessonIds.length > 0 ? (
+            <span>
+              {report.retractedLessonIds.length} previously marked{' '}
+              {report.retractedLessonIds.length === 1 ? 'lesson' : 'lessons'} (L
+              {report.retractedLessonIds.join(', L')}) were locked under the v4 Mastery Gate
+              Standard. Your historical mastery scores, drill history, and compiler error metrics
+              were preserved.
             </span>
-            {report.retractedLessonIds && report.retractedLessonIds.length > 0 ? (
-              <span>
-                {report.retractedLessonIds.length} previously marked{' '}
-                {report.retractedLessonIds.length === 1 ? 'lesson' : 'lessons'} (L
-                {report.retractedLessonIds.join(', L')}) were locked under the v4 Mastery Gate
-                Standard. Your historical mastery scores, drill history, and compiler error metrics
-                were preserved.
-              </span>
-            ) : (
-              <span>
-                Lesson {report.retractedFromLessonId} was locked until prior Mastery Gates pass. All
-                your historical mastery scores and compiler metrics were preserved.
-              </span>
-            )}
-          </div>
-        )}
+          ) : (
+            <span>
+              Lesson {report.retractedFromLessonId} was locked until prior Mastery Gates pass. All
+              your historical mastery scores and compiler metrics were preserved.
+            </span>
+          )}
+        </div>
+      )}
 
       {/* Live Verification Progress Bar */}
       {report.totalCount > 0 && (
