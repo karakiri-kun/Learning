@@ -17,7 +17,6 @@ import {
   ShieldCheck,
   Target,
   Timer,
-  Zap,
 } from 'lucide-react';
 import { useLessonPaneState } from '../context/WorkbenchContext';
 import { getLessonTrack, getTrackBadgeLabel } from '../data/lessonRegistry';
@@ -94,7 +93,6 @@ export const LessonPane = memo(function LessonPane() {
     timerIsRunning,
     onOpenPlanTab,
     onLaunchPlannedBlock,
-    onApplyMaxVelocityAutopilot,
   } = useLessonPaneState();
   const [activeSubTab, setActiveSubTab] = useState<'guide' | 'glossary' | 'reference'>('guide');
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
@@ -357,15 +355,12 @@ export const LessonPane = memo(function LessonPane() {
             ) : (
               <button
                 type="button"
-                onClick={() => {
-                  onApplyMaxVelocityAutopilot();
-                  onOpenPlanTab();
-                }}
-                title="Curate or enable 1-click Maximum Mastery Autopilot schedule"
+                onClick={onOpenPlanTab}
+                title="Open the Plan tab to choose Fast-Track Autopilot or a Custom Study Schedule"
                 className="px-2 py-0.5 rounded-[4px] bg-[#1E1A19] hover:bg-[#2A2220] border border-[#E05A2B]/40 text-[11px] text-[#F38C63] hover:text-white flex items-center gap-1 whitespace-nowrap truncate transition-colors"
               >
-                <Zap className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span className="truncate">Enable Study Autopilot</span>
+                <CalendarClock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">Set Up Study Schedule →</span>
               </button>
             )}
           </div>
@@ -379,11 +374,16 @@ export const LessonPane = memo(function LessonPane() {
             </span>
             {isPlanConfigured ? (
               <span className="text-[#D1D5DB] truncate">
-                Today {todayCompletedBlocks}/{todayTotalBlocks} blocks · {todayFocusedMinutes}/
-                {planDailyMinutes}m
+                {planDailyMinutes === 120 && planEnforcementMode === 'strict'
+                  ? 'Fast-Track Autopilot'
+                  : 'Custom Schedule'}{' '}
+                · Today {todayCompletedBlocks}/{todayTotalBlocks} blocks ({todayFocusedMinutes}/
+                {planDailyMinutes}m)
               </span>
             ) : (
-              <span className="text-[#8B92A0] truncate">Schedule unconfigured</span>
+              <span className="text-[#8B92A0] truncate">
+                No schedule yet — compare Fast-Track vs. Custom below
+              </span>
             )}
           </div>
         )}

@@ -8,7 +8,6 @@ import {
   ShieldAlert,
   SlidersHorizontal,
   Timer,
-  Zap,
 } from 'lucide-react';
 import { usePlannerTopBarState } from '../context/WorkbenchContext';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
@@ -41,7 +40,6 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
     unreadCount,
     notificationPrefs,
     onOpenPlanTab,
-    onApplyMaxVelocityAutopilot,
     onLaunchPlannedBlock,
     onStartQuickSprint,
     onPauseTimer,
@@ -67,7 +65,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
           <button
             type="button"
             onClick={onOpenPlanTab}
-            title={timer.activeBlockTitle ?? 'Open Mastery Planner'}
+            title="Click to view active timer in the Plan tab"
             className="flex items-center gap-1.5 hover:text-white transition-colors"
           >
             {enforcementMode === 'strict' && timer.phase === 'focus' && timer.isRunning ? (
@@ -100,63 +98,67 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
           data-testid="topbar-study-dock"
           className="hidden sm:flex items-center gap-1 bg-[#1B1E24] border border-[#2C313D] rounded-md p-0.5 shrink-0"
         >
-          <button
-            type="button"
-            onClick={onOpenPlanTab}
-            aria-pressed={activePaneTab === 'plan'}
-            title="Open Study Schedule, Focus Timer & Calendar Sync"
-            className={`px-2 py-1 text-xs font-medium rounded-[4px] flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-              activePaneTab === 'plan'
-                ? 'bg-[#282221] text-white border border-[#E05A2B]/55'
-                : 'text-[#D1D5DB] hover:text-white hover:bg-[#252932]'
-            }`}
-          >
-            <CalendarClock className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-            <span>Study Plan</span>
-            {isConfigured ? (
-              <span className="font-mono tabular-nums text-[11px] text-[#9CA3AF]">
-                {todayCompletedCount}/{todayTotalBlocks} · {todayFocusedMinutes}/{dailyMinutes}m
-              </span>
-            ) : (
-              <span className="hidden lg:inline text-[11px] text-[#8B92A0]">Unscheduled</span>
-            )}
-          </button>
-
           {isConfigured ? (
-            <button
-              type="button"
-              onClick={() => {
-                if (nextTodayBlock) {
-                  onLaunchPlannedBlock(nextTodayBlock);
-                } else {
-                  onStartQuickSprint(focusBlockMinutes);
+            <>
+              <button
+                type="button"
+                onClick={onOpenPlanTab}
+                aria-pressed={activePaneTab === 'plan'}
+                title="View today's scheduled blocks and calendar in the Plan tab"
+                className={`px-2 py-1 text-xs font-medium rounded-[4px] flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                  activePaneTab === 'plan'
+                    ? 'bg-[#282221] text-white border border-[#E05A2B]/55'
+                    : 'text-[#D1D5DB] hover:text-white hover:bg-[#252932]'
+                }`}
+              >
+                <CalendarClock className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+                <span>Today&apos;s Plan:</span>
+                <span className="font-mono tabular-nums text-[11px] text-[#E5E7EB]">
+                  {todayCompletedCount}/{todayTotalBlocks} blocks
+                </span>
+                <span className="hidden xl:inline font-mono tabular-nums text-[11px] text-[#9CA3AF]">
+                  ({todayFocusedMinutes}/{dailyMinutes}m)
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (nextTodayBlock) {
+                    onLaunchPlannedBlock(nextTodayBlock);
+                  } else {
+                    onStartQuickSprint(focusBlockMinutes);
+                  }
+                }}
+                title={
+                  nextTodayBlock
+                    ? `Load "${nextTodayBlock.title}" into the editor and start a ${nextTodayBlock.durationMinutes}-minute focus timer`
+                    : `Start a ${focusBlockMinutes}-minute focus timer on the current lesson`
                 }
-              }}
-              title={
-                nextTodayBlock
-                  ? `Start scheduled block: ${nextTodayBlock.title} (${nextTodayBlock.durationMinutes}m)`
-                  : `Start ${focusBlockMinutes}m focus sprint`
-              }
-              className="px-2 py-1 text-[11.5px] font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center gap-1 whitespace-nowrap transition-colors"
-            >
-              <Play className="w-3 h-3 fill-current" aria-hidden="true" />
-              <span className="hidden xl:inline">
-                {nextTodayBlock ? 'Start Block' : `${focusBlockMinutes}m Sprint`}
-              </span>
-              <span className="xl:hidden">Focus</span>
-            </button>
+                className="px-2.5 py-1 text-[11.5px] font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center gap-1 whitespace-nowrap transition-colors"
+              >
+                <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                <span>
+                  {nextTodayBlock
+                    ? `Start Block (${nextTodayBlock.durationMinutes}m)`
+                    : `Start ${focusBlockMinutes}m Timer`}
+                </span>
+              </button>
+            </>
           ) : (
             <button
               type="button"
-              onClick={() => {
-                onApplyMaxVelocityAutopilot();
-                onOpenPlanTab();
-              }}
-              title="Enable 1-click Maximum Mastery Autopilot schedule (120m/day, 7d/wk, Strict Lock-In)"
-              className="px-2 py-1 text-[11.5px] font-semibold text-[#F8D0C0] bg-[#281E1A] hover:bg-[#362620] border border-[#E05A2B]/45 rounded-[4px] flex items-center gap-1 whitespace-nowrap transition-colors"
+              onClick={onOpenPlanTab}
+              aria-pressed={activePaneTab === 'plan'}
+              title="Open the Plan tab to choose a 1-click Fast-Track schedule or customize your own study hours"
+              className={`px-2.5 py-1 text-xs font-medium rounded-[4px] flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                activePaneTab === 'plan'
+                  ? 'bg-[#282221] text-white border border-[#E05A2B]/55'
+                  : 'text-[#D1D5DB] hover:text-white hover:bg-[#252932]'
+              }`}
             >
-              <Zap className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
-              <span>Autopilot</span>
+              <CalendarClock className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+              <span>{activePaneTab === 'plan' ? 'Setting Up Study Plan' : 'Set Up Study Plan →'}</span>
             </button>
           )}
         </div>
@@ -200,7 +202,7 @@ export const TopBar = memo(function TopBar({
         </span>
       </div>
 
-      {/* Right & Center Utility Zone: Verified Progress + Study Mission Command Dock + Notifications + AI Mentor + Rules */}
+      {/* Right Utility Zone: Verified Progress + Study Shortcut + Notifications + AI Mentor + Rules */}
       <div className="flex items-center gap-2 shrink-0 min-w-0">
         <span
           className="hidden md:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
