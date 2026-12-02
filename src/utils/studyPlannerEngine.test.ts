@@ -5,12 +5,22 @@ import { DEFAULT_MASTERY_STATS } from './masteryEngine.ts';
 import {
   buildDefaultPlannerState,
   buildDefaultStudyPlanConfig,
+  buildMaxVelocityNotificationPrefs,
+  buildMaxVelocityStudyPlanConfig,
   computePlannerMetrics,
   evaluateStrictLockInNavigation,
   exportStudyPlanToIcs,
+  exportStudyPlanToJson,
+  exportStudyPlanToMarkdown,
   generateAdaptiveStudyPlan,
   rebalanceOverdueBlocks,
 } from './studyPlannerEngine.ts';
+import {
+  buildGoogleCalendarEventPayload,
+  buildGoogleCalendarSyncPreview,
+  planGoogleCalendarSyncDiff,
+  RBW_CALENDAR_SOURCE_TAG,
+} from './googleCalendarSync.ts';
 import {
   evaluateScheduledNudges,
   isWithinQuietHours,
@@ -353,3 +363,137 @@ test('notificationEngine handles overnight quiet hours, mute gating, and dedupli
   });
   assert.equal(secondPass.length, 0);
 });
+
+test('buildMaxVelocityStudyPlanConfig and open-format Markdown/JSON exporters produce complete zero-config schedules', () => {
+  const todayKey = '2026-12-01';
+  const cfg = buildMaxVelocityStudyPlanConfig(todayKey);
+  const prefs = buildMaxVelocityNotificationPrefs();
+
+  assert.equal(cfg.dailyMinutes, 120);
+  assert.equal(cfg.enforcementMode, 'strict');
+  assert.deepEqual(cfg.studyDays, [0, 1, 2, 3, 4, 5, 6]);
+  assert.equal(cfg.includeSpacedReviews, true);
+  assert.equal(prefs.quietHoursEnabled, true);
+  assert.equal(prefs.inAppToasts, true);
+
+  const plan = generateAdaptiveStudyPlan({
+    config: cfg,
+    lessons: DEFAULT_LESSONS,
+    completedLessons: [],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    todayKey,
+  });
+  const metrics = computePlannerMetrics({
+    blocks: plan.blocks,
+    sessionLogs: [],
+    todayKey,
+  });
+
+  const md = exportStudyPlanToMarkdown(plan.blocks, cfg, metrics);
+  assert.ok(md.includes('# Rust Mastery Study Plan'));
+  assert.ok(md.includes('120 min/day'));
+  assert.ok(md.includes('Strict Lock-In'));
+  assert.ok(md.includes('- [ ] **'));
+
+  const json = exportStudyPlanToJson(plan.blocks, cfg, metrics);
+  const parsed = JSON.parse(json) as { schemaVersion: number; source: string; blocks: unknown[] };
+  assert.equal(parsed.schemaVersion, 1);
+  assert.equal(parsed.source, 'rust-beginner-workbench');
+  assert.equal(parsed.blocks.length, plan.blocks.length);
+});
+
+test('googleCalendarSync builds RFC 3339 payloads with reminders and performs idempotent diffs without touching non-workbench events', () => {
+  const blocks = [
+    {
+      id: 'blk-done',
+      date: '2026-12-01',
+      startTime: '19:00',
+      durationMinutes: 30,
+      kind: 'lesson-tasks' as const,
+      lessonId: 1,
+      title: 'Lesson 1 Tasks',
+      subtitle: '3 rustc tasks',
+      status: 'completed' as const,
+    },
+    {
+      id: 'blk-update',
+      date: '2026-12-02',
+      startTime: '19:00',
+      durationMinutes: 30,
+      kind: 'mastery-gate' as const,
+      lessonId: 1,
+      title: 'Lesson 1 Mastery Gate',
+      subtitle: 'Predict + drill',
+      status: 'scheduled' as const,
+    },
+    {
+      id: 'blk-new',
+      date: '2026-12-03',
+      startTime: '19:00',
+      durationMinutes: 30,
+      kind: 'lesson-tasks' as const,
+      lessonId: 2,
+      title: 'Lesson 2 Tasks',
+      subtitle: '3 rustc tasks',
+      status: 'scheduled' as const,
+    },
+  ];
+
+  const payload = buildGoogleCalendarEventPayload(blocks[1], 'America/Los_Angeles');
+  assert.equal(payload.summary, '[Rust Mastery] Lesson 1 Mastery Gate');
+  assert.equal(payload.start.timeZone, 'America/Los_Angeles');
+  assert.match(payload.start.dateTime, /^2026-12-02T19:00:00[+-]\d{2}:\d{2}$/);
+  assert.match(payload.end.dateTime, /^2026-12-02T19:30:00[+-]\d{2}:\d{2}$/);
+  assert.deepEqual(payload.reminders.overrides, [
+    { method: 'popup', minutes: 10 },
+    { method: 'popup', minutes: 1 },
+  ]);
+  assert.equal(payload.extendedProperties.private.rbwSource, RBW_CALENDAR_SOURCE_TAG);
+
+  const existingEvents = [
+    {
+      id: 'gcal-personal',
+      summary: 'Dentist Appointment',
+    },
+    {
+      id: 'gcal-stale-done',
+      summary: '[Rust Mastery] Lesson 1 Tasks',
+      extendedProperties: {
+        private: { rbwSource: RBW_CALENDAR_SOURCE_TAG, rbwBlockId: 'blk-done' },
+      },
+    },
+    {
+      id: 'gcal-existing-update',
+      summary: '[Rust Mastery] Lesson 1 Mastery Gate',
+      extendedProperties: {
+        private: { rbwSource: RBW_CALENDAR_SOURCE_TAG, rbwBlockId: 'blk-update' },
+      },
+    },
+  ];
+
+  const diff = planGoogleCalendarSyncDiff({
+    blocks,
+    existingEvents,
+    timeZone: 'America/Los_Angeles',
+  });
+  assert.equal(diff.toCreate.length, 1);
+  assert.equal(diff.toCreate[0].block.id, 'blk-new');
+  assert.equal(diff.toUpdate.length, 1);
+  assert.equal(diff.toUpdate[0].eventId, 'gcal-existing-update');
+  assert.equal(diff.toDelete.length, 1);
+  assert.equal(diff.toDelete[0].id, 'gcal-stale-done');
+  assert.equal(
+    diff.toDelete.some((e) => e.id === 'gcal-personal'),
+    false,
+    'Non-workbench calendar events must never be deleted'
+  );
+
+  const preview = buildGoogleCalendarSyncPreview(blocks);
+  assert.equal(preview.pendingCount, 2);
+  assert.equal(preview.firstDate, '2026-12-02');
+  assert.equal(preview.lastDate, '2026-12-03');
+  assert.equal(preview.totalMinutes, 60);
+});
+

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, CalendarCheck2, Shield, Sparkles } from 'lucide-react';
+import { Bell, CalendarCheck2, Shield, Sparkles, Zap } from 'lucide-react';
 import type {
   EnforcementMode,
   NotificationPreferences,
@@ -12,6 +12,7 @@ interface PlanCuratorFormProps {
   notificationPrefs: NotificationPreferences;
   browserPermission: NotificationPermission | 'unsupported';
   todayKey: string;
+  onApplyMaxVelocityAutopilot: () => void;
   onSavePlan: (nextConfig: StudyPlanConfig) => void;
   onUpdateNotificationPrefs: (patch: Partial<NotificationPreferences>) => void;
   onRequestBrowserPermission: () => Promise<NotificationPermission | 'unsupported'>;
@@ -67,6 +68,7 @@ export function PlanCuratorForm({
   notificationPrefs,
   browserPermission,
   todayKey,
+  onApplyMaxVelocityAutopilot,
   onSavePlan,
   onUpdateNotificationPrefs,
   onRequestBrowserPermission,
@@ -90,7 +92,30 @@ export function PlanCuratorForm({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* One-Click Zero-Config Autopilot Banner */}
+      <section className="p-3.5 rounded-md bg-[#201A18] border border-[#E05A2B]/45 flex items-center justify-between gap-3 flex-wrap">
+        <div className="space-y-0.5 min-w-0">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F5F7FA]">
+            <Zap className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
+            <span>Maximum Mastery Autopilot (Pre-Applied)</span>
+          </div>
+          <p className="text-[11.5px] text-[#C4C9D4]">
+            120m/day · 7 days/week · 30m sprints / 5m breaks · Strict Lock-In · 1d/3d/7d spaced
+            reviews · 23:00–07:00 quiet hours.
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="apply-max-autopilot-setup-btn"
+          onClick={onApplyMaxVelocityAutopilot}
+          className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0"
+        >
+          <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>Apply Max Plan Now</span>
+        </button>
+      </section>
+
       {/* Section 1: Schedule & Velocity */}
       <form
         onSubmit={(e) => {

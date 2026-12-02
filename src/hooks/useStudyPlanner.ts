@@ -10,15 +10,28 @@ import {
 import {
   buildDefaultPlannerState,
   buildIdleTimerState,
+  buildMaxVelocityNotificationPrefs,
+  buildMaxVelocityStudyPlanConfig,
   computePlannerMetrics,
   evaluateStrictLockInNavigation,
   exportStudyPlanToIcs,
+  exportStudyPlanToJson,
+  exportStudyPlanToMarkdown,
   formatSecondsClock,
   generateAdaptiveStudyPlan,
   markOverdueBlocks,
   rebalanceOverdueBlocks,
   toLocalDateKey,
 } from '../utils/studyPlannerEngine';
+import {
+  initGoogleCalendarAuth,
+  removeSyncedStudyPlanFromGoogleCalendar,
+  signInWithGoogleCalendar,
+  signOutGoogleCalendar,
+  syncStudyPlanToGoogleCalendar,
+  type GoogleCalendarSyncResult,
+  type GoogleCalendarUserSummary,
+} from '../utils/googleCalendarClient';
 import type {
   LockInGuardViolation,
   MasteryStats,
@@ -38,14 +51,68 @@ const BASE_DOCUMENT_TITLE = 'Rust Beginner Workbench';
 const MAX_NOTIFICATIONS = 40;
 const MAX_SESSION_LOGS = 120;
 
-function loadStoredPlannerState(): PlannerState {
+function buildAutopilotInitialState(params: UseStudyPlannerParams): PlannerState {
+  const nowMs = Date.now();
+  const today = toLocalDateKey(new Date(nowMs));
+  const maxConfig = buildMaxVelocityStudyPlanConfig(today);
+  const maxPrefs = buildMaxVelocityNotificationPrefs();
+  const { blocks, effectiveDailyMinutes } = generateAdaptiveStudyPlan({
+    config: maxConfig,
+    lessons: DEFAULT_LESSONS,
+    completedLessons: params.completedLessons,
+    completedTaskIds: params.completedTaskIds,
+    staleTaskIds: params.staleTaskIds,
+    masteryStats: params.masteryStats,
+    todayKey: today,
+  });
+  const resolvedConfig: StudyPlanConfig = {
+    ...maxConfig,
+    dailyMinutes: effectiveDailyMinutes,
+  };
+  const pendingCount = blocks.filter((b) => b.status !== 'completed').length;
+  const finishDate = blocks[blocks.length - 1]?.date ?? today;
+
+  const welcomeNotification = createPlannerNotification({
+    category: 'schedule',
+    severity: 'success',
+    title: 'Maximum Mastery Autopilot ready',
+    message: `Pre-configured ${pendingCount} blocks at ${effectiveDailyMinutes}m/day (7d/wk, Strict Lock-In) targeting mastery by ${finishDate}. Sync to Google Calendar or start Block 1 anytime.`,
+    dedupeKey: 'autopilot-init',
+    nowMs,
+    action: {
+      label: 'Open Plan',
+      kind: 'open-plan',
+    },
+  });
+
+  return {
+    isConfigured: true,
+    createdAt: nowMs,
+    updatedAt: nowMs,
+    config: resolvedConfig,
+    blocks,
+    sessionLogs: [],
+    timer: {
+      ...buildIdleTimerState(null),
+      plannedSeconds: resolvedConfig.focusBlockMinutes * 60,
+      remainingSeconds: resolvedConfig.focusBlockMinutes * 60,
+    },
+    notificationPrefs: maxPrefs,
+    notifications: [welcomeNotification],
+    emittedDedupeKeys: { 'autopilot-init': nowMs },
+  };
+}
+
+function loadStoredPlannerState(params: UseStudyPlannerParams): PlannerState {
   const fallback = buildDefaultPlannerState();
-  if (typeof window === 'undefined' || !window.localStorage) return fallback;
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return buildAutopilotInitialState(params);
+  }
   try {
     const raw = window.localStorage.getItem(PLANNER_STORAGE_KEY);
-    if (!raw) return fallback;
+    if (!raw) return buildAutopilotInitialState(params);
     const parsed = JSON.parse(raw) as Partial<PlannerState>;
-    if (!parsed || typeof parsed !== 'object') return fallback;
+    if (!parsed || typeof parsed !== 'object') return buildAutopilotInitialState(params);
     const merged: PlannerState = {
       ...fallback,
       ...parsed,
@@ -75,7 +142,7 @@ function loadStoredPlannerState(): PlannerState {
     }
     return merged;
   } catch {
-    return fallback;
+    return buildAutopilotInitialState(params);
   }
 }
 
@@ -86,13 +153,19 @@ export interface UseStudyPlannerParams {
   masteryStats: MasteryStats;
 }
 
+export interface GoogleCalendarSyncMeta extends GoogleCalendarSyncResult {
+  syncedAt: number;
+}
+
 export function useStudyPlanner({
   completedLessons,
   completedTaskIds,
   staleTaskIds,
   masteryStats,
 }: UseStudyPlannerParams) {
-  const [state, setState] = useState<PlannerState>(() => loadStoredPlannerState());
+  const [state, setState] = useState<PlannerState>(() =>
+    loadStoredPlannerState({ completedLessons, completedTaskIds, staleTaskIds, masteryStats })
+  );
   const [activeToasts, setActiveToasts] = useState<PlannerNotification[]>([]);
   const [lockInViolation, setLockInViolation] = useState<LockInGuardViolation | null>(null);
   const [browserPermission, setBrowserPermission] = useState<NotificationPermission | 'unsupported'>(
@@ -101,6 +174,14 @@ export function useStudyPlanner({
       return window.Notification.permission;
     }
   );
+  const [googleCalendarUser, setGoogleCalendarUser] = useState<GoogleCalendarUserSummary | null>(
+    null
+  );
+  const [isGoogleCalendarConnected, setIsGoogleCalendarConnected] = useState<boolean>(false);
+  const [isGoogleCalendarBusy, setIsGoogleCalendarBusy] = useState<boolean>(false);
+  const [googleCalendarError, setGoogleCalendarError] = useState<string | null>(null);
+  const [googleCalendarLastSync, setGoogleCalendarLastSync] =
+    useState<GoogleCalendarSyncMeta | null>(null);
 
   const lastActivityMsRef = useRef<number>(Date.now());
   const toastTimersRef = useRef<Map<string, number>>(new Map());
@@ -138,6 +219,20 @@ export function useStudyPlanner({
       timers.forEach((id) => window.clearTimeout(id));
       timers.clear();
     };
+  }, []);
+
+  // Keep Firebase Auth / Google Calendar session state synced (token lives in memory only)
+  useEffect(() => {
+    return initGoogleCalendarAuth(
+      (user) => {
+        setGoogleCalendarUser(user);
+        setIsGoogleCalendarConnected(true);
+      },
+      () => {
+        setGoogleCalendarUser(null);
+        setIsGoogleCalendarConnected(false);
+      }
+    );
   }, []);
 
   const dismissToast = useCallback((id: string) => {
@@ -872,33 +967,187 @@ export function useStudyPlanner({
     });
   }, [pushNotification]);
 
-  const downloadIcsCalendar = useCallback(() => {
-    const ics = exportStudyPlanToIcs(stateRef.current.blocks);
-    if (typeof document === 'undefined' || typeof URL === 'undefined') return ics;
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const applyMaxVelocityAutopilot = useCallback(() => {
+    const today = toLocalDateKey(new Date());
+    const maxConfig = buildMaxVelocityStudyPlanConfig(today);
+    const maxPrefs = buildMaxVelocityNotificationPrefs();
+    setState((prev) => ({
+      ...prev,
+      notificationPrefs: {
+        ...maxPrefs,
+        browserNotifications: prev.notificationPrefs.browserNotifications,
+      },
+    }));
+    createOrUpdatePlan(maxConfig);
+  }, [createOrUpdatePlan]);
+
+  const triggerTextDownload = useCallback((content: string, filename: string, mime: string) => {
+    if (typeof document === 'undefined' || typeof URL === 'undefined') return;
+    const blob = new Blob([content], { type: mime });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `rust-mastery-plan-${toLocalDateKey(new Date())}.ics`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }, []);
 
+  const downloadIcsCalendar = useCallback(() => {
+    const ics = exportStudyPlanToIcs(stateRef.current.blocks);
+    triggerTextDownload(
+      ics,
+      `rust-mastery-plan-${toLocalDateKey(new Date())}.ics`,
+      'text/calendar;charset=utf-8'
+    );
     pushNotification({
       category: 'schedule',
       severity: 'success',
       title: 'Calendar file exported (.ics)',
-      message: 'Import into Apple Calendar, Google Calendar, or Outlook for 10-minute session reminders.',
+      message:
+        'Import into Apple Calendar, Thunderbird, Nextcloud, Outlook, or Google Calendar for 10-minute session reminders.',
     });
     return ics;
+  }, [pushNotification, triggerTextDownload]);
+
+  const downloadMarkdownChecklist = useCallback(() => {
+    const today = toLocalDateKey(new Date());
+    const current = stateRef.current;
+    const currentMetrics = computePlannerMetrics({
+      blocks: current.blocks,
+      sessionLogs: current.sessionLogs,
+      todayKey: today,
+    });
+    const md = exportStudyPlanToMarkdown(current.blocks, current.config, currentMetrics);
+    triggerTextDownload(md, `rust-mastery-checklist-${today}.md`, 'text/markdown;charset=utf-8');
+    pushNotification({
+      category: 'schedule',
+      severity: 'success',
+      title: 'Markdown checklist exported (.md)',
+      message: 'Ready for Obsidian, Logseq, Notion, or any open-source Markdown notes app.',
+    });
+    return md;
+  }, [pushNotification, triggerTextDownload]);
+
+  const downloadJsonSchedule = useCallback(() => {
+    const today = toLocalDateKey(new Date());
+    const current = stateRef.current;
+    const currentMetrics = computePlannerMetrics({
+      blocks: current.blocks,
+      sessionLogs: current.sessionLogs,
+      todayKey: today,
+    });
+    const json = exportStudyPlanToJson(current.blocks, current.config, currentMetrics);
+    triggerTextDownload(json, `rust-mastery-plan-${today}.json`, 'application/json;charset=utf-8');
+    pushNotification({
+      category: 'schedule',
+      severity: 'success',
+      title: 'Open JSON schedule exported (.json)',
+      message: 'Structured schedule snapshot saved for scripts or external calendar automation.',
+    });
+    return json;
+  }, [pushNotification, triggerTextDownload]);
+
+  const connectGoogleCalendar = useCallback(async () => {
+    setIsGoogleCalendarBusy(true);
+    setGoogleCalendarError(null);
+    try {
+      const result = await signInWithGoogleCalendar();
+      setGoogleCalendarUser(result.user);
+      setIsGoogleCalendarConnected(true);
+      pushNotification({
+        category: 'schedule',
+        severity: 'success',
+        title: 'Google Calendar connected',
+        message: `Signed in as ${result.user.email ?? 'your Google account'}. Review & confirm to sync your study blocks.`,
+      });
+      return true;
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Google sign-in was cancelled or blocked by popup settings.';
+      setGoogleCalendarError(msg);
+      return false;
+    } finally {
+      setIsGoogleCalendarBusy(false);
+    }
+  }, [pushNotification]);
+
+  const disconnectGoogleCalendar = useCallback(async () => {
+    setIsGoogleCalendarBusy(true);
+    setGoogleCalendarError(null);
+    try {
+      await signOutGoogleCalendar();
+      setGoogleCalendarUser(null);
+      setIsGoogleCalendarConnected(false);
+    } finally {
+      setIsGoogleCalendarBusy(false);
+    }
+  }, []);
+
+  const syncToGoogleCalendar = useCallback(async () => {
+    setIsGoogleCalendarBusy(true);
+    setGoogleCalendarError(null);
+    try {
+      const res = await syncStudyPlanToGoogleCalendar(stateRef.current.blocks);
+      setGoogleCalendarLastSync({ ...res, syncedAt: Date.now() });
+      pushNotification({
+        category: 'schedule',
+        severity: 'success',
+        title: 'Synced to Google Calendar',
+        message: `Synced ${res.totalActive} Rust study blocks (${res.created} added, ${res.updated} updated, ${res.deleted} cleaned up) with 10m & 1m reminders.`,
+      });
+      return res;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Could not sync events to Google Calendar.';
+      setGoogleCalendarError(msg);
+      if (/expired|Sign in/i.test(msg)) {
+        setIsGoogleCalendarConnected(false);
+      }
+      return null;
+    } finally {
+      setIsGoogleCalendarBusy(false);
+    }
+  }, [pushNotification]);
+
+  const removeSyncedGoogleCalendarEvents = useCallback(async () => {
+    setIsGoogleCalendarBusy(true);
+    setGoogleCalendarError(null);
+    try {
+      const res = await removeSyncedStudyPlanFromGoogleCalendar();
+      setGoogleCalendarLastSync(null);
+      pushNotification({
+        category: 'schedule',
+        severity: 'info',
+        title: 'Removed synced Google Calendar events',
+        message: `Removed ${res.deleted} Rust Mastery study ${res.deleted === 1 ? 'event' : 'events'} from your primary calendar.`,
+      });
+      return res;
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Could not remove synced Google Calendar events.';
+      setGoogleCalendarError(msg);
+      if (/expired|Sign in/i.test(msg)) {
+        setIsGoogleCalendarConnected(false);
+      }
+      return null;
+    } finally {
+      setIsGoogleCalendarBusy(false);
+    }
   }, [pushNotification]);
 
   const resetPlanner = useCallback(() => {
-    setState(buildDefaultPlannerState());
+    setState(
+      buildAutopilotInitialState({
+        completedLessons: [],
+        completedTaskIds: [],
+        staleTaskIds: [],
+        masteryStats,
+      })
+    );
     setActiveToasts([]);
     setLockInViolation(null);
-  }, []);
+  }, [masteryStats]);
 
   return {
     state,
@@ -908,7 +1157,13 @@ export function useStudyPlanner({
     activeToasts,
     lockInViolation,
     browserPermission,
+    googleCalendarUser,
+    isGoogleCalendarConnected,
+    isGoogleCalendarBusy,
+    googleCalendarError,
+    googleCalendarLastSync,
     createOrUpdatePlan,
+    applyMaxVelocityAutopilot,
     rebalanceOverdue,
     startFocusBlock,
     pauseTimer,
@@ -927,6 +1182,12 @@ export function useStudyPlanner({
     requestBrowserNotificationPermission,
     sendTestNotification,
     downloadIcsCalendar,
+    downloadMarkdownChecklist,
+    downloadJsonSchedule,
+    connectGoogleCalendar,
+    disconnectGoogleCalendar,
+    syncToGoogleCalendar,
+    removeSyncedGoogleCalendarEvents,
     resetPlanner,
   };
 }

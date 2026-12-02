@@ -84,6 +84,28 @@ export function buildDefaultStudyPlanConfig(todayKey: string = toLocalDateKey(ne
   };
 }
 
+/**
+ * Zero-config Maximum Mastery Autopilot profile:
+ * 120 min/day across all 7 days, 30m deep focus sprints with 5m breaks,
+ * Strict Lock-In enforcement, and automatic 1d/3d/7d spaced-repetition reviews.
+ */
+export function buildMaxVelocityStudyPlanConfig(
+  todayKey: string = toLocalDateKey(new Date())
+): StudyPlanConfig {
+  return {
+    goalMode: 'daily-budget',
+    dailyMinutes: 120,
+    targetFinishDate: addDaysToDateKey(todayKey, 10),
+    studyDays: [0, 1, 2, 3, 4, 5, 6],
+    preferredStartTime: '19:00',
+    focusBlockMinutes: 30,
+    breakMinutes: 5,
+    enforcementMode: 'strict',
+    includeSpacedReviews: true,
+    pacePreset: 'intensive',
+  };
+}
+
 export function buildDefaultNotificationPrefs(): NotificationPreferences {
   return {
     inAppToasts: true,
@@ -94,6 +116,20 @@ export function buildDefaultNotificationPrefs(): NotificationPreferences {
     quietHoursEnabled: false,
     quietHoursStart: '22:30',
     quietHoursEnd: '07:30',
+    mutedUntilMs: null,
+  };
+}
+
+export function buildMaxVelocityNotificationPrefs(): NotificationPreferences {
+  return {
+    inAppToasts: true,
+    soundChimes: true,
+    browserNotifications: false,
+    tabTitleTimer: true,
+    idleReminderMinutes: 4,
+    quietHoursEnabled: true,
+    quietHoursStart: '23:00',
+    quietHoursEnd: '07:00',
     mutedUntilMs: null,
   };
 }
@@ -729,3 +765,71 @@ export function exportStudyPlanToIcs(
   lines.push('END:VCALENDAR');
   return `${lines.join('\r\n')}\r\n`;
 }
+
+/**
+ * Generates an open-format Markdown checklist compatible with Obsidian, Logseq,
+ * Notion, GitHub Issues, or any plain-text task manager.
+ */
+export function exportStudyPlanToMarkdown(
+  blocks: readonly ScheduledStudyBlock[],
+  config: StudyPlanConfig,
+  metrics: PlannerMetrics
+): string {
+  const byDate = new Map<string, ScheduledStudyBlock[]>();
+  const sorted = [...blocks].sort((a, b) =>
+    `${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`)
+  );
+  for (const blk of sorted) {
+    const list = byDate.get(blk.date) ?? [];
+    list.push(blk);
+    byDate.set(blk.date, list);
+  }
+
+  const lines: string[] = [
+    '# Rust Mastery Study Plan',
+    '',
+    `- **Daily Budget:** ${config.dailyMinutes} min/day (${config.focusBlockMinutes}m focus / ${config.breakMinutes}m break)`,
+    `- **Enforcement:** ${config.enforcementMode === 'strict' ? 'Strict Lock-In' : config.enforcementMode === 'firm' ? 'Firm Accountability' : 'Guided Pace'}`,
+    `- **Projected Finish:** ${metrics.projectedFinishDate ?? 'Unscheduled'}`,
+    `- **Remaining Focus Work:** ${formatMinutesAsDuration(metrics.totalRemainingMinutes)} (${metrics.remainingScheduledBlocks} blocks)`,
+    '',
+  ];
+
+  for (const [dateKey, dayBlocks] of byDate.entries()) {
+    const dayTotal = dayBlocks.reduce((acc, b) => acc + b.durationMinutes, 0);
+    lines.push(`## ${dateKey} (${formatMinutesAsDuration(dayTotal)})`, '');
+    for (const blk of dayBlocks) {
+      const checked = blk.status === 'completed' ? 'x' : ' ';
+      lines.push(
+        `- [${checked}] **${blk.startTime}** (${blk.durationMinutes}m) — ${blk.title} · _${blk.subtitle}_`
+      );
+    }
+    lines.push('');
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
+/**
+ * Generates a clean structured JSON snapshot of the schedule for external
+ * open-source tools, CalDAV bridges, or personal automation scripts.
+ */
+export function exportStudyPlanToJson(
+  blocks: readonly ScheduledStudyBlock[],
+  config: StudyPlanConfig,
+  metrics: PlannerMetrics
+): string {
+  return JSON.stringify(
+    {
+      schemaVersion: 1,
+      source: 'rust-beginner-workbench',
+      exportedAt: new Date().toISOString(),
+      config,
+      metrics,
+      blocks,
+    },
+    null,
+    2
+  );
+}
+

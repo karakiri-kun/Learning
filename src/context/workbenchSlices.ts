@@ -331,7 +331,13 @@ const selectPlannerState = (s: WorkbenchRootState) => ({
   activeLessonId: s.progress.activeLesson.id,
   activeLessonLabel: s.progress.activeLesson.shortLabel,
   browserPermission: s.planner.browserPermission,
+  googleCalendarUser: s.planner.googleCalendarUser,
+  isGoogleCalendarConnected: s.planner.isGoogleCalendarConnected,
+  isGoogleCalendarBusy: s.planner.isGoogleCalendarBusy,
+  googleCalendarError: s.planner.googleCalendarError,
+  googleCalendarLastSync: s.planner.googleCalendarLastSync,
   onSavePlan: s.planner.createOrUpdatePlan,
+  onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
   onRebalanceOverdue: s.planner.rebalanceOverdue,
   onLaunchBlock: s.handleLaunchPlannedBlock,
   onStartQuickSprint: s.handleStartQuickSprint,
@@ -345,6 +351,12 @@ const selectPlannerState = (s: WorkbenchRootState) => ({
   onRequestBrowserPermission: s.planner.requestBrowserNotificationPermission,
   onSendTestNotification: s.planner.sendTestNotification,
   onExportIcs: s.planner.downloadIcsCalendar,
+  onExportMarkdown: s.planner.downloadMarkdownChecklist,
+  onExportJson: s.planner.downloadJsonSchedule,
+  onConnectGoogleCalendar: s.planner.connectGoogleCalendar,
+  onDisconnectGoogleCalendar: s.planner.disconnectGoogleCalendar,
+  onSyncGoogleCalendar: s.planner.syncToGoogleCalendar,
+  onRemoveSyncedGoogleCalendar: s.planner.removeSyncedGoogleCalendarEvents,
 });
 
 const selectPlannerTopBarState = (s: WorkbenchRootState) => ({

@@ -17,7 +17,13 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
     activeLessonId,
     activeLessonLabel,
     browserPermission,
+    googleCalendarUser,
+    isGoogleCalendarConnected,
+    isGoogleCalendarBusy,
+    googleCalendarError,
+    googleCalendarLastSync,
     onSavePlan,
+    onApplyMaxVelocityAutopilot,
     onRebalanceOverdue,
     onLaunchBlock,
     onStartQuickSprint,
@@ -31,6 +37,12 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
     onRequestBrowserPermission,
     onSendTestNotification,
     onExportIcs,
+    onExportMarkdown,
+    onExportJson,
+    onConnectGoogleCalendar,
+    onDisconnectGoogleCalendar,
+    onSyncGoogleCalendar,
+    onRemoveSyncedGoogleCalendar,
   } = usePlannerState();
 
   const [subTab, setSubTab] = useState<PlannerSubTab>('today');
@@ -43,8 +55,8 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           Mastery Planner &amp; Focus Timer
         </h2>
         <p className="text-xs text-[#9CA3AF] leading-relaxed">
-          Curate your shortest-path Rust schedule, lock into timed focus blocks, and stay on pace
-          with automated spaced-repetition reviews and built-in alerts.
+          Pre-loaded with Maximum Mastery Autopilot (120m/day · 7d/wk · Strict Lock-In). Launch
+          your next sprint immediately or sync straight to Google Calendar and open-format tools.
         </p>
       </div>
 
@@ -116,6 +128,19 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           timer={state.timer}
           activeLessonId={activeLessonId}
           activeLessonLabel={activeLessonLabel}
+          googleCalendarUser={googleCalendarUser}
+          isGoogleCalendarConnected={isGoogleCalendarConnected}
+          isGoogleCalendarBusy={isGoogleCalendarBusy}
+          googleCalendarError={googleCalendarError}
+          googleCalendarLastSync={googleCalendarLastSync}
+          onConnectGoogleCalendar={onConnectGoogleCalendar}
+          onDisconnectGoogleCalendar={onDisconnectGoogleCalendar}
+          onSyncGoogleCalendar={onSyncGoogleCalendar}
+          onRemoveSyncedGoogleCalendar={onRemoveSyncedGoogleCalendar}
+          onApplyMaxVelocityAutopilot={onApplyMaxVelocityAutopilot}
+          onExportIcs={onExportIcs}
+          onExportMarkdown={onExportMarkdown}
+          onExportJson={onExportJson}
           onLaunchBlock={onLaunchBlock}
           onStartQuickSprint={onStartQuickSprint}
           onPauseTimer={onPauseTimer}
@@ -134,9 +159,20 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
         <PlannerCalendarPanel
           blocks={blocks}
           todayKey={metrics.todayKey}
+          googleCalendarUser={googleCalendarUser}
+          isGoogleCalendarConnected={isGoogleCalendarConnected}
+          isGoogleCalendarBusy={isGoogleCalendarBusy}
+          googleCalendarError={googleCalendarError}
+          googleCalendarLastSync={googleCalendarLastSync}
+          onConnectGoogleCalendar={onConnectGoogleCalendar}
+          onDisconnectGoogleCalendar={onDisconnectGoogleCalendar}
+          onSyncGoogleCalendar={onSyncGoogleCalendar}
+          onRemoveSyncedGoogleCalendar={onRemoveSyncedGoogleCalendar}
           onLaunchBlock={onLaunchBlock}
           onToggleBlockComplete={onToggleBlockComplete}
           onExportIcs={onExportIcs}
+          onExportMarkdown={onExportMarkdown}
+          onExportJson={onExportJson}
         />
       )}
 
@@ -146,6 +182,10 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           notificationPrefs={state.notificationPrefs}
           browserPermission={browserPermission}
           todayKey={metrics.todayKey}
+          onApplyMaxVelocityAutopilot={() => {
+            onApplyMaxVelocityAutopilot();
+            setSubTab('today');
+          }}
           onSavePlan={(nextCfg) => {
             onSavePlan(nextCfg);
             setSubTab('today');

@@ -5,23 +5,30 @@ import {
   CheckCircle2,
   Circle,
   Coffee,
+  Download,
+  FileJson,
+  FileText,
   Lock,
   Pause,
   Play,
   RefreshCw,
   Square,
   Timer,
+  Zap,
 } from 'lucide-react';
 import {
   formatMinutesAsDuration,
   formatSecondsClock,
 } from '../../utils/studyPlannerEngine';
+import type { GoogleCalendarSyncMeta } from '../../hooks/useStudyPlanner';
+import type { GoogleCalendarUserSummary } from '../../utils/googleCalendarClient';
 import type {
   FocusTimerState,
   PlannerMetrics,
   ScheduledStudyBlock,
   StudyPlanConfig,
 } from '../../types/workbench';
+import { GoogleCalendarSyncCard } from './GoogleCalendarSyncCard';
 
 interface TodayFocusPanelProps {
   isConfigured: boolean;
@@ -31,6 +38,19 @@ interface TodayFocusPanelProps {
   timer: FocusTimerState;
   activeLessonId: number;
   activeLessonLabel: string;
+  googleCalendarUser: GoogleCalendarUserSummary | null;
+  isGoogleCalendarConnected: boolean;
+  isGoogleCalendarBusy: boolean;
+  googleCalendarError: string | null;
+  googleCalendarLastSync: GoogleCalendarSyncMeta | null;
+  onConnectGoogleCalendar: () => Promise<boolean>;
+  onDisconnectGoogleCalendar: () => Promise<void>;
+  onSyncGoogleCalendar: () => Promise<unknown>;
+  onRemoveSyncedGoogleCalendar: () => Promise<unknown>;
+  onApplyMaxVelocityAutopilot: () => void;
+  onExportIcs: () => void;
+  onExportMarkdown: () => void;
+  onExportJson: () => void;
   onLaunchBlock: (block: ScheduledStudyBlock) => void;
   onStartQuickSprint: (minutes: number) => void;
   onPauseTimer: () => void;
@@ -44,7 +64,7 @@ interface TodayFocusPanelProps {
   onOpenCalendar: () => void;
 }
 
-const QUICK_SPRINT_OPTIONS = [15, 25, 45] as const;
+const QUICK_SPRINT_OPTIONS = [15, 25, 30, 45] as const;
 
 export function TodayFocusPanel({
   isConfigured,
@@ -54,6 +74,19 @@ export function TodayFocusPanel({
   timer,
   activeLessonId,
   activeLessonLabel,
+  googleCalendarUser,
+  isGoogleCalendarConnected,
+  isGoogleCalendarBusy,
+  googleCalendarError,
+  googleCalendarLastSync,
+  onConnectGoogleCalendar,
+  onDisconnectGoogleCalendar,
+  onSyncGoogleCalendar,
+  onRemoveSyncedGoogleCalendar,
+  onApplyMaxVelocityAutopilot,
+  onExportIcs,
+  onExportMarkdown,
+  onExportJson,
   onLaunchBlock,
   onStartQuickSprint,
   onPauseTimer,
@@ -210,6 +243,71 @@ export function TodayFocusPanel({
           </div>
         </div>
       </section>
+
+      {/* Google Calendar Direct Sync + Open-Format Quick Exports */}
+      <div className="space-y-2.5">
+        <GoogleCalendarSyncCard
+          blocks={blocks}
+          user={googleCalendarUser}
+          isConnected={isGoogleCalendarConnected}
+          isBusy={isGoogleCalendarBusy}
+          error={googleCalendarError}
+          lastSync={googleCalendarLastSync}
+          onConnect={onConnectGoogleCalendar}
+          onDisconnect={onDisconnectGoogleCalendar}
+          onSync={onSyncGoogleCalendar}
+          onRemoveSynced={onRemoveSyncedGoogleCalendar}
+        />
+
+        <div className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-md bg-[#14161B] border border-[#242832]">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              data-testid="today-export-ics-btn"
+              disabled={blocks.length === 0}
+              onClick={onExportIcs}
+              title="Open-standard RFC 5545 calendar file for Thunderbird, Nextcloud, Apple Calendar, or Outlook"
+              className="px-2.5 py-1 text-[11.5px] font-medium text-[#D1D5DB] hover:text-white bg-[#1D2028] hover:bg-[#272B36] disabled:opacity-45 border border-[#2E3340] rounded-[4px] flex items-center gap-1 whitespace-nowrap"
+            >
+              <Download className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              <span>.ics (Open Cal)</span>
+            </button>
+            <button
+              type="button"
+              data-testid="today-export-md-btn"
+              disabled={blocks.length === 0}
+              onClick={onExportMarkdown}
+              title="Open-format Markdown checklist for Obsidian, Logseq, Notion, or GitHub"
+              className="px-2.5 py-1 text-[11.5px] font-medium text-[#D1D5DB] hover:text-white bg-[#1D2028] hover:bg-[#272B36] disabled:opacity-45 border border-[#2E3340] rounded-[4px] flex items-center gap-1 whitespace-nowrap"
+            >
+              <FileText className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              <span>.md (Obsidian)</span>
+            </button>
+            <button
+              type="button"
+              data-testid="today-export-json-btn"
+              disabled={blocks.length === 0}
+              onClick={onExportJson}
+              title="Structured open JSON schedule snapshot"
+              className="px-2.5 py-1 text-[11.5px] font-medium text-[#D1D5DB] hover:text-white bg-[#1D2028] hover:bg-[#272B36] disabled:opacity-45 border border-[#2E3340] rounded-[4px] flex items-center gap-1 whitespace-nowrap"
+            >
+              <FileJson className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              <span>.json</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            data-testid="autopilot-max-pace-btn"
+            onClick={onApplyMaxVelocityAutopilot}
+            title="Re-pack all remaining lessons & weak skills into the 120m/day, 7d/wk Strict Lock-In maximum mastery schedule"
+            className="px-2.5 py-1 text-[11.5px] font-medium text-[#F38C63] hover:text-white bg-[#261E1C] hover:bg-[#332420] border border-[#E05A2B]/40 rounded-[4px] flex items-center gap-1 whitespace-nowrap shrink-0"
+          >
+            <Zap className="w-3 h-3" aria-hidden="true" />
+            <span>Max Pace Autopilot</span>
+          </button>
+        </div>
+      </div>
 
       {/* Primary Focus Timer Stage */}
       <section

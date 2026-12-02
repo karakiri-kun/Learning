@@ -5,6 +5,8 @@ import {
   ChevronRight,
   Circle,
   Download,
+  FileJson,
+  FileText,
   Play,
 } from 'lucide-react';
 import {
@@ -12,14 +14,28 @@ import {
   parseLocalDateKey,
   toLocalDateKey,
 } from '../../utils/studyPlannerEngine';
+import type { GoogleCalendarSyncMeta } from '../../hooks/useStudyPlanner';
+import type { GoogleCalendarUserSummary } from '../../utils/googleCalendarClient';
 import type { ScheduledStudyBlock } from '../../types/workbench';
+import { GoogleCalendarSyncCard } from './GoogleCalendarSyncCard';
 
 interface PlannerCalendarPanelProps {
   blocks: ScheduledStudyBlock[];
   todayKey: string;
+  googleCalendarUser: GoogleCalendarUserSummary | null;
+  isGoogleCalendarConnected: boolean;
+  isGoogleCalendarBusy: boolean;
+  googleCalendarError: string | null;
+  googleCalendarLastSync: GoogleCalendarSyncMeta | null;
+  onConnectGoogleCalendar: () => Promise<boolean>;
+  onDisconnectGoogleCalendar: () => Promise<void>;
+  onSyncGoogleCalendar: () => Promise<unknown>;
+  onRemoveSyncedGoogleCalendar: () => Promise<unknown>;
   onLaunchBlock: (block: ScheduledStudyBlock) => void;
   onToggleBlockComplete: (blockId: string) => void;
   onExportIcs: () => void;
+  onExportMarkdown: () => void;
+  onExportJson: () => void;
 }
 
 const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -27,9 +43,20 @@ const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as cons
 export function PlannerCalendarPanel({
   blocks,
   todayKey,
+  googleCalendarUser,
+  isGoogleCalendarConnected,
+  isGoogleCalendarBusy,
+  googleCalendarError,
+  googleCalendarLastSync,
+  onConnectGoogleCalendar,
+  onDisconnectGoogleCalendar,
+  onSyncGoogleCalendar,
+  onRemoveSyncedGoogleCalendar,
   onLaunchBlock,
   onToggleBlockComplete,
   onExportIcs,
+  onExportMarkdown,
+  onExportJson,
 }: PlannerCalendarPanelProps) {
   const initialDate = parseLocalDateKey(todayKey);
   const [viewYear, setViewYear] = useState<number>(initialDate.getFullYear());
@@ -90,7 +117,20 @@ export function PlannerCalendarPanel({
 
   return (
     <div className="space-y-4">
-      {/* Calendar Header & .ics Export */}
+      <GoogleCalendarSyncCard
+        blocks={blocks}
+        user={googleCalendarUser}
+        isConnected={isGoogleCalendarConnected}
+        isBusy={isGoogleCalendarBusy}
+        error={googleCalendarError}
+        lastSync={googleCalendarLastSync}
+        onConnect={onConnectGoogleCalendar}
+        onDisconnect={onDisconnectGoogleCalendar}
+        onSync={onSyncGoogleCalendar}
+        onRemoveSynced={onRemoveSyncedGoogleCalendar}
+      />
+
+      {/* Calendar Header & Open-Format Exports */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5">
           <button
@@ -126,17 +166,41 @@ export function PlannerCalendarPanel({
           </button>
         </div>
 
-        <button
-          type="button"
-          data-testid="export-ics-btn"
-          disabled={blocks.length === 0}
-          onClick={onExportIcs}
-          title="Download .ics calendar file with 10-minute session reminders for Apple, Google, or Outlook Calendar"
-          className="tactile-surface px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] disabled:opacity-45 border border-[#323640] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-        >
-          <Download className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-          <span>Export .ics Calendar</span>
-        </button>
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <button
+            type="button"
+            data-testid="export-ics-btn"
+            disabled={blocks.length === 0}
+            onClick={onExportIcs}
+            title="Download .ics calendar file with 10-minute session reminders for Thunderbird, Nextcloud, Apple, Google, or Outlook"
+            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] disabled:opacity-45 border border-[#323640] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+          >
+            <Download className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <span>.ics</span>
+          </button>
+          <button
+            type="button"
+            data-testid="export-md-btn"
+            disabled={blocks.length === 0}
+            onClick={onExportMarkdown}
+            title="Download open Markdown checklist for Obsidian, Logseq, or Notion"
+            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] disabled:opacity-45 border border-[#323640] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <span>.md</span>
+          </button>
+          <button
+            type="button"
+            data-testid="export-json-btn"
+            disabled={blocks.length === 0}
+            onClick={onExportJson}
+            title="Download open JSON schedule snapshot"
+            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] disabled:opacity-45 border border-[#323640] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+          >
+            <FileJson className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <span>.json</span>
+          </button>
+        </div>
       </div>
 
       {/* Month Grid */}
