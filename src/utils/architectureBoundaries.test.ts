@@ -134,59 +134,74 @@ test('CURRICULUM_BUNDLES is the single source of truth for curated coding drills
   }
 });
 
-test('split god-files stay within strict modular line-count ceilings', () => {
-  const lineCeilings: Array<[string, number]> = [
-    ['src/types/workbench.ts', 40],
-    ['src/utils/verifiers/helpers.ts', 40],
-    ['src/utils/curriculumMigration.ts', 40],
-    ['src/data/mastery/camp/campCuratedCodingDrills.ts', 220],
-    ['server/routes/tutorStreamRoute.ts', 350],
-    ['src/hooks/useTutorCoach.ts', 270],
-    ['src/hooks/useStudyPlanner.ts', 150],
-    ['src/hooks/planner/plannerStorage.ts', 120],
-    ['src/hooks/planner/useStrictLockIn.ts', 90],
-    ['src/hooks/planner/usePlannerSchedule.ts', 260],
-    ['src/hooks/planner/usePlannerNotifications.ts', 300],
-    ['src/hooks/planner/useFocusTimer.ts', 440],
-    ['src/hooks/planner/useGoogleCalendarSync.ts', 220],
-    ['src/components/mastery/SprintTab.tsx', 450],
-    ['src/components/MasteryView.tsx', 410],
-  ];
-
-  for (const [relPath, maxLines] of lineCeilings) {
-    const fullPath = path.join(REPO_ROOT, relPath);
-    const lineCount = fs.readFileSync(fullPath, 'utf8').split(/\r?\n/).length;
-    assert.ok(
-      lineCount <= maxLines,
-      `Expected ${relPath} to stay <= ${maxLines} lines, found ${lineCount} lines`
-    );
-  }
+test('split god-files stay within strict modular line-count ceilings', async () => {
+  const { auditModularLineCeilings } = await import('./integrationDoctor.ts');
+  assert.deepEqual(auditModularLineCeilings(REPO_ROOT), []);
 });
 
-test('Firebase SDK and googleCalendarClient are never statically imported on initial app load', () => {
-  const dirsToCheck = ['src/hooks', 'src/components', 'src/context'];
-  const staticFirebaseOrClientImport =
-    /^\s*import\s+(?!type\b)[\s\S]*?from\s+['"](?:firebase\/|[^'"]*googleCalendarClient)['"]/gm;
-  const violations: string[] = [];
+test('Firebase SDK and googleCalendarClient are never statically imported on initial app load', async () => {
+  const { auditLazySdkQuarantine } = await import('./integrationDoctor.ts');
+  assert.deepEqual(auditLazySdkQuarantine(REPO_ROOT), []);
+});
 
-  for (const relDir of dirsToCheck) {
-    const files = collectTsFiles(path.join(REPO_ROOT, relDir)).filter(
-      (f) => !f.endsWith('.test.ts') && !f.endsWith('.test.tsx')
-    );
-    for (const file of files) {
-      const source = fs.readFileSync(file, 'utf8');
-      if (staticFirebaseOrClientImport.test(source)) {
-        violations.push(path.relative(REPO_ROOT, file).replace(/\\/g, '/'));
-      }
-      staticFirebaseOrClientImport.lastIndex = 0;
+test('External URLs in src/ are registered in shared/externalIntegrations.ts and permitted by production CSP', async () => {
+  const { auditExternalOriginsAgainstCsp } = await import('./integrationDoctor.ts');
+  assert.deepEqual(auditExternalOriginsAgainstCsp(REPO_ROOT), []);
+});
+
+test('Idempotent sync engine converges to 0 writes on second pass and catches broken hasChanged adapters', async () => {
+  const { auditIdempotentSyncAdapters } = await import('./integrationDoctor.ts');
+  const { verifyIdempotentSyncAdapterConvergence } = await import('./idempotentSyncEngine.ts');
+
+  assert.deepEqual(auditIdempotentSyncAdapters(), []);
+
+  // Also prove that a buggy adapter whose hasChanged always returns true is caught immediately
+  const brokenCheck = verifyIdempotentSyncAdapterConvergence({
+    sampleLocalItems: [{ id: 'item-1', title: 'Rust Block' }],
+    unownedPersonalRemoteItems: [
+      { id: 'personal-1', owned: false, key: null as string | null, title: 'Personal' },
+    ],
+    adapter: {
+      getLocalKey: (item) => item.id,
+      getRemoteId: (r) => r.id,
+      isOwnedRemote: (r) => r.owned,
+      getRemoteLocalKey: (r) => r.key,
+      buildPayload: (item) => ({ title: item.title }),
+      hasChanged: () => true, // BUG: always reports changed
+    },
+    projectPayloadToRemote: (localKey, payload, remoteId) => ({
+      id: remoteId,
+      owned: true,
+      key: localKey,
+      title: payload.title,
+    }),
+  });
+  assert.equal(brokenCheck.ok, false);
+  assert.ok(brokenCheck.errors.some((e) => e.includes('Pass 2 failed idempotence convergence')));
+});
+
+test('createLazyModuleLoader deduplicates concurrent loads and recovers after transient failure', async () => {
+  const { createLazyModuleLoader } = await import('./lazyClientModule.ts');
+  let attempts = 0;
+
+  const loader = createLazyModuleLoader(async () => {
+    attempts += 1;
+    if (attempts === 1) {
+      throw new Error('Transient chunk network error');
     }
-  }
+    return { ready: true, attemptLoaded: attempts };
+  });
 
-  assert.deepEqual(
-    violations,
-    [],
-    `Static Firebase/googleCalendarClient imports defeat lazy chunking: ${violations.join(', ')}`
-  );
+  assert.equal(loader.peekLoaded(), null);
+  await assert.rejects(() => loader.load(), /Transient chunk network error/);
+  assert.equal(loader.peekLoaded(), null);
+
+  // Next concurrent calls share one in-flight promise and cache the resolved module
+  const [m1, m2] = await Promise.all([loader.load(), loader.load()]);
+  assert.deepEqual(m1, { ready: true, attemptLoaded: 2 });
+  assert.equal(m1, m2);
+  assert.equal(attempts, 2);
+  assert.deepEqual(loader.peekLoaded(), { ready: true, attemptLoaded: 2 });
 });
 
 test('defineDeclarativeTaskVerifier DSL verifies bindings, symbolic integer formulas, shadowing, and stdout declaratively', async () => {

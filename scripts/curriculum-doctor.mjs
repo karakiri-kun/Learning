@@ -17,11 +17,19 @@ import {
   CURATED_VERDICT_BLITZ,
 } from '../src/data/mastery/campChallengeBank.ts';
 
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   auditCurriculumIntegrity,
   auditOfflineProgressionSolvability,
   auditStarterCodeNotPreSolved,
 } from '../src/utils/curriculumIntegrity.ts';
+import {
+  auditExternalOriginsAgainstCsp,
+  auditIdempotentSyncAdapters,
+  auditLazySdkQuarantine,
+  auditModularLineCeilings,
+} from '../src/utils/integrationDoctor.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
 import {
@@ -29,6 +37,8 @@ import {
   hasMiniTaskVerifier,
   verifyMiniTask,
 } from '../src/utils/taskVerifier.ts';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const totalTasks = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
 const registeredVerifiers = getRegisteredMiniTaskVerifierIds();
@@ -51,7 +61,6 @@ const matrixIssues = auditCurriculumIntegrity({
   lessonPrimarySkills: LESSON_TO_PRIMARY_SKILL,
 });
 
-
 const starterIssues = auditStarterCodeNotPreSolved(DEFAULT_LESSONS, verifyMiniTask);
 const offlineIssues = auditOfflineProgressionSolvability({
   lessons: DEFAULT_LESSONS,
@@ -59,10 +68,36 @@ const offlineIssues = auditOfflineProgressionSolvability({
   curatedDrills: ALL_CURATED_CODING_DRILLS,
 });
 
-const allIssues = [...matrixIssues, ...starterIssues, ...offlineIssues];
+const cspIssues = auditExternalOriginsAgainstCsp(REPO_ROOT).map((message) => ({
+  severity: 'error',
+  area: 'csp-contract',
+  message,
+}));
+const lazyQuarantineIssues = auditLazySdkQuarantine(REPO_ROOT).map((message) => ({
+  severity: 'error',
+  area: 'lazy-sdk-quarantine',
+  message,
+}));
+const syncAndModularityIssues = [
+  ...auditIdempotentSyncAdapters(),
+  ...auditModularLineCeilings(REPO_ROOT),
+].map((message) => ({
+  severity: 'error',
+  area: 'sync-and-modularity',
+  message,
+}));
+
+const allIssues = [
+  ...matrixIssues,
+  ...starterIssues,
+  ...offlineIssues,
+  ...cspIssues,
+  ...lazyQuarantineIssues,
+  ...syncAndModularityIssues,
+];
 
 console.log('==============================================================');
-console.log(' RUST BEGINNER WORKBENCH — CURRICULUM & MASTERY DOCTOR');
+console.log(' RUST BEGINNER WORKBENCH — CURRICULUM & ARCHITECTURE DOCTOR');
 console.log('==============================================================');
 console.log(`  Bundles            : ${CURRICULUM_BUNDLES.length} co-located curriculum bundles`);
 console.log(`  Lessons            : ${DEFAULT_LESSONS.length} lessons`);
@@ -79,6 +114,15 @@ console.log(
 );
 console.log(
   `  [3] Offline Gate Simulator     : ${offlineIssues.length === 0 ? `PASS (Lessons 1..${DEFAULT_LESSONS.length} 100% solvable offline)` : `FAIL (${offlineIssues.length} issues)`}`
+);
+console.log(
+  `  [4] External URL <-> CSP Guard : ${cspIssues.length === 0 ? 'PASS (all client origins registered, 0 prod wildcards)' : `FAIL (${cspIssues.length} issues)`}`
+);
+console.log(
+  `  [5] Lazy SDK Bundle Quarantine : ${lazyQuarantineIssues.length === 0 ? 'PASS (0 static heavy-SDK imports in eager bundle)' : `FAIL (${lazyQuarantineIssues.length} issues)`}`
+);
+console.log(
+  `  [6] Idempotent Sync & Ceilings : ${syncAndModularityIssues.length === 0 ? 'PASS (2-pass 0-write sync convergence & line ceilings)' : `FAIL (${syncAndModularityIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

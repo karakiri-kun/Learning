@@ -20,6 +20,7 @@ import {
   type GoogleCalendarSyncResult,
   type GoogleCalendarUserSummary,
 } from './googleCalendarSync';
+import { runWithBoundedConcurrency } from './idempotentSyncEngine';
 
 export const SCOPES = ['https://www.googleapis.com/auth/calendar.events'] as const;
 
@@ -140,21 +141,6 @@ export async function signOutGoogleCalendar(): Promise<void> {
   }
 }
 
-async function runWithConcurrency<T>(
-  items: readonly T[],
-  limit: number,
-  worker: (item: T) => Promise<void>
-): Promise<void> {
-  let cursor = 0;
-  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (cursor < items.length) {
-      const nextIdx = cursor++;
-      await worker(items[nextIdx]);
-    }
-  });
-  await Promise.all(runners);
-}
-
 export async function syncStudyPlanToGoogleCalendar(
   blocks: readonly ScheduledStudyBlock[],
   options: {
@@ -219,7 +205,7 @@ export async function syncStudyPlanToGoogleCalendar(
     ...diff.toDelete.map((item) => ({ kind: 'delete' as const, item })),
   ];
 
-  await runWithConcurrency(tasks, MUTATION_CONCURRENCY, async (task) => {
+  await runWithBoundedConcurrency(tasks, MUTATION_CONCURRENCY, async (task) => {
     if (task.kind === 'create') {
       const res = await executeCalendarFetchWithRetry(
         fetch,
@@ -321,7 +307,7 @@ export async function removeSyncedStudyPlanFromGoogleCalendar(
   let completedOps = 0;
   onProgress?.({ phase: 'applying', done: 0, total: ownedEvents.length });
 
-  await runWithConcurrency(ownedEvents, MUTATION_CONCURRENCY, async (ev) => {
+  await runWithBoundedConcurrency(ownedEvents, MUTATION_CONCURRENCY, async (ev) => {
     const res = await executeCalendarFetchWithRetry(
       fetch,
       `${CALENDAR_API_BASE}/${encodeURIComponent(ev.id)}`,

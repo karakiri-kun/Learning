@@ -5,6 +5,7 @@ import {
   type GoogleCalendarSyncResult,
   type GoogleCalendarUserSummary,
 } from '../../utils/googleCalendarSync';
+import { createLazyModuleLoader } from '../../utils/lazyClientModule';
 import type { PlannerState } from '../../types/workbench';
 import type { PushNotificationParams } from './usePlannerNotifications';
 
@@ -13,6 +14,10 @@ export interface GoogleCalendarSyncMeta extends GoogleCalendarSyncResult {
 }
 
 type GoogleCalendarClientModule = typeof import('../../utils/googleCalendarClient');
+
+const googleCalendarClientLoader = createLazyModuleLoader<GoogleCalendarClientModule>(
+  () => import('../../utils/googleCalendarClient')
+);
 
 interface UseGoogleCalendarSyncParams {
   stateRef: MutableRefObject<PlannerState>;
@@ -39,7 +44,6 @@ export function useGoogleCalendarSync({
   const [googleCalendarProgress, setGoogleCalendarProgress] =
     useState<GoogleCalendarSyncProgress | null>(null);
 
-  const clientModuleRef = useRef<GoogleCalendarClientModule | null>(null);
   const authUnsubRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -50,9 +54,7 @@ export function useGoogleCalendarSync({
   }, []);
 
   const loadClientModule = useCallback(async (): Promise<GoogleCalendarClientModule> => {
-    if (clientModuleRef.current) return clientModuleRef.current;
-    const mod = await import('../../utils/googleCalendarClient');
-    clientModuleRef.current = mod;
+    const mod = await googleCalendarClientLoader.load();
     if (!authUnsubRef.current) {
       authUnsubRef.current = mod.initGoogleCalendarAuth(
         (user) => {
@@ -99,8 +101,9 @@ export function useGoogleCalendarSync({
     setIsGoogleCalendarBusy(true);
     setGoogleCalendarError(null);
     try {
-      if (clientModuleRef.current) {
-        await clientModuleRef.current.signOutGoogleCalendar();
+      const loaded = googleCalendarClientLoader.peekLoaded();
+      if (loaded) {
+        await loaded.signOutGoogleCalendar();
       }
       setGoogleCalendarUser(null);
       setIsGoogleCalendarConnected(false);

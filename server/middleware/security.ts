@@ -1,6 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import type { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
+import {
+  getExternalIntegrationSpecs,
+  SAFE_HOSTNAME_RE,
+} from '../../shared/externalIntegrations.ts';
 import { isLocalRustcEnabled } from '../localRustc.ts';
 
 export {
@@ -8,8 +12,6 @@ export {
   createCompressionMiddleware,
   matchesIfNoneMatch,
 } from './staticAssets.ts';
-
-const SAFE_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 
 let cachedFirebaseAuthDomain: string | null | undefined;
 
@@ -36,34 +38,46 @@ export function resolveConfiguredFirebaseAuthDomain(): string | null {
   return null;
 }
 
+function uniqueTokens(tokens: readonly string[]): string {
+  return Array.from(new Set(tokens.filter(Boolean))).join(' ');
+}
+
 /**
- * Builds the iframe-safe Content-Security-Policy header.
- * Allows only the minimal origins required by the official Rust Playground fallback,
- * Google Fonts, Firebase Auth popup sign-in, and Google Calendar v3 API calls.
+ * Builds the iframe-safe Content-Security-Policy header from the declarative
+ * `shared/externalIntegrations.ts` registry so backend CSP and frontend fetch/OAuth
+ * integrations can never drift out of sync.
  */
 export function buildContentSecurityPolicy(
   isProd: boolean,
   firebaseAuthDomain: string | null = resolveConfiguredFirebaseAuthDomain()
 ): string {
-  const scriptSrc = isProd
-    ? "script-src 'self' https://apis.google.com"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com";
-  const connectSrc = isProd
-    ? "connect-src 'self' https://play.rust-lang.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com"
-    : "connect-src 'self' https://play.rust-lang.org https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com ws: wss:";
-  const firebaseFrameOrigin =
-    firebaseAuthDomain && SAFE_HOSTNAME_RE.test(firebaseAuthDomain.trim())
-      ? `https://${firebaseAuthDomain.trim().toLowerCase()}`
-      : 'https://*.firebaseapp.com';
+  const specs = getExternalIntegrationSpecs({ firebaseAuthDomain });
+  const collect = (pick: (s: (typeof specs)[number]) => readonly string[] | undefined) =>
+    specs.flatMap((s) => pick(s) ?? []);
+
+  const scriptSrc = uniqueTokens([
+    "'self'",
+    ...(isProd ? [] : ["'unsafe-inline'", "'unsafe-eval'"]),
+    ...collect((s) => s.scriptSrc),
+  ]);
+  const styleSrc = uniqueTokens(["'self'", "'unsafe-inline'", ...collect((s) => s.styleSrc)]);
+  const fontSrc = uniqueTokens(["'self'", ...collect((s) => s.fontSrc), 'data:']);
+  const connectSrc = uniqueTokens([
+    "'self'",
+    ...collect((s) => s.connectSrc),
+    ...(isProd ? [] : ['ws:', 'wss:']),
+  ]);
+  const frameSrc = uniqueTokens(["'self'", ...collect((s) => s.frameSrc)]);
+  const imgSrc = uniqueTokens(["'self'", 'data:', 'blob:', ...collect((s) => s.imgSrc)]);
 
   return [
     "default-src 'self'",
-    scriptSrc,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
-    connectSrc,
-    `frame-src 'self' ${firebaseFrameOrigin} https://accounts.google.com`,
-    "img-src 'self' data: blob: https://lh3.googleusercontent.com",
+    `script-src ${scriptSrc}`,
+    `style-src ${styleSrc}`,
+    `font-src ${fontSrc}`,
+    `connect-src ${connectSrc}`,
+    `frame-src ${frameSrc}`,
+    `img-src ${imgSrc}`,
     "object-src 'none'",
     "base-uri 'self'",
   ].join('; ');

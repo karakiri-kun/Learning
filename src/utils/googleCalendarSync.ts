@@ -1,4 +1,11 @@
 import type { ScheduledStudyBlock } from '../types/workbench.ts';
+import {
+  executeWithExponentialBackoff,
+  paginateCursorPages,
+  planIdempotentOwnedDiff,
+  type BackoffRetryOptions,
+  type IdempotentDiffAdapter,
+} from './idempotentSyncEngine.ts';
 
 export const RBW_CALENDAR_SOURCE_TAG = 'rust-beginner-workbench';
 export const GOOGLE_CALENDAR_WEB_URL = 'https://calendar.google.com/calendar/u/0/r';
@@ -206,61 +213,55 @@ export function hasGoogleCalendarEventChanged(
 }
 
 /**
+ * Builds the `IdempotentDiffAdapter` for Google Calendar events so `planGoogleCalendarSyncDiff`
+ * and `verifyIdempotentSyncAdapterConvergence` share one declarative specification.
+ */
+export function createGoogleCalendarDiffAdapter(
+  timeZone: string
+): IdempotentDiffAdapter<
+  ScheduledStudyBlock,
+  ExistingGoogleCalendarEvent,
+  GoogleCalendarEventPayload
+> {
+  return {
+    isLocalActive: (block) => block.status !== 'completed',
+    getLocalKey: (block) => block.id,
+    getRemoteId: (ev) => ev.id,
+    isOwnedRemote: (ev) => ev.extendedProperties?.private?.rbwSource === RBW_CALENDAR_SOURCE_TAG,
+    getRemoteLocalKey: (ev) => ev.extendedProperties?.private?.rbwBlockId,
+    buildPayload: (block) => buildGoogleCalendarEventPayload(block, timeZone),
+    hasChanged: (existing, payload) => hasGoogleCalendarEventChanged(existing, payload),
+  };
+}
+
+/**
  * Computes an idempotent upsert/cleanup diff between pending study blocks
- * and existing workbench-tagged Google Calendar events.
- * - Unchanged events are placed in `unchanged` (0 write API calls).
- * - Never touches events without `rbwSource === 'rust-beginner-workbench'`.
+ * and existing workbench-tagged Google Calendar events via the shared `idempotentSyncEngine`.
  */
 export function planGoogleCalendarSyncDiff(params: {
   blocks: readonly ScheduledStudyBlock[];
   existingEvents: readonly ExistingGoogleCalendarEvent[];
   timeZone: string;
 }): GoogleCalendarSyncDiff {
-  const { blocks, existingEvents, timeZone } = params;
-  const pendingBlocks = blocks.filter((b) => b.status !== 'completed');
+  const genericDiff = planIdempotentOwnedDiff({
+    localItems: params.blocks,
+    remoteItems: params.existingEvents,
+    adapter: createGoogleCalendarDiffAdapter(params.timeZone),
+  });
 
-  const ownedEvents = existingEvents.filter(
-    (ev) => ev.extendedProperties?.private?.rbwSource === RBW_CALENDAR_SOURCE_TAG
-  );
-
-  const existingByBlockId = new Map<string, ExistingGoogleCalendarEvent>();
-  const duplicatesToDelete: ExistingGoogleCalendarEvent[] = [];
-  for (const ev of ownedEvents) {
-    const blockId = ev.extendedProperties?.private?.rbwBlockId;
-    if (!blockId) continue;
-    if (existingByBlockId.has(blockId)) {
-      duplicatesToDelete.push(ev);
-    } else {
-      existingByBlockId.set(blockId, ev);
-    }
-  }
-
-  const toCreate: GoogleCalendarSyncDiff['toCreate'] = [];
-  const toUpdate: GoogleCalendarSyncDiff['toUpdate'] = [];
-  const unchanged: GoogleCalendarSyncDiff['unchanged'] = [];
-  const activeBlockIds = new Set<string>();
-
-  for (const block of pendingBlocks) {
-    activeBlockIds.add(block.id);
-    const payload = buildGoogleCalendarEventPayload(block, timeZone);
-    const existing = existingByBlockId.get(block.id);
-    if (!existing) {
-      toCreate.push({ block, payload });
-    } else if (hasGoogleCalendarEventChanged(existing, payload)) {
-      toUpdate.push({ eventId: existing.id, block, payload });
-    } else {
-      unchanged.push({ eventId: existing.id, block });
-    }
-  }
-
-  const toDelete: ExistingGoogleCalendarEvent[] = [...duplicatesToDelete];
-  for (const [blockId, ev] of existingByBlockId.entries()) {
-    if (!activeBlockIds.has(blockId)) {
-      toDelete.push(ev);
-    }
-  }
-
-  return { toCreate, toUpdate, unchanged, toDelete };
+  return {
+    toCreate: genericDiff.toCreate.map(({ local, payload }) => ({ block: local, payload })),
+    toUpdate: genericDiff.toUpdate.map(({ remoteId, local, payload }) => ({
+      eventId: remoteId,
+      block: local,
+      payload,
+    })),
+    unchanged: genericDiff.unchanged.map(({ remoteId, local }) => ({
+      eventId: remoteId,
+      block: local,
+    })),
+    toDelete: genericDiff.toDelete,
+  };
 }
 
 export function buildGoogleCalendarSyncPreview(
@@ -277,14 +278,7 @@ export function buildGoogleCalendarSyncPreview(
   };
 }
 
-export interface CalendarFetchRetryOptions {
-  maxRetries?: number;
-  baseDelayMs?: number;
-  sleepFn?: (ms: number) => Promise<void>;
-  onAuthExpired?: () => void;
-}
-
-const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+export type CalendarFetchRetryOptions = Omit<BackoffRetryOptions, 'createAuthExpiredError'>;
 
 /**
  * Executes a Google Calendar API request with fail-fast 401 expiry detection
@@ -296,31 +290,10 @@ export async function executeCalendarFetchWithRetry(
   init: RequestInit,
   options: CalendarFetchRetryOptions = {}
 ): Promise<Response> {
-  const maxRetries = options.maxRetries ?? 3;
-  const baseDelayMs = options.baseDelayMs ?? 300;
-  const sleep = options.sleepFn ?? defaultSleep;
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    const res = await fetchFn(url, init);
-    if (res.status === 401) {
-      options.onAuthExpired?.();
-      throw new GoogleCalendarAuthExpiredError();
-    }
-    const isRetryable =
-      res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504;
-    if (!isRetryable || attempt === maxRetries) {
-      return res;
-    }
-    const retryAfterRaw = res.headers?.get?.('retry-after');
-    const retryAfterSec = retryAfterRaw ? Number.parseInt(retryAfterRaw, 10) : Number.NaN;
-    const delayMs =
-      Number.isFinite(retryAfterSec) && retryAfterSec > 0
-        ? Math.min(retryAfterSec * 1_000, 10_000)
-        : baseDelayMs * Math.pow(2, attempt);
-    await sleep(delayMs);
-  }
-
-  throw new Error('Google Calendar request exhausted retries.');
+  return executeWithExponentialBackoff(fetchFn, url, init, {
+    ...options,
+    createAuthExpiredError: () => new GoogleCalendarAuthExpiredError(),
+  });
 }
 
 /**
@@ -334,40 +307,35 @@ export async function listAllWorkbenchCalendarEvents(params: {
   retryOptions?: CalendarFetchRetryOptions;
 }): Promise<ExistingGoogleCalendarEvent[]> {
   const { fetchFn, accessToken, baseUrl, retryOptions } = params;
-  const allEvents: ExistingGoogleCalendarEvent[] = [];
-  let pageToken: string | undefined;
+  return paginateCursorPages<ExistingGoogleCalendarEvent>({
+    maxPages: MAX_CALENDAR_LIST_PAGES,
+    fetchPage: async (pageToken) => {
+      const url = new URL(baseUrl);
+      url.searchParams.set('privateExtendedProperty', `rbwSource=${RBW_CALENDAR_SOURCE_TAG}`);
+      url.searchParams.set('maxResults', '250');
+      url.searchParams.set('singleEvents', 'true');
+      if (pageToken) {
+        url.searchParams.set('pageToken', pageToken);
+      }
 
-  for (let page = 0; page < MAX_CALENDAR_LIST_PAGES; page++) {
-    const url = new URL(baseUrl);
-    url.searchParams.set('privateExtendedProperty', `rbwSource=${RBW_CALENDAR_SOURCE_TAG}`);
-    url.searchParams.set('maxResults', '250');
-    url.searchParams.set('singleEvents', 'true');
-    if (pageToken) {
-      url.searchParams.set('pageToken', pageToken);
-    }
-
-    const res = await executeCalendarFetchWithRetry(
-      fetchFn,
-      url.toString(),
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-      retryOptions
-    );
-    if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new Error(`Could not read Google Calendar events (${res.status}): ${body.slice(0, 140)}`);
-    }
-    const data = (await res.json()) as {
-      items?: ExistingGoogleCalendarEvent[];
-      nextPageToken?: string;
-    };
-    if (Array.isArray(data.items)) {
-      allEvents.push(...data.items);
-    }
-    if (!data.nextPageToken) break;
-    pageToken = data.nextPageToken;
-  }
-
-  return allEvents;
+      const res = await executeCalendarFetchWithRetry(
+        fetchFn,
+        url.toString(),
+        { headers: { Authorization: `Bearer ${accessToken}` } },
+        retryOptions
+      );
+      if (!res.ok) {
+        const body = await res.text().catch(() => '');
+        throw new Error(
+          `Could not read Google Calendar events (${res.status}): ${body.slice(0, 140)}`
+        );
+      }
+      return (await res.json()) as {
+        items?: ExistingGoogleCalendarEvent[];
+        nextPageToken?: string;
+      };
+    },
+  });
 }
 
 /**
@@ -390,6 +358,8 @@ export async function verifyGoogleCalendarTokenPreflight(params: {
   );
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new Error(`Google Calendar pre-flight check failed (${res.status}): ${body.slice(0, 140)}`);
+    throw new Error(
+      `Google Calendar pre-flight check failed (${res.status}): ${body.slice(0, 140)}`
+    );
   }
 }
