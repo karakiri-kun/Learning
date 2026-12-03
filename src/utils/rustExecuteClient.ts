@@ -1,4 +1,5 @@
 import { clampOutputText } from './lruCache';
+import { createScopedAbortSignal, gatewayFetch, generateRequestId } from './apiGateway';
 import type {
   RustExecuteResult,
   RustExecutionBackend,
@@ -12,7 +13,9 @@ export const DEFAULT_RUST_RUNTIME: RustRuntimeInfo = {
 
 export const MAX_CLIENT_CACHED_OUTPUT_CHARS = 16_384;
 const RUST_PLAYGROUND_URL = 'https://play.rust-lang.org/execute';
-const DIRECT_PLAYGROUND_TIMEOUT_MS = 15_000;
+const TOTAL_EXEC_BUDGET_MS = 18_000;
+const PROXY_EXEC_BUDGET_MS = 10_000;
+const MIN_DIRECT_PLAYGROUND_BUDGET_MS = 4_000;
 
 export function clampClientOutput(text: string): string {
   return clampOutputText(text, MAX_CLIENT_CACHED_OUTPUT_CHARS);
@@ -63,11 +66,20 @@ export async function fetchRustRuntimeInfo(
   fetchImpl: typeof fetch = fetch
 ): Promise<RustRuntimeInfo> {
   try {
-    const res = await fetchImpl('/api/health', {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-      signal,
-    });
+    const res = await gatewayFetch(
+      '/api/health',
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        signal,
+      },
+      {
+        expectedContentType: 'application/json',
+        retryDelaysMs: fetchImpl === fetch ? [350, 900] : [],
+        timeoutMs: 5_000,
+        fetchImpl,
+      }
+    );
     const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
     if (!res.ok || !contentType.includes('application/json')) {
       return DEFAULT_RUST_RUNTIME;
@@ -93,22 +105,11 @@ export async function fetchRustRuntimeInfo(
 export async function executeDirectlyOnRustPlayground(
   code: string,
   externalSignal?: AbortSignal,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  timeoutMs = 12_000
 ): Promise<RustExecuteResult> {
   const startedAt = Date.now();
-  const timeoutController = new AbortController();
-  const timeoutId = globalThis.setTimeout(
-    () => timeoutController.abort(),
-    DIRECT_PLAYGROUND_TIMEOUT_MS
-  );
-  const onExternalAbort = () => timeoutController.abort();
-  if (externalSignal) {
-    if (externalSignal.aborted) {
-      timeoutController.abort();
-    } else {
-      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
-    }
-  }
+  const { signal, cleanup } = createScopedAbortSignal(timeoutMs, externalSignal);
 
   try {
     const upstream = await fetchImpl(RUST_PLAYGROUND_URL, {
@@ -117,7 +118,7 @@ export async function executeDirectlyOnRustPlayground(
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      signal: timeoutController.signal,
+      signal,
       body: JSON.stringify({
         channel: 'stable',
         mode: 'debug',
@@ -146,46 +147,62 @@ export async function executeDirectlyOnRustPlayground(
       backend: 'rust-playground',
     });
   } finally {
-    globalThis.clearTimeout(timeoutId);
-    externalSignal?.removeEventListener('abort', onExternalAbort);
+    cleanup();
   }
+}
+
+export interface ExecuteRustOptions {
+  totalBudgetMs?: number;
+  proxyBudgetMs?: number;
 }
 
 /**
  * Executes Rust code through the backend `/api/rust/execute` proxy (gaining server-side LRU
- * caching and coalescing) and transparently falls back to the official Rust Playground if:
- * - A reverse proxy, auth/cold-start interstitial, or static SPA host returns non-JSON (including HTTP 200 HTML),
- * - The proxy returns 404/405 or a transient 5xx gateway/upstream error, or
- * - The local backend request fails at the network layer.
- *
- * Structured 4xx JSON validation/rate-limit errors from our own backend (400, 403, 415, 429) are preserved.
+ * caching, coalescing, and `X-Request-Id` tracing) under a **unified deadline budget** so a slow
+ * proxy never stacks into a 30-second double hang:
+ * - Respects `X-Playground-Circuit: open` from the server instead of hammering a confirmed-down upstream.
+ * - Preserves intentional 4xx JSON errors from our backend (400, 403, 415, 429).
+ * - Transparently falls back to the official Rust Playground within the remaining deadline budget
+ *   when the proxy is waking up, returns HTML/5xx, or is unreachable.
  */
 export async function executeRustWithFallback(
   code: string,
   externalSignal?: AbortSignal,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  options: ExecuteRustOptions = {}
 ): Promise<RustExecuteResult> {
   const startedAt = Date.now();
+  const totalBudgetMs = options.totalBudgetMs ?? TOTAL_EXEC_BUDGET_MS;
+  const proxyBudgetMs = Math.min(options.proxyBudgetMs ?? PROXY_EXEC_BUDGET_MS, totalBudgetMs);
   let proxyFailureDetail: string | null = null;
+
+  const proxyScope = createScopedAbortSignal(proxyBudgetMs, externalSignal);
 
   try {
     const response = await fetchImpl('/api/rust/execute', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      signal: externalSignal,
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Request-Id': generateRequestId(),
+      },
+      signal: proxyScope.signal,
       body: JSON.stringify({ code }),
     });
 
     const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+    const circuitHeader = (response.headers.get('x-playground-circuit') ?? '').toLowerCase();
 
     if (contentType.includes('application/json')) {
-      const data = (await response.json().catch(() => null)) as Partial<RustExecuteResult> | null;
+      const data = (await response.json().catch(() => null)) as
+        | (Partial<RustExecuteResult> & { circuitOpen?: boolean })
+        | null;
 
       if (response.ok && isValidRustExecutePayload(data)) {
         return normalizeRustExecutePayload(data, Date.now() - startedAt);
       }
 
-      // Preserve intentional client-facing 4xx JSON errors from our backend (e.g. 400 validation, 429 rate limit)
+      // Preserve intentional client-facing 4xx JSON errors from our backend (400 validation, 429 rate limit)
       if (
         response.status >= 400 &&
         response.status < 500 &&
@@ -201,6 +218,21 @@ export async function executeRustWithFallback(
             typeof data?.error === 'string' && data.error.trim()
               ? data.error
               : `Compiler endpoint returned HTTP ${response.status}.`,
+        };
+      }
+
+      // Honor server circuit breaker: if Rust Playground is already in outage cooldown, fail fast
+      // rather than burning another 12s hammering the same downed upstream from the browser.
+      if (circuitHeader === 'open' || data?.circuitOpen === true) {
+        return {
+          success: false,
+          stdout: '',
+          stderr: '',
+          durationMs: Date.now() - startedAt,
+          error:
+            typeof data?.error === 'string' && data.error.trim()
+              ? data.error
+              : 'Rust Playground is briefly cooling down after upstream errors. Please retry in a few seconds.',
         };
       }
 
@@ -228,16 +260,31 @@ export async function executeRustWithFallback(
     if (externalSignal?.aborted) {
       throw err;
     }
-    proxyFailureDetail =
-      err instanceof Error ? err.message : 'Unable to reach compiler proxy.';
+    proxyFailureDetail = proxyScope.didTimeout()
+      ? 'Compiler proxy timed out; switching to direct Rust Playground...'
+      : err instanceof Error
+        ? err.message
+        : 'Unable to reach compiler proxy.';
+  } finally {
+    proxyScope.cleanup();
   }
 
   if (externalSignal?.aborted) {
     throw new DOMException('Aborted', 'AbortError');
   }
 
+  const remainingBudgetMs = Math.max(
+    MIN_DIRECT_PLAYGROUND_BUDGET_MS,
+    totalBudgetMs - (Date.now() - startedAt)
+  );
+
   try {
-    return await executeDirectlyOnRustPlayground(code, externalSignal, fetchImpl);
+    return await executeDirectlyOnRustPlayground(
+      code,
+      externalSignal,
+      fetchImpl,
+      remainingBudgetMs
+    );
   } catch (directErr) {
     if (externalSignal?.aborted) {
       throw directErr;

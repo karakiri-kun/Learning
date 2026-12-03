@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'fs';
 import path from 'path';
 import type { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
@@ -12,6 +13,52 @@ export {
   createCompressionMiddleware,
   matchesIfNoneMatch,
 } from './staticAssets.ts';
+
+const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{8,64}$/;
+
+/**
+ * Resolves Express's `trust proxy` hop count accurately across local, single-proxy,
+ * and Cloud Run GFE -> Nginx -> Express (2-hop) deployments:
+ * - Strictly `false` whenever `RUST_LOCAL_EXECUTION=true` so forwarded headers can never
+ *   bypass loopback checks.
+ * - Honors explicit `TRUST_PROXY_HOPS` env var (clamped 0..5).
+ * - Automatically detects Cloud Run + Nginx dual-hop containers (`NGINX_PORT` / `K_SERVICE`)
+ *   and trusts 2 hops so `req.ip` resolves the real client IP instead of collapsing users
+ *   into a single proxy IP bucket.
+ */
+export function resolveTrustProxySetting(
+  bindConfig: { localRustc: boolean },
+  env: NodeJS.ProcessEnv = process.env
+): boolean | number {
+  if (bindConfig.localRustc) {
+    return false;
+  }
+  const explicitRaw = env.TRUST_PROXY_HOPS?.trim();
+  if (explicitRaw && /^\d+$/.test(explicitRaw)) {
+    const hops = Math.min(5, Math.max(0, Number(explicitRaw)));
+    return hops === 0 ? false : hops;
+  }
+  if (env.NGINX_PORT || env.K_SERVICE) {
+    return 2;
+  }
+  return 1;
+}
+
+/**
+ * Attaches a sanitized correlation ID (`X-Request-Id`) to every request and response
+ * so client retries, proxy logs, and backend errors share one traceable request handle.
+ */
+export function createRequestIdMiddleware() {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const incoming = typeof req.headers['x-request-id'] === 'string'
+      ? req.headers['x-request-id'].trim()
+      : '';
+    const requestId = SAFE_REQUEST_ID_RE.test(incoming) ? incoming : crypto.randomUUID();
+    (req as Request & { requestId?: string }).requestId = requestId;
+    res.setHeader('X-Request-Id', requestId);
+    next();
+  };
+}
 
 let cachedFirebaseAuthDomain: string | null | undefined;
 

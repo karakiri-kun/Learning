@@ -4,7 +4,10 @@ import { buildQuirkCacheKey, simpleHash } from '../../utils/codeCacheKey';
 import { isContextDependentQuirk } from '../../utils/specGuard';
 import { LruCache } from '../../utils/lruCache';
 import { consumeSseStream, createRafTextFlusher } from '../../utils/sseParser';
-import { fetchTutorWithRetry } from '../../utils/tutorClientResilience';
+import {
+  buildClientOfflineQuirkFallback,
+  fetchTutorWithRetry,
+} from '../../utils/tutorClientResilience';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -174,6 +177,23 @@ export function useQuirkCoach({
       setQuirkStatusText('');
       setPendingQuirkQuestion(cleanQuestion);
 
+      const deliverOfflineQuirkFallback = () => {
+        const offlineQuirk = buildClientOfflineQuirkFallback(lesson, cleanQuestion, codeForRequest);
+        addQuirkQA(lesson.id, {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          threadId,
+          question: cleanQuestion,
+          title: offlineQuirk.title,
+          answer: offlineQuirk.explanation,
+          specCitations: offlineQuirk.specCitations,
+          hints: offlineQuirk.hints,
+          followUpSuggestions: offlineQuirk.followUpSuggestions,
+          compilerVerified: offlineQuirk.compilerVerified,
+          fallback: true,
+          createdAt: Date.now(),
+        });
+      };
+
       try {
         const response = await fetchTutorWithRetry(
           '/api/tutor/stream',
@@ -195,18 +215,23 @@ export function useQuirkCoach({
               rules: currRules,
             }),
           },
-          'text/event-stream'
+          'text/event-stream',
+          {
+            onWakingRetry: ({ reason }) => setQuirkStatusText(reason),
+          }
         );
 
         const contentType = response.headers.get('content-type') ?? '';
         if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
-          if (contentType.includes('application/json')) {
+          if (
+            response.status >= 400 &&
+            response.status < 500 &&
+            contentType.includes('application/json')
+          ) {
             const errJson = (await response.json().catch(() => ({}))) as { error?: string };
             setQuirkError(errJson.error || `AI Coding Coach returned HTTP ${response.status}.`);
           } else {
-            setQuirkError(
-              'The backend AI Coach service returned an unexpected response. Refresh and try again.'
-            );
+            deliverOfflineQuirkFallback();
           }
           return;
         }
@@ -215,20 +240,26 @@ export function useQuirkCoach({
         const streamState: {
           finalResponse: TutorResponse | null;
           streamError: string | null;
+          reconnecting: boolean;
         } = {
           finalResponse: null,
           streamError: null,
+          reconnecting: false,
         };
 
         const handleQuirkPayload = (payloadStr: string): boolean => {
           try {
             const payload = JSON.parse(payloadStr) as {
-              type: 'status' | 'reset' | 'chunk' | 'done' | 'error';
+              type: 'status' | 'reset' | 'chunk' | 'done' | 'error' | 'reconnect';
               message?: string;
               text?: string;
               response?: TutorResponse;
               error?: string;
             };
+            if (payload.type === 'reconnect') {
+              streamState.reconnecting = true;
+              return true;
+            }
             if (payload.type === 'status' && payload.message) {
               setQuirkStatusText(payload.message);
             } else if (payload.type === 'reset') {
@@ -254,7 +285,9 @@ export function useQuirkCoach({
           signal: controller.signal,
           onFrame: (payloadStr) => {
             if (handleQuirkPayload(payloadStr)) {
-              setQuirkError(streamState.streamError);
+              if (streamState.streamError) {
+                setQuirkError(streamState.streamError);
+              }
               return true;
             }
             return false;
@@ -292,14 +325,12 @@ export function useQuirkCoach({
             hints: [],
             createdAt: Date.now(),
           });
+        } else if (streamState.reconnecting) {
+          deliverOfflineQuirkFallback();
         }
-      } catch (err) {
+      } catch {
         if (controller.signal.aborted) return;
-        setQuirkError(
-          err instanceof Error
-            ? `Failed to contact AI Coding Coach: ${err.message}`
-            : 'Failed to contact AI Coding Coach.'
-        );
+        deliverOfflineQuirkFallback();
       } finally {
         streamFlusher.cancel();
         if (!controller.signal.aborted) {

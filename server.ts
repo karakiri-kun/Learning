@@ -1,5 +1,5 @@
 import 'dotenv/config';
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createRateLimiter } from './server/rateLimit.ts';
@@ -8,12 +8,15 @@ import {
   createApiJsonErrorHandler,
   createCompressedStaticMiddleware,
   createCompressionMiddleware,
+  createRequestIdMiddleware,
   createSameOriginApiGuard,
   createSecurityHeadersMiddleware,
   isLoopbackAddress,
   resolveServerHost,
+  resolveTrustProxySetting,
 } from './server/middleware/security.ts';
 import { isLocalRustcEnabled, resolveRustEdition } from './server/localRustc.ts';
+import { drainActiveSseSessions, getActiveSseSessionCount } from './server/ai/sseSession.ts';
 import {
   formatAiTelemetrySummary,
   getAiTelemetryReport,
@@ -60,9 +63,10 @@ async function createServer() {
   const bindConfig = resolveServerHost();
   const bindCheck = assertSafeServerBindConfig(bindConfig);
 
-  // Never trust proxy headers when local host rustc execution is enabled
-  app.set('trust proxy', bindConfig.localRustc ? false : 1);
+  // Accurately trust multi-hop reverse proxies (Cloud Run -> Nginx -> Express) unless local rustc is enabled
+  app.set('trust proxy', resolveTrustProxySetting(bindConfig));
   app.disable('x-powered-by');
+  app.use(createRequestIdMiddleware());
   app.use(express.json({ limit: '100kb' }));
   app.use(createSecurityHeadersMiddleware(isProd));
 
@@ -90,14 +94,20 @@ async function createServer() {
     message: 'Too many AI Coach requests in one minute. Please pause briefly and retry.',
   });
 
+  // Track frontend readiness so Port 3000 binds instantaneously while Vite initializes in dev
+  let isFrontendReady = isProd;
+
   app.get('/api/health', (_req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
+      ready: isFrontendReady,
       startedAt: SERVER_STARTED_AT,
       startedAtMs: SERVER_STARTED_AT_MS,
+      uptimeMs: Math.max(0, Date.now() - SERVER_STARTED_AT_MS),
       rustEdition: resolveRustEdition(),
       executionBackend: isLocalRustcEnabled() ? 'local-rustc' : 'rust-playground',
+      activeSseStreams: getActiveSseSessionCount(),
     });
   });
 
@@ -117,7 +127,9 @@ async function createServer() {
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
+      ready: isFrontendReady,
       executionBackend: isLocalRustcEnabled() ? 'local-rustc' : 'rust-playground',
+      activeSseStreams: getActiveSseSessionCount(),
       ai: getAiTelemetryReport(),
       inFlight: getCoalescedInFlightCounts(),
     });
@@ -163,19 +175,45 @@ async function createServer() {
   // Return structured JSON for malformed JSON (400), >100 KB payloads (413), or unexpected API errors
   app.use('/api', createApiJsonErrorHandler());
 
+  let viteMiddleware: RequestHandler | null = null;
+  let viteReadyPromise: Promise<void> | null = null;
+
   if (!isProd) {
     const disableHmr = process.env.DISABLE_HMR === 'true';
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: {
-        middlewareMode: true,
-        allowedHosts: true,
-        hmr: !disableHmr,
-        watch: disableHmr ? null : undefined,
-      },
-      appType: 'spa',
+    // Defer Vite boot behind a readiness gate so port 3000 binds immediately and Nginx never emits 502 warmup loops
+    viteReadyPromise = import('vite')
+      .then(({ createServer: createViteServer }) =>
+        createViteServer({
+          server: {
+            middlewareMode: true,
+            allowedHosts: true,
+            hmr: !disableHmr,
+            watch: disableHmr ? null : undefined,
+          },
+          appType: 'spa',
+        })
+      )
+      .then((vite) => {
+        viteMiddleware = vite.middlewares as unknown as RequestHandler;
+        isFrontendReady = true;
+      });
+
+    app.use((req, res, next) => {
+      if (viteMiddleware) {
+        viteMiddleware(req, res, next);
+        return;
+      }
+      viteReadyPromise
+        ?.then(() => {
+          if (res.writableEnded || res.destroyed) return;
+          if (viteMiddleware) {
+            viteMiddleware(req, res, next);
+          } else {
+            next();
+          }
+        })
+        .catch(next);
     });
-    app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(createCompressedStaticMiddleware(distPath));
@@ -216,8 +254,17 @@ async function createServer() {
     }
   });
 
+  if (viteReadyPromise) {
+    viteReadyPromise.catch((err) => {
+      console.error('Failed to initialize Vite dev middleware:', err);
+      process.exit(1);
+    });
+  }
+
   const shutdown = () => {
     stopTelemetryLogger?.();
+    // Broadcast graceful reconnect hint to all active SSE clients before tearing down sockets
+    drainActiveSseSessions('server-restarting');
     const report = getAiTelemetryReport();
     if (
       report.derived.totalRoutedRequests > 0 ||
@@ -227,7 +274,7 @@ async function createServer() {
       console.log(formatAiTelemetrySummary(report));
     }
     server.close(() => process.exit(0));
-    // Close idle/keep-alive and SSE sockets promptly so restarts never stall
+    // Close idle/keep-alive sockets promptly so restarts never stall
     setTimeout(() => {
       server.closeAllConnections?.();
       process.exit(0);

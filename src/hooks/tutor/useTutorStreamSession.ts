@@ -210,7 +210,10 @@ export function useTutorStreamSession(params: {
               rules: currRules,
             }),
           },
-          'text/event-stream'
+          'text/event-stream',
+          {
+            onWakingRetry: ({ reason }) => setTutorStatusText(reason),
+          }
         );
 
         const contentType = response.headers.get('content-type') ?? '';
@@ -251,22 +254,29 @@ export function useTutorStreamSession(params: {
           finalResponse: TutorResponse | null;
           freshExecFromStream: RustExecuteResult | null;
           streamError: string | null;
+          reconnecting: boolean;
         } = {
           finalResponse: null,
           freshExecFromStream: null,
           streamError: null,
+          reconnecting: false,
         };
 
         const handleTutorPayload = (payloadStr: string): boolean => {
           try {
             const payload = JSON.parse(payloadStr) as {
-              type: 'status' | 'reset' | 'exec' | 'chunk' | 'done' | 'error';
+              type: 'status' | 'reset' | 'exec' | 'chunk' | 'done' | 'error' | 'reconnect';
               message?: string;
               result?: RustExecuteResult;
               text?: string;
               response?: TutorResponse;
               error?: string;
             };
+            if (payload.type === 'reconnect') {
+              streamState.reconnecting = true;
+              setTutorStatusText('Server restarting — switching to instant local verifier...');
+              return true;
+            }
             if (payload.type === 'status' && payload.message) {
               setTutorStatusText(payload.message);
             } else if (payload.type === 'reset') {
@@ -295,7 +305,9 @@ export function useTutorStreamSession(params: {
           signal: controller.signal,
           onFrame: (payloadStr) => {
             if (handleTutorPayload(payloadStr)) {
-              setTutorError(streamState.streamError);
+              if (streamState.streamError) {
+                setTutorError(streamState.streamError);
+              }
               return true;
             }
             return false;
@@ -304,6 +316,28 @@ export function useTutorStreamSession(params: {
         if (streamState.streamError) return;
 
         if (controller.signal.aborted) return;
+        if (streamState.reconnecting && !streamState.finalResponse) {
+          const offlineFallback =
+            mode === 'explain-error'
+              ? buildClientOfflineExplainFallback(lesson, stderrForRequest)
+              : buildClientOfflineCheckCodeFallback({
+                  lesson,
+                  code: codeForRequest,
+                  activeTask: taskSpec,
+                  activeDrill: drill,
+                  executeResult: execRes,
+                });
+          if (offlineFallback) {
+            if (mode === 'explain-error') setErrorExplanation(offlineFallback);
+            else {
+              setDrillCheckResult(offlineFallback);
+              if (offlineFallback.verdict === 'pass' && drill) {
+                notifyDrillPassed?.(drill, codeForRequest);
+              }
+            }
+            return;
+          }
+        }
         const finalResponse = streamState.finalResponse;
         const freshExecFromStream = streamState.freshExecFromStream;
         if (finalResponse) {

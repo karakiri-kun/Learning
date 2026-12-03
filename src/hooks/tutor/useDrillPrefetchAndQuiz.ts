@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { gatewayFetch } from '../../utils/apiGateway';
 import { formatRustCode } from '../../utils/rustFormatter';
 import { fetchTutorWithRetry } from '../../utils/tutorClientResilience';
 import { sanitizeLessonIdList } from '../../data/lessonRegistry';
@@ -190,23 +191,31 @@ export function useDrillPrefetchAndQuiz({
     ): Promise<TutorResponse | null> => {
       const { rules: currRules, learnerProgress: currProgress } = ctxRef.current;
       try {
-        const response = await fetch('/api/tutor', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          signal,
-          body: JSON.stringify({
-            mode,
-            lessonId,
-            code: '',
-            compilerStderr: '',
-            compilerStdout: '',
-            previousDrillTitles: previousTitles,
-            weakErrorCodes: weakCodes,
-            learnerProgress: currProgress,
-            rules: currRules,
-            drillConfig,
-          }),
-        });
+        const response = await gatewayFetch(
+          '/api/tutor',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            signal,
+            body: JSON.stringify({
+              mode,
+              lessonId,
+              code: '',
+              compilerStderr: '',
+              compilerStdout: '',
+              previousDrillTitles: previousTitles,
+              weakErrorCodes: weakCodes,
+              learnerProgress: currProgress,
+              rules: currRules,
+              drillConfig,
+            }),
+          },
+          {
+            expectedContentType: 'application/json',
+            retryDelaysMs: [],
+            timeoutMs: 12_000,
+          }
+        );
         const contentType = response.headers.get('content-type') ?? '';
         if (!response.ok || !contentType.includes('application/json')) return null;
         const data = (await response.json()) as TutorResponse & { error?: string };

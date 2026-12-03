@@ -15,18 +15,23 @@ import {
 import {
   buildDeterministicCheckCodeFallback,
   buildDeterministicExplainFallback,
+  buildDeterministicQuirkFallback,
   type DeterministicCheckCodeFallbackInput,
 } from '../../shared/offlineFallbacks.ts';
+import { gatewayFetch } from './apiGateway.ts';
 
 export interface FetchTutorRetryOptions {
   retryDelayMs?: number;
+  retryDelaysMs?: readonly number[];
+  timeoutMs?: number;
   fetchImpl?: typeof fetch;
+  onWakingRetry?: (info: { attempt: number; delayMs: number; reason: string }) => void;
 }
 
 /**
- * Retries once when an upstream proxy or wake-up interstitial returns HTTP 200 `text/html`
- * or a transient 502/503/504 gateway response instead of the expected `text/event-stream`
- * or `application/json` content type. Never retries intentional 4xx JSON error responses.
+ * Delegates to the unified `gatewayFetch` transport so every Tutor, Quirk, Drill, and Guide
+ * request automatically inherits `X-Request-Id` tracing, HTML wake-up interstitial recovery,
+ * exponential cold-start backoff, and strict 4xx JSON pass-through.
  */
 export async function fetchTutorWithRetry(
   url: string,
@@ -34,52 +39,19 @@ export async function fetchTutorWithRetry(
   expectedContentType: 'text/event-stream' | 'application/json',
   options?: FetchTutorRetryOptions
 ): Promise<Response> {
-  const fetchFn = options?.fetchImpl ?? fetch;
-  const retryDelayMs = options?.retryDelayMs ?? 350;
+  const retryDelaysMs =
+    options?.retryDelaysMs ??
+    (typeof options?.retryDelayMs === 'number'
+      ? [options.retryDelayMs]
+      : [400, 1000, 2200]);
 
-  const firstResponse = await fetchFn(url, init);
-  const contentType = (firstResponse.headers.get('content-type') ?? '').toLowerCase();
-
-  if (firstResponse.ok && contentType.includes(expectedContentType)) {
-    return firstResponse;
-  }
-
-  // Never retry intentional client validation errors (4xx JSON responses)
-  if (
-    firstResponse.status >= 400 &&
-    firstResponse.status < 500 &&
-    contentType.includes('application/json')
-  ) {
-    return firstResponse;
-  }
-
-  const isHtmlWakeupInterstitial =
-    contentType.includes('text/html') ||
-    (!contentType.includes(expectedContentType) && !contentType.includes('application/json'));
-  const isTransientGatewayStatus =
-    firstResponse.status === 502 ||
-    firstResponse.status === 503 ||
-    firstResponse.status === 504;
-
-  if (!isHtmlWakeupInterstitial && !isTransientGatewayStatus) {
-    return firstResponse;
-  }
-
-  if (init.signal?.aborted) {
-    return firstResponse;
-  }
-
-  if (retryDelayMs > 0) {
-    await new Promise<void>((resolve) => {
-      setTimeout(resolve, retryDelayMs);
-    });
-  }
-
-  if (init.signal?.aborted) {
-    return firstResponse;
-  }
-
-  return fetchFn(url, init);
+  return gatewayFetch(url, init, {
+    expectedContentType,
+    retryDelaysMs,
+    timeoutMs: options?.timeoutMs,
+    fetchImpl: options?.fetchImpl,
+    onWakingRetry: options?.onWakingRetry,
+  });
 }
 
 /**
@@ -133,6 +105,16 @@ export const buildClientOfflineExplainFallback: (
   lesson: LessonSpec,
   compilerStderr?: string
 ) => TutorResponse = buildDeterministicExplainFallback;
+
+/**
+ * Delegates directly to the shared deterministic `ask-quirk` fallback engine
+ * in `/shared/offlineFallbacks.ts` so Quirk Chat stays helpful even while waking/offline.
+ */
+export const buildClientOfflineQuirkFallback: (
+  lesson: LessonSpec,
+  userQuestion: string,
+  code: string
+) => TutorResponse = buildDeterministicQuirkFallback;
 
 /**
  * Delegates directly to the shared deterministic `check-code` fallback engine

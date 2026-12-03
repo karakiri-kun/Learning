@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
+import { gatewayFetch } from '../utils/apiGateway';
 import { consumeSseStream, createRafTextFlusher } from '../utils/sseParser';
 import {
+  buildDeterministicMentorFallback,
   cleanMentorStreamingPreview,
   normalizeMentorCitations,
   sanitizeStoredMentorMessages,
@@ -45,6 +47,20 @@ interface UseMasteryMentorParams {
   snapshot: MentorLearnerSnapshot;
   rules: CurriculumRules;
   latestCodeRef: MutableRefObject<string>;
+}
+
+function toMentorMessage(parsed: ParsedMentorResponse): MentorMessage {
+  return {
+    id: `mentor-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    role: 'mentor',
+    title: parsed.title,
+    content: parsed.content,
+    specCitations: normalizeMentorCitations(parsed.specCitations),
+    actions: parsed.actions as MentorAction[],
+    followUpPrompts: parsed.followUpPrompts,
+    fallback: parsed.fallback,
+    createdAt: Date.now(),
+  };
 }
 
 export function useMasteryMentor({
@@ -150,38 +166,63 @@ export function useMasteryMentor({
       setError(null);
       setLastFailedPrompt(null);
 
-      try {
-        const response = await fetch('/api/mentor/stream', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({
-            message: trimmed,
-            snapshot: ctxRef.current.snapshot,
-            rules: ctxRef.current.rules,
-            code: latestCodeRef.current,
-            history: priorHistory,
-          }),
-        });
+      const deliverLocalFallback = () => {
+        const fallback = buildDeterministicMentorFallback(ctxRef.current.snapshot, trimmed);
+        const mentorMsg = toMentorMessage(fallback);
+        setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), mentorMsg]);
+        streamFlusher.flushNow('');
+        setStatusText('');
+      };
 
-        if (!response.ok) {
-          let errMessage = `AI Mentor request failed (HTTP ${response.status}).`;
+      const executeStreamAttempt = async (allowReconnectRetry: boolean): Promise<void> => {
+        const response = await gatewayFetch(
+          '/api/mentor/stream',
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+            signal: controller.signal,
+            body: JSON.stringify({
+              message: trimmed,
+              snapshot: ctxRef.current.snapshot,
+              rules: ctxRef.current.rules,
+              code: latestCodeRef.current,
+              history: priorHistory,
+            }),
+          },
+          {
+            expectedContentType: 'text/event-stream',
+            onWakingRetry: ({ reason }) => setStatusText(reason),
+          }
+        );
+
+        const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
+
+        // Preserve intentional 4xx JSON backend errors (e.g. 400 validation, 429 rate limit)
+        if (
+          response.status >= 400 &&
+          response.status < 500 &&
+          contentType.includes('application/json')
+        ) {
+          let errMessage = `Guide request failed (HTTP ${response.status}).`;
           try {
             const data = (await response.json()) as { error?: string };
             if (data?.error) errMessage = data.error;
           } catch {
-            // non-JSON response
+            // ignore JSON parse errors
           }
           throw new Error(errMessage);
         }
 
-        if (!response.body) {
-          throw new Error('AI Mentor stream did not return a readable body.');
+        // Server waking/5xx/HTML interstitial -> seamless local-first Guide fallback
+        if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
+          deliverLocalFallback();
+          return;
         }
 
         let accumulated = '';
         let finalPayload: ParsedMentorResponse | null = null;
         let streamError: string | null = null;
+        let reconnectDelayMs: number | null = null;
 
         await consumeSseStream({
           body: response.body,
@@ -194,6 +235,11 @@ export function useMasteryMentor({
               ev = parsedJson as Record<string, unknown>;
             } catch {
               return;
+            }
+            if (ev.type === 'reconnect') {
+              const rawDelay = typeof ev.retryAfterMs === 'number' ? ev.retryAfterMs : 1200;
+              reconnectDelayMs = Math.min(2500, Math.max(300, rawDelay));
+              return true;
             }
             if (ev.type === 'reset') {
               accumulated = '';
@@ -214,34 +260,53 @@ export function useMasteryMentor({
 
         if (controller.signal.aborted) return;
 
+        // Graceful server restart handoff: wait briefly and auto-resume once
+        if (reconnectDelayMs !== null && allowReconnectRetry) {
+          setStatusText('Server restarted — reconnecting your Guide...');
+          await new Promise<void>((resolve) => {
+            const t = window.setTimeout(resolve, reconnectDelayMs!);
+            controller.signal.addEventListener(
+              'abort',
+              () => {
+                window.clearTimeout(t);
+                resolve();
+              },
+              { once: true }
+            );
+          });
+          if (controller.signal.aborted) return;
+          await executeStreamAttempt(false);
+          return;
+        }
+
         if (streamError) {
           throw new Error(streamError);
         }
 
         if (!finalPayload) {
-          throw new Error('AI Mentor stream ended before completing its guidance.');
+          deliverLocalFallback();
+          return;
         }
 
-        const parsed = finalPayload as ParsedMentorResponse;
-        const mentorMsg: MentorMessage = {
-          id: `mentor-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          role: 'mentor',
-          title: parsed.title,
-          content: parsed.content,
-          specCitations: normalizeMentorCitations(parsed.specCitations),
-          actions: parsed.actions as MentorAction[],
-          followUpPrompts: parsed.followUpPrompts,
-          fallback: parsed.fallback,
-          createdAt: Date.now(),
-        };
-
+        const mentorMsg = toMentorMessage(finalPayload);
         setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), mentorMsg]);
         streamFlusher.flushNow('');
         setStatusText('');
+      };
+
+      try {
+        await executeStreamAttempt(true);
       } catch (err) {
         if (controller.signal.aborted) return;
-        const msg =
-          err instanceof Error ? err.message : 'Unable to reach AI Mentor right now.';
+        const msg = err instanceof Error ? err.message : '';
+        // Network/offline failures degrade smoothly to our deterministic local Guide
+        if (
+          /failed to fetch|networkerror|load failed|timeout|abort|502|503|504/i.test(msg) ||
+          !msg
+        ) {
+          deliverLocalFallback();
+          return;
+        }
         setError(msg);
         setLastFailedPrompt(trimmed);
         streamFlusher.flushNow('');

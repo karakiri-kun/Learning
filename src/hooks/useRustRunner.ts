@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
+import { gatewayFetch } from '../utils/apiGateway';
 import { normalizeRustCacheKey } from '../utils/codeCacheKey';
+import {
+  loadPersistentExecCache,
+  putPersistentExecBatch,
+  putPersistentExecEntry,
+} from '../utils/execCacheDb';
 import { clampClientOutput, executeRustWithFallback } from '../utils/rustExecuteClient';
 import type { RustExecuteResult } from '../types/workbench';
 
 const EXEC_CACHE_SESSION_KEY = 'rbw.execCache.v2';
-const MAX_CLIENT_EXEC_CACHE = 40;
+const MAX_CLIENT_EXEC_CACHE = 80;
 const SESSION_FLUSH_DELAY_MS = 400;
 
 type CachedExecEntry = Pick<RustExecuteResult, 'success' | 'stdout' | 'stderr'>;
@@ -123,6 +129,32 @@ export function useRustRunner({
   const onAfterRunRef = useRef(onAfterRun);
   onAfterRunRef.current = onAfterRun;
 
+  // Background IndexedDB hydration on mount: restores cross-session 0 ms compile cache
+  useEffect(() => {
+    let canceled = false;
+    void loadPersistentExecCache().then((records) => {
+      if (canceled || records.length === 0) return;
+      const map = getExecCache();
+      for (const rec of records) {
+        if (!map.has(rec.key)) {
+          map.set(rec.key, {
+            success: rec.success,
+            stdout: clampClientOutput(rec.stdout),
+            stderr: clampClientOutput(rec.stderr),
+          });
+        }
+      }
+      while (map.size > MAX_CLIENT_EXEC_CACHE) {
+        const oldest = map.keys().next().value;
+        if (oldest === undefined) break;
+        map.delete(oldest);
+      }
+    });
+    return () => {
+      canceled = true;
+    };
+  }, [getExecCache]);
+
   const flushExecCacheNow = useCallback(() => {
     if (flushTimerRef.current !== null) {
       window.clearTimeout(flushTimerRef.current);
@@ -163,18 +195,28 @@ export function useRustRunner({
       const effectiveEdition = res.edition ?? rustEditionRef.current;
       const key = buildClientExecCacheKey(effectiveEdition, code);
       if (!key) return;
+      const clampedStdout = clampClientOutput(res.stdout);
+      const clampedStderr = clampClientOutput(res.stderr);
       const map = getExecCache();
       if (map.has(key)) map.delete(key);
       map.set(key, {
         success: res.success,
-        stdout: clampClientOutput(res.stdout),
-        stderr: clampClientOutput(res.stderr),
+        stdout: clampedStdout,
+        stderr: clampedStderr,
       });
       if (map.size > MAX_CLIENT_EXEC_CACHE) {
         const oldest = map.keys().next().value;
         if (oldest !== undefined) map.delete(oldest);
       }
       scheduleExecCacheFlush();
+      void putPersistentExecEntry({
+        key,
+        success: res.success,
+        stdout: clampedStdout,
+        stderr: clampedStderr,
+        edition: effectiveEdition,
+        backend: res.backend,
+      });
     },
     [getExecCache, scheduleExecCacheFlush]
   );
@@ -197,6 +239,10 @@ export function useRustRunner({
     setLastCompiledCode(null);
   }, []);
 
+  /**
+   * Push-back pre-warmer: asks `/api/rust/warm` with `hydrate: true` so compiled starter/step
+   * snippets flow right back into the browser's persistent IndexedDB + memory cache (0 ms runs).
+   */
   const warmSnippetsOnServer = useCallback(
     (codes: string[]) => {
       const cache = getExecCache();
@@ -218,12 +264,20 @@ export function useRustRunner({
       }
       if (freshEntries.length === 0) return;
 
-      fetch('/api/rust/warm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ codes: freshEntries.map((e) => e.code) }),
-      })
-        .then((res) => {
+      gatewayFetch(
+        '/api/rust/warm',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ codes: freshEntries.map((e) => e.code), hydrate: true }),
+        },
+        {
+          expectedContentType: 'application/json',
+          retryDelaysMs: [],
+          timeoutMs: 8_000,
+        }
+      )
+        .then(async (res) => {
           if (!res.ok) return;
           const warmed = warmedSnippetsRef.current;
           for (const { key } of freshEntries) {
@@ -232,6 +286,61 @@ export function useRustRunner({
               const oldest = warmed.values().next().value;
               if (oldest !== undefined) warmed.delete(oldest);
             }
+          }
+
+          const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+          if (!contentType.includes('application/json')) return;
+          const payload = (await res.json().catch(() => null)) as {
+            results?: Array<{
+              code?: string;
+              success?: boolean;
+              stdout?: string;
+              stderr?: string;
+              edition?: string;
+              backend?: string;
+            }>;
+          } | null;
+
+          if (!payload || !Array.isArray(payload.results) || payload.results.length === 0) return;
+          const map = getExecCache();
+          const dbBatch: Array<{
+            key: string;
+            success: boolean;
+            stdout: string;
+            stderr: string;
+            edition?: string;
+            backend?: string;
+          }> = [];
+
+          for (const item of payload.results) {
+            if (typeof item.code !== 'string' || typeof item.success !== 'boolean') continue;
+            const effEdition =
+              typeof item.edition === 'string' && /^\d{4}$/.test(item.edition)
+                ? item.edition
+                : rustEditionRef.current;
+            const key = buildClientExecCacheKey(effEdition, item.code);
+            if (!key) continue;
+            const stdout = clampClientOutput(typeof item.stdout === 'string' ? item.stdout : '');
+            const stderr = clampClientOutput(typeof item.stderr === 'string' ? item.stderr : '');
+            map.set(key, { success: item.success, stdout, stderr });
+            dbBatch.push({
+              key,
+              success: item.success,
+              stdout,
+              stderr,
+              edition: effEdition,
+              backend: item.backend,
+            });
+          }
+
+          while (map.size > MAX_CLIENT_EXEC_CACHE) {
+            const oldest = map.keys().next().value;
+            if (oldest === undefined) break;
+            map.delete(oldest);
+          }
+          if (dbBatch.length > 0) {
+            scheduleExecCacheFlush();
+            void putPersistentExecBatch(dbBatch);
           }
         })
         .catch(() => {
@@ -243,7 +352,7 @@ export function useRustRunner({
           }
         });
     },
-    [getExecCache]
+    [getExecCache, scheduleExecCacheFlush]
   );
 
   // Stable across every keystroke (reads latestCodeRef.current)
@@ -252,7 +361,7 @@ export function useRustRunner({
     const cacheKey = buildClientExecCacheKey(rustEditionRef.current, codeToRun);
     const cache = getExecCache();
 
-    // 1. Instant 0 ms edition-scoped client-side LRU cache hit (survives reloads via sessionStorage)
+    // 1. Instant 0 ms edition-scoped client-side LRU cache hit (persisted in IndexedDB + sessionStorage)
     const cachedHit = cacheKey ? cache.get(cacheKey) : undefined;
     if (cachedHit && cacheKey) {
       rustAbortRef.current?.abort();

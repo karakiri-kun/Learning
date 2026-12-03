@@ -3,6 +3,7 @@ import { createLocalRustcLoopbackGuard } from '../middleware/security.ts';
 import {
   executeOnRustPlayground,
   hasCachedOrInFlightExec,
+  isPlaygroundCoolingDown,
 } from '../rustPlayground.ts';
 import { createRequestAbortSignal } from './routeHelpers.ts';
 
@@ -45,12 +46,17 @@ export function createRustRouter({
     }
 
     if (!result.ok) {
+      if (isPlaygroundCoolingDown()) {
+        res.setHeader('X-Playground-Circuit', 'open');
+        res.setHeader('Retry-After', '10');
+      }
       res.status(502).json({
         success: false,
         stdout: '',
         stderr: '',
         durationMs: Date.now() - startedAt,
         error: result.error,
+        circuitOpen: isPlaygroundCoolingDown(),
       });
       return;
     }
@@ -66,9 +72,12 @@ export function createRustRouter({
     });
   });
 
-  // 2. Low-priority concurrency-2 cache warmer for built-in unmodified lesson/task snippets
-  router.post('/api/rust/warm', warmLimiter, (req, res) => {
+  // 2. Low-priority concurrency-2 cache warmer for built-in unmodified lesson/task snippets.
+  //    Supports `hydrate: true` to push compiled results directly back into the client's
+  //    persistent IndexedDB compile cache in one round-trip!
+  router.post('/api/rust/warm', warmLimiter, async (req, res) => {
     const rawCodes = Array.isArray(req.body?.codes) ? req.body.codes : [];
+    const hydrate = req.body?.hydrate === true;
     const snippets = rawCodes
       .filter(
         (c: unknown): c is string =>
@@ -76,21 +85,69 @@ export function createRustRouter({
       )
       .slice(0, 4);
 
-    res.status(202).json({ queued: snippets.length });
+    if (!hydrate) {
+      res.status(202).json({ queued: snippets.length });
 
-    const queue = snippets.filter((s: string) => !hasCachedOrInFlightExec(s));
-    if (queue.length === 0) return;
+      const queue = snippets.filter((s: string) => !hasCachedOrInFlightExec(s));
+      if (queue.length === 0) return;
 
+      const workerCount = Math.min(2, queue.length);
+      for (let w = 0; w < workerCount; w++) {
+        void (async () => {
+          while (queue.length > 0) {
+            const next = queue.shift();
+            if (!next) break;
+            await executeOnRustPlayground(next, 9_000, 'low');
+          }
+        })();
+      }
+      return;
+    }
+
+    // Push-back hydration mode: compile/read cached snippets concurrently (max 2) within a 6.5s budget
+    const callerSignal = createRequestAbortSignal(res);
+    const results: Array<{
+      code: string;
+      success: boolean;
+      stdout: string;
+      stderr: string;
+      cached: boolean;
+      edition?: string;
+      backend?: string;
+    }> = [];
+    const queue = [...snippets];
     const workerCount = Math.min(2, queue.length);
-    for (let w = 0; w < workerCount; w++) {
-      void (async () => {
-        while (queue.length > 0) {
+
+    await Promise.all(
+      Array.from({ length: workerCount }, async () => {
+        while (queue.length > 0 && !callerSignal.aborted) {
           const next = queue.shift();
           if (!next) break;
-          await executeOnRustPlayground(next, 9_000, 'low');
+          const outcome = await executeOnRustPlayground(next, 6_500, 'low', callerSignal);
+          if (outcome.ok) {
+            results.push({
+              code: next,
+              success: outcome.success,
+              stdout: outcome.stdout,
+              stderr: outcome.stderr,
+              cached: outcome.cached,
+              edition: outcome.edition,
+              backend: outcome.backend,
+            });
+          }
         }
-      })();
+      })
+    );
+
+    if (callerSignal.aborted || res.writableEnded) {
+      return;
     }
+
+    res.status(200).json({
+      queued: snippets.length,
+      hydrated: results.length,
+      results,
+    });
   });
 
   return router;
