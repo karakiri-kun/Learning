@@ -37,10 +37,27 @@ export function pickFallbackCodingDrill(params: {
   mode: 'fix-bug' | 'scratch-challenge';
   nuanceId: string;
   skillFocus: Exclude<DrillSkillFocus, 'auto'>;
+  microSkillId?: string;
   usedTitles: readonly string[];
 }): TutorResponse {
   const pool = params.mode === 'fix-bug' ? CURATED_BUG_SURGERY : CURATED_WRITE_SCRATCH;
   const used = new Set(params.usedTitles.map((t) => t.trim().toLowerCase()));
+
+  if (params.microSkillId) {
+    const exactKcSameMode = ALL_CURATED_CODING_DRILLS.find(
+      (item) =>
+        item.microSkillId === params.microSkillId &&
+        item.drill.mode === params.mode &&
+        !used.has(item.drill.title.trim().toLowerCase())
+    );
+    if (exactKcSameMode) return exactKcSameMode.drill;
+    const exactKcAnyMode = ALL_CURATED_CODING_DRILLS.find(
+      (item) =>
+        item.microSkillId === params.microSkillId &&
+        !used.has(item.drill.title.trim().toLowerCase())
+    );
+    if (exactKcAnyMode) return exactKcAnyMode.drill;
+  }
 
   const exactNuance = pool.find(
     (item) => item.nuanceId === params.nuanceId && !used.has(item.drill.title.trim().toLowerCase())
@@ -55,6 +72,13 @@ export function pickFallbackCodingDrill(params: {
 
   const anyFresh = pool.find((item) => !used.has(item.drill.title.trim().toLowerCase()));
   if (anyFresh) return anyFresh.drill;
+
+  if (params.microSkillId) {
+    const kcEvenIfUsed = ALL_CURATED_CODING_DRILLS.find(
+      (item) => item.microSkillId === params.microSkillId
+    );
+    if (kcEvenIfUsed) return kcEvenIfUsed.drill;
+  }
 
   const exactEvenIfUsed = pool.find((item) => item.nuanceId === params.nuanceId);
   return (exactEvenIfUsed ?? pool[0]).drill;

@@ -8,6 +8,7 @@ import type {
 export const OPERATOR_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   {
     id: 'camp-vb-short-circuit-array',
+    microSkillId: 'kc-l8-2',
     format: 'verdict-blitz',
     nuanceId: 'short-circuit-vs-bitwise',
     title: 'Guarded Index Under `&&` vs `&`',
@@ -26,6 +27,7 @@ export const OPERATOR_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   },
   {
     id: 'camp-vb-chained-comparison',
+    microSkillId: 'kc-l7-3',
     format: 'verdict-blitz',
     nuanceId: 'no-chained-cmp',
     title: 'Chained Range Check `0 < x < 10`',
@@ -44,6 +46,7 @@ export const OPERATOR_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   },
   {
     id: 'camp-vb-bool-cast-int',
+    microSkillId: 'kc-l8-1',
     format: 'verdict-blitz',
     nuanceId: 'op-precedence-bool-xor',
     title: 'Precedence of Bitwise `&` Against `==`',
@@ -65,6 +68,7 @@ export const OPERATOR_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
 export const OPERATOR_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   {
     id: 'camp-er-nan-tuple-cmp',
+    microSkillId: 'kc-l8-3',
     format: 'exact-recall',
     nuanceId: 'nan-partial-order',
     title: 'IEEE-754 `NaN` Comparisons & Boolean XOR',
@@ -83,6 +87,7 @@ export const OPERATOR_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   },
   {
     id: 'camp-er-short-circuit-guard',
+    microSkillId: 'kc-l8-2',
     format: 'exact-recall',
     nuanceId: 'short-circuit-vs-bitwise',
     title: 'Short-Circuit `||` Combined With Bitwise XOR',
@@ -104,6 +109,7 @@ export const OPERATOR_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
 export const OPERATOR_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   {
     id: 'camp-sf-chained-cmp',
+    microSkillId: 'kc-l7-3',
     format: 'spot-fault',
     nuanceId: 'no-chained-cmp',
     title: 'Locate the Invalid Multi-Concept Comparison',
@@ -126,6 +132,7 @@ export const OPERATOR_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
 export const OPERATOR_EXPLAIN_WHY: readonly CampExplainWhyChallenge[] = [
   {
     id: 'camp-ew-short-circuit-vs-eager',
+    microSkillId: 'kc-l8-2',
     format: 'explain-why',
     nuanceId: 'short-circuit-vs-bitwise',
     title: 'Why `&&` Survives Where `&` Panics on the Same Booleans',
@@ -146,6 +153,7 @@ export const OPERATOR_EXPLAIN_WHY: readonly CampExplainWhyChallenge[] = [
   },
   {
     id: 'camp-ew-nan-not-equal',
+    microSkillId: 'kc-l7-1',
     format: 'explain-why',
     nuanceId: 'nan-partial-order',
     title: 'Why `x == x` Can Be `false` for `f64`',

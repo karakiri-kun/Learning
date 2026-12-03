@@ -99,12 +99,26 @@ export function useWorkbenchNavigation({
     [gateSnapshot.unlockedLessonIds]
   );
 
+  const resolveLessonTargetKc = useCallback(
+    (lessonId: number, explicitMicroSkillId?: string) =>
+      getMicroSkillById(explicitMicroSkillId) ??
+      evaluateLessonMicroSkills({
+        lessonId,
+        verifiedTaskIds: completedTaskIds,
+        passedPredictIds: masteryStats.passedQuestionIds,
+        solvedDrillIds: masteryStats.solvedDrillIds,
+        drillPassHistory: masteryStats.drillPassHistory,
+      }).nextTargetMicroSkill,
+    [completedTaskIds, masteryStats.drillPassHistory, masteryStats.passedQuestionIds, masteryStats.solvedDrillIds]
+  );
+
   const handleStartLessonMasteryPredict = useCallback(
     (lessonId: number = activeLesson.id, microSkillId?: string) => {
       const targetId = unlockedLessonSet.has(lessonId)
         ? lessonId
         : gateSnapshot.maxUnlockedLessonId;
       const targetLesson = DEFAULT_LESSONS.find((l) => l.id === targetId) ?? activeLesson;
+      const targetKc = resolveLessonTargetKc(targetLesson.id, microSkillId);
       setLeftPaneTab('mastery');
       setMobilePane('lesson');
       onClearTutorAndQuirkErrors();
@@ -112,12 +126,12 @@ export function useWorkbenchNavigation({
         seq: Date.now(),
         subTab: 'predict',
         lessonIds: [targetId],
-        skillFocus: targetLesson.primarySkill,
-        ...(microSkillId ? { microSkillId } : {}),
+        skillFocus: targetKc?.parentSkill ?? targetLesson.primarySkill,
+        ...(targetKc?.id ? { microSkillId: targetKc.id } : microSkillId ? { microSkillId } : {}),
         missedOnly: false,
       });
     },
-    [activeLesson, gateSnapshot.maxUnlockedLessonId, onClearTutorAndQuirkErrors, unlockedLessonSet]
+    [activeLesson, gateSnapshot.maxUnlockedLessonId, onClearTutorAndQuirkErrors, resolveLessonTargetKc, unlockedLessonSet]
   );
 
   const handleStartLessonMasteryDrill = useCallback(
@@ -126,16 +140,11 @@ export function useWorkbenchNavigation({
         ? lessonId
         : gateSnapshot.maxUnlockedLessonId;
       const targetLesson = DEFAULT_LESSONS.find((l) => l.id === targetId) ?? activeLesson;
-      const lessonErrors = errorCountsByLesson[targetLesson.id] ?? {};
-      const topError = Object.entries(lessonErrors).sort((a, b) => b[1] - a[1])[0]?.[0];
+      const topError = Object.entries(errorCountsByLesson[targetLesson.id] ?? {}).sort(
+        (a, b) => b[1] - a[1]
+      )[0]?.[0];
       const skillMeta = SKILL_FOCUS_META[targetLesson.primarySkill];
-      const targetKc =
-        getMicroSkillById(explicitMicroSkillId) ??
-        evaluateLessonMicroSkills({
-          lessonId: targetLesson.id,
-          verifiedTaskIds: completedTaskIds,
-          passedPredictIds: masteryStats.passedQuestionIds,
-        }).nextTargetMicroSkill;
+      const targetKc = resolveLessonTargetKc(targetLesson.id, explicitMicroSkillId);
       const nextConfig: DrillConfig = {
         lessonIds: [targetLesson.id],
         skillFocus: targetKc?.parentSkill ?? targetLesson.primarySkill,
@@ -160,7 +169,7 @@ export function useWorkbenchNavigation({
       });
       onCallTutor('scratch-challenge', nextConfig);
     },
-    [activeLesson, completedTaskIds, errorCountsByLesson, gateSnapshot.maxUnlockedLessonId, masteryStats.passedQuestionIds, onCallTutor, onClearTutorAndQuirkErrors, unlockedLessonSet]
+    [activeLesson, errorCountsByLesson, gateSnapshot.maxUnlockedLessonId, onCallTutor, onClearTutorAndQuirkErrors, resolveLessonTargetKc, unlockedLessonSet]
   );
 
   const handleStartSynthesisSprint = useCallback(
@@ -338,17 +347,7 @@ export function useWorkbenchNavigation({
         handleStartSynthesisSprint(action.synthesisUpToLessonId ?? gateSnapshot.maxUnlockedLessonId);
       }
     },
-    [
-      activeLesson,
-      gateSnapshot.maxUnlockedLessonId,
-      handleStartLessonMasteryPredict,
-      handleStartSynthesisDrill,
-      handleStartSynthesisSprint,
-      onCallTutor,
-      onLoadTaskForLesson,
-      onSelectLesson,
-      unlockedLessonSet,
-    ]
+    [activeLesson, gateSnapshot.maxUnlockedLessonId, handleStartLessonMasteryPredict, handleStartSynthesisDrill, handleStartSynthesisSprint, onCallTutor, onLoadTaskForLesson, onSelectLesson, unlockedLessonSet]
   );
 
   const handleExecuteMentorAction = useCallback(
@@ -431,21 +430,12 @@ export function useWorkbenchNavigation({
         onLoadPracticeCode(action.code, action.codeTitle ?? 'Mentor Experiment');
       }
     },
-    [
-      activeLesson,
-      handleRunDrill,
-      onLoadPracticeCode,
-      onLoadTaskForLesson,
-      onSelectLesson,
-      unlockedLessonSet,
-    ]
+    [activeLesson, handleRunDrill, onLoadPracticeCode, onLoadTaskForLesson, onSelectLesson, unlockedLessonSet]
   );
 
   const handleNextLesson = useCallback(() => {
     const { next } = getAdjacentLessons(activeLesson.id);
-    if (next && unlockedLessonSet.has(next.id)) {
-      onSelectLesson(next.id);
-    }
+    if (next && unlockedLessonSet.has(next.id)) onSelectLesson(next.id);
   }, [activeLesson.id, onSelectLesson, unlockedLessonSet]);
 
   const handleLeftPaneTabChange = useCallback(
@@ -467,27 +457,12 @@ export function useWorkbenchNavigation({
   );
 
   return {
-    leftPaneTab,
-    setLeftPaneTab,
-    mobilePane,
-    setMobilePane,
-    masteryNavRequest,
-    setMasteryNavRequest,
-    quirkPrefillRequest,
-    drillConfig,
-    setDrillConfig,
-    nextBestAction,
-    handleRunDrill,
-    handleVerifyLessonMastery,
-    handleStartLessonMasteryPredict,
-    handleStartLessonMasteryDrill,
-    handleStartSynthesisSprint,
-    handleStartSynthesisDrill,
-    handleReviewMissedQueue,
-    handleExecuteNextBestAction,
-    handleExecuteMentorAction,
-    handleNextLesson,
-    handleLeftPaneTabChange,
-    handleOpenQuirkChat,
+    leftPaneTab, setLeftPaneTab, mobilePane, setMobilePane,
+    masteryNavRequest, setMasteryNavRequest, quirkPrefillRequest,
+    drillConfig, setDrillConfig, nextBestAction,
+    handleRunDrill, handleVerifyLessonMastery, handleStartLessonMasteryPredict,
+    handleStartLessonMasteryDrill, handleStartSynthesisSprint, handleStartSynthesisDrill,
+    handleReviewMissedQueue, handleExecuteNextBestAction, handleExecuteMentorAction,
+    handleNextLesson, handleLeftPaneTabChange, handleOpenQuirkChat,
   };
 }

@@ -7,7 +7,10 @@ import {
   type MicroSkillId,
   type MicroSkillNode,
 } from '../../data/microSkillGraph.ts';
-import { PROBLEM_BANK_RECORDS } from '../../data/problemBankDb.ts';
+import {
+  isCodingDrillRecordSolved,
+  PROBLEM_BANK_RECORDS,
+} from '../../data/problemBankDb.ts';
 import type {
   ActiveDrillContext,
   DrillPassRecord,
@@ -34,6 +37,7 @@ export const VALID_MICRO_SKILL_IDS = new Set<string>(
  */
 export function resolveQuestionMicroSkill(
   question: Pick<PredictQuestion, 'id' | 'skillFocus'> & {
+    microSkillId?: string;
     lessons?: readonly number[];
     title?: string;
     code?: string;
@@ -41,12 +45,17 @@ export function resolveQuestionMicroSkill(
     propertyTakeaway?: string;
   }
 ): MicroSkillNode {
+  if (question.microSkillId) {
+    const explicit = getMicroSkillById(question.microSkillId);
+    if (explicit) return explicit;
+  }
   const indexed = RECORD_BY_ID.get(question.id);
   if (indexed) {
     const node = getMicroSkillById(indexed.microSkillId);
     if (node) return node;
   }
-  const primaryLessonId = question.lessons?.[0] ?? 1;
+  const primaryLessonId =
+    question.lessons && question.lessons.length > 0 ? Math.max(...question.lessons) : 1;
   return inferMicroSkillForItem({
     lessonId: primaryLessonId,
     text: `${question.title ?? ''} ${question.code ?? ''} ${question.explanation ?? ''} ${question.propertyTakeaway ?? ''}`,
@@ -75,7 +84,21 @@ export function resolveDrillMicroSkill(
     if (byCode) return byCode;
   }
 
-  const primaryLessonId = drill.lessonIds?.[0] ?? 1;
+  const matchedRecord = PROBLEM_BANK_RECORDS.find(
+    (r) =>
+      r.modality === 'coding-drill' &&
+      (r.id === drill.title ||
+        r.solvedDrillKey === drill.title ||
+        r.legacySolvedDrillKey === drill.title ||
+        r.title.toLowerCase() === (drill.title ?? '').trim().toLowerCase())
+  );
+  if (matchedRecord) {
+    const node = getMicroSkillById(matchedRecord.microSkillId);
+    if (node) return node;
+  }
+
+  const primaryLessonId =
+    drill.lessonIds && drill.lessonIds.length > 0 ? Math.max(...drill.lessonIds) : 1;
   return inferMicroSkillForItem({
     lessonId: primaryLessonId,
     text: `${drill.title ?? ''} ${drill.explanation ?? ''}`,
@@ -298,27 +321,77 @@ export function getWeakMicroSkills(
 
 /**
  * Evaluates the 3 sub-lesson atomic micro-skills (`KC k.1`, `KC k.2`, `KC k.3`) for Lesson `lessonId`
- * against `completedTaskSet`, `staleTaskSet`, and `masteryStats`.
+ * against `completedTaskSet`, `staleTaskSet`, `masteryStats`, and optional dynamic `allQuestions`.
+ *
+ * Separates Stage A (`taskVerified`) from independent Stage B proof (`predictVerified || drillVerified`)
+ * so passing guided steps alone never marks atomic micro-skills as Stage-B verified.
  */
 export function evaluateLessonAtomicMicroSkillGate(params: {
   lessonId: number;
   completedTaskSet: ReadonlySet<string>;
   staleTaskSet: ReadonlySet<string>;
   masteryStats: MasteryStats;
+  allQuestions?: readonly PredictQuestion[];
 }): {
   nodes: readonly MicroSkillNode[];
+  taskVerifiedMicroSkillIds: MicroSkillId[];
+  stageBVerifiedMicroSkillIds: MicroSkillId[];
   verifiedMicroSkillIds: MicroSkillId[];
   unverifiedMicroSkillIds: MicroSkillId[];
   nextTargetMicroSkill: MicroSkillNode;
 } {
-  const { lessonId, completedTaskSet, staleTaskSet, masteryStats } = params;
+  const { lessonId, completedTaskSet, staleTaskSet, masteryStats, allQuestions } = params;
   const nodes = getMicroSkillsForLesson(lessonId);
   const passedQuestions = new Set(masteryStats.passedQuestionIds ?? []);
   const missedQuestions = new Set(masteryStats.missedQuestionIds ?? []);
+  const solvedDrills = new Set(masteryStats.solvedDrillIds ?? []);
   const verifiedDrills = (masteryStats.drillPassHistory ?? []).filter(
     (d) => d.compilerVerified === true && d.lessonIds.includes(lessonId)
   );
 
+  const predictVerifiedKcs = new Set<string>();
+  for (const r of PROBLEM_BANK_RECORDS) {
+    if (
+      r.modality === 'predict-rustc' &&
+      passedQuestions.has(r.id) &&
+      !missedQuestions.has(r.id)
+    ) {
+      predictVerifiedKcs.add(r.microSkillId);
+    }
+  }
+  if (allQuestions) {
+    for (const q of allQuestions) {
+      if (!passedQuestions.has(q.id) || missedQuestions.has(q.id)) continue;
+      if (!q.lessons.includes(lessonId)) continue;
+      predictVerifiedKcs.add(resolveQuestionMicroSkill(q).id);
+    }
+  }
+
+  const drillVerifiedKcs = new Set<string>();
+  for (const d of verifiedDrills) {
+    const resolved =
+      d.microSkillId && VALID_MICRO_SKILL_IDS.has(d.microSkillId)
+        ? d.microSkillId
+        : resolveDrillMicroSkill({
+            mode: d.mode,
+            title: d.id,
+            lessonIds: d.lessonIds,
+            skillFocus: d.skillFocus,
+          }).id;
+    drillVerifiedKcs.add(resolved);
+  }
+  for (const r of PROBLEM_BANK_RECORDS) {
+    if (
+      r.modality === 'coding-drill' &&
+      r.lessons.includes(lessonId) &&
+      isCodingDrillRecordSolved(r, solvedDrills)
+    ) {
+      drillVerifiedKcs.add(r.microSkillId);
+    }
+  }
+
+  const taskVerifiedMicroSkillIds: MicroSkillId[] = [];
+  const stageBVerifiedMicroSkillIds: MicroSkillId[] = [];
   const verifiedMicroSkillIds: MicroSkillId[] = [];
   const unverifiedMicroSkillIds: MicroSkillId[] = [];
 
@@ -328,35 +401,30 @@ export function evaluateLessonAtomicMicroSkillGate(params: {
       completedTaskSet.has(node.guidedTaskId) &&
       !staleTaskSet.has(node.guidedTaskId) &&
       Boolean(taskEv && taskEv.independence !== 'manual');
+    const predictVerified = predictVerifiedKcs.has(node.id);
+    const drillVerified = drillVerifiedKcs.has(node.id);
+    const stageBVerified = predictVerified || drillVerified;
+    const isFullyVerified = (taskVerified && stageBVerified) || drillVerified;
 
-    const drillVerified = verifiedDrills.some((d) => d.microSkillId === node.id);
-    const kcEntry = masteryStats.byMicroSkill?.[node.id];
-    const predictVerified = PROBLEM_BANK_RECORDS.some(
-      (r) =>
-        r.modality === 'predict-rustc' &&
-        r.microSkillId === node.id &&
-        passedQuestions.has(r.id) &&
-        !missedQuestions.has(r.id)
-    );
-
-    const isVerified =
-      taskVerified ||
-      drillVerified ||
-      (Boolean(kcEntry && (kcEntry.drillsPassed ?? 0) > 0) && predictVerified);
-
-    if (isVerified) {
+    if (taskVerified) taskVerifiedMicroSkillIds.push(node.id);
+    if (stageBVerified) stageBVerifiedMicroSkillIds.push(node.id);
+    if (isFullyVerified) {
       verifiedMicroSkillIds.push(node.id);
     } else {
       unverifiedMicroSkillIds.push(node.id);
     }
   }
 
-  const nextTargetId = unverifiedMicroSkillIds[0] ?? nodes[0]?.id;
   const nextTargetMicroSkill =
-    nodes.find((n) => n.id === nextTargetId) ?? nodes[0];
+    nodes.find((n) => !stageBVerifiedMicroSkillIds.includes(n.id)) ??
+    nodes.find((n) => !drillVerifiedKcs.has(n.id)) ??
+    nodes.find((n) => !verifiedMicroSkillIds.includes(n.id)) ??
+    nodes[0];
 
   return {
     nodes,
+    taskVerifiedMicroSkillIds,
+    stageBVerifiedMicroSkillIds,
     verifiedMicroSkillIds,
     unverifiedMicroSkillIds,
     nextTargetMicroSkill,

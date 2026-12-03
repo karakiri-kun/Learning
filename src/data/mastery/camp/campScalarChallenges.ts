@@ -8,6 +8,7 @@ import type {
 export const SCALAR_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   {
     id: 'camp-vb-u32-char',
+    microSkillId: 'kc-l3-3',
     format: 'verdict-blitz',
     nuanceId: 'char-u8-vs-u32',
     title: 'Casting `u8` vs `u32` to `char`',
@@ -26,6 +27,7 @@ export const SCALAR_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   },
   {
     id: 'camp-vb-float-nan-cast',
+    microSkillId: 'kc-l6-2',
     format: 'verdict-blitz',
     nuanceId: 'float-sat-cast',
     title: 'Casting `f64::NAN` and Negative Float to `u8`',
@@ -44,6 +46,7 @@ export const SCALAR_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   },
   {
     id: 'camp-vb-shadow-type-flip',
+    microSkillId: 'kc-l1-2',
     format: 'verdict-blitz',
     nuanceId: 'shadowing-vs-mut',
     title: 'Shadowing Across `bool`, `u8`, and Tuple Without `mut`',
@@ -65,6 +68,7 @@ export const SCALAR_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
 export const SCALAR_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   {
     id: 'camp-er-twos-comp-chain',
+    microSkillId: 'kc-l6-1',
     format: 'exact-recall',
     nuanceId: 'int-wrap-truncation',
     title: 'Chained Signed-Unsigned `as` Truncation',
@@ -83,6 +87,7 @@ export const SCALAR_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   },
   {
     id: 'camp-er-char-tuple-cast',
+    microSkillId: 'kc-l3-3',
     format: 'exact-recall',
     nuanceId: 'char-u8-vs-u32',
     title: 'Byte-to-`char` Step + Tuple Destructuring',
@@ -101,6 +106,7 @@ export const SCALAR_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   },
   {
     id: 'camp-er-float-saturating-sum',
+    microSkillId: 'kc-l6-2',
     format: 'exact-recall',
     nuanceId: 'float-sat-cast',
     title: 'Float-to-Int Truncation + Saturation Mix',
@@ -119,6 +125,7 @@ export const SCALAR_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   },
   {
     id: 'camp-er-shadow-array-repeat',
+    microSkillId: 'kc-l5-2',
     format: 'exact-recall',
     nuanceId: 'shadowing-vs-mut',
     title: 'Array Repeat Literal + Shadowed `bool as usize` Index',
@@ -140,6 +147,7 @@ export const SCALAR_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
 export const SCALAR_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   {
     id: 'camp-sf-u32-to-char',
+    microSkillId: 'kc-l6-3',
     format: 'spot-fault',
     nuanceId: 'char-u8-vs-u32',
     title: 'Locate the Illegal Scalar Cast',
@@ -159,6 +167,7 @@ export const SCALAR_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   },
   {
     id: 'camp-sf-mut-type-change',
+    microSkillId: 'kc-l1-1',
     format: 'spot-fault',
     nuanceId: 'shadowing-vs-mut',
     title: 'Locate the Illegal Mutation Across Types',
@@ -181,6 +190,7 @@ export const SCALAR_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
 export const SCALAR_EXPLAIN_WHY: readonly CampExplainWhyChallenge[] = [
   {
     id: 'camp-ew-u8-vs-u32-char',
+    microSkillId: 'kc-l3-3',
     format: 'explain-why',
     nuanceId: 'char-u8-vs-u32',
     title: 'Why `u8 as char` Compiles While `u32 as char` Fails (E0604)',
@@ -201,6 +211,7 @@ export const SCALAR_EXPLAIN_WHY: readonly CampExplainWhyChallenge[] = [
   },
   {
     id: 'camp-ew-shadowing-vs-mut',
+    microSkillId: 'kc-l1-2',
     format: 'explain-why',
     nuanceId: 'shadowing-vs-mut',
     title: 'Why Shadowing Changes Types Without `mut` While `mut` Cannot',
@@ -221,6 +232,7 @@ export const SCALAR_EXPLAIN_WHY: readonly CampExplainWhyChallenge[] = [
   },
   {
     id: 'camp-ew-int-cast-truncation',
+    microSkillId: 'kc-l6-1',
     format: 'explain-why',
     nuanceId: 'int-wrap-truncation',
     title: 'Why `256u16 as u8` Becomes `0` Without Panicking',

@@ -30,10 +30,15 @@ import {
   auditIdempotentSyncAdapters,
   auditLazySdkQuarantine,
   auditModularLineCeilings,
+  auditRegisteredTestFiles,
 } from './integrationDoctor.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
-import { MICRO_SKILL_GRAPH, getMicroSkillsForLesson } from '../src/data/microSkillGraph.ts';
+import {
+  MICRO_SKILL_GRAPH,
+  getMicroSkillById,
+  getMicroSkillsForLesson,
+} from '../src/data/microSkillGraph.ts';
 import { PROBLEM_BANK_RECORDS, getProblemBankStats } from '../src/data/problemBankDb.ts';
 import {
   getRegisteredMiniTaskVerifierIds,
@@ -85,6 +90,84 @@ for (const lesson of DEFAULT_LESSONS) {
         message: `Atomic micro-skill ${kc.code} (${kc.id}) is missing a self-contained curated coding drill at Lesson ${lesson.id}`,
       });
     }
+    const totalForKc = problemBankStats.byMicroSkill[kc.id] ?? 0;
+    if (totalForKc < 3) {
+      microSkillBankIssues.push({
+        severity: 'error',
+        area: 'problem-bank-db',
+        message: `Atomic micro-skill ${kc.code} (${kc.id}) has only ${totalForKc} Problem Bank items (minimum 3 required).`,
+      });
+    }
+  }
+
+  const selfContainedPredictKcs = new Set(
+    MASTERY_PREDICT_BANK.filter(
+      (q) => q.lessons.includes(lesson.id) && Math.max(...q.lessons) <= lesson.id && q.microSkillId
+    ).map((q) => q.microSkillId)
+  );
+  if (selfContainedPredictKcs.size < 2) {
+    microSkillBankIssues.push({
+      severity: 'error',
+      area: 'problem-bank-db',
+      message: `Lesson ${lesson.id} needs self-contained Predict questions across at least 2 distinct KCs for Stage B breadth, found ${selfContainedPredictKcs.size}.`,
+    });
+  }
+}
+
+for (const q of MASTERY_PREDICT_BANK) {
+  const kc = getMicroSkillById(q.microSkillId);
+  if (!q.microSkillId || !kc) {
+    microSkillBankIssues.push({
+      severity: 'error',
+      area: 'problem-bank-db',
+      message: `Predict question "${q.id}" is missing a valid explicit microSkillId (got "${q.microSkillId ?? 'undefined'}").`,
+    });
+  } else if (!q.lessons.includes(kc.lessonId)) {
+    microSkillBankIssues.push({
+      severity: 'error',
+      area: 'problem-bank-db',
+      message: `Predict question "${q.id}" maps to ${kc.id} (Lesson ${kc.lessonId}), which is not in q.lessons [${q.lessons.join(', ')}].`,
+    });
+  }
+}
+
+const curatedCampDiagnostics = [
+  ...CURATED_SPOT_FAULT,
+  ...CURATED_EXACT_RECALL,
+  ...CURATED_EXPLAIN_WHY,
+  ...CURATED_VERDICT_BLITZ,
+];
+for (const c of curatedCampDiagnostics) {
+  const kc = getMicroSkillById(c.microSkillId);
+  if (!c.microSkillId || !kc) {
+    microSkillBankIssues.push({
+      severity: 'error',
+      area: 'problem-bank-db',
+      message: `Camp diagnostic "${c.id}" is missing a valid explicit microSkillId (got "${c.microSkillId ?? 'undefined'}").`,
+    });
+  } else if (!c.lessons.includes(kc.lessonId)) {
+    microSkillBankIssues.push({
+      severity: 'error',
+      area: 'problem-bank-db',
+      message: `Camp diagnostic "${c.id}" maps to ${kc.id} (Lesson ${kc.lessonId}), which is not in c.lessons [${c.lessons.join(', ')}].`,
+    });
+  }
+}
+
+for (const d of ALL_CURATED_CODING_DRILLS) {
+  const kc = getMicroSkillById(d.microSkillId);
+  if (!d.microSkillId || !kc) {
+    microSkillBankIssues.push({
+      severity: 'error',
+      area: 'problem-bank-db',
+      message: `Curated coding drill "${d.id}" is missing a valid explicit microSkillId (got "${d.microSkillId ?? 'undefined'}").`,
+    });
+  } else if (!d.lessons.includes(kc.lessonId)) {
+    microSkillBankIssues.push({
+      severity: 'error',
+      area: 'problem-bank-db',
+      message: `Curated coding drill "${d.id}" maps to ${kc.id} (Lesson ${kc.lessonId}), which is not in d.lessons [${d.lessons.join(', ')}].`,
+    });
   }
 }
 
@@ -129,6 +212,11 @@ const syncAndModularityIssues = [
   area: 'sync-and-modularity',
   message,
 }));
+const registeredTestIssues = auditRegisteredTestFiles(REPO_ROOT).map((message) => ({
+  severity: 'error',
+  area: 'registered-tests',
+  message,
+}));
 
 const allIssues = [
   ...microSkillBankIssues,
@@ -139,6 +227,7 @@ const allIssues = [
   ...cspIssues,
   ...lazyQuarantineIssues,
   ...syncAndModularityIssues,
+  ...registeredTestIssues,
 ];
 
 console.log('==============================================================');
@@ -176,6 +265,9 @@ console.log(
 );
 console.log(
   `  [7] Idempotent Sync & Ceilings : ${syncAndModularityIssues.length === 0 ? 'PASS (2-pass 0-write sync & global 500-line cap)' : `FAIL (${syncAndModularityIssues.length} issues)`}`
+);
+console.log(
+  `  [8] Registered Test Suite Guard: ${registeredTestIssues.length === 0 ? 'PASS (all *.test.ts/*.test.tsx registered in package.json)' : `FAIL (${registeredTestIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

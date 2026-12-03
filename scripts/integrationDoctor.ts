@@ -106,6 +106,21 @@ export const LEGACY_LINE_CEILINGS: Readonly<Record<string, number>> = {
 const NODE_BUILTIN_IMPORT_RE =
   /(?:from\s+|import\s*\(\s*)['"](?:node:[^'"]+|fs|path|os|crypto|child_process|http|https|url|stream|net|tls|zlib|worker_threads|util)['"]/g;
 
+function collectTestFiles(dir: string): string[] {
+  const results: string[] = [];
+  if (!fs.existsSync(dir)) return results;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'dist') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectTestFiles(full));
+    } else if (entry.name.endsWith('.test.ts') || entry.name.endsWith('.test.tsx')) {
+      results.push(full);
+    }
+  }
+  return results;
+}
+
 function collectSourceFiles(dir: string): string[] {
   const results: string[] = [];
   if (!fs.existsSync(dir)) return results;
@@ -462,6 +477,55 @@ export function auditModularLineCeilings(repoRoot: string): string[] {
         legacyCeiling !== undefined
           ? `Legacy file ${relPath} exceeded its frozen ceiling of ${legacyCeiling} lines (found ${lineCount} lines). Decompose it instead of growing it.`
           : `${relPath} exceeded the global ${GLOBAL_DEFAULT_LINE_CEILING}-line default ceiling (found ${lineCount} lines). Split it into focused modules.`
+      );
+    }
+  }
+
+  return issues;
+}
+
+/**
+ * 6. Scans `src/`, `server/`, `shared/`, and `scripts/` for every `*.test.ts` / `*.test.tsx`
+ *    file and verifies that none are silently orphaned from `package.json`'s `"test"` script.
+ */
+export function auditRegisteredTestFiles(repoRoot: string): string[] {
+  const issues: string[] = [];
+  const pkgPath = path.join(repoRoot, 'package.json');
+  if (!fs.existsSync(pkgPath)) {
+    return ['package.json not found when auditing registered test files.'];
+  }
+
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+    scripts?: Record<string, string>;
+  };
+  const testScript = pkg.scripts?.test ?? '';
+  const registeredTokens = new Set(
+    testScript
+      .split(/\s+/)
+      .map((token) => token.replace(/^['"]|['"]$/g, '').replace(/^\.\//, ''))
+      .filter((token) => token.endsWith('.test.ts') || token.endsWith('.test.tsx'))
+  );
+
+  const discovered = [
+    ...collectTestFiles(path.join(repoRoot, 'src')),
+    ...collectTestFiles(path.join(repoRoot, 'server')),
+    ...collectTestFiles(path.join(repoRoot, 'shared')),
+    ...collectTestFiles(path.join(repoRoot, 'scripts')),
+  ].map((fullPath) => path.relative(repoRoot, fullPath).replace(/\\/g, '/'));
+
+  for (const relPath of discovered) {
+    if (!registeredTokens.has(relPath)) {
+      issues.push(
+        `Orphaned test suite: "${relPath}" exists in the repo but is NOT listed in package.json "scripts.test".`
+      );
+    }
+  }
+
+  for (const registered of registeredTokens) {
+    const fullPath = path.join(repoRoot, registered);
+    if (!fs.existsSync(fullPath)) {
+      issues.push(
+        `Ghost test entry: "${registered}" is listed in package.json "scripts.test" but does not exist on disk.`
       );
     }
   }

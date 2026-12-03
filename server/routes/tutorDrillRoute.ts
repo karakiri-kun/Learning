@@ -146,7 +146,7 @@ export function createTutorDrillRouter({
       learnerProgress,
     });
 
-    const configSig = `${drillConfig.lessonIds.join(',')}|${drillConfig.difficulty}|${drillConfig.skillFocus}`;
+    const configSig = `${drillConfig.lessonIds.join(',')}|${drillConfig.difficulty}|${drillConfig.skillFocus}|${drillConfig.microSkillId ?? ''}`;
     const jobKey = simpleHash(
       `${mode}|${lesson.id}|${configSig}|${normalizeRustCacheKey(code)}|${previousDrillTitles.join('|')}|${weakErrorCodes.join(',')}|${rulesHash}`
     );

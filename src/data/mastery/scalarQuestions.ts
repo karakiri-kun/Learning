@@ -3,6 +3,7 @@ import type { PredictQuestion } from '../../types/workbench.ts';
 export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-shadow-type-change',
+    microSkillId: 'kc-l1-2',
     title: 'Shadowing Across Different Types',
     lessons: [1, 2],
     skillFocus: 'mutability-shadowing',
@@ -37,6 +38,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-bool-cast-chain',
+    microSkillId: 'kc-l6-3',
     title: 'Casting bool to u8 vs Integer to bool',
     lessons: [1, 2, 6],
     skillFocus: 'numeric-overflow-casts',
@@ -67,6 +69,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-u8-debug-runtime-panic',
+    microSkillId: 'kc-l2-2',
     title: 'Runtime Variable Overflow vs Literal Overflow',
     lessons: [2],
     skillFocus: 'numeric-overflow-casts',
@@ -101,6 +104,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-mixed-width-int',
+    microSkillId: 'kc-l2-1',
     title: 'Adding u8 and u16 Without a Cast',
     lessons: [2],
     skillFocus: 'numeric-overflow-casts',
@@ -132,6 +136,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-i8-min-negation',
+    microSkillId: 'kc-l2-2',
     title: 'Negating i8::MIN (-128) Boundary Trap',
     lessons: [2],
     skillFocus: 'numeric-overflow-casts',
@@ -166,6 +171,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-float-trunc-cast',
+    microSkillId: 'kc-l6-2',
     title: 'Negative Float Cast to Integer via `as`',
     lessons: [2, 6],
     skillFocus: 'numeric-overflow-casts',
@@ -196,6 +202,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-char-surrogate-escape',
+    microSkillId: 'kc-l3-3',
     title: 'UTF-16 Surrogate Code Point in char Literal',
     lessons: [3],
     skillFocus: 'unicode-scalars',
@@ -225,6 +232,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-char-to-u32-and-u8',
+    microSkillId: 'kc-l3-3',
     title: 'Casting an Emoji `char` to `u32` vs `u8`',
     lessons: [2, 3, 6],
     skillFocus: 'unicode-scalars',
@@ -268,6 +276,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-char-u8-as-char',
+    microSkillId: 'kc-l6-3',
     title: 'Converting an Integer Back into `char` with `as`',
     lessons: [2, 3, 6],
     skillFocus: 'unicode-scalars',
@@ -302,6 +311,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-bool-shadowing-no-mut',
+    microSkillId: 'kc-l1-2',
     title: 'Shadowing an Immutable `bool` with a Second `let`',
     lessons: [1],
     skillFocus: 'mutability-shadowing',
@@ -344,6 +354,7 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-char-null-vs-ascii-zero',
+    microSkillId: 'kc-l3-2',
     title: 'Null Escape `\'\\0\'` vs Digit Character `\'0\'`',
     lessons: [2, 3],
     skillFocus: 'unicode-scalars',
@@ -382,6 +393,50 @@ export const SCALAR_PREDICT_QUESTIONS: PredictQuestion[] = [
     explanation:
       'In Rust Reference §8.2.1, `\'\\0\'` is a valid `char` escape for Unicode scalar `U+0000` (code point `0`), whereas the printable digit `\'0\'` has Unicode scalar value `U+0030` (code point `48`). Because `0 != 48`, `null_ch == zero_ch` prints `false`.',
     propertyTakeaway: 'Rust strings are not null-terminated, but `\'\\0\'` (`U+0000`) is a valid 4-byte `char` distinct from the digit `\'0\'` (`U+0030`).',
+    source: 'curated',
+  },
+  {
+    id: 'pred-float-f32-f64-mismatch',
+    microSkillId: 'kc-l2-3',
+    title: 'Adding `f32` and `f64` Without an Explicit `as` Cast',
+    lessons: [2],
+    skillFocus: 'numeric-overflow-casts',
+    difficulty: 'standard',
+    specRefs: ['§10.1.2'],
+    code: `fn main() {
+    let low_prec: f32 = 1.5;
+    let high_prec: f64 = 2.25;
+    let sum: f64 = low_prec + high_prec;
+    println!("{:?}", sum);
+}`,
+    prompt: 'Does Rust automatically promote `f32` to `f64` when adding two floating-point values?',
+    choices: [
+      {
+        id: 'a',
+        label: 'Compile error (E0308): mismatched types (expected `f32`, found `f64`; `f32` and `f64` never implicitly coerce)',
+        category: 'compile-error',
+      },
+      {
+        id: 'b',
+        label: 'Compiles and prints: 3.75 (`f32` widens losslessly into `f64`)',
+        category: 'compiles',
+      },
+      {
+        id: 'c',
+        label: 'Compiles and prints: 3.75_f32 (truncates `high_prec` down to `f32`)',
+        category: 'compiles',
+      },
+      {
+        id: 'd',
+        label: 'Runtime panic: floating-point precision mismatch',
+        category: 'runtime-panic',
+      },
+    ],
+    correctChoiceId: 'a',
+    expectedOutcome: 'compile-error',
+    explanation:
+      'Just like fixed-width integer types, Rust treats 32-bit `f32` and 64-bit `f64` as strictly separate types with zero implicit widening. Unannotated float literals default to `f64`, and combining `f32` with `f64` requires an explicit cast (`low_prec as f64 + high_prec`).',
+    propertyTakeaway: '`f32` and `f64` are distinct floating-point types (defaulting to `f64`) that never implicitly coerce in arithmetic.',
     source: 'curated',
   },
 ];

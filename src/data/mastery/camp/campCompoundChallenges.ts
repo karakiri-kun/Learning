@@ -8,6 +8,7 @@ import type {
 export const COMPOUND_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   {
     id: 'camp-vb-singleton-parens',
+    microSkillId: 'kc-l4-3',
     format: 'verdict-blitz',
     nuanceId: 'tuple-singleton-unit',
     title: 'Parenthesized Scalar `.0` Access',
@@ -26,6 +27,7 @@ export const COMPOUND_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   },
   {
     id: 'camp-vb-array-index-i32',
+    microSkillId: 'kc-l5-3',
     format: 'verdict-blitz',
     nuanceId: 'array-type-len-usize',
     title: 'Indexing `[i32; 3]` With an Explicit `i32`',
@@ -47,6 +49,7 @@ export const COMPOUND_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
 export const COMPOUND_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   {
     id: 'camp-er-nested-destructure',
+    microSkillId: 'kc-l4-1',
     format: 'exact-recall',
     nuanceId: 'nested-destructure-mut',
     title: 'Nested Tuple-Array Destructuring & Selective `mut`',
@@ -65,6 +68,7 @@ export const COMPOUND_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   },
   {
     id: 'camp-er-tuple-lexicographic',
+    microSkillId: 'kc-l4-3',
     format: 'exact-recall',
     nuanceId: 'tuple-singleton-unit',
     title: 'Lexicographic Tuple Ordering + 1-Tuple Debug Format',
@@ -86,6 +90,7 @@ export const COMPOUND_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
 export const COMPOUND_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   {
     id: 'camp-sf-array-len-mismatch',
+    microSkillId: 'kc-l5-1',
     format: 'spot-fault',
     nuanceId: 'array-type-len-usize',
     title: 'Locate the Static Array Type Collision',
@@ -105,6 +110,7 @@ export const COMPOUND_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   },
   {
     id: 'camp-sf-bool-from-int',
+    microSkillId: 'kc-l6-3',
     format: 'spot-fault',
     nuanceId: 'literal-inference-collision',
     title: 'Locate the Forbidden Numeric-to-`bool` Cast',
@@ -124,6 +130,7 @@ export const COMPOUND_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   },
   {
     id: 'camp-sf-unit-semicolon',
+    microSkillId: 'kc-l4-3',
     format: 'spot-fault',
     nuanceId: 'tuple-singleton-unit',
     title: 'Locate the Silent Unit `()` Block Trap',
@@ -143,6 +150,7 @@ export const COMPOUND_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   },
   {
     id: 'camp-sf-usize-array-idx',
+    microSkillId: 'kc-l5-3',
     format: 'spot-fault',
     nuanceId: 'array-type-len-usize',
     title: 'Locate the Mixed-Width Index Bug',
@@ -162,6 +170,7 @@ export const COMPOUND_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   },
   {
     id: 'camp-sf-nested-immut',
+    microSkillId: 'kc-l4-1',
     format: 'spot-fault',
     nuanceId: 'nested-destructure-mut',
     title: 'Locate the Immutable Binding Inside Nested Destructuring',
@@ -184,6 +193,7 @@ export const COMPOUND_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
 export const COMPOUND_EXPLAIN_WHY: readonly CampExplainWhyChallenge[] = [
   {
     id: 'camp-ew-array-length-in-type',
+    microSkillId: 'kc-l5-1',
     format: 'explain-why',
     nuanceId: 'array-type-len-usize',
     title: 'Why `[u8; 3]` Cannot Be Assigned to `[u8; 4]`',

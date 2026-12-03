@@ -1,18 +1,33 @@
+import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import {
-  getMicroSkillsForLesson,
   getProblemBankStats,
   MICRO_SKILL_GRAPH,
+  PROBLEM_BANK_RECORDS,
   queryProblemBank,
   type ProblemBankDifficulty,
   type ProblemBankModality,
 } from '../../shared/problemBank.ts';
 
+const IMMUTABLE_BANK_ETAG = `W/"pb-${createHash('sha1')
+  .update(
+    `${MICRO_SKILL_GRAPH.length}:${PROBLEM_BANK_RECORDS.length}:${PROBLEM_BANK_RECORDS.map((r) => `${r.id}:${r.microSkillId}`).join('|')}`
+  )
+  .digest('hex')
+  .slice(0, 16)}"`;
+
+const STATIC_CACHE_CONTROL = 'public, max-age=300, stale-while-revalidate=600';
+
 export function createProblemBankRouter(): Router {
   const router = Router();
 
-  router.get('/api/problem-bank/stats', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+  router.get('/api/problem-bank/stats', (req, res) => {
+    res.setHeader('Cache-Control', STATIC_CACHE_CONTROL);
+    res.setHeader('ETag', IMMUTABLE_BANK_ETAG);
+    if (req.headers['if-none-match'] === IMMUTABLE_BANK_ETAG) {
+      res.status(304).end();
+      return;
+    }
     res.json({
       ok: true,
       stats: getProblemBankStats(),
@@ -21,7 +36,12 @@ export function createProblemBankRouter(): Router {
   });
 
   router.get('/api/problem-bank', (req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Cache-Control', STATIC_CACHE_CONTROL);
+    res.setHeader('ETag', IMMUTABLE_BANK_ETAG);
+    if (req.headers['if-none-match'] === IMMUTABLE_BANK_ETAG) {
+      res.status(304).end();
+      return;
+    }
 
     const rawLessonId = req.query.lessonId ? Number(req.query.lessonId) : undefined;
     const lessonId =
@@ -84,7 +104,6 @@ export function createProblemBankRouter(): Router {
       microSkillCount: microSkills.length,
       microSkills,
       records,
-      items: records,
     });
   });
 

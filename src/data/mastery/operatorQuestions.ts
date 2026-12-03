@@ -3,6 +3,7 @@ import type { PredictQuestion } from '../../types/workbench.ts';
 export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-cast-int-as-bool-forbidden',
+    microSkillId: 'kc-l6-3',
     title: 'Forbidden `1u8 as bool` Cast vs `bool as u8`',
     lessons: [1, 2, 6],
     skillFocus: 'numeric-overflow-casts',
@@ -45,6 +46,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-op-chained-comparison',
+    microSkillId: 'kc-l7-3',
     title: 'Chained Comparisons `10 < temp < 30` in Rust',
     lessons: [1, 2, 7, 8],
     skillFocus: 'operators-precedence-logic',
@@ -79,6 +81,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-op-precedence-and-or',
+    microSkillId: 'kc-l8-1',
     title: 'Logical Operator Precedence: `||` vs `&&` and `!`',
     lessons: [1, 8],
     skillFocus: 'operators-precedence-logic',
@@ -119,6 +122,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-op-tuple-char-ordering',
+    microSkillId: 'kc-l7-2',
     title: 'Lexicographical Tuple Comparison & `char` Ordering',
     lessons: [2, 3, 4, 7],
     skillFocus: 'compound-nesting',
@@ -165,6 +169,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-op-boolean-xor-vs-not-equal',
+    microSkillId: 'kc-l8-3',
     title: 'Boolean Exclusive OR (`^`) vs Inequality (`!=`)',
     lessons: [1, 7, 8],
     skillFocus: 'operators-precedence-logic',
@@ -209,6 +214,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-bool-immutable-reassign',
+    microSkillId: 'kc-l1-1',
     title: 'Reassigning an Immutable `bool` Binding Without `mut`',
     lessons: [1],
     skillFocus: 'mutability-shadowing',
@@ -243,6 +249,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-bool-double-negation',
+    microSkillId: 'kc-l1-3',
     title: 'Double Logical Negation `!!flag` on `bool`',
     lessons: [1],
     skillFocus: 'operators-precedence-logic',
@@ -278,6 +285,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-char-double-quotes-error',
+    microSkillId: 'kc-l3-1',
     title: 'Single Quotes `\'R\'` vs Double Quotes `"R"` for `char`',
     lessons: [3],
     skillFocus: 'unicode-scalars',
@@ -311,6 +319,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-tuple-arity-mismatch',
+    microSkillId: 'kc-l4-1',
     title: 'Destructuring a 2-Tuple into 3 Bindings',
     lessons: [4],
     skillFocus: 'tuple-shape-unit',
@@ -346,6 +355,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-cast-narrowing-truncation',
+    microSkillId: 'kc-l6-1',
     title: 'Narrowing Cast `300u16 as u8`: Wrap/Truncate or Panic?',
     lessons: [6],
     skillFocus: 'numeric-overflow-casts',
@@ -388,6 +398,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-comp-mixed-int-types',
+    microSkillId: 'kc-l7-1',
     title: 'Comparing `i32` and `u32` with `==`',
     lessons: [7],
     skillFocus: 'operators-precedence-logic',
@@ -418,6 +429,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-logic-short-circuit-safe',
+    microSkillId: 'kc-l8-2',
     title: 'Short-Circuiting `&&` Guarding Division by Zero',
     lessons: [8],
     skillFocus: 'operators-precedence-logic',
@@ -457,6 +469,7 @@ export const OPERATOR_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-comp-bool-ordering',
+    microSkillId: 'kc-l7-2',
     title: 'Relational Ordering `<` and `>` on `bool` Values',
     lessons: [1, 7],
     skillFocus: 'operators-precedence-logic',

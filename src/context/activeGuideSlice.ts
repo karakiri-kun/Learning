@@ -197,11 +197,17 @@ export function useActiveGuideState(): {
           return;
         }
         case 'open-predict': {
-          s.onStartLessonMasteryPredict(action.lessonId ?? s.activeLesson.id);
+          s.onStartLessonMasteryPredict(
+            action.lessonId ?? s.activeLesson.id,
+            action.microSkillId
+          );
           return;
         }
         case 'open-drill': {
-          s.onStartLessonMasteryDrill(action.lessonId ?? s.activeLesson.id);
+          s.onStartLessonMasteryDrill(
+            action.lessonId ?? s.activeLesson.id,
+            action.microSkillId
+          );
           return;
         }
         case 'open-synthesis-sprint': {

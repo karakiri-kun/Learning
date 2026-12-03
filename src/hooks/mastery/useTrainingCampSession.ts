@@ -227,6 +227,7 @@ export function useTrainingCampSession({
         mode: drillMode,
         nuanceId: roundPlan.nuanceId,
         skillFocus: roundPlan.nuance.skillFocus,
+        microSkillId: nextCfg.microSkillId,
         usedTitles,
       });
       setFallbackCodingDrill(instantCuratedDrill);

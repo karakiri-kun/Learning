@@ -14,6 +14,7 @@ import {
   createSameOriginApiGuard,
   createSecurityHeadersMiddleware,
 } from './middleware/security.ts';
+import { createProblemBankRouter } from './routes/problemBankRoute.ts';
 import { createRustRouter } from './routes/rustRoutes.ts';
 import { createTutorDrillRouter } from './routes/tutorDrillRoute.ts';
 import { createTutorStreamRouter } from './routes/tutorStreamRoute.ts';
@@ -1089,4 +1090,41 @@ test('POST /api/tutor/stream: 0-token deterministic short-circuit for free-edito
     assert.equal(getAiTelemetrySnapshot().shortCircuits.deterministicCheck, 2);
   });
 });
+
+test('Fix 1.3: /api/problem-bank omits duplicate items payload and serves public Cache-Control with weak ETag/304', async () => {
+  const app = express();
+  app.use(createProblemBankRouter());
+
+  await withServer(app, async (baseUrl) => {
+    const res1 = await fetch(`${baseUrl}/api/problem-bank?lessonId=1&limit=10`);
+    assert.equal(res1.status, 200);
+    assert.equal(
+      res1.headers.get('cache-control'),
+      'public, max-age=300, stale-while-revalidate=600'
+    );
+    const etag = res1.headers.get('etag');
+    assert.ok(etag && etag.startsWith('W/"pb-'), `Expected weak problem-bank ETag, got ${etag}`);
+    const body1 = (await res1.json()) as Record<string, unknown>;
+    assert.ok(Array.isArray(body1.records));
+    assert.equal('items' in body1, false, 'Response must NOT duplicate records under an items alias');
+
+    const res304 = await fetch(`${baseUrl}/api/problem-bank?lessonId=1&limit=10`, {
+      headers: { 'If-None-Match': etag },
+    });
+    assert.equal(res304.status, 304);
+
+    const statsRes = await fetch(`${baseUrl}/api/problem-bank/stats`);
+    assert.equal(statsRes.status, 200);
+    assert.equal(
+      statsRes.headers.get('cache-control'),
+      'public, max-age=300, stale-while-revalidate=600'
+    );
+    const statsEtag = statsRes.headers.get('etag');
+    assert.ok(statsEtag && statsEtag.startsWith('W/"pb-'));
+    const statsBody = (await statsRes.json()) as { stats: { totalProblems: number; totalMicroSkills: number } };
+    assert.equal(statsBody.stats.totalMicroSkills, 42);
+    assert.equal(statsBody.stats.totalProblems, 190);
+  });
+});
+
 

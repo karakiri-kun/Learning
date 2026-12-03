@@ -3,6 +3,7 @@ import type { PredictQuestion } from '../../types/workbench.ts';
 export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-ieee754-prelim-binary-fractions',
+    microSkillId: 'kc-l9-2',
     title: 'Exact Powers-of-Two Fractions (`0.5 + 0.25 + 0.125`) vs `0.1 + 0.2`',
     lessons: [9],
     skillFocus: 'ieee754-formats-bits',
@@ -51,6 +52,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-prelim-pack-unpack-bits',
+    microSkillId: 'kc-l10-1',
     title: 'Packing Two 4-Bit Fields (`<<`, `|`) & Peeking at Float Sign Bit (`.to_bits()`)',
     lessons: [10],
     skillFocus: 'ieee754-formats-bits',
@@ -100,6 +102,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-f32-precision-cliff',
+    microSkillId: 'kc-l11-3',
     title: 'The `binary32` (`p = 24`) Integer Significand Cliff at `2^24 + 1`',
     lessons: [11],
     skillFocus: 'ieee754-formats-bits',
@@ -148,6 +151,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-binary32-pack-bits',
+    microSkillId: 'kc-l12-3',
     title: 'Implicit Leading Bit `d0 = 1` When Packing `binary32` `(S, E, T)`',
     lessons: [10, 12],
     skillFocus: 'ieee754-formats-bits',
@@ -194,6 +198,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-signed-zero-bits-recip',
+    microSkillId: 'kc-l13-3',
     title: 'Signed Zeros `+0.0` vs `-0.0`: Value `==` vs `.to_bits()`',
     lessons: [13],
     skillFocus: 'ieee754-formats-bits',
@@ -241,6 +246,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-nan-self-equality-bits',
+    microSkillId: 'kc-l14-2',
     title: 'Quiet NaN (`E = 255, d1 = 1`): `nan == nan` vs `nan.to_bits() == nan.to_bits()`',
     lessons: [14],
     skillFocus: 'ieee754-formats-bits',
@@ -288,6 +294,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-subnormal-bridge-min-positive',
+    microSkillId: 'kc-l13-2',
     title: 'Stepping 1 Bit Above Largest Subnormal `0x007F_FFFF`',
     lessons: [12, 13],
     skillFocus: 'ieee754-formats-bits',
@@ -336,6 +343,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-saturating-inf-nan-casts',
+    microSkillId: 'kc-l14-3',
     title: 'Rust `as` Casts on IEEE 754 `+Infinity`, `-Infinity`, and `qNaN`',
     lessons: [6, 14],
     skillFocus: 'numeric-overflow-casts',
@@ -386,6 +394,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-to-bits-type-strictness',
+    microSkillId: 'kc-l12-1',
     title: '`f64::to_bits()` Return Width vs `u32` Annotation',
     lessons: [2, 10, 12],
     skillFocus: 'ieee754-formats-bits',
@@ -434,6 +443,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-snan-vs-qnan-d1-bit',
+    microSkillId: 'kc-l14-1',
     title: 'Distinguishing `sNaN` (`d1 = 0, T != 0`) from `qNaN` (`d1 = 1`) in `binary32`',
     lessons: [8, 12, 14],
     skillFocus: 'ieee754-formats-bits',
@@ -485,6 +495,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-prelim-nibble-hex-grouping',
+    microSkillId: 'kc-l9-1',
     title: '4-Bit Nibble-to-Hex Grouping (`0b1100_1010 == 0xCA`) & `1.5e2_f64`',
     lessons: [2, 9],
     skillFocus: 'ieee754-formats-bits',
@@ -530,6 +541,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-prelim-float-caret-error',
+    microSkillId: 'kc-l9-3',
     title: 'Why `10.0_f64 ^ 2.0_f64` Is Not Exponentiation in Rust',
     lessons: [8, 9],
     skillFocus: 'ieee754-formats-bits',
@@ -572,6 +584,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-prelim-to-bits-vs-as-cast',
+    microSkillId: 'kc-l10-3',
     title: 'Value Conversion `1.0_f32 as u32` vs Raw Bit X-Ray `(1.0_f32).to_bits()`',
     lessons: [6, 10],
     skillFocus: 'ieee754-formats-bits',
@@ -621,6 +634,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-prelim-shift-mask-field',
+    microSkillId: 'kc-l10-2',
     title: 'Slicing the 8-Bit Biased Exponent Field from `3.0_f32.to_bits()`',
     lessons: [8, 10],
     skillFocus: 'ieee754-formats-bits',
@@ -666,6 +680,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-emin-qmin-formula',
+    microSkillId: 'kc-l11-1',
     title: 'Deriving `emin = 1 - emax` and Smallest Subnormal Quantum `qmin` in `binary32`',
     lessons: [2, 11],
     skillFocus: 'ieee754-formats-bits',
@@ -712,6 +727,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-level2-significand-views',
+    microSkillId: 'kc-l11-2',
     title: 'IEEE 754 §3.3 Dual Significand Views: Normal `m * 2^e` vs Integer `c * 2^q`',
     lessons: [9, 11],
     skillFocus: 'ieee754-formats-bits',
@@ -758,6 +774,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-binary64-exp-bias-1023',
+    microSkillId: 'kc-l12-2',
     title: 'Extracting the 11-Bit Biased Exponent `E` from `(1.0_f64).to_bits()`',
     lessons: [10, 12],
     skillFocus: 'ieee754-formats-bits',
@@ -803,6 +820,7 @@ export const IEEE754_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-ieee754-subnormal-linear-step',
+    microSkillId: 'kc-l13-1',
     title: 'Linear Spacing of Adjacent `binary32` Subnormals (`E = 0`, `T = 1` vs `T = 2`)',
     lessons: [11, 13],
     skillFocus: 'ieee754-formats-bits',

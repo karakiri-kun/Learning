@@ -3,6 +3,7 @@ import type { PredictQuestion } from '../../types/workbench.ts';
 export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
   {
     id: 'pred-1-tuple-comma',
+    microSkillId: 'kc-l4-3',
     title: 'Parenthesized Value `(42)` vs 1-Tuple `(42,)`',
     lessons: [2, 4],
     skillFocus: 'tuple-shape-unit',
@@ -41,6 +42,7 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-unit-type-let',
+    microSkillId: 'kc-l4-3',
     title: 'Evaluating the Unit Type `()` from a Block or `println!`',
     lessons: [1, 4],
     skillFocus: 'tuple-shape-unit',
@@ -75,6 +77,7 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-tuple-destructure-copy',
+    microSkillId: 'kc-l4-1',
     title: 'Mutating a Destructured Copy vs the Original Tuple',
     lessons: [2, 4],
     skillFocus: 'mutability-shadowing',
@@ -110,6 +113,7 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-nested-tuple-dot-index',
+    microSkillId: 'kc-l4-2',
     title: 'Nested Tuple Access: `nested.0.1` vs Float Literal Trap',
     lessons: [2, 3, 4],
     skillFocus: 'tuple-shape-unit',
@@ -145,6 +149,7 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-array-repeat-vs-literal',
+    microSkillId: 'kc-l5-2',
     title: 'Array Repeat `[5; 3]` vs Array Literal `[5, 3]`',
     lessons: [2, 5],
     skillFocus: 'array-types-bounds',
@@ -179,6 +184,7 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-array-len-in-type',
+    microSkillId: 'kc-l5-1',
     title: 'Array Length Is Part of the Type `[T; N]`',
     lessons: [5],
     skillFocus: 'array-types-bounds',
@@ -209,6 +215,7 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-array-index-usize-vs-i32',
+    microSkillId: 'kc-l5-3',
     title: 'Indexing an Array with `i32` Instead of `usize`',
     lessons: [2, 5],
     skillFocus: 'array-types-bounds',
@@ -239,6 +246,7 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-array-runtime-bounds-panic',
+    microSkillId: 'kc-l5-3',
     title: 'Compile-Time Constant Bounds vs Runtime Variable Bounds',
     lessons: [2, 5],
     skillFocus: 'array-types-bounds',
@@ -274,6 +282,7 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
   },
   {
     id: 'pred-compound-array-of-tuples',
+    microSkillId: 'kc-l5-1',
     title: 'Mutating an Array of Mixed Tuples `[(u16, char, bool); 2]`',
     lessons: [1, 2, 3, 4, 5],
     skillFocus: 'compound-nesting',

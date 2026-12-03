@@ -19,7 +19,7 @@ interface LessonMasteryGateCardProps {
   gateStatus: LessonMasteryGateStatus;
   nextLessonLabel: string | null;
   onLoadTaskClick: (task: MiniTask) => void;
-  onStartLessonMasteryPredict: (lessonId: number) => void;
+  onStartLessonMasteryPredict: (lessonId: number, microSkillId?: string) => void;
   onStartLessonMasteryDrill: (lessonId: number, microSkillId?: string) => void;
   onStartSynthesisSprint: (upToLessonId: number) => void;
   onStartSynthesisDrill: (upToLessonId: number) => void;
@@ -163,10 +163,10 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
         break;
       }
       case 'lesson-predict':
-        onStartLessonMasteryPredict(lesson.id);
+        onStartLessonMasteryPredict(lesson.id, criterion.microSkillId);
         break;
       case 'lesson-drill':
-        onStartLessonMasteryDrill(lesson.id);
+        onStartLessonMasteryDrill(lesson.id, criterion.microSkillId);
         break;
       case 'synthesis-sprint':
         onStartSynthesisSprint(lesson.id);
@@ -262,22 +262,35 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
             <span>42-Node Knowledge Graph</span>
           </div>
           <ul className="space-y-1">
-            {microSkills.map((kc, idx) => {
-              const stepCriterion = gateStatus.guidedCriteria[idx];
-              const stepDone = Boolean(stepCriterion?.passed);
-              const fullyVerified = stepDone && gateStatus.lessonMasteryPassed;
+            {microSkills.map((kc) => {
+              const verifiedSet = new Set(gateStatus.verifiedMicroSkillIds ?? []);
+              const stageBSet = new Set(gateStatus.stageBVerifiedMicroSkillIds ?? []);
+              const fullyVerified = verifiedSet.has(kc.id);
+              const stageBVerified = stageBSet.has(kc.id);
+              const isNextTarget = gateStatus.nextTargetMicroSkillId === kc.id && !fullyVerified;
               return (
                 <li
                   key={kc.id}
                   data-testid={`micro-skill-row-${kc.id}`}
-                  className="px-2.5 py-1.5 rounded-[4px] bg-[#181B22] border border-[#252933] flex items-center justify-between gap-2"
+                  data-verified={fullyVerified ? 'true' : 'false'}
+                  className={`px-2.5 py-1.5 rounded-[4px] bg-[#181B22] border flex items-center justify-between gap-2 ${
+                    fullyVerified
+                      ? 'border-emerald-500/30'
+                      : isNextTarget
+                        ? 'border-[#E05A2B]/50'
+                        : 'border-[#252933]'
+                  }`}
                 >
                   <div className="min-w-0 flex items-center gap-2">
                     {fullyVerified ? (
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
                     ) : (
                       <Circle
-                        className={`w-3.5 h-3.5 shrink-0 ${stepDone ? 'text-[#F38C63]' : 'text-[#525866]'}`}
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          stageBVerified || gateStatus.guidedTasksPassed
+                            ? 'text-[#F38C63]'
+                            : 'text-[#525866]'
+                        }`}
                         aria-hidden="true"
                       />
                     )}

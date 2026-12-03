@@ -40,7 +40,7 @@ interface LessonGuideTabProps {
   onPrefetchCode?: (code: string) => void;
   onSyntaxHintRevealed?: (taskId: string) => void;
   onOpenFullGlossary: () => void;
-  onStartLessonMasteryPredict?: (lessonId: number) => void;
+  onStartLessonMasteryPredict?: (lessonId: number, microSkillId?: string) => void;
   onStartLessonMasteryDrill?: (lessonId: number, microSkillId?: string) => void;
   onStartSynthesisSprint?: (upToLessonId: number) => void;
   onStartSynthesisDrill?: (upToLessonId: number) => void;
@@ -391,7 +391,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           gateStatus={gateStatus}
           nextLessonLabel={nextLessonLabel}
           onLoadTaskClick={onLoadTaskClick}
-          onStartLessonMasteryPredict={(lid) => onStartLessonMasteryPredict?.(lid)}
+          onStartLessonMasteryPredict={(lid, kcId) => onStartLessonMasteryPredict?.(lid, kcId)}
           onStartLessonMasteryDrill={(lid, kcId) => onStartLessonMasteryDrill?.(lid, kcId)}
           onStartSynthesisSprint={(upTo) => onStartSynthesisSprint?.(upTo)}
           onStartSynthesisDrill={(upTo) => onStartSynthesisDrill?.(upTo)}

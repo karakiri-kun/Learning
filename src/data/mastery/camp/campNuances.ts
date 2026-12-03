@@ -33,6 +33,7 @@ export interface CampChallengeBase {
   prompt: string;
   explanation: string;
   propertyTakeaway: string;
+  microSkillId?: string;
   source?: 'curated' | 'ai';
   compilerVerified?: boolean;
 }

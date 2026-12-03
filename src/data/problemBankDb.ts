@@ -1,4 +1,8 @@
 import type { DrillSkillFocus } from '../types/workbench.ts';
+import {
+  buildLegacySolvedDrillId,
+  buildSolvedDrillId,
+} from '../utils/mastery/masteryModel.ts';
 import { DEFAULT_LESSONS } from './curriculum.ts';
 import { ALL_CURATED_CODING_DRILLS } from './mastery/camp/campCuratedCodingDrills.ts';
 import {
@@ -43,6 +47,8 @@ export interface ProblemBankRecord {
   specRef: string;
   invariant: string;
   failureSignature: string;
+  solvedDrillKey?: string;
+  legacySolvedDrillKey?: string;
 }
 
 export interface ProblemBankQueryFilter {
@@ -133,21 +139,22 @@ function buildProblemBankRecords(): readonly ProblemBankRecord[] {
     });
   }
 
-  // 2. Index 51 Curated Predict-rustc Questions (distributing across KC k.1, k.2, k.3)
+  // 2. Index Curated Predict-rustc Questions (explicit microSkillId with deterministic fallback)
   const predictOrdinalCounters = new Map<number, number>();
   for (const q of MASTERY_PREDICT_BANK) {
-    const primaryLessonId = q.lessons[0] ?? 1;
     const maxLessonRequired = Math.max(...q.lessons);
     const isSingleLesson = q.lessons.length === 1;
-    const countSoFar = predictOrdinalCounters.get(primaryLessonId) ?? 0;
-    predictOrdinalCounters.set(primaryLessonId, countSoFar + 1);
+    const countSoFar = predictOrdinalCounters.get(maxLessonRequired) ?? 0;
+    predictOrdinalCounters.set(maxLessonRequired, countSoFar + 1);
     const fallbackOrdinal = (((countSoFar % 3) + 1) as 1 | 2 | 3);
 
     const kc = inferMicroSkillForItem({
-      lessonId: primaryLessonId,
+      lessonId: maxLessonRequired,
+      explicitMicroSkillId: getMicroSkillById(q.microSkillId)?.id,
       text: `${q.title} ${q.code} ${q.explanation} ${q.propertyTakeaway}`,
       fallbackOrdinal,
     });
+    const primaryLessonId = kc.lessonId;
 
     records.push({
       id: q.id,
@@ -176,15 +183,15 @@ function buildProblemBankRecords(): readonly ProblemBankRecord[] {
 
   // 3. Index Curated Coding Drills (`ALL_CURATED_CODING_DRILLS`)
   for (const d of ALL_CURATED_CODING_DRILLS) {
-    const primaryLessonId = d.lessons[0] ?? 1;
     const maxLessonRequired = Math.max(...d.lessons);
     const isSingleLesson = d.lessons.length === 1;
     const kc = inferMicroSkillForItem({
-      lessonId: primaryLessonId,
+      lessonId: maxLessonRequired,
       explicitMicroSkillId: d.microSkillId,
       text: `${d.drill.title} ${d.drill.explanation} ${(d.drill.requirements ?? []).join(' ')}`,
       fallbackOrdinal: 1,
     });
+    const primaryLessonId = kc.lessonId;
 
     records.push({
       id: d.id,
@@ -208,6 +215,16 @@ function buildProblemBankRecords(): readonly ProblemBankRecord[] {
       specRef: d.drill.specCitations?.[0] ?? kc.specRef,
       invariant: kc.invariant,
       failureSignature: kc.failureSignature,
+      solvedDrillKey: buildSolvedDrillId({
+        mode: d.mode,
+        title: d.drill.title,
+        starterCode: d.drill.starterCode,
+        lessonIds: d.lessons,
+      }),
+      legacySolvedDrillKey: buildLegacySolvedDrillId({
+        mode: d.mode,
+        title: d.drill.title,
+      }),
     });
   }
 
@@ -220,14 +237,15 @@ function buildProblemBankRecords(): readonly ProblemBankRecord[] {
   ];
 
   for (const c of campItems) {
-    const primaryLessonId = c.lessons[0] ?? 1;
     const maxLessonRequired = Math.max(...c.lessons);
     const isSingleLesson = c.lessons.length === 1;
     const kc = inferMicroSkillForItem({
-      lessonId: primaryLessonId,
+      lessonId: maxLessonRequired,
+      explicitMicroSkillId: getMicroSkillById(c.microSkillId)?.id,
       text: c.text,
       fallbackOrdinal: 2,
     });
+    const primaryLessonId = kc.lessonId;
 
     records.push({
       id: c.id,
@@ -267,7 +285,7 @@ export function queryProblemBank(filter: ProblemBankQueryFilter = {}): ProblemBa
         : undefined;
 
   const filtered = PROBLEM_BANK_RECORDS.filter((rec) => {
-    if (excludeSet && excludeSet.has(rec.id)) return false;
+    if (excludeSet && isCodingDrillRecordSolved(rec, excludeSet)) return false;
     if (filter.lessonId !== undefined && !rec.lessons.includes(filter.lessonId)) {
       return false;
     }
@@ -366,6 +384,27 @@ function toReadonlySet(input?: ReadonlySet<string> | readonly string[]): Readonl
 }
 
 /**
+ * Checks whether a coding-drill problem-bank record matches any identifier in `solvedDrills`
+ * across its curated record ID (`r.id`), fingerprinted solved-drill key (`mode:title#hash`),
+ * or legacy title key (`mode:title`).
+ */
+export function isCodingDrillRecordSolved(
+  record: Pick<ProblemBankRecord, 'id' | 'solvedDrillKey' | 'legacySolvedDrillKey'>,
+  solvedDrills: ReadonlySet<string>
+): boolean {
+  if (solvedDrills.has(record.id)) return true;
+  if (record.solvedDrillKey && solvedDrills.has(record.solvedDrillKey)) return true;
+  if (record.legacySolvedDrillKey) {
+    if (solvedDrills.has(record.legacySolvedDrillKey)) return true;
+    const prefix = `${record.legacySolvedDrillKey}#`;
+    for (const key of solvedDrills) {
+      if (key.startsWith(prefix)) return true;
+    }
+  }
+  return false;
+}
+
+/**
  * Evaluates sub-lesson atomic micro-skill verification (`KC k.1`, `KC k.2`, `KC k.3`) for Lesson `k`
  * and pinpoints the exact next target micro-skill and recommended problem-bank drill.
  */
@@ -374,10 +413,12 @@ export function evaluateLessonMicroSkills(params: {
   verifiedTaskIds?: ReadonlySet<string> | readonly string[];
   passedPredictIds?: ReadonlySet<string> | readonly string[];
   solvedDrillIds?: ReadonlySet<string> | readonly string[];
+  drillPassHistory?: readonly { id: string; microSkillId?: string; compilerVerified?: boolean }[];
 }): LessonMicroSkillDiagnostic {
   const verifiedTasks = toReadonlySet(params.verifiedTaskIds);
   const passedPredicts = toReadonlySet(params.passedPredictIds);
   const solvedDrills = toReadonlySet(params.solvedDrillIds);
+  const drillHistory = params.drillPassHistory ?? [];
 
   const nodes = getMicroSkillsForLesson(params.lessonId);
   const items: MicroSkillVerificationItem[] = nodes.map((node) => {
@@ -389,7 +430,9 @@ export function evaluateLessonMicroSkills(params: {
 
     const taskVerified = verifiedTasks.has(node.guidedTaskId);
     const predictVerified = nodePredicts.some((r) => passedPredicts.has(r.id));
-    const drillVerified = nodeDrills.some((r) => solvedDrills.has(r.id));
+    const drillVerified =
+      nodeDrills.some((r) => isCodingDrillRecordSolved(r, solvedDrills)) ||
+      drillHistory.some((d) => d.compilerVerified !== false && d.microSkillId === node.id);
 
     const evidenceCount =
       (taskVerified ? 1 : 0) + (predictVerified ? 1 : 0) + (drillVerified ? 1 : 0);
@@ -401,10 +444,8 @@ export function evaluateLessonMicroSkills(params: {
           ? 'in-progress'
           : 'unverified';
 
-    const unsolvedDrill =
-      nodeDrills.find((r) => !solvedDrills.has(r.id)) ?? nodeDrills[0];
-    const unsolvedPredict =
-      nodePredicts.find((r) => !passedPredicts.has(r.id)) ?? nodePredicts[0];
+    const unsolvedDrill = nodeDrills.find((r) => !isCodingDrillRecordSolved(r, solvedDrills));
+    const unsolvedPredict = nodePredicts.find((r) => !passedPredicts.has(r.id));
 
     return {
       node,

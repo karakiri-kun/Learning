@@ -8,6 +8,7 @@ import type {
 export const IEEE754_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   {
     id: 'camp-vb-ieee754-f32-cliff',
+    microSkillId: 'kc-l11-3',
     format: 'verdict-blitz',
     nuanceId: 'ieee754-radix2-precision-cliff',
     title: 'Precision Cliff `16_777_216.0_f32 == 16_777_217.0_f32`',
@@ -28,6 +29,7 @@ export const IEEE754_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
   },
   {
     id: 'camp-vb-ieee754-to-bits-width-mismatch',
+    microSkillId: 'kc-l12-1',
     format: 'verdict-blitz',
     nuanceId: 'ieee754-biased-exp-hidden-bit',
     title: 'Binding `f64::to_bits()` Into a `u32` Variable',
@@ -50,6 +52,7 @@ export const IEEE754_VERDICT_BLITZ: readonly CampVerdictChallenge[] = [
 export const IEEE754_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   {
     id: 'camp-er-ieee754-pack-normal-bits',
+    microSkillId: 'kc-l12-3',
     format: 'exact-recall',
     nuanceId: 'ieee754-biased-exp-hidden-bit',
     title: 'Decode Packed `binary32` `(S, E, T)` With Implicit Leading `1`',
@@ -70,6 +73,7 @@ export const IEEE754_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
   },
   {
     id: 'camp-er-ieee754-qnan-payload-cast',
+    microSkillId: 'kc-l14-1',
     format: 'exact-recall',
     nuanceId: 'ieee754-nan-inf-payload-cohorts',
     title: 'Extract `qNaN` Bit `d1`, Payload & Saturating Casts',
@@ -93,6 +97,7 @@ export const IEEE754_EXACT_RECALL: readonly CampExactRecallChallenge[] = [
 export const IEEE754_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
   {
     id: 'camp-sf-ieee754-subnormal-bits-vs-float',
+    microSkillId: 'kc-l13-1',
     format: 'spot-fault',
     nuanceId: 'ieee754-subnormal-signed-zero',
     title: 'Locate the `to_bits()` Type Mismatch When Inspecting a Subnormal',
@@ -118,6 +123,7 @@ export const IEEE754_SPOT_FAULT: readonly CampSpotFaultChallenge[] = [
 export const IEEE754_EXPLAIN_WHY: readonly CampExplainWhyChallenge[] = [
   {
     id: 'camp-ew-ieee754-subnormal-bridge',
+    microSkillId: 'kc-l13-2',
     format: 'explain-why',
     nuanceId: 'ieee754-subnormal-signed-zero',
     title: 'Why `0x007F_FFFF + 1` Smoothly Bridges Subnormals to `f32::MIN_POSITIVE`',

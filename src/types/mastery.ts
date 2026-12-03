@@ -22,6 +22,7 @@ export interface PredictQuestion {
   expectedOutcome: PredictOutcomeCategory;
   explanation: string;
   propertyTakeaway: string;
+  microSkillId?: string;
   compilerVerified?: boolean;
   source?: 'curated' | 'ai';
 }
@@ -219,8 +220,11 @@ export interface LessonMasteryGateStatus {
   unresolvedLessonMissCount: number;
   lessonDrillCount: number;
   requiredLessonDrillCount: number;
-  /** Sub-lesson atomic micro-skills ('kc-l{k}-1..3') verified via rustc tasks, Predict recall, or coding drills. */
+  /** Sub-lesson atomic micro-skills ('kc-l{k}-1..3') verified via Stage A + Stage B proof. */
   verifiedMicroSkillIds?: string[];
+  /** Sub-lesson atomic micro-skills verified independently in Stage B (Predict or rustc coding drill). */
+  stageBVerifiedMicroSkillIds?: string[];
+  requiredMicroSkillBreadth?: number;
   unverifiedMicroSkillIds?: string[];
   nextTargetMicroSkillId?: string;
   nextTargetMicroSkillCode?: string;

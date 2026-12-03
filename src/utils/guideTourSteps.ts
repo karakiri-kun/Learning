@@ -31,6 +31,7 @@ export interface GuideAction {
   label: string;
   taskId?: string;
   lessonId?: number;
+  microSkillId?: string;
   blockId?: string;
   errorCode?: string;
 }

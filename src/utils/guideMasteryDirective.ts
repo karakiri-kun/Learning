@@ -1,5 +1,5 @@
 import { SKILL_FOCUS_META } from '../data/masteryBank.ts';
-import { getMicroSkillsForLesson } from '../data/microSkillGraph.ts';
+import { getMicroSkillById, getMicroSkillsForLesson } from '../data/microSkillGraph.ts';
 import type { LessonMasteryGateStatus, LessonSpec } from '../types/workbench.ts';
 import type { GuideJourneyStage, LiveGuideDirective } from './guideTourSteps.ts';
 
@@ -78,19 +78,28 @@ export function computeMasteryGateDirective(params: {
 
   const skillMeta = SKILL_FOCUS_META[gate.primarySkill] ?? SKILL_FOCUS_META[activeLesson.primarySkill];
   const lessonKcs = getMicroSkillsForLesson(activeLesson.id);
-  const predictKc =
-    lessonKcs[Math.min(gate.passedPredictCount, Math.max(0, lessonKcs.length - 1))] ?? lessonKcs[0];
-  const drillKc =
-    lessonKcs[Math.min(gate.lessonDrillCount + 1, Math.max(0, lessonKcs.length - 1))] ?? lessonKcs[0];
+  const targetKc =
+    getMicroSkillById(gate.nextTargetMicroSkillId) ??
+    lessonKcs.find((kc) => !(gate.stageBVerifiedMicroSkillIds ?? []).includes(kc.id)) ??
+    lessonKcs[0];
+  const hasStageBKcTelemetry = Array.isArray(gate.stageBVerifiedMicroSkillIds);
+  const stageBKcCount = gate.stageBVerifiedMicroSkillIds?.length ?? 0;
+  const requiredBreadth = gate.requiredMicroSkillBreadth ?? Math.min(2, gate.requiredPredictCount);
+  const breadthMissing =
+    !gate.lessonMasteryPassed &&
+    hasStageBKcTelemetry &&
+    gate.passedPredictCount >= gate.requiredPredictCount &&
+    requiredBreadth > 1 &&
+    stageBKcCount < requiredBreadth;
 
   if (gate.unresolvedLessonMissCount > 0) {
     const plural = gate.unresolvedLessonMissCount === 1 ? 'question' : 'questions';
     return {
       id: `gate-missed:${activeLesson.id}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · Fix Missed (${predictKc?.code ?? ''} · ${skillMeta.shortLabel})`,
+      stageLabel: `Lesson ${activeLesson.id} · Fix Missed (${targetKc?.code ?? ''} · ${skillMeta.shortLabel})`,
       headline: `Clear ${gate.unresolvedLessonMissCount} missed ${skillMeta.shortLabel} Predict ${plural} (${gate.primarySkillPct}% mastery, 80% needed).`,
-      detail: `Target Micro-Skill ${predictKc?.code ?? ''} (${predictKc?.shortLabel ?? skillMeta.label}) — answer ${gate.unresolvedLessonMissCount === 1 ? 'it' : 'them'} cleanly to advance Lesson ${activeLesson.id}.`,
+      detail: `Target Micro-Skill ${targetKc?.code ?? ''} (${targetKc?.shortLabel ?? skillMeta.label}) — answer ${gate.unresolvedLessonMissCount === 1 ? 'it' : 'them'} cleanly to advance Lesson ${activeLesson.id}.`,
       primaryAction: {
         kind: 'review-missed',
         label: `Review ${gate.unresolvedLessonMissCount} Missed (${skillMeta.shortLabel})`,
@@ -101,19 +110,29 @@ export function computeMasteryGateDirective(params: {
     };
   }
 
-  if (gate.passedPredictCount < gate.requiredPredictCount) {
-    const remaining = gate.requiredPredictCount - gate.passedPredictCount;
+  if (gate.passedPredictCount < gate.requiredPredictCount || breadthMissing) {
+    const remaining = Math.max(
+      1,
+      breadthMissing
+        ? requiredBreadth - stageBKcCount
+        : gate.requiredPredictCount - gate.passedPredictCount
+    );
     const clampedPredict = Math.min(gate.passedPredictCount, gate.requiredPredictCount);
     return {
-      id: `gate-predict:${activeLesson.id}:${remaining}`,
+      id: `gate-predict:${activeLesson.id}:${targetKc?.id ?? remaining}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · ${predictKc?.code ?? 'KC'} · Prescribed Predict (${skillMeta.shortLabel})`,
-      headline: `All ${totalTasks} steps passed! Train ${skillMeta.shortLabel} (${predictKc?.code ?? ''} · ${predictKc?.shortLabel ?? ''}) with ${remaining} Predict ${remaining === 1 ? 'check' : 'checks'} (${clampedPredict}/${gate.requiredPredictCount} done · ${gate.primarySkillPct}% mastery).`,
-      detail: `Atomic Micro-Skill ${predictKc?.code ?? ''}: ${trimGuideSentence(predictKc?.invariant ?? skillMeta.description, 128)}`,
+      stageLabel: `Lesson ${activeLesson.id} · ${targetKc?.code ?? 'KC'} · Prescribed Predict (${skillMeta.shortLabel})`,
+      headline: breadthMissing
+        ? `Prove ${targetKc?.code ?? 'another micro-skill'} (${targetKc?.shortLabel ?? skillMeta.shortLabel}) so Stage B covers ${requiredBreadth} distinct Lesson ${activeLesson.id} micro-skills (${stageBKcCount}/${requiredBreadth} proven).`
+        : `All ${totalTasks} steps passed! Train ${skillMeta.shortLabel} (${targetKc?.code ?? ''} · ${targetKc?.shortLabel ?? ''}) with ${remaining} Predict ${remaining === 1 ? 'check' : 'checks'} (${clampedPredict}/${gate.requiredPredictCount} done · ${gate.primarySkillPct}% mastery).`,
+      detail: `Atomic Micro-Skill ${targetKc?.code ?? ''}: ${trimGuideSentence(targetKc?.invariant ?? skillMeta.description, 128)}`,
       primaryAction: {
         kind: 'open-predict',
-        label: `Train ${skillMeta.shortLabel} Predict (${clampedPredict}/${gate.requiredPredictCount})`,
+        label: breadthMissing
+          ? `Prove ${targetKc?.code ?? 'KC'} Predict (${stageBKcCount}/${requiredBreadth} KCs)`
+          : `Train ${skillMeta.shortLabel} Predict (${targetKc ? `${targetKc.code} · ` : ''}${clampedPredict}/${gate.requiredPredictCount})`,
         lessonId: activeLesson.id,
+        microSkillId: targetKc?.id,
       },
       highlightTarget: 'mastery-tab',
       journey,
@@ -122,15 +141,16 @@ export function computeMasteryGateDirective(params: {
 
   if (gate.lessonDrillCount < gate.requiredLessonDrillCount) {
     return {
-      id: `gate-drill:${activeLesson.id}`,
+      id: `gate-drill:${activeLesson.id}:${targetKc?.id ?? 'kc'}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · ${drillKc?.code ?? 'KC'} · Prescribed Drill (${skillMeta.shortLabel})`,
-      headline: `Predict recall cleared! Now train ${skillMeta.shortLabel} (${drillKc?.code ?? ''} · ${drillKc?.shortLabel ?? ''} · ${gate.primarySkillPct}% mastery, 80% target) with 1 prescribed Coding Drill.`,
-      detail: `Atomic Target ${drillKc?.code ?? ''} (${drillKc?.specRef ?? ''}): I'll load a verified problem from the Problem Bank straight into your editor.`,
+      stageLabel: `Lesson ${activeLesson.id} · ${targetKc?.code ?? 'KC'} · Prescribed Drill (${skillMeta.shortLabel})`,
+      headline: `Predict recall cleared! Now train ${skillMeta.shortLabel} (${targetKc?.code ?? ''} · ${targetKc?.shortLabel ?? ''} · ${gate.primarySkillPct}% mastery, 80% target) with 1 prescribed Coding Drill.`,
+      detail: `Atomic Target ${targetKc?.code ?? ''} (${targetKc?.specRef ?? ''}): I'll load a verified problem from the Problem Bank straight into your editor.`,
       primaryAction: {
         kind: 'open-drill',
-        label: `Launch ${skillMeta.shortLabel} Drill (${drillKc?.code ?? ''})`,
+        label: `Launch ${skillMeta.shortLabel} Drill (${targetKc?.code ?? ''})`,
         lessonId: activeLesson.id,
+        microSkillId: targetKc?.id,
       },
       highlightTarget: 'mastery-tab',
       journey,
@@ -139,22 +159,24 @@ export function computeMasteryGateDirective(params: {
 
   if (!gate.lessonMasteryPassed) {
     return {
-      id: `gate-skill-boost:${activeLesson.id}:${gate.primarySkillPct}`,
+      id: `gate-skill-boost:${activeLesson.id}:${gate.primarySkillPct}:${targetKc?.id ?? 'kc'}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · ${drillKc?.code ?? 'KC'} · Boost ${skillMeta.shortLabel} (${gate.primarySkillPct}% → 80%)`,
+      stageLabel: `Lesson ${activeLesson.id} · ${targetKc?.code ?? 'KC'} · Boost ${skillMeta.shortLabel} (${gate.primarySkillPct}% → 80%)`,
       headline: gate.primarySkillStale
         ? `${skillMeta.shortLabel} retention is due for a refresh (${gate.primarySkillPct}% effective, 80% needed).`
         : `${skillMeta.shortLabel} is at ${gate.primarySkillPct}% (80% required to unlock Lesson ${activeLesson.id + 1}).`,
-      detail: `Targeting ${drillKc?.code ?? ''} (${drillKc?.shortLabel ?? skillMeta.label}) from the Problem Bank to push your mastery score past the 80% gate.`,
+      detail: `Targeting ${targetKc?.code ?? ''} (${targetKc?.shortLabel ?? skillMeta.label}) from the Problem Bank to push your mastery score past the 80% gate.`,
       primaryAction: {
         kind: 'open-drill',
         label: `Boost ${skillMeta.shortLabel} (${gate.primarySkillPct}% → 80%)`,
         lessonId: activeLesson.id,
+        microSkillId: targetKc?.id,
       },
       secondaryAction: {
         kind: 'open-predict',
-        label: `Practice ${skillMeta.shortLabel} Predict`,
+        label: `Practice ${targetKc?.code ?? skillMeta.shortLabel} Predict`,
         lessonId: activeLesson.id,
+        microSkillId: targetKc?.id,
       },
       highlightTarget: 'mastery-tab',
       journey,

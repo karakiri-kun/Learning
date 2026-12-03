@@ -178,32 +178,45 @@ export function evaluateLessonMasteryGate(
   const lessonDrillCount = lessonDrills.length;
   const lessonDrillMet = lessonDrillCount >= MASTERY_GATE_MIN_DRILLS_PER_LESSON;
 
-  const predictRecallMet = passedPredictCount >= requiredPredictCount;
-  const zeroLessonMissesMet = unresolvedLessonMissCount === 0;
-  const structuralLessonMasteryPassed =
-    predictRecallMet && zeroLessonMissesMet && skillStructuralThresholdMet && lessonDrillMet;
-  const lessonMasteryPassed = structuralLessonMasteryPassed;
-
   const atomicKcGate = evaluateLessonAtomicMicroSkillGate({
     lessonId: lesson.id,
     completedTaskSet,
     staleTaskSet,
     masteryStats,
+    allQuestions,
   });
+  const requiredMicroSkillBreadth = Math.min(
+    MASTERY_GATE_MIN_PREDICT_PER_LESSON,
+    Math.max(1, atomicKcGate.nodes.length),
+    requiredPredictCount
+  );
+  const stageBVerifiedKcCount = atomicKcGate.stageBVerifiedMicroSkillIds.length;
+  const microSkillBreadthMet =
+    requiredMicroSkillBreadth <= 1 || stageBVerifiedKcCount >= requiredMicroSkillBreadth;
+  const predictRecallMet = passedPredictCount >= requiredPredictCount;
+  const zeroLessonMissesMet = unresolvedLessonMissCount === 0;
+  const lessonMasteryPassed =
+    predictRecallMet && zeroLessonMissesMet && skillStructuralThresholdMet && lessonDrillMet && microSkillBreadthMet;
 
   const skillMeta = SKILL_FOCUS_META[primarySkill];
   const lessonMasteryCriteria: MasteryGateCriterion[] = [
     {
       id: `l${lesson.id}-predict`,
       label: `Lesson ${lesson.id} Predict-rustc recall`,
-      detail: predictRecallMet
-        ? `Passed ${passedPredictCount} distinct Lesson ${lesson.id} prediction checks cleanly.`
-        : `Pass ${requiredPredictCount - passedPredictCount} more distinct Predict-rustc ${requiredPredictCount - passedPredictCount === 1 ? 'problem' : 'problems'} for Lesson ${lesson.id}.`,
-      passed: predictRecallMet,
-      currentText: `${Math.min(passedPredictCount, requiredPredictCount)}/${requiredPredictCount}`,
+      detail:
+        predictRecallMet && microSkillBreadthMet
+          ? `Passed ${passedPredictCount} distinct Lesson ${lesson.id} prediction checks across ${stageBVerifiedKcCount}/${atomicKcGate.nodes.length} atomic micro-skills.`
+          : !predictRecallMet
+            ? `Pass ${requiredPredictCount - passedPredictCount} more distinct Predict-rustc ${requiredPredictCount - passedPredictCount === 1 ? 'problem' : 'problems'} (next: ${atomicKcGate.nextTargetMicroSkill.code} · ${atomicKcGate.nextTargetMicroSkill.shortLabel}).`
+            : `Cover at least ${requiredMicroSkillBreadth} distinct Lesson ${lesson.id} micro-skills in Stage B (${stageBVerifiedKcCount}/${requiredMicroSkillBreadth} proven — next: ${atomicKcGate.nextTargetMicroSkill.code} · ${atomicKcGate.nextTargetMicroSkill.shortLabel}).`,
+      passed: predictRecallMet && microSkillBreadthMet,
+      currentText:
+        predictRecallMet && !microSkillBreadthMet
+          ? `${stageBVerifiedKcCount}/${requiredMicroSkillBreadth} KCs`
+          : `${Math.min(passedPredictCount, requiredPredictCount)}/${requiredPredictCount}`,
       targetText: `${requiredPredictCount}/${requiredPredictCount}`,
       actionKind: 'lesson-predict',
-      actionLabel: `Predict L${lesson.id}`,
+      actionLabel: `Predict ${atomicKcGate.nextTargetMicroSkill.code}`,
       microSkillId: atomicKcGate.nextTargetMicroSkill.id,
     },
     {
@@ -351,8 +364,7 @@ export function evaluateLessonMasteryGate(
   }
 
   const gatePassed = guidedTasksPassed && lessonMasteryPassed && synthesisPassed;
-  const structuralGatePassed =
-    guidedTasksPassed && structuralLessonMasteryPassed && synthesisPassed;
+  const structuralGatePassed = gatePassed;
 
   const prevNeedsSynthesis = enforceAllLessonsSynthesis
     ? lesson.id - 1 >= 2
@@ -393,6 +405,8 @@ export function evaluateLessonMasteryGate(
     synthesisCriteria,
     unlockRequirementSummary,
     verifiedMicroSkillIds: atomicKcGate.verifiedMicroSkillIds,
+    stageBVerifiedMicroSkillIds: atomicKcGate.stageBVerifiedMicroSkillIds,
+    requiredMicroSkillBreadth,
     unverifiedMicroSkillIds: atomicKcGate.unverifiedMicroSkillIds,
     nextTargetMicroSkillId: atomicKcGate.nextTargetMicroSkill.id,
     nextTargetMicroSkillCode: atomicKcGate.nextTargetMicroSkill.code,

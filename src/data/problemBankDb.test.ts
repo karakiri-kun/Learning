@@ -4,7 +4,14 @@ import { DEFAULT_LESSONS } from './curriculum.ts';
 import {
   ALL_CURATED_CODING_DRILLS,
   pickCuratedOfflineDrill,
+  pickFallbackCodingDrill,
 } from './mastery/camp/campCuratedCodingDrills.ts';
+import {
+  CURATED_EXACT_RECALL,
+  CURATED_EXPLAIN_WHY,
+  CURATED_SPOT_FAULT,
+  CURATED_VERDICT_BLITZ,
+} from './mastery/campChallengeBank.ts';
 import { MASTERY_PREDICT_BANK } from './masteryBank.ts';
 import {
   MICRO_SKILL_GRAPH,
@@ -21,6 +28,8 @@ import {
   DEFAULT_CAMP_FRONTIER,
   DEFAULT_MASTERY_STATS,
   backfillMicroSkillMastery,
+  buildLegacySolvedDrillId,
+  buildSolvedDrillId,
   createInitialCampSession,
   evaluateCurriculumGates,
   filterPredictQuestions,
@@ -30,6 +39,14 @@ import {
   recordTaskCompletionEvidence,
   sanitizeMasteryStats,
 } from '../utils/masteryEngine.ts';
+import {
+  buildJourneyStages,
+  computeMasteryGateDirective,
+} from '../utils/guideMasteryDirective.ts';
+import {
+  EXEC_CACHE_PRUNE_EVERY_N_WRITES,
+  shouldPruneExecCacheInSession,
+} from '../utils/execCacheDb.ts';
 
 test('MICRO_SKILL_GRAPH defines 42 orthogonal sub-lesson atomic micro-skills (3 per lesson across Lessons 1..14)', () => {
   assert.equal(MICRO_SKILL_GRAPH.length, 42);
@@ -73,16 +90,16 @@ test('Every atomic micro-skill (KC 1.1..KC 14.3) has self-contained guided tasks
   const stats = getProblemBankStats();
   assert.equal(stats.totalMicroSkills, 42);
   assert.equal(stats.byModality['guided-task'], 42);
-  assert.equal(stats.byModality['predict-rustc'], 51);
+  assert.equal(stats.byModality['predict-rustc'], 52);
   assert.equal(stats.byModality['coding-drill'], 60);
   assert.equal(stats.byModality['camp-diagnostic'], 36);
-  assert.equal(stats.totalProblems, 189);
+  assert.equal(stats.totalProblems, 190);
 
   for (const kc of MICRO_SKILL_GRAPH) {
     const kcTotal = stats.byMicroSkill[kc.id];
     assert.ok(
-      kcTotal >= 2,
-      `Atomic micro-skill ${kc.code} (${kc.id}) must have at least 2 indexed problem bank items`
+      kcTotal >= 3,
+      `Atomic micro-skill ${kc.code} (${kc.id}) must have at least 3 indexed problem bank items, found ${kcTotal}`
     );
 
     const guidedTasks = queryProblemBank({ microSkillId: kc.id, modality: 'guided-task' });
@@ -221,16 +238,18 @@ test('Existing learners from previous versions have 42-KC byMicroSkill automatic
   );
   assert.equal(afterDrill.stats.byMicroSkill?.['kc-l2-1']?.drillsPassed, 1);
 
-  // 3. Mastery Gate exposes sub-lesson KC verification diagnostics
+  // 3. Mastery Gate separates Stage A (guided tasks) from Stage B (independent KC verification)
   const gateSnapshot = evaluateCurriculumGates({
     completedTaskIds: ['l1-t1', 'l1-t3'],
     masteryStats: afterDrill.stats,
   });
   const l1Gate = gateSnapshot.byLessonId[1];
-  assert.ok(l1Gate.verifiedMicroSkillIds?.includes('kc-l1-1'));
+  // l1-t1 & l1-t3 only have Stage A guided completion (no Stage B Predict/Drill on kc-l1-1/kc-l1-3 yet),
+  // whereas kc-l1-2 was proven in Stage B via Predict + coding drill
   assert.ok(l1Gate.verifiedMicroSkillIds?.includes('kc-l1-2'));
-  assert.ok(l1Gate.verifiedMicroSkillIds?.includes('kc-l1-3'));
-  assert.equal(l1Gate.unverifiedMicroSkillIds?.length, 0);
+  assert.ok(l1Gate.stageBVerifiedMicroSkillIds?.includes('kc-l1-2'));
+  assert.ok(l1Gate.unverifiedMicroSkillIds?.includes('kc-l1-1'));
+  assert.ok(l1Gate.unverifiedMicroSkillIds?.includes('kc-l1-3'));
 
   // 4. filterPredictQuestions supports microSkillId filtering
   const filteredKc = filterPredictQuestions(MASTERY_PREDICT_BANK, {
@@ -249,5 +268,209 @@ test('Existing learners from previous versions have 42-KC byMicroSkill automatic
   });
   assert.ok(campPlan.drillConfig.microSkillId?.startsWith('kc-l'));
   assert.match(campPlan.examinerIntent, /KC \d+\.\d/);
+});
+
+test('Fix 1.1: evaluateLessonMicroSkills matches solved curated drills across buildSolvedDrillId, legacy key, raw id, and drillPassHistory', () => {
+  const kc11Drill = ALL_CURATED_CODING_DRILLS.find((d) => d.microSkillId === 'kc-l1-1')!;
+  const kc12Drill = ALL_CURATED_CODING_DRILLS.find((d) => d.microSkillId === 'kc-l1-2')!;
+  assert.ok(kc11Drill && kc12Drill);
+
+  const canonicalSolvedKey = buildSolvedDrillId({
+    mode: kc11Drill.mode,
+    title: kc11Drill.drill.title,
+    starterCode: kc11Drill.drill.starterCode,
+    lessonIds: kc11Drill.lessons,
+  });
+  const legacySolvedKey = buildLegacySolvedDrillId({
+    mode: kc12Drill.mode,
+    title: kc12Drill.drill.title,
+  });
+
+  const diagFromCanonical = evaluateLessonMicroSkills({
+    lessonId: 1,
+    verifiedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+    passedPredictIds: [],
+    solvedDrillIds: [canonicalSolvedKey, legacySolvedKey],
+  });
+
+  const item11 = diagFromCanonical.items.find((i) => i.node.id === 'kc-l1-1')!;
+  const item12 = diagFromCanonical.items.find((i) => i.node.id === 'kc-l1-2')!;
+  const item13 = diagFromCanonical.items.find((i) => i.node.id === 'kc-l1-3')!;
+
+  assert.equal(item11.drillVerified, true, 'Canonical buildSolvedDrillId key must verify kc-l1-1 drill');
+  assert.equal(item12.drillVerified, true, 'Legacy buildLegacySolvedDrillId key must verify kc-l1-2 drill');
+  assert.equal(item13.drillVerified, false);
+  assert.equal(
+    diagFromCanonical.nextTargetMicroSkill.id,
+    'kc-l1-3',
+    'Next target must advance past already-solved curated drills to kc-l1-3'
+  );
+  assert.notEqual(item11.recommendedDrillId, kc11Drill.id);
+
+  // Also verify drillPassHistory matching (e.g., AI-generated compiler-verified drill tagged with microSkillId)
+  const diagFromHistory = evaluateLessonMicroSkills({
+    lessonId: 1,
+    verifiedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+    passedPredictIds: [],
+    solvedDrillIds: [],
+    drillPassHistory: [
+      {
+        id: 'ai-gen-kc13-drill',
+        microSkillId: 'kc-l1-3',
+        compilerVerified: true,
+      },
+    ],
+  });
+  assert.equal(
+    diagFromHistory.items.find((i) => i.node.id === 'kc-l1-3')?.drillVerified,
+    true
+  );
+
+  // Also verify pickFallbackCodingDrill respects explicit microSkillId
+  const fallback = pickFallbackCodingDrill({
+    mode: 'fix-bug',
+    nuanceId: 'bool-type-safety',
+    skillFocus: 'mutability-shadowing',
+    microSkillId: 'kc-l1-3',
+    usedTitles: [],
+  });
+  const matchedEntry = ALL_CURATED_CODING_DRILLS.find((d) => d.drill.title === fallback.title);
+  assert.equal(matchedEntry?.microSkillId, 'kc-l1-3');
+});
+
+test('Fix 2.1: Every curated Predict question and Camp diagnostic carries an explicit, valid, order-independent microSkillId', () => {
+  for (const q of MASTERY_PREDICT_BANK) {
+    const kc = getMicroSkillById(q.microSkillId);
+    assert.ok(kc, `Predict question ${q.id} must declare a valid explicit microSkillId`);
+    assert.ok(
+      q.lessons.includes(kc.lessonId),
+      `Predict question ${q.id} maps to ${kc.id} (Lesson ${kc.lessonId}) which must be in lessons [${q.lessons.join(', ')}]`
+    );
+  }
+
+  const allCampDiagnostics = [
+    ...CURATED_SPOT_FAULT,
+    ...CURATED_EXACT_RECALL,
+    ...CURATED_EXPLAIN_WHY,
+    ...CURATED_VERDICT_BLITZ,
+  ];
+  assert.equal(allCampDiagnostics.length, 36);
+  for (const c of allCampDiagnostics) {
+    const kc = getMicroSkillById(c.microSkillId);
+    assert.ok(kc, `Camp diagnostic ${c.id} must declare a valid explicit microSkillId`);
+    assert.ok(
+      c.lessons.includes(kc.lessonId),
+      `Camp diagnostic ${c.id} maps to ${kc.id} (Lesson ${kc.lessonId}) which must be in lessons [${c.lessons.join(', ')}]`
+    );
+  }
+});
+
+test('Fix 2.2: Stage B Mastery Gate enforces >=2 distinct atomic KCs and Proactive Conductor targets the missing KC', () => {
+  const kc12Predicts = MASTERY_PREDICT_BANK.filter(
+    (q) => q.microSkillId === 'kc-l1-2' && q.lessons.includes(1)
+  );
+  const kc11Predict = MASTERY_PREDICT_BANK.find(
+    (q) => q.microSkillId === 'kc-l1-1' && q.lessons.includes(1)
+  )!;
+  const kc12Drill = ALL_CURATED_CODING_DRILLS.find((d) => d.microSkillId === 'kc-l1-2')!;
+  assert.ok(kc12Predicts.length >= 2 && kc11Predict && kc12Drill);
+
+  // Learner passes ALL 3 Stage A guided tasks independently, plus 2 Predict items + 1 drill ALL hitting ONLY kc-l1-2
+  const now = Date.now();
+  let singleKcStats = DEFAULT_MASTERY_STATS;
+  for (const task of DEFAULT_LESSONS[0].miniTasks) {
+    singleKcStats = recordTaskCompletionEvidence(
+      singleKcStats,
+      task.id,
+      {
+        independence: 'independent',
+        attempts: 1,
+        hintsUsed: 0,
+        completedAt: now,
+        verifiedRevision: 4,
+      },
+      1
+    );
+  }
+  singleKcStats = recordMasteryOutcome(singleKcStats, kc12Predicts[0], true, now + 50);
+  singleKcStats = recordMasteryOutcome(singleKcStats, kc12Predicts[1], true, now + 100);
+  singleKcStats = recordDrillPassOutcome(
+    singleKcStats,
+    {
+      mode: kc12Drill.mode,
+      title: kc12Drill.drill.title,
+      starterCode: kc12Drill.drill.starterCode,
+      difficulty: 'standard',
+      lessonIds: kc12Drill.lessons,
+      skillFocus: kc12Drill.skillFocus,
+      microSkillId: 'kc-l1-2',
+    },
+    now + 200
+  ).stats;
+
+  const singleKcSnapshot = evaluateCurriculumGates({
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+    masteryStats: singleKcStats,
+  });
+  const blockedL1 = singleKcSnapshot.byLessonId[1];
+  assert.equal(blockedL1.passedPredictCount, 2);
+  assert.equal(blockedL1.lessonDrillCount, 1);
+  assert.equal(blockedL1.stageBVerifiedMicroSkillIds?.length, 1);
+  assert.equal(blockedL1.requiredMicroSkillBreadth, 2);
+  assert.equal(
+    blockedL1.lessonMasteryPassed,
+    false,
+    'Stage B MUST NOT clear when all 2 Predict items + 1 drill only proved 1 atomic micro-skill'
+  );
+  assert.equal(singleKcSnapshot.maxUnlockedLessonId, 1);
+  assert.equal(blockedL1.nextTargetMicroSkillId, 'kc-l1-1');
+
+  // Conductor directive explicitly steers Predict to the unverified KC (kc-l1-1)
+  const directive = computeMasteryGateDirective({
+    activeLesson: DEFAULT_LESSONS[0],
+    totalTasks: DEFAULT_LESSONS[0].miniTasks.length,
+    gate: blockedL1,
+    journey: buildJourneyStages(
+      DEFAULT_LESSONS[0],
+      new Set(['l1-t1', 'l1-t2', 'l1-t3']),
+      blockedL1,
+      2
+    ),
+  });
+  assert.ok(directive);
+  assert.equal(directive.primaryAction.kind, 'open-predict');
+  assert.equal(directive.primaryAction.microSkillId, 'kc-l1-1');
+  assert.match(directive.primaryAction.label, /KC 1\.1/);
+
+  // Once learner proves a 2nd distinct KC (kc-l1-1) in Stage B, Lesson 1 clears and Lesson 2 unlocks!
+  let twoKcStats = recordMasteryOutcome(singleKcStats, kc11Predict, true, now + 300);
+  twoKcStats = recordMasteryOutcome(twoKcStats, kc11Predict, true, now + 400);
+  const unlockedSnapshot = evaluateCurriculumGates({
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+    masteryStats: twoKcStats,
+  });
+  assert.equal(unlockedSnapshot.byLessonId[1].stageBVerifiedMicroSkillIds?.length, 2);
+  assert.equal(unlockedSnapshot.byLessonId[1].lessonMasteryPassed, true);
+  assert.equal(unlockedSnapshot.maxUnlockedLessonId, 2);
+});
+
+test('Fix 2.3: shouldPruneExecCacheInSession triggers periodic IndexedDB pruning every N writes', () => {
+  assert.equal(EXEC_CACHE_PRUNE_EVERY_N_WRITES, 8);
+  assert.deepEqual(shouldPruneExecCacheInSession(0, 3), {
+    shouldPrune: false,
+    nextWritesSincePrune: 3,
+  });
+  assert.deepEqual(shouldPruneExecCacheInSession(6, 2), {
+    shouldPrune: true,
+    nextWritesSincePrune: 0,
+  });
+  assert.deepEqual(shouldPruneExecCacheInSession(5, 5), {
+    shouldPrune: true,
+    nextWritesSincePrune: 0,
+  });
+  assert.deepEqual(shouldPruneExecCacheInSession(4, 0), {
+    shouldPrune: false,
+    nextWritesSincePrune: 4,
+  });
 });
 
