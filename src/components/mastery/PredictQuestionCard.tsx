@@ -15,6 +15,7 @@ import { DIFFICULTY_META } from '../../data/masteryBank';
 import {
   getMissedRecallCooldownRemainingMs,
   MISSED_CLEARANCE_TARGET,
+  resolveQuestionMicroSkill,
 } from '../../utils/masteryEngine';
 import { formatRustCode } from '../../utils/rustFormatter';
 import { InlineFormattedText } from '../InlineFormattedText';
@@ -67,6 +68,7 @@ export function PredictQuestionCard({
   const missedCooldownMs = getMissedRecallCooldownRemainingMs(stats, question.id);
   const missedCooldownMins =
     missedCooldownMs > 0 ? Math.max(1, Math.ceil(missedCooldownMs / 60_000)) : 0;
+  const kc = resolveQuestionMicroSkill(question);
 
   return (
     <article
@@ -76,16 +78,25 @@ export function PredictQuestionCard({
     >
       {/* Single-Row Metadata + Prev/Next Strip */}
       <div className="flex items-center justify-between gap-3 text-[11px] font-mono tabular-nums min-w-0">
-        <span className="text-[#E05A2B] min-w-0 truncate">
-          L{question.lessons.join('+')} · {question.specRefs.join(', ')} ·{' '}
-          {DIFFICULTY_META[question.difficulty].shortLabel}
-          {question.source === 'ai'
-            ? ' · AI rustc-verified'
-            : stats.missedQuestionIds.includes(question.id)
-              ? ` · Review missed (${stats.missedProgress?.[question.id]?.consecutiveCorrect ?? 0}/${MISSED_CLEARANCE_TARGET}${
-                  missedCooldownMins > 0 ? ` · ready in ${missedCooldownMins}m` : ''
-                })`
-              : ''}
+        <span className="text-[#E05A2B] min-w-0 truncate flex items-center gap-1.5">
+          <span
+            data-testid="predict-question-kc-badge"
+            title={`${kc.code}: ${kc.title} (${kc.specRef})`}
+            className="px-1.5 py-0.5 rounded bg-[#14161B] border border-[#2C313E] text-[#F38C63] shrink-0"
+          >
+            {kc.code} · {kc.shortLabel}
+          </span>
+          <span className="truncate">
+            L{question.lessons.join('+')} · {question.specRefs.join(', ')} ·{' '}
+            {DIFFICULTY_META[question.difficulty].shortLabel}
+            {question.source === 'ai'
+              ? ' · AI rustc-verified'
+              : stats.missedQuestionIds.includes(question.id)
+                ? ` · Review missed (${stats.missedProgress?.[question.id]?.consecutiveCorrect ?? 0}/${MISSED_CLEARANCE_TARGET}${
+                    missedCooldownMins > 0 ? ` · ready in ${missedCooldownMins}m` : ''
+                  })`
+                : ''}
+          </span>
         </span>
         <div className="flex items-center gap-1 text-[#8B92A0] shrink-0">
           <button

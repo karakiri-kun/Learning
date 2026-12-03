@@ -1,4 +1,5 @@
 import { SKILL_FOCUS_META } from '../data/masteryBank.ts';
+import { getMicroSkillForTask } from '../data/microSkillGraph.ts';
 import {
   MASTERY_GATE_MIN_SKILL_PCT,
   MISSED_CLEARANCE_TARGET,
@@ -6,6 +7,7 @@ import {
   computeSkillMasteryScore,
   evaluateCurriculumGates,
   getWeakMasterySkills,
+  getWeakMicroSkills,
 } from './masteryEngine.ts';
 import type {
   DrillSkillFocus,
@@ -32,6 +34,8 @@ export interface NextBestAction {
   taskId?: string;
   masterySubTab?: 'predict' | 'sprint' | 'drills';
   skillFocus?: DrillSkillFocus;
+  microSkillId?: string;
+  microSkillCode?: string;
   missedOnly?: boolean;
   synthesisUpToLessonId?: number;
 }
@@ -48,9 +52,9 @@ export interface ComputeNextBestActionParams {
 }
 
 /**
- * Synthesizes v4 Mastery Gates, upgraded-task re-verification obligations, guided progress,
- * compiler error patterns, spaced-repetition misses, and forgetting-decayed skill scores into
- * a single prioritized action that never recommends locked lessons.
+ * Synthesizes v4 Mastery Gates, 42-KC Atomic Micro-Skill graph targets, upgraded-task re-verification
+ * obligations, guided progress, compiler error patterns, spaced-repetition misses, and forgetting-decayed
+ * skill scores into a single prioritized action that never recommends locked lessons.
  */
 export function computeNextBestAction({
   lessons,
@@ -85,6 +89,7 @@ export function computeNextBestAction({
   if (staleTaskSet.size > 0) {
     const activeStaleTask = activeLesson.miniTasks.find((t) => staleTaskSet.has(t.id));
     if (activeStaleTask) {
+      const kc = getMicroSkillForTask(activeStaleTask.id);
       return {
         kind: 'reverify-upgraded-task',
         label: `Re-verify Lesson ${activeLesson.id} · Step ${activeStaleTask.stepNumber} (Upgraded)`,
@@ -92,6 +97,7 @@ export function computeNextBestAction({
         ctaLabel: `Verify Step ${activeStaleTask.stepNumber}`,
         lessonId: activeLesson.id,
         taskId: activeStaleTask.id,
+        ...(kc ? { microSkillId: kc.id, microSkillCode: kc.code } : {}),
       };
     }
 
@@ -99,6 +105,7 @@ export function computeNextBestAction({
       if (!unlockedSet.has(candidateLesson.id)) continue;
       const candidateTask = candidateLesson.miniTasks.find((t) => staleTaskSet.has(t.id));
       if (candidateTask) {
+        const kc = getMicroSkillForTask(candidateTask.id);
         return {
           kind: 'reverify-upgraded-task',
           label: `Re-verify Lesson ${candidateLesson.id} · Step ${candidateTask.stepNumber} (Upgraded)`,
@@ -106,6 +113,7 @@ export function computeNextBestAction({
           ctaLabel: `Verify L${candidateLesson.id} Step ${candidateTask.stepNumber}`,
           lessonId: candidateLesson.id,
           taskId: candidateTask.id,
+          ...(kc ? { microSkillId: kc.id, microSkillCode: kc.code } : {}),
         };
       }
     }
@@ -146,6 +154,7 @@ export function computeNextBestAction({
     const hasMistakes = Boolean(entry && entry.correct < entry.answered);
     const score = computeSkillMasteryScore(entry, now);
     if ((hasMistakes && score.effectivePct < 75) || score.isStaleReviewDue) {
+      const targetKc = getWeakMicroSkills(masteryStats, [unlockedTargetLesson], 1, now)[0];
       return {
         kind: 'reinforce-skill',
         label: score.isStaleReviewDue
@@ -158,6 +167,7 @@ export function computeNextBestAction({
         lessonId: unlockedTargetLesson,
         masterySubTab: 'drills',
         skillFocus: topWeak,
+        ...(targetKc ? { microSkillId: targetKc.id, microSkillCode: targetKc.code } : {}),
       };
     }
   }
@@ -173,6 +183,7 @@ export function computeNextBestAction({
     const topError = Object.entries(lessonErrors)
       .filter(([, count]) => count > 0)
       .sort((a, b) => b[1] - a[1])[0];
+    const kc = getMicroSkillForTask(nextTaskInActive.id);
 
     return {
       kind: 'continue-task',
@@ -185,6 +196,7 @@ export function computeNextBestAction({
       ctaLabel: `Load Step ${nextTaskInActive.stepNumber}`,
       lessonId: activeLesson.id,
       taskId: nextTaskInActive.id,
+      ...(kc ? { microSkillId: kc.id, microSkillCode: kc.code } : {}),
     };
   }
 
@@ -210,6 +222,8 @@ export function computeNextBestAction({
         ctaLabel: `Predict L${activeLesson.id}`,
         lessonId: activeLesson.id,
         masterySubTab: 'predict',
+        microSkillId: activeGate.nextTargetMicroSkillId,
+        microSkillCode: activeGate.nextTargetMicroSkillCode,
       };
     }
     if (activeGate.lessonDrillCount < activeGate.requiredLessonDrillCount) {
@@ -221,6 +235,8 @@ export function computeNextBestAction({
         lessonId: activeLesson.id,
         masterySubTab: 'drills',
         skillFocus: activeLesson.primarySkill,
+        microSkillId: activeGate.nextTargetMicroSkillId,
+        microSkillCode: activeGate.nextTargetMicroSkillCode,
       };
     }
     const skillMeta = SKILL_FOCUS_META[activeLesson.primarySkill];
@@ -231,6 +247,8 @@ export function computeNextBestAction({
       ctaLabel: `Predict L${activeLesson.id}`,
       lessonId: activeLesson.id,
       masterySubTab: 'predict',
+      microSkillId: activeGate.nextTargetMicroSkillId,
+      microSkillCode: activeGate.nextTargetMicroSkillCode,
     };
   }
 

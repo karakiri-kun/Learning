@@ -28,6 +28,7 @@ import { createTutorStreamRouter } from './server/routes/tutorStreamRoute.ts';
 import { createTutorDrillRouter } from './server/routes/tutorDrillRoute.ts';
 import { createMentorRouter } from './server/routes/mentorRoute.ts';
 import { createCampRouter } from './server/routes/campRoute.ts';
+import { createProblemBankRouter } from './server/routes/problemBankRoute.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -136,6 +137,7 @@ async function createServer() {
   });
 
   // Mount modular API routers
+  app.use(createProblemBankRouter());
   app.use(
     createRustRouter({
       maxCodeLength: MAX_CODE_LENGTH,

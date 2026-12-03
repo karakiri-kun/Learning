@@ -26,6 +26,8 @@ export interface DrillConfig {
   lessonIds: number[];
   difficulty: DrillDifficulty;
   skillFocus: DrillSkillFocus;
+  /** Optional atomic sub-lesson Knowledge Component ID ('kc-l1-1'..'kc-l14-3') targeted by the prescription. */
+  microSkillId?: string;
   /** Optional diagnostic misconception or property takeaway for AI to probe via an isomorphic transfer problem. */
   targetMisconception?: string;
 }
@@ -52,6 +54,7 @@ export interface ActiveDrillContext {
   lessonIds?: number[];
   difficulty?: DrillDifficulty;
   skillFocus?: DrillSkillFocus;
+  microSkillId?: string;
   verificationHarness?: DrillVerificationHarness;
 }
 

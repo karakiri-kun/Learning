@@ -122,6 +122,7 @@ export function useDrillGenerator(params: {
           mode,
           lessonIds: targetLessonIds,
           skillFocus: drillConfig?.skillFocus,
+          microSkillId: drillConfig?.microSkillId,
           excludedTitles: combinedPrevTitles,
         });
         const formattedFallback: TutorResponse = {

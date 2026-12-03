@@ -1,18 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronDown,
-  ChevronRight,
-  Code2,
-  Crosshair,
-  Flame,
-  SlidersHorizontal,
-  Timer,
-} from 'lucide-react';
+import { ChevronDown, ChevronRight, Code2, Crosshair, Flame, SlidersHorizontal, Timer } from 'lucide-react';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
-import {
-  computeSkillMasteryScore,
-  NON_AUTO_SKILL_KEYS,
-} from '../utils/masteryEngine';
+import { getMicroSkillsForLesson, MICRO_SKILL_GRAPH } from '../data/microSkillGraph';
+import { PROBLEM_BANK_RECORDS } from '../data/problemBankDb';
+import { computeSkillMasteryScore, NON_AUTO_SKILL_KEYS } from '../utils/masteryEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { useMasteryPaneState } from '../context/WorkbenchContext';
 import { DrillLabTab } from './mastery/DrillLabTab';
@@ -46,7 +37,7 @@ export const MasteryView = memo(function MasteryView() {
     setViewMode('custom');
     if (navigationRequest.subTab === 'drills') {
       setSubTab('focused');
-      if (navigationRequest.lessonIds || navigationRequest.skillFocus) {
+      if (navigationRequest.lessonIds || navigationRequest.skillFocus || navigationRequest.microSkillId) {
         onDrillConfigChange({
           ...drillConfig,
           lessonIds:
@@ -54,6 +45,7 @@ export const MasteryView = memo(function MasteryView() {
               ? navigationRequest.lessonIds
               : drillConfig.lessonIds,
           skillFocus: navigationRequest.skillFocus ?? drillConfig.skillFocus,
+          microSkillId: navigationRequest.microSkillId ?? drillConfig.microSkillId,
         });
       }
     } else if (navigationRequest.subTab === 'sprint') {
@@ -80,38 +72,34 @@ export const MasteryView = memo(function MasteryView() {
   );
 
   const overallAccuracyPct =
-    stats.totalAnswered > 0
-      ? Math.round((stats.totalCorrect / stats.totalAnswered) * 100)
-      : null;
+    stats.totalAnswered > 0 ? Math.round((stats.totalCorrect / stats.totalAnswered) * 100) : null;
   const solvedDrillsCount = (stats.solvedDrillIds ?? []).length;
 
   const skillBreakdown = useMemo(() => {
     return NON_AUTO_SKILL_KEYS.map((skill) => {
       const entry = stats.bySkill[skill];
       if (!entry || entry.answered <= 0) return null;
-      return {
-        skill,
-        meta: SKILL_FOCUS_META[skill],
-        score: computeSkillMasteryScore(entry),
-      };
+      return { skill, meta: SKILL_FOCUS_META[skill], score: computeSkillMasteryScore(entry) };
     })
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .sort((a, b) => a.score.effectivePct - b.score.effectivePct);
   }, [stats.bySkill]);
 
   const handleProveSkillInDrill = useCallback(
-    (skill: Exclude<DrillSkillFocus, 'auto'>) => {
+    (skill: Exclude<DrillSkillFocus, 'auto'>, microSkillId?: string) => {
       const meta = SKILL_FOCUS_META[skill];
       const unlockedSet = new Set(gateSnapshot.unlockedLessonIds);
       const unlockedSkillLessons = meta.lessons.filter((id) => unlockedSet.has(id));
       const nextConfig: DrillConfig = {
-        lessonIds:
-          unlockedSkillLessons.length > 0
+        lessonIds: microSkillId
+          ? [activeLesson.id]
+          : unlockedSkillLessons.length > 0
             ? unlockedSkillLessons.slice(0, 2)
             : [activeLesson.id],
-        difficulty: 'edge-case',
+        difficulty: 'standard',
         skillFocus: skill,
-        targetMisconception: `Prove independent Rust writing on ${meta.label} to unlock full mastery`,
+        microSkillId,
+        targetMisconception: `Master ${meta.label} with compiler-verified Rust writing`,
       };
       onDrillConfigChange(nextConfig);
       setViewMode('custom');
@@ -121,19 +109,27 @@ export const MasteryView = memo(function MasteryView() {
     [activeLesson.id, gateSnapshot.unlockedLessonIds, onDrillConfigChange, onRunDrill]
   );
 
+  const activeGate = gateSnapshot.byLessonId[activeLesson.id] ?? null;
+  const activeSkillMeta = SKILL_FOCUS_META[activeLesson.primarySkill];
+  const activeSkillPct = activeGate
+    ? activeGate.primarySkillPct
+    : computeSkillMasteryScore(stats.bySkill[activeLesson.primarySkill]).effectivePct;
+  const needsPredictFirst = Boolean(
+    activeGate && activeGate.passedPredictCount < activeGate.requiredPredictCount
+  );
+  const lessonKcs = useMemo(() => getMicroSkillsForLesson(activeLesson.id), [activeLesson.id]);
+  const primaryKc = lessonKcs[0];
+
   return (
     <div className="space-y-4">
-      {/* Header + Quiet Unboxed Mastery Metrics */}
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1 space-y-0.5">
             <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight leading-snug">
-              {viewMode === 'camp' ? 'Rust Training Camp' : 'Practice Tools Sandbox'}
+              {viewMode === 'camp' ? 'Rust Training Camp' : 'Guided Practice & Drills'}
             </h1>
             <div className="text-[11px] font-mono text-[#8B92A0] truncate">
-              {viewMode === 'camp'
-                ? 'Guided 7-Round Examiner · Ch. 8 & 10 + IEEE 754'
-                : 'Free-Practice Sandbox · Ch. 8 & 10 + IEEE 754'}
+              {MICRO_SKILL_GRAPH.length} Atomic Micro-Skills (3/lesson) · {PROBLEM_BANK_RECORDS.length} Indexed Problem Bank Items
             </div>
           </div>
 
@@ -150,59 +146,102 @@ export const MasteryView = memo(function MasteryView() {
             ) : (
               <>
                 <Flame className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
-                <span>Return to Training Camp</span>
+                <span>Training Camp</span>
               </>
             )}
           </button>
+        </div>
+
+        {/* Guide's Prescribed Training Banner with Sub-Lesson Atomic KCs */}
+        <div
+          data-testid="mastery-guide-prescription"
+          className="p-2.5 rounded-md bg-[#161922] border border-[#2C313E] space-y-2"
+        >
+          <div className="flex items-center justify-between gap-2.5 flex-wrap">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[#F38C63]">
+                Prescribed Next Training · Lesson {activeLesson.id} ({lessonKcs.map((k) => k.code).join(' · ')})
+              </div>
+              <div className="text-xs font-medium text-[#ECEEF2] leading-snug">
+                {activeSkillMeta.label}{' '}
+                <span className="font-mono text-[11px] text-[#9CA3AF]">
+                  ({activeSkillPct}% mastery · 80% required)
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="mastery-prescribed-predict-btn"
+                onClick={() => {
+                  setViewMode('custom');
+                  setSubTab('predict');
+                }}
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                  needsPredictFirst
+                    ? 'bg-[#242832] hover:bg-[#E05A2B] text-white border-[#E05A2B]/70'
+                    : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
+                }`}
+              >
+                Train {activeSkillMeta.shortLabel} Predict
+              </button>
+              <button
+                type="button"
+                data-testid="mastery-prescribed-drill-btn"
+                onClick={() => handleProveSkillInDrill(activeLesson.primarySkill, primaryKc?.id)}
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                  !needsPredictFirst
+                    ? 'bg-[#242832] hover:bg-[#E05A2B] text-white border-[#E05A2B]/70'
+                    : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
+                }`}
+              >
+                Launch {activeSkillMeta.shortLabel} Drill
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[#232732]">
+            {lessonKcs.map((kc) => (
+              <button
+                key={kc.id}
+                type="button"
+                data-testid={`mastery-kc-chip-${kc.id}`}
+                onClick={() => handleProveSkillInDrill(kc.parentSkill, kc.id)}
+                className="px-2 py-0.5 text-[10.5px] font-mono rounded-[4px] bg-[#1D2028] hover:bg-[#282D3A] text-[#CBD1DC] hover:text-white border border-[#2C313E] transition-colors"
+              >
+                <span className="text-[#F38C63]">{kc.code}</span> · {kc.shortLabel}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] flex items-center gap-1.5 flex-wrap">
           <span>
             Accuracy:{' '}
             <span className="text-[#ECEEF2]">
-              {overallAccuracyPct !== null
-                ? `${overallAccuracyPct}% (${stats.totalCorrect}/${stats.totalAnswered})`
-                : '—'}
+              {overallAccuracyPct !== null ? `${overallAccuracyPct}% (${stats.totalCorrect}/${stats.totalAnswered})` : '—'}
             </span>
           </span>
-          <span aria-hidden="true" className="text-[#525866]">
-            ·
-          </span>
+          <span aria-hidden="true" className="text-[#525866]">·</span>
           <span>
-            Best sprint:{' '}
-            <span className="text-[#ECEEF2]">
-              {stats.bestSprintPct !== null ? `${stats.bestSprintPct}%` : '—'}
-            </span>
+            Best sprint: <span className="text-[#ECEEF2]">{stats.bestSprintPct !== null ? `${stats.bestSprintPct}%` : '—'}</span>
           </span>
-          <span aria-hidden="true" className="text-[#525866]">
-            ·
-          </span>
+          <span aria-hidden="true" className="text-[#525866]">·</span>
           <span>
             Missed queue:{' '}
-            <span
-              className={
-                stats.missedQuestionIds.length > 0 ? 'text-amber-300' : 'text-emerald-400'
-              }
-            >
+            <span className={stats.missedQuestionIds.length > 0 ? 'text-amber-300' : 'text-emerald-400'}>
               {stats.missedQuestionIds.length}
             </span>
           </span>
           {solvedDrillsCount > 0 && (
             <>
-              <span aria-hidden="true" className="text-[#525866]">
-                ·
-              </span>
-              <span>
-                Drills solved:{' '}
-                <span className="text-emerald-400">{solvedDrillsCount}</span>
-              </span>
+              <span aria-hidden="true" className="text-[#525866]">·</span>
+              <span>Drills solved: <span className="text-emerald-400">{solvedDrillsCount}</span></span>
             </>
           )}
           {skillBreakdown.length > 0 && (
             <>
-              <span aria-hidden="true" className="text-[#525866]">
-                ·
-              </span>
+              <span aria-hidden="true" className="text-[#525866]">·</span>
               <button
                 type="button"
                 aria-expanded={showSkillBreakdown}

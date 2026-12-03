@@ -21,6 +21,7 @@ import type {
   QuirkQAItem,
 } from '../../types/workbench.ts';
 import {
+  backfillMicroSkillMastery,
   DEFAULT_MASTERY_STATS,
   clampLessonIdToUnlocked,
   evaluateCurriculumGates,
@@ -31,16 +32,9 @@ import {
   mergeUpgradeReports,
 } from './upgradeReport.ts';
 
-/**
- * Content fingerprints that unambiguously identify pre-v3 IEEE 754 lessons when
- * stored under legacy lesson IDs 9–12 (before Prelim Lessons 9–10 were inserted).
- */
 const LEGACY_V2_IEEE_CODE_MARKERS =
   /\b(?:exact_dyadic|non_dyadic|16_777_216|q_min_normal|biased_e|trailing_t|reconstructed|min_sub|two_sub|pos_z|neg_z|largest_sub|custom_qnan|dec64_bias|cohort_size|non_canonical_declets|is_snan)\b/;
 
-/**
- * Content fingerprints that identify v3 Track II Lessons 9–10 (nibble grouping / bit shifts).
- */
 const V3_BRIDGE_CODE_MARKERS =
   /\b(?:bin_byte|hex_byte|byte_dec|nibbles_match|bin_fifteen|hex_fifteen|matches_fifteen|binary_fraction_exact|decimal_tenth_rounds|low_nibble|high_back|low_back|top_sign_bit|as_int)\b/;
 
@@ -473,6 +467,9 @@ export function migrateProgressPayload(
     aiPredictQuestions: rawSnapshot.aiPredictQuestions,
     now: options?.now,
   });
+  if (masteryStats) {
+    masteryStats = backfillMicroSkillMastery(masteryStats, completedTaskIds);
+  }
   const { nextCompletedLessons, retractedLessonIds } = reconcileGatedCompletedLessons(
     completedLessonsBeforeRevocation,
     gateSnapshot
@@ -484,6 +481,7 @@ export function migrateProgressPayload(
     gatedActiveLessonId !== activeLessonId ? activeLessonId : undefined;
   const didRetractForMasteryGates =
     retractedLessonIds.length > 0 || typeof retractedFromLessonId === 'number';
+  const frontierGate = gateSnapshot.byLessonId[gateSnapshot.maxUnlockedLessonId];
 
   const upgradeReport = buildPersonalizedUpgradeReport({
     fromVersion,
@@ -498,6 +496,8 @@ export function migrateProgressPayload(
     retractedLessonIds,
     retractedFromLessonId,
     maxUnlockedLessonId: gateSnapshot.maxUnlockedLessonId,
+    nextTargetMicroSkillId: frontierGate?.nextTargetMicroSkillId,
+    nextTargetMicroSkillCode: frontierGate?.nextTargetMicroSkillCode,
     hasProgress,
   });
 
@@ -556,6 +556,16 @@ export function runLocalStorageCurriculumMigration(
   const storedVersion = readJson<number>(storage, keys.curriculumVersion);
   const storedRevisions = readJson<Record<string, number>>(storage, keys.lessonRevisions) ?? {};
   const hasStaleAuditStamp = storage.getItem(keys.staleTaskIds) !== null;
+  const storedMastery = readJson<MasteryStats>(storage, keys.masteryStats);
+  if (storedMastery && !storedMastery.byMicroSkill) {
+    const backfilled = backfillMicroSkillMastery(
+      storedMastery,
+      readJson<string[]>(storage, keys.completedTasks)
+    );
+    if (backfilled !== storedMastery) {
+      writeJson(storage, keys.masteryStats, backfilled);
+    }
+  }
 
   const hasRevisionDrift = DEFAULT_LESSONS.some(
     (lesson) => (storedRevisions[lesson.slug] ?? 0) < lesson.contentRevision
@@ -574,26 +584,11 @@ export function runLocalStorageCurriculumMigration(
     staleTaskIds: readJson<string[]>(storage, keys.staleTaskIds),
     codeByLesson: readJson<Record<number, string>>(storage, keys.codeByLesson),
     codeByTaskId: readJson<Record<string, string>>(storage, keys.codeByTaskId),
-    lastPassingCodeByTaskId: readJson<Record<string, string>>(
-      storage,
-      keys.lastPassingCodeByTaskId
-    ),
-    activeTaskByLesson: readJson<Record<number, { id: string | null; label: string }>>(
-      storage,
-      keys.activeTaskByLesson
-    ),
-    quirkHistoryByLesson: readJson<Record<number, QuirkQAItem[]>>(
-      storage,
-      keys.quirkHistoryByLesson
-    ),
-    errorCountsByLesson: readJson<Record<number, Record<string, number>>>(
-      storage,
-      keys.errorCounts
-    ),
-    recentDrillTitlesByLesson: readJson<Record<number, string[]>>(
-      storage,
-      keys.recentDrillTitlesByLesson
-    ),
+    lastPassingCodeByTaskId: readJson<Record<string, string>>(storage, keys.lastPassingCodeByTaskId),
+    activeTaskByLesson: readJson<Record<number, { id: string | null; label: string }>>(storage, keys.activeTaskByLesson),
+    quirkHistoryByLesson: readJson<Record<number, QuirkQAItem[]>>(storage, keys.quirkHistoryByLesson),
+    errorCountsByLesson: readJson<Record<number, Record<string, number>>>(storage, keys.errorCounts),
+    recentDrillTitlesByLesson: readJson<Record<number, string[]>>(storage, keys.recentDrillTitlesByLesson),
     masteryStats: readJson<MasteryStats>(storage, keys.masteryStats),
     syntaxHintUsedTasks: readJson<string[]>(storage, keys.syntaxHintUsedTasks),
     taskAttemptsById: readJson<Record<string, number>>(storage, keys.taskAttemptsById),
@@ -603,65 +598,26 @@ export function runLocalStorageCurriculumMigration(
   const outcome = migrateProgressPayload(snapshot, { strictRevisionAudit });
 
   if (outcome.didShiftLegacyIeeeIds) {
-    if (outcome.migrated.activeLessonId !== undefined) {
-      writeJson(storage, keys.activeLessonId, outcome.migrated.activeLessonId);
-    }
-    if (outcome.migrated.completedLessons) {
-      writeJson(storage, keys.completedLessons, outcome.migrated.completedLessons);
-    }
-    if (outcome.migrated.completedTaskIds) {
-      writeJson(storage, keys.completedTasks, outcome.migrated.completedTaskIds);
-    }
-    if (outcome.migrated.codeByLesson) {
-      writeJson(storage, keys.codeByLesson, outcome.migrated.codeByLesson);
-    }
-    if (outcome.migrated.codeByTaskId) {
-      writeJson(storage, keys.codeByTaskId, outcome.migrated.codeByTaskId);
-    }
-    if (outcome.migrated.lastPassingCodeByTaskId) {
-      writeJson(storage, keys.lastPassingCodeByTaskId, outcome.migrated.lastPassingCodeByTaskId);
-    }
-    if (outcome.migrated.activeTaskByLesson) {
-      writeJson(storage, keys.activeTaskByLesson, outcome.migrated.activeTaskByLesson);
-    }
-    if (outcome.migrated.quirkHistoryByLesson) {
-      writeJson(storage, keys.quirkHistoryByLesson, outcome.migrated.quirkHistoryByLesson);
-    }
-    if (outcome.migrated.errorCountsByLesson) {
-      writeJson(storage, keys.errorCounts, outcome.migrated.errorCountsByLesson);
-    }
-    if (outcome.migrated.recentDrillTitlesByLesson) {
-      writeJson(
-        storage,
-        keys.recentDrillTitlesByLesson,
-        outcome.migrated.recentDrillTitlesByLesson
-      );
-    }
-    if (outcome.migrated.masteryStats) {
-      writeJson(storage, keys.masteryStats, outcome.migrated.masteryStats);
-    }
-    if (outcome.migrated.syntaxHintUsedTasks) {
-      writeJson(storage, keys.syntaxHintUsedTasks, outcome.migrated.syntaxHintUsedTasks);
-    }
-    if (outcome.migrated.taskAttemptsById) {
-      writeJson(storage, keys.taskAttemptsById, outcome.migrated.taskAttemptsById);
-    }
+    if (outcome.migrated.activeLessonId !== undefined) writeJson(storage, keys.activeLessonId, outcome.migrated.activeLessonId);
+    if (outcome.migrated.completedLessons) writeJson(storage, keys.completedLessons, outcome.migrated.completedLessons);
+    if (outcome.migrated.completedTaskIds) writeJson(storage, keys.completedTasks, outcome.migrated.completedTaskIds);
+    if (outcome.migrated.codeByLesson) writeJson(storage, keys.codeByLesson, outcome.migrated.codeByLesson);
+    if (outcome.migrated.codeByTaskId) writeJson(storage, keys.codeByTaskId, outcome.migrated.codeByTaskId);
+    if (outcome.migrated.lastPassingCodeByTaskId) writeJson(storage, keys.lastPassingCodeByTaskId, outcome.migrated.lastPassingCodeByTaskId);
+    if (outcome.migrated.activeTaskByLesson) writeJson(storage, keys.activeTaskByLesson, outcome.migrated.activeTaskByLesson);
+    if (outcome.migrated.quirkHistoryByLesson) writeJson(storage, keys.quirkHistoryByLesson, outcome.migrated.quirkHistoryByLesson);
+    if (outcome.migrated.errorCountsByLesson) writeJson(storage, keys.errorCounts, outcome.migrated.errorCountsByLesson);
+    if (outcome.migrated.recentDrillTitlesByLesson) writeJson(storage, keys.recentDrillTitlesByLesson, outcome.migrated.recentDrillTitlesByLesson);
+    if (outcome.migrated.masteryStats) writeJson(storage, keys.masteryStats, outcome.migrated.masteryStats);
+    if (outcome.migrated.syntaxHintUsedTasks) writeJson(storage, keys.syntaxHintUsedTasks, outcome.migrated.syntaxHintUsedTasks);
+    if (outcome.migrated.taskAttemptsById) writeJson(storage, keys.taskAttemptsById, outcome.migrated.taskAttemptsById);
   } else if (outcome.didInvalidateStaleTasks || outcome.didRetractForMasteryGates) {
-    if (outcome.migrated.activeLessonId !== undefined) {
-      writeJson(storage, keys.activeLessonId, outcome.migrated.activeLessonId);
-    }
-    if (outcome.migrated.completedLessons) {
-      writeJson(storage, keys.completedLessons, outcome.migrated.completedLessons);
-    }
-    if (outcome.migrated.completedTaskIds) {
-      writeJson(storage, keys.completedTasks, outcome.migrated.completedTaskIds);
-    }
-    if (outcome.migrated.codeByLesson) {
-      writeJson(storage, keys.codeByLesson, outcome.migrated.codeByLesson);
-    }
-    if (outcome.migrated.codeByTaskId) {
-      writeJson(storage, keys.codeByTaskId, outcome.migrated.codeByTaskId);
-    }
+    if (outcome.migrated.activeLessonId !== undefined) writeJson(storage, keys.activeLessonId, outcome.migrated.activeLessonId);
+    if (outcome.migrated.completedLessons) writeJson(storage, keys.completedLessons, outcome.migrated.completedLessons);
+    if (outcome.migrated.completedTaskIds) writeJson(storage, keys.completedTasks, outcome.migrated.completedTaskIds);
+    if (outcome.migrated.codeByLesson) writeJson(storage, keys.codeByLesson, outcome.migrated.codeByLesson);
+    if (outcome.migrated.codeByTaskId) writeJson(storage, keys.codeByTaskId, outcome.migrated.codeByTaskId);
+    if (outcome.migrated.masteryStats) writeJson(storage, keys.masteryStats, outcome.migrated.masteryStats);
   }
 
   writeJson(storage, keys.staleTaskIds, outcome.migrated.staleTaskIds ?? []);

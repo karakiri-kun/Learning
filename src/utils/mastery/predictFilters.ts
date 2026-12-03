@@ -8,10 +8,12 @@ import type {
   PredictQuestion,
 } from '../../types/workbench.ts';
 import { DIFFICULTY_TIER_KEYS, NON_AUTO_SKILL_KEYS } from './masteryModel.ts';
+import { resolveQuestionMicroSkill } from './microSkillBackfill.ts';
 
 export interface PredictFilterOptions {
   lessonIds?: number[];
   skillFocus?: DrillSkillFocus;
+  microSkillId?: string;
   difficulty?: DrillDifficulty | 'all';
   missedOnly?: boolean;
   missedIds?: string[];
@@ -53,7 +55,7 @@ export function shuffleWithRng<T>(items: readonly T[], rng: () => number): T[] {
 }
 
 /**
- * Filters Predict-rustc questions by lesson mix, skill focus, difficulty, and optional missed-only queue.
+ * Filters Predict-rustc questions by lesson mix, skill focus, atomic micro-skill (KC k.m), difficulty, and optional missed-only queue.
  */
 export function filterPredictQuestions(
   questions: readonly PredictQuestion[],
@@ -62,6 +64,7 @@ export function filterPredictQuestions(
   const {
     lessonIds = [],
     skillFocus = 'auto',
+    microSkillId,
     difficulty = 'all',
     missedOnly = false,
     missedIds = [],
@@ -72,6 +75,7 @@ export function filterPredictQuestions(
 
   return questions.filter((q) => {
     if (missedOnly && !missedSet.has(q.id)) return false;
+    if (microSkillId && resolveQuestionMicroSkill(q).id !== microSkillId) return false;
     if (skillFocus !== 'auto' && q.skillFocus !== skillFocus) return false;
     if (difficulty !== 'all' && q.difficulty !== difficulty) return false;
     if (lessonSet.size > 0 && !q.lessons.some((id) => lessonSet.has(id))) {

@@ -50,6 +50,7 @@ function buildSignedCuratedDrillFallback(
     mode,
     lessonIds: drillConfig.lessonIds,
     skillFocus: drillConfig.skillFocus,
+    microSkillId: drillConfig.microSkillId,
     excludedTitles: previousDrillTitles,
   });
   const signedHarness = curated.verificationHarness
@@ -108,7 +109,14 @@ export function createTutorDrillRouter({
     } = parsedCtx;
 
     const hasGemini = Boolean(aiClient ?? getGeminiClient());
-    if (!hasGemini && (mode === 'scratch-challenge' || mode === 'fix-bug')) {
+    const useCuratedMicroSkillBank =
+      Boolean(drillConfig.microSkillId) &&
+      !aiClient &&
+      (mode === 'scratch-challenge' || mode === 'fix-bug');
+    if (
+      (!hasGemini || useCuratedMicroSkillBank) &&
+      (mode === 'scratch-challenge' || mode === 'fix-bug')
+    ) {
       res.json(buildSignedCuratedDrillFallback(mode, drillConfig, previousDrillTitles));
       return;
     }

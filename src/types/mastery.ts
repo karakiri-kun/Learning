@@ -118,6 +118,7 @@ export interface DrillPassRecord {
   mode: 'scratch-challenge' | 'fix-bug';
   lessonIds: number[];
   skillFocus: Exclude<DrillSkillFocus, 'auto'>;
+  microSkillId?: string;
   difficulty?: DrillDifficulty;
   passedAt: number;
   compilerVerified: boolean;
@@ -139,6 +140,8 @@ export interface MasteryStats {
   totalCorrect: number;
   missedQuestionIds: string[];
   bySkill: Record<string, SkillMasteryEntry>;
+  /** 42-key atomic sub-lesson Knowledge Component mastery map ('kc-l1-1'..'kc-l14-3'). */
+  byMicroSkill?: Record<string, SkillMasteryEntry>;
   bestSprintPct: number | null;
   sprintsCompleted: number;
   /** Spaced-clearance state per missed Predict question (requires 2 separate correct recalls). */
@@ -164,6 +167,7 @@ export interface MasteryNavigationRequest {
   subTab: 'predict' | 'sprint' | 'drills';
   lessonIds?: number[];
   skillFocus?: DrillSkillFocus;
+  microSkillId?: string;
   missedOnly?: boolean;
   /** When true, highlights and pre-configures Combined 1..K Synthesis mode in Sprint or Drills. */
   synthesisUpToLessonId?: number;
@@ -187,6 +191,7 @@ export interface MasteryGateCriterion {
   actionKind?: MasteryGateActionKind;
   actionLabel?: string;
   taskId?: string;
+  microSkillId?: string;
 }
 
 export interface LessonMasteryGateStatus {
@@ -214,6 +219,11 @@ export interface LessonMasteryGateStatus {
   unresolvedLessonMissCount: number;
   lessonDrillCount: number;
   requiredLessonDrillCount: number;
+  /** Sub-lesson atomic micro-skills ('kc-l{k}-1..3') verified via rustc tasks, Predict recall, or coding drills. */
+  verifiedMicroSkillIds?: string[];
+  unverifiedMicroSkillIds?: string[];
+  nextTargetMicroSkillId?: string;
+  nextTargetMicroSkillCode?: string;
   /** Stage C (1..K) cumulative synthesis metrics */
   synthesisBestSprintPct: number | null;
   synthesisSprintPassed: boolean;

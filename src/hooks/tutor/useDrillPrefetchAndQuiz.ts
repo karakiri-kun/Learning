@@ -29,7 +29,8 @@ export function buildDrillConfigPrefetchKey(
   const lessonIds = normalizeConfigLessonIds(drillConfig, fallbackLessonId);
   const difficulty = drillConfig?.difficulty ?? 'standard';
   const skillFocus = drillConfig?.skillFocus ?? 'auto';
-  return `${lessonIds.join(',')}:${difficulty}:${skillFocus}:${mode}`;
+  const microSkillSuffix = drillConfig?.microSkillId ? `:${drillConfig.microSkillId}` : '';
+  return `${lessonIds.join(',')}:${difficulty}:${skillFocus}:${mode}${microSkillSuffix}`;
 }
 
 function loadPrefetchQueueFromSession(expectedFingerprint: string): Map<string, TutorResponse> {

@@ -8,6 +8,7 @@ import {
   type CampInteractiveFormat,
 } from '../../../data/mastery/campChallengeBank.ts';
 import { SKILL_FOCUS_META } from '../../../data/masteryBank.ts';
+import { inferMicroSkillForItem } from '../../../data/microSkillGraph.ts';
 import type {
   CurriculumTrackId,
   DrillDifficulty,
@@ -15,6 +16,7 @@ import type {
   MasteryStats,
   PredictQuestion,
 } from '../../../types/workbench.ts';
+import { getWeakMicroSkills } from '../microSkillBackfill.ts';
 import { selectPriorityNuance } from './campReadiness.ts';
 import {
   CAMP_SESSION_ROUNDS,
@@ -306,18 +308,26 @@ export function planNextCampRound(
   });
 
   const durationSec = getCampRoundDurationSec(kind, session.currentDepth);
+  const weakKcInNuance = getWeakMicroSkills(ctx.stats, nuance.lessons, 1, ctx.now)[0];
+  const targetKc =
+    weakKcInNuance ??
+    inferMicroSkillForItem({
+      lessonId: nuance.lessons[0] ?? ctx.activeLessonId,
+      text: `${nuance.label} ${nuance.shortLabel}`,
+      fallbackOrdinal: ((roundIndex % 3) + 1) as 1 | 2 | 3,
+    });
 
   let examinerIntent: string;
   if (session.lockedNuanceId === nuance.id) {
-    examinerIntent = `Pressing your miss on "${nuance.shortLabel}" (${nuance.specRefs.join(
+    examinerIntent = `Pressing your miss on "${nuance.shortLabel}" (${targetKc.code} · ${nuance.specRefs.join(
       ', '
     )}) in a fresh format—prove you own the invariant.`;
   } else if (session.unverifiedPassNuanceId === nuance.id) {
-    examinerIntent = `Verdict Blitz passed—now prove "${nuance.shortLabel}" with zero choices under ${combo.pressureAngle}.`;
+    examinerIntent = `Verdict Blitz passed—now prove "${nuance.shortLabel}" (${targetKc.code}) with zero choices under ${combo.pressureAngle}.`;
   } else {
     examinerIntent = `Depth ${session.currentDepth} Probe (L${combo.lessonIds.join(
       '×L'
-    )}): Testing "${nuance.shortLabel}" under ${combo.pressureAngle}.`;
+    )} · ${targetKc.code}): Testing "${nuance.shortLabel}" under ${combo.pressureAngle}.`;
   }
 
   const fallbackChallenge = isInteractiveCampKind(kind)
@@ -339,8 +349,9 @@ export function planNextCampRound(
     drillConfig: {
       lessonIds: combo.lessonIds,
       skillFocus: nuance.skillFocus,
+      microSkillId: targetKc.id,
       difficulty: combo.difficulty,
-      targetMisconception: `${nuance.label} — ${combo.pressureAngle}`,
+      targetMisconception: `${targetKc.code} (${targetKc.shortLabel}): ${nuance.label} — ${combo.pressureAngle}`,
     },
     pressureAngle: combo.pressureAngle,
     combinationSignature: combo.signature,

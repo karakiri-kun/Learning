@@ -82,6 +82,7 @@ export function usePredictSession({
   const [multiSelectLessons, setMultiSelectLessons] = useState<boolean>(false);
   const [predictDifficulty, setPredictDifficulty] = useState<DrillDifficulty | 'all'>('all');
   const [predictSkill, setPredictSkill] = useState<DrillSkillFocus>('auto');
+  const [predictMicroSkillId, setPredictMicroSkillId] = useState<string | undefined>(undefined);
   const [missedOnly, setMissedOnly] = useState<boolean>(false);
   const [filterAdjustmentNote, setFilterAdjustmentNote] = useState<string | null>(null);
   const [shuffleSeed, setShuffleSeed] = useState<number>(0);
@@ -134,6 +135,7 @@ export function usePredictSession({
     setPredictLessonIds([]);
     setPredictDifficulty('all');
     setPredictSkill('auto');
+    setPredictMicroSkillId(undefined);
     setMissedOnly(true);
     setFilterAdjustmentNote(null);
     setQuestionIndex(0);
@@ -146,9 +148,7 @@ export function usePredictSession({
     if (navigationRequest.seq === lastNavSeqRef.current) return;
     lastNavSeqRef.current = navigationRequest.seq;
 
-    const targetLessonIds = navigationRequest.missedOnly
-      ? []
-      : navigationRequest.lessonIds ?? [];
+    const targetLessonIds = navigationRequest.missedOnly ? [] : navigationRequest.lessonIds ?? [];
     const targetSkill = navigationRequest.skillFocus ?? 'auto';
     const targetMissedOnly = Boolean(navigationRequest.missedOnly);
     const reconciled = reconcilePredictFilterState(allQuestions, {
@@ -160,6 +160,7 @@ export function usePredictSession({
     });
     setPredictLessonIds(reconciled.lessonIds);
     setPredictSkill(reconciled.skillFocus);
+    setPredictMicroSkillId(navigationRequest.microSkillId);
     setPredictDifficulty(reconciled.difficulty);
     setMissedOnly(reconciled.missedOnly);
     setFilterAdjustmentNote(reconciled.adjustmentNote);
@@ -183,16 +184,7 @@ export function usePredictSession({
         filterSkill: predictSkill,
         filterDifficulty: predictDifficulty,
       }),
-    [
-      stats,
-      activeLesson.id,
-      completedLessons,
-      errorCountsByLesson,
-      allQuestions,
-      predictLessonIds,
-      predictSkill,
-      predictDifficulty,
-    ]
+    [stats, activeLesson.id, completedLessons, errorCountsByLesson, allQuestions, predictLessonIds, predictSkill, predictDifficulty]
   );
 
   const handleToggleAutoTailor = useCallback(() => {
@@ -230,6 +222,7 @@ export function usePredictSession({
       lessonIds: effectivePredictLessonIds,
       difficulty: predictDifficulty,
       skillFocus: predictSkill,
+      microSkillId: predictMicroSkillId,
       missedOnly,
       missedIds: stats.missedQuestionIds,
     });
@@ -247,6 +240,7 @@ export function usePredictSession({
     effectivePredictLessonIds,
     predictDifficulty,
     predictSkill,
+    predictMicroSkillId,
     missedOnly,
     stats.missedQuestionIds,
     stats.missedProgress,
@@ -265,6 +259,7 @@ export function usePredictSession({
   useEffect(() => {
     if (prevActiveLessonIdRef.current === activeLesson.id) return;
     prevActiveLessonIdRef.current = activeLesson.id;
+    setPredictMicroSkillId(undefined);
 
     if (predictLessonIds.length === 1 && predictLessonIds[0] !== activeLesson.id) {
       const reconciled = reconcilePredictFilterState(allQuestions, {
@@ -282,16 +277,7 @@ export function usePredictSession({
       setQuestionIndex(0);
       resetPredictInteraction();
     }
-  }, [
-    activeLesson.id,
-    allQuestions,
-    missedOnly,
-    predictDifficulty,
-    predictLessonIds,
-    predictSkill,
-    resetPredictInteraction,
-    stats.missedQuestionIds,
-  ]);
+  }, [activeLesson.id, allQuestions, missedOnly, predictDifficulty, predictLessonIds, predictSkill, resetPredictInteraction, stats.missedQuestionIds]);
 
   const applyPredictLessonScope = useCallback(
     (nextLessonIds: number[]) => {
@@ -304,20 +290,14 @@ export function usePredictSession({
       });
       setPredictLessonIds(reconciled.lessonIds);
       setPredictSkill(reconciled.skillFocus);
+      setPredictMicroSkillId(undefined);
       setPredictDifficulty(reconciled.difficulty);
       setFilterAdjustmentNote(reconciled.adjustmentNote);
       setShuffleSeed(0);
       setQuestionIndex(0);
       resetPredictInteraction();
     },
-    [
-      allQuestions,
-      missedOnly,
-      predictDifficulty,
-      predictSkill,
-      resetPredictInteraction,
-      stats.missedQuestionIds,
-    ]
+    [allQuestions, missedOnly, predictDifficulty, predictSkill, resetPredictInteraction, stats.missedQuestionIds]
   );
 
   const handleTogglePredictLesson = (id: number) => {
@@ -343,6 +323,14 @@ export function usePredictSession({
 
   const handleChangeSkill = (nextSkill: DrillSkillFocus) => {
     setPredictSkill(nextSkill);
+    setPredictMicroSkillId(undefined);
+    setFilterAdjustmentNote(null);
+    setQuestionIndex(0);
+    resetPredictInteraction();
+  };
+
+  const handleSelectMicroSkill = (nextKcId: string | undefined) => {
+    setPredictMicroSkillId((prev) => (prev === nextKcId ? undefined : nextKcId));
     setFilterAdjustmentNote(null);
     setQuestionIndex(0);
     resetPredictInteraction();
@@ -359,6 +347,7 @@ export function usePredictSession({
     setPredictLessonIds([]);
     setPredictDifficulty('all');
     setPredictSkill('auto');
+    setPredictMicroSkillId(undefined);
     setMissedOnly(false);
     setFilterAdjustmentNote(null);
     setShuffleSeed(0);
@@ -674,6 +663,7 @@ export function usePredictSession({
     setMultiSelectLessons,
     predictDifficulty,
     predictSkill,
+    predictMicroSkillId,
     missedOnly,
     filterAdjustmentNote,
     setFilterAdjustmentNote,
@@ -699,6 +689,7 @@ export function usePredictSession({
     handleTogglePredictLesson,
     handleChangeDifficulty,
     handleChangeSkill,
+    handleSelectMicroSkill,
     handleToggleMissedOnly,
     handleClearPredictFilters,
     handleShufflePredict,

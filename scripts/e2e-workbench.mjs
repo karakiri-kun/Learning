@@ -61,7 +61,7 @@ function pwEval(fnSource) {
 }
 
 async function main() {
-  // 1. Verify /api/health and loopback /api/telemetry
+  // 1. Verify /api/health, loopback /api/telemetry, and /api/problem-bank database API
   const healthRes = await fetch(`${BASE_URL}/api/health`);
   assert.equal(healthRes.status, 200, 'Expected /api/health HTTP 200');
   const health = await healthRes.json();
@@ -75,6 +75,21 @@ async function main() {
   assert.equal(telemetry.ok, true);
   assert.equal(typeof telemetry.ai?.uptimeMs, 'number');
 
+  const bankStatsRes = await fetch(`${BASE_URL}/api/problem-bank/stats`);
+  assert.equal(bankStatsRes.status, 200, 'Expected /api/problem-bank/stats HTTP 200');
+  const bankStatsPayload = await bankStatsRes.json();
+  assert.equal(bankStatsPayload.ok, true);
+  assert.equal(bankStatsPayload.stats?.totalMicroSkills, 42, 'Expected 42 atomic micro-skills');
+  assert.equal(bankStatsPayload.stats?.totalProblems, 189, 'Expected 189 indexed problem bank records');
+  assert.equal(bankStatsPayload.stats?.byModality?.['coding-drill'], 60, 'Expected 60 curated coding drills');
+
+  const bankQueryRes = await fetch(`${BASE_URL}/api/problem-bank?lessonId=1&microSkillId=kc-l1-2`);
+  assert.equal(bankQueryRes.status, 200, 'Expected /api/problem-bank query HTTP 200');
+  const bankQueryPayload = await bankQueryRes.json();
+  assert.equal(bankQueryPayload.ok, true);
+  assert.equal(bankQueryPayload.microSkills?.[0]?.code, 'KC 1.2');
+  assert.ok(bankQueryPayload.items?.length >= 2, 'Expected problem bank items for KC 1.2');
+
   try {
     pw('open', BASE_URL, '--browser=chromium');
     pw('resize', '1440', '900');
@@ -87,17 +102,27 @@ async function main() {
     }`);
     pw('reload');
 
-    // 2. Verify Lesson 1 mount + load Step 3 + run broken starter with real rustc
+    // 2. Verify Lesson 1 mount + 3 sub-lesson atomic micro-skills + load Step 3 + run broken starter with real rustc
     const initial = pwEval(`() => ({
       title: document.title,
       h1: document.querySelector('h1')?.textContent?.trim() || '',
       hasEditor: Boolean(document.querySelector('[role="textbox"][aria-label="Rust code editor"]')),
-      hasSeparator: Boolean(document.querySelector('[role="separator"]'))
+      hasSeparator: Boolean(document.querySelector('[role="separator"]')),
+      atomicKcsText: document.querySelector('[data-testid="lesson-atomic-micro-skills"]')?.textContent || '',
+      hasKc1Btn: Boolean(document.querySelector('[data-testid="drill-micro-skill-kc-l1-1"]')),
+      hasKc2Btn: Boolean(document.querySelector('[data-testid="drill-micro-skill-kc-l1-2"]')),
+      hasKc3Btn: Boolean(document.querySelector('[data-testid="drill-micro-skill-kc-l1-3"]'))
     })`);
     assert.equal(initial.title, 'Rust Beginner Workbench');
     assert.match(initial.h1, /First Steps in Rust, Bindings & Booleans/);
     assert.equal(initial.hasEditor, true);
     assert.equal(initial.hasSeparator, true);
+    assert.match(initial.atomicKcsText, /KC 1\.1/);
+    assert.match(initial.atomicKcsText, /KC 1\.2/);
+    assert.match(initial.atomicKcsText, /KC 1\.3/);
+    assert.equal(initial.hasKc1Btn, true);
+    assert.equal(initial.hasKc2Btn, true);
+    assert.equal(initial.hasKc3Btn, true);
 
     const step3Fail = pwEval(`async () => {
       const waitFor = async (fn, timeoutMs = 15000) => {
@@ -499,7 +524,7 @@ async function main() {
       const h1 = document.querySelector('h1')?.textContent?.trim() || '';
       const hasRetractionNotice = Boolean(document.querySelector('[data-testid="curriculum-retraction-notice"]'));
 
-      // Check Mastery tab still shows preserved 83% (15/18) and 90% best sprint
+      // Check Mastery tab still shows preserved 83% (15/18) and 90% best sprint + Guide's Prescribed Training banner
       document.querySelector('[data-testid="workspace-tab-roadmap"]')?.click();
       const masteryTab = await waitFor(() => document.querySelector('[data-testid="left-tab-mastery"]'));
       masteryTab?.click();
@@ -508,17 +533,38 @@ async function main() {
         return text.includes('83% (15/18)') && text.includes('90%');
       }, 4000));
 
+      const prescriptionBanner = await waitFor(() => document.querySelector('[data-testid="mastery-guide-prescription"]'));
+      const prescriptionNamesSkill = /Mutability & Shadowing/i.test(prescriptionBanner?.textContent || '');
+      const launchPrescribedDrillBtn = document.querySelector('[data-testid="mastery-prescribed-drill-btn"]');
+      launchPrescribedDrillBtn?.click();
+
+      const drillBrief = await waitFor(() => document.querySelector('[data-testid="prescribed-drill-brief"]'));
+      const focusToggleBtn = document.querySelector('[data-testid="toggle-drill-focus-config-btn"]');
+      const drillOptionsCollapsedByDefault = focusToggleBtn?.getAttribute('aria-expanded') === 'false';
+      const autoLoadedDrillIntoEditor = Boolean(await waitFor(() => {
+        const bodyText = document.body.textContent || '';
+        return bodyText.includes('Active in editor:') || Boolean(document.querySelector('[data-testid="load-drill-btn"]'));
+      }, 15000));
+
       return {
         headerHasZeroVerified: /0\\s*\\/\\s*14\\s*verified/i.test(headerText),
         clampedToL1: /First Steps in Rust, Bindings & Booleans/.test(h1),
         hasRetractionNotice,
         sawPreservedMetrics,
+        prescriptionNamesSkill,
+        hasDrillBrief: Boolean(drillBrief),
+        drillOptionsCollapsedByDefault,
+        autoLoadedDrillIntoEditor,
       };
     }`);
     assert.equal(retractionCheck.headerHasZeroVerified, true, 'Expected v3 learner completion bar to retract to 0/14 verified');
     assert.equal(retractionCheck.clampedToL1, true, 'Expected active lesson to clamp from Lesson 11 back to unlocked Lesson 1');
     assert.equal(retractionCheck.hasRetractionNotice, true, 'Expected curriculum-retraction-notice banner to render');
     assert.equal(retractionCheck.sawPreservedMetrics, true, 'Expected prior mastery metrics 83% (15/18) & 90% sprint to remain intact');
+    assert.equal(retractionCheck.prescriptionNamesSkill, true, 'Expected MasteryView prescription banner to explicitly name Mutability & Shadowing');
+    assert.equal(retractionCheck.hasDrillBrief, true, 'Expected Guided Prescribed Drill Brief to render when launching prescribed drill');
+    assert.equal(retractionCheck.drillOptionsCollapsedByDefault, true, 'Expected 14-lesson drill configuration options to be collapsed by default');
+    assert.equal(retractionCheck.autoLoadedDrillIntoEditor, true, 'Expected clicking Launch Prescribed Drill to auto-generate and load drill into editor');
 
     // 11. Verify live HTTP CSP permits Firebase Auth & Google Calendar origins + Calm First Visit -> 1-Click Autopilot -> Timer/Calendar/Strict Lock-In/Notifications
     const rootHeaders = await fetchHeadersFresh(BASE_URL);

@@ -29,6 +29,16 @@ export { pickCuratedOfflineDrill } from '../data/mastery/camp/campCuratedCodingD
 export { sanitizeMasteryStats } from './mastery/masterySanitizer.ts';
 
 export {
+  appendMicroSkillSample,
+  backfillMicroSkillMastery,
+  evaluateLessonAtomicMicroSkillGate,
+  getWeakMicroSkills,
+  resolveDrillMicroSkill,
+  resolveQuestionMicroSkill,
+  VALID_MICRO_SKILL_IDS,
+} from './mastery/microSkillBackfill.ts';
+
+export {
   recordCompletedSprint,
   recordDrillPassOutcome,
   recordMasteryOutcome,

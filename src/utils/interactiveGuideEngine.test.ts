@@ -202,7 +202,7 @@ test('celebrates passing Step 1 and directs straight to Load Step 2', () => {
   assert.match(dir.primaryAction.label, /Load Step 2/);
 });
 
-test('transitions to Mastery Gate Predict and Coding Drill after all 3 guided steps pass', () => {
+test('transitions to Mastery Gate Predict, Coding Drill, and Skill Boost with explicit skill diagnosis after all 3 guided steps pass', () => {
   const allL1Tasks = lesson1.miniTasks.map((t) => t.id);
 
   const predictDir = computeLiveGuideDirective(
@@ -213,11 +213,15 @@ test('transitions to Mastery Gate Predict and Coding Drill after all 3 guided st
         verifiedTaskCount: 3,
         passedPredictCount: 0,
         requiredPredictCount: 2,
+        primarySkillPct: 25,
       }),
     })
   );
   assert.equal(predictDir.tone, 'mastery');
   assert.equal(predictDir.primaryAction.kind, 'open-predict');
+  assert.match(predictDir.headline, /Mut & Shadow/);
+  assert.match(predictDir.headline, /25% mastery/);
+  assert.match(predictDir.primaryAction.label, /Train Mut & Shadow Predict/);
   assert.equal(predictDir.journey[0].status, 'done');
   assert.equal(predictDir.journey[1].status, 'active');
 
@@ -231,15 +235,39 @@ test('transitions to Mastery Gate Predict and Coding Drill after all 3 guided st
         requiredPredictCount: 2,
         lessonDrillCount: 0,
         requiredLessonDrillCount: 1,
+        primarySkillPct: 68,
       }),
     })
   );
   assert.equal(drillDir.tone, 'mastery');
   assert.equal(drillDir.primaryAction.kind, 'open-drill');
+  assert.match(drillDir.headline, /Mut & Shadow/);
+  assert.match(drillDir.headline, /68% mastery/);
+  assert.match(drillDir.primaryAction.label, /Launch Mut & Shadow Drill/);
   assert.equal(drillDir.journey[1].status, 'done');
   assert.equal(drillDir.journey[1].detail, '2/2');
   assert.equal(drillDir.journey[2].status, 'active');
   assert.equal(drillDir.journey[2].detail, '0/1');
+
+  const boostDir = computeLiveGuideDirective(
+    baseInput({
+      completedTaskIds: allL1Tasks,
+      activeLessonGateStatus: makeGate({
+        guidedTasksPassed: true,
+        verifiedTaskCount: 3,
+        passedPredictCount: 3,
+        requiredPredictCount: 2,
+        lessonDrillCount: 1,
+        requiredLessonDrillCount: 1,
+        lessonMasteryPassed: false,
+        primarySkillPct: 74,
+      }),
+    })
+  );
+  assert.equal(boostDir.tone, 'mastery');
+  assert.equal(boostDir.primaryAction.kind, 'open-drill');
+  assert.match(boostDir.headline, /Mut & Shadow is at 74%/);
+  assert.match(boostDir.primaryAction.label, /Boost Mut & Shadow \(74% → 80%\)/);
 });
 
 test('celebrates unlocking Lesson 2 once Lesson 1 Mastery Gate passes', () => {

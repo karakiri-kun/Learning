@@ -18,6 +18,10 @@ import {
   RECENT_OUTCOMES_WINDOW,
   VALID_SKILL_FOCUS_KEYS,
 } from './masteryModel.ts';
+import {
+  backfillMicroSkillMastery,
+  VALID_MICRO_SKILL_IDS,
+} from './microSkillBackfill.ts';
 
 const VALID_INDEPENDENCE = new Set<TaskIndependenceLevel>([
   'independent',
@@ -44,10 +48,80 @@ function sanitizeUniqueIdTail(raw: unknown, maxLen: number, maxCount: number): s
   ].slice(-maxCount);
 }
 
+function sanitizeSkillEntryMap(
+  rawMap: unknown,
+  validKeySet: ReadonlySet<string>,
+  clampInt: (val: unknown, max: number) => number,
+  clampTs: (val: unknown) => number | undefined
+): Record<string, SkillMasteryEntry> {
+  const out: Record<string, SkillMasteryEntry> = {};
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) {
+    return out;
+  }
+  for (const [key, entry] of Object.entries(rawMap as Record<string, unknown>)) {
+    if (!validKeySet.has(key) || !entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      continue;
+    }
+    const rec = entry as Record<string, unknown>;
+    const answered = clampInt(rec.answered, 10_000);
+    const correct = Math.min(answered, clampInt(rec.correct, 10_000));
+    if (answered <= 0) continue;
+
+    const cleanEntry: SkillMasteryEntry = { answered, correct };
+    if (Array.isArray(rec.recentOutcomes)) {
+      const outcomes = rec.recentOutcomes
+        .filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+        .map((n) => (n > 0 ? 1 : 0))
+        .slice(-RECENT_OUTCOMES_WINDOW);
+      if (outcomes.length > 0) cleanEntry.recentOutcomes = outcomes;
+    }
+    if (Array.isArray(rec.recentSamples)) {
+      const samples: SkillOutcomeSample[] = [];
+      for (const rawSample of rec.recentSamples.slice(-RECENT_OUTCOMES_WINDOW)) {
+        if (!rawSample || typeof rawSample !== 'object' || Array.isArray(rawSample)) {
+          continue;
+        }
+        const s = rawSample as Record<string, unknown>;
+        const ok: 0 | 1 = typeof s.ok === 'number' && s.ok > 0 ? 1 : 0;
+        const rawW = typeof s.w === 'number' && Number.isFinite(s.w) ? s.w : 1.0;
+        const w = Math.round(Math.max(0.1, Math.min(2.5, rawW)) * 100) / 100;
+        const itemId =
+          typeof s.itemId === 'string' && s.itemId.trim().length > 0
+            ? s.itemId.trim().slice(0, 120)
+            : undefined;
+        const modality =
+          typeof s.modality === 'string' &&
+          VALID_MODALITIES.has(s.modality as MasteryEvidenceModality)
+            ? (s.modality as MasteryEvidenceModality)
+            : undefined;
+        samples.push({
+          ok,
+          w,
+          ...(itemId ? { itemId } : {}),
+          ...(modality ? { modality } : {}),
+        });
+      }
+      if (samples.length > 0) cleanEntry.recentSamples = samples;
+    }
+    const distinct = sanitizeUniqueIdTail(rec.distinctPassedIds, 120, 60);
+    if (distinct.length > 0) cleanEntry.distinctPassedIds = distinct;
+    const lastPracticedAt = clampTs(rec.lastPracticedAt);
+    if (lastPracticedAt !== undefined) cleanEntry.lastPracticedAt = lastPracticedAt;
+    const drillsPassed = clampInt(rec.drillsPassed, 1_000);
+    if (drillsPassed > 0) cleanEntry.drillsPassed = drillsPassed;
+    const independentTasksPassed = clampInt(rec.independentTasksPassed, 200);
+    if (independentTasksPassed > 0) cleanEntry.independentTasksPassed = independentTasksPassed;
+    const assistedTasksPassed = clampInt(rec.assistedTasksPassed, 200);
+    if (assistedTasksPassed > 0) cleanEntry.assistedTasksPassed = assistedTasksPassed;
+    out[key] = cleanEntry;
+  }
+  return out;
+}
+
 /**
  * Validates, clamps, and sanitizes an untrusted MasteryStats object from localStorage or an imported backup.
  * Guarantees `totalCorrect <= totalAnswered`, `skill.correct <= skill.answered`, and bounded arrays.
- * Fully backwards-compatible with v1 MasteryStats objects that omit newer optional fields.
+ * Fully backwards-compatible with v1..v4 MasteryStats objects and automatically backfills 42-KC `byMicroSkill`.
  */
 export function sanitizeMasteryStats(raw: unknown): MasteryStats {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
@@ -65,71 +139,18 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
   const totalCorrect = Math.min(totalAnswered, clampInt(obj.totalCorrect, 10_000));
   const missedQuestionIds = sanitizeUniqueIdTail(obj.missedQuestionIds, 64, 40);
 
-  const bySkill: Record<string, SkillMasteryEntry> = {};
-  if (obj.bySkill && typeof obj.bySkill === 'object' && !Array.isArray(obj.bySkill)) {
-    for (const [key, entry] of Object.entries(obj.bySkill as Record<string, unknown>)) {
-      if (
-        !VALID_SKILL_FOCUS_KEYS.has(key as Exclude<DrillSkillFocus, 'auto'>) ||
-        !entry ||
-        typeof entry !== 'object' ||
-        Array.isArray(entry)
-      ) {
-        continue;
-      }
-      const rec = entry as Record<string, unknown>;
-      const answered = clampInt(rec.answered, 10_000);
-      const correct = Math.min(answered, clampInt(rec.correct, 10_000));
-      if (answered > 0) {
-        const cleanEntry: SkillMasteryEntry = { answered, correct };
-        if (Array.isArray(rec.recentOutcomes)) {
-          const outcomes = rec.recentOutcomes
-            .filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
-            .map((n) => (n > 0 ? 1 : 0))
-            .slice(-RECENT_OUTCOMES_WINDOW);
-          if (outcomes.length > 0) cleanEntry.recentOutcomes = outcomes;
-        }
-        if (Array.isArray(rec.recentSamples)) {
-          const samples: SkillOutcomeSample[] = [];
-          for (const rawSample of rec.recentSamples.slice(-RECENT_OUTCOMES_WINDOW)) {
-            if (!rawSample || typeof rawSample !== 'object' || Array.isArray(rawSample)) {
-              continue;
-            }
-            const s = rawSample as Record<string, unknown>;
-            const ok: 0 | 1 = typeof s.ok === 'number' && s.ok > 0 ? 1 : 0;
-            const rawW = typeof s.w === 'number' && Number.isFinite(s.w) ? s.w : 1.0;
-            const w = Math.round(Math.max(0.1, Math.min(2.5, rawW)) * 100) / 100;
-            const itemId =
-              typeof s.itemId === 'string' && s.itemId.trim().length > 0
-                ? s.itemId.trim().slice(0, 120)
-                : undefined;
-            const modality =
-              typeof s.modality === 'string' &&
-              VALID_MODALITIES.has(s.modality as MasteryEvidenceModality)
-                ? (s.modality as MasteryEvidenceModality)
-                : undefined;
-            samples.push({
-              ok,
-              w,
-              ...(itemId ? { itemId } : {}),
-              ...(modality ? { modality } : {}),
-            });
-          }
-          if (samples.length > 0) cleanEntry.recentSamples = samples;
-        }
-        const distinct = sanitizeUniqueIdTail(rec.distinctPassedIds, 120, 60);
-        if (distinct.length > 0) cleanEntry.distinctPassedIds = distinct;
-        const lastPracticedAt = clampTs(rec.lastPracticedAt);
-        if (lastPracticedAt !== undefined) cleanEntry.lastPracticedAt = lastPracticedAt;
-        const drillsPassed = clampInt(rec.drillsPassed, 1_000);
-        if (drillsPassed > 0) cleanEntry.drillsPassed = drillsPassed;
-        const independentTasksPassed = clampInt(rec.independentTasksPassed, 200);
-        if (independentTasksPassed > 0) cleanEntry.independentTasksPassed = independentTasksPassed;
-        const assistedTasksPassed = clampInt(rec.assistedTasksPassed, 200);
-        if (assistedTasksPassed > 0) cleanEntry.assistedTasksPassed = assistedTasksPassed;
-        bySkill[key] = cleanEntry;
-      }
-    }
-  }
+  const bySkill = sanitizeSkillEntryMap(
+    obj.bySkill,
+    VALID_SKILL_FOCUS_KEYS as ReadonlySet<string>,
+    clampInt,
+    clampTs
+  );
+  const rawByMicroSkill = sanitizeSkillEntryMap(
+    obj.byMicroSkill,
+    VALID_MICRO_SKILL_IDS,
+    clampInt,
+    clampTs
+  );
 
   const missedSet = new Set(missedQuestionIds);
   const missedProgress: Record<string, MissedQuestionProgress> = {};
@@ -206,6 +227,10 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
         VALID_SKILL_FOCUS_KEYS.has(rec.skillFocus as Exclude<DrillSkillFocus, 'auto'>)
           ? (rec.skillFocus as Exclude<DrillSkillFocus, 'auto'>)
           : 'compound-nesting';
+      const microSkillId =
+        typeof rec.microSkillId === 'string' && VALID_MICRO_SKILL_IDS.has(rec.microSkillId)
+          ? rec.microSkillId
+          : undefined;
       const difficulty =
         typeof rec.difficulty === 'string' &&
         validDifficulties.has(rec.difficulty as DrillDifficulty)
@@ -217,6 +242,7 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
         mode,
         lessonIds,
         skillFocus,
+        ...(microSkillId ? { microSkillId } : {}),
         ...(difficulty ? { difficulty } : {}),
         passedAt: clampTs(rec.passedAt) ?? 0,
         compilerVerified: rec.compilerVerified === true,
@@ -274,11 +300,12 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
 
   const sprintsCompleted = clampInt(obj.sprintsCompleted, 10_000);
 
-  return {
+  const sanitized: MasteryStats = {
     totalAnswered,
     totalCorrect,
     missedQuestionIds,
     bySkill,
+    ...(Object.keys(rawByMicroSkill).length > 0 ? { byMicroSkill: rawByMicroSkill } : {}),
     bestSprintPct,
     sprintsCompleted,
     missedProgress,
@@ -289,4 +316,6 @@ export function sanitizeMasteryStats(raw: unknown): MasteryStats {
     cumulativeSprintHistory,
     taskMastery,
   };
+
+  return backfillMicroSkillMastery(sanitized);
 }

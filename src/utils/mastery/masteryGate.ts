@@ -10,36 +10,13 @@ import type {
   PredictQuestion,
 } from '../../types/workbench.ts';
 import { computeSkillMasteryScore } from './masteryModel.ts';
+import { evaluateLessonAtomicMicroSkillGate } from './microSkillBackfill.ts';
 
 /**
- * ============================================================================
- * RUST BEGINNER WORKBENCH — MANDATORY DEEP MASTERY GATE STANDARD (v4.1)
- * ============================================================================
- *
- * Every lesson N >= 2 stays LOCKED until Lesson N-1 satisfies its full gate:
- *
- *  Stage A — Guided rustc Proof (Lesson K):
- *    • All 3 guided mini-tasks compiled & verified by rustc at current revision
- *      (no manual check-offs, zero stale upgraded tasks).
- *
- *  Stage B — Lesson K Deep Mastery:
- *    • 0 unresolved missed Predict items targeting Lesson K.
- *    • Pass >= 2 distinct Predict-rustc questions for Lesson K (capped at self-contained bank count if < 2).
- *    • Primary skill effective mastery >= 80% (Bayesian-shrunk, coding-coupled).
- *    • Pass >= 1 rustc-verified coding drill (`compilerVerified === true`) covering Lesson K.
- *
- *  Stage C — Cumulative Synthesis Checkpoint (Lessons 1..K at cognitive & track boundaries):
- *    • Checkpoints: L3 (Core Scalars 1..3), L5 (Track I Capstone 1..5), L8 (Operators & Logic 1..8),
- *      L10 (Track II Capstone 1..10), L12 (IEEE 754 Interchange 1..12), L14 (Full-Course Capstone 1..14).
- *    • 0 unresolved missed Predict items across Lessons 1..K.
- *    • Pass a Combined 1..K Timed Sprint or Training Camp exam with >= 85% accuracy
- *      (>= 4 rounds covering Lesson K AND earlier lesson(s) in 1..K-1, spanning >= min(K, 4) lessons).
- *    • Pass >= 1 rustc-verified Combined Coding Drill uniting Lesson K with earlier lesson(s) in 1..K-1.
- *
- * Non-Collapsing Retention Persistence:
- *   • Once a lesson earns full structural proof (`structuralGatePassed === true`), time-based
- *     forgetting decay (`isStaleReviewDue === true`) flags the lesson's skill for retention refresh
- *     without domino-collapsing already-unlocked lessons or booting the learner back to Lesson 1.
+ * RUST BEGINNER WORKBENCH — MANDATORY DEEP MASTERY GATE STANDARD (v4.1 + 42-KC DAG)
+ * - Stage A: All 3 guided mini-tasks (`KC k.1`, `KC k.2`, `KC k.3`) compiled & verified by rustc.
+ * - Stage B: Lesson K Deep Mastery (0 unresolved misses, >= 2 Predict-rustc passes, >= 80% Bayesian skill score, >= 1 rustc-verified coding drill).
+ * - Stage C: Cumulative Synthesis Checkpoint at L3, L5, L8, L10, L12, L14.
  */
 
 export const MASTERY_GATE_MIN_SKILL_PCT = 80;
@@ -207,6 +184,13 @@ export function evaluateLessonMasteryGate(
     predictRecallMet && zeroLessonMissesMet && skillStructuralThresholdMet && lessonDrillMet;
   const lessonMasteryPassed = structuralLessonMasteryPassed;
 
+  const atomicKcGate = evaluateLessonAtomicMicroSkillGate({
+    lessonId: lesson.id,
+    completedTaskSet,
+    staleTaskSet,
+    masteryStats,
+  });
+
   const skillMeta = SKILL_FOCUS_META[primarySkill];
   const lessonMasteryCriteria: MasteryGateCriterion[] = [
     {
@@ -220,6 +204,7 @@ export function evaluateLessonMasteryGate(
       targetText: `${requiredPredictCount}/${requiredPredictCount}`,
       actionKind: 'lesson-predict',
       actionLabel: `Predict L${lesson.id}`,
+      microSkillId: atomicKcGate.nextTargetMicroSkill.id,
     },
     {
       id: `l${lesson.id}-skill`,
@@ -238,18 +223,20 @@ export function evaluateLessonMasteryGate(
       targetText: `${MASTERY_GATE_MIN_SKILL_PCT}%`,
       actionKind: 'lesson-predict',
       actionLabel: `Practice ${skillMeta.shortLabel}`,
+      microSkillId: atomicKcGate.nextTargetMicroSkill.id,
     },
     {
       id: `l${lesson.id}-drill`,
       label: `Lesson ${lesson.id} rustc-verified coding drill`,
       detail: lessonDrillMet
         ? `Verified ${lessonDrillCount} independent coding ${lessonDrillCount === 1 ? 'drill' : 'drills'} covering Lesson ${lesson.id}.`
-        : `Solve at least 1 Fix-the-Error or Write-from-Scratch coding drill targeting Lesson ${lesson.id} in rustc.`,
+        : `Solve at least 1 Fix-the-Error or Write-from-Scratch coding drill targeting Lesson ${lesson.id} (${atomicKcGate.nextTargetMicroSkill.code} · ${atomicKcGate.nextTargetMicroSkill.shortLabel}) in rustc.`,
       passed: lessonDrillMet,
       currentText: `${Math.min(lessonDrillCount, MASTERY_GATE_MIN_DRILLS_PER_LESSON)}/${MASTERY_GATE_MIN_DRILLS_PER_LESSON}`,
       targetText: `${MASTERY_GATE_MIN_DRILLS_PER_LESSON}/${MASTERY_GATE_MIN_DRILLS_PER_LESSON}`,
       actionKind: 'lesson-drill',
       actionLabel: `Drill L${lesson.id}`,
+      microSkillId: atomicKcGate.nextTargetMicroSkill.id,
     },
   ];
 
@@ -405,6 +392,10 @@ export function evaluateLessonMasteryGate(
     lessonMasteryCriteria,
     synthesisCriteria,
     unlockRequirementSummary,
+    verifiedMicroSkillIds: atomicKcGate.verifiedMicroSkillIds,
+    unverifiedMicroSkillIds: atomicKcGate.unverifiedMicroSkillIds,
+    nextTargetMicroSkillId: atomicKcGate.nextTargetMicroSkill.id,
+    nextTargetMicroSkillCode: atomicKcGate.nextTargetMicroSkill.code,
   };
 }
 

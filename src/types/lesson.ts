@@ -120,6 +120,8 @@ export interface CurriculumUpgradeRecommendation {
   lessonId: number;
   lessonSlug: string;
   taskId?: string;
+  microSkillId?: string;
+  microSkillCode?: string;
   title: string;
   reason: string;
   actionLabel: string;

@@ -6,6 +6,7 @@ import {
   Lock,
   ShieldCheck,
 } from 'lucide-react';
+import { getMicroSkillsForLesson } from '../../data/microSkillGraph';
 import type {
   LessonMasteryGateStatus,
   LessonSpec,
@@ -19,7 +20,7 @@ interface LessonMasteryGateCardProps {
   nextLessonLabel: string | null;
   onLoadTaskClick: (task: MiniTask) => void;
   onStartLessonMasteryPredict: (lessonId: number) => void;
-  onStartLessonMasteryDrill: (lessonId: number) => void;
+  onStartLessonMasteryDrill: (lessonId: number, microSkillId?: string) => void;
   onStartSynthesisSprint: (upToLessonId: number) => void;
   onStartSynthesisDrill: (upToLessonId: number) => void;
   onReviewMissedQueue: () => void;
@@ -150,6 +151,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
   const totalCount = allCriteria.length;
   const remainingCount = totalCount - passedCount;
   const progressPct = totalCount > 0 ? Math.round((passedCount / totalCount) * 100) : 0;
+  const microSkills = getMicroSkillsForLesson(lesson.id);
 
   const handleTriggerCriterion = (criterion: MasteryGateCriterion) => {
     switch (criterion.actionKind) {
@@ -248,6 +250,60 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
           />
         </div>
       </div>
+
+      {/* Atomic Sub-Lesson Knowledge Components (KC k.1, KC k.2, KC k.3) */}
+      {microSkills.length > 0 && (
+        <div
+          data-testid="lesson-atomic-micro-skills"
+          className="px-3.5 py-2.5 border-t border-[#24272E] bg-[#14171D] space-y-1.5"
+        >
+          <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#9CA3AF]">
+            <span>Atomic Micro-Skills (3 sub-lesson Knowledge Components)</span>
+            <span>42-Node Knowledge Graph</span>
+          </div>
+          <ul className="space-y-1">
+            {microSkills.map((kc, idx) => {
+              const stepCriterion = gateStatus.guidedCriteria[idx];
+              const stepDone = Boolean(stepCriterion?.passed);
+              const fullyVerified = stepDone && gateStatus.lessonMasteryPassed;
+              return (
+                <li
+                  key={kc.id}
+                  data-testid={`micro-skill-row-${kc.id}`}
+                  className="px-2.5 py-1.5 rounded-[4px] bg-[#181B22] border border-[#252933] flex items-center justify-between gap-2"
+                >
+                  <div className="min-w-0 flex items-center gap-2">
+                    {fullyVerified ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Circle
+                        className={`w-3.5 h-3.5 shrink-0 ${stepDone ? 'text-[#F38C63]' : 'text-[#525866]'}`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="text-[11.5px] font-medium text-[#ECEEF2] truncate">
+                        <span className="font-mono text-[#F38C63]">{kc.code}</span> · {kc.shortLabel}
+                      </div>
+                      <div className="text-[10.5px] font-mono text-[#8B92A0] truncate">
+                        {kc.specRef} · {kc.failureSignature}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid={`drill-micro-skill-${kc.id}`}
+                    onClick={() => onStartLessonMasteryDrill(lesson.id, kc.id)}
+                    className="tactile-surface px-2 py-0.5 text-[10.5px] font-mono font-semibold rounded-[4px] bg-[#222630] hover:bg-[#E05A2B] text-[#E5E7EB] hover:text-white border border-[#323846] hover:border-[#E05A2B] transition-colors shrink-0"
+                  >
+                    Drill {kc.code}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {/* Stage 1: Guided rustc Steps */}
       <StageSection

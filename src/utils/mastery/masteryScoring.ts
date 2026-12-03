@@ -1,3 +1,4 @@
+import { getMicroSkillForTask } from '../../data/microSkillGraph.ts';
 import type {
   ActiveDrillContext,
   CumulativeSprintRecord,
@@ -27,6 +28,11 @@ import {
   resolveDrillSkillFocus,
   resolveTaskSkillFocus,
 } from './masteryModel.ts';
+import {
+  appendMicroSkillSample,
+  resolveDrillMicroSkill,
+  resolveQuestionMicroSkill,
+} from './microSkillBackfill.ts';
 
 function hydrateRecentSamples(entry: SkillMasteryEntry): SkillOutcomeSample[] {
   if (Array.isArray(entry.recentSamples) && entry.recentSamples.length > 0) {
@@ -39,16 +45,13 @@ function hydrateRecentSamples(entry: SkillMasteryEntry): SkillOutcomeSample[] {
 }
 
 /**
- * Idempotently credits a passed AI/curated drill (`scratch-challenge` or `fix-bug`) to `masteryStats`:
- * - Adds the content-fingerprinted drill ID to `solvedDrillIds` (preventing double-credit on re-runs while
- *   avoiding collision when two distinct drills share a generic title).
- * - Credits the drill's primary/frontier skill in `bySkill` with high-weight coding evidence, AND
- *   refreshes `lastPracticedAt` across all constituent skills in `drill.lessonIds` on combined synthesis drills.
+ * Idempotently credits a passed AI/curated drill (`scratch-challenge` or `fix-bug`) to `masteryStats`.
  */
 export function recordDrillPassOutcome(
   stats: MasteryStats,
   drill: Pick<ActiveDrillContext, 'mode' | 'title' | 'lessonIds' | 'skillFocus' | 'difficulty'> & {
     starterCode?: string;
+    microSkillId?: string;
   },
   now = Date.now(),
   options: { compilerVerified?: boolean } = {}
@@ -56,6 +59,7 @@ export function recordDrillPassOutcome(
   const drillId = buildSolvedDrillId(drill);
   const legacyId = buildLegacySolvedDrillId(drill);
   const skill = resolveDrillSkillFocus(drill);
+  const kc = resolveDrillMicroSkill(drill);
   const constituentSkills = resolveDrillConstituentSkills(drill);
   const existingSolved = stats.solvedDrillIds ?? [];
   const normalizedLessonIds = [
@@ -77,13 +81,13 @@ export function recordDrillPassOutcome(
     (!drill.starterCode && existingSolved.includes(legacyId));
 
   if (isAlreadySolved) {
-    // Backfill structured history entry if an older solvedDrillId is re-passed with explicit lesson scope
     if (!alreadyRecordedInHistory && normalizedLessonIds.length > 0) {
       const record: DrillPassRecord = {
         id: drillId,
         mode: drill.mode,
         lessonIds: normalizedLessonIds,
         skillFocus: skill,
+        microSkillId: kc.id,
         ...(drill.difficulty ? { difficulty: drill.difficulty } : {}),
         passedAt: now,
         compilerVerified,
@@ -119,6 +123,7 @@ export function recordDrillPassOutcome(
     mode: drill.mode,
     lessonIds: normalizedLessonIds,
     skillFocus: skill,
+    microSkillId: kc.id,
     ...(drill.difficulty ? { difficulty: drill.difficulty } : {}),
     passedAt: now,
     compilerVerified,
@@ -138,7 +143,6 @@ export function recordDrillPassOutcome(
     },
   };
 
-  // Refresh forgetting-curve timestamps on all constituent skills covered by a multi-lesson drill
   for (const constituent of constituentSkills) {
     if (constituent === skill) continue;
     const existingConstituent = nextBySkill[constituent];
@@ -150,17 +154,22 @@ export function recordDrillPassOutcome(
     }
   }
 
+  const nextByMicroSkill: Record<string, SkillMasteryEntry> = {
+    ...(stats.byMicroSkill ?? {}),
+    [kc.id]: appendMicroSkillSample(stats.byMicroSkill?.[kc.id], {
+      ok: 1, weight, itemId: itemKey, modality: drill.mode, now, isDrillPass: true,
+    }),
+  };
+
   return {
     newlyCredited: true,
     skill,
     stats: {
       ...stats,
       solvedDrillIds: [...existingSolved, drillId].slice(-100),
-      drillPassHistory: [
-        ...existingHistory.filter((r) => r.id !== drillId),
-        nextDrillRecord,
-      ].slice(-120),
+      drillPassHistory: [...existingHistory.filter((r) => r.id !== drillId), nextDrillRecord].slice(-120),
       bySkill: nextBySkill,
+      byMicroSkill: nextByMicroSkill,
     },
   };
 }
@@ -171,10 +180,6 @@ const INDEPENDENCE_RANK: Record<TaskIndependenceLevel, number> = {
   independent: 3,
 };
 
-/**
- * Records how a guided lesson task was completed (`independent`, `hint-assisted`, or `manual`),
- * and couples verified coding tasks directly into `bySkill`.
- */
 export function recordTaskCompletionEvidence(
   stats: MasteryStats,
   taskId: string,
@@ -200,10 +205,7 @@ export function recordTaskCompletionEvidence(
     [taskId]: {
       independence: nextIndependence,
       attempts: Math.max(existing?.attempts ?? 0, evidence.attempts),
-      hintsUsed:
-        nextIndependence === 'independent'
-          ? 0
-          : Math.max(existing?.hintsUsed ?? 0, evidence.hintsUsed),
+      hintsUsed: nextIndependence === 'independent' ? 0 : Math.max(existing?.hintsUsed ?? 0, evidence.hintsUsed),
       completedAt: evidence.completedAt,
       ...(nextVerifiedRevision !== undefined ? { verifiedRevision: nextVerifiedRevision } : {}),
     },
@@ -214,10 +216,7 @@ export function recordTaskCompletionEvidence(
   const nextRank = INDEPENDENCE_RANK[nextIndependence];
 
   if (!skill || nextIndependence === 'manual' || nextRank <= prevRank) {
-    return {
-      ...stats,
-      taskMastery: nextTaskMastery,
-    };
+    return { ...stats, taskMastery: nextTaskMastery };
   }
 
   const prevSkill = stats.bySkill[skill] ?? { answered: 0, correct: 0 };
@@ -227,9 +226,7 @@ export function recordTaskCompletionEvidence(
   const isNowIndependent = nextIndependence === 'independent';
 
   const weight = isNowIndependent ? 1.5 : 0.75;
-  const modality: MasteryEvidenceModality = isNowIndependent
-    ? 'task-independent'
-    : 'task-assisted';
+  const modality: MasteryEvidenceModality = isNowIndependent ? 'task-independent' : 'task-assisted';
   const prevSamples = hydrateRecentSamples(prevSkill);
   const nextSamples: SkillOutcomeSample[] = [
     ...prevSamples.filter((s) => !(upgradedFromAssisted && s.itemId === taskItemKey)),
@@ -244,17 +241,32 @@ export function recordTaskCompletionEvidence(
       ? [...prevDistinct, taskItemKey].slice(-60)
       : prevDistinct;
 
-  const nextIndependentCount =
-    (prevSkill.independentTasksPassed ?? 0) + (isNowIndependent ? 1 : 0);
+  const nextIndependentCount = (prevSkill.independentTasksPassed ?? 0) + (isNowIndependent ? 1 : 0);
   const nextAssistedCount = Math.max(
     0,
-    (prevSkill.assistedTasksPassed ?? 0) +
-      (isNowIndependent ? (upgradedFromAssisted ? -1 : 0) : 1)
+    (prevSkill.assistedTasksPassed ?? 0) + (isNowIndependent ? (upgradedFromAssisted ? -1 : 0) : 1)
   );
+
+  const kc = getMicroSkillForTask(taskId);
+  const nextByMicroSkill = kc
+    ? {
+        ...(stats.byMicroSkill ?? {}),
+        [kc.id]: appendMicroSkillSample(stats.byMicroSkill?.[kc.id], {
+          ok: 1,
+          weight,
+          itemId: taskItemKey,
+          modality,
+          now: evidence.completedAt || Date.now(),
+          isIndependentTask: isNowIndependent,
+          isAssistedTask: !isNowIndependent,
+        }),
+      }
+    : stats.byMicroSkill;
 
   return {
     ...stats,
     taskMastery: nextTaskMastery,
+    ...(nextByMicroSkill ? { byMicroSkill: nextByMicroSkill } : {}),
     bySkill: {
       ...stats.bySkill,
       [skill]: {
@@ -276,12 +288,14 @@ export interface RecordMasteryOutcomeOptions {
   modality?: 'predict' | 'sprint';
 }
 
-/**
- * Pure immutable update to persistent MasteryStats when a learner answers a Predict/Sprint question.
- */
 export function recordMasteryOutcome(
   stats: MasteryStats,
-  question: Pick<PredictQuestion, 'id' | 'skillFocus'> & { difficulty?: DrillDifficulty },
+  question: Pick<PredictQuestion, 'id' | 'skillFocus'> & {
+    difficulty?: DrillDifficulty;
+    lessons?: readonly number[];
+    title?: string;
+    code?: string;
+  },
   correct: boolean,
   now = Date.now(),
   options: RecordMasteryOutcomeOptions = {}
@@ -296,9 +310,7 @@ export function recordMasteryOutcome(
   let missedRecallWasDue = false;
 
   if (!correct) {
-    nextMissed = wasMissed
-      ? stats.missedQuestionIds
-      : [...stats.missedQuestionIds, question.id].slice(-40);
+    nextMissed = wasMissed ? stats.missedQuestionIds : [...stats.missedQuestionIds, question.id].slice(-40);
     prevMissedProgress[question.id] = {
       consecutiveCorrect: 0,
       nextReviewAt: now + MISSED_INITIAL_COOLDOWN_MS,
@@ -331,7 +343,6 @@ export function recordMasteryOutcome(
 
   const prevSeen = stats.seenQuestionIds ?? [];
   const nextSeen = [...prevSeen.filter((id) => id !== question.id), question.id].slice(-80);
-
   const prevPassed = stats.passedQuestionIds ?? [];
   const nextPassed = correct
     ? [...prevPassed.filter((id) => id !== question.id), question.id].slice(-100)
@@ -340,28 +351,18 @@ export function recordMasteryOutcome(
   const baseWeight = getPredictEvidenceWeight(question.difficulty, modality);
   const lastSample = prevSamples[prevSamples.length - 1];
   const isEarlyCooldownWarmup = correct && wasMissed && !missedRecallWasDue;
-  const isAlreadyPassedRepeat =
-    correct && !wasMissed && prevDistinct.includes(question.id);
-  const isConsecutiveSamePass =
-    isAlreadyPassedRepeat && lastSample?.itemId === question.id && lastSample.ok === 1;
+  const isAlreadyPassedRepeat = correct && !wasMissed && prevDistinct.includes(question.id);
+  const isConsecutiveSamePass = isAlreadyPassedRepeat && lastSample?.itemId === question.id && lastSample.ok === 1;
 
   let nextSamples = prevSamples;
   let nextRecent = prevSkill.recentOutcomes ?? [];
 
   if (!correct) {
-    nextSamples = [
-      ...prevSamples,
-      { ok: 0 as const, w: baseWeight, itemId: question.id, modality },
-    ].slice(-RECENT_OUTCOMES_WINDOW);
+    nextSamples = [...prevSamples, { ok: 0 as const, w: baseWeight, itemId: question.id, modality }].slice(-RECENT_OUTCOMES_WINDOW);
     nextRecent = [...nextRecent, 0].slice(-RECENT_OUTCOMES_WINDOW);
   } else if (!isEarlyCooldownWarmup && !isConsecutiveSamePass) {
-    const sampleWeight = isAlreadyPassedRepeat
-      ? Math.round(baseWeight * 0.25 * 100) / 100
-      : baseWeight;
-    nextSamples = [
-      ...prevSamples,
-      { ok: 1 as const, w: sampleWeight, itemId: question.id, modality },
-    ].slice(-RECENT_OUTCOMES_WINDOW);
+    const sampleWeight = isAlreadyPassedRepeat ? Math.round(baseWeight * 0.25 * 100) / 100 : baseWeight;
+    nextSamples = [...prevSamples, { ok: 1 as const, w: sampleWeight, itemId: question.id, modality }].slice(-RECENT_OUTCOMES_WINDOW);
     nextRecent = [...nextRecent, 1].slice(-RECENT_OUTCOMES_WINDOW);
   }
 
@@ -371,6 +372,14 @@ export function recordMasteryOutcome(
       : [...prevDistinct, question.id].slice(-60)
     : prevDistinct.filter((id) => id !== question.id);
 
+  const kc = resolveQuestionMicroSkill(question);
+  const nextByMicroSkill: Record<string, SkillMasteryEntry> = {
+    ...(stats.byMicroSkill ?? {}),
+    [kc.id]: appendMicroSkillSample(stats.byMicroSkill?.[kc.id], {
+      ok: correct ? 1 : 0, weight: baseWeight, itemId: question.id, modality, now,
+    }),
+  };
+
   return {
     ...stats,
     totalAnswered: stats.totalAnswered + 1,
@@ -379,6 +388,7 @@ export function recordMasteryOutcome(
     missedProgress: prevMissedProgress,
     seenQuestionIds: nextSeen,
     passedQuestionIds: nextPassed,
+    byMicroSkill: nextByMicroSkill,
     bySkill: {
       ...stats.bySkill,
       [question.skillFocus]: {
@@ -400,27 +410,16 @@ export interface CompletedSprintScope {
   now?: number;
 }
 
-/**
- * Pure immutable update to persistent MasteryStats when a Timed Mastery Sprint or Training Camp finishes.
- */
 export function recordCompletedSprint(
   stats: MasteryStats,
   summary: SprintSummary,
   scope?: CompletedSprintScope
 ): MasteryStats {
   const bestSprintPct =
-    stats.bestSprintPct === null
-      ? summary.accuracyPct
-      : Math.max(stats.bestSprintPct, summary.accuracyPct);
+    stats.bestSprintPct === null ? summary.accuracyPct : Math.max(stats.bestSprintPct, summary.accuracyPct);
 
   const coveredLessons = scope
-    ? [
-        ...new Set(
-          scope.lessonIds.filter(
-            (id): id is number => typeof id === 'number' && Number.isInteger(id) && id >= 1
-          )
-        ),
-      ].sort((a, b) => a - b)
+    ? [...new Set(scope.lessonIds.filter((id): id is number => typeof id === 'number' && Number.isInteger(id) && id >= 1))].sort((a, b) => a - b)
     : [];
 
   let nextCumulativeHistory = stats.cumulativeSprintHistory ?? [];
@@ -452,9 +451,7 @@ export function recordCompletedSprint(
           touched = true;
         }
       }
-      if (touched) {
-        nextBySkill = updatedBySkill;
-      }
+      if (touched) nextBySkill = updatedBySkill;
     }
   }
 

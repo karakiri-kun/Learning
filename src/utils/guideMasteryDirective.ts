@@ -1,3 +1,5 @@
+import { SKILL_FOCUS_META } from '../data/masteryBank.ts';
+import { getMicroSkillsForLesson } from '../data/microSkillGraph.ts';
 import type { LessonMasteryGateStatus, LessonSpec } from '../types/workbench.ts';
 import type { GuideJourneyStage, LiveGuideDirective } from './guideTourSteps.ts';
 
@@ -22,7 +24,9 @@ export function buildJourneyStages(
   const predictDone = gate
     ? gate.passedPredictCount >= gate.requiredPredictCount && gate.unresolvedLessonMissCount === 0
     : false;
-  const drillDone = gate ? gate.lessonDrillCount >= gate.requiredLessonDrillCount : false;
+  const drillDone = gate
+    ? gate.lessonDrillCount >= gate.requiredLessonDrillCount && gate.lessonMasteryPassed
+    : false;
   const unlockDone = gate ? gate.gatePassed : false;
   const clampedPredictCount = gate
     ? Math.min(gate.passedPredictCount, gate.requiredPredictCount)
@@ -72,15 +76,26 @@ export function computeMasteryGateDirective(params: {
   const { activeLesson, totalTasks, gate, journey } = params;
   if (!gate || gate.gatePassed) return null;
 
+  const skillMeta = SKILL_FOCUS_META[gate.primarySkill] ?? SKILL_FOCUS_META[activeLesson.primarySkill];
+  const lessonKcs = getMicroSkillsForLesson(activeLesson.id);
+  const predictKc =
+    lessonKcs[Math.min(gate.passedPredictCount, Math.max(0, lessonKcs.length - 1))] ?? lessonKcs[0];
+  const drillKc =
+    lessonKcs[Math.min(gate.lessonDrillCount + 1, Math.max(0, lessonKcs.length - 1))] ?? lessonKcs[0];
+
   if (gate.unresolvedLessonMissCount > 0) {
     const plural = gate.unresolvedLessonMissCount === 1 ? 'question' : 'questions';
     return {
       id: `gate-missed:${activeLesson.id}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · Mastery Gate`,
-      headline: `Clear ${gate.unresolvedLessonMissCount} missed Predict ${plural} to finish Lesson ${activeLesson.id}.`,
-      detail: 'Answering missed questions cleanly builds durable rustc intuition and satisfies the Mastery Gate.',
-      primaryAction: { kind: 'review-missed', label: 'Review Missed', lessonId: activeLesson.id },
+      stageLabel: `Lesson ${activeLesson.id} · Fix Missed (${predictKc?.code ?? ''} · ${skillMeta.shortLabel})`,
+      headline: `Clear ${gate.unresolvedLessonMissCount} missed ${skillMeta.shortLabel} Predict ${plural} (${gate.primarySkillPct}% mastery, 80% needed).`,
+      detail: `Target Micro-Skill ${predictKc?.code ?? ''} (${predictKc?.shortLabel ?? skillMeta.label}) — answer ${gate.unresolvedLessonMissCount === 1 ? 'it' : 'them'} cleanly to advance Lesson ${activeLesson.id}.`,
+      primaryAction: {
+        kind: 'review-missed',
+        label: `Review ${gate.unresolvedLessonMissCount} Missed (${skillMeta.shortLabel})`,
+        lessonId: activeLesson.id,
+      },
       highlightTarget: 'mastery-tab',
       journey,
     };
@@ -92,12 +107,12 @@ export function computeMasteryGateDirective(params: {
     return {
       id: `gate-predict:${activeLesson.id}:${remaining}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · Mastery Gate (Predict)`,
-      headline: `All ${totalTasks} steps passed! Now prove recall with ${remaining} quick Predict ${remaining === 1 ? 'check' : 'checks'}.`,
-      detail: 'Predict what rustc will do before running code—this is Stage 2 of unlocking the next lesson.',
+      stageLabel: `Lesson ${activeLesson.id} · ${predictKc?.code ?? 'KC'} · Prescribed Predict (${skillMeta.shortLabel})`,
+      headline: `All ${totalTasks} steps passed! Train ${skillMeta.shortLabel} (${predictKc?.code ?? ''} · ${predictKc?.shortLabel ?? ''}) with ${remaining} Predict ${remaining === 1 ? 'check' : 'checks'} (${clampedPredict}/${gate.requiredPredictCount} done · ${gate.primarySkillPct}% mastery).`,
+      detail: `Atomic Micro-Skill ${predictKc?.code ?? ''}: ${trimGuideSentence(predictKc?.invariant ?? skillMeta.description, 128)}`,
       primaryAction: {
         kind: 'open-predict',
-        label: `Start Predict (${clampedPredict}/${gate.requiredPredictCount})`,
+        label: `Train ${skillMeta.shortLabel} Predict (${clampedPredict}/${gate.requiredPredictCount})`,
         lessonId: activeLesson.id,
       },
       highlightTarget: 'mastery-tab',
@@ -109,26 +124,76 @@ export function computeMasteryGateDirective(params: {
     return {
       id: `gate-drill:${activeLesson.id}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · Mastery Gate (Drill)`,
-      headline: `Predict recall cleared! Solve 1 short Coding Drill to lock in Lesson ${activeLesson.id}.`,
-      detail: 'Write or fix a fresh Rust snippet from memory and verify it with rustc.',
-      primaryAction: { kind: 'open-drill', label: 'Start Coding Drill', lessonId: activeLesson.id },
+      stageLabel: `Lesson ${activeLesson.id} · ${drillKc?.code ?? 'KC'} · Prescribed Drill (${skillMeta.shortLabel})`,
+      headline: `Predict recall cleared! Now train ${skillMeta.shortLabel} (${drillKc?.code ?? ''} · ${drillKc?.shortLabel ?? ''} · ${gate.primarySkillPct}% mastery, 80% target) with 1 prescribed Coding Drill.`,
+      detail: `Atomic Target ${drillKc?.code ?? ''} (${drillKc?.specRef ?? ''}): I'll load a verified problem from the Problem Bank straight into your editor.`,
+      primaryAction: {
+        kind: 'open-drill',
+        label: `Launch ${skillMeta.shortLabel} Drill (${drillKc?.code ?? ''})`,
+        lessonId: activeLesson.id,
+      },
+      highlightTarget: 'mastery-tab',
+      journey,
+    };
+  }
+
+  if (!gate.lessonMasteryPassed) {
+    return {
+      id: `gate-skill-boost:${activeLesson.id}:${gate.primarySkillPct}`,
+      tone: 'mastery',
+      stageLabel: `Lesson ${activeLesson.id} · ${drillKc?.code ?? 'KC'} · Boost ${skillMeta.shortLabel} (${gate.primarySkillPct}% → 80%)`,
+      headline: gate.primarySkillStale
+        ? `${skillMeta.shortLabel} retention is due for a refresh (${gate.primarySkillPct}% effective, 80% needed).`
+        : `${skillMeta.shortLabel} is at ${gate.primarySkillPct}% (80% required to unlock Lesson ${activeLesson.id + 1}).`,
+      detail: `Targeting ${drillKc?.code ?? ''} (${drillKc?.shortLabel ?? skillMeta.label}) from the Problem Bank to push your mastery score past the 80% gate.`,
+      primaryAction: {
+        kind: 'open-drill',
+        label: `Boost ${skillMeta.shortLabel} (${gate.primarySkillPct}% → 80%)`,
+        lessonId: activeLesson.id,
+      },
+      secondaryAction: {
+        kind: 'open-predict',
+        label: `Practice ${skillMeta.shortLabel} Predict`,
+        lessonId: activeLesson.id,
+      },
       highlightTarget: 'mastery-tab',
       journey,
     };
   }
 
   if (gate.requiresSynthesis && !gate.synthesisPassed) {
+    if (gate.synthesisUnresolvedMissCount > 0) {
+      const plural = gate.synthesisUnresolvedMissCount === 1 ? 'question' : 'questions';
+      return {
+        id: `gate-synth-missed:${activeLesson.id}`,
+        tone: 'mastery',
+        stageLabel: `Lesson ${activeLesson.id} · Synthesis Missed Queue`,
+        headline: `Clear ${gate.synthesisUnresolvedMissCount} missed Predict ${plural} across Lessons 1–${activeLesson.id} to finish synthesis.`,
+        detail: `I've queued your missed questions so you can clear them without hunting through filters.`,
+        primaryAction: {
+          kind: 'review-missed',
+          label: `Review ${gate.synthesisUnresolvedMissCount} Missed`,
+          lessonId: activeLesson.id,
+        },
+        highlightTarget: 'mastery-tab',
+        journey,
+      };
+    }
+
     if (!gate.synthesisSprintPassed) {
+      const bestLabel =
+        gate.synthesisBestSprintPct !== null
+          ? ` (best: ${gate.synthesisBestSprintPct}%, 80% needed)`
+          : ' (80%+ accuracy needed)';
       return {
         id: `gate-synth-sprint:${activeLesson.id}`,
         tone: 'mastery',
         stageLabel: `Lesson ${activeLesson.id} · Synthesis Checkpoint`,
-        headline: `Checkpoint reached! Pass a Combined Lessons 1–${activeLesson.id} Sprint to unlock Lesson ${activeLesson.id + 1}.`,
+        headline: `Checkpoint reached! Pass a Combined Lessons 1–${activeLesson.id} Sprint${bestLabel} to unlock Lesson ${activeLesson.id + 1}.`,
         detail: 'Synthesis checkpoints verify you can combine earlier Rust rules with what you just learned.',
         primaryAction: {
           kind: 'open-synthesis-sprint',
-          label: `Start 1–${activeLesson.id} Sprint`,
+          label: `Start L1–${activeLesson.id} Sprint`,
           lessonId: activeLesson.id,
         },
         highlightTarget: 'mastery-tab',
@@ -138,12 +203,12 @@ export function computeMasteryGateDirective(params: {
     return {
       id: `gate-synth-drill:${activeLesson.id}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · Synthesis Checkpoint`,
-      headline: `Sprint cleared! Complete 1 Combined Lessons 1–${activeLesson.id} Coding Drill to unlock the next track.`,
-      detail: 'A single cross-lesson coding drill proves you can apply concepts together under rustc.',
+      stageLabel: `Lesson ${activeLesson.id} · Synthesis Coding Drill`,
+      headline: `Sprint cleared! Complete 1 Combined Lessons 1–${activeLesson.id} Coding Drill to unlock Lesson ${activeLesson.id + 1}.`,
+      detail: `Click below and I'll generate and load a cross-lesson L1–${activeLesson.id} drill straight into your editor.`,
       primaryAction: {
         kind: 'open-synthesis-drill',
-        label: 'Start Combined Drill',
+        label: `Launch Combined L1–${activeLesson.id} Drill`,
         lessonId: activeLesson.id,
       },
       highlightTarget: 'mastery-tab',

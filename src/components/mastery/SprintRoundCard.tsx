@@ -4,7 +4,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { DIFFICULTY_META } from '../../data/masteryBank';
-import { formatCountdown } from '../../utils/masteryEngine';
+import { formatCountdown, resolveQuestionMicroSkill } from '../../utils/masteryEngine';
 import { formatRustCode } from '../../utils/rustFormatter';
 import { InlineFormattedText } from '../InlineFormattedText';
 import type { PredictQuestion } from '../../types/workbench';
@@ -30,6 +30,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
   onSubmitRound,
   onEndSprint,
 }: SprintRoundCardProps) {
+  const kc = resolveQuestionMicroSkill(question);
   return (
     <article
       aria-label="Active Timed Sprint Round"
@@ -37,10 +38,19 @@ export const SprintRoundCard = memo(function SprintRoundCard({
     >
       {/* Sprint HUD */}
       <div className="flex items-center justify-between gap-2">
-        <div className="text-xs font-mono tabular-nums text-[#E05A2B]">
-          Round {roundIdx + 1}/{totalRounds} · L
-          {question.lessons.join('+')} ·{' '}
-          {DIFFICULTY_META[question.difficulty].shortLabel}
+        <div className="text-xs font-mono tabular-nums text-[#E05A2B] flex items-center gap-1.5 flex-wrap">
+          <span>
+            Round {roundIdx + 1}/{totalRounds}
+          </span>
+          <span
+            data-testid="sprint-round-kc-badge"
+            className="px-1.5 py-0.5 rounded bg-[#14161B] border border-[#2C313E] text-[#F38C63]"
+          >
+            {kc.code} · {kc.shortLabel}
+          </span>
+          <span>
+            · L{question.lessons.join('+')} · {DIFFICULTY_META[question.difficulty].shortLabel}
+          </span>
         </div>
         <div
           className={`flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums ${

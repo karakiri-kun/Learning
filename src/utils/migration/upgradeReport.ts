@@ -32,6 +32,8 @@ export function buildPersonalizedUpgradeReport(params: {
   retractedLessonIds?: readonly number[];
   retractedFromLessonId?: number;
   maxUnlockedLessonId?: number;
+  nextTargetMicroSkillId?: string;
+  nextTargetMicroSkillCode?: string;
   hasProgress: boolean;
 }): CurriculumUpgradeReport | null {
   const {
@@ -47,6 +49,8 @@ export function buildPersonalizedUpgradeReport(params: {
     retractedLessonIds = [],
     retractedFromLessonId,
     maxUnlockedLessonId = 1,
+    nextTargetMicroSkillId,
+    nextTargetMicroSkillCode,
     hasProgress,
   } = params;
 
@@ -86,16 +90,20 @@ export function buildPersonalizedUpgradeReport(params: {
   if (hasRetraction) {
     const gateLesson = LESSON_BY_ID.get(maxUnlockedLessonId) ?? DEFAULT_LESSONS[0];
     const isSynthesisGate = gateLesson.id >= 2;
+    const kcId = nextTargetMicroSkillId ?? `kc-l${gateLesson.id}-1`;
+    const kcCode = nextTargetMicroSkillCode ?? `KC ${gateLesson.id}.1`;
     recommendations.push({
       id: `v4-mastery-gate-l${gateLesson.id}`,
       kind: 'mastery-gate',
       lessonId: gateLesson.id,
       lessonSlug: gateLesson.slug,
+      microSkillId: kcId,
+      microSkillCode: kcCode,
       title: isSynthesisGate
-        ? `Prove Lesson ${gateLesson.id} Mastery + Combined L1–${gateLesson.id} Synthesis`
-        : 'Prove Lesson 1 Deep Mastery to unlock Lesson 2',
+        ? `Prove Lesson ${gateLesson.id} Mastery (${kcCode}) + Combined L1–${gateLesson.id} Synthesis`
+        : `Prove Lesson 1 Deep Mastery (${kcCode}) to unlock Lesson 2`,
       reason:
-        'v4 locks further lessons until deep mastery is verified (rustc steps, >= 80% skill score, Predict recall, coding drill, and Combined 1–K Synthesis from Lesson 2 onward). All your prior mastery scores, drill history, and error metrics were preserved.',
+        `v4 locks further lessons until deep mastery is verified across all 3 sub-lesson Atomic Micro-Skills (KC ${gateLesson.id}.1–${gateLesson.id}.3), >= 80% Bayesian skill score, Predict recall, coding drill, and Combined 1–K Synthesis. All your prior mastery scores, drill history, and error metrics were preserved and backfilled into the 42-KC graph.`,
       actionLabel: `Open Lesson ${gateLesson.id} Gate`,
     });
   }

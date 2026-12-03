@@ -72,6 +72,10 @@ export function sanitizeDrillConfig(input: unknown, fallbackLessonId: number): D
   const skillFocus = VALID_SKILLS.has(obj.skillFocus as DrillSkillFocus)
     ? (obj.skillFocus as DrillSkillFocus)
     : 'auto';
+  const microSkillId =
+    typeof obj.microSkillId === 'string' && /^kc-l([1-9]|1[0-4])-[1-3]$/.test(obj.microSkillId.trim())
+      ? obj.microSkillId.trim()
+      : undefined;
   const targetMisconception =
     typeof obj.targetMisconception === 'string' && obj.targetMisconception.trim()
       ? sanitizeUntrustedRuleText(obj.targetMisconception, 280)
@@ -81,6 +85,7 @@ export function sanitizeDrillConfig(input: unknown, fallbackLessonId: number): D
     lessonIds,
     difficulty,
     skillFocus,
+    ...(microSkillId ? { microSkillId } : {}),
     ...(targetMisconception ? { targetMisconception } : {}),
   };
 }

@@ -71,6 +71,7 @@ export function pickCuratedOfflineDrill(params: {
   targetLessonIds?: readonly number[];
   activeLessonId?: number;
   skillFocus?: DrillSkillFocus;
+  microSkillId?: string;
   difficulty?: DrillDifficulty;
   excludedTitles?: readonly string[];
   excludeTitles?: readonly string[];
@@ -107,6 +108,23 @@ export function pickCuratedOfflineDrill(params: {
     mode: entry.mode,
     fallback: true,
   });
+
+  if (params.microSkillId) {
+    const exactFreshPreferred = preferredPool.find(
+      (e) => e.microSkillId === params.microSkillId && withinScope(e) && isFresh(e)
+    );
+    if (exactFreshPreferred) return toResult(exactFreshPreferred);
+
+    const exactFreshAny = combinedPool.find(
+      (e) => e.microSkillId === params.microSkillId && withinScope(e) && isFresh(e)
+    );
+    if (exactFreshAny) return toResult(exactFreshAny);
+
+    const exactAny = combinedPool.find(
+      (e) => e.microSkillId === params.microSkillId && withinScope(e)
+    );
+    if (exactAny) return toResult(exactAny);
+  }
 
   if (isCombinedRequest) {
     const isMultiLesson = (entry: CampCuratedCodingDrill) =>

@@ -33,6 +33,8 @@ import {
 } from './integrationDoctor.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
+import { MICRO_SKILL_GRAPH, getMicroSkillsForLesson } from '../src/data/microSkillGraph.ts';
+import { PROBLEM_BANK_RECORDS, getProblemBankStats } from '../src/data/problemBankDb.ts';
 import {
   getRegisteredMiniTaskVerifierIds,
   hasMiniTaskVerifier,
@@ -43,6 +45,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 
 const totalTasks = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
 const registeredVerifiers = getRegisteredMiniTaskVerifierIds();
+const problemBankStats = getProblemBankStats();
 const campChallenges = [
   ...CURATED_SPOT_FAULT,
   ...CURATED_EXACT_RECALL,
@@ -50,6 +53,40 @@ const campChallenges = [
   ...CURATED_VERDICT_BLITZ,
   ...ALL_CURATED_CODING_DRILLS,
 ];
+
+const microSkillBankIssues = [];
+if (MICRO_SKILL_GRAPH.length !== DEFAULT_LESSONS.length * 3) {
+  microSkillBankIssues.push({
+    severity: 'error',
+    area: 'micro-skill-graph',
+    message: `Expected ${DEFAULT_LESSONS.length * 3} atomic micro-skills (3 per lesson), found ${MICRO_SKILL_GRAPH.length}`,
+  });
+}
+for (const lesson of DEFAULT_LESSONS) {
+  const kcs = getMicroSkillsForLesson(lesson.id);
+  if (kcs.length !== 3) {
+    microSkillBankIssues.push({
+      severity: 'error',
+      area: 'micro-skill-graph',
+      message: `Lesson ${lesson.id} must define 3 atomic micro-skills, found ${kcs.length}`,
+    });
+  }
+  for (const kc of kcs) {
+    const selfContainedDrills = ALL_CURATED_CODING_DRILLS.filter(
+      (d) =>
+        d.microSkillId === kc.id &&
+        d.lessons.includes(lesson.id) &&
+        Math.max(...d.lessons) <= lesson.id
+    );
+    if (selfContainedDrills.length === 0) {
+      microSkillBankIssues.push({
+        severity: 'error',
+        area: 'micro-skill-graph',
+        message: `Atomic micro-skill ${kc.code} (${kc.id}) is missing a self-contained curated coding drill at Lesson ${lesson.id}`,
+      });
+    }
+  }
+}
 
 const matrixIssues = auditCurriculumIntegrity({
   lessons: DEFAULT_LESSONS,
@@ -94,6 +131,7 @@ const syncAndModularityIssues = [
 }));
 
 const allIssues = [
+  ...microSkillBankIssues,
   ...matrixIssues,
   ...starterIssues,
   ...offlineIssues,
@@ -108,11 +146,16 @@ console.log(' RUST BEGINNER WORKBENCH — CURRICULUM & ARCHITECTURE DOCTOR');
 console.log('==============================================================');
 console.log(`  Bundles            : ${CURRICULUM_BUNDLES.length} co-located curriculum bundles`);
 console.log(`  Lessons            : ${DEFAULT_LESSONS.length} lessons`);
+console.log(`  Atomic Micro-Skills: ${MICRO_SKILL_GRAPH.length} sub-lesson KCs (3 per lesson, KC 1.1..14.3)`);
+console.log(`  Problem Bank DB    : ${PROBLEM_BANK_RECORDS.length} indexed items across 4 modalities`);
 console.log(`  Guided Mini-Tasks  : ${totalTasks} tasks (${registeredVerifiers.length} verifiers)`);
 console.log(`  Predict-rustc Bank : ${MASTERY_PREDICT_BANK.length} curated questions`);
-console.log(`  Curated Drills     : ${ALL_CURATED_CODING_DRILLS.length} rustc-asserted offline drills`);
+console.log(`  Curated Drills     : ${ALL_CURATED_CODING_DRILLS.length} rustc-asserted non-spoiler drills`);
 console.log(`  Training Camp Axes : ${CAMP_CONCEPT_AXES.length} combinatorial concept axes`);
 console.log('--------------------------------------------------------------');
+console.log(
+  `  [0] 42-KC Atomic Graph & DB    : ${microSkillBankIssues.length === 0 ? `PASS (${problemBankStats.totalMicroSkills} KCs · ${problemBankStats.totalProblems} DB items)` : `FAIL (${microSkillBankIssues.length} issues)`}`
+);
 console.log(
   `  [1] Cross-Verification Matrix  : ${matrixIssues.length === 0 ? 'PASS (0 issues)' : `FAIL (${matrixIssues.length} issues)`}`
 );

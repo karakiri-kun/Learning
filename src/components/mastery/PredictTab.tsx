@@ -77,12 +77,14 @@ export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
     <div className="space-y-3.5" hidden={!props.isActive}>
       <PredictFilterBar
         lessons={lessons}
+        activeLessonId={activeLesson.id}
         unlockedLessonIds={unlockedLessonIds}
         filteredCount={session.filteredQuestions.length}
         predictLessonIds={session.predictLessonIds}
         multiSelectLessons={session.multiSelectLessons}
         predictDifficulty={session.predictDifficulty}
         predictSkill={session.predictSkill}
+        predictMicroSkillId={session.predictMicroSkillId}
         missedOnly={session.missedOnly}
         missedCount={stats.missedQuestionIds.length}
         filterAdjustmentNote={session.filterAdjustmentNote}
@@ -98,6 +100,7 @@ export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
         onToggleLesson={session.handleTogglePredictLesson}
         onChangeDifficulty={session.handleChangeDifficulty}
         onChangeSkill={session.handleChangeSkill}
+        onSelectMicroSkill={session.handleSelectMicroSkill}
         onToggleMissedOnly={session.handleToggleMissedOnly}
         onDismissNote={() => session.setFilterAdjustmentNote(null)}
         onToggleAutoTailor={session.handleToggleAutoTailor}

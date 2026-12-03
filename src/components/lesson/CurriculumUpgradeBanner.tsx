@@ -288,6 +288,11 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
                       )}
                       <span>{badge.label}</span>
                     </span>
+                    {rec.microSkillCode && (
+                      <span className="text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#1F232C] border border-[#2C313E] text-[#E6EAF2] whitespace-nowrap">
+                        {rec.microSkillCode}
+                      </span>
+                    )}
                     <span className="text-xs font-semibold text-[#F3F4F6]">{rec.title}</span>
                   </div>
                   <p className="text-[11.5px] leading-relaxed text-[#9CA3AF]">
