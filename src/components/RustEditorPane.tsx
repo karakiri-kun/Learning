@@ -103,6 +103,7 @@ interface RustEditorPaneProps {
   onAskCoach?: () => void;
   isEditorExpanded?: boolean;
   onToggleExpandEditor?: () => void;
+  deemphasizeRunCta?: boolean;
 }
 
 const MAX_EDITOR_STATES = 20;
@@ -127,6 +128,7 @@ export const RustEditorPane = memo(function RustEditorPane({
   onAskCoach,
   isEditorExpanded = false,
   onToggleExpandEditor,
+  deemphasizeRunCta = false,
 }: RustEditorPaneProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -610,24 +612,23 @@ export const RustEditorPane = memo(function RustEditorPane({
 
           <button
             type="button"
-            data-testid="run-rustc-btn" data-guide-target="run-button"
+            data-testid="run-rustc-btn"
+            data-guide-target="run-button"
             onClick={onRun}
             disabled={isRunning}
-            className="tactile-primary px-3 @[460px]:px-4 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] active:bg-[#D14F22] disabled:opacity-60 disabled:cursor-not-allowed rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38C63]"
+            className={`px-3 @[460px]:px-4 py-1.5 text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38C63] ${
+              deemphasizeRunCta
+                ? 'tactile-surface text-[#E5E7EB] hover:text-white bg-[#222630] hover:bg-[#2C313E] border border-[#343A48]'
+                : 'tactile-primary text-white bg-[#E05A2B] hover:bg-[#EB6A3D] active:bg-[#D14F22]'
+            }`}
           >
             {isRunning ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+              <Play className={`w-3.5 h-3.5 fill-current ${deemphasizeRunCta ? 'text-[#E05A2B]' : ''}`} aria-hidden="true" />
             )}
             <span>
-              {isRunning ? (
-                'Compiling...'
-              ) : (
-                <>
-                  Run<span className="hidden @[440px]:inline"> with rustc</span>
-                </>
-              )}
+              {isRunning ? 'Compiling...' : (<>Run<span className="hidden @[440px]:inline"> with rustc</span></>)}
             </span>
           </button>
         </div>

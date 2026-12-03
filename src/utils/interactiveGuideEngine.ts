@@ -6,6 +6,7 @@ import type {
   MiniTask,
   RustExecuteResult,
   RustcDiagnostic,
+  ScheduledStudyBlock,
   TaskVerificationResult,
   TutorResponse,
 } from '../types/workbench.ts';
@@ -61,6 +62,10 @@ export interface LiveGuideInput {
   currentCode: string;
   leftPaneTab: 'lesson' | 'courses' | 'mastery' | 'plan' | 'quirk';
   isPlanConfigured: boolean;
+  nextTodayBlock?: ScheduledStudyBlock | null;
+  timerPhase?: 'idle' | 'focus' | 'break';
+  todayCompletedBlocks?: number;
+  todayTotalBlocks?: number;
 }
 
 function findNextUnfinishedTask(
@@ -100,7 +105,12 @@ export function computeLiveGuideDirective(input: LiveGuideInput): LiveGuideDirec
     activeDrill,
     drillCheckResult,
     currentCode,
+    leftPaneTab,
     isPlanConfigured,
+    nextTodayBlock = null,
+    timerPhase = 'idle',
+    todayCompletedBlocks = 0,
+    todayTotalBlocks = 0,
   } = input;
 
   const completedTaskSet = new Set(completedTaskIds);
@@ -326,23 +336,69 @@ export function computeLiveGuideDirective(input: LiveGuideInput): LiveGuideDirec
     }
   }
 
+  // 4.5. Proactive Daily Plan Launch: when a schedule is active, timer is idle, and no step is loaded yet
+  if (isPlanConfigured && timerPhase === 'idle' && nextTodayBlock && !activeTask) {
+    const blockNum = Math.min(todayCompletedBlocks + 1, Math.max(1, todayTotalBlocks));
+    const totalLabel = todayTotalBlocks > 0 ? ` of ${todayTotalBlocks}` : '';
+    return {
+      id: `plan-block:${nextTodayBlock.id}`,
+      tone: 'action',
+      stageLabel: `Today’s Plan · Block ${blockNum}${totalLabel} (${nextTodayBlock.durationMinutes}m)`,
+      headline: `Next on your plan: ${trimSentence(nextTodayBlock.title, 58)}`,
+      detail: `Start this ${nextTodayBlock.durationMinutes}-minute focus block to load the right task and start your timer.`,
+      primaryAction: {
+        kind: 'launch-next-block',
+        label: `Start ${nextTodayBlock.durationMinutes}m Block`,
+        blockId: nextTodayBlock.id,
+        lessonId: nextTodayBlock.lessonId,
+      },
+      secondaryAction:
+        leftPaneTab === 'plan'
+          ? { kind: 'open-lesson-tab', label: 'Open Lesson' }
+          : { kind: 'open-plan', label: 'Edit Plan' },
+      highlightTarget: 'guide-bar',
+      journey,
+    };
+  }
+
   // 5. No active task loaded yet (or active task is done and another task remains)
   const nextUnfinished = findNextUnfinishedTask(activeLesson, completedTaskSet, null);
   if (nextUnfinished) {
     const stepNum = activeLesson.miniTasks.findIndex((t) => t.id === nextUnfinished.id) + 1;
     if (isFreshBeginner && stepNum === 1) {
+      if (leftPaneTab === 'plan' && !isPlanConfigured) {
+        return {
+          id: `welcome:plan-setup`,
+          tone: 'welcome',
+          stageLabel: `Start Here · Set Your Pace`,
+          headline: `Pick Fast-Track or Custom below — or jump straight into Lesson 1.`,
+          detail: `Your plan schedules all ${totalLessons} lessons with timed focus blocks and spaced reviews, or you can test Step 1 right away.`,
+          primaryAction: {
+            kind: 'load-task',
+            label: 'Try Step 1 First',
+            taskId: nextUnfinished.id,
+            lessonId: activeLesson.id,
+          },
+          highlightTarget: 'plan-tab',
+          journey,
+        };
+      }
+
       return {
         id: `welcome:l1:t1`,
         tone: 'welcome',
         stageLabel: `Lesson 1 · Start Here`,
-        headline: `Welcome! Let's run your first Rust program together — start by loading Step 1.`,
-        detail: `Click Load Step 1 to put starter code in the editor, then run it with real rustc. No setup needed.`,
+        headline: `Welcome! Load Step 1 to run your first Rust program — or set a daily study pace.`,
+        detail: `Start coding right away with real rustc, or pick a 1-click study schedule to guide every session.`,
         primaryAction: {
           kind: 'load-task',
           label: 'Load Step 1',
           taskId: nextUnfinished.id,
           lessonId: activeLesson.id,
         },
+        secondaryAction: !isPlanConfigured
+          ? { kind: 'open-plan', label: 'Set Study Pace' }
+          : undefined,
         highlightTarget: 'lesson-pane',
         journey,
       };

@@ -49,17 +49,17 @@ export function ScheduleModeBanner({
           <CalendarClock className="w-5 h-5 text-[#E05A2B] shrink-0 mt-0.5" aria-hidden="true" />
         </div>
 
-        <div className="grid grid-cols-1 @[540px]:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 @[640px]:grid-cols-2 gap-3">
           {/* Option 1: Fast-Track Autopilot Preset */}
-          <div className="p-3.5 rounded-md bg-[#16181E] border border-[#E05A2B]/40 flex flex-col justify-between gap-3">
+          <div className="p-3.5 rounded-md bg-[#16181E] border border-[#E05A2B]/40 flex flex-col justify-between gap-3 min-w-0">
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-semibold text-white flex items-center gap-1.5">
                   <Zap className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
                   <span>Option 1: Fast-Track Autopilot</span>
                 </span>
-                <span className="px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider bg-[#E05A2B]/20 text-[#F38C63] border border-[#E05A2B]/35 rounded">
-                  1-Click Preset
+                <span className="text-[11px] font-mono text-[#E8916E] whitespace-nowrap">
+                  1-click preset
                 </span>
               </div>
               <p className="text-[11.5px] leading-relaxed text-[#B4BAC6]">
@@ -85,20 +85,20 @@ export function ScheduleModeBanner({
               className="tactile-primary w-full px-3 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center justify-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#F38C63]"
             >
               <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Start Fast-Track Autopilot (120m/day)</span>
+              <span>Start Fast-Track (120m/day)</span>
             </button>
           </div>
 
           {/* Option 2: Custom Study Schedule */}
-          <div className="p-3.5 rounded-md bg-[#16181E] border border-[#2D3342] flex flex-col justify-between gap-3">
+          <div className="p-3.5 rounded-md bg-[#16181E] border border-[#2D3342] flex flex-col justify-between gap-3 min-w-0">
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-semibold text-white flex items-center gap-1.5">
                   <CalendarClock className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" aria-hidden="true" />
                   <span>Option 2: Custom Schedule</span>
                 </span>
-                <span className="px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wider bg-[#222630] text-[#D1D5DB] border border-[#343A48] rounded">
-                  Your Pace
+                <span className="text-[11px] font-mono text-[#9BA3B0] whitespace-nowrap">
+                  Your pace
                 </span>
               </div>
               <p className="text-[11.5px] leading-relaxed text-[#B4BAC6]">

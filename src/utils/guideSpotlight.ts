@@ -42,8 +42,8 @@ export function pingGuideTarget(target: GuideHighlightTarget, durationMs = 1600)
 }
 
 /**
- * Switches the left pane to the unified Guided Path and smoothly scrolls/focuses
- * the embedded Guide conversation composer so there is never a separate 4th panel.
+ * Opens the pinned Proactive Guide inline coach drawer wherever the learner
+ * currently is (Plan, Lesson, Roadmap, or Reference) and focuses its composer.
  */
 export function focusUnifiedGuideComposer(): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -55,10 +55,10 @@ export function focusUnifiedGuideComposer(): void {
         | HTMLInputElement
         | null;
       if (input) {
-        input.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+        input.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
         input.focus();
       }
-      pingGuideTarget('mentor-btn', 1600);
-    }, 40);
+      pingGuideTarget('guide-bar', 1400);
+    }, 50);
   });
 }

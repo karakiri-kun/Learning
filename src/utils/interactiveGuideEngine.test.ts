@@ -68,14 +68,52 @@ function baseInput(overrides: Partial<LiveGuideInput> = {}): LiveGuideInput {
   };
 }
 
-test('welcomes brand-new learner on Lesson 1 and directs them to Load Step 1', () => {
+test('welcomes brand-new learner on Lesson 1 and directs them to Load Step 1 with Set Study Pace option', () => {
   const dir = computeLiveGuideDirective(baseInput());
   assert.equal(dir.tone, 'welcome');
   assert.equal(dir.primaryAction.kind, 'load-task');
   assert.equal(dir.primaryAction.taskId, lesson1.miniTasks[0].id);
   assert.match(dir.primaryAction.label, /Load Step 1/);
+  assert.equal(dir.secondaryAction?.kind, 'open-plan');
   assert.equal(dir.journey[0].status, 'active');
   assert.equal(dir.journey[1].status, 'upcoming');
+});
+
+test('coaches brand-new learner calmly during Study Plan setup and proactively launches Today block once configured', () => {
+  const planSetupDir = computeLiveGuideDirective(
+    baseInput({
+      leftPaneTab: 'plan',
+      isPlanConfigured: false,
+    })
+  );
+  assert.equal(planSetupDir.tone, 'welcome');
+  assert.equal(planSetupDir.primaryAction.kind, 'load-task');
+  assert.match(planSetupDir.primaryAction.label, /Try Step 1 First/);
+
+  const activePlanDir = computeLiveGuideDirective(
+    baseInput({
+      leftPaneTab: 'courses',
+      isPlanConfigured: true,
+      timerPhase: 'idle',
+      todayCompletedBlocks: 0,
+      todayTotalBlocks: 4,
+      nextTodayBlock: {
+        id: 'blk-1',
+        date: '2026-12-03',
+        startTime: '09:00',
+        durationMinutes: 30,
+        lessonId: 1,
+        kind: 'lesson-tasks',
+        title: 'Lesson 1 Guided Steps',
+        subtitle: 'Warm-up & booleans',
+        status: 'scheduled',
+      },
+    })
+  );
+  assert.equal(activePlanDir.tone, 'action');
+  assert.equal(activePlanDir.primaryAction.kind, 'launch-next-block');
+  assert.match(activePlanDir.primaryAction.label, /Start 30m Block/);
+  assert.match(activePlanDir.stageLabel, /Block 1 of 4/);
 });
 
 test('guides learner to run rustc right after loading Step 1 starter', () => {

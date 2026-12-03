@@ -9,6 +9,7 @@ import {
   Send,
   Square,
   Trash2,
+  X,
 } from 'lucide-react';
 import { useMentorDrawerState, useMentorStream } from '../../context/WorkbenchContext';
 import type { LessonSpec, MiniTask } from '../../types/workbench';
@@ -18,6 +19,8 @@ import { InlineFormattedText } from '../InlineFormattedText';
 interface UnifiedGuideChatSectionProps {
   lesson: LessonSpec;
   activeStep: MiniTask | null;
+  compact?: boolean;
+  onClose?: () => void;
 }
 
 /**
@@ -28,6 +31,8 @@ interface UnifiedGuideChatSectionProps {
 export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
   lesson,
   activeStep,
+  compact = false,
+  onClose,
 }: UnifiedGuideChatSectionProps) {
   const {
     snapshot,
@@ -80,10 +85,14 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
       aria-label="Talk with Your Rust Guide"
       data-testid="unified-guide-chat-section"
       data-guide-target="mentor-btn"
-      className="rounded-md bg-[#181B22] border border-[#2C3140] overflow-hidden"
+      className={
+        compact
+          ? 'bg-[#14171E] overflow-hidden'
+          : 'rounded-md bg-[#181B22] border border-[#2C3140] overflow-hidden'
+      }
     >
       {/* Header */}
-      <div className="px-3.5 py-2.5 bg-[#1B1F28] border-b border-[#272C38] flex items-center justify-between gap-2">
+      <div className="px-3.5 py-2 bg-[#171A22] border-b border-[#252A36] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <MessageSquare className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
           <div className="min-w-0">
@@ -92,21 +101,34 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
             </h2>
           </div>
         </div>
-        {messages.length > 0 && (
-          <button
-            type="button"
-            onClick={onClearHistory}
-            aria-label="Clear guide conversation"
-            title="Clear conversation history"
-            className="px-2 py-1 text-[11px] text-[#9CA3AF] hover:text-white hover:bg-[#252A36] rounded-[4px] inline-flex items-center gap-1 transition-colors"
-          >
-            <Trash2 className="w-3 h-3" aria-hidden="true" />
-            <span>Clear</span>
-          </button>
-        )}
+        <div className="flex items-center gap-1 shrink-0">
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearHistory}
+              aria-label="Clear guide conversation"
+              title="Clear conversation history"
+              className="px-2 py-1 text-[11px] text-[#9CA3AF] hover:text-white hover:bg-[#252A36] rounded-[4px] inline-flex items-center gap-1 transition-colors"
+            >
+              <Trash2 className="w-3 h-3" aria-hidden="true" />
+              <span>Clear</span>
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close Guide chat"
+              title="Minimize Guide chat"
+              className="p-1 text-[#9CA3AF] hover:text-white hover:bg-[#252A36] rounded-[4px] transition-colors"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="p-3.5 space-y-3">
+      <div className={compact ? 'p-3 space-y-2.5' : 'p-3.5 space-y-3'}>
         {/* Proactive Mastery Signal Nudge */}
         {nudge && messages.length === 0 && (
           <div className="p-2.5 rounded-[4px] bg-[#1D202A] border border-[#303646] flex items-center justify-between gap-2.5">

@@ -256,8 +256,9 @@ async function main() {
         }
         return null;
       };
-      // Switch to Mastery -> Drill Lab -> click Check My Code & Give Feedback
-      const masteryTab = document.querySelector('[data-testid="left-tab-mastery"]');
+      // Switch to Roadmap -> Mastery Checks -> Drill Lab -> click Check My Code & Give Feedback
+      document.querySelector('[data-testid="workspace-tab-roadmap"]')?.click();
+      const masteryTab = await waitFor(() => document.querySelector('[data-testid="left-tab-mastery"]'));
       masteryTab?.click();
       const drillsSubTab = await waitFor(() =>
         Array.from(document.querySelectorAll('button, [role="tab"]')).find((el) =>
@@ -292,7 +293,8 @@ async function main() {
         }
         return null;
       };
-      const lessonTab = document.querySelector('[data-testid="left-tab-lesson"]');
+      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
+      const lessonTab = await waitFor(() => document.querySelector('[data-testid="left-tab-lesson"]'));
       lessonTab?.click();
       const practiceFreshBtn = await waitFor(() =>
         document.querySelector('[data-testid="load-task-l1-t3"]')
@@ -328,12 +330,14 @@ async function main() {
         }
         return null;
       };
-      const lessonTab = document.querySelector('[data-testid="left-tab-lesson"]');
+      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
+      const lessonTab = await waitFor(() => document.querySelector('[data-testid="left-tab-lesson"]'));
       lessonTab?.click();
       const gateCard = await waitFor(() => document.querySelector('[data-testid="lesson-mastery-gate"]'));
       const lockedNextBtn = document.querySelector('[data-testid="next-lesson-locked-cta"]');
 
-      const lessonsTab = document.querySelector('[data-testid="left-tab-courses"]');
+      document.querySelector('[data-testid="workspace-tab-roadmap"]')?.click();
+      const lessonsTab = await waitFor(() => document.querySelector('[data-testid="left-tab-courses"]'));
       lessonsTab?.click();
       const card2 = await waitFor(() => document.querySelector('[data-testid="course-card-2"]'));
       const card9 = document.querySelector('[data-testid="course-card-9"]');
@@ -420,13 +424,15 @@ async function main() {
         }
         return null;
       };
-      const quirksTab = document.querySelector('[data-testid="left-tab-quirk"]');
+      document.querySelector('[data-testid="workspace-tab-reference"]')?.click();
+      const quirksTab = await waitFor(() => document.querySelector('[data-testid="left-tab-quirk"]'));
       quirksTab?.click();
       const hasIeeeQuirks = Boolean(await waitFor(() =>
         /0\\.1\\s*\\+\\s*0\\.2|IEEE 754-2019|binary/i.test(document.body.textContent || '')
       ));
 
-      const masteryTab = document.querySelector('[data-testid="left-tab-mastery"]');
+      document.querySelector('[data-testid="workspace-tab-roadmap"]')?.click();
+      const masteryTab = await waitFor(() => document.querySelector('[data-testid="left-tab-mastery"]'));
       masteryTab?.click();
       const campSubTab = await waitFor(() =>
         Array.from(document.querySelectorAll('button, [role="tab"]')).find((el) =>
@@ -494,7 +500,8 @@ async function main() {
       const hasRetractionNotice = Boolean(document.querySelector('[data-testid="curriculum-retraction-notice"]'));
 
       // Check Mastery tab still shows preserved 83% (15/18) and 90% best sprint
-      const masteryTab = document.querySelector('[data-testid="left-tab-mastery"]');
+      document.querySelector('[data-testid="workspace-tab-roadmap"]')?.click();
+      const masteryTab = await waitFor(() => document.querySelector('[data-testid="left-tab-mastery"]'));
       masteryTab?.click();
       const sawPreservedMetrics = Boolean(await waitFor(() => {
         const text = document.body.textContent || '';
@@ -544,17 +551,30 @@ async function main() {
       // First visit must be calm: 0 unread notifications before user opts into a plan
       const initialUnreadBadge = document.querySelector('[data-testid="notification-unread-count"]');
       const initialCalmNoUnread = !initialUnreadBadge;
-      const hasTopBarStudyDock = Boolean(document.querySelector('[data-testid="topbar-study-dock"]'));
 
-      const tablist = document.querySelector('[aria-label="Left pane tabs"]');
+      // Verify Pinned Proactive Session Conductor is visible & TopBar has no dead corner Guide / duplicate Plan dock
+      const hasProactiveConductor = Boolean(document.querySelector('[data-testid="proactive-session-conductor"]'));
+      const noDeadCornerGuideBtn = !document.querySelector('[data-testid="topbar-guide-mentor-btn"]');
+      const noDuplicateTopBarPlanDock = !document.querySelector('[data-testid="topbar-study-dock"]');
+
+      const tablist = document.querySelector('[aria-label="Workspace views"]');
       const tabBarHasNoHorizontalOverflow = Boolean(
         tablist && tablist.scrollWidth <= tablist.clientWidth + 1
       );
-      const planIsFirstTab =
-        tablist?.firstElementChild?.getAttribute('data-testid') === 'left-tab-plan';
+      const todayIsFirstTab =
+        tablist?.firstElementChild?.getAttribute('data-testid') === 'workspace-tab-today';
 
+      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
       const planTab = await waitFor(() => document.querySelector('[data-testid="left-tab-plan"]'));
       planTab?.click();
+
+      // Inline Guide chat drawer must expand right inside the Conductor without leaving Study Plan
+      const askGuideBtn = await waitFor(() => document.querySelector('[data-testid="conductor-ask-guide-btn"]'));
+      askGuideBtn?.click();
+      const inlineGuideOpenedOnPlan = Boolean(
+        await waitFor(() => document.querySelector('[data-testid="conductor-inline-chat"]'))
+      );
+      askGuideBtn?.click();
 
       // Onboarding card with 1-click Maximum Mastery Autopilot must render on first visit
       const onboardingCard = await waitFor(() => document.querySelector('[data-testid="planner-onboarding-card"]'));
@@ -590,7 +610,9 @@ async function main() {
       const titleHasCountdown = Boolean(await waitFor(() => /^\\[\\d{2}:\\d{2}/.test(document.title), 3000));
 
       // Verify Calendar subtab, Google Calendar sync card, & .ics/.md/.json export buttons
-      document.querySelector('[data-testid="left-tab-plan"]')?.click();
+      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
+      const planTabAgain = await waitFor(() => document.querySelector('[data-testid="left-tab-plan"]'));
+      planTabAgain?.click();
       const calSubTab = await waitFor(() => document.querySelector('[data-testid="planner-subtab-calendar"]'));
       calSubTab?.click();
       const hasCalendarGrid = Boolean(await waitFor(() => document.querySelector('[data-testid="planner-calendar-grid"]')));
@@ -600,8 +622,8 @@ async function main() {
         document.querySelector('[data-testid="export-json-btn"]')
       );
 
-      // Verify Strict Lock-In blocks off-plan tab switch and Escape dismisses cleanly
-      document.querySelector('[data-testid="left-tab-quirk"]')?.click();
+      // Verify Strict Lock-In blocks off-plan tab switch to Reference/Quirks and Escape dismisses cleanly
+      document.querySelector('[data-testid="workspace-tab-reference"]')?.click();
       const lockInModalShown = Boolean(await waitFor(() => document.querySelector('[data-testid="strict-lockin-modal"]')));
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       const lockInDismissedByEsc = Boolean(await waitFor(() => !document.querySelector('[data-testid="strict-lockin-modal"]')));
@@ -614,7 +636,9 @@ async function main() {
       document.querySelector('[data-testid="notification-center-btn"]')?.click();
 
       // Complete focus block & confirm topbar timer clears
-      document.querySelector('[data-testid="left-tab-plan"]')?.click();
+      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
+      const planTabFinal = await waitFor(() => document.querySelector('[data-testid="left-tab-plan"]'));
+      planTabFinal?.click();
       const todaySubTab = await waitFor(() => document.querySelector('[data-testid="planner-subtab-today"]'));
       todaySubTab?.click();
       const completeBtn = await waitFor(() => document.querySelector('[data-testid="complete-focus-block-btn"]'));
@@ -623,9 +647,12 @@ async function main() {
 
       return {
         initialCalmNoUnread,
-        hasTopBarStudyDock,
+        hasProactiveConductor,
+        noDeadCornerGuideBtn,
+        noDuplicateTopBarPlanDock,
+        inlineGuideOpenedOnPlan,
         tabBarHasNoHorizontalOverflow,
-        planIsFirstTab,
+        todayIsFirstTab,
         unscheduledNotTruncated,
         hadCalmOnboarding,
         hasProjectedFinish: /\\d{4}-\\d{2}-\\d{2}/.test(projectedFinish),
@@ -643,9 +670,12 @@ async function main() {
       };
     }`);
     assert.equal(plannerCheck.initialCalmNoUnread, true, 'Expected calm first visit with 0 unread notifications before opt-in');
-    assert.equal(plannerCheck.hasTopBarStudyDock, true, 'Expected TopBar Study Mission Command Dock to render');
-    assert.equal(plannerCheck.tabBarHasNoHorizontalOverflow, true, 'Expected left pane 5-column tab bar to have 0 horizontal scroll overflow');
-    assert.equal(plannerCheck.planIsFirstTab, true, 'Expected Plan to be the primary first tab in the left pane navigation');
+    assert.equal(plannerCheck.hasProactiveConductor, true, 'Expected pinned ProactiveSessionConductor to render at top of left rail');
+    assert.equal(plannerCheck.noDeadCornerGuideBtn, true, 'Expected corner Guide button to be removed from TopBar');
+    assert.equal(plannerCheck.noDuplicateTopBarPlanDock, true, 'Expected duplicate TopBar Study Plan button to be removed');
+    assert.equal(plannerCheck.inlineGuideOpenedOnPlan, true, 'Expected inline Ask Guide drawer to open right inside Conductor on Study Plan');
+    assert.equal(plannerCheck.tabBarHasNoHorizontalOverflow, true, 'Expected 3-column workspace switcher to have 0 horizontal overflow');
+    assert.equal(plannerCheck.todayIsFirstTab, true, 'Expected Today to be the primary first workspace view');
     assert.equal(plannerCheck.unscheduledNotTruncated, true, 'Expected Projected Finish metric not to truncate with ellipsis');
     assert.equal(plannerCheck.hadCalmOnboarding, true, 'Expected calm onboarding card with 1-click Autopilot opt-in');
     assert.equal(plannerCheck.hasProjectedFinish, true, 'Expected 1-click Autopilot to compute projected YYYY-MM-DD finish date');

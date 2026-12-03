@@ -1,35 +1,24 @@
 import { memo, useEffect, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
-  BookOpenCheck,
   Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Circle,
-  Compass,
-  Crosshair,
-  Loader2,
   Lock,
-  Play,
-  Sparkles,
-  Wrench,
 } from 'lucide-react';
 import { useActiveGuideState, useHasWorkbenchStore } from '../../context/activeGuideSlice';
 import {
   buildTaskConceptualNudge,
   type NextBestAction,
 } from '../../utils/learningCompass';
-import { pingGuideTarget } from '../../utils/guideSpotlight';
-import type { GuideTone } from '../../utils/interactiveGuideEngine';
 import type {
   LessonMasteryGateStatus,
   LessonSpec,
   MasteryStats,
   MiniTask,
 } from '../../types/workbench';
-import { UnifiedGuideChatSection } from '../guide/UnifiedGuideChatSection';
 import { GuidedConceptBriefing } from './GuidedConceptBriefing';
 import { LessonMasteryGateCard } from './LessonMasteryGateCard';
 
@@ -59,26 +48,6 @@ interface LessonGuideTabProps {
   onNextLesson: () => void;
 }
 
-function getToneIcon(tone: GuideTone) {
-  switch (tone) {
-    case 'running':
-      return <Loader2 className="w-4 h-4 text-[#E05A2B] animate-spin shrink-0" aria-hidden="true" />;
-    case 'compiler-error':
-      return <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />;
-    case 'check-fix':
-      return <Wrench className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />;
-    case 'celebrate':
-    case 'complete':
-      return <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />;
-    case 'mastery':
-      return <BookOpenCheck className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />;
-    case 'welcome':
-      return <Sparkles className="w-4 h-4 text-[#E05A2B] shrink-0" aria-hidden="true" />;
-    default:
-      return <Compass className="w-4 h-4 text-[#E05A2B] shrink-0" aria-hidden="true" />;
-  }
-}
-
 export const LessonGuideTab = memo(function LessonGuideTab({
   lesson,
   gateStatus,
@@ -105,8 +74,6 @@ export const LessonGuideTab = memo(function LessonGuideTab({
   const hasStore = useHasWorkbenchStore();
   const guideState = hasStore ? useActiveGuideState() : null;
   const directive = guideState?.directive ?? null;
-  const isRunningRust = guideState?.isRunningRust ?? false;
-  const executeAction = guideState?.executeAction;
 
   const firstPendingTask =
     lesson.miniTasks.find(
@@ -118,7 +85,6 @@ export const LessonGuideTab = memo(function LessonGuideTab({
   );
   const [hintStageByTaskId, setHintStageByTaskId] = useState<Record<string, 0 | 1 | 2>>({});
 
-  // Automatically follow whichever step is loaded in the editor or becomes next pending
   useEffect(() => {
     if (activeTaskId && lesson.miniTasks.some((t) => t.id === activeTaskId)) {
       setSelectedStepId(activeTaskId);
@@ -158,7 +124,6 @@ export const LessonGuideTab = memo(function LessonGuideTab({
   const focusedHintStage = hintStageByTaskId[focusedTask.id] ?? 0;
   const focusedAttempts = taskAttemptsById[focusedTask.id] ?? 0;
   const focusedConceptualNudge = buildTaskConceptualNudge(focusedTask, lesson);
-  const isRunAction = directive?.primaryAction.kind === 'run-code';
 
   return (
     <div className="space-y-4">
@@ -175,7 +140,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                   isDone
                     ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
                     : isActive
-                      ? 'bg-[#262120] border-[#E05A2B]/65 text-white font-semibold'
+                      ? 'bg-[#22252E] border-[#3A4152] text-white font-semibold'
                       : 'bg-[#15171D] border-[#262A34] text-[#7D8594]'
                 }`}
               >
@@ -185,7 +150,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                     <Check className="w-2.5 h-2.5 shrink-0 text-emerald-400" aria-hidden="true" />
                   )}
                 </div>
-                <span className="text-[10px] opacity-85 truncate">
+                <span className="text-[10px] opacity-85 truncate tabular-nums">
                   {stage.detail || (isDone ? 'Done' : isActive ? 'Now' : 'Locked')}
                 </span>
               </li>
@@ -194,7 +159,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
         </ol>
       )}
 
-      {/* 2. Conversational Concept Briefing & Interactive Syntax Decoder (Compact by default) */}
+      {/* 2. Compact Concept Briefing & Syntax Decoder */}
       <GuidedConceptBriefing
         lesson={lesson}
         defaultCollapsed={true}
@@ -204,7 +169,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
         onOpenFullGlossary={onOpenFullGlossary}
       />
 
-      {/* 3. Unified Step-by-Step Guided Practice Stage (Focused on One Active Step at a Time) */}
+      {/* 3. Guided Practice Steps (Calm secondary surfaces; Conductor owns the single orange CTA) */}
       <section aria-labelledby="mini-tasks-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 id="mini-tasks-heading" className="text-xs font-semibold text-[#ECEEF2]">
@@ -222,7 +187,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           </span>
         </div>
 
-        {/* 3-Step Compact Selector Rail */}
+        {/* 3-Step Selector Rail */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {lesson.miniTasks.map((task) => {
             const isStale = staleTaskIds.includes(task.id);
@@ -239,7 +204,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                 onClick={() => setSelectedStepId(task.id)}
                 className={`p-2.5 rounded-md border cursor-pointer transition-colors flex flex-col justify-between gap-2 ${
                   isSelected
-                    ? 'bg-[#1D212B] border-[#E05A2B]/80'
+                    ? 'bg-[#1D212B] border-[#434B5E]'
                     : isStale
                       ? 'bg-[#1D1914] border-amber-500/50 hover:border-amber-400'
                       : isDone
@@ -267,7 +232,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                     {task.title}
                   </div>
                   {isLoaded && (
-                    <div className="text-[10.5px] font-mono text-[#F38C63]">● In editor</div>
+                    <div className="text-[10.5px] font-mono text-[#E8916E]">In editor</div>
                   )}
                 </div>
 
@@ -285,10 +250,8 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                     justLoadedKey === task.id
                       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/45'
                       : isStale
-                        ? 'bg-[#2B2118] hover:bg-[#E05A2B] text-amber-100 hover:text-white border-amber-500/45'
-                        : isSelected && !isDone
-                          ? 'bg-[#E05A2B] hover:bg-[#EB6A3D] text-white border-[#E05A2B]'
-                          : 'bg-[#232732] hover:bg-[#2D3240] text-[#F3F4F6] border-[#343A48]'
+                        ? 'bg-[#2B2118] hover:bg-[#3A2B1D] text-amber-100 border-amber-500/45'
+                        : 'bg-[#232732] hover:bg-[#2D3240] text-[#F3F4F6] border-[#343A48]'
                   }`}
                 >
                   {justLoadedKey === task.id ? (
@@ -305,7 +268,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                             ? 'Practice Fresh'
                             : `Load Step ${task.stepNumber}`}
                       </span>
-                      <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                      <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
                     </>
                   )}
                 </button>
@@ -314,62 +277,42 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           })}
         </div>
 
-        {/* Focused Conversational Step Coaching Bubble from Your Guide */}
+        {/* Focused Step Specification & 2-Stage Progressive Nudge */}
         <div
           key={focusedTask.id}
           data-testid="active-step-guide-bubble"
-          className="p-4 rounded-md bg-[#1B1E27] border border-[#E05A2B]/60 space-y-3"
+          className="p-3.5 rounded-md bg-[#1A1D25] border border-[#2B303E] space-y-2.5"
         >
-          {/* Guide Persona Header */}
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-[#2A201D] border border-[#E05A2B]/50 shrink-0">
-                {getToneIcon(directive?.tone ?? 'action')}
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#1B1E27]"
-                />
-              </span>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs font-semibold text-[#F3F4F6]">Your Guide</span>
-                  <span aria-hidden="true" className="text-[#4B5263]">
-                    ·
-                  </span>
-                  <span className="text-[11px] font-mono text-[#F38C63]">
-                    Step {focusedTask.stepNumber} of {lesson.miniTasks.length} ({focusedTask.level})
-                  </span>
-                  {focusedIsLoaded && (
-                    <span className="text-[10.5px] font-mono text-emerald-400">
-                      · Loaded in Editor
-                    </span>
-                  )}
-                  {focusedIsDone && (
-                    <span className="text-[10.5px] font-mono text-emerald-400">
-                      · Verified with rustc
-                    </span>
-                  )}
-                </div>
-                <h3 className="text-sm font-semibold text-[#F5F7FA] mt-0.5">
-                  {focusedTask.title}
-                </h3>
+          <div className="flex items-start justify-between gap-2 min-w-0">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap text-[11px] font-mono">
+                <span className="text-[#E8916E]">
+                  Step {focusedTask.stepNumber} of {lesson.miniTasks.length} ({focusedTask.level})
+                </span>
+                {focusedIsLoaded && (
+                  <span className="text-emerald-400">· Loaded in Editor</span>
+                )}
+                {focusedIsDone && (
+                  <span className="text-emerald-400">· Verified with rustc</span>
+                )}
               </div>
+              <h3 className="text-sm font-semibold text-[#F5F7FA] mt-0.5">
+                {focusedTask.title}
+              </h3>
             </div>
 
-            {directive && (
+            {!focusedIsLoaded && (
               <button
                 type="button"
-                onClick={() => pingGuideTarget(directive.highlightTarget, 1800)}
-                title="Highlight where to look or click next"
-                className="px-2 py-1 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#232733] hover:bg-[#2C3140] border border-[#323847] rounded-[4px] inline-flex items-center gap-1 shrink-0 transition-colors"
+                onClick={() => onLoadTaskClick(focusedTask)}
+                className="px-2.5 py-1 text-xs font-medium text-[#ECEEF2] hover:text-white bg-[#232733] hover:bg-[#2D3242] border border-[#343B4B] rounded-[4px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
               >
-                <Crosshair className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
-                <span>Show me where</span>
+                <span>Load into Editor</span>
+                <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
               </button>
             )}
           </div>
 
-          {/* Direct Conversational Instructions for This Step */}
           <div className="space-y-1.5 text-[13px] leading-relaxed text-[#D4D9E2]">
             <p>{focusedTask.goal}</p>
             <div className="text-xs text-[#9BA3B0]">
@@ -378,69 +321,22 @@ export const LessonGuideTab = memo(function LessonGuideTab({
             </div>
           </div>
 
-          {/* Live Reactive Coaching Callout (What to do right now) */}
-          {directive && executeAction && (
-            <div className="p-3 rounded-[4px] bg-[#14171F] border border-[#2B3140] space-y-2">
-              <div className="space-y-0.5">
-                <p className="text-xs font-semibold text-[#F5F7FA] leading-snug">
-                  {directive.headline}
-                </p>
-                <p className="text-[11.5px] text-[#AEB6C4] leading-snug">{directive.detail}</p>
-              </div>
+          <div className="pt-1 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => toggleNudge(focusedTask.id)}
+              aria-expanded={focusedHintStage > 0}
+              className="text-xs text-[#AEB6C4] hover:text-white transition-colors inline-flex items-center gap-1 py-0.5 rounded"
+            >
+              <span>{focusedHintStage > 0 ? 'Hide Nudge' : 'Need a Nudge?'}</span>
+              {focusedHintStage > 0 ? (
+                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={isRunningRust}
-                    onClick={() => {
-                      executeAction(directive.primaryAction);
-                      pingGuideTarget(directive.highlightTarget, 1400);
-                    }}
-                    className="px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-60 rounded-[4px] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-                  >
-                    {isRunAction ? (
-                      isRunningRust ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
-                      )
-                    ) : (
-                      <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{directive.primaryAction.label}</span>
-                  </button>
-
-                  {!focusedIsLoaded && (
-                    <button
-                      type="button"
-                      onClick={() => onLoadTaskClick(focusedTask)}
-                      className="px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] hover:text-white bg-[#232733] hover:bg-[#2D3242] border border-[#343B4B] rounded-[4px] inline-flex items-center gap-1 transition-colors"
-                    >
-                      <span>Load Step {focusedTask.stepNumber} into Editor</span>
-                      <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => toggleNudge(focusedTask.id)}
-                  aria-expanded={focusedHintStage > 0}
-                  className="text-xs text-[#AEB6C4] hover:text-white transition-colors inline-flex items-center gap-1 px-1.5 py-1 rounded"
-                >
-                  <span>{focusedHintStage > 0 ? 'Hide Nudge' : 'Need a Nudge?'}</span>
-                  {focusedHintStage > 0 ? (
-                    <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Progressive 2-Stage Hint inside the Guide Bubble */}
           {focusedHintStage >= 1 && (
             <div className="p-3 rounded-[4px] bg-[#14171F] border border-[#2B3140] space-y-2 text-xs leading-relaxed text-[#D0D5DF]">
               <div>
@@ -488,10 +384,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
         </div>
       </section>
 
-      {/* 4. Unified Conversational Guide Q&A Thread & Always-Present Prompt Composer */}
-      {hasStore && <UnifiedGuideChatSection lesson={lesson} activeStep={focusedTask} />}
-
-      {/* 5. Mandatory Mastery Gate Milestone */}
+      {/* 4. Mandatory Mastery Gate Milestone */}
       {gateStatus && (
         <LessonMasteryGateCard
           lesson={lesson}

@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronUp,
   Cpu,
-  Sparkles,
 } from 'lucide-react';
 import type { LessonSpec } from '../../types/workbench';
 
@@ -52,21 +51,17 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
           onClick={() => setIsCollapsed((prev) => !prev)}
           className="flex items-center gap-2 min-w-0 text-left focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded"
         >
-          <span className="relative flex items-center justify-center w-6 h-6 rounded-full bg-[#2A201D] border border-[#E05A2B]/50 shrink-0">
-            <Sparkles className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-            <span
-              aria-hidden="true"
-              className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#1B1F28]"
-            />
+          <span className="flex items-center justify-center w-6 h-6 rounded-[4px] bg-[#232732] border border-[#323847] shrink-0">
+            <BookOpen className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold text-[#F3F4F6]">Your Guide</span>
+              <span className="text-xs font-semibold text-[#F3F4F6]">Concept Briefing</span>
               <span aria-hidden="true" className="text-[#4B5263]">
                 ·
               </span>
-              <span className="text-[11px] font-mono text-[#F38C63]">
-                Concept Briefing &amp; Syntax Decoder
+              <span className="text-[11px] font-mono text-[#9BA3B0]">
+                Syntax Decoder
               </span>
             </div>
             {isCollapsed && (

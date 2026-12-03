@@ -21,6 +21,8 @@ export type GuideActionKind =
   | 'next-lesson'
   | 'open-lesson-tab'
   | 'open-plan'
+  | 'start-autopilot'
+  | 'launch-next-block'
   | 'open-mentor'
   | 'focus-editor';
 
@@ -29,6 +31,7 @@ export interface GuideAction {
   label: string;
   taskId?: string;
   lessonId?: number;
+  blockId?: string;
   errorCode?: string;
 }
 

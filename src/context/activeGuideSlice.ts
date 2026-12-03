@@ -9,11 +9,30 @@ import {
   type LiveGuideDirective,
 } from '../utils/interactiveGuideEngine';
 import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
+import type { EnforcementMode, ScheduledStudyBlock } from '../types/workbench';
 import {
   WorkbenchStoreContext,
   useRequiredSlice,
   type WorkbenchRootState,
 } from './workbenchSlices';
+
+export interface ActiveGuidePlanSummary {
+  isConfigured: boolean;
+  dailyMinutes: number;
+  todayFocusedMinutes: number;
+  todayCompletedBlocks: number;
+  todayTotalBlocks: number;
+  nextTodayBlock: ScheduledStudyBlock | null;
+  timerPhase: 'idle' | 'focus' | 'break';
+  timerRemainingSeconds: number;
+  timerIsRunning: boolean;
+  activeBlockTitle: string | null;
+  enforcementMode: EnforcementMode;
+  onPauseTimer: () => void;
+  onResumeTimer: () => void;
+  onLaunchNextBlock: () => void;
+  onOpenPlanTab: () => void;
+}
 
 const selectActiveGuideRawState = (s: WorkbenchRootState) => ({
   activeLesson: s.progress.activeLesson,
@@ -33,6 +52,19 @@ const selectActiveGuideRawState = (s: WorkbenchRootState) => ({
   currentCode: s.progress.currentCode,
   leftPaneTab: s.nav.leftPaneTab,
   isPlanConfigured: s.planner.state.isConfigured,
+  planDailyMinutes: s.planner.state.config.dailyMinutes,
+  planEnforcementMode: s.planner.state.config.enforcementMode,
+  todayFocusedMinutes: s.planner.metrics.todayFocusedMinutes,
+  todayCompletedBlocks: s.planner.metrics.todayCompletedCount,
+  todayTotalBlocks: s.planner.blocks.filter((b) => b.date === s.planner.metrics.todayKey).length,
+  nextTodayBlock:
+    s.planner.blocks.find(
+      (b) => b.date === s.planner.metrics.todayKey && b.status !== 'completed'
+    ) ?? null,
+  timerPhase: s.planner.state.timer.phase,
+  timerRemainingSeconds: s.planner.state.timer.remainingSeconds,
+  timerIsRunning: s.planner.state.timer.isRunning,
+  activeBlockTitle: s.planner.state.timer.activeBlockTitle,
   isMentorOpen: s.isMentorOpen,
   isDesktop: s.layout.isDesktop,
   setMobilePane: s.nav.setMobilePane,
@@ -48,6 +80,10 @@ const selectActiveGuideRawState = (s: WorkbenchRootState) => ({
   onNextLesson: s.nav.handleNextLesson,
   onLeftPaneTabChange: s.handleGuardedLeftPaneTabChange,
   onOpenPlanTab: s.handleOpenPlanTab,
+  onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
+  onLaunchPlannedBlock: s.handleLaunchPlannedBlock,
+  onPauseTimer: s.planner.pauseTimer,
+  onResumeTimer: s.planner.resumeTimer,
   onToggleMentor: s.handlers.handleToggleMentor,
 });
 
@@ -57,6 +93,8 @@ export function useActiveGuideState(): {
   leftPaneTab: 'lesson' | 'courses' | 'mastery' | 'plan' | 'quirk';
   isDesktop: boolean;
   isRunningRust: boolean;
+  activeLessonId: number;
+  planSummary: ActiveGuidePlanSummary;
   executeAction: (action: GuideAction) => void;
 } {
   const s = useRequiredSlice('useActiveGuideState', selectActiveGuideRawState);
@@ -87,6 +125,10 @@ export function useActiveGuideState(): {
       currentCode: s.currentCode,
       leftPaneTab: s.leftPaneTab,
       isPlanConfigured: s.isPlanConfigured,
+      nextTodayBlock: s.nextTodayBlock,
+      timerPhase: s.timerPhase,
+      todayCompletedBlocks: s.todayCompletedBlocks,
+      todayTotalBlocks: s.todayTotalBlocks,
     });
   }, [
     s.activeLesson,
@@ -106,6 +148,10 @@ export function useActiveGuideState(): {
     s.currentCode,
     s.leftPaneTab,
     s.isPlanConfigured,
+    s.nextTodayBlock,
+    s.timerPhase,
+    s.todayCompletedBlocks,
+    s.todayTotalBlocks,
   ]);
 
   const executeAction = useCallback(
@@ -117,6 +163,9 @@ export function useActiveGuideState(): {
               ? s.activeLesson.miniTasks.find((t) => t.id === action.taskId)
               : null) ?? s.activeLesson.miniTasks[0];
           if (targetTask) {
+            if (s.leftPaneTab !== 'lesson') {
+              s.onLeftPaneTabChange('lesson');
+            }
             s.onLoadMiniTask(targetTask);
             if (!s.isDesktop) {
               s.setMobilePane('editor');
@@ -182,8 +231,19 @@ export function useActiveGuideState(): {
           s.onOpenPlanTab();
           return;
         }
+        case 'start-autopilot': {
+          s.onApplyMaxVelocityAutopilot();
+          return;
+        }
+        case 'launch-next-block': {
+          if (s.nextTodayBlock) {
+            s.onLaunchPlannedBlock(s.nextTodayBlock);
+          } else {
+            s.onOpenPlanTab();
+          }
+          return;
+        }
         case 'open-mentor': {
-          s.onLeftPaneTabChange('lesson');
           if (!s.isDesktop) {
             s.setMobilePane('lesson');
           }
@@ -207,6 +267,51 @@ export function useActiveGuideState(): {
     [s]
   );
 
+  const onLaunchNextBlock = useCallback(() => {
+    if (s.nextTodayBlock) {
+      s.onLaunchPlannedBlock(s.nextTodayBlock);
+    } else {
+      s.onOpenPlanTab();
+    }
+  }, [s]);
+
+  const planSummary = useMemo<ActiveGuidePlanSummary>(
+    () => ({
+      isConfigured: s.isPlanConfigured,
+      dailyMinutes: s.planDailyMinutes,
+      todayFocusedMinutes: s.todayFocusedMinutes,
+      todayCompletedBlocks: s.todayCompletedBlocks,
+      todayTotalBlocks: s.todayTotalBlocks,
+      nextTodayBlock: s.nextTodayBlock,
+      timerPhase: s.timerPhase,
+      timerRemainingSeconds: s.timerRemainingSeconds,
+      timerIsRunning: s.timerIsRunning,
+      activeBlockTitle: s.activeBlockTitle,
+      enforcementMode: s.planEnforcementMode,
+      onPauseTimer: s.onPauseTimer,
+      onResumeTimer: s.onResumeTimer,
+      onLaunchNextBlock,
+      onOpenPlanTab: s.onOpenPlanTab,
+    }),
+    [
+      onLaunchNextBlock,
+      s.activeBlockTitle,
+      s.isPlanConfigured,
+      s.nextTodayBlock,
+      s.onOpenPlanTab,
+      s.onPauseTimer,
+      s.onResumeTimer,
+      s.planDailyMinutes,
+      s.planEnforcementMode,
+      s.timerIsRunning,
+      s.timerPhase,
+      s.timerRemainingSeconds,
+      s.todayCompletedBlocks,
+      s.todayFocusedMinutes,
+      s.todayTotalBlocks,
+    ]
+  );
+
   const focalPane = useMemo(() => resolveGuideSurfaces(directive).focalPane, [directive]);
 
   return {
@@ -215,6 +320,8 @@ export function useActiveGuideState(): {
     leftPaneTab: s.leftPaneTab,
     isDesktop: s.isDesktop,
     isRunningRust: s.isRunningRust,
+    activeLessonId: s.activeLesson.id,
+    planSummary,
     executeAction,
   };
 }

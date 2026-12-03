@@ -29,7 +29,11 @@ const CurriculumRulesModal = lazy(loadCurriculumRulesModal);
 
 const ConnectedRustEditorPane = memo(function ConnectedRustEditorPane() {
   const editor = useEditorPaneState();
-  return <RustEditorPane {...editor} />;
+  const { directive, leftPaneTab } = useActiveGuideState();
+  const deemphasizeRunCta =
+    leftPaneTab === 'plan' ||
+    (directive.tone === 'welcome' && directive.primaryAction.kind !== 'run-code');
+  return <RustEditorPane {...editor} deemphasizeRunCta={deemphasizeRunCta} />;
 });
 
 const ConnectedRulesModal = memo(function ConnectedRulesModal() {
@@ -78,7 +82,6 @@ function WorkbenchShell() {
     completedLessonsCount,
     pendingUpgradeCount,
     onOpenUpgradeChecklist,
-    isMentorOpen,
     isDesktop,
     mobilePane,
     setMobilePane,
@@ -90,7 +93,6 @@ function WorkbenchShell() {
     activeDragHandle,
     setActiveDragHandle,
     desktopGridLayout,
-    handleToggleMentor,
     handleOpenRulesModal,
   } = useShellState();
   const { focalPane } = useActiveGuideState();
@@ -116,8 +118,6 @@ function WorkbenchShell() {
         completedCount={completedLessonsCount}
         pendingUpgradeCount={pendingUpgradeCount}
         onOpenUpgradeChecklist={onOpenUpgradeChecklist}
-        isMentorOpen={isMentorOpen}
-        onToggleMentor={handleToggleMentor}
         onOpenRulesModal={handleOpenRulesModal}
         onPrefetchRulesModal={handlePrefetchRulesModal}
       />
