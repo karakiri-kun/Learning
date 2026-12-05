@@ -10,6 +10,7 @@ import {
 import { DEFAULT_MASTERY_STATS } from '../utils/masteryEngine';
 import { reconcilePlannerAfterProgressImport } from '../utils/plannerBackup';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
+import type { CourseId, MathCourseProgress } from '../types/course';
 import type { CurriculumGateSnapshot, MasteryStats, PlannerState } from '../types/workbench';
 import { loadStoredPlannerState, savePlannerState } from './planner/plannerStorage';
 import { useFocusTimer } from './planner/useFocusTimer';
@@ -21,6 +22,8 @@ import { useStrictLockIn } from './planner/useStrictLockIn';
 export type { GoogleCalendarSyncMeta };
 
 export interface UseStudyPlannerParams {
+  activeCourseId?: CourseId;
+  probabilityProgress?: MathCourseProgress | null;
   completedLessons: number[];
   completedTaskIds: string[];
   staleTaskIds: string[];
@@ -29,6 +32,8 @@ export interface UseStudyPlannerParams {
 }
 
 export function useStudyPlanner({
+  activeCourseId = 'rust',
+  probabilityProgress = null,
   completedLessons,
   completedTaskIds,
   staleTaskIds,
@@ -53,6 +58,8 @@ export function useStudyPlanner({
     pushNotification: notifications.pushNotification,
   });
   const schedule = usePlannerSchedule({
+    activeCourseId,
+    probabilityProgress,
     completedLessons,
     completedTaskIds,
     staleTaskIds,
@@ -85,8 +92,9 @@ export function useStudyPlanner({
         completedTaskIds,
         staleTaskIds,
         gateSnapshot,
+        probabilityProgress,
       }),
-    [state.blocks, completedLessons, completedTaskIds, staleTaskIds, gateSnapshot]
+    [state.blocks, completedLessons, completedTaskIds, staleTaskIds, gateSnapshot, probabilityProgress]
   );
 
   useEffect(() => {

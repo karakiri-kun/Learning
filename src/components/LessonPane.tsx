@@ -10,7 +10,6 @@ import { getLessonTrack, getTrackBadgeLabel } from '../data/lessonRegistry';
 import { getCourseDisplayLessonNumber } from '../hooks/progress/courseLessonScope';
 import { MasteryView } from './MasteryView';
 import { QuirkQAView } from './QuirkQAView';
-import { ProactiveSessionConductor } from './guide/ProactiveSessionConductor';
 import { CoursesTab } from './lesson/CoursesTab';
 import { CurriculumUpgradeBanner } from './lesson/CurriculumUpgradeBanner';
 import { GlossaryTab } from './lesson/GlossaryTab';
@@ -76,7 +75,7 @@ export const LessonPane = memo(function LessonPane() {
     timerPhase,
   } = useLessonPaneState();
 
-  const { activeCourseId } = useCourseHubState();
+  const { activeCourseId, activeCourse } = useCourseHubState();
   const [referenceSubTab, setReferenceSubTab] = useState<ReferenceSubTab>('quirk');
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
   const loadFlashTimerRef = useRef<number | null>(null);
@@ -152,12 +151,6 @@ export const LessonPane = memo(function LessonPane() {
     onPaneTabChange('quirk');
   };
 
-  const activeStep =
-    (activeTaskId ? lesson.miniTasks.find((t) => t.id === activeTaskId) : null) ??
-    lesson.miniTasks.find((t) => staleTaskIds.includes(t.id) || !completedTaskIds.includes(t.id)) ??
-    lesson.miniTasks[0] ??
-    null;
-
   const activeLessonIndex = lessons.findIndex((item) => item.id === lesson.id);
   const prevLessonItem = activeLessonIndex > 0 ? lessons[activeLessonIndex - 1] : null;
   const nextLessonItem =
@@ -174,12 +167,9 @@ export const LessonPane = memo(function LessonPane() {
   return (
     <aside
       aria-label="Guided Session and Workspace Navigation"
-      className="@container h-full flex flex-col bg-[#16181D] border-r border-[#2A2D34] md:border-r-0 min-w-0 overflow-hidden"
+      className="@container h-full flex flex-col bg-[#11141A] border-r border-white/[0.07] md:border-r-0 min-w-0 overflow-hidden"
     >
-      {/* Zone 1: Always-Pinned Proactive Guide & Plan Conductor */}
-      <ProactiveSessionConductor lesson={lesson} activeStep={activeStep} />
-
-      {/* Zones 2 & 3: Primary Workspace Switcher + Contextual Sub-Navigation Bar */}
+      {/* Primary Workspace Switcher + Contextual Sub-Navigation Bar */}
       <LessonPaneWorkspaceBar
         paneTab={paneTab}
         onPaneTabChange={onPaneTabChange}
@@ -212,10 +202,10 @@ export const LessonPane = memo(function LessonPane() {
       {/* Scrollable Body for Today (Lesson/Plan), Roadmap (Lessons/Mastery), and Reference (Glossary/Spec) */}
       <div
         ref={scrollBodyRef}
-        className={isQuirkChatVisible ? 'hidden' : 'flex-1 overflow-y-auto px-4 sm:px-5 py-4'}
+        className={isQuirkChatVisible ? 'hidden' : 'flex-1 overflow-y-auto px-5 sm:px-6 py-5'}
       >
         <div
-          className={`w-full mx-auto space-y-5 ${
+          className={`w-full mx-auto space-y-6 ${
             paneTab === 'lesson' ? 'max-w-3xl' : 'max-w-5xl'
           }`}
         >
@@ -231,23 +221,27 @@ export const LessonPane = memo(function LessonPane() {
 
           {paneTab === 'lesson' && (
             <>
-              {/* Compact Editorial Lesson Title Header */}
-              <header className="pb-3 border-b border-[#24272E]">
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <div className="text-xs font-mono text-[#9BA3B0] flex items-center gap-1.5 flex-wrap">
-                    <span data-testid="lesson-track-badge" className="text-[#E8916E] font-medium">
+              {/* Calm Editorial Lesson Header */}
+              <header className="pb-4 border-b border-white/[0.07]">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <div className="text-xs text-[#8F97A6] flex items-center gap-1.5 flex-wrap">
+                    <span
+                      data-testid="lesson-track-badge"
+                      className="font-medium"
+                      style={{ color: activeCourse.accentColor }}
+                    >
                       {getTrackBadgeLabel(getLessonTrack(lesson))}
                     </span>
-                    <span aria-hidden="true" className="text-[#4B5263]">
+                    <span aria-hidden="true" className="text-white/20">
                       ·
                     </span>
-                    <span>
+                    <span className="tabular-nums">
                       Lesson {displayLessonNumber}/{totalLessons}
                     </span>
-                    <span aria-hidden="true" className="text-[#4B5263]">
+                    <span aria-hidden="true" className="text-white/20">
                       ·
                     </span>
-                    <span>
+                    <span className="font-mono text-[11px]">
                       {lesson.sections[0]?.startsWith('§')
                         ? `Ref ${lesson.sections.join(', ')}`
                         : lesson.sections.join(', ')}
@@ -275,18 +269,22 @@ export const LessonPane = memo(function LessonPane() {
                   ) : (
                     <span
                       data-testid="lesson-gate-status-badge"
-                      className="text-xs font-mono text-[#8B92A0] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="text-xs text-[#8B92A0] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+                      <ShieldCheck
+                        className="w-3.5 h-3.5"
+                        style={{ color: activeCourse.accentColor }}
+                        aria-hidden="true"
+                      />
                       <span>{activeLessonGateStatus.gatePassed ? 'Gate Verified' : 'Gate Open'}</span>
                     </span>
                   )}
                 </div>
 
-                <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight leading-snug">
+                <h1 className="text-[19px] font-semibold text-[#F5F7FA] tracking-tight leading-snug">
                   {lesson.title}
                 </h1>
-                <p className="mt-1 text-xs leading-relaxed text-[#A8B0BF] line-clamp-2">
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#A3ACBC]">
                   {lesson.summary}
                 </p>
               </header>

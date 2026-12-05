@@ -217,7 +217,11 @@ export function useFocusTimer({
   }, [timer.isRunning, timer.phase, deliverChannels, onClearLockIn, setState, stateRef]);
 
   const startFocusBlock = useCallback(
-    (blockOrCustom: ScheduledStudyBlock | { lessonId: number; title: string; durationMinutes: number }) => {
+    (
+      blockOrCustom:
+        | ScheduledStudyBlock
+        | { courseId?: ScheduledStudyBlock['courseId']; lessonId: number; title: string; durationMinutes: number }
+    ) => {
       const nowMs = Date.now();
       const today = toLocalDateKey(new Date(nowMs));
       lastActivityMsRef.current = nowMs;
@@ -226,9 +230,11 @@ export function useFocusTimer({
       const durationMinutes = Math.max(1, blockOrCustom.durationMinutes);
       const plannedSeconds = durationMinutes * 60;
       const blockId = isBlock ? blockOrCustom.id : null;
+      const courseId = blockOrCustom.courseId ?? 'rust';
       const lessonId = blockOrCustom.lessonId;
       const title = blockOrCustom.title;
       const kind = isBlock ? blockOrCustom.kind : 'lesson-tasks';
+      const isCodeCourse = courseId === 'rust' || courseId === 'ieee754';
 
       const notification = createPlannerNotification({
         category: 'timer',
@@ -237,7 +243,9 @@ export function useFocusTimer({
           stateRef.current.config.enforcementMode === 'strict'
             ? `Lock-In started (${durationMinutes}m)`
             : `Focus block started (${durationMinutes}m)`,
-        message: `Locked onto "${title}". Stay in the editor and pass rustc before the clock runs out.`,
+        message: isCodeCourse
+          ? `Locked onto "${title}". Stay in the editor and pass rustc before the clock runs out.`
+          : `Focused on "${title}". Work through your active problems and verify before the clock runs out.`,
         nowMs,
       });
 
@@ -254,6 +262,7 @@ export function useFocusTimer({
         timer: {
           phase: 'focus',
           activeBlockId: blockId,
+          activeCourseId: courseId,
           activeLessonId: lessonId,
           activeBlockTitle: title,
           activeBlockKind: kind,

@@ -3,6 +3,8 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronRight,
   Compass,
   HelpCircle,
   Layers,
@@ -38,6 +40,7 @@ export const MathCoursePane = memo(function MathCoursePane({
 }: MathCoursePaneProps) {
   const [tab, setTab] = useState<MathPaneTab>('today');
   const [roadmapFilter, setRoadmapFilter] = useState<'all' | 'case-studies'>('all');
+  const [showKeyTerms, setShowKeyTerms] = useState(false);
 
   const completedProblemSet = useMemo(
     () => new Set(progress.completedProblemIds),
@@ -45,89 +48,17 @@ export const MathCoursePane = memo(function MathCoursePane({
   );
   const passedTrapSet = useMemo(() => new Set(progress.passedTrapIds), [progress.passedTrapIds]);
 
-  const totalItems = useMemo(
-    () => course.modules.reduce((sum, m) => sum + m.problems.length + m.traps.length, 0),
-    [course.modules]
-  );
-  const totalDone = progress.completedProblemIds.length + progress.passedTrapIds.length;
-
-  // Next recommended unverified item in the active module (or overall)
-  const nextStep = useMemo(() => {
-    const modProb = activeModule.problems.find((p) => !completedProblemSet.has(p.id));
-    if (modProb) {
-      return {
-        label: `Solve Problem ${modProb.stepNumber}: ${modProb.title}`,
-        actionLabel: `Open Problem ${modProb.stepNumber}`,
-        onGo: () => {
-          onSelectProblem(activeModule.id, modProb.id);
-          setTab('today');
-        },
-      };
-    }
-    const modTrap = activeModule.traps.find((t) => !passedTrapSet.has(t.id));
-    if (modTrap) {
-      return {
-        label: `Clear Exam Trap: ${modTrap.title}`,
-        actionLabel: 'Check Trap',
-        onGo: () => {
-          onSelectTrap(activeModule.id, modTrap.id);
-          setTab('today');
-        },
-      };
-    }
-    const nextMod = course.modules.find((m) =>
-      m.problems.some((p) => !completedProblemSet.has(p.id)) ||
-      m.traps.some((t) => !passedTrapSet.has(t.id))
-    );
-    if (nextMod) {
-      return {
-        label: `Module ${activeModule.number} mastered — advance to Module ${nextMod.number}`,
-        actionLabel: `Module ${nextMod.number}`,
-        onGo: () => {
-          onSelectModule(nextMod.id);
-          setTab('today');
-        },
-      };
-    }
-    return {
-      label: 'All 6 exam modules verified — review the Formula Sheet before test day.',
-      actionLabel: 'Formula Sheet',
-      onGo: () => setTab('reference'),
-    };
-  }, [activeModule, completedProblemSet, course.modules, onSelectModule, onSelectProblem, onSelectTrap, passedTrapSet]);
-
   const activeKey = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
 
   return (
     <aside
       aria-label="Probability & Stochastics Course Navigation"
       data-testid="math-course-pane"
-      className="h-full flex flex-col bg-[#16181D] min-w-0 overflow-hidden"
+      className="h-full flex flex-col bg-[#11141A] min-w-0 overflow-hidden"
     >
-      {/* Zone 1: Calm 1-Line Exam Guide Bar */}
-      <div className="px-4 py-3 border-b border-[#242832] bg-[#181B22] flex items-center justify-between gap-3 shrink-0">
-        <div className="min-w-0">
-          <div className="text-[11px] font-mono text-emerald-400">
-            {course.courseCode} · {totalDone}/{totalItems} verified
-          </div>
-          <p className="text-xs font-medium text-[#ECEEF2] truncate mt-0.5">{nextStep.label}</p>
-        </div>
-        <button
-          type="button"
-          onClick={nextStep.onGo}
-          className="px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
-        >
-          {nextStep.actionLabel}
-        </button>
-      </div>
-
-      {/* Zone 2: Clean 3-Tab Switcher (matching Rust Workbench aesthetic) */}
-      <div className="px-3 py-2 border-b border-[#242832] bg-[#14161B] shrink-0">
-        <div
-          role="tablist"
-          aria-label="Math course views"
-          className="grid grid-cols-3 gap-1 p-1 rounded-md bg-[#101216] border border-[#232732]"
-        >
+      {/* Clean Underline 3-Tab Bar (matching unified workbench shell) */}
+      <div className="h-10 px-4 border-b border-white/[0.07] bg-[#11141A] flex items-center justify-between gap-2 shrink-0">
+        <div role="tablist" aria-label="Math course views" className="flex items-center gap-5 h-full">
           {(
             [
               { id: 'today', label: 'Today', Icon: Compass },
@@ -142,10 +73,11 @@ export const MathCoursePane = memo(function MathCoursePane({
               data-testid={`math-tab-${id}`}
               aria-selected={tab === id}
               onClick={() => setTab(id)}
-              className={`py-1.5 px-2 rounded text-xs font-medium flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+              style={tab === id ? { borderColor: 'var(--course-accent)' } : undefined}
+              className={`h-full px-0.5 border-b-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                 tab === id
-                  ? 'bg-[#222631] text-white'
-                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+                  ? 'text-white'
+                  : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -153,49 +85,81 @@ export const MathCoursePane = memo(function MathCoursePane({
             </button>
           ))}
         </div>
+
+        <span className="text-[11px] font-mono tabular-nums text-[#7C8496] whitespace-nowrap">
+          {course.courseCode}
+        </span>
       </div>
 
-      {/* Zone 3: Scrollable Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 py-4">
+      {/* Scrollable Body */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5">
         {tab === 'today' && (
-          <div className="max-w-2xl mx-auto space-y-5">
-            <header className="pb-3 border-b border-[#242832] space-y-1.5">
-              <div className="text-xs font-mono text-[#9BA3B0] flex items-center gap-1.5 flex-wrap">
-                <span className="text-emerald-400 font-medium">
+          <div className="max-w-2xl mx-auto space-y-6">
+            <header className="space-y-2">
+              <div className="text-[11.5px] font-mono text-[#8B92A0] flex items-center gap-1.5 flex-wrap">
+                <span className="font-medium" style={{ color: 'var(--course-accent)' }}>
                   Module {activeModule.number}/{course.modules.length}
                 </span>
-                <span aria-hidden="true" className="text-[#4B5263]">·</span>
+                <span aria-hidden="true" className="text-[#4B5263]">
+                  ·
+                </span>
                 <span>{activeModule.weekLabel}</span>
-                <span aria-hidden="true" className="text-[#4B5263]">·</span>
+                <span aria-hidden="true" className="text-[#4B5263]">
+                  ·
+                </span>
                 <span>{activeModule.textbookRef}</span>
               </div>
-              <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight">
+              <h1 className="text-[19px] font-semibold text-[#F5F7FA] tracking-tight leading-snug">
                 {activeModule.title}
               </h1>
-              <p className="text-xs leading-relaxed text-[#A8B0BF]">{activeModule.summary}</p>
+              <p className="text-[13px] leading-relaxed text-[#A5AEBD]">{activeModule.summary}</p>
             </header>
 
-            {/* Key Bilingual Exam Vocabulary (unboxed metadata style) */}
-            <div className="text-xs text-[#9CA3AF] flex flex-wrap gap-x-3 gap-y-1">
-              {activeModule.bilingualTerms.map((term) => (
-                <span key={term.en}>
-                  <span className="text-[#ECEEF2] font-medium">{term.en}</span>{' '}
-                  <span className="text-[#7C8393]">({term.id})</span>
-                </span>
-              ))}
-            </div>
+            {/* Collapsible Bilingual Exam Vocabulary */}
+            {activeModule.bilingualTerms.length > 0 && (
+              <div className="border-y border-white/[0.07]">
+                <button
+                  type="button"
+                  onClick={() => setShowKeyTerms((prev) => !prev)}
+                  aria-expanded={showKeyTerms}
+                  className="w-full py-2.5 flex items-center justify-between gap-2 text-xs text-[#9BA3B0] hover:text-[#ECEEF2] transition-colors"
+                >
+                  <span className="flex items-center gap-1.5 font-medium">
+                    {showKeyTerms ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-[#7C8496]" aria-hidden="true" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5 text-[#7C8496]" aria-hidden="true" />
+                    )}
+                    <span>Key Exam Terms (EN / ID)</span>
+                  </span>
+                  <span className="text-[11px] font-mono tabular-nums text-[#7C8496]">
+                    {activeModule.bilingualTerms.length} terms
+                  </span>
+                </button>
+                {showKeyTerms && (
+                  <div className="pb-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                    {activeModule.bilingualTerms.map((term) => (
+                      <div key={term.en} className="flex items-baseline justify-between gap-2 py-0.5">
+                        <span className="text-[#ECEEF2] font-medium">{term.en}</span>
+                        <span className="text-[#7C8496] text-[11.5px] text-right">{term.id}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
-            {/* Guided & Case Study Problems */}
+            {/* Guided & Case Study Problems (Clean Hairline Rows) */}
             <section className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono text-[#8B92A0]">
+              <div className="flex items-center justify-between text-[11.5px] font-mono text-[#8B92A0]">
                 <span>Guided Problems &amp; Case Studies</span>
-                <span>
+                <span className="tabular-nums">
                   {activeModule.problems.filter((p) => completedProblemSet.has(p.id)).length}/
                   {activeModule.problems.length}
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
                 {activeModule.problems.map((problem) => {
                   const isCurrent = activeKey === problem.id;
                   const isDone = completedProblemSet.has(problem.id);
@@ -205,31 +169,40 @@ export const MathCoursePane = memo(function MathCoursePane({
                       type="button"
                       data-testid={`select-math-problem-${problem.id}`}
                       onClick={() => onSelectProblem(activeModule.id, problem.id)}
-                      className={`w-full text-left p-3 rounded-md border transition-colors flex items-start justify-between gap-3 ${
+                      style={isCurrent ? { borderLeftColor: 'var(--course-accent)' } : undefined}
+                      className={`w-full text-left py-3 px-2.5 border-l-2 transition-colors flex items-start justify-between gap-3 ${
                         isCurrent
-                          ? 'bg-[#1F2530] border-emerald-500/65 text-white'
-                          : isDone
-                            ? 'bg-[#17201C] border-emerald-500/30 text-[#D1D5DB] hover:border-emerald-400/50'
-                            : 'bg-[#1A1C23] border-[#282D38] text-[#D1D5DB] hover:border-[#3A404F]'
+                          ? 'bg-white/[0.04] text-white'
+                          : 'border-l-transparent text-[#CBD1DC] hover:bg-white/[0.025] hover:text-white'
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="text-[11px] font-mono text-[#8B92A0] flex items-center gap-1.5">
-                          <span className="text-emerald-400">0{problem.stepNumber}.</span>
-                          <span>
+                          <span style={{ color: 'var(--course-accent)' }}>
+                            0{problem.stepNumber}.
+                          </span>
+                          <span className="truncate">
                             {problem.category === 'case-study'
                               ? `Case Study · ${problem.caseStudyTitle}`
                               : 'Worked Problem'}
                           </span>
                         </div>
-                        <div className="text-xs font-semibold text-[#F3F4F6] mt-0.5">
+                        <div className="text-[13px] font-medium text-[#F3F4F6] mt-0.5 leading-snug">
                           {problem.title}
                         </div>
                       </div>
                       {isDone ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+                        <CheckCircle2
+                          className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <ArrowRight className="w-4 h-4 text-[#6B7280] shrink-0 mt-0.5" aria-hidden="true" />
+                        <ArrowRight
+                          className={`w-4 h-4 shrink-0 mt-0.5 transition-colors ${
+                            isCurrent ? 'text-white' : 'text-[#525866]'
+                          }`}
+                          aria-hidden="true"
+                        />
                       )}
                     </button>
                   );
@@ -237,17 +210,17 @@ export const MathCoursePane = memo(function MathCoursePane({
               </div>
             </section>
 
-            {/* Exam-Trap Rapid Checks */}
+            {/* Exam-Trap Rapid Checks (Clean Hairline Rows) */}
             <section className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-mono text-[#8B92A0]">
+              <div className="flex items-center justify-between text-[11.5px] font-mono text-[#8B92A0]">
                 <span>Exam-Trap Rapid Checks</span>
-                <span>
+                <span className="tabular-nums">
                   {activeModule.traps.filter((t) => passedTrapSet.has(t.id)).length}/
                   {activeModule.traps.length}
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
                 {activeModule.traps.map((trap) => {
                   const isCurrent = activeKey === trap.id;
                   const isDone = passedTrapSet.has(trap.id);
@@ -257,22 +230,29 @@ export const MathCoursePane = memo(function MathCoursePane({
                       type="button"
                       data-testid={`select-math-trap-${trap.id}`}
                       onClick={() => onSelectTrap(activeModule.id, trap.id)}
-                      className={`w-full text-left p-3 rounded-md border transition-colors flex items-center justify-between gap-3 ${
+                      className={`w-full text-left py-2.5 px-2.5 border-l-2 transition-colors flex items-center justify-between gap-3 ${
                         isCurrent
-                          ? 'bg-[#23211C] border-amber-400/65 text-white'
-                          : isDone
-                            ? 'bg-[#17201C] border-emerald-500/30 text-[#D1D5DB]'
-                            : 'bg-[#1A1C23] border-[#282D38] text-[#D1D5DB] hover:border-[#3A404F]'
+                          ? 'bg-amber-500/[0.06] border-l-amber-400 text-white'
+                          : 'border-l-transparent text-[#CBD1DC] hover:bg-white/[0.025] hover:text-white'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <HelpCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-                        <span className="text-xs font-medium truncate">{trap.title}</span>
+                        <HelpCircle
+                          className="w-3.5 h-3.5 text-amber-400/90 shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="text-[12.5px] font-medium truncate">{trap.title}</span>
                       </div>
                       {isDone ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                        <CheckCircle2
+                          className="w-4 h-4 text-emerald-400 shrink-0"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <ArrowRight className="w-3.5 h-3.5 text-[#6B7280] shrink-0" aria-hidden="true" />
+                        <ArrowRight
+                          className="w-3.5 h-3.5 text-[#525866] shrink-0"
+                          aria-hidden="true"
+                        />
                       )}
                     </button>
                   );
@@ -280,32 +260,30 @@ export const MathCoursePane = memo(function MathCoursePane({
               </div>
             </section>
 
-            {/* Compact Module Formula Preview */}
-            <section className="pt-3 border-t border-[#242832] space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-[#8B92A0]">Module Key Formulas</span>
-                <button
-                  type="button"
-                  onClick={() => setTab('reference')}
-                  className="text-xs text-emerald-400 hover:text-emerald-300"
-                >
-                  Full cheat sheet
-                </button>
-              </div>
-              <div className="space-y-2">
-                {activeModule.formulas.slice(0, 4).map((formula) => (
-                  <div
-                    key={formula.id}
-                    className="p-2.5 rounded bg-[#121419] border border-[#242832] space-y-0.5"
-                  >
-                    <div className="text-[11px] text-[#9CA3AF]">{formula.label}</div>
-                    <div className="text-xs font-mono text-[#F3F4F6] break-words">
-                      {formula.expression}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
+            {/* Compact Formula Sheet Link (no cut-off duplicate boxes) */}
+            <button
+              type="button"
+              onClick={() => setTab('reference')}
+              className="w-full py-2.5 px-3 rounded-md bg-white/[0.025] hover:bg-white/[0.05] border border-white/[0.07] flex items-center justify-between gap-3 text-xs transition-colors"
+            >
+              <span className="flex items-center gap-2 text-[#D1D5DB]">
+                <Sigma
+                  className="w-3.5 h-3.5 shrink-0"
+                  style={{ color: 'var(--course-accent)' }}
+                  aria-hidden="true"
+                />
+                <span>
+                  Module Key Formulas ({activeModule.formulas.length})
+                </span>
+              </span>
+              <span
+                className="font-medium inline-flex items-center gap-1"
+                style={{ color: 'var(--course-accent)' }}
+              >
+                <span>Open cheat sheet</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+            </button>
           </div>
         )}
 
@@ -314,16 +292,18 @@ export const MathCoursePane = memo(function MathCoursePane({
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <h2 className="text-sm font-semibold text-[#F5F7FA]">
-                  6-Module Exam Roadmap ({course.courseCode})
+                  {course.modules.length}-Module Exam Roadmap ({course.courseCode})
                 </h2>
-                <p className="text-xs text-[#9CA3AF] mt-0.5">{course.examFocusNote}</p>
+                <p className="text-xs text-[#9BA3B0] mt-0.5">{course.examFocusNote}</p>
               </div>
-              <div className="flex items-center gap-1 p-0.5 rounded bg-[#111214] border border-[#242832]">
+              <div className="flex items-center gap-0.5 p-0.5 rounded bg-white/[0.04] border border-white/[0.07]">
                 <button
                   type="button"
                   onClick={() => setRoadmapFilter('all')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-medium ${
-                    roadmapFilter === 'all' ? 'bg-[#222631] text-white' : 'text-[#8B92A0]'
+                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                    roadmapFilter === 'all'
+                      ? 'bg-white/[0.1] text-white'
+                      : 'text-[#8B92A0] hover:text-[#ECEEF2]'
                   }`}
                 >
                   All Modules
@@ -331,8 +311,10 @@ export const MathCoursePane = memo(function MathCoursePane({
                 <button
                   type="button"
                   onClick={() => setRoadmapFilter('case-studies')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-medium ${
-                    roadmapFilter === 'case-studies' ? 'bg-[#222631] text-white' : 'text-[#8B92A0]'
+                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
+                    roadmapFilter === 'case-studies'
+                      ? 'bg-white/[0.1] text-white'
+                      : 'text-[#8B92A0] hover:text-[#ECEEF2]'
                   }`}
                 >
                   Case Studies
@@ -341,7 +323,7 @@ export const MathCoursePane = memo(function MathCoursePane({
             </div>
 
             {roadmapFilter === 'all' ? (
-              <div className="grid grid-cols-1 gap-3">
+              <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
                 {course.modules.map((mod) => {
                   const modProblemsDone = mod.problems.filter((p) =>
                     completedProblemSet.has(p.id)
@@ -360,30 +342,34 @@ export const MathCoursePane = memo(function MathCoursePane({
                         onSelectModule(mod.id);
                         setTab('today');
                       }}
-                      className={`w-full text-left p-3.5 rounded-md border transition-colors ${
+                      style={isCurrent ? { borderLeftColor: 'var(--course-accent)' } : undefined}
+                      className={`w-full text-left py-3.5 px-3 border-l-2 transition-colors ${
                         isCurrent
-                          ? 'bg-[#1F2530] border-emerald-500/65'
+                          ? 'bg-white/[0.04]'
                           : modComplete
-                            ? 'bg-[#17201C] border-emerald-500/35'
-                            : 'bg-[#1A1C23] border-[#282D38] hover:border-[#3A404F]'
+                            ? 'border-l-emerald-500/70 hover:bg-white/[0.025]'
+                            : 'border-l-transparent hover:bg-white/[0.025]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                        <span className="text-emerald-400">
+                        <span style={{ color: 'var(--course-accent)' }}>
                           0{mod.number}. {mod.weekLabel} · {mod.textbookRef}
                         </span>
-                        <span className="text-[#9CA3AF] tabular-nums">
-                          {modProblemsDone}/{mod.problems.length} prob · {modTrapsDone}/{mod.traps.length} traps
+                        <span className="text-[#8B92A0] tabular-nums">
+                          {modProblemsDone}/{mod.problems.length} prob · {modTrapsDone}/
+                          {mod.traps.length} traps
                         </span>
                       </div>
-                      <div className="text-sm font-semibold text-[#F3F4F6] mt-1">{mod.title}</div>
-                      <p className="text-xs text-[#9CA3AF] mt-1 line-clamp-2">{mod.summary}</p>
+                      <div className="text-[13.5px] font-semibold text-[#F3F4F6] mt-1">
+                        {mod.title}
+                      </div>
+                      <p className="text-xs text-[#9BA3B0] mt-0.5 line-clamp-2">{mod.summary}</p>
                     </button>
                   );
                 })}
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
                 {course.modules
                   .flatMap((m) =>
                     m.problems
@@ -398,20 +384,23 @@ export const MathCoursePane = memo(function MathCoursePane({
                         onSelectProblem(mod.id, problem.id);
                         setTab('today');
                       }}
-                      className="w-full text-left p-3.5 rounded-md bg-[#1A1C23] border border-[#282D38] hover:border-sky-400/50 transition-colors flex items-center justify-between gap-3"
+                      className="w-full text-left py-3 px-2.5 hover:bg-white/[0.025] transition-colors flex items-center justify-between gap-3"
                     >
                       <div>
                         <div className="text-[11px] font-mono text-sky-300">
                           {problem.caseStudyTitle} · {mod.weekLabel}
                         </div>
-                        <div className="text-xs font-semibold text-[#F3F4F6] mt-0.5">
+                        <div className="text-[13px] font-medium text-[#F3F4F6] mt-0.5">
                           {problem.title}
                         </div>
                       </div>
                       {completedProblemSet.has(problem.id) ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                        <CheckCircle2
+                          className="w-4 h-4 text-emerald-400 shrink-0"
+                          aria-hidden="true"
+                        />
                       ) : (
-                        <ArrowRight className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+                        <ArrowRight className="w-4 h-4 text-[#6B7280] shrink-0" aria-hidden="true" />
                       )}
                     </button>
                   ))}
@@ -423,7 +412,10 @@ export const MathCoursePane = memo(function MathCoursePane({
         {tab === 'reference' && (
           <div className="max-w-3xl mx-auto space-y-5">
             <header className="space-y-1">
-              <div className="text-xs font-mono text-emerald-400 flex items-center gap-1.5">
+              <div
+                className="text-xs font-mono flex items-center gap-1.5"
+                style={{ color: 'var(--course-accent)' }}
+              >
                 <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Exam Formula Cheat Sheet · {course.textbook}</span>
               </div>
@@ -434,18 +426,17 @@ export const MathCoursePane = memo(function MathCoursePane({
 
             {course.modules.map((mod) => (
               <section key={mod.id} className="space-y-2">
-                <h3 className="text-xs font-semibold text-[#ECEEF2] border-b border-[#242832] pb-1">
+                <h3 className="text-xs font-semibold text-[#ECEEF2] border-b border-white/[0.07] pb-1">
                   0{mod.number}. {mod.title} ({mod.weekLabel})
                 </h3>
-                <div className="space-y-2">
+                <div className="divide-y divide-white/[0.05]">
                   {mod.formulas.map((f) => (
-                    <div
-                      key={f.id}
-                      className="p-2.5 rounded bg-[#121419] border border-[#242832] space-y-0.5"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#9CA3AF]">
+                    <div key={f.id} className="py-2 space-y-0.5">
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0]">
                         <span>{f.label}</span>
-                        {f.condition && <span className="font-mono text-[#7C8393]">{f.condition}</span>}
+                        {f.condition && (
+                          <span className="font-mono text-[#7C8496]">{f.condition}</span>
+                        )}
                       </div>
                       <div className="text-xs font-mono text-[#F3F4F6] break-words">
                         {f.expression}

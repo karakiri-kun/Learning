@@ -49,23 +49,28 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
   return (
     <section
       aria-label="Compiler Output and Spec Verifier"
-      className="@container h-full w-full flex flex-col bg-[#16181D] min-w-0 min-h-0 overflow-hidden"
+      className="@container h-full w-full flex flex-col bg-[#11141A] min-w-0 min-h-0 overflow-hidden"
     >
       {/* Streamlined Compiler Output Header */}
-      <div className="h-11 px-3 @[520px]:px-4 border-b border-[#24272E] flex items-center justify-between gap-2 shrink-0 overflow-hidden">
+      <div className="h-10 px-3 @[520px]:px-4 border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0 overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F3F4F6] whitespace-nowrap shrink-0">
-            <Terminal className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <Terminal
+              className="w-3.5 h-3.5"
+              style={{ color: 'var(--course-accent)' }}
+              aria-hidden="true"
+            />
             <span>Compiler Output</span>
           </div>
           {activeDrill && (
             <>
-              <span aria-hidden="true" className="hidden @[380px]:inline text-[#525866] text-xs">
+              <span aria-hidden="true" className="hidden @[380px]:inline text-[#4E5563] text-xs">
                 ·
               </span>
               <span
                 title={`${activeDrill.mode === 'fix-bug' ? 'Bug Drill' : 'Scratch Drill'}: ${activeDrill.title}`}
-                className="hidden @[380px]:inline text-[11px] font-mono text-[#E05A2B] truncate"
+                className="hidden @[380px]:inline text-[11px] font-mono truncate"
+                style={{ color: 'var(--course-accent)' }}
               >
                 {activeDrill.mode === 'fix-bug' ? 'Bug Drill' : 'Scratch Drill'}:{' '}
                 {activeDrill.title}
@@ -74,15 +79,19 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 @[520px]:gap-2 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={onCheckDrillCode}
             disabled={isTutorLoading}
-            className="tactile-surface px-2.5 py-1 text-xs font-medium text-[#ECEEF2] hover:text-white bg-[#1D2028] hover:bg-[#262A35] disabled:opacity-50 border border-[#2C313E] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            className="px-2 py-1 text-xs font-medium text-[#D1D5DB] hover:text-white hover:bg-white/[0.05] disabled:opacity-50 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             {isCheckingCode ? (
-              <Loader2 className="w-3.5 h-3.5 text-[#E05A2B] animate-spin" aria-hidden="true" />
+              <Loader2
+                className="w-3.5 h-3.5 animate-spin"
+                style={{ color: 'var(--course-accent)' }}
+                aria-hidden="true"
+              />
             ) : (
               <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
             )}
@@ -101,16 +110,20 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
             type="button"
             onClick={() => onOpenQuirkChat('')}
             aria-label="Ask Quirk Chat"
-            className="tactile-surface px-2.5 py-1 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#1D2028] hover:bg-[#262A35] border border-[#2C313E] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            className="px-2 py-1 text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-white/[0.05] rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
-            <MessageSquare className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <MessageSquare
+              className="w-3.5 h-3.5"
+              style={{ color: 'var(--course-accent)' }}
+              aria-hidden="true"
+            />
             <span>
               <span className="hidden @[520px]:inline">Ask </span>Quirk
               <span className="hidden @[520px]:inline"> Chat</span>
             </span>
           </button>
 
-          <span className="text-[11px] font-mono text-[#8B92A0] whitespace-nowrap shrink-0 hidden @[560px]:inline">
+          <span className="text-[11px] font-mono text-[#7C8496] whitespace-nowrap shrink-0 hidden @[560px]:inline pl-1.5">
             {lesson.sections.join(', ')}
           </span>
         </div>

@@ -1,11 +1,17 @@
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { getMicroSkillById } from '../data/microSkillGraph.ts';
+import type { MathCourseProgress } from '../types/course.ts';
 import type {
   CurriculumGateSnapshot,
   LessonMasteryGateStatus,
   LessonSpec,
   ScheduledStudyBlock,
 } from '../types/workbench.ts';
+import {
+  buildNonRustLiveBlockSubtitle,
+  isNonRustStudyBlockVerified,
+  normalizeBlockCourseId,
+} from './planner/coursePlannerAdapter.ts';
 
 export interface StudyBlockVerificationContext {
   lessons?: readonly LessonSpec[];
@@ -13,24 +19,26 @@ export interface StudyBlockVerificationContext {
   completedTaskIds: readonly string[];
   staleTaskIds?: readonly string[];
   gateSnapshot?: CurriculumGateSnapshot | null;
+  probabilityProgress?: MathCourseProgress | null;
   nowMs?: number;
 }
 
 /**
  * Determines whether a scheduled study block's underlying curriculum obligation
- * has actually been verified by `rustc` or the Lesson Mastery Gate.
- *
- * - `lesson-tasks`: verified if and only if all of the block's target `taskIds`
- *   (or all guided steps in `lessonId`) are in `completedTaskIds` and not in `staleTaskIds`
- *   (and `guidedTasksPassed` when `gateSnapshot` is present and all lesson tasks are targeted).
- * - `mastery-gate` / `synthesis-sprint`: verified if and only if `lessonId` is in
- *   `completedLessons` (or `gateSnapshot.byLessonId[lessonId]?.gatePassed === true`).
- * - `spaced-review`: verified when the review block has been completed (`status === 'completed'`).
+ * has actually been verified by `rustc`, the Lesson Mastery Gate, or a Math verifier.
  */
 export function isStudyBlockVerifiedByProgress(
-  block: Pick<ScheduledStudyBlock, 'kind' | 'lessonId' | 'taskIds' | 'status'>,
+  block: Pick<
+    ScheduledStudyBlock,
+    'courseId' | 'moduleId' | 'kind' | 'lessonId' | 'taskIds' | 'status'
+  >,
   ctx: StudyBlockVerificationContext
 ): boolean {
+  const nonRustVerified = isNonRustStudyBlockVerified(block, ctx.probabilityProgress);
+  if (nonRustVerified !== null) {
+    return nonRustVerified;
+  }
+
   if (block.kind === 'spaced-review') {
     return block.status === 'completed';
   }
@@ -85,6 +93,11 @@ export function buildLiveStudyBlockSubtitle(
   block: ScheduledStudyBlock,
   ctx: StudyBlockVerificationContext
 ): string {
+  const nonRustSubtitle = buildNonRustLiveBlockSubtitle(block, ctx.probabilityProgress);
+  if (nonRustSubtitle !== null) {
+    return nonRustSubtitle;
+  }
+
   const lessons = ctx.lessons ?? DEFAULT_LESSONS;
   const lesson = lessons.find((l) => l.id === block.lessonId);
   const completedTaskSet = new Set(ctx.completedTaskIds);
@@ -155,15 +168,8 @@ export function buildLiveStudyBlockSubtitle(
 }
 
 /**
- * Reconciles scheduled study blocks against actual compiler-verified task and Mastery Gate
- * progress:
- * 1. Automatically marks a `lesson-tasks`, `mastery-gate`, or `synthesis-sprint` block as
- *    `completed` as soon as its underlying tasks or gate pass verification.
- * 2. Retracts any false/premature `completed` status on a curriculum block whose tasks or
- *    Mastery Gate have NOT actually been verified (preventing Today's Committed Blocks from
- *    ever showing a fake checkmark when the learner hasn't completed the work).
- * 3. Deduplicates duplicate blocks for the same `(date, kind, lessonId, taskIds)` that could
- *    arise if an unverified block was previously retained alongside a newly generated block.
+ * Reconciles scheduled study blocks against actual verified task, Mastery Gate,
+ * and Math course progress.
  */
 export function reconcileBlocksWithCurriculumProgress(
   blocks: readonly ScheduledStudyBlock[],
@@ -176,10 +182,11 @@ export function reconcileBlocksWithCurriculumProgress(
   const seenLogicalKeys = new Set<string>();
 
   for (const blk of blocks) {
+    const courseKey = normalizeBlockCourseId(blk);
     const logicalKey =
       blk.kind === 'spaced-review'
         ? `review:${blk.id}`
-        : `${blk.date}:${blk.kind}:${blk.lessonId}:${(blk.taskIds ?? []).join(',')}`;
+        : `${courseKey}:${blk.date}:${blk.kind}:${blk.moduleId ?? blk.lessonId}:${(blk.taskIds ?? []).join(',')}`;
 
     if (seenLogicalKeys.has(logicalKey)) {
       changed = true;
@@ -188,7 +195,10 @@ export function reconcileBlocksWithCurriculumProgress(
     seenLogicalKeys.add(logicalKey);
 
     const verified = isStudyBlockVerifiedByProgress(blk, ctx);
-    const liveSubtitle = ctx.gateSnapshot ? buildLiveStudyBlockSubtitle(blk, ctx) : blk.subtitle;
+    const liveSubtitle =
+      ctx.gateSnapshot || courseKey === 'probability'
+        ? buildLiveStudyBlockSubtitle(blk, ctx)
+        : blk.subtitle;
 
     if (blk.kind !== 'spaced-review') {
       if (verified && blk.status !== 'completed') {

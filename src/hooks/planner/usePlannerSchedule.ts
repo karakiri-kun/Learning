@@ -1,6 +1,14 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { getCourseById } from '../../data/courseCatalog';
 import { DEFAULT_LESSONS } from '../../data/curriculum';
+import type { CourseId, MathCourseProgress } from '../../types/course';
 import { createPlannerNotification } from '../../utils/notificationEngine';
+import {
+  buildCourseStudyUnits,
+  getUnverifiedBlockNotice,
+  isSelfCheckableStudyBlock,
+  normalizeBlockCourseId,
+} from '../../utils/planner/coursePlannerAdapter';
 import {
   buildMaxVelocityNotificationPrefs,
   buildMaxVelocityStudyPlanConfig,
@@ -13,18 +21,13 @@ import {
   rebalanceOverdueBlocks,
   toLocalDateKey,
 } from '../../utils/studyPlannerEngine';
-import type {
-  CurriculumGateSnapshot,
-  MasteryStats,
-  NotificationPreferences,
-  PlannerNotification,
-  PlannerState,
-  StudyPlanConfig,
-} from '../../types/workbench';
+import type { CurriculumGateSnapshot, MasteryStats, NotificationPreferences, PlannerNotification, PlannerState, StudyPlanConfig } from '../../types/workbench';
 import { MAX_NOTIFICATIONS, triggerTextFileDownload } from './plannerStorage';
 import type { PushNotificationParams } from './usePlannerNotifications';
 
 interface UsePlannerScheduleParams {
+  activeCourseId: CourseId;
+  probabilityProgress?: MathCourseProgress | null;
   completedLessons: number[];
   completedTaskIds: string[];
   staleTaskIds: string[];
@@ -37,6 +40,8 @@ interface UsePlannerScheduleParams {
 }
 
 export function usePlannerSchedule({
+  activeCourseId,
+  probabilityProgress = null,
   completedLessons,
   completedTaskIds,
   staleTaskIds,
@@ -51,6 +56,16 @@ export function usePlannerSchedule({
     (nextConfig: StudyPlanConfig) => {
       const nowMs = Date.now();
       const today = toLocalDateKey(new Date(nowMs));
+      const courseUnits = buildCourseStudyUnits({
+        courseId: activeCourseId,
+        focusBlockMinutes: nextConfig.focusBlockMinutes,
+        rustLessons: DEFAULT_LESSONS,
+        completedLessons,
+        completedTaskIds,
+        staleTaskIds,
+        probabilityProgress,
+      });
+
       const { blocks, effectiveDailyMinutes } = generateAdaptiveStudyPlan({
         config: nextConfig,
         lessons: DEFAULT_LESSONS,
@@ -60,20 +75,25 @@ export function usePlannerSchedule({
         masteryStats,
         todayKey: today,
         existingCompletedBlocks: stateRef.current.blocks,
+        courseId: activeCourseId,
+        customUnits: courseUnits,
+        probabilityProgress,
       });
 
       const resolvedConfig: StudyPlanConfig = {
         ...nextConfig,
         dailyMinutes: effectiveDailyMinutes,
       };
-      const pendingCount = blocks.filter((b) => b.status !== 'completed').length;
-      const lastDate = blocks[blocks.length - 1]?.date ?? today;
+      const courseBlocks = blocks.filter((b) => normalizeBlockCourseId(b) === activeCourseId);
+      const pendingCount = courseBlocks.filter((b) => b.status !== 'completed').length;
+      const lastDate = courseBlocks[courseBlocks.length - 1]?.date ?? today;
+      const course = getCourseById(activeCourseId);
 
       const notification = createPlannerNotification({
         category: 'schedule',
         severity: 'success',
-        title: 'Mastery schedule updated',
-        message: `Scheduled ${pendingCount} focused blocks (${effectiveDailyMinutes}m/day) targeting full mastery by ${lastDate}.`,
+        title: `${course.shortTitle} schedule updated`,
+        message: `Scheduled ${pendingCount} focused blocks (${effectiveDailyMinutes}m/day) targeting completion by ${lastDate}.`,
         nowMs,
       });
 
@@ -96,15 +116,7 @@ export function usePlannerSchedule({
       }));
       deliverChannels(notification, stateRef.current.notificationPrefs);
     },
-    [
-      completedLessons,
-      completedTaskIds,
-      staleTaskIds,
-      masteryStats,
-      stateRef,
-      setState,
-      deliverChannels,
-    ]
+    [activeCourseId, completedLessons, completedTaskIds, staleTaskIds, masteryStats, probabilityProgress, stateRef, setState, deliverChannels]
   );
 
   const applyMaxVelocityAutopilot = useCallback(() => {
@@ -155,23 +167,21 @@ export function usePlannerSchedule({
       const target = stateRef.current.blocks.find((b) => b.id === blockId);
       if (!target) return;
 
-      if (target.kind !== 'spaced-review') {
+      if (!isSelfCheckableStudyBlock(target)) {
         const verified = isStudyBlockVerifiedByProgress(target, {
           lessons: DEFAULT_LESSONS,
           completedLessons,
           completedTaskIds,
           staleTaskIds,
           gateSnapshot,
+          probabilityProgress,
         });
         if (!verified) {
           pushNotification({
             category: 'schedule',
             severity: 'info',
             title: `${target.title} checks off automatically once verified`,
-            message:
-              target.kind === 'mastery-gate'
-                ? `Pass Lesson ${target.lessonId}'s Predict Output checks and 1 Coding Drill to verify and check off this block.`
-                : `Compile and pass all Guided Steps for Lesson ${target.lessonId} in rustc to verify and check off this block.`,
+            message: getUnverifiedBlockNotice(target),
           });
         }
         return;
@@ -195,50 +205,37 @@ export function usePlannerSchedule({
         ),
       }));
     },
-    [completedLessons, completedTaskIds, gateSnapshot, pushNotification, setState, staleTaskIds, stateRef]
+    [completedLessons, completedTaskIds, gateSnapshot, probabilityProgress, pushNotification, setState, staleTaskIds, stateRef]
   );
 
-  const downloadIcsCalendar = useCallback(() => {
-    const ics = exportStudyPlanToIcs(stateRef.current.blocks);
-    triggerTextFileDownload(ics, `rust-mastery-plan-${toLocalDateKey(new Date())}.ics`, 'text/calendar;charset=utf-8');
-    pushNotification({
-      category: 'schedule',
-      severity: 'success',
-      title: 'Calendar file exported (.ics)',
-      message: 'Import into Apple Calendar, Thunderbird, Nextcloud, Outlook, or Google Calendar for 10-minute session reminders.',
-    });
-    return ics;
-  }, [pushNotification, stateRef]);
+  const exportScheduleFile = useCallback(
+    (kind: 'ics' | 'md' | 'json') => {
+      const today = toLocalDateKey(new Date());
+      const cur = stateRef.current;
+      const m = computePlannerMetrics({ blocks: cur.blocks, sessionLogs: cur.sessionLogs, todayKey: today });
+      if (kind === 'ics') {
+        const ics = exportStudyPlanToIcs(cur.blocks);
+        triggerTextFileDownload(ics, `study-plan-${today}.ics`, 'text/calendar;charset=utf-8');
+        pushNotification({ category: 'schedule', severity: 'success', title: 'Calendar file exported (.ics)', message: 'Import into Apple Calendar, Thunderbird, Nextcloud, Outlook, or Google Calendar for 10-minute reminders.' });
+        return ics;
+      }
+      if (kind === 'md') {
+        const md = exportStudyPlanToMarkdown(cur.blocks, cur.config, m);
+        triggerTextFileDownload(md, `study-checklist-${today}.md`, 'text/markdown;charset=utf-8');
+        pushNotification({ category: 'schedule', severity: 'success', title: 'Markdown checklist exported (.md)', message: 'Ready for Obsidian, Logseq, Notion, or any Markdown notes app.' });
+        return md;
+      }
+      const json = exportStudyPlanToJson(cur.blocks, cur.config, m);
+      triggerTextFileDownload(json, `study-plan-${today}.json`, 'application/json;charset=utf-8');
+      pushNotification({ category: 'schedule', severity: 'success', title: 'Open JSON schedule exported (.json)', message: 'Structured schedule snapshot saved for scripts or calendar automation.' });
+      return json;
+    },
+    [pushNotification, stateRef]
+  );
 
-  const downloadMarkdownChecklist = useCallback(() => {
-    const today = toLocalDateKey(new Date());
-    const current = stateRef.current;
-    const currentMetrics = computePlannerMetrics({ blocks: current.blocks, sessionLogs: current.sessionLogs, todayKey: today });
-    const md = exportStudyPlanToMarkdown(current.blocks, current.config, currentMetrics);
-    triggerTextFileDownload(md, `rust-mastery-checklist-${today}.md`, 'text/markdown;charset=utf-8');
-    pushNotification({
-      category: 'schedule',
-      severity: 'success',
-      title: 'Markdown checklist exported (.md)',
-      message: 'Ready for Obsidian, Logseq, Notion, or any open-source Markdown notes app.',
-    });
-    return md;
-  }, [pushNotification, stateRef]);
-
-  const downloadJsonSchedule = useCallback(() => {
-    const today = toLocalDateKey(new Date());
-    const current = stateRef.current;
-    const currentMetrics = computePlannerMetrics({ blocks: current.blocks, sessionLogs: current.sessionLogs, todayKey: today });
-    const json = exportStudyPlanToJson(current.blocks, current.config, currentMetrics);
-    triggerTextFileDownload(json, `rust-mastery-plan-${today}.json`, 'application/json;charset=utf-8');
-    pushNotification({
-      category: 'schedule',
-      severity: 'success',
-      title: 'Open JSON schedule exported (.json)',
-      message: 'Structured schedule snapshot saved for scripts or external calendar automation.',
-    });
-    return json;
-  }, [pushNotification, stateRef]);
+  const downloadIcsCalendar = useCallback(() => exportScheduleFile('ics'), [exportScheduleFile]);
+  const downloadMarkdownChecklist = useCallback(() => exportScheduleFile('md'), [exportScheduleFile]);
+  const downloadJsonSchedule = useCallback(() => exportScheduleFile('json'), [exportScheduleFile]);
 
   return {
     createOrUpdatePlan,

@@ -28,7 +28,15 @@ import { useCourseHubState } from './courseHubContext';
 export * from './workbenchSlices';
 
 export function WorkbenchProvider({ children }: { children: ReactNode }) {
-  const { activeCourseId } = useCourseHubState();
+  const {
+    activeCourseId,
+    activeCourse,
+    selectCourse,
+    probabilityProgress,
+    selectProbabilityModule,
+    openPlannerDrawer,
+    closePlannerDrawer,
+  } = useCourseHubState();
   const progress = useWorkbenchProgress(activeCourseId);
   const {
     setActiveLessonId,
@@ -60,6 +68,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const [editorResetEpoch, setEditorResetEpoch] = useState<number>(0);
 
   const planner = useStudyPlanner({
+    activeCourseId,
+    probabilityProgress,
     completedLessons,
     completedTaskIds,
     staleTaskIds,
@@ -273,6 +283,13 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   });
 
   const actions = useWorkbenchCoordinatorActions({
+    activeCourseId,
+    activeCourseLabMode: activeCourse.labMode,
+    probabilityProgress,
+    selectCourse,
+    selectProbabilityModule,
+    openPlannerDrawer,
+    closePlannerDrawer,
     progress,
     editorSession,
     nav,

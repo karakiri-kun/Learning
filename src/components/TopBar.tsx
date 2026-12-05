@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import {
+  CalendarClock,
   Lock,
   LogOut,
   Pause,
@@ -192,6 +193,22 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
         </div>
       )}
 
+      <button
+        type="button"
+        data-testid="topbar-open-plan-btn"
+        onClick={onOpenPlanTab}
+        title="Open centralized Study Plan, Calendar & Focus Timer"
+        aria-label="Open Study Plan"
+        className="px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+      >
+        <CalendarClock
+          className="w-3.5 h-3.5 shrink-0"
+          style={{ color: 'var(--course-accent)' }}
+          aria-hidden="true"
+        />
+        <span className="hidden md:inline">Study Plan</span>
+      </button>
+
       <NotificationCenterPopover
         notifications={notifications}
         unreadCount={unreadCount}
@@ -234,22 +251,22 @@ export const TopBar = memo(function TopBar({
         : `${completedCount}/${totalLessons} verified`;
 
   return (
-    <header className="h-12 shrink-0 bg-[#15171B] border-b border-[#2A2D34] px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-3 relative z-30">
+    <header className="h-12 shrink-0 bg-[#11141A] border-b border-white/[0.07] px-4 lg:px-5 flex items-center justify-between gap-4 relative z-30">
       {/* Zone 1: Brand Wordmark + Course Switcher */}
       <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0 min-w-0">
         <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
           <span
             aria-hidden="true"
-            className="w-2.5 h-2.5 rounded-[2px] inline-block shrink-0"
+            className="w-2 h-2 rounded-[2px] inline-block shrink-0"
             style={{ backgroundColor: activeCourse.accentColor }}
           />
-          <span className="font-[var(--font-display)] text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#F3F4F6]">
+          <span className="font-[var(--font-display)] text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#F5F7FA]">
             <span className="hidden lg:inline">Mastery Workbench</span>
             <span className="lg:hidden">Workbench</span>
           </span>
         </div>
 
-        <span aria-hidden="true" className="text-[#363B47] select-none">
+        <span aria-hidden="true" className="text-white/20 select-none">
           /
         </span>
 
@@ -264,11 +281,11 @@ export const TopBar = memo(function TopBar({
         />
       </div>
 
-      {/* Zone 2 & 3: Quiet Progress, Live Sprint Timer, Alerts, Account & Rules */}
-      <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
+      {/* Zone 2 & 3: Quiet Progress, Study Plan, Alerts, Rules & Account */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
         <span
           data-testid="topbar-course-progress"
-          className="hidden sm:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
+          className="hidden sm:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 tabular-nums mr-1"
           aria-label={`Progress: ${progressText}`}
         >
           {progressText}
@@ -281,7 +298,7 @@ export const TopBar = memo(function TopBar({
             onClick={onOpenUpgradeChecklist}
             title="View pending curriculum v4 updates & mastery gates"
             aria-label={`${pendingUpgradeCount} curriculum v4 checks require verification`}
-            className="px-2 py-1 text-[11px] font-mono font-semibold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 rounded-[4px] whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+            className="px-2 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-500/15 rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors"
           >
             <ShieldAlert className="w-3 h-3 shrink-0" aria-hidden="true" />
             <span>
@@ -292,8 +309,6 @@ export const TopBar = memo(function TopBar({
 
         <TopBarPlannerControls />
 
-        <TopBarAccountControl />
-
         {isCodeLab && (
           <button
             type="button"
@@ -302,12 +317,16 @@ export const TopBar = memo(function TopBar({
             onFocus={() => onPrefetchRulesModal?.()}
             aria-label="Edit Curriculum Rules"
             title="Edit Curriculum Rules"
-            className="tactile-surface px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] border border-[#323640] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+            className="px-2.5 py-1.5 text-xs font-medium text-[#9BA3B0] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Rules</span>
           </button>
         )}
+
+        <span aria-hidden="true" className="hidden sm:inline-block w-px h-4 bg-white/[0.08] mx-0.5" />
+
+        <TopBarAccountControl />
       </div>
     </header>
   );

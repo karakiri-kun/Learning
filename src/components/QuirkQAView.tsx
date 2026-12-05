@@ -10,6 +10,8 @@ import {
   User,
 } from 'lucide-react';
 import { LESSON_QUIRK_PROMPTS } from '../data/rustQuirks';
+import { getCourseDisplayLessonNumber } from '../hooks/progress/courseLessonScope';
+import { useCourseHubState } from '../context/courseHubContext';
 import { useQuirkPaneState, useQuirkStream } from '../context/WorkbenchContext';
 import { isContextDependentQuirk } from '../utils/specGuard';
 import { cleanStreamingPreview } from '../utils/sseParser';
@@ -19,6 +21,7 @@ import { QuirkComposer } from './quirk/QuirkComposer';
 import type { QuirkQAItem } from '../types/workbench';
 
 export const QuirkQAView = memo(function QuirkQAView() {
+  const { activeCourseId } = useCourseHubState();
   const {
     lesson,
     isQuirkLoading,
@@ -33,6 +36,8 @@ export const QuirkQAView = memo(function QuirkQAView() {
     onEscalateToMentor,
   } = useQuirkPaneState();
   const { quirkStreamingText, quirkStatusText } = useQuirkStream();
+  const displayLessonNumber = getCourseDisplayLessonNumber(lesson.id, activeCourseId);
+  const isIeeeCourse = activeCourseId === 'ieee754';
   const liveStreamBody = useMemo(
     () => (quirkStreamingText ? cleanStreamingPreview(quirkStreamingText) : ''),
     [quirkStreamingText]
@@ -136,17 +141,20 @@ export const QuirkQAView = memo(function QuirkQAView() {
   };
 
   return (
-    <div className="h-full flex flex-col min-h-0 bg-[#16181D]">
+    <div className="h-full flex flex-col min-h-0 bg-[#11141A]">
       {/* Top Chat Sub-Header */}
-      <div className="px-4 py-2.5 border-b border-[#24272E] bg-[#16181D] shrink-0">
-        <div className="w-full max-w-3xl mx-auto space-y-1.5">
+      <div className="px-4 py-2.5 border-b border-white/[0.07] bg-[#11141A] shrink-0">
+        <div className="w-full max-w-3xl mx-auto space-y-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-xs font-semibold text-[#F5F7FA] flex items-center gap-1.5 whitespace-nowrap">
-              <span>Quirk &amp; Spec Chat</span>
+              <span>{isIeeeCourse ? 'IEEE 754 Spec Chat' : 'Quirk & Spec Chat'}</span>
               <span aria-hidden="true" className="text-[#525866]">
                 ·
               </span>
-              <span className="font-mono text-[11px] text-[#E05A2B]">
+              <span
+                className="font-mono text-[11px]"
+                style={{ color: 'var(--course-accent)' }}
+              >
                 {lesson.sections.join(', ')}
               </span>
             </div>
@@ -164,15 +172,15 @@ export const QuirkQAView = memo(function QuirkQAView() {
                       ? `Showing all ${allQuirkHistory?.length ?? 0} chats across lessons`
                       : `Show all ${allQuirkHistory?.length ?? 0} chats across lessons`
                   }
-                  className={`px-2 py-1 text-[11px] font-mono tabular-nums rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                  className={`px-2 py-1 text-[11px] font-mono tabular-nums rounded transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                     historyScope === 'all'
-                      ? 'bg-[#262932] text-white border-[#E05A2B]/60'
-                      : 'bg-[#111214] text-[#9CA3AF] hover:text-white border-[#282C35]'
+                      ? 'bg-white/[0.08] text-white'
+                      : 'text-[#8B92A0] hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
                   {historyScope === 'all'
                     ? `All (${allQuirkHistory?.length ?? 0})`
-                    : `L${lesson.id} (${quirkHistory.length}) · All (${allQuirkHistory?.length ?? 0})`}
+                    : `L${displayLessonNumber} (${quirkHistory.length}) · All (${allQuirkHistory?.length ?? 0})`}
                 </button>
               )}
               {threads.length > 0 && (
@@ -182,13 +190,17 @@ export const QuirkQAView = memo(function QuirkQAView() {
                     setActiveThreadId('__new__');
                     requestAnimationFrame(() => inputRef.current?.focus());
                   }}
-                  className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                  className={`px-2 py-1 text-[11px] font-medium rounded flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                     activeThreadId === '__new__'
-                      ? 'bg-[#262932] text-white border-[#E05A2B]/60'
-                      : 'bg-[#111214] text-[#CBD1DC] hover:text-white border-[#282C35]'
+                      ? 'bg-white/[0.08] text-white'
+                      : 'text-[#B8BFCC] hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
-                  <MessageSquarePlus className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                  <MessageSquarePlus
+                    className="w-3 h-3"
+                    style={{ color: 'var(--course-accent)' }}
+                    aria-hidden="true"
+                  />
                   <span>New Topic</span>
                 </button>
               )}
@@ -202,7 +214,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
                       ? 'Clear chat history across all lessons'
                       : 'Clear chat history for this lesson'
                   }
-                  className="px-2 py-1 text-[11px] text-[#8B92A0] hover:text-[#ECEEF2] bg-[#111214] hover:bg-[#1E2129] border border-[#282C35] rounded-[4px] flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                  className="px-2 py-1 text-[11px] text-[#8B92A0] hover:text-[#ECEEF2] hover:bg-white/[0.05] rounded flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                 >
                   <Trash2 className="w-3 h-3" aria-hidden="true" />
                   <span>Clear</span>
@@ -212,7 +224,9 @@ export const QuirkQAView = memo(function QuirkQAView() {
           </div>
 
           <p className="text-[11px] text-[#8B92A0] truncate">
-            Quick Reference §8, §10 &amp; IEEE 754-2019 rule lookup · Synced with your AI Mentor
+            {isIeeeCourse
+              ? 'IEEE Std 754-2019 floating-point & bit-level lookup · Synced with your Guide'
+              : 'Quick Reference §8, §10 & IEEE 754-2019 rule lookup · Synced with your Guide'}
           </p>
         </div>
       </div>
@@ -220,44 +234,61 @@ export const QuirkQAView = memo(function QuirkQAView() {
       {/* Scrollable Chat Transcript */}
       <div
         className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 min-h-0"
-        aria-label="Rust Quirk Chat Transcript"
+        aria-label={isIeeeCourse ? 'IEEE 754 Spec Chat Transcript' : 'Rust Quirk Chat Transcript'}
       >
-        <div className="w-full max-w-3xl mx-auto space-y-4">
+        <div className="w-full max-w-3xl mx-auto space-y-5">
           {/* Welcome / Empty Chat State */}
           {threads.length === 0 && !isQuirkLoading && (
             <div className="space-y-4">
-              <div className="p-3.5 rounded-md bg-[#1B1E25] border border-[#2A2E38] space-y-1.5">
+              <div className="pb-4 border-b border-white/[0.07] space-y-1.5">
                 <div className="flex items-center gap-2 text-xs font-semibold text-[#F5F7FA]">
-                  <Sparkles className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-                  <span>Fast Spec Q&amp;A (Rust Reference Ch. 8 &amp; 10 · IEEE 754-2019)</span>
+                  <Sparkles
+                    className="w-3.5 h-3.5"
+                    style={{ color: 'var(--course-accent)' }}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isIeeeCourse
+                      ? 'Fast Spec Q&A (IEEE Std 754-2019 Clauses 3–7)'
+                      : 'Fast Spec Q&A (Rust Reference Ch. 8 & 10 · IEEE 754-2019)'}
+                  </span>
                 </div>
-                <p className="text-xs leading-relaxed text-[#B4BAC6]">
-                  Use <strong className="text-[#ECEEF2]">Quirks</strong> for quick conceptual
-                  &ldquo;why does Rust do this?&rdquo; lookups on{' '}
-                  <code className="font-mono text-[#7DD3FC]">rustc</code> and IEEE 754 rules. Every
-                  question you ask here is shared with your{' '}
-                  <strong className="text-[#ECEEF2]">AI Mentor</strong> (top right,{' '}
-                  <code className="font-mono text-[#F3C69F]">Ctrl+Shift+M</code>) so your study
-                  coach can turn it into targeted practice.
+                <p className="text-[12.5px] leading-relaxed text-[#A5AEBD]">
+                  {isIeeeCourse ? (
+                    <>
+                      Ask quick conceptual questions about IEEE 754 binary formats, rounding modes,
+                      subnormals, signed zero, or NaN payloads. Questions stay synced with your{' '}
+                      <strong className="text-[#ECEEF2]">Proactive Guide</strong>.
+                    </>
+                  ) : (
+                    <>
+                      Use <strong className="text-[#ECEEF2]">Quirks</strong> for quick conceptual
+                      &ldquo;why does Rust do this?&rdquo; lookups on{' '}
+                      <code className="font-mono text-[#7DD3FC]">rustc</code> and IEEE 754 rules.
+                      Every question stays synced with your{' '}
+                      <strong className="text-[#ECEEF2]">Proactive Guide</strong>.
+                    </>
+                  )}
                 </p>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <div className="text-[11px] font-mono text-[#8B92A0]">
-                  Common Lesson {lesson.id} ({lesson.shortLabel}) quirks:
+                  Common Lesson {displayLessonNumber} ({lesson.shortLabel}) questions:
                 </div>
-                <div className="flex flex-col gap-1.5">
+                <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
                   {starterQuirks.map((q) => (
                     <button
                       key={q}
                       type="button"
                       disabled={isQuirkLoading}
                       onClick={() => dispatchQuestion(q, null)}
-                      className="tactile-surface w-full px-3 py-2.5 text-left text-xs text-[#CFD4DF] hover:text-white bg-[#1A1C22] hover:bg-[#222631] disabled:opacity-50 border border-[#292D36] rounded-md flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                      className="w-full py-2.5 px-1 text-left text-[12.5px] text-[#CFD4DF] hover:text-white hover:bg-white/[0.02] disabled:opacity-50 flex items-center justify-between gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                     >
                       <span className="leading-snug">{q}</span>
                       <ArrowRight
-                        className="w-3.5 h-3.5 text-[#E05A2B] shrink-0"
+                        className="w-3.5 h-3.5 shrink-0 opacity-75"
+                        style={{ color: 'var(--course-accent)' }}
                         aria-hidden="true"
                       />
                     </button>
@@ -290,34 +321,48 @@ export const QuirkQAView = memo(function QuirkQAView() {
             <div className="space-y-2.5">
               {pendingQuirkQuestion && (
                 <div className="flex items-start justify-end gap-2 pl-6">
-                  <div className="px-3 py-2 rounded-md bg-[#222632] border border-[#323846] text-xs leading-relaxed text-[#F3F4F6] max-w-full break-words">
+                  <div className="px-3 py-2 rounded-md bg-white/[0.06] border border-white/[0.08] text-xs leading-relaxed text-[#F3F4F6] max-w-full break-words">
                     {pendingQuirkQuestion}
                   </div>
-                  <div className="w-6 h-6 rounded-[4px] bg-[#262932] border border-[#343946] flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-6 h-6 rounded bg-white/[0.06] flex items-center justify-center shrink-0 mt-0.5">
                     <User className="w-3.5 h-3.5 text-[#CBD1DC]" aria-hidden="true" />
                   </div>
                 </div>
               )}
 
               <div className="flex items-start gap-2 pr-2">
-                <div className="w-6 h-6 rounded-[4px] bg-[#E05A2B]/15 border border-[#E05A2B]/40 flex items-center justify-center shrink-0 mt-0.5">
-                  <Loader2 className="w-3.5 h-3.5 text-[#E05A2B] animate-spin" aria-hidden="true" />
+                <div
+                  className="w-6 h-6 rounded flex items-center justify-center shrink-0 mt-0.5"
+                  style={{
+                    backgroundColor: 'color-mix(in srgb, var(--course-accent) 16%, transparent)',
+                  }}
+                >
+                  <Loader2
+                    className="w-3.5 h-3.5 animate-spin"
+                    style={{ color: 'var(--course-accent)' }}
+                    aria-hidden="true"
+                  />
                 </div>
 
                 <article
-                  aria-label="Streaming Rust Quirk Answer"
-                  className="flex-1 min-w-0 p-3.5 rounded-md bg-[#131518] border border-[#E05A2B]/40 space-y-2"
+                  aria-label="Streaming Spec Answer"
+                  className="flex-1 min-w-0 p-3.5 rounded-md bg-[#141820] border border-white/[0.09] space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono text-[#E05A2B]">
+                    <span
+                      className="text-[11px] font-mono"
+                      style={{ color: 'var(--course-accent)' }}
+                    >
                       {quirkStatusText ||
-                        `Checking The Rust Reference (${lesson.sections.join(', ')})...`}
+                        (isIeeeCourse
+                          ? `Checking IEEE Std 754-2019 (${lesson.sections.join(', ')})...`
+                          : `Checking The Rust Reference (${lesson.sections.join(', ')})...`)}
                     </span>
                     {onCancelQuirk && (
                       <button
                         type="button"
                         onClick={onCancelQuirk}
-                        className="px-2 py-0.5 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#1E2129] hover:bg-[#2A2F3D] border border-[#303542] rounded-[4px] flex items-center gap-1 shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                        className="px-2 py-0.5 text-[11px] font-medium text-[#CBD1DC] hover:text-white hover:bg-white/[0.06] rounded flex items-center gap-1 shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                       >
                         <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                         <span>Stop</span>

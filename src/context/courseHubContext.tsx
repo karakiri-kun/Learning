@@ -1,8 +1,13 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { COURSE_CATALOG } from '../data/courseCatalog';
 import { DEFAULT_PROBABILITY_PROGRESS, useCourseHub } from '../hooks/useCourseHub';
 
-export type CourseHubState = ReturnType<typeof useCourseHub>;
+export type CourseHubState = ReturnType<typeof useCourseHub> & {
+  isPlannerDrawerOpen: boolean;
+  openPlannerDrawer: () => void;
+  closePlannerDrawer: () => void;
+  togglePlannerDrawer: () => void;
+};
 
 const noop = () => {};
 
@@ -16,13 +21,34 @@ const FALLBACK_COURSE_HUB_STATE: CourseHubState = {
   markProbabilityTrapPassed: noop,
   recordProbabilityAttempt: noop,
   resetMathProgress: noop,
+  isPlannerDrawerOpen: false,
+  openPlannerDrawer: noop,
+  closePlannerDrawer: noop,
+  togglePlannerDrawer: noop,
 };
 
 const CourseHubContext = createContext<CourseHubState>(FALLBACK_COURSE_HUB_STATE);
 
 export function CourseHubProvider({ children }: { children: ReactNode }) {
   const hub = useCourseHub();
-  return <CourseHubContext.Provider value={hub}>{children}</CourseHubContext.Provider>;
+  const [isPlannerDrawerOpen, setIsPlannerDrawerOpen] = useState(false);
+
+  const openPlannerDrawer = useCallback(() => setIsPlannerDrawerOpen(true), []);
+  const closePlannerDrawer = useCallback(() => setIsPlannerDrawerOpen(false), []);
+  const togglePlannerDrawer = useCallback(() => setIsPlannerDrawerOpen((prev) => !prev), []);
+
+  const value = useMemo<CourseHubState>(
+    () => ({
+      ...hub,
+      isPlannerDrawerOpen,
+      openPlannerDrawer,
+      closePlannerDrawer,
+      togglePlannerDrawer,
+    }),
+    [hub, isPlannerDrawerOpen, openPlannerDrawer, closePlannerDrawer, togglePlannerDrawer]
+  );
+
+  return <CourseHubContext.Provider value={value}>{children}</CourseHubContext.Provider>;
 }
 
 export function useCourseHubState(): CourseHubState {

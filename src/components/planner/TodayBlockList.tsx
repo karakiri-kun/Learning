@@ -50,7 +50,7 @@ export function TodayBlockList({
         </div>
 
         {todayBlocks.length === 0 ? (
-          <div className="p-4 rounded-md bg-[#16181D] border border-[#262A34] text-xs text-[#9CA3AF] flex items-center justify-between gap-3 flex-wrap">
+          <div className="p-4 rounded-md bg-[#14171F] border border-white/[0.07] text-xs text-[#9BA3B0] flex items-center justify-between gap-3 flex-wrap">
             <span>
               {isConfigured
                 ? 'No blocks scheduled for today (rest day or all today’s blocks completed).'
@@ -59,13 +59,14 @@ export function TodayBlockList({
             <button
               type="button"
               onClick={isConfigured ? onOpenCalendar : onOpenSetup}
-              className="text-xs font-medium text-[#E05A2B] hover:text-[#F07347] whitespace-nowrap shrink-0"
+              style={{ color: 'var(--course-accent)' }}
+              className="text-xs font-medium hover:brightness-110 whitespace-nowrap shrink-0 transition-all"
             >
               {isConfigured ? 'Inspect Calendar →' : 'Curate Plan →'}
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-[#242832] border border-[#262A34] rounded-md bg-[#16181D] overflow-hidden">
+          <div className="divide-y divide-white/[0.06] border border-white/[0.08] rounded-md bg-[#14171F] overflow-hidden">
             {todayBlocks.map((block) => {
               const isActive = timer.activeBlockId === block.id && timer.phase === 'focus';
               const isDone = block.status === 'completed';
@@ -83,7 +84,7 @@ export function TodayBlockList({
                   key={block.id}
                   data-testid={`today-block-${block.id}`}
                   className={`px-3.5 py-3 flex items-center justify-between gap-3 ${
-                    isActive ? 'bg-[#211E1E]' : isNextUp ? 'bg-[#1B1D24]' : ''
+                    isActive ? 'bg-white/[0.05]' : isNextUp ? 'bg-white/[0.025]' : ''
                   }`}
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
@@ -92,12 +93,16 @@ export function TodayBlockList({
                       onClick={() => (isManual || isDone ? onToggleBlockComplete(block.id) : onLaunchBlock(block))}
                       title={actionHint}
                       aria-label={actionHint}
-                      className="mt-0.5 text-[#8B92A0] hover:text-[#E05A2B] shrink-0"
+                      className="mt-0.5 text-[#8B92A0] hover:text-white shrink-0 transition-colors"
                     >
                       {isDone ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                       ) : (
-                        <Circle className={`w-4 h-4 ${isNextUp ? 'text-[#E05A2B]' : ''}`} aria-hidden="true" />
+                        <Circle
+                          className="w-4 h-4"
+                          style={isNextUp ? { color: 'var(--course-accent)' } : undefined}
+                          aria-hidden="true"
+                        />
                       )}
                     </button>
                     <div className="min-w-0">
@@ -116,7 +121,9 @@ export function TodayBlockList({
                         {isNextUp && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-[#F38C63] font-medium">Up next</span>
+                            <span className="font-medium" style={{ color: 'var(--course-accent)' }}>
+                              Up next
+                            </span>
                           </>
                         )}
                       </div>
@@ -136,10 +143,15 @@ export function TodayBlockList({
                       type="button"
                       data-testid={`launch-block-${block.id}`}
                       onClick={() => onLaunchBlock(block)}
-                      className={`tactile-surface px-2.5 py-1.5 text-xs font-medium rounded-[4px] border whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                      style={
                         isActive || isNextUp
-                          ? 'bg-[#E05A2B] hover:bg-[#EB6A3D] text-white border-[#E05A2B]'
-                          : 'bg-[#252932] hover:bg-[#303542] text-[#F3F4F6] border-[#363B47]'
+                          ? { backgroundColor: 'color-mix(in srgb, var(--course-accent) 82%, #0B0D11)' }
+                          : undefined
+                      }
+                      className={`px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-all ${
+                        isActive || isNextUp
+                          ? 'text-white hover:brightness-110'
+                          : 'bg-white/[0.06] hover:bg-white/[0.11] text-[#F3F4F6]'
                       }`}
                     >
                       <Play className="w-3 h-3 fill-current" aria-hidden="true" />
@@ -163,12 +175,13 @@ export function TodayBlockList({
             <button
               type="button"
               onClick={onOpenCalendar}
-              className="text-xs text-[#E05A2B] hover:text-[#F07347] whitespace-nowrap shrink-0"
+              style={{ color: 'var(--course-accent)' }}
+              className="text-xs hover:brightness-110 whitespace-nowrap shrink-0 transition-all"
             >
               Full Calendar →
             </button>
           </div>
-          <div className="divide-y divide-[#222630] border border-[#242832] rounded-md bg-[#131518]">
+          <div className="divide-y divide-white/[0.05] border border-white/[0.07] rounded-md bg-[#12151C]">
             {upcomingBlocks.map((blk) => (
               <div
                 key={blk.id}

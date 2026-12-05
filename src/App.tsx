@@ -4,6 +4,8 @@ import { TopBar } from './components/TopBar';
 import { LessonPane } from './components/LessonPane';
 import { RustEditorPane } from './components/RustEditorPane';
 import { CoachOutputPane } from './components/CoachOutputPane';
+import { ProactiveSessionConductor } from './components/guide/ProactiveSessionConductor';
+import { AppPlannerDrawer } from './components/planner/AppPlannerDrawer';
 import { NotificationToastStack } from './components/planner/NotificationToastStack';
 import { StrictLockInModal } from './components/planner/StrictLockInModal';
 import { useActiveGuideState } from './context/activeGuideSlice';
@@ -11,6 +13,7 @@ import { CourseHubProvider, useCourseHubState } from './context/courseHubContext
 import {
   WorkbenchProvider,
   useEditorPaneState,
+  useLessonPaneState,
   usePlannerOverlayState,
   useRulesModalState,
   useShellState,
@@ -37,6 +40,16 @@ const ComingSoonCourseView = lazy(() =>
     default: m.ComingSoonCourseView,
   }))
 );
+
+const ConnectedCodeLabConductor = memo(function ConnectedCodeLabConductor() {
+  const { lesson, activeTaskId, completedTaskIds, staleTaskIds } = useLessonPaneState();
+  const activeStep =
+    (activeTaskId ? lesson.miniTasks.find((t) => t.id === activeTaskId) : null) ??
+    lesson.miniTasks.find((t) => staleTaskIds.includes(t.id) || !completedTaskIds.includes(t.id)) ??
+    lesson.miniTasks[0] ??
+    null;
+  return <ProactiveSessionConductor lesson={lesson} activeStep={activeStep} />;
+});
 
 const ConnectedRustEditorPane = memo(function ConnectedRustEditorPane() {
   const editor = useEditorPaneState();
@@ -136,7 +149,10 @@ function WorkbenchShell() {
   const isCodeLab = activeCourse.labMode === 'rustc';
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#111214] text-[#ECEEF2]">
+    <div
+      style={{ '--course-accent': activeCourse.accentColor } as CSSProperties}
+      className="fixed inset-0 flex flex-col overflow-hidden bg-[#0D0F13] text-[#ECEEF2]"
+    >
       <TopBar
         totalLessons={totalLessons}
         completedCount={completedLessonsCount}
@@ -147,6 +163,8 @@ function WorkbenchShell() {
         onOpenRulesModal={handleOpenRulesModal}
         onPrefetchRulesModal={handlePrefetchRulesModal}
       />
+
+      {isCodeLab && <ConnectedCodeLabConductor />}
 
       {!isCodeLab && (
         <Suspense
@@ -176,7 +194,7 @@ function WorkbenchShell() {
         <div
           role="tablist"
           aria-label="Workbench panes"
-          className="md:hidden flex items-center bg-[#15171B] border-b border-[#2A2D34] px-2 py-1.5 gap-1 shrink-0"
+          className="md:hidden flex items-center bg-[#12151B] border-b border-white/[0.07] px-2 py-1.5 gap-1 shrink-0"
         >
         <button
           type="button"
@@ -368,6 +386,7 @@ function WorkbenchShell() {
       </main>
       )}
 
+      <AppPlannerDrawer />
       <ConnectedRulesModal />
       <ConnectedPlannerOverlays />
     </div>

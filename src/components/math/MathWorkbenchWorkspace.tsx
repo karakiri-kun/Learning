@@ -1,10 +1,11 @@
 import { memo, useCallback, useMemo, useState } from 'react';
-import { BookOpen, Calculator, Sigma } from 'lucide-react';
+import { BookOpen, Calculator, ChevronUp, Sigma } from 'lucide-react';
 import {
   getProbabilityModuleById,
   PROBABILITY_COURSE_SPEC,
 } from '../../data/courses/probability';
 import type { MathCourseProgress } from '../../types/course';
+import { AppCourseConductor } from '../guide/AppCourseConductor';
 import { MathCoursePane } from './MathCoursePane';
 import { MathProblemLab, type ActiveMathLabItem } from './MathProblemLab';
 import { MathScratchpadPane } from './MathScratchpadPane';
@@ -38,6 +39,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     return firstUnsolved?.id ?? activeModule.problems[0]?.id ?? '';
   });
   const [mobileView, setMobileView] = useState<'course' | 'lab' | 'scratchpad'>('course');
+  const [isScratchpadOpen, setIsScratchpadOpen] = useState(false);
   const [scratchpadPaste, setScratchpadPaste] = useState<{ text: string; seq: number } | null>(
     null
   );
@@ -118,13 +120,102 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     currentIdx < orderedItems.length - 1 ||
     activeModule.number < PROBABILITY_COURSE_SPEC.modules.length;
 
+  const totalItems = useMemo(
+    () =>
+      PROBABILITY_COURSE_SPEC.modules.reduce(
+        (sum, m) => sum + m.problems.length + m.traps.length,
+        0
+      ),
+    []
+  );
+  const totalDone = progress.completedProblemIds.length + progress.passedTrapIds.length;
+
+  const nextDirective = useMemo(() => {
+    const completedSet = new Set(progress.completedProblemIds);
+    const trapSet = new Set(progress.passedTrapIds);
+    const modProb = activeModule.problems.find((p) => !completedSet.has(p.id));
+    if (modProb) {
+      return {
+        text: `Module ${activeModule.number}: Solve Problem ${modProb.stepNumber} — ${modProb.title}`,
+        actionLabel: `Open Problem ${modProb.stepNumber}`,
+        onAction: () => handleSelectProblem(activeModule.id, modProb.id),
+      };
+    }
+    const modTrap = activeModule.traps.find((t) => !trapSet.has(t.id));
+    if (modTrap) {
+      return {
+        text: `Module ${activeModule.number}: Clear Exam Trap — ${modTrap.title}`,
+        actionLabel: 'Check Exam Trap',
+        onAction: () => handleSelectTrap(activeModule.id, modTrap.id),
+      };
+    }
+    const nextMod = PROBABILITY_COURSE_SPEC.modules.find(
+      (m) =>
+        m.problems.some((p) => !completedSet.has(p.id)) ||
+        m.traps.some((t) => !trapSet.has(t.id))
+    );
+    if (nextMod) {
+      return {
+        text: `Module ${activeModule.number} verified — advance to Module ${nextMod.number}: ${nextMod.title}`,
+        actionLabel: `Start Module ${nextMod.number}`,
+        onAction: () => handleSelectModule(nextMod.id),
+      };
+    }
+    return {
+      text: 'All 6 exam modules verified — review formulas and run timed sprints before test day.',
+      actionLabel: 'Review Module 1',
+      onAction: () => handleSelectModule(PROBABILITY_COURSE_SPEC.modules[0].id),
+    };
+  }, [
+    activeModule,
+    handleSelectModule,
+    handleSelectProblem,
+    handleSelectTrap,
+    progress.completedProblemIds,
+    progress.passedTrapIds,
+  ]);
+
+  const guideQuickPrompts = useMemo(
+    () => [
+      {
+        label: `Walk me through Module ${activeModule.number}`,
+        prompt: `Walk me through Module ${activeModule.number} (${activeModule.title}) key theorems and common exam traps step by step.`,
+      },
+      {
+        label: 'Hint for active problem',
+        prompt:
+          activeItem.kind === 'problem'
+            ? `Give me a structured hint for "${activeItem.problem.title}" without spoiling the final numeric answer.`
+            : `Explain the intuition behind the exam trap "${activeItem.trap.title}" without immediately giving the answer choice.`,
+      },
+      {
+        label: 'Exam formula check',
+        prompt: `Summarize the must-memorize formulas and domain conditions for ${activeModule.weekLabel}: ${activeModule.title}.`,
+      },
+    ],
+    [activeItem, activeModule]
+  );
+
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+      <AppCourseConductor
+        courseTitle={PROBABILITY_COURSE_SPEC.title}
+        courseCode={PROBABILITY_COURSE_SPEC.courseCode}
+        accentColor="#10B981"
+        statusLine={`${totalDone}/${totalItems} verified · Module ${activeModule.number}/6 (${activeModule.weekLabel})`}
+        directiveText={nextDirective.text}
+        primaryActionLabel={nextDirective.actionLabel}
+        onPrimaryAction={nextDirective.onAction}
+        courseContextPrefix={`Probability & Stochastics (${PROBABILITY_COURSE_SPEC.courseCode}), Module ${activeModule.number}: ${activeModule.title}`}
+        quickPrompts={guideQuickPrompts}
+        chatPlaceholder={`Ask your Guide about Module ${activeModule.number} (${activeModule.weekLabel}), Bayes' theorem, integrals, or exam traps...`}
+      />
+
       {/* Mobile Pane Switcher */}
       <div
         role="tablist"
         aria-label="Math workspace panes"
-        className="md:hidden flex items-center bg-[#15171B] border-b border-[#2A2D34] px-2 py-1.5 gap-1 shrink-0"
+        className="md:hidden flex items-center bg-[#11141A] border-b border-white/[0.07] px-2 py-1.5 gap-1 shrink-0"
       >
         {(
           [
@@ -139,8 +230,8 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
             role="tab"
             aria-selected={mobileView === id}
             onClick={() => setMobileView(id)}
-            className={`flex-1 py-2 text-xs font-medium rounded-[4px] flex items-center justify-center gap-1.5 ${
-              mobileView === id ? 'bg-[#262932] text-white' : 'text-[#9CA3AF]'
+            className={`flex-1 py-2 text-xs font-medium rounded flex items-center justify-center gap-1.5 ${
+              mobileView === id ? 'bg-white/[0.08] text-white' : 'text-[#8F96A4]'
             }`}
           >
             <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -155,7 +246,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         className="flex-1 min-h-0 min-w-0 grid grid-cols-1 md:grid-cols-[minmax(360px,42%)_1fr] overflow-hidden"
       >
         {(isDesktop || mobileView === 'course') && (
-          <div className="h-full min-h-0 min-w-0 border-r border-[#242832] overflow-hidden">
+          <div className="h-full min-h-0 min-w-0 border-r border-white/[0.07] overflow-hidden">
             <MathCoursePane
               course={PROBABILITY_COURSE_SPEC}
               activeModule={activeModule}
@@ -169,9 +260,9 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         )}
 
         {(isDesktop || mobileView !== 'course') && (
-          <div className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden">
+          <div className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-[#0E1015]">
             {(isDesktop || mobileView === 'lab') && (
-              <div className={isDesktop ? 'flex-[3] min-h-0 overflow-hidden' : 'flex-1 min-h-0 overflow-hidden'}>
+              <div className="flex-1 min-h-0 overflow-hidden">
                 <MathProblemLab
                   module={activeModule}
                   activeItem={activeItem}
@@ -186,9 +277,41 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
               </div>
             )}
 
-            {(isDesktop || mobileView === 'scratchpad') && (
-              <div className={isDesktop ? 'flex-[2] min-h-[190px] max-h-[38%] overflow-hidden' : 'flex-1 min-h-0 overflow-hidden'}>
+            {isDesktop && !isScratchpadOpen && (
+              <button
+                type="button"
+                data-testid="toggle-math-scratchpad-btn"
+                onClick={() => setIsScratchpadOpen(true)}
+                className="h-9 px-4 border-t border-white/[0.07] bg-[#11141A] hover:bg-[#161A22] flex items-center justify-between gap-3 text-xs text-[#9BA3B0] hover:text-white transition-colors shrink-0"
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <Calculator
+                    className="w-3.5 h-3.5 shrink-0"
+                    style={{ color: 'var(--course-accent)' }}
+                    aria-hidden="true"
+                  />
+                  <span className="font-medium text-[#D1D5DB]">Math Scratchpad</span>
+                  <span className="hidden lg:inline font-mono text-[11px] text-[#70788A] truncate">
+                    comb, perm, exp, ln, phi, poisson, binom
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11.5px] font-medium shrink-0">
+                  <span>Open Calculator</span>
+                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+              </button>
+            )}
+
+            {((isDesktop && isScratchpadOpen) || (!isDesktop && mobileView === 'scratchpad')) && (
+              <div
+                className={
+                  isDesktop
+                    ? 'h-[240px] max-h-[40%] shrink-0 overflow-hidden'
+                    : 'flex-1 min-h-0 overflow-hidden'
+                }
+              >
                 <MathScratchpadPane
+                  onCollapse={isDesktop ? () => setIsScratchpadOpen(false) : undefined}
                   onUseResult={(text) => {
                     setScratchpadPaste({ text, seq: Date.now() });
                     if (!isDesktop) setMobileView('lab');

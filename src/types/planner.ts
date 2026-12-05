@@ -1,3 +1,4 @@
+import type { CourseId } from './course.ts';
 import type { DrillSkillFocus } from './tutor.ts';
 
 export type PlannerSkillFocus = Exclude<DrillSkillFocus, 'auto'>;
@@ -41,6 +42,10 @@ export interface StudyPlanConfig {
 
 export interface ScheduledStudyBlock {
   id: string;
+  /** Course this study block belongs to (defaults to 'rust' for legacy blocks). */
+  courseId?: CourseId;
+  /** Optional module identifier for math/theory courses (e.g. 'prob-m1'). */
+  moduleId?: string;
   /** Local date string YYYY-MM-DD. */
   date: string;
   /** Local HH:MM start time. */
@@ -62,6 +67,7 @@ export interface ScheduledStudyBlock {
 export interface StudySessionLog {
   id: string;
   blockId: string | null;
+  courseId?: CourseId;
   lessonId: number;
   kind: StudyBlockKind;
   title: string;
@@ -75,6 +81,7 @@ export interface StudySessionLog {
 export interface FocusTimerState {
   phase: TimerPhase;
   activeBlockId: string | null;
+  activeCourseId?: CourseId | null;
   activeLessonId: number | null;
   activeBlockTitle: string | null;
   activeBlockKind: StudyBlockKind | null;

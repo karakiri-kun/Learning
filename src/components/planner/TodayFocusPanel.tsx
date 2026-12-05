@@ -19,6 +19,9 @@ interface TodayFocusPanelProps {
   timer: FocusTimerState;
   activeLessonId: number;
   activeLessonLabel: string;
+  readyUnitLabel?: string;
+  onboardingQuestion?: string;
+  autopilotCoverageBullet?: string;
   onApplyMaxVelocityAutopilot: () => void;
   onExportIcs: () => void;
   onExportMarkdown: () => void;
@@ -44,6 +47,9 @@ export function TodayFocusPanel({
   timer,
   activeLessonId,
   activeLessonLabel,
+  readyUnitLabel,
+  onboardingQuestion,
+  autopilotCoverageBullet,
   onApplyMaxVelocityAutopilot,
   onExportIcs,
   onExportMarkdown,
@@ -73,6 +79,8 @@ export function TodayFocusPanel({
       <ScheduleModeBanner
         isConfigured={isConfigured}
         config={config}
+        onboardingQuestion={onboardingQuestion}
+        autopilotCoverageBullet={autopilotCoverageBullet}
         onApplyMaxVelocityAutopilot={onApplyMaxVelocityAutopilot}
         onOpenSetup={onOpenSetup}
         onStartQuickSprint={onStartQuickSprint}
@@ -109,58 +117,82 @@ export function TodayFocusPanel({
         </section>
       )}
 
-      {/* 4-Metric Velocity Strip (2x2 in split view, 4x1 when expanded >=640px — zero truncation) */}
-      <section
-        aria-label="Mastery pace metrics"
-        className="grid grid-cols-2 @[640px]:grid-cols-4 gap-px bg-[#262A34] border border-[#262A34] rounded-md overflow-hidden"
-      >
-        <div className="bg-[#16181D] px-3.5 py-2.5">
-          <div className="text-[11px] text-[#8B92A0]">Projected Finish</div>
-          <div
-            data-testid="planner-projected-finish"
-            className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6] whitespace-nowrap"
-          >
-            {metrics.projectedFinishDate ?? 'Unscheduled'}
+      {/* Pace Metrics: quiet 1-line status before opt-in; full 4-metric strip once configured */}
+      {!isConfigured ? (
+        <div
+          aria-label="Mastery pace status"
+          className="py-2.5 border-y border-white/[0.07] flex items-center justify-between gap-3 flex-wrap text-xs"
+        >
+          <div className="flex items-center gap-2 text-[#8B92A0]">
+            <span>Schedule:</span>
+            <span
+              data-testid="planner-projected-finish"
+              className="font-mono font-medium text-[#ECEEF2] whitespace-nowrap"
+            >
+              {metrics.projectedFinishDate ?? 'Unscheduled'}
+            </span>
           </div>
-          <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] mt-0.5">
-            {metrics.daysToFinish !== null
-              ? metrics.daysToFinish === 0
-                ? 'Target today'
-                : `${metrics.daysToFinish}d remaining`
-              : `${formatMinutesAsDuration(metrics.totalRemainingMinutes)} est.`}
+          <div className="flex items-center gap-3 font-mono tabular-nums text-[11.5px] text-[#8B92A0]">
+            <span>{metrics.todayFocusedMinutes}m focused today</span>
+            <span aria-hidden="true" className="text-[#3A404E]">
+              ·
+            </span>
+            <span>{metrics.currentStreakDays}d streak</span>
           </div>
         </div>
+      ) : (
+        <section
+          aria-label="Mastery pace metrics"
+          className="grid grid-cols-2 @[520px]:grid-cols-4 gap-px bg-white/[0.07] border border-white/[0.07] rounded-md overflow-hidden"
+        >
+          <div className="bg-[#14171F] px-3.5 py-2.5">
+            <div className="text-[11px] text-[#8B92A0]">Projected Finish</div>
+            <div
+              data-testid="planner-projected-finish"
+              className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6] whitespace-nowrap"
+            >
+              {metrics.projectedFinishDate ?? 'Unscheduled'}
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] mt-0.5">
+              {metrics.daysToFinish !== null
+                ? metrics.daysToFinish === 0
+                  ? 'Target today'
+                  : `${metrics.daysToFinish}d remaining`
+                : `${formatMinutesAsDuration(metrics.totalRemainingMinutes)} est.`}
+            </div>
+          </div>
 
-        <div className="bg-[#16181D] px-3.5 py-2.5">
-          <div className="text-[11px] text-[#8B92A0]">Plan Adherence</div>
-          <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6]">
-            {metrics.adherencePct}%
+          <div className="bg-[#14171F] px-3.5 py-2.5">
+            <div className="text-[11px] text-[#8B92A0]">Plan Adherence</div>
+            <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6]">
+              {metrics.adherencePct}%
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] mt-0.5">
+              {metrics.completedBlocksCount} blocks done
+            </div>
           </div>
-          <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] mt-0.5">
-            {metrics.completedBlocksCount} blocks done
-          </div>
-        </div>
 
-        <div className="bg-[#16181D] px-3.5 py-2.5">
-          <div className="text-[11px] text-[#8B92A0]">Focused Today</div>
-          <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6]">
-            {metrics.todayFocusedMinutes}m / {config.dailyMinutes}m
+          <div className="bg-[#14171F] px-3.5 py-2.5">
+            <div className="text-[11px] text-[#8B92A0]">Focused Today</div>
+            <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6]">
+              {metrics.todayFocusedMinutes}m / {config.dailyMinutes}m
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] mt-0.5">
+              {metrics.totalFocusedMinutes}m total logged
+            </div>
           </div>
-          <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] mt-0.5">
-            {metrics.totalFocusedMinutes}m total logged
-          </div>
-        </div>
 
-        <div className="bg-[#16181D] px-3.5 py-2.5">
-          <div className="text-[11px] text-[#8B92A0]">Streak &amp; Pace</div>
-          <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6]">
-            {metrics.currentStreakDays}d streak
+          <div className="bg-[#14171F] px-3.5 py-2.5">
+            <div className="text-[11px] text-[#8B92A0]">Streak &amp; Pace</div>
+            <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6]">
+              {metrics.currentStreakDays}d streak
+            </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] mt-0.5">
+              {metrics.velocityMultiplier.toFixed(2)}x velocity
+            </div>
           </div>
-          <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] mt-0.5">
-            {metrics.velocityMultiplier.toFixed(2)}x velocity
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {isConfigured && (
         <PlannerExportBar
@@ -177,6 +209,7 @@ export function TodayFocusPanel({
         todayBlocks={todayBlocks}
         activeLessonId={activeLessonId}
         activeLessonLabel={activeLessonLabel}
+        readyUnitLabel={readyUnitLabel}
         onLaunchBlock={onLaunchBlock}
         onStartQuickSprint={onStartQuickSprint}
         onPauseTimer={onPauseTimer}

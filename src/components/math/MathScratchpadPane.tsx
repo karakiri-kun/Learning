@@ -1,9 +1,10 @@
 import { memo, useMemo, useState } from 'react';
-import { ArrowUpRight, Calculator, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Calculator, ChevronDown, Trash2 } from 'lucide-react';
 import { evaluateMathExpression, formatEvalNumber } from '../../utils/math/safeMathEvaluator';
 
 interface MathScratchpadPaneProps {
   onUseResult?: (valueText: string) => void;
+  onCollapse?: () => void;
 }
 
 interface HistoryEntry {
@@ -22,6 +23,7 @@ const QUICK_EXAMPLES: ReadonlyArray<{ label: string; expr: string }> = [
 
 export const MathScratchpadPane = memo(function MathScratchpadPane({
   onUseResult,
+  onCollapse,
 }: MathScratchpadPaneProps) {
   const [expr, setExpr] = useState('');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -41,27 +43,45 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
     <section
       aria-label="Scientific Math Scratchpad"
       data-testid="math-scratchpad"
-      className="h-full flex flex-col bg-[#13151A] border-t border-[#262A34] min-h-0 overflow-hidden"
+      className="h-full flex flex-col bg-[#11141A] border-t border-white/[0.08] min-h-0 overflow-hidden"
     >
-      <div className="px-4 py-2 border-b border-[#242730] flex items-center justify-between gap-2 shrink-0">
-        <div className="flex items-center gap-2 text-xs font-medium text-[#D1D5DB]">
-          <Calculator className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-          <span>Math Scratchpad</span>
-          <span className="hidden sm:inline text-[11px] font-mono text-[#7C8393]">
+      <div className="h-9 px-4 border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 text-xs font-medium text-[#D1D5DB] min-w-0">
+          <Calculator
+            className="w-3.5 h-3.5 shrink-0"
+            style={{ color: 'var(--course-accent)' }}
+            aria-hidden="true"
+          />
+          <span className="shrink-0">Math Scratchpad</span>
+          <span className="hidden lg:inline text-[11px] font-mono text-[#70788A] truncate">
             · comb(n,k) · perm(n,k) · exp(x) · ln(x) · phi(z) · poisson(k,λ) · binom(k,n,p)
           </span>
         </div>
-        {history.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setHistory([])}
-            aria-label="Clear scratchpad history"
-            className="text-[11px] text-[#8B92A0] hover:text-[#ECEEF2] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
-          >
-            <Trash2 className="w-3 h-3" aria-hidden="true" />
-            <span>Clear</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setHistory([])}
+              aria-label="Clear scratchpad history"
+              className="text-[11px] text-[#8B92A0] hover:text-[#ECEEF2] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+            >
+              <Trash2 className="w-3 h-3" aria-hidden="true" />
+              <span>Clear</span>
+            </button>
+          )}
+          {onCollapse && (
+            <button
+              type="button"
+              data-testid="collapse-math-scratchpad-btn"
+              onClick={onCollapse}
+              aria-label="Collapse Math Scratchpad"
+              className="text-[11px] text-[#8B92A0] hover:text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+            >
+              <span>Hide</span>
+              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-3">

@@ -1,15 +1,34 @@
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { CalendarDays, Sliders, Timer } from 'lucide-react';
+import { useCourseHubState } from '../../context/courseHubContext';
 import { usePlannerState } from '../../context/WorkbenchContext';
+import {
+  getCourseBlocks,
+  getCoursePlannerSummary,
+  normalizeBlockCourseId,
+} from '../../utils/planner/coursePlannerAdapter';
+import { computePlannerMetrics } from '../../utils/studyPlannerEngine';
 import { handleTablistKeyDown } from '../../utils/tablistKeyboard';
 import { PlanCuratorForm } from './PlanCuratorForm';
 import { PlannerCalendarPanel } from './PlannerCalendarPanel';
+import { StudyPlannerHeader } from './StudyPlannerHeader';
 import { TodayFocusPanel } from './TodayFocusPanel';
 
 const PLANNER_SUB_TABS = ['today', 'calendar', 'setup'] as const;
 type PlannerSubTab = (typeof PLANNER_SUB_TABS)[number];
 
-export const StudyPlannerView = memo(function StudyPlannerView() {
+const SUB_TAB_ITEMS = [
+  { id: 'today', label: 'Today & Timer', Icon: Timer },
+  { id: 'calendar', label: 'Calendar', Icon: CalendarDays },
+  { id: 'setup', label: 'Plan & Alerts', Icon: Sliders },
+] as const;
+
+export const StudyPlannerView = memo(function StudyPlannerView({
+  inDrawer = false,
+}: {
+  inDrawer?: boolean;
+} = {}) {
+  const { activeCourseId, probabilityProgress } = useCourseHubState();
   const {
     state,
     blocks,
@@ -37,92 +56,96 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
   } = usePlannerState();
 
   const [subTab, setSubTab] = useState<PlannerSubTab>('today');
+  const [scope, setScope] = useState<'course' | 'all'>('course');
+
+  const summary = useMemo(
+    () =>
+      getCoursePlannerSummary({
+        courseId: activeCourseId,
+        activeLessonId,
+        activeLessonLabel,
+        probabilityProgress,
+      }),
+    [activeCourseId, activeLessonId, activeLessonLabel, probabilityProgress]
+  );
+
+  const hasOtherCourseBlocks = useMemo(
+    () => blocks.some((b) => normalizeBlockCourseId(b) !== activeCourseId),
+    [blocks, activeCourseId]
+  );
+
+  const visibleBlocks = useMemo(
+    () => (scope === 'all' ? blocks : getCourseBlocks(blocks, activeCourseId)),
+    [blocks, scope, activeCourseId]
+  );
+
+  const visibleMetrics = useMemo(() => {
+    if (scope === 'all' || !hasOtherCourseBlocks) return metrics;
+    return computePlannerMetrics({
+      blocks: visibleBlocks,
+      sessionLogs: state.sessionLogs,
+      todayKey: metrics.todayKey,
+    });
+  }, [scope, hasOtherCourseBlocks, metrics, visibleBlocks, state.sessionLogs]);
+
+  const isVisibleScopeConfigured =
+    scope === 'all'
+      ? state.isConfigured
+      : visibleBlocks.length > 0 ||
+        (state.isConfigured && !hasOtherCourseBlocks && activeCourseId === 'rust');
 
   return (
     <div data-testid="study-planner-view" className="space-y-4">
-      {/* Compact Connected Header */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#24272E]">
-        <div className="min-w-0">
-          <h2 className="text-base font-semibold text-[#F5F7FA] tracking-tight">
-            Daily Study Plan &amp; Focus Timer
-          </h2>
-          <p className="text-xs text-[#9BA3B0] truncate">
-            Active lesson: Lesson {activeLessonId} ({activeLessonLabel}) · Schedule 14 lessons into daily blocks
-          </p>
-        </div>
-        <span className="text-[11px] font-mono tabular-nums text-[#E8916E] whitespace-nowrap shrink-0">
-          {state.isConfigured ? `${state.config.dailyMinutes}m/day` : 'Optional'}
-        </span>
-      </div>
+      <StudyPlannerHeader
+        inDrawer={inDrawer}
+        summary={summary}
+        hasOtherCourseBlocks={hasOtherCourseBlocks}
+        scope={scope}
+        onScopeChange={setScope}
+        isConfigured={isVisibleScopeConfigured}
+        dailyMinutes={state.config.dailyMinutes}
+      />
 
-      {/* 3 Sub-Tabs: Today & Timer | Calendar | Plan & Alerts */}
       <div
         role="tablist"
         aria-label="Planner sections"
         onKeyDown={(e) => handleTablistKeyDown(e, PLANNER_SUB_TABS, subTab, setSubTab)}
-        className="grid grid-cols-3 gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E]"
+        className="flex items-center gap-5 border-b border-white/[0.07]"
       >
-        <button
-          type="button"
-          role="tab"
-          data-testid="planner-subtab-today"
-          aria-selected={subTab === 'today'}
-          tabIndex={subTab === 'today' ? 0 : -1}
-          onClick={() => setSubTab('today')}
-          className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap min-w-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-            subTab === 'today'
-              ? 'bg-[#262932] text-white'
-              : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-          }`}
-        >
-          <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>Today &amp; Timer</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          data-testid="planner-subtab-calendar"
-          aria-selected={subTab === 'calendar'}
-          tabIndex={subTab === 'calendar' ? 0 : -1}
-          onClick={() => setSubTab('calendar')}
-          className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap min-w-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-            subTab === 'calendar'
-              ? 'bg-[#262932] text-white'
-              : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-          }`}
-        >
-          <CalendarDays className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>Calendar</span>
-        </button>
-
-        <button
-          type="button"
-          role="tab"
-          data-testid="planner-subtab-setup"
-          aria-selected={subTab === 'setup'}
-          tabIndex={subTab === 'setup' ? 0 : -1}
-          onClick={() => setSubTab('setup')}
-          className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap min-w-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-            subTab === 'setup'
-              ? 'bg-[#262932] text-white'
-              : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-          }`}
-        >
-          <Sliders className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          <span>Plan &amp; Alerts</span>
-        </button>
+        {SUB_TAB_ITEMS.map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            data-testid={`planner-subtab-${id}`}
+            aria-selected={subTab === id}
+            tabIndex={subTab === id ? 0 : -1}
+            onClick={() => setSubTab(id)}
+            style={subTab === id ? { borderColor: 'var(--course-accent)' } : undefined}
+            className={`pb-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+              subTab === id
+                ? 'text-white'
+                : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
+            }`}
+          >
+            <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        ))}
       </div>
 
       {subTab === 'today' && (
         <TodayFocusPanel
-          isConfigured={state.isConfigured}
+          isConfigured={isVisibleScopeConfigured}
           config={state.config}
-          blocks={blocks}
-          metrics={metrics}
+          blocks={visibleBlocks}
+          metrics={visibleMetrics}
           timer={state.timer}
           activeLessonId={activeLessonId}
           activeLessonLabel={activeLessonLabel}
+          readyUnitLabel={summary.activeUnitLabel}
+          onboardingQuestion={summary.onboardingQuestion}
+          autopilotCoverageBullet={summary.autopilotCoverageBullet}
           onApplyMaxVelocityAutopilot={onApplyMaxVelocityAutopilot}
           onExportIcs={onExportIcs}
           onExportMarkdown={onExportMarkdown}
@@ -143,8 +166,8 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
 
       {subTab === 'calendar' && (
         <PlannerCalendarPanel
-          blocks={blocks}
-          todayKey={metrics.todayKey}
+          blocks={visibleBlocks}
+          todayKey={visibleMetrics.todayKey}
           onLaunchBlock={onLaunchBlock}
           onToggleBlockComplete={onToggleBlockComplete}
           onExportIcs={onExportIcs}
@@ -158,7 +181,7 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
           config={state.config}
           notificationPrefs={state.notificationPrefs}
           browserPermission={browserPermission}
-          todayKey={metrics.todayKey}
+          todayKey={visibleMetrics.todayKey}
           onApplyMaxVelocityAutopilot={() => {
             onApplyMaxVelocityAutopilot();
             setSubTab('today');

@@ -1,6 +1,11 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
 import type { LeftPaneTab } from '../components/LessonPane';
+import type { CourseId, CourseLabMode, MathCourseProgress } from '../types/course';
+import {
+  getCoursePlannerSummary,
+  normalizeBlockCourseId,
+} from '../utils/planner/coursePlannerAdapter';
 import { extractPlannerBackupSnapshot } from '../utils/plannerBackup';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
@@ -16,6 +21,13 @@ import type {
 } from '../types/workbench';
 
 export interface UseWorkbenchCoordinatorActionsParams {
+  activeCourseId: CourseId;
+  activeCourseLabMode: CourseLabMode;
+  probabilityProgress: MathCourseProgress;
+  selectCourse: (courseId: CourseId) => void;
+  selectProbabilityModule: (moduleId: string) => void;
+  openPlannerDrawer: () => void;
+  closePlannerDrawer: () => void;
   progress: ReturnType<typeof useWorkbenchProgress>;
   editorSession: ReturnType<typeof useEditorSessionController>;
   nav: ReturnType<typeof useWorkbenchNavigation>;
@@ -26,6 +38,13 @@ export interface UseWorkbenchCoordinatorActionsParams {
 }
 
 export function useWorkbenchCoordinatorActions({
+  activeCourseId,
+  activeCourseLabMode,
+  probabilityProgress,
+  selectCourse,
+  selectProbabilityModule,
+  openPlannerDrawer,
+  closePlannerDrawer,
   progress,
   editorSession,
   nav,
@@ -70,12 +89,32 @@ export function useWorkbenchCoordinatorActions({
 
   const handleLaunchPlannedBlock = useCallback(
     (block: ScheduledStudyBlock) => {
+      const targetCourseId = normalizeBlockCourseId(block);
+      closePlannerDrawer();
+
+      if (targetCourseId !== activeCourseId) {
+        selectCourse(targetCourseId);
+      }
+
+      if (targetCourseId === 'probability') {
+        if (block.moduleId) {
+          selectProbabilityModule(block.moduleId);
+        }
+        planner.startFocusBlock(block);
+        return;
+      }
+
+      if (targetCourseId === 'linear-algebra' || targetCourseId === 'signals-systems') {
+        planner.startFocusBlock(block);
+        return;
+      }
+
       const targetLessonId = progress.gateSnapshot.unlockedLessonIds.includes(block.lessonId)
         ? block.lessonId
         : progress.gateSnapshot.maxUnlockedLessonId;
       const targetLesson = LESSON_BY_ID.get(targetLessonId) ?? activeLesson;
 
-      planner.startFocusBlock({ ...block, lessonId: targetLesson.id });
+      planner.startFocusBlock({ ...block, courseId: targetCourseId, lessonId: targetLesson.id });
 
       if (block.kind === 'mastery-gate') {
         if (targetLesson.id !== activeLesson.id) {
@@ -114,7 +153,9 @@ export function useWorkbenchCoordinatorActions({
       nav.handleLeftPaneTabChange('lesson');
     },
     [
+      activeCourseId,
       activeLesson,
+      closePlannerDrawer,
       completedTaskIds,
       editorSession,
       masteryStats.missedQuestionIds,
@@ -122,25 +163,42 @@ export function useWorkbenchCoordinatorActions({
       planner,
       progress.gateSnapshot.maxUnlockedLessonId,
       progress.gateSnapshot.unlockedLessonIds,
+      selectCourse,
+      selectProbabilityModule,
       staleTaskIds,
     ]
   );
 
   const handleStartQuickSprint = useCallback(
     (minutes: number) => {
+      const summary = getCoursePlannerSummary({
+        courseId: activeCourseId,
+        activeLessonId: activeLesson.id,
+        activeLessonLabel: activeLesson.shortLabel,
+        probabilityProgress,
+      });
+      closePlannerDrawer();
       planner.startFocusBlock({
+        courseId: activeCourseId,
         lessonId: activeLesson.id,
-        title: `Lesson ${activeLesson.id}: ${activeLesson.shortLabel}`,
+        title: summary.activeUnitLabel,
         durationMinutes: minutes,
       });
     },
-    [activeLesson.id, activeLesson.shortLabel, planner]
+    [
+      activeCourseId,
+      activeLesson.id,
+      activeLesson.shortLabel,
+      closePlannerDrawer,
+      planner,
+      probabilityProgress,
+    ]
   );
 
   const handleOpenPlanTab = useCallback(() => {
-    nav.handleLeftPaneTabChange('plan');
-    nav.setMobilePane('lesson');
-  }, [nav]);
+    void activeCourseLabMode;
+    openPlannerDrawer();
+  }, [activeCourseLabMode, openPlannerDrawer]);
 
   const handleToggleMute1h = useCallback(() => {
     const now = Date.now();

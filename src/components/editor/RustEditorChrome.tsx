@@ -34,9 +34,9 @@ export const EditorStatusBar = memo(function EditorStatusBar({
     rustRuntime.executionBackend === 'local-rustc' ? 'local rustc' : 'Playground';
 
   return (
-    <div className="h-7 px-4 border-t border-[#21242B] bg-[#15171B] flex items-center justify-between gap-4 text-[11px] text-[#7D8594] shrink-0 overflow-hidden">
+    <div className="h-7 px-4 border-t border-white/[0.06] bg-[#11141A] flex items-center justify-between gap-4 text-[11px] text-[#7D8594] shrink-0 overflow-hidden">
       <span className="truncate whitespace-nowrap">
-        Rust {rustRuntime.rustEdition} ({backendLabel}) · Shift+Alt+F format · Ctrl+/ comment · Ctrl+Shift+M mentor
+        Rust {rustRuntime.rustEdition} · {backendLabel}
       </span>
       <span className="font-mono tabular-nums whitespace-nowrap shrink-0">
         Ln {cursorInfo.line}, Col {cursorInfo.col} · {cursorInfo.totalLines}{' '}
@@ -80,7 +80,7 @@ export const EditorToolbar = memo(function EditorToolbar({
   deemphasizeRunCta,
 }: EditorToolbarProps) {
   return (
-    <div className="h-11 px-3 @[520px]:px-4 border-b border-[#24272E] bg-[#16181D] flex items-center justify-between gap-2 @[520px]:gap-3 shrink-0 overflow-hidden">
+    <div className="h-10 px-3 @[520px]:px-4 border-b border-white/[0.07] bg-[#11141A] flex items-center justify-between gap-2 @[520px]:gap-3 shrink-0 overflow-hidden">
       <div className="flex items-center gap-2 min-w-0 overflow-hidden">
         {onToggleExpandEditor && (
           <button
@@ -89,15 +89,19 @@ export const EditorToolbar = memo(function EditorToolbar({
             aria-pressed={isEditorExpanded}
             aria-label={isEditorExpanded ? 'Show lesson pane' : 'Expand code editor'}
             title={isEditorExpanded ? 'Restore split view' : 'Expand code editor'}
-            className={`hidden md:inline-flex items-center gap-1.5 h-7 px-2 text-xs font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`hidden md:inline-flex items-center gap-1.5 h-7 px-2 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               isEditorExpanded
-                ? 'bg-[#282221] text-white border-[#E05A2B]/65 hover:bg-[#322826]'
-                : 'bg-[#111214] text-[#9CA3AF] border-[#262B35] hover:text-white hover:border-[#3A404F]'
+                ? 'bg-white/[0.08] text-white'
+                : 'text-[#8B92A0] hover:text-white hover:bg-white/[0.05]'
             }`}
           >
             {isEditorExpanded ? (
               <>
-                <Columns2 className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
+                <Columns2
+                  className="w-3.5 h-3.5 shrink-0"
+                  style={{ color: 'var(--course-accent)' }}
+                  aria-hidden="true"
+                />
                 <span>Show Lesson</span>
               </>
             ) : (
@@ -107,27 +111,31 @@ export const EditorToolbar = memo(function EditorToolbar({
         )}
         <div
           key={sessionKey}
-          className="flex items-center gap-2 min-w-0 text-xs overflow-hidden px-1.5 py-0.5 rounded-[4px] border border-transparent animate-flash"
+          className="flex items-center gap-2 min-w-0 text-xs overflow-hidden px-1 py-0.5 rounded border border-transparent animate-flash"
         >
           <span className="font-mono font-medium text-[#ECEEF2] whitespace-nowrap shrink-0">
             src/main.rs
           </span>
-          <span aria-hidden="true" className="hidden @[470px]:inline text-[#525866] shrink-0">·</span>
-          <span className="hidden @[470px]:inline text-[#9CA3AF] truncate">{activeContextLabel}</span>
+          <span aria-hidden="true" className="hidden @[470px]:inline text-[#4E5563] shrink-0">
+            ·
+          </span>
+          <span className="hidden @[470px]:inline text-[#8F96A4] truncate">
+            {activeContextLabel}
+          </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="flex items-center gap-1 shrink-0">
         <button
           type="button"
           data-testid="format-editor-btn"
           onClick={onFormatClick}
           title="Format Rust code (Shift+Alt+F)"
           aria-label="Format Rust code"
-          className={`tactile-surface px-2.5 py-1.5 text-xs font-medium rounded-[4px] border flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+          className={`px-2 py-1 text-xs font-medium rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
             justFormatted
-              ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/45'
-              : 'text-[#C4C9D4] hover:text-white bg-[#1E2128] hover:bg-[#272B34] border-[#2E333E]'
+              ? 'text-emerald-300 bg-emerald-500/12'
+              : 'text-[#9CA3AF] hover:text-white hover:bg-white/[0.05]'
           }`}
         >
           {justFormatted ? (
@@ -145,10 +153,10 @@ export const EditorToolbar = memo(function EditorToolbar({
             onClick={onRestorePassClick}
             title="Restore your last verified passing code for this step"
             aria-label="Restore last passing code"
-            className={`tactile-surface px-2.5 py-1.5 text-xs font-medium rounded-[4px] border flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            className={`px-2 py-1 text-xs font-medium rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               justRestoredPass
-                ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/45'
-                : 'text-emerald-300/90 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/35'
+                ? 'text-emerald-300 bg-emerald-500/12'
+                : 'text-emerald-300/90 hover:text-emerald-200 hover:bg-emerald-500/10'
             }`}
           >
             <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
@@ -164,10 +172,10 @@ export const EditorToolbar = memo(function EditorToolbar({
           onClick={onResetClick}
           aria-label="Reset editor code"
           title="Reset editor back to original starter template"
-          className={`tactile-surface px-2.5 @[520px]:px-3 py-1.5 text-xs font-medium rounded-[4px] border flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+          className={`px-2 py-1 text-xs font-medium rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
             justReset
-              ? 'text-emerald-300 bg-emerald-500/15 border-emerald-500/45'
-              : 'text-[#C4C9D4] hover:text-white bg-[#1E2128] hover:bg-[#272B34] border-[#2E333E]'
+              ? 'text-emerald-300 bg-emerald-500/12'
+              : 'text-[#9CA3AF] hover:text-white hover:bg-white/[0.05]'
           }`}
         >
           {justReset ? (
@@ -178,25 +186,44 @@ export const EditorToolbar = memo(function EditorToolbar({
           <span className="hidden @[520px]:inline">{justReset ? 'Restored' : 'Reset'}</span>
         </button>
 
+        <span aria-hidden="true" className="h-3.5 w-px bg-white/[0.08] mx-1" />
+
         <button
           type="button"
           data-testid="run-rustc-btn"
           data-guide-target="run-button"
           onClick={onRun}
           disabled={isRunning}
-          className={`px-3 @[460px]:px-4 py-1.5 text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F38C63] ${
+          style={
             deemphasizeRunCta
-              ? 'tactile-surface text-[#E5E7EB] hover:text-white bg-[#222630] hover:bg-[#2C313E] border border-[#343A48]'
-              : 'tactile-primary text-white bg-[#E05A2B] hover:bg-[#EB6A3D] active:bg-[#D14F22]'
+              ? undefined
+              : {
+                  backgroundColor: 'color-mix(in srgb, var(--course-accent) 82%, #0B0D11)',
+                }
+          }
+          className={`px-3 @[460px]:px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--course-accent)] ${
+            deemphasizeRunCta
+              ? 'text-[#E5E7EB] hover:text-white bg-white/[0.07] hover:bg-white/[0.12]'
+              : 'text-white hover:brightness-110 active:brightness-95 shadow-sm'
           }`}
         >
           {isRunning ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
           ) : (
-            <Play className={`w-3.5 h-3.5 fill-current ${deemphasizeRunCta ? 'text-[#E05A2B]' : ''}`} aria-hidden="true" />
+            <Play
+              className="w-3.5 h-3.5 fill-current"
+              style={deemphasizeRunCta ? { color: 'var(--course-accent)' } : undefined}
+              aria-hidden="true"
+            />
           )}
           <span>
-            {isRunning ? 'Compiling...' : (<>Run<span className="hidden @[440px]:inline"> with rustc</span></>)}
+            {isRunning ? (
+              'Compiling...'
+            ) : (
+              <>
+                Run<span className="hidden @[440px]:inline"> with rustc</span>
+              </>
+            )}
           </span>
         </button>
       </div>

@@ -1,6 +1,8 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { ArrowRight, BookOpen, UploadCloud } from 'lucide-react';
+import { usePlannerTopBarState } from '../../context/WorkbenchContext';
 import type { CourseCatalogEntry, CourseId } from '../../types/course';
+import { AppCourseConductor } from '../guide/AppCourseConductor';
 
 interface ComingSoonCourseViewProps {
   course: CourseCatalogEntry;
@@ -11,86 +13,121 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
   course,
   onSwitchCourse,
 }: ComingSoonCourseViewProps) {
+  const { onStartQuickSprint } = usePlannerTopBarState();
+
+  const quickPrompts = useMemo(
+    () => [
+      {
+        label: `Outline ${course.shortTitle} exam priorities`,
+        prompt: `Create a high-signal exam prep checklist for ${course.title} covering ${(course.plannedTopics ?? []).join('; ')}.`,
+      },
+      {
+        label: 'Core theorems & traps',
+        prompt: `What are the top 5 exam traps and must-know theorems in ${course.title}?`,
+      },
+      {
+        label: 'Practice problem',
+        prompt: `Give me one exam-style ${course.title} practice problem to solve right now and wait for my answer before showing the solution.`,
+      },
+    ],
+    [course.plannedTopics, course.shortTitle, course.title]
+  );
+
   return (
-    <main
-      data-testid={`coming-soon-course-${course.id}`}
-      className="flex-1 min-h-0 overflow-y-auto bg-[#111214] px-6 py-10"
-    >
-      <div className="max-w-3xl mx-auto space-y-8">
-        <header className="space-y-2 border-b border-[#242832] pb-6">
-          <div className="flex items-center gap-2 text-xs font-mono text-[#9BA3B0]">
-            <span
-              aria-hidden="true"
-              className="w-2.5 h-2.5 rounded-[2px] shrink-0"
-              style={{ backgroundColor: course.accentColor }}
-            />
-            <span>{course.courseCode}</span>
-            <span aria-hidden="true">·</span>
-            <span>Interactive Math &amp; Theory Course</span>
-          </div>
-          <h1 className="text-2xl font-semibold text-[#F5F7FA] tracking-tight">
-            {course.title}
-          </h1>
-          <p className="text-sm text-[#A8B0BF] leading-relaxed">{course.tagline}</p>
-        </header>
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#111214]">
+      <AppCourseConductor
+        courseTitle={course.title}
+        courseCode={course.courseCode}
+        accentColor={course.accentColor}
+        statusLine="Ready for lecture slides · Study Plan & Guide active"
+        directiveText={`Start a focused ${course.shortTitle} study sprint or schedule your weekly exam blocks while preparing your slides.`}
+        primaryActionLabel="Start 25m Focus"
+        onPrimaryAction={() => onStartQuickSprint(25)}
+        courseContextPrefix={`${course.title} (${course.courseCode})`}
+        quickPrompts={quickPrompts}
+        chatPlaceholder={`Ask your Guide about ${course.title} concepts, theorems, or exam prep...`}
+      />
 
-        <section className="p-5 rounded-lg bg-[#16181D] border border-[#262A34] space-y-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-[#F3F4F6]">
-            <UploadCloud className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-            <span>Ready for your lecture materials</span>
-          </div>
-          <p className="text-xs leading-relaxed text-[#A8B0BF]">
-            Drop your PDFs, problem sets, or syllabus notes in chat whenever you are ready. We will
-            extract the core theorems, worked examples, interactive visualizers, and exam-trap
-            checks into this course track just like Probability &amp; Stochastics.
-          </p>
-        </section>
+      <main
+        data-testid={`coming-soon-course-${course.id}`}
+        className="flex-1 min-h-0 overflow-y-auto px-6 py-10"
+      >
+        <div className="max-w-3xl mx-auto space-y-8">
+          <header className="space-y-2 border-b border-[#242832] pb-6">
+            <div className="flex items-center gap-2 text-xs font-mono text-[#9BA3B0]">
+              <span
+                aria-hidden="true"
+                className="w-2.5 h-2.5 rounded-[2px] shrink-0"
+                style={{ backgroundColor: course.accentColor }}
+              />
+              <span>{course.courseCode}</span>
+              <span aria-hidden="true">·</span>
+              <span>Interactive Math &amp; Theory Course</span>
+            </div>
+            <h1 className="text-2xl font-semibold text-[#F5F7FA] tracking-tight">
+              {course.title}
+            </h1>
+            <p className="text-sm text-[#A8B0BF] leading-relaxed">{course.tagline}</p>
+          </header>
 
-        {course.plannedTopics && course.plannedTopics.length > 0 && (
-          <section className="space-y-3">
-            <h2 className="text-xs font-mono text-[#8B92A0]">Planned Syllabus Structure</h2>
-            <ol className="space-y-2">
-              {course.plannedTopics.map((topic, idx) => (
-                <li
-                  key={topic}
-                  className="p-3.5 rounded-md bg-[#16181D] border border-[#242832] flex items-center gap-3 text-sm text-[#D1D5DB]"
-                >
-                  <span className="font-mono text-xs text-[#8B92A0] tabular-nums">
-                    0{idx + 1}.
-                  </span>
-                  <span>{topic}</span>
-                </li>
-              ))}
-            </ol>
+          <section className="p-5 rounded-lg bg-[#16181D] border border-[#262A34] space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-[#F3F4F6]">
+              <UploadCloud className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+              <span>Ready for your lecture materials</span>
+            </div>
+            <p className="text-xs leading-relaxed text-[#A8B0BF]">
+              Drop your PDFs, problem sets, or syllabus notes in chat whenever you are ready. We
+              will extract the core theorems, worked examples, interactive visualizers, and
+              exam-trap checks into this course track just like Probability &amp; Stochastics.
+            </p>
           </section>
-        )}
 
-        <div className="pt-2 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onSwitchCourse('probability')}
-            className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white inline-flex items-center gap-2 whitespace-nowrap transition-colors"
-          >
-            <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Study Probability &amp; Stochastics</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={() => onSwitchCourse('ieee754')}
-            className="px-4 py-2 rounded-md bg-[#1C1F26] hover:bg-[#252A34] border border-[#2E3340] text-xs font-medium text-[#ECEEF2] whitespace-nowrap transition-colors"
-          >
-            Open IEEE Std 754-2019
-          </button>
-          <button
-            type="button"
-            onClick={() => onSwitchCourse('rust')}
-            className="px-4 py-2 rounded-md bg-[#1C1F26] hover:bg-[#252A34] border border-[#2E3340] text-xs font-medium text-[#ECEEF2] whitespace-nowrap transition-colors"
-          >
-            Back to Rust Language
-          </button>
+          {course.plannedTopics && course.plannedTopics.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-xs font-mono text-[#8B92A0]">Planned Syllabus Structure</h2>
+              <ol className="space-y-2">
+                {course.plannedTopics.map((topic, idx) => (
+                  <li
+                    key={topic}
+                    className="p-3.5 rounded-md bg-[#16181D] border border-[#242832] flex items-center gap-3 text-sm text-[#D1D5DB]"
+                  >
+                    <span className="font-mono text-xs text-[#8B92A0] tabular-nums">
+                      0{idx + 1}.
+                    </span>
+                    <span>{topic}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          <div className="pt-2 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => onSwitchCourse('probability')}
+              className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white inline-flex items-center gap-2 whitespace-nowrap transition-colors"
+            >
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Study Probability &amp; Stochastics</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchCourse('ieee754')}
+              className="px-4 py-2 rounded-md bg-[#1C1F26] hover:bg-[#252A34] border border-[#2E3340] text-xs font-medium text-[#ECEEF2] whitespace-nowrap transition-colors"
+            >
+              Open IEEE Std 754-2019
+            </button>
+            <button
+              type="button"
+              onClick={() => onSwitchCourse('rust')}
+              className="px-4 py-2 rounded-md bg-[#1C1F26] hover:bg-[#252A34] border border-[#2E3340] text-xs font-medium text-[#ECEEF2] whitespace-nowrap transition-colors"
+            >
+              Back to Rust Language
+            </button>
+          </div>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 });

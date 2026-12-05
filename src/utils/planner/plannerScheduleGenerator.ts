@@ -1,3 +1,4 @@
+import type { CourseId, MathCourseProgress } from '../../types/course.ts';
 import type {
   LessonSpec,
   MasteryStats,
@@ -22,6 +23,8 @@ const SYNTHESIS_MILESTONE_LESSONS = new Set([3, 5, 8, 10, 12, 14]);
 const SPACED_REVIEW_OFFSETS = [1, 3, 7] as const;
 
 export interface UnscheduledStudyUnit {
+  courseId?: CourseId;
+  moduleId?: string;
   kind: StudyBlockKind;
   lessonId: number;
   title: string;
@@ -139,6 +142,9 @@ export function generateAdaptiveStudyPlan(params: {
   masteryStats: MasteryStats;
   todayKey: string;
   existingCompletedBlocks?: readonly ScheduledStudyBlock[];
+  courseId?: CourseId;
+  customUnits?: readonly UnscheduledStudyUnit[];
+  probabilityProgress?: MathCourseProgress | null;
 }): { blocks: ScheduledStudyBlock[]; effectiveDailyMinutes: number } {
   const {
     config,
@@ -149,16 +155,21 @@ export function generateAdaptiveStudyPlan(params: {
     masteryStats,
     todayKey,
     existingCompletedBlocks = [],
+    courseId = 'rust',
+    customUnits,
+    probabilityProgress = null,
   } = params;
 
   const studyDays = config.studyDays.length > 0 ? config.studyDays : [1, 2, 3, 4, 5];
-  const units = buildRemainingCurriculumUnits({
-    lessons,
-    completedLessons,
-    completedTaskIds,
-    staleTaskIds,
-    focusBlockMinutes: config.focusBlockMinutes,
-  });
+  const units =
+    customUnits ??
+    buildRemainingCurriculumUnits({
+      lessons,
+      completedLessons,
+      completedTaskIds,
+      staleTaskIds,
+      focusBlockMinutes: config.focusBlockMinutes,
+    });
 
   const totalCurriculumMinutes = units.reduce((sum, u) => sum + u.durationMinutes, 0);
   let effectiveDailyMinutes = Math.max(15, Math.min(240, Math.round(config.dailyMinutes)));
@@ -174,23 +185,30 @@ export function generateAdaptiveStudyPlan(params: {
     );
   }
 
+  // Keep all existing blocks from OTHER courses untouched so multi-course schedules coexist cleanly
+  const otherCourseBlocks = existingCompletedBlocks.filter(
+    (b) => (b.courseId ?? 'rust') !== courseId
+  );
+
   const keptCompleted = existingCompletedBlocks.filter(
     (b) =>
+      (b.courseId ?? 'rust') === courseId &&
       b.status === 'completed' &&
       isStudyBlockVerifiedByProgress(b, {
         lessons,
         completedLessons,
         completedTaskIds,
         staleTaskIds,
+        probabilityProgress,
       })
   );
-  const blocks: ScheduledStudyBlock[] = [...keptCompleted];
+  const blocks: ScheduledStudyBlock[] = [...otherCourseBlocks, ...keptCompleted];
 
   let currentDate = findNextStudyDateKey(todayKey, studyDays);
   let usedMinutesOnDate = keptCompleted
     .filter((b) => b.date === currentDate)
     .reduce((sum, b) => sum + b.durationMinutes + config.breakMinutes, 0);
-  let seq = keptCompleted.length + 1;
+  let seq = blocks.length + 1;
 
   const pushBlockOnDate = (
     dateKey: string,
@@ -198,8 +216,11 @@ export function generateAdaptiveStudyPlan(params: {
     unit: UnscheduledStudyUnit,
     extra?: { reviewIntervalDays?: number }
   ) => {
+    const resolvedCourseId = unit.courseId ?? courseId;
     blocks.push({
-      id: `blk-${dateKey}-${seq++}`,
+      id: `blk-${resolvedCourseId}-${dateKey}-${seq++}`,
+      courseId: resolvedCourseId,
+      ...(unit.moduleId ? { moduleId: unit.moduleId } : {}),
       date: dateKey,
       startTime: addMinutesToTimeString(config.preferredStartTime, offsetMins),
       durationMinutes: unit.durationMinutes,
@@ -223,7 +244,8 @@ export function generateAdaptiveStudyPlan(params: {
     usedMinutesOnDate += unit.durationMinutes + config.breakMinutes;
   }
 
-  if (config.includeSpacedReviews) {
+  const isCodeCourse = courseId === 'rust' || courseId === 'ieee754';
+  if (config.includeSpacedReviews && isCodeCourse) {
     const weakSkills = findWeakReviewSkills(lessons, masteryStats);
     const hasMissedQueue = (masteryStats.missedQuestionIds?.length ?? 0) > 0;
 
@@ -232,12 +254,18 @@ export function generateAdaptiveStudyPlan(params: {
         const offsetDays = SPACED_REVIEW_OFFSETS[idx] ?? 1;
         const reviewDate = findNextStudyDateKey(addDaysToDateKey(todayKey, offsetDays), studyDays);
         const dayExistingMinutes = blocks
-          .filter((b) => b.date === reviewDate && b.status !== 'completed')
+          .filter(
+            (b) =>
+              (b.courseId ?? 'rust') === courseId &&
+              b.date === reviewDate &&
+              b.status !== 'completed'
+          )
           .reduce((acc, b) => acc + b.durationMinutes + config.breakMinutes, 0);
         pushBlockOnDate(
           reviewDate,
           dayExistingMinutes,
           {
+            courseId,
             kind: 'spaced-review',
             lessonId: weak.lessonId,
             title: `Spaced Review (${offsetDays}d): Lesson ${weak.lessonId}`,
@@ -251,12 +279,18 @@ export function generateAdaptiveStudyPlan(params: {
     } else if (hasMissedQueue) {
       const reviewDate = findNextStudyDateKey(addDaysToDateKey(todayKey, 1), studyDays);
       const dayExistingMinutes = blocks
-        .filter((b) => b.date === reviewDate && b.status !== 'completed')
+        .filter(
+          (b) =>
+            (b.courseId ?? 'rust') === courseId &&
+            b.date === reviewDate &&
+            b.status !== 'completed'
+        )
         .reduce((acc, b) => acc + b.durationMinutes + config.breakMinutes, 0);
       pushBlockOnDate(
         reviewDate,
         dayExistingMinutes,
         {
+          courseId,
           kind: 'spaced-review',
           lessonId: lessons[0]?.id ?? 1,
           title: 'Spaced Review (1d): Missed Queue',

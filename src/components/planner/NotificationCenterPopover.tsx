@@ -80,21 +80,26 @@ export const NotificationCenterPopover = memo(function NotificationCenterPopover
         }
         title={muted ? 'Notifications muted — click to open center' : 'Study Notifications & Alerts'}
         onClick={() => setIsOpen((v) => !v)}
-        className={`tactile-surface px-2.5 py-1.5 text-xs font-medium rounded-md border flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B] ${
+        className={`p-1.5 text-xs font-medium rounded flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)] ${
           isOpen
-            ? 'bg-[#282221] text-white border-[#E05A2B]/70'
-            : 'bg-[#20232A] hover:bg-[#2A2E38] text-[#ECEEF2] border-[#323640]'
+            ? 'bg-white/[0.09] text-white'
+            : 'text-[#8F96A4] hover:text-white hover:bg-white/[0.06]'
         }`}
       >
         {muted ? (
-          <BellOff className="w-3.5 h-3.5 text-[#8B92A0]" aria-hidden="true" />
+          <BellOff className="w-3.5 h-3.5 text-[#70788A]" aria-hidden="true" />
         ) : (
-          <Bell className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+          <Bell
+            className="w-3.5 h-3.5"
+            style={unreadCount > 0 || isOpen ? { color: 'var(--course-accent)' } : undefined}
+            aria-hidden="true"
+          />
         )}
         {unreadCount > 0 && (
           <span
             data-testid="notification-unread-count"
-            className="font-mono tabular-nums text-[11px] font-semibold text-[#F38C63]"
+            className="font-mono tabular-nums text-[11px] font-semibold"
+            style={{ color: 'var(--course-accent)' }}
           >
             {unreadCount}
           </span>

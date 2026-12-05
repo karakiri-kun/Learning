@@ -73,15 +73,15 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
 }: LessonPaneWorkspaceBarProps) {
   return (
     <>
-      {/* Zone 2: Clean 3-Workspace Primary Switcher (Today · Roadmap · Reference) */}
-      <div className="h-9 px-3 border-b border-[#22252D] bg-[#14161B] flex items-center justify-between gap-2 shrink-0 min-w-0">
+      {/* Clean Underline 3-Workspace Primary Switcher (Today · Roadmap · Reference) */}
+      <div className="h-10 px-4 border-b border-white/[0.07] bg-[#11141A] flex items-center justify-between gap-2 shrink-0 min-w-0">
         <div
           role="tablist"
           aria-label="Workspace views"
           onKeyDown={(e) =>
             handleTablistKeyDown(e, WORKSPACE_GROUPS, activeGroup, onSelectWorkspaceGroup)
           }
-          className="grid grid-cols-3 gap-0.5 flex-1 bg-[#101216] p-0.5 rounded-[5px] border border-[#222630] min-w-0"
+          className="flex items-center gap-5 h-full min-w-0"
         >
           <button
             type="button"
@@ -90,16 +90,20 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
             aria-selected={activeGroup === 'today'}
             tabIndex={activeGroup === 'today' ? 0 : -1}
             onClick={() => onSelectWorkspaceGroup('today')}
-            className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            style={activeGroup === 'today' ? { borderColor: 'var(--course-accent)' } : undefined}
+            className={`h-full px-0.5 text-xs font-medium border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               activeGroup === 'today'
-                ? 'bg-[#242832] text-white'
-                : 'text-[#8F96A4] hover:text-[#ECEEF2]'
+                ? 'text-white'
+                : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
             }`}
           >
             <Compass
-              className={`w-3.5 h-3.5 shrink-0 ${
-                activeGroup === 'today' || timerPhase !== 'idle' ? 'text-[#E05A2B]' : ''
-              }`}
+              className="w-3.5 h-3.5 shrink-0"
+              style={
+                activeGroup === 'today' || timerPhase !== 'idle'
+                  ? { color: 'var(--course-accent)' }
+                  : undefined
+              }
               aria-hidden="true"
             />
             <span>Today</span>
@@ -112,13 +116,18 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
             aria-selected={activeGroup === 'roadmap'}
             tabIndex={activeGroup === 'roadmap' ? 0 : -1}
             onClick={() => onSelectWorkspaceGroup('roadmap')}
-            className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            style={activeGroup === 'roadmap' ? { borderColor: 'var(--course-accent)' } : undefined}
+            className={`h-full px-0.5 text-xs font-medium border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               activeGroup === 'roadmap'
-                ? 'bg-[#242832] text-white'
-                : 'text-[#8F96A4] hover:text-[#ECEEF2]'
+                ? 'text-white'
+                : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
             }`}
           >
-            <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <Layers
+              className="w-3.5 h-3.5 shrink-0"
+              style={activeGroup === 'roadmap' ? { color: 'var(--course-accent)' } : undefined}
+              aria-hidden="true"
+            />
             <span>Roadmap</span>
           </button>
 
@@ -129,13 +138,18 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
             aria-selected={activeGroup === 'reference'}
             tabIndex={activeGroup === 'reference' ? 0 : -1}
             onClick={() => onSelectWorkspaceGroup('reference')}
-            className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+            style={activeGroup === 'reference' ? { borderColor: 'var(--course-accent)' } : undefined}
+            className={`h-full px-0.5 text-xs font-medium border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               activeGroup === 'reference'
-                ? 'bg-[#242832] text-white'
-                : 'text-[#8F96A4] hover:text-[#ECEEF2]'
+                ? 'text-white'
+                : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
             }`}
           >
-            <BookMarked className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <BookMarked
+              className="w-3.5 h-3.5 shrink-0"
+              style={activeGroup === 'reference' ? { color: 'var(--course-accent)' } : undefined}
+              aria-hidden="true"
+            />
             <span>Reference</span>
           </button>
         </div>
@@ -146,15 +160,19 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
           aria-pressed={isPaneExpanded}
           aria-label={isPaneExpanded ? 'Restore split view' : 'Expand learning pane'}
           title={isPaneExpanded ? 'Restore split view (Alt+Z)' : 'Expand pane (Alt+Z)'}
-          className={`hidden md:inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+          className={`hidden md:inline-flex items-center gap-1 h-7 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
             isPaneExpanded
-              ? 'bg-[#282221] text-white border border-[#E05A2B]/65'
-              : 'text-[#8F96A4] hover:text-white hover:bg-[#1E222B]'
+              ? 'bg-white/[0.1] text-white'
+              : 'text-[#8F96A4] hover:text-white hover:bg-white/[0.06]'
           }`}
         >
           {isPaneExpanded ? (
             <>
-              <Columns2 className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
+              <Columns2
+                className="w-3.5 h-3.5 shrink-0"
+                style={{ color: 'var(--course-accent)' }}
+                aria-hidden="true"
+              />
               <span>Split</span>
             </>
           ) : (
@@ -166,19 +184,20 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
         </button>
       </div>
 
-      {/* Zone 3: Quiet Underline Contextual Sub-Nav */}
-      <div className="h-8 px-3 border-b border-[#22252D] bg-[#121419] flex items-center justify-between gap-2 shrink-0 min-w-0">
+      {/* Quiet Underline Contextual Sub-Nav */}
+      <div className="h-8 px-4 border-b border-white/[0.06] bg-[#0F1217] flex items-center justify-between gap-2 shrink-0 min-w-0">
         {activeGroup === 'today' && (
           <>
-            <div className="flex items-center gap-3 h-full min-w-0">
+            <div className="flex items-center gap-4 h-full min-w-0">
               <button
                 type="button"
                 data-testid="left-tab-lesson"
                 aria-pressed={paneTab === 'lesson'}
                 onClick={() => onPaneTabChange('lesson')}
-                className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
+                style={paneTab === 'lesson' ? { borderColor: 'var(--course-accent)' } : undefined}
+                className={`h-full px-0.5 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   paneTab === 'lesson'
-                    ? 'border-[#E05A2B] text-white'
+                    ? 'text-white'
                     : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
@@ -191,19 +210,23 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 data-guide-target="plan-tab"
                 aria-pressed={paneTab === 'plan'}
                 onClick={() => onPaneTabChange('plan')}
-                className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
+                style={paneTab === 'plan' ? { borderColor: 'var(--course-accent)' } : undefined}
+                className={`h-full px-0.5 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   paneTab === 'plan'
-                    ? 'border-[#E05A2B] text-white'
+                    ? 'text-white'
                     : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
                 <CalendarClock
-                  className={`w-3 h-3 shrink-0 ${
-                    paneTab === 'plan' || isPlanConfigured ? 'text-[#E05A2B]' : ''
-                  }`}
+                  className="w-3 h-3 shrink-0"
+                  style={
+                    paneTab === 'plan' || isPlanConfigured
+                      ? { color: 'var(--course-accent)' }
+                      : undefined
+                  }
                   aria-hidden="true"
                 />
-                <span>{isPlanConfigured ? 'Study Plan' : 'Set Study Plan'}</span>
+                <span>{isPlanConfigured ? 'Schedule' : 'Schedule'}</span>
               </button>
             </div>
 
@@ -275,9 +298,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 data-testid="left-tab-courses"
                 aria-pressed={paneTab === 'courses'}
                 onClick={() => onPaneTabChange('courses')}
+                style={paneTab === 'courses' ? { borderColor: 'var(--course-accent)' } : undefined}
                 className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   paneTab === 'courses'
-                    ? 'border-[#E05A2B] text-white'
+                    ? 'text-white'
                     : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
@@ -290,9 +314,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 data-guide-target="mastery-tab"
                 aria-pressed={paneTab === 'mastery'}
                 onClick={() => onPaneTabChange('mastery')}
+                style={paneTab === 'mastery' ? { borderColor: 'var(--course-accent)' } : undefined}
                 className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   paneTab === 'mastery'
-                    ? 'border-[#E05A2B] text-white'
+                    ? 'text-white'
                     : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
@@ -317,9 +342,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                   onSelectReferenceSubTab('quirk');
                   onPaneTabChange('quirk');
                 }}
+                style={referenceSubTab === 'quirk' ? { borderColor: 'var(--course-accent)' } : undefined}
                 className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   referenceSubTab === 'quirk'
-                    ? 'border-[#E05A2B] text-white'
+                    ? 'text-white'
                     : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
@@ -331,9 +357,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 data-testid="left-tab-glossary"
                 aria-pressed={referenceSubTab === 'glossary'}
                 onClick={() => onSelectReferenceSubTab('glossary')}
+                style={referenceSubTab === 'glossary' ? { borderColor: 'var(--course-accent)' } : undefined}
                 className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   referenceSubTab === 'glossary'
-                    ? 'border-[#E05A2B] text-white'
+                    ? 'text-white'
                     : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
@@ -345,9 +372,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 data-testid="left-tab-reference"
                 aria-pressed={referenceSubTab === 'reference'}
                 onClick={() => onSelectReferenceSubTab('reference')}
+                style={referenceSubTab === 'reference' ? { borderColor: 'var(--course-accent)' } : undefined}
                 className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   referenceSubTab === 'reference'
-                    ? 'border-[#E05A2B] text-white'
+                    ? 'text-white'
                     : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >

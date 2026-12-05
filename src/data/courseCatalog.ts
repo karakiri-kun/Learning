@@ -94,16 +94,81 @@ export const VALID_COURSE_IDS: ReadonlySet<string> = new Set(COURSE_CATALOG.map(
 
 export const IEEE_STANDALONE_LESSON_IDS: readonly number[] = [11, 12, 13, 14];
 
-export const PROBABILITY_MODULE_IDS: readonly string[] = [
-  'prob-m1',
-  'prob-m2',
-  'prob-m3',
-  'prob-m4',
-  'prob-m5',
-  'prob-m6',
+export interface ProbabilityPlannerModuleMeta {
+  id: string;
+  number: number;
+  weekLabel: string;
+  shortTitle: string;
+  title: string;
+  problemIds: readonly string[];
+  trapIds: readonly string[];
+}
+
+export const PROBABILITY_PLANNER_MODULES: readonly ProbabilityPlannerModuleMeta[] = [
+  {
+    id: 'prob-m1',
+    number: 1,
+    weekLabel: 'Week 1',
+    shortTitle: 'Axioms & Bayes',
+    title: 'Probability Axioms, Conditioning & Bayes',
+    problemIds: ['prob-m1-p1', 'prob-m1-p2', 'prob-m1-p3'],
+    trapIds: ['prob-m1-t1', 'prob-m1-t2'],
+  },
+  {
+    id: 'prob-m2',
+    number: 2,
+    weekLabel: 'Week 2A',
+    shortTitle: 'Counting & Discrete RVs',
+    title: 'Counting, Sequential Trials & Discrete RVs',
+    problemIds: ['prob-m2-p1', 'prob-m2-p2', 'prob-m2-p3'],
+    trapIds: ['prob-m2-t1', 'prob-m2-t2'],
+  },
+  {
+    id: 'prob-m3',
+    number: 3,
+    weekLabel: 'Week 2B',
+    shortTitle: 'Six Discrete Families',
+    title: 'Six Discrete Families & Binomial–Poisson Limit',
+    problemIds: ['prob-m3-p1', 'prob-m3-p2', 'prob-m3-p3'],
+    trapIds: ['prob-m3-t1', 'prob-m3-t2'],
+  },
+  {
+    id: 'prob-m4',
+    number: 4,
+    weekLabel: 'Week 3',
+    shortTitle: 'Continuous RVs & Gaussian',
+    title: 'Continuous RVs, Exponential, Erlang & Gaussian',
+    problemIds: ['prob-m4-p1', 'prob-m4-p2', 'prob-m4-p3'],
+    trapIds: ['prob-m4-t1', 'prob-m4-t2'],
+  },
+  {
+    id: 'prob-m5',
+    number: 5,
+    weekLabel: 'Week 5',
+    shortTitle: 'Bivariate Distributions',
+    title: 'Bivariate Distributions, Marginals & Integration Limits',
+    problemIds: ['prob-m5-p1', 'prob-m5-p2', 'prob-m5-p3'],
+    trapIds: ['prob-m5-t1', 'prob-m5-t2'],
+  },
+  {
+    id: 'prob-m6',
+    number: 6,
+    weekLabel: 'Week 6',
+    shortTitle: 'Covariance & Bivariate Gaussian',
+    title: 'Covariance, Correlation & Bivariate Gaussian',
+    problemIds: ['prob-m6-p1', 'prob-m6-p2', 'prob-m6-p3'],
+    trapIds: ['prob-m6-t1', 'prob-m6-t2', 'prob-m6-t3'],
+  },
 ];
 
-export const PROBABILITY_TOTAL_ITEMS = 31;
+export const PROBABILITY_MODULE_IDS: readonly string[] = PROBABILITY_PLANNER_MODULES.map(
+  (m) => m.id
+);
+
+export const PROBABILITY_TOTAL_ITEMS = PROBABILITY_PLANNER_MODULES.reduce(
+  (sum, m) => sum + m.problemIds.length + m.trapIds.length,
+  0
+);
 
 export function isValidCourseId(value: unknown): value is CourseId {
   return typeof value === 'string' && VALID_COURSE_IDS.has(value);
