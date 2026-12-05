@@ -67,6 +67,13 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
     setConfirmAction(null);
   };
 
+  const handleInitialConnect = async () => {
+    const ok = await onConnect();
+    if (ok && preview.pendingCount > 0) {
+      setConfirmAction('sync');
+    }
+  };
+
   return (
     <>
       <section
@@ -83,7 +90,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
               {isConnected
                 ? `Connected as ${user?.email ?? user?.displayName ?? 'Google Account'}. Push ${preview.pendingCount} pending study blocks with 10m & 1m popup reminders (unchanged events are skipped).`
                 : preview.pendingCount > 0
-                  ? `Sign in once to push your ${preview.pendingCount}-block schedule directly to Google Calendar with automatic reminders.`
+                  ? `Connect your Google Calendar to push your ${preview.pendingCount}-block schedule with 10m & 1m reminders.`
                   : 'Curate or enable Autopilot above, then sign in with Google to push study blocks and reminders directly to your calendar.'}
             </p>
           </div>
@@ -93,7 +100,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
               type="button"
               data-testid="google-signin-calendar-btn"
               disabled={isBusy}
-              onClick={() => void onConnect()}
+              onClick={() => void handleInitialConnect()}
               className="gsi-material-button inline-flex items-center gap-2.5 px-3.5 py-2 rounded-[4px] bg-white hover:bg-[#F3F4F6] text-[#1F1F1F] text-xs font-medium border border-[#DADCE0] shadow-xs transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
             >
               {isBusy ? (

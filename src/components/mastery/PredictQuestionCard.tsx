@@ -19,7 +19,7 @@ import {
 } from '../../utils/masteryEngine';
 import { formatRustCode } from '../../utils/rustFormatter';
 import { InlineFormattedText } from '../InlineFormattedText';
-import type { PredictLockedResult, PredictRustcProof } from './usePredictSession';
+import type { PredictLockedResult, PredictRustcProof } from '../../hooks/mastery/usePredictSession';
 import type { MasteryStats, PredictQuestion } from '../../types/workbench';
 
 interface PredictQuestionCardProps {

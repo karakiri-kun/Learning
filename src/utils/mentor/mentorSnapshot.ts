@@ -2,7 +2,7 @@ import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../../data/masteryBank.ts';
 import { computeSkillMasteryScore, getWeakMasterySkills } from '../mastery/masteryModel.ts';
 import { evaluateCurriculumGates } from '../mastery/masteryGate.ts';
-import { computeNextBestAction, type NextBestAction } from '../learningCompass.ts';
+import { computeNextBestAction, type NextBestAction } from '../guideMasteryDirective.ts';
 import { parseRustcStderr } from '../rustcParser.ts';
 import type {
   ActiveDrillContext,

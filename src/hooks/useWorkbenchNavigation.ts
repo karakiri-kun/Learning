@@ -9,7 +9,7 @@ import {
   buildCumulativeLessonRange,
   reconcileDrillConfigForLessons,
 } from '../utils/masteryEngine';
-import { computeNextBestAction, type NextBestAction } from '../utils/learningCompass';
+import { computeNextBestAction, type NextBestAction } from '../utils/guideMasteryDirective';
 import type { MentorAction } from '../utils/mentorEngine';
 import type {
   CurriculumGateSnapshot,

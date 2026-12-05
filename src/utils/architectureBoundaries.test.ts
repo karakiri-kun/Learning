@@ -13,7 +13,7 @@ import {
 import {
   buildDeterministicCheckCodeFallback,
   buildDeterministicExplainFallback,
-} from '../../server/prompts/offlineFallbacks.ts';
+} from '../../shared/offlineFallbacks.ts';
 import {
   buildClientOfflineCheckCodeFallback,
   buildClientOfflineExplainFallback,

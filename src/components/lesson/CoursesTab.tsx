@@ -1,23 +1,8 @@
 import { memo, useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  CheckCircle2,
-  Lock,
-  RotateCcw,
-  ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
-import {
-  CURRICULUM_TRACK_ORDER,
-  getLessonTrack,
-  TRACK_META,
-} from '../../data/lessonRegistry';
+import { ArrowRight, CheckCircle2, Lock, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { CURRICULUM_TRACK_ORDER, getLessonTrack, TRACK_META } from '../../data/lessonRegistry';
 import { CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest';
-import type {
-  CurriculumGateSnapshot,
-  CurriculumTrackId,
-  LessonSpec,
-} from '../../types/workbench';
+import type { CurriculumGateSnapshot, CurriculumTrackId, LessonSpec } from '../../types/workbench';
 
 interface CoursesTabProps {
   lesson: LessonSpec;
@@ -229,28 +214,19 @@ export const CoursesTab = memo(function CoursesTab({
                   : item.sections.join(', ')}
               </span>
               {needsReverify && (
-                <>
-                  <span aria-hidden="true" className="text-[#525866]">
-                    ·
-                  </span>
-                  <span className="text-amber-300 font-semibold">Re-verify</span>
-                </>
+                <span className="text-amber-300 font-semibold">
+                  <span aria-hidden="true" className="text-[#525866] mr-2">·</span>Re-verify
+                </span>
               )}
               {isActive && (
-                <>
-                  <span aria-hidden="true" className="text-[#525866]">
-                    ·
-                  </span>
-                  <span className="text-[#F3A683]">Current</span>
-                </>
+                <span className="text-[#F3A683]">
+                  <span aria-hidden="true" className="text-[#525866] mr-2">·</span>Current
+                </span>
               )}
               {isModified && (
-                <>
-                  <span aria-hidden="true" className="text-[#525866]">
-                    ·
-                  </span>
-                  <span className="text-sky-300/90">Edited</span>
-                </>
+                <span className="text-sky-300/90">
+                  <span aria-hidden="true" className="text-[#525866] mr-2">·</span>Edited
+                </span>
               )}
             </div>
 

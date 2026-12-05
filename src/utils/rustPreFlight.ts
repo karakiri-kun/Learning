@@ -9,6 +9,13 @@ import {
   stripCommentsPreservingColumns,
   type RustLineLexerState as LexerState,
 } from './rustLexer.ts';
+import {
+  checkLineAsCastIssues,
+  checkLineSingleQuoteCharIssues,
+  countTopLevelElements,
+  INT_RANGES,
+  type BindingRecord,
+} from './preflight/preflightCastAndCharChecks.ts';
 
 export interface PreFlightQuickFix {
   label: string;
@@ -30,69 +37,6 @@ export interface PreFlightIssue {
 
 const STATEMENT_START_RE =
   /^\s*(let\s+|println!\s*\(|[a-zA-Z_]\w*(?:\.\d+|\[[^\]]+\])?\s*(?:[+\-*/%&|^]?=(?!=)))/;
-
-const INT_RANGES: Record<string, { min: number; max: number; label: string }> = {
-  u8: { min: 0, max: 255, label: '0..=255' },
-  i8: { min: -128, max: 127, label: '-128..=127' },
-  u16: { min: 0, max: 65_535, label: '0..=65_535' },
-  i16: { min: -32_768, max: 32_767, label: '-32_768..=32_767' },
-  u32: { min: 0, max: 4_294_967_295, label: '0..=4_294_967_295' },
-  i32: { min: -2_147_483_648, max: 2_147_483_647, label: '-2_147_483_648..=2_147_483_647' },
-};
-
-/**
- * Counts top-level comma-separated elements inside a flat array literal body (e.g. "1, 2, 3").
- */
-function countTopLevelElements(inner: string): number {
-  const trimmed = inner.trim();
-  if (!trimmed) return 0;
-
-  let count = 1;
-  let depth = 0;
-  let inString = false;
-  let inChar = false;
-
-  for (let i = 0; i < trimmed.length; i++) {
-    const ch = trimmed[i];
-    if (inString) {
-      if (ch === '\\') i++;
-      else if (ch === '"') inString = false;
-      continue;
-    }
-    if (inChar) {
-      if (ch === '\\') i++;
-      else if (ch === "'") inChar = false;
-      continue;
-    }
-    if (ch === '"') {
-      inString = true;
-      continue;
-    }
-    if (ch === "'") {
-      inChar = true;
-      continue;
-    }
-    if (ch === '(' || ch === '[' || ch === '{') depth++;
-    else if (ch === ')' || ch === ']' || ch === '}') depth = Math.max(0, depth - 1);
-    else if (ch === ',' && depth === 0) {
-      if (trimmed.slice(i + 1).trim().length > 0) {
-        count++;
-      }
-    }
-  }
-  return count;
-}
-
-interface BindingRecord {
-  mutable: boolean;
-  line: number;
-  insertMutCol: number; // 1-indexed column where `mut ` can be inserted
-  declaredType?: string;
-}
-
-const NON_U8_CHAR_CAST_TYPES = new Set([
-  'u16', 'u32', 'u64', 'u128', 'usize', 'i8', 'i16', 'i32', 'i64', 'i128', 'isize', 'f32', 'f64', 'bool',
-]);
 
 // # EVOLVE-BLOCK-START: preflight-fast-checks
 const TUPLE_DECL_RE = /\blet\s+\(([^)]+)\)\s*(?::|=)/;
@@ -134,7 +78,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
   const issues: PreFlightIssue[] = [];
   const lines = code.split('\n');
 
-  // Block-scoped binding stack so inner `{ ... }` shadowing doesn't leak outward
   const scopeStack: Array<Map<string, BindingRecord>> = [new Map()];
   const currentScope = () => scopeStack[scopeStack.length - 1];
   const lookupBinding = (name: string): BindingRecord | undefined => {
@@ -145,7 +88,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
     return undefined;
   };
 
-  // Track delimiter balance across the file (outside comments/strings/chars)
   const stack: Array<{ char: string; line: number; col: number }> = [];
   const pairs: Record<string, string> = { '{': '}', '(': ')', '[': ']' };
   const closers: Record<string, string> = { '}': '{', ')': '(', ']': '[' };
@@ -161,16 +103,13 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
     const codePart = stripped.cleaned;
     const trimmed = codePart.trim();
 
-    // Track whether this line starts inside an open multi-line expression `(` or `[`
     let openExprBeforeLine = 0;
     for (let s = 0; s < stack.length; s++) {
       if (stack[s].char === '(' || stack[s].char === '[') openExprBeforeLine++;
     }
 
-    // Mask normal strings, raw strings, and char interiors once per line
     const { masked: maskedLine } = maskStringAndCharInteriors(codePart, startRawHashes);
 
-    // Delimiter & scope scan on this line (using already string/raw-string-masked text)
     for (let c = 0; c < maskedLine.length; c++) {
       const ch = maskedLine[c];
       if (pairs[ch]) {
@@ -198,7 +137,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
       if (stack[s].char === '(' || stack[s].char === '[') openExprAfterLine++;
     }
 
-    // Skip semantic checks for empty lines or interior lines of multi-line raw strings
     if (!trimmed || startRawHashes !== null) continue;
 
     const hasLet = maskedLine.includes('let ');
@@ -207,7 +145,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
     const hasSingleQuote = maskedLine.includes("'");
     const hasAsCast = maskedLine.includes(' as ');
 
-    // 1a/1b. Track tuple destructuring or standard `let` / `let mut` declarations
     if (hasLet) {
       const tupleDeclMatch = maskedLine.match(TUPLE_DECL_RE);
       if (tupleDeclMatch) {
@@ -246,7 +183,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
         }
       }
     } else if (hasEquals) {
-      // 2. Catch reassigning OR compound-assigning (`+=`, `-=`, etc.) an immutable variable
       const assignMatch = maskedLine.match(ASSIGN_RE);
       if (assignMatch) {
         const varName = assignMatch[1];
@@ -273,7 +209,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
     }
 
     if (hasColon && hasEquals) {
-      // 3. Catch assigning a standalone number literal (0 or 1) to a bool variable (§10.1.1)
       const boolNumMatch = maskedLine.match(BOOL_NUM_RE);
       if (boolNumMatch) {
         const badVal = boolNumMatch[1];
@@ -297,7 +232,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
         });
       }
 
-      // 4a. Catch assigning double quotes "..." to a : char variable (§10.1.3)
       const charStrMatch = /:\s*char\s*=/.test(maskedLine) ? codePart.match(CHAR_STR_RE) : null;
       if (charStrMatch) {
         const badLiteral = charStrMatch[1];
@@ -325,7 +259,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
         });
       }
 
-      // 5. Catch missing trailing comma on a 1-element tuple (§10.1.6): `let x: (i32,) = (99);`
       const oneTupleMatch = maskedLine.match(ONE_TUPLE_RE);
       if (oneTupleMatch) {
         const badTuple = oneTupleMatch[1];
@@ -349,7 +282,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
         });
       }
 
-      // 6. Catch fixed-size array length mismatches (§10.1.7)
       const arrRepeatMatch = maskedLine.match(ARR_REPEAT_RE);
       if (arrRepeatMatch) {
         const expectedLen = Number.parseInt(arrRepeatMatch[1], 10);
@@ -389,7 +321,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
         }
       }
 
-      // 7a. Catch integer literal overflow on typed declarations (decimal, 0x hex, 0b binary, 0o octal)
       const typedIntMatch = maskedLine.match(TYPED_INT_RE);
       if (typedIntMatch) {
         const intType = typedIntMatch[1];
@@ -411,60 +342,16 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
     }
 
     if (hasSingleQuote) {
-      // 4b. Catch multi-character single-quoted char literals like 'AB' (§10.1.3)
-      MULTI_CHAR_RE.lastIndex = 0;
-      let multiCharMatch: RegExpExecArray | null;
-      while ((multiCharMatch = MULTI_CHAR_RE.exec(codePart)) !== null) {
-        if (maskedLine[multiCharMatch.index] !== "'") continue;
-        const graphemes = Array.from(multiCharMatch[1]);
-        if (graphemes.length > 1) {
-          const startCol = multiCharMatch.index + 1;
-          issues.push({
-            line: lineNum,
-            column: startCol,
-            endColumn: startCol + multiCharMatch[0].length,
-            severity: 'warning',
-            code: 'char-len-hint',
-            message: `A char literal (§10.1.3) can hold only ONE Unicode scalar value, not ${graphemes.length} characters (${multiCharMatch[0]}).`,
-          });
-        }
-      }
-
-      // 4c. Catch forbidden Unicode surrogate (0xD800..=0xDFFF) or > 0x10FFFF char escapes (§10.1.3)
-      if (codePart.includes('\\u{')) {
-        UNICODE_ESCAPE_RE.lastIndex = 0;
-        let uniMatch: RegExpExecArray | null;
-        while ((uniMatch = UNICODE_ESCAPE_RE.exec(codePart)) !== null) {
-          if (maskedLine[uniMatch.index] !== "'") continue;
-          const hexClean = uniMatch[1].replace(/_/g, '');
-          const codePoint = Number.parseInt(hexClean, 16);
-          const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;
-          const isOutOfRange = !Number.isFinite(codePoint) || codePoint > 0x10ffff;
-          if (isSurrogate || isOutOfRange) {
-            const startCol = uniMatch.index + 1;
-            issues.push({
-              line: lineNum,
-              column: startCol,
-              endColumn: startCol + uniMatch[0].length,
-              severity: 'warning',
-              code: 'char-surrogate-hint',
-              message: isSurrogate
-                ? `U+${hexClean.toUpperCase()} is in the forbidden Unicode surrogate range (0xD800..=0xDFFF, §10.1.3). Pick a valid scalar value like '\\u{1F680}'.`
-                : `U+${hexClean.toUpperCase()} exceeds the maximum Unicode scalar value 0x10FFFF (§10.1.3).`,
-              quickFix: {
-                label: "Use '\\u{1F680}' (🚀)",
-                line: lineNum,
-                fromCol: startCol,
-                toCol: startCol + uniMatch[0].length,
-                insert: "'\\u{1F680}'",
-              },
-            });
-          }
-        }
-      }
+      checkLineSingleQuoteCharIssues({
+        lineNum,
+        codePart,
+        maskedLine,
+        multiCharRe: MULTI_CHAR_RE,
+        unicodeEscapeRe: UNICODE_ESCAPE_RE,
+        issues,
+      });
     }
 
-    // 7b. Catch integer literal overflow on suffixed literals (`300u8`, `0x1FF_u8`, `0b1_0000_0000u8`)
     SUFFIXED_INT_RE.lastIndex = 0;
     let sufMatch: RegExpExecArray | null;
     while ((sufMatch = SUFFIXED_INT_RE.exec(maskedLine)) !== null) {
@@ -486,110 +373,18 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
     }
 
     if (hasAsCast) {
-      // 7c. Catch forbidden `as bool` casts (E0054, §8.2.15)
-      for (const asBoolMatch of maskedLine.matchAll(AS_BOOL_RE)) {
-        if (asBoolMatch.index === undefined) continue;
-        const expr = codePart.slice(
-          asBoolMatch.index,
-          asBoolMatch.index + asBoolMatch[1].length
-        );
-        const isParenExpr = expr.startsWith('(') && expr.endsWith(')');
-        const innerTrim = isParenExpr ? expr.slice(1, -1).trim() : expr;
-        const binding = SIMPLE_IDENT_RE.test(innerTrim) ? lookupBinding(innerTrim) : undefined;
-        const isAlreadyBoolExpr =
-          binding?.declaredType === 'bool' ||
-          innerTrim === 'true' ||
-          innerTrim === 'false' ||
-          (isParenExpr && /(?:==|!=|<=|>=|<|>|&&|\|\|)/.test(innerTrim));
-        if (!isAlreadyBoolExpr) {
-          const startCol = asBoolMatch.index + 1;
-          const endCol = startCol + asBoolMatch[0].length;
-          const replacement = `${expr} != 0`;
-          issues.push({
-            line: lineNum,
-            column: startCol,
-            endColumn: endCol,
-            severity: 'warning',
-            code: 'E0054-hint',
-            message: `Cannot cast '${expr}' as bool (E0054, §8.2.15). Compare against zero with '${replacement}' instead.`,
-            quickFix: {
-              label: `Use ${replacement}`,
-              line: lineNum,
-              fromCol: startCol,
-              toCol: endCol,
-              insert: replacement,
-            },
-          });
-        }
-      }
-
-      // 7d. Catch forbidden non-u8 `as char` casts (E0604, §8.2.15)
-      for (const asCharMatch of maskedLine.matchAll(AS_CHAR_RE)) {
-        if (asCharMatch.index === undefined) continue;
-        const rawExpr = codePart.slice(
-          asCharMatch.index,
-          asCharMatch.index + asCharMatch[1].length
-        );
-        const literalSuffix = asCharMatch[2];
-        let offendingType: string | null = literalSuffix ?? null;
-
-        if (!offendingType && rawExpr.startsWith('(') && rawExpr.endsWith(')')) {
-          const inner = rawExpr.slice(1, -1).trim();
-          if (!/\bas\s+u8\b/.test(inner)) {
-            const explicitNonU8Cast = inner.match(
-              /\bas\s+(u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64|bool)\b/
-            );
-            if (explicitNonU8Cast) {
-              offendingType = explicitNonU8Cast[1];
-            } else {
-              const innerSuffix = inner.match(
-                /\b(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d[\d_]*)_?(u16|u32|u64|u128|usize|i8|i16|i32|i64|i128|isize|f32|f64)\b/
-              );
-              if (innerSuffix) {
-                offendingType = innerSuffix[1];
-              } else {
-                const idents = inner.match(/\b[a-zA-Z_]\w*\b/g) ?? [];
-                for (const ident of idents) {
-                  const b = lookupBinding(ident);
-                  if (b?.declaredType && NON_U8_CHAR_CAST_TYPES.has(b.declaredType)) {
-                    offendingType = b.declaredType;
-                    break;
-                  }
-                }
-              }
-            }
-          }
-        } else if (!offendingType && SIMPLE_IDENT_RE.test(rawExpr)) {
-          const binding = lookupBinding(rawExpr);
-          if (binding?.declaredType && NON_U8_CHAR_CAST_TYPES.has(binding.declaredType)) {
-            offendingType = binding.declaredType;
-          }
-        }
-
-        if (offendingType) {
-          const startCol = asCharMatch.index + 1;
-          const endCol = startCol + asCharMatch[0].length;
-          const replacement = `(${rawExpr} as u8) as char`;
-          issues.push({
-            line: lineNum,
-            column: startCol,
-            endColumn: endCol,
-            severity: 'warning',
-            code: 'E0604-hint',
-            message: `Only 'u8' can be cast directly as 'char' (E0604, §8.2.15); '${rawExpr}' has type '${offendingType}'. Cast to 'u8' first: '${replacement}'.`,
-            quickFix: {
-              label: `Use ${replacement}`,
-              line: lineNum,
-              fromCol: startCol,
-              toCol: endCol,
-              insert: replacement,
-            },
-          });
-        }
-      }
+      checkLineAsCastIssues({
+        lineNum,
+        codePart,
+        maskedLine,
+        asBoolRe: AS_BOOL_RE,
+        asCharRe: AS_CHAR_RE,
+        simpleIdentRe: SIMPLE_IDENT_RE,
+        lookupBinding,
+        issues,
+      });
     }
 
-    // 7e. Catch chained comparisons like `10 < temp < 30` (§8.2.8) with 1-click quickFix to `10 < temp && temp < 30`
     const chainedCmpMatch = maskedLine.match(CHAINED_CMP_RE);
     if (chainedCmpMatch && chainedCmpMatch.index !== undefined) {
       const startCol = chainedCmpMatch.index + 1;
@@ -617,7 +412,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
       });
     }
 
-    // 8. Catch missing semicolon on complete single-line statements (raw-string & multi-line safe)
     if (
       openExprBeforeLine === 0 &&
       openExprAfterLine === 0 &&
@@ -644,7 +438,6 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
     }
   }
 
-  // Flag unclosed opening delimiters
   for (const unclosed of stack) {
     issues.push({
       line: unclosed.line,

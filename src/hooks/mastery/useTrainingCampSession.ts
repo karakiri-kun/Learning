@@ -12,12 +12,10 @@ import {
   buildCampDebrief,
   computeCampReadiness,
   createInitialCampSession,
-  evaluateExactRecallAnswer,
   getCampRoundLabel,
   isInteractiveCampKind,
   planNextCampRound,
   recordCompletedSprint,
-  recordMasteryOutcome,
   type CampDebriefSummary,
   type CampFrontierProgress,
   type CampRoundPlan,
@@ -27,12 +25,17 @@ import {
   pickFallbackCodingDrill,
   type CampInteractiveChallenge,
 } from '../../data/mastery/campChallengeBank';
+import {
+  buildCampSprintSummary,
+  fetchCampRoundChallengeWithFallback,
+  useCampInteractiveAnswers,
+  useCampKeyboardShortcuts,
+} from './useCampInteractiveAnswers';
 import type {
   ActiveDrillContext,
   DrillConfig,
   LessonSpec,
   MasteryStats,
-  PredictOutcomeCategory,
   TutorMode,
   TutorResponse,
 } from '../../types/workbench';
@@ -89,28 +92,34 @@ export function useTrainingCampSession({
   const [roundPassed, setRoundPassed] = useState(false);
   const [roundElapsedSec, setRoundElapsedSec] = useState(0);
 
-  const [selectedVerdict, setSelectedVerdict] = useState<PredictOutcomeCategory | null>(null);
-  const [recallInput, setRecallInput] = useState('');
-  const [recallEval, setRecallEval] = useState<{
-    correct: boolean;
-    normalizedUser: string;
-    normalizedExpected: string;
-  } | null>(null);
-  const [selectedFaultLine, setSelectedFaultLine] = useState<number | null>(null);
-  const [explainInput, setExplainInput] = useState('');
-  const [explainPriorAttempt, setExplainPriorAttempt] = useState<string | null>(null);
-  const [explainAttemptCount, setExplainAttemptCount] = useState(0);
-  const [isGradingExplain, setIsGradingExplain] = useState(false);
-  const [explainGrade, setExplainGrade] = useState<{
-    verdict: 'proven' | 'partial' | 'missed';
-    critique: string;
-    followUpChallenge?: string;
-    canonicalRule: string;
-  } | null>(null);
-
   const [codingRoundArmed, setCodingRoundArmed] = useState(false);
   const [fallbackCodingDrill, setFallbackCodingDrill] = useState<TutorResponse | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+
+  const {
+    selectedVerdict,
+    recallInput,
+    setRecallInput,
+    recallEval,
+    selectedFaultLine,
+    explainInput,
+    setExplainInput,
+    explainPriorAttempt,
+    explainAttemptCount,
+    isGradingExplain,
+    explainGrade,
+    resetInteractiveAnswers,
+    handleVerdictSelect,
+    handleSubmitExactRecall,
+    handleSelectSpotFaultLine,
+    handleSubmitExplainWhy,
+  } = useCampInteractiveAnswers({
+    activeChallenge,
+    roundSolved,
+    setRoundSolved,
+    setRoundPassed,
+    onUpdateMasteryStats,
+  });
 
   const readiness = useMemo(
     () =>
@@ -140,18 +149,10 @@ export function useTrainingCampSession({
     setRoundSolved(false);
     setRoundPassed(false);
     setRoundElapsedSec(0);
-    setSelectedVerdict(null);
-    setRecallInput('');
-    setRecallEval(null);
-    setSelectedFaultLine(null);
-    setExplainInput('');
-    setExplainPriorAttempt(null);
-    setExplainAttemptCount(0);
-    setIsGradingExplain(false);
-    setExplainGrade(null);
+    resetInteractiveAnswers();
     setCodingRoundArmed(false);
     setFallbackCodingDrill(null);
-  }, []);
+  }, [resetInteractiveAnswers]);
 
   const loadRoundContent = useCallback(
     async (
@@ -163,52 +164,22 @@ export function useTrainingCampSession({
       resetRoundInteractiveState();
 
       if (isInteractiveCampKind(roundPlan.kind)) {
-        const format = roundPlan.kind;
         const curatedFallback = roundPlan.fallbackChallenge!;
-
-        const hasUnusedExactCurated =
-          curatedFallback &&
-          curatedFallback.nuanceId === roundPlan.nuanceId &&
-          !usedIds.includes(curatedFallback.id) &&
-          roundPlan.roundNumber <= 3 &&
-          frontier.frontierDepth <= 2;
-
-        if (hasUnusedExactCurated) {
-          setActiveChallenge(curatedFallback);
-          setIsGeneratingRound(false);
-          return;
-        }
-
         setIsGeneratingRound(true);
         const controller = new AbortController();
         abortControllerRef.current = controller;
         const timeoutId = window.setTimeout(() => controller.abort(), 7_500);
 
         try {
-          const resp = await fetch('/api/camp/generate', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              format,
-              depth: roundPlan.depth,
-              lessonId: roundPlan.drillConfig.lessonIds[0] ?? 1,
-              lessonIds: roundPlan.drillConfig.lessonIds,
-              skillFocus: roundPlan.nuance.skillFocus,
-              difficulty: roundPlan.drillConfig.difficulty,
-              nuanceId: roundPlan.nuanceId,
-              targetAngle: roundPlan.pressureAngle,
-              previousTitles: usedTitles,
-            }),
+          const challenge = await fetchCampRoundChallengeWithFallback({
+            roundPlan,
+            frontierDepth: frontier.frontierDepth,
+            usedIds,
+            usedTitles,
             signal: controller.signal,
           });
           window.clearTimeout(timeoutId);
-          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-          const data = (await resp.json()) as { challenge?: CampInteractiveChallenge };
-          if (data.challenge) {
-            setActiveChallenge(data.challenge);
-          } else {
-            setActiveChallenge(curatedFallback);
-          }
+          setActiveChallenge(challenge);
         } catch {
           window.clearTimeout(timeoutId);
           setActiveChallenge(curatedFallback);
@@ -358,191 +329,6 @@ export function useTrainingCampSession({
     masteryStats,
   ]);
 
-  const handleVerdictSelect = useCallback(
-    (verdict: PredictOutcomeCategory) => {
-      if (
-        roundSolved ||
-        !activeChallenge ||
-        activeChallenge.format !== 'verdict-blitz'
-      ) {
-        return;
-      }
-      const correct = verdict === activeChallenge.expectedOutcome;
-      setSelectedVerdict(verdict);
-      setRoundSolved(true);
-      setRoundPassed(correct);
-      onUpdateMasteryStats((prev) =>
-        recordMasteryOutcome(
-          prev,
-          {
-            id: activeChallenge.id,
-            skillFocus: activeChallenge.skillFocus,
-            difficulty: activeChallenge.difficulty,
-          },
-          correct
-        )
-      );
-    },
-    [activeChallenge, onUpdateMasteryStats, roundSolved]
-  );
-
-  const handleSubmitExactRecall = useCallback(() => {
-    if (
-      roundSolved ||
-      !activeChallenge ||
-      activeChallenge.format !== 'exact-recall' ||
-      !recallInput.trim()
-    ) {
-      return;
-    }
-    const evaluation = evaluateExactRecallAnswer(activeChallenge, recallInput);
-    setRecallEval(evaluation);
-    setRoundSolved(true);
-    setRoundPassed(evaluation.correct);
-    onUpdateMasteryStats((prev) =>
-      recordMasteryOutcome(
-        prev,
-        {
-          id: activeChallenge.id,
-          skillFocus: activeChallenge.skillFocus,
-          difficulty: activeChallenge.difficulty,
-        },
-        evaluation.correct
-      )
-    );
-  }, [activeChallenge, onUpdateMasteryStats, recallInput, roundSolved]);
-
-  const handleSelectSpotFaultLine = useCallback(
-    (lineNumber: number) => {
-      if (
-        roundSolved ||
-        !activeChallenge ||
-        activeChallenge.format !== 'spot-fault'
-      ) {
-        return;
-      }
-      const correct = lineNumber === activeChallenge.faultLine;
-      setSelectedFaultLine(lineNumber);
-      setRoundSolved(true);
-      setRoundPassed(correct);
-      onUpdateMasteryStats((prev) =>
-        recordMasteryOutcome(
-          prev,
-          {
-            id: activeChallenge.id,
-            skillFocus: activeChallenge.skillFocus,
-            difficulty: activeChallenge.difficulty,
-          },
-          correct
-        )
-      );
-    },
-    [activeChallenge, onUpdateMasteryStats, roundSolved]
-  );
-
-  const handleSubmitExplainWhy = useCallback(async () => {
-    if (
-      roundSolved ||
-      isGradingExplain ||
-      !activeChallenge ||
-      activeChallenge.format !== 'explain-why' ||
-      explainInput.trim().length < 6
-    ) {
-      return;
-    }
-
-    const attemptNumber = explainAttemptCount + 1;
-    setIsGradingExplain(true);
-
-    try {
-      const resp = await fetch('/api/camp/grade-explanation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: activeChallenge.code,
-          prompt: activeChallenge.prompt,
-          canonicalRule: activeChallenge.canonicalRule,
-          requiredConcepts: activeChallenge.requiredConcepts,
-          learnerAnswer: explainInput.trim(),
-          attemptNumber,
-          ...(explainPriorAttempt ? { priorAnswer: explainPriorAttempt } : {}),
-        }),
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const grade = (await resp.json()) as {
-        verdict: 'proven' | 'partial' | 'missed';
-        critique: string;
-        followUpChallenge?: string;
-        canonicalRule: string;
-      };
-
-      setExplainAttemptCount(attemptNumber);
-      setExplainGrade(grade);
-
-      if (grade.verdict === 'partial' && attemptNumber === 1) {
-        setExplainPriorAttempt(explainInput.trim());
-        setExplainInput('');
-        return;
-      }
-
-      const passed = grade.verdict === 'proven';
-      setRoundSolved(true);
-      setRoundPassed(passed);
-      onUpdateMasteryStats((prev) =>
-        recordMasteryOutcome(
-          prev,
-          {
-            id: activeChallenge.id,
-            skillFocus: activeChallenge.skillFocus,
-            difficulty: activeChallenge.difficulty,
-          },
-          passed
-        )
-      );
-    } catch {
-      const lower = explainInput.toLowerCase();
-      const matchedCount = activeChallenge.requiredConcepts.filter((concept) => {
-        const alternatives = concept
-          .toLowerCase()
-          .split('/')
-          .map((t) => t.trim())
-          .filter(Boolean);
-        return alternatives.some((token) => lower.includes(token.split(' ')[0]));
-      }).length;
-      const passed = matchedCount >= 1 && explainInput.trim().length >= 25;
-      setExplainGrade({
-        verdict: passed ? 'proven' : 'missed',
-        critique: passed
-          ? 'Core mechanism verified against the Rust Reference.'
-          : 'Your explanation did not state the exact Rust Reference invariant clearly enough.',
-        canonicalRule: activeChallenge.canonicalRule,
-      });
-      setRoundSolved(true);
-      setRoundPassed(passed);
-      onUpdateMasteryStats((prev) =>
-        recordMasteryOutcome(
-          prev,
-          {
-            id: activeChallenge.id,
-            skillFocus: activeChallenge.skillFocus,
-            difficulty: activeChallenge.difficulty,
-          },
-          passed
-        )
-      );
-    } finally {
-      setIsGradingExplain(false);
-    }
-  }, [
-    activeChallenge,
-    explainAttemptCount,
-    explainInput,
-    explainPriorAttempt,
-    isGradingExplain,
-    onUpdateMasteryStats,
-    roundSolved,
-  ]);
-
   const handleForfeitCodingRound = useCallback(() => {
     if (roundSolved) return;
     setRoundSolved(true);
@@ -593,31 +379,10 @@ export function useTrainingCampSession({
         ...new Set(nextState.outcomes.flatMap((o) => o.lessonIds)),
       ].sort((a, b) => a - b);
       onUpdateMasteryStats((prev) =>
-        recordCompletedSprint(
-          prev,
-          {
-            totalCount: summary.totalCount,
-            correctCount: summary.passedCount,
-            accuracyPct: summary.accuracyPct,
-            totalElapsedSec: summary.totalElapsedSec,
-            avgSecondsPerRound:
-              summary.totalCount > 0
-                ? Math.round(summary.totalElapsedSec / summary.totalCount)
-                : 0,
-            gradeLabel:
-              summary.accuracyPct >= 80
-                ? 'Spec Fluent'
-                : summary.accuracyPct >= 60
-                  ? 'Solid Foundation'
-                  : 'Needs Review',
-            missedQuestionIds: [],
-            missedProperties: [],
-          },
-          {
-            lessonIds: coveredCampLessons,
-            source: 'camp',
-          }
-        )
+        recordCompletedSprint(prev, buildCampSprintSummary(summary), {
+          lessonIds: coveredCampLessons,
+          source: 'camp',
+        })
       );
       return;
     }
@@ -663,44 +428,13 @@ export function useTrainingCampSession({
     setSession(createInitialCampSession(frontier.frontierDepth, frontier));
   }, [frontier]);
 
-  useEffect(() => {
-    if (phase !== 'active' || isGeneratingRound) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const isTypingTarget =
-        target &&
-        (target.tagName === 'INPUT' ||
-          target.tagName === 'TEXTAREA' ||
-          target.isContentEditable ||
-          Boolean(target.closest('.cm-editor')));
-      if (isTypingTarget) return;
-
-      if (!roundSolved && activeChallenge?.format === 'verdict-blitz') {
-        if (e.key === '1') {
-          e.preventDefault();
-          handleVerdictSelect('compiles');
-        } else if (e.key === '2') {
-          e.preventDefault();
-          handleVerdictSelect('compile-error');
-        } else if (e.key === '3') {
-          e.preventDefault();
-          handleVerdictSelect('runtime-panic');
-        }
-      } else if (roundSolved && e.key === 'Enter') {
-        e.preventDefault();
-        handleAdvanceRound();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [
-    activeChallenge,
-    handleAdvanceRound,
-    handleVerdictSelect,
-    isGeneratingRound,
-    phase,
+  useCampKeyboardShortcuts({
+    enabled: phase === 'active' && !isGeneratingRound,
     roundSolved,
-  ]);
+    activeChallenge,
+    onSelectVerdict: handleVerdictSelect,
+    onAdvanceRound: handleAdvanceRound,
+  });
 
   return {
     phase,

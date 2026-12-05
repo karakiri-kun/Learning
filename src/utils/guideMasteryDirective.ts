@@ -1,7 +1,20 @@
 import { SKILL_FOCUS_META } from '../data/masteryBank.ts';
-import { getMicroSkillById, getMicroSkillsForLesson } from '../data/microSkillGraph.ts';
-import type { LessonMasteryGateStatus, LessonSpec } from '../types/workbench.ts';
+import {
+  getMicroSkillById,
+  getMicroSkillsForLesson,
+} from '../data/microSkillGraph.ts';
+import type {
+  LessonMasteryGateStatus,
+  LessonSpec,
+} from '../types/workbench.ts';
 import type { GuideJourneyStage, LiveGuideDirective } from './guideTourSteps.ts';
+
+export {
+  buildTaskConceptualNudge,
+  computeNextBestAction,
+  type ComputeNextBestActionParams,
+  type NextBestAction,
+} from './nextBestAction.ts';
 
 export function trimGuideSentence(text: string, maxLen = 132): string {
   const clean = text.replace(/\s+/g, ' ').trim();

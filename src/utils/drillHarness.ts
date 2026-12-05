@@ -40,6 +40,11 @@ const ALLOWED_ASSERTION_PREFIX_RE = /^(?:assert|assert_eq|assert_ne)!\s*\(([\s\S
 const DISALLOWED_HARNESS_TOKENS_RE =
   /\b(?:unsafe|extern|macro_rules|include|include_str|include_bytes|env|option_env|std|core|alloc|process|command|fs|net|thread|panic|unreachable|unimplemented|todo|return|fn|struct|enum|trait|impl|mod|use|static|const|type|where|pub|crate|super|self|Self|async|await|loop|while|for|match|if|else)\b|#!\[|#\[/;
 
+const ALLOWED_PATH_PREFIXES = new Set([
+  'f32', 'f64', 'u8', 'u16', 'u32', 'u64', 'u128', 'usize',
+  'i8', 'i16', 'i32', 'i64', 'i128', 'isize', 'char', 'bool',
+]);
+
 /**
  * Normalizes stdout for deterministic harness comparison (CRLF -> LF, trims trailing
  * spaces per line and leading/trailing blank lines).
@@ -188,25 +193,7 @@ export function validateRustAssertions(raw: unknown): {
 
     // Reject any `::` path other than safe primitive numeric associated items (`f32::`, `f64::`, `u8::`, etc.)
     const pathMatches = [...strippedForKeywordCheck.matchAll(/\b([a-zA-Z_][a-zA-Z0-9_]*)\s*::/g)];
-    const allowedPathPrefixes = new Set([
-      'f32',
-      'f64',
-      'u8',
-      'u16',
-      'u32',
-      'u64',
-      'u128',
-      'usize',
-      'i8',
-      'i16',
-      'i32',
-      'i64',
-      'i128',
-      'isize',
-      'char',
-      'bool',
-    ]);
-    if (pathMatches.some((m) => !allowedPathPrefixes.has(m[1]))) {
+    if (pathMatches.some((m) => !ALLOWED_PATH_PREFIXES.has(m[1]))) {
       rejected.push(`disallowed path qualifier in assertion: ${trimmed.slice(0, 60)}`);
       continue;
     }

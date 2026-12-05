@@ -10,7 +10,7 @@ import {
   buildDeterministicCheckCodeFallback,
   buildDeterministicExplainFallback,
   buildDeterministicQuirkFallback,
-} from '../prompts/offlineFallbacks.ts';
+} from '../../shared/offlineFallbacks.ts';
 import { parseStreamedCoachOutput } from '../prompts/streamParsers.ts';
 import {
   setCachedCheckCode,

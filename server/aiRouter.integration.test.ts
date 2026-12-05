@@ -38,7 +38,7 @@ import { createTutorStreamRouter } from './routes/tutorStreamRoute.ts';
 import { runGeminiStreamWithFailover } from './ai/streamFailover.ts';
 import { sanitizeDrillConfig } from './prompts/sanitizers.ts';
 import { buildTutorUserPrompt } from './prompts/templates.ts';
-import { buildDeterministicCheckCodeFallback } from './prompts/offlineFallbacks.ts';
+import { buildDeterministicCheckCodeFallback } from '../shared/offlineFallbacks.ts';
 import { drainSseRemainder, extractSseEvents } from '../src/utils/sseParser.ts';
 import { validateProgressBackup } from '../src/utils/progressBackup.ts';
 

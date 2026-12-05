@@ -11,6 +11,15 @@ import type {
 } from '../../types/workbench.ts';
 import { computeSkillMasteryScore } from './masteryModel.ts';
 import { evaluateLessonAtomicMicroSkillGate } from './microSkillBackfill.ts';
+import {
+  SYNTHESIS_CHECKPOINT_LESSON_IDS,
+  SYNTHESIS_GATE_MIN_COMBINED_DRILLS,
+  SYNTHESIS_GATE_MIN_SPRINT_PCT,
+  SYNTHESIS_GATE_MIN_SPRINT_ROUNDS,
+  evaluateStageCSynthesisGate,
+  getRequiredSynthesisLessonBreadth,
+  isSynthesisCheckpointLesson,
+} from './synthesisGate.ts';
 
 /**
  * RUST BEGINNER WORKBENCH — MANDATORY DEEP MASTERY GATE STANDARD (v4.1 + 42-KC DAG)
@@ -22,21 +31,14 @@ import { evaluateLessonAtomicMicroSkillGate } from './microSkillBackfill.ts';
 export const MASTERY_GATE_MIN_SKILL_PCT = 80;
 export const MASTERY_GATE_MIN_PREDICT_PER_LESSON = 2;
 export const MASTERY_GATE_MIN_DRILLS_PER_LESSON = 1;
-export const SYNTHESIS_GATE_MIN_SPRINT_PCT = 85;
-export const SYNTHESIS_GATE_MIN_SPRINT_ROUNDS = 4;
-export const SYNTHESIS_GATE_MIN_COMBINED_DRILLS = 1;
-
-/**
- * Natural cognitive & track-boundary checkpoints where Stage C (Combined 1..K Synthesis)
- * is required before advancing to the next concept block.
- */
-export const SYNTHESIS_CHECKPOINT_LESSON_IDS: readonly number[] = Object.freeze([
-  3, 5, 8, 10, 12, 14,
-]);
-
-export function isSynthesisCheckpointLesson(lessonId: number): boolean {
-  return SYNTHESIS_CHECKPOINT_LESSON_IDS.includes(lessonId);
-}
+export {
+  SYNTHESIS_CHECKPOINT_LESSON_IDS,
+  SYNTHESIS_GATE_MIN_COMBINED_DRILLS,
+  SYNTHESIS_GATE_MIN_SPRINT_PCT,
+  SYNTHESIS_GATE_MIN_SPRINT_ROUNDS,
+  getRequiredSynthesisLessonBreadth,
+  isSynthesisCheckpointLesson,
+};
 
 export interface EvaluateMasteryGateInput {
   lessons?: readonly LessonSpec[];
@@ -64,15 +66,6 @@ function isGuidedTaskCompilerVerified(
     return false;
   }
   return true;
-}
-
-/**
- * Returns the minimum number of distinct lessons a Combined 1..K Sprint/Camp must cover
- * so that cumulative exams genuinely test earlier foundations alongside Lesson K.
- */
-export function getRequiredSynthesisLessonBreadth(lessonId: number): number {
-  if (lessonId <= 1) return 1;
-  return Math.min(lessonId, 4);
 }
 
 /**
@@ -267,101 +260,22 @@ export function evaluateLessonMasteryGate(
   }
 
   // --- Stage C: Cumulative Synthesis Checkpoint (Lessons 1..K at cognitive boundaries) ---
-  const requiresSynthesis = enforceAllLessonsSynthesis
-    ? lesson.id >= 2
-    : isSynthesisCheckpointLesson(lesson.id);
-  let synthesisBestSprintPct: number | null = null;
-  let synthesisSprintPassed = !requiresSynthesis;
-  let synthesisCombinedDrillCount = 0;
-  let synthesisUnresolvedMissCount = 0;
-  let synthesisPassed = !requiresSynthesis;
-  const synthesisCriteria: MasteryGateCriterion[] = [];
-
-  if (requiresSynthesis) {
-    const minBreadth = getRequiredSynthesisLessonBreadth(lesson.id);
-
-    // Count unresolved misses anywhere in Lessons 1..K
-    const cumulativeQuestions = allQuestions.filter((q) =>
-      q.lessons.some((lid) => lid >= 1 && lid <= lesson.id)
-    );
-    synthesisUnresolvedMissCount = cumulativeQuestions.filter((q) =>
-      missedQuestionSet.has(q.id)
-    ).length;
-
-    // Qualifying cumulative sprints/camps covering Lesson K AND earlier lessons in 1..K-1
-    const qualifyingSprints = (masteryStats.cumulativeSprintHistory ?? []).filter((rec) => {
-      if (rec.totalCount < SYNTHESIS_GATE_MIN_SPRINT_ROUNDS) return false;
-      const inRange = rec.lessonIds.filter((lid) => lid >= 1 && lid <= lesson.id);
-      const includesCurrent = inRange.includes(lesson.id);
-      const includesEarlier = inRange.some((lid) => lid < lesson.id);
-      return includesCurrent && includesEarlier && inRange.length >= minBreadth;
-    });
-
-    for (const rec of qualifyingSprints) {
-      if (synthesisBestSprintPct === null || rec.accuracyPct > synthesisBestSprintPct) {
-        synthesisBestSprintPct = rec.accuracyPct;
-      }
-    }
-    synthesisSprintPassed =
-      synthesisBestSprintPct !== null &&
-      synthesisBestSprintPct >= SYNTHESIS_GATE_MIN_SPRINT_PCT;
-
-    // Qualifying combined coding drills uniting Lesson K with >= 1 earlier lesson in 1..K-1
-    const combinedDrills = verifiedDrills.filter((d) => {
-      const includesCurrent = d.lessonIds.includes(lesson.id);
-      const includesEarlier = d.lessonIds.some((lid) => lid >= 1 && lid < lesson.id);
-      return includesCurrent && includesEarlier;
-    });
-    synthesisCombinedDrillCount = combinedDrills.length;
-    const synthesisDrillPassed =
-      synthesisCombinedDrillCount >= SYNTHESIS_GATE_MIN_COMBINED_DRILLS;
-    const zeroCumulativeMisses = synthesisUnresolvedMissCount === 0;
-
-    synthesisPassed =
-      synthesisSprintPassed && synthesisDrillPassed && zeroCumulativeMisses;
-
-    const rangeLabel = `1–${lesson.id}`;
-    if (!zeroCumulativeMisses) {
-      synthesisCriteria.push({
-        id: `l${lesson.id}-synth-missed`,
-        label: `Zero unresolved misses across Lessons ${rangeLabel}`,
-        detail: `${synthesisUnresolvedMissCount} missed ${synthesisUnresolvedMissCount === 1 ? 'item' : 'items'} in Lessons ${rangeLabel} must be cleared before unlocking Lesson ${lesson.id + 1}.`,
-        passed: false,
-        currentText: `${synthesisUnresolvedMissCount} open`,
-        targetText: '0 open',
-        actionKind: 'review-missed',
-        actionLabel: 'Review Missed',
-      });
-    }
-
-    synthesisCriteria.push(
-      {
-        id: `l${lesson.id}-synth-sprint`,
-        label: `Combined Lessons ${rangeLabel} Exam >= ${SYNTHESIS_GATE_MIN_SPRINT_PCT}%`,
-        detail: synthesisSprintPassed
-          ? `Best combined Lessons ${rangeLabel} exam score: ${synthesisBestSprintPct}%.`
-          : `Pass a Timed Sprint or Training Camp spanning Lessons ${rangeLabel} (>= ${SYNTHESIS_GATE_MIN_SPRINT_ROUNDS} rounds, >= ${minBreadth} lessons including L${lesson.id}) with >= ${SYNTHESIS_GATE_MIN_SPRINT_PCT}% accuracy.`,
-        passed: synthesisSprintPassed,
-        currentText:
-          synthesisBestSprintPct !== null ? `${synthesisBestSprintPct}%` : 'Not passed',
-        targetText: `>= ${SYNTHESIS_GATE_MIN_SPRINT_PCT}%`,
-        actionKind: 'synthesis-sprint',
-        actionLabel: `Exam L${rangeLabel}`,
-      },
-      {
-        id: `l${lesson.id}-synth-drill`,
-        label: `Combined Lessons ${rangeLabel} Coding Synthesis Drill`,
-        detail: synthesisDrillPassed
-          ? `Verified ${synthesisCombinedDrillCount} multi-lesson coding ${synthesisCombinedDrillCount === 1 ? 'drill' : 'drills'} combining Lesson ${lesson.id} with earlier lessons.`
-          : `Solve 1 rustc-verified coding drill combining Lesson ${lesson.id} with earlier lessons (1..${lesson.id - 1}).`,
-        passed: synthesisDrillPassed,
-        currentText: `${Math.min(synthesisCombinedDrillCount, SYNTHESIS_GATE_MIN_COMBINED_DRILLS)}/${SYNTHESIS_GATE_MIN_COMBINED_DRILLS}`,
-        targetText: `${SYNTHESIS_GATE_MIN_COMBINED_DRILLS}/${SYNTHESIS_GATE_MIN_COMBINED_DRILLS}`,
-        actionKind: 'synthesis-drill',
-        actionLabel: `Synthesize L${rangeLabel}`,
-      }
-    );
-  }
+  const {
+    requiresSynthesis,
+    synthesisBestSprintPct,
+    synthesisSprintPassed,
+    synthesisCombinedDrillCount,
+    synthesisUnresolvedMissCount,
+    synthesisPassed,
+    synthesisCriteria,
+  } = evaluateStageCSynthesisGate({
+    lessonId: lesson.id,
+    enforceAllLessonsSynthesis,
+    allQuestions,
+    missedQuestionSet,
+    masteryStats,
+    verifiedDrills,
+  });
 
   const gatePassed = guidedTasksPassed && lessonMasteryPassed && synthesisPassed;
   const structuralGatePassed = gatePassed;

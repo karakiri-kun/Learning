@@ -12,21 +12,23 @@ import type { useMasteryMentor } from '../hooks/useMasteryMentor';
 import type { usePostRunVerifier } from '../hooks/usePostRunVerifier';
 import type { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import type { useStudyPlanner } from '../hooks/useStudyPlanner';
-import type { LeftPaneTab } from '../components/LessonPane';
-import type { MentorLearnerSnapshot, MentorNudge } from '../utils/mentorEngine';
-import type { WorkbenchProgressBackup } from '../utils/progressBackup';
-import type { ForbiddenMatch } from '../utils/specGuard';
-import type {
-  CurriculumUpgradeRecommendation,
-  MiniTask,
-  NotificationAction,
-  RustcDiagnostic,
-  RustRuntimeInfo,
-  ScheduledStudyBlock,
-} from '../types/workbench';
+import type { RustcDiagnostic, RustRuntimeInfo } from '../types/workbench';
 import type { useWorkbenchLayout } from './useWorkbenchLayout';
 import type { useWorkbenchHandlers } from './useWorkbenchHandlers';
+import type { useWorkbenchDerivedState } from './useWorkbenchDerivedState';
+import type { useWorkbenchCoordinatorActions } from './useWorkbenchCoordinatorActions';
 import { createShallowSelectorSnapshot, type WorkbenchStore } from './workbenchStore';
+
+export interface WorkbenchUiSliceState {
+  rustRuntime: RustRuntimeInfo;
+  isRulesModalOpen: boolean;
+  isMentorOpen: boolean;
+  isAbandonPromptOpen: boolean;
+  jumpRequest: { line: number; seq: number } | null;
+  editorResetEpoch: number;
+  diagnostics: RustcDiagnostic[];
+  isOutputStale: boolean;
+}
 
 export interface WorkbenchRootState {
   progress: ReturnType<typeof useWorkbenchProgress>;
@@ -38,37 +40,9 @@ export interface WorkbenchRootState {
   mentor: ReturnType<typeof useMasteryMentor>;
   planner: ReturnType<typeof useStudyPlanner>;
   handlers: ReturnType<typeof useWorkbenchHandlers>;
-  rustRuntime: RustRuntimeInfo;
-  isRulesModalOpen: boolean;
-  isMentorOpen: boolean;
-  isAbandonPromptOpen: boolean;
-  jumpRequest: { line: number; seq: number } | null;
-  editorResetEpoch: number;
-  modifiedLessonIds: ReadonlySet<number>;
-  specWarnings: ForbiddenMatch[];
-  diagnostics: RustcDiagnostic[];
-  isOutputStale: boolean;
-  canRestoreLastPass: boolean;
-  nextTaskInLesson: MiniTask | null;
-  nextLessonLabel: string | null;
-  mentorSnapshot: MentorLearnerSnapshot;
-  mentorNudge: MentorNudge | null;
-  exportProgressWithMentor: () => WorkbenchProgressBackup;
-  handleSelectLesson: (id: number) => void;
-  handleGuardedLeftPaneTabChange: (tab: LeftPaneTab) => void;
-  handleLoadMiniTask: (task: MiniTask) => void;
-  handleLoadPracticeCode: (code: string, title: string) => void;
-  handleApplyUpgradeRecommendation: (rec: CurriculumUpgradeRecommendation) => void;
-  handleOpenUpgradeChecklist: () => void;
-  handleOpenWhatsNewFromModal: () => void;
-  handleLaunchPlannedBlock: (block: ScheduledStudyBlock) => void;
-  handleStartQuickSprint: (minutes: number) => void;
-  handleOpenPlanTab: () => void;
-  handleToggleMute1h: () => void;
-  handleTriggerNotificationAction: (action: NotificationAction, toastId?: string) => void;
-  handleOpenAbandonPrompt: () => void;
-  handleStayFocused: () => void;
-  handleConfirmBreakLockIn: (reason: string) => void;
+  derived: ReturnType<typeof useWorkbenchDerivedState>;
+  actions: ReturnType<typeof useWorkbenchCoordinatorActions>;
+  ui: WorkbenchUiSliceState;
 }
 
 export const WorkbenchStoreContext =
@@ -109,7 +83,7 @@ function useOptionalSlice<S extends object>(
 
 /**
  * Single-definition slice selectors — each exported slice type is derived directly via
- * `ReturnType<typeof select...>` so adding UI state requires editing only one place.
+ * `ReturnType<typeof select...>` from domain-grouped root sub-objects.
  */
 const selectShellState = (s: WorkbenchRootState) => ({
   totalLessons: DEFAULT_LESSONS.length,
@@ -117,9 +91,9 @@ const selectShellState = (s: WorkbenchRootState) => ({
   unlockedLessonsCount: s.progress.gateSnapshot.unlockedLessonIds.length,
   pendingUpgradeCount: s.progress.pendingUpgradeCount,
   staleTaskCount: s.progress.staleTaskIds.length,
-  onOpenUpgradeChecklist: s.handleOpenUpgradeChecklist,
-  isMentorOpen: s.isMentorOpen,
-  isRulesModalOpen: s.isRulesModalOpen,
+  onOpenUpgradeChecklist: s.actions.handleOpenUpgradeChecklist,
+  isMentorOpen: s.ui.isMentorOpen,
+  isRulesModalOpen: s.ui.isRulesModalOpen,
   isDesktop: s.layout.isDesktop,
   isLgDesktop: s.layout.isLgDesktop,
   mobilePane: s.nav.mobilePane,
@@ -142,32 +116,32 @@ const selectShellState = (s: WorkbenchRootState) => ({
 
 const selectLessonPaneState = (s: WorkbenchRootState) => ({
   paneTab: s.nav.leftPaneTab,
-  onPaneTabChange: s.handleGuardedLeftPaneTabChange,
+  onPaneTabChange: s.actions.handleGuardedLeftPaneTabChange,
   lesson: s.progress.activeLesson,
   lessons: DEFAULT_LESSONS,
   completedLessons: s.progress.completedLessons,
   gateSnapshot: s.progress.gateSnapshot,
   activeLessonGateStatus: s.progress.activeLessonGateStatus,
   totalLessons: DEFAULT_LESSONS.length,
-  nextLessonLabel: s.nextLessonLabel,
+  nextLessonLabel: s.derived.nextLessonLabel,
   customNote: s.progress.rules.lessonNotes[s.progress.activeLesson.id] ?? '',
   isLessonCompleted: s.progress.completedLessons.includes(s.progress.activeLesson.id),
   completedTaskIds: s.progress.completedTaskIds,
   staleTaskIds: s.progress.staleTaskIds,
   activeTaskId: s.progress.activeTaskMeta.id,
-  modifiedLessonIds: s.modifiedLessonIds,
+  modifiedLessonIds: s.derived.modifiedLessonIds,
   errorCountsByLesson: s.progress.errorCountsByLesson,
   lessonErrorCounts: s.progress.activeLessonErrorCounts,
   masteryStats: s.progress.masteryStats,
   taskAttemptsById: s.progress.taskAttemptsById,
   syntaxHintUsedTaskIds: s.progress.syntaxHintUsedTaskIds,
   nextBestAction: s.nav.nextBestAction,
-  onSelectLesson: s.handleSelectLesson,
+  onSelectLesson: s.actions.handleSelectLesson,
   onPrefetchLesson: s.handlers.handlePrefetchLesson,
   onClearErrorCounts: s.progress.clearErrorCounts,
   onToggleLessonComplete: s.progress.toggleLessonComplete,
   onToggleTaskComplete: s.progress.toggleTaskComplete,
-  onLoadMiniTask: s.handleLoadMiniTask,
+  onLoadMiniTask: s.actions.handleLoadMiniTask,
   onLoadLessonStarter: s.handlers.handleLoadLessonStarter,
   onPrefetchCode: s.handlers.handlePrefetchCode,
   onNextLesson: s.nav.handleNextLesson,
@@ -182,7 +156,7 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   upgradeReport: s.progress.upgradeReport,
   isUpgradeBannerMinimized: s.progress.isUpgradeBannerMinimized,
   onToggleMinimizeUpgradeBanner: s.progress.toggleUpgradeBannerMinimized,
-  onApplyUpgradeRecommendation: s.handleApplyUpgradeRecommendation,
+  onApplyUpgradeRecommendation: s.actions.handleApplyUpgradeRecommendation,
   onDismissUpgradeReport: s.progress.dismissUpgradeReport,
   onOpenWhatsNewReport: s.progress.openWhatsNewReport,
   isPaneExpanded: s.layout.focusMode === 'focus-left',
@@ -200,8 +174,8 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   timerPhase: s.planner.state.timer.phase,
   timerRemainingSeconds: s.planner.state.timer.remainingSeconds,
   timerIsRunning: s.planner.state.timer.isRunning,
-  onOpenPlanTab: s.handleOpenPlanTab,
-  onLaunchPlannedBlock: s.handleLaunchPlannedBlock,
+  onOpenPlanTab: s.actions.handleOpenPlanTab,
+  onLaunchPlannedBlock: s.actions.handleLaunchPlannedBlock,
   onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
 });
 
@@ -231,7 +205,7 @@ const selectMasteryPaneState = (s: WorkbenchRootState) => ({
   onCancelTutor: s.coach.abortTutor,
   onLoadDrillCode: s.handlers.handleLoadDrillCode,
   onSelectActiveDrillPreview: s.handlers.handleSelectActiveDrillPreview,
-  onLoadPracticeCode: s.handleLoadPracticeCode,
+  onLoadPracticeCode: s.actions.handleLoadPracticeCode,
   onGeneratePredictQuiz: s.coach.generatePredictQuiz,
   navigationRequest: s.nav.masteryNavRequest,
 });
@@ -255,13 +229,13 @@ const selectEditorPaneState = (s: WorkbenchRootState) => ({
   code: s.progress.currentCode,
   activeContextLabel: s.progress.activeTaskMeta.label,
   isRunning: s.runner.isRunningRust,
-  diagnostics: s.diagnostics,
-  specWarnings: s.specWarnings,
-  jumpRequest: s.jumpRequest,
-  resetEpoch: s.editorResetEpoch,
-  rustRuntime: s.rustRuntime,
+  diagnostics: s.ui.diagnostics,
+  specWarnings: s.derived.specWarnings,
+  jumpRequest: s.ui.jumpRequest,
+  resetEpoch: s.ui.editorResetEpoch,
+  rustRuntime: s.ui.rustRuntime,
   preFlightSuppression: s.verifier.preFlightSuppression,
-  canRestoreLastPass: s.canRestoreLastPass,
+  canRestoreLastPass: s.derived.canRestoreLastPass,
   onChange: s.handlers.handleCodeChange,
   onRun: s.runner.runRust,
   onFormat: s.handlers.handleFormatEditor,
@@ -274,14 +248,14 @@ const selectEditorPaneState = (s: WorkbenchRootState) => ({
 
 const selectCoachOutputState = (s: WorkbenchRootState) => ({
   lesson: s.progress.activeLesson,
-  rustRuntime: s.rustRuntime,
+  rustRuntime: s.ui.rustRuntime,
   isRunningRust: s.runner.isRunningRust,
   runSeq: s.runner.runSeq,
   executeResult: s.runner.executeResult,
-  isOutputStale: s.isOutputStale,
-  diagnostics: s.diagnostics,
+  isOutputStale: s.ui.isOutputStale,
+  diagnostics: s.ui.diagnostics,
   taskVerification: s.verifier.taskVerification,
-  hasNextTaskInLesson: Boolean(s.nextTaskInLesson),
+  hasNextTaskInLesson: Boolean(s.derived.nextTaskInLesson),
   onLoadNextTask: s.handlers.handleLoadNextTask,
   onVerifyLessonMastery: s.nav.handleVerifyLessonMastery,
   isTutorLoading: s.coach.isTutorLoading,
@@ -298,10 +272,10 @@ const selectCoachOutputState = (s: WorkbenchRootState) => ({
 });
 
 const selectMentorDrawerState = (s: WorkbenchRootState) => ({
-  isOpen: s.isMentorOpen,
+  isOpen: s.ui.isMentorOpen,
   onClose: s.handlers.handleCloseMentor,
-  snapshot: s.mentorSnapshot,
-  nudge: s.mentorNudge,
+  snapshot: s.derived.mentorSnapshot,
+  nudge: s.derived.mentorNudge,
   messages: s.mentor.messages,
   isLoading: s.mentor.isLoading,
   error: s.mentor.error,
@@ -314,7 +288,7 @@ const selectMentorDrawerState = (s: WorkbenchRootState) => ({
 });
 
 const selectRulesModalState = (s: WorkbenchRootState) => ({
-  isOpen: s.isRulesModalOpen,
+  isOpen: s.ui.isRulesModalOpen,
   rules: s.progress.rules,
   progressSummary: s.progress.progressSummary,
   plannerSummary: {
@@ -323,10 +297,10 @@ const selectRulesModalState = (s: WorkbenchRootState) => ({
     scheduledBlocks: s.planner.blocks.length,
     totalFocusedMinutes: s.planner.metrics.totalFocusedMinutes,
   },
-  onExportProgress: s.exportProgressWithMentor,
+  onExportProgress: s.actions.exportProgressWithMentor,
   onImportProgress: s.handlers.handleImportProgress,
   onResetAllProgress: s.handlers.handleResetAllProgress,
-  onOpenWhatsNew: s.handleOpenWhatsNewFromModal,
+  onOpenWhatsNew: s.actions.handleOpenWhatsNewFromModal,
   onSave: s.progress.setRules,
   onClose: s.handlers.handleCloseRulesModal,
 });
@@ -356,12 +330,12 @@ const selectPlannerState = (s: WorkbenchRootState) => ({
   onSavePlan: s.planner.createOrUpdatePlan,
   onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
   onRebalanceOverdue: s.planner.rebalanceOverdue,
-  onLaunchBlock: s.handleLaunchPlannedBlock,
-  onStartQuickSprint: s.handleStartQuickSprint,
+  onLaunchBlock: s.actions.handleLaunchPlannedBlock,
+  onStartQuickSprint: s.actions.handleStartQuickSprint,
   onPauseTimer: s.planner.pauseTimer,
   onResumeTimer: s.planner.resumeTimer,
   onCompleteActiveBlock: s.planner.completeActiveBlock,
-  onOpenAbandonPrompt: s.handleOpenAbandonPrompt,
+  onOpenAbandonPrompt: s.actions.handleOpenAbandonPrompt,
   onStartBreak: s.planner.startBreakTimer,
   onToggleBlockComplete: s.planner.toggleBlockComplete,
   onUpdateNotificationPrefs: s.planner.updateNotificationPrefs,
@@ -403,32 +377,32 @@ const selectPlannerTopBarState = (s: WorkbenchRootState) => ({
   notifications: s.planner.state.notifications,
   unreadCount: s.planner.unreadCount,
   notificationPrefs: s.planner.state.notificationPrefs,
-  onOpenPlanTab: s.handleOpenPlanTab,
+  onOpenPlanTab: s.actions.handleOpenPlanTab,
   onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
-  onLaunchPlannedBlock: s.handleLaunchPlannedBlock,
-  onStartQuickSprint: s.handleStartQuickSprint,
+  onLaunchPlannedBlock: s.actions.handleLaunchPlannedBlock,
+  onStartQuickSprint: s.actions.handleStartQuickSprint,
   onPauseTimer: s.planner.pauseTimer,
   onResumeTimer: s.planner.resumeTimer,
   onMarkRead: s.planner.markNotificationRead,
   onMarkAllRead: s.planner.markAllNotificationsRead,
   onClearAll: s.planner.clearNotifications,
-  onToggleMute1h: s.handleToggleMute1h,
-  onTriggerAction: s.handleTriggerNotificationAction,
+  onToggleMute1h: s.actions.handleToggleMute1h,
+  onTriggerAction: s.actions.handleTriggerNotificationAction,
 });
 
 const selectPlannerOverlayState = (s: WorkbenchRootState) => ({
   toasts: s.planner.activeToasts,
   onDismissToast: s.planner.dismissToast,
-  onTriggerNotificationAction: s.handleTriggerNotificationAction,
+  onTriggerNotificationAction: s.actions.handleTriggerNotificationAction,
   lockInModalMode: (s.planner.lockInViolation
     ? 'violation'
-    : s.isAbandonPromptOpen
+    : s.ui.isAbandonPromptOpen
       ? 'abandon'
       : null) as 'violation' | 'abandon' | null,
   lockInViolation: s.planner.lockInViolation,
   activeBlockTitle: s.planner.state.timer.activeBlockTitle,
-  onStayFocused: s.handleStayFocused,
-  onConfirmBreakLockIn: s.handleConfirmBreakLockIn,
+  onStayFocused: s.actions.handleStayFocused,
+  onConfirmBreakLockIn: s.actions.handleConfirmBreakLockIn,
 });
 
 export type ShellStateValue = ReturnType<typeof selectShellState>;
@@ -456,71 +430,29 @@ export const DEFAULT_MENTOR_STREAM: MentorStreamContextValue = {
   mentorStatusText: '',
 };
 
-function createRequiredSliceHook<S extends object>(
+const createRequiredSliceHook = <S extends object>(
   hookName: string,
   selector: (state: WorkbenchRootState) => S
-): () => S {
-  return function useSliceHook(): S {
-    return useRequiredSlice(hookName, selector);
-  };
-}
+): (() => S) => () => useRequiredSlice(hookName, selector);
 
-function createOptionalSliceHook<S extends object>(
+const createOptionalSliceHook = <S extends object>(
   selector: (state: WorkbenchRootState) => S,
   fallback: S
-): () => S {
-  return function useOptionalSliceHook(): S {
-    return useOptionalSlice(selector, fallback);
-  };
-}
+): (() => S) => () => useOptionalSlice(selector, fallback);
 
 export const useShellState = createRequiredSliceHook('useShellState', selectShellState);
-export const useLessonPaneState = createRequiredSliceHook(
-  'useLessonPaneState',
-  selectLessonPaneState
-);
-export const useMasteryPaneState = createRequiredSliceHook(
-  'useMasteryPaneState',
-  selectMasteryPaneState
-);
-export const useQuirkPaneState = createRequiredSliceHook(
-  'useQuirkPaneState',
-  selectQuirkPaneState
-);
-export const useEditorPaneState = createRequiredSliceHook(
-  'useEditorPaneState',
-  selectEditorPaneState
-);
-export const useCoachOutputState = createRequiredSliceHook(
-  'useCoachOutputState',
-  selectCoachOutputState
-);
-export const useMentorDrawerState = createRequiredSliceHook(
-  'useMentorDrawerState',
-  selectMentorDrawerState
-);
-export const useRulesModalState = createRequiredSliceHook(
-  'useRulesModalState',
-  selectRulesModalState
-);
+export const useLessonPaneState = createRequiredSliceHook('useLessonPaneState', selectLessonPaneState);
+export const useMasteryPaneState = createRequiredSliceHook('useMasteryPaneState', selectMasteryPaneState);
+export const useQuirkPaneState = createRequiredSliceHook('useQuirkPaneState', selectQuirkPaneState);
+export const useEditorPaneState = createRequiredSliceHook('useEditorPaneState', selectEditorPaneState);
+export const useCoachOutputState = createRequiredSliceHook('useCoachOutputState', selectCoachOutputState);
+export const useMentorDrawerState = createRequiredSliceHook('useMentorDrawerState', selectMentorDrawerState);
+export const useRulesModalState = createRequiredSliceHook('useRulesModalState', selectRulesModalState);
 export const usePlannerState = createRequiredSliceHook('usePlannerState', selectPlannerState);
-export const useGoogleCalendarSlice = createRequiredSliceHook(
-  'useGoogleCalendarSlice',
-  selectGoogleCalendarState
-);
-export const usePlannerTopBarState = createRequiredSliceHook(
-  'usePlannerTopBarState',
-  selectPlannerTopBarState
-);
-export const usePlannerOverlayState = createRequiredSliceHook(
-  'usePlannerOverlayState',
-  selectPlannerOverlayState
-);
+export const useGoogleCalendarSlice = createRequiredSliceHook('useGoogleCalendarSlice', selectGoogleCalendarState);
+export const usePlannerTopBarState = createRequiredSliceHook('usePlannerTopBarState', selectPlannerTopBarState);
+export const usePlannerOverlayState = createRequiredSliceHook('usePlannerOverlayState', selectPlannerOverlayState);
 
 export const useTutorStream = createOptionalSliceHook(selectTutorStream, DEFAULT_TUTOR_STREAM);
 export const useQuirkStream = createOptionalSliceHook(selectQuirkStream, DEFAULT_QUIRK_STREAM);
-export const useMentorStream = createOptionalSliceHook(
-  selectMentorStream,
-  DEFAULT_MENTOR_STREAM
-);
-
+export const useMentorStream = createOptionalSliceHook(selectMentorStream, DEFAULT_MENTOR_STREAM);

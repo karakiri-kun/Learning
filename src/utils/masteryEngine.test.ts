@@ -16,7 +16,7 @@ import { detectForbiddenRustConcepts } from './specGuard.ts';
 import {
   buildTaskConceptualNudge,
   computeNextBestAction,
-} from './learningCompass.ts';
+} from './guideMasteryDirective.ts';
 import {
   advanceCampAfterRound,
   applyCampSessionToFrontier,

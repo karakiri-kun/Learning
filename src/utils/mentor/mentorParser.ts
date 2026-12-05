@@ -1,20 +1,10 @@
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
-import {
-  TOTAL_LESSONS,
-  TOTAL_MINI_TASKS,
-  VALID_LESSON_IDS,
-  VALID_TASK_IDS,
-} from '../../data/lessonRegistry.ts';
+import { TOTAL_LESSONS, TOTAL_MINI_TASKS, VALID_LESSON_IDS, VALID_TASK_IDS } from '../../data/lessonRegistry.ts';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/mastery/metadata.ts';
 import { formatRustCode } from '../rustFormatter.ts';
 import { detectForbiddenRustConcepts, hasBalancedRustDelimiters } from '../specGuard.ts';
 import type { DrillDifficulty, DrillSkillFocus } from '../../types/workbench.ts';
-import type {
-  MentorAction,
-  MentorLearnerSnapshot,
-  MentorMessage,
-  ParsedMentorResponse,
-} from './mentorSnapshot.ts';
+import type { MentorAction, MentorLearnerSnapshot, MentorMessage, ParsedMentorResponse } from './mentorSnapshot.ts';
 
 const VALID_SKILL_KEYS = new Set<string>(Object.keys(SKILL_FOCUS_META));
 const VALID_DIFFICULTIES = new Set<DrillDifficulty>(
@@ -444,12 +434,7 @@ export function sanitizeStoredMentorMessages(
         : Date.now();
 
     if (role === 'user') {
-      sanitized.push({
-        id,
-        role: 'user',
-        content,
-        createdAt,
-      });
+      sanitized.push({ id, role: 'user', content, createdAt });
       continue;
     }
 

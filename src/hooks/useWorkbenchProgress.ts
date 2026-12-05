@@ -4,35 +4,23 @@ import {
   buildWhatsNewCatalogReport,
   reconcileUpgradeReportWithProgress,
 } from '../data/curriculumManifest';
-import {
-  getDefaultLesson,
-  VALID_LESSON_IDS,
-  VALID_TASK_IDS,
-} from '../data/lessonRegistry';
-import { runLocalStorageCurriculumMigration } from '../utils/curriculumMigration';
+import { getDefaultLesson } from '../data/lessonRegistry';
 import {
   DEFAULT_CAMP_FRONTIER,
   DEFAULT_MASTERY_STATS,
   clampLessonIdToUnlocked,
   evaluateCurriculumGates,
-  persistAiPredictQuestions,
-  persistCampFrontier,
   recordTaskCompletionEvidence,
 } from '../utils/masteryEngine';
 import {
   computeTaskAndLessonCompletion,
   normalizeImportedBackupState,
 } from '../utils/progressState';
-import { loadStoredMentorMessages, persistMentorMessages } from './useMasteryMentor';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
-import {
-  buildBackupCurriculumMetadata,
-  type WorkbenchProgressBackup,
-} from '../utils/progressBackup';
+import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type {
   CurriculumRules,
   CurriculumUpgradeReport,
-  QuirkQAItem,
   ReconciledUpgradeReport,
   TaskMasteryEvidence,
 } from '../types/workbench';
@@ -41,32 +29,23 @@ import {
   buildInitialCodeMap,
   STORAGE_KEYS,
 } from './progress/storageKeys';
+import {
+  buildProgressBackupPayload,
+  evictDisposableLocalStorage,
+  parseStoredActiveLessonId,
+  parseStoredCurriculumRules,
+  parseStoredEditorSplitPct,
+  parseStoredLessonIdList,
+  parseStoredTaskIdList,
+  persistImportedExternalStores,
+  persistPendingUpgradeReport,
+  persistResetExternalStores,
+  runInitialBrowserCurriculumMigration,
+} from './progress/progressPersistenceHelpers';
 import { useCodeBuffers } from './progress/useCodeBuffers';
 import { useLearningTelemetry } from './progress/useLearningTelemetry';
 
 export { buildInitialActiveTaskMap, buildInitialCodeMap };
-
-function runInitialBrowserCurriculumMigration(): CurriculumUpgradeReport | null {
-  if (typeof window === 'undefined' || !window.localStorage) return null;
-  try {
-    return runLocalStorageCurriculumMigration(window.localStorage, STORAGE_KEYS);
-  } catch {
-    return null;
-  }
-}
-
-function persistPendingUpgradeReport(report: CurriculumUpgradeReport | null): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    if (!report || report.manualPreview) {
-      window.localStorage.removeItem(STORAGE_KEYS.pendingUpgradeReport);
-    } else {
-      window.localStorage.setItem(STORAGE_KEYS.pendingUpgradeReport, JSON.stringify(report));
-    }
-  } catch {
-    // ignore storage write restrictions
-  }
-}
 
 export function useWorkbenchProgress() {
   // Run synchronous, idempotent curriculum migration BEFORE reading any localStorage hooks
@@ -79,92 +58,37 @@ export function useWorkbenchProgress() {
   const [rawActiveLessonId, setRawActiveLessonId] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.activeLessonId,
     getDefaultLesson().id,
-    {
-      parse: (raw) => (typeof raw === 'number' && VALID_LESSON_IDS.has(raw) ? raw : null),
-    }
+    { parse: parseStoredActiveLessonId }
   );
-
   const [completedLessons, setCompletedLessons] = useDebouncedLocalStorage<number[]>(
     STORAGE_KEYS.completedLessons,
     [],
-    {
-      parse: (raw) =>
-        Array.isArray(raw)
-          ? [...new Set(raw.filter((x): x is number => typeof x === 'number' && VALID_LESSON_IDS.has(x)))]
-          : null,
-    }
+    { parse: parseStoredLessonIdList }
   );
-
   const [completedTaskIds, setCompletedTaskIds] = useDebouncedLocalStorage<string[]>(
     STORAGE_KEYS.completedTasks,
     [],
-    {
-      parse: (raw) =>
-        Array.isArray(raw)
-          ? [...new Set(raw.filter((x): x is string => typeof x === 'string' && VALID_TASK_IDS.has(x)))]
-          : null,
-    }
+    { parse: parseStoredTaskIdList }
   );
-
   const [staleTaskIds, setStaleTaskIds] = useDebouncedLocalStorage<string[]>(
     STORAGE_KEYS.staleTaskIds,
     [],
-    {
-      parse: (raw) =>
-        Array.isArray(raw)
-          ? [...new Set(raw.filter((x): x is string => typeof x === 'string' && VALID_TASK_IDS.has(x)))]
-          : null,
-    }
+    { parse: parseStoredTaskIdList }
   );
-
   const [rules, setRules] = useDebouncedLocalStorage<CurriculumRules>(
     STORAGE_KEYS.rules,
     DEFAULT_CURRICULUM_RULES,
-    {
-      parse: (raw) => {
-        if (!raw || typeof raw !== 'object') return null;
-        const obj = raw as Partial<CurriculumRules>;
-        if (!Array.isArray(obj.allowedSyntax) || !Array.isArray(obj.forbiddenConcepts)) return null;
-        return {
-          version: typeof obj.version === 'number' ? obj.version : 1,
-          allowedSyntax: obj.allowedSyntax,
-          forbiddenConcepts: obj.forbiddenConcepts,
-          lessonNotes: {
-            ...DEFAULT_CURRICULUM_RULES.lessonNotes,
-            ...(obj.lessonNotes ?? {}),
-          },
-        };
-      },
-    }
+    { parse: parseStoredCurriculumRules }
   );
-
   const [editorSplitPct, setEditorSplitPct] = useDebouncedLocalStorage<number>(
     STORAGE_KEYS.editorSplitPct,
     55,
-    {
-      delayMs: 150,
-      parse: (raw) => (typeof raw === 'number' && raw >= 28 && raw <= 76 ? raw : null),
-    }
+    { delayMs: 150, parse: parseStoredEditorSplitPct }
   );
 
   const trimQuirkHistoryStateRef = useRef<() => void>(() => {});
   const evictDisposableStorage = useCallback(() => {
-    try {
-      window.localStorage.removeItem(STORAGE_KEYS.drillResponseByLesson);
-      const existingRaw = window.localStorage.getItem(STORAGE_KEYS.quirkHistoryByLesson);
-      if (existingRaw) {
-        const parsed = JSON.parse(existingRaw) as Record<string, QuirkQAItem[]>;
-        const trimmed: Record<string, QuirkQAItem[]> = {};
-        for (const [lessonKey, items] of Object.entries(parsed)) {
-          if (Array.isArray(items) && items.length > 0) {
-            trimmed[lessonKey] = items.slice(Math.floor(items.length / 2));
-          }
-        }
-        window.localStorage.setItem(STORAGE_KEYS.quirkHistoryByLesson, JSON.stringify(trimmed));
-      }
-    } catch {
-      // ignore nested storage failures
-    }
+    evictDisposableLocalStorage();
     trimQuirkHistoryStateRef.current();
   }, []);
 
@@ -370,19 +294,14 @@ export function useWorkbenchProgress() {
   }, []);
 
   const exportProgress = useCallback((): WorkbenchProgressBackup => {
-    const storedMentor = loadStoredMentorMessages();
-    return {
-      ...buildBackupCurriculumMetadata(verifiedCompletedLessons, completedTaskIds),
-      exportedAt: new Date().toISOString(),
+    return buildProgressBackupPayload({
       activeLessonId,
-      completedLessons: verifiedCompletedLessons,
+      verifiedCompletedLessons,
       completedTaskIds,
-      ...(staleTaskIds.length > 0 ? { staleTaskIds } : {}),
+      staleTaskIds,
       codeByLesson: buffers.codeByLesson,
       codeByTaskId: buffers.codeByTaskId,
-      ...(Object.keys(buffers.lastPassingCodeByTaskId).length > 0
-        ? { lastPassingCodeByTaskId: buffers.lastPassingCodeByTaskId }
-        : {}),
+      lastPassingCodeByTaskId: buffers.lastPassingCodeByTaskId,
       quirkHistoryByLesson: telemetry.quirkHistoryByLesson,
       activeTaskByLesson: buffers.activeTaskByLesson,
       errorCountsByLesson: telemetry.errorCountsByLesson,
@@ -390,11 +309,8 @@ export function useWorkbenchProgress() {
       masteryStats: telemetry.masteryStats,
       campFrontier: telemetry.campFrontier,
       rules,
-      ...(storedMentor.length > 0 ? { mentorHistory: storedMentor } : {}),
-      ...(telemetry.aiPredictQuestions.length > 0
-        ? { aiPredictQuestions: telemetry.aiPredictQuestions }
-        : {}),
-    };
+      aiPredictQuestions: telemetry.aiPredictQuestions,
+    });
   }, [
     activeLessonId,
     verifiedCompletedLessons,
@@ -434,17 +350,17 @@ export function useWorkbenchProgress() {
       telemetry.setAiPredictQuestions(normalized.aiPredictQuestions);
       telemetry.setSyntaxHintUsedTaskIds([]);
       telemetry.setTaskAttemptsById({});
-      persistMentorMessages(normalized.mentorHistory);
-      persistAiPredictQuestions(normalized.aiPredictQuestions);
-      persistCampFrontier(normalized.campFrontier);
-      if (normalized.rules) {
-        setRules(normalized.rules);
-      }
+      if (normalized.rules) setRules(normalized.rules);
       if (normalized.upgradeReport) {
         setRawUpgradeReport(normalized.upgradeReport);
         setIsUpgradeBannerMinimized(false);
-        persistPendingUpgradeReport(normalized.upgradeReport);
       }
+      persistImportedExternalStores({
+        mentorHistory: normalized.mentorHistory,
+        aiPredictQuestions: normalized.aiPredictQuestions,
+        campFrontier: normalized.campFrontier,
+        upgradeReport: normalized.upgradeReport,
+      });
     },
     [
       buffers,
@@ -476,12 +392,9 @@ export function useWorkbenchProgress() {
     telemetry.setAiPredictQuestions([]);
     telemetry.setSyntaxHintUsedTaskIds([]);
     telemetry.setTaskAttemptsById({});
-    persistMentorMessages([]);
-    persistAiPredictQuestions([]);
-    persistCampFrontier(DEFAULT_CAMP_FRONTIER);
     setRawUpgradeReport(null);
     setIsUpgradeBannerMinimized(false);
-    persistPendingUpgradeReport(null);
+    persistResetExternalStores();
   }, [
     buffers,
     setRawActiveLessonId,

@@ -14,7 +14,7 @@ import { normalizePassingSnippetKey, prunePassingSnippetMap } from './codeCacheK
 import {
   migrateProgressPayload,
   type MigratableProgressSnapshot,
-} from './curriculumMigration.ts';
+} from './migration/migrationMapper.ts';
 import {
   sanitizeCampFrontier,
   sanitizeMasteryStats,

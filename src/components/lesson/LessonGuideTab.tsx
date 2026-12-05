@@ -13,7 +13,7 @@ import { useActiveGuideState, useHasWorkbenchStore } from '../../context/activeG
 import {
   buildTaskConceptualNudge,
   type NextBestAction,
-} from '../../utils/learningCompass';
+} from '../../utils/guideMasteryDirective';
 import type {
   LessonMasteryGateStatus,
   LessonSpec,

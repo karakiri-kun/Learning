@@ -1,29 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   computeAdaptiveProblemTarget,
   evaluatePredictionAnswer,
-  filterPredictQuestions,
   getMissedRecallCooldownRemainingMs,
-  getWeakMasterySkills,
-  rankPredictQuestions,
-  reconcilePredictFilterState,
   recordMasteryOutcome,
   resolveNextPredictIndex,
-  verifyPredictionAgainstRustc,
 } from '../../utils/masteryEngine';
-import { executeRustWithFallback } from '../../utils/rustExecuteClient';
-import { isEditableKeyboardTarget } from '../../components/mastery/masteryShared';
-import { useMasteryScopeFilter } from './useMasteryScopeFilter';
+import {
+  useChoiceKeyboardShortcuts,
+  useLoadedSnippetFlash,
+  useRustcProofRunner,
+  type PredictRustcProof,
+} from './useInteractiveQuestionSession';
+import { usePredictFilters } from './usePredictFilters';
 import type {
   DrillConfig,
-  DrillDifficulty,
-  DrillSkillFocus,
   LessonSpec,
   MasteryNavigationRequest,
   MasteryStats,
   PredictQuestion,
-  RustExecuteResult,
 } from '../../types/workbench';
+
+export type { PredictRustcProof };
 
 const AUTO_TAILOR_STORAGE_KEY = 'rbw.autoTailorPredict.v1';
 
@@ -34,11 +32,6 @@ export type PredictLockedResult = ReturnType<typeof evaluatePredictionAnswer> & 
   /** Non-zero when a missed item was answered right during its spaced cooldown (warm-up recall only). */
   cooldownRemainingMs?: number;
 };
-
-export interface PredictRustcProof {
-  result: RustExecuteResult;
-  verification: ReturnType<typeof verifyPredictionAgainstRustc>;
-}
 
 export interface UsePredictSessionOptions {
   isActive: boolean;
@@ -78,21 +71,9 @@ export function usePredictSession({
   reviewMissedToken,
   navigationRequest,
 }: UsePredictSessionOptions) {
-  const [predictLessonIds, setPredictLessonIds] = useState<number[]>([]);
-  const [multiSelectLessons, setMultiSelectLessons] = useState<boolean>(false);
-  const [predictDifficulty, setPredictDifficulty] = useState<DrillDifficulty | 'all'>('all');
-  const [predictSkill, setPredictSkill] = useState<DrillSkillFocus>('auto');
-  const [predictMicroSkillId, setPredictMicroSkillId] = useState<string | undefined>(undefined);
-  const [missedOnly, setMissedOnly] = useState<boolean>(false);
-  const [filterAdjustmentNote, setFilterAdjustmentNote] = useState<string | null>(null);
-  const [shuffleSeed, setShuffleSeed] = useState<number>(0);
-  const [questionIndex, setQuestionIndex] = useState<number>(0);
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   const [lockedQuestion, setLockedQuestion] = useState<PredictQuestion | null>(null);
   const [lockedResult, setLockedResult] = useState<PredictLockedResult | null>(null);
-  const [isVerifyingRustc, setIsVerifyingRustc] = useState<boolean>(false);
-  const [rustcProof, setRustcProof] = useState<PredictRustcProof | null>(null);
-  const [rustcProofError, setRustcProofError] = useState<string | null>(null);
   const [isGeneratingQuiz, setIsGeneratingQuiz] = useState<boolean>(false);
   const [isBackgroundConstructing, setIsBackgroundConstructing] = useState<boolean>(false);
   const [autoTailorEnabled, setAutoTailorEnabled] = useState<boolean>(() => {
@@ -104,73 +85,39 @@ export function usePredictSession({
     }
   });
   const [quizGenError, setQuizGenError] = useState<string | null>(null);
-  const [loadedSnippetId, setLoadedSnippetId] = useState<string | null>(null);
 
-  const loadFlashRef = useRef<number | null>(null);
   const missLockedAtRef = useRef<number>(0);
-  const verifyReqIdRef = useRef<number>(0);
   const bgConstructingRef = useRef<boolean>(false);
 
+  const {
+    isVerifyingRustc,
+    rustcProof,
+    rustcProofError,
+    resetRustcProof,
+    verifyCodeWithRustc,
+  } = useRustcProofRunner();
+
+  const { loadedSnippetId, handleLoadIntoEditor } =
+    useLoadedSnippetFlash(onLoadPracticeCode);
+
   const resetPredictInteraction = useCallback(() => {
-    verifyReqIdRef.current += 1;
+    resetRustcProof();
     setSelectedChoiceId(null);
     setLockedQuestion(null);
     setLockedResult(null);
-    setIsVerifyingRustc(false);
-    setRustcProof(null);
-    setRustcProofError(null);
     missLockedAtRef.current = 0;
-  }, []);
+  }, [resetRustcProof]);
 
-  useEffect(() => {
-    return () => {
-      if (loadFlashRef.current) window.clearTimeout(loadFlashRef.current);
-    };
-  }, []);
-
-  const lastReviewTokenRef = useRef<number>(reviewMissedToken);
-  useEffect(() => {
-    if (reviewMissedToken === lastReviewTokenRef.current) return;
-    lastReviewTokenRef.current = reviewMissedToken;
-    setPredictLessonIds([]);
-    setPredictDifficulty('all');
-    setPredictSkill('auto');
-    setPredictMicroSkillId(undefined);
-    setMissedOnly(true);
-    setFilterAdjustmentNote(null);
-    setQuestionIndex(0);
-    resetPredictInteraction();
-  }, [reviewMissedToken, resetPredictInteraction]);
-
-  const lastNavSeqRef = useRef<number>(0);
-  useEffect(() => {
-    if (!navigationRequest || navigationRequest.subTab !== 'predict') return;
-    if (navigationRequest.seq === lastNavSeqRef.current) return;
-    lastNavSeqRef.current = navigationRequest.seq;
-
-    const targetLessonIds = navigationRequest.missedOnly ? [] : navigationRequest.lessonIds ?? [];
-    const targetSkill = navigationRequest.skillFocus ?? 'auto';
-    const targetMissedOnly = Boolean(navigationRequest.missedOnly);
-    const reconciled = reconcilePredictFilterState(allQuestions, {
-      lessonIds: targetLessonIds,
-      skillFocus: targetSkill,
-      difficulty: 'all',
-      missedOnly: targetMissedOnly,
-      missedIds: stats.missedQuestionIds,
-    });
-    setPredictLessonIds(reconciled.lessonIds);
-    setPredictSkill(reconciled.skillFocus);
-    setPredictMicroSkillId(navigationRequest.microSkillId);
-    setPredictDifficulty(reconciled.difficulty);
-    setMissedOnly(reconciled.missedOnly);
-    setFilterAdjustmentNote(reconciled.adjustmentNote);
-    setShuffleSeed(0);
-    setQuestionIndex(0);
-    resetPredictInteraction();
-  }, [navigationRequest, allQuestions, stats.missedQuestionIds, resetPredictInteraction]);
-
-  const persistedSeenIds = stats.seenQuestionIds ?? [];
-  const weakSkills = useMemo(() => getWeakMasterySkills(stats, 2), [stats]);
+  const filters = usePredictFilters({
+    activeLesson,
+    lessons,
+    unlockedLessonIds,
+    allQuestions,
+    stats,
+    reviewMissedToken,
+    navigationRequest,
+    resetPredictInteraction,
+  });
 
   const adaptiveTarget = useMemo(
     () =>
@@ -180,11 +127,20 @@ export function usePredictSession({
         completedLessons,
         errorCountsByLesson,
         allQuestions,
-        filterLessonIds: predictLessonIds,
-        filterSkill: predictSkill,
-        filterDifficulty: predictDifficulty,
+        filterLessonIds: filters.predictLessonIds,
+        filterSkill: filters.predictSkill,
+        filterDifficulty: filters.predictDifficulty,
       }),
-    [stats, activeLesson.id, completedLessons, errorCountsByLesson, allQuestions, predictLessonIds, predictSkill, predictDifficulty]
+    [
+      stats,
+      activeLesson.id,
+      completedLessons,
+      errorCountsByLesson,
+      allQuestions,
+      filters.predictLessonIds,
+      filters.predictSkill,
+      filters.predictDifficulty,
+    ]
   );
 
   const handleToggleAutoTailor = useCallback(() => {
@@ -199,180 +155,15 @@ export function usePredictSession({
     });
   }, []);
 
-  const {
-    unlockedSet,
-    effectiveLessonIds: effectivePredictLessonIds,
-    tierOptions: predictTierOptions,
-    skillOptions: predictSkillOptions,
-  } = useMasteryScopeFilter({
-    activeLessonId: activeLesson.id,
-    lessons,
-    unlockedLessonIds,
-    selectedLessonIds: predictLessonIds,
-    selectedDifficulty: predictDifficulty,
-    selectedSkill: predictSkill,
-    allQuestions,
-    missedOnly,
-    missedQuestionIds: stats.missedQuestionIds,
-    disableEmptyOptions: true,
-  });
-
-  const filteredQuestions = useMemo(() => {
-    const matched = filterPredictQuestions(allQuestions, {
-      lessonIds: effectivePredictLessonIds,
-      difficulty: predictDifficulty,
-      skillFocus: predictSkill,
-      microSkillId: predictMicroSkillId,
-      missedOnly,
-      missedIds: stats.missedQuestionIds,
-    });
-    return rankPredictQuestions(matched, {
-      lessonIds: effectivePredictLessonIds,
-      activeLessonId: activeLesson.id,
-      missedIds: stats.missedQuestionIds,
-      missedProgress: stats.missedProgress,
-      seenIds: persistedSeenIds,
-      passedIds: stats.passedQuestionIds,
-      weakSkills,
-      shuffleSeed,
-    });
-  }, [
-    allQuestions,
-    effectivePredictLessonIds,
-    predictDifficulty,
-    predictSkill,
-    predictMicroSkillId,
-    missedOnly,
-    stats.missedQuestionIds,
-    stats.missedProgress,
-    stats.passedQuestionIds,
-    activeLesson.id,
-    persistedSeenIds,
-    weakSkills,
-    shuffleSeed,
-  ]);
-
   const safeIndex =
-    filteredQuestions.length > 0 ? questionIndex % filteredQuestions.length : 0;
-  const activeQuestion: PredictQuestion | null = filteredQuestions[safeIndex] ?? null;
+    filters.filteredQuestions.length > 0
+      ? filters.questionIndex % filters.filteredQuestions.length
+      : 0;
+  const activeQuestion: PredictQuestion | null = filters.filteredQuestions[safeIndex] ?? null;
   const displayedQuestion: PredictQuestion | null = lockedQuestion ?? activeQuestion;
 
-  const prevActiveLessonIdRef = useRef<number>(activeLesson.id);
-  useEffect(() => {
-    if (prevActiveLessonIdRef.current === activeLesson.id) return;
-    prevActiveLessonIdRef.current = activeLesson.id;
-    setPredictMicroSkillId(undefined);
-
-    if (predictLessonIds.length === 1 && predictLessonIds[0] !== activeLesson.id) {
-      const reconciled = reconcilePredictFilterState(allQuestions, {
-        lessonIds: [activeLesson.id],
-        skillFocus: predictSkill,
-        difficulty: predictDifficulty,
-        missedOnly,
-        missedIds: stats.missedQuestionIds,
-      });
-      setPredictLessonIds(reconciled.lessonIds);
-      setPredictSkill(reconciled.skillFocus);
-      setPredictDifficulty(reconciled.difficulty);
-      setFilterAdjustmentNote(reconciled.adjustmentNote);
-      setShuffleSeed(0);
-      setQuestionIndex(0);
-      resetPredictInteraction();
-    }
-  }, [activeLesson.id, allQuestions, missedOnly, predictDifficulty, predictLessonIds, predictSkill, resetPredictInteraction, stats.missedQuestionIds]);
-
-  const applyPredictLessonScope = useCallback(
-    (nextLessonIds: number[]) => {
-      const reconciled = reconcilePredictFilterState(allQuestions, {
-        lessonIds: nextLessonIds,
-        skillFocus: predictSkill,
-        difficulty: predictDifficulty,
-        missedOnly,
-        missedIds: stats.missedQuestionIds,
-      });
-      setPredictLessonIds(reconciled.lessonIds);
-      setPredictSkill(reconciled.skillFocus);
-      setPredictMicroSkillId(undefined);
-      setPredictDifficulty(reconciled.difficulty);
-      setFilterAdjustmentNote(reconciled.adjustmentNote);
-      setShuffleSeed(0);
-      setQuestionIndex(0);
-      resetPredictInteraction();
-    },
-    [allQuestions, missedOnly, predictDifficulty, predictSkill, resetPredictInteraction, stats.missedQuestionIds]
-  );
-
-  const handleTogglePredictLesson = (id: number) => {
-    if (!unlockedSet.has(id)) return;
-    if (multiSelectLessons) {
-      const next = predictLessonIds.includes(id)
-        ? predictLessonIds.filter((item) => item !== id)
-        : [...predictLessonIds, id].sort((a, b) => a - b);
-      applyPredictLessonScope(next);
-      return;
-    }
-    const next =
-      predictLessonIds.length === 1 && predictLessonIds[0] === id ? [] : [id];
-    applyPredictLessonScope(next);
-  };
-
-  const handleChangeDifficulty = (nextTier: DrillDifficulty | 'all') => {
-    setPredictDifficulty(nextTier);
-    setFilterAdjustmentNote(null);
-    setQuestionIndex(0);
-    resetPredictInteraction();
-  };
-
-  const handleChangeSkill = (nextSkill: DrillSkillFocus) => {
-    setPredictSkill(nextSkill);
-    setPredictMicroSkillId(undefined);
-    setFilterAdjustmentNote(null);
-    setQuestionIndex(0);
-    resetPredictInteraction();
-  };
-
-  const handleSelectMicroSkill = (nextKcId: string | undefined) => {
-    const resolvedNext = predictMicroSkillId === nextKcId ? undefined : nextKcId;
-    setPredictMicroSkillId(resolvedNext);
-    if (resolvedNext) {
-      setPredictSkill('auto');
-    }
-    setFilterAdjustmentNote(null);
-    setQuestionIndex(0);
-    resetPredictInteraction();
-  };
-
-  const handleToggleMissedOnly = () => {
-    setMissedOnly((prev) => !prev);
-    setFilterAdjustmentNote(null);
-    setQuestionIndex(0);
-    resetPredictInteraction();
-  };
-
-  const handleClearPredictFilters = () => {
-    setPredictLessonIds([]);
-    setPredictDifficulty('all');
-    setPredictSkill('auto');
-    setPredictMicroSkillId(undefined);
-    setMissedOnly(false);
-    setFilterAdjustmentNote(null);
-    setShuffleSeed(0);
-    setQuestionIndex(0);
-    resetPredictInteraction();
-  };
-
-  const handleShufflePredict = () => {
-    setFilterAdjustmentNote(null);
-    setShuffleSeed((prev) => (prev > 0 ? prev + 1 : (Date.now() % 100_000) + 1));
-    setQuestionIndex(0);
-    resetPredictInteraction();
-  };
-
   const triggerBackgroundTailoredConstruction = useCallback(
-    async (
-      updatedStats: MasteryStats,
-      justMissedQuestion: PredictQuestion | null
-    ) => {
+    async (updatedStats: MasteryStats, justMissedQuestion: PredictQuestion | null) => {
       if (bgConstructingRef.current || isGeneratingQuiz) return;
       bgConstructingRef.current = true;
       setIsBackgroundConstructing(true);
@@ -383,31 +174,29 @@ export function usePredictSession({
           completedLessons,
           errorCountsByLesson,
           allQuestions,
-          filterLessonIds: predictLessonIds,
-          filterSkill: predictSkill,
-          filterDifficulty: predictDifficulty,
+          filterLessonIds: filters.predictLessonIds,
+          filterSkill: filters.predictSkill,
+          filterDifficulty: filters.predictDifficulty,
         });
         const rawBgConfig: DrillConfig = justMissedQuestion
           ? {
               lessonIds:
-                effectivePredictLessonIds.length > 0
-                  ? effectivePredictLessonIds
+                filters.effectivePredictLessonIds.length > 0
+                  ? filters.effectivePredictLessonIds
                   : justMissedQuestion.lessons,
               difficulty: nextTarget.config.difficulty,
               skillFocus: justMissedQuestion.skillFocus,
               targetMisconception: justMissedQuestion.propertyTakeaway,
             }
           : nextTarget.config;
-        const safeBgLessons = rawBgConfig.lessonIds.filter((id) => unlockedSet.has(id));
+        const safeBgLessons = rawBgConfig.lessonIds.filter((id) => filters.unlockedSet.has(id));
         const bgConfig: DrillConfig = {
           ...rawBgConfig,
           lessonIds: safeBgLessons.length > 0 ? safeBgLessons : [activeLesson.id],
         };
         const previousTitles = allQuestions.map((q) => q.title).slice(0, 18);
         const { question } = await onGeneratePredictQuiz(bgConfig, previousTitles);
-        if (question) {
-          onAddAiQuestion(question);
-        }
+        if (question) onAddAiQuestion(question);
       } catch {
         // Silent on background prefetch failure
       } finally {
@@ -419,15 +208,15 @@ export function usePredictSession({
       activeLesson.id,
       allQuestions,
       completedLessons,
-      effectivePredictLessonIds,
       errorCountsByLesson,
+      filters.effectivePredictLessonIds,
+      filters.predictDifficulty,
+      filters.predictLessonIds,
+      filters.predictSkill,
+      filters.unlockedSet,
       isGeneratingQuiz,
       onAddAiQuestion,
       onGeneratePredictQuiz,
-      predictDifficulty,
-      predictLessonIds,
-      predictSkill,
-      unlockedSet,
     ]
   );
 
@@ -440,9 +229,7 @@ export function usePredictSession({
       ? getMissedRecallCooldownRemainingMs(stats, displayedQuestion.id, now)
       : 0;
 
-    if (!evalResult.correct) {
-      missLockedAtRef.current = now;
-    }
+    if (!evalResult.correct) missLockedAtRef.current = now;
 
     const nextStats = recordMasteryOutcome(
       stats,
@@ -472,7 +259,7 @@ export function usePredictSession({
 
     if (autoTailorEnabled) {
       const nextSeenSet = new Set(nextStats.seenQuestionIds ?? []);
-      const remainingUnseenInScope = filteredQuestions.filter(
+      const remainingUnseenInScope = filters.filteredQuestions.filter(
         (q) => q.id !== displayedQuestion.id && !nextSeenSet.has(q.id)
       ).length;
       if (!evalResult.correct || remainingUnseenInScope <= 2) {
@@ -485,74 +272,44 @@ export function usePredictSession({
   };
 
   const handlePrevQuestion = () => {
-    if (filteredQuestions.length <= 1) {
+    if (filters.filteredQuestions.length <= 1) {
       resetPredictInteraction();
       return;
     }
-    setQuestionIndex(
-      (prev) => (prev - 1 + filteredQuestions.length) % filteredQuestions.length
+    filters.setQuestionIndex(
+      (prev) => (prev - 1 + filters.filteredQuestions.length) % filters.filteredQuestions.length
     );
     resetPredictInteraction();
   };
 
   const handleNextQuestion = () => {
-    if (filteredQuestions.length === 0) {
-      if (missedOnly) {
-        setMissedOnly(false);
-        setQuestionIndex(0);
+    if (filters.filteredQuestions.length === 0) {
+      if (filters.missedOnly) {
+        filters.setMissedOnly(false);
+        filters.setQuestionIndex(0);
       }
       resetPredictInteraction();
       return;
     }
     const nextIdx = resolveNextPredictIndex({
-      filteredIds: filteredQuestions.map((q) => q.id),
+      filteredIds: filters.filteredQuestions.map((q) => q.id),
       currentIndex: safeIndex,
       lockedQuestionId: lockedQuestion?.id ?? null,
     });
-    setQuestionIndex(nextIdx);
+    filters.setQuestionIndex(nextIdx);
     resetPredictInteraction();
   };
 
-  const handleVerifyWithRustc = async () => {
-    const targetQuestion = displayedQuestion;
-    if (!targetQuestion || isVerifyingRustc) return;
-    const reqId = ++verifyReqIdRef.current;
-    setIsVerifyingRustc(true);
-    setRustcProofError(null);
-    try {
-      const data = await executeRustWithFallback(targetQuestion.code);
-      if (verifyReqIdRef.current !== reqId) return;
-      if (data.error) {
-        setRustcProofError(data.error);
-        return;
-      }
-      const verification = verifyPredictionAgainstRustc(targetQuestion.expectedOutcome, data);
-      setRustcProof({ result: data, verification });
-    } catch (err) {
-      if (verifyReqIdRef.current !== reqId) return;
-      setRustcProofError(
-        err instanceof Error ? err.message : 'Unable to contact Rust compiler.'
-      );
-    } finally {
-      if (verifyReqIdRef.current === reqId) {
-        setIsVerifyingRustc(false);
-      }
-    }
-  };
-
-  const handleLoadIntoEditor = (code: string, title: string, id: string) => {
-    onLoadPracticeCode(code, title);
-    setLoadedSnippetId(id);
-    if (loadFlashRef.current) window.clearTimeout(loadFlashRef.current);
-    loadFlashRef.current = window.setTimeout(() => setLoadedSnippetId(null), 1100);
-  };
+  const handleVerifyWithRustc = useCallback(async () => {
+    await verifyCodeWithRustc(displayedQuestion);
+  }, [displayedQuestion, verifyCodeWithRustc]);
 
   const handleGenerateAiQuiz = async (configOverride?: DrillConfig) => {
     if (isGeneratingQuiz) return;
     setIsGeneratingQuiz(true);
     setQuizGenError(null);
     const rawConfig: DrillConfig = configOverride ?? adaptiveTarget.config;
-    const safeLessons = rawConfig.lessonIds.filter((id) => unlockedSet.has(id));
+    const safeLessons = rawConfig.lessonIds.filter((id) => filters.unlockedSet.has(id));
     const quizConfig: DrillConfig = {
       ...rawConfig,
       lessonIds: safeLessons.length > 0 ? safeLessons : [activeLesson.id],
@@ -566,117 +323,50 @@ export function usePredictSession({
     }
     if (question) {
       onAddAiQuestion(question);
-      const nextPool = [{ ...question, source: 'ai' as const }, ...allQuestions];
-      const matchesCurrent = filterPredictQuestions(nextPool, {
-        lessonIds: predictLessonIds,
-        difficulty: predictDifficulty,
-        skillFocus: predictSkill,
-        missedOnly: false,
-        missedIds: stats.missedQuestionIds,
-      }).some((q) => q.id === question.id);
-
-      if (!matchesCurrent) {
-        setPredictLessonIds(predictLessonIds.length > 0 ? question.lessons : []);
-        if (predictSkill !== 'auto' && predictSkill !== question.skillFocus) {
-          setPredictSkill('auto');
-        }
-        if (predictDifficulty !== 'all' && predictDifficulty !== question.difficulty) {
-          setPredictDifficulty('all');
-        }
-      }
-      setMissedOnly(false);
-      setShuffleSeed(0);
-      setQuestionIndex(0);
+      filters.alignFiltersForGeneratedQuestion(question);
       resetPredictInteraction();
     }
   };
 
-  const shortcutsRef = useRef({
-    isActive,
-    displayedQuestion,
-    selectedChoiceId,
-    lockedResult,
-    rustcProof,
-    isVerifyingRustc,
-    handleLockPrediction,
-    handleVerifyWithRustc,
-    handleNextQuestion,
-  });
-  shortcutsRef.current = {
-    isActive,
-    displayedQuestion,
-    selectedChoiceId,
-    lockedResult,
-    rustcProof,
-    isVerifyingRustc,
-    handleLockPrediction,
-    handleVerifyWithRustc,
-    handleNextQuestion,
-  };
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const state = shortcutsRef.current;
-      if (!state.isActive || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) {
-        return;
-      }
-      if (isEditableKeyboardTarget(e.target)) return;
-
-      if (e.key >= '1' && e.key <= '4' && state.displayedQuestion && !state.lockedResult) {
-        const choice = state.displayedQuestion.choices[Number(e.key) - 1];
-        if (choice) {
-          e.preventDefault();
-          setSelectedChoiceId(choice.id);
-        }
-        return;
-      }
-
-      if (e.key === 'Enter' && state.displayedQuestion) {
-        const el = e.target as HTMLElement | null;
-        if (
-          el &&
-          (el.tagName === 'A' ||
-            (el.tagName === 'BUTTON' && el.getAttribute('role') !== 'radio'))
-        ) {
-          return;
-        }
-        if (!state.lockedResult && state.selectedChoiceId) {
-          e.preventDefault();
-          state.handleLockPrediction();
-        } else if (state.lockedResult) {
-          e.preventDefault();
-          if (!state.lockedResult.correct) {
-            if (!state.rustcProof && !state.isVerifyingRustc) {
-              void state.handleVerifyWithRustc();
-              return;
-            }
-            if (Date.now() - missLockedAtRef.current < 1_500) {
-              return;
-            }
+  useChoiceKeyboardShortcuts({
+    enabled: isActive && Boolean(displayedQuestion),
+    choices: displayedQuestion?.choices ?? null,
+    canSelectChoices: !lockedResult,
+    onSelectChoiceId: setSelectedChoiceId,
+    onPressEnter: (e) => {
+      if (!lockedResult && selectedChoiceId) {
+        e.preventDefault();
+        handleLockPrediction();
+      } else if (lockedResult) {
+        e.preventDefault();
+        if (!lockedResult.correct) {
+          if (!rustcProof && !isVerifyingRustc) {
+            void handleVerifyWithRustc();
+            return;
           }
-          state.handleNextQuestion();
+          if (Date.now() - missLockedAtRef.current < 1_500) {
+            return;
+          }
         }
+        handleNextQuestion();
       }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    },
+  });
 
   return {
-    predictLessonIds,
-    multiSelectLessons,
-    setMultiSelectLessons,
-    predictDifficulty,
-    predictSkill,
-    predictMicroSkillId,
-    missedOnly,
-    filterAdjustmentNote,
-    setFilterAdjustmentNote,
+    predictLessonIds: filters.predictLessonIds,
+    multiSelectLessons: filters.multiSelectLessons,
+    setMultiSelectLessons: filters.setMultiSelectLessons,
+    predictDifficulty: filters.predictDifficulty,
+    predictSkill: filters.predictSkill,
+    predictMicroSkillId: filters.predictMicroSkillId,
+    missedOnly: filters.missedOnly,
+    filterAdjustmentNote: filters.filterAdjustmentNote,
+    setFilterAdjustmentNote: filters.setFilterAdjustmentNote,
     adaptiveTarget,
-    filteredQuestions,
-    predictTierOptions,
-    predictSkillOptions,
+    filteredQuestions: filters.filteredQuestions,
+    predictTierOptions: filters.predictTierOptions,
+    predictSkillOptions: filters.predictSkillOptions,
     safeIndex,
     displayedQuestion,
     lockedQuestion,
@@ -691,14 +381,14 @@ export function usePredictSession({
     autoTailorEnabled,
     quizGenError,
     loadedSnippetId,
-    applyPredictLessonScope,
-    handleTogglePredictLesson,
-    handleChangeDifficulty,
-    handleChangeSkill,
-    handleSelectMicroSkill,
-    handleToggleMissedOnly,
-    handleClearPredictFilters,
-    handleShufflePredict,
+    applyPredictLessonScope: filters.applyPredictLessonScope,
+    handleTogglePredictLesson: filters.handleTogglePredictLesson,
+    handleChangeDifficulty: filters.handleChangeDifficulty,
+    handleChangeSkill: filters.handleChangeSkill,
+    handleSelectMicroSkill: filters.handleSelectMicroSkill,
+    handleToggleMissedOnly: filters.handleToggleMissedOnly,
+    handleClearPredictFilters: filters.handleClearPredictFilters,
+    handleShufflePredict: filters.handleShufflePredict,
     handleToggleAutoTailor,
     handleLockPrediction,
     handlePrevQuestion,

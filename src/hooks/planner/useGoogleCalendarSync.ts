@@ -7,6 +7,10 @@ import {
 } from '../../utils/googleCalendarSync';
 import { createLazyModuleLoader } from '../../utils/lazyClientModule';
 import type { PlannerState } from '../../types/workbench';
+import {
+  loadStoredGoogleCalendarMeta,
+  saveStoredGoogleCalendarMeta,
+} from './plannerStorage';
 import type { PushNotificationParams } from './usePlannerNotifications';
 
 export interface GoogleCalendarSyncMeta extends GoogleCalendarSyncResult {
@@ -24,27 +28,32 @@ interface UseGoogleCalendarSyncParams {
   pushNotification: (params: PushNotificationParams) => void;
 }
 
-/**
- * Lazy-loaded Google Calendar controller.
- * Firebase SDK & auth are NEVER imported or booted until the user explicitly clicks
- * "Sign in with Google", keeping initial page loads zero-overhead for offline learners.
- */
 export function useGoogleCalendarSync({
   stateRef,
   pushNotification,
 }: UseGoogleCalendarSyncParams) {
+  const [storedInitial] = useState(() => loadStoredGoogleCalendarMeta());
   const [googleCalendarUser, setGoogleCalendarUser] = useState<GoogleCalendarUserSummary | null>(
-    null
+    storedInitial.user
   );
-  const [isGoogleCalendarConnected, setIsGoogleCalendarConnected] = useState<boolean>(false);
+  const [isGoogleCalendarConnected, setIsGoogleCalendarConnected] = useState<boolean>(
+    Boolean(storedInitial.user)
+  );
   const [isGoogleCalendarBusy, setIsGoogleCalendarBusy] = useState<boolean>(false);
   const [googleCalendarError, setGoogleCalendarError] = useState<string | null>(null);
   const [googleCalendarLastSync, setGoogleCalendarLastSync] =
-    useState<GoogleCalendarSyncMeta | null>(null);
+    useState<GoogleCalendarSyncMeta | null>(storedInitial.lastSync);
   const [googleCalendarProgress, setGoogleCalendarProgress] =
     useState<GoogleCalendarSyncProgress | null>(null);
 
   const authUnsubRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    saveStoredGoogleCalendarMeta({
+      user: isGoogleCalendarConnected ? googleCalendarUser : null,
+      lastSync: googleCalendarLastSync,
+    });
+  }, [googleCalendarUser, isGoogleCalendarConnected, googleCalendarLastSync]);
 
   useEffect(() => {
     return () => {
@@ -75,14 +84,14 @@ export function useGoogleCalendarSync({
     setGoogleCalendarError(null);
     try {
       const mod = await loadClientModule();
-      const result = await mod.signInWithGoogleCalendar();
+      const result = await mod.signInWithGoogleCalendar(googleCalendarUser?.email);
       setGoogleCalendarUser(result.user);
       setIsGoogleCalendarConnected(true);
       pushNotification({
         category: 'schedule',
         severity: 'success',
         title: 'Google Calendar connected',
-        message: `Signed in as ${result.user.email ?? 'your Google account'}. Review & confirm to sync your study blocks.`,
+        message: `Signed in as ${result.user.email ?? 'your Google account'}. Confirm below to sync your study blocks.`,
       });
       return true;
     } catch (err) {
@@ -95,7 +104,7 @@ export function useGoogleCalendarSync({
     } finally {
       setIsGoogleCalendarBusy(false);
     }
-  }, [loadClientModule, pushNotification]);
+  }, [googleCalendarUser?.email, loadClientModule, pushNotification]);
 
   const disconnectGoogleCalendar = useCallback(async () => {
     setIsGoogleCalendarBusy(true);
@@ -119,6 +128,7 @@ export function useGoogleCalendarSync({
     try {
       const mod = await loadClientModule();
       const res = await mod.syncStudyPlanToGoogleCalendar(stateRef.current.blocks, {
+        loginHint: googleCalendarUser?.email,
         onProgress: setGoogleCalendarProgress,
       });
       setGoogleCalendarLastSync({ ...res, syncedAt: Date.now() });
@@ -141,7 +151,7 @@ export function useGoogleCalendarSync({
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Could not sync events to Google Calendar.';
       setGoogleCalendarError(msg);
-      if (err instanceof GoogleCalendarAuthExpiredError || /expired|Sign in/i.test(msg)) {
+      if (err instanceof GoogleCalendarAuthExpiredError) {
         setIsGoogleCalendarConnected(false);
       }
       return null;
@@ -149,7 +159,7 @@ export function useGoogleCalendarSync({
       setIsGoogleCalendarBusy(false);
       setGoogleCalendarProgress(null);
     }
-  }, [loadClientModule, pushNotification, stateRef]);
+  }, [googleCalendarUser?.email, loadClientModule, pushNotification, stateRef]);
 
   const removeSyncedGoogleCalendarEvents = useCallback(async () => {
     setIsGoogleCalendarBusy(true);
@@ -157,7 +167,10 @@ export function useGoogleCalendarSync({
     setGoogleCalendarProgress({ phase: 'checking', done: 0, total: 1 });
     try {
       const mod = await loadClientModule();
-      const res = await mod.removeSyncedStudyPlanFromGoogleCalendar(setGoogleCalendarProgress);
+      const res = await mod.removeSyncedStudyPlanFromGoogleCalendar(
+        setGoogleCalendarProgress,
+        googleCalendarUser?.email
+      );
       setGoogleCalendarLastSync(null);
       pushNotification({
         category: 'schedule',
@@ -170,7 +183,7 @@ export function useGoogleCalendarSync({
       const msg =
         err instanceof Error ? err.message : 'Could not remove synced Google Calendar events.';
       setGoogleCalendarError(msg);
-      if (err instanceof GoogleCalendarAuthExpiredError || /expired|Sign in/i.test(msg)) {
+      if (err instanceof GoogleCalendarAuthExpiredError) {
         setIsGoogleCalendarConnected(false);
       }
       return null;
@@ -178,7 +191,7 @@ export function useGoogleCalendarSync({
       setIsGoogleCalendarBusy(false);
       setGoogleCalendarProgress(null);
     }
-  }, [loadClientModule, pushNotification]);
+  }, [googleCalendarUser?.email, loadClientModule, pushNotification]);
 
   return {
     googleCalendarUser,

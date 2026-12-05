@@ -10,11 +10,14 @@ import {
   recordMasteryOutcome,
 } from '../../utils/masteryEngine';
 import {
-  isEditableKeyboardTarget,
   SPRINT_PRESETS,
   type SprintPresetId,
 } from '../../components/mastery/masteryShared';
 import { useMasteryScopeFilter } from './useMasteryScopeFilter';
+import {
+  useChoiceKeyboardShortcuts,
+  useLoadedSnippetFlash,
+} from './useInteractiveQuestionSession';
 import type {
   DrillConfig,
   DrillDifficulty,
@@ -82,15 +85,16 @@ export function useSprintSession({
   const [sprintRemainingSec, setSprintRemainingSec] = useState<number>(180);
   const [sprintTotalDurationSec, setSprintTotalDurationSec] = useState<number>(180);
   const [sprintSummary, setSprintSummary] = useState<SprintSummary | null>(null);
-  const [loadedSnippetId, setLoadedSnippetId] = useState<string | null>(null);
   const [isConstructingSprintRound, setIsConstructingSprintRound] = useState<boolean>(false);
   const [sprintConstructNote, setSprintConstructNote] = useState<string | null>(null);
   const [synthesisTargetUpTo, setSynthesisTargetUpTo] = useState<number | null>(null);
 
   const roundStartMsRef = useRef<number>(Date.now());
   const sprintStartMsRef = useRef<number>(Date.now());
-  const loadFlashRef = useRef<number | null>(null);
   const lastSprintNavSeqRef = useRef<number>(0);
+
+  const { loadedSnippetId, handleLoadIntoEditor } =
+    useLoadedSnippetFlash(onLoadPracticeCode);
 
   const {
     unlockedList,
@@ -112,12 +116,6 @@ export function useSprintSession({
     allTiersTriggerLabel: 'All Tiers',
     allTiersDescription: 'Mixes Standard, Edge Case, and Spec Deep-Dive rounds.',
   });
-
-  useEffect(() => {
-    return () => {
-      if (loadFlashRef.current) window.clearTimeout(loadFlashRef.current);
-    };
-  }, []);
 
   useEffect(() => {
     if (!navigationRequest || navigationRequest.subTab !== 'sprint') return;
@@ -197,7 +195,6 @@ export function useSprintSession({
     [sprintDeck, sprintTotalDurationSec, setStats]
   );
 
-  // Countdown tick during active sprint
   useEffect(() => {
     if (sprintPhase !== 'active') return;
     const timer = window.setInterval(() => {
@@ -206,7 +203,6 @@ export function useSprintSession({
     return () => window.clearInterval(timer);
   }, [sprintPhase]);
 
-  // Auto-finalize when countdown reaches 0
   useEffect(() => {
     if (sprintPhase === 'active' && sprintRemainingSec === 0) {
       const remaining = sprintDeck.slice(sprintRoundIdx);
@@ -299,16 +295,6 @@ export function useSprintSession({
       });
     }
   }, [onLaunchDeepDrill, onReviewMissed, sprintSummary, unlockedList]);
-
-  const handleLoadIntoEditor = useCallback(
-    (code: string, title: string, id: string) => {
-      onLoadPracticeCode(code, title);
-      setLoadedSnippetId(id);
-      if (loadFlashRef.current) window.clearTimeout(loadFlashRef.current);
-      loadFlashRef.current = window.setTimeout(() => setLoadedSnippetId(null), 1100);
-    },
-    [onLoadPracticeCode]
-  );
 
   const sprintExactPoolCount = useMemo(
     () =>
@@ -420,63 +406,18 @@ export function useSprintSession({
   const activeSprintQuestion =
     sprintPhase === 'active' ? sprintDeck[sprintRoundIdx] ?? null : null;
 
-  const shortcutsRef = useRef({
-    isActive,
-    sprintPhase,
-    activeSprintQuestion,
-    sprintSelectedChoice,
-    handleSubmitSprintRound,
-  });
-  shortcutsRef.current = {
-    isActive,
-    sprintPhase,
-    activeSprintQuestion,
-    sprintSelectedChoice,
-    handleSubmitSprintRound,
-  };
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const state = shortcutsRef.current;
-      if (
-        !state.isActive ||
-        state.sprintPhase !== 'active' ||
-        !state.activeSprintQuestion ||
-        e.defaultPrevented ||
-        e.metaKey ||
-        e.ctrlKey ||
-        e.altKey
-      ) {
-        return;
-      }
-      if (isEditableKeyboardTarget(e.target)) return;
-
-      if (e.key >= '1' && e.key <= '4') {
-        const choice = state.activeSprintQuestion.choices[Number(e.key) - 1];
-        if (choice) {
-          e.preventDefault();
-          setSprintSelectedChoice(choice.id);
-        }
-        return;
-      }
-
-      if (e.key === 'Enter' && state.sprintSelectedChoice) {
-        const el = e.target as HTMLElement | null;
-        if (
-          el &&
-          (el.tagName === 'A' ||
-            (el.tagName === 'BUTTON' && el.getAttribute('role') !== 'radio'))
-        ) {
-          return;
-        }
+  useChoiceKeyboardShortcuts({
+    enabled: isActive && sprintPhase === 'active' && Boolean(activeSprintQuestion),
+    choices: activeSprintQuestion?.choices ?? null,
+    canSelectChoices: true,
+    onSelectChoiceId: setSprintSelectedChoice,
+    onPressEnter: (e) => {
+      if (sprintSelectedChoice) {
         e.preventDefault();
-        state.handleSubmitSprintRound();
+        handleSubmitSprintRound();
       }
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    },
+  });
 
   return {
     sprintPresetId,

@@ -25,9 +25,9 @@ import {
   migrateProgressPayload,
   runLocalStorageCurriculumMigration,
   type StorageLike,
-} from './curriculumMigration.ts';
+} from './migration/migrationMapper.ts';
 import { validateProgressBackup } from './progressBackup.ts';
-import { computeNextBestAction } from './learningCompass.ts';
+import { computeNextBestAction } from './guideMasteryDirective.ts';
 import { verifyMiniTask } from './taskVerifier.ts';
 import { STORAGE_KEYS } from '../hooks/progress/storageKeys.ts';
 import type { MasteryStats } from '../types/workbench.ts';

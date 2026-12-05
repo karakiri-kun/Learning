@@ -21,13 +21,13 @@ import {
   migrateProgressPayload,
   runLocalStorageCurriculumMigration,
   type StorageLike,
-} from './curriculumMigration.ts';
+} from './migration/migrationMapper.ts';
 import {
   buildBackupCurriculumMetadata,
   validateProgressBackup,
 } from './progressBackup.ts';
 import { computeTaskAndLessonCompletion } from './progressState.ts';
-import { computeNextBestAction } from './learningCompass.ts';
+import { computeNextBestAction } from './guideMasteryDirective.ts';
 import {
   buildMentorLearnerSnapshot,
   computeMentorNudge,

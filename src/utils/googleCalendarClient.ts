@@ -54,16 +54,20 @@ function ensureAuth(): Auth {
   return firebaseAuth;
 }
 
-function buildProvider(): GoogleAuthProvider {
+function buildProvider(loginHint?: string | null): GoogleAuthProvider {
   const provider = new GoogleAuthProvider();
   for (const scope of SCOPES) {
     provider.addScope(scope);
+  }
+  const resolvedHint = loginHint || firebaseAuth?.currentUser?.email || null;
+  if (resolvedHint) {
+    provider.setCustomParameters({ login_hint: resolvedHint });
   }
   return provider;
 }
 
 export function initGoogleCalendarAuth(
-  onAuthSuccess?: (user: GoogleCalendarUserSummary, token: string) => void,
+  onAuthSuccess?: (user: GoogleCalendarUserSummary, token: string | null) => void,
   onAuthFailure?: () => void
 ): () => void {
   if (typeof window === 'undefined') return () => {};
@@ -71,36 +75,30 @@ export function initGoogleCalendarAuth(
     const auth = ensureAuth();
     return onAuthStateChanged(auth, (user: User | null) => {
       if (user) {
-        if (isCachedTokenFresh() && cachedAccessToken) {
-          onAuthSuccess?.(
-            {
-              uid: user.uid,
-              email: user.email,
-              displayName: user.displayName,
-            },
-            cachedAccessToken
-          );
-        } else if (!isSigningIn) {
-          clearCachedToken();
-          onAuthFailure?.();
-        }
-      } else {
+        onAuthSuccess?.(
+          {
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName,
+          },
+          isCachedTokenFresh() ? cachedAccessToken : null
+        );
+      } else if (!isSigningIn) {
         clearCachedToken();
         onAuthFailure?.();
       }
     });
   } catch {
-    onAuthFailure?.();
     return () => {};
   }
 }
 
-export async function signInWithGoogleCalendar(): Promise<{
+export async function signInWithGoogleCalendar(loginHint?: string | null): Promise<{
   user: GoogleCalendarUserSummary;
   accessToken: string;
 }> {
   const auth = ensureAuth();
-  const provider = buildProvider();
+  const provider = buildProvider(loginHint);
   try {
     isSigningIn = true;
     const result = await signInWithPopup(auth, provider);
@@ -131,6 +129,13 @@ export async function getGoogleCalendarAccessToken(): Promise<string | null> {
   return cachedAccessToken;
 }
 
+async function resolveOrRefreshAccessToken(loginHint?: string | null): Promise<string> {
+  const existing = await getGoogleCalendarAccessToken();
+  if (existing) return existing;
+  const refreshed = await signInWithGoogleCalendar(loginHint);
+  return refreshed.accessToken;
+}
+
 export async function signOutGoogleCalendar(): Promise<void> {
   clearCachedToken();
   try {
@@ -145,16 +150,12 @@ export async function syncStudyPlanToGoogleCalendar(
   blocks: readonly ScheduledStudyBlock[],
   options: {
     timeZone?: string;
+    loginHint?: string | null;
     onProgress?: (progress: GoogleCalendarSyncProgress) => void;
   } = {}
 ): Promise<GoogleCalendarSyncResult> {
   const timeZone = options.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-  const accessToken = await getGoogleCalendarAccessToken();
-  if (!accessToken) {
-    throw new GoogleCalendarAuthExpiredError(
-      'Google Calendar session expired or not connected. Please sign in with Google again.'
-    );
-  }
+  const accessToken = await resolveOrRefreshAccessToken(options.loginHint);
 
   const retryOptions = { onAuthExpired: clearCachedToken };
 
@@ -274,14 +275,10 @@ export async function syncStudyPlanToGoogleCalendar(
 }
 
 export async function removeSyncedStudyPlanFromGoogleCalendar(
-  onProgress?: (progress: GoogleCalendarSyncProgress) => void
+  onProgress?: (progress: GoogleCalendarSyncProgress) => void,
+  loginHint?: string | null
 ): Promise<{ deleted: number }> {
-  const accessToken = await getGoogleCalendarAccessToken();
-  if (!accessToken) {
-    throw new GoogleCalendarAuthExpiredError(
-      'Google Calendar session expired or not connected. Please sign in with Google again.'
-    );
-  }
+  const accessToken = await resolveOrRefreshAccessToken(loginHint);
 
   const retryOptions = { onAuthExpired: clearCachedToken };
   onProgress?.({ phase: 'checking', done: 0, total: 1 });
