@@ -232,6 +232,7 @@ export function usePredictSession({
       missedIds: stats.missedQuestionIds,
       missedProgress: stats.missedProgress,
       seenIds: persistedSeenIds,
+      passedIds: stats.passedQuestionIds,
       weakSkills,
       shuffleSeed,
     });
@@ -244,6 +245,7 @@ export function usePredictSession({
     missedOnly,
     stats.missedQuestionIds,
     stats.missedProgress,
+    stats.passedQuestionIds,
     activeLesson.id,
     persistedSeenIds,
     weakSkills,
@@ -330,7 +332,11 @@ export function usePredictSession({
   };
 
   const handleSelectMicroSkill = (nextKcId: string | undefined) => {
-    setPredictMicroSkillId((prev) => (prev === nextKcId ? undefined : nextKcId));
+    const resolvedNext = predictMicroSkillId === nextKcId ? undefined : nextKcId;
+    setPredictMicroSkillId(resolvedNext);
+    if (resolvedNext) {
+      setPredictSkill('auto');
+    }
     setFilterAdjustmentNote(null);
     setQuestionIndex(0);
     resetPredictInteraction();

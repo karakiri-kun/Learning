@@ -181,7 +181,9 @@ async function createServer() {
   let viteReadyPromise: Promise<void> | null = null;
 
   if (!isProd) {
-    const disableHmr = process.env.DISABLE_HMR === 'true';
+    const disableHmr =
+      process.env.DISABLE_HMR === 'true' ||
+      (Boolean(process.env.NGINX_PORT) && process.env.ENABLE_HMR !== 'true');
     // Defer Vite boot behind a readiness gate so port 3000 binds immediately and Nginx never emits 502 warmup loops
     viteReadyPromise = import('vite')
       .then(({ createServer: createViteServer }) =>

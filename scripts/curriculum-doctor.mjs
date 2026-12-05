@@ -34,6 +34,7 @@ import {
 } from './integrationDoctor.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
+import { filterPredictQuestions } from '../src/utils/mastery/predictFilters.ts';
 import {
   MICRO_SKILL_GRAPH,
   getMicroSkillById,
@@ -96,6 +97,18 @@ for (const lesson of DEFAULT_LESSONS) {
         severity: 'error',
         area: 'problem-bank-db',
         message: `Atomic micro-skill ${kc.code} (${kc.id}) has only ${totalForKc} Problem Bank items (minimum 3 required).`,
+      });
+    }
+    const kcPredictMatches = filterPredictQuestions(MASTERY_PREDICT_BANK, {
+      lessonIds: [lesson.id],
+      skillFocus: kc.parentSkill,
+      microSkillId: kc.id,
+    });
+    if (kcPredictMatches.length === 0) {
+      microSkillBankIssues.push({
+        severity: 'error',
+        area: 'problem-bank-db',
+        message: `Atomic micro-skill ${kc.code} (${kc.id}) returns 0 Predict questions via filterPredictQuestions at Lesson ${lesson.id}.`,
       });
     }
   }

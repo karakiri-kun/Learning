@@ -77,18 +77,33 @@ async function main() {
 
   const bankStatsRes = await fetch(`${BASE_URL}/api/problem-bank/stats`);
   assert.equal(bankStatsRes.status, 200, 'Expected /api/problem-bank/stats HTTP 200');
+  assert.match(
+    bankStatsRes.headers.get('cache-control') || '',
+    /public,\s*max-age=300/,
+    'Expected public Cache-Control on /api/problem-bank/stats'
+  );
+  const bankStatsEtag = bankStatsRes.headers.get('etag');
+  assert.ok(bankStatsEtag && bankStatsEtag.startsWith('W/"pb-'), 'Expected weak ETag on /api/problem-bank/stats');
   const bankStatsPayload = await bankStatsRes.json();
   assert.equal(bankStatsPayload.ok, true);
   assert.equal(bankStatsPayload.stats?.totalMicroSkills, 42, 'Expected 42 atomic micro-skills');
-  assert.equal(bankStatsPayload.stats?.totalProblems, 189, 'Expected 189 indexed problem bank records');
+  assert.equal(bankStatsPayload.stats?.totalProblems, 190, 'Expected 190 indexed problem bank records');
   assert.equal(bankStatsPayload.stats?.byModality?.['coding-drill'], 60, 'Expected 60 curated coding drills');
 
   const bankQueryRes = await fetch(`${BASE_URL}/api/problem-bank?lessonId=1&microSkillId=kc-l1-2`);
   assert.equal(bankQueryRes.status, 200, 'Expected /api/problem-bank query HTTP 200');
+  const bankQueryEtag = bankQueryRes.headers.get('etag');
+  assert.ok(bankQueryEtag && bankQueryEtag.startsWith('W/"pb-'), 'Expected weak ETag on /api/problem-bank');
   const bankQueryPayload = await bankQueryRes.json();
   assert.equal(bankQueryPayload.ok, true);
   assert.equal(bankQueryPayload.microSkills?.[0]?.code, 'KC 1.2');
-  assert.ok(bankQueryPayload.items?.length >= 2, 'Expected problem bank items for KC 1.2');
+  assert.equal('items' in bankQueryPayload, false, 'Expected duplicate items alias to be removed');
+  assert.ok(bankQueryPayload.records?.length >= 2, 'Expected problem bank records for KC 1.2');
+
+  const bankQuery304Res = await fetch(`${BASE_URL}/api/problem-bank?lessonId=1&microSkillId=kc-l1-2`, {
+    headers: { 'If-None-Match': bankQueryEtag },
+  });
+  assert.equal(bankQuery304Res.status, 304, 'Expected HTTP 304 Not Modified for matching ETag');
 
   try {
     pw('open', BASE_URL, '--browser=chromium');

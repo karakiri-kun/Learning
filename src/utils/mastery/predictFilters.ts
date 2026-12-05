@@ -76,7 +76,7 @@ export function filterPredictQuestions(
   return questions.filter((q) => {
     if (missedOnly && !missedSet.has(q.id)) return false;
     if (microSkillId && resolveQuestionMicroSkill(q).id !== microSkillId) return false;
-    if (skillFocus !== 'auto' && q.skillFocus !== skillFocus) return false;
+    if (!microSkillId && skillFocus !== 'auto' && q.skillFocus !== skillFocus) return false;
     if (difficulty !== 'all' && q.difficulty !== difficulty) return false;
     if (lessonSet.size > 0 && !q.lessons.some((id) => lessonSet.has(id))) {
       return false;
@@ -316,6 +316,7 @@ export function rankPredictQuestions(
     missedIds?: readonly string[];
     missedProgress?: Record<string, MissedQuestionProgress>;
     seenIds?: readonly string[];
+    passedIds?: readonly string[];
     weakSkills?: readonly Exclude<DrillSkillFocus, 'auto'>[];
     shuffleSeed?: number;
     now?: number;
@@ -327,6 +328,7 @@ export function rankPredictQuestions(
     missedIds = [],
     missedProgress = {},
     seenIds = [],
+    passedIds = [],
     weakSkills = [],
     shuffleSeed = 0,
     now = Date.now(),
@@ -337,12 +339,26 @@ export function rankPredictQuestions(
   const lessonSet = new Set(lessonIds);
   const missedSet = new Set(missedIds);
   const seenSet = new Set(seenIds);
+  const passedSet = new Set(passedIds);
   const weakSkillSet = new Set(weakSkills);
 
   const baseOrder =
     shuffleSeed > 0 ? shuffleWithRng(questions, createSeededRng(shuffleSeed)) : [...questions];
   const orderRank = new Map<string, number>();
   baseOrder.forEach((q, idx) => orderRank.set(q.id, idx));
+
+  // # EVOLVE-BLOCK-START: predict-question-ranker
+  // Track which atomic micro-skills (KC k.1..k.3) already have a passed Predict question
+  // so Stage B Predict selection maximizes distinct KC breadth (2 distinct KCs in 2 questions).
+  const questionKcId = new Map<string, string>();
+  const passedKcIds = new Set<string>();
+  for (const q of questions) {
+    const kcId = resolveQuestionMicroSkill(q).id;
+    questionKcId.set(q.id, kcId);
+    if (passedSet.has(q.id)) {
+      passedKcIds.add(kcId);
+    }
+  }
 
   const specificityScore = (q: PredictQuestion): number => {
     if (lessonSet.size > 0) {
@@ -368,16 +384,25 @@ export function rankPredictQuestions(
   const reviewPriority = (q: PredictQuestion): number => {
     if (missedSet.has(q.id)) {
       const prog = missedProgress[q.id];
-      if (!prog || prog.nextReviewAt <= now) return 4;
-      return 3;
+      if (!prog || prog.nextReviewAt <= now) return 8;
+      return 7;
     }
-    if (!seenSet.has(q.id)) {
-      return weakSkillSet.has(q.skillFocus) ? 2 : 1;
-    }
-    return 0;
+    const kcId = questionKcId.get(q.id) ?? '';
+    const isUnpassedQuestion = !passedSet.has(q.id);
+    const isUnprovenKc = isUnpassedQuestion && !passedKcIds.has(kcId);
+    const isUnseen = !seenSet.has(q.id);
+    const isWeakSkill = weakSkillSet.has(q.skillFocus);
+
+    if (isUnprovenKc && isUnseen) return isWeakSkill ? 6 : 5;
+    if (isUnprovenKc) return 4;
+    if (isUnpassedQuestion && isUnseen) return isWeakSkill ? 3 : 2;
+    if (isUnpassedQuestion) return 1;
+    return isUnseen ? 0 : -1;
   };
 
-  return [...questions].sort((a, b) => {
+  // Greedy two-pass diversity sort: primary sort by reviewPriority (unproven KC first) + specificity,
+  // then ensure consecutive top items diversify across distinct atomic KCs across the lesson pool.
+  const preliminary = [...questions].sort((a, b) => {
     const aFreshAi = a.source === 'ai' && !seenSet.has(a.id) ? 1 : 0;
     const bFreshAi = b.source === 'ai' && !seenSet.has(b.id) ? 1 : 0;
     if (aFreshAi !== bFreshAi) return bFreshAi - aFreshAi;
@@ -386,14 +411,40 @@ export function rankPredictQuestions(
       return (orderRank.get(a.id) ?? 0) - (orderRank.get(b.id) ?? 0);
     }
 
-    const specDiff = specificityScore(b) - specificityScore(a);
-    if (specDiff !== 0) return specDiff;
-
     const prioDiff = reviewPriority(b) - reviewPriority(a);
     if (prioDiff !== 0) return prioDiff;
 
+    const specDiff = specificityScore(b) - specificityScore(a);
+    if (specDiff !== 0) return specDiff;
+
     return (orderRank.get(a.id) ?? 0) - (orderRank.get(b.id) ?? 0);
   });
+
+  if (shuffleSeed > 0) return preliminary;
+
+  const diversified: PredictQuestion[] = [];
+  const remaining = [...preliminary];
+  const coveredKcsInDeck = new Set<string>(passedKcIds);
+
+  while (remaining.length > 0) {
+    const top = remaining[0];
+    const topPrio = reviewPriority(top);
+    // Look for the highest-priority, highest-specificity item that introduces a new atomic KC
+    const diverseIdx = remaining.findIndex((cand) => {
+      if (topPrio >= 1 ? reviewPriority(cand) < 1 : reviewPriority(cand) !== topPrio) {
+        return false;
+      }
+      const kcId = questionKcId.get(cand.id) ?? '';
+      return !coveredKcsInDeck.has(kcId);
+    });
+    const chosenIdx = diverseIdx !== -1 ? diverseIdx : 0;
+    const [chosen] = remaining.splice(chosenIdx, 1);
+    coveredKcsInDeck.add(questionKcId.get(chosen.id) ?? '');
+    diversified.push(chosen);
+  }
+
+  return diversified;
+  // # EVOLVE-BLOCK-END: predict-question-ranker
 }
 
 /**

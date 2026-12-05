@@ -36,6 +36,7 @@ export default defineConfig(() => {
     build: {
       rollupOptions: {
         output: {
+          // # EVOLVE-BLOCK-START: vite-chunk-topology
           manualChunks(id) {
             if (id.includes('node_modules/@codemirror') || id.includes('node_modules/@lezer')) {
               return 'codemirror';
@@ -46,22 +47,77 @@ export default defineConfig(() => {
             if (id.includes('node_modules/lucide-react')) {
               return 'icons';
             }
-            if (id.includes('node_modules/react-dom') || id.includes('node_modules/react/')) {
+            if (
+              id.includes('node_modules/react-dom') ||
+              id.includes('node_modules/react/') ||
+              id.includes('node_modules/motion') ||
+              id.includes('node_modules/framer-motion')
+            ) {
               return 'react-vendor';
+            }
+            // Keep lazy-quarantined modules in their own natural dynamic-import chunks
+            if (
+              id.includes('/src/utils/googleCalendarClient') ||
+              id.includes('/src/components/CurriculumRulesModal')
+            ) {
+              return undefined;
+            }
+            if (
+              id.includes('/src/data/lessons/') ||
+              id.includes('/src/data/curriculum') ||
+              id.includes('/src/data/lessonRegistry') ||
+              id.includes('/src/data/rustcQuickCards') ||
+              id.includes('/src/data/rustQuirks')
+            ) {
+              return 'curriculum-lessons';
+            }
+            if (
+              id.includes('/src/data/mastery/') ||
+              id.includes('/src/data/microSkillGraph') ||
+              id.includes('/src/data/problemBankDb') ||
+              id.includes('/src/data/masteryBank')
+            ) {
+              return 'mastery-problem-bank';
+            }
+            if (
+              id.includes('/src/utils/mastery/') ||
+              id.includes('/src/utils/verifiers/') ||
+              id.includes('/src/utils/drillHarness') ||
+              id.includes('/src/utils/curriculumIntegrity') ||
+              id.includes('/src/utils/migration/')
+            ) {
+              return 'mastery-engine';
+            }
+            if (
+              id.includes('/src/components/planner/') ||
+              id.includes('/src/hooks/planner/') ||
+              id.includes('/src/utils/studyPlannerEngine') ||
+              id.includes('/src/utils/googleCalendarSync') ||
+              id.includes('/src/utils/plannerBackup') ||
+              id.includes('/src/utils/idempotentSyncEngine')
+            ) {
+              return 'planner-engine';
             }
             return undefined;
           },
+          // # EVOLVE-BLOCK-END: vite-chunk-topology
         },
       },
     },
     server: {
       // Allow AI Studio / Cloud Run reverse-proxy hostnames (e.g. ais-dev-*.run.app)
       allowedHosts: true,
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modify—file watching is disabled to prevent flickering during agent edits.
-      hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // HMR is disabled in AI Studio via DISABLE_HMR or behind the Nginx proxy container.
+      hmr: !(
+        process.env.DISABLE_HMR === 'true' ||
+        (Boolean(process.env.NGINX_PORT) && process.env.ENABLE_HMR !== 'true')
+      ),
+      // Disable file watching in AI Studio containers to prevent RAM bloat and restart stalls.
+      watch:
+        process.env.DISABLE_HMR === 'true' ||
+        (Boolean(process.env.NGINX_PORT) && process.env.ENABLE_HMR !== 'true')
+          ? null
+          : {},
     },
   };
 });

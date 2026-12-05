@@ -24,6 +24,7 @@ import {
   getProblemBankStats,
   queryProblemBank,
 } from './problemBankDb.ts';
+import { resolveQuestionMicroSkill } from '../utils/mastery/microSkillBackfill.ts';
 import {
   DEFAULT_CAMP_FRONTIER,
   DEFAULT_MASTERY_STATS,
@@ -34,6 +35,7 @@ import {
   evaluateCurriculumGates,
   filterPredictQuestions,
   planNextCampRound,
+  rankPredictQuestions,
   recordDrillPassOutcome,
   recordMasteryOutcome,
   recordTaskCompletionEvidence,
@@ -363,6 +365,18 @@ test('Fix 2.1: Every curated Predict question and Camp diagnostic carries an exp
       `Camp diagnostic ${c.id} maps to ${kc.id} (Lesson ${kc.lessonId}) which must be in lessons [${c.lessons.join(', ')}]`
     );
   }
+
+  for (const kc of MICRO_SKILL_GRAPH) {
+    const matches = filterPredictQuestions(MASTERY_PREDICT_BANK, {
+      lessonIds: [kc.lessonId],
+      skillFocus: kc.parentSkill,
+      microSkillId: kc.id,
+    });
+    assert.ok(
+      matches.length >= 1,
+      `Atomic KC ${kc.code} (${kc.id}) must return >=1 Predict question via filterPredictQuestions`
+    );
+  }
 });
 
 test('Fix 2.2: Stage B Mastery Gate enforces >=2 distinct atomic KCs and Proactive Conductor targets the missing KC', () => {
@@ -473,4 +487,32 @@ test('Fix 2.3: shouldPruneExecCacheInSession triggers periodic IndexedDB pruning
     nextWritesSincePrune: 4,
   });
 });
+
+test('AlphaEvolve: rankPredictQuestions diversifies top-2 questions across distinct atomic KCs and shifts away from passed KCs', () => {
+  for (const lesson of DEFAULT_LESSONS) {
+    const pool = filterPredictQuestions(MASTERY_PREDICT_BANK, { lessonIds: [lesson.id] });
+    const ranked = rankPredictQuestions(pool, { lessonIds: [lesson.id], now: 1_000_000 });
+    assert.ok(ranked.length >= 2, `Lesson ${lesson.id} must have >= 2 Predict questions`);
+    const kc0 = resolveQuestionMicroSkill(ranked[0]).id;
+    const kc1 = resolveQuestionMicroSkill(ranked[1]).id;
+    assert.notEqual(
+      kc0,
+      kc1,
+      `Lesson ${lesson.id} top-2 ranked Predict questions must target 2 distinct atomic KCs`
+    );
+
+    const rankedAfterFirstPass = rankPredictQuestions(pool, {
+      lessonIds: [lesson.id],
+      passedIds: [ranked[0].id],
+      now: 1_000_000,
+    });
+    assert.notEqual(rankedAfterFirstPass[0].id, ranked[0].id);
+    assert.notEqual(
+      resolveQuestionMicroSkill(rankedAfterFirstPass[0]).id,
+      kc0,
+      `After passing ${ranked[0].id} (${kc0}), next top recommendation in Lesson ${lesson.id} must target an unproven KC`
+    );
+  }
+});
+
 

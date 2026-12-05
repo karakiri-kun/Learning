@@ -222,9 +222,10 @@ export function synthesizeCombinatorialEdge(params: {
 export function pickFallbackCampChallenge(params: {
   format: CampInteractiveFormat;
   nuanceId: string;
+  microSkillId?: string;
   usedChallengeIds: readonly string[];
 }): CampInteractiveChallenge {
-  const { format, nuanceId, usedChallengeIds } = params;
+  const { format, nuanceId, microSkillId, usedChallengeIds } = params;
   const used = new Set(usedChallengeIds);
 
   const pool: readonly CampInteractiveChallenge[] =
@@ -235,6 +236,17 @@ export function pickFallbackCampChallenge(params: {
         : format === 'spot-fault'
           ? CURATED_SPOT_FAULT
           : CURATED_EXPLAIN_WHY;
+
+  // # EVOLVE-BLOCK-START: camp-kc-selector
+  if (microSkillId) {
+    const exactKcAndNuance = pool.find(
+      (c) => c.microSkillId === microSkillId && c.nuanceId === nuanceId && !used.has(c.id)
+    );
+    if (exactKcAndNuance) return exactKcAndNuance;
+
+    const exactKcUnused = pool.find((c) => c.microSkillId === microSkillId && !used.has(c.id));
+    if (exactKcUnused) return exactKcUnused;
+  }
 
   const exactUnused = pool.find((c) => c.nuanceId === nuanceId && !used.has(c.id));
   if (exactUnused) return exactUnused;
@@ -250,8 +262,14 @@ export function pickFallbackCampChallenge(params: {
   const anyUnused = pool.find((c) => !used.has(c.id));
   if (anyUnused) return anyUnused;
 
+  if (microSkillId) {
+    const exactKcAny = pool.find((c) => c.microSkillId === microSkillId);
+    if (exactKcAny) return exactKcAny;
+  }
+
   const exactAny = pool.find((c) => c.nuanceId === nuanceId);
   return exactAny ?? pool[0];
+  // # EVOLVE-BLOCK-END: camp-kc-selector
 }
 
 /**
@@ -334,6 +352,7 @@ export function planNextCampRound(
     ? pickFallbackCampChallenge({
         format: kind,
         nuanceId: nuance.id,
+        microSkillId: targetKc.id,
         usedChallengeIds: session.usedChallengeIds,
       })
     : null;
