@@ -178,6 +178,7 @@ async function createServer() {
   app.use('/api', createApiJsonErrorHandler());
 
   let viteMiddleware: RequestHandler | null = null;
+  let viteInstance: { close: () => Promise<void> } | null = null;
   let viteReadyPromise: Promise<void> | null = null;
 
   if (!isProd) {
@@ -192,12 +193,14 @@ async function createServer() {
             middlewareMode: true,
             allowedHosts: true,
             hmr: !disableHmr,
+            ws: disableHmr ? false : undefined,
             watch: disableHmr ? null : undefined,
           },
           appType: 'spa',
         })
       )
       .then((vite) => {
+        viteInstance = vite;
         viteMiddleware = vite.middlewares as unknown as RequestHandler;
         isFrontendReady = true;
       });
@@ -277,6 +280,7 @@ async function createServer() {
     ) {
       console.log(formatAiTelemetrySummary(report));
     }
+    void viteInstance?.close().catch(() => {});
     server.close(() => process.exit(0));
     // Close idle/keep-alive sockets promptly so restarts never stall
     setTimeout(() => {

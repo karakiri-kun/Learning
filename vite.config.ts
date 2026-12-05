@@ -132,11 +132,16 @@ export default defineConfig(() => {
     server: {
       // Allow AI Studio / Cloud Run reverse-proxy hostnames (e.g. ais-dev-*.run.app)
       allowedHosts: true,
-      // HMR is disabled in AI Studio via DISABLE_HMR or behind the Nginx proxy container.
+      // HMR & stray WS port 24678 are disabled in AI Studio via DISABLE_HMR or behind the Nginx proxy container.
       hmr: !(
         process.env.DISABLE_HMR === 'true' ||
         (Boolean(process.env.NGINX_PORT) && process.env.ENABLE_HMR !== 'true')
       ),
+      ws:
+        process.env.DISABLE_HMR === 'true' ||
+        (Boolean(process.env.NGINX_PORT) && process.env.ENABLE_HMR !== 'true')
+          ? false
+          : undefined,
       // Disable file watching in AI Studio containers to prevent RAM bloat and restart stalls.
       watch:
         process.env.DISABLE_HMR === 'true' ||
