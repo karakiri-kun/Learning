@@ -1,0 +1,148 @@
+export type CourseId =
+  | 'rust'
+  | 'ieee754'
+  | 'probability'
+  | 'linear-algebra'
+  | 'signals-systems';
+
+export type CourseLabMode = 'rustc' | 'math' | 'coming-soon';
+
+export interface CrossCourseBridge {
+  targetCourseId: CourseId;
+  targetCourseTitle: string;
+  label: string;
+  description: string;
+}
+
+export interface CourseCatalogEntry {
+  id: CourseId;
+  title: string;
+  shortTitle: string;
+  courseCode: string;
+  labMode: CourseLabMode;
+  status: 'active' | 'ready-for-materials';
+  accentColor: string;
+  tagline: string;
+  sourceReference: string;
+  /** Numeric lesson IDs from DEFAULT_LESSONS owned by this code-lab course (if rustc-backed). */
+  codeLessonIds?: readonly number[];
+  /** Optional cross-course bridge callout shown in Roadmap / Lesson headers. */
+  crossCourseBridge?: CrossCourseBridge;
+  /** Planned module titles for courses awaiting user lecture materials. */
+  plannedTopics?: readonly string[];
+}
+
+export type MathVisualizerKind =
+  | 'bayes-tree'
+  | 'binomial-poisson'
+  | 'continuous-curves'
+  | 'bivariate-support'
+  | 'correlation-sum';
+
+export interface MathFormulaItem {
+  id: string;
+  label: string;
+  expression: string;
+  condition?: string;
+  note?: string;
+}
+
+export interface MathDataTable {
+  caption: string;
+  headers: readonly string[];
+  rows: ReadonlyArray<readonly string[]>;
+}
+
+export type MathAnswerSpec =
+  | {
+      kind: 'numeric';
+      /** Canonical numeric answer in the problem's stated unit (e.g. 16.67 for %, or 0.8333 for probability). */
+      expected: number;
+      /** Absolute tolerance in the canonical unit. */
+      tolerance: number;
+      /** Display form shown in worked solution (e.g. "5/6 ≈ 0.8333" or "16.67%"). */
+      canonicalDisplay: string;
+      /**
+       * When `'percent'`, canonical `expected` is on 0–100 scale (e.g. 16.67),
+       * and entering decimal form (e.g. 0.1667) triggers a helpful format hint or acceptance.
+       * When `'probability'`, canonical `expected` is on 0–1 scale (e.g. 0.1667),
+       * and entering `16.67%` is automatically normalized to 0.1667.
+       */
+      scale?: 'plain' | 'probability' | 'percent';
+    }
+  | {
+      kind: 'choice';
+      choices: ReadonlyArray<{ id: string; label: string }>;
+      correctChoiceId: string;
+    }
+  | {
+      kind: 'keyword';
+      acceptedAliases: readonly string[];
+      canonicalDisplay: string;
+    };
+
+export interface MathProblem {
+  id: string;
+  moduleId: string;
+  stepNumber: number;
+  title: string;
+  category: 'guided' | 'case-study';
+  caseStudyTitle?: string;
+  prompt: string;
+  givenBullets?: readonly string[];
+  givenTable?: MathDataTable;
+  formulaHint: string;
+  inputLabel: string;
+  inputPlaceholder: string;
+  unitHint?: string;
+  answerSpec: MathAnswerSpec;
+  derivationSteps: readonly string[];
+  takeaway: string;
+}
+
+export interface MathTrapChoice {
+  id: string;
+  label: string;
+}
+
+export interface MathTrapCheck {
+  id: string;
+  moduleId: string;
+  title: string;
+  statement: string;
+  choices: readonly MathTrapChoice[];
+  correctChoiceId: string;
+  explanation: string;
+  examRule: string;
+}
+
+export interface MathModuleSpec {
+  id: string;
+  number: number;
+  weekLabel: string;
+  title: string;
+  shortTitle: string;
+  summary: string;
+  textbookRef: string;
+  bilingualTerms: ReadonlyArray<{ en: string; id: string }>;
+  visualizerKind: MathVisualizerKind;
+  formulas: readonly MathFormulaItem[];
+  problems: readonly MathProblem[];
+  traps: readonly MathTrapCheck[];
+}
+
+export interface MathCourseSpec {
+  courseId: CourseId;
+  title: string;
+  courseCode: string;
+  textbook: string;
+  examFocusNote: string;
+  modules: readonly MathModuleSpec[];
+}
+
+export interface MathCourseProgress {
+  activeModuleId: string;
+  completedProblemIds: string[];
+  passedTrapIds: string[];
+  attemptsByItemId: Record<string, number>;
+}

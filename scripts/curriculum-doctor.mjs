@@ -30,7 +30,9 @@ import {
   auditIdempotentSyncAdapters,
   auditLazySdkQuarantine,
   auditModularLineCeilings,
+  auditReadmeFreshness,
   auditRegisteredTestFiles,
+  syncReadmeFactsBlock,
 } from './integrationDoctor.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
@@ -48,6 +50,11 @@ import {
 } from '../src/utils/taskVerifier.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+if (process.argv.includes('--sync-readme')) {
+  const res = syncReadmeFactsBlock(REPO_ROOT);
+  console.log(`[doctor] ${res.message}`);
+}
 
 const totalTasks = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
 const registeredVerifiers = getRegisteredMiniTaskVerifierIds();
@@ -230,6 +237,11 @@ const registeredTestIssues = auditRegisteredTestFiles(REPO_ROOT).map((message) =
   area: 'registered-tests',
   message,
 }));
+const readmeFreshnessIssues = auditReadmeFreshness(REPO_ROOT).map((message) => ({
+  severity: 'error',
+  area: 'readme-freshness',
+  message,
+}));
 
 const allIssues = [
   ...microSkillBankIssues,
@@ -241,6 +253,7 @@ const allIssues = [
   ...lazyQuarantineIssues,
   ...syncAndModularityIssues,
   ...registeredTestIssues,
+  ...readmeFreshnessIssues,
 ];
 
 console.log('==============================================================');
@@ -281,6 +294,9 @@ console.log(
 );
 console.log(
   `  [8] Registered Test Suite Guard: ${registeredTestIssues.length === 0 ? 'PASS (all *.test.ts/*.test.tsx registered in package.json)' : `FAIL (${registeredTestIssues.length} issues)`}`
+);
+console.log(
+  `  [9] README Freshness Guard     : ${readmeFreshnessIssues.length === 0 ? 'PASS (live stats, scripts & integrations in sync)' : `FAIL (${readmeFreshnessIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

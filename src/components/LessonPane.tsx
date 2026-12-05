@@ -4,8 +4,10 @@ import {
   RotateCcw,
   ShieldCheck,
 } from 'lucide-react';
+import { useCourseHubState } from '../context/courseHubContext';
 import { useLessonPaneState } from '../context/WorkbenchContext';
 import { getLessonTrack, getTrackBadgeLabel } from '../data/lessonRegistry';
+import { getCourseDisplayLessonNumber } from '../hooks/progress/courseLessonScope';
 import { MasteryView } from './MasteryView';
 import { QuirkQAView } from './QuirkQAView';
 import { ProactiveSessionConductor } from './guide/ProactiveSessionConductor';
@@ -74,12 +76,14 @@ export const LessonPane = memo(function LessonPane() {
     timerPhase,
   } = useLessonPaneState();
 
+  const { activeCourseId } = useCourseHubState();
   const [referenceSubTab, setReferenceSubTab] = useState<ReferenceSubTab>('quirk');
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
   const loadFlashTimerRef = useRef<number | null>(null);
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
 
   const activeGroup = resolveWorkspaceGroup(paneTab);
+  const displayLessonNumber = getCourseDisplayLessonNumber(lesson.id, activeCourseId);
 
   useEffect(() => {
     setJustLoadedKey(null);
@@ -184,6 +188,7 @@ export const LessonPane = memo(function LessonPane() {
         referenceSubTab={referenceSubTab}
         onSelectReferenceSubTab={setReferenceSubTab}
         lesson={lesson}
+        displayLessonNumber={displayLessonNumber}
         totalLessons={totalLessons}
         completedLessonsCount={completedLessons.length}
         prevLessonItem={prevLessonItem}
@@ -237,7 +242,7 @@ export const LessonPane = memo(function LessonPane() {
                       ·
                     </span>
                     <span>
-                      Lesson {lesson.id}/{totalLessons}
+                      Lesson {displayLessonNumber}/{totalLessons}
                     </span>
                     <span aria-hidden="true" className="text-[#4B5263]">
                       ·

@@ -9,7 +9,6 @@ import {
   DEFAULT_CAMP_FRONTIER,
   DEFAULT_MASTERY_STATS,
   clampLessonIdToUnlocked,
-  evaluateCurriculumGates,
   recordTaskCompletionEvidence,
 } from '../utils/masteryEngine';
 import {
@@ -18,6 +17,11 @@ import {
 } from '../utils/progressState';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
+import {
+  evaluateCodeCourseGates,
+  getLessonsForCodeCourse,
+} from './progress/courseLessonScope';
+import type { CourseId } from '../types/course';
 import type {
   CurriculumRules,
   CurriculumUpgradeReport,
@@ -47,9 +51,7 @@ import { useLearningTelemetry } from './progress/useLearningTelemetry';
 
 export { buildInitialActiveTaskMap, buildInitialCodeMap };
 
-export function useWorkbenchProgress() {
-  // Run synchronous, idempotent curriculum migration BEFORE reading any localStorage hooks
-  // so legacy v2 IEEE 754 IDs (9-12 -> 11-14) and stale upgraded tasks are normalized on first render.
+export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
   const [rawUpgradeReport, setRawUpgradeReport] = useState<CurriculumUpgradeReport | null>(() =>
     runInitialBrowserCurriculumMigration()
   );
@@ -112,30 +114,37 @@ export function useWorkbenchProgress() {
     trimQuirkHistoryStateRef,
   });
 
-  const gateSnapshot = useMemo(
+  const scopedLessons = useMemo(
+    () => getLessonsForCodeCourse(activeCourseId),
+    [activeCourseId]
+  );
+
+  const { fullGateSnapshot, ieeeGateSnapshot, activeGateSnapshot: gateSnapshot } = useMemo(
     () =>
-      evaluateCurriculumGates({
-        lessons: DEFAULT_LESSONS,
+      evaluateCodeCourseGates({
+        activeCourseId,
         completedTaskIds,
         staleTaskIds,
         masteryStats: telemetry.masteryStats,
         aiPredictQuestions: telemetry.aiPredictQuestions,
       }),
-    [completedTaskIds, staleTaskIds, telemetry.masteryStats, telemetry.aiPredictQuestions]
+    [activeCourseId, completedTaskIds, staleTaskIds, telemetry.masteryStats, telemetry.aiPredictQuestions]
   );
 
   const gateSnapshotRef = useRef(gateSnapshot);
   gateSnapshotRef.current = gateSnapshot;
 
-  const verifiedCompletedLessons = gateSnapshot.verifiedCompletedLessons;
+  const verifiedCompletedLessons = fullGateSnapshot.verifiedCompletedLessons;
+  const courseCompletedLessons = gateSnapshot.verifiedCompletedLessons;
+  const ieeeCompletedLessonsCount = ieeeGateSnapshot.verifiedCompletedLessons.length;
   const activeLessonId = clampLessonIdToUnlocked(rawActiveLessonId, gateSnapshot);
   const activeLesson = useMemo(
-    () => DEFAULT_LESSONS.find((l) => l.id === activeLessonId) ?? DEFAULT_LESSONS[0],
-    [activeLessonId]
+    () => scopedLessons.find((l) => l.id === activeLessonId) ?? scopedLessons[0] ?? DEFAULT_LESSONS[0],
+    [activeLessonId, scopedLessons]
   );
-  const activeLessonGateStatus = gateSnapshot.byLessonId[activeLesson.id];
+  const activeLessonGateStatus =
+    gateSnapshot.byLessonId[activeLesson.id] ?? fullGateSnapshot.byLessonId[activeLesson.id];
 
-  // Keep persisted completedLessons strictly synchronized with v4 verified Mastery Gate completions
   useEffect(() => {
     const sameLength = completedLessons.length === verifiedCompletedLessons.length;
     const isSame =
@@ -202,15 +211,8 @@ export function useWorkbenchProgress() {
     staleTaskIds,
   };
 
-  // Manual lesson & task completion toggles are disabled under v4 Mandatory Mastery Gates:
-  // every step and lesson completion requires real rustc & Mastery Gate proof.
-  const toggleLessonComplete = useCallback((_targetLessonId?: number) => {
-    // Intentionally disabled — completion is strictly computed from verified Mastery Gates.
-  }, []);
-
-  const toggleTaskComplete = useCallback((_taskId: string) => {
-    // Intentionally disabled — guided steps require real rustc verification.
-  }, []);
+  const toggleLessonComplete = useCallback((_targetLessonId?: number) => {}, []);
+  const toggleTaskComplete = useCallback((_taskId: string) => {}, []);
 
   const markTaskAndLessonPassed = useCallback(
     (
@@ -426,72 +428,48 @@ export function useWorkbenchProgress() {
   );
 
   return {
-    activeLessonId,
-    setActiveLessonId,
-    activeLesson,
-    completedLessons: verifiedCompletedLessons,
-    gateSnapshot,
-    activeLessonGateStatus,
-    completedTaskIds,
-    staleTaskIds,
-    codeByLesson: buffers.codeByLesson,
-    setCodeByLesson: buffers.setCodeByLesson,
-    codeByTaskId: buffers.codeByTaskId,
-    setCodeByTaskId: buffers.setCodeByTaskId,
+    activeLessonId, setActiveLessonId, activeLesson, scopedLessons,
+    completedLessons: courseCompletedLessons,
+    rustCompletedLessonsCount: verifiedCompletedLessons.length,
+    ieeeCompletedLessonsCount,
+    gateSnapshot, activeLessonGateStatus,
+    completedTaskIds, staleTaskIds,
+    codeByLesson: buffers.codeByLesson, setCodeByLesson: buffers.setCodeByLesson,
+    codeByTaskId: buffers.codeByTaskId, setCodeByTaskId: buffers.setCodeByTaskId,
     lastPassingCodeByTaskId: buffers.lastPassingCodeByTaskId,
     recordPassingSnippet: buffers.recordPassingSnippet,
     currentCode: buffers.currentCode,
     activeTaskByLesson: buffers.activeTaskByLesson,
     setActiveTaskByLesson: buffers.setActiveTaskByLesson,
     activeTaskMeta: buffers.activeTaskMeta,
-    activeDrill: buffers.activeDrill,
-    setActiveDrill: buffers.setActiveDrill,
-    drillResponse: buffers.drillResponse,
-    setDrillResponse: buffers.setDrillResponse,
+    activeDrill: buffers.activeDrill, setActiveDrill: buffers.setActiveDrill,
+    drillResponse: buffers.drillResponse, setDrillResponse: buffers.setDrillResponse,
     errorCountsByLesson: telemetry.errorCountsByLesson,
     activeLessonErrorCounts: telemetry.activeLessonErrorCounts,
     weakErrorCodes: telemetry.weakErrorCodes,
-    rules,
-    setRules,
-    rulesFingerprint,
-    editorSplitPct,
-    setEditorSplitPct,
-    quirkHistory: telemetry.quirkHistory,
-    allQuirkHistory: telemetry.allQuirkHistory,
+    rules, setRules, rulesFingerprint,
+    editorSplitPct, setEditorSplitPct,
+    quirkHistory: telemetry.quirkHistory, allQuirkHistory: telemetry.allQuirkHistory,
     recentDrillTitlesByLesson: telemetry.recentDrillTitlesByLesson,
-    masteryStats: telemetry.masteryStats,
-    setMasteryStats: telemetry.setMasteryStats,
-    campFrontier: telemetry.campFrontier,
-    setCampFrontier: telemetry.setCampFrontier,
+    masteryStats: telemetry.masteryStats, setMasteryStats: telemetry.setMasteryStats,
+    campFrontier: telemetry.campFrontier, setCampFrontier: telemetry.setCampFrontier,
     aiPredictQuestions: telemetry.aiPredictQuestions,
     addAiPredictQuestion: telemetry.addAiPredictQuestion,
     syntaxHintUsedTaskIds: telemetry.syntaxHintUsedTaskIds,
     taskAttemptsById: telemetry.taskAttemptsById,
-    learnerProgress: telemetry.learnerProgress,
-    progressSummary: telemetry.progressSummary,
-    addQuirkQA: telemetry.addQuirkQA,
-    clearQuirkHistory: telemetry.clearQuirkHistory,
-    recordDrillTitle: telemetry.recordDrillTitle,
-    recordDrillPass: telemetry.recordDrillPass,
+    learnerProgress: telemetry.learnerProgress, progressSummary: telemetry.progressSummary,
+    addQuirkQA: telemetry.addQuirkQA, clearQuirkHistory: telemetry.clearQuirkHistory,
+    recordDrillTitle: telemetry.recordDrillTitle, recordDrillPass: telemetry.recordDrillPass,
     markSyntaxHintUsed: telemetry.markSyntaxHintUsed,
     incrementTaskAttempt: telemetry.incrementTaskAttempt,
     clearTaskAttemptMeta: telemetry.clearTaskAttemptMeta,
     recordDiagnosticsForAdaptiveDrills: telemetry.recordDiagnosticsForAdaptiveDrills,
     decayResolvedErrorCounts: telemetry.decayResolvedErrorCounts,
     clearErrorCounts: telemetry.clearErrorCounts,
-    toggleLessonComplete,
-    toggleTaskComplete,
-    markTaskAndLessonPassed,
-    upgradeReport,
-    pendingUpgradeCount,
-    isUpgradeBannerMinimized,
-    setIsUpgradeBannerMinimized,
-    toggleUpgradeBannerMinimized,
-    dismissUpgradeReport,
-    openWhatsNewReport,
-    exportProgress,
-    applyImportedProgress,
-    applyMergedCloudState,
-    resetAllStoredProgress,
+    toggleLessonComplete, toggleTaskComplete, markTaskAndLessonPassed,
+    upgradeReport, pendingUpgradeCount,
+    isUpgradeBannerMinimized, setIsUpgradeBannerMinimized,
+    toggleUpgradeBannerMinimized, dismissUpgradeReport, openWhatsNewReport,
+    exportProgress, applyImportedProgress, applyMergedCloudState, resetAllStoredProgress,
   };
 }

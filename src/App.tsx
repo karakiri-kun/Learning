@@ -7,6 +7,7 @@ import { CoachOutputPane } from './components/CoachOutputPane';
 import { NotificationToastStack } from './components/planner/NotificationToastStack';
 import { StrictLockInModal } from './components/planner/StrictLockInModal';
 import { useActiveGuideState } from './context/activeGuideSlice';
+import { CourseHubProvider, useCourseHubState } from './context/courseHubContext';
 import {
   WorkbenchProvider,
   useEditorPaneState,
@@ -26,6 +27,16 @@ const loadCurriculumRulesModal = () =>
   }));
 
 const CurriculumRulesModal = lazy(loadCurriculumRulesModal);
+const MathWorkbenchWorkspace = lazy(() =>
+  import('./components/math/MathWorkbenchWorkspace').then((m) => ({
+    default: m.MathWorkbenchWorkspace,
+  }))
+);
+const ComingSoonCourseView = lazy(() =>
+  import('./components/courses/ComingSoonCourseView').then((m) => ({
+    default: m.ComingSoonCourseView,
+  }))
+);
 
 const ConnectedRustEditorPane = memo(function ConnectedRustEditorPane() {
   const editor = useEditorPaneState();
@@ -80,6 +91,8 @@ function WorkbenchShell() {
   const {
     totalLessons,
     completedLessonsCount,
+    rustCompletedLessonsCount,
+    ieeeCompletedLessonsCount,
     pendingUpgradeCount,
     onOpenUpgradeChecklist,
     isDesktop,
@@ -95,6 +108,15 @@ function WorkbenchShell() {
     desktopGridLayout,
     handleOpenRulesModal,
   } = useShellState();
+  const {
+    activeCourse,
+    selectCourse,
+    probabilityProgress,
+    selectProbabilityModule,
+    markProbabilityProblemPassed,
+    markProbabilityTrapPassed,
+    recordProbabilityAttempt,
+  } = useCourseHubState();
   const { focalPane } = useActiveGuideState();
 
   const handlePrefetchRulesModal = useCallback(() => {
@@ -111,23 +133,51 @@ function WorkbenchShell() {
       } as CSSProperties)
     : undefined;
 
+  const isCodeLab = activeCourse.labMode === 'rustc';
+
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#111214] text-[#ECEEF2]">
       <TopBar
         totalLessons={totalLessons}
         completedCount={completedLessonsCount}
+        rustCompletedCount={rustCompletedLessonsCount}
+        ieeeCompletedCount={ieeeCompletedLessonsCount}
         pendingUpgradeCount={pendingUpgradeCount}
         onOpenUpgradeChecklist={onOpenUpgradeChecklist}
         onOpenRulesModal={handleOpenRulesModal}
         onPrefetchRulesModal={handlePrefetchRulesModal}
       />
 
-      {/* Mobile / Narrow Pane Switcher (visible below md / 768px) */}
-      <div
-        role="tablist"
-        aria-label="Workbench panes"
-        className="md:hidden flex items-center bg-[#15171B] border-b border-[#2A2D34] px-2 py-1.5 gap-1 shrink-0"
-      >
+      {!isCodeLab && (
+        <Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center text-xs font-mono text-[#8B92A0]">
+              Loading {activeCourse.title} workspace…
+            </div>
+          }
+        >
+          {activeCourse.labMode === 'math' ? (
+            <MathWorkbenchWorkspace
+              progress={probabilityProgress}
+              isDesktop={isDesktop}
+              onSelectModule={selectProbabilityModule}
+              onMarkProblemPassed={markProbabilityProblemPassed}
+              onMarkTrapPassed={markProbabilityTrapPassed}
+              onRecordAttempt={recordProbabilityAttempt}
+            />
+          ) : (
+            <ComingSoonCourseView course={activeCourse} onSwitchCourse={selectCourse} />
+          )}
+        </Suspense>
+      )}
+
+      {/* Mobile / Narrow Pane Switcher (visible below md / 768px for code-lab courses) */}
+      {isCodeLab && (
+        <div
+          role="tablist"
+          aria-label="Workbench panes"
+          className="md:hidden flex items-center bg-[#15171B] border-b border-[#2A2D34] px-2 py-1.5 gap-1 shrink-0"
+        >
         <button
           type="button"
           role="tab"
@@ -165,8 +215,10 @@ function WorkbenchShell() {
           <span>Output &amp; Coach</span>
         </button>
       </div>
+      )}
 
       {/* Main 2-Column Guided IDE Workbench (Left: Unified Step-by-Step Guide, Right: Editor + Compiler Output) */}
+      {isCodeLab && (
       <main
         id="workbench-main-grid"
         style={mainGridStyle}
@@ -314,6 +366,7 @@ function WorkbenchShell() {
           </div>
         )}
       </main>
+      )}
 
       <ConnectedRulesModal />
       <ConnectedPlannerOverlays />
@@ -323,9 +376,11 @@ function WorkbenchShell() {
 
 export function App() {
   return (
-    <WorkbenchProvider>
-      <WorkbenchShell />
-    </WorkbenchProvider>
+    <CourseHubProvider>
+      <WorkbenchProvider>
+        <WorkbenchShell />
+      </WorkbenchProvider>
+    </CourseHubProvider>
   );
 }
 

@@ -20,11 +20,12 @@ import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 
 const noop = () => {};
 
-test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 14-lesson verified progress, and accessible splitters', () => {
+test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 14-lesson verified progress, Course Switcher, and accessible splitters', () => {
   const html = renderToStaticMarkup(React.createElement(App));
   const visibleText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-  assert.match(visibleText, /Rust Beginner Workbench/);
+  assert.match(visibleText, /Mastery Workbench/);
+  assert.match(html, /data-testid="course-switcher-btn"/);
   assert.match(visibleText, /First Steps in Rust, Bindings &amp; Booleans/);
   assert.match(visibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}\\s+verified`));
   assert.match(html, /role="tablist"/);

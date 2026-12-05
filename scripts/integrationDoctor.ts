@@ -12,6 +12,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  auditReadmeFreshness,
+  syncReadmeFactsBlock,
+} from './doctor/readmeFreshnessAudit.ts';
+import {
   auditClientServerBoundaries,
   auditExternalOriginsAgainstCsp,
   auditIdempotentSyncAdapters,
@@ -25,6 +29,8 @@ export {
   auditExternalOriginsAgainstCsp,
   auditIdempotentSyncAdapters,
   auditLazySdkQuarantine,
+  auditReadmeFreshness,
+  syncReadmeFactsBlock,
 };
 
 /**

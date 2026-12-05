@@ -10,6 +10,8 @@ import {
   Play,
 } from 'lucide-react';
 import { useActiveGuideState, useHasWorkbenchStore } from '../../context/activeGuideSlice';
+import { useCourseHubState } from '../../context/courseHubContext';
+import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
 import {
   buildTaskConceptualNudge,
   type NextBestAction,
@@ -147,6 +149,8 @@ export const LessonGuideTab = memo(function LessonGuideTab({
     }
   };
 
+  const { activeCourseId } = useCourseHubState();
+  const displayLessonNum = getCourseDisplayLessonNumber(lesson.id, activeCourseId);
   const focusedIsStale = staleTaskIds.includes(focusedTask.id);
   const focusedIsDone = !focusedIsStale && completedTaskIds.includes(focusedTask.id);
   const focusedIsLoaded = activeTaskId === focusedTask.id;
@@ -160,9 +164,9 @@ export const LessonGuideTab = memo(function LessonGuideTab({
       {directive && (
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0]">
-            <span className="font-medium text-[#CBD1DC]">Lesson {lesson.id} Path</span>
+            <span className="font-medium text-[#CBD1DC]">Lesson {displayLessonNum} Path</span>
             <span className="font-mono text-[10.5px] text-[#8B92A0]">
-              {gateStatus?.gatePassed ? 'Verified' : `Unlocks Lesson ${lesson.id + 1}`}
+              {gateStatus?.gatePassed ? 'Verified' : `Unlocks Lesson ${displayLessonNum + 1}`}
             </span>
           </div>
           <ol aria-label="Lesson mastery journey" className="grid grid-cols-4 gap-1.5">
@@ -196,7 +200,10 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                   >
                     <div className="flex items-center justify-between gap-1 min-w-0 w-full">
                       <span className="truncate">
-                        {idx + 1}. {stage.label}
+                        {idx + 1}.{' '}
+                        {stage.id === 'unlock' && activeCourseId === 'ieee754'
+                          ? stage.label.replace(`L${lesson.id + 1}`, `L${displayLessonNum + 1}`)
+                          : stage.label}
                       </span>
                       {isDone ? (
                         <Check className="w-2.5 h-2.5 shrink-0 text-emerald-400" aria-hidden="true" />

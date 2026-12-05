@@ -24,10 +24,12 @@ import { useWorkbenchDerivedState } from './useWorkbenchDerivedState';
 import { useWorkbenchCoordinatorActions } from './useWorkbenchCoordinatorActions';
 import { createWorkbenchStore, type WorkbenchStore } from './workbenchStore';
 import { WorkbenchStoreContext, type WorkbenchRootState } from './workbenchSlices';
+import { useCourseHubState } from './courseHubContext';
 export * from './workbenchSlices';
 
 export function WorkbenchProvider({ children }: { children: ReactNode }) {
-  const progress = useWorkbenchProgress();
+  const { activeCourseId } = useCourseHubState();
+  const progress = useWorkbenchProgress(activeCourseId);
   const {
     setActiveLessonId,
     activeLesson,

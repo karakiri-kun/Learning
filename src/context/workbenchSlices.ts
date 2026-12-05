@@ -88,8 +88,10 @@ function useOptionalSlice<S extends object>(
  * `ReturnType<typeof select...>` from domain-grouped root sub-objects.
  */
 const selectShellState = (s: WorkbenchRootState) => ({
-  totalLessons: DEFAULT_LESSONS.length,
+  totalLessons: s.progress.scopedLessons.length,
   completedLessonsCount: s.progress.completedLessons.length,
+  rustCompletedLessonsCount: s.progress.rustCompletedLessonsCount,
+  ieeeCompletedLessonsCount: s.progress.ieeeCompletedLessonsCount,
   unlockedLessonsCount: s.progress.gateSnapshot.unlockedLessonIds.length,
   pendingUpgradeCount: s.progress.pendingUpgradeCount,
   staleTaskCount: s.progress.staleTaskIds.length,
@@ -120,11 +122,11 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   paneTab: s.nav.leftPaneTab,
   onPaneTabChange: s.actions.handleGuardedLeftPaneTabChange,
   lesson: s.progress.activeLesson,
-  lessons: DEFAULT_LESSONS,
+  lessons: s.progress.scopedLessons as typeof DEFAULT_LESSONS,
   completedLessons: s.progress.completedLessons,
   gateSnapshot: s.progress.gateSnapshot,
   activeLessonGateStatus: s.progress.activeLessonGateStatus,
-  totalLessons: DEFAULT_LESSONS.length,
+  totalLessons: s.progress.scopedLessons.length,
   nextLessonLabel: s.derived.nextLessonLabel,
   customNote: s.progress.rules.lessonNotes[s.progress.activeLesson.id] ?? '',
   isLessonCompleted: s.progress.completedLessons.includes(s.progress.activeLesson.id),
@@ -183,7 +185,7 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
 
 const selectMasteryPaneState = (s: WorkbenchRootState) => ({
   activeLesson: s.progress.activeLesson,
-  lessons: DEFAULT_LESSONS,
+  lessons: s.progress.scopedLessons as typeof DEFAULT_LESSONS,
   completedLessons: s.progress.completedLessons,
   gateSnapshot: s.progress.gateSnapshot,
   errorCountsByLesson: s.progress.errorCountsByLesson,

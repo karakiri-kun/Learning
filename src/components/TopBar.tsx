@@ -10,12 +10,18 @@ import {
   User,
 } from 'lucide-react';
 import { useCloudAccountState, usePlannerTopBarState } from '../context/WorkbenchContext';
+import { useCourseHubState } from '../context/courseHubContext';
+import { IEEE_STANDALONE_LESSON_IDS, PROBABILITY_TOTAL_ITEMS } from '../data/courseCatalog';
+import { DEFAULT_LESSONS } from '../data/curriculum';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
+import { CourseSwitcher } from './CourseSwitcher';
 import { NotificationCenterPopover } from './planner/NotificationCenterPopover';
 
 interface TopBarProps {
   totalLessons: number;
   completedCount: number;
+  rustCompletedCount?: number;
+  ieeeCompletedCount?: number;
   pendingUpgradeCount?: number;
   onOpenUpgradeChecklist?: () => void;
   onOpenRulesModal: () => void;
@@ -204,33 +210,68 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
 export const TopBar = memo(function TopBar({
   totalLessons,
   completedCount,
+  rustCompletedCount = completedCount,
+  ieeeCompletedCount = 0,
   pendingUpgradeCount = 0,
   onOpenUpgradeChecklist,
   onOpenRulesModal,
   onPrefetchRulesModal,
 }: TopBarProps) {
-  const showUpgradeCheck = pendingUpgradeCount > 0 && completedCount > 0 && onOpenUpgradeChecklist;
+  const { activeCourseId, activeCourse, selectCourse, probabilityProgress } = useCourseHubState();
+  const probTotal = PROBABILITY_TOTAL_ITEMS;
+  const probDone =
+    probabilityProgress.completedProblemIds.length + probabilityProgress.passedTrapIds.length;
+
+  const isCodeLab = activeCourse.labMode === 'rustc';
+  const showUpgradeCheck =
+    isCodeLab && pendingUpgradeCount > 0 && completedCount > 0 && onOpenUpgradeChecklist;
+
+  const progressText =
+    activeCourseId === 'probability'
+      ? `${probDone}/${probTotal} verified`
+      : activeCourse.labMode === 'coming-soon'
+        ? activeCourse.courseCode
+        : `${completedCount}/${totalLessons} verified`;
 
   return (
-    <header className="h-12 shrink-0 bg-[#15171B] border-b border-[#2A2D34] px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-4 relative z-30">
-      {/* Zone 1: Clean Brand Wordmark */}
-      <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
-        <span
-          aria-hidden="true"
-          className="w-2.5 h-2.5 rounded-[2px] bg-[#E05A2B] inline-block shrink-0"
-        />
-        <span className="font-[var(--font-display)] text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#F3F4F6]">
-          Rust <span className="hidden md:inline">Beginner </span>Workbench
+    <header className="h-12 shrink-0 bg-[#15171B] border-b border-[#2A2D34] px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-3 relative z-30">
+      {/* Zone 1: Brand Wordmark + Course Switcher */}
+      <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0 min-w-0">
+        <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
+          <span
+            aria-hidden="true"
+            className="w-2.5 h-2.5 rounded-[2px] inline-block shrink-0"
+            style={{ backgroundColor: activeCourse.accentColor }}
+          />
+          <span className="font-[var(--font-display)] text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#F3F4F6]">
+            <span className="hidden lg:inline">Mastery Workbench</span>
+            <span className="lg:hidden">Workbench</span>
+          </span>
+        </div>
+
+        <span aria-hidden="true" className="text-[#363B47] select-none">
+          /
         </span>
+
+        <CourseSwitcher
+          activeCourseId={activeCourseId}
+          progressByCourse={{
+            rust: { done: rustCompletedCount, total: DEFAULT_LESSONS.length },
+            ieee754: { done: ieeeCompletedCount, total: IEEE_STANDALONE_LESSON_IDS.length },
+            probability: { done: probDone, total: probTotal },
+          }}
+          onSelectCourse={selectCourse}
+        />
       </div>
 
-      {/* Zone 2 & 3: Quiet Progress, Live Sprint Timer (only when running), Alerts, Account & Rules */}
+      {/* Zone 2 & 3: Quiet Progress, Live Sprint Timer, Alerts, Account & Rules */}
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
         <span
+          data-testid="topbar-course-progress"
           className="hidden sm:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
-          aria-label={`Progress: ${completedCount} of ${totalLessons} lessons verified`}
+          aria-label={`Progress: ${progressText}`}
         >
-          {completedCount}/{totalLessons} verified
+          {progressText}
         </span>
 
         {showUpgradeCheck && (
@@ -253,19 +294,20 @@ export const TopBar = memo(function TopBar({
 
         <TopBarAccountControl />
 
-        <button
-          type="button"
-          onClick={onOpenRulesModal}
-          onPointerEnter={() => onPrefetchRulesModal?.()}
-          onFocus={() => onPrefetchRulesModal?.()}
-          aria-label="Edit Curriculum Rules"
-          title="Edit Curriculum Rules"
-          className="tactile-surface px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] border border-[#323640] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
-          <span className="hidden sm:inline lg:hidden">Rules</span>
-          <span className="hidden lg:inline">Rules</span>
-        </button>
+        {isCodeLab && (
+          <button
+            type="button"
+            onClick={onOpenRulesModal}
+            onPointerEnter={() => onPrefetchRulesModal?.()}
+            onFocus={() => onPrefetchRulesModal?.()}
+            aria-label="Edit Curriculum Rules"
+            title="Edit Curriculum Rules"
+            className="tactile-surface px-2.5 sm:px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] border border-[#323640] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <span className="hidden sm:inline">Rules</span>
+          </button>
+        )}
       </div>
     </header>
   );

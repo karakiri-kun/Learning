@@ -871,6 +871,71 @@ test('guideCalmCopy strips internal KC jargon and keeps primary action labels co
   );
 });
 
+test('alphaEvolveAdvisor stays silent at 100/100 and targets exact failing blocks on regression', async () => {
+  const { buildEvolveRecommendations, formatEvolveAdvisory } = await import(
+    '../../scripts/alphaEvolveAdvisor.ts'
+  );
+  const { EVOLVE_BLOCK_REGISTRY } = await import('../../scripts/alphaEvolveEngine.ts');
+
+  const perfectReport = {
+    timestamp: new Date().toISOString(),
+    allBlocksPresent: true,
+    blocks: EVOLVE_BLOCK_REGISTRY.map((spec) => ({
+      ...spec,
+      found: true,
+      startLine: 1,
+      endLine: 20,
+      lineCount: 19,
+      code: '// ok',
+    })),
+    axes: [
+      { axis: 'pedagogical-scheduler' as const, title: 'Scheduler', score: 100, heldOutF1: 1, metrics: {}, details: [] },
+      { axis: 'preflight-linter' as const, title: 'Linter', score: 100, heldOutF1: 1, metrics: {}, details: [] },
+      { axis: 'candidate-verifier' as const, title: 'Verifier', score: 100, heldOutF1: 1, metrics: {}, details: [] },
+      { axis: 'bundle-topology' as const, title: 'Bundle', score: 100, heldOutF1: 1, metrics: {}, details: [] },
+    ],
+    compositeScore: 100,
+  };
+
+  assert.deepEqual(buildEvolveRecommendations(perfectReport), []);
+  assert.match(formatEvolveAdvisory([]).join('\n'), /Do NOT run --propose right now/);
+
+  const regressedReport = {
+    ...perfectReport,
+    compositeScore: 88.5,
+    axes: perfectReport.axes.map((a) =>
+      a.axis === 'bundle-topology'
+        ? { ...a, score: 75, heldOutF1: 0, details: ['Chunks > 500 kB: 1'] }
+        : a
+    ),
+  };
+
+  const recs = buildEvolveRecommendations(regressedReport);
+  assert.equal(recs.length, 1);
+  assert.equal(recs[0].blockId, 'vite-chunk-topology');
+  assert.equal(recs[0].severity, 'required');
+  assert.equal(recs[0].command, 'npm run evolve -- --propose vite-chunk-topology --apply');
+  assert.match(formatEvolveAdvisory(recs).join('\n'), /--repair-failing/);
+});
+
+test('readmeFreshnessAudit passes on current repo and flags stale live stats or missing scripts', async () => {
+  const { auditReadmeFreshness, buildLiveReadmeSnapshot, renderReadmeFactsBlock } = await import(
+    '../../scripts/doctor/readmeFreshnessAudit.ts'
+  );
+
+  const issues = auditReadmeFreshness(REPO_ROOT);
+  assert.deepEqual(issues, []);
+
+  const snap = buildLiveReadmeSnapshot(REPO_ROOT);
+  assert.equal(snap.lessonCount, 14);
+  assert.equal(snap.microSkillCount, 42);
+  assert.equal(snap.totalProblemBankItems, 260);
+  const rendered = renderReadmeFactsBlock(snap);
+  assert.match(rendered, /260 compiler-verified items/);
+  assert.match(rendered, /10-check Doctor/);
+});
+
+
 
 
 

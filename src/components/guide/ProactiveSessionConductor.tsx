@@ -21,6 +21,8 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useActiveGuideState, useHasWorkbenchStore } from '../../context/activeGuideSlice';
+import { useCourseHubState } from '../../context/courseHubContext';
+import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
 import { buildCalmGuidePresentation } from '../../utils/guideCalmCopy';
 import { pingGuideTarget } from '../../utils/guideSpotlight';
 import { formatSecondsClock } from '../../utils/studyPlannerEngine';
@@ -78,6 +80,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
 
   if (!hasStore) return null;
 
+  const { activeCourseId } = useCourseHubState();
   const { directive, leftPaneTab, isRunningRust, planSummary, executeAction } =
     useActiveGuideState();
 
@@ -87,6 +90,11 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
     lesson,
     planSummary,
   });
+  const displayLessonNum = getCourseDisplayLessonNumber(lesson.id, activeCourseId);
+  const contextLabel =
+    activeCourseId === 'ieee754'
+      ? calm.contextLabel.replace(`Lesson ${lesson.id}`, `Lesson ${displayLessonNum}`)
+      : calm.contextLabel;
 
   const isRunAction = calm.primaryAction.kind === 'run-code';
   const isLaunchBlockAction = calm.primaryAction.kind === 'launch-next-block';
@@ -108,7 +116,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
             <span aria-hidden="true" className="text-[#4B5263]">
               ·
             </span>
-            <span className="font-mono text-[#E8916E] truncate">{calm.contextLabel}</span>
+            <span className="font-mono text-[#E8916E] truncate">{contextLabel}</span>
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">

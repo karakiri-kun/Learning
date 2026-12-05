@@ -36,6 +36,7 @@ export interface LessonPaneWorkspaceBarProps {
   referenceSubTab: ReferenceSubTab;
   onSelectReferenceSubTab: (subTab: ReferenceSubTab) => void;
   lesson: LessonSpec;
+  displayLessonNumber?: number;
   totalLessons: number;
   completedLessonsCount: number;
   prevLessonItem: LessonSpec | null;
@@ -57,6 +58,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
   referenceSubTab,
   onSelectReferenceSubTab,
   lesson,
+  displayLessonNumber = lesson.id,
   totalLessons,
   completedLessonsCount,
   prevLessonItem,
@@ -224,7 +226,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                   <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
                 <span className="text-[11px] font-mono tabular-nums text-[#C4CAD6] whitespace-nowrap px-1">
-                  {lesson.id}/{totalLessons}
+                  {displayLessonNumber}/{totalLessons}
                 </span>
                 <button
                   type="button"
@@ -280,7 +282,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 }`}
               >
                 <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
-                <span>14 Lessons</span>
+                <span>{totalLessons} Lessons</span>
               </button>
               <button
                 type="button"
@@ -354,7 +356,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
               </button>
             </div>
             <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] whitespace-nowrap">
-              L{lesson.id}
+              L{displayLessonNumber}
             </span>
           </>
         )}

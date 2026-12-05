@@ -1,7 +1,10 @@
 import { memo, useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Lock, RotateCcw, ShieldCheck, Sparkles } from 'lucide-react';
+import { useCourseHubState } from '../../context/courseHubContext';
 import { CURRICULUM_TRACK_ORDER, getLessonTrack, TRACK_META } from '../../data/lessonRegistry';
 import { CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest';
+import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
+import { CrossCourseBridgeBanner } from './CrossCourseBridgeBanner';
 import type { CurriculumGateSnapshot, CurriculumTrackId, LessonSpec } from '../../types/workbench';
 
 interface CoursesTabProps {
@@ -55,7 +58,9 @@ export const CoursesTab = memo(function CoursesTab({
   onOpenMastery,
   onOpenWhatsNew,
 }: CoursesTabProps) {
+  const { activeCourseId, activeCourse, selectCourse } = useCourseHubState();
   const [trackFilter, setTrackFilter] = useState<TrackFilter>('all');
+  const isIeeeStandalone = activeCourseId === 'ieee754';
 
   const staleLessonCount = useMemo(
     () =>
@@ -121,9 +126,10 @@ export const CoursesTab = memo(function CoursesTab({
   );
 
   const renderLessonCard = (item: LessonSpec) => {
+    const displayNum = getCourseDisplayLessonNumber(item.id, activeCourseId);
     const isActive = item.id === lesson.id;
     const gateStatus = gateSnapshot.byLessonId[item.id];
-    const isUnlocked = gateStatus ? gateStatus.isUnlocked : item.id === 1;
+    const isUnlocked = gateStatus ? gateStatus.isUnlocked : displayNum === 1;
     const staleStepsInLesson = item.miniTasks.filter((t) => staleTaskIds.includes(t.id));
     const needsReverify = isUnlocked && staleStepsInLesson.length > 0;
     const isDone = isUnlocked && !needsReverify && Boolean(gateStatus?.gatePassed);
@@ -145,12 +151,12 @@ export const CoursesTab = memo(function CoursesTab({
           <button
             type="button"
             disabled
-            aria-label={`Lesson ${item.id}: ${item.title} (Locked). ${gateStatus?.unlockRequirementSummary ?? 'Complete previous lesson Mastery Gate to unlock.'}`}
+            aria-label={`Lesson ${displayNum}: ${item.title} (Locked). ${gateStatus?.unlockRequirementSummary ?? 'Complete previous lesson Mastery Gate to unlock.'}`}
             className="w-full text-left p-3.5 cursor-not-allowed"
           >
             <div className="flex items-center justify-between gap-2 text-[11px] font-mono mb-1">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="text-[#6B7280] tabular-nums">{formatLessonIndex(item.id)}</span>
+                <span className="text-[#6B7280] tabular-nums">{formatLessonIndex(displayNum)}</span>
                 <span className="text-[#6B7280] truncate">
                   {item.sections[0]?.startsWith('§')
                     ? `Ref ${item.sections.join(', ')}`
@@ -207,7 +213,7 @@ export const CoursesTab = memo(function CoursesTab({
         >
           <div className="flex items-center justify-between gap-2 text-[11px] font-mono mb-1">
             <div className="flex items-center gap-2 flex-wrap min-w-0">
-              <span className="text-[#E05A2B] tabular-nums">{formatLessonIndex(item.id)}</span>
+              <span className="text-[#E05A2B] tabular-nums">{formatLessonIndex(displayNum)}</span>
               <span className="text-[#8B92A0] truncate">
                 {item.sections[0]?.startsWith('§')
                   ? `Ref ${item.sections.join(', ')}`
@@ -299,11 +305,13 @@ export const CoursesTab = memo(function CoursesTab({
         className="p-3.5 rounded-md bg-[#1B1E25] border border-[#2A2E38] space-y-2.5"
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="text-[11px] font-mono text-[#E05A2B]">
-            3-Track Curriculum · Rust Reference Ch. 8 &amp; 10 + IEEE Std 754-2019
+          <span className={`text-[11px] font-mono ${isIeeeStandalone ? 'text-sky-300' : 'text-[#E05A2B]'}`}>
+            {isIeeeStandalone
+              ? 'Standalone Course · IEEE Std 754-2019 Clause 3 (§3.1–§3.7)'
+              : '3-Track Curriculum · Rust Reference Ch. 8 & 10 + IEEE Std 754-2019'}
           </span>
           <div className="flex items-center gap-2">
-            {onOpenWhatsNew && (
+            {onOpenWhatsNew && !isIeeeStandalone && (
               <button
                 type="button"
                 onClick={onOpenWhatsNew}
@@ -321,15 +329,15 @@ export const CoursesTab = memo(function CoursesTab({
         </div>
 
         <div>
-          <h1
-            id="course-overview-heading"
-            className="text-base font-semibold text-[#F5F7FA] tracking-tight"
-          >
-            Rust Types, Operators, Bit Representation &amp; IEEE 754 Floats
+          <h1 id="course-overview-heading" className="text-base font-semibold text-[#F5F7FA] tracking-tight">
+            {isIeeeStandalone
+              ? 'IEEE Std 754-2019 Floating-Point Standard'
+              : 'Rust Types, Operators, Bit Representation & IEEE 754 Floats'}
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-[#9CA3AF]">
-            Sequential Mastery Gates: pass each lesson&apos;s rustc steps, deep mastery checks, and
-            cumulative 1–K synthesis to unlock the next lesson.
+            {isIeeeStandalone
+              ? 'Unlocked from Lesson 1 with zero Rust prerequisites. Verify floating-point representations, bit layouts, subnormals, NaN payloads, and decimal rounding in rustc.'
+              : "Sequential Mastery Gates: pass each lesson's rustc steps, deep mastery checks, and cumulative 1–K synthesis to unlock the next lesson."}
           </p>
         </div>
 
@@ -410,6 +418,10 @@ export const CoursesTab = memo(function CoursesTab({
         )}
       </section>
 
+      {activeCourse.crossCourseBridge && (
+        <CrossCourseBridgeBanner bridge={activeCourse.crossCourseBridge} onSwitchCourse={selectCourse} />
+      )}
+
       {/* Track Sections & Lesson Grids */}
       <div className="space-y-6">
         {visibleSections.map((section) => {
@@ -464,7 +476,8 @@ export const CoursesTab = memo(function CoursesTab({
             className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#F3F4F6] bg-[#20242D] hover:bg-[#2A2F3B] border border-[#323745] rounded-md transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
           >
             <span>
-              Resume Lesson {nextIncompleteLesson.id}: {nextIncompleteLesson.shortLabel}
+              Resume Lesson {getCourseDisplayLessonNumber(nextIncompleteLesson.id, activeCourseId)}:{' '}
+              {nextIncompleteLesson.shortLabel}
             </span>
             <ArrowRight className="w-4 h-4 text-[#E05A2B] shrink-0" aria-hidden="true" />
           </button>

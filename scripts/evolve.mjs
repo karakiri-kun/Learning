@@ -2,15 +2,20 @@
  * CLI Entry Point for the Native AlphaEvolve Multi-Objective Evaluator (`npm run evolve`).
  *
  * Usage:
- *   npm run evolve                                 # Run 4-axis fitness evaluation and print leaderboard
- *   npm run evolve -- --check                      # Assert all 5 EVOLVE-BLOCKs exist, held-out F1 >= 0.95, and composite >= 95
- *   npm run evolve -- --json                       # Output machine-readable JSON report
- *   npm run evolve -- --self-test-loop             # Verify closed-loop sandbox catches a Goodhart-cheating mutation & auto-reverts
+ *   npm run evolve                                  # Run 4-axis fitness evaluation + trigger advisor
+ *   npm run evolve -- --check                       # Assert all 5 EVOLVE-BLOCKs exist, held-out F1 >= 0.95, and composite >= 95
+ *   npm run evolve -- --json                        # Output machine-readable JSON report (with recommendations)
+ *   npm run evolve -- --self-test-loop              # Verify closed-loop sandbox catches a Goodhart-cheating mutation & auto-reverts
  *   npm run evolve -- --propose <blockId> [--apply] # Propose a candidate mutation with Gemini (and optionally test/apply in sandbox)
+ *   npm run evolve -- --repair-failing              # Automatically propose & sandbox-test mutations ONLY for sub-100 blocks
  */
 import 'dotenv/config';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  buildEvolveRecommendations,
+  formatEvolveAdvisory,
+} from './alphaEvolveAdvisor.ts';
 import { runAlphaEvolveEvaluation } from './alphaEvolveEngine.ts';
 import {
   proposeGeminiEvolveMutation,
@@ -25,6 +30,7 @@ async function main() {
   const asJson = args.includes('--json');
   const strictCheck = args.includes('--check');
   const selfTestLoop = args.includes('--self-test-loop');
+  const repairFailing = args.includes('--repair-failing');
   const applySandbox = args.includes('--apply');
   const proposeIdx = args.indexOf('--propose');
 
@@ -52,6 +58,26 @@ async function main() {
     return;
   }
 
+  if (repairFailing) {
+    const baselineReport = runAlphaEvolveEvaluation(REPO_ROOT);
+    const recommendations = buildEvolveRecommendations(baselineReport);
+    if (recommendations.length === 0) {
+      console.log('Nothing to repair — all 5 EVOLVE-BLOCK targets are already at 100/100 (held-out F1 = 1.000).');
+      return;
+    }
+    console.log(`==> Repairing ${recommendations.length} sub-100 EVOLVE-BLOCK target(s) in sandboxed Pareto mode...`);
+    for (const rec of recommendations) {
+      console.log(`\n--- Target: ${rec.blockId} (${rec.reason}) ---`);
+      const result = await proposeGeminiEvolveMutation({
+        blockId: rec.blockId,
+        repoRoot: REPO_ROOT,
+        applyInSandbox: true,
+      });
+      console.log(JSON.stringify(result.sandboxOutcome ?? { proposed: true }, null, 2));
+    }
+    return;
+  }
+
   if (proposeIdx !== -1) {
     const blockId = args[proposeIdx + 1];
     if (!blockId) {
@@ -75,9 +101,10 @@ async function main() {
   }
 
   const report = runAlphaEvolveEvaluation(REPO_ROOT);
+  const recommendations = buildEvolveRecommendations(report);
 
   if (asJson) {
-    console.log(JSON.stringify(report, null, 2));
+    console.log(JSON.stringify({ ...report, recommendations }, null, 2));
   } else {
     console.log('======================================================================');
     console.log('  ALPHAEVOLVE MULTI-OBJECTIVE FITNESS HARNESS — RUST WORKBENCH');
@@ -105,6 +132,10 @@ async function main() {
 
     console.log('\n----------------------------------------------------------------------');
     console.log(`  PARETO COMPOSITE FITNESS SCORE: ${report.compositeScore} / 100`);
+    console.log('----------------------------------------------------------------------');
+    for (const line of formatEvolveAdvisory(recommendations)) {
+      console.log(`  ${line}`);
+    }
     console.log('----------------------------------------------------------------------');
   }
 
