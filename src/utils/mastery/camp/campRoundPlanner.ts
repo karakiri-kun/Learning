@@ -8,7 +8,7 @@ import {
   type CampInteractiveFormat,
 } from '../../../data/mastery/campChallengeBank.ts';
 import { SKILL_FOCUS_META } from '../../../data/masteryBank.ts';
-import { inferMicroSkillForItem } from '../../../data/microSkillGraph.ts';
+import { getMicroSkillById, inferMicroSkillForItem } from '../../../data/microSkillGraph.ts';
 import type {
   CurriculumTrackId,
   DrillDifficulty,
@@ -238,6 +238,7 @@ export function pickFallbackCampChallenge(params: {
           : CURATED_EXPLAIN_WHY;
 
   // # EVOLVE-BLOCK-START: camp-kc-selector
+  const targetKc = microSkillId ? getMicroSkillById(microSkillId) : undefined;
   if (microSkillId) {
     const exactKcAndNuance = pool.find(
       (c) => c.microSkillId === microSkillId && c.nuanceId === nuanceId && !used.has(c.id)
@@ -246,6 +247,18 @@ export function pickFallbackCampChallenge(params: {
 
     const exactKcUnused = pool.find((c) => c.microSkillId === microSkillId && !used.has(c.id));
     if (exactKcUnused) return exactKcUnused;
+
+    if (targetKc) {
+      const sameLessonUnused = pool.find(
+        (c) => c.lessons.includes(targetKc.lessonId) && !used.has(c.id)
+      );
+      if (sameLessonUnused) return sameLessonUnused;
+
+      const sameParentSkillUnused = pool.find(
+        (c) => c.skillFocus === targetKc.parentSkill && !used.has(c.id)
+      );
+      if (sameParentSkillUnused) return sameParentSkillUnused;
+    }
   }
 
   const exactUnused = pool.find((c) => c.nuanceId === nuanceId && !used.has(c.id));
@@ -259,13 +272,17 @@ export function pickFallbackCampChallenge(params: {
     if (sameSkillUnused) return sameSkillUnused;
   }
 
-  const anyUnused = pool.find((c) => !used.has(c.id));
-  if (anyUnused) return anyUnused;
-
   if (microSkillId) {
     const exactKcAny = pool.find((c) => c.microSkillId === microSkillId);
     if (exactKcAny) return exactKcAny;
+    if (targetKc) {
+      const sameLessonAny = pool.find((c) => c.lessons.includes(targetKc.lessonId));
+      if (sameLessonAny) return sameLessonAny;
+    }
   }
+
+  const anyUnused = pool.find((c) => !used.has(c.id));
+  if (anyUnused) return anyUnused;
 
   const exactAny = pool.find((c) => c.nuanceId === nuanceId);
   return exactAny ?? pool[0];

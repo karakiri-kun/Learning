@@ -201,17 +201,17 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
     // Skip semantic checks for empty lines or interior lines of multi-line raw strings
     if (!trimmed || startRawHashes !== null) continue;
 
-    const hasLet = codePart.includes('let ');
-    const hasColon = codePart.includes(':');
-    const hasEquals = codePart.includes('=');
-    const hasSingleQuote = codePart.includes("'");
+    const hasLet = maskedLine.includes('let ');
+    const hasColon = maskedLine.includes(':');
+    const hasEquals = maskedLine.includes('=');
+    const hasSingleQuote = maskedLine.includes("'");
     const hasAsCast = maskedLine.includes(' as ');
 
     // 1a/1b. Track tuple destructuring or standard `let` / `let mut` declarations
     if (hasLet) {
-      const tupleDeclMatch = codePart.match(TUPLE_DECL_RE);
+      const tupleDeclMatch = maskedLine.match(TUPLE_DECL_RE);
       if (tupleDeclMatch) {
-        let offset = codePart.indexOf('(') + 1;
+        let offset = maskedLine.indexOf('(') + 1;
         for (const rawBinding of tupleDeclMatch[1].split(',')) {
           const bMatch = rawBinding.trim().match(/^(mut\s+)?([a-zA-Z_]\w*)$/);
           if (bMatch && bMatch[2] !== '_') {
@@ -226,16 +226,16 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
           offset += rawBinding.length + 1;
         }
       } else {
-        const declMatch = codePart.match(LET_DECL_RE);
+        const declMatch = maskedLine.match(LET_DECL_RE);
         if (declMatch) {
           const isMut = Boolean(declMatch[1]);
           const name = declMatch[2];
           let declaredType = declMatch[3];
           if (!declaredType && hasEquals) {
-            const rhsSuffixMatch = codePart.match(RHS_SUFFIX_RE);
+            const rhsSuffixMatch = maskedLine.match(RHS_SUFFIX_RE);
             if (rhsSuffixMatch) declaredType = rhsSuffixMatch[1];
           }
-          const letIdx = codePart.indexOf(declMatch[0]);
+          const letIdx = maskedLine.indexOf(declMatch[0]);
           const nameCol = codePart.indexOf(name, letIdx + 3) + 1;
           currentScope().set(name, {
             mutable: isMut,
@@ -247,7 +247,7 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
       }
     } else if (hasEquals) {
       // 2. Catch reassigning OR compound-assigning (`+=`, `-=`, etc.) an immutable variable
-      const assignMatch = codePart.match(ASSIGN_RE);
+      const assignMatch = maskedLine.match(ASSIGN_RE);
       if (assignMatch) {
         const varName = assignMatch[1];
         const binding = lookupBinding(varName);
@@ -274,11 +274,11 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
 
     if (hasColon && hasEquals) {
       // 3. Catch assigning a standalone number literal (0 or 1) to a bool variable (§10.1.1)
-      const boolNumMatch = codePart.match(BOOL_NUM_RE);
+      const boolNumMatch = maskedLine.match(BOOL_NUM_RE);
       if (boolNumMatch) {
         const badVal = boolNumMatch[1];
-        const matchStart = codePart.indexOf(boolNumMatch[0]);
-        const valIdx = codePart.indexOf(badVal, matchStart + 6);
+        const matchStart = maskedLine.indexOf(boolNumMatch[0]);
+        const valIdx = maskedLine.indexOf(badVal, matchStart + 6);
         const suggestedBool = badVal === '0' ? 'false' : 'true';
         issues.push({
           line: lineNum,
@@ -298,7 +298,7 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
       }
 
       // 4a. Catch assigning double quotes "..." to a : char variable (§10.1.3)
-      const charStrMatch = codePart.match(CHAR_STR_RE);
+      const charStrMatch = /:\s*char\s*=/.test(maskedLine) ? codePart.match(CHAR_STR_RE) : null;
       if (charStrMatch) {
         const badLiteral = charStrMatch[1];
         const inner = charStrMatch[2];
@@ -326,15 +326,16 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
       }
 
       // 5. Catch missing trailing comma on a 1-element tuple (§10.1.6): `let x: (i32,) = (99);`
-      const oneTupleMatch = codePart.match(ONE_TUPLE_RE);
+      const oneTupleMatch = maskedLine.match(ONE_TUPLE_RE);
       if (oneTupleMatch) {
         const badTuple = oneTupleMatch[1];
-        const valIdx = codePart.indexOf(badTuple, codePart.indexOf('='));
-        const fixedTuple = `${badTuple.slice(0, -1)},)`;
+        const valIdx = maskedLine.indexOf(badTuple, maskedLine.indexOf('='));
+        const rawTuple = codePart.slice(valIdx, valIdx + badTuple.length);
+        const fixedTuple = `${rawTuple.slice(0, -1)},)`;
         issues.push({
           line: lineNum,
           column: valIdx + 1,
-          endColumn: valIdx + 1 + badTuple.length,
+          endColumn: valIdx + 1 + rawTuple.length,
           severity: 'warning',
           code: 'E0308-hint',
           message: `A 1-element tuple (§10.1.6) requires a trailing comma inside the parentheses—for example, ${fixedTuple}.`,
@@ -342,14 +343,14 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
             label: `Use ${fixedTuple}`,
             line: lineNum,
             fromCol: valIdx + 1,
-            toCol: valIdx + 1 + badTuple.length,
+            toCol: valIdx + 1 + rawTuple.length,
             insert: fixedTuple,
           },
         });
       }
 
       // 6. Catch fixed-size array length mismatches (§10.1.7)
-      const arrRepeatMatch = codePart.match(ARR_REPEAT_RE);
+      const arrRepeatMatch = maskedLine.match(ARR_REPEAT_RE);
       if (arrRepeatMatch) {
         const expectedLen = Number.parseInt(arrRepeatMatch[1], 10);
         const actualLen = Number.parseInt(arrRepeatMatch[3], 10);
@@ -359,7 +360,7 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
           expectedLen !== actualLen
         ) {
           const expr = arrRepeatMatch[2];
-          const valIdx = codePart.indexOf(expr, codePart.indexOf('='));
+          const valIdx = maskedLine.indexOf(expr, maskedLine.indexOf('='));
           issues.push({
             line: lineNum,
             column: valIdx + 1,
@@ -370,12 +371,12 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
           });
         }
       } else {
-        const arrListMatch = codePart.match(ARR_LIST_RE);
+        const arrListMatch = maskedLine.match(ARR_LIST_RE);
         if (arrListMatch) {
           const expectedLen = Number.parseInt(arrListMatch[1], 10);
           const actualCount = countTopLevelElements(arrListMatch[2]);
           if (Number.isFinite(expectedLen) && expectedLen !== actualCount) {
-            const valIdx = codePart.indexOf('[', codePart.indexOf('='));
+            const valIdx = maskedLine.indexOf('[', maskedLine.indexOf('='));
             issues.push({
               line: lineNum,
               column: valIdx + 1,
@@ -389,14 +390,14 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
       }
 
       // 7a. Catch integer literal overflow on typed declarations (decimal, 0x hex, 0b binary, 0o octal)
-      const typedIntMatch = codePart.match(TYPED_INT_RE);
+      const typedIntMatch = maskedLine.match(TYPED_INT_RE);
       if (typedIntMatch) {
         const intType = typedIntMatch[1];
         const rawNum = typedIntMatch[2];
         const range = INT_RANGES[intType];
         const numVal = parseRustIntLiteral(rawNum);
         if (range && Number.isFinite(numVal) && (numVal < range.min || numVal > range.max)) {
-          const valIdx = codePart.indexOf(rawNum, codePart.indexOf(':'));
+          const valIdx = maskedLine.indexOf(rawNum, maskedLine.indexOf(':'));
           issues.push({
             line: lineNum,
             column: valIdx + 1,
@@ -414,6 +415,7 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
       MULTI_CHAR_RE.lastIndex = 0;
       let multiCharMatch: RegExpExecArray | null;
       while ((multiCharMatch = MULTI_CHAR_RE.exec(codePart)) !== null) {
+        if (maskedLine[multiCharMatch.index] !== "'") continue;
         const graphemes = Array.from(multiCharMatch[1]);
         if (graphemes.length > 1) {
           const startCol = multiCharMatch.index + 1;
@@ -433,6 +435,7 @@ export function runRustPreFlightLint(code: string): PreFlightIssue[] {
         UNICODE_ESCAPE_RE.lastIndex = 0;
         let uniMatch: RegExpExecArray | null;
         while ((uniMatch = UNICODE_ESCAPE_RE.exec(codePart)) !== null) {
+          if (maskedLine[uniMatch.index] !== "'") continue;
           const hexClean = uniMatch[1].replace(/_/g, '');
           const codePoint = Number.parseInt(hexClean, 16);
           const isSurrogate = codePoint >= 0xd800 && codePoint <= 0xdfff;

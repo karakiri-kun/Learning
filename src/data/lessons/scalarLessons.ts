@@ -167,7 +167,8 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       'Assume zero Rust knowledge. Gently explain fn main(), let vs let mut vs let shadowing (including across types), semicolons, println!("{:?}", ...), bool literals (true/false), unary !, and why Rust has no 0/1 truthiness. Save binary && / || short-circuiting for Lesson 8.',
     crossLessonKeywords: /\b(bool|boolean|true|false|mut|mutable|immutable|shadow|shadowing|println)\b/,
     topicCheck: {
-      match: (stripped) => /\b(?:bool|true|false)\b|!\s*[a-zA-Z_(]|&&|\|\|/.test(stripped),
+      match: (stripped) =>
+        /\b(?:bool|true|false)\b|(?<![a-zA-Z0-9_])!\s*[a-zA-Z_(]|&&|\|\|/.test(stripped),
       mismatchReason:
         'Lesson 1 bug drills must focus on bool values, unary !, let mut, or let shadowing with bool flags.',
     },

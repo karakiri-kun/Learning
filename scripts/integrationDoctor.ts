@@ -68,6 +68,9 @@ export const MODULAR_LINE_CEILINGS: ReadonlyArray<readonly [string, number]> = [
   ['src/components/planner/GoogleCalendarSyncCard.tsx', 300],
   ['src/components/mastery/SprintTab.tsx', 450],
   ['src/components/MasteryView.tsx', 410],
+  ['scripts/alphaEvolveCorpora.ts', 420],
+  ['scripts/alphaEvolveEngine.ts', 485],
+  ['scripts/alphaEvolveRunner.ts', 450],
 ];
 
 /**
@@ -101,6 +104,7 @@ export const LEGACY_LINE_CEILINGS: Readonly<Record<string, number>> = {
   'server/prompts/templates.ts': 515,
   'src/utils/mentor/mentorParser.ts': 515,
   'src/utils/drillHarness.ts': 515,
+  'scripts/integrationDoctor.ts': 545,
 };
 
 const NODE_BUILTIN_IMPORT_RE =
@@ -461,6 +465,7 @@ export function auditModularLineCeilings(repoRoot: string): string[] {
     ...collectSourceFiles(path.join(repoRoot, 'src')),
     ...collectSourceFiles(path.join(repoRoot, 'server')),
     ...collectSourceFiles(path.join(repoRoot, 'shared')),
+    ...collectSourceFiles(path.join(repoRoot, 'scripts')),
   ];
 
   for (const fullPath of allProductionFiles) {

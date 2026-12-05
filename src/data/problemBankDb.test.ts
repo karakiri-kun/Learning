@@ -488,17 +488,18 @@ test('Fix 2.3: shouldPruneExecCacheInSession triggers periodic IndexedDB pruning
   });
 });
 
-test('AlphaEvolve: rankPredictQuestions diversifies top-2 questions across distinct atomic KCs and shifts away from passed KCs', () => {
+test('AlphaEvolve: rankPredictQuestions diversifies top-3 questions across distinct atomic KCs and shifts away from passed KCs', () => {
   for (const lesson of DEFAULT_LESSONS) {
     const pool = filterPredictQuestions(MASTERY_PREDICT_BANK, { lessonIds: [lesson.id] });
     const ranked = rankPredictQuestions(pool, { lessonIds: [lesson.id], now: 1_000_000 });
-    assert.ok(ranked.length >= 2, `Lesson ${lesson.id} must have >= 2 Predict questions`);
+    assert.ok(ranked.length >= 3, `Lesson ${lesson.id} must have >= 3 Predict questions`);
     const kc0 = resolveQuestionMicroSkill(ranked[0]).id;
     const kc1 = resolveQuestionMicroSkill(ranked[1]).id;
-    assert.notEqual(
-      kc0,
-      kc1,
-      `Lesson ${lesson.id} top-2 ranked Predict questions must target 2 distinct atomic KCs`
+    const kc2 = resolveQuestionMicroSkill(ranked[2]).id;
+    assert.equal(
+      new Set([kc0, kc1, kc2]).size,
+      3,
+      `Lesson ${lesson.id} top-3 ranked Predict questions must span all 3 distinct atomic KCs`
     );
 
     const rankedAfterFirstPass = rankPredictQuestions(pool, {
@@ -506,13 +507,149 @@ test('AlphaEvolve: rankPredictQuestions diversifies top-2 questions across disti
       passedIds: [ranked[0].id],
       now: 1_000_000,
     });
+    const nextKc1 = resolveQuestionMicroSkill(rankedAfterFirstPass[0]).id;
     assert.notEqual(rankedAfterFirstPass[0].id, ranked[0].id);
-    assert.notEqual(
-      resolveQuestionMicroSkill(rankedAfterFirstPass[0]).id,
-      kc0,
-      `After passing ${ranked[0].id} (${kc0}), next top recommendation in Lesson ${lesson.id} must target an unproven KC`
-    );
+    assert.notEqual(nextKc1, kc0);
+
+    const rankedAfterSecondPass = rankPredictQuestions(pool, {
+      lessonIds: [lesson.id],
+      passedIds: [ranked[0].id, rankedAfterFirstPass[0].id],
+      now: 1_000_000,
+    });
+    const nextKc2 = resolveQuestionMicroSkill(rankedAfterSecondPass[0]).id;
+    assert.notEqual(nextKc2, kc0);
+    assert.notEqual(nextKc2, nextKc1);
   }
 });
+
+test('AlphaEvolve: camp-kc-selector strictly prioritizes exact microSkillId and same-lesson sibling KCs even under adversarial nuanceId', async () => {
+  const { pickFallbackCampChallenge } = await import('../utils/masteryEngine.ts');
+  const {
+    evaluateCandidateVerifierFitness,
+    evaluatePedagogicalSchedulerFitness,
+    evaluatePreFlightLinterFitness,
+  } = await import('../../scripts/alphaEvolveEngine.ts');
+  const {
+    evaluateParetoDominance,
+    patchEvolveBlockInSource,
+    resolveAlphaEvolveGeminiConfig,
+  } = await import('../../scripts/alphaEvolveRunner.ts');
+
+  // 1. Strict exact-KC match across all 57 curated Camp challenges when queried with adversarial Lesson 1 nuanceId
+  const allCamp = [
+    ...CURATED_VERDICT_BLITZ,
+    ...CURATED_EXACT_RECALL,
+    ...CURATED_SPOT_FAULT,
+    ...CURATED_EXPLAIN_WHY,
+  ];
+  for (const ch of allCamp) {
+    const picked = pickFallbackCampChallenge({
+      format: ch.format,
+      nuanceId: 'shadowing-vs-mut',
+      microSkillId: ch.microSkillId,
+      usedChallengeIds: [],
+    });
+    assert.equal(
+      picked.microSkillId,
+      ch.microSkillId,
+      `Expected exact microSkillId=${ch.microSkillId} for format=${ch.format}`
+    );
+  }
+
+  // 2. When a format pool only has a sibling KC or parent skill, it follows the strict hierarchy (never leaks to Lesson 1)
+  for (const kc of MICRO_SKILL_GRAPH) {
+    for (const format of ['verdict-blitz', 'exact-recall', 'spot-fault', 'explain-why'] as const) {
+      const picked = pickFallbackCampChallenge({
+        format,
+        nuanceId: 'shadowing-vs-mut',
+        microSkillId: kc.id,
+        usedChallengeIds: [],
+      });
+      assert.ok(
+        picked.microSkillId === kc.id ||
+          picked.lessons.includes(kc.lessonId) ||
+          picked.skillFocus === kc.parentSkill,
+        `Format ${format} for ${kc.id} leaked to wrong skill/lesson ${picked.skillFocus}`
+      );
+    }
+  }
+
+  // 3. Env config respects GEMINI_MODEL_REASONING and GEMINI_USER_AGENT ("none" omits header)
+  assert.deepEqual(resolveAlphaEvolveGeminiConfig({}), {
+    model: 'gemini-4-hydrogen',
+    userAgent: 'aistudio-build',
+  });
+  assert.deepEqual(
+    resolveAlphaEvolveGeminiConfig({
+      GEMINI_MODEL_REASONING: 'gemini-4-pro-preview',
+      GEMINI_USER_AGENT: 'none',
+    }),
+    {
+      model: 'gemini-4-pro-preview',
+      userAgent: null,
+    }
+  );
+
+  // 4. All 3 code fitness axes score 100/100 with Held-Out F1 = 1.000
+  const ax1 = evaluatePedagogicalSchedulerFitness();
+  const ax2 = evaluatePreFlightLinterFitness();
+  const ax3 = evaluateCandidateVerifierFitness();
+  assert.equal(ax1.score, 100);
+  assert.equal(ax2.score, 100);
+  assert.equal(ax2.heldOutF1, 1);
+  assert.equal(ax3.score, 100);
+  assert.equal(ax3.heldOutF1, 1);
+
+  // 5. patchEvolveBlockInSource surgically patches only inside EVOLVE-BLOCK markers and Pareto check rejects held-out F1 regression
+  const sampleSrc = [
+    'const before = 1;',
+    '// # EVOLVE-BLOCK-START: quirk-rustc-trigger',
+    'export function shouldVerifyQuirkWithRustc(q: string) { return false; }',
+    '// # EVOLVE-BLOCK-END: quirk-rustc-trigger',
+    'const after = 2;',
+  ].join('\n');
+  const patched = patchEvolveBlockInSource(
+    sampleSrc,
+    'quirk-rustc-trigger',
+    'export function shouldVerifyQuirkWithRustc(q: string) { return q.length > 10; }'
+  );
+  assert.equal(patched.ok, true);
+  if (patched.ok) {
+    assert.ok(patched.patchedSource.startsWith('const before = 1;\n'));
+    assert.ok(patched.patchedSource.endsWith('\nconst after = 2;'));
+  }
+
+  const baseReport = {
+    timestamp: 'now',
+    allBlocksPresent: true,
+    blocks: [
+      {
+        id: 'quirk-rustc-trigger' as const,
+        filePath: 'server/ai/rustCandidateVerifier.ts',
+        axis: 'candidate-verifier' as const,
+        objective: 'test',
+        found: true,
+        startLine: 1,
+        endLine: 10,
+        lineCount: 8,
+        code: '',
+      },
+    ],
+    axes: [{ ...ax3, score: 100, heldOutF1: 1.0 }],
+    compositeScore: 100,
+  };
+  const overfitCandidate = {
+    ...baseReport,
+    axes: [{ ...ax3, score: 100, heldOutF1: 0.667 }],
+  };
+  const pareto = evaluateParetoDominance({
+    blockId: 'quirk-rustc-trigger',
+    baseline: baseReport,
+    candidate: overfitCandidate,
+  });
+  assert.equal(pareto.dominates, false);
+  assert.match(pareto.reason, /Held-out F1/);
+});
+
 
 

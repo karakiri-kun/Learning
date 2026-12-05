@@ -38,8 +38,17 @@ export default defineConfig(() => {
         output: {
           // # EVOLVE-BLOCK-START: vite-chunk-topology
           manualChunks(id) {
+            if (id.includes('node_modules/@codemirror/view')) {
+              return 'codemirror-view';
+            }
+            if (
+              id.includes('node_modules/@codemirror/state') ||
+              id.includes('node_modules/@codemirror/commands')
+            ) {
+              return 'codemirror-core';
+            }
             if (id.includes('node_modules/@codemirror') || id.includes('node_modules/@lezer')) {
-              return 'codemirror';
+              return 'codemirror-lang';
             }
             if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
               return 'firebase-auth';
@@ -47,11 +56,13 @@ export default defineConfig(() => {
             if (id.includes('node_modules/lucide-react')) {
               return 'icons';
             }
+            if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
+              return 'motion-vendor';
+            }
             if (
               id.includes('node_modules/react-dom') ||
               id.includes('node_modules/react/') ||
-              id.includes('node_modules/motion') ||
-              id.includes('node_modules/framer-motion')
+              id.includes('node_modules/scheduler')
             ) {
               return 'react-vendor';
             }
@@ -87,6 +98,13 @@ export default defineConfig(() => {
               id.includes('/src/utils/migration/')
             ) {
               return 'mastery-engine';
+            }
+            if (
+              id.includes('/src/components/mastery/') ||
+              id.includes('/src/hooks/mastery/') ||
+              id.includes('/src/components/MasteryView')
+            ) {
+              return 'mastery-ui';
             }
             if (
               id.includes('/src/components/planner/') ||

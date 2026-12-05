@@ -95,6 +95,7 @@ async function main() {
   runStep('Unit & Integration Tests', 'npm', ['test']);
   runStep('TypeScript Lint', 'npm', ['run', 'lint']);
   runStep('Production Build', 'npm', ['run', 'build']);
+  runStep('AlphaEvolve Multi-Objective Fitness Check', 'npm', ['run', 'evolve', '--', '--check']);
 
   if (SKIP_E2E) {
     console.log('\n[verify] Skipping browser E2E (--skip-e2e).');

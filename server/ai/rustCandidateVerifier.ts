@@ -305,12 +305,12 @@ export function shouldVerifyQuirkWithRustc(question: string): boolean {
   const q = question.trim();
   if (q.length < 10) return false;
   return (
-    /\b(what happens (?:if|when)|what (?:does|will|would)\s+.+\s+(?:print|output|evaluate to|return|produce)|does\s+.+\s+(?:compile|work|overflow|panic|equal|saturate|truncate)|will\s+.+\s+(?:compile|work|overflow|panic|equal|saturate|truncate)|can (?:i|you|rust|a tuple|an array|a char)\s+(?:write|assign|add|mix|index|shadow|mutate|hold|store|contain|cast)|is\s+`[^`]+`\s+valid|why does\s+.+\s+(?:fail|error|panic|not compile|rejected|print|return)|what is the (?:size|byte size|bit pattern|output|value) of)\b/i.test(
+    /\b(what happens (?:if|when)|what (?:(?:value|result|type|error)\s+)?(?:does|will|would)\s+.+\s+(?:print|output|evaluate|return|produce|compile)|does\s+.+\s+(?:compile|work|overflow|panic|equal|saturate|truncate|evaluate|print|return|wrap)|will\s+.+\s+(?:compile|work|overflow|panic|equal|saturate|truncate|evaluate|print|return|wrap)|can (?:i|you|rust|a tuple|an array|a char)\s+(?:write|assign|add|mix|index|shadow|mutate|hold|store|contain|cast)|is\s+(?:`[^`]+`|'[^']+')\s+(?:a\s+)?valid|why (?:does|is)\s+.+\s+(?:fail|error|panic|not compile|rejected|invalid|print|return)|what is the (?:size|byte size|bit pattern|output|value) of)\b/i.test(
       q
     ) ||
     /\b(?:to_bits|from_bits|is_nan|is_infinite|is_sign_negative|size_of_val)\s*\(/i.test(q) ||
     /\bas\s+(?:u8|i8|u16|i16|u32|i32|u64|i64|usize|isize|f32|f64|char|bool)\b/.test(q) ||
-    /'[^'\n]{0,6}'.*(?:work|valid|compile|error)/i.test(q)
+    /'[^'\n]{0,8}'.*(?:work|valid|compile|error|rejected)/i.test(q)
   );
 }
 // # EVOLVE-BLOCK-END: quirk-rustc-trigger
