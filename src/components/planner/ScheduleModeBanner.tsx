@@ -145,42 +145,36 @@ export function ScheduleModeBanner({
   return (
     <section
       data-testid="active-schedule-mode-banner"
-      className="p-3 rounded-md bg-[#161920] border border-[#2A2F3D] flex items-center justify-between gap-3 flex-wrap"
+      className="px-3.5 py-2.5 rounded-md bg-[#161920] border border-[#262B36] flex items-center justify-between gap-3 flex-wrap"
     >
-      <div className="space-y-0.5 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-[#9CA3AF]">
-            Active Plan Mode:
-          </span>
-          <span className="px-2 py-0.5 text-xs font-semibold rounded bg-[#232733] text-white border border-[#343A4A]">
-            {isFastTrackAutopilot ? '⚡ Fast-Track Autopilot Preset' : 'Custom Study Schedule'}
-          </span>
+      <div className="min-w-0 space-y-0.5">
+        <div className="text-xs font-semibold text-[#F3F4F6] flex items-center gap-1.5">
+          {isFastTrackAutopilot && <Zap className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />}
+          <span>{isFastTrackAutopilot ? 'Fast-Track Plan' : 'Custom Study Plan'}</span>
         </div>
-        <p className="text-xs text-[#B4BAC6]">
-          {config.dailyMinutes}m/day · {config.studyDays.length} days/week ·{' '}
-          {config.focusBlockMinutes}m sprints · {enforcementLabel}
+        <p className="text-[11.5px] text-[#9BA3B0]">
+          {config.dailyMinutes}m/day · {config.studyDays.length}d/wk ·{' '}
+          {config.focusBlockMinutes}m sprints · {config.enforcementMode === 'strict' ? 'Strict Lock-In' : enforcementLabel}
         </p>
       </div>
 
-      <div className="flex items-center gap-2 flex-wrap shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           onClick={onOpenSetup}
-          className="px-2.5 py-1 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313F] border border-[#343A48] rounded-[4px] whitespace-nowrap"
+          className="px-2.5 py-1 text-xs font-medium text-[#D1D5DB] hover:text-white bg-[#1F232C] hover:bg-[#282D39] border border-[#2E3442] rounded-[4px] whitespace-nowrap"
         >
-          Edit Days &amp; Rules
+          Edit
         </button>
         <button
           type="button"
           data-testid="autopilot-max-pace-btn"
           onClick={onApplyMaxVelocityAutopilot}
           title="Reset schedule to the 1-click Fast-Track Autopilot preset (120m/day, 7 days/week, Strict Lock-In)"
-          className="px-2.5 py-1 text-xs font-medium text-[#F38C63] hover:text-white bg-[#261E1C] hover:bg-[#332420] border border-[#E05A2B]/40 rounded-[4px] flex items-center gap-1 whitespace-nowrap"
+          className="px-2.5 py-1 text-xs font-medium text-[#F38C63] hover:text-white bg-[#241D1B] hover:bg-[#302320] border border-[#E05A2B]/35 rounded-[4px] flex items-center gap-1 whitespace-nowrap"
         >
           <Zap className="w-3 h-3" aria-hidden="true" />
-          <span>
-            {isFastTrackAutopilot ? 'Re-Pack Autopilot' : 'Switch to Fast-Track Autopilot'}
-          </span>
+          <span>{isFastTrackAutopilot ? 'Re-Pack' : 'Fast-Track'}</span>
         </button>
       </div>
     </section>

@@ -110,13 +110,13 @@ export function TodayBlockList({
                         {isDone && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-emerald-400 font-semibold">Verified ✓</span>
+                            <span className="text-emerald-400 font-medium">Verified</span>
                           </>
                         )}
                         {isNextUp && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-[#F38C63] font-semibold">Up Next (Synced with Guide)</span>
+                            <span className="text-[#F38C63] font-medium">Up next</span>
                           </>
                         )}
                       </div>
@@ -127,7 +127,7 @@ export function TodayBlockList({
                       >
                         {block.title}
                       </div>
-                      <div className="text-xs text-[#9CA3AF] mt-0.5">{block.subtitle}</div>
+                      <div className="text-xs text-[#9CA3AF] mt-0.5 line-clamp-1">{block.subtitle}</div>
                     </div>
                   </div>
 
@@ -143,7 +143,7 @@ export function TodayBlockList({
                       }`}
                     >
                       <Play className="w-3 h-3 fill-current" aria-hidden="true" />
-                      <span>{isActive ? 'In Focus' : isNextUp ? 'Continue Block' : 'Launch & Focus'}</span>
+                      <span>{isActive ? 'Active' : isNextUp ? 'Start' : 'Focus'}</span>
                     </button>
                   )}
                 </div>

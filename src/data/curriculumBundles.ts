@@ -23,6 +23,14 @@ import { COMPOUND_PREDICT_QUESTIONS } from './mastery/compoundQuestions.ts';
 import { OPERATOR_PREDICT_QUESTIONS } from './mastery/operatorQuestions.ts';
 import { IEEE754_PREDICT_QUESTIONS } from './mastery/ieee754Questions.ts';
 import {
+  COMPOUND_EXPANSION_PREDICT,
+  SCALAR_EXPANSION_PREDICT,
+} from './mastery/expandedPredictScalarCompound.ts';
+import {
+  IEEE754_EXPANSION_PREDICT,
+  OPERATOR_EXPANSION_PREDICT,
+} from './mastery/expandedPredictOpsIeee.ts';
+import {
   COMPOUND_CURATED_DRILLS,
   SCALAR_CURATED_DRILLS,
   type CampCuratedCodingDrill,
@@ -48,7 +56,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     label: 'Rust Core Scalars (bool, numbers, char)',
     lessons: SCALAR_LESSONS,
     verifiers: SCALAR_TASK_VERIFIERS,
-    predictQuestions: SCALAR_PREDICT_QUESTIONS,
+    predictQuestions: [...SCALAR_PREDICT_QUESTIONS, ...SCALAR_EXPANSION_PREDICT],
     curatedDrills: SCALAR_CURATED_DRILLS,
   },
   {
@@ -56,7 +64,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     label: 'Rust Core Compounds (tuples, arrays)',
     lessons: COMPOUND_LESSONS,
     verifiers: COMPOUND_TASK_VERIFIERS,
-    predictQuestions: COMPOUND_PREDICT_QUESTIONS,
+    predictQuestions: [...COMPOUND_PREDICT_QUESTIONS, ...COMPOUND_EXPANSION_PREDICT],
     curatedDrills: COMPOUND_CURATED_DRILLS,
   },
   {
@@ -64,7 +72,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     label: 'Expressions & Operators (as casts, comparisons, logical ops)',
     lessons: OPERATOR_LESSONS,
     verifiers: OPERATOR_TASK_VERIFIERS,
-    predictQuestions: OPERATOR_PREDICT_QUESTIONS,
+    predictQuestions: [...OPERATOR_PREDICT_QUESTIONS, ...OPERATOR_EXPANSION_PREDICT],
     curatedDrills: OPERATOR_CURATED_DRILLS,
   },
   {
@@ -72,7 +80,7 @@ export const CURRICULUM_BUNDLES: readonly CurriculumBundle[] = [
     label: 'Bit Representation & IEEE Std 754-2019 Clause 3',
     lessons: [...IEEE754_PRELIM_LESSONS, ...IEEE754_LESSONS],
     verifiers: IEEE754_TASK_VERIFIERS,
-    predictQuestions: IEEE754_PREDICT_QUESTIONS,
+    predictQuestions: [...IEEE754_PREDICT_QUESTIONS, ...IEEE754_EXPANSION_PREDICT],
     curatedDrills: [...BITWISE_PRELIM_CURATED_DRILLS, ...IEEE754_CURATED_DRILLS],
   },
 ];

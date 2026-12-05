@@ -12,6 +12,7 @@ import type { useMasteryMentor } from '../hooks/useMasteryMentor';
 import type { usePostRunVerifier } from '../hooks/usePostRunVerifier';
 import type { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import type { useStudyPlanner } from '../hooks/useStudyPlanner';
+import type { useCloudSync } from '../hooks/useCloudSync';
 import type { RustcDiagnostic, RustRuntimeInfo } from '../types/workbench';
 import type { useWorkbenchLayout } from './useWorkbenchLayout';
 import type { useWorkbenchHandlers } from './useWorkbenchHandlers';
@@ -32,6 +33,7 @@ export interface WorkbenchUiSliceState {
 
 export interface WorkbenchRootState {
   progress: ReturnType<typeof useWorkbenchProgress>;
+  cloud: ReturnType<typeof useCloudSync>;
   layout: ReturnType<typeof useWorkbenchLayout>;
   nav: ReturnType<typeof useWorkbenchNavigation>;
   verifier: ReturnType<typeof usePostRunVerifier>;
@@ -405,6 +407,14 @@ const selectPlannerOverlayState = (s: WorkbenchRootState) => ({
   onConfirmBreakLockIn: s.actions.handleConfirmBreakLockIn,
 });
 
+const selectCloudAccountState = (s: WorkbenchRootState) => ({
+  user: s.cloud.user,
+  isBusy: s.cloud.isBusy,
+  authError: s.cloud.authError,
+  signIn: s.cloud.signIn,
+  signOut: s.cloud.signOut,
+});
+
 export type ShellStateValue = ReturnType<typeof selectShellState>;
 export type LessonPaneStateValue = ReturnType<typeof selectLessonPaneState>;
 export type MasteryPaneStateValue = ReturnType<typeof selectMasteryPaneState>;
@@ -452,6 +462,7 @@ export const usePlannerState = createRequiredSliceHook('usePlannerState', select
 export const useGoogleCalendarSlice = createRequiredSliceHook('useGoogleCalendarSlice', selectGoogleCalendarState);
 export const usePlannerTopBarState = createRequiredSliceHook('usePlannerTopBarState', selectPlannerTopBarState);
 export const usePlannerOverlayState = createRequiredSliceHook('usePlannerOverlayState', selectPlannerOverlayState);
+export const useCloudAccountState = createRequiredSliceHook('useCloudAccountState', selectCloudAccountState);
 
 export const useTutorStream = createOptionalSliceHook(selectTutorStream, DEFAULT_TUTOR_STREAM);
 export const useQuirkStream = createOptionalSliceHook(selectQuirkStream, DEFAULT_QUIRK_STREAM);

@@ -14,6 +14,7 @@ import { useEditorSessionController } from '../hooks/useEditorSessionController'
 import { useStudyPlanner } from '../hooks/useStudyPlanner';
 import { useMasteryMentor } from '../hooks/useMasteryMentor';
 import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
+import { useCloudSync } from '../hooks/useCloudSync';
 import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import type { RustRuntimeInfo } from '../types/workbench';
 import { useWorkbenchLayout } from './useWorkbenchLayout';
@@ -62,6 +63,39 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     staleTaskIds,
     masteryStats,
     gateSnapshot: progress.gateSnapshot,
+  });
+
+  const handleApplyMergedCloudState = useCallback(
+    (merged: Parameters<typeof progress.applyMergedCloudState>[0] & { plannerState?: Partial<typeof planner.state> }) => {
+      progress.applyMergedCloudState(merged);
+      if (merged.plannerState && merged.plannerState.isConfigured) {
+        planner.restorePlannerFromBackup({
+          schema: 'rust-workbench-progress.v2',
+          exportedAt: new Date().toISOString(),
+          activeLessonId: merged.activeLessonId,
+          completedLessons: merged.completedLessons,
+          completedTaskIds: merged.completedTaskIds,
+          staleTaskIds: merged.staleTaskIds,
+          codeByLesson: {},
+          quirkHistoryByLesson: {},
+          masteryStats: merged.masteryStats,
+          plannerState: merged.plannerState as typeof planner.state,
+        });
+      }
+    },
+    [progress.applyMergedCloudState, planner.restorePlannerFromBackup]
+  );
+
+  const cloud = useCloudSync({
+    activeLessonId: progress.activeLessonId,
+    completedLessons,
+    completedTaskIds,
+    staleTaskIds,
+    masteryStats,
+    campFrontier: progress.campFrontier,
+    plannerState: planner.state,
+    aiPredictQuestions: progress.aiPredictQuestions,
+    onApplyMergedCloudState: handleApplyMergedCloudState,
   });
 
   const layout = useWorkbenchLayout({
@@ -118,6 +152,44 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       isRulesModalOpen,
       onFocusMobileOutput: focusMobileOutput,
     });
+
+  const lastLoggedRunSeqRef = useRef<number>(0);
+  useEffect(() => {
+    if (!cloud.user || runner.runSeq <= lastLoggedRunSeqRef.current) return;
+    if (!verifier.taskVerification || !activeTaskMeta.id) return;
+    lastLoggedRunSeqRef.current = runner.runSeq;
+    const passed = verifier.taskVerification.status === 'pass';
+    const taskIdx = Math.max(
+      0,
+      activeLesson.miniTasks.findIndex((t) => t.id === activeTaskMeta.id)
+    );
+    cloud.recordCloudAttempt({
+      problemId: activeTaskMeta.id,
+      microSkillId: `kc-l${activeLesson.id}-${Math.min(3, taskIdx + 1)}`,
+      modality: 'guided-task',
+      lessonId: activeLesson.id,
+      passed,
+      durationMs: runner.executeResult?.durationMs ?? 0,
+      errorCode: diagnostics[0]?.code ?? undefined,
+    });
+    if (passed && latestCodeRef.current.trim().length > 0) {
+      cloud.saveCloudCodeDraft({
+        draftKey: `task-${activeTaskMeta.id}`,
+        lessonId: activeLesson.id,
+        taskId: activeTaskMeta.id,
+        code: latestCodeRef.current,
+        passed: true,
+      });
+    }
+  }, [
+    cloud,
+    runner.runSeq,
+    runner.executeResult,
+    verifier.taskVerification,
+    activeTaskMeta.id,
+    activeLesson,
+    diagnostics,
+  ]);
 
   const handleClearTutorAndQuirkErrors = useCallback(() => {
     coach.setTutorError(null);
@@ -270,6 +342,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const rootState = useMemo<WorkbenchRootState>(
     () => ({
       progress,
+      cloud,
       layout,
       nav,
       verifier,
@@ -284,6 +357,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     }),
     [
       actions,
+      cloud,
       coach,
       derived,
       handlers,

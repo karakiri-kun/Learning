@@ -28,6 +28,7 @@ export const MasteryView = memo(function MasteryView() {
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
   const [reviewMissedToken, setReviewMissedToken] = useState<number>(0);
   const [showSkillBreakdown, setShowSkillBreakdown] = useState<boolean>(false);
+  const [showLessonSubSkills, setShowLessonSubSkills] = useState<boolean>(false);
 
   const lastNavSeqRef = useRef<number>(0);
   useEffect(() => {
@@ -130,46 +131,45 @@ export const MasteryView = memo(function MasteryView() {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight leading-snug">
-              Lesson {activeLesson.id} Mastery &amp; Practice Lab
-            </h1>
-            <p className="text-xs text-[#9BA3B0]">
-              Pass 2 Predict checks and 1 Coding Drill for Lesson {activeLesson.id} to unlock Lesson{' '}
-              {activeLesson.id + 1} ({PROBLEM_BANK_RECORDS.length} compiler-verified problems).
-            </p>
-          </div>
+      <div className="space-y-3">
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+          <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight leading-snug">
+            Lesson {activeLesson.id} Mastery
+          </h1>
+          <span className="text-[11px] font-mono text-[#8B92A0] tabular-nums">
+            {PROBLEM_BANK_RECORDS.length} verified problems
+          </span>
         </div>
 
-        {/* Connected Lesson Gate Prescription Banner */}
+        {/* Streamlined Lesson Gate Card */}
         <div
           data-testid="mastery-guide-prescription"
-          className="p-3 rounded-md bg-[#161922] border border-[#2C313E] space-y-2.5"
+          className="p-3 rounded-md bg-[#161922] border border-[#2A2F3C] space-y-2.5"
         >
-          <div className="space-y-2">
-            <div className="space-y-1">
-              <div className="text-xs font-mono font-semibold text-[#F38C63] flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  Lesson {activeLesson.id} Gate · {activeSkillMeta.label} ({activeSkillPct}% / 80% goal)
-                </span>
-              </div>
-              <div className="text-xs text-[#CBD1DC] flex items-center gap-2 flex-wrap font-mono">
-                <span className={stepsDoneCount >= stepsReqCount ? 'text-emerald-400' : 'text-[#9CA3AF]'}>
-                  1. Steps: {stepsDoneCount}/{stepsReqCount}
-                </span>
-                <span aria-hidden="true" className="text-[#4B5263]">·</span>
-                <span className={predictDoneCount >= predictReqCount ? 'text-emerald-400' : 'text-[#F3F4F6]'}>
-                  2. Predict: {predictDoneCount}/{predictReqCount}
-                </span>
-                <span aria-hidden="true" className="text-[#4B5263]">·</span>
-                <span className={drillDoneCount >= drillReqCount ? 'text-emerald-400' : 'text-[#F3F4F6]'}>
-                  3. Coding Drill: {drillDoneCount}/{drillReqCount}
-                </span>
-              </div>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="text-xs font-semibold text-[#F3F4F6] flex items-center gap-1.5 min-w-0">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
+              <span className="truncate">{activeSkillMeta.label}</span>
+              <span className="text-[#8B92A0] font-mono font-normal tabular-nums shrink-0">
+                · {activeSkillPct}%
+              </span>
             </div>
+            <div className="text-[11px] font-mono tabular-nums text-[#9BA3B0] flex items-center gap-1.5">
+              <span className={stepsDoneCount >= stepsReqCount ? 'text-emerald-400' : ''}>
+                Steps {stepsDoneCount}/{stepsReqCount}
+              </span>
+              <span aria-hidden="true" className="text-[#4B5263]">·</span>
+              <span className={predictDoneCount >= predictReqCount ? 'text-emerald-400' : 'text-[#ECEEF2]'}>
+                Predict {predictDoneCount}/{predictReqCount}
+              </span>
+              <span aria-hidden="true" className="text-[#4B5263]">·</span>
+              <span className={drillDoneCount >= drillReqCount ? 'text-emerald-400' : 'text-[#ECEEF2]'}>
+                Drill {drillDoneCount}/{drillReqCount}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
@@ -181,7 +181,7 @@ export const MasteryView = memo(function MasteryView() {
                     : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
                 }`}
               >
-                Train {activeSkillMeta.shortLabel} Predict
+                Start Predict
               </button>
               <button
                 type="button"
@@ -193,36 +193,51 @@ export const MasteryView = memo(function MasteryView() {
                     : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
                 }`}
               >
-                Launch {activeSkillMeta.shortLabel} Drill
+                Start Drill
               </button>
             </div>
+
+            <button
+              type="button"
+              aria-expanded={showLessonSubSkills}
+              onClick={() => setShowLessonSubSkills((v) => !v)}
+              className="text-[11px] text-[#9BA3B0] hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+            >
+              {showLessonSubSkills ? (
+                <ChevronDown className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              )}
+              <span>Sub-skills ({lessonKcs.length})</span>
+            </button>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-[#232732]">
-            <span className="text-[10.5px] text-[#8B92A0] mr-0.5">Lesson {activeLesson.id} sub-skills:</span>
-            {lessonKcs.map((kc) => {
-              const verified = activeGate?.verifiedMicroSkillIds?.includes(kc.id);
-              return (
-                <button
-                  key={kc.id}
-                  type="button"
-                  data-testid={`mastery-kc-chip-${kc.id}`}
-                  onClick={() => handleProveSkillInDrill(kc.parentSkill, kc.id)}
-                  className={`px-2 py-0.5 text-[10.5px] font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
-                    verified
-                      ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
-                      : 'bg-[#1D2028] hover:bg-[#282D3A] text-[#CBD1DC] hover:text-white border-[#2C313E]'
-                  }`}
-                >
-                  {verified && <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" aria-hidden="true" />}
-                  <span className="text-[#F38C63]">{kc.code}</span> · {kc.shortLabel}
-                </button>
-              );
-            })}
-          </div>
+          {showLessonSubSkills && (
+            <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[#232732]">
+              {lessonKcs.map((kc) => {
+                const verified = activeGate?.verifiedMicroSkillIds?.includes(kc.id);
+                return (
+                  <button
+                    key={kc.id}
+                    type="button"
+                    data-testid={`mastery-kc-chip-${kc.id}`}
+                    onClick={() => handleProveSkillInDrill(kc.parentSkill, kc.id)}
+                    className={`px-2 py-0.5 text-[10.5px] font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
+                      verified
+                        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
+                        : 'bg-[#1D2028] hover:bg-[#282D3A] text-[#CBD1DC] hover:text-white border-[#2C313E]'
+                    }`}
+                  >
+                    {verified && <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" aria-hidden="true" />}
+                    <span className="text-[#F38C63]">{kc.code}</span> · {kc.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Always-Visible 4-Mode Switcher (Predict | Coding Drill | Training Camp | Timed Sprint) */}
+        {/* Crisp 4-Mode Switcher */}
         <div
           role="tablist"
           aria-label="Mastery modes"
@@ -231,10 +246,10 @@ export const MasteryView = memo(function MasteryView() {
         >
           {(
             [
-              { id: 'predict', Icon: Crosshair, label: `Predict rustc (${predictDoneCount}/${predictReqCount})` },
-              { id: 'focused', Icon: Code2, label: `AI Drill Lab (${drillDoneCount}/${drillReqCount})` },
+              { id: 'predict', Icon: Crosshair, label: `Predict (${predictDoneCount}/${predictReqCount})` },
+              { id: 'focused', Icon: Code2, label: `Drills (${drillDoneCount}/${drillReqCount})` },
               { id: 'camp', Icon: Flame, label: 'Training Camp' },
-              { id: 'sprint', Icon: Timer, label: 'Timed Sprint' },
+              { id: 'sprint', Icon: Timer, label: 'Sprint' },
             ] as const
           ).map(({ id, Icon, label }) => (
             <button

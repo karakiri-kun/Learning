@@ -87,7 +87,7 @@ async function main() {
   const bankStatsPayload = await bankStatsRes.json();
   assert.equal(bankStatsPayload.ok, true);
   assert.equal(bankStatsPayload.stats?.totalMicroSkills, 42, 'Expected 42 atomic micro-skills');
-  assert.equal(bankStatsPayload.stats?.totalProblems, 190, 'Expected 190 indexed problem bank records');
+  assert.equal(bankStatsPayload.stats?.totalProblems, 260, 'Expected 260 indexed problem bank records');
   assert.equal(bankStatsPayload.stats?.byModality?.['coding-drill'], 60, 'Expected 60 curated coding drills');
 
   const bankQueryRes = await fetch(`${BASE_URL}/api/problem-bank?lessonId=1&microSkillId=kc-l1-2`);

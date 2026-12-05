@@ -50,6 +50,12 @@ export default defineConfig(() => {
             if (id.includes('node_modules/@codemirror') || id.includes('node_modules/@lezer')) {
               return 'codemirror-lang';
             }
+            if (
+              id.includes('node_modules/@firebase/firestore') ||
+              id.includes('node_modules/firebase/firestore')
+            ) {
+              return 'firebase-firestore';
+            }
             if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
               return 'firebase-auth';
             }
@@ -69,6 +75,7 @@ export default defineConfig(() => {
             // Keep lazy-quarantined modules in their own natural dynamic-import chunks
             if (
               id.includes('/src/utils/googleCalendarClient') ||
+              id.includes('/src/utils/cloudSyncClient') ||
               id.includes('/src/components/CurriculumRulesModal')
             ) {
               return undefined;

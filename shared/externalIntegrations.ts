@@ -70,11 +70,12 @@ export function getExternalIntegrationSpecs(options?: {
     },
     {
       id: 'firebase-google-auth',
-      description: 'On-demand Firebase Authentication popup sign-in for Google Workspace',
+      description: 'On-demand Firebase Authentication & Firestore cloud persistence',
       scriptSrc: ['https://apis.google.com'],
       connectSrc: [
         'https://identitytoolkit.googleapis.com',
         'https://securetoken.googleapis.com',
+        'https://firestore.googleapis.com',
       ],
       frameSrc: [firebaseFrameOrigin, 'https://accounts.google.com'],
       imgSrc: ['https://lh3.googleusercontent.com'],
@@ -118,10 +119,13 @@ export const LAZY_QUARANTINED_MODULES: readonly LazyQuarantinedModuleRule[] = [
     id: 'firebase-sdk',
     forbiddenStaticImportPattern:
       /^\s*import\s+(?!type\b)[\s\S]*?from\s+['"]firebase\/[^'"]+['"]/gm,
-    allowedImporterFiles: ['src/utils/googleCalendarClient.ts'],
+    allowedImporterFiles: [
+      'src/utils/googleCalendarClient.ts',
+      'src/utils/cloudSyncClient.ts',
+    ],
     expectedLazyChunkPrefix: 'firebase-auth-',
     remediationHint:
-      'Keep `firebase/*` imports inside `src/utils/googleCalendarClient.ts` (or a dedicated lazy client) and load it via `createLazyModuleLoader(() => import(...))` in `src/utils/lazyClientModule.ts`.',
+      'Keep `firebase/*` imports inside `src/utils/googleCalendarClient.ts` or `src/utils/cloudSyncClient.ts` and load them via `createLazyModuleLoader(() => import(...))` in `src/utils/lazyClientModule.ts`.',
   },
   {
     id: 'google-calendar-client',

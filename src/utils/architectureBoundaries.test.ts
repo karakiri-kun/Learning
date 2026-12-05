@@ -738,6 +738,139 @@ test('Study Planner state round-trips through Progress Backup v2, sanitizes untr
   );
 });
 
+test('cloudSyncMerge sanitizes IDs, strips undefineds, and merges local + cloud progress monotonically', async () => {
+  const {
+    CLOUD_SCHEMA_VERSION,
+    mergeCloudAndLocalWorkbenchState,
+    mergeCloudCustomPredictQuestions,
+    sanitizeCloudId,
+    stripUndefinedDeep,
+  } = await import('./cloudSyncMerge.ts');
+  const { DEFAULT_MASTERY_STATS } = await import('./masteryEngine.ts');
+
+  assert.equal(sanitizeCloudId('ai/pred: KC 1.2!'), 'ai-pred-KC-1-2');
+  assert.equal(sanitizeCloudId('   ', 'fallback-id'), 'fallback-id');
+
+  const stripped = stripUndefinedDeep({ a: 1, b: undefined, nested: { ok: true, skip: undefined } });
+  assert.deepEqual(stripped, { a: 1, nested: { ok: true } });
+
+  const merged = mergeCloudAndLocalWorkbenchState({
+    local: {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      activeLessonId: 2,
+      completedLessons: [1],
+      completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3', 'l2-t1'],
+      staleTaskIds: ['l2-t2'],
+      masteryStats: {
+        ...DEFAULT_MASTERY_STATS,
+        totalAnswered: 5,
+        totalCorrect: 4,
+        seenQuestionIds: ['q1'],
+        passedQuestionIds: ['q1'],
+        solvedDrillIds: ['d1'],
+      },
+    },
+    cloud: {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      activeLessonId: 3,
+      completedLessons: [1, 2],
+      completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3', 'l2-t1', 'l2-t2', 'l2-t3'],
+      staleTaskIds: [],
+      masteryStats: {
+        ...DEFAULT_MASTERY_STATS,
+        totalAnswered: 9,
+        totalCorrect: 8,
+        seenQuestionIds: ['q2'],
+        passedQuestionIds: ['q2'],
+        solvedDrillIds: ['d2'],
+      },
+    },
+  });
+
+  assert.equal(merged.activeLessonId, 3);
+  assert.deepEqual(merged.completedLessons, [1, 2]);
+  assert.ok(merged.completedTaskIds.includes('l2-t2'));
+  assert.equal(merged.staleTaskIds.includes('l2-t2'), false);
+  assert.equal(merged.masteryStats.totalAnswered, 9);
+  assert.deepEqual((merged.masteryStats.solvedDrillIds ?? []).sort(), ['d1', 'd2']);
+  assert.deepEqual((merged.masteryStats.passedQuestionIds ?? []).sort(), ['q1', 'q2']);
+
+  const mergedQuestions = mergeCloudCustomPredictQuestions(
+    [
+      {
+        id: 'ai-local-1',
+        title: 'Local AI Question',
+        lessons: [1],
+        skillFocus: 'mutability-shadowing',
+        microSkillId: 'kc-l1-1',
+        difficulty: 'standard',
+        specRefs: ['§10.1.1'],
+        code: 'fn main() { println!("1"); }',
+        prompt: 'What happens?',
+        choices: [
+          { id: 'a', label: 'Prints 1', category: 'compiles' },
+          { id: 'b', label: 'Compile error', category: 'compile-error' },
+        ],
+        correctChoiceId: 'a',
+        expectedOutcome: 'compiles',
+        explanation: 'Prints 1.',
+        propertyTakeaway: 'Basic println.',
+      },
+    ],
+    [
+      {
+        problemId: 'ai-cloud-1',
+        modality: 'predict-rustc',
+        lessonId: 2,
+        microSkillId: 'kc-l2-1',
+        title: 'Cloud AI Question',
+        difficulty: 'edge-case',
+        payload: {
+          id: 'ai-cloud-1',
+          title: 'Cloud AI Question',
+          lessons: [2],
+          skillFocus: 'numeric-overflow-casts',
+          microSkillId: 'kc-l2-1',
+          difficulty: 'edge-case',
+          specRefs: ['§10.1.2'],
+          code: 'fn main() { println!("2"); }',
+          prompt: 'What happens?',
+          choices: [
+            { id: 'a', label: 'Prints 2', category: 'compiles' },
+            { id: 'b', label: 'Compile error', category: 'compile-error' },
+          ],
+          correctChoiceId: 'a',
+          expectedOutcome: 'compiles',
+          explanation: 'Prints 2.',
+          propertyTakeaway: 'Basic println.',
+        },
+      },
+    ]
+  );
+  assert.equal(mergedQuestions.length, 2);
+});
+
+test('guideCalmCopy strips internal KC jargon and keeps primary action labels concise', async () => {
+  const { stripGuideHeadlineJargon, shortenGuideActionLabel } = await import('./guideCalmCopy.ts');
+
+  const cleaned = stripGuideHeadlineJargon(
+    'Lesson 1 Mastery Gate: pass 1 Mut & Shadow Predict check on In-Place let mut Reassignment (KC 1.2, 77% mastery, 1/2 sub-skills).'
+  );
+  assert.equal(cleaned.includes('KC 1.2'), false);
+  assert.equal(cleaned.includes('77% mastery'), false);
+  assert.equal(cleaned.includes('Lesson 1 Mastery Gate:'), false);
+  assert.match(cleaned, /^Pass 1 Mut & Shadow Predict check on In-Place let mut Reassignment$/);
+
+  assert.equal(
+    shortenGuideActionLabel({ kind: 'open-predict', label: 'Predict KC 1.2 (1/2 sub-skills)', lessonId: 1 }, 1),
+    'Start Predict'
+  );
+  assert.equal(
+    shortenGuideActionLabel({ kind: 'open-drill', label: 'Launch Mutability Coding Drill', lessonId: 1 }, 1),
+    'Start Drill'
+  );
+});
+
 
 
 

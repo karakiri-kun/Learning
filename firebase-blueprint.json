@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private learner account profile linked to Firebase Authentication UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "WorkbenchCloudState": {
+      "title": "WorkbenchCloudState",
+      "description": "Synchronized learner progression, mastery evidence, camp frontier, and study plan state.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schemaVersion": {
+          "type": "integer"
+        },
+        "activeLessonId": {
+          "type": "integer"
+        },
+        "completedLessons": {
+          "type": "array",
+          "description": "Bounded list of verified completed lesson IDs (max 32)."
+        },
+        "completedTaskIds": {
+          "type": "array",
+          "description": "Bounded list of verified completed mini-task IDs (max 120)."
+        },
+        "staleTaskIds": {
+          "type": "array",
+          "description": "Bounded list of stale task IDs requiring re-verification (max 120)."
+        },
+        "masteryStats": {
+          "type": "object",
+          "description": "Structured mastery metrics, KC evidence, and spaced-repetition state."
+        },
+        "campFrontier": {
+          "type": "object",
+          "description": "Training Camp frontier progression state."
+        },
+        "plannerState": {
+          "type": "object",
+          "description": "Optional study plan configuration and scheduled blocks."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "schemaVersion",
+        "activeLessonId",
+        "completedLessons",
+        "completedTaskIds",
+        "staleTaskIds",
+        "masteryStats",
+        "updatedAt"
+      ]
+    },
+    "CodeDraft": {
+      "title": "CodeDraft",
+      "description": "Per-lesson or per-task Rust source code snapshot owned by the learner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "draftKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lessonId": {
+          "type": "integer"
+        },
+        "taskId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 24000
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "draftKey", "lessonId", "code", "passed", "updatedAt"]
+    },
+    "ProblemAttempt": {
+      "title": "ProblemAttempt",
+      "description": "Immutable log entry recording a learner's verified attempt on a problem bank item.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "problemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "microSkillId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "modality": {
+          "type": "string",
+          "enum": ["guided-task", "predict-rustc", "coding-drill", "camp-diagnostic"],
+          "maxLength": 32
+        },
+        "lessonId": {
+          "type": "integer"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "durationMs": {
+          "type": "integer"
+        },
+        "errorCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "problemId",
+        "microSkillId",
+        "modality",
+        "lessonId",
+        "passed",
+        "durationMs",
+        "createdAt"
+      ]
+    },
+    "VerifiedCustomProblem": {
+      "title": "VerifiedCustomProblem",
+      "description": "Compiler-verified AI-generated Predict question or Coding Drill persisted to expand the learner's personal problem bank.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "problemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "modality": {
+          "type": "string",
+          "enum": ["predict-rustc", "coding-drill"],
+          "maxLength": 32
+        },
+        "lessonId": {
+          "type": "integer"
+        },
+        "microSkillId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["foundation", "edge-case", "synthesis"],
+          "maxLength": 32
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured verified problem definition (code, choices/requirements, canonical explanation)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "problemId",
+        "modality",
+        "lessonId",
+        "microSkillId",
+        "title",
+        "difficulty",
+        "payload",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private learner profile document owned exclusively by {userId}."
+    },
+    "/users/{userId}/workbench/{docId}": {
+      "schema": { "$ref": "#/entities/WorkbenchCloudState" },
+      "description": "Primary synchronized workbench progression document (docId = 'state')."
+    },
+    "/users/{userId}/codeDrafts/{draftId}": {
+      "schema": { "$ref": "#/entities/CodeDraft" },
+      "description": "Per-lesson and per-task Rust code snapshots owned by {userId}."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/ProblemAttempt" },
+      "description": "Append-only learner problem attempt history for spaced repetition and weak-spot tracking."
+    },
+    "/users/{userId}/customProblems/{problemId}": {
+      "schema": { "$ref": "#/entities/VerifiedCustomProblem" },
+      "description": "Compiler-verified AI-generated problems persisted to expand the learner's problem bank."
+    }
+  }
+}

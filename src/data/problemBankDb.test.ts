@@ -92,16 +92,16 @@ test('Every atomic micro-skill (KC 1.1..KC 14.3) has self-contained guided tasks
   const stats = getProblemBankStats();
   assert.equal(stats.totalMicroSkills, 42);
   assert.equal(stats.byModality['guided-task'], 42);
-  assert.equal(stats.byModality['predict-rustc'], 52);
+  assert.equal(stats.byModality['predict-rustc'], 94);
   assert.equal(stats.byModality['coding-drill'], 60);
-  assert.equal(stats.byModality['camp-diagnostic'], 36);
-  assert.equal(stats.totalProblems, 190);
+  assert.equal(stats.byModality['camp-diagnostic'], 64);
+  assert.equal(stats.totalProblems, 260);
 
   for (const kc of MICRO_SKILL_GRAPH) {
     const kcTotal = stats.byMicroSkill[kc.id];
     assert.ok(
-      kcTotal >= 3,
-      `Atomic micro-skill ${kc.code} (${kc.id}) must have at least 3 indexed problem bank items, found ${kcTotal}`
+      kcTotal >= 4,
+      `Atomic micro-skill ${kc.code} (${kc.id}) must have at least 4 indexed problem bank items, found ${kcTotal}`
     );
 
     const guidedTasks = queryProblemBank({ microSkillId: kc.id, modality: 'guided-task' });
@@ -356,7 +356,7 @@ test('Fix 2.1: Every curated Predict question and Camp diagnostic carries an exp
     ...CURATED_EXPLAIN_WHY,
     ...CURATED_VERDICT_BLITZ,
   ];
-  assert.equal(allCampDiagnostics.length, 36);
+  assert.equal(allCampDiagnostics.length, 64);
   for (const c of allCampDiagnostics) {
     const kc = getMicroSkillById(c.microSkillId);
     assert.ok(kc, `Camp diagnostic ${c.id} must declare a valid explicit microSkillId`);

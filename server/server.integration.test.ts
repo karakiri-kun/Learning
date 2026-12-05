@@ -1123,7 +1123,7 @@ test('Fix 1.3: /api/problem-bank omits duplicate items payload and serves public
     assert.ok(statsEtag && statsEtag.startsWith('W/"pb-'));
     const statsBody = (await statsRes.json()) as { stats: { totalProblems: number; totalMicroSkills: number } };
     assert.equal(statsBody.stats.totalMicroSkills, 42);
-    assert.equal(statsBody.stats.totalProblems, 190);
+    assert.equal(statsBody.stats.totalProblems, 260);
   });
 });
 

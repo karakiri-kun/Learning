@@ -160,9 +160,9 @@ export const LessonGuideTab = memo(function LessonGuideTab({
       {directive && (
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0]">
-            <span>Lesson {lesson.id} Path (click any step below to jump there):</span>
+            <span className="font-medium text-[#CBD1DC]">Lesson {lesson.id} Path</span>
             <span className="font-mono text-[10.5px] text-[#8B92A0]">
-              {gateStatus?.gatePassed ? 'All stages verified' : 'Complete 1 → 2 → 3 to unlock next lesson'}
+              {gateStatus?.gatePassed ? 'Verified' : `Unlocks Lesson ${lesson.id + 1}`}
             </span>
           </div>
           <ol aria-label="Lesson mastery journey" className="grid grid-cols-4 gap-1.5">
@@ -229,7 +229,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
       <section aria-labelledby="mini-tasks-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 id="mini-tasks-heading" className="text-xs font-semibold text-[#ECEEF2]">
-            Stage 1 · Guided Practice Steps (In Editor)
+            Practice Steps
           </h2>
           <span className="text-xs font-mono tabular-nums text-[#8B92A0] flex items-center gap-1.5">
             <span>
@@ -274,8 +274,8 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                 }`}
               >
                 <div className="space-y-1 min-w-0">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] font-mono font-semibold text-[#ECEEF2]">
+                  <div className="flex items-center justify-between gap-1.5 min-w-0">
+                    <span className="text-[11px] font-mono font-semibold text-[#ECEEF2] truncate">
                       Step {task.stepNumber} · {task.level}
                     </span>
                     {isStale ? (

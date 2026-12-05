@@ -1,0 +1,287 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidBoundedIntList(listVal, maxLen) {
+      return listVal is list
+        && listVal.size() <= maxLen
+        && (listVal.size() == 0 || listVal[0] is int);
+    }
+
+    function isValidBoundedStringList(listVal, maxLen) {
+      return listVal is list
+        && listVal.size() <= maxLen
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 64));
+    }
+
+    // Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoUrl', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkbenchState(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'schemaVersion',
+          'activeLessonId',
+          'completedLessons',
+          'completedTaskIds',
+          'staleTaskIds',
+          'masteryStats',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'schemaVersion',
+          'activeLessonId',
+          'completedLessons',
+          'completedTaskIds',
+          'staleTaskIds',
+          'masteryStats',
+          'campFrontier',
+          'plannerState',
+          'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 20
+        && data.activeLessonId is int && data.activeLessonId >= 1 && data.activeLessonId <= 64
+        && isValidBoundedIntList(data.completedLessons, 32)
+        && isValidBoundedStringList(data.completedTaskIds, 120)
+        && isValidBoundedStringList(data.staleTaskIds, 120)
+        && data.masteryStats is map
+        && (!('campFrontier' in data) || data.campFrontier is map)
+        && (!('plannerState' in data) || data.plannerState is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCodeDraft(data, userId, draftId) {
+      return data.keys().hasAll(['ownerId', 'draftKey', 'lessonId', 'code', 'passed', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'draftKey', 'lessonId', 'taskId', 'code', 'passed', 'updatedAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.draftKey == draftId
+        && data.draftKey is string && data.draftKey.size() >= 1 && data.draftKey.size() <= 64 && data.draftKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.lessonId is int && data.lessonId >= 1 && data.lessonId <= 64
+        && (!('taskId' in data) || (data.taskId is string && data.taskId.size() <= 64))
+        && data.code is string && data.code.size() <= 24000
+        && data.passed is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProblemAttempt(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'problemId',
+          'microSkillId',
+          'modality',
+          'lessonId',
+          'passed',
+          'durationMs',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'problemId',
+          'microSkillId',
+          'modality',
+          'lessonId',
+          'passed',
+          'durationMs',
+          'errorCode',
+          'createdAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && isValidId(data.problemId)
+        && data.microSkillId is string && data.microSkillId.size() >= 1 && data.microSkillId.size() <= 64 && data.microSkillId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.modality in ['guided-task', 'predict-rustc', 'coding-drill', 'camp-diagnostic']
+        && data.lessonId is int && data.lessonId >= 1 && data.lessonId <= 64
+        && data.passed is bool
+        && data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 3600000
+        && (!('errorCode' in data) || (data.errorCode is string && data.errorCode.size() <= 32))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCustomProblem(data, userId, problemId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'problemId',
+          'modality',
+          'lessonId',
+          'microSkillId',
+          'title',
+          'difficulty',
+          'payload',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'problemId',
+          'modality',
+          'lessonId',
+          'microSkillId',
+          'title',
+          'difficulty',
+          'payload',
+          'createdAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && data.problemId == problemId
+        && isValidId(data.problemId)
+        && data.modality in ['predict-rustc', 'coding-drill']
+        && data.lessonId is int && data.lessonId >= 1 && data.lessonId <= 64
+        && data.microSkillId is string && data.microSkillId.size() >= 1 && data.microSkillId.size() <= 64 && data.microSkillId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.difficulty in ['foundation', 'edge-case', 'synthesis']
+        && data.payload is map
+        && data.createdAt is timestamp;
+    }
+
+    // Private learner root document (PII strictly owner-only)
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName', 'photoUrl', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      // Synchronized workbench state subcollection (docId == 'state')
+      match /workbench/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'state';
+        allow list: if false;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && docId == 'state'
+          && isValidWorkbenchState(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && docId == 'state'
+          && isValidWorkbenchState(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'schemaVersion',
+            'activeLessonId',
+            'completedLessons',
+            'completedTaskIds',
+            'staleTaskIds',
+            'masteryStats',
+            'campFrontier',
+            'plannerState',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'state';
+      }
+
+      // Per-lesson / per-task Rust code snapshots
+      match /codeDrafts/{draftId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(draftId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(draftId)
+          && isValidCodeDraft(incoming(), userId, draftId)
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(draftId)
+          && isValidCodeDraft(incoming(), userId, draftId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().draftKey == existing().draftKey
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['lessonId', 'taskId', 'code', 'passed', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(draftId);
+      }
+
+      // Append-only problem attempt history (immutable once logged)
+      match /attempts/{attemptId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(attemptId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(attemptId)
+          && isValidProblemAttempt(incoming(), userId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(attemptId);
+      }
+
+      // Compiler-verified AI-generated problems expanding the learner's bank
+      match /customProblems/{problemId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(problemId);
+        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(problemId)
+          && isValidCustomProblem(incoming(), userId, problemId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(problemId);
+      }
+    }
+  }
+}

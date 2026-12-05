@@ -3,6 +3,7 @@
   "appId": "1:98807815120:web:e490f7e1ebe77fb6f577d5",
   "apiKey": "AIzaSyCfhw_9_W3f0Vn_1x_aRQ1QB78tAJeTYSY",
   "authDomain": "gen-lang-client-0356877739.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-rustbeginnerwork-c218682b-2573-437b-a6bf-42084f4f0509",
   "storageBucket": "gen-lang-client-0356877739.firebasestorage.app",
   "messagingSenderId": "98807815120",
   "measurementId": "",

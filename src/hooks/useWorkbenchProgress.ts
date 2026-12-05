@@ -404,6 +404,27 @@ export function useWorkbenchProgress() {
     telemetry,
   ]);
 
+  const applyMergedCloudState = useCallback(
+    (merged: {
+      activeLessonId: number;
+      completedLessons: number[];
+      completedTaskIds: string[];
+      staleTaskIds: string[];
+      masteryStats: typeof telemetry.masteryStats;
+      campFrontier?: typeof telemetry.campFrontier;
+      mergedAiPredictQuestions: typeof telemetry.aiPredictQuestions;
+    }) => {
+      setRawActiveLessonId(merged.activeLessonId);
+      setCompletedLessons(merged.completedLessons);
+      setCompletedTaskIds(merged.completedTaskIds);
+      setStaleTaskIds(merged.staleTaskIds);
+      telemetry.setMasteryStats(merged.masteryStats);
+      if (merged.campFrontier) telemetry.setCampFrontier(merged.campFrontier);
+      telemetry.setAiPredictQuestions(merged.mergedAiPredictQuestions);
+    },
+    [setRawActiveLessonId, setCompletedLessons, setCompletedTaskIds, setStaleTaskIds, telemetry]
+  );
+
   return {
     activeLessonId,
     setActiveLessonId,
@@ -470,6 +491,7 @@ export function useWorkbenchProgress() {
     openWhatsNewReport,
     exportProgress,
     applyImportedProgress,
+    applyMergedCloudState,
     resetAllStoredProgress,
   };
 }

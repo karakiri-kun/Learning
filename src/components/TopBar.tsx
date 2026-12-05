@@ -1,13 +1,15 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import {
   Lock,
+  LogOut,
   Pause,
   Play,
   ShieldAlert,
   SlidersHorizontal,
   Timer,
+  User,
 } from 'lucide-react';
-import { usePlannerTopBarState } from '../context/WorkbenchContext';
+import { useCloudAccountState, usePlannerTopBarState } from '../context/WorkbenchContext';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
 import { NotificationCenterPopover } from './planner/NotificationCenterPopover';
 
@@ -19,6 +21,109 @@ interface TopBarProps {
   onOpenRulesModal: () => void;
   onPrefetchRulesModal?: () => void;
 }
+
+const TopBarAccountControl = memo(function TopBarAccountControl() {
+  const { user, isBusy, authError, signIn, signOut } = useCloudAccountState();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  if (!user) {
+    return (
+      <button
+        type="button"
+        data-testid="topbar-account-signin"
+        onClick={() => void signIn()}
+        disabled={isBusy}
+        title={authError ?? 'Sign in with Google to save progress across devices'}
+        aria-label="Sign in with Google"
+        className="px-2.5 py-1.5 text-xs font-medium text-[#D1D5DB] hover:text-[#F3F4F6] bg-[#1C1F26] hover:bg-[#262A33] border border-[#2D313B] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+      >
+        <User className="w-3.5 h-3.5 text-[#9CA3AF]" aria-hidden="true" />
+        <span>{isBusy ? 'Signing in…' : 'Sign in'}</span>
+      </button>
+    );
+  }
+
+  const initial = (user.displayName || user.email || 'U').trim().charAt(0).toUpperCase();
+
+  return (
+    <div ref={menuRef} className="relative shrink-0">
+      <button
+        type="button"
+        data-testid="topbar-account-menu"
+        onClick={() => setMenuOpen((v) => !v)}
+        aria-expanded={menuOpen}
+        aria-label="Account menu"
+        title={user.displayName || user.email}
+        className="px-2 py-1 text-xs font-medium text-[#ECEEF2] bg-[#1C1F26] hover:bg-[#262A33] border border-[#2D313B] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+      >
+        {user.photoUrl ? (
+          <img
+            src={user.photoUrl}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="w-4 h-4 rounded-full object-cover shrink-0"
+          />
+        ) : (
+          <span className="w-4 h-4 rounded-full bg-[#E05A2B]/25 text-[#F8D0C0] text-[10px] font-semibold flex items-center justify-center shrink-0">
+            {initial}
+          </span>
+        )}
+        <span className="hidden lg:inline max-w-[110px] truncate">
+          {user.displayName || user.email}
+        </span>
+      </button>
+
+      {menuOpen && (
+        <div
+          role="menu"
+          className="absolute right-0 top-full mt-1.5 w-56 rounded-lg bg-[#1A1D24] border border-[#2E323C] shadow-xl p-2 z-50"
+        >
+          <div className="px-2 py-1.5 border-b border-[#272B34] mb-1">
+            <p className="text-xs font-medium text-[#F3F4F6] truncate">
+              {user.displayName || 'Signed in'}
+            </p>
+            <p className="text-[11px] text-[#9CA3AF] truncate">{user.email}</p>
+          </div>
+          {authError && (
+            <p className="px-2 py-1 text-[11px] text-amber-300">{authError}</p>
+          )}
+          <button
+            type="button"
+            role="menuitem"
+            disabled={isBusy}
+            onClick={() => {
+              setMenuOpen(false);
+              void signOut();
+            }}
+            className="w-full px-2 py-1.5 rounded text-left text-xs text-[#D1D5DB] hover:bg-[#252932] hover:text-white flex items-center gap-2 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5 text-[#9CA3AF]" aria-hidden="true" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+});
 
 const TopBarPlannerControls = memo(function TopBarPlannerControls() {
   const {
@@ -107,7 +212,7 @@ export const TopBar = memo(function TopBar({
   const showUpgradeCheck = pendingUpgradeCount > 0 && completedCount > 0 && onOpenUpgradeChecklist;
 
   return (
-    <header className="h-12 shrink-0 bg-[#15171B] border-b border-[#2A2D34] px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-4 overflow-hidden">
+    <header className="h-12 shrink-0 bg-[#15171B] border-b border-[#2A2D34] px-3 sm:px-4 lg:px-5 flex items-center justify-between gap-4 relative z-30">
       {/* Zone 1: Clean Brand Wordmark */}
       <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
         <span
@@ -119,7 +224,7 @@ export const TopBar = memo(function TopBar({
         </span>
       </div>
 
-      {/* Zone 2 & 3: Quiet Progress, Live Sprint Timer (only when running), Alerts & Rules */}
+      {/* Zone 2 & 3: Quiet Progress, Live Sprint Timer (only when running), Alerts, Account & Rules */}
       <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 min-w-0">
         <span
           className="hidden sm:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 font-mono tabular-nums"
@@ -146,6 +251,8 @@ export const TopBar = memo(function TopBar({
 
         <TopBarPlannerControls />
 
+        <TopBarAccountControl />
+
         <button
           type="button"
           onClick={onOpenRulesModal}
@@ -157,7 +264,7 @@ export const TopBar = memo(function TopBar({
         >
           <SlidersHorizontal className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
           <span className="hidden sm:inline lg:hidden">Rules</span>
-          <span className="hidden lg:inline">Edit Curriculum Rules</span>
+          <span className="hidden lg:inline">Rules</span>
         </button>
       </div>
     </header>

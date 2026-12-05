@@ -72,14 +72,14 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
   return (
     <>
       {/* Zone 2: Clean 3-Workspace Primary Switcher (Today · Roadmap · Reference) */}
-      <div className="h-10 px-2.5 border-b border-[#24272E] bg-[#14161B] flex items-center justify-between gap-2 shrink-0 min-w-0">
+      <div className="h-9 px-3 border-b border-[#22252D] bg-[#14161B] flex items-center justify-between gap-2 shrink-0 min-w-0">
         <div
           role="tablist"
           aria-label="Workspace views"
           onKeyDown={(e) =>
             handleTablistKeyDown(e, WORKSPACE_GROUPS, activeGroup, onSelectWorkspaceGroup)
           }
-          className="grid grid-cols-3 gap-1 flex-1 bg-[#111214] p-0.5 rounded-md border border-[#24272E] min-w-0"
+          className="grid grid-cols-3 gap-0.5 flex-1 bg-[#101216] p-0.5 rounded-[5px] border border-[#222630] min-w-0"
         >
           <button
             type="button"
@@ -90,8 +90,8 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
             onClick={() => onSelectWorkspaceGroup('today')}
             className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               activeGroup === 'today'
-                ? 'bg-[#262932] text-white'
-                : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+                ? 'bg-[#242832] text-white'
+                : 'text-[#8F96A4] hover:text-[#ECEEF2]'
             }`}
           >
             <Compass
@@ -112,8 +112,8 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
             onClick={() => onSelectWorkspaceGroup('roadmap')}
             className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               activeGroup === 'roadmap'
-                ? 'bg-[#262932] text-white'
-                : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+                ? 'bg-[#242832] text-white'
+                : 'text-[#8F96A4] hover:text-[#ECEEF2]'
             }`}
           >
             <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -129,8 +129,8 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
             onClick={() => onSelectWorkspaceGroup('reference')}
             className={`px-2 py-1 text-xs font-medium rounded-[4px] transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap min-w-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
               activeGroup === 'reference'
-                ? 'bg-[#262932] text-white'
-                : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+                ? 'bg-[#242832] text-white'
+                : 'text-[#8F96A4] hover:text-[#ECEEF2]'
             }`}
           >
             <BookMarked className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -144,16 +144,16 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
           aria-pressed={isPaneExpanded}
           aria-label={isPaneExpanded ? 'Restore split view' : 'Expand learning pane'}
           title={isPaneExpanded ? 'Restore split view (Alt+Z)' : 'Expand pane (Alt+Z)'}
-          className={`hidden md:inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+          className={`hidden md:inline-flex items-center gap-1 h-7 px-2 text-[11px] font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
             isPaneExpanded
-              ? 'bg-[#282221] text-white border-[#E05A2B]/65 hover:bg-[#322826]'
-              : 'bg-[#181B22] text-[#9CA3AF] border-[#262B35] hover:text-white hover:border-[#3A404F]'
+              ? 'bg-[#282221] text-white border border-[#E05A2B]/65'
+              : 'text-[#8F96A4] hover:text-white hover:bg-[#1E222B]'
           }`}
         >
           {isPaneExpanded ? (
             <>
               <Columns2 className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
-              <span>Split View</span>
+              <span>Split</span>
             </>
           ) : (
             <>
@@ -164,20 +164,20 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
         </button>
       </div>
 
-      {/* Zone 3: Contextual Sub-Navigation Bar (Always concise, 1 row) */}
-      <div className="px-3 py-1.5 border-b border-[#24272E] bg-[#13151A] flex items-center justify-between gap-2 shrink-0 min-w-0">
+      {/* Zone 3: Quiet Underline Contextual Sub-Nav */}
+      <div className="h-8 px-3 border-b border-[#22252D] bg-[#121419] flex items-center justify-between gap-2 shrink-0 min-w-0">
         {activeGroup === 'today' && (
           <>
-            <div className="flex items-center gap-1 min-w-0">
+            <div className="flex items-center gap-3 h-full min-w-0">
               <button
                 type="button"
                 data-testid="left-tab-lesson"
                 aria-pressed={paneTab === 'lesson'}
                 onClick={() => onPaneTabChange('lesson')}
-                className={`px-2 py-1 text-[11.5px] font-medium rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   paneTab === 'lesson'
-                    ? 'bg-[#232732] text-white border border-[#343A48]'
-                    : 'text-[#9CA3AF] hover:text-[#ECEEF2] hover:bg-[#1C1F27] border border-transparent'
+                    ? 'border-[#E05A2B] text-white'
+                    : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
                 <Code2 className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -189,10 +189,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 data-guide-target="plan-tab"
                 aria-pressed={paneTab === 'plan'}
                 onClick={() => onPaneTabChange('plan')}
-                className={`px-2 py-1 text-[11.5px] font-medium rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   paneTab === 'plan'
-                    ? 'bg-[#28201E] text-white border border-[#E05A2B]/55'
-                    : 'text-[#C4CAD6] hover:text-white hover:bg-[#1C1F27] border border-transparent'
+                    ? 'border-[#E05A2B] text-white'
+                    : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
                 <CalendarClock
@@ -206,7 +206,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
             </div>
 
             {paneTab === 'lesson' && (
-              <div className="flex items-center gap-0.5 bg-[#191C23] border border-[#262A34] rounded-[4px] px-1 py-0.5 shrink-0">
+              <div className="flex items-center gap-0.5 shrink-0">
                 <button
                   type="button"
                   disabled={!prevLessonItem}
@@ -223,7 +223,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 >
                   <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
-                <span className="text-[11px] font-mono tabular-nums text-[#D1D5DB] whitespace-nowrap px-1">
+                <span className="text-[11px] font-mono tabular-nums text-[#C4CAD6] whitespace-nowrap px-1">
                   {lesson.id}/{totalLessons}
                 </span>
                 <button
@@ -267,16 +267,16 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
 
         {activeGroup === 'roadmap' && (
           <>
-            <div className="flex items-center gap-1 min-w-0">
+            <div className="flex items-center gap-3 h-full min-w-0">
               <button
                 type="button"
                 data-testid="left-tab-courses"
                 aria-pressed={paneTab === 'courses'}
                 onClick={() => onPaneTabChange('courses')}
-                className={`px-2 py-1 text-[11.5px] font-medium rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   paneTab === 'courses'
-                    ? 'bg-[#232732] text-white border border-[#343A48]'
-                    : 'text-[#9CA3AF] hover:text-[#ECEEF2] hover:bg-[#1C1F27] border border-transparent'
+                    ? 'border-[#E05A2B] text-white'
+                    : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
                 <Layers className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -288,10 +288,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 data-guide-target="mastery-tab"
                 aria-pressed={paneTab === 'mastery'}
                 onClick={() => onPaneTabChange('mastery')}
-                className={`px-2 py-1 text-[11.5px] font-medium rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   paneTab === 'mastery'
-                    ? 'bg-[#232732] text-white border border-[#343A48]'
-                    : 'text-[#9CA3AF] hover:text-[#ECEEF2] hover:bg-[#1C1F27] border border-transparent'
+                    ? 'border-[#E05A2B] text-white'
+                    : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
                 <Target className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -306,7 +306,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
 
         {activeGroup === 'reference' && (
           <>
-            <div className="flex items-center gap-1 min-w-0">
+            <div className="flex items-center gap-3 h-full min-w-0">
               <button
                 type="button"
                 data-testid="left-tab-quirk"
@@ -315,10 +315,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                   onSelectReferenceSubTab('quirk');
                   onPaneTabChange('quirk');
                 }}
-                className={`px-2 py-1 text-[11.5px] font-medium rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   referenceSubTab === 'quirk'
-                    ? 'bg-[#232732] text-white border border-[#343A48]'
-                    : 'text-[#9CA3AF] hover:text-[#ECEEF2] hover:bg-[#1C1F27] border border-transparent'
+                    ? 'border-[#E05A2B] text-white'
+                    : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
                 <MessageSquare className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -329,10 +329,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 data-testid="left-tab-glossary"
                 aria-pressed={referenceSubTab === 'glossary'}
                 onClick={() => onSelectReferenceSubTab('glossary')}
-                className={`px-2 py-1 text-[11.5px] font-medium rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   referenceSubTab === 'glossary'
-                    ? 'bg-[#232732] text-white border border-[#343A48]'
-                    : 'text-[#9CA3AF] hover:text-[#ECEEF2] hover:bg-[#1C1F27] border border-transparent'
+                    ? 'border-[#E05A2B] text-white'
+                    : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
                 <BookMarked className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -343,10 +343,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 data-testid="left-tab-reference"
                 aria-pressed={referenceSubTab === 'reference'}
                 onClick={() => onSelectReferenceSubTab('reference')}
-                className={`px-2 py-1 text-[11.5px] font-medium rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                className={`h-full px-1 text-[11.5px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 transition-colors ${
                   referenceSubTab === 'reference'
-                    ? 'bg-[#232732] text-white border border-[#343A48]'
-                    : 'text-[#9CA3AF] hover:text-[#ECEEF2] hover:bg-[#1C1F27] border border-transparent'
+                    ? 'border-[#E05A2B] text-white'
+                    : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
                 }`}
               >
                 <BookOpen className="w-3 h-3 shrink-0" aria-hidden="true" />
