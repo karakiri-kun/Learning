@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Code2, Crosshair, Flame, SlidersHorizontal, Timer } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, Code2, Crosshair, Flame, ShieldCheck, Timer } from 'lucide-react';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
-import { getMicroSkillsForLesson, MICRO_SKILL_GRAPH } from '../data/microSkillGraph';
+import { getMicroSkillsForLesson } from '../data/microSkillGraph';
 import { PROBLEM_BANK_RECORDS } from '../data/problemBankDb';
 import { computeSkillMasteryScore, NON_AUTO_SKILL_KEYS } from '../utils/masteryEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
@@ -12,7 +12,7 @@ import { SprintTab } from './mastery/SprintTab';
 import { TrainingCampView } from './mastery/TrainingCampView';
 import type { DrillConfig, DrillSkillFocus } from '../types/workbench';
 
-const MASTERY_TABS = ['predict', 'sprint', 'focused'] as const;
+const MASTERY_TABS = ['predict', 'focused', 'camp', 'sprint'] as const;
 export type MasteryTab = (typeof MASTERY_TABS)[number];
 
 export const MasteryView = memo(function MasteryView() {
@@ -25,7 +25,6 @@ export const MasteryView = memo(function MasteryView() {
     navigationRequest,
     gateSnapshot,
   } = useMasteryPaneState();
-  const [viewMode, setViewMode] = useState<'camp' | 'custom'>('camp');
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
   const [reviewMissedToken, setReviewMissedToken] = useState<number>(0);
   const [showSkillBreakdown, setShowSkillBreakdown] = useState<boolean>(false);
@@ -34,7 +33,6 @@ export const MasteryView = memo(function MasteryView() {
   useEffect(() => {
     if (!navigationRequest || navigationRequest.seq === lastNavSeqRef.current) return;
     lastNavSeqRef.current = navigationRequest.seq;
-    setViewMode('custom');
     if (navigationRequest.subTab === 'drills') {
       setSubTab('focused');
       if (navigationRequest.lessonIds || navigationRequest.skillFocus || navigationRequest.microSkillId) {
@@ -57,14 +55,12 @@ export const MasteryView = memo(function MasteryView() {
 
   const handleReviewMissedFromSprint = useCallback(() => {
     setReviewMissedToken((prev) => prev + 1);
-    setViewMode('custom');
     setSubTab('predict');
   }, []);
 
   const handleLaunchDeepDrillFromSprint = useCallback(
     (deepConfig: DrillConfig) => {
       onDrillConfigChange(deepConfig);
-      setViewMode('custom');
       setSubTab('focused');
       onRunDrill('scratch-challenge', deepConfig);
     },
@@ -102,7 +98,6 @@ export const MasteryView = memo(function MasteryView() {
         targetMisconception: `Master ${meta.label} with compiler-verified Rust writing`,
       };
       onDrillConfigChange(nextConfig);
-      setViewMode('custom');
       setSubTab('focused');
       onRunDrill('scratch-challenge', nextConfig);
     },
@@ -120,66 +115,69 @@ export const MasteryView = memo(function MasteryView() {
   const lessonKcs = useMemo(() => getMicroSkillsForLesson(activeLesson.id), [activeLesson.id]);
   const primaryKc = lessonKcs[0];
 
+  const stepsDoneCount = activeGate?.verifiedTaskCount ?? 0;
+  const stepsReqCount = activeGate?.totalTaskCount ?? 3;
+  const predictDoneCount = Math.min(
+    activeGate?.passedPredictCount ?? 0,
+    activeGate?.requiredPredictCount ?? 2
+  );
+  const predictReqCount = activeGate?.requiredPredictCount ?? 2;
+  const drillDoneCount = Math.min(
+    activeGate?.lessonDrillCount ?? 0,
+    activeGate?.requiredLessonDrillCount ?? 1
+  );
+  const drillReqCount = activeGate?.requiredLessonDrillCount ?? 1;
+
   return (
     <div className="space-y-4">
       <div className="space-y-2.5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1 space-y-0.5">
             <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight leading-snug">
-              {viewMode === 'camp' ? 'Rust Training Camp' : 'Guided Practice & Drills'}
+              Lesson {activeLesson.id} Mastery &amp; Practice Lab
             </h1>
-            <div className="text-[11px] font-mono text-[#8B92A0] truncate">
-              {MICRO_SKILL_GRAPH.length} Atomic Micro-Skills (3/lesson) · {PROBLEM_BANK_RECORDS.length} Indexed Problem Bank Items
-            </div>
+            <p className="text-xs text-[#9BA3B0]">
+              Pass 2 Predict checks and 1 Coding Drill for Lesson {activeLesson.id} to unlock Lesson{' '}
+              {activeLesson.id + 1} ({PROBLEM_BANK_RECORDS.length} compiler-verified problems).
+            </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setViewMode((prev) => (prev === 'camp' ? 'custom' : 'camp'))}
-            className="tactile-surface px-2.5 py-1 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#1D2028] hover:bg-[#262A35] border border-[#2C313E] rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
-          >
-            {viewMode === 'camp' ? (
-              <>
-                <SlidersHorizontal className="w-3 h-3 text-[#9CA3AF]" aria-hidden="true" />
-                <span>Practice Tools</span>
-              </>
-            ) : (
-              <>
-                <Flame className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
-                <span>Training Camp</span>
-              </>
-            )}
-          </button>
         </div>
 
-        {/* Guide's Prescribed Training Banner with Sub-Lesson Atomic KCs */}
+        {/* Connected Lesson Gate Prescription Banner */}
         <div
           data-testid="mastery-guide-prescription"
-          className="p-2.5 rounded-md bg-[#161922] border border-[#2C313E] space-y-2"
+          className="p-3 rounded-md bg-[#161922] border border-[#2C313E] space-y-2.5"
         >
-          <div className="flex items-center justify-between gap-2.5 flex-wrap">
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[#F38C63]">
-                Prescribed Next Training · Lesson {activeLesson.id} ({lessonKcs.map((k) => k.code).join(' · ')})
+          <div className="space-y-2">
+            <div className="space-y-1">
+              <div className="text-xs font-mono font-semibold text-[#F38C63] flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  Lesson {activeLesson.id} Gate · {activeSkillMeta.label} ({activeSkillPct}% / 80% goal)
+                </span>
               </div>
-              <div className="text-xs font-medium text-[#ECEEF2] leading-snug">
-                {activeSkillMeta.label}{' '}
-                <span className="font-mono text-[11px] text-[#9CA3AF]">
-                  ({activeSkillPct}% mastery · 80% required)
+              <div className="text-xs text-[#CBD1DC] flex items-center gap-2 flex-wrap font-mono">
+                <span className={stepsDoneCount >= stepsReqCount ? 'text-emerald-400' : 'text-[#9CA3AF]'}>
+                  1. Steps: {stepsDoneCount}/{stepsReqCount}
+                </span>
+                <span aria-hidden="true" className="text-[#4B5263]">·</span>
+                <span className={predictDoneCount >= predictReqCount ? 'text-emerald-400' : 'text-[#F3F4F6]'}>
+                  2. Predict: {predictDoneCount}/{predictReqCount}
+                </span>
+                <span aria-hidden="true" className="text-[#4B5263]">·</span>
+                <span className={drillDoneCount >= drillReqCount ? 'text-emerald-400' : 'text-[#F3F4F6]'}>
+                  3. Coding Drill: {drillDoneCount}/{drillReqCount}
                 </span>
               </div>
             </div>
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
                 data-testid="mastery-prescribed-predict-btn"
-                onClick={() => {
-                  setViewMode('custom');
-                  setSubTab('predict');
-                }}
+                onClick={() => setSubTab('predict')}
                 className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
                   needsPredictFirst
-                    ? 'bg-[#242832] hover:bg-[#E05A2B] text-white border-[#E05A2B]/70'
+                    ? 'bg-[#E05A2B] hover:bg-[#EB6A3D] text-white border-[#E05A2B]'
                     : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
                 }`}
               >
@@ -191,7 +189,7 @@ export const MasteryView = memo(function MasteryView() {
                 onClick={() => handleProveSkillInDrill(activeLesson.primarySkill, primaryKc?.id)}
                 className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
                   !needsPredictFirst
-                    ? 'bg-[#242832] hover:bg-[#E05A2B] text-white border-[#E05A2B]/70'
+                    ? 'bg-[#E05A2B] hover:bg-[#EB6A3D] text-white border-[#E05A2B]'
                     : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
                 }`}
               >
@@ -200,21 +198,63 @@ export const MasteryView = memo(function MasteryView() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-[#232732]">
-            {lessonKcs.map((kc) => (
-              <button
-                key={kc.id}
-                type="button"
-                data-testid={`mastery-kc-chip-${kc.id}`}
-                onClick={() => handleProveSkillInDrill(kc.parentSkill, kc.id)}
-                className="px-2 py-0.5 text-[10.5px] font-mono rounded-[4px] bg-[#1D2028] hover:bg-[#282D3A] text-[#CBD1DC] hover:text-white border border-[#2C313E] transition-colors"
-              >
-                <span className="text-[#F38C63]">{kc.code}</span> · {kc.shortLabel}
-              </button>
-            ))}
+          <div className="flex items-center gap-1.5 flex-wrap pt-1.5 border-t border-[#232732]">
+            <span className="text-[10.5px] text-[#8B92A0] mr-0.5">Lesson {activeLesson.id} sub-skills:</span>
+            {lessonKcs.map((kc) => {
+              const verified = activeGate?.verifiedMicroSkillIds?.includes(kc.id);
+              return (
+                <button
+                  key={kc.id}
+                  type="button"
+                  data-testid={`mastery-kc-chip-${kc.id}`}
+                  onClick={() => handleProveSkillInDrill(kc.parentSkill, kc.id)}
+                  className={`px-2 py-0.5 text-[10.5px] font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
+                    verified
+                      ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
+                      : 'bg-[#1D2028] hover:bg-[#282D3A] text-[#CBD1DC] hover:text-white border-[#2C313E]'
+                  }`}
+                >
+                  {verified && <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" aria-hidden="true" />}
+                  <span className="text-[#F38C63]">{kc.code}</span> · {kc.shortLabel}
+                </button>
+              );
+            })}
           </div>
         </div>
 
+        {/* Always-Visible 4-Mode Switcher (Predict | Coding Drill | Training Camp | Timed Sprint) */}
+        <div
+          role="tablist"
+          aria-label="Mastery modes"
+          onKeyDown={(e) => handleTablistKeyDown(e, MASTERY_TABS, subTab, setSubTab)}
+          className="grid grid-cols-2 @[460px]:grid-cols-4 gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] w-full"
+        >
+          {(
+            [
+              { id: 'predict', Icon: Crosshair, label: `Predict rustc (${predictDoneCount}/${predictReqCount})` },
+              { id: 'focused', Icon: Code2, label: `AI Drill Lab (${drillDoneCount}/${drillReqCount})` },
+              { id: 'camp', Icon: Flame, label: 'Training Camp' },
+              { id: 'sprint', Icon: Timer, label: 'Timed Sprint' },
+            ] as const
+          ).map(({ id, Icon, label }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={subTab === id}
+              tabIndex={subTab === id ? 0 : -1}
+              onClick={() => setSubTab(id)}
+              className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                subTab === id ? 'bg-[#262932] text-white' : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0 text-[#E05A2B]" aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Quiet Stats Strip */}
         <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] flex items-center gap-1.5 flex-wrap">
           <span>
             Accuracy:{' '}
@@ -253,7 +293,7 @@ export const MasteryView = memo(function MasteryView() {
                 ) : (
                   <ChevronRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
                 )}
-                <span>Skills ({skillBreakdown.length}/{NON_AUTO_SKILL_KEYS.length})</span>
+                <span>Skill Scores ({skillBreakdown.length}/{NON_AUTO_SKILL_KEYS.length})</span>
               </button>
             </>
           )}
@@ -264,10 +304,6 @@ export const MasteryView = memo(function MasteryView() {
             aria-label="Skill Mastery Breakdown"
             className="p-3 rounded-md bg-[#16181D] border border-[#262A34] space-y-2"
           >
-            <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#8B92A0]">
-              <span>Bayesian-shrunk mastery · coding proof required above 85%</span>
-              <span>{skillBreakdown.length}/{NON_AUTO_SKILL_KEYS.length} active</span>
-            </div>
             <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-2">
               {skillBreakdown.map(({ skill, meta, score }) => {
                 const barColor = score.isStaleReviewDue
@@ -278,12 +314,12 @@ export const MasteryView = memo(function MasteryView() {
                       ? 'bg-[#7DD3FC]'
                       : 'bg-[#E05A2B]';
                 const statusNote = score.isStaleReviewDue
-                  ? `Review due · ${score.halfLifeDays}d half-life`
+                  ? 'Spaced review due'
                   : score.cappedByMcOnly
-                    ? 'MC cap (85%) · needs coding proof'
+                    ? 'Pass 1 coding drill to reach >85%'
                     : score.cappedByLowBreadth
-                      ? `Need ${3 - score.distinctItemsPassed} more distinct item${3 - score.distinctItemsPassed === 1 ? '' : 's'}`
-                      : `${score.distinctItemsPassed} distinct · ${score.halfLifeDays}d stability`;
+                      ? `Pass ${3 - score.distinctItemsPassed} more distinct check${3 - score.distinctItemsPassed === 1 ? '' : 's'}`
+                      : `${score.distinctItemsPassed} verified checks`;
 
                 return (
                   <div
@@ -291,18 +327,13 @@ export const MasteryView = memo(function MasteryView() {
                     className="p-2.5 rounded bg-[#111214] border border-[#232730] space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-[#ECEEF2] truncate">
-                        {meta.shortLabel}
-                      </span>
+                      <span className="font-medium text-[#ECEEF2] truncate">{meta.shortLabel}</span>
                       <span className="font-mono text-[11px] tabular-nums text-[#F5F7FA] shrink-0">
                         {score.effectivePct}%
                       </span>
                     </div>
                     <div className="h-1 w-full rounded-full bg-[#222630] overflow-hidden">
-                      <div
-                        className={`h-full transition-all ${barColor}`}
-                        style={{ width: `${score.effectivePct}%` }}
-                      />
+                      <div className={`h-full transition-all ${barColor}`} style={{ width: `${score.effectivePct}%` }} />
                     </div>
                     <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#8B92A0]">
                       <span className="truncate">{statusNote}</span>
@@ -310,7 +341,7 @@ export const MasteryView = memo(function MasteryView() {
                         <button
                           type="button"
                           onClick={() => handleProveSkillInDrill(skill)}
-                          className="text-[#F38C63] hover:text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded-[3px]"
+                          className="text-[#F38C63] hover:text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                         >
                           <Code2 className="w-3 h-3" aria-hidden="true" />
                           <span>Prove in Drill</span>
@@ -323,85 +354,20 @@ export const MasteryView = memo(function MasteryView() {
             </div>
           </div>
         )}
-
-        {/* Custom Lab 3-Way Switcher (hidden in Training Camp mode for zero buffet clutter) */}
-        {viewMode === 'custom' && (
-          <div
-            role="tablist"
-            aria-label="Mastery modes"
-            onKeyDown={(e) => handleTablistKeyDown(e, MASTERY_TABS, subTab, setSubTab)}
-            className="flex items-center gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] w-full"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subTab === 'predict'}
-              tabIndex={subTab === 'predict' ? 0 : -1}
-              onClick={() => setSubTab('predict')}
-              className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-                subTab === 'predict'
-                  ? 'bg-[#262932] text-white'
-                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-              }`}
-            >
-              <Crosshair className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Predict rustc</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subTab === 'sprint'}
-              tabIndex={subTab === 'sprint' ? 0 : -1}
-              onClick={() => setSubTab('sprint')}
-              className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-                subTab === 'sprint'
-                  ? 'bg-[#262932] text-white'
-                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-              }`}
-            >
-              <Timer className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>Timed Sprint</span>
-            </button>
-
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subTab === 'focused'}
-              tabIndex={subTab === 'focused' ? 0 : -1}
-              onClick={() => setSubTab('focused')}
-              className={`flex-1 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
-                subTab === 'focused'
-                  ? 'bg-[#262932] text-white'
-                  : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
-              }`}
-            >
-              <Flame className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>AI Drill Lab</span>
-            </button>
-          </div>
-        )}
       </div>
 
-      {/* Primary Experience: Rigorous Training Camp (Guided 7-Round Examiner) */}
-      <div hidden={viewMode !== 'camp'}>
+      <div hidden={subTab !== 'camp'}>
         <TrainingCampView />
       </div>
 
-      {/* Optional Custom Lab (manual filter & sandbox tools) */}
-      <div hidden={viewMode !== 'custom'} className="space-y-4">
-        <PredictTab
-          isActive={viewMode === 'custom' && subTab === 'predict'}
-          reviewMissedToken={reviewMissedToken}
-        />
-
+      <div hidden={subTab === 'camp'} className="space-y-4">
+        <PredictTab isActive={subTab === 'predict'} reviewMissedToken={reviewMissedToken} />
         <SprintTab
-          isActive={viewMode === 'custom' && subTab === 'sprint'}
+          isActive={subTab === 'sprint'}
           onReviewMissed={handleReviewMissedFromSprint}
           onLaunchDeepDrill={handleLaunchDeepDrillFromSprint}
         />
-
-        <DrillLabTab isActive={viewMode === 'custom' && subTab === 'focused'} />
+        <DrillLabTab isActive={subTab === 'focused'} />
       </div>
     </div>
   );

@@ -227,8 +227,8 @@ export function evaluateLessonMasteryGate(
           ? `Retention review is due (${primarySkillPct}% active / ${structuralSkillPct}% structural) — unlocked lessons stay open; refresh ${skillMeta.shortLabel} anytime.`
           : `Retention review is overdue (${primarySkillPct}%) — refresh ${skillMeta.shortLabel} to restore proficiency.`
         : skillThresholdMet
-          ? `Bayesian-shrunk skill score is ${primarySkillPct}% (non-stale).`
-          : `Current Bayesian-shrunk score is ${primarySkillPct}% — combine clean Predict recall and coding proof to reach ${MASTERY_GATE_MIN_SKILL_PCT}%.`,
+          ? `Skill mastery score is ${primarySkillPct}% (80% target reached).`
+          : `Current score is ${primarySkillPct}% — pass the Predict Output checks and 1 Coding Drill to reach ${MASTERY_GATE_MIN_SKILL_PCT}%.`,
       passed: skillStructuralThresholdMet,
       currentText: primarySkillStale && skillStructuralThresholdMet
         ? `${structuralSkillPct}% (refresh due)`

@@ -67,6 +67,7 @@ const selectActiveGuideRawState = (s: WorkbenchRootState) => ({
   activeBlockTitle: s.planner.state.timer.activeBlockTitle,
   isMentorOpen: s.isMentorOpen,
   isDesktop: s.layout.isDesktop,
+  focusMode: s.layout.focusMode,
   setMobilePane: s.nav.setMobilePane,
   onLoadMiniTask: s.handleLoadMiniTask,
   onRunRust: s.runner.runRust,
@@ -92,6 +93,7 @@ export function useActiveGuideState(): {
   focalPane: GuideFocalPane;
   leftPaneTab: 'lesson' | 'courses' | 'mastery' | 'plan' | 'quirk';
   isDesktop: boolean;
+  focusMode: 'split' | 'focus-left' | 'focus-editor';
   isRunningRust: boolean;
   activeLessonId: number;
   planSummary: ActiveGuidePlanSummary;
@@ -325,6 +327,7 @@ export function useActiveGuideState(): {
     focalPane,
     leftPaneTab: s.leftPaneTab,
     isDesktop: s.isDesktop,
+    focusMode: s.focusMode,
     isRunningRust: s.isRunningRust,
     activeLessonId: s.activeLesson.id,
     planSummary,

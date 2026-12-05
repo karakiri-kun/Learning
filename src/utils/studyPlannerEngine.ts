@@ -12,7 +12,19 @@ import type {
   StudyBlockKind,
   StudyPlanConfig,
   StudySessionLog,
-} from '../types/workbench.ts';
+} from '../types/workbench';
+import {
+  buildLiveStudyBlockSubtitle,
+  isStudyBlockVerifiedByProgress,
+  reconcileBlocksWithCurriculumProgress,
+  type StudyBlockVerificationContext,
+} from './plannerProgressSync';
+export {
+  buildLiveStudyBlockSubtitle,
+  isStudyBlockVerifiedByProgress,
+  reconcileBlocksWithCurriculumProgress,
+  type StudyBlockVerificationContext,
+};
 
 const MINUTES_PER_MINI_TASK = 12;
 const MINUTES_PER_MASTERY_GATE = 18;
@@ -371,12 +383,23 @@ export function generateAdaptiveStudyPlan(params: {
     );
   }
 
-  const keptCompleted = existingCompletedBlocks.filter((b) => b.status === 'completed');
+  const keptCompleted = existingCompletedBlocks.filter(
+    (b) =>
+      b.status === 'completed' &&
+      isStudyBlockVerifiedByProgress(b, {
+        lessons,
+        completedLessons,
+        completedTaskIds,
+        staleTaskIds,
+      })
+  );
   const blocks: ScheduledStudyBlock[] = [...keptCompleted];
 
   let currentDate = findNextStudyDateKey(todayKey, studyDays);
-  let usedMinutesOnDate = 0;
-  let seq = 1;
+  let usedMinutesOnDate = keptCompleted
+    .filter((b) => b.date === currentDate)
+    .reduce((sum, b) => sum + b.durationMinutes + config.breakMinutes, 0);
+  let seq = keptCompleted.length + 1;
 
   const pushBlockOnDate = (
     dateKey: string,
@@ -696,20 +719,14 @@ export function evaluateStrictLockInNavigation(params: {
 }
 
 function escapeIcsText(value: string): string {
-  return value
-    .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
-    .replace(/\r?\n/g, '\\n');
+  return value.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
 
 function formatIcsLocalDateTime(dateKey: string, hhmm: string, addMinutes: number = 0): string {
   const [y, m, d] = dateKey.split('-').map(Number);
   const [hh, mm] = hhmm.split(':').map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1, hh || 19, mm || 0, 0, 0);
-  if (addMinutes !== 0) {
-    dt.setMinutes(dt.getMinutes() + addMinutes);
-  }
+  if (addMinutes !== 0) dt.setMinutes(dt.getMinutes() + addMinutes);
   const yyyy = dt.getFullYear();
   const mon = String(dt.getMonth() + 1).padStart(2, '0');
   const day = String(dt.getDate()).padStart(2, '0');
@@ -726,10 +743,7 @@ export function exportStudyPlanToIcs(
   blocks: readonly ScheduledStudyBlock[],
   now: Date = new Date()
 ): string {
-  const stamp = now
-    .toISOString()
-    .replace(/[-:]/g, '')
-    .replace(/\.\d{3}Z$/, 'Z');
+  const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   const activeBlocks = blocks.filter((b) => b.status !== 'completed');
 
   const lines: string[] = [
@@ -810,10 +824,6 @@ export function exportStudyPlanToMarkdown(
   return `${lines.join('\n')}\n`;
 }
 
-/**
- * Generates a clean structured JSON snapshot of the schedule for external
- * open-source tools, CalDAV bridges, or personal automation scripts.
- */
 export function exportStudyPlanToJson(
   blocks: readonly ScheduledStudyBlock[],
   config: StudyPlanConfig,

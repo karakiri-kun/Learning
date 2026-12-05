@@ -27,7 +27,8 @@ export const STORAGE_KEYS = {
 export function buildInitialCodeMap(): Record<number, string> {
   const map: Record<number, string> = {};
   for (const lesson of DEFAULT_LESSONS) {
-    map[lesson.id] = lesson.starterCode;
+    const firstTask = lesson.miniTasks[0];
+    map[lesson.id] = firstTask ? firstTask.starterCode : lesson.starterCode;
   }
   return map;
 }
@@ -35,10 +36,16 @@ export function buildInitialCodeMap(): Record<number, string> {
 export function buildInitialActiveTaskMap(): Record<number, { id: string | null; label: string }> {
   const map: Record<number, { id: string | null; label: string }> = {};
   for (const lesson of DEFAULT_LESSONS) {
-    map[lesson.id] = {
-      id: null,
-      label: `Lesson ${lesson.id} Example (${lesson.sections[0]})`,
-    };
+    const firstTask = lesson.miniTasks[0];
+    map[lesson.id] = firstTask
+      ? {
+          id: firstTask.id,
+          label: `Step ${firstTask.stepNumber}: ${firstTask.title}`,
+        }
+      : {
+          id: null,
+          label: `Lesson ${lesson.id} Example (${lesson.sections[0]})`,
+        };
   }
   return map;
 }

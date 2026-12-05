@@ -574,9 +574,10 @@ test('AlphaEvolve: camp-kc-selector strictly prioritizes exact microSkillId and 
     }
   }
 
-  // 3. Env config respects GEMINI_MODEL_REASONING and GEMINI_USER_AGENT ("none" omits header)
+  // 3. Env config respects GEMINI_MODEL_REASONING, GEMINI_MODEL_FAST, and GEMINI_USER_AGENT ("none" omits header)
   assert.deepEqual(resolveAlphaEvolveGeminiConfig({}), {
     model: 'gemini-4-hydrogen',
+    fallbackModel: 'gemini-3.1-flash-lite',
     userAgent: 'aistudio-build',
   });
   assert.deepEqual(
@@ -586,6 +587,7 @@ test('AlphaEvolve: camp-kc-selector strictly prioritizes exact microSkillId and 
     }),
     {
       model: 'gemini-4-pro-preview',
+      fallbackModel: 'gemini-3.1-flash-lite',
       userAgent: null,
     }
   );

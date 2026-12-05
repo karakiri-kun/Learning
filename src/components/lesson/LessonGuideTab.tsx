@@ -7,6 +7,7 @@ import {
   ChevronUp,
   Circle,
   Lock,
+  Play,
 } from 'lucide-react';
 import { useActiveGuideState, useHasWorkbenchStore } from '../../context/activeGuideSlice';
 import {
@@ -118,6 +119,34 @@ export const LessonGuideTab = memo(function LessonGuideTab({
     onSyntaxHintRevealed?.(taskId);
   };
 
+  const handleJourneyStageClick = (stageId: string) => {
+    if (stageId === 'guided') {
+      const targetTask = firstPendingTask ?? lesson.miniTasks[0];
+      if (targetTask) {
+        setSelectedStepId(targetTask.id);
+        onLoadTaskClick(targetTask);
+      }
+      return;
+    }
+    if (stageId === 'predict') {
+      onStartLessonMasteryPredict?.(lesson.id, gateStatus?.nextTargetMicroSkillId);
+      return;
+    }
+    if (stageId === 'drill') {
+      onStartLessonMasteryDrill?.(lesson.id, gateStatus?.nextTargetMicroSkillId);
+      return;
+    }
+    if (stageId === 'unlock') {
+      if (gateStatus?.gatePassed) {
+        onNextLesson();
+      } else {
+        document
+          .querySelector('[data-testid="lesson-mastery-gate"]')
+          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
+
   const focusedIsStale = staleTaskIds.includes(focusedTask.id);
   const focusedIsDone = !focusedIsStale && completedTaskIds.includes(focusedTask.id);
   const focusedIsLoaded = activeTaskId === focusedTask.id;
@@ -127,36 +156,63 @@ export const LessonGuideTab = memo(function LessonGuideTab({
 
   return (
     <div className="space-y-4">
-      {/* 1. 4-Stage Lesson Journey Stepper */}
+      {/* 1. Interactive 4-Stage Lesson Path (Click any stage to jump straight to that check) */}
       {directive && (
-        <ol aria-label="Lesson mastery journey" className="grid grid-cols-4 gap-1.5">
-          {directive.journey.map((stage) => {
-            const isDone = stage.status === 'done';
-            const isActive = stage.status === 'active';
-            return (
-              <li
-                key={stage.id}
-                className={`px-2 py-1.5 rounded-[4px] border text-[10.5px] font-mono flex flex-col justify-between gap-0.5 min-w-0 transition-colors ${
-                  isDone
-                    ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
-                    : isActive
-                      ? 'bg-[#22252E] border-[#3A4152] text-white font-semibold'
-                      : 'bg-[#15171D] border-[#262A34] text-[#7D8594]'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1 min-w-0">
-                  <span className="truncate">{stage.label}</span>
-                  {isDone && (
-                    <Check className="w-2.5 h-2.5 shrink-0 text-emerald-400" aria-hidden="true" />
-                  )}
-                </div>
-                <span className="text-[10px] opacity-85 truncate tabular-nums">
-                  {stage.detail || (isDone ? 'Done' : isActive ? 'Now' : 'Locked')}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0]">
+            <span>Lesson {lesson.id} Path (click any step below to jump there):</span>
+            <span className="font-mono text-[10.5px] text-[#8B92A0]">
+              {gateStatus?.gatePassed ? 'All stages verified' : 'Complete 1 → 2 → 3 to unlock next lesson'}
+            </span>
+          </div>
+          <ol aria-label="Lesson mastery journey" className="grid grid-cols-4 gap-1.5">
+            {directive.journey.map((stage, idx) => {
+              const isDone = stage.status === 'done';
+              const isActive = stage.status === 'active';
+              return (
+                <li key={stage.id} className="min-w-0">
+                  <button
+                    type="button"
+                    data-testid={`journey-stage-${stage.id}`}
+                    onClick={() => handleJourneyStageClick(stage.id)}
+                    title={
+                      stage.id === 'guided'
+                        ? 'Load active practice step into the editor'
+                        : stage.id === 'predict'
+                          ? `Open Lesson ${lesson.id} Predict Output checks`
+                          : stage.id === 'drill'
+                            ? `Launch Lesson ${lesson.id} Coding Drill in editor`
+                            : gateStatus?.gatePassed
+                              ? 'Continue to next lesson'
+                              : 'View remaining unlock checklist'
+                    }
+                    className={`w-full px-2 py-1.5 rounded-[4px] border text-[10.5px] font-mono flex flex-col justify-between gap-0.5 min-w-0 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                      isDone
+                        ? 'bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/35 text-emerald-300'
+                        : isActive
+                          ? 'bg-[#25201E] hover:bg-[#2E2623] border-[#E05A2B]/65 text-white font-semibold'
+                          : 'bg-[#15171D] hover:bg-[#1D2028] border-[#262A34] text-[#9CA3AF]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1 min-w-0 w-full">
+                      <span className="truncate">
+                        {idx + 1}. {stage.label}
+                      </span>
+                      {isDone ? (
+                        <Check className="w-2.5 h-2.5 shrink-0 text-emerald-400" aria-hidden="true" />
+                      ) : isActive ? (
+                        <ArrowRight className="w-2.5 h-2.5 shrink-0 text-[#E05A2B]" aria-hidden="true" />
+                      ) : null}
+                    </div>
+                    <span className="text-[10px] opacity-85 truncate tabular-nums">
+                      {stage.detail || (isDone ? 'Done' : isActive ? 'Active now' : 'Click to open')}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       )}
 
       {/* 2. Compact Concept Briefing & Syntax Decoder */}
@@ -169,11 +225,11 @@ export const LessonGuideTab = memo(function LessonGuideTab({
         onOpenFullGlossary={onOpenFullGlossary}
       />
 
-      {/* 3. Guided Practice Steps (Calm secondary surfaces; Conductor owns the single orange CTA) */}
+      {/* 3. Guided Practice Steps (1-Click Sync with CodeMirror Editor) */}
       <section aria-labelledby="mini-tasks-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
           <h2 id="mini-tasks-heading" className="text-xs font-semibold text-[#ECEEF2]">
-            Guided Practice Steps
+            Stage 1 · Guided Practice Steps (In Editor)
           </h2>
           <span className="text-xs font-mono tabular-nums text-[#8B92A0] flex items-center gap-1.5">
             <span>
@@ -187,7 +243,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           </span>
         </div>
 
-        {/* 3-Step Selector Rail */}
+        {/* 3-Step Selector Rail (Clicking any card selects AND loads it into the editor) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           {lesson.miniTasks.map((task) => {
             const isStale = staleTaskIds.includes(task.id);
@@ -201,10 +257,15 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                 key={task.id}
                 data-testid={`task-card-${task.id}`}
                 data-stale={isStale ? 'true' : 'false'}
-                onClick={() => setSelectedStepId(task.id)}
+                onClick={() => {
+                  setSelectedStepId(task.id);
+                  if (activeTaskId !== task.id) {
+                    onLoadTaskClick(task);
+                  }
+                }}
                 className={`p-2.5 rounded-md border cursor-pointer transition-colors flex flex-col justify-between gap-2 ${
                   isSelected
-                    ? 'bg-[#1D212B] border-[#434B5E]'
+                    ? 'bg-[#1D212B] border-[#E05A2B]/60'
                     : isStale
                       ? 'bg-[#1D1914] border-amber-500/50 hover:border-amber-400'
                       : isDone
@@ -231,9 +292,6 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                   <div className="text-xs font-medium text-[#D4D9E2] line-clamp-1">
                     {task.title}
                   </div>
-                  {isLoaded && (
-                    <div className="text-[10.5px] font-mono text-[#E8916E]">In editor</div>
-                  )}
                 </div>
 
                 <button
@@ -251,7 +309,9 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/45'
                       : isStale
                         ? 'bg-[#2B2118] hover:bg-[#3A2B1D] text-amber-100 border-amber-500/45'
-                        : 'bg-[#232732] hover:bg-[#2D3240] text-[#F3F4F6] border-[#343A48]'
+                        : isLoaded && !isDone
+                          ? 'bg-[#251E1C] text-[#F5D0C0] border-[#E05A2B]/55'
+                          : 'bg-[#232732] hover:bg-[#2D3240] text-[#F3F4F6] border-[#343A48]'
                   }`}
                 >
                   {justLoadedKey === task.id ? (
@@ -266,7 +326,9 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                           ? 'Load Updated v3 Step'
                           : isDone
                             ? 'Practice Fresh'
-                            : `Load Step ${task.stepNumber}`}
+                            : isLoaded
+                              ? 'In Editor · Ready'
+                              : `Load Step ${task.stepNumber}`}
                       </span>
                       <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
                     </>
@@ -277,7 +339,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           })}
         </div>
 
-        {/* Focused Step Specification & 2-Stage Progressive Nudge */}
+        {/* Focused Step Instructions & 2-Stage Progressive Nudge */}
         <div
           key={focusedTask.id}
           data-testid="active-step-guide-bubble"
@@ -290,7 +352,9 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                   Step {focusedTask.stepNumber} of {lesson.miniTasks.length} ({focusedTask.level})
                 </span>
                 {focusedIsLoaded && (
-                  <span className="text-emerald-400">· Loaded in Editor</span>
+                  <span className="text-emerald-400 inline-flex items-center gap-1">
+                    · <Play className="w-2.5 h-2.5 fill-current inline" aria-hidden="true" /> Active in Editor on the right
+                  </span>
                 )}
                 {focusedIsDone && (
                   <span className="text-emerald-400">· Verified with rustc</span>
@@ -307,7 +371,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                 onClick={() => onLoadTaskClick(focusedTask)}
                 className="px-2.5 py-1 text-xs font-medium text-[#ECEEF2] hover:text-white bg-[#232733] hover:bg-[#2D3242] border border-[#343B4B] rounded-[4px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
               >
-                <span>Load into Editor</span>
+                <span>Load Step {focusedTask.stepNumber}</span>
                 <ArrowRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
               </button>
             )}
@@ -321,7 +385,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
             </div>
           </div>
 
-          <div className="pt-1 flex items-center justify-between gap-2">
+          <div className="pt-1 flex items-center justify-between gap-2 flex-wrap">
             <button
               type="button"
               onClick={() => toggleNudge(focusedTask.id)}
@@ -335,6 +399,19 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                 <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
               )}
             </button>
+
+            {completedInLesson === lesson.miniTasks.length && !gateStatus?.gatePassed && (
+              <button
+                type="button"
+                onClick={() =>
+                  onStartLessonMasteryPredict?.(lesson.id, gateStatus?.nextTargetMicroSkillId)
+                }
+                className="px-2.5 py-1 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] inline-flex items-center gap-1 transition-colors"
+              >
+                <span>Continue to Stage 2: Predict Output</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
 
           {focusedHintStage >= 1 && (

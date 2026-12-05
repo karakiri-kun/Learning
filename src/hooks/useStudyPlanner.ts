@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DEFAULT_LESSONS } from '../data/curriculum';
 import {
   buildDefaultPlannerState,
   computePlannerMetrics,
   markOverdueBlocks,
+  reconcileBlocksWithCurriculumProgress,
   toLocalDateKey,
 } from '../utils/studyPlannerEngine';
 import { DEFAULT_MASTERY_STATS } from '../utils/masteryEngine';
 import { reconcilePlannerAfterProgressImport } from '../utils/plannerBackup';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
-import type { MasteryStats, PlannerState } from '../types/workbench';
+import type { CurriculumGateSnapshot, MasteryStats, PlannerState } from '../types/workbench';
 import { loadStoredPlannerState, savePlannerState } from './planner/plannerStorage';
 import { useFocusTimer } from './planner/useFocusTimer';
 import { useGoogleCalendarSync, type GoogleCalendarSyncMeta } from './planner/useGoogleCalendarSync';
@@ -23,6 +25,7 @@ export interface UseStudyPlannerParams {
   completedTaskIds: string[];
   staleTaskIds: string[];
   masteryStats: MasteryStats;
+  gateSnapshot?: CurriculumGateSnapshot | null;
 }
 
 export function useStudyPlanner({
@@ -30,6 +33,7 @@ export function useStudyPlanner({
   completedTaskIds,
   staleTaskIds,
   masteryStats,
+  gateSnapshot = null,
 }: UseStudyPlannerParams) {
   const [state, setState] = useState<PlannerState>(() => loadStoredPlannerState());
   const stateRef = useRef<PlannerState>(state);
@@ -44,23 +48,21 @@ export function useStudyPlanner({
     stateRef,
     setState,
   });
-
   const strictLockIn = useStrictLockIn({
     stateRef,
     pushNotification: notifications.pushNotification,
   });
-
   const schedule = usePlannerSchedule({
     completedLessons,
     completedTaskIds,
     staleTaskIds,
     masteryStats,
+    gateSnapshot,
     stateRef,
     setState,
     deliverChannels: notifications.deliverChannels,
     pushNotification: notifications.pushNotification,
   });
-
   const focusTimer = useFocusTimer({
     timer: state.timer,
     tabTitleTimer: state.notificationPrefs.tabTitleTimer,
@@ -69,26 +71,35 @@ export function useStudyPlanner({
     deliverChannels: notifications.deliverChannels,
     onClearLockIn: strictLockIn.dismissLockInViolation,
   });
-
   const googleCalendar = useGoogleCalendarSync({
     stateRef,
     pushNotification: notifications.pushNotification,
   });
 
   const todayKey = toLocalDateKey(new Date());
-
-  const normalizedBlocks = useMemo(
-    () => markOverdueBlocks(state.blocks, todayKey),
-    [state.blocks, todayKey]
+  const reconciledBlocksResult = useMemo(
+    () =>
+      reconcileBlocksWithCurriculumProgress(state.blocks, {
+        lessons: DEFAULT_LESSONS,
+        completedLessons,
+        completedTaskIds,
+        staleTaskIds,
+        gateSnapshot,
+      }),
+    [state.blocks, completedLessons, completedTaskIds, staleTaskIds, gateSnapshot]
   );
 
+  useEffect(() => {
+    if (!reconciledBlocksResult.changed) return;
+    setState((prev) => ({ ...prev, updatedAt: Date.now(), blocks: reconciledBlocksResult.blocks }));
+  }, [reconciledBlocksResult]);
+
+  const normalizedBlocks = useMemo(
+    () => markOverdueBlocks(reconciledBlocksResult.blocks, todayKey),
+    [reconciledBlocksResult.blocks, todayKey]
+  );
   const metrics = useMemo(
-    () =>
-      computePlannerMetrics({
-        blocks: normalizedBlocks,
-        sessionLogs: state.sessionLogs,
-        todayKey,
-      }),
+    () => computePlannerMetrics({ blocks: normalizedBlocks, sessionLogs: state.sessionLogs, todayKey }),
     [normalizedBlocks, state.sessionLogs, todayKey]
   );
 

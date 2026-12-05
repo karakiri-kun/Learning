@@ -121,15 +121,17 @@ export function computeMasteryGateDirective(params: {
     return {
       id: `gate-predict:${activeLesson.id}:${targetKc?.id ?? remaining}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · ${targetKc?.code ?? 'KC'} · Prescribed Predict (${skillMeta.shortLabel})`,
+      stageLabel: breadthMissing
+        ? `Lesson ${activeLesson.id} Mastery Gate · Predict Output (${stageBKcCount}/${requiredBreadth} sub-skills)`
+        : `Lesson ${activeLesson.id} Mastery Gate · Predict Output (${clampedPredict}/${gate.requiredPredictCount})`,
       headline: breadthMissing
-        ? `Prove ${targetKc?.code ?? 'another micro-skill'} (${targetKc?.shortLabel ?? skillMeta.shortLabel}) so Stage B covers ${requiredBreadth} distinct Lesson ${activeLesson.id} micro-skills (${stageBKcCount}/${requiredBreadth} proven).`
-        : `All ${totalTasks} steps passed! Train ${skillMeta.shortLabel} (${targetKc?.code ?? ''} · ${targetKc?.shortLabel ?? ''}) with ${remaining} Predict ${remaining === 1 ? 'check' : 'checks'} (${clampedPredict}/${gate.requiredPredictCount} done · ${gate.primarySkillPct}% mastery).`,
-      detail: `Atomic Micro-Skill ${targetKc?.code ?? ''}: ${trimGuideSentence(targetKc?.invariant ?? skillMeta.description, 128)}`,
+        ? `Lesson ${activeLesson.id} Mastery Gate: pass 1 ${skillMeta.shortLabel} Predict check on ${targetKc?.shortLabel ?? skillMeta.shortLabel} (${targetKc?.code ?? 'KC'}, ${gate.primarySkillPct}% mastery, ${stageBKcCount}/${requiredBreadth} sub-skills).`
+        : `All ${totalTasks} steps verified! Next for Lesson ${activeLesson.id} Mastery Gate: pass ${remaining} ${skillMeta.shortLabel} Predict ${remaining === 1 ? 'check' : 'checks'} (${gate.primarySkillPct}% mastery, 80% goal).`,
+      detail: `Focus: ${targetKc?.code ?? ''} · ${targetKc?.shortLabel ?? skillMeta.label} — ${trimGuideSentence(targetKc?.invariant ?? skillMeta.description, 118)}`,
       primaryAction: {
         kind: 'open-predict',
         label: breadthMissing
-          ? `Prove ${targetKc?.code ?? 'KC'} Predict (${stageBKcCount}/${requiredBreadth} KCs)`
+          ? `Predict ${targetKc?.code ?? 'KC'} (${stageBKcCount}/${requiredBreadth} sub-skills)`
           : `Train ${skillMeta.shortLabel} Predict (${targetKc ? `${targetKc.code} · ` : ''}${clampedPredict}/${gate.requiredPredictCount})`,
         lessonId: activeLesson.id,
         microSkillId: targetKc?.id,
@@ -143,9 +145,9 @@ export function computeMasteryGateDirective(params: {
     return {
       id: `gate-drill:${activeLesson.id}:${targetKc?.id ?? 'kc'}`,
       tone: 'mastery',
-      stageLabel: `Lesson ${activeLesson.id} · ${targetKc?.code ?? 'KC'} · Prescribed Drill (${skillMeta.shortLabel})`,
-      headline: `Predict recall cleared! Now train ${skillMeta.shortLabel} (${targetKc?.code ?? ''} · ${targetKc?.shortLabel ?? ''} · ${gate.primarySkillPct}% mastery, 80% target) with 1 prescribed Coding Drill.`,
-      detail: `Atomic Target ${targetKc?.code ?? ''} (${targetKc?.specRef ?? ''}): I'll load a verified problem from the Problem Bank straight into your editor.`,
+      stageLabel: `Lesson ${activeLesson.id} Mastery Gate · Coding Drill (${gate.lessonDrillCount}/${gate.requiredLessonDrillCount})`,
+      headline: `Predict checks done! Final step for Lesson ${activeLesson.id} Mastery Gate: pass 1 ${skillMeta.shortLabel} Coding Drill in rustc (${gate.primarySkillPct}% mastery, 80% goal).`,
+      detail: `Click below to load the Lesson ${activeLesson.id} Coding Drill (${targetKc?.code ?? ''} · ${targetKc?.shortLabel ?? skillMeta.label}) straight into your editor.`,
       primaryAction: {
         kind: 'open-drill',
         label: `Launch ${skillMeta.shortLabel} Drill (${targetKc?.code ?? ''})`,

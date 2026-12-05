@@ -40,15 +40,19 @@ export const StudyPlannerView = memo(function StudyPlannerView() {
 
   return (
     <div data-testid="study-planner-view" className="space-y-4">
-      {/* Header */}
-      <div className="space-y-1">
-        <h2 className="text-base font-semibold text-[#F5F7FA] tracking-tight">
-          Mastery Planner &amp; Focus Timer
-        </h2>
-        <p className="text-xs text-[#9CA3AF] leading-relaxed">
-          Start with 1-click Maximum Mastery Autopilot or curate your own pace, then lock into
-          timed focus sprints with optional Google Calendar and open-format sync.
-        </p>
+      {/* Compact Connected Header */}
+      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#24272E]">
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold text-[#F5F7FA] tracking-tight">
+            Daily Study Plan &amp; Focus Timer
+          </h2>
+          <p className="text-xs text-[#9BA3B0] truncate">
+            Active lesson: Lesson {activeLessonId} ({activeLessonLabel}) · Schedule 14 lessons into daily blocks
+          </p>
+        </div>
+        <span className="text-[11px] font-mono tabular-nums text-[#E8916E] whitespace-nowrap shrink-0">
+          {state.isConfigured ? `${state.config.dailyMinutes}m/day` : 'Optional'}
+        </span>
       </div>
 
       {/* 3 Sub-Tabs: Today & Timer | Calendar | Plan & Alerts */}

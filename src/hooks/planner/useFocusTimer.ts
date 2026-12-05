@@ -34,6 +34,22 @@ interface UseFocusTimerParams {
   onClearLockIn: () => void;
 }
 
+const updateBlockAfterFocus = (
+  blk: ScheduledStudyBlock,
+  activeBlockId: string | null,
+  actualMinutes: number,
+  nowMs: number
+): ScheduledStudyBlock => {
+  if (blk.id !== activeBlockId) return blk;
+  const keepDone = blk.kind === 'spaced-review' || blk.status === 'completed';
+  return {
+    ...blk,
+    status: keepDone ? 'completed' : 'scheduled',
+    ...(keepDone ? { completedAt: blk.completedAt ?? nowMs } : {}),
+    actualMinutes: (blk.actualMinutes ?? 0) + actualMinutes,
+  };
+};
+
 export function useFocusTimer({
   timer,
   tabTitleTimer,
@@ -44,7 +60,6 @@ export function useFocusTimer({
 }: UseFocusTimerParams) {
   const lastActivityMsRef = useRef<number>(Date.now());
 
-  // Track learner interaction activity for idle pacing reminders during focus sessions
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const touch = () => {
@@ -58,13 +73,11 @@ export function useFocusTimer({
     };
   }, []);
 
-  // Sync browser document title with live countdown when running
   useEffect(() => {
     if (typeof document === 'undefined') return;
     if (tabTitleTimer && timer.phase !== 'idle') {
       const prefix = timer.phase === 'focus' ? 'Focus' : 'Break';
-      const clock = formatSecondsClock(timer.remainingSeconds);
-      document.title = `[${clock} ${prefix}] ${BASE_DOCUMENT_TITLE}`;
+      document.title = `[${formatSecondsClock(timer.remainingSeconds)} ${prefix}] ${BASE_DOCUMENT_TITLE}`;
       return;
     }
     if (document.title !== BASE_DOCUMENT_TITLE) {
@@ -72,7 +85,6 @@ export function useFocusTimer({
     }
   }, [timer.phase, timer.remainingSeconds, tabTitleTimer]);
 
-  // Drift-free 1-second timer tick loop + halfway / final-stretch / completion / idle nudges
   useEffect(() => {
     if (!timer.isRunning || timer.phase === 'idle') return;
 
@@ -93,10 +105,8 @@ export function useFocusTimer({
           if (t.phase === 'focus') {
             const focusedSec = Math.max(60, nextElapsed);
             const actualMinutes = Math.max(1, Math.round(focusedSec / 60));
-            const nextBlocks: ScheduledStudyBlock[] = prev.blocks.map((blk) =>
-              blk.id === t.activeBlockId
-                ? { ...blk, status: 'completed' as const, completedAt: nowMs, actualMinutes }
-                : blk
+            const nextBlocks = prev.blocks.map((blk) =>
+              updateBlockAfterFocus(blk, t.activeBlockId, actualMinutes, nowMs)
             );
             const logEntry: StudySessionLog = {
               id: `log-${nowMs}`,
@@ -115,10 +125,7 @@ export function useFocusTimer({
               title: 'Focus block completed!',
               message: `Logged ${actualMinutes} focused min on "${logEntry.title}". Take a ${prev.config.breakMinutes}-min break to consolidate memory.`,
               nowMs,
-              action: {
-                label: `Start ${prev.config.breakMinutes}m Break`,
-                kind: 'start-break',
-              },
+              action: { label: `Start ${prev.config.breakMinutes}m Break`, kind: 'start-break' },
             });
             return {
               ...prev,
@@ -172,8 +179,7 @@ export function useFocusTimer({
           } else if (
             !idleNudged &&
             prev.notificationPrefs.idleReminderMinutes > 0 &&
-            nowMs - lastActivityMsRef.current >=
-              prev.notificationPrefs.idleReminderMinutes * 60_000
+            nowMs - lastActivityMsRef.current >= prev.notificationPrefs.idleReminderMinutes * 60_000
           ) {
             idleNudged = true;
             pendingToast = createPlannerNotification({
@@ -203,12 +209,8 @@ export function useFocusTimer({
         };
       });
 
-      if (pendingToast) {
-        deliverChannels(pendingToast, stateRef.current.notificationPrefs);
-      }
-      if (shouldClearLockIn) {
-        onClearLockIn();
-      }
+      if (pendingToast) deliverChannels(pendingToast, stateRef.current.notificationPrefs);
+      if (shouldClearLockIn) onClearLockIn();
     }, 1_000);
 
     return () => window.clearInterval(interval);
@@ -269,19 +271,14 @@ export function useFocusTimer({
         notifications: [notification, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
       }));
       onClearLockIn();
-      if (stateRef.current.notificationPrefs.soundChimes) {
-        playNotificationChime('start');
-      }
+      if (stateRef.current.notificationPrefs.soundChimes) playNotificationChime('start');
       deliverChannels(notification, { ...stateRef.current.notificationPrefs, soundChimes: false });
     },
     [deliverChannels, onClearLockIn, setState, stateRef]
   );
 
   const pauseTimer = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      timer: { ...prev.timer, isRunning: false, lastTickMs: null },
-    }));
+    setState((prev) => ({ ...prev, timer: { ...prev.timer, isRunning: false, lastTickMs: null } }));
   }, [setState]);
 
   const resumeTimer = useCallback(() => {
@@ -300,12 +297,8 @@ export function useFocusTimer({
     const nowMs = Date.now();
     const t = stateRef.current.timer;
     if (t.phase === 'idle') return;
-
     if (t.phase === 'break') {
-      setState((prev) => ({
-        ...prev,
-        timer: buildIdleTimerState(prev.timer.dailyCheckInDate),
-      }));
+      setState((prev) => ({ ...prev, timer: buildIdleTimerState(prev.timer.dailyCheckInDate) }));
       return;
     }
 
@@ -322,26 +315,24 @@ export function useFocusTimer({
       focusedSeconds,
       completed: true,
     };
+    const activeBlk = stateRef.current.blocks.find((b) => b.id === t.activeBlockId);
+    const marksComplete = !activeBlk || activeBlk.kind === 'spaced-review' || activeBlk.status === 'completed';
+
     const notification = createPlannerNotification({
       category: 'milestone',
       severity: 'success',
-      title: 'Block verified & logged!',
-      message: `Completed "${logEntry.title}" in ${actualMinutes}m. Great momentum.`,
+      title: marksComplete ? 'Block verified & logged!' : 'Focus session logged!',
+      message: marksComplete
+        ? `Completed "${logEntry.title}" in ${actualMinutes}m. Great momentum.`
+        : `Logged ${actualMinutes}m on "${logEntry.title}". Finish its rustc & Mastery checks to check off this block.`,
       nowMs,
-      action: {
-        label: `Take ${stateRef.current.config.breakMinutes}m Break`,
-        kind: 'start-break',
-      },
+      action: { label: `Take ${stateRef.current.config.breakMinutes}m Break`, kind: 'start-break' },
     });
 
     setState((prev) => ({
       ...prev,
       updatedAt: nowMs,
-      blocks: prev.blocks.map((b) =>
-        b.id === t.activeBlockId
-          ? { ...b, status: 'completed' as const, completedAt: nowMs, actualMinutes }
-          : b
-      ),
+      blocks: prev.blocks.map((b) => updateBlockAfterFocus(b, t.activeBlockId, actualMinutes, nowMs)),
       sessionLogs: [logEntry, ...prev.sessionLogs].slice(0, MAX_SESSION_LOGS),
       timer: buildIdleTimerState(toLocalDateKey(new Date(nowMs))),
       notifications: [notification, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),

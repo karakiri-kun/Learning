@@ -42,7 +42,7 @@ function getCueIcon(tone: GuideTone) {
 const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
   surface,
 }: InlineGuideCueProps) {
-  const { directive, isDesktop, isRunningRust, executeAction } = useActiveGuideState();
+  const { directive, isDesktop, focusMode, isRunningRust, executeAction } = useActiveGuideState();
   const [dismissedId, setDismissedId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,7 +50,11 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
   }, [directive.id]);
 
   const placement = resolveGuideSurfaces(directive, { isDesktop });
-  const shouldShow = surface === 'editor' ? placement.showInEditor : placement.showInOutput;
+  const isLeftConductorVisible = isDesktop && focusMode !== 'focus-editor';
+  const shouldShow =
+    surface === 'editor'
+      ? placement.showInEditor && !isLeftConductorVisible
+      : placement.showInOutput;
 
   if (!shouldShow || dismissedId === directive.id) return null;
 

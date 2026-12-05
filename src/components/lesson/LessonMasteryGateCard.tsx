@@ -251,15 +251,15 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
         </div>
       </div>
 
-      {/* Atomic Sub-Lesson Knowledge Components (KC k.1, KC k.2, KC k.3) */}
+      {/* Sub-Lesson Core Skills (KC k.1, KC k.2, KC k.3) */}
       {microSkills.length > 0 && (
         <div
           data-testid="lesson-atomic-micro-skills"
           className="px-3.5 py-2.5 border-t border-[#24272E] bg-[#14171D] space-y-1.5"
         >
           <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#9CA3AF]">
-            <span>Atomic Micro-Skills (3 sub-lesson Knowledge Components)</span>
-            <span>42-Node Knowledge Graph</span>
+            <span>3 Sub-Skills to Prove in Lesson {lesson.id}</span>
+            <span>Click any skill to launch its coding drill</span>
           </div>
           <ul className="space-y-1">
             {microSkills.map((kc) => {

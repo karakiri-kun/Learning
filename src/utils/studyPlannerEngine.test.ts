@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
-import { DEFAULT_MASTERY_STATS } from './masteryEngine.ts';
+import { DEFAULT_MASTERY_STATS, evaluateCurriculumGates } from './masteryEngine.ts';
 import {
   buildDefaultPlannerState,
   buildDefaultStudyPlanConfig,
@@ -14,6 +14,7 @@ import {
   exportStudyPlanToMarkdown,
   generateAdaptiveStudyPlan,
   rebalanceOverdueBlocks,
+  reconcileBlocksWithCurriculumProgress,
 } from './studyPlannerEngine.ts';
 import {
   buildGoogleCalendarEventPayload,
@@ -613,5 +614,64 @@ test('listAllWorkbenchCalendarEvents follows nextPageToken pagination, pre-fligh
   assert.equal(attempts, 3);
   assert.deepEqual(sleeps, [1000, 100]);
 });
+
+test('reconcileBlocksWithCurriculumProgress retracts premature mastery-gate completion and auto-completes verified blocks with live subtitles', () => {
+  const gateSnapshot = evaluateCurriculumGates({
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+    masteryStats: {
+      ...DEFAULT_MASTERY_STATS,
+      taskMastery: {
+        'l1-t1': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 2 },
+        'l1-t2': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 2 },
+        'l1-t3': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 1000, verifiedRevision: 2 },
+      },
+    },
+  });
+
+  // Case: Lesson 1 guided tasks are all verified, but Lesson 1 Mastery Gate was prematurely marked 'completed'
+  const blocks = [
+    {
+      id: 'blk-l1-tasks',
+      date: '2026-12-05',
+      startTime: '18:30',
+      durationMinutes: 36,
+      kind: 'lesson-tasks' as const,
+      lessonId: 1,
+      title: 'Lesson 1: bool',
+      subtitle: '3 rustc tasks',
+      taskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+      status: 'scheduled' as const,
+    },
+    {
+      id: 'blk-l1-gate',
+      date: '2026-12-05',
+      startTime: '19:00',
+      durationMinutes: 18,
+      kind: 'mastery-gate' as const,
+      lessonId: 1,
+      title: 'Lesson 1 Mastery Gate',
+      subtitle: 'Predict proof + coding drill to unlock Lesson 2',
+      status: 'completed' as const,
+      completedAt: 123456,
+    },
+  ];
+
+  const reconciled = reconcileBlocksWithCurriculumProgress(blocks, {
+    lessons: DEFAULT_LESSONS,
+    completedLessons: gateSnapshot.verifiedCompletedLessons,
+    completedTaskIds: ['l1-t1', 'l1-t2', 'l1-t3'],
+    staleTaskIds: [],
+    gateSnapshot,
+  });
+
+  assert.equal(reconciled.changed, true);
+  // Guided tasks block auto-completes because l1-t1..t3 are compiler-verified
+  assert.equal(reconciled.blocks[0].status, 'completed');
+  // Mastery Gate block retracts false 'completed' back to 'scheduled' and shows live Predict/Drill progress
+  assert.equal(reconciled.blocks[1].status, 'scheduled');
+  assert.equal(reconciled.blocks[1].completedAt, undefined);
+  assert.match(reconciled.blocks[1].subtitle, /Steps: 3\/3 ✓ · Predict: 0\/2 · Drill: 0\/1/);
+});
+
 
 

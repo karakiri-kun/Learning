@@ -360,25 +360,48 @@ export function evaluateLessonAtomicMicroSkillGate(params: {
     }
   }
   if (allQuestions) {
+    let fallbackOrd = 0;
     for (const q of allQuestions) {
       if (!passedQuestions.has(q.id) || missedQuestions.has(q.id)) continue;
       if (!q.lessons.includes(lessonId)) continue;
-      predictVerifiedKcs.add(resolveQuestionMicroSkill(q).id);
+      const resolved = resolveQuestionMicroSkill(q);
+      if (resolved.lessonId === lessonId) {
+        predictVerifiedKcs.add(resolved.id);
+      } else {
+        fallbackOrd += 1;
+        const lessonResolved = inferMicroSkillForItem({
+          lessonId,
+          text: `${q.title ?? ''} ${q.code ?? ''} ${q.explanation ?? ''} ${q.propertyTakeaway ?? ''}`,
+          fallbackOrdinal: (((fallbackOrd - 1) % 3) + 1) as 1 | 2 | 3,
+        });
+        predictVerifiedKcs.add(lessonResolved.id);
+      }
     }
   }
 
   const drillVerifiedKcs = new Set<string>();
+  let drillFallbackOrd = 0;
   for (const d of verifiedDrills) {
-    const resolved =
+    const resolvedNode =
       d.microSkillId && VALID_MICRO_SKILL_IDS.has(d.microSkillId)
-        ? d.microSkillId
+        ? getMicroSkillById(d.microSkillId)
         : resolveDrillMicroSkill({
             mode: d.mode,
             title: d.id,
             lessonIds: d.lessonIds,
             skillFocus: d.skillFocus,
-          }).id;
-    drillVerifiedKcs.add(resolved);
+          });
+    if (resolvedNode && resolvedNode.lessonId === lessonId) {
+      drillVerifiedKcs.add(resolvedNode.id);
+    } else {
+      drillFallbackOrd += 1;
+      const lessonDrillNode = inferMicroSkillForItem({
+        lessonId,
+        text: d.id,
+        fallbackOrdinal: (((drillFallbackOrd - 1) % 3) + 1) as 1 | 2 | 3,
+      });
+      drillVerifiedKcs.add(lessonDrillNode.id);
+    }
   }
   for (const r of PROBLEM_BANK_RECORDS) {
     if (

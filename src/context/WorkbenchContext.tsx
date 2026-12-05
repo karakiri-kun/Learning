@@ -72,6 +72,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     completedTaskIds,
     staleTaskIds,
     masteryStats,
+    gateSnapshot: progress.gateSnapshot,
   });
 
   const layout = useWorkbenchLayout({

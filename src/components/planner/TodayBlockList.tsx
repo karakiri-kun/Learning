@@ -17,6 +17,13 @@ interface TodayBlockListProps {
   onOpenCalendar: () => void;
 }
 
+const BLOCK_KIND_META: Record<ScheduledStudyBlock['kind'], { label: string; color: string }> = {
+  'spaced-review': { label: 'Spaced Review', color: 'text-sky-300' },
+  'mastery-gate': { label: 'Mastery Gate', color: 'text-amber-300' },
+  'synthesis-sprint': { label: 'Synthesis Sprint', color: 'text-emerald-300' },
+  'lesson-tasks': { label: 'Guided Tasks', color: 'text-[#C4C9D4]' },
+};
+
 export function TodayBlockList({
   isConfigured,
   todayBlocks,
@@ -28,9 +35,10 @@ export function TodayBlockList({
   onOpenSetup,
   onOpenCalendar,
 }: TodayBlockListProps) {
+  const nextPendingBlockId = todayBlocks.find((b) => b.status !== 'completed')?.id ?? null;
+
   return (
     <>
-      {/* Today's Committed Blocks */}
       <section aria-labelledby="today-queue-heading" className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <h3 id="today-queue-heading" className="text-sm font-semibold text-[#ECEEF2]">
@@ -61,27 +69,35 @@ export function TodayBlockList({
             {todayBlocks.map((block) => {
               const isActive = timer.activeBlockId === block.id && timer.phase === 'focus';
               const isDone = block.status === 'completed';
+              const isNextUp = !isDone && block.id === nextPendingBlockId;
+              const isManual = block.kind === 'spaced-review';
+              const meta = BLOCK_KIND_META[block.kind];
+              const actionHint = isDone
+                ? 'Verified by rustc & Mastery Gate'
+                : isManual
+                  ? `Mark "${block.title}" done`
+                  : `Launch "${block.title}" — checks off automatically when verified`;
+
               return (
                 <div
                   key={block.id}
                   data-testid={`today-block-${block.id}`}
                   className={`px-3.5 py-3 flex items-center justify-between gap-3 ${
-                    isActive ? 'bg-[#211E1E]' : ''
+                    isActive ? 'bg-[#211E1E]' : isNextUp ? 'bg-[#1B1D24]' : ''
                   }`}
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
                     <button
                       type="button"
-                      onClick={() => onToggleBlockComplete(block.id)}
-                      aria-label={
-                        isDone ? `Mark "${block.title}" incomplete` : `Mark "${block.title}" done`
-                      }
-                      className="mt-0.5 text-[#8B92A0] hover:text-emerald-400 shrink-0"
+                      onClick={() => (isManual || isDone ? onToggleBlockComplete(block.id) : onLaunchBlock(block))}
+                      title={actionHint}
+                      aria-label={actionHint}
+                      className="mt-0.5 text-[#8B92A0] hover:text-[#E05A2B] shrink-0"
                     >
                       {isDone ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
                       ) : (
-                        <Circle className="w-4 h-4" aria-hidden="true" />
+                        <Circle className={`w-4 h-4 ${isNextUp ? 'text-[#E05A2B]' : ''}`} aria-hidden="true" />
                       )}
                     </button>
                     <div className="min-w-0">
@@ -90,25 +106,19 @@ export function TodayBlockList({
                         <span aria-hidden="true">·</span>
                         <span>{block.durationMinutes}m</span>
                         <span aria-hidden="true">·</span>
-                        <span
-                          className={
-                            block.kind === 'spaced-review'
-                              ? 'text-sky-300'
-                              : block.kind === 'mastery-gate'
-                                ? 'text-amber-300'
-                                : block.kind === 'synthesis-sprint'
-                                  ? 'text-emerald-300'
-                                  : 'text-[#C4C9D4]'
-                          }
-                        >
-                          {block.kind === 'spaced-review'
-                            ? 'Spaced Review'
-                            : block.kind === 'mastery-gate'
-                              ? 'Mastery Gate'
-                              : block.kind === 'synthesis-sprint'
-                                ? 'Synthesis Sprint'
-                                : 'Guided Tasks'}
-                        </span>
+                        <span className={meta.color}>{meta.label}</span>
+                        {isDone && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-emerald-400 font-semibold">Verified ✓</span>
+                          </>
+                        )}
+                        {isNextUp && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="text-[#F38C63] font-semibold">Up Next (Synced with Guide)</span>
+                          </>
+                        )}
                       </div>
                       <div
                         className={`text-[13px] font-semibold mt-0.5 ${
@@ -127,13 +137,13 @@ export function TodayBlockList({
                       data-testid={`launch-block-${block.id}`}
                       onClick={() => onLaunchBlock(block)}
                       className={`tactile-surface px-2.5 py-1.5 text-xs font-medium rounded-[4px] border whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
-                        isActive
-                          ? 'bg-[#E05A2B]/20 text-[#F38C63] border-[#E05A2B]/60'
+                        isActive || isNextUp
+                          ? 'bg-[#E05A2B] hover:bg-[#EB6A3D] text-white border-[#E05A2B]'
                           : 'bg-[#252932] hover:bg-[#303542] text-[#F3F4F6] border-[#363B47]'
                       }`}
                     >
                       <Play className="w-3 h-3 fill-current" aria-hidden="true" />
-                      <span>{isActive ? 'In Focus' : 'Launch & Focus'}</span>
+                      <span>{isActive ? 'In Focus' : isNextUp ? 'Continue Block' : 'Launch & Focus'}</span>
                     </button>
                   )}
                 </div>
