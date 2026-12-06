@@ -12,7 +12,7 @@ import {
   useRustcProofRunner,
   type PredictRustcProof,
 } from './useInteractiveQuestionSession';
-import { usePredictFilters } from './usePredictFilters';
+import { usePredictFilters, type PredictTargetQuestionRequest } from './usePredictFilters';
 import type {
   DrillConfig,
   LessonSpec,
@@ -53,6 +53,7 @@ export interface UsePredictSessionOptions {
   ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
   reviewMissedToken: number;
   navigationRequest?: MasteryNavigationRequest | null;
+  targetQuestion?: PredictTargetQuestionRequest | null;
 }
 
 export function usePredictSession({
@@ -70,6 +71,7 @@ export function usePredictSession({
   onGeneratePredictQuiz,
   reviewMissedToken,
   navigationRequest,
+  targetQuestion,
 }: UsePredictSessionOptions) {
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   const [lockedQuestion, setLockedQuestion] = useState<PredictQuestion | null>(null);
@@ -116,6 +118,7 @@ export function usePredictSession({
     stats,
     reviewMissedToken,
     navigationRequest,
+    targetQuestion,
     resetPredictInteraction,
   });
 

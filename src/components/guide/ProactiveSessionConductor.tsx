@@ -100,17 +100,37 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
   const { directive, leftPaneTab, planSummary, executeAction } =
     useActiveGuideState();
 
-  const calm = buildCalmGuidePresentation({
+  const rawCalm = buildCalmGuidePresentation({
     directive,
     leftPaneTab,
     lesson,
     planSummary,
   });
-  const displayLessonNum = getCourseDisplayLessonNumber(lesson.id, activeCourseId);
-  const contextLabel =
+  const normalizeIeeeCopy = (text: string): string =>
     activeCourseId === 'ieee754'
-      ? calm.contextLabel.replace(`Lesson ${lesson.id}`, `Lesson ${displayLessonNum}`)
-      : calm.contextLabel;
+      ? text.replace(/\bLesson\s+(1[1-4])\b/g, (_m, n) => `Lesson ${getCourseDisplayLessonNumber(Number(n), 'ieee754')}`)
+          .replace(/\bL(1[1-4])\b/g, (_m, n) => `L${getCourseDisplayLessonNumber(Number(n), 'ieee754')}`)
+      : text;
+
+  const calm = activeCourseId === 'ieee754'
+    ? {
+        ...rawCalm,
+        contextLabel: normalizeIeeeCopy(rawCalm.contextLabel),
+        headline: normalizeIeeeCopy(rawCalm.headline),
+        detailText: normalizeIeeeCopy(rawCalm.detailText),
+        primaryAction: {
+          ...rawCalm.primaryAction,
+          label: normalizeIeeeCopy(rawCalm.primaryAction.label),
+        },
+        secondaryAction: rawCalm.secondaryAction
+          ? {
+              ...rawCalm.secondaryAction,
+              label: normalizeIeeeCopy(rawCalm.secondaryAction.label),
+            }
+          : undefined,
+      }
+    : rawCalm;
+  const contextLabel = calm.contextLabel;
 
   const isRunAction = calm.primaryAction.kind === 'run-code';
   const isLaunchBlockAction = calm.primaryAction.kind === 'launch-next-block';

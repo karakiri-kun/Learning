@@ -15,6 +15,12 @@ import type {
   PredictQuestion,
 } from '../../types/workbench';
 
+export interface PredictTargetQuestionRequest {
+  questionId: string;
+  lessonId: number;
+  seq: number;
+}
+
 export interface UsePredictFiltersOptions {
   activeLesson: LessonSpec;
   lessons: LessonSpec[];
@@ -23,6 +29,7 @@ export interface UsePredictFiltersOptions {
   stats: MasteryStats;
   reviewMissedToken: number;
   navigationRequest?: MasteryNavigationRequest | null;
+  targetQuestion?: PredictTargetQuestionRequest | null;
   resetPredictInteraction: () => void;
 }
 
@@ -34,6 +41,7 @@ export function usePredictFilters({
   stats,
   reviewMissedToken,
   navigationRequest,
+  targetQuestion,
   resetPredictInteraction,
 }: UsePredictFiltersOptions) {
   const [predictLessonIds, setPredictLessonIds] = useState<number[]>([]);
@@ -45,6 +53,7 @@ export function usePredictFilters({
   const [filterAdjustmentNote, setFilterAdjustmentNote] = useState<string | null>(null);
   const [shuffleSeed, setShuffleSeed] = useState<number>(0);
   const [questionIndex, setQuestionIndex] = useState<number>(0);
+  const [pinnedQuestionId, setPinnedQuestionId] = useState<string | null>(null);
 
   const lastReviewTokenRef = useRef<number>(reviewMissedToken);
   useEffect(() => {
@@ -84,8 +93,25 @@ export function usePredictFilters({
     setFilterAdjustmentNote(reconciled.adjustmentNote);
     setShuffleSeed(0);
     setQuestionIndex(0);
+    setPinnedQuestionId(null);
     resetPredictInteraction();
   }, [navigationRequest, allQuestions, stats.missedQuestionIds, resetPredictInteraction]);
+
+  const lastTargetSeqRef = useRef<number>(0);
+  useEffect(() => {
+    if (!targetQuestion || targetQuestion.seq === lastTargetSeqRef.current) return;
+    lastTargetSeqRef.current = targetQuestion.seq;
+    setPredictLessonIds([targetQuestion.lessonId]);
+    setPredictDifficulty('all');
+    setPredictSkill('auto');
+    setPredictMicroSkillId(undefined);
+    setMissedOnly(false);
+    setFilterAdjustmentNote(null);
+    setShuffleSeed(0);
+    setQuestionIndex(0);
+    setPinnedQuestionId(targetQuestion.questionId);
+    resetPredictInteraction();
+  }, [targetQuestion, resetPredictInteraction]);
 
   const persistedSeenIds = stats.seenQuestionIds ?? [];
   const weakSkills = useMemo(() => getWeakMasterySkills(stats, 2), [stats]);
@@ -117,7 +143,7 @@ export function usePredictFilters({
       missedOnly,
       missedIds: stats.missedQuestionIds,
     });
-    return rankPredictQuestions(matched, {
+    const ranked = rankPredictQuestions(matched, {
       lessonIds: effectivePredictLessonIds,
       activeLessonId: activeLesson.id,
       missedIds: stats.missedQuestionIds,
@@ -127,6 +153,16 @@ export function usePredictFilters({
       weakSkills,
       shuffleSeed,
     });
+    if (!pinnedQuestionId) return ranked;
+    const pinnedIdx = ranked.findIndex((q) => q.id === pinnedQuestionId);
+    if (pinnedIdx > 0) {
+      return [ranked[pinnedIdx], ...ranked.slice(0, pinnedIdx), ...ranked.slice(pinnedIdx + 1)];
+    }
+    if (pinnedIdx === -1) {
+      const exact = allQuestions.find((q) => q.id === pinnedQuestionId);
+      if (exact) return [exact, ...ranked];
+    }
+    return ranked;
   }, [
     allQuestions,
     effectivePredictLessonIds,
@@ -141,6 +177,7 @@ export function usePredictFilters({
     persistedSeenIds,
     weakSkills,
     shuffleSeed,
+    pinnedQuestionId,
   ]);
 
   const prevActiveLessonIdRef = useRef<number>(activeLesson.id);

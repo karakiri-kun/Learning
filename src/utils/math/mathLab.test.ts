@@ -56,9 +56,9 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
   assert.equal(badSyntax.ok, false);
 });
 
-test('mathAnswerVerifier accepts canonical answers, equivalent forms, and rejects wrong answers across all 18 Probability problems', () => {
-  assert.equal(ALL_PROBABILITY_PROBLEMS.length, 18);
-  assert.equal(ALL_PROBABILITY_TRAPS.length, 13);
+test('mathAnswerVerifier accepts canonical answers, equivalent forms, and rejects wrong answers across all 34 Probability problems', () => {
+  assert.equal(ALL_PROBABILITY_PROBLEMS.length, 34);
+  assert.equal(ALL_PROBABILITY_TRAPS.length, 25);
   assert.equal(
     PROBABILITY_TOTAL_ITEMS,
     ALL_PROBABILITY_PROBLEMS.length + ALL_PROBABILITY_TRAPS.length
@@ -95,7 +95,7 @@ test('mathAnswerVerifier accepts canonical answers, equivalent forms, and reject
     }
   }
 
-  // Spot-check fraction, formula, and percent scale handling
+  // Spot-check fraction, formula, and percent scale handling across Weeks 1–14
   const medicalBayes = ALL_PROBABILITY_PROBLEMS.find((p) => p.id === 'prob-m1-p2');
   assert.ok(medicalBayes);
   assert.equal(verifyMathProblemAnswer(medicalBayes, '100/6').passed, true);
@@ -110,6 +110,38 @@ test('mathAnswerVerifier accepts canonical answers, equivalent forms, and reject
   assert.equal(verifyMathProblemAnswer(cpuTriangle, '1 - 1/6').passed, true);
   assert.equal(verifyMathProblemAnswer(cpuTriangle, '0.8333').passed, true);
   assert.equal(verifyMathProblemAnswer(cpuTriangle, '0.5').passed, false);
+
+  // Week 7 Tower Property (ln(4)) & Poisson sum
+  const downloadTower = ALL_PROBABILITY_PROBLEMS.find((p) => p.id === 'prob-m7-p3');
+  assert.ok(downloadTower);
+  assert.equal(verifyMathProblemAnswer(downloadTower, 'ln(4)').passed, true);
+  assert.equal(verifyMathProblemAnswer(downloadTower, '1.3863').passed, true);
+  assert.equal(verifyMathProblemAnswer(downloadTower, '1.20').passed, false);
+
+  // Week 9 GPS Conditional Gaussian (accepts both exact Phi and 2-decimal z-table)
+  const gpsCond = ALL_PROBABILITY_PROBLEMS.find((p) => p.id === 'prob-m8-p4');
+  assert.ok(gpsCond);
+  assert.equal(
+    verifyMathProblemAnswer(gpsCond, '(phi(1/sqrt(3)) - phi(-3/sqrt(3))) * 100').passed,
+    true
+  );
+  assert.equal(verifyMathProblemAnswer(gpsCond, '67.72%').passed, true);
+
+  // Week 10 Air Quality Calibration Drift (7/6)
+  const airDrift = ALL_PROBABILITY_PROBLEMS.find((p) => p.id === 'prob-m9-p4');
+  assert.ok(airDrift);
+  assert.equal(verifyMathProblemAnswer(airDrift, '7/6').passed, true);
+  assert.equal(verifyMathProblemAnswer(airDrift, '0.25').passed, false);
+
+  // Week 14 Markov Chains (3-state p_LT(2) & 2-state closed form)
+  const markovServer = ALL_PROBABILITY_PROBLEMS.find((p) => p.id === 'prob-m10-p1');
+  assert.ok(markovServer);
+  assert.equal(verifyMathProblemAnswer(markovServer, '0.036').passed, true);
+  assert.equal(verifyMathProblemAnswer(markovServer, '0.0004').passed, false);
+
+  const markovWireless = ALL_PROBABILITY_PROBLEMS.find((p) => p.id === 'prob-m10-p2');
+  assert.ok(markovWireless);
+  assert.equal(verifyMathProblemAnswer(markovWireless, '(5/6)*(1 - 0.7^3)').passed, true);
 });
 
 test('Multi-course catalog & standalone IEEE 754 course unlock Lesson 11 immediately without Rust prerequisites', () => {

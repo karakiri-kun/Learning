@@ -4,8 +4,15 @@ import {
   getProbabilityModuleById,
   PROBABILITY_COURSE_SPEC,
 } from '../../data/courses/probability';
-import type { MathCourseProgress } from '../../types/course';
+import {
+  extractCustomMathProblem,
+  type UnifiedProblemRecord,
+} from '../../data/unifiedProblemBankDb';
+import { useProblemBankCloudState } from '../../context/WorkbenchContext';
+import type { MathCourseProgress, MathProblem } from '../../types/course';
 import { buildWorkbenchDocumentTitle } from '../../utils/urlRouter';
+import { CourseProblemBankPanel } from '../bank/CourseProblemBankPanel';
+import { CustomMathProblemForm } from '../bank/CustomMathProblemForm';
 import { AppCourseConductor } from '../guide/AppCourseConductor';
 import { MathCoursePane } from './MathCoursePane';
 import { MathProblemLab, type ActiveMathLabItem } from './MathProblemLab';
@@ -42,6 +49,24 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     });
   }, [activeModule.number, activeModule.shortTitle]);
 
+  const {
+    isCloudSignedIn,
+    customProblems,
+    recentAttempts,
+    saveCustomProblem,
+    deleteCustomProblem,
+    recordCloudAttempt,
+  } = useProblemBankCloudState();
+
+  const customMathProblems = useMemo(() => {
+    const list: MathProblem[] = [];
+    for (const rec of customProblems) {
+      const parsed = extractCustomMathProblem(rec);
+      if (parsed) list.push(parsed);
+    }
+    return list;
+  }, [customProblems]);
+
   const [selectedItemId, setSelectedItemId] = useState<string>(() => {
     const firstUnsolved = activeModule.problems.find(
       (p) => !progress.completedProblemIds.includes(p.id)
@@ -50,17 +75,21 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   });
   const [mobileView, setMobileView] = useState<'course' | 'lab' | 'scratchpad'>('course');
   const [isScratchpadOpen, setIsScratchpadOpen] = useState(false);
+  const [isAddCustomOpen, setIsAddCustomOpen] = useState(false);
+  const [editingCustomProblem, setEditingCustomProblem] = useState<MathProblem | null>(null);
   const [scratchpadPaste, setScratchpadPaste] = useState<{ text: string; seq: number } | null>(
     null
   );
 
   const activeItem = useMemo<ActiveMathLabItem>(() => {
+    const matchedCustom = customMathProblems.find((p) => p.id === selectedItemId);
+    if (matchedCustom) return { kind: 'problem', problem: matchedCustom };
     const matchedProblem = activeModule.problems.find((p) => p.id === selectedItemId);
     if (matchedProblem) return { kind: 'problem', problem: matchedProblem };
     const matchedTrap = activeModule.traps.find((t) => t.id === selectedItemId);
     if (matchedTrap) return { kind: 'trap', trap: matchedTrap };
     return { kind: 'problem', problem: activeModule.problems[0] };
-  }, [activeModule, selectedItemId]);
+  }, [activeModule, customMathProblems, selectedItemId]);
 
   const orderedItems = useMemo<ActiveMathLabItem[]>(
     () => [
@@ -106,6 +135,46 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
       setMobileView('lab');
     },
     [activeModule.id, onSelectModule]
+  );
+
+  const handleSelectBankRecord = useCallback(
+    (record: UnifiedProblemRecord) => {
+      const targetModId = record.moduleId ?? activeModule.id;
+      if (record.modality === 'exam-trap') {
+        handleSelectTrap(targetModId, record.id);
+      } else {
+        handleSelectProblem(targetModId, record.id);
+      }
+    },
+    [activeModule.id, handleSelectProblem, handleSelectTrap]
+  );
+
+  const handleRecordMathAttempt = useCallback(
+    (itemId: string, passed = false) => {
+      onRecordAttempt(itemId);
+      const isTrap = activeItem.kind === 'trap' && activeItem.trap.id === itemId;
+      recordCloudAttempt({
+        courseId: 'probability',
+        unitId: activeModule.id,
+        problemId: itemId,
+        microSkillId: isTrap
+          ? `prob-m${activeModule.number}-trap1`
+          : `prob-m${activeModule.number}-kc1`,
+        modality: isTrap ? 'exam-trap' : 'math-problem',
+        lessonId: activeModule.number,
+        passed,
+        durationMs: 0,
+      });
+    },
+    [activeItem, activeModule.id, activeModule.number, onRecordAttempt, recordCloudAttempt]
+  );
+
+  const isBankRecordSolved = useCallback(
+    (record: UnifiedProblemRecord) =>
+      record.modality === 'exam-trap'
+        ? progress.passedTrapIds.includes(record.id)
+        : progress.completedProblemIds.includes(record.id),
+    [progress.completedProblemIds, progress.passedTrapIds]
   );
 
   const handleNextItem = useCallback(() => {
@@ -262,6 +331,49 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
               activeModule={activeModule}
               activeItem={activeItem}
               progress={progress}
+              bankContent={
+                <div className="space-y-4">
+                  {isAddCustomOpen && (
+                    <CustomMathProblemForm
+                      key={editingCustomProblem?.id ?? 'new-math-problem'}
+                      defaultModuleId={activeModule.id}
+                      isCloudSignedIn={isCloudSignedIn}
+                      initialProblem={editingCustomProblem}
+                      onSave={(problem, cloudRecord) => {
+                        saveCustomProblem(cloudRecord);
+                        setIsAddCustomOpen(false);
+                        setEditingCustomProblem(null);
+                        handleSelectProblem(problem.moduleId, problem.id);
+                      }}
+                      onCancel={() => {
+                        setIsAddCustomOpen(false);
+                        setEditingCustomProblem(null);
+                      }}
+                    />
+                  )}
+                  <CourseProblemBankPanel
+                    courseId="probability"
+                    courseTitle="Probability"
+                    customProblems={customProblems}
+                    recentAttempts={recentAttempts.filter((a) => a.courseId === 'probability')}
+                    isSolved={isBankRecordSolved}
+                    onSelectRecord={handleSelectBankRecord}
+                    onEditCustom={(record) => {
+                      if (!record.customMathProblem) return;
+                      setEditingCustomProblem(record.customMathProblem);
+                      setIsAddCustomOpen(true);
+                    }}
+                    onDeleteCustom={deleteCustomProblem}
+                    onOpenAddCustom={() => {
+                      setEditingCustomProblem(null);
+                      setIsAddCustomOpen((v) => !v);
+                    }}
+                    activeRecordId={
+                      activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id
+                    }
+                  />
+                </div>
+              }
               onSelectModule={handleSelectModule}
               onSelectProblem={handleSelectProblem}
               onSelectTrap={handleSelectTrap}
@@ -281,7 +393,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                   hasNextItem={hasNextItem}
                   onMarkProblemPassed={onMarkProblemPassed}
                   onMarkTrapPassed={onMarkTrapPassed}
-                  onRecordAttempt={onRecordAttempt}
+                  onRecordAttempt={handleRecordMathAttempt}
                   onNextItem={handleNextItem}
                 />
               </div>

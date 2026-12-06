@@ -30,13 +30,24 @@ export interface CloudWorkbenchPayload {
   completedLessons: number[];
   completedTaskIds: string[];
   staleTaskIds: string[];
+  deletedCustomProblemIds?: string[];
   masteryStats: MasteryStats;
   campFrontier?: CampFrontierProgress;
   plannerState?: Partial<PlannerState>;
   mathProgress?: CloudMathProgressBundle;
 }
 
+export interface CloudCourseProgressRecord {
+  courseId: CourseId;
+  schemaVersion: number;
+  activeUnitId: string;
+  completedItemIds: string[];
+  passedSecondaryIds: string[];
+  attemptsByItemId?: Record<string, number>;
+}
+
 export interface CloudCodeDraftRecord {
+  courseId?: CourseId;
   draftKey: string;
   lessonId: number;
   taskId?: string;
@@ -44,24 +55,48 @@ export interface CloudCodeDraftRecord {
   passed: boolean;
 }
 
+export type CloudAttemptModality =
+  | 'guided-task'
+  | 'predict-rustc'
+  | 'coding-drill'
+  | 'camp-diagnostic'
+  | 'math-problem'
+  | 'exam-trap';
+
+export type CloudCustomProblemModality =
+  | 'predict-rustc'
+  | 'coding-drill'
+  | 'math-problem'
+  | 'exam-trap';
+
 export interface CloudProblemAttemptInput {
+  courseId?: CourseId;
+  unitId?: string;
   problemId: string;
   microSkillId: string;
-  modality: 'guided-task' | 'predict-rustc' | 'coding-drill' | 'camp-diagnostic';
+  modality: CloudAttemptModality;
   lessonId: number;
   passed: boolean;
   durationMs: number;
   errorCode?: string;
 }
 
+export interface CloudProblemAttemptRecord extends CloudProblemAttemptInput {
+  id: string;
+  createdAtMs: number;
+}
+
 export interface CloudCustomProblemRecord {
   problemId: string;
-  modality: 'predict-rustc' | 'coding-drill';
+  courseId?: CourseId;
+  unitId?: string;
+  modality: CloudCustomProblemModality;
   lessonId: number;
   microSkillId: string;
   title: string;
   difficulty: 'foundation' | 'edge-case' | 'synthesis';
   payload: Record<string, unknown>;
+  updatedAtMs?: number;
 }
 
 /**
@@ -101,17 +136,17 @@ function sanitizeMathCourseProgress(raw: unknown): MathCourseProgress | undefine
       : PROBABILITY_MODULE_IDS[0] ?? 'prob-m1';
 
   const completedProblemIds = Array.isArray(obj.completedProblemIds)
-    ? [...new Set(obj.completedProblemIds.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64))].slice(0, 64)
+    ? [...new Set(obj.completedProblemIds.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 128))].slice(0, 250)
     : [];
 
   const passedTrapIds = Array.isArray(obj.passedTrapIds)
-    ? [...new Set(obj.passedTrapIds.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64))].slice(0, 64)
+    ? [...new Set(obj.passedTrapIds.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 128))].slice(0, 250)
     : [];
 
   const attemptsByItemId: Record<string, number> = {};
   if (obj.attemptsByItemId && typeof obj.attemptsByItemId === 'object') {
-    for (const [key, val] of Object.entries(obj.attemptsByItemId as Record<string, unknown>).slice(0, 128)) {
-      if (key.length > 0 && key.length <= 64 && typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+    for (const [key, val] of Object.entries(obj.attemptsByItemId as Record<string, unknown>).slice(0, 250)) {
+      if (key.length > 0 && key.length <= 128 && typeof val === 'number' && Number.isFinite(val) && val >= 0) {
         attemptsByItemId[key] = Math.min(999, Math.floor(val));
       }
     }
@@ -172,6 +207,12 @@ export function sanitizeWorkbenchCloudPayload(
     .filter((id) => typeof id === 'string' && id.length > 0 && id.length <= 64)
     .slice(0, 120);
 
+  const deletedCustomProblemIds = Array.isArray(payload.deletedCustomProblemIds)
+    ? [...new Set(payload.deletedCustomProblemIds.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 128))]
+        .map((id) => sanitizeCloudId(id, 'deleted'))
+        .slice(0, 120)
+    : undefined;
+
   const sanitized: CloudWorkbenchPayload = {
     schemaVersion: CLOUD_SCHEMA_VERSION,
     activeLessonId,
@@ -181,6 +222,9 @@ export function sanitizeWorkbenchCloudPayload(
     masteryStats: stripUndefinedDeep(sanitizeMasteryStats(payload.masteryStats)),
   };
 
+  if (deletedCustomProblemIds && deletedCustomProblemIds.length > 0) {
+    sanitized.deletedCustomProblemIds = deletedCustomProblemIds;
+  }
   if (payload.activeCourseId && isValidCourseId(payload.activeCourseId)) {
     sanitized.activeCourseId = payload.activeCourseId;
   }
@@ -280,6 +324,13 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     cloud.mathProgress?.probability
   );
 
+  const deletedCustomProblemIds = [
+    ...new Set([
+      ...(local.deletedCustomProblemIds ?? []),
+      ...(cloud.deletedCustomProblemIds ?? []),
+    ]),
+  ].slice(0, 120);
+
   return sanitizeWorkbenchCloudPayload({
     schemaVersion: CLOUD_SCHEMA_VERSION,
     activeCourseId: cloud.activeCourseId ?? local.activeCourseId,
@@ -287,6 +338,7 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     completedLessons,
     completedTaskIds,
     staleTaskIds,
+    deletedCustomProblemIds: deletedCustomProblemIds.length > 0 ? deletedCustomProblemIds : undefined,
     masteryStats: mergedStats,
     campFrontier: cloud.campFrontier ?? local.campFrontier,
     plannerState: cloud.plannerState ?? local.plannerState,
@@ -322,3 +374,72 @@ export function mergeCloudCustomPredictQuestions(
   }
   return Array.from(byId.values()).slice(-60);
 }
+
+/**
+ * Merges local and cloud custom problem records across all courses while honoring
+ * deletion tombstones and preserving newer edits (`updatedAtMs`).
+ */
+export function mergeCloudCustomProblemRecords(
+  local: readonly CloudCustomProblemRecord[],
+  cloud: readonly CloudCustomProblemRecord[],
+  deletedIds: readonly string[] = []
+): CloudCustomProblemRecord[] {
+  const tombstoneSet = new Set(deletedIds.map((id) => sanitizeCloudId(id, 'deleted')));
+  const byId = new Map<string, CloudCustomProblemRecord>();
+
+  const upsert = (rec: CloudCustomProblemRecord) => {
+    if (!rec.problemId) return;
+    const cleanId = sanitizeCloudId(rec.problemId, 'custom-prob');
+    if (tombstoneSet.has(cleanId) || tombstoneSet.has(rec.problemId)) return;
+    const existing = byId.get(cleanId);
+    if (!existing || (rec.updatedAtMs ?? 0) >= (existing.updatedAtMs ?? 0)) {
+      byId.set(cleanId, { ...rec, problemId: cleanId });
+    }
+  };
+
+  for (const rec of cloud) upsert(rec);
+  for (const rec of local) upsert(rec);
+  return Array.from(byId.values()).slice(0, 80);
+}
+
+/**
+ * Merges local and cloud attempt records sorted newest-first without duplicates.
+ */
+export function mergeCloudAttemptRecords(
+  local: readonly CloudProblemAttemptRecord[],
+  cloud: readonly CloudProblemAttemptRecord[]
+): CloudProblemAttemptRecord[] {
+  const byKey = new Map<string, CloudProblemAttemptRecord>();
+  for (const att of [...cloud, ...local]) {
+    const key = `${att.problemId}:${Math.floor(att.createdAtMs / 1000)}:${att.passed ? '1' : '0'}`;
+    if (!byKey.has(key)) {
+      byKey.set(key, att);
+    }
+  }
+  return Array.from(byKey.values())
+    .sort((a, b) => b.createdAtMs - a.createdAtMs)
+    .slice(0, 80);
+}
+
+/**
+ * Restores cloud-saved task code drafts without clobbering active local edits.
+ */
+export function mergeRestoredCloudCodeDrafts(
+  localByTaskId: Record<string, string>,
+  cloudDrafts: readonly CloudCodeDraftRecord[]
+): { mergedByTaskId: Record<string, string>; restoredPassingByTaskId: Record<string, string> } {
+  const mergedByTaskId = { ...localByTaskId };
+  const restoredPassingByTaskId: Record<string, string> = {};
+  for (const draft of cloudDrafts) {
+    if (!draft.taskId || !draft.code.trim()) continue;
+    if (!mergedByTaskId[draft.taskId] || mergedByTaskId[draft.taskId].trim().length === 0) {
+      mergedByTaskId[draft.taskId] = draft.code;
+    }
+    if (draft.passed) {
+      restoredPassingByTaskId[draft.taskId] = draft.code;
+    }
+  }
+  return { mergedByTaskId, restoredPassingByTaskId };
+}
+
+

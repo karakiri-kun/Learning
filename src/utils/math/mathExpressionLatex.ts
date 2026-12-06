@@ -40,6 +40,30 @@ const FORMULA_LATEX_OVERRIDES: Record<string, string> = {
   'm6-f2': String.raw`r_{X,Y} = E[XY],\quad \operatorname{Cov}[X, Y] = E[XY] - E[X]E[Y]`,
   'm6-f3': String.raw`\rho_{X,Y} = \frac{\operatorname{Cov}[X, Y]}{\sigma_X \sigma_Y} \in [-1, +1]`,
   'm6-f4': String.raw`\text{Independent} \;\Rightarrow\; \text{Uncorrelated } (\operatorname{Cov} = 0)\quad \bigl(\text{converse fails in general}\bigr)`,
+  // Module 7 (Week 7: Derived RVs & Conditional Expectation)
+  'm7-f1': String.raw`P_W(w) = \sum_{(x,y):\,g(x,y)=w} P_{X,Y}(x,y),\quad E[g(X,Y)] = \sum_{x}\sum_{y} g(x,y)\,P_{X,Y}(x,y)`,
+  'm7-f2': String.raw`E[Y \mid X = x] = \sum_{y} y\,P_{Y\mid X}(y \mid x),\quad E\!\bigl[E[Y \mid X]\bigr] = E[Y]`,
+  'm7-f3': String.raw`T = \sum_{i=1}^{N} C_i \;\Rightarrow\; E[T \mid N = n] = n\,E[C],\quad E[T] = E[N]\,E[C]`,
+  'm7-f4': String.raw`F_Y(y) = P\bigl(g(X) \le y\bigr),\quad f_Y(y) = \frac{dF_Y(y)}{dy}`,
+  'm7-f5': String.raw`f_{X+Y}(w) = \int_{-\infty}^{\infty} f_X(u)\,f_Y(w-u)\,du,\quad M_{X+Y}(t) = M_X(t)\,M_Y(t)`,
+  // Module 8 (Week 9: Random Vectors & MMSE)
+  'm8-f1': String.raw`\boldsymbol{\mu}_X = E[\mathbf{X}],\quad \mathbf{C}_X = E\!\bigl[(\mathbf{X}-\boldsymbol{\mu}_X)(\mathbf{X}-\boldsymbol{\mu}_X)^{\!\top}\bigr],\quad [\mathbf{C}_X]_{ij} = \operatorname{Cov}(X_i, X_j)`,
+  'm8-f2': String.raw`\operatorname{Var}(\mathbf{a}^{\!\top}\mathbf{X}) = \mathbf{a}^{\!\top}\mathbf{C}_X\mathbf{a},\quad \mathbf{V}=\mathbf{A}\mathbf{X}+\mathbf{b} \;\Rightarrow\; \boldsymbol{\mu}_V=\mathbf{A}\boldsymbol{\mu}_X+\mathbf{b},\;\mathbf{C}_V=\mathbf{A}\mathbf{C}_X\mathbf{A}^{\!\top}`,
+  'm8-f3': String.raw`\mathbf{R} = \mathbf{S}^{-1}\mathbf{C}_X\mathbf{S}^{-1},\quad f_{\mathbf{X}}(\mathbf{x}) = \frac{1}{(2\pi)^{n/2}|\mathbf{C}|^{1/2}}\exp\!\left(-\tfrac{1}{2}(\mathbf{x}-\boldsymbol{\mu})^{\!\top}\mathbf{C}^{-1}(\mathbf{x}-\boldsymbol{\mu})\right)`,
+  'm8-f4': String.raw`E[\mathbf{X}_b \mid \mathbf{X}_a=\mathbf{x}_a] = \boldsymbol{\mu}_b + \mathbf{C}_{ba}\mathbf{C}_{aa}^{-1}(\mathbf{x}_a-\boldsymbol{\mu}_a),\quad \mathbf{C}_{b\mid a} = \mathbf{C}_{bb} - \mathbf{C}_{ba}\mathbf{C}_{aa}^{-1}\mathbf{C}_{ab}`,
+  'm8-f5': String.raw`\mathbf{a} = \mathbf{C}_{XX}^{-1}\mathbf{c}_{XY},\quad a_0 = \mu_Y - \mathbf{a}^{\!\top}\boldsymbol{\mu}_X,\quad \operatorname{MSE}^* = \sigma_Y^2 - \mathbf{c}_{XY}^{\!\top}\mathbf{a}`,
+  // Module 9 (Week 10: Sequences, LLN & CLT)
+  'm9-f1': String.raw`E[M_n] = \mu,\quad \operatorname{Var}(S_n) = n\sigma^2,\quad \operatorname{Var}(M_n) = \frac{\sigma^2}{n}`,
+  'm9-f2': String.raw`P(X \ge a) \le \frac{E[X]}{a}\;\;(X \ge 0),\quad P(|X - \mu| \ge k\sigma) \le \frac{1}{k^2}`,
+  'm9-f3': String.raw`\text{WLLN: }\lim_{n\to\infty} P(|M_n-\mu|\ge\varepsilon)=0,\quad \text{SLLN: }P\!\left(\lim_{n\to\infty} M_n = \mu\right)=1`,
+  'm9-f4': String.raw`\frac{S_n - n\mu}{\sigma\sqrt{n}} = \frac{M_n - \mu}{\sigma/\sqrt{n}} \xrightarrow{\,d\,} \mathcal{N}(0, 1)`,
+  'm9-f5': String.raw`\operatorname{Var}(M_A - M_B) = \frac{\sigma_A^2}{n} + \frac{\sigma_B^2}{n},\quad E[\max(M_A, M_B)] \approx \mu + \frac{\sigma}{\sqrt{\pi n}}`,
+  // Module 10 (Week 14: Markov Chains & n-Step Probabilities)
+  'm10-f1': String.raw`P(X_{n+1}=j \mid X_n=i, X_{n-1},\dots,X_0) = p_{ij},\quad \sum_{j} p_{ij} = 1`,
+  'm10-f2': String.raw`p_{ij}(n+m) = \sum_{k} p_{ik}(n)\,p_{kj}(m),\quad \mathbf{P}^{(n)} = \mathbf{P}^n`,
+  'm10-f3': String.raw`\mathbf{p}(n+1) = \mathbf{p}(n)\mathbf{P},\quad \mathbf{p}(n) = \mathbf{p}(0)\mathbf{P}^n`,
+  'm10-f4': String.raw`s_n = s^* + (s_0 - s^*)(1 - a - b)^n,\quad s^* = \frac{a}{a+b}`,
+  'm10-f5': String.raw`X_n = Y_{n-1}+Y_n\;\text{(Non-Markov)} \;\Rightarrow\; V_n = (Y_{n-1}, Y_n)\;\text{(4-state Markov)}`,
 };
 
 const UNICODE_SUBSCRIPT_MAP: Record<string, string> = {
@@ -146,6 +170,22 @@ const PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'prob-m6-p1': 'm6-f2',
   'prob-m6-p2': 'm6-f1',
   'prob-m6-p3': 'm6-f1',
+  'prob-m7-p1': 'm7-f1',
+  'prob-m7-p2': 'm7-f3',
+  'prob-m7-p3': 'm7-f2',
+  'prob-m7-p4': 'm7-f5',
+  'prob-m8-p1': 'm8-f2',
+  'prob-m8-p2': 'm8-f5',
+  'prob-m8-p3': 'm8-f2',
+  'prob-m8-p4': 'm8-f4',
+  'prob-m9-p1': 'm9-f2',
+  'prob-m9-p2': 'm9-f4',
+  'prob-m9-p3': 'm9-f5',
+  'prob-m9-p4': 'm9-f1',
+  'prob-m10-p1': 'm10-f2',
+  'prob-m10-p2': 'm10-f4',
+  'prob-m10-p3': 'm10-f2',
+  'prob-m10-p4': 'm10-f3',
 };
 
 export function getPrimaryFormulaIdForProblem(problemId: string): string | undefined {

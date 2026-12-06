@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   Compass,
+  Database,
   HelpCircle,
   Layers,
   Sigma,
@@ -19,13 +20,14 @@ import type { ActiveMathLabItem } from './MathProblemLab';
 import { MathFormula } from './MathFormula';
 import { isProseCondition } from '../../utils/math/mathExpressionLatex';
 
-type MathPaneTab = 'today' | 'roadmap' | 'reference';
+type MathPaneTab = 'today' | 'roadmap' | 'bank' | 'reference';
 
 interface MathCoursePaneProps {
   course: MathCourseSpec;
   activeModule: MathModuleSpec;
   activeItem: ActiveMathLabItem;
   progress: MathCourseProgress;
+  bankContent?: ReactNode;
   onSelectModule: (moduleId: string) => void;
   onSelectProblem: (moduleId: string, problemId: string) => void;
   onSelectTrap: (moduleId: string, trapId: string) => void;
@@ -36,6 +38,7 @@ export const MathCoursePane = memo(function MathCoursePane({
   activeModule,
   activeItem,
   progress,
+  bankContent,
   onSelectModule,
   onSelectProblem,
   onSelectTrap,
@@ -58,13 +61,14 @@ export const MathCoursePane = memo(function MathCoursePane({
       data-testid="math-course-pane"
       className="h-full flex flex-col bg-[#11141A] min-w-0 overflow-hidden"
     >
-      {/* Clean Underline 3-Tab Bar (matching unified workbench shell) */}
+      {/* Clean Underline 4-Tab Bar (matching unified workbench shell) */}
       <div className="h-10 px-4 border-b border-white/[0.07] bg-[#11141A] flex items-center justify-between gap-2 shrink-0">
-        <div role="tablist" aria-label="Math course views" className="flex items-center gap-5 h-full">
+        <div role="tablist" aria-label="Math course views" className="flex items-center gap-4 h-full overflow-x-auto">
           {(
             [
               { id: 'today', label: 'Today', Icon: Compass },
               { id: 'roadmap', label: 'Roadmap', Icon: Layers },
+              { id: 'bank', label: 'Bank', Icon: Database },
               { id: 'reference', label: 'Formulas', Icon: Sigma },
             ] as const
           ).map(({ id, label, Icon }) => (
@@ -88,7 +92,7 @@ export const MathCoursePane = memo(function MathCoursePane({
           ))}
         </div>
 
-        <span className="text-[11px] font-mono tabular-nums text-[#7C8496] whitespace-nowrap">
+        <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[#7C8496] whitespace-nowrap">
           {course.courseCode}
         </span>
       </div>
@@ -369,9 +373,9 @@ export const MathCoursePane = memo(function MathCoursePane({
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
                         <span style={{ color: 'var(--course-accent)' }}>
-                          0{mod.number}. {mod.weekLabel} · {mod.textbookRef}
+                          {String(mod.number).padStart(2, '0')}. {mod.weekLabel} · {mod.textbookRef}
                         </span>
-                        <span className="text-[#8B92A0] tabular-nums">
+                        <span className="text-[#8B92A0] tabular-nums whitespace-nowrap shrink-0">
                           {modProblemsDone}/{mod.problems.length} prob · {modTrapsDone}/
                           {mod.traps.length} traps
                         </span>
@@ -425,6 +429,12 @@ export const MathCoursePane = memo(function MathCoursePane({
           </div>
         )}
 
+        {tab === 'bank' && (
+          <div className="max-w-3xl mx-auto">
+            {bankContent}
+          </div>
+        )}
+
         {tab === 'reference' && (
           <div className="max-w-3xl mx-auto space-y-5">
             <header className="space-y-1">
@@ -436,14 +446,14 @@ export const MathCoursePane = memo(function MathCoursePane({
                 <span>Exam Formula Cheat Sheet · {course.textbook}</span>
               </div>
               <h2 className="text-sm font-semibold text-[#F5F7FA]">
-                High-Signal Formulas &amp; Trap Invariants (Weeks 1–6)
+                High-Signal Formulas &amp; Trap Invariants (Weeks 1–14)
               </h2>
             </header>
 
             {course.modules.map((mod) => (
               <section key={mod.id} className="space-y-2">
                 <h3 className="text-xs font-semibold text-[#ECEEF2] border-b border-white/[0.07] pb-1">
-                  0{mod.number}. {mod.title} ({mod.weekLabel})
+                  {String(mod.number).padStart(2, '0')}. {mod.title} ({mod.weekLabel})
                 </h3>
                 <div className="divide-y divide-white/[0.05]">
                   {mod.formulas.map((f) => (

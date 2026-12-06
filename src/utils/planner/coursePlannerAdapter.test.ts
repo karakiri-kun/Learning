@@ -30,7 +30,7 @@ test('PROBABILITY_PLANNER_MODULES stays 100% synced with PROBABILITY_MODULES cur
   });
 });
 
-test('Probability course generates 6-module exam units and verifies monotonically', () => {
+test('Probability course generates 10-module exam units and verifies monotonically', () => {
   const units = buildCourseStudyUnits({
     courseId: 'probability',
     focusBlockMinutes: 30,
@@ -46,8 +46,8 @@ test('Probability course generates 6-module exam units and verifies monotonicall
     },
   });
 
-  // 6 problem blocks + 6 exam-trap check blocks = 12 exam study units
-  assert.equal(units.length, 12);
+  // 10 problem blocks + 10 exam-trap check blocks = 20 exam study units
+  assert.equal(units.length, 20);
   assert.ok(units.every((u) => u.courseId === 'probability' && Boolean(u.moduleId)));
 
   const config = buildDefaultStudyPlanConfig();
@@ -63,7 +63,7 @@ test('Probability course generates 6-module exam units and verifies monotonicall
     customUnits: units,
   });
 
-  assert.equal(plan.blocks.length, 12);
+  assert.equal(plan.blocks.length, 20);
   assert.ok(plan.blocks.every((b) => b.courseId === 'probability'));
 
   // Solving all 3 Module 1 problems automatically verifies only Module 1's problem block
@@ -128,7 +128,7 @@ test('Generating a Probability schedule preserves existing Rust blocks harmoniou
   });
 
   assert.equal(getCourseBlocks(combinedPlan.blocks, 'rust').length, rustPlan.blocks.length);
-  assert.equal(getCourseBlocks(combinedPlan.blocks, 'probability').length, 12);
+  assert.equal(getCourseBlocks(combinedPlan.blocks, 'probability').length, 20);
 });
 
 test('Standalone IEEE 754 and coming-soon courses generate course-scoped units and headers', () => {

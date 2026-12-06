@@ -28,6 +28,12 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isValidCourseId(cid) {
+      return cid is string
+        && cid.size() <= 32
+        && cid in ['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems'];
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -42,10 +48,10 @@ service cloud.firestore {
         && (listVal.size() == 0 || listVal[0] is int);
     }
 
-    function isValidBoundedStringList(listVal, maxLen) {
+    function isValidBoundedStringList(listVal, maxLen, maxStrLen) {
       return listVal is list
         && listVal.size() <= maxLen
-        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= 64));
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= maxStrLen));
     }
 
     // Validation Blueprints (Anti-Update-Gap)
@@ -81,6 +87,7 @@ service cloud.firestore {
           'completedLessons',
           'completedTaskIds',
           'staleTaskIds',
+          'deletedCustomProblemIds',
           'masteryStats',
           'campFrontier',
           'plannerState',
@@ -91,11 +98,12 @@ service cloud.firestore {
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
         && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 20
-        && (!('activeCourseId' in data) || (data.activeCourseId is string && data.activeCourseId in ['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems']))
+        && (!('activeCourseId' in data) || isValidCourseId(data.activeCourseId))
         && data.activeLessonId is int && data.activeLessonId >= 1 && data.activeLessonId <= 64
         && isValidBoundedIntList(data.completedLessons, 32)
-        && isValidBoundedStringList(data.completedTaskIds, 120)
-        && isValidBoundedStringList(data.staleTaskIds, 120)
+        && isValidBoundedStringList(data.completedTaskIds, 120, 64)
+        && isValidBoundedStringList(data.staleTaskIds, 120, 64)
+        && (!('deletedCustomProblemIds' in data) || isValidBoundedStringList(data.deletedCustomProblemIds, 120, 128))
         && data.masteryStats is map
         && (!('campFrontier' in data) || data.campFrontier is map)
         && (!('plannerState' in data) || data.plannerState is map)
@@ -103,12 +111,46 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
-    function isValidCodeDraft(data, userId, draftId) {
-      return data.keys().hasAll(['ownerId', 'draftKey', 'lessonId', 'code', 'passed', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'draftKey', 'lessonId', 'taskId', 'code', 'passed', 'updatedAt'])
+    function isValidCourseProgress(data, userId, courseId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'courseId',
+          'schemaVersion',
+          'activeUnitId',
+          'completedItemIds',
+          'passedSecondaryIds',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'courseId',
+          'schemaVersion',
+          'activeUnitId',
+          'completedItemIds',
+          'passedSecondaryIds',
+          'attemptsByItemId',
+          'updatedAt'
+        ])
         && data.ownerId == userId
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
+        && data.courseId == courseId
+        && isValidCourseId(data.courseId)
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 20
+        && data.activeUnitId is string && data.activeUnitId.size() >= 1 && data.activeUnitId.size() <= 64 && data.activeUnitId.matches('^[a-zA-Z0-9_\\-]+$')
+        && isValidBoundedStringList(data.completedItemIds, 250, 128)
+        && isValidBoundedStringList(data.passedSecondaryIds, 250, 128)
+        && (!('attemptsByItemId' in data) || data.attemptsByItemId is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCodeDraft(data, userId, draftId) {
+      return data.keys().hasAll(['ownerId', 'draftKey', 'lessonId', 'code', 'passed', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'courseId', 'draftKey', 'lessonId', 'taskId', 'code', 'passed', 'updatedAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.ownerId)
+        && (!('courseId' in data) || isValidCourseId(data.courseId))
         && data.draftKey == draftId
         && data.draftKey is string && data.draftKey.size() >= 1 && data.draftKey.size() <= 64 && data.draftKey.matches('^[a-zA-Z0-9_\\-]+$')
         && data.lessonId is int && data.lessonId >= 1 && data.lessonId <= 64
@@ -131,6 +173,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'ownerId',
+          'courseId',
+          'unitId',
           'problemId',
           'microSkillId',
           'modality',
@@ -143,9 +187,11 @@ service cloud.firestore {
         && data.ownerId == userId
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
+        && (!('courseId' in data) || isValidCourseId(data.courseId))
+        && (!('unitId' in data) || (data.unitId is string && data.unitId.size() >= 1 && data.unitId.size() <= 64 && data.unitId.matches('^[a-zA-Z0-9_\\-]+$')))
         && isValidId(data.problemId)
         && data.microSkillId is string && data.microSkillId.size() >= 1 && data.microSkillId.size() <= 64 && data.microSkillId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.modality in ['guided-task', 'predict-rustc', 'coding-drill', 'camp-diagnostic']
+        && data.modality in ['guided-task', 'predict-rustc', 'coding-drill', 'camp-diagnostic', 'math-problem', 'exam-trap']
         && data.lessonId is int && data.lessonId >= 1 && data.lessonId <= 64
         && data.passed is bool
         && data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 3600000
@@ -167,6 +213,8 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'ownerId',
+          'courseId',
+          'unitId',
           'problemId',
           'modality',
           'lessonId',
@@ -174,20 +222,24 @@ service cloud.firestore {
           'title',
           'difficulty',
           'payload',
-          'createdAt'
+          'createdAt',
+          'updatedAt'
         ])
         && data.ownerId == userId
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
+        && (!('courseId' in data) || isValidCourseId(data.courseId))
+        && (!('unitId' in data) || (data.unitId is string && data.unitId.size() >= 1 && data.unitId.size() <= 64 && data.unitId.matches('^[a-zA-Z0-9_\\-]+$')))
         && data.problemId == problemId
         && isValidId(data.problemId)
-        && data.modality in ['predict-rustc', 'coding-drill']
+        && data.modality in ['predict-rustc', 'coding-drill', 'math-problem', 'exam-trap']
         && data.lessonId is int && data.lessonId >= 1 && data.lessonId <= 64
         && data.microSkillId is string && data.microSkillId.size() >= 1 && data.microSkillId.size() <= 64 && data.microSkillId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.difficulty in ['foundation', 'edge-case', 'synthesis']
         && data.payload is map
-        && data.createdAt is timestamp;
+        && data.createdAt is timestamp
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
     // Private learner root document (PII strictly owner-only)
@@ -231,6 +283,7 @@ service cloud.firestore {
             'completedLessons',
             'completedTaskIds',
             'staleTaskIds',
+            'deletedCustomProblemIds',
             'masteryStats',
             'campFrontier',
             'plannerState',
@@ -240,10 +293,38 @@ service cloud.firestore {
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'state';
       }
 
-      // Per-lesson / per-task Rust code snapshots
+      // Dedicated per-course progression subcollection (docId == courseId)
+      match /courseProgress/{courseId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidCourseId(courseId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidCourseId(courseId)
+          && isValidCourseProgress(incoming(), userId, courseId)
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidCourseId(courseId)
+          && isValidCourseProgress(incoming(), userId, courseId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().courseId == existing().courseId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'schemaVersion',
+            'activeUnitId',
+            'completedItemIds',
+            'passedSecondaryIds',
+            'attemptsByItemId',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidCourseId(courseId);
+      }
+
+      // Per-lesson / per-task Rust code snapshots (zero composite-index list)
       match /codeDrafts/{draftId} {
         allow get: if isOwner(userId) && isValidId(userId) && isValidId(draftId);
-        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && isValidId(userId);
         allow create: if isVerifiedOwner(userId)
           && isValidId(userId)
           && isValidId(draftId)
@@ -257,14 +338,14 @@ service cloud.firestore {
           && incoming().ownerId == existing().ownerId
           && incoming().draftKey == existing().draftKey
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['lessonId', 'taskId', 'code', 'passed', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['courseId', 'lessonId', 'taskId', 'code', 'passed', 'updatedAt']);
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(draftId);
       }
 
-      // Append-only problem attempt history (immutable once logged)
+      // Append-only problem attempt history (immutable once logged, zero composite-index list)
       match /attempts/{attemptId} {
         allow get: if isOwner(userId) && isValidId(userId) && isValidId(attemptId);
-        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && isValidId(userId);
         allow create: if isVerifiedOwner(userId)
           && isValidId(userId)
           && isValidId(attemptId)
@@ -275,17 +356,36 @@ service cloud.firestore {
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(attemptId);
       }
 
-      // Compiler-verified AI-generated problems expanding the learner's bank
+      // Editable personal & verified problems expanding each course's bank
       match /customProblems/{problemId} {
         allow get: if isOwner(userId) && isValidId(userId) && isValidId(problemId);
-        allow list: if isOwner(userId) && isValidId(userId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId) && isValidId(userId);
         allow create: if isVerifiedOwner(userId)
           && isValidId(userId)
           && isValidId(problemId)
           && isValidCustomProblem(incoming(), userId, problemId)
           && incoming().createdAt == request.time
+          && (!('updatedAt' in incoming()) || incoming().updatedAt == request.time)
           && existsAfter(/databases/$(database)/documents/users/$(userId));
-        allow update: if false;
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(problemId)
+          && isValidCustomProblem(incoming(), userId, problemId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().problemId == existing().problemId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'courseId',
+            'unitId',
+            'modality',
+            'lessonId',
+            'microSkillId',
+            'title',
+            'difficulty',
+            'payload',
+            'updatedAt'
+          ]);
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(problemId);
       }
     }

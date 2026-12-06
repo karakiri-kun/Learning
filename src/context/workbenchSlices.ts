@@ -417,6 +417,15 @@ const selectCloudAccountState = (s: WorkbenchRootState) => ({
   signOut: s.cloud.signOut,
 });
 
+const selectProblemBankCloudState = (s: WorkbenchRootState) => ({
+  isCloudSignedIn: Boolean(s.cloud.user),
+  customProblems: s.cloud.customProblems,
+  recentAttempts: s.cloud.recentAttempts,
+  saveCustomProblem: s.cloud.saveCustomProblem,
+  deleteCustomProblem: s.cloud.deleteCustomProblem,
+  recordCloudAttempt: s.cloud.recordCloudAttempt,
+});
+
 export type ShellStateValue = ReturnType<typeof selectShellState>;
 export type LessonPaneStateValue = ReturnType<typeof selectLessonPaneState>;
 export type MasteryPaneStateValue = ReturnType<typeof selectMasteryPaneState>;
@@ -465,6 +474,7 @@ export const useGoogleCalendarSlice = createRequiredSliceHook('useGoogleCalendar
 export const usePlannerTopBarState = createRequiredSliceHook('usePlannerTopBarState', selectPlannerTopBarState);
 export const usePlannerOverlayState = createRequiredSliceHook('usePlannerOverlayState', selectPlannerOverlayState);
 export const useCloudAccountState = createRequiredSliceHook('useCloudAccountState', selectCloudAccountState);
+export const useProblemBankCloudState = createRequiredSliceHook('useProblemBankCloudState', selectProblemBankCloudState);
 
 export const useTutorStream = createOptionalSliceHook(selectTutorStream, DEFAULT_TUTOR_STREAM);
 export const useQuirkStream = createOptionalSliceHook(selectQuirkStream, DEFAULT_QUIRK_STREAM);

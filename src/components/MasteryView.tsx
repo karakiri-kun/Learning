@@ -1,21 +1,32 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, Code2, Crosshair, Flame, ShieldCheck, Timer } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronRight, Code2, Crosshair, Database, Flame, ShieldCheck, Timer } from 'lucide-react';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
 import { getMicroSkillsForLesson } from '../data/microSkillGraph';
-import { PROBLEM_BANK_RECORDS } from '../data/problemBankDb';
+import {
+  getUnifiedBankSummaryByCourse,
+  type ActiveBankCourseId,
+} from '../data/unifiedProblemBankDb';
 import { computeSkillMasteryScore, NON_AUTO_SKILL_KEYS } from '../utils/masteryEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
-import { useMasteryPaneState } from '../context/WorkbenchContext';
+import { useCourseHubState } from '../context/courseHubContext';
+import {
+  useMasteryPaneState,
+  useProblemBankCloudState,
+} from '../context/WorkbenchContext';
+import { CodeCourseBankTab } from './bank/CodeCourseBankTab';
 import { DrillLabTab } from './mastery/DrillLabTab';
 import { PredictTab } from './mastery/PredictTab';
+import { SkillBreakdownPanel } from './mastery/SkillBreakdownPanel';
 import { SprintTab } from './mastery/SprintTab';
 import { TrainingCampView } from './mastery/TrainingCampView';
 import type { DrillConfig, DrillSkillFocus } from '../types/workbench';
 
-const MASTERY_TABS = ['predict', 'focused', 'camp', 'sprint'] as const;
+const MASTERY_TABS = ['predict', 'focused', 'camp', 'sprint', 'bank'] as const;
 export type MasteryTab = (typeof MASTERY_TABS)[number];
 
 export const MasteryView = memo(function MasteryView() {
+  const { activeCourseId, activeCourse } = useCourseHubState();
+  const { customProblems } = useProblemBankCloudState();
   const {
     activeLesson,
     masteryStats: stats,
@@ -27,8 +38,18 @@ export const MasteryView = memo(function MasteryView() {
   } = useMasteryPaneState();
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
   const [reviewMissedToken, setReviewMissedToken] = useState<number>(0);
+  const [targetPredictQuestion, setTargetPredictQuestion] = useState<{
+    questionId: string;
+    lessonId: number;
+    seq: number;
+  } | null>(null);
   const [showSkillBreakdown, setShowSkillBreakdown] = useState<boolean>(false);
   const [showLessonSubSkills, setShowLessonSubSkills] = useState<boolean>(false);
+
+  const handleOpenPredictQuestion = useCallback((questionId: string, lessonId: number) => {
+    setTargetPredictQuestion({ questionId, lessonId, seq: Date.now() });
+    setSubTab('predict');
+  }, []);
 
   const lastNavSeqRef = useRef<number>(0);
   useEffect(() => {
@@ -116,6 +137,13 @@ export const MasteryView = memo(function MasteryView() {
   const lessonKcs = useMemo(() => getMicroSkillsForLesson(activeLesson.id), [activeLesson.id]);
   const primaryKc = lessonKcs[0];
 
+  const bankCourseId: Extract<ActiveBankCourseId, 'rust' | 'ieee754'> =
+    activeCourseId === 'ieee754' ? 'ieee754' : 'rust';
+  const bankSummary = useMemo(
+    () => getUnifiedBankSummaryByCourse(customProblems)[bankCourseId],
+    [bankCourseId, customProblems]
+  );
+
   const stepsDoneCount = activeGate?.verifiedTaskCount ?? 0;
   const stepsReqCount = activeGate?.totalTaskCount ?? 3;
   const predictDoneCount = Math.min(
@@ -134,11 +162,16 @@ export const MasteryView = memo(function MasteryView() {
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-2 flex-wrap">
           <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight leading-snug">
-            Lesson {activeLesson.id} Mastery
+            Lesson {bankCourseId === 'ieee754' ? Math.max(1, activeLesson.id - 10) : activeLesson.id} Mastery
           </h1>
-          <span className="text-[11px] font-mono text-[#8B92A0] tabular-nums">
-            {PROBLEM_BANK_RECORDS.length} verified problems
-          </span>
+          <button
+            type="button"
+            data-testid="mastery-bank-count-btn"
+            onClick={() => setSubTab('bank')}
+            className="text-[11px] font-mono text-[#8B92A0] hover:text-white tabular-nums transition-colors"
+          >
+            {bankSummary.totalCount} {activeCourse.shortTitle} bank items
+          </button>
         </div>
 
         {/* Streamlined Lesson Gate Card */}
@@ -148,7 +181,7 @@ export const MasteryView = memo(function MasteryView() {
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-xs font-semibold text-[#F3F4F6] flex items-center gap-1.5 min-w-0">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
               <span className="truncate">{activeSkillMeta.label}</span>
               <span className="text-[#8B92A0] font-mono font-normal tabular-nums shrink-0">
                 · {activeSkillPct}%
@@ -175,9 +208,10 @@ export const MasteryView = memo(function MasteryView() {
                 type="button"
                 data-testid="mastery-prescribed-predict-btn"
                 onClick={() => setSubTab('predict')}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                style={needsPredictFirst ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' } : undefined}
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
                   needsPredictFirst
-                    ? 'bg-[#E05A2B] hover:bg-[#EB6A3D] text-white border-[#E05A2B]'
+                    ? 'text-[#0B0D11] hover:opacity-90'
                     : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
                 }`}
               >
@@ -187,9 +221,10 @@ export const MasteryView = memo(function MasteryView() {
                 type="button"
                 data-testid="mastery-prescribed-drill-btn"
                 onClick={() => handleProveSkillInDrill(activeLesson.primarySkill, primaryKc?.id)}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                style={!needsPredictFirst ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' } : undefined}
+                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
                   !needsPredictFirst
-                    ? 'bg-[#E05A2B] hover:bg-[#EB6A3D] text-white border-[#E05A2B]'
+                    ? 'text-[#0B0D11] hover:opacity-90'
                     : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
                 }`}
               >
@@ -204,9 +239,9 @@ export const MasteryView = memo(function MasteryView() {
               className="text-[11px] text-[#9BA3B0] hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
             >
               {showLessonSubSkills ? (
-                <ChevronDown className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                <ChevronDown className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
               ) : (
-                <ChevronRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                <ChevronRight className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
               )}
               <span>Sub-skills ({lessonKcs.length})</span>
             </button>
@@ -216,6 +251,9 @@ export const MasteryView = memo(function MasteryView() {
             <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[#232732]">
               {lessonKcs.map((kc) => {
                 const verified = activeGate?.verifiedMicroSkillIds?.includes(kc.id);
+                const kcLabel = bankCourseId === 'ieee754'
+                  ? kc.code.replace(/\bKC\s*(1[1-4])\./i, (_m, n) => `KC ${Number(n) - 10}.`)
+                  : kc.code;
                 return (
                   <button
                     key={kc.id}
@@ -229,7 +267,7 @@ export const MasteryView = memo(function MasteryView() {
                     }`}
                   >
                     {verified && <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" aria-hidden="true" />}
-                    <span className="text-[#F38C63]">{kc.code}</span> · {kc.shortLabel}
+                    <span style={{ color: 'var(--course-accent)' }}>{kcLabel}</span> · {kc.shortLabel}
                   </button>
                 );
               })}
@@ -237,33 +275,35 @@ export const MasteryView = memo(function MasteryView() {
           )}
         </div>
 
-        {/* Crisp 4-Mode Switcher */}
+        {/* Crisp 5-Mode Switcher */}
         <div
           role="tablist"
           aria-label="Mastery modes"
           onKeyDown={(e) => handleTablistKeyDown(e, MASTERY_TABS, subTab, setSubTab)}
-          className="grid grid-cols-2 @[460px]:grid-cols-4 gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] w-full"
+          className="grid grid-cols-3 @[480px]:grid-cols-5 gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] w-full"
         >
           {(
             [
               { id: 'predict', Icon: Crosshair, label: `Predict (${predictDoneCount}/${predictReqCount})` },
               { id: 'focused', Icon: Code2, label: `Drills (${drillDoneCount}/${drillReqCount})` },
-              { id: 'camp', Icon: Flame, label: 'Training Camp' },
+              { id: 'camp', Icon: Flame, label: 'Camp' },
               { id: 'sprint', Icon: Timer, label: 'Sprint' },
+              { id: 'bank', Icon: Database, label: 'Bank' },
             ] as const
           ).map(({ id, Icon, label }) => (
             <button
               key={id}
               type="button"
               role="tab"
+              data-testid={`mastery-tab-${id}`}
               aria-selected={subTab === id}
               tabIndex={subTab === id ? 0 : -1}
               onClick={() => setSubTab(id)}
-              className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+              className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 ${
                 subTab === id ? 'bg-[#262932] text-white' : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
               }`}
             >
-              <Icon className="w-3.5 h-3.5 shrink-0 text-[#E05A2B]" aria-hidden="true" />
+              <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
               <span>{label}</span>
             </button>
           ))}
@@ -301,12 +341,12 @@ export const MasteryView = memo(function MasteryView() {
                 type="button"
                 aria-expanded={showSkillBreakdown}
                 onClick={() => setShowSkillBreakdown((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-[#CBD1DC] hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded-[3px]"
+                className="inline-flex items-center gap-1 text-[#CBD1DC] hover:text-white transition-colors rounded-[3px]"
               >
                 {showSkillBreakdown ? (
-                  <ChevronDown className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                  <ChevronDown className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
                 ) : (
-                  <ChevronRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                  <ChevronRight className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
                 )}
                 <span>Skill Scores ({skillBreakdown.length}/{NON_AUTO_SKILL_KEYS.length})</span>
               </button>
@@ -315,59 +355,10 @@ export const MasteryView = memo(function MasteryView() {
         </div>
 
         {showSkillBreakdown && skillBreakdown.length > 0 && (
-          <div
-            aria-label="Skill Mastery Breakdown"
-            className="p-3 rounded-md bg-[#16181D] border border-[#262A34] space-y-2"
-          >
-            <div className="grid grid-cols-1 @2xl:grid-cols-2 gap-2">
-              {skillBreakdown.map(({ skill, meta, score }) => {
-                const barColor = score.isStaleReviewDue
-                  ? 'bg-amber-400'
-                  : score.effectivePct >= 90
-                    ? 'bg-emerald-400'
-                    : score.effectivePct >= 80
-                      ? 'bg-[#7DD3FC]'
-                      : 'bg-[#E05A2B]';
-                const statusNote = score.isStaleReviewDue
-                  ? 'Spaced review due'
-                  : score.cappedByMcOnly
-                    ? 'Pass 1 coding drill to reach >85%'
-                    : score.cappedByLowBreadth
-                      ? `Pass ${3 - score.distinctItemsPassed} more distinct check${3 - score.distinctItemsPassed === 1 ? '' : 's'}`
-                      : `${score.distinctItemsPassed} verified checks`;
-
-                return (
-                  <div
-                    key={skill}
-                    className="p-2.5 rounded bg-[#111214] border border-[#232730] space-y-1.5"
-                  >
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-medium text-[#ECEEF2] truncate">{meta.shortLabel}</span>
-                      <span className="font-mono text-[11px] tabular-nums text-[#F5F7FA] shrink-0">
-                        {score.effectivePct}%
-                      </span>
-                    </div>
-                    <div className="h-1 w-full rounded-full bg-[#222630] overflow-hidden">
-                      <div className={`h-full transition-all ${barColor}`} style={{ width: `${score.effectivePct}%` }} />
-                    </div>
-                    <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#8B92A0]">
-                      <span className="truncate">{statusNote}</span>
-                      {score.cappedByMcOnly && (
-                        <button
-                          type="button"
-                          onClick={() => handleProveSkillInDrill(skill)}
-                          className="text-[#F38C63] hover:text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0"
-                        >
-                          <Code2 className="w-3 h-3" aria-hidden="true" />
-                          <span>Prove in Drill</span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <SkillBreakdownPanel
+            items={skillBreakdown}
+            onProveSkillInDrill={handleProveSkillInDrill}
+          />
         )}
       </div>
 
@@ -375,8 +366,21 @@ export const MasteryView = memo(function MasteryView() {
         <TrainingCampView />
       </div>
 
-      <div hidden={subTab === 'camp'} className="space-y-4">
-        <PredictTab isActive={subTab === 'predict'} reviewMissedToken={reviewMissedToken} />
+      {subTab === 'bank' && (
+        <CodeCourseBankTab
+          courseId={bankCourseId}
+          courseTitle={activeCourse.shortTitle}
+          onSwitchSubTab={setSubTab}
+          onOpenPredictQuestion={handleOpenPredictQuestion}
+        />
+      )}
+
+      <div hidden={subTab === 'camp' || subTab === 'bank'} className="space-y-4">
+        <PredictTab
+          isActive={subTab === 'predict'}
+          reviewMissedToken={reviewMissedToken}
+          targetQuestion={targetPredictQuestion}
+        />
         <SprintTab
           isActive={subTab === 'sprint'}
           onReviewMissed={handleReviewMissedFromSprint}

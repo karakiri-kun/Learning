@@ -37,7 +37,7 @@
     },
     "WorkbenchCloudState": {
       "title": "WorkbenchCloudState",
-      "description": "Synchronized learner progression, mastery evidence, camp frontier, and study plan state.",
+      "description": "Synchronized learner progression, mastery evidence, camp frontier, study plan state, and custom-bank tombstones.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -69,6 +69,10 @@
         "staleTaskIds": {
           "type": "array",
           "description": "Bounded list of stale task IDs requiring re-verification (max 120)."
+        },
+        "deletedCustomProblemIds": {
+          "type": "array",
+          "description": "Bounded tombstone list of deleted custom problem IDs preventing offline resurrection (max 120)."
         },
         "masteryStats": {
           "type": "object",
@@ -102,6 +106,58 @@
         "updatedAt"
       ]
     },
+    "CourseProgressDoc": {
+      "title": "CourseProgressDoc",
+      "description": "Dedicated per-course progression record isolating each course's verified problem IDs and active unit.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "maxLength": 32
+        },
+        "schemaVersion": {
+          "type": "integer"
+        },
+        "activeUnitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedItemIds": {
+          "type": "array",
+          "description": "Bounded list of verified primary problem or task IDs for this course (max 250)."
+        },
+        "passedSecondaryIds": {
+          "type": "array",
+          "description": "Bounded list of verified secondary checks such as exam traps or solved drills (max 250)."
+        },
+        "attemptsByItemId": {
+          "type": "object",
+          "description": "Optional per-item attempt counter map for this course."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "courseId",
+        "schemaVersion",
+        "activeUnitId",
+        "completedItemIds",
+        "passedSecondaryIds",
+        "updatedAt"
+      ]
+    },
     "CodeDraft": {
       "title": "CodeDraft",
       "description": "Per-lesson or per-task Rust source code snapshot owned by the learner.",
@@ -112,6 +168,11 @@
           "minLength": 1,
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseId": {
+          "type": "string",
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "maxLength": 32
         },
         "draftKey": {
           "type": "string",
@@ -163,9 +224,29 @@
           "maxLength": 64,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "courseId": {
+          "type": "string",
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "maxLength": 32,
+          "description": "Course track owning this problem attempt."
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Lesson or module identifier (e.g. lesson-11, prob-m2)."
+        },
         "modality": {
           "type": "string",
-          "enum": ["guided-task", "predict-rustc", "coding-drill", "camp-diagnostic"],
+          "enum": [
+            "guided-task",
+            "predict-rustc",
+            "coding-drill",
+            "camp-diagnostic",
+            "math-problem",
+            "exam-trap"
+          ],
           "maxLength": 32
         },
         "lessonId": {
@@ -199,7 +280,7 @@
     },
     "VerifiedCustomProblem": {
       "title": "VerifiedCustomProblem",
-      "description": "Compiler-verified AI-generated Predict question or Coding Drill persisted to expand the learner's personal problem bank.",
+      "description": "Editable learner-authored or compiler-verified problem persisted to expand any course's personal problem bank.",
       "type": "object",
       "properties": {
         "ownerId": {
@@ -214,9 +295,22 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "courseId": {
+          "type": "string",
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "maxLength": 32,
+          "description": "Course track owning this saved custom problem."
+        },
+        "unitId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Lesson or module identifier (e.g. lesson-11, prob-m2)."
+        },
         "modality": {
           "type": "string",
-          "enum": ["predict-rustc", "coding-drill"],
+          "enum": ["predict-rustc", "coding-drill", "math-problem", "exam-trap"],
           "maxLength": 32
         },
         "lessonId": {
@@ -245,6 +339,10 @@
         "createdAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
         }
       },
       "required": [
@@ -269,6 +367,10 @@
       "schema": { "$ref": "#/entities/WorkbenchCloudState" },
       "description": "Primary synchronized workbench progression document (docId = 'state')."
     },
+    "/users/{userId}/courseProgress/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseProgressDoc" },
+      "description": "Dedicated per-course progression document isolating verified item IDs per course track."
+    },
     "/users/{userId}/codeDrafts/{draftId}": {
       "schema": { "$ref": "#/entities/CodeDraft" },
       "description": "Per-lesson and per-task Rust code snapshots owned by {userId}."
@@ -279,7 +381,7 @@
     },
     "/users/{userId}/customProblems/{problemId}": {
       "schema": { "$ref": "#/entities/VerifiedCustomProblem" },
-      "description": "Compiler-verified AI-generated problems persisted to expand the learner's problem bank."
+      "description": "Editable custom and verified problems persisted to expand any course's dedicated problem bank."
     }
   }
 }

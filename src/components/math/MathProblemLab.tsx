@@ -36,7 +36,7 @@ interface MathProblemLabProps {
   hasNextItem: boolean;
   onMarkProblemPassed: (problemId: string) => void;
   onMarkTrapPassed: (trapId: string) => void;
-  onRecordAttempt: (itemId: string) => void;
+  onRecordAttempt: (itemId: string, passed?: boolean) => void;
   onNextItem: () => void;
 }
 
@@ -82,7 +82,7 @@ export const MathProblemLab = memo(function MathProblemLab({
       activeItem.problem.answerSpec.kind === 'choice' ? selectedChoiceId ?? '' : answerText;
     const res = verifyMathProblemAnswer(activeItem.problem, raw);
     setVerification(res);
-    onRecordAttempt(activeItem.problem.id);
+    onRecordAttempt(activeItem.problem.id, res.passed);
     if (res.passed) {
       onMarkProblemPassed(activeItem.problem.id);
       setShowSolution(true);
@@ -92,8 +92,9 @@ export const MathProblemLab = memo(function MathProblemLab({
   const handleCheckTrap = () => {
     if (activeItem.kind !== 'trap' || !selectedChoiceId) return;
     setTrapChecked(true);
-    onRecordAttempt(activeItem.trap.id);
-    if (selectedChoiceId === activeItem.trap.correctChoiceId) {
+    const trapPassed = selectedChoiceId === activeItem.trap.correctChoiceId;
+    onRecordAttempt(activeItem.trap.id, trapPassed);
+    if (trapPassed) {
       onMarkTrapPassed(activeItem.trap.id);
     }
   };

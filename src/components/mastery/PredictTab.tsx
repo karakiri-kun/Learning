@@ -3,6 +3,7 @@ import { Loader2, Sparkles } from 'lucide-react';
 import { MASTERY_PREDICT_BANK } from '../../data/masteryBank';
 import { useMasteryPaneState } from '../../context/WorkbenchContext';
 import { usePredictSession } from '../../hooks/mastery/usePredictSession';
+import type { PredictTargetQuestionRequest } from '../../hooks/mastery/usePredictFilters';
 import { PredictFilterBar } from './PredictFilterBar';
 import { PredictQuestionCard } from './PredictQuestionCard';
 import type {
@@ -33,6 +34,7 @@ export interface PredictTabProps {
     previousTitles: string[]
   ) => Promise<{ question: PredictQuestion | null; error: string | null }>;
   navigationRequest?: MasteryNavigationRequest | null;
+  targetQuestion?: PredictTargetQuestionRequest | null;
 }
 
 export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
@@ -71,6 +73,7 @@ export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
     onGeneratePredictQuiz,
     reviewMissedToken: props.reviewMissedToken,
     navigationRequest,
+    targetQuestion: props.targetQuestion,
   });
 
   return (

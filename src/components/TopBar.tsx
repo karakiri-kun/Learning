@@ -13,6 +13,7 @@ import {
 import { useCloudAccountState, usePlannerTopBarState } from '../context/WorkbenchContext';
 import { useCourseHubState } from '../context/courseHubContext';
 import { IEEE_STANDALONE_LESSON_IDS, PROBABILITY_TOTAL_ITEMS } from '../data/courseCatalog';
+import { CURATED_BANK_INDEX_BY_COURSE } from '../data/unifiedProblemBankDb';
 import { DEFAULT_LESSONS } from '../data/curriculum';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
 import { CourseSwitcher } from './CourseSwitcher';
@@ -236,8 +237,12 @@ export const TopBar = memo(function TopBar({
 }: TopBarProps) {
   const { activeCourseId, activeCourse, selectCourse, probabilityProgress } = useCourseHubState();
   const probTotal = PROBABILITY_TOTAL_ITEMS;
-  const probDone =
-    probabilityProgress.completedProblemIds.length + probabilityProgress.passedTrapIds.length;
+  const probCuratedIndex = CURATED_BANK_INDEX_BY_COURSE.probability;
+  const probCuratedDone =
+    probabilityProgress.completedProblemIds.filter((id) => probCuratedIndex.has(id)).length +
+    probabilityProgress.passedTrapIds.filter((id) => probCuratedIndex.has(id)).length;
+  const probPersonalDone =
+    probabilityProgress.completedProblemIds.filter((id) => !probCuratedIndex.has(id)).length;
 
   const isCodeLab = activeCourse.labMode === 'rustc';
   const showUpgradeCheck =
@@ -245,7 +250,7 @@ export const TopBar = memo(function TopBar({
 
   const progressText =
     activeCourseId === 'probability'
-      ? `${probDone}/${probTotal} verified`
+      ? `${probCuratedDone}/${probTotal} verified${probPersonalDone > 0 ? ` (+${probPersonalDone})` : ''}`
       : activeCourse.labMode === 'coming-soon'
         ? activeCourse.courseCode
         : `${completedCount}/${totalLessons} verified`;
@@ -275,7 +280,7 @@ export const TopBar = memo(function TopBar({
           progressByCourse={{
             rust: { done: rustCompletedCount, total: DEFAULT_LESSONS.length },
             ieee754: { done: ieeeCompletedCount, total: IEEE_STANDALONE_LESSON_IDS.length },
-            probability: { done: probDone, total: probTotal },
+            probability: { done: probCuratedDone, total: probTotal },
           }}
           onSelectCourse={selectCourse}
         />

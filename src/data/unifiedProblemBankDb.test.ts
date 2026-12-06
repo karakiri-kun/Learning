@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  buildCustomCodeDrillRecord,
+  buildCustomMathProblemRecord,
+  CURATED_BANK_BY_COURSE,
+  extractCustomCodeDrill,
+  extractCustomMathProblem,
+  getUnifiedBankRecordById,
+  getUnifiedBankSummaryByCourse,
+  queryUnifiedProblemBank,
+} from './unifiedProblemBankDb.ts';
+import {
+  mergeCloudAttemptRecords,
+  mergeCloudCustomProblemRecords,
+  mergeRestoredCloudCodeDrafts,
+} from '../utils/cloudSyncMerge.ts';
+import { verifyMathProblemAnswer } from '../utils/math/mathAnswerVerifier.ts';
+
+test('Unified Problem Bank partitions dedicated curated banks and normalizes IEEE 754 KC codes', () => {
+  const summary = getUnifiedBankSummaryByCourse();
+
+  assert.equal(summary.rust.curatedCount, 260);
+  assert.equal(summary.rust.totalCount, 260);
+
+  // IEEE 754 standalone bank only contains Lessons 11..14 re-indexed as L1..L4 with normalized KC 1.x..4.x
+  assert.equal(summary.ieee754.curatedCount, 64);
+  const ieeeItems = queryUnifiedProblemBank({ courseId: 'ieee754' });
+  assert.ok(ieeeItems.every((r) => r.courseId === 'ieee754'));
+  assert.ok(ieeeItems.every((r) => (r.lessonId ?? 0) >= 11 && (r.lessonId ?? 0) <= 14));
+  assert.ok(ieeeItems.every((r) => r.unitNumber >= 1 && r.unitNumber <= 4));
+  assert.ok(ieeeItems.every((r) => !/\bKC 1[1-4]\./.test(r.microSkillCode)));
+
+  // Probability dedicated bank contains all 34 math problems + 25 exam traps = 59 curated items
+  assert.equal(summary.probability.curatedCount, 59);
+  assert.equal(summary.probability.byModality['math-problem'], 34);
+  assert.equal(summary.probability.byModality['exam-trap'], 25);
+  const probItems = queryUnifiedProblemBank({ courseId: 'probability' });
+  assert.ok(probItems.every((r) => r.courseId === 'probability'));
+  assert.ok(probItems.every((r) => r.moduleId?.startsWith('prob-m')));
+});
+
+test('Custom Probability problems build, edit in place, verify, and stay isolated to Probability bank', () => {
+  const { problem, cloudRecord } = buildCustomMathProblemRecord(
+    {
+      moduleId: 'prob-m1',
+      title: 'Redundant Sensor Failure Probability',
+      prompt: 'Two independent sensors each fail with probability 0.5. What is P(both fail)?',
+      expectedValue: 0.25,
+      scale: 'probability',
+      canonicalDisplay: '1/4',
+      formulaHint: 'For independent events, P(A ∩ B) = P(A) · P(B).',
+    },
+    1_700_000_000_000
+  );
+
+  assert.equal(cloudRecord.courseId, 'probability');
+  assert.equal(cloudRecord.modality, 'math-problem');
+  assert.equal(verifyMathProblemAnswer(problem, '1/4').passed, true);
+  assert.equal(verifyMathProblemAnswer(problem, '0.75').passed, false);
+
+  // Edit in place preserves problemId and advances updatedAtMs
+  const edited = buildCustomMathProblemRecord(
+    {
+      moduleId: 'prob-m1',
+      title: 'Updated Sensor Redundancy Problem',
+      prompt: 'Three independent sensors each fail with probability 0.5. Compute P(all fail).',
+      expectedValue: 0.125,
+      scale: 'probability',
+      canonicalDisplay: '1/8',
+    },
+    1_700_000_005_000,
+    problem.id
+  );
+  assert.equal(edited.problem.id, problem.id);
+
+  // Merge prefers newer local edit over older cloud copy
+  const mergedEdited = mergeCloudCustomProblemRecords([edited.cloudRecord], [cloudRecord]);
+  assert.equal(mergedEdited.length, 1);
+  assert.equal(mergedEdited[0].title, 'Updated Sensor Redundancy Problem');
+  const extracted = extractCustomMathProblem(mergedEdited[0]);
+  assert.ok(extracted);
+  assert.equal(verifyMathProblemAnswer(extracted, '1/8').passed, true);
+
+  // Isolation check
+  assert.equal(queryUnifiedProblemBank({ courseId: 'probability', source: 'custom' }, mergedEdited).length, 1);
+  assert.equal(queryUnifiedProblemBank({ courseId: 'rust', source: 'custom' }, mergedEdited).length, 0);
+  assert.equal(queryUnifiedProblemBank({ courseId: 'ieee754', source: 'custom' }, mergedEdited).length, 0);
+});
+
+test('Custom Rust and IEEE 754 coding drills isolate strictly by courseId and honor deletion tombstones', () => {
+  const ieeeDrill = buildCustomCodeDrillRecord(
+    {
+      courseId: 'ieee754',
+      lessonId: 12,
+      title: 'Unpack Negative Zero Sign Bit',
+      prompt: 'Extract the sign bit of -0.0_f32 and print it.',
+      starterCode: 'fn main() {\n    let bits = (-0.0_f32).to_bits();\n    println!("{}", bits >> 31);\n}',
+    },
+    1_700_000_010_000
+  );
+  const rustDrill = buildCustomCodeDrillRecord(
+    {
+      courseId: 'rust',
+      lessonId: 2,
+      title: 'Fix Integer Width Cast',
+      prompt: 'Cast u8 to u16 cleanly before adding 300.',
+      starterCode: 'fn main() {\n    let x: u8 = 200;\n    println!("{}", (x as u16) + 300);\n}',
+    },
+    1_700_000_020_000
+  );
+
+  const records = [ieeeDrill.cloudRecord, rustDrill.cloudRecord];
+  // Strict isolation: IEEE 754 custom drill NEVER leaks into Rust bank, and Rust drill NEVER leaks into IEEE 754
+  const rustCustom = queryUnifiedProblemBank({ courseId: 'rust', source: 'custom' }, records);
+  const ieeeCustom = queryUnifiedProblemBank({ courseId: 'ieee754', source: 'custom' }, records);
+  assert.equal(rustCustom.length, 1);
+  assert.equal(rustCustom[0].id, rustDrill.drill.id);
+  assert.equal(ieeeCustom.length, 1);
+  assert.equal(ieeeCustom[0].id, ieeeDrill.drill.id);
+  assert.equal(ieeeCustom[0].unitLabel, 'L2');
+  assert.ok(extractCustomCodeDrill(ieeeDrill.cloudRecord));
+
+  // O(1) lookup helper finds both curated and custom items
+  assert.ok(getUnifiedBankRecordById('ieee754', ieeeDrill.drill.id, records));
+  assert.equal(getUnifiedBankRecordById('rust', ieeeDrill.drill.id, records), null);
+
+  // Tombstone prevents deleted item from resurrecting during cloud hydration
+  const afterDelete = mergeCloudCustomProblemRecords(
+    [rustDrill.cloudRecord],
+    [ieeeDrill.cloudRecord, rustDrill.cloudRecord],
+    [ieeeDrill.drill.id]
+  );
+  assert.equal(afterDelete.length, 1);
+  assert.equal(afterDelete[0].problemId, rustDrill.drill.id);
+});
+
+test('Cloud draft restore preserves active local edits and attempt merge deduplicates newest-first', () => {
+  const { mergedByTaskId, restoredPassingByTaskId } = mergeRestoredCloudCodeDrafts(
+    { 'l1-t1': 'fn main() { /* active local edit */ }' },
+    [
+      { draftKey: 'task-l1-t1', lessonId: 1, taskId: 'l1-t1', code: 'fn main() { /* cloud old */ }', passed: true },
+      { draftKey: 'task-l1-t2', lessonId: 1, taskId: 'l1-t2', code: 'fn main() { println!("restored"); }', passed: true },
+    ]
+  );
+  assert.equal(mergedByTaskId['l1-t1'], 'fn main() { /* active local edit */ }');
+  assert.equal(mergedByTaskId['l1-t2'], 'fn main() { println!("restored"); }');
+  assert.equal(restoredPassingByTaskId['l1-t2'], 'fn main() { println!("restored"); }');
+
+  const mergedAttempts = mergeCloudAttemptRecords(
+    [{ id: 'l1', problemId: 'p1', microSkillId: 'kc1', modality: 'math-problem', lessonId: 1, passed: true, durationMs: 0, createdAtMs: 2000 }],
+    [
+      { id: 'c1', problemId: 'p1', microSkillId: 'kc1', modality: 'math-problem', lessonId: 1, passed: true, durationMs: 0, createdAtMs: 2050 },
+      { id: 'c2', problemId: 'p2', microSkillId: 'kc2', modality: 'exam-trap', lessonId: 1, passed: false, durationMs: 0, createdAtMs: 5000 },
+    ]
+  );
+  assert.equal(mergedAttempts.length, 2);
+  assert.equal(mergedAttempts[0].problemId, 'p2');
+  assert.equal(CURATED_BANK_BY_COURSE.rust.length, 260);
+});

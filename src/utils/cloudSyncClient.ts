@@ -1,48 +1,21 @@
 import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
+import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type Auth, type User } from 'firebase/auth';
 import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  signOut,
-  type Auth,
-  type User,
-} from 'firebase/auth';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocFromServer,
-  getDocs,
-  getFirestore,
-  limit,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  where,
-  writeBatch,
-  type Firestore,
+  collection, deleteDoc, doc, getDoc, getDocFromServer, getDocs, getFirestore,
+  limit, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import { isValidCourseId } from '../data/courseCatalog';
 import {
-  sanitizeCloudId,
-  sanitizeWorkbenchCloudPayload,
-  stripUndefinedDeep,
-  type CloudCodeDraftRecord,
-  type CloudCustomProblemRecord,
-  type CloudProblemAttemptInput,
-  type CloudUserInfo,
-  type CloudWorkbenchPayload,
+  sanitizeCloudId, sanitizeWorkbenchCloudPayload, stripUndefinedDeep,
+  type CloudAttemptModality, type CloudCodeDraftRecord, type CloudCourseProgressRecord,
+  type CloudCustomProblemModality, type CloudCustomProblemRecord, type CloudProblemAttemptInput,
+  type CloudProblemAttemptRecord, type CloudUserInfo, type CloudWorkbenchPayload,
 } from './cloudSyncMerge';
 
 export enum OperationType {
-  CREATE = 'create',
-  UPDATE = 'update',
-  DELETE = 'delete',
-  LIST = 'list',
-  GET = 'get',
-  WRITE = 'write',
+  CREATE = 'create', UPDATE = 'update', DELETE = 'delete',
+  LIST = 'list', GET = 'get', WRITE = 'write',
 }
 
 export interface FirestoreErrorInfo {
@@ -55,10 +28,7 @@ export interface FirestoreErrorInfo {
     emailVerified?: boolean | null;
     isAnonymous?: boolean | null;
     tenantId?: string | null;
-    providerInfo?: {
-      providerId?: string | null;
-      email?: string | null;
-    }[];
+    providerInfo?: { providerId?: string | null; email?: string | null }[];
   };
 }
 
@@ -72,12 +42,8 @@ function ensureFirebaseServices(): { app: FirebaseApp; auth: Auth; db: Firestore
     const existing = getApps();
     cachedApp = existing.length > 0 ? existing[0] : initializeApp(firebaseConfig);
   }
-  if (!cachedAuth) {
-    cachedAuth = getAuth(cachedApp);
-  }
-  if (!cachedDb) {
-    cachedDb = getFirestore(cachedApp, firebaseConfig.firestoreDatabaseId);
-  }
+  if (!cachedAuth) cachedAuth = getAuth(cachedApp);
+  if (!cachedDb) cachedDb = getFirestore(cachedApp, firebaseConfig.firestoreDatabaseId);
   if (!connectionTested) {
     connectionTested = true;
     void testConnection(cachedDb);
@@ -95,11 +61,7 @@ async function testConnection(db: Firestore): Promise<void> {
   }
 }
 
-function handleFirestoreError(
-  error: unknown,
-  operationType: OperationType,
-  path: string | null
-): never {
+function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
   const { auth } = ensureFirebaseServices();
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
@@ -109,11 +71,7 @@ function handleFirestoreError(
       emailVerified: auth.currentUser?.emailVerified,
       isAnonymous: auth.currentUser?.isAnonymous,
       tenantId: auth.currentUser?.tenantId,
-      providerInfo:
-        auth.currentUser?.providerData?.map((provider) => ({
-          providerId: provider.providerId,
-          email: provider.email,
-        })) ?? [],
+      providerInfo: auth.currentUser?.providerData?.map((p) => ({ providerId: p.providerId, email: p.email })) ?? [],
     },
     operationType,
     path,
@@ -208,6 +166,9 @@ export async function loadCloudWorkbenchState(
       completedLessons: Array.isArray(data.completedLessons) ? data.completedLessons : [],
       completedTaskIds: Array.isArray(data.completedTaskIds) ? data.completedTaskIds : [],
       staleTaskIds: Array.isArray(data.staleTaskIds) ? data.staleTaskIds : [],
+      deletedCustomProblemIds: Array.isArray(data.deletedCustomProblemIds)
+        ? data.deletedCustomProblemIds
+        : undefined,
       masteryStats: data.masteryStats,
       campFrontier: data.campFrontier,
       plannerState: data.plannerState,
@@ -215,6 +176,32 @@ export async function loadCloudWorkbenchState(
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
+  }
+}
+
+export async function saveCourseProgressToCloud(
+  uid: string,
+  record: CloudCourseProgressRecord
+): Promise<void> {
+  const { db } = ensureFirebaseServices();
+  if (!isValidCourseId(record.courseId)) return;
+  const path = `users/${uid}/courseProgress/${record.courseId}`;
+  try {
+    const docData: Record<string, unknown> = {
+      ownerId: uid,
+      courseId: record.courseId,
+      schemaVersion: Math.min(20, Math.max(1, Math.trunc(record.schemaVersion || 1))),
+      activeUnitId: sanitizeCloudId(record.activeUnitId, 'unit-1').slice(0, 64),
+      completedItemIds: [...new Set(record.completedItemIds)].slice(0, 250),
+      passedSecondaryIds: [...new Set(record.passedSecondaryIds)].slice(0, 250),
+      updatedAt: serverTimestamp(),
+    };
+    if (record.attemptsByItemId) {
+      docData.attemptsByItemId = stripUndefinedDeep(record.attemptsByItemId);
+    }
+    await setDoc(doc(db, 'users', uid, 'courseProgress', record.courseId), docData);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }
 
@@ -268,6 +255,9 @@ export async function saveCodeDraftToCloud(
       passed: Boolean(draft.passed),
       updatedAt: serverTimestamp(),
     };
+    if (draft.courseId && isValidCourseId(draft.courseId)) {
+      docData.courseId = draft.courseId;
+    }
     if (draft.taskId) {
       docData.taskId = sanitizeCloudId(draft.taskId, 'task').slice(0, 64);
     }
@@ -285,13 +275,14 @@ export async function loadCodeDraftsFromCloud(
   try {
     const q = query(
       collection(db, 'users', uid, 'codeDrafts'),
-      where('ownerId', '==', uid),
+      orderBy('updatedAt', 'desc'),
       limit(40)
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => {
       const data = d.data();
       return {
+        courseId: typeof data.courseId === 'string' && isValidCourseId(data.courseId) ? data.courseId : undefined,
         draftKey: String(data.draftKey ?? d.id),
         lessonId: Number(data.lessonId ?? 1),
         taskId: typeof data.taskId === 'string' ? data.taskId : undefined,
@@ -303,6 +294,22 @@ export async function loadCodeDraftsFromCloud(
     handleFirestoreError(error, OperationType.LIST, path);
   }
 }
+
+const VALID_ATTEMPT_MODALITIES = new Set<CloudAttemptModality>([
+  'guided-task',
+  'predict-rustc',
+  'coding-drill',
+  'camp-diagnostic',
+  'math-problem',
+  'exam-trap',
+]);
+
+const VALID_CUSTOM_MODALITIES = new Set<CloudCustomProblemModality>([
+  'predict-rustc',
+  'coding-drill',
+  'math-problem',
+  'exam-trap',
+]);
 
 export async function logAttemptToCloud(
   uid: string,
@@ -319,12 +326,20 @@ export async function logAttemptToCloud(
       ownerId: uid,
       problemId: sanitizeCloudId(attempt.problemId, 'problem'),
       microSkillId: sanitizeCloudId(attempt.microSkillId, 'kc-l1-1').slice(0, 64),
-      modality: attempt.modality,
-      lessonId: Math.min(64, Math.max(1, Math.trunc(attempt.lessonId))),
+      modality: VALID_ATTEMPT_MODALITIES.has(attempt.modality)
+        ? attempt.modality
+        : 'guided-task',
+      lessonId: Math.min(64, Math.max(1, Math.trunc(attempt.lessonId || 1))),
       passed: Boolean(attempt.passed),
-      durationMs: Math.min(3600000, Math.max(0, Math.trunc(attempt.durationMs))),
+      durationMs: Math.min(3600000, Math.max(0, Math.trunc(attempt.durationMs || 0))),
       createdAt: serverTimestamp(),
     };
+    if (attempt.courseId && isValidCourseId(attempt.courseId)) {
+      record.courseId = attempt.courseId;
+    }
+    if (attempt.unitId) {
+      record.unitId = sanitizeCloudId(attempt.unitId, 'unit').slice(0, 64);
+    }
     if (attempt.errorCode) {
       record.errorCode = attempt.errorCode.slice(0, 32);
     }
@@ -334,29 +349,89 @@ export async function logAttemptToCloud(
   }
 }
 
+export async function loadRecentAttemptsFromCloud(
+  uid: string
+): Promise<CloudProblemAttemptRecord[]> {
+  const { db } = ensureFirebaseServices();
+  const path = `users/${uid}/attempts`;
+  try {
+    const q = query(
+      collection(db, 'users', uid, 'attempts'),
+      orderBy('createdAt', 'desc'),
+      limit(40)
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => {
+      const data = d.data();
+      const rawModality = String(data.modality ?? 'guided-task') as CloudAttemptModality;
+      const createdAtObj = data.createdAt as { toMillis?: () => number } | undefined;
+      return {
+        id: d.id,
+        courseId: typeof data.courseId === 'string' && isValidCourseId(data.courseId) ? data.courseId : undefined,
+        unitId: typeof data.unitId === 'string' ? data.unitId : undefined,
+        problemId: String(data.problemId ?? ''),
+        microSkillId: String(data.microSkillId ?? 'kc-l1-1'),
+        modality: VALID_ATTEMPT_MODALITIES.has(rawModality) ? rawModality : 'guided-task',
+        lessonId: Number(data.lessonId ?? 1),
+        passed: Boolean(data.passed),
+        durationMs: Number(data.durationMs ?? 0),
+        errorCode: typeof data.errorCode === 'string' ? data.errorCode : undefined,
+        createdAtMs: typeof createdAtObj?.toMillis === 'function' ? createdAtObj.toMillis() : Date.now(),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
 export async function saveVerifiedCustomProblemToCloud(
   uid: string,
   problem: CloudCustomProblemRecord
 ): Promise<void> {
   const { db } = ensureFirebaseServices();
   const problemId = sanitizeCloudId(problem.problemId, 'custom-prob');
+  const docRef = doc(db, 'users', uid, 'customProblems', problemId);
   const path = `users/${uid}/customProblems/${problemId}`;
+  const mutableFields: Record<string, unknown> = {
+    modality: VALID_CUSTOM_MODALITIES.has(problem.modality) ? problem.modality : 'predict-rustc',
+    lessonId: Math.min(64, Math.max(1, Math.trunc(problem.lessonId || 1))),
+    microSkillId: sanitizeCloudId(problem.microSkillId, 'kc-l1-1').slice(0, 64),
+    title: problem.title.slice(0, 160),
+    difficulty: problem.difficulty,
+    payload: stripUndefinedDeep(problem.payload),
+    updatedAt: serverTimestamp(),
+  };
+  if (problem.courseId && isValidCourseId(problem.courseId)) mutableFields.courseId = problem.courseId;
+  if (problem.unitId) mutableFields.unitId = sanitizeCloudId(problem.unitId, 'unit').slice(0, 64);
+
   try {
-    const existingSnap = await getDoc(doc(db, 'users', uid, 'customProblems', problemId));
-    if (existingSnap.exists()) return;
-    await setDoc(doc(db, 'users', uid, 'customProblems', problemId), {
-      ownerId: uid,
-      problemId,
-      modality: problem.modality,
-      lessonId: Math.min(64, Math.max(1, Math.trunc(problem.lessonId))),
-      microSkillId: sanitizeCloudId(problem.microSkillId, 'kc-l1-1').slice(0, 64),
-      title: problem.title.slice(0, 160),
-      difficulty: problem.difficulty,
-      payload: stripUndefinedDeep(problem.payload),
-      createdAt: serverTimestamp(),
-    });
+    const existingSnap = await getDoc(docRef);
+    if (existingSnap.exists()) {
+      await updateDoc(docRef, mutableFields);
+    } else {
+      await setDoc(docRef, {
+        ownerId: uid,
+        problemId,
+        ...mutableFields,
+        createdAt: serverTimestamp(),
+      });
+    }
   } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, path);
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteVerifiedCustomProblemFromCloud(
+  uid: string,
+  problemId: string
+): Promise<void> {
+  const { db } = ensureFirebaseServices();
+  const cleanId = sanitizeCloudId(problemId, 'custom-prob');
+  const path = `users/${uid}/customProblems/${cleanId}`;
+  try {
+    await deleteDoc(doc(db, 'users', uid, 'customProblems', cleanId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
   }
 }
 
@@ -368,16 +443,19 @@ export async function loadVerifiedCustomProblemsFromCloud(
   try {
     const q = query(
       collection(db, 'users', uid, 'customProblems'),
-      where('ownerId', '==', uid),
       orderBy('createdAt', 'desc'),
       limit(60)
     );
     const snap = await getDocs(q);
     return snap.docs.map((d) => {
       const data = d.data();
+      const rawModality = String(data.modality ?? 'predict-rustc') as CloudCustomProblemModality;
+      const updatedObj = (data.updatedAt ?? data.createdAt) as { toMillis?: () => number } | undefined;
       return {
         problemId: String(data.problemId ?? d.id),
-        modality: data.modality === 'coding-drill' ? 'coding-drill' : 'predict-rustc',
+        courseId: typeof data.courseId === 'string' && isValidCourseId(data.courseId) ? data.courseId : undefined,
+        unitId: typeof data.unitId === 'string' ? data.unitId : undefined,
+        modality: VALID_CUSTOM_MODALITIES.has(rawModality) ? rawModality : 'predict-rustc',
         lessonId: Number(data.lessonId ?? 1),
         microSkillId: String(data.microSkillId ?? 'kc-l1-1'),
         title: String(data.title ?? 'Verified Problem'),
@@ -386,6 +464,7 @@ export async function loadVerifiedCustomProblemsFromCloud(
             ? data.difficulty
             : 'edge-case',
         payload: (data.payload ?? {}) as Record<string, unknown>,
+        updatedAtMs: typeof updatedObj?.toMillis === 'function' ? updatedObj.toMillis() : undefined,
       };
     });
   } catch (error) {

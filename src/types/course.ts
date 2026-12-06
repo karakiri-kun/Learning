@@ -37,7 +37,11 @@ export type MathVisualizerKind =
   | 'binomial-poisson'
   | 'continuous-curves'
   | 'bivariate-support'
-  | 'correlation-sum';
+  | 'correlation-sum'
+  | 'derived-tower'
+  | 'random-vector-mmse'
+  | 'lln-clt-bounds'
+  | 'markov-powers';
 
 export interface MathFormulaItem {
   id: string;

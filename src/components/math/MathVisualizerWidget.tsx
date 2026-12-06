@@ -1,6 +1,12 @@
 import { memo, useState } from 'react';
 import type { MathVisualizerKind } from '../../types/course';
 import { binomialPmf, erlangCdf, poissonPmf } from '../../utils/math/safeMathEvaluator';
+import {
+  DerivedTowerVisualizer,
+  LlnCltBoundsVisualizer,
+  RandomVectorMmseVisualizer,
+} from './MathAdvancedVisualizers';
+import { MarkovPowersVisualizer } from './MathMarkovVisualizer';
 
 interface MathVisualizerWidgetProps {
   kind: MathVisualizerKind;
@@ -404,5 +410,13 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
       return <BivariateSupportVisualizer />;
     case 'correlation-sum':
       return <CorrelationSumVisualizer />;
+    case 'derived-tower':
+      return <DerivedTowerVisualizer />;
+    case 'random-vector-mmse':
+      return <RandomVectorMmseVisualizer />;
+    case 'lln-clt-bounds':
+      return <LlnCltBoundsVisualizer />;
+    case 'markov-powers':
+      return <MarkovPowersVisualizer />;
   }
 });

@@ -18,6 +18,10 @@ import {
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import {
+  mergeRestoredCloudCodeDrafts,
+  type CloudCodeDraftRecord,
+} from '../utils/cloudSyncMerge';
+import {
   evaluateCodeCourseGates,
   getLessonsForCodeCourse,
 } from './progress/courseLessonScope';
@@ -415,6 +419,7 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
       masteryStats: typeof telemetry.masteryStats;
       campFrontier?: typeof telemetry.campFrontier;
       mergedAiPredictQuestions: typeof telemetry.aiPredictQuestions;
+      restoredCodeDrafts?: CloudCodeDraftRecord[];
     }) => {
       setRawActiveLessonId(merged.activeLessonId);
       setCompletedLessons(merged.completedLessons);
@@ -423,8 +428,17 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
       telemetry.setMasteryStats(merged.masteryStats);
       if (merged.campFrontier) telemetry.setCampFrontier(merged.campFrontier);
       telemetry.setAiPredictQuestions(merged.mergedAiPredictQuestions);
+      if (merged.restoredCodeDrafts && merged.restoredCodeDrafts.length > 0) {
+        buffers.setCodeByTaskId((prev) =>
+          mergeRestoredCloudCodeDrafts(prev, merged.restoredCodeDrafts!).mergedByTaskId
+        );
+        buffers.setLastPassingCodeByTaskId((prev) => ({
+          ...mergeRestoredCloudCodeDrafts({}, merged.restoredCodeDrafts!).restoredPassingByTaskId,
+          ...prev,
+        }));
+      }
     },
-    [setRawActiveLessonId, setCompletedLessons, setCompletedTaskIds, setStaleTaskIds, telemetry]
+    [buffers, setRawActiveLessonId, setCompletedLessons, setCompletedTaskIds, setStaleTaskIds, telemetry]
   );
 
   return {

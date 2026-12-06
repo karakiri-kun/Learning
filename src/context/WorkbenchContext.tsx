@@ -186,7 +186,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   const lastLoggedRunSeqRef = useRef<number>(0);
   useEffect(() => {
-    if (!cloud.user || runner.runSeq <= lastLoggedRunSeqRef.current) return;
+    if (runner.runSeq <= lastLoggedRunSeqRef.current) return;
     if (!verifier.taskVerification || !activeTaskMeta.id) return;
     lastLoggedRunSeqRef.current = runner.runSeq;
     const passed = verifier.taskVerification.status === 'pass';
@@ -195,6 +195,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       activeLesson.miniTasks.findIndex((t) => t.id === activeTaskMeta.id)
     );
     cloud.recordCloudAttempt({
+      courseId: activeCourseId,
+      unitId: `lesson-${activeLesson.id}`,
       problemId: activeTaskMeta.id,
       microSkillId: `kc-l${activeLesson.id}-${Math.min(3, taskIdx + 1)}`,
       modality: 'guided-task',
@@ -203,8 +205,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       durationMs: runner.executeResult?.durationMs ?? 0,
       errorCode: diagnostics[0]?.code ?? undefined,
     });
-    if (passed && latestCodeRef.current.trim().length > 0) {
+    if (cloud.user && passed && latestCodeRef.current.trim().length > 0) {
       cloud.saveCloudCodeDraft({
+        courseId: activeCourseId,
         draftKey: `task-${activeTaskMeta.id}`,
         lessonId: activeLesson.id,
         taskId: activeTaskMeta.id,
@@ -213,6 +216,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       });
     }
   }, [
+    activeCourseId,
     cloud,
     runner.runSeq,
     runner.executeResult,
