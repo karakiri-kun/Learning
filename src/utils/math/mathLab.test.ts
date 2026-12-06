@@ -146,3 +146,85 @@ test('Multi-course catalog & standalone IEEE 754 course unlock Lesson 11 immedia
   assert.equal(freshGates.ieeeGateSnapshot.byLessonId[12]?.isUnlocked, false);
   assert.deepEqual(freshGates.activeGateSnapshot.unlockedLessonIds, [11]);
 });
+
+test('Probability problems never leak their expected numeric answer in inputPlaceholder or unitHint', () => {
+  const tokenPattern = /\b\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?\b/g;
+
+  for (const problem of ALL_PROBABILITY_PROBLEMS) {
+    if (problem.answerSpec.kind !== 'numeric') continue;
+    const { expected, tolerance } = problem.answerSpec;
+    const fieldsToInspect = [
+      { name: 'inputPlaceholder', text: problem.inputPlaceholder },
+      { name: 'unitHint', text: problem.unitHint ?? '' },
+    ];
+
+    for (const field of fieldsToInspect) {
+      const tokens = field.text.match(tokenPattern) ?? [];
+      for (const token of tokens) {
+        const evaluated = evaluateMathExpression(token);
+        if (!evaluated.ok) continue;
+        // Ignore harmless scale range endpoints (0, 1, 2, 100) inside descriptive unitHints like "(0-100), 2 decimals"
+        if (
+          field.name === 'unitHint' &&
+          (token === '0' || token === '1' || token === '2' || token === '4' || token === '100')
+        ) {
+          continue;
+        }
+        const diff = Math.abs(evaluated.value - expected);
+        assert.ok(
+          diff > Math.max(tolerance * 2, 0.005),
+          `Spoiler detected in ${problem.id}.${field.name}: token "${token}" (${evaluated.value}) matches expected ${expected}`
+        );
+      }
+    }
+  }
+});
+
+test('mathExpressionToLatex provides curated LaTeX for every Probability formula and converts Unicode math cleanly', async () => {
+  const { mathExpressionToLatex, getAllFormulaLatexOverrideIds } = await import(
+    './mathExpressionLatex.ts'
+  );
+  const overrideIds = new Set(getAllFormulaLatexOverrideIds());
+  const allFormulas = PROBABILITY_MODULES.flatMap((m) => m.formulas);
+  assert.ok(allFormulas.length >= 25);
+
+  for (const formula of allFormulas) {
+    assert.equal(
+      overrideIds.has(formula.id),
+      true,
+      `Formula ${formula.id} should have a curated LaTeX override`
+    );
+    const latex = mathExpressionToLatex(formula.expression, formula.id);
+    assert.ok(latex.length > 0);
+  }
+
+  const fallback = mathExpressionToLatex('P(A ∩ B) ≤ P(A) · P(B)');
+  assert.match(fallback, /\\cap/);
+  assert.match(fallback, /\\le/);
+  assert.match(fallback, /\\cdot/);
+});
+
+test('every Probability problem maps to a valid formula in its module and prose conditions are detected', async () => {
+  const { getPrimaryFormulaIdForProblem, isProseCondition } = await import(
+    './mathExpressionLatex.ts'
+  );
+
+  for (const mod of PROBABILITY_MODULES) {
+    const formulaIds = new Set(mod.formulas.map((f) => f.id));
+    for (const problem of mod.problems) {
+      const mappedId = getPrimaryFormulaIdForProblem(problem.id);
+      assert.ok(mappedId, `Problem ${problem.id} should map to a primary formula ID`);
+      assert.equal(
+        formulaIds.has(mappedId),
+        true,
+        `Mapped formula ${mappedId} for ${problem.id} must exist in module ${mod.id}`
+      );
+    }
+  }
+
+  assert.equal(getPrimaryFormulaIdForProblem('prob-m1-p1'), 'm1-f3');
+  assert.equal(isProseCondition('{Bᵢ} is a partition of S'), true);
+  assert.equal(isProseCondition('P(B) > 0'), false);
+});
+
+

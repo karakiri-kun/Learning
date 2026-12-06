@@ -9,6 +9,7 @@ import {
   type CloudUserInfo,
   type CloudWorkbenchPayload,
 } from '../utils/cloudSyncMerge';
+import type { CourseId, MathCourseProgress } from '../types/course';
 import type {
   MasteryStats,
   PlannerState,
@@ -22,6 +23,7 @@ const CLOUD_SAVE_DEBOUNCE_MS = 2500;
 const cloudSyncLoader = createLazyModuleLoader(() => import('../utils/cloudSyncClient'));
 
 export interface UseCloudSyncParams {
+  activeCourseId: CourseId;
   activeLessonId: number;
   completedLessons: number[];
   completedTaskIds: string[];
@@ -29,8 +31,10 @@ export interface UseCloudSyncParams {
   masteryStats: MasteryStats;
   campFrontier: CampFrontierProgress;
   plannerState: PlannerState;
+  probabilityProgress: MathCourseProgress;
   aiPredictQuestions: PredictQuestion[];
   onApplyMergedCloudState: (merged: {
+    activeCourseId?: CourseId;
     activeLessonId: number;
     completedLessons: number[];
     completedTaskIds: string[];
@@ -38,12 +42,14 @@ export interface UseCloudSyncParams {
     masteryStats: MasteryStats;
     campFrontier?: CampFrontierProgress;
     plannerState?: Partial<PlannerState>;
+    mathProgress?: { probability?: MathCourseProgress };
     mergedAiPredictQuestions: PredictQuestion[];
   }) => void;
 }
 
 export function useCloudSync(params: UseCloudSyncParams) {
   const {
+    activeCourseId,
     activeLessonId,
     completedLessons,
     completedTaskIds,
@@ -51,6 +57,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
     masteryStats,
     campFrontier,
     plannerState,
+    probabilityProgress,
     aiPredictQuestions,
     onApplyMergedCloudState,
   } = params;
@@ -77,6 +84,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
       const cur = paramsRef.current;
       const localPayload: CloudWorkbenchPayload = {
         schemaVersion: CLOUD_SCHEMA_VERSION,
+        activeCourseId: cur.activeCourseId,
         activeLessonId: cur.activeLessonId,
         completedLessons: cur.completedLessons,
         completedTaskIds: cur.completedTaskIds,
@@ -84,6 +92,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
         masteryStats: cur.masteryStats,
         campFrontier: cur.campFrontier,
         plannerState: cur.plannerState.isConfigured ? cur.plannerState : undefined,
+        mathProgress: { probability: cur.probabilityProgress },
       };
 
       const merged = cloudState
@@ -193,6 +202,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
 
     const payload: CloudWorkbenchPayload = {
       schemaVersion: CLOUD_SCHEMA_VERSION,
+      activeCourseId,
       activeLessonId,
       completedLessons,
       completedTaskIds,
@@ -200,6 +210,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
       masteryStats,
       campFrontier,
       plannerState: plannerState.isConfigured ? plannerState : undefined,
+      mathProgress: { probability: probabilityProgress },
     };
     const nextHash = JSON.stringify(payload);
     if (nextHash === lastSavedHashRef.current) return;
@@ -221,6 +232,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
   }, [
     user,
     hasHydratedCloud,
+    activeCourseId,
     activeLessonId,
     completedLessons,
     completedTaskIds,
@@ -228,6 +240,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
     masteryStats,
     campFrontier,
     plannerState,
+    probabilityProgress,
   ]);
 
   // Persist newly verified AI Predict questions into Firestore `customProblems`

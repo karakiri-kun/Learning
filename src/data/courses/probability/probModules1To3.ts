@@ -68,8 +68,8 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'P(Queen | Red) = P(Queen ∩ Red) / P(Red) = (2/52) / (26/52)',
         inputLabel: 'Probability P(Queen | Red)',
-        inputPlaceholder: 'e.g. 1/13 or 0.0769',
-        unitHint: 'Enter a fraction (1/13) or decimal between 0 and 1.',
+        inputPlaceholder: 'e.g. a/b or 0.25',
+        unitHint: 'Enter a fraction (a/b) or decimal between 0 and 1.',
         answerSpec: {
           kind: 'numeric',
           expected: 1 / 13,
@@ -104,7 +104,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         },
         formulaHint: 'First find P(+) = P(+|Sick)P(Sick) + P(+|Healthy)P(Healthy), then apply Bayes.',
         inputLabel: 'Posterior P(Sick | +) in percent',
-        inputPlaceholder: 'e.g. 16.67',
+        inputPlaceholder: 'e.g. 24.50',
         unitHint: 'EMAS3 style: percentage (0–100), rounded to 2 decimals.',
         answerSpec: {
           kind: 'numeric',
@@ -135,8 +135,8 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'Find the single outcome in A ∩ B, then compare P(A ∩ B) against P(A)·P(B).',
         inputLabel: 'Joint probability P(A ∩ B)',
-        inputPlaceholder: 'e.g. 1/36 or 0.0278',
-        unitHint: 'Enter a fraction (1/36) or decimal.',
+        inputPlaceholder: 'e.g. a/b or 0.125',
+        unitHint: 'Enter a fraction (a/b) or decimal.',
         answerSpec: {
           kind: 'numeric',
           expected: 1 / 36,
@@ -244,7 +244,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         givenBullets: ['n = 10 total items', 'Group sizes: n₁ = 5, n₂ = 3, n₃ = 2 (5 + 3 + 2 = 10)'],
         formulaHint: 'Use the multinomial coefficient 10! / (5! · 3! · 2!), or comb(10,5) * comb(5,3).',
         inputLabel: 'Number of distinct assignments',
-        inputPlaceholder: 'e.g. 2520',
+        inputPlaceholder: 'e.g. 1260',
         unitHint: 'Exact integer (you can also type fact(10)/(fact(5)*fact(3)*fact(2))).',
         answerSpec: {
           kind: 'numeric',
@@ -274,7 +274,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'General Multiplication Rule: P(A₁ ∩ A₂) = P(A₁) · P(A₂ | A₁)',
         inputLabel: 'Probability P(2 Aces)',
-        inputPlaceholder: 'e.g. 1/221 or 0.004525',
+        inputPlaceholder: 'e.g. a/b or 0.0150',
         unitHint: 'Fraction or decimal (at least 4 decimal places).',
         answerSpec: {
           kind: 'numeric',
@@ -305,8 +305,8 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'Var(X) = E[X²] − (E[X])² = 91/6 − 3.5², or Discrete Uniform formula (n² − 1)/12.',
         inputLabel: 'Variance Var(X)',
-        inputPlaceholder: 'e.g. 35/12 or 2.917',
-        unitHint: 'Fraction (35/12) or decimal.',
+        inputPlaceholder: 'e.g. a/b or 1.75',
+        unitHint: 'Enter an exact fraction (a/b) or decimal.',
         answerSpec: {
           kind: 'numeric',
           expected: 35 / 12,
@@ -408,7 +408,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         givenBullets: ['X ~ Geometric(p = 0.25)', 'Support: k = 1, 2, 3, …'],
         formulaHint: 'For Geometric(p) counting total trials up to 1st success: E[X] = 1/p.',
         inputLabel: 'Expected attempts E[X]',
-        inputPlaceholder: 'e.g. 4',
+        inputPlaceholder: 'e.g. 5',
         answerSpec: {
           kind: 'numeric',
           expected: 4,
@@ -443,7 +443,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         },
         formulaHint: 'P(W = 2) = comb(2000, 2) * (0.0012)^2 * (0.9988)^1998, or binom(2, 2000, 0.0012) * 100.',
         inputLabel: 'Exact P(W = 2) in percent',
-        inputPlaceholder: 'e.g. 26.14',
+        inputPlaceholder: 'e.g. 18.45',
         unitHint: 'Percentage (0–100), 2 decimals (EMAS3 format).',
         answerSpec: {
           kind: 'numeric',
@@ -474,7 +474,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'P(X = 0) = (2.4⁰ · e^{−2.4}) / 0! = exp(-2.4).',
         inputLabel: 'Probability P(X = 0) in percent',
-        inputPlaceholder: 'e.g. 9.07',
+        inputPlaceholder: 'e.g. 14.20',
         unitHint: 'Percentage (0–100), 2 decimals.',
         answerSpec: {
           kind: 'numeric',

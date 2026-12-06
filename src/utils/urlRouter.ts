@@ -1,0 +1,130 @@
+import {
+  getCourseById,
+  isValidCourseId,
+  PROBABILITY_MODULE_IDS,
+} from '../data/courseCatalog.ts';
+import type { CourseId } from '../types/course.ts';
+
+export type RoutableCodeTab = 'lesson' | 'courses' | 'mastery' | 'quirk';
+
+export interface WorkbenchUrlRoute {
+  courseId?: CourseId;
+  lessonId?: number;
+  moduleId?: string;
+  tab?: RoutableCodeTab;
+}
+
+const VALID_CODE_TABS = new Set<string>(['lesson', 'courses', 'mastery', 'quirk']);
+const VALID_PROB_MODULES = new Set<string>(PROBABILITY_MODULE_IDS);
+
+/**
+ * Parses a workbench pathname + query string into structured route fields.
+ * Supports:
+ *   /course/:courseId
+ *   /course/:courseId/lesson/:lessonId
+ *   /course/:courseId/module/:moduleId
+ *   ?tab=lesson|courses|mastery|quirk
+ */
+export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRoute {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const segments = cleanPath.split('/').filter(Boolean);
+  const route: WorkbenchUrlRoute = {};
+
+  if (segments[0] === 'course' && segments[1] && isValidCourseId(segments[1])) {
+    route.courseId = segments[1];
+
+    if (segments[2] === 'lesson' && segments[3]) {
+      const parsedLesson = Number.parseInt(segments[3], 10);
+      if (Number.isInteger(parsedLesson) && parsedLesson >= 1 && parsedLesson <= 64) {
+        route.lessonId = parsedLesson;
+      }
+    } else if (segments[2] === 'module' && segments[3]) {
+      if (VALID_PROB_MODULES.has(segments[3])) {
+        route.moduleId = segments[3];
+      }
+    }
+  }
+
+  if (search) {
+    const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+    const rawTab = params.get('tab');
+    if (rawTab && VALID_CODE_TABS.has(rawTab)) {
+      route.tab = rawTab as RoutableCodeTab;
+    }
+  }
+
+  return route;
+}
+
+/**
+ * Serializes current workbench state into a clean canonical URL path + query string.
+ */
+export function buildWorkbenchUrl(params: {
+  courseId: CourseId;
+  lessonId?: number;
+  moduleId?: string;
+  tab?: string;
+}): string {
+  const { courseId, lessonId, moduleId, tab } = params;
+  const course = getCourseById(courseId);
+
+  let pathname = `/course/${courseId}`;
+  if (course.labMode === 'rustc' && typeof lessonId === 'number' && Number.isInteger(lessonId)) {
+    pathname += `/lesson/${lessonId}`;
+  } else if (course.labMode === 'math' && moduleId && VALID_PROB_MODULES.has(moduleId)) {
+    pathname += `/module/${moduleId}`;
+  }
+
+  const query = new URLSearchParams();
+  if (
+    course.labMode === 'rustc' &&
+    tab &&
+    tab !== 'lesson' &&
+    VALID_CODE_TABS.has(tab)
+  ) {
+    query.set('tab', tab);
+  }
+
+  const qs = query.toString();
+  return qs ? `${pathname}?${qs}` : pathname;
+}
+
+/**
+ * Computes a descriptive browser document.title for the active course & unit.
+ */
+export function buildWorkbenchDocumentTitle(params: {
+  courseId: CourseId;
+  lessonTitle?: string;
+  displayLessonNumber?: number;
+  moduleTitle?: string;
+  moduleNumber?: number;
+}): string {
+  const course = getCourseById(params.courseId);
+  if (course.labMode === 'rustc' && params.lessonTitle) {
+    const prefix = params.displayLessonNumber ? `L${params.displayLessonNumber}: ` : '';
+    return `${prefix}${params.lessonTitle} · ${course.shortTitle} | Mastery Workbench`;
+  }
+  if (course.labMode === 'math' && params.moduleTitle) {
+    const prefix = params.moduleNumber ? `M${params.moduleNumber}: ` : '';
+    return `${prefix}${params.moduleTitle} · ${course.shortTitle} | Mastery Workbench`;
+  }
+  return `${course.title} | Mastery Workbench`;
+}
+
+/**
+ * Synchronizes the browser location bar without reloading the SPA.
+ */
+export function syncBrowserUrl(nextUrl: string, mode: 'push' | 'replace' = 'push'): void {
+  if (typeof window === 'undefined' || !window.history) return;
+  const currentUrl = `${window.location.pathname}${window.location.search}`;
+  if (currentUrl === nextUrl) return;
+  try {
+    if (mode === 'replace') {
+      window.history.replaceState(null, '', nextUrl);
+    } else {
+      window.history.pushState(null, '', nextUrl);
+    }
+  } catch {
+    // Ignore restricted iframe history policies cleanly
+  }
+}

@@ -2,6 +2,7 @@ import { memo, useEffect, useMemo, useRef } from 'react';
 import { ClipboardCheck, Loader2, MessageSquare, Terminal } from 'lucide-react';
 import { useCoachOutputState, useTutorStream } from '../context/WorkbenchContext';
 import { cleanStreamingPreview } from '../utils/sseParser';
+import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import { CompilerOutputView } from './CompilerOutputView';
 import { InlineGuideCue } from './guide/InlineGuideCue';
 
@@ -108,8 +109,15 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
 
           <button
             type="button"
-            onClick={() => onOpenQuirkChat('')}
-            aria-label="Ask Quirk Chat"
+            onClick={() => {
+              const firstError = diagnostics[0];
+              focusUnifiedGuideComposer(
+                firstError
+                  ? `Why did rustc report ${firstError.code ?? 'this error'}: "${firstError.message}"?`
+                  : undefined
+              );
+            }}
+            aria-label="Ask Coach"
             className="px-2 py-1 text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-white/[0.05] rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <MessageSquare
@@ -117,10 +125,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
               style={{ color: 'var(--course-accent)' }}
               aria-hidden="true"
             />
-            <span>
-              <span className="hidden @[520px]:inline">Ask </span>Quirk
-              <span className="hidden @[520px]:inline"> Chat</span>
-            </span>
+            <span>Ask Coach</span>
           </button>
 
           <span className="text-[11px] font-mono text-[#7C8496] whitespace-nowrap shrink-0 hidden @[560px]:inline pl-1.5">
@@ -154,7 +159,13 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
           errorExplanation={errorExplanation}
           onExplainError={onExplainError}
           onCheckDrillCode={onCheckDrillCode}
-          onAskWhy={onOpenQuirkChat}
+          onAskWhy={(question) => {
+            if (question) {
+              focusUnifiedGuideComposer(question);
+            } else {
+              onOpenQuirkChat('');
+            }
+          }}
           onCancelTutor={onCancelTutor}
           onJumpToLine={onJumpToLine}
         />

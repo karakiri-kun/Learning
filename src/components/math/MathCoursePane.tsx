@@ -16,6 +16,8 @@ import type {
   MathModuleSpec,
 } from '../../types/course';
 import type { ActiveMathLabItem } from './MathProblemLab';
+import { MathFormula } from './MathFormula';
+import { isProseCondition } from '../../utils/math/mathExpressionLatex';
 
 type MathPaneTab = 'today' | 'roadmap' | 'reference';
 
@@ -169,11 +171,10 @@ export const MathCoursePane = memo(function MathCoursePane({
                       type="button"
                       data-testid={`select-math-problem-${problem.id}`}
                       onClick={() => onSelectProblem(activeModule.id, problem.id)}
-                      style={isCurrent ? { borderLeftColor: 'var(--course-accent)' } : undefined}
-                      className={`w-full text-left py-3 px-2.5 border-l-2 transition-colors flex items-start justify-between gap-3 ${
+                      className={`w-full text-left py-3 px-3 transition-colors flex items-start justify-between gap-3 ${
                         isCurrent
-                          ? 'bg-white/[0.04] text-white'
-                          : 'border-l-transparent text-[#CBD1DC] hover:bg-white/[0.025] hover:text-white'
+                          ? 'bg-white/[0.06] text-white'
+                          : 'text-[#CBD1DC] hover:bg-white/[0.03] hover:text-white'
                       }`}
                     >
                       <div className="min-w-0">
@@ -230,10 +231,10 @@ export const MathCoursePane = memo(function MathCoursePane({
                       type="button"
                       data-testid={`select-math-trap-${trap.id}`}
                       onClick={() => onSelectTrap(activeModule.id, trap.id)}
-                      className={`w-full text-left py-2.5 px-2.5 border-l-2 transition-colors flex items-center justify-between gap-3 ${
+                      className={`w-full text-left py-2.5 px-3 transition-colors flex items-center justify-between gap-3 ${
                         isCurrent
-                          ? 'bg-amber-500/[0.06] border-l-amber-400 text-white'
-                          : 'border-l-transparent text-[#CBD1DC] hover:bg-white/[0.025] hover:text-white'
+                          ? 'bg-amber-500/[0.09] text-white'
+                          : 'text-[#CBD1DC] hover:bg-white/[0.03] hover:text-white'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
@@ -260,30 +261,46 @@ export const MathCoursePane = memo(function MathCoursePane({
               </div>
             </section>
 
-            {/* Compact Formula Sheet Link (no cut-off duplicate boxes) */}
-            <button
-              type="button"
-              onClick={() => setTab('reference')}
-              className="w-full py-2.5 px-3 rounded-md bg-white/[0.025] hover:bg-white/[0.05] border border-white/[0.07] flex items-center justify-between gap-3 text-xs transition-colors"
-            >
-              <span className="flex items-center gap-2 text-[#D1D5DB]">
-                <Sigma
-                  className="w-3.5 h-3.5 shrink-0"
-                  style={{ color: 'var(--course-accent)' }}
-                  aria-hidden="true"
-                />
-                <span>
-                  Module Key Formulas ({activeModule.formulas.length})
-                </span>
-              </span>
-              <span
-                className="font-medium inline-flex items-center gap-1"
-                style={{ color: 'var(--course-accent)' }}
+            {/* Compact KaTeX Key Formula Preview + Cheat Sheet Link */}
+            <div className="rounded-md bg-white/[0.025] border border-white/[0.07] overflow-hidden">
+              {activeModule.formulas[0] && (
+                <div className="px-3.5 py-2.5 border-b border-white/[0.06] space-y-1">
+                  <div className="text-[11px] font-mono text-[#8B92A0]">
+                    Key Formula · {activeModule.formulas[activeModule.formulas.length > 4 ? 4 : 0].label}
+                  </div>
+                  <div className="text-[13px] text-[#F3F4F6]">
+                    <MathFormula
+                      formulaId={activeModule.formulas[activeModule.formulas.length > 4 ? 4 : 0].id}
+                      expression={activeModule.formulas[activeModule.formulas.length > 4 ? 4 : 0].expression}
+                    />
+                  </div>
+                </div>
+              )}
+              <button
+                type="button"
+                data-testid="open-formula-sheet-btn"
+                onClick={() => setTab('reference')}
+                className="w-full py-2.5 px-3.5 hover:bg-white/[0.04] flex items-center justify-between gap-3 text-xs transition-colors"
               >
-                <span>Open cheat sheet</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </span>
-            </button>
+                <span className="flex items-center gap-2 text-[#D1D5DB]">
+                  <Sigma
+                    className="w-3.5 h-3.5 shrink-0"
+                    style={{ color: 'var(--course-accent)' }}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    Module Key Formulas ({activeModule.formulas.length})
+                  </span>
+                </span>
+                <span
+                  className="font-medium inline-flex items-center gap-1"
+                  style={{ color: 'var(--course-accent)' }}
+                >
+                  <span>Open cheat sheet</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </span>
+              </button>
+            </div>
           </div>
         )}
 
@@ -342,13 +359,12 @@ export const MathCoursePane = memo(function MathCoursePane({
                         onSelectModule(mod.id);
                         setTab('today');
                       }}
-                      style={isCurrent ? { borderLeftColor: 'var(--course-accent)' } : undefined}
-                      className={`w-full text-left py-3.5 px-3 border-l-2 transition-colors ${
+                      className={`w-full text-left py-3.5 px-3 transition-colors ${
                         isCurrent
-                          ? 'bg-white/[0.04]'
+                          ? 'bg-white/[0.06]'
                           : modComplete
-                            ? 'border-l-emerald-500/70 hover:bg-white/[0.025]'
-                            : 'border-l-transparent hover:bg-white/[0.025]'
+                            ? 'bg-emerald-500/[0.04] hover:bg-emerald-500/[0.07]'
+                            : 'hover:bg-white/[0.03]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
@@ -431,17 +447,23 @@ export const MathCoursePane = memo(function MathCoursePane({
                 </h3>
                 <div className="divide-y divide-white/[0.05]">
                   {mod.formulas.map((f) => (
-                    <div key={f.id} className="py-2 space-y-0.5">
+                    <div key={f.id} className="py-3 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0]">
-                        <span>{f.label}</span>
+                        <span className="font-medium">{f.label}</span>
                         {f.condition && (
-                          <span className="font-mono text-[#7C8496]">{f.condition}</span>
+                          <span className="text-[#8B92A0] font-mono">
+                            {isProseCondition(f.condition) ? (
+                              f.condition
+                            ) : (
+                              <MathFormula expression={f.condition} />
+                            )}
+                          </span>
                         )}
                       </div>
-                      <div className="text-xs font-mono text-[#F3F4F6] break-words">
-                        {f.expression}
+                      <div className="text-[13.5px] text-[#F3F4F6] overflow-x-auto">
+                        <MathFormula formulaId={f.id} expression={f.expression} displayMode />
                       </div>
-                      {f.note && <div className="text-[11px] text-amber-300/90">{f.note}</div>}
+                      {f.note && <div className="text-[11.5px] text-amber-300/90">{f.note}</div>}
                     </div>
                   ))}
                 </div>

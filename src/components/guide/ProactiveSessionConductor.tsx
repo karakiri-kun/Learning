@@ -79,9 +79,14 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
   const hasStore = useHasWorkbenchStore();
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [chatPrefill, setChatPrefill] = useState<{ text: string; seq: number } | null>(null);
 
   useEffect(() => {
-    const onFocusGuide = () => {
+    const onFocusGuide = (event: Event) => {
+      const detail = (event as CustomEvent<{ prefill?: string } | undefined>).detail;
+      if (detail?.prefill) {
+        setChatPrefill({ text: detail.prefill, seq: Date.now() });
+      }
       setIsDetailsOpen(false);
       setIsChatOpen(true);
     };
@@ -92,7 +97,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
   if (!hasStore) return null;
 
   const { activeCourseId, activeCourse } = useCourseHubState();
-  const { directive, leftPaneTab, isRunningRust, planSummary, executeAction } =
+  const { directive, leftPaneTab, planSummary, executeAction } =
     useActiveGuideState();
 
   const calm = buildCalmGuidePresentation({
@@ -151,57 +156,50 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
           <p className="text-xs sm:text-[13px] text-[#DCE1EB] truncate min-w-0">{calm.headline}</p>
         </div>
 
-        {/* Right: Single Contextual Action + Quiet Details + Ask Guide */}
+        {/* Right: Non-Redundant Contextual Action + Quiet Details + Unified Ask Coach */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            data-testid="conductor-primary-cta"
-            disabled={isRunningRust && isRunAction}
-            onClick={() => {
-              executeAction(calm.primaryAction);
-              pingGuideTarget(directive.highlightTarget, 1400);
-            }}
-            style={useAccentFill ? { backgroundColor: activeCourse.accentColor } : undefined}
-            className={`px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] disabled:opacity-60 ${
-              useAccentFill
-                ? 'text-white font-semibold hover:brightness-110'
-                : 'text-[#DCE1EB] hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08]'
-            }`}
-          >
-            {isRunAction ? (
-              isRunningRust ? (
-                <Loader2 className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
-              ) : (
-                <Play
-                  className="w-3 h-3 fill-current shrink-0"
+          {!isRunAction && (
+            <button
+              type="button"
+              data-testid="conductor-primary-cta"
+              onClick={() => {
+                executeAction(calm.primaryAction);
+                pingGuideTarget(directive.highlightTarget, 1400);
+              }}
+              style={useAccentFill ? { backgroundColor: activeCourse.accentColor } : undefined}
+              className={`px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+                useAccentFill
+                  ? 'text-white font-semibold hover:brightness-110'
+                  : 'text-[#DCE1EB] hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08]'
+              }`}
+            >
+              {isLaunchBlockAction ? (
+                <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
+              ) : isBackToLessonAction ? (
+                <ArrowLeft
+                  className="w-3 h-3 shrink-0"
                   style={{ color: activeCourse.accentColor }}
                   aria-hidden="true"
                 />
-              )
-            ) : isLaunchBlockAction ? (
-              <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
-            ) : isBackToLessonAction ? (
-              <ArrowLeft
-                className="w-3 h-3 shrink-0"
-                style={{ color: activeCourse.accentColor }}
-                aria-hidden="true"
-              />
-            ) : (
-              <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
-            )}
-            <span>{calm.primaryAction.label}</span>
-          </button>
-
-          {calm.secondaryAction && (
-            <button
-              type="button"
-              data-testid="conductor-secondary-cta"
-              onClick={() => executeAction(calm.secondaryAction!)}
-              className="hidden xl:inline-flex px-2 py-1 text-xs font-medium text-[#9BA3B0] hover:text-white hover:bg-white/[0.06] rounded-md items-center gap-1 whitespace-nowrap transition-colors"
-            >
-              <span>{calm.secondaryAction.label}</span>
+              ) : (
+                <ArrowRight className="w-3 h-3 shrink-0" aria-hidden="true" />
+              )}
+              <span>{calm.primaryAction.label}</span>
             </button>
           )}
+
+          {calm.secondaryAction &&
+            calm.secondaryAction.kind !== 'focus-editor' &&
+            calm.secondaryAction.kind !== 'run-code' && (
+              <button
+                type="button"
+                data-testid="conductor-secondary-cta"
+                onClick={() => executeAction(calm.secondaryAction!)}
+                className="hidden xl:inline-flex px-2 py-1 text-xs font-medium text-[#9BA3B0] hover:text-white hover:bg-white/[0.06] rounded-md items-center gap-1 whitespace-nowrap transition-colors"
+              >
+                <span>{calm.secondaryAction.label}</span>
+              </button>
+            )}
 
           <button
             type="button"
@@ -230,7 +228,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
               setIsChatOpen((open) => !open);
               setIsDetailsOpen(false);
             }}
-            title="Ask Your Guide a question (Ctrl+Shift+M)"
+            title="Ask Coach a question (Ctrl+Shift+M)"
             className={`px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               isChatOpen
                 ? 'bg-white/[0.1] text-white'
@@ -242,7 +240,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
               style={{ color: activeCourse.accentColor }}
               aria-hidden="true"
             />
-            <span>Ask Guide</span>
+            <span>Ask Coach</span>
             {isChatOpen ? (
               <ChevronUp className="w-3 h-3 shrink-0 text-[#8B92A0]" aria-hidden="true" />
             ) : (
@@ -290,6 +288,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
             lesson={lesson}
             activeStep={activeStep}
             compact
+            prefillRequest={chatPrefill}
             onClose={() => setIsChatOpen(false)}
           />
         </div>

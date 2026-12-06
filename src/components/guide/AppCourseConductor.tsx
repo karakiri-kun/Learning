@@ -148,7 +148,7 @@ export const AppCourseConductor = memo(function AppCourseConductor({
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
-            <span>Ask Guide</span>
+            <span>Ask Coach</span>
             {isAskGuideOpen ? (
               <ChevronUp className="w-3 h-3 text-[#8B92A0]" aria-hidden="true" />
             ) : (

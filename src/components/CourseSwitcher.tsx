@@ -88,12 +88,12 @@ export const CourseSwitcher = memo(function CourseSwitcher({
           <div className="px-2.5 py-1.5 border-b border-[#242832] mb-1.5 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#F3F4F6]">Courses</span>
             <span className="text-[11px] font-mono text-[#8B92A0]">
-              5 tracks · shared account
+              {COURSE_CATALOG.filter((c) => c.labMode !== 'coming-soon').length} active tracks · cloud-synced
             </span>
           </div>
 
           <div className="space-y-1">
-            {COURSE_CATALOG.map((course) => {
+            {COURSE_CATALOG.filter((c) => c.labMode !== 'coming-soon').map((course) => {
               const isSelected = course.id === activeCourseId;
               const progressLabel = getCourseProgressText(course.id);
               return (
@@ -141,6 +141,46 @@ export const CourseSwitcher = memo(function CourseSwitcher({
               );
             })}
           </div>
+
+          {COURSE_CATALOG.some((c) => c.labMode === 'coming-soon') && (
+            <div className="mt-2 pt-2 border-t border-[#242832] space-y-1">
+              <div className="px-2.5 pb-0.5 text-[10.5px] font-mono text-[#6E7685] uppercase tracking-wider">
+                Planned Tracks
+              </div>
+              {COURSE_CATALOG.filter((c) => c.labMode === 'coming-soon').map((course) => {
+                const isSelected = course.id === activeCourseId;
+                return (
+                  <button
+                    key={course.id}
+                    type="button"
+                    role="menuitem"
+                    data-testid={`course-option-${course.id}`}
+                    onClick={() => {
+                      onSelectCourse(course.id);
+                      setOpen(false);
+                    }}
+                    className={`w-full text-left px-2.5 py-1.5 rounded-md transition-colors flex items-center justify-between gap-3 ${
+                      isSelected
+                        ? 'bg-[#232733] text-[#E5E7EB]'
+                        : 'text-[#8B92A0] hover:bg-[#1E222B] hover:text-[#D1D5DB]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        className="w-1.5 h-1.5 rounded-[2px] opacity-60 shrink-0"
+                        style={{ backgroundColor: course.accentColor }}
+                      />
+                      <span className="text-xs font-medium truncate">{course.title}</span>
+                    </div>
+                    <span className="text-[10.5px] font-mono text-[#6E7685] shrink-0">
+                      Coming soon
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>

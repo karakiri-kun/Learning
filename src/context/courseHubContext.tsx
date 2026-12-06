@@ -20,6 +20,7 @@ const FALLBACK_COURSE_HUB_STATE: CourseHubState = {
   markProbabilityProblemPassed: noop,
   markProbabilityTrapPassed: noop,
   recordProbabilityAttempt: noop,
+  applyMergedCloudCourseState: noop,
   resetMathProgress: noop,
   isPlannerDrawerOpen: false,
   openPlannerDrawer: noop,

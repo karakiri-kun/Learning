@@ -1,0 +1,166 @@
+/**
+ * Pure deterministic translator from our Unicode curriculum math notation
+ * (e.g. `P(A ∪ B) = P(A) + P(B) − P(A ∩ B)`, `∫ₐᵇ f_X(x) dx`, `∑_{k ≤ x} P_X(k)`)
+ * into clean KaTeX-compatible LaTeX strings.
+ */
+
+const FORMULA_LATEX_OVERRIDES: Record<string, string> = {
+  // Module 1
+  'm1-f1': String.raw`P(A) \ge 0,\quad P(S) = 1,\quad P\!\left(\bigcup_i A_i\right) = \sum_i P(A_i)\;\text{(disjoint } A_i\text{)}`,
+  'm1-f2': String.raw`P(A \cup B) = P(A) + P(B) - P(A \cap B)`,
+  'm1-f3': String.raw`P(A \mid B) = \frac{P(A \cap B)}{P(B)}`,
+  'm1-f4': String.raw`P(A) = \sum_{i} P(A \mid B_i)\,P(B_i)`,
+  'm1-f5': String.raw`P(B \mid A) = \frac{P(A \mid B)\,P(B)}{P(A)}`,
+  'm1-f6': String.raw`P(A \cap B) = P(A)\,P(B)`,
+  // Module 2
+  'm2-f1': String.raw`P(n, k) = \frac{n!}{(n - k)!}`,
+  'm2-f2': String.raw`C(n, k) = \binom{n}{k} = \frac{n!}{(n - k)!\,k!}`,
+  'm2-f3': String.raw`\frac{n!}{n_0!\,n_1!\cdots n_{m-1}!}`,
+  'm2-f4': String.raw`F_X(x) = \sum_{k \le x} P_X(k),\quad P(X = x_i) = F_X(x_i) - F_X(x_i - \varepsilon)`,
+  'm2-f5': String.raw`E[X] = \sum_{x} x\,P_X(x),\quad \operatorname{Var}(X) = E[X^2] - \bigl(E[X]\bigr)^2`,
+  // Module 3
+  'm3-f1': String.raw`P(k) = (1-p)^{k-1}p,\quad E = \frac{1}{p},\quad \operatorname{Var} = \frac{1-p}{p^2}`,
+  'm3-f2': String.raw`P(k) = \binom{n}{k} p^k (1-p)^{n-k},\quad E = np,\quad \operatorname{Var} = np(1-p)`,
+  'm3-f3': String.raw`P(k) = \binom{k-1}{r-1} p^r (1-p)^{k-r},\quad E = \frac{r}{p},\quad \operatorname{Var} = \frac{r(1-p)}{p^2}`,
+  'm3-f4': String.raw`P(k) = \frac{\lambda^k e^{-\lambda}}{k!},\quad E = \lambda,\quad \operatorname{Var} = \lambda`,
+  // Module 4
+  'm4-f1': String.raw`f_X(x) = \frac{dF_X(x)}{dx},\quad P(a < X \le b) = \int_a^b f_X(x)\,dx = F_X(b) - F_X(a)`,
+  'm4-f2': String.raw`f(x) = \frac{1}{b-a},\quad E = \frac{a+b}{2},\quad \operatorname{Var} = \frac{(b-a)^2}{12}`,
+  'm4-f3': String.raw`f(x) = \lambda e^{-\lambda x},\quad P(X > x) = e^{-\lambda x},\quad E = \frac{1}{\lambda},\quad \operatorname{Var} = \frac{1}{\lambda^2}`,
+  'm4-f4': String.raw`F_T(x) = P(N_x \ge k) = 1 - \sum_{j=0}^{k-1} \frac{(\lambda x)^j e^{-\lambda x}}{j!},\quad E = \frac{k}{\lambda},\quad \operatorname{Var} = \frac{k}{\lambda^2}`,
+  'm4-f5': String.raw`Z = \frac{X - \mu}{\sigma} \sim \mathcal{N}(0, 1),\quad F_X(x) = \Phi\!\left(\frac{x - \mu}{\sigma}\right)`,
+  // Module 5
+  'm5-f1': String.raw`P(x_1 < X \le x_2,\; y_1 < Y \le y_2) = F(x_2,y_2) - F(x_2,y_1) - F(x_1,y_2) + F(x_1,y_1)`,
+  'm5-f2': String.raw`P_X(x) = \sum_{y} P_{X,Y}(x,y),\quad P_{X\mid Y}(x \mid y) = \frac{P_{X,Y}(x,y)}{P_Y(y)}`,
+  'm5-f3': String.raw`f_X(x) = \int_{-\infty}^{\infty} f_{X,Y}(x,v)\,dv,\quad f_{X,Y}(x,y) = \frac{\partial^2 F_{X,Y}(x,y)}{\partial x\,\partial y}`,
+  'm5-f4': String.raw`f_{Y\mid X}(v \mid x) = \frac{f_{X,Y}(x,v)}{f_X(x)}`,
+  'm5-f5': String.raw`\text{Sketch } S \;\to\; S \cap \{u \le x,\; v \le y\} \;\to\; \text{Pick 1-integral sweep} \;\to\; \text{Integrate inner first}`,
+  // Module 6
+  'm6-f1': String.raw`E[X + Y] = E[X] + E[Y],\quad \operatorname{Var}[X + Y] = \operatorname{Var}[X] + \operatorname{Var}[Y] + 2\operatorname{Cov}[X, Y]`,
+  'm6-f2': String.raw`r_{X,Y} = E[XY],\quad \operatorname{Cov}[X, Y] = E[XY] - E[X]E[Y]`,
+  'm6-f3': String.raw`\rho_{X,Y} = \frac{\operatorname{Cov}[X, Y]}{\sigma_X \sigma_Y} \in [-1, +1]`,
+  'm6-f4': String.raw`\text{Independent} \;\Rightarrow\; \text{Uncorrelated } (\operatorname{Cov} = 0)\quad \bigl(\text{converse fails in general}\bigr)`,
+};
+
+const UNICODE_SUBSCRIPT_MAP: Record<string, string> = {
+  '₀': '_0',
+  '₁': '_1',
+  '₂': '_2',
+  '₃': '_3',
+  '₄': '_4',
+  '₅': '_5',
+  '₆': '_6',
+  '₇': '_7',
+  '₈': '_8',
+  '₉': '_9',
+  'ᵢ': '_i',
+  'ₐ': '_a',
+  'ₘ': '_m',
+  '₋': '-',
+};
+
+const UNICODE_SUPERSCRIPT_MAP: Record<string, string> = {
+  '⁰': '^0',
+  '¹': '^1',
+  '²': '^2',
+  '³': '^3',
+  '⁴': '^4',
+  '⁵': '^5',
+  '⁶': '^6',
+  '⁷': '^7',
+  '⁸': '^8',
+  '⁹': '^9',
+  'ᵇ': '^b',
+  'ᶜ': '^c',
+};
+
+/**
+ * Returns the canonical publication-quality LaTeX for a known formula ID,
+ * or converts a raw Unicode math expression into KaTeX-safe LaTeX.
+ */
+export function mathExpressionToLatex(expression: string, formulaId?: string): string {
+  if (formulaId && FORMULA_LATEX_OVERRIDES[formulaId]) {
+    return FORMULA_LATEX_OVERRIDES[formulaId];
+  }
+
+  let out = expression.trim();
+
+  // Common Unicode math operators and Greek letters
+  out = out
+    .replace(/−/g, '-')
+    .replace(/×/g, String.raw`\times `)
+    .replace(/·/g, String.raw`\cdot `)
+    .replace(/≤/g, String.raw`\le `)
+    .replace(/≥/g, String.raw`\ge `)
+    .replace(/≠/g, String.raw`\neq `)
+    .replace(/≈/g, String.raw`\approx `)
+    .replace(/∈/g, String.raw`\in `)
+    .replace(/∩/g, String.raw`\cap `)
+    .replace(/∪/g, String.raw`\cup `)
+    .replace(/⋃/g, String.raw`\bigcup `)
+    .replace(/∅/g, String.raw`\emptyset `)
+    .replace(/∑/g, String.raw`\sum `)
+    .replace(/∫/g, String.raw`\int `)
+    .replace(/∞/g, String.raw`\infty `)
+    .replace(/∂/g, String.raw`\partial `)
+    .replace(/√/g, String.raw`\sqrt `)
+    .replace(/⇒/g, String.raw`\Rightarrow `)
+    .replace(/⇔/g, String.raw`\Leftrightarrow `)
+    .replace(/→/g, String.raw`\to `)
+    .replace(/…/g, String.raw`\dots `)
+    .replace(/λ/g, String.raw`\lambda `)
+    .replace(/μ/g, String.raw`\mu `)
+    .replace(/σ/g, String.raw`\sigma `)
+    .replace(/ρ/g, String.raw`\rho `)
+    .replace(/Φ/g, String.raw`\Phi `)
+    .replace(/ε/g, String.raw`\varepsilon `)
+    .replace(/Var\b/g, String.raw`\operatorname{Var}`)
+    .replace(/Cov\b/g, String.raw`\operatorname{Cov}`);
+
+  // Replace Unicode sub/superscripts
+  out = out.replace(/[₀₁₂₃₄₅₆₇₈₉ᵢₐₘ]/g, (ch) => UNICODE_SUBSCRIPT_MAP[ch] ?? ch);
+  out = out.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ᵇᶜ]/g, (ch) => UNICODE_SUPERSCRIPT_MAP[ch] ?? ch);
+
+  // Clean up spacing around pipe in conditional notation
+  out = out.replace(/\s*\|\s*/g, String.raw` \mid `);
+
+  return out;
+}
+
+const PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
+  'prob-m1-p1': 'm1-f3',
+  'prob-m1-p2': 'm1-f5',
+  'prob-m1-p3': 'm1-f6',
+  'prob-m2-p1': 'm2-f3',
+  'prob-m2-p2': 'm2-f1',
+  'prob-m2-p3': 'm2-f5',
+  'prob-m3-p1': 'm3-f1',
+  'prob-m3-p2': 'm3-f2',
+  'prob-m3-p3': 'm3-f4',
+  'prob-m4-p1': 'm4-f3',
+  'prob-m4-p2': 'm4-f4',
+  'prob-m4-p3': 'm4-f5',
+  'prob-m5-p1': 'm5-f2',
+  'prob-m5-p2': 'm5-f2',
+  'prob-m5-p3': 'm5-f5',
+  'prob-m6-p1': 'm6-f2',
+  'prob-m6-p2': 'm6-f1',
+  'prob-m6-p3': 'm6-f1',
+};
+
+export function getPrimaryFormulaIdForProblem(problemId: string): string | undefined {
+  return PROBLEM_PRIMARY_FORMULA_MAP[problemId];
+}
+
+/**
+ * Returns true when a formula condition contains natural-language prose words
+ * (e.g. "{Bᵢ} is a partition of S") that should render in crisp monospace rather
+ * than italic math-mode variables.
+ */
+export function isProseCondition(condition: string): boolean {
+  return /\b[a-z]{3,}\b/i.test(condition);
+}
+
+export function getAllFormulaLatexOverrideIds(): string[] {
+  return Object.keys(FORMULA_LATEX_OVERRIDES);
+}

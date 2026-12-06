@@ -62,7 +62,7 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'By memorylessness: P(X > 3 + 2 | X > 3) = P(X > 2) = exp(-0.5 * 2).',
         inputLabel: 'P(X > 5 | X > 3) in percent',
-        inputPlaceholder: 'e.g. 36.79',
+        inputPlaceholder: 'e.g. 22.31',
         unitHint: 'Percentage (0–100), 2 decimals.',
         answerSpec: {
           kind: 'numeric',
@@ -98,7 +98,7 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         },
         formulaHint: 'P(T ≤ 6) = 1 − e^{−3}(1 + 3 + 4.5), or erlang_cdf(6, 3, 0.5) * 100.',
         inputLabel: 'P(T ≤ 6) in percent',
-        inputPlaceholder: 'e.g. 57.68',
+        inputPlaceholder: 'e.g. 63.21',
         unitHint: 'Percentage (0–100), 2 decimals.',
         answerSpec: {
           kind: 'numeric',
@@ -129,7 +129,7 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'Invert Z = (x − μ)/σ ⇒ x = μ + z · σ.',
         inputLabel: '99th percentile x₀.₉₉ (ms)',
-        inputPlaceholder: 'e.g. 26.98',
+        inputPlaceholder: 'e.g. 24.50',
         unitHint: 'Milliseconds, 2 decimal places.',
         answerSpec: {
           kind: 'numeric',
@@ -246,7 +246,7 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         },
         formulaHint: 'Sum cells where x + y > 4: (2,3), (3,2), and (3,3).',
         inputLabel: 'Probability P(X + Y > 4)',
-        inputPlaceholder: 'e.g. 0.35',
+        inputPlaceholder: 'e.g. 0.45',
         unitHint: 'Decimal between 0 and 1.',
         answerSpec: {
           kind: 'numeric',
@@ -276,7 +276,7 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'P_Y(defect) = (0.70)(0.01) + (0.30)(0.05), then divide P(B, defect) by P_Y(defect).',
         inputLabel: 'Posterior P(B | defect) in percent',
-        inputPlaceholder: 'e.g. 68.18',
+        inputPlaceholder: 'e.g. 54.25',
         unitHint: 'Percentage (0–100), 2 decimals.',
         answerSpec: {
           kind: 'numeric',
@@ -307,8 +307,8 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         ],
         formulaHint: '∫_{1/2}^1 [ ∫_{1−u}^u 8uv dv ] du = ∫_{1/2}^1 4u(2u − 1) du.',
         inputLabel: 'Probability P(X + Y > 1)',
-        inputPlaceholder: 'e.g. 5/6 or 0.8333',
-        unitHint: 'Fraction (5/6) or decimal.',
+        inputPlaceholder: 'e.g. a/b or 0.625',
+        unitHint: 'Enter an exact fraction (a/b) or decimal.',
         answerSpec: {
           kind: 'numeric',
           expected: 5 / 6,
@@ -416,8 +416,8 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'Cov[X, Y] = E[XY] − E[X]·E[Y] = 4/9 − (4/5)(8/15).',
         inputLabel: 'Covariance Cov[X, Y]',
-        inputPlaceholder: 'e.g. 4/225 or 0.0178',
-        unitHint: 'Exact fraction (4/225) or decimal.',
+        inputPlaceholder: 'e.g. a/b or 0.045',
+        unitHint: 'Enter an exact fraction (a/b) or decimal.',
         answerSpec: {
           kind: 'numeric',
           expected: 4 / 225,
@@ -448,7 +448,7 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'σ_{X+Y} = sqrt(Var[X] + Var[Y] + 2 * Cov[X, Y]).',
         inputLabel: 'Standard deviation σ_{X+Y} (°C)',
-        inputPlaceholder: 'e.g. 15.18',
+        inputPlaceholder: 'e.g. 12.40',
         unitHint: 'Degrees Celsius, 2 decimal places.',
         answerSpec: {
           kind: 'numeric',
@@ -480,7 +480,7 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'Var[X + Y] = 64 + 64 + 2(−32) = 64 ⇒ take sqrt().',
         inputLabel: 'Standard deviation σ_{X+Y} (°C)',
-        inputPlaceholder: 'e.g. 8',
+        inputPlaceholder: 'e.g. 10.5',
         unitHint: 'Degrees Celsius.',
         answerSpec: {
           kind: 'numeric',

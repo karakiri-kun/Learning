@@ -34,6 +34,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     selectCourse,
     probabilityProgress,
     selectProbabilityModule,
+    applyMergedCloudCourseState,
     openPlannerDrawer,
     closePlannerDrawer,
   } = useCourseHubState();
@@ -78,8 +79,20 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   });
 
   const handleApplyMergedCloudState = useCallback(
-    (merged: Parameters<typeof progress.applyMergedCloudState>[0] & { plannerState?: Partial<typeof planner.state> }) => {
+    (
+      merged: Parameters<typeof progress.applyMergedCloudState>[0] & {
+        activeCourseId?: typeof activeCourseId;
+        plannerState?: Partial<typeof planner.state>;
+        mathProgress?: { probability?: typeof probabilityProgress };
+      }
+    ) => {
       progress.applyMergedCloudState(merged);
+      if (merged.mathProgress?.probability || merged.activeCourseId) {
+        applyMergedCloudCourseState({
+          activeCourseId: merged.activeCourseId,
+          probabilityProgress: merged.mathProgress?.probability,
+        });
+      }
       if (merged.plannerState && merged.plannerState.isConfigured) {
         planner.restorePlannerFromBackup({
           schema: 'rust-workbench-progress.v2',
@@ -95,10 +108,15 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         });
       }
     },
-    [progress.applyMergedCloudState, planner.restorePlannerFromBackup]
+    [
+      applyMergedCloudCourseState,
+      progress.applyMergedCloudState,
+      planner.restorePlannerFromBackup,
+    ]
   );
 
   const cloud = useCloudSync({
+    activeCourseId,
     activeLessonId: progress.activeLessonId,
     completedLessons,
     completedTaskIds,
@@ -106,6 +124,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     masteryStats,
     campFrontier: progress.campFrontier,
     plannerState: planner.state,
+    probabilityProgress,
     aiPredictQuestions: progress.aiPredictQuestions,
     onApplyMergedCloudState: handleApplyMergedCloudState,
   });

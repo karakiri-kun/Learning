@@ -49,6 +49,12 @@
         "schemaVersion": {
           "type": "integer"
         },
+        "activeCourseId": {
+          "type": "string",
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "maxLength": 32,
+          "description": "Most recently active course track ID."
+        },
         "activeLessonId": {
           "type": "integer"
         },
@@ -75,6 +81,10 @@
         "plannerState": {
           "type": "object",
           "description": "Optional study plan configuration and scheduled blocks."
+        },
+        "mathProgress": {
+          "type": "object",
+          "description": "Synchronized progression for non-Rust math lab courses (e.g. Probability & Stochastics)."
         },
         "updatedAt": {
           "type": "string",

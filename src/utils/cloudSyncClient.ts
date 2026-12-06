@@ -203,6 +203,7 @@ export async function loadCloudWorkbenchState(
     if (typeof data.activeLessonId !== 'number' || !data.masteryStats) return null;
     return sanitizeWorkbenchCloudPayload({
       schemaVersion: typeof data.schemaVersion === 'number' ? data.schemaVersion : 1,
+      activeCourseId: data.activeCourseId,
       activeLessonId: data.activeLessonId,
       completedLessons: Array.isArray(data.completedLessons) ? data.completedLessons : [],
       completedTaskIds: Array.isArray(data.completedTaskIds) ? data.completedTaskIds : [],
@@ -210,6 +211,7 @@ export async function loadCloudWorkbenchState(
       masteryStats: data.masteryStats,
       campFrontier: data.campFrontier,
       plannerState: data.plannerState,
+      mathProgress: data.mathProgress,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);

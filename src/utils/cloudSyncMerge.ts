@@ -1,13 +1,20 @@
+import type { CourseId, MathCourseProgress } from '../types/course.ts';
 import type {
   MasteryStats,
   PlannerState,
   PredictQuestion,
 } from '../types/workbench.ts';
+import { isValidCourseId, PROBABILITY_MODULE_IDS } from '../data/courseCatalog.ts';
 import type { CampFrontierProgress } from './masteryEngine.ts';
 import { sanitizeMasteryStats } from './masteryEngine.ts';
 
 export const CLOUD_SCHEMA_VERSION = 1;
 const VALID_ID_RE = /[^a-zA-Z0-9_-]/g;
+const VALID_PROB_MODULE_SET = new Set<string>(PROBABILITY_MODULE_IDS);
+
+export interface CloudMathProgressBundle {
+  probability?: MathCourseProgress;
+}
 
 export interface CloudUserInfo {
   uid: string;
@@ -18,6 +25,7 @@ export interface CloudUserInfo {
 
 export interface CloudWorkbenchPayload {
   schemaVersion: number;
+  activeCourseId?: CourseId;
   activeLessonId: number;
   completedLessons: number[];
   completedTaskIds: string[];
@@ -25,6 +33,7 @@ export interface CloudWorkbenchPayload {
   masteryStats: MasteryStats;
   campFrontier?: CampFrontierProgress;
   plannerState?: Partial<PlannerState>;
+  mathProgress?: CloudMathProgressBundle;
 }
 
 export interface CloudCodeDraftRecord {
@@ -83,6 +92,62 @@ export function stripUndefinedDeep<T>(value: T): T {
   return value;
 }
 
+function sanitizeMathCourseProgress(raw: unknown): MathCourseProgress | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const activeModuleId =
+    typeof obj.activeModuleId === 'string' && VALID_PROB_MODULE_SET.has(obj.activeModuleId)
+      ? obj.activeModuleId
+      : PROBABILITY_MODULE_IDS[0] ?? 'prob-m1';
+
+  const completedProblemIds = Array.isArray(obj.completedProblemIds)
+    ? [...new Set(obj.completedProblemIds.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64))].slice(0, 64)
+    : [];
+
+  const passedTrapIds = Array.isArray(obj.passedTrapIds)
+    ? [...new Set(obj.passedTrapIds.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 64))].slice(0, 64)
+    : [];
+
+  const attemptsByItemId: Record<string, number> = {};
+  if (obj.attemptsByItemId && typeof obj.attemptsByItemId === 'object') {
+    for (const [key, val] of Object.entries(obj.attemptsByItemId as Record<string, unknown>).slice(0, 128)) {
+      if (key.length > 0 && key.length <= 64 && typeof val === 'number' && Number.isFinite(val) && val >= 0) {
+        attemptsByItemId[key] = Math.min(999, Math.floor(val));
+      }
+    }
+  }
+
+  return {
+    activeModuleId,
+    completedProblemIds,
+    passedTrapIds,
+    attemptsByItemId,
+  };
+}
+
+function mergeMathCourseProgress(
+  local?: MathCourseProgress,
+  cloud?: MathCourseProgress
+): MathCourseProgress | undefined {
+  const cleanLocal = sanitizeMathCourseProgress(local);
+  const cleanCloud = sanitizeMathCourseProgress(cloud);
+  if (!cleanLocal && !cleanCloud) return undefined;
+  if (!cleanLocal) return cleanCloud;
+  if (!cleanCloud) return cleanLocal;
+
+  const attemptsByItemId: Record<string, number> = { ...cleanCloud.attemptsByItemId };
+  for (const [id, count] of Object.entries(cleanLocal.attemptsByItemId)) {
+    attemptsByItemId[id] = Math.max(attemptsByItemId[id] ?? 0, count);
+  }
+
+  return sanitizeMathCourseProgress({
+    activeModuleId: cleanCloud.activeModuleId || cleanLocal.activeModuleId,
+    completedProblemIds: [...cleanLocal.completedProblemIds, ...cleanCloud.completedProblemIds],
+    passedTrapIds: [...cleanLocal.passedTrapIds, ...cleanCloud.passedTrapIds],
+    attemptsByItemId,
+  });
+}
+
 /**
  * Bounds outgoing workbench cloud payload to exact `firebase-blueprint.json` limits.
  */
@@ -116,11 +181,18 @@ export function sanitizeWorkbenchCloudPayload(
     masteryStats: stripUndefinedDeep(sanitizeMasteryStats(payload.masteryStats)),
   };
 
+  if (payload.activeCourseId && isValidCourseId(payload.activeCourseId)) {
+    sanitized.activeCourseId = payload.activeCourseId;
+  }
   if (payload.campFrontier) {
     sanitized.campFrontier = stripUndefinedDeep(payload.campFrontier);
   }
   if (payload.plannerState) {
     sanitized.plannerState = stripUndefinedDeep(payload.plannerState);
+  }
+  const cleanProb = sanitizeMathCourseProgress(payload.mathProgress?.probability);
+  if (cleanProb) {
+    sanitized.mathProgress = { probability: cleanProb };
   }
   return sanitized;
 }
@@ -203,8 +275,14 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     },
   });
 
+  const mergedProb = mergeMathCourseProgress(
+    local.mathProgress?.probability,
+    cloud.mathProgress?.probability
+  );
+
   return sanitizeWorkbenchCloudPayload({
     schemaVersion: CLOUD_SCHEMA_VERSION,
+    activeCourseId: cloud.activeCourseId ?? local.activeCourseId,
     activeLessonId: Math.max(local.activeLessonId, cloud.activeLessonId),
     completedLessons,
     completedTaskIds,
@@ -212,6 +290,7 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     masteryStats: mergedStats,
     campFrontier: cloud.campFrontier ?? local.campFrontier,
     plannerState: cloud.plannerState ?? local.plannerState,
+    mathProgress: mergedProb ? { probability: mergedProb } : undefined,
   });
 }
 

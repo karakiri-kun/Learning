@@ -1,6 +1,9 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import {
+  BookMarked,
+  BookOpen,
   CheckCircle2,
+  MessageSquare,
   RotateCcw,
   ShieldCheck,
 } from 'lucide-react';
@@ -16,12 +19,9 @@ import { GlossaryTab } from './lesson/GlossaryTab';
 import { LessonGuideTab } from './lesson/LessonGuideTab';
 import {
   LessonPaneWorkspaceBar,
-  resolveWorkspaceGroup,
   type ReferenceSubTab,
-  type WorkspaceGroup,
 } from './lesson/LessonPaneWorkspaceBar';
 import { SpecRefTab } from './lesson/SpecRefTab';
-import { StudyPlannerView } from './planner/StudyPlannerView';
 import type { MiniTask } from '../types/workbench';
 
 export type LeftPaneTab = 'plan' | 'lesson' | 'courses' | 'mastery' | 'quirk';
@@ -71,18 +71,24 @@ export const LessonPane = memo(function LessonPane() {
     onOpenWhatsNewReport,
     isPaneExpanded,
     onToggleExpandPane,
-    isPlanConfigured,
-    timerPhase,
   } = useLessonPaneState();
 
-  const { activeCourseId, activeCourse } = useCourseHubState();
-  const [referenceSubTab, setReferenceSubTab] = useState<ReferenceSubTab>('quirk');
+  const { activeCourseId, activeCourse, openPlannerDrawer } = useCourseHubState();
+  const [referenceSubTab, setReferenceSubTab] = useState<ReferenceSubTab>('reference');
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
   const loadFlashTimerRef = useRef<number | null>(null);
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
 
-  const activeGroup = resolveWorkspaceGroup(paneTab);
+  const effectiveTab: LeftPaneTab = paneTab === 'plan' ? 'lesson' : paneTab;
   const displayLessonNumber = getCourseDisplayLessonNumber(lesson.id, activeCourseId);
+
+  // If any legacy trigger requests the removed inline 'plan' tab, open the unified Study Plan drawer
+  useEffect(() => {
+    if (paneTab === 'plan') {
+      openPlannerDrawer();
+      onPaneTabChange('lesson');
+    }
+  }, [paneTab, openPlannerDrawer, onPaneTabChange]);
 
   useEffect(() => {
     setJustLoadedKey(null);
@@ -95,7 +101,7 @@ export const LessonPane = memo(function LessonPane() {
     if (scrollBodyRef.current) {
       scrollBodyRef.current.scrollTop = 0;
     }
-  }, [paneTab, referenceSubTab]);
+  }, [effectiveTab, referenceSubTab]);
 
   useEffect(() => {
     return () => {
@@ -129,23 +135,6 @@ export const LessonPane = memo(function LessonPane() {
     onPaneTabChange('lesson');
   };
 
-  const handleSelectWorkspaceGroup = (group: WorkspaceGroup) => {
-    if (group === 'today') {
-      if (paneTab !== 'lesson' && paneTab !== 'plan') {
-        onPaneTabChange('lesson');
-      }
-      return;
-    }
-    if (group === 'roadmap') {
-      if (paneTab !== 'courses' && paneTab !== 'mastery') {
-        onPaneTabChange('courses');
-      }
-      return;
-    }
-    setReferenceSubTab('quirk');
-    onPaneTabChange('quirk');
-  };
-
   const handleOpenFullGlossary = () => {
     setReferenceSubTab('glossary');
     onPaneTabChange('quirk');
@@ -162,21 +151,50 @@ export const LessonPane = memo(function LessonPane() {
   );
   const staleTasksInActiveLesson = lesson.miniTasks.filter((t) => staleTaskIds.includes(t.id));
   const lessonNeedsReverify = staleTasksInActiveLesson.length > 0;
-  const isQuirkChatVisible = paneTab === 'quirk' && referenceSubTab === 'quirk';
+  const isQuirkChatVisible = effectiveTab === 'quirk' && referenceSubTab === 'quirk';
+
+  const referenceSwitcher = (
+    <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.07]">
+      <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-white/[0.04] border border-white/[0.07]">
+        {(
+          [
+            { id: 'reference', label: 'Spec Ref', testId: 'left-tab-reference', Icon: BookOpen },
+            { id: 'glossary', label: 'Glossary', testId: 'left-tab-glossary', Icon: BookMarked },
+            { id: 'quirk', label: 'Q&A Archive', testId: 'left-tab-quirk-archive', Icon: MessageSquare },
+          ] as const
+        ).map(({ id, label, testId, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            data-testid={testId}
+            aria-pressed={referenceSubTab === id}
+            onClick={() => setReferenceSubTab(id)}
+            className={`px-2.5 py-1 rounded text-[11.5px] font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+              referenceSubTab === id
+                ? 'bg-white/[0.11] text-white'
+                : 'text-[#8F96A4] hover:text-[#ECEEF2]'
+            }`}
+          >
+            <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>{label}</span>
+          </button>
+        ))}
+      </div>
+      <span className="text-[11px] font-mono tabular-nums text-[#7C8496] whitespace-nowrap">
+        Lesson {displayLessonNumber}
+      </span>
+    </div>
+  );
 
   return (
     <aside
       aria-label="Guided Session and Workspace Navigation"
       className="@container h-full flex flex-col bg-[#11141A] border-r border-white/[0.07] md:border-r-0 min-w-0 overflow-hidden"
     >
-      {/* Primary Workspace Switcher + Contextual Sub-Navigation Bar */}
+      {/* Single-Row Workspace Navigation Bar */}
       <LessonPaneWorkspaceBar
-        paneTab={paneTab}
+        paneTab={effectiveTab}
         onPaneTabChange={onPaneTabChange}
-        activeGroup={activeGroup}
-        onSelectWorkspaceGroup={handleSelectWorkspaceGroup}
-        referenceSubTab={referenceSubTab}
-        onSelectReferenceSubTab={setReferenceSubTab}
         lesson={lesson}
         displayLessonNumber={displayLessonNumber}
         totalLessons={totalLessons}
@@ -188,28 +206,29 @@ export const LessonPane = memo(function LessonPane() {
         onPrefetchLesson={onPrefetchLesson}
         isPaneExpanded={isPaneExpanded}
         onToggleExpandPane={onToggleExpandPane}
-        isPlanConfigured={isPlanConfigured}
-        timerPhase={timerPhase}
       />
 
-      {/* Full-Height Quirk Chat Interface (when Reference > Quirk Chat is active) */}
+      {/* Full-Height Q&A Archive inside Reference */}
       {isQuirkChatVisible && (
-        <div className="flex-1 min-h-0 overflow-hidden">
-          <QuirkQAView />
+        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+          <div className="px-5 sm:px-6 pt-4 shrink-0">{referenceSwitcher}</div>
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <QuirkQAView />
+          </div>
         </div>
       )}
 
-      {/* Scrollable Body for Today (Lesson/Plan), Roadmap (Lessons/Mastery), and Reference (Glossary/Spec) */}
+      {/* Scrollable Body for Lesson, Roadmap, Mastery, and Reference */}
       <div
         ref={scrollBodyRef}
         className={isQuirkChatVisible ? 'hidden' : 'flex-1 overflow-y-auto px-5 sm:px-6 py-5'}
       >
         <div
           className={`w-full mx-auto space-y-6 ${
-            paneTab === 'lesson' ? 'max-w-3xl' : 'max-w-5xl'
+            effectiveTab === 'lesson' ? 'max-w-3xl' : 'max-w-5xl'
           }`}
         >
-          {upgradeReport && (paneTab === 'lesson' || paneTab === 'courses') && (
+          {upgradeReport && (effectiveTab === 'lesson' || effectiveTab === 'courses') && (
             <CurriculumUpgradeBanner
               report={upgradeReport}
               isMinimized={isUpgradeBannerMinimized}
@@ -219,7 +238,7 @@ export const LessonPane = memo(function LessonPane() {
             />
           )}
 
-          {paneTab === 'lesson' && (
+          {effectiveTab === 'lesson' && (
             <>
               {/* Calm Editorial Lesson Header */}
               <header className="pb-4 border-b border-white/[0.07]">
@@ -318,9 +337,7 @@ export const LessonPane = memo(function LessonPane() {
             </>
           )}
 
-          {paneTab === 'plan' && <StudyPlannerView />}
-
-          {paneTab === 'courses' && (
+          {effectiveTab === 'courses' && (
             <CoursesTab
               lesson={lesson}
               lessons={lessons}
@@ -337,19 +354,25 @@ export const LessonPane = memo(function LessonPane() {
             />
           )}
 
-          {paneTab === 'mastery' && <MasteryView />}
+          {effectiveTab === 'mastery' && <MasteryView />}
 
-          {paneTab === 'quirk' && referenceSubTab === 'glossary' && (
-            <GlossaryTab lesson={lesson} />
+          {effectiveTab === 'quirk' && referenceSubTab === 'glossary' && (
+            <div className="space-y-4">
+              {referenceSwitcher}
+              <GlossaryTab lesson={lesson} />
+            </div>
           )}
 
-          {paneTab === 'quirk' && referenceSubTab === 'reference' && (
-            <SpecRefTab
-              lesson={lesson}
-              customNote={customNote}
-              lessonErrorCounts={lessonErrorCounts}
-              onClearErrorCounts={onClearErrorCounts}
-            />
+          {effectiveTab === 'quirk' && referenceSubTab === 'reference' && (
+            <div className="space-y-4">
+              {referenceSwitcher}
+              <SpecRefTab
+                lesson={lesson}
+                customNote={customNote}
+                lessonErrorCounts={lessonErrorCounts}
+                onClearErrorCounts={onClearErrorCounts}
+              />
+            </div>
           )}
         </div>
       </div>

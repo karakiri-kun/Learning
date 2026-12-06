@@ -61,10 +61,10 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
         disabled={isBusy}
         title={authError ?? 'Sign in with Google to save progress across devices'}
         aria-label="Sign in with Google"
-        className="px-2.5 py-1.5 text-xs font-medium text-[#D1D5DB] hover:text-[#F3F4F6] bg-[#1C1F26] hover:bg-[#262A33] border border-[#2D313B] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+        className="px-2 sm:px-2.5 py-1.5 text-xs font-medium text-[#D1D5DB] hover:text-[#F3F4F6] bg-[#1C1F26] hover:bg-[#262A33] border border-[#2D313B] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
       >
         <User className="w-3.5 h-3.5 text-[#9CA3AF]" aria-hidden="true" />
-        <span>{isBusy ? 'Signing in…' : 'Sign in'}</span>
+        <span className="hidden sm:inline">{isBusy ? 'Signing in…' : 'Sign in'}</span>
       </button>
     );
   }
@@ -251,9 +251,9 @@ export const TopBar = memo(function TopBar({
         : `${completedCount}/${totalLessons} verified`;
 
   return (
-    <header className="h-12 shrink-0 bg-[#11141A] border-b border-white/[0.07] px-4 lg:px-5 flex items-center justify-between gap-4 relative z-30">
+    <header className="h-12 shrink-0 bg-[#11141A] border-b border-white/[0.07] px-2.5 sm:px-4 lg:px-5 flex items-center justify-between gap-2 sm:gap-4 relative z-30">
       {/* Zone 1: Brand Wordmark + Course Switcher */}
-      <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0 min-w-0">
+      <div className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 min-w-0">
         <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
           <span
             aria-hidden="true"

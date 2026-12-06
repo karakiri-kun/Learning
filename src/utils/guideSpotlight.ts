@@ -45,9 +45,13 @@ export function pingGuideTarget(target: GuideHighlightTarget, durationMs = 1600)
  * Opens the pinned Proactive Guide inline coach drawer wherever the learner
  * currently is (Plan, Lesson, Roadmap, or Reference) and focuses its composer.
  */
-export function focusUnifiedGuideComposer(): void {
+export function focusUnifiedGuideComposer(prefill?: string): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  window.dispatchEvent(new CustomEvent('rbw:focus-unified-guide'));
+  window.dispatchEvent(
+    new CustomEvent('rbw:focus-unified-guide', {
+      detail: prefill ? { prefill } : undefined,
+    })
+  );
   requestAnimationFrame(() => {
     setTimeout(() => {
       const input = document.getElementById('unified-guide-composer-input') as

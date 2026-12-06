@@ -126,6 +126,35 @@ export function useCourseHub() {
     [setProbabilityProgress]
   );
 
+  const applyMergedCloudCourseState = useCallback(
+    (merged: {
+      activeCourseId?: CourseId;
+      probabilityProgress?: MathCourseProgress;
+    }) => {
+      if (merged.probabilityProgress) {
+        const clean = parseStoredMathProgress(merged.probabilityProgress);
+        setProbabilityProgress((prev) => {
+          const attemptsByItemId: Record<string, number> = { ...prev.attemptsByItemId };
+          for (const [k, v] of Object.entries(clean.attemptsByItemId)) {
+            attemptsByItemId[k] = Math.max(attemptsByItemId[k] ?? 0, v);
+          }
+          return {
+            activeModuleId: clean.activeModuleId || prev.activeModuleId,
+            completedProblemIds: [
+              ...new Set([...prev.completedProblemIds, ...clean.completedProblemIds]),
+            ],
+            passedTrapIds: [...new Set([...prev.passedTrapIds, ...clean.passedTrapIds])],
+            attemptsByItemId,
+          };
+        });
+      }
+      if (merged.activeCourseId && isValidCourseId(merged.activeCourseId)) {
+        setActiveCourseId((prev) => prev || merged.activeCourseId!);
+      }
+    },
+    [setActiveCourseId, setProbabilityProgress]
+  );
+
   const resetMathProgress = useCallback(() => {
     setProbabilityProgress(DEFAULT_PROBABILITY_PROGRESS);
   }, [setProbabilityProgress]);
@@ -139,6 +168,7 @@ export function useCourseHub() {
     markProbabilityProblemPassed,
     markProbabilityTrapPassed,
     recordProbabilityAttempt,
+    applyMergedCloudCourseState,
     resetMathProgress,
   };
 }

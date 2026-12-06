@@ -1,5 +1,13 @@
-import { memo } from 'react';
-import { ArrowRight, CheckCircle2, Circle, Lock, ShieldCheck } from 'lucide-react';
+import { memo, useState } from 'react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Circle,
+  Lock,
+  ShieldCheck,
+} from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { getMicroSkillsForLesson } from '../../data/microSkillGraph';
 import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
@@ -135,6 +143,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
   onNextLesson,
 }: LessonMasteryGateCardProps) {
   const { activeCourseId, activeCourse } = useCourseHubState();
+  const [isExpanded, setIsExpanded] = useState(false);
   const displayNum = getCourseDisplayLessonNumber(lesson.id, activeCourseId);
 
   const allCriteria = [
@@ -146,6 +155,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
   const totalCount = allCriteria.length;
   const remainingCount = totalCount - passedCount;
   const progressPct = totalCount > 0 ? Math.round((passedCount / totalCount) * 100) : 0;
+  const nextPendingCriterion = allCriteria.find((c) => !c.passed) ?? null;
   const microSkills = getMicroSkillsForLesson(lesson.id);
 
   const handleTriggerCriterion = (criterion: MasteryGateCriterion) => {
@@ -237,91 +247,127 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
         </div>
       </div>
 
-      {/* Compact Hairline Sub-Skills List */}
-      {microSkills.length > 0 && (
-        <div
-          data-testid="lesson-atomic-micro-skills"
-          className="pt-3 border-t border-white/[0.07] space-y-2"
+      {/* Compact Next-Check Action & Expand Toggle */}
+      <div className="flex items-center justify-between gap-2 flex-wrap pt-0.5">
+        <button
+          type="button"
+          data-testid="mastery-gate-details-toggle"
+          aria-expanded={isExpanded}
+          onClick={() => setIsExpanded((v) => !v)}
+          className="text-xs font-medium text-[#9BA3B0] hover:text-white inline-flex items-center gap-1.5 transition-colors"
         >
-          <div className="flex items-center justify-between gap-2 text-xs text-[#8B92A0]">
-            <span className="font-medium text-[#CBD1DC]">
-              Sub-Skills · Lesson {displayNum}
-            </span>
-            <span className="text-[11px]">Click to drill</span>
-          </div>
-          <ul className="divide-y divide-white/[0.05]">
-            {microSkills.map((kc) => {
-              const verifiedSet = new Set(gateStatus.verifiedMicroSkillIds ?? []);
-              const fullyVerified = verifiedSet.has(kc.id);
-              return (
-                <li
-                  key={kc.id}
-                  data-testid={`micro-skill-row-${kc.id}`}
-                  data-verified={fullyVerified ? 'true' : 'false'}
-                  className="py-2 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0 flex items-center gap-2.5">
-                    {fullyVerified ? (
-                      <CheckCircle2
-                        className="w-3.5 h-3.5 text-emerald-400 shrink-0"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Circle className="w-3.5 h-3.5 text-[#4B5262] shrink-0" aria-hidden="true" />
-                    )}
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium text-[#ECEEF2] truncate">
-                        <span
-                          className="font-mono"
-                          style={{ color: activeCourse.accentColor }}
-                        >
-                          {kc.code}
-                        </span>{' '}
-                        · {kc.shortLabel}
+          {isExpanded ? (
+            <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+          )}
+          <span>
+            {isExpanded
+              ? 'Hide gate checklist'
+              : `Inspect ${totalCount} gate checks & ${microSkills.length} sub-skills`}
+          </span>
+        </button>
+
+        {!isExpanded && nextPendingCriterion?.actionKind && nextPendingCriterion.actionLabel && (
+          <button
+            type="button"
+            onClick={() => handleTriggerCriterion(nextPendingCriterion)}
+            className="px-2.5 py-1 text-xs font-medium rounded-md text-[#ECEEF2] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition-colors whitespace-nowrap"
+          >
+            {nextPendingCriterion.actionLabel}
+          </button>
+        )}
+      </div>
+
+      {isExpanded && (
+        <div className="space-y-4">
+          {/* Compact Hairline Sub-Skills List */}
+          {microSkills.length > 0 && (
+            <div
+              data-testid="lesson-atomic-micro-skills"
+              className="pt-3 border-t border-white/[0.07] space-y-2"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs text-[#8B92A0]">
+                <span className="font-medium text-[#CBD1DC]">
+                  Sub-Skills · Lesson {displayNum}
+                </span>
+                <span className="text-[11px]">Click to drill</span>
+              </div>
+              <ul className="divide-y divide-white/[0.05]">
+                {microSkills.map((kc) => {
+                  const verifiedSet = new Set(gateStatus.verifiedMicroSkillIds ?? []);
+                  const fullyVerified = verifiedSet.has(kc.id);
+                  return (
+                    <li
+                      key={kc.id}
+                      data-testid={`micro-skill-row-${kc.id}`}
+                      data-verified={fullyVerified ? 'true' : 'false'}
+                      className="py-2 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 flex items-center gap-2.5">
+                        {fullyVerified ? (
+                          <CheckCircle2
+                            className="w-3.5 h-3.5 text-emerald-400 shrink-0"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Circle className="w-3.5 h-3.5 text-[#4B5262] shrink-0" aria-hidden="true" />
+                        )}
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-[#ECEEF2] truncate">
+                            <span
+                              className="font-mono"
+                              style={{ color: activeCourse.accentColor }}
+                            >
+                              {kc.code}
+                            </span>{' '}
+                            · {kc.shortLabel}
+                          </div>
+                          <div className="text-[11px] text-[#7C8494] truncate">{kc.specRef}</div>
+                        </div>
                       </div>
-                      <div className="text-[11px] text-[#7C8494] truncate">{kc.specRef}</div>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    data-testid={`drill-micro-skill-${kc.id}`}
-                    onClick={() => onStartLessonMasteryDrill(lesson.id, kc.id)}
-                    className="px-2 py-1 text-[11px] font-medium rounded-md text-[#CBD1DC] hover:text-white hover:bg-white/[0.07] transition-colors shrink-0 whitespace-nowrap"
-                  >
-                    Drill {kc.code}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                      <button
+                        type="button"
+                        data-testid={`drill-micro-skill-${kc.id}`}
+                        onClick={() => onStartLessonMasteryDrill(lesson.id, kc.id)}
+                        className="px-2 py-1 text-[11px] font-medium rounded-md text-[#CBD1DC] hover:text-white hover:bg-white/[0.07] transition-colors shrink-0 whitespace-nowrap"
+                      >
+                        Drill {kc.code}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {/* Stages */}
+          <StageSection
+            stepTag="Stage 1"
+            title="Guided Verification"
+            passed={gateStatus.guidedTasksPassed}
+            criteria={gateStatus.guidedCriteria}
+            onTriggerCriterion={handleTriggerCriterion}
+          />
+
+          <StageSection
+            stepTag="Stage 2"
+            title={`Lesson ${displayNum} Deep Mastery`}
+            passed={gateStatus.lessonMasteryPassed}
+            criteria={gateStatus.lessonMasteryCriteria}
+            onTriggerCriterion={handleTriggerCriterion}
+          />
+
+          {gateStatus.requiresSynthesis && (
+            <StageSection
+              stepTag="Stage 3"
+              title={`Combined Lessons 1–${displayNum} Synthesis`}
+              passed={gateStatus.synthesisPassed}
+              criteria={gateStatus.synthesisCriteria}
+              onTriggerCriterion={handleTriggerCriterion}
+            />
+          )}
         </div>
-      )}
-
-      {/* Stages */}
-      <StageSection
-        stepTag="Stage 1"
-        title="Guided Verification"
-        passed={gateStatus.guidedTasksPassed}
-        criteria={gateStatus.guidedCriteria}
-        onTriggerCriterion={handleTriggerCriterion}
-      />
-
-      <StageSection
-        stepTag="Stage 2"
-        title={`Lesson ${displayNum} Deep Mastery`}
-        passed={gateStatus.lessonMasteryPassed}
-        criteria={gateStatus.lessonMasteryCriteria}
-        onTriggerCriterion={handleTriggerCriterion}
-      />
-
-      {gateStatus.requiresSynthesis && (
-        <StageSection
-          stepTag="Stage 3"
-          title={`Combined Lessons 1–${displayNum} Synthesis`}
-          passed={gateStatus.synthesisPassed}
-          criteria={gateStatus.synthesisCriteria}
-          onTriggerCriterion={handleTriggerCriterion}
-        />
       )}
 
       {/* Next Lesson Unlock Footer */}

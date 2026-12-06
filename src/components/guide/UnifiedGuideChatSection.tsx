@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import {
   ArrowUpRight,
@@ -20,6 +20,7 @@ interface UnifiedGuideChatSectionProps {
   lesson: LessonSpec;
   activeStep: MiniTask | null;
   compact?: boolean;
+  prefillRequest?: { text: string; seq: number } | null;
   onClose?: () => void;
 }
 
@@ -32,6 +33,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
   lesson,
   activeStep,
   compact = false,
+  prefillRequest = null,
   onClose,
 }: UnifiedGuideChatSectionProps) {
   const {
@@ -51,6 +53,12 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
   const [input, setInput] = useState<string>('');
   const [executedActionKey, setExecutedActionKey] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!prefillRequest?.text) return;
+    setInput(prefillRequest.text);
+    inputRef.current?.focus();
+  }, [prefillRequest]);
 
   const quickPrompts = useMemo(() => buildMentorQuickPrompts(snapshot).slice(0, 3), [snapshot]);
 

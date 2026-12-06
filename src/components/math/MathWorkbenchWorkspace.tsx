@@ -1,10 +1,11 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, Calculator, ChevronUp, Sigma } from 'lucide-react';
 import {
   getProbabilityModuleById,
   PROBABILITY_COURSE_SPEC,
 } from '../../data/courses/probability';
 import type { MathCourseProgress } from '../../types/course';
+import { buildWorkbenchDocumentTitle } from '../../utils/urlRouter';
 import { AppCourseConductor } from '../guide/AppCourseConductor';
 import { MathCoursePane } from './MathCoursePane';
 import { MathProblemLab, type ActiveMathLabItem } from './MathProblemLab';
@@ -31,6 +32,15 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     () => getProbabilityModuleById(progress.activeModuleId),
     [progress.activeModuleId]
   );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.title = buildWorkbenchDocumentTitle({
+      courseId: 'probability',
+      moduleNumber: activeModule.number,
+      moduleTitle: activeModule.shortTitle,
+    });
+  }, [activeModule.number, activeModule.shortTitle]);
 
   const [selectedItemId, setSelectedItemId] = useState<string>(() => {
     const firstUnsolved = activeModule.problems.find(

@@ -79,12 +79,16 @@ export function useWorkbenchCoordinatorActions({
 
   const handleGuardedLeftPaneTabChange = useCallback(
     (tab: LeftPaneTab) => {
+      if (tab === 'plan') {
+        openPlannerDrawer();
+        return;
+      }
       if (!planner.checkStrictLockIn({ type: 'switch-tab', targetTab: tab })) {
         return;
       }
       nav.handleLeftPaneTabChange(tab);
     },
-    [nav, planner]
+    [nav, openPlannerDrawer, planner]
   );
 
   const handleLaunchPlannedBlock = useCallback(

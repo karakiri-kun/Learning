@@ -76,6 +76,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId',
           'schemaVersion',
+          'activeCourseId',
           'activeLessonId',
           'completedLessons',
           'completedTaskIds',
@@ -83,12 +84,14 @@ service cloud.firestore {
           'masteryStats',
           'campFrontier',
           'plannerState',
+          'mathProgress',
           'updatedAt'
         ])
         && data.ownerId == userId
         && data.ownerId == request.auth.uid
         && isValidId(data.ownerId)
         && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 20
+        && (!('activeCourseId' in data) || (data.activeCourseId is string && data.activeCourseId in ['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems']))
         && data.activeLessonId is int && data.activeLessonId >= 1 && data.activeLessonId <= 64
         && isValidBoundedIntList(data.completedLessons, 32)
         && isValidBoundedStringList(data.completedTaskIds, 120)
@@ -96,6 +99,7 @@ service cloud.firestore {
         && data.masteryStats is map
         && (!('campFrontier' in data) || data.campFrontier is map)
         && (!('plannerState' in data) || data.plannerState is map)
+        && (!('mathProgress' in data) || data.mathProgress is map)
         && data.updatedAt is timestamp;
     }
 
@@ -222,6 +226,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'schemaVersion',
+            'activeCourseId',
             'activeLessonId',
             'completedLessons',
             'completedTaskIds',
@@ -229,6 +234,7 @@ service cloud.firestore {
             'masteryStats',
             'campFrontier',
             'plannerState',
+            'mathProgress',
             'updatedAt'
           ]);
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'state';
