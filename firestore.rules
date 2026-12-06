@@ -24,6 +24,14 @@ service cloud.firestore {
       return isVerifiedUser() && request.auth.uid == userId;
     }
 
+    function isAdmin() {
+      return isVerifiedUser()
+        && (
+          request.auth.token.email == 'fahrezapurnomo162@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -242,6 +250,78 @@ service cloud.firestore {
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
+    function isValidAdminRecord(data, adminUid) {
+      return data.keys().hasAll(['uid', 'role', 'grantedByUid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'role', 'grantedByUid', 'createdAt'])
+        && data.uid == adminUid
+        && isValidId(data.uid)
+        && data.role in ['maintainer', 'admin']
+        && isValidId(data.grantedByUid)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMaintenanceBanner(banner) {
+      return banner is map
+        && banner.keys().hasAll(['enabled', 'severity', 'message'])
+        && banner.keys().hasOnly(['enabled', 'severity', 'message', 'actionLabel'])
+        && banner.enabled is bool
+        && banner.severity in ['info', 'warning', 'maintenance']
+        && banner.message is string && banner.message.size() <= 280
+        && (!('actionLabel' in banner) || (banner.actionLabel is string && banner.actionLabel.size() <= 48));
+    }
+
+    function isValidFeatureFlags(flags) {
+      return flags is map
+        && flags.keys().hasAll([
+          'aiCoachEnabled',
+          'customBankAuthoringEnabled',
+          'cloudSyncEnabled',
+          'readOnlyMaintenanceMode'
+        ])
+        && flags.keys().hasOnly([
+          'aiCoachEnabled',
+          'customBankAuthoringEnabled',
+          'cloudSyncEnabled',
+          'readOnlyMaintenanceMode'
+        ])
+        && flags.aiCoachEnabled is bool
+        && flags.customBankAuthoringEnabled is bool
+        && flags.cloudSyncEnabled is bool
+        && flags.readOnlyMaintenanceMode is bool;
+    }
+
+    function isValidGovernanceRuntimeConfig(data) {
+      return data.keys().hasAll([
+          'schemaVersion',
+          'minRecommendedAppVersion',
+          'maintenanceBanner',
+          'featureFlags',
+          'courseOverrides',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'schemaVersion',
+          'minRecommendedAppVersion',
+          'maintenanceBanner',
+          'featureFlags',
+          'courseOverrides',
+          'updatedByUid',
+          'updatedAt'
+        ])
+        && data.schemaVersion is int && data.schemaVersion >= 1 && data.schemaVersion <= 20
+        && data.minRecommendedAppVersion is string
+        && data.minRecommendedAppVersion.size() >= 5
+        && data.minRecommendedAppVersion.size() <= 24
+        && data.minRecommendedAppVersion.matches('^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$')
+        && isValidMaintenanceBanner(data.maintenanceBanner)
+        && isValidFeatureFlags(data.featureFlags)
+        && data.courseOverrides is map
+        && data.courseOverrides.keys().hasOnly(['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems'])
+        && isValidId(data.updatedByUid)
+        && data.updatedAt is timestamp;
+    }
+
     // Private learner root document (PII strictly owner-only)
     match /users/{userId} {
       allow get: if isOwner(userId) && isValidId(userId);
@@ -388,6 +468,47 @@ service cloud.firestore {
           ]);
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(problemId);
       }
+    }
+
+    // Maintainer role registry (strictly admin-managed; prevents self-escalation)
+    match /admins/{adminUid} {
+      allow get: if (isOwner(adminUid) || isAdmin()) && isValidId(adminUid);
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRecord(incoming(), adminUid)
+        && incoming().grantedByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // Live workbench meta-governance runtime document (non-PII public get; admin-only writes)
+    match /governance/{docId} {
+      allow get: if isValidId(docId) && docId == 'runtime';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && docId == 'runtime'
+        && isValidGovernanceRuntimeConfig(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && docId == 'runtime'
+        && isValidGovernanceRuntimeConfig(incoming())
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schemaVersion',
+          'minRecommendedAppVersion',
+          'maintenanceBanner',
+          'featureFlags',
+          'courseOverrides',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+      allow delete: if false;
     }
   }
 }

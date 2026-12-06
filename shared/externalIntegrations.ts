@@ -122,10 +122,11 @@ export const LAZY_QUARANTINED_MODULES: readonly LazyQuarantinedModuleRule[] = [
     allowedImporterFiles: [
       'src/utils/googleCalendarClient.ts',
       'src/utils/cloudSyncClient.ts',
+      'src/utils/governance/governanceCloudClient.ts',
     ],
     expectedLazyChunkPrefix: 'firebase-auth-',
     remediationHint:
-      'Keep `firebase/*` imports inside `src/utils/googleCalendarClient.ts` or `src/utils/cloudSyncClient.ts` and load them via `createLazyModuleLoader(() => import(...))` in `src/utils/lazyClientModule.ts`.',
+      'Keep `firebase/*` imports inside designated lazy adapter files (`googleCalendarClient.ts`, `cloudSyncClient.ts`, or `governanceCloudClient.ts`) and load them via `createLazyModuleLoader(() => import(...))` in `src/utils/lazyClientModule.ts`.',
   },
   {
     id: 'google-calendar-client',
@@ -135,5 +136,14 @@ export const LAZY_QUARANTINED_MODULES: readonly LazyQuarantinedModuleRule[] = [
     expectedLazyChunkPrefix: 'googleCalendarClient-',
     remediationHint:
       'Import pure types/helpers from `src/utils/googleCalendarSync.ts` and load `googleCalendarClient` lazily on user action via `createLazyModuleLoader(() => import("../../utils/googleCalendarClient"))`.',
+  },
+  {
+    id: 'governance-cloud-client',
+    forbiddenStaticImportPattern:
+      /^\s*import\s+(?!type\b)[\s\S]*?from\s+['"][^'"]*governanceCloudClient(?:\.ts)?['"]/gm,
+    allowedImporterFiles: [],
+    expectedLazyChunkPrefix: 'governanceCloudClient-',
+    remediationHint:
+      'Import pure types/helpers from `src/utils/governance/governancePolicy.ts` and load `governanceCloudClient` lazily via `createLazyModuleLoader(() => import("../utils/governance/governanceCloudClient"))`.',
   },
 ];

@@ -1,0 +1,198 @@
+import { memo } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Download,
+  RefreshCw,
+  Trash2,
+  XCircle,
+} from 'lucide-react';
+import type { GovernanceHealthReport } from '../../utils/governance/runtimeIntegrityAudit';
+
+interface GovernanceHealthTabProps {
+  report: GovernanceHealthReport | null;
+  lastMaintenanceMessage: string | null;
+  onRerunAudit: () => void;
+  onClearCaches: () => void;
+  onExportBundle: () => void;
+}
+
+export const GovernanceHealthTab = memo(function GovernanceHealthTab({
+  report,
+  lastMaintenanceMessage,
+  onRerunAudit,
+  onClearCaches,
+  onExportBundle,
+}: GovernanceHealthTabProps) {
+  if (!report) {
+    return (
+      <div className="py-10 text-center text-xs text-[#8B92A0]">
+        Running runtime integrity checks…
+      </div>
+    );
+  }
+
+  const overallColor =
+    report.overallStatus === 'pass'
+      ? 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10'
+      : report.overallStatus === 'warn'
+        ? 'text-amber-200 border-amber-500/30 bg-amber-500/10'
+        : 'text-rose-200 border-rose-500/30 bg-rose-500/10';
+
+  return (
+    <div className="space-y-4" data-testid="governance-health-tab">
+      {/* Summary Header & Actions */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-[#141820] border border-[#252A35]">
+        <div className="flex items-center gap-3">
+          <div className={`px-2.5 py-1 rounded border text-xs font-mono font-semibold ${overallColor}`}>
+            {report.overallStatus === 'pass'
+              ? 'HEALTHY'
+              : report.overallStatus === 'warn'
+                ? 'WARNINGS'
+                : 'ACTION NEEDED'}
+          </div>
+          <div className="text-xs text-[#CBD1DC]">
+            <span className="font-semibold text-white">{report.passedCount}</span> passed ·{' '}
+            <span className="font-semibold text-amber-300">{report.warningCount}</span> warn ·{' '}
+            <span className="font-semibold text-rose-300">{report.failedCount}</span> fail
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="governance-rerun-audit-btn"
+            onClick={onRerunAudit}
+            className="px-2.5 py-1.5 rounded-md bg-[#1F2430] hover:bg-[#282F3E] border border-[#313847] text-xs font-medium text-[#E5E7EB] flex items-center gap-1.5 transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            Re-run Audit
+          </button>
+          <button
+            type="button"
+            onClick={onClearCaches}
+            className="px-2.5 py-1.5 rounded-md bg-[#1F2430] hover:bg-[#282F3E] border border-[#313847] text-xs font-medium text-[#E5E7EB] flex items-center gap-1.5 transition-colors"
+          >
+            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+            Clear Caches
+          </button>
+          <button
+            type="button"
+            data-testid="governance-export-diagnostics-btn"
+            onClick={onExportBundle}
+            className="px-2.5 py-1.5 rounded-md bg-[#E05A2B]/20 hover:bg-[#E05A2B]/30 border border-[#E05A2B]/40 text-xs font-medium text-[#FBD7C9] flex items-center gap-1.5 transition-colors"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            Export JSON
+          </button>
+        </div>
+      </div>
+
+      {lastMaintenanceMessage && (
+        <div className="px-3 py-2 rounded-md bg-sky-500/10 border border-sky-500/25 text-xs text-sky-200">
+          {lastMaintenanceMessage}
+        </div>
+      )}
+
+      {/* Individual Checks */}
+      <div className="space-y-2">
+        {report.checks.map((check) => {
+          const Icon =
+            check.status === 'pass'
+              ? CheckCircle2
+              : check.status === 'warn'
+                ? AlertTriangle
+                : XCircle;
+          const iconClass =
+            check.status === 'pass'
+              ? 'text-emerald-400'
+              : check.status === 'warn'
+                ? 'text-amber-400'
+                : 'text-rose-400';
+
+          return (
+            <div
+              key={check.id}
+              data-testid={`health-check-${check.id}`}
+              className="p-3 rounded-lg bg-[#141820] border border-[#242934]"
+            >
+              <div className="flex items-start gap-2.5">
+                <Icon className={`w-4 h-4 mt-0.5 shrink-0 ${iconClass}`} aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-xs font-semibold text-[#F3F4F6]">{check.label}</h4>
+                    <span className="text-[10.5px] font-mono uppercase text-[#8B92A0]">
+                      {check.status}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-[#A3AAB7]">{check.summary}</p>
+                  {check.details.length > 0 && (
+                    <ul className="mt-1.5 space-y-1 pl-3 list-disc text-[11px] text-amber-200/90">
+                      {check.details.map((detail) => (
+                        <li key={detail}>{detail}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Course Readiness Matrix */}
+      <div className="rounded-lg bg-[#141820] border border-[#242934] overflow-hidden">
+        <div className="px-3 py-2 border-b border-[#242934] flex items-center justify-between">
+          <h4 className="text-xs font-semibold text-[#F3F4F6]">Course Readiness Matrix</h4>
+          <span className="text-[11px] font-mono text-[#8B92A0]">
+            Storage: {(report.storage.totalBytes / 1024).toFixed(1)} KB ({report.storage.totalKeys} keys)
+          </span>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#10131A] text-[10.5px] font-mono uppercase text-[#7B8394]">
+              <tr>
+                <th className="px-3 py-2">Course</th>
+                <th className="px-3 py-2">Rev</th>
+                <th className="px-3 py-2">Units</th>
+                <th className="px-3 py-2">Curated</th>
+                <th className="px-3 py-2">Custom</th>
+                <th className="px-3 py-2">Lifecycle</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#20242F] text-[#D1D5DB]">
+              {report.courseMatrix.map((row) => (
+                <tr key={row.courseId}>
+                  <td className="px-3 py-2 font-medium text-[#F3F4F6]">
+                    {row.title}{' '}
+                    <span className="text-[10.5px] font-mono text-[#7B8394]">{row.courseCode}</span>
+                  </td>
+                  <td className="px-3 py-2 font-mono text-[11px] text-[#9CA3AF]">{row.versionTag}</td>
+                  <td className="px-3 py-2 font-mono tabular-nums">{row.unitCount}</td>
+                  <td className="px-3 py-2 font-mono tabular-nums">{row.curatedItems}</td>
+                  <td className="px-3 py-2 font-mono tabular-nums">{row.customItems}</td>
+                  <td className="px-3 py-2">
+                    <span
+                      className={`text-[10.5px] font-mono uppercase px-1.5 py-0.5 rounded ${
+                        row.labMode === 'coming-soon' && row.visibility === 'active'
+                          ? 'bg-white/10 text-[#9CA3AF]'
+                          : row.visibility === 'active'
+                            ? 'bg-emerald-500/15 text-emerald-300'
+                            : row.visibility === 'maintenance'
+                              ? 'bg-amber-500/15 text-amber-300'
+                              : 'bg-white/10 text-[#9CA3AF]'
+                      }`}
+                    >
+                      {row.labMode === 'coming-soon' && row.visibility === 'active'
+                        ? 'planned'
+                        : row.visibility}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+});

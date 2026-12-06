@@ -5,13 +5,16 @@ import {
   LogOut,
   Pause,
   Play,
+  Shield,
   ShieldAlert,
   SlidersHorizontal,
+  Sparkles,
   Timer,
   User,
 } from 'lucide-react';
 import { useCloudAccountState, usePlannerTopBarState } from '../context/WorkbenchContext';
 import { useCourseHubState } from '../context/courseHubContext';
+import { useGovernanceState } from '../context/governanceContext';
 import { IEEE_STANDALONE_LESSON_IDS, PROBABILITY_TOTAL_ITEMS } from '../data/courseCatalog';
 import { CURATED_BANK_INDEX_BY_COURSE } from '../data/unifiedProblemBankDb';
 import { DEFAULT_LESSONS } from '../data/curriculum';
@@ -32,6 +35,7 @@ interface TopBarProps {
 
 const TopBarAccountControl = memo(function TopBarAccountControl() {
   const { user, isBusy, authError, signIn, signOut } = useCloudAccountState();
+  const { appVersion, canInspectGovernance, openConsole } = useGovernanceState();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -114,6 +118,35 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
           {authError && (
             <p className="px-2 py-1 text-[11px] text-amber-300">{authError}</p>
           )}
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="account-menu-whats-new"
+            onClick={() => {
+              setMenuOpen(false);
+              openConsole('releases');
+            }}
+            className="w-full px-2 py-1.5 rounded text-left text-xs text-[#D1D5DB] hover:bg-[#252932] hover:text-white flex items-center gap-2 transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+            <span>What&apos;s new (v{appVersion})</span>
+          </button>
+          {canInspectGovernance && (
+            <button
+              type="button"
+              role="menuitem"
+              data-testid="account-menu-maintainer-console"
+              onClick={() => {
+                setMenuOpen(false);
+                openConsole('health');
+              }}
+              className="w-full px-2 py-1.5 rounded text-left text-xs text-[#D1D5DB] hover:bg-[#252932] hover:text-white flex items-center gap-2 transition-colors"
+            >
+              <Shield className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+              <span>Maintainer Console</span>
+            </button>
+          )}
+          <div className="my-1 border-t border-[#272B34]" />
           <button
             type="button"
             role="menuitem"

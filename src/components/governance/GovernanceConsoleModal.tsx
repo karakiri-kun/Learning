@@ -1,0 +1,295 @@
+import { memo, useEffect } from 'react';
+import { Activity, BookOpenCheck, Shield, Sliders, X } from 'lucide-react';
+import { COURSE_CATALOG } from '../../data/courseCatalog';
+import type { GovernanceConsoleTab } from '../../hooks/useGovernanceRuntime';
+import type { CourseId } from '../../types/course';
+import type { GovernanceRuntimeConfig } from '../../utils/governance/governancePolicy';
+import {
+  COURSE_RELEASE_MANIFEST,
+  RELEASE_CHANGELOG,
+  WORKBENCH_APP_VERSION,
+  WORKBENCH_RELEASE_DATE,
+  WORKBENCH_SCHEMA_VERSION,
+  type PendingCourseUpdateNotice,
+} from '../../utils/governance/releaseManifest';
+import type { GovernanceHealthReport } from '../../utils/governance/runtimeIntegrityAudit';
+import { GovernanceControlsTab } from './GovernanceControlsTab';
+import { GovernanceHealthTab } from './GovernanceHealthTab';
+
+interface GovernanceConsoleModalProps {
+  isOpen: boolean;
+  activeTab: GovernanceConsoleTab;
+  onTabChange: (tab: GovernanceConsoleTab) => void;
+  onClose: () => void;
+  config: GovernanceRuntimeConfig;
+  isLocalPreview: boolean;
+  isMaintainer: boolean;
+  canInspectGovernance: boolean;
+  cloudStatus: 'idle' | 'loading' | 'synced' | 'saving' | 'error';
+  cloudError: string | null;
+  lastMaintenanceMessage: string | null;
+  pendingUpdates: readonly PendingCourseUpdateNotice[];
+  healthReport: GovernanceHealthReport | null;
+  onAcknowledgeAllUpdates: () => void;
+  onOpenCourse: (courseId: CourseId) => void;
+  onRerunAudit: () => void;
+  onClearCaches: () => void;
+  onExportBundle: () => void;
+  onApplyLocalPreview: (draft: GovernanceRuntimeConfig | null) => void;
+  onPublishCloud: (draft: GovernanceRuntimeConfig) => Promise<boolean>;
+  onRefreshCloud: () => Promise<void>;
+  onSignIn: () => Promise<void>;
+}
+
+export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
+  isOpen,
+  activeTab,
+  onTabChange,
+  onClose,
+  config,
+  isLocalPreview,
+  isMaintainer,
+  canInspectGovernance,
+  cloudStatus,
+  cloudError,
+  lastMaintenanceMessage,
+  pendingUpdates,
+  healthReport,
+  onAcknowledgeAllUpdates,
+  onOpenCourse,
+  onRerunAudit,
+  onClearCaches,
+  onExportBundle,
+  onApplyLocalPreview,
+  onPublishCloud,
+  onRefreshCloud,
+  onSignIn,
+}: GovernanceConsoleModalProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const tabs: { id: GovernanceConsoleTab; label: string; icon: typeof BookOpenCheck }[] = [
+    { id: 'releases', label: 'Releases & Updates', icon: BookOpenCheck },
+    ...(canInspectGovernance
+      ? [
+          { id: 'health' as const, label: 'Live Health Audit', icon: Activity },
+          { id: 'controls' as const, label: 'Runtime Controls', icon: Sliders },
+        ]
+      : []),
+  ];
+
+  const resolvedTab = tabs.some((t) => t.id === activeTab) ? activeTab : 'releases';
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Workbench Releases and Governance Console"
+      data-testid="governance-console-modal"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-3 sm:p-6"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl bg-[#11141A] border border-[#282D3A] shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="px-4 sm:px-5 py-3.5 border-b border-[#222733] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Shield className="w-4 h-4 text-[#E05A2B] shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-[#F5F7FA] truncate">
+                {canInspectGovernance
+                  ? 'Workbench Governance & Maintenance'
+                  : "What's New in Mastery Workbench"}
+              </h2>
+              <p className="text-[11px] font-mono text-[#8B92A0]">
+                App v{WORKBENCH_APP_VERSION} · Schema v{WORKBENCH_SCHEMA_VERSION} · Released{' '}
+                {WORKBENCH_RELEASE_DATE}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="governance-console-close"
+            onClick={onClose}
+            aria-label="Close console"
+            className="p-1.5 rounded-md text-[#8B92A0] hover:text-white hover:bg-white/[0.06] transition-colors"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Tab Bar */}
+        <div
+          role="tablist"
+          aria-label="Governance sections"
+          className="px-4 sm:px-5 pt-2 border-b border-[#222733] flex items-center gap-1 overflow-x-auto"
+        >
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = resolvedTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                data-testid={`governance-tab-${tab.id}`}
+                onClick={() => onTabChange(tab.id)}
+                className={`px-3 py-2 text-xs font-medium border-b-2 whitespace-nowrap flex items-center gap-1.5 transition-colors ${
+                  active
+                    ? 'border-[#E05A2B] text-white'
+                    : 'border-transparent text-[#8B92A0] hover:text-[#D1D5DB]'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+          {resolvedTab === 'releases' && (
+            <div className="space-y-5" data-testid="governance-releases-tab">
+              {pendingUpdates.length > 0 && (
+                <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="text-xs font-semibold text-emerald-200">
+                      Pending Course Content Updates ({pendingUpdates.length})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={onAcknowledgeAllUpdates}
+                      className="text-[11px] font-medium text-emerald-200 underline underline-offset-2 hover:text-white"
+                    >
+                      Mark all seen
+                    </button>
+                  </div>
+                  {pendingUpdates.map((upd) => (
+                    <div
+                      key={upd.id}
+                      className="p-2.5 rounded bg-[#0E1318] border border-emerald-500/20 flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-white">{upd.title}</p>
+                        <p className="text-[11px] text-[#9CA3AF] mt-0.5">{upd.summary}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onOpenCourse(upd.courseId);
+                          onClose();
+                        }}
+                        className="px-2.5 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-xs font-medium text-emerald-100 shrink-0"
+                      >
+                        Open
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Per-course Release Manifest */}
+              <div>
+                <h3 className="text-xs font-semibold text-[#D1D5DB] mb-2">
+                  Course Curriculum Revisions
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {COURSE_CATALOG.filter((c) => c.labMode !== 'coming-soon').map((course) => {
+                    const spec = COURSE_RELEASE_MANIFEST[course.id];
+                    return (
+                      <div
+                        key={course.id}
+                        className="p-3 rounded-lg bg-[#151922] border border-[#252A36] space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-white truncate">
+                            {course.shortTitle}
+                          </span>
+                          <span className="text-[10.5px] font-mono text-[#9CA3AF] shrink-0">
+                            {spec.versionTag}
+                          </span>
+                        </div>
+                        <p className="text-[11px] font-mono text-[#8B92A0]">
+                          {spec.unitCount} units · {spec.curatedItemCount} curated items
+                        </p>
+                        <p className="text-[11px] text-[#A3AAB7] leading-relaxed">
+                          {spec.summary}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Changelog */}
+              <div>
+                <h3 className="text-xs font-semibold text-[#D1D5DB] mb-2">Release History</h3>
+                <div className="space-y-2.5">
+                  {RELEASE_CHANGELOG.map((entry) => (
+                    <div
+                      key={entry.version}
+                      className="p-3.5 rounded-lg bg-[#141820] border border-[#242934]"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-mono font-semibold text-[#E05A2B]">
+                            v{entry.version}
+                          </span>
+                          <span className="text-xs font-semibold text-[#F3F4F6]">
+                            {entry.title}
+                          </span>
+                        </div>
+                        <span className="text-[11px] font-mono text-[#7B8394]">{entry.date}</span>
+                      </div>
+                      <ul className="mt-2 space-y-1 pl-4 list-disc text-xs text-[#A3AAB7]">
+                        {entry.changes.map((line) => (
+                          <li key={line}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {resolvedTab === 'health' && canInspectGovernance && (
+            <GovernanceHealthTab
+              report={healthReport}
+              lastMaintenanceMessage={lastMaintenanceMessage}
+              onRerunAudit={onRerunAudit}
+              onClearCaches={onClearCaches}
+              onExportBundle={onExportBundle}
+            />
+          )}
+
+          {resolvedTab === 'controls' && canInspectGovernance && (
+            <GovernanceControlsTab
+              activeConfig={config}
+              isLocalPreview={isLocalPreview}
+              isMaintainer={isMaintainer}
+              cloudStatus={cloudStatus}
+              cloudError={cloudError}
+              lastMaintenanceMessage={lastMaintenanceMessage}
+              onApplyLocalPreview={onApplyLocalPreview}
+              onPublishCloud={onPublishCloud}
+              onRefreshCloud={onRefreshCloud}
+              onSignIn={onSignIn}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+});

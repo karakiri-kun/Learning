@@ -356,6 +356,81 @@
         "payload",
         "createdAt"
       ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Maintainer role registry entry granting administrative access to workbench meta-governance controls.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["maintainer", "admin"],
+          "maxLength": 32
+        },
+        "grantedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "grantedByUid", "createdAt"]
+    },
+    "GovernanceRuntimeConfig": {
+      "title": "GovernanceRuntimeConfig",
+      "description": "Publicly readable (non-PII), maintainer-writable runtime governance configuration controlling maintenance banners, feature flags, and per-course lifecycle visibility.",
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "type": "integer"
+        },
+        "minRecommendedAppVersion": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}$"
+        },
+        "maintenanceBanner": {
+          "type": "object",
+          "description": "Global maintenance or announcement banner settings (enabled, severity, message, optional actionLabel)."
+        },
+        "featureFlags": {
+          "type": "object",
+          "description": "Runtime operational toggles (aiCoachEnabled, customBankAuthoringEnabled, cloudSyncEnabled, readOnlyMaintenanceMode)."
+        },
+        "courseOverrides": {
+          "type": "object",
+          "description": "Per-course lifecycle visibility overrides keyed by valid courseId."
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "minRecommendedAppVersion",
+        "maintenanceBanner",
+        "featureFlags",
+        "courseOverrides",
+        "updatedByUid",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -382,6 +457,14 @@
     "/users/{userId}/customProblems/{problemId}": {
       "schema": { "$ref": "#/entities/VerifiedCustomProblem" },
       "description": "Editable custom and verified problems persisted to expand any course's dedicated problem bank."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Maintainer role registry documents checked by isAdmin() security rules."
+    },
+    "/governance/{docId}": {
+      "schema": { "$ref": "#/entities/GovernanceRuntimeConfig" },
+      "description": "Live workbench governance configuration document (docId = 'runtime')."
     }
   }
 }

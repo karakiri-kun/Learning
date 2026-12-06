@@ -1,7 +1,12 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
+import { useGovernanceState } from '../context/governanceContext';
 import { COURSE_CATALOG, getCourseById } from '../data/courseCatalog';
 import type { CourseId } from '../types/course';
+import {
+  isCourseVisibleInSwitcher,
+  resolveEffectiveCourseStatus,
+} from '../utils/governance/governancePolicy';
 
 export interface CourseProgressSummaryMap {
   rust: { done: number; total: number };
@@ -23,6 +28,13 @@ export const CourseSwitcher = memo(function CourseSwitcher({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const activeCourse = getCourseById(activeCourseId);
+  const { config: governanceConfig, isMaintainer } = useGovernanceState();
+
+  const visibleCourses = COURSE_CATALOG.filter((c) =>
+    isCourseVisibleInSwitcher(c.id, governanceConfig, isMaintainer)
+  );
+  const activeTracks = visibleCourses.filter((c) => c.labMode !== 'coming-soon');
+  const plannedTracks = visibleCourses.filter((c) => c.labMode === 'coming-soon');
 
   useEffect(() => {
     if (!open) return;
@@ -88,14 +100,15 @@ export const CourseSwitcher = memo(function CourseSwitcher({
           <div className="px-2.5 py-1.5 border-b border-[#242832] mb-1.5 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[#F3F4F6]">Courses</span>
             <span className="text-[11px] font-mono text-[#8B92A0]">
-              {COURSE_CATALOG.filter((c) => c.labMode !== 'coming-soon').length} active tracks · cloud-synced
+              {activeTracks.length} active tracks · cloud-synced
             </span>
           </div>
 
           <div className="space-y-1">
-            {COURSE_CATALOG.filter((c) => c.labMode !== 'coming-soon').map((course) => {
+            {activeTracks.map((course) => {
               const isSelected = course.id === activeCourseId;
               const progressLabel = getCourseProgressText(course.id);
+              const lifecycle = resolveEffectiveCourseStatus(course, governanceConfig);
               return (
                 <button
                   key={course.id}
@@ -123,9 +136,14 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                       <span className="text-[11px] font-mono text-[#8B92A0] shrink-0">
                         {course.courseCode}
                       </span>
+                      {lifecycle.visibility === 'maintenance' && (
+                        <span className="text-[10px] font-mono text-amber-300 shrink-0">
+                          Maintenance
+                        </span>
+                      )}
                     </div>
                     <p className="mt-0.5 pl-4 text-[11px] text-[#9CA3AF] truncate">
-                      {course.tagline}
+                      {lifecycle.notice || course.tagline}
                     </p>
                   </div>
 
@@ -142,12 +160,12 @@ export const CourseSwitcher = memo(function CourseSwitcher({
             })}
           </div>
 
-          {COURSE_CATALOG.some((c) => c.labMode === 'coming-soon') && (
+          {plannedTracks.length > 0 && (
             <div className="mt-2 pt-2 border-t border-[#242832] space-y-1">
               <div className="px-2.5 pb-0.5 text-[10.5px] font-mono text-[#6E7685] uppercase tracking-wider">
                 Planned Tracks
               </div>
-              {COURSE_CATALOG.filter((c) => c.labMode === 'coming-soon').map((course) => {
+              {plannedTracks.map((course) => {
                 const isSelected = course.id === activeCourseId;
                 return (
                   <button
