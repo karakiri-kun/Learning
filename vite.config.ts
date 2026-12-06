@@ -76,6 +76,8 @@ export default defineConfig(() => {
             if (
               id.includes('/src/utils/googleCalendarClient') ||
               id.includes('/src/utils/cloudSyncClient') ||
+              id.includes('/src/utils/governance/governanceCloudClient') ||
+              id.includes('/src/components/governance/GovernanceConsoleModal') ||
               id.includes('/src/components/CurriculumRulesModal')
             ) {
               return undefined;
@@ -93,6 +95,7 @@ export default defineConfig(() => {
               id.includes('/src/data/mastery/') ||
               id.includes('/src/data/microSkillGraph') ||
               id.includes('/src/data/problemBankDb') ||
+              id.includes('/src/data/unifiedProblemBankDb') ||
               id.includes('/src/data/masteryBank')
             ) {
               return 'mastery-problem-bank';
@@ -105,6 +108,9 @@ export default defineConfig(() => {
               id.includes('/src/utils/migration/')
             ) {
               return 'mastery-engine';
+            }
+            if (id.includes('/src/components/mastery/camp/')) {
+              return 'mastery-camp-ui';
             }
             if (
               id.includes('/src/components/mastery/') ||

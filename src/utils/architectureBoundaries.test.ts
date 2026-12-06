@@ -930,9 +930,12 @@ test('readmeFreshnessAudit passes on current repo and flags stale live stats or 
   assert.equal(snap.lessonCount, 14);
   assert.equal(snap.microSkillCount, 42);
   assert.equal(snap.totalProblemBankItems, 260);
+  assert.equal(snap.probabilityModuleCount, 10);
+  assert.equal(snap.probabilityProblemBankItems, 59);
   const rendered = renderReadmeFactsBlock(snap);
   assert.match(rendered, /260 compiler-verified items/);
-  assert.match(rendered, /10-check Doctor/);
+  assert.match(rendered, /Probability: 10 modules \/ 59 items/);
+  assert.match(rendered, /11-check Doctor/);
 });
 
 

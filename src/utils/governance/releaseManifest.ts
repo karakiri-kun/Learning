@@ -14,6 +14,11 @@ export const WORKBENCH_APP_VERSION = '2.4.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
 export const WORKBENCH_RELEASE_DATE = '2026-12-06';
 
+export interface CourseReleaseFingerprint {
+  readonly unitCount: number;
+  readonly curatedItemCount: number;
+}
+
 export interface CourseReleaseSpec {
   readonly courseId: CourseId;
   readonly contentRevision: number;
@@ -21,6 +26,12 @@ export interface CourseReleaseSpec {
   readonly updatedAt: string;
   readonly unitCount: number;
   readonly curatedItemCount: number;
+  /**
+   * Declared release counts checked by `npm run doctor` against live curriculum/bank totals.
+   * When an AI or human developer adds lessons, modules, or problems, doctor fails with exact
+   * remediation instructions until contentRevision, releaseSnapshot, and RELEASE_CHANGELOG are updated.
+   */
+  readonly releaseSnapshot: CourseReleaseFingerprint;
   readonly headline: string;
   readonly summary: string;
   readonly highlights: readonly string[];
@@ -58,6 +69,10 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     updatedAt: '2026-12-03',
     unitCount: DEFAULT_LESSONS.length,
     curatedItemCount: CURATED_BANK_BY_COURSE.rust.length,
+    releaseSnapshot: {
+      unitCount: 14,
+      curatedItemCount: 260,
+    },
     headline: `Rust Language ${CURRICULUM_VERSION_LABEL}`,
     summary:
       '14-lesson compiler-verified Rust track with mandatory mastery gates, cumulative synthesis exams, and a 260-item partitioned problem bank.',
@@ -75,6 +90,10 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     updatedAt: '2026-12-04',
     unitCount: IEEE_STANDALONE_LESSON_IDS.length,
     curatedItemCount: CURATED_BANK_BY_COURSE.ieee754.length,
+    releaseSnapshot: {
+      unitCount: 4,
+      curatedItemCount: 64,
+    },
     headline: 'IEEE Std 754-2019 Standalone Track v2',
     summary:
       'Standalone 4-lesson IEEE 754-2019 Clause 3 course with dedicated 64-item problem bank, bit-level visualizers, and isolated study planning.',
@@ -92,6 +111,10 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: PROBABILITY_PLANNER_MODULES.length,
     curatedItemCount: PROBABILITY_TOTAL_ITEMS,
+    releaseSnapshot: {
+      unitCount: 10,
+      curatedItemCount: 59,
+    },
     headline: 'Probability & Stochastics v2: Weeks 7, 9, 10 & 14 Added',
     summary:
       'Expanded from 6 to 10 modules (59 curated items) covering Derived RVs, Random Vectors & MMSE, LLN/CLT, and Markov Chains with 4 new interactive visualizers.',
@@ -110,6 +133,10 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     updatedAt: '2026-12-04',
     unitCount: 0,
     curatedItemCount: 0,
+    releaseSnapshot: {
+      unitCount: 0,
+      curatedItemCount: 0,
+    },
     headline: 'Linear Algebra (Planned)',
     summary: 'Course slot registered in the catalog and Firestore rules; awaiting lecture materials.',
     highlights: ['Registered course schema & cloud isolation ready for syllabus import'],
@@ -121,6 +148,10 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     updatedAt: '2026-12-04',
     unitCount: 0,
     curatedItemCount: 0,
+    releaseSnapshot: {
+      unitCount: 0,
+      curatedItemCount: 0,
+    },
     headline: 'Signals & Systems (Planned)',
     summary: 'Course slot registered in the catalog and Firestore rules; awaiting lecture materials.',
     highlights: ['Registered course schema & cloud isolation ready for syllabus import'],

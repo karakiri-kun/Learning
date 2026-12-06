@@ -94,6 +94,7 @@ async function main() {
   runStep('Curriculum Doctor', 'npm', ['run', 'doctor']);
   runStep('Unit & Integration Tests', 'npm', ['test']);
   runStep('TypeScript Lint', 'npm', ['run', 'lint']);
+  runStep('Firestore Security Rules Lint', 'npm', ['run', 'lint:rules']);
   runStep('Production Build', 'npm', ['run', 'build']);
   runStep('AlphaEvolve Multi-Objective Fitness Check', 'npm', ['run', 'evolve', '--', '--check']);
 

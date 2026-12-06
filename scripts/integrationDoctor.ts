@@ -11,6 +11,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { auditGovernanceAndDevContract } from './doctor/governanceAudit.ts';
 import {
   auditReadmeFreshness,
   syncReadmeFactsBlock,
@@ -27,6 +28,7 @@ import {
 export {
   auditClientServerBoundaries,
   auditExternalOriginsAgainstCsp,
+  auditGovernanceAndDevContract,
   auditIdempotentSyncAdapters,
   auditLazySdkQuarantine,
   auditReadmeFreshness,

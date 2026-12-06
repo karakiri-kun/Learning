@@ -27,6 +27,7 @@ import {
 import {
   auditClientServerBoundaries,
   auditExternalOriginsAgainstCsp,
+  auditGovernanceAndDevContract,
   auditIdempotentSyncAdapters,
   auditLazySdkQuarantine,
   auditModularLineCeilings,
@@ -242,6 +243,11 @@ const readmeFreshnessIssues = auditReadmeFreshness(REPO_ROOT).map((message) => (
   area: 'readme-freshness',
   message,
 }));
+const governanceContractIssues = auditGovernanceAndDevContract(REPO_ROOT).map((message) => ({
+  severity: 'error',
+  area: 'governance-contract',
+  message,
+}));
 
 const allIssues = [
   ...microSkillBankIssues,
@@ -254,6 +260,7 @@ const allIssues = [
   ...syncAndModularityIssues,
   ...registeredTestIssues,
   ...readmeFreshnessIssues,
+  ...governanceContractIssues,
 ];
 
 console.log('==============================================================');
@@ -297,6 +304,9 @@ console.log(
 );
 console.log(
   `  [9] README Freshness Guard     : ${readmeFreshnessIssues.length === 0 ? 'PASS (live stats, scripts & integrations in sync)' : `FAIL (${readmeFreshnessIssues.length} issues)`}`
+);
+console.log(
+  `  [10] Governance & AI Contract  : ${governanceContractIssues.length === 0 ? 'PASS (version, fingerprints, runtime audit, rules & AGENTS.md)' : `FAIL (${governanceContractIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

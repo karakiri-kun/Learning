@@ -157,3 +157,67 @@ test('runRuntimeIntegrityAudit passes 100% on live curriculum and warns on overs
   assert.equal(bloatedReport.overallStatus, 'warn');
   assert.equal(bloatedReport.warningCount, 1);
 });
+
+test('auditGovernanceAndDevContract passes on live repo and catches version, fingerprint, changelog, and Firestore parity drift', async () => {
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const { COURSE_CATALOG } = await import('../../data/courseCatalog.ts');
+  const { RELEASE_CHANGELOG } = await import('./releaseManifest.ts');
+  const {
+    auditFirestoreBlueprintRulesParity,
+    auditGovernanceAndDevContract,
+    auditGovernanceManifestConsistency,
+  } = await import('../../../scripts/doctor/governanceAudit.ts');
+
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+
+  // 1. Live repo passes all governance & AI-dev contract invariants
+  assert.deepEqual(auditGovernanceAndDevContract(repoRoot), []);
+
+  // 2. Detects package.json version drift, missing changelog entry, and unannounced course content growth
+  const driftedManifest = {
+    ...COURSE_RELEASE_MANIFEST,
+    probability: {
+      ...COURSE_RELEASE_MANIFEST.probability,
+      unitCount: 11,
+      curatedItemCount: 65,
+    },
+  };
+  const driftIssues = auditGovernanceManifestConsistency({
+    packageVersion: '2.3.0',
+    appVersion: WORKBENCH_APP_VERSION,
+    changelog: RELEASE_CHANGELOG.slice(1),
+    manifest: driftedManifest,
+    courses: COURSE_CATALOG,
+  });
+  assert.ok(driftIssues.some((i) => i.includes('Version drift')));
+  assert.ok(driftIssues.some((i) => i.includes('Changelog drift')));
+  assert.ok(driftIssues.some((i) => i.includes('Unannounced content drift in course "probability"')));
+
+  // 3. Detects Firestore blueprint <-> rules parity gaps & PII leakage in /governance/runtime
+  const brokenParity = auditFirestoreBlueprintRulesParity({
+    blueprintRaw: JSON.stringify({
+      entities: {
+        CourseProgressDoc: { properties: { courseId: { enum: ['rust'] } } },
+        GovernanceRuntimeConfig: { properties: { updatedByEmail: { type: 'string' } } },
+      },
+      firestore: {
+        '/governance/{docId}': {},
+        '/auditLogs/{logId}': {},
+      },
+    }),
+    rulesRaw: `
+      function isValidCourseId(cid) { return cid in ['rust']; }
+      function isValidGovernanceRuntimeConfig(data) {
+        return data.courseOverrides.keys().hasOnly(['rust']) && 'updatedByEmail' in data;
+      }
+      match /governance/{docId} { allow get: if true; }
+    `,
+    courseIds: ['rust', 'probability'],
+  });
+  assert.ok(brokenParity.some((i) => i.includes('/auditLogs/{logId}')));
+  assert.ok(brokenParity.some((i) => i.includes('Course "probability" is missing from firebase-blueprint.json')));
+  assert.ok(brokenParity.some((i) => i.includes('Course "probability" is missing from isValidCourseId()')));
+  assert.ok(brokenParity.some((i) => i.includes('Privacy violation')));
+});
+

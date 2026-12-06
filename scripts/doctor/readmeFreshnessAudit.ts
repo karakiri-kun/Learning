@@ -10,6 +10,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { PROBABILITY_MODULES } from '../../src/data/courses/probability/index.ts';
+import { CURATED_BANK_BY_COURSE } from '../../src/data/unifiedProblemBankDb.ts';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
 import { CURRICULUM_BUNDLES } from '../../src/data/curriculumBundles.ts';
 import { MASTERY_PREDICT_BANK } from '../../src/data/masteryBank.ts';
@@ -22,18 +24,27 @@ import {
 } from '../../src/data/mastery/campChallengeBank.ts';
 import { MICRO_SKILL_GRAPH } from '../../src/data/microSkillGraph.ts';
 import { PROBLEM_BANK_RECORDS } from '../../src/data/problemBankDb.ts';
+import {
+  WORKBENCH_APP_VERSION,
+  WORKBENCH_SCHEMA_VERSION,
+} from '../../src/utils/governance/releaseManifest.ts';
 import { EVOLVE_BLOCK_REGISTRY } from '../alphaEvolveEngine.ts';
 
 export const README_STATS_START_MARKER = '<!-- AUTO-SYNC:STATS-START -->';
 export const README_STATS_END_MARKER = '<!-- AUTO-SYNC:STATS-END -->';
 
-export const DOCTOR_AUDIT_COUNT = 10;
+export const DOCTOR_AUDIT_COUNT = 11;
 
 export interface LiveReadmeSnapshot {
+  appVersion: string;
+  schemaVersion: number;
   bundlesCount: number;
   lessonCount: number;
   microSkillCount: number;
   totalProblemBankItems: number;
+  ieeeProblemBankItems: number;
+  probabilityModuleCount: number;
+  probabilityProblemBankItems: number;
   guidedTaskCount: number;
   predictQuestionCount: number;
   curatedDrillCount: number;
@@ -42,6 +53,7 @@ export interface LiveReadmeSnapshot {
   doctorAuditCount: number;
   documentedScripts: string[];
   hasCloudSync: boolean;
+  hasAgentsPlaybook: boolean;
 }
 
 const REQUIRED_DOCUMENTED_SCRIPTS = [
@@ -52,6 +64,7 @@ const REQUIRED_DOCUMENTED_SCRIPTS = [
   'test',
   'test:e2e',
   'lint',
+  'lint:rules',
   'build',
   'start',
   'clean',
@@ -65,6 +78,14 @@ const RETIRED_README_PATTERNS: ReadonlyArray<{ pattern: RegExp; reason: string }
   {
     pattern: /\b7-check\b/i,
     reason: `Stale doctor audit count ("7-check"); doctor now runs ${DOCTOR_AUDIT_COUNT} checks.`,
+  },
+  {
+    pattern: /\b10-check\b/i,
+    reason: `Stale doctor audit count ("10-check"); doctor now runs ${DOCTOR_AUDIT_COUNT} checks.`,
+  },
+  {
+    pattern: /\b6 exam-ready modules\b/i,
+    reason: 'Stale Probability module count ("6 exam-ready modules"); Probability now spans 10 modules (Weeks 1–14).',
   },
 ];
 
@@ -92,12 +113,18 @@ export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
   const hasCloudSync =
     fs.existsSync(path.join(repoRoot, 'firestore.rules')) &&
     fs.existsSync(path.join(repoRoot, 'src', 'utils', 'cloudSyncClient.ts'));
+  const hasAgentsPlaybook = fs.existsSync(path.join(repoRoot, 'AGENTS.md'));
 
   return {
+    appVersion: WORKBENCH_APP_VERSION,
+    schemaVersion: WORKBENCH_SCHEMA_VERSION,
     bundlesCount: CURRICULUM_BUNDLES.length,
     lessonCount: DEFAULT_LESSONS.length,
     microSkillCount: MICRO_SKILL_GRAPH.length,
     totalProblemBankItems: PROBLEM_BANK_RECORDS.length,
+    ieeeProblemBankItems: CURATED_BANK_BY_COURSE.ieee754.length,
+    probabilityModuleCount: PROBABILITY_MODULES.length,
+    probabilityProblemBankItems: CURATED_BANK_BY_COURSE.probability.length,
     guidedTaskCount,
     predictQuestionCount: MASTERY_PREDICT_BANK.length,
     curatedDrillCount: ALL_CURATED_CODING_DRILLS.length,
@@ -106,14 +133,16 @@ export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
     doctorAuditCount: DOCTOR_AUDIT_COUNT,
     documentedScripts,
     hasCloudSync,
+    hasAgentsPlaybook,
   };
 }
 
 export function renderReadmeFactsBlock(snapshot: LiveReadmeSnapshot): string {
   const rows: ReadonlyArray<readonly [string, string]> = [
-    ['Curriculum', `${snapshot.lessonCount} lessons across ${snapshot.bundlesCount} co-located bundles (${snapshot.microSkillCount} atomic sub-skills, KC 1.1..${snapshot.lessonCount}.3)`],
-    ['Verified Problem Bank', `${snapshot.totalProblemBankItems} compiler-verified items (${snapshot.guidedTaskCount} guided tasks · ${snapshot.predictQuestionCount} Predict · ${snapshot.curatedDrillCount} coding drills · ${snapshot.campDiagnosticCount} Training Camp diagnostics)`],
-    ['Cloud Sync & Auth', snapshot.hasCloudSync ? 'Unified Google Sign-In + Cloud Firestore persistence (`firestore.rules`) with offline-first local fallback' : 'Local-first storage'],
+    ['Release & Schema', `v${snapshot.appVersion} · Schema v${snapshot.schemaVersion} (Maintainer Console + \`AGENTS.md\` engineering contract)`],
+    ['Rust & IEEE Curriculum', `${snapshot.lessonCount} lessons across ${snapshot.bundlesCount} co-located bundles (${snapshot.microSkillCount} atomic sub-skills, KC 1.1..${snapshot.lessonCount}.3)`],
+    ['Multi-Course Problem Banks', `Rust: ${snapshot.totalProblemBankItems} compiler-verified items (${snapshot.guidedTaskCount} tasks · ${snapshot.predictQuestionCount} Predict · ${snapshot.curatedDrillCount} drills · ${snapshot.campDiagnosticCount} Camp) · IEEE 754: ${snapshot.ieeeProblemBankItems} items · Probability: ${snapshot.probabilityModuleCount} modules / ${snapshot.probabilityProblemBankItems} items`],
+    ['Cloud Sync & Governance', snapshot.hasCloudSync ? 'Unified Google Sign-In + Cloud Firestore persistence & `/governance/runtime` controls (`firestore.rules`, `npm run lint:rules`)' : 'Local-first storage'],
     ['Automated Guards', `${snapshot.doctorAuditCount}-check Doctor (\`npm run doctor\`) + ${snapshot.evolveBlockCount}-block AlphaEvolve harness (\`npm run evolve -- --check\`)`],
   ];
 
@@ -177,6 +206,12 @@ export function auditReadmeFreshness(repoRoot: string): string[] {
         'README.md must document Cloud Firestore persistence and firestore.rules because cloud sync is active in this repo.'
       );
     }
+  }
+
+  if (snapshot.hasAgentsPlaybook && !content.includes('AGENTS.md')) {
+    issues.push(
+      'README.md must reference AGENTS.md so AI and human contributors discover the engineering & release contract.'
+    );
   }
 
   return issues;

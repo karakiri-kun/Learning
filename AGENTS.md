@@ -1,0 +1,77 @@
+# AGENTS.md — AI & Maintainer Engineering Contract
+
+This repository (**Mastery Workbench**) is a multi-course engineering & math learning platform (`Rust`, `IEEE Std 754-2019`, `Probability & Stochastics`, plus planned tracks for `Linear Algebra` and `Signals & Systems`).
+
+Read this file before making structural, curriculum, schema, or Firebase changes. Most rules below are mechanically enforced by `npm run doctor` and `npm run verify`.
+
+---
+
+## 1. Repository Architecture & Hard Boundaries
+
+- **`src/`** — Browser-only React + TypeScript client. **Never** import from `server/` or Node built-ins (`node:*`, `fs`, `path`, etc.).
+- **`server/`** — Express proxy & AI/Rust execution server. **Never** import from `src/`; share domain code exclusively via `shared/`.
+- **`shared/`** — Pure, browser-safe contracts shared by client and server (`shared/externalIntegrations.ts`, `shared/offlineFallbacks.ts`).
+- **`scripts/`** — Node CLI tooling (`curriculum-doctor.mjs`, `integrationDoctor.ts`, `doctor/*`, `verify-all.mjs`, `evolve.mjs`).
+- **500-Line Modularity Ceiling:** Every non-data, non-test `.ts`/`.tsx` file in `src/`, `server/`, `shared/`, and `scripts/` MUST stay `<= 500` lines (`LEGACY_LINE_CEILINGS = {}`). Split large features into focused modules.
+- **Lazy SDK Quarantine:** Heavy optional SDKs (`firebase/*`, `googleCalendarClient.ts`, `governanceCloudClient.ts`) MUST remain dynamically loaded via `createLazyModuleLoader` and registered in `shared/externalIntegrations.ts` (`LAZY_QUARANTINED_MODULES`). Never statically import them on the initial app load path.
+- **CSP Origin Registry:** Any new external `https://` origin referenced in `src/` MUST be registered in `shared/externalIntegrations.ts` with zero production wildcards.
+- **Clean `public/`:** Never leave unreferenced screenshots or scratch files in `public/` (`public/assets/aistudio` is forbidden by tests).
+
+---
+
+## 2. Mandatory Playbooks
+
+### A. Adding Course Content, Lecture Weeks, or a New Course
+Whenever you add lessons, modules, problems, traps, or activate a planned course (`linear-algebra`, `signals-systems`):
+1. **Catalog & Problem Bank:** Register/update the course in `src/data/courseCatalog.ts` and partition its items in `src/data/unifiedProblemBankDb.ts` (zero cross-course ID leaks or duplicates).
+2. **Study Planner Parity:** Ensure planner modules/units in `src/data/courseCatalog.ts` and `src/utils/planner/coursePlannerAdapter.ts` match the curriculum 1-to-1.
+3. **Verifiers / Math KaTeX:**
+   - For Rust/IEEE lessons: every `miniTask` needs a deterministic verifier in `src/utils/verifiers/` and non-pre-solved `starterCode`; every KC needs offline-solvable drills & Predict items.
+   - For Math courses: every formula and worked problem MUST have a curated KaTeX override in `src/utils/math/mathExpressionLatex.ts`.
+4. **Release Manifest & Changelog (Enforced by `npm run doctor`):**
+   - Update `COURSE_RELEASE_MANIFEST[courseId]` in `src/utils/governance/releaseManifest.ts`: bump `contentRevision`, update `releaseSnapshot` (`unitCount`, `curatedItemCount`), `versionTag`, and `highlights`.
+   - Bump `WORKBENCH_APP_VERSION` in `src/utils/governance/releaseManifest.ts` AND `"version"` in `package.json` together.
+   - Prepend a matching entry for the new version in `RELEASE_CHANGELOG` (`src/utils/governance/releaseManifest.ts`).
+5. **Cloud Course Allowlists:** If adding a brand-new `CourseId`, add it to `CourseId` (`src/types/course.ts`), `firebase-blueprint.json` (`courseId.enum`), and `isValidCourseId()` in `firestore.rules`.
+
+### B. Changing LocalStorage or Firestore Schemas
+1. Bump `CURRICULUM_VERSION` / `WORKBENCH_SCHEMA_VERSION` or `CLOUD_SCHEMA_VERSION` when introducing breaking persistence changes and provide a deterministic migration in `src/utils/curriculumMigration.ts` or `src/utils/cloudSyncMerge.ts`.
+2. Update `firebase-blueprint.json` and `firestore.rules` in lockstep.
+3. **Privacy & Security Invariants:**
+   - Never store personal email PII in publicly readable documents (such as `/governance/runtime`); use opaque UIDs (`updatedByUid`).
+   - All governance writes MUST require `isAdmin()` with verified email enforcement; never allow client self-escalation on `/admins/{adminUid}`.
+4. Always validate rules with `npm run lint:rules` (`eslint firestore.rules`) and deploy rules when modified.
+
+### C. Adding Tests
+- Every `*.test.ts` or `*.test.tsx` file anywhere in `src/`, `server/`, `shared/`, or `scripts/` MUST be registered in `package.json` `"scripts.test"` (enforced by `auditRegisteredTestFiles`).
+- Keep pure logic decoupled from React UI and test with `node:test` + `node:assert/strict` via `tsx --test`.
+
+### D. Runtime Meta-Governance Console
+- Normal learners see zero debug/governance chrome unless a maintenance banner or returning-learner update notice is active.
+- Maintainers open the console via the signed-in Account menu, `Ctrl+Shift+G`, or `?governance=1`.
+- Never remove or weaken the core Rust protection in `src/utils/governance/governancePolicy.ts` (Rust cannot be hidden via course overrides).
+
+---
+
+## 3. Required Verification Gate Before Finishing a Task
+
+Run these commands after making changes:
+
+```bash
+# 1. If curriculum counts, courses, or scripts changed, refresh README live stats:
+npm run doctor -- --sync-readme
+
+# 2. Run all 11 architecture, curriculum, governance & freshness checks:
+npm run doctor
+
+# 3. Run the full verification pipeline (doctor -> tests -> tsc -> firestore rules lint -> vite build -> AlphaEvolve):
+npm run verify -- --skip-e2e
+# (Or run `npm run verify -- --require-e2e` when the dev server is running on port 3000)
+```
+
+Individual commands:
+- `npm test` — All registered unit, component, governance, and server integration tests.
+- `npm run lint` — Strict TypeScript check (`tsc --noEmit`).
+- `npm run lint:rules` — Firestore security rules ESLint validation (`eslint firestore.rules`).
+- `npm run build` — Production Vite bundle into `dist/` (also verified for lazy SDK chunk isolation).
+- `npm run evolve -- --check` — Multi-objective fitness gate across all 5 `# EVOLVE-BLOCK` targets.
