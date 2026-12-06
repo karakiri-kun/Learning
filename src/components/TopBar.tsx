@@ -15,7 +15,11 @@ import {
 import { useCloudAccountState, usePlannerTopBarState } from '../context/WorkbenchContext';
 import { useCourseHubState } from '../context/courseHubContext';
 import { useGovernanceState } from '../context/governanceContext';
-import { IEEE_STANDALONE_LESSON_IDS, PROBABILITY_TOTAL_ITEMS } from '../data/courseCatalog';
+import {
+  IEEE_STANDALONE_LESSON_IDS,
+  PROBABILITY_TOTAL_ITEMS,
+  SIGNALS_TOTAL_ITEMS,
+} from '../data/courseCatalog';
 import { CURATED_BANK_INDEX_BY_COURSE } from '../data/unifiedProblemBankDb';
 import { DEFAULT_LESSONS } from '../data/curriculum';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
@@ -268,7 +272,8 @@ export const TopBar = memo(function TopBar({
   onOpenRulesModal,
   onPrefetchRulesModal,
 }: TopBarProps) {
-  const { activeCourseId, activeCourse, selectCourse, probabilityProgress } = useCourseHubState();
+  const { activeCourseId, activeCourse, selectCourse, probabilityProgress, signalsProgress } =
+    useCourseHubState();
   const probTotal = PROBABILITY_TOTAL_ITEMS;
   const probCuratedIndex = CURATED_BANK_INDEX_BY_COURSE.probability;
   const probCuratedDone =
@@ -277,6 +282,14 @@ export const TopBar = memo(function TopBar({
   const probPersonalDone =
     probabilityProgress.completedProblemIds.filter((id) => !probCuratedIndex.has(id)).length;
 
+  const snsTotal = SIGNALS_TOTAL_ITEMS;
+  const snsCuratedIndex = CURATED_BANK_INDEX_BY_COURSE['signals-systems'];
+  const snsCuratedDone =
+    signalsProgress.completedProblemIds.filter((id) => snsCuratedIndex.has(id)).length +
+    signalsProgress.passedTrapIds.filter((id) => snsCuratedIndex.has(id)).length;
+  const snsPersonalDone =
+    signalsProgress.completedProblemIds.filter((id) => !snsCuratedIndex.has(id)).length;
+
   const isCodeLab = activeCourse.labMode === 'rustc';
   const showUpgradeCheck =
     isCodeLab && pendingUpgradeCount > 0 && completedCount > 0 && onOpenUpgradeChecklist;
@@ -284,9 +297,11 @@ export const TopBar = memo(function TopBar({
   const progressText =
     activeCourseId === 'probability'
       ? `${probCuratedDone}/${probTotal} verified${probPersonalDone > 0 ? ` (+${probPersonalDone})` : ''}`
-      : activeCourse.labMode === 'coming-soon'
-        ? activeCourse.courseCode
-        : `${completedCount}/${totalLessons} verified`;
+      : activeCourseId === 'signals-systems'
+        ? `${snsCuratedDone}/${snsTotal} verified${snsPersonalDone > 0 ? ` (+${snsPersonalDone})` : ''}`
+        : activeCourse.labMode === 'coming-soon'
+          ? activeCourse.courseCode
+          : `${completedCount}/${totalLessons} verified`;
 
   return (
     <header className="h-12 shrink-0 bg-[#11141A] border-b border-white/[0.07] px-2.5 sm:px-4 lg:px-5 flex items-center justify-between gap-2 sm:gap-4 relative z-30">
@@ -314,6 +329,7 @@ export const TopBar = memo(function TopBar({
             rust: { done: rustCompletedCount, total: DEFAULT_LESSONS.length },
             ieee754: { done: ieeeCompletedCount, total: IEEE_STANDALONE_LESSON_IDS.length },
             probability: { done: probCuratedDone, total: probTotal },
+            'signals-systems': { done: snsCuratedDone, total: snsTotal },
           }}
           onSelectCourse={selectCourse}
         />

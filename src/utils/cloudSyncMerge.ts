@@ -4,16 +4,22 @@ import type {
   PlannerState,
   PredictQuestion,
 } from '../types/workbench.ts';
-import { isValidCourseId, PROBABILITY_MODULE_IDS } from '../data/courseCatalog.ts';
+import {
+  isValidCourseId,
+  PROBABILITY_MODULE_IDS,
+  SIGNALS_MODULE_IDS,
+} from '../data/courseCatalog.ts';
 import type { CampFrontierProgress } from './masteryEngine.ts';
 import { sanitizeMasteryStats } from './masteryEngine.ts';
 
 export const CLOUD_SCHEMA_VERSION = 1;
 const VALID_ID_RE = /[^a-zA-Z0-9_-]/g;
 const VALID_PROB_MODULE_SET = new Set<string>(PROBABILITY_MODULE_IDS);
+const VALID_SIGNALS_MODULE_SET = new Set<string>(SIGNALS_MODULE_IDS);
 
 export interface CloudMathProgressBundle {
   probability?: MathCourseProgress;
+  signals?: MathCourseProgress;
 }
 
 export interface CloudUserInfo {
@@ -127,13 +133,17 @@ export function stripUndefinedDeep<T>(value: T): T {
   return value;
 }
 
-function sanitizeMathCourseProgress(raw: unknown): MathCourseProgress | undefined {
+function sanitizeMathCourseProgress(
+  raw: unknown,
+  validModuleSet: ReadonlySet<string> = VALID_PROB_MODULE_SET,
+  defaultModuleId: string = PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
+): MathCourseProgress | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const obj = raw as Record<string, unknown>;
   const activeModuleId =
-    typeof obj.activeModuleId === 'string' && VALID_PROB_MODULE_SET.has(obj.activeModuleId)
+    typeof obj.activeModuleId === 'string' && validModuleSet.has(obj.activeModuleId)
       ? obj.activeModuleId
-      : PROBABILITY_MODULE_IDS[0] ?? 'prob-m1';
+      : defaultModuleId;
 
   const completedProblemIds = Array.isArray(obj.completedProblemIds)
     ? [...new Set(obj.completedProblemIds.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 128))].slice(0, 250)
@@ -162,10 +172,12 @@ function sanitizeMathCourseProgress(raw: unknown): MathCourseProgress | undefine
 
 function mergeMathCourseProgress(
   local?: MathCourseProgress,
-  cloud?: MathCourseProgress
+  cloud?: MathCourseProgress,
+  validModuleSet: ReadonlySet<string> = VALID_PROB_MODULE_SET,
+  defaultModuleId: string = PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
 ): MathCourseProgress | undefined {
-  const cleanLocal = sanitizeMathCourseProgress(local);
-  const cleanCloud = sanitizeMathCourseProgress(cloud);
+  const cleanLocal = sanitizeMathCourseProgress(local, validModuleSet, defaultModuleId);
+  const cleanCloud = sanitizeMathCourseProgress(cloud, validModuleSet, defaultModuleId);
   if (!cleanLocal && !cleanCloud) return undefined;
   if (!cleanLocal) return cleanCloud;
   if (!cleanCloud) return cleanLocal;
@@ -175,12 +187,16 @@ function mergeMathCourseProgress(
     attemptsByItemId[id] = Math.max(attemptsByItemId[id] ?? 0, count);
   }
 
-  return sanitizeMathCourseProgress({
-    activeModuleId: cleanCloud.activeModuleId || cleanLocal.activeModuleId,
-    completedProblemIds: [...cleanLocal.completedProblemIds, ...cleanCloud.completedProblemIds],
-    passedTrapIds: [...cleanLocal.passedTrapIds, ...cleanCloud.passedTrapIds],
-    attemptsByItemId,
-  });
+  return sanitizeMathCourseProgress(
+    {
+      activeModuleId: cleanCloud.activeModuleId || cleanLocal.activeModuleId,
+      completedProblemIds: [...cleanLocal.completedProblemIds, ...cleanCloud.completedProblemIds],
+      passedTrapIds: [...cleanLocal.passedTrapIds, ...cleanCloud.passedTrapIds],
+      attemptsByItemId,
+    },
+    validModuleSet,
+    defaultModuleId
+  );
 }
 
 /**
@@ -234,9 +250,21 @@ export function sanitizeWorkbenchCloudPayload(
   if (payload.plannerState) {
     sanitized.plannerState = stripUndefinedDeep(payload.plannerState);
   }
-  const cleanProb = sanitizeMathCourseProgress(payload.mathProgress?.probability);
-  if (cleanProb) {
-    sanitized.mathProgress = { probability: cleanProb };
+  const cleanProb = sanitizeMathCourseProgress(
+    payload.mathProgress?.probability,
+    VALID_PROB_MODULE_SET,
+    PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
+  );
+  const cleanSignals = sanitizeMathCourseProgress(
+    payload.mathProgress?.signals,
+    VALID_SIGNALS_MODULE_SET,
+    SIGNALS_MODULE_IDS[0] ?? 'sns-m1'
+  );
+  if (cleanProb || cleanSignals) {
+    sanitized.mathProgress = {
+      ...(cleanProb ? { probability: cleanProb } : {}),
+      ...(cleanSignals ? { signals: cleanSignals } : {}),
+    };
   }
   return sanitized;
 }
@@ -321,7 +349,15 @@ export function mergeCloudAndLocalWorkbenchState(params: {
 
   const mergedProb = mergeMathCourseProgress(
     local.mathProgress?.probability,
-    cloud.mathProgress?.probability
+    cloud.mathProgress?.probability,
+    VALID_PROB_MODULE_SET,
+    PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
+  );
+  const mergedSignals = mergeMathCourseProgress(
+    local.mathProgress?.signals,
+    cloud.mathProgress?.signals,
+    VALID_SIGNALS_MODULE_SET,
+    SIGNALS_MODULE_IDS[0] ?? 'sns-m1'
   );
 
   const deletedCustomProblemIds = [
@@ -342,7 +378,13 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     masteryStats: mergedStats,
     campFrontier: cloud.campFrontier ?? local.campFrontier,
     plannerState: cloud.plannerState ?? local.plannerState,
-    mathProgress: mergedProb ? { probability: mergedProb } : undefined,
+    mathProgress:
+      mergedProb || mergedSignals
+        ? {
+            ...(mergedProb ? { probability: mergedProb } : {}),
+            ...(mergedSignals ? { signals: mergedSignals } : {}),
+          }
+        : undefined,
   });
 }
 

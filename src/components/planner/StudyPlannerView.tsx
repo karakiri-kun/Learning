@@ -28,7 +28,7 @@ export const StudyPlannerView = memo(function StudyPlannerView({
 }: {
   inDrawer?: boolean;
 } = {}) {
-  const { activeCourseId, probabilityProgress } = useCourseHubState();
+  const { activeCourseId, probabilityProgress, signalsProgress } = useCourseHubState();
   const {
     state,
     blocks,
@@ -65,8 +65,9 @@ export const StudyPlannerView = memo(function StudyPlannerView({
         activeLessonId,
         activeLessonLabel,
         probabilityProgress,
+        signalsProgress,
       }),
-    [activeCourseId, activeLessonId, activeLessonLabel, probabilityProgress]
+    [activeCourseId, activeLessonId, activeLessonLabel, probabilityProgress, signalsProgress]
   );
 
   const hasOtherCourseBlocks = useMemo(

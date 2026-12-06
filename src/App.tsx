@@ -143,6 +143,11 @@ function WorkbenchShell() {
     markProbabilityProblemPassed,
     markProbabilityTrapPassed,
     recordProbabilityAttempt,
+    signalsProgress,
+    selectSignalsModule,
+    markSignalsProblemPassed,
+    markSignalsTrapPassed,
+    recordSignalsAttempt,
   } = useCourseHubState();
   const gov = useGovernanceState();
 
@@ -152,10 +157,12 @@ function WorkbenchShell() {
     activeLessonTitle: lesson.title,
     leftPaneTab: paneTab,
     activeProbabilityModuleId: probabilityProgress.activeModuleId,
+    activeSignalsModuleId: signalsProgress.activeModuleId,
     unlockedLessonIds: gateSnapshot.unlockedLessonIds,
     onSelectCourse: selectCourse,
     onSelectLesson,
     onSelectProbabilityModule: selectProbabilityModule,
+    onSelectSignalsModule: selectSignalsModule,
     onPaneTabChange,
   });
 
@@ -203,12 +210,28 @@ function WorkbenchShell() {
         >
           {activeCourse.labMode === 'math' ? (
             <MathWorkbenchWorkspace
-              progress={probabilityProgress}
+              key={activeCourseId}
+              courseId={activeCourseId === 'signals-systems' ? 'signals-systems' : 'probability'}
+              progress={activeCourseId === 'signals-systems' ? signalsProgress : probabilityProgress}
               isDesktop={isDesktop}
-              onSelectModule={selectProbabilityModule}
-              onMarkProblemPassed={markProbabilityProblemPassed}
-              onMarkTrapPassed={markProbabilityTrapPassed}
-              onRecordAttempt={recordProbabilityAttempt}
+              onSelectModule={
+                activeCourseId === 'signals-systems' ? selectSignalsModule : selectProbabilityModule
+              }
+              onMarkProblemPassed={
+                activeCourseId === 'signals-systems'
+                  ? markSignalsProblemPassed
+                  : markProbabilityProblemPassed
+              }
+              onMarkTrapPassed={
+                activeCourseId === 'signals-systems'
+                  ? markSignalsTrapPassed
+                  : markProbabilityTrapPassed
+              }
+              onRecordAttempt={
+                activeCourseId === 'signals-systems'
+                  ? recordSignalsAttempt
+                  : recordProbabilityAttempt
+              }
             />
           ) : (
             <ComingSoonCourseView course={activeCourse} onSwitchCourse={selectCourse} />

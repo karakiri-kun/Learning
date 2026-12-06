@@ -3,6 +3,8 @@ import {
   IEEE_STANDALONE_LESSON_IDS,
   PROBABILITY_PLANNER_MODULES,
   PROBABILITY_TOTAL_ITEMS,
+  SIGNALS_PLANNER_MODULES,
+  SIGNALS_TOTAL_ITEMS,
 } from '../../data/courseCatalog.ts';
 import { CURRICULUM_VERSION, CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest.ts';
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
@@ -10,7 +12,7 @@ import { CURATED_BANK_BY_COURSE } from '../../data/unifiedProblemBankDb.ts';
 import type { CourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.4.0';
+export const WORKBENCH_APP_VERSION = '2.5.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
 export const WORKBENCH_RELEASE_DATE = '2026-12-06';
 
@@ -143,22 +145,40 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   'signals-systems': {
     courseId: 'signals-systems',
-    contentRevision: 0,
-    versionTag: 'planned',
-    updatedAt: '2026-12-04',
-    unitCount: 0,
-    curatedItemCount: 0,
+    contentRevision: 1,
+    versionTag: 'v1 · Lectures 01–11',
+    updatedAt: WORKBENCH_RELEASE_DATE,
+    unitCount: SIGNALS_PLANNER_MODULES.length,
+    curatedItemCount: SIGNALS_TOTAL_ITEMS,
     releaseSnapshot: {
-      unitCount: 0,
-      curatedItemCount: 0,
+      unitCount: 11,
+      curatedItemCount: 55,
     },
-    headline: 'Signals & Systems (Planned)',
-    summary: 'Course slot registered in the catalog and Firestore rules; awaiting lecture materials.',
-    highlights: ['Registered course schema & cloud isolation ready for syllabus import'],
+    headline: 'Signals & Systems v1: Full 11-Lecture Interactive Track Launched',
+    summary:
+      'Complete 11-module Signals & Systems engineering curriculum (55 curated items, 55 KaTeX formulas, 6 interactive SVG visualizers) synthesized from Lectures 01–11.',
+    highlights: [
+      'Lectures 01–04: Signal operations, system properties, DT delay operator ℛ, feedback loops & poles',
+      'Lectures 05–08: Z-Transform & ROC, ADC Nyquist/PCM quantization, Laplace transform & DT/CT convolution',
+      'Lectures 09–11: Fourier series & RC filtering, CTFT duality/modulation, DTFT, 4-point DFT & radix-2 FFT',
+      '6 interactive visualizers (Shift/Scale, z-Plane Poles, ADC Aliasing, Flip-Slide Convolution, Gibbs/RC, DFT/FFT)',
+    ],
+    expectedPlannerUnitCount: SIGNALS_PLANNER_MODULES.length,
   },
 };
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
+  {
+    version: '2.5.0',
+    date: WORKBENCH_RELEASE_DATE,
+    title: 'Signals & Systems Interactive Course Launch (Lectures 01–11)',
+    scope: 'signals-systems',
+    changes: [
+      'Launched Signals & Systems (EE-SNS) with 11 modules, 33 worked problems, 22 exam-trap rapid checks (55 curated items), and 100% curated KaTeX coverage across 55 formulas',
+      'Built 6 interactive SVG visualizers: Signal Shift/Scale & Even-Odd, z-Plane Pole-Zero & Impulse Modes, ADC Nyquist Aliasing & PCM Quantizer, Flip-and-Slide Convolution, Fourier Gibbs/RC Filter, and 4-Point DFT/FFT Speedup Explorer',
+      'Generalized Math Workbench, partitioned Problem Bank, Study Planner, URL routing, and Firestore cloud sync across both Probability and Signals & Systems',
+    ],
+  },
   {
     version: '2.4.0',
     date: WORKBENCH_RELEASE_DATE,
@@ -289,7 +309,7 @@ export function detectPendingLearnerUpdates(
   }
 
   // Generic check for any other active course if a returning learner's seen revision lags behind
-  for (const courseId of ['rust', 'ieee754'] as const) {
+  for (const courseId of ['rust', 'ieee754', 'signals-systems'] as const) {
     const spec = COURSE_RELEASE_MANIFEST[courseId];
     const seenRev = input.seenRevisions[courseId];
     if (typeof seenRev === 'number' && seenRev > 0 && seenRev < spec.contentRevision) {

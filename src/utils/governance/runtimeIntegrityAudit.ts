@@ -3,8 +3,11 @@ import {
   IEEE_STANDALONE_LESSON_IDS,
   PROBABILITY_PLANNER_MODULES,
   PROBABILITY_TOTAL_ITEMS,
+  SIGNALS_PLANNER_MODULES,
+  SIGNALS_TOTAL_ITEMS,
 } from '../../data/courseCatalog.ts';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
+import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import {
   CURATED_BANK_BY_COURSE,
@@ -129,7 +132,10 @@ export function buildCourseReadinessMatrix(
     const manifest = COURSE_RELEASE_MANIFEST[course.id];
     const effective = resolveEffectiveCourseStatus(course, governanceConfig);
     const activeBank =
-      course.id === 'rust' || course.id === 'ieee754' || course.id === 'probability'
+      course.id === 'rust' ||
+      course.id === 'ieee754' ||
+      course.id === 'probability' ||
+      course.id === 'signals-systems'
         ? bankSummary[course.id]
         : null;
     return {
@@ -158,53 +164,79 @@ export function runRuntimeIntegrityAudit(
   const checks: GovernanceHealthCheck[] = [];
   const customProblems = input.customProblems ?? [];
 
-  // 1. Probability Curriculum <-> Study Planner Catalog Parity
-  const probSyncIssues: string[] = [];
-  if (PROBABILITY_PLANNER_MODULES.length !== PROBABILITY_MODULES.length) {
-    probSyncIssues.push(
-      `Planner defines ${PROBABILITY_PLANNER_MODULES.length} modules, curriculum defines ${PROBABILITY_MODULES.length}.`
-    );
-  }
-  for (const mod of PROBABILITY_MODULES) {
-    const meta = PROBABILITY_PLANNER_MODULES.find((m) => m.id === mod.id);
-    if (!meta) {
-      probSyncIssues.push(`Module ${mod.id} is missing from PROBABILITY_PLANNER_MODULES.`);
-      continue;
-    }
-    if (meta.problemIds.length !== mod.problems.length) {
-      probSyncIssues.push(
-        `${mod.id}: planner lists ${meta.problemIds.length} problems vs ${mod.problems.length} in curriculum.`
+  // 1. Math Curricula (Probability + Signals & Systems) <-> Study Planner Catalog Parity
+  const mathSyncIssues: string[] = [];
+  const mathParityTracks = [
+    {
+      label: 'Probability',
+      planner: PROBABILITY_PLANNER_MODULES,
+      curriculum: PROBABILITY_MODULES,
+      declaredTotal: PROBABILITY_TOTAL_ITEMS,
+    },
+    {
+      label: 'Signals & Systems',
+      planner: SIGNALS_PLANNER_MODULES,
+      curriculum: SIGNALS_MODULES,
+      declaredTotal: SIGNALS_TOTAL_ITEMS,
+    },
+  ] as const;
+
+  let totalMathModulesCount = 0;
+  let totalMathCuratedItems = 0;
+  for (const track of mathParityTracks) {
+    totalMathModulesCount += track.curriculum.length;
+    if (track.planner.length !== track.curriculum.length) {
+      mathSyncIssues.push(
+        `${track.label}: planner defines ${track.planner.length} modules, curriculum defines ${track.curriculum.length}.`
       );
     }
-    if (meta.trapIds.length !== mod.traps.length) {
-      probSyncIssues.push(
-        `${mod.id}: planner lists ${meta.trapIds.length} traps vs ${mod.traps.length} in curriculum.`
+    for (const mod of track.curriculum) {
+      const meta = track.planner.find((m) => m.id === mod.id);
+      if (!meta) {
+        mathSyncIssues.push(`${track.label}: module ${mod.id} is missing from planner catalog.`);
+        continue;
+      }
+      if (meta.problemIds.length !== mod.problems.length) {
+        mathSyncIssues.push(
+          `${mod.id}: planner lists ${meta.problemIds.length} problems vs ${mod.problems.length} in curriculum.`
+        );
+      }
+      if (meta.trapIds.length !== mod.traps.length) {
+        mathSyncIssues.push(
+          `${mod.id}: planner lists ${meta.trapIds.length} traps vs ${mod.traps.length} in curriculum.`
+        );
+      }
+    }
+    const actualTrackTotal = track.curriculum.reduce(
+      (sum, m) => sum + m.problems.length + m.traps.length,
+      0
+    );
+    totalMathCuratedItems += actualTrackTotal;
+    if (actualTrackTotal !== track.declaredTotal) {
+      mathSyncIssues.push(
+        `${track.label}: declared total (${track.declaredTotal}) != live item count (${actualTrackTotal}).`
       );
     }
-  }
-  const actualProbTotal = PROBABILITY_MODULES.reduce(
-    (sum, m) => sum + m.problems.length + m.traps.length,
-    0
-  );
-  if (actualProbTotal !== PROBABILITY_TOTAL_ITEMS) {
-    probSyncIssues.push(
-      `PROBABILITY_TOTAL_ITEMS (${PROBABILITY_TOTAL_ITEMS}) != live item count (${actualProbTotal}).`
-    );
   }
   checks.push({
     id: 'probability-catalog-parity',
-    label: 'Probability Curriculum & Planner Parity',
-    status: probSyncIssues.length === 0 ? 'pass' : 'fail',
+    label: 'Math Curricula & Planner Parity',
+    status: mathSyncIssues.length === 0 ? 'pass' : 'fail',
     summary:
-      probSyncIssues.length === 0
-        ? `${PROBABILITY_MODULES.length} modules and ${actualProbTotal} curated items stay 100% synchronized with Study Planner.`
-        : `${probSyncIssues.length} parity mismatch(es) found between catalog and curriculum.`,
-    details: probSyncIssues,
+      mathSyncIssues.length === 0
+        ? `${totalMathModulesCount} modules and ${totalMathCuratedItems} curated items across Probability & Signals stay 100% synchronized with Study Planner.`
+        : `${mathSyncIssues.length} parity mismatch(es) found between catalog and curriculum.`,
+    details: mathSyncIssues,
   });
 
   // 2. Partitioned Problem Bank Isolation & Uniqueness
   const bankIssues: string[] = [];
-  const activeCourses: readonly ActiveBankCourseId[] = ['rust', 'ieee754', 'probability'];
+  const activeCourses: readonly ActiveBankCourseId[] = [
+    'rust',
+    'ieee754',
+    'probability',
+    'signals-systems',
+  ];
   for (const courseId of activeCourses) {
     const records = CURATED_BANK_BY_COURSE[courseId];
     const seen = new Set<string>();
@@ -224,7 +256,7 @@ export function runRuntimeIntegrityAudit(
     status: bankIssues.length === 0 ? 'pass' : 'fail',
     summary:
       bankIssues.length === 0
-        ? `Rust (${CURATED_BANK_BY_COURSE.rust.length}), IEEE 754 (${CURATED_BANK_BY_COURSE.ieee754.length}), and Probability (${CURATED_BANK_BY_COURSE.probability.length}) banks have zero duplicate IDs or cross-course leaks.`
+        ? `Rust (${CURATED_BANK_BY_COURSE.rust.length}), IEEE 754 (${CURATED_BANK_BY_COURSE.ieee754.length}), Probability (${CURATED_BANK_BY_COURSE.probability.length}), and Signals (${CURATED_BANK_BY_COURSE['signals-systems'].length}) banks have zero duplicate IDs or cross-course leaks.`
         : `${bankIssues.length} problem bank integrity issue(s) detected.`,
     details: bankIssues,
   });
@@ -234,7 +266,7 @@ export function runRuntimeIntegrityAudit(
   const katexIssues: string[] = [];
   let totalFormulas = 0;
   let totalMathProblems = 0;
-  for (const mod of PROBABILITY_MODULES) {
+  for (const mod of [...PROBABILITY_MODULES, ...SIGNALS_MODULES]) {
     for (const formula of mod.formulas) {
       totalFormulas += 1;
       if (!formulaOverrideSet.has(formula.id)) {
@@ -255,7 +287,7 @@ export function runRuntimeIntegrityAudit(
     status: katexIssues.length === 0 ? 'pass' : 'fail',
     summary:
       katexIssues.length === 0
-        ? `All ${totalFormulas} Probability formulas and ${totalMathProblems} problems have curated KaTeX overrides.`
+        ? `All ${totalFormulas} math formulas and ${totalMathProblems} problems across Probability & Signals have curated KaTeX overrides.`
         : `${katexIssues.length} KaTeX formula mapping gap(s) detected.`,
     details: katexIssues,
   });

@@ -41,7 +41,13 @@ export type MathVisualizerKind =
   | 'derived-tower'
   | 'random-vector-mmse'
   | 'lln-clt-bounds'
-  | 'markov-powers';
+  | 'markov-powers'
+  | 'sns-signal-ops'
+  | 'sns-pole-zero'
+  | 'sns-adc-sampling'
+  | 'sns-laplace-conv'
+  | 'sns-fourier-filter'
+  | 'sns-dft-fft';
 
 export interface MathFormulaItem {
   id: string;

@@ -145,6 +145,7 @@ export function generateAdaptiveStudyPlan(params: {
   courseId?: CourseId;
   customUnits?: readonly UnscheduledStudyUnit[];
   probabilityProgress?: MathCourseProgress | null;
+  signalsProgress?: MathCourseProgress | null;
 }): { blocks: ScheduledStudyBlock[]; effectiveDailyMinutes: number } {
   const {
     config,
@@ -158,6 +159,7 @@ export function generateAdaptiveStudyPlan(params: {
     courseId = 'rust',
     customUnits,
     probabilityProgress = null,
+    signalsProgress = null,
   } = params;
 
   const studyDays = config.studyDays.length > 0 ? config.studyDays : [1, 2, 3, 4, 5];
@@ -200,6 +202,7 @@ export function generateAdaptiveStudyPlan(params: {
         completedTaskIds,
         staleTaskIds,
         probabilityProgress,
+        signalsProgress,
       })
   );
   const blocks: ScheduledStudyBlock[] = [...otherCourseBlocks, ...keptCompleted];

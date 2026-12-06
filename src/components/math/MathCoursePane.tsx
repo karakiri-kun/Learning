@@ -57,7 +57,7 @@ export const MathCoursePane = memo(function MathCoursePane({
 
   return (
     <aside
-      aria-label="Probability & Stochastics Course Navigation"
+      aria-label={`${course.title} Course Navigation`}
       data-testid="math-course-pane"
       className="h-full flex flex-col bg-[#11141A] min-w-0 overflow-hidden"
     >
@@ -446,7 +446,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                 <span>Exam Formula Cheat Sheet · {course.textbook}</span>
               </div>
               <h2 className="text-sm font-semibold text-[#F5F7FA]">
-                High-Signal Formulas &amp; Trap Invariants (Weeks 1–14)
+                High-Signal Formulas &amp; Trap Invariants ({course.modules[0]?.weekLabel}–{course.modules[course.modules.length - 1]?.weekLabel})
               </h2>
             </header>
 

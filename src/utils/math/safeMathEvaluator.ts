@@ -227,6 +227,29 @@ function callFunction(rawName: string, args: number[]): number | { error: string
       return requireArgs(1) ?? Math.log(args[0]);
     case 'log10':
       return requireArgs(1) ?? Math.log10(args[0]);
+    case 'log2':
+      return requireArgs(1) ?? Math.log2(args[0]);
+    case 'sin':
+      return requireArgs(1) ?? Math.sin(args[0]);
+    case 'cos':
+      return requireArgs(1) ?? Math.cos(args[0]);
+    case 'tan':
+      return requireArgs(1) ?? Math.tan(args[0]);
+    case 'atan':
+      return requireArgs(1) ?? Math.atan(args[0]);
+    case 'sinh':
+      return requireArgs(1) ?? Math.sinh(args[0]);
+    case 'cosh':
+      return requireArgs(1) ?? Math.cosh(args[0]);
+    case 'floor':
+      return requireArgs(1) ?? Math.floor(args[0]);
+    case 'ceil':
+      return requireArgs(1) ?? Math.ceil(args[0]);
+    case 'sinc': {
+      const err = requireArgs(1);
+      if (err) return err;
+      return Math.abs(args[0]) < 1e-12 ? 1 : Math.sin(args[0]) / args[0];
+    }
     case 'pow':
       return requireArgs(2) ?? Math.pow(args[0], args[1]);
     case 'fact':

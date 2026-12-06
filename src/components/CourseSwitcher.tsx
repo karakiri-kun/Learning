@@ -12,6 +12,7 @@ export interface CourseProgressSummaryMap {
   rust: { done: number; total: number };
   ieee754: { done: number; total: number };
   probability: { done: number; total: number };
+  'signals-systems': { done: number; total: number };
 }
 
 interface CourseSwitcherProps {
@@ -63,6 +64,9 @@ export const CourseSwitcher = memo(function CourseSwitcher({
     }
     if (id === 'probability') {
       return `${progressByCourse.probability.done}/${progressByCourse.probability.total} items`;
+    }
+    if (id === 'signals-systems') {
+      return `${progressByCourse['signals-systems'].done}/${progressByCourse['signals-systems'].total} items`;
     }
     return 'Ready for slides';
   };

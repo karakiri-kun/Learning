@@ -11,6 +11,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PROBABILITY_MODULES } from '../../src/data/courses/probability/index.ts';
+import { SIGNALS_MODULES } from '../../src/data/courses/signals/index.ts';
 import { CURATED_BANK_BY_COURSE } from '../../src/data/unifiedProblemBankDb.ts';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
 import { CURRICULUM_BUNDLES } from '../../src/data/curriculumBundles.ts';
@@ -45,6 +46,8 @@ export interface LiveReadmeSnapshot {
   ieeeProblemBankItems: number;
   probabilityModuleCount: number;
   probabilityProblemBankItems: number;
+  signalsModuleCount: number;
+  signalsProblemBankItems: number;
   guidedTaskCount: number;
   predictQuestionCount: number;
   curatedDrillCount: number;
@@ -125,6 +128,8 @@ export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
     ieeeProblemBankItems: CURATED_BANK_BY_COURSE.ieee754.length,
     probabilityModuleCount: PROBABILITY_MODULES.length,
     probabilityProblemBankItems: CURATED_BANK_BY_COURSE.probability.length,
+    signalsModuleCount: SIGNALS_MODULES.length,
+    signalsProblemBankItems: CURATED_BANK_BY_COURSE['signals-systems'].length,
     guidedTaskCount,
     predictQuestionCount: MASTERY_PREDICT_BANK.length,
     curatedDrillCount: ALL_CURATED_CODING_DRILLS.length,
@@ -141,7 +146,7 @@ export function renderReadmeFactsBlock(snapshot: LiveReadmeSnapshot): string {
   const rows: ReadonlyArray<readonly [string, string]> = [
     ['Release & Schema', `v${snapshot.appVersion} · Schema v${snapshot.schemaVersion} (Maintainer Console + \`AGENTS.md\` engineering contract)`],
     ['Rust & IEEE Curriculum', `${snapshot.lessonCount} lessons across ${snapshot.bundlesCount} co-located bundles (${snapshot.microSkillCount} atomic sub-skills, KC 1.1..${snapshot.lessonCount}.3)`],
-    ['Multi-Course Problem Banks', `Rust: ${snapshot.totalProblemBankItems} compiler-verified items (${snapshot.guidedTaskCount} tasks · ${snapshot.predictQuestionCount} Predict · ${snapshot.curatedDrillCount} drills · ${snapshot.campDiagnosticCount} Camp) · IEEE 754: ${snapshot.ieeeProblemBankItems} items · Probability: ${snapshot.probabilityModuleCount} modules / ${snapshot.probabilityProblemBankItems} items`],
+    ['Multi-Course Problem Banks', `Rust: ${snapshot.totalProblemBankItems} compiler-verified items (${snapshot.guidedTaskCount} tasks · ${snapshot.predictQuestionCount} Predict · ${snapshot.curatedDrillCount} drills · ${snapshot.campDiagnosticCount} Camp) · IEEE 754: ${snapshot.ieeeProblemBankItems} items · Probability: ${snapshot.probabilityModuleCount} modules / ${snapshot.probabilityProblemBankItems} items · Signals & Systems: ${snapshot.signalsModuleCount} modules / ${snapshot.signalsProblemBankItems} items`],
     ['Cloud Sync & Governance', snapshot.hasCloudSync ? 'Unified Google Sign-In + Cloud Firestore persistence & `/governance/runtime` controls (`firestore.rules`, `npm run lint:rules`)' : 'Local-first storage'],
     ['Automated Guards', `${snapshot.doctorAuditCount}-check Doctor (\`npm run doctor\`) + ${snapshot.evolveBlockCount}-block AlphaEvolve harness (\`npm run evolve -- --check\`)`],
   ];

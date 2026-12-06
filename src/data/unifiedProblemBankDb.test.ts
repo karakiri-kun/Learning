@@ -38,6 +38,40 @@ test('Unified Problem Bank partitions dedicated curated banks and normalizes IEE
   const probItems = queryUnifiedProblemBank({ courseId: 'probability' });
   assert.ok(probItems.every((r) => r.courseId === 'probability'));
   assert.ok(probItems.every((r) => r.moduleId?.startsWith('prob-m')));
+
+  // Signals & Systems dedicated bank contains all 33 worked problems + 22 exam traps = 55 curated items
+  assert.equal(summary['signals-systems'].curatedCount, 55);
+  assert.equal(summary['signals-systems'].byModality['math-problem'], 33);
+  assert.equal(summary['signals-systems'].byModality['exam-trap'], 22);
+  const snsItems = queryUnifiedProblemBank({ courseId: 'signals-systems' });
+  assert.ok(snsItems.every((r) => r.courseId === 'signals-systems'));
+  assert.ok(snsItems.every((r) => r.moduleId?.startsWith('sns-m')));
+  const probIds = new Set(probItems.map((r) => r.id));
+  assert.ok(snsItems.every((r) => !probIds.has(r.id)));
+
+  // Custom Signals problem builds and stays strictly isolated inside signals-systems
+  const customSns = buildCustomMathProblemRecord(
+    {
+      courseId: 'signals-systems',
+      moduleId: 'sns-m6',
+      title: '10-bit ADC Resolution',
+      prompt: 'Compute quantization step q (in mV) for a 10-bit ADC over +-5 V.',
+      expectedValue: 9.7656,
+      scale: 'plain',
+      canonicalDisplay: '10/1024 V = 9.77 mV',
+    },
+    1_700_000_099_000
+  );
+  assert.equal(customSns.cloudRecord.courseId, 'signals-systems');
+  assert.ok(customSns.problem.id.startsWith('sns-custom-'));
+  assert.equal(
+    queryUnifiedProblemBank({ courseId: 'signals-systems', source: 'custom' }, [customSns.cloudRecord]).length,
+    1
+  );
+  assert.equal(
+    queryUnifiedProblemBank({ courseId: 'probability', source: 'custom' }, [customSns.cloudRecord]).length,
+    0
+  );
 });
 
 test('Custom Probability problems build, edit in place, verify, and stay isolated to Probability bank', () => {

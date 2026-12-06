@@ -25,11 +25,18 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
     courseId: 'probability',
     moduleId: 'prob-m3',
   });
+  assert.deepEqual(parseWorkbenchUrl('/course/signals-systems/module/sns-m5', ''), {
+    courseId: 'signals-systems',
+    moduleId: 'sns-m5',
+  });
 
-  // Invalid segments are ignored cleanly
+  // Invalid or cross-course segments are ignored cleanly
   assert.deepEqual(parseWorkbenchUrl('/course/unknown/lesson/999', '?tab=bogus'), {});
   assert.deepEqual(parseWorkbenchUrl('/course/probability/module/invalid-mod', ''), {
     courseId: 'probability',
+  });
+  assert.deepEqual(parseWorkbenchUrl('/course/signals-systems/module/prob-m1', ''), {
+    courseId: 'signals-systems',
   });
 
   assert.equal(
@@ -47,6 +54,10 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
   assert.equal(
     buildWorkbenchUrl({ courseId: 'probability', moduleId: 'prob-m5', tab: 'courses' }),
     '/course/probability/module/prob-m5'
+  );
+  assert.equal(
+    buildWorkbenchUrl({ courseId: 'signals-systems', moduleId: 'sns-m8', tab: 'courses' }),
+    '/course/signals-systems/module/sns-m8'
   );
   assert.equal(
     buildWorkbenchUrl({ courseId: 'linear-algebra' }),
@@ -69,9 +80,17 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
     }),
     'M1: Axioms & Bayes · Probability | Mastery Workbench'
   );
+  assert.equal(
+    buildWorkbenchDocumentTitle({
+      courseId: 'signals-systems',
+      moduleTitle: 'Z-Transform & ROC',
+      moduleNumber: 5,
+    }),
+    'M5: Z-Transform & ROC · Signals & Systems | Mastery Workbench'
+  );
 });
 
-test('cloudSyncMerge sanitizes and union-merges multi-course activeCourseId and probability mathProgress', () => {
+test('cloudSyncMerge sanitizes and union-merges multi-course activeCourseId, probability, and signals mathProgress', () => {
   const merged = mergeCloudAndLocalWorkbenchState({
     local: {
       schemaVersion: CLOUD_SCHEMA_VERSION,
@@ -88,11 +107,17 @@ test('cloudSyncMerge sanitizes and union-merges multi-course activeCourseId and 
           passedTrapIds: ['prob-m1-t1'],
           attemptsByItemId: { 'prob-m1-p1': 2, 'prob-m2-p1': 1 },
         },
+        signals: {
+          activeModuleId: 'sns-m2',
+          completedProblemIds: ['sns-m1-p1'],
+          passedTrapIds: ['sns-m1-t1'],
+          attemptsByItemId: { 'sns-m1-p1': 2 },
+        },
       },
     },
     cloud: {
       schemaVersion: CLOUD_SCHEMA_VERSION,
-      activeCourseId: 'probability',
+      activeCourseId: 'signals-systems',
       activeLessonId: 3,
       completedLessons: [1, 2],
       completedTaskIds: ['l1-t1', 'l2-t1'],
@@ -105,11 +130,17 @@ test('cloudSyncMerge sanitizes and union-merges multi-course activeCourseId and 
           passedTrapIds: ['prob-m1-t2'],
           attemptsByItemId: { 'prob-m1-p1': 1, 'prob-m1-p2': 3 },
         },
+        signals: {
+          activeModuleId: 'sns-m5',
+          completedProblemIds: ['sns-m1-p1', 'sns-m5-p1'],
+          passedTrapIds: ['sns-m5-t1'],
+          attemptsByItemId: { 'sns-m1-p1': 1, 'sns-m5-p1': 4 },
+        },
       },
     },
   });
 
-  assert.equal(merged.activeCourseId, 'probability');
+  assert.equal(merged.activeCourseId, 'signals-systems');
   assert.equal(merged.activeLessonId, 3);
   assert.deepEqual(merged.mathProgress?.probability?.activeModuleId, 'prob-m3');
   assert.deepEqual(
@@ -122,6 +153,17 @@ test('cloudSyncMerge sanitizes and union-merges multi-course activeCourseId and 
   );
   assert.equal(merged.mathProgress?.probability?.attemptsByItemId['prob-m1-p1'], 2);
   assert.equal(merged.mathProgress?.probability?.attemptsByItemId['prob-m1-p2'], 3);
+  assert.equal(merged.mathProgress?.signals?.activeModuleId, 'sns-m5');
+  assert.deepEqual(
+    merged.mathProgress?.signals?.completedProblemIds.sort(),
+    ['sns-m1-p1', 'sns-m5-p1']
+  );
+  assert.deepEqual(
+    merged.mathProgress?.signals?.passedTrapIds.sort(),
+    ['sns-m1-t1', 'sns-m5-t1']
+  );
+  assert.equal(merged.mathProgress?.signals?.attemptsByItemId['sns-m1-p1'], 2);
+  assert.equal(merged.mathProgress?.signals?.attemptsByItemId['sns-m5-p1'], 4);
 
   // Sanitization rejects invalid courseId and invalid moduleId
   const sanitized = sanitizeWorkbenchCloudPayload({
@@ -139,10 +181,18 @@ test('cloudSyncMerge sanitizes and union-merges multi-course activeCourseId and 
         passedTrapIds: [],
         attemptsByItemId: { 'prob-m1-p1': -5 },
       },
+      signals: {
+        activeModuleId: 'prob-m1',
+        completedProblemIds: ['sns-m1-p1'],
+        passedTrapIds: [],
+        attemptsByItemId: { 'sns-m1-p1': -2 },
+      },
     },
   });
 
   assert.equal(sanitized.activeCourseId, undefined);
   assert.equal(sanitized.mathProgress?.probability?.activeModuleId, 'prob-m1');
   assert.equal(sanitized.mathProgress?.probability?.attemptsByItemId['prob-m1-p1'], undefined);
+  assert.equal(sanitized.mathProgress?.signals?.activeModuleId, 'sns-m1');
+  assert.equal(sanitized.mathProgress?.signals?.attemptsByItemId['sns-m1-p1'], undefined);
 });

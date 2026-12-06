@@ -1,12 +1,17 @@
 import { memo, useState } from 'react';
 import { Plus, Save, X } from 'lucide-react';
-import { PROBABILITY_MODULES } from '../../data/courses/probability';
+import {
+  getMathCourseSpec,
+  resolveMathCourseIdForModule,
+  type MathCourseId,
+} from '../../data/courses/mathCourses';
 import { buildCustomMathProblemRecord } from '../../data/unifiedProblemBankDb';
 import type { MathProblem } from '../../types/course';
 import type { CloudCustomProblemRecord } from '../../utils/cloudSyncMerge';
 import { evaluateMathExpression } from '../../utils/math/safeMathEvaluator';
 
 interface CustomMathProblemFormProps {
+  courseId?: MathCourseId;
   defaultModuleId: string;
   isCloudSignedIn: boolean;
   initialProblem?: MathProblem | null;
@@ -15,12 +20,18 @@ interface CustomMathProblemFormProps {
 }
 
 export const CustomMathProblemForm = memo(function CustomMathProblemForm({
+  courseId,
   defaultModuleId,
   isCloudSignedIn,
   initialProblem,
   onSave,
   onCancel,
 }: CustomMathProblemFormProps) {
+  const resolvedCourseId: MathCourseId =
+    courseId ?? resolveMathCourseIdForModule(initialProblem?.moduleId ?? defaultModuleId);
+  const courseSpec = getMathCourseSpec(resolvedCourseId);
+  const isSignals = resolvedCourseId === 'signals-systems';
+  const courseLabel = isSignals ? 'Signals & Systems' : 'Probability';
   const isEditing = Boolean(initialProblem);
   const initialSpec =
     initialProblem?.answerSpec.kind === 'numeric' ? initialProblem.answerSpec : null;
@@ -32,7 +43,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
     initialSpec?.canonicalDisplay ?? (initialSpec ? String(initialSpec.expected) : '')
   );
   const [scale, setScale] = useState<'probability' | 'percent' | 'plain'>(
-    initialSpec?.scale ?? 'probability'
+    initialSpec?.scale ?? (isSignals ? 'plain' : 'probability')
   );
   const [formulaHint, setFormulaHint] = useState(initialProblem?.formulaHint ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +61,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
     try {
       const { problem, cloudRecord } = buildCustomMathProblemRecord(
         {
+          courseId: resolvedCourseId,
           moduleId,
           title,
           prompt,
@@ -76,7 +88,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-xs font-semibold text-[#F5F7FA]">
-            {isEditing ? 'Edit Personal Probability Problem' : 'Add Problem to Probability Bank'}
+            {isEditing ? `Edit Personal ${courseLabel} Problem` : `Add Problem to ${courseLabel} Bank`}
           </h3>
           <p className="text-[11px] text-[#8B92A0]">
             {isCloudSignedIn
@@ -102,7 +114,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
             onChange={(e) => setModuleId(e.target.value)}
             className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs text-[#F3F4F6] focus:outline-none focus:border-emerald-500"
           >
-            {PROBABILITY_MODULES.map((m) => (
+            {courseSpec.modules.map((m) => (
               <option key={m.id} value={m.id}>
                 M{m.number}: {m.shortTitle}
               </option>

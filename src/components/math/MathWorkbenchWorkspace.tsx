@@ -1,11 +1,14 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { BookOpen, Calculator, ChevronUp, Sigma } from 'lucide-react';
+import { getCourseById } from '../../data/courseCatalog';
 import {
-  getProbabilityModuleById,
-  PROBABILITY_COURSE_SPEC,
-} from '../../data/courses/probability';
+  getMathCourseSpec,
+  getMathModuleById,
+  type MathCourseId,
+} from '../../data/courses/mathCourses';
 import {
   extractCustomMathProblem,
+  resolveCustomRecordCourseId,
   type UnifiedProblemRecord,
 } from '../../data/unifiedProblemBankDb';
 import { useProblemBankCloudState } from '../../context/WorkbenchContext';
@@ -19,6 +22,7 @@ import { MathProblemLab, type ActiveMathLabItem } from './MathProblemLab';
 import { MathScratchpadPane } from './MathScratchpadPane';
 
 interface MathWorkbenchWorkspaceProps {
+  courseId?: MathCourseId;
   progress: MathCourseProgress;
   isDesktop: boolean;
   onSelectModule: (moduleId: string) => void;
@@ -28,6 +32,7 @@ interface MathWorkbenchWorkspaceProps {
 }
 
 export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
+  courseId = 'probability',
   progress,
   isDesktop,
   onSelectModule,
@@ -35,19 +40,23 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   onMarkTrapPassed,
   onRecordAttempt,
 }: MathWorkbenchWorkspaceProps) {
+  const courseSpec = useMemo(() => getMathCourseSpec(courseId), [courseId]);
+  const courseCatalogEntry = useMemo(() => getCourseById(courseId), [courseId]);
+  const isSignals = courseId === 'signals-systems';
+
   const activeModule = useMemo(
-    () => getProbabilityModuleById(progress.activeModuleId),
-    [progress.activeModuleId]
+    () => getMathModuleById(courseId, progress.activeModuleId),
+    [courseId, progress.activeModuleId]
   );
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.title = buildWorkbenchDocumentTitle({
-      courseId: 'probability',
+      courseId,
       moduleNumber: activeModule.number,
       moduleTitle: activeModule.shortTitle,
     });
-  }, [activeModule.number, activeModule.shortTitle]);
+  }, [activeModule.number, activeModule.shortTitle, courseId]);
 
   const {
     isCloudSignedIn,
@@ -61,11 +70,12 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const customMathProblems = useMemo(() => {
     const list: MathProblem[] = [];
     for (const rec of customProblems) {
+      if (resolveCustomRecordCourseId(rec) !== courseId) continue;
       const parsed = extractCustomMathProblem(rec);
       if (parsed) list.push(parsed);
     }
     return list;
-  }, [customProblems]);
+  }, [courseId, customProblems]);
 
   const [selectedItemId, setSelectedItemId] = useState<string>(() => {
     const firstUnsolved = activeModule.problems.find(
@@ -110,13 +120,13 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const handleSelectModule = useCallback(
     (moduleId: string) => {
       onSelectModule(moduleId);
-      const nextMod = getProbabilityModuleById(moduleId);
+      const nextMod = getMathModuleById(courseId, moduleId);
       const firstUnsolved = nextMod.problems.find(
         (p) => !progress.completedProblemIds.includes(p.id)
       );
       setSelectedItemId(firstUnsolved?.id ?? nextMod.problems[0]?.id ?? '');
     },
-    [onSelectModule, progress.completedProblemIds]
+    [courseId, onSelectModule, progress.completedProblemIds]
   );
 
   const handleSelectProblem = useCallback(
@@ -153,20 +163,21 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     (itemId: string, passed = false) => {
       onRecordAttempt(itemId);
       const isTrap = activeItem.kind === 'trap' && activeItem.trap.id === itemId;
+      const prefix = isSignals ? 'sns' : 'prob';
       recordCloudAttempt({
-        courseId: 'probability',
+        courseId,
         unitId: activeModule.id,
         problemId: itemId,
         microSkillId: isTrap
-          ? `prob-m${activeModule.number}-trap1`
-          : `prob-m${activeModule.number}-kc1`,
+          ? `${prefix}-m${activeModule.number}-trap1`
+          : `${prefix}-m${activeModule.number}-kc1`,
         modality: isTrap ? 'exam-trap' : 'math-problem',
         lessonId: activeModule.number,
         passed,
         durationMs: 0,
       });
     },
-    [activeItem, activeModule.id, activeModule.number, onRecordAttempt, recordCloudAttempt]
+    [activeItem, activeModule.id, activeModule.number, courseId, isSignals, onRecordAttempt, recordCloudAttempt]
   );
 
   const isBankRecordSolved = useCallback(
@@ -183,12 +194,12 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
       setSelectedItemId(next.kind === 'problem' ? next.problem.id : next.trap.id);
       return;
     }
-    const modIndex = PROBABILITY_COURSE_SPEC.modules.findIndex((m) => m.id === activeModule.id);
-    if (modIndex >= 0 && modIndex < PROBABILITY_COURSE_SPEC.modules.length - 1) {
-      const nextMod = PROBABILITY_COURSE_SPEC.modules[modIndex + 1];
+    const modIndex = courseSpec.modules.findIndex((m) => m.id === activeModule.id);
+    if (modIndex >= 0 && modIndex < courseSpec.modules.length - 1) {
+      const nextMod = courseSpec.modules[modIndex + 1];
       handleSelectModule(nextMod.id);
     }
-  }, [activeModule.id, currentIdx, handleSelectModule, orderedItems]);
+  }, [activeModule.id, courseSpec.modules, currentIdx, handleSelectModule, orderedItems]);
 
   const isSolved =
     activeItem.kind === 'problem'
@@ -197,15 +208,15 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
 
   const hasNextItem =
     currentIdx < orderedItems.length - 1 ||
-    activeModule.number < PROBABILITY_COURSE_SPEC.modules.length;
+    activeModule.number < courseSpec.modules.length;
 
   const totalItems = useMemo(
     () =>
-      PROBABILITY_COURSE_SPEC.modules.reduce(
+      courseSpec.modules.reduce(
         (sum, m) => sum + m.problems.length + m.traps.length,
         0
       ),
-    []
+    [courseSpec.modules]
   );
   const totalDone = progress.completedProblemIds.length + progress.passedTrapIds.length;
 
@@ -228,7 +239,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         onAction: () => handleSelectTrap(activeModule.id, modTrap.id),
       };
     }
-    const nextMod = PROBABILITY_COURSE_SPEC.modules.find(
+    const nextMod = courseSpec.modules.find(
       (m) =>
         m.problems.some((p) => !completedSet.has(p.id)) ||
         m.traps.some((t) => !trapSet.has(t.id))
@@ -241,12 +252,13 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
       };
     }
     return {
-      text: 'All 6 exam modules verified — review formulas and run timed sprints before test day.',
+      text: `All ${courseSpec.modules.length} exam modules verified — review formulas and run timed sprints before test day.`,
       actionLabel: 'Review Module 1',
-      onAction: () => handleSelectModule(PROBABILITY_COURSE_SPEC.modules[0].id),
+      onAction: () => handleSelectModule(courseSpec.modules[0].id),
     };
   }, [
     activeModule,
+    courseSpec.modules,
     handleSelectModule,
     handleSelectProblem,
     handleSelectTrap,
@@ -278,16 +290,20 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       <AppCourseConductor
-        courseTitle={PROBABILITY_COURSE_SPEC.title}
-        courseCode={PROBABILITY_COURSE_SPEC.courseCode}
-        accentColor="#10B981"
-        statusLine={`${totalDone}/${totalItems} verified · Module ${activeModule.number}/6 (${activeModule.weekLabel})`}
+        courseTitle={courseSpec.title}
+        courseCode={courseSpec.courseCode}
+        accentColor={courseCatalogEntry.accentColor}
+        statusLine={`${totalDone}/${totalItems} verified · Module ${activeModule.number}/${courseSpec.modules.length} (${activeModule.weekLabel})`}
         directiveText={nextDirective.text}
         primaryActionLabel={nextDirective.actionLabel}
         onPrimaryAction={nextDirective.onAction}
-        courseContextPrefix={`Probability & Stochastics (${PROBABILITY_COURSE_SPEC.courseCode}), Module ${activeModule.number}: ${activeModule.title}`}
+        courseContextPrefix={`${courseSpec.title} (${courseSpec.courseCode}), Module ${activeModule.number}: ${activeModule.title}`}
         quickPrompts={guideQuickPrompts}
-        chatPlaceholder={`Ask your Guide about Module ${activeModule.number} (${activeModule.weekLabel}), Bayes' theorem, integrals, or exam traps...`}
+        chatPlaceholder={
+          isSignals
+            ? `Ask your Guide about Module ${activeModule.number} (${activeModule.weekLabel}), poles/ROC, convolution, Fourier, or exam traps...`
+            : `Ask your Guide about Module ${activeModule.number} (${activeModule.weekLabel}), Bayes' theorem, integrals, or exam traps...`
+        }
       />
 
       {/* Mobile Pane Switcher */}
@@ -327,7 +343,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         {(isDesktop || mobileView === 'course') && (
           <div className="h-full min-h-0 min-w-0 border-r border-white/[0.07] overflow-hidden">
             <MathCoursePane
-              course={PROBABILITY_COURSE_SPEC}
+              course={courseSpec}
               activeModule={activeModule}
               activeItem={activeItem}
               progress={progress}
@@ -335,7 +351,8 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                 <div className="space-y-4">
                   {isAddCustomOpen && (
                     <CustomMathProblemForm
-                      key={editingCustomProblem?.id ?? 'new-math-problem'}
+                      key={editingCustomProblem?.id ?? `new-${courseId}-problem`}
+                      courseId={courseId}
                       defaultModuleId={activeModule.id}
                       isCloudSignedIn={isCloudSignedIn}
                       initialProblem={editingCustomProblem}
@@ -352,10 +369,10 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                     />
                   )}
                   <CourseProblemBankPanel
-                    courseId="probability"
-                    courseTitle="Probability"
+                    courseId={courseId}
+                    courseTitle={courseCatalogEntry.shortTitle}
                     customProblems={customProblems}
-                    recentAttempts={recentAttempts.filter((a) => a.courseId === 'probability')}
+                    recentAttempts={recentAttempts.filter((a) => a.courseId === courseId)}
                     isSolved={isBankRecordSolved}
                     onSelectRecord={handleSelectBankRecord}
                     onEditCustom={(record) => {
@@ -414,7 +431,9 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                   />
                   <span className="font-medium text-[#D1D5DB]">Math Scratchpad</span>
                   <span className="hidden lg:inline font-mono text-[11px] text-[#70788A] truncate">
-                    comb, perm, exp, ln, phi, poisson, binom
+                    {isSignals
+                      ? 'sin, cos, cosh, sinc, log2, atan, exp, pi'
+                      : 'comb, perm, exp, ln, phi, poisson, binom'}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-[11.5px] font-medium shrink-0">

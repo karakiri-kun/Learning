@@ -20,6 +20,7 @@ export interface StudyBlockVerificationContext {
   staleTaskIds?: readonly string[];
   gateSnapshot?: CurriculumGateSnapshot | null;
   probabilityProgress?: MathCourseProgress | null;
+  signalsProgress?: MathCourseProgress | null;
   nowMs?: number;
 }
 
@@ -34,7 +35,11 @@ export function isStudyBlockVerifiedByProgress(
   >,
   ctx: StudyBlockVerificationContext
 ): boolean {
-  const nonRustVerified = isNonRustStudyBlockVerified(block, ctx.probabilityProgress);
+  const nonRustVerified = isNonRustStudyBlockVerified(
+    block,
+    ctx.probabilityProgress,
+    ctx.signalsProgress
+  );
   if (nonRustVerified !== null) {
     return nonRustVerified;
   }
@@ -93,7 +98,11 @@ export function buildLiveStudyBlockSubtitle(
   block: ScheduledStudyBlock,
   ctx: StudyBlockVerificationContext
 ): string {
-  const nonRustSubtitle = buildNonRustLiveBlockSubtitle(block, ctx.probabilityProgress);
+  const nonRustSubtitle = buildNonRustLiveBlockSubtitle(
+    block,
+    ctx.probabilityProgress,
+    ctx.signalsProgress
+  );
   if (nonRustSubtitle !== null) {
     return nonRustSubtitle;
   }
@@ -196,7 +205,7 @@ export function reconcileBlocksWithCurriculumProgress(
 
     const verified = isStudyBlockVerifiedByProgress(blk, ctx);
     const liveSubtitle =
-      ctx.gateSnapshot || courseKey === 'probability'
+      ctx.gateSnapshot || courseKey === 'probability' || courseKey === 'signals-systems'
         ? buildLiveStudyBlockSubtitle(blk, ctx)
         : blk.subtitle;
 

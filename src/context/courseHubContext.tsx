@@ -1,6 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { COURSE_CATALOG } from '../data/courseCatalog';
-import { DEFAULT_PROBABILITY_PROGRESS, useCourseHub } from '../hooks/useCourseHub';
+import {
+  DEFAULT_PROBABILITY_PROGRESS,
+  DEFAULT_SIGNALS_PROGRESS,
+  useCourseHub,
+} from '../hooks/useCourseHub';
 
 export type CourseHubState = ReturnType<typeof useCourseHub> & {
   isPlannerDrawerOpen: boolean;
@@ -20,6 +24,11 @@ const FALLBACK_COURSE_HUB_STATE: CourseHubState = {
   markProbabilityProblemPassed: noop,
   markProbabilityTrapPassed: noop,
   recordProbabilityAttempt: noop,
+  signalsProgress: DEFAULT_SIGNALS_PROGRESS,
+  selectSignalsModule: noop,
+  markSignalsProblemPassed: noop,
+  markSignalsTrapPassed: noop,
+  recordSignalsAttempt: noop,
   applyMergedCloudCourseState: noop,
   resetMathProgress: noop,
   isPlannerDrawerOpen: false,

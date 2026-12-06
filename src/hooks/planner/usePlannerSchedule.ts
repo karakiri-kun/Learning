@@ -28,6 +28,7 @@ import type { PushNotificationParams } from './usePlannerNotifications';
 interface UsePlannerScheduleParams {
   activeCourseId: CourseId;
   probabilityProgress?: MathCourseProgress | null;
+  signalsProgress?: MathCourseProgress | null;
   completedLessons: number[];
   completedTaskIds: string[];
   staleTaskIds: string[];
@@ -42,6 +43,7 @@ interface UsePlannerScheduleParams {
 export function usePlannerSchedule({
   activeCourseId,
   probabilityProgress = null,
+  signalsProgress = null,
   completedLessons,
   completedTaskIds,
   staleTaskIds,
@@ -64,6 +66,7 @@ export function usePlannerSchedule({
         completedTaskIds,
         staleTaskIds,
         probabilityProgress,
+        signalsProgress,
       });
 
       const { blocks, effectiveDailyMinutes } = generateAdaptiveStudyPlan({
@@ -78,12 +81,10 @@ export function usePlannerSchedule({
         courseId: activeCourseId,
         customUnits: courseUnits,
         probabilityProgress,
+        signalsProgress,
       });
 
-      const resolvedConfig: StudyPlanConfig = {
-        ...nextConfig,
-        dailyMinutes: effectiveDailyMinutes,
-      };
+      const resolvedConfig: StudyPlanConfig = { ...nextConfig, dailyMinutes: effectiveDailyMinutes };
       const courseBlocks = blocks.filter((b) => normalizeBlockCourseId(b) === activeCourseId);
       const pendingCount = courseBlocks.filter((b) => b.status !== 'completed').length;
       const lastDate = courseBlocks[courseBlocks.length - 1]?.date ?? today;
@@ -106,17 +107,13 @@ export function usePlannerSchedule({
         blocks,
         timer:
           prev.timer.phase === 'idle'
-            ? {
-                ...prev.timer,
-                plannedSeconds: resolvedConfig.focusBlockMinutes * 60,
-                remainingSeconds: resolvedConfig.focusBlockMinutes * 60,
-              }
+            ? { ...prev.timer, plannedSeconds: resolvedConfig.focusBlockMinutes * 60, remainingSeconds: resolvedConfig.focusBlockMinutes * 60 }
             : prev.timer,
         notifications: [notification, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
       }));
       deliverChannels(notification, stateRef.current.notificationPrefs);
     },
-    [activeCourseId, completedLessons, completedTaskIds, staleTaskIds, masteryStats, probabilityProgress, stateRef, setState, deliverChannels]
+    [activeCourseId, completedLessons, completedTaskIds, staleTaskIds, masteryStats, probabilityProgress, signalsProgress, stateRef, setState, deliverChannels]
   );
 
   const applyMaxVelocityAutopilot = useCallback(() => {
@@ -125,10 +122,7 @@ export function usePlannerSchedule({
     const maxPrefs = buildMaxVelocityNotificationPrefs();
     setState((prev) => ({
       ...prev,
-      notificationPrefs: {
-        ...maxPrefs,
-        browserNotifications: prev.notificationPrefs.browserNotifications,
-      },
+      notificationPrefs: { ...maxPrefs, browserNotifications: prev.notificationPrefs.browserNotifications },
     }));
     createOrUpdatePlan(maxConfig);
   }, [createOrUpdatePlan, setState]);
@@ -136,19 +130,14 @@ export function usePlannerSchedule({
   const rebalanceOverdue = useCallback(() => {
     const nowMs = Date.now();
     const today = toLocalDateKey(new Date(nowMs));
-    const result = rebalanceOverdueBlocks({
-      blocks: stateRef.current.blocks,
-      config: stateRef.current.config,
-      todayKey: today,
-    });
+    const result = rebalanceOverdueBlocks({ blocks: stateRef.current.blocks, config: stateRef.current.config, todayKey: today });
     if (result.movedCount === 0) return 0;
 
     const notification = createPlannerNotification({
       category: 'schedule',
       severity: 'info',
       title: `Rebalanced ${result.movedCount} overdue ${result.movedCount === 1 ? 'block' : 'blocks'}`,
-      message:
-        'Missed blocks have been packed into your upcoming study days without dropping mastery coverage.',
+      message: 'Missed blocks have been packed into your upcoming study days without dropping mastery coverage.',
       nowMs,
     });
 
@@ -175,6 +164,7 @@ export function usePlannerSchedule({
           staleTaskIds,
           gateSnapshot,
           probabilityProgress,
+          signalsProgress,
         });
         if (!verified) {
           pushNotification({
@@ -196,16 +186,11 @@ export function usePlannerSchedule({
             ? b
             : b.status === 'completed'
               ? { ...b, status: 'scheduled' as const, completedAt: undefined }
-              : {
-                  ...b,
-                  status: 'completed' as const,
-                  completedAt: nowMs,
-                  actualMinutes: b.actualMinutes ?? b.durationMinutes,
-                }
+              : { ...b, status: 'completed' as const, completedAt: nowMs, actualMinutes: b.actualMinutes ?? b.durationMinutes }
         ),
       }));
     },
-    [completedLessons, completedTaskIds, gateSnapshot, probabilityProgress, pushNotification, setState, staleTaskIds, stateRef]
+    [completedLessons, completedTaskIds, gateSnapshot, probabilityProgress, signalsProgress, pushNotification, setState, staleTaskIds, stateRef]
   );
 
   const exportScheduleFile = useCallback(

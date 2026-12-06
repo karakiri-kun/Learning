@@ -24,8 +24,10 @@ export interface UseWorkbenchCoordinatorActionsParams {
   activeCourseId: CourseId;
   activeCourseLabMode: CourseLabMode;
   probabilityProgress: MathCourseProgress;
+  signalsProgress?: MathCourseProgress;
   selectCourse: (courseId: CourseId) => void;
   selectProbabilityModule: (moduleId: string) => void;
+  selectSignalsModule?: (moduleId: string) => void;
   openPlannerDrawer: () => void;
   closePlannerDrawer: () => void;
   progress: ReturnType<typeof useWorkbenchProgress>;
@@ -41,8 +43,10 @@ export function useWorkbenchCoordinatorActions({
   activeCourseId,
   activeCourseLabMode,
   probabilityProgress,
+  signalsProgress,
   selectCourse,
   selectProbabilityModule,
+  selectSignalsModule,
   openPlannerDrawer,
   closePlannerDrawer,
   progress,
@@ -108,7 +112,15 @@ export function useWorkbenchCoordinatorActions({
         return;
       }
 
-      if (targetCourseId === 'linear-algebra' || targetCourseId === 'signals-systems') {
+      if (targetCourseId === 'signals-systems') {
+        if (block.moduleId) {
+          selectSignalsModule?.(block.moduleId);
+        }
+        planner.startFocusBlock(block);
+        return;
+      }
+
+      if (targetCourseId === 'linear-algebra') {
         planner.startFocusBlock(block);
         return;
       }
@@ -169,6 +181,7 @@ export function useWorkbenchCoordinatorActions({
       progress.gateSnapshot.unlockedLessonIds,
       selectCourse,
       selectProbabilityModule,
+      selectSignalsModule,
       staleTaskIds,
     ]
   );
@@ -180,6 +193,7 @@ export function useWorkbenchCoordinatorActions({
         activeLessonId: activeLesson.id,
         activeLessonLabel: activeLesson.shortLabel,
         probabilityProgress,
+        signalsProgress,
       });
       closePlannerDrawer();
       planner.startFocusBlock({
@@ -196,6 +210,7 @@ export function useWorkbenchCoordinatorActions({
       closePlannerDrawer,
       planner,
       probabilityProgress,
+      signalsProgress,
     ]
   );
 

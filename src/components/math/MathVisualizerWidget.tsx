@@ -7,6 +7,16 @@ import {
   RandomVectorMmseVisualizer,
 } from './MathAdvancedVisualizers';
 import { MarkovPowersVisualizer } from './MathMarkovVisualizer';
+import {
+  AdcSamplingVisualizer,
+  PoleZeroModesVisualizer,
+  SignalOpsVisualizer,
+} from './SignalsCoreVisualizers';
+import {
+  DftFftVisualizer,
+  FourierFilterVisualizer,
+  LaplaceConvVisualizer,
+} from './SignalsTransformVisualizers';
 
 interface MathVisualizerWidgetProps {
   kind: MathVisualizerKind;
@@ -418,5 +428,17 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
       return <LlnCltBoundsVisualizer />;
     case 'markov-powers':
       return <MarkovPowersVisualizer />;
+    case 'sns-signal-ops':
+      return <SignalOpsVisualizer />;
+    case 'sns-pole-zero':
+      return <PoleZeroModesVisualizer />;
+    case 'sns-adc-sampling':
+      return <AdcSamplingVisualizer />;
+    case 'sns-laplace-conv':
+      return <LaplaceConvVisualizer />;
+    case 'sns-fourier-filter':
+      return <FourierFilterVisualizer />;
+    case 'sns-dft-fft':
+      return <DftFftVisualizer />;
   }
 });

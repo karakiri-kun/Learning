@@ -72,17 +72,11 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     title: 'Signals & Systems',
     shortTitle: 'Signals & Systems',
     courseCode: 'EE-SNS',
-    labMode: 'coming-soon',
-    status: 'ready-for-materials',
+    labMode: 'math',
+    status: 'active',
     accentColor: '#F59E0B',
-    tagline: 'LTI systems, convolution, Fourier series/transforms, Laplace & Z-transform analysis.',
-    sourceReference: 'Awaiting your lecture slides / syllabus',
-    plannedTopics: [
-      'Signal Transformations, System Properties & LTI Impulse Response',
-      'Continuous & Discrete Convolution Integrals / Sums',
-      'Fourier Series, Continuous/Discrete-Time Fourier Transform & Frequency Response',
-      'Laplace Transform, Region of Convergence, Poles/Zeros & Sampling Theorem',
-    ],
+    tagline: 'LTI systems, operator algebra, poles, Z/Laplace transforms, ADC sampling, convolution, Fourier & DFT/FFT.',
+    sourceReference: 'Haykin & Van Veen · MIT 6.003 · Lectures 01–11',
   },
 ];
 
@@ -94,7 +88,7 @@ export const VALID_COURSE_IDS: ReadonlySet<string> = new Set(COURSE_CATALOG.map(
 
 export const IEEE_STANDALONE_LESSON_IDS: readonly number[] = [11, 12, 13, 14];
 
-export interface ProbabilityPlannerModuleMeta {
+export interface MathPlannerModuleMeta {
   id: string;
   number: number;
   weekLabel: string;
@@ -104,7 +98,9 @@ export interface ProbabilityPlannerModuleMeta {
   trapIds: readonly string[];
 }
 
-export const PROBABILITY_PLANNER_MODULES: readonly ProbabilityPlannerModuleMeta[] = [
+export type ProbabilityPlannerModuleMeta = MathPlannerModuleMeta;
+
+export const PROBABILITY_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
   {
     id: 'prob-m1',
     number: 1,
@@ -205,6 +201,121 @@ export const PROBABILITY_TOTAL_ITEMS = PROBABILITY_PLANNER_MODULES.reduce(
   (sum, m) => sum + m.problemIds.length + m.trapIds.length,
   0
 );
+
+export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
+  {
+    id: 'sns-m1',
+    number: 1,
+    weekLabel: 'Lecture 01',
+    shortTitle: 'Signals & Operations',
+    title: 'Classification & Operations on Signals',
+    problemIds: ['sns-m1-p1', 'sns-m1-p2', 'sns-m1-p3'],
+    trapIds: ['sns-m1-t1', 'sns-m1-t2'],
+  },
+  {
+    id: 'sns-m2',
+    number: 2,
+    weekLabel: 'Lecture 02',
+    shortTitle: 'System Properties',
+    title: 'Classification of Systems & Signal Symmetry HW',
+    problemIds: ['sns-m2-p1', 'sns-m2-p2', 'sns-m2-p3'],
+    trapIds: ['sns-m2-t1', 'sns-m2-t2'],
+  },
+  {
+    id: 'sns-m3',
+    number: 3,
+    weekLabel: 'Lecture 03',
+    shortTitle: 'DT Operator Algebra',
+    title: 'Discrete-Time Systems & Operator Algebra',
+    problemIds: ['sns-m3-p1', 'sns-m3-p2', 'sns-m3-p3'],
+    trapIds: ['sns-m3-t1', 'sns-m3-t2'],
+  },
+  {
+    id: 'sns-m4',
+    number: 4,
+    weekLabel: 'Lecture 04',
+    shortTitle: 'Poles & Modes',
+    title: 'Feedback, Poles & Fundamental Modes',
+    problemIds: ['sns-m4-p1', 'sns-m4-p2', 'sns-m4-p3'],
+    trapIds: ['sns-m4-t1', 'sns-m4-t2'],
+  },
+  {
+    id: 'sns-m5',
+    number: 5,
+    weekLabel: 'Lecture 05',
+    shortTitle: 'Z-Transform & ROC',
+    title: 'Z-Transform & Region of Convergence (ROC)',
+    problemIds: ['sns-m5-p1', 'sns-m5-p2', 'sns-m5-p3'],
+    trapIds: ['sns-m5-t1', 'sns-m5-t2'],
+  },
+  {
+    id: 'sns-m6',
+    number: 6,
+    weekLabel: 'Lecture 06',
+    shortTitle: 'ADC, Nyquist & PCM',
+    title: 'Analog-to-Digital Converter (ADC), Sampling & PCM',
+    problemIds: ['sns-m6-p1', 'sns-m6-p2', 'sns-m6-p3'],
+    trapIds: ['sns-m6-t1', 'sns-m6-t2'],
+  },
+  {
+    id: 'sns-m7',
+    number: 7,
+    weekLabel: 'Lecture 07',
+    shortTitle: 'Laplace Transform',
+    title: 'Laplace Transform, s-Plane ROC & ODEs',
+    problemIds: ['sns-m7-p1', 'sns-m7-p2', 'sns-m7-p3'],
+    trapIds: ['sns-m7-t1', 'sns-m7-t2'],
+  },
+  {
+    id: 'sns-m8',
+    number: 8,
+    weekLabel: 'Lecture 08',
+    shortTitle: 'DT & CT Convolution',
+    title: 'Discrete-Time & Continuous-Time Convolution',
+    problemIds: ['sns-m8-p1', 'sns-m8-p2', 'sns-m8-p3'],
+    trapIds: ['sns-m8-t1', 'sns-m8-t2'],
+  },
+  {
+    id: 'sns-m9',
+    number: 9,
+    weekLabel: 'Lecture 09',
+    shortTitle: 'Fourier Series & Filters',
+    title: 'Fourier Series, Gibbs Phenomenon & RC Filtering',
+    problemIds: ['sns-m9-p1', 'sns-m9-p2', 'sns-m9-p3'],
+    trapIds: ['sns-m9-t1', 'sns-m9-t2'],
+  },
+  {
+    id: 'sns-m10',
+    number: 10,
+    weekLabel: 'Lecture 10',
+    shortTitle: 'Fourier Transform',
+    title: 'Continuous-Time Fourier Transform (CTFT)',
+    problemIds: ['sns-m10-p1', 'sns-m10-p2', 'sns-m10-p3'],
+    trapIds: ['sns-m10-t1', 'sns-m10-t2'],
+  },
+  {
+    id: 'sns-m11',
+    number: 11,
+    weekLabel: 'Lecture 11',
+    shortTitle: 'DTFT, DFT & FFT',
+    title: 'DTFT, Discrete Fourier Transform (DFT) & FFT',
+    problemIds: ['sns-m11-p1', 'sns-m11-p2', 'sns-m11-p3'],
+    trapIds: ['sns-m11-t1', 'sns-m11-t2'],
+  },
+];
+
+export const SIGNALS_MODULE_IDS: readonly string[] = SIGNALS_PLANNER_MODULES.map((m) => m.id);
+
+export const SIGNALS_TOTAL_ITEMS = SIGNALS_PLANNER_MODULES.reduce(
+  (sum, m) => sum + m.problemIds.length + m.trapIds.length,
+  0
+);
+
+export function getMathPlannerModules(
+  courseId: 'probability' | 'signals-systems'
+): readonly MathPlannerModuleMeta[] {
+  return courseId === 'signals-systems' ? SIGNALS_PLANNER_MODULES : PROBABILITY_PLANNER_MODULES;
+}
 
 export function isValidCourseId(value: unknown): value is CourseId {
   return typeof value === 'string' && VALID_COURSE_IDS.has(value);

@@ -2,6 +2,7 @@ import {
   getCourseById,
   isValidCourseId,
   PROBABILITY_MODULE_IDS,
+  SIGNALS_MODULE_IDS,
 } from '../data/courseCatalog.ts';
 import type { CourseId } from '../types/course.ts';
 
@@ -16,6 +17,13 @@ export interface WorkbenchUrlRoute {
 
 const VALID_CODE_TABS = new Set<string>(['lesson', 'courses', 'mastery', 'quirk']);
 const VALID_PROB_MODULES = new Set<string>(PROBABILITY_MODULE_IDS);
+const VALID_SIGNALS_MODULES = new Set<string>(SIGNALS_MODULE_IDS);
+
+function isValidMathModuleForCourse(courseId: CourseId, moduleId: string): boolean {
+  if (courseId === 'signals-systems') return VALID_SIGNALS_MODULES.has(moduleId);
+  if (courseId === 'probability') return VALID_PROB_MODULES.has(moduleId);
+  return false;
+}
 
 /**
  * Parses a workbench pathname + query string into structured route fields.
@@ -39,7 +47,7 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
         route.lessonId = parsedLesson;
       }
     } else if (segments[2] === 'module' && segments[3]) {
-      if (VALID_PROB_MODULES.has(segments[3])) {
+      if (isValidMathModuleForCourse(route.courseId, segments[3])) {
         route.moduleId = segments[3];
       }
     }
@@ -71,7 +79,7 @@ export function buildWorkbenchUrl(params: {
   let pathname = `/course/${courseId}`;
   if (course.labMode === 'rustc' && typeof lessonId === 'number' && Number.isInteger(lessonId)) {
     pathname += `/lesson/${lessonId}`;
-  } else if (course.labMode === 'math' && moduleId && VALID_PROB_MODULES.has(moduleId)) {
+  } else if (course.labMode === 'math' && moduleId && isValidMathModuleForCourse(courseId, moduleId)) {
     pathname += `/module/${moduleId}`;
   }
 

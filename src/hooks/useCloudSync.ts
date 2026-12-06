@@ -46,6 +46,7 @@ export interface UseCloudSyncParams {
   campFrontier: CampFrontierProgress;
   plannerState: PlannerState;
   probabilityProgress: MathCourseProgress;
+  signalsProgress?: MathCourseProgress;
   aiPredictQuestions: PredictQuestion[];
   onApplyMergedCloudState: (merged: {
     activeCourseId?: CourseId;
@@ -56,7 +57,7 @@ export interface UseCloudSyncParams {
     masteryStats: MasteryStats;
     campFrontier?: CampFrontierProgress;
     plannerState?: Partial<PlannerState>;
-    mathProgress?: { probability?: MathCourseProgress };
+    mathProgress?: { probability?: MathCourseProgress; signals?: MathCourseProgress };
     mergedAiPredictQuestions: PredictQuestion[];
     restoredCodeDrafts?: CloudCodeDraftRecord[];
   }) => void;
@@ -73,6 +74,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
     campFrontier,
     plannerState,
     probabilityProgress,
+    signalsProgress,
     aiPredictQuestions,
     onApplyMergedCloudState,
   } = params;
@@ -123,7 +125,10 @@ export function useCloudSync(params: UseCloudSyncParams) {
         masteryStats: cur.masteryStats,
         campFrontier: cur.campFrontier,
         plannerState: cur.plannerState.isConfigured ? cur.plannerState : undefined,
-        mathProgress: { probability: cur.probabilityProgress },
+        mathProgress: {
+          probability: cur.probabilityProgress,
+          ...(cur.signalsProgress ? { signals: cur.signalsProgress } : {}),
+        },
       };
 
       const merged = cloudState
@@ -275,7 +280,10 @@ export function useCloudSync(params: UseCloudSyncParams) {
       masteryStats,
       campFrontier,
       plannerState: plannerState.isConfigured ? plannerState : undefined,
-      mathProgress: { probability: probabilityProgress },
+      mathProgress: {
+        probability: probabilityProgress,
+        ...(signalsProgress ? { signals: signalsProgress } : {}),
+      },
     };
     const nextHash = JSON.stringify(payload);
     if (nextHash === lastSavedHashRef.current) return;
@@ -289,6 +297,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
             completedTaskIds,
             masteryStats,
             probabilityProgress,
+            signalsProgress,
           });
           await Promise.all(
             courseDocs.map((docRec) => mod.saveCourseProgressToCloud(user.uid, docRec))
@@ -314,6 +323,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
     campFrontier,
     plannerState,
     probabilityProgress,
+    signalsProgress,
   ]);
 
   // Persist newly verified AI Predict questions into Firestore `customProblems`

@@ -2,7 +2,9 @@ import type { CourseId, MathProblem } from '../types/course.ts';
 import type { PredictQuestion } from '../types/workbench.ts';
 import type { CloudCustomProblemRecord } from '../utils/cloudSyncMerge.ts';
 import { IEEE_STANDALONE_LESSON_IDS } from './courseCatalog.ts';
+import { getMathCourseSpec } from './courses/mathCourses.ts';
 import { PROBABILITY_MODULES } from './courses/probability/index.ts';
+import { SIGNALS_MODULES } from './courses/signals/index.ts';
 import {
   buildCustomCodeDrillRecord,
   buildCustomMathProblemRecord,
@@ -24,7 +26,7 @@ export {
 };
 export type { CustomCodeDrillDraftInput, CustomCodeDrillPayload, CustomMathProblemDraftInput };
 
-export type ActiveBankCourseId = 'rust' | 'ieee754' | 'probability';
+export type ActiveBankCourseId = 'rust' | 'ieee754' | 'probability' | 'signals-systems';
 
 export type UnifiedProblemModality =
   | 'guided-task'
@@ -134,20 +136,27 @@ function buildIeeeBankRecords(): readonly UnifiedProblemRecord[] {
   );
 }
 
-function buildProbabilityBankRecords(): readonly UnifiedProblemRecord[] {
+function buildMathCourseBankRecords(
+  courseId: 'probability' | 'signals-systems',
+  modules: typeof PROBABILITY_MODULES
+): readonly UnifiedProblemRecord[] {
+  const isSignals = courseId === 'signals-systems';
+  const idPrefix = isSignals ? 'sns' : 'prob';
+  const probCodePrefix = isSignals ? 'SS' : 'PM';
+  const trapCodePrefix = isSignals ? 'ST' : 'PT';
   const records: UnifiedProblemRecord[] = [];
-  for (const mod of PROBABILITY_MODULES) {
+  for (const mod of modules) {
     mod.problems.forEach((problem, idx) => {
       const ordinal = idx + 1;
       records.push({
         id: problem.id,
-        courseId: 'probability',
+        courseId,
         unitId: mod.id,
         unitNumber: mod.number,
         unitLabel: `M${mod.number}`,
         moduleId: mod.id,
-        microSkillId: `prob-m${mod.number}-kc${ordinal}`,
-        microSkillCode: `PM ${mod.number}.${ordinal}`,
+        microSkillId: `${idPrefix}-m${mod.number}-kc${ordinal}`,
+        microSkillCode: `${probCodePrefix} ${mod.number}.${ordinal}`,
         modality: 'math-problem',
         subMode: problem.category,
         difficulty:
@@ -166,13 +175,13 @@ function buildProbabilityBankRecords(): readonly UnifiedProblemRecord[] {
       const ordinal = idx + 1;
       records.push({
         id: trap.id,
-        courseId: 'probability',
+        courseId,
         unitId: mod.id,
         unitNumber: mod.number,
         unitLabel: `M${mod.number}`,
         moduleId: mod.id,
-        microSkillId: `prob-m${mod.number}-trap${ordinal}`,
-        microSkillCode: `PT ${mod.number}.${ordinal}`,
+        microSkillId: `${idPrefix}-m${mod.number}-trap${ordinal}`,
+        microSkillCode: `${trapCodePrefix} ${mod.number}.${ordinal}`,
         modality: 'exam-trap',
         subMode: 'conceptual-trap',
         difficulty: 'edge-case',
@@ -190,7 +199,8 @@ export const CURATED_BANK_BY_COURSE: Readonly<
 > = {
   rust: buildRustBankRecords(),
   ieee754: buildIeeeBankRecords(),
-  probability: buildProbabilityBankRecords(),
+  probability: buildMathCourseBankRecords('probability', PROBABILITY_MODULES),
+  'signals-systems': buildMathCourseBankRecords('signals-systems', SIGNALS_MODULES),
 };
 
 /** Pre-built O(1) lookup index by (courseId -> problemId -> UnifiedProblemRecord). */
@@ -200,36 +210,47 @@ export const CURATED_BANK_INDEX_BY_COURSE: Readonly<
   rust: new Map(CURATED_BANK_BY_COURSE.rust.map((r) => [r.id, r])),
   ieee754: new Map(CURATED_BANK_BY_COURSE.ieee754.map((r) => [r.id, r])),
   probability: new Map(CURATED_BANK_BY_COURSE.probability.map((r) => [r.id, r])),
+  'signals-systems': new Map(CURATED_BANK_BY_COURSE['signals-systems'].map((r) => [r.id, r])),
 };
 
 export function isActiveBankCourseId(
   courseId: CourseId | string | undefined
 ): courseId is ActiveBankCourseId {
-  return courseId === 'rust' || courseId === 'ieee754' || courseId === 'probability';
+  return (
+    courseId === 'rust' ||
+    courseId === 'ieee754' ||
+    courseId === 'probability' ||
+    courseId === 'signals-systems'
+  );
 }
 
 export function resolveCustomRecordCourseId(rec: CloudCustomProblemRecord): ActiveBankCourseId {
   if (isActiveBankCourseId(rec.courseId)) return rec.courseId;
+  if (rec.unitId?.startsWith('sns-') || rec.problemId.startsWith('sns-')) {
+    return 'signals-systems';
+  }
   if (rec.modality === 'math-problem' || rec.modality === 'exam-trap') return 'probability';
   return IEEE_LESSON_SET.has(rec.lessonId) ? 'ieee754' : 'rust';
 }
 
 function toUnifiedCustomRecord(rec: CloudCustomProblemRecord): UnifiedProblemRecord {
   const courseId = resolveCustomRecordCourseId(rec);
-  if (courseId === 'probability') {
+  if (courseId === 'probability' || courseId === 'signals-systems') {
+    const courseModules = getMathCourseSpec(courseId).modules;
     const mod =
-      PROBABILITY_MODULES.find((m) => m.id === rec.unitId) ??
-      PROBABILITY_MODULES[Math.min(PROBABILITY_MODULES.length - 1, Math.max(0, rec.lessonId - 1))] ??
-      PROBABILITY_MODULES[0];
+      courseModules.find((m) => m.id === rec.unitId) ??
+      courseModules[Math.min(courseModules.length - 1, Math.max(0, rec.lessonId - 1))] ??
+      courseModules[0];
+    const codePrefix = courseId === 'signals-systems' ? 'SS' : 'PM';
     return {
       id: rec.problemId,
-      courseId: 'probability',
+      courseId,
       unitId: mod.id,
       unitNumber: mod.number,
       unitLabel: `M${mod.number}`,
       moduleId: mod.id,
       microSkillId: rec.microSkillId,
-      microSkillCode: `PM ${mod.number}.C`,
+      microSkillCode: `${codePrefix} ${mod.number}.C`,
       modality: rec.modality === 'exam-trap' ? 'exam-trap' : 'math-problem',
       subMode: 'custom-bank',
       difficulty: rec.difficulty,
@@ -319,7 +340,12 @@ export function getUnifiedBankRecordById(
 export function getUnifiedBankSummaryByCourse(
   customRecords: readonly CloudCustomProblemRecord[] = []
 ): Record<ActiveBankCourseId, CourseProblemBankSummary> {
-  const courses: readonly ActiveBankCourseId[] = ['rust', 'ieee754', 'probability'];
+  const courses: readonly ActiveBankCourseId[] = [
+    'rust',
+    'ieee754',
+    'probability',
+    'signals-systems',
+  ];
   const summary = {} as Record<ActiveBankCourseId, CourseProblemBankSummary>;
 
   for (const courseId of courses) {

@@ -24,6 +24,7 @@ export type { GoogleCalendarSyncMeta };
 export interface UseStudyPlannerParams {
   activeCourseId?: CourseId;
   probabilityProgress?: MathCourseProgress | null;
+  signalsProgress?: MathCourseProgress | null;
   completedLessons: number[];
   completedTaskIds: string[];
   staleTaskIds: string[];
@@ -34,6 +35,7 @@ export interface UseStudyPlannerParams {
 export function useStudyPlanner({
   activeCourseId = 'rust',
   probabilityProgress = null,
+  signalsProgress = null,
   completedLessons,
   completedTaskIds,
   staleTaskIds,
@@ -48,18 +50,12 @@ export function useStudyPlanner({
     savePlannerState(state);
   }, [state]);
 
-  const notifications = usePlannerNotifications({
-    notifications: state.notifications,
-    stateRef,
-    setState,
-  });
-  const strictLockIn = useStrictLockIn({
-    stateRef,
-    pushNotification: notifications.pushNotification,
-  });
+  const notifications = usePlannerNotifications({ notifications: state.notifications, stateRef, setState });
+  const strictLockIn = useStrictLockIn({ stateRef, pushNotification: notifications.pushNotification });
   const schedule = usePlannerSchedule({
     activeCourseId,
     probabilityProgress,
+    signalsProgress,
     completedLessons,
     completedTaskIds,
     staleTaskIds,
@@ -78,10 +74,7 @@ export function useStudyPlanner({
     deliverChannels: notifications.deliverChannels,
     onClearLockIn: strictLockIn.dismissLockInViolation,
   });
-  const googleCalendar = useGoogleCalendarSync({
-    stateRef,
-    pushNotification: notifications.pushNotification,
-  });
+  const googleCalendar = useGoogleCalendarSync({ stateRef, pushNotification: notifications.pushNotification });
 
   const todayKey = toLocalDateKey(new Date());
   const reconciledBlocksResult = useMemo(
@@ -93,8 +86,9 @@ export function useStudyPlanner({
         staleTaskIds,
         gateSnapshot,
         probabilityProgress,
+        signalsProgress,
       }),
-    [state.blocks, completedLessons, completedTaskIds, staleTaskIds, gateSnapshot, probabilityProgress]
+    [state.blocks, completedLessons, completedTaskIds, staleTaskIds, gateSnapshot, probabilityProgress, signalsProgress]
   );
 
   useEffect(() => {
@@ -102,14 +96,8 @@ export function useStudyPlanner({
     setState((prev) => ({ ...prev, updatedAt: Date.now(), blocks: reconciledBlocksResult.blocks }));
   }, [reconciledBlocksResult]);
 
-  const normalizedBlocks = useMemo(
-    () => markOverdueBlocks(reconciledBlocksResult.blocks, todayKey),
-    [reconciledBlocksResult.blocks, todayKey]
-  );
-  const metrics = useMemo(
-    () => computePlannerMetrics({ blocks: normalizedBlocks, sessionLogs: state.sessionLogs, todayKey }),
-    [normalizedBlocks, state.sessionLogs, todayKey]
-  );
+  const normalizedBlocks = useMemo(() => markOverdueBlocks(reconciledBlocksResult.blocks, todayKey), [reconciledBlocksResult.blocks, todayKey]);
+  const metrics = useMemo(() => computePlannerMetrics({ blocks: normalizedBlocks, sessionLogs: state.sessionLogs, todayKey }), [normalizedBlocks, state.sessionLogs, todayKey]);
 
   const resetPlanner = useCallback(() => {
     setState(buildDefaultPlannerState());

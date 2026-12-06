@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
-import { PROBABILITY_PLANNER_MODULES } from '../../data/courseCatalog.ts';
+import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
+import { PROBABILITY_PLANNER_MODULES, SIGNALS_PLANNER_MODULES } from '../../data/courseCatalog.ts';
 import { DEFAULT_MASTERY_STATS } from '../masteryEngine.ts';
 import { buildDefaultStudyPlanConfig } from './plannerDateAndDefaults.ts';
 import { generateAdaptiveStudyPlan } from './plannerScheduleGenerator.ts';
@@ -11,22 +12,26 @@ import {
   buildCourseStudyUnits,
   getCourseBlocks,
   getCoursePlannerSummary,
+  isSelfCheckableStudyBlock,
 } from './coursePlannerAdapter.ts';
 
-test('PROBABILITY_PLANNER_MODULES stays 100% synced with PROBABILITY_MODULES curriculum', () => {
+test('PROBABILITY_PLANNER_MODULES and SIGNALS_PLANNER_MODULES stay 100% synced with curricula', () => {
   assert.equal(PROBABILITY_PLANNER_MODULES.length, PROBABILITY_MODULES.length);
   PROBABILITY_PLANNER_MODULES.forEach((meta, idx) => {
     const full = PROBABILITY_MODULES[idx];
     assert.equal(meta.id, full.id);
     assert.equal(meta.number, full.number);
-    assert.deepEqual(
-      [...meta.problemIds],
-      full.problems.map((p) => p.id)
-    );
-    assert.deepEqual(
-      [...meta.trapIds],
-      full.traps.map((t) => t.id)
-    );
+    assert.deepEqual([...meta.problemIds], full.problems.map((p) => p.id));
+    assert.deepEqual([...meta.trapIds], full.traps.map((t) => t.id));
+  });
+
+  assert.equal(SIGNALS_PLANNER_MODULES.length, SIGNALS_MODULES.length);
+  SIGNALS_PLANNER_MODULES.forEach((meta, idx) => {
+    const full = SIGNALS_MODULES[idx];
+    assert.equal(meta.id, full.id);
+    assert.equal(meta.number, full.number);
+    assert.deepEqual([...meta.problemIds], full.problems.map((p) => p.id));
+    assert.deepEqual([...meta.trapIds], full.traps.map((t) => t.id));
   });
 });
 
@@ -90,6 +95,76 @@ test('Probability course generates 10-module exam units and verifies monotonical
   assert.equal(m1Problems?.status, 'completed');
   assert.match(m1Problems?.subtitle ?? '', /All 3\/3 problems verified/i);
   assert.equal(m1Traps?.status, 'scheduled');
+});
+
+test('Signals & Systems generates 11-module units and auto-verifies via signalsProgress', () => {
+  const units = buildCourseStudyUnits({
+    courseId: 'signals-systems',
+    focusBlockMinutes: 30,
+    rustLessons: DEFAULT_LESSONS,
+    completedLessons: [],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    signalsProgress: {
+      activeModuleId: 'sns-m1',
+      completedProblemIds: [],
+      passedTrapIds: [],
+      attemptsByItemId: {},
+    },
+  });
+
+  assert.equal(units.length, 22);
+  assert.ok(units.every((u) => u.courseId === 'signals-systems' && Boolean(u.moduleId)));
+
+  const config = buildDefaultStudyPlanConfig();
+  const plan = generateAdaptiveStudyPlan({
+    config,
+    lessons: DEFAULT_LESSONS,
+    completedLessons: [],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    todayKey: '2026-12-05',
+    courseId: 'signals-systems',
+    customUnits: units,
+  });
+
+  assert.equal(plan.blocks.length, 22);
+  assert.equal(isSelfCheckableStudyBlock(plan.blocks[0]), false);
+
+  const reconciled = reconcileBlocksWithCurriculumProgress(plan.blocks, {
+    lessons: DEFAULT_LESSONS,
+    completedLessons: [],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    signalsProgress: {
+      activeModuleId: 'sns-m1',
+      completedProblemIds: ['sns-m1-p1', 'sns-m1-p2', 'sns-m1-p3'],
+      passedTrapIds: [],
+      attemptsByItemId: {},
+    },
+  });
+
+  assert.equal(reconciled.changed, true);
+  const m1Problems = reconciled.blocks.find(
+    (b) => b.moduleId === 'sns-m1' && b.kind === 'lesson-tasks'
+  );
+  assert.equal(m1Problems?.status, 'completed');
+  assert.match(m1Problems?.subtitle ?? '', /All 3\/3 problems verified/i);
+
+  const summary = getCoursePlannerSummary({
+    courseId: 'signals-systems',
+    activeLessonId: 1,
+    activeLessonLabel: 'Bindings',
+    signalsProgress: {
+      activeModuleId: 'sns-m6',
+      completedProblemIds: [],
+      passedTrapIds: [],
+      attemptsByItemId: {},
+    },
+  });
+  assert.match(summary.activeUnitLabel, /Module 6 \(Lecture 06\)/);
+  assert.match(summary.scheduleSummaryLine, /EE-SNS/);
 });
 
 test('Generating a Probability schedule preserves existing Rust blocks harmoniously', () => {

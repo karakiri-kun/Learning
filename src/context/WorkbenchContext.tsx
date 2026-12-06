@@ -34,6 +34,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     selectCourse,
     probabilityProgress,
     selectProbabilityModule,
+    signalsProgress,
+    selectSignalsModule,
     applyMergedCloudCourseState,
     openPlannerDrawer,
     closePlannerDrawer,
@@ -71,6 +73,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const planner = useStudyPlanner({
     activeCourseId,
     probabilityProgress,
+    signalsProgress,
     completedLessons,
     completedTaskIds,
     staleTaskIds,
@@ -83,14 +86,22 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       merged: Parameters<typeof progress.applyMergedCloudState>[0] & {
         activeCourseId?: typeof activeCourseId;
         plannerState?: Partial<typeof planner.state>;
-        mathProgress?: { probability?: typeof probabilityProgress };
+        mathProgress?: {
+          probability?: typeof probabilityProgress;
+          signals?: typeof signalsProgress;
+        };
       }
     ) => {
       progress.applyMergedCloudState(merged);
-      if (merged.mathProgress?.probability || merged.activeCourseId) {
+      if (
+        merged.mathProgress?.probability ||
+        merged.mathProgress?.signals ||
+        merged.activeCourseId
+      ) {
         applyMergedCloudCourseState({
           activeCourseId: merged.activeCourseId,
           probabilityProgress: merged.mathProgress?.probability,
+          signalsProgress: merged.mathProgress?.signals,
         });
       }
       if (merged.plannerState && merged.plannerState.isConfigured) {
@@ -125,6 +136,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     campFrontier: progress.campFrontier,
     plannerState: planner.state,
     probabilityProgress,
+    signalsProgress,
     aiPredictQuestions: progress.aiPredictQuestions,
     onApplyMergedCloudState: handleApplyMergedCloudState,
   });
@@ -309,8 +321,10 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     activeCourseId,
     activeCourseLabMode: activeCourse.labMode,
     probabilityProgress,
+    signalsProgress,
     selectCourse,
     selectProbabilityModule,
+    selectSignalsModule,
     openPlannerDrawer,
     closePlannerDrawer,
     progress,

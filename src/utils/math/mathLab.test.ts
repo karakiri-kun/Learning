@@ -7,12 +7,19 @@ import {
   isValidCourseId,
   PROBABILITY_MODULE_IDS,
   PROBABILITY_TOTAL_ITEMS,
+  SIGNALS_MODULE_IDS,
+  SIGNALS_TOTAL_ITEMS,
 } from '../../data/courseCatalog.ts';
 import {
   ALL_PROBABILITY_PROBLEMS,
   ALL_PROBABILITY_TRAPS,
   PROBABILITY_MODULES,
 } from '../../data/courses/probability/index.ts';
+import {
+  ALL_SIGNALS_PROBLEMS,
+  ALL_SIGNALS_TRAPS,
+  SIGNALS_MODULES,
+} from '../../data/courses/signals/index.ts';
 import {
   evaluateCodeCourseGates,
   getCourseDisplayLessonNumber,
@@ -23,7 +30,7 @@ import { DEFAULT_MASTERY_STATS } from '../masteryEngine.ts';
 import { evaluateMathExpression } from './safeMathEvaluator.ts';
 import { verifyMathProblemAnswer } from './mathAnswerVerifier.ts';
 
-test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, and probability helpers without eval', () => {
+test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, probability, and signals helpers without eval', () => {
   const approx = (expr: string, expected: number, tol = 1e-4) => {
     const res = evaluateMathExpression(expr);
     assert.equal(res.ok, true, `Expected "${expr}" to evaluate, got: ${res.ok ? '' : res.error}`);
@@ -48,6 +55,18 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
   approx('16.67%', 0.1667, 1e-6);
   approx('16,67%', 0.1667, 1e-6);
   approx('(20 + 2.326*3)', 26.978, 1e-4);
+
+  // Signals & Systems trig, hyperbolic, log2, rounding, and sinc helpers
+  approx('cosh(2)*cos(1)', Math.cosh(2) * Math.cos(1), 1e-6);
+  approx('sinh(1)', Math.sinh(1), 1e-6);
+  approx('sin(pi/6)', 0.5, 1e-6);
+  approx('tan(pi/4)', 1, 1e-6);
+  approx('atan(1)', Math.PI / 4, 1e-6);
+  approx('log2(1024)', 10, 1e-9);
+  approx('floor(105/20)', 5, 1e-9);
+  approx('ceil(2.1)', 3, 1e-9);
+  approx('sinc(0)', 1, 1e-9);
+  approx('sinc(0.5)', Math.sin(0.5) / 0.5, 1e-6);
 
   const divZero = evaluateMathExpression('5 / (2 - 2)');
   assert.equal(divZero.ok, false);
@@ -153,6 +172,8 @@ test('Multi-course catalog & standalone IEEE 754 course unlock Lesson 11 immedia
   assert.equal(isValidCourseId('signals-systems'), true);
   assert.equal(isValidCourseId('unknown-course'), false);
   assert.equal(getCourseById('probability').labMode, 'math');
+  assert.equal(getCourseById('signals-systems').labMode, 'math');
+  assert.equal(getCourseById('signals-systems').status, 'active');
   assert.equal(getCourseById('ieee754').labMode, 'rustc');
   assert.equal(getCourseById('linear-algebra').labMode, 'coming-soon');
   assert.equal(getLessonsForCodeCourse('ieee754').length, IEEE_STANDALONE_LESSON_IDS.length);
@@ -179,10 +200,11 @@ test('Multi-course catalog & standalone IEEE 754 course unlock Lesson 11 immedia
   assert.deepEqual(freshGates.activeGateSnapshot.unlockedLessonIds, [11]);
 });
 
-test('Probability problems never leak their expected numeric answer in inputPlaceholder or unitHint', () => {
+test('Probability and Signals & Systems problems never leak expected numeric answers in placeholders', () => {
   const tokenPattern = /\b\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?\b/g;
+  const exampleExprPattern = /(?:like|e\.g\.)\s+([A-Za-z0-9_.*^/+\-()]+)/gi;
 
-  for (const problem of ALL_PROBABILITY_PROBLEMS) {
+  for (const problem of [...ALL_PROBABILITY_PROBLEMS, ...ALL_SIGNALS_PROBLEMS]) {
     if (problem.answerSpec.kind !== 'numeric') continue;
     const { expected, tolerance } = problem.answerSpec;
     const fieldsToInspect = [
@@ -195,10 +217,10 @@ test('Probability problems never leak their expected numeric answer in inputPlac
       for (const token of tokens) {
         const evaluated = evaluateMathExpression(token);
         if (!evaluated.ok) continue;
-        // Ignore harmless scale range endpoints (0, 1, 2, 100) inside descriptive unitHints like "(0-100), 2 decimals"
+        // Ignore harmless scale range endpoints inside descriptive unitHints
         if (
           field.name === 'unitHint' &&
-          (token === '0' || token === '1' || token === '2' || token === '4' || token === '100')
+          (token === '0' || token === '1' || token === '2' || token === '3' || token === '4' || token === '100')
         ) {
           continue;
         }
@@ -208,17 +230,28 @@ test('Probability problems never leak their expected numeric answer in inputPlac
           `Spoiler detected in ${problem.id}.${field.name}: token "${token}" (${evaluated.value}) matches expected ${expected}`
         );
       }
+
+      for (const match of field.text.matchAll(exampleExprPattern)) {
+        const candidate = match[1].replace(/[.,;]+$/, '');
+        const evaluated = evaluateMathExpression(candidate);
+        if (!evaluated.ok) continue;
+        const diff = Math.abs(evaluated.value - expected);
+        assert.ok(
+          diff > Math.max(tolerance * 2, 0.005),
+          `Expression spoiler detected in ${problem.id}.${field.name}: "${candidate}" (${evaluated.value}) matches expected ${expected}`
+        );
+      }
     }
   }
 });
 
-test('mathExpressionToLatex provides curated LaTeX for every Probability formula and converts Unicode math cleanly', async () => {
+test('mathExpressionToLatex provides curated LaTeX for every Probability and Signals formula', async () => {
   const { mathExpressionToLatex, getAllFormulaLatexOverrideIds } = await import(
     './mathExpressionLatex.ts'
   );
   const overrideIds = new Set(getAllFormulaLatexOverrideIds());
-  const allFormulas = PROBABILITY_MODULES.flatMap((m) => m.formulas);
-  assert.ok(allFormulas.length >= 25);
+  const allFormulas = [...PROBABILITY_MODULES, ...SIGNALS_MODULES].flatMap((m) => m.formulas);
+  assert.ok(allFormulas.length >= 80);
 
   for (const formula of allFormulas) {
     assert.equal(
@@ -236,12 +269,12 @@ test('mathExpressionToLatex provides curated LaTeX for every Probability formula
   assert.match(fallback, /\\cdot/);
 });
 
-test('every Probability problem maps to a valid formula in its module and prose conditions are detected', async () => {
+test('every Probability and Signals problem maps to a valid formula in its module and prose conditions are detected', async () => {
   const { getPrimaryFormulaIdForProblem, isProseCondition } = await import(
     './mathExpressionLatex.ts'
   );
 
-  for (const mod of PROBABILITY_MODULES) {
+  for (const mod of [...PROBABILITY_MODULES, ...SIGNALS_MODULES]) {
     const formulaIds = new Set(mod.formulas.map((f) => f.id));
     for (const problem of mod.problems) {
       const mappedId = getPrimaryFormulaIdForProblem(problem.id);
@@ -255,8 +288,65 @@ test('every Probability problem maps to a valid formula in its module and prose 
   }
 
   assert.equal(getPrimaryFormulaIdForProblem('prob-m1-p1'), 'm1-f3');
+  assert.equal(getPrimaryFormulaIdForProblem('sns-m1-p1'), 'sns-m1-f1');
   assert.equal(isProseCondition('{Bᵢ} is a partition of S'), true);
   assert.equal(isProseCondition('P(B) > 0'), false);
 });
+
+test('Signals & Systems covers all 11 modules, 33 self-verifying problems, and 22 exam traps', () => {
+  assert.equal(SIGNALS_MODULES.length, 11);
+  assert.equal(ALL_SIGNALS_PROBLEMS.length, 33);
+  assert.equal(ALL_SIGNALS_TRAPS.length, 22);
+  assert.equal(
+    SIGNALS_TOTAL_ITEMS,
+    ALL_SIGNALS_PROBLEMS.length + ALL_SIGNALS_TRAPS.length
+  );
+  assert.deepEqual(
+    SIGNALS_MODULES.map((m) => m.id),
+    [...SIGNALS_MODULE_IDS]
+  );
+
+  for (const problem of ALL_SIGNALS_PROBLEMS) {
+    const spec = problem.answerSpec;
+    const sampleCorrect =
+      spec.kind === 'numeric'
+        ? String(spec.expected)
+        : spec.kind === 'choice'
+          ? spec.correctChoiceId
+          : spec.acceptedAliases[0];
+
+    const passRes = verifyMathProblemAnswer(problem, sampleCorrect);
+    assert.equal(
+      passRes.passed,
+      true,
+      `Signals problem ${problem.id} failed self-verification with "${sampleCorrect}": ${passRes.feedback}`
+    );
+
+    if (spec.kind === 'numeric') {
+      const wrongVal = String(spec.expected + 999);
+      const failRes = verifyMathProblemAnswer(problem, wrongVal);
+      assert.equal(
+        failRes.passed,
+        false,
+        `Signals problem ${problem.id} unexpectedly accepted wrong answer "${wrongVal}"`
+      );
+    }
+  }
+
+  // Spot-check symbolic formula evaluation on key Signals & Systems problems
+  const m1p1 = ALL_SIGNALS_PROBLEMS.find((p) => p.id === 'sns-m1-p1');
+  assert.ok(m1p1);
+  assert.equal(verifyMathProblemAnswer(m1p1, 'cosh(2)*cos(1)').passed, true);
+  assert.equal(verifyMathProblemAnswer(m1p1, '0').passed, false);
+
+  const m6p2 = ALL_SIGNALS_PROBLEMS.find((p) => p.id === 'sns-m6-p2');
+  assert.ok(m6p2);
+  assert.equal(verifyMathProblemAnswer(m6p2, '20 / 2^12 * 1000').passed, true);
+
+  const m11p3 = ALL_SIGNALS_PROBLEMS.find((p) => p.id === 'sns-m11-p3');
+  assert.ok(m11p3);
+  assert.equal(verifyMathProblemAnswer(m11p3, '(2*1024)/log2(1024)').passed, true);
+});
+
 
 

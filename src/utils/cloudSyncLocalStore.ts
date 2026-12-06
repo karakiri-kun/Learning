@@ -101,21 +101,23 @@ export function writeStoredRecentAttempts(attempts: readonly CloudProblemAttempt
 }
 
 /**
- * Builds normalized per-course Firestore progress documents for Rust, IEEE 754, and Probability.
+ * Builds normalized per-course Firestore progress documents for Rust, IEEE 754, Probability, and Signals & Systems.
  */
 export function buildPerCourseProgressDocs(params: {
   activeLessonId: number;
   completedTaskIds: readonly string[];
   masteryStats: MasteryStats;
   probabilityProgress: MathCourseProgress;
+  signalsProgress?: MathCourseProgress;
 }): CloudCourseProgressRecord[] {
-  const { activeLessonId, completedTaskIds, masteryStats, probabilityProgress } = params;
+  const { activeLessonId, completedTaskIds, masteryStats, probabilityProgress, signalsProgress } =
+    params;
   const ieeeTaskIds = completedTaskIds.filter((id) => /^l1[1-4]-/.test(id));
   const rustTaskIds = completedTaskIds.filter((id) => !/^l1[1-4]-/.test(id));
   const solvedDrills = masteryStats.solvedDrillIds ?? [];
   const passedQuestions = masteryStats.passedQuestionIds ?? [];
 
-  return [
+  const docs: CloudCourseProgressRecord[] = [
     {
       courseId: 'rust',
       schemaVersion: CLOUD_SCHEMA_VERSION,
@@ -142,4 +144,17 @@ export function buildPerCourseProgressDocs(params: {
       attemptsByItemId: probabilityProgress.attemptsByItemId,
     },
   ];
+
+  if (signalsProgress) {
+    docs.push({
+      courseId: 'signals-systems',
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      activeUnitId: signalsProgress.activeModuleId || 'sns-m1',
+      completedItemIds: [...new Set(signalsProgress.completedProblemIds)].slice(0, 250),
+      passedSecondaryIds: [...new Set(signalsProgress.passedTrapIds)].slice(0, 250),
+      attemptsByItemId: signalsProgress.attemptsByItemId,
+    });
+  }
+
+  return docs;
 }

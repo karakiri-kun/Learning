@@ -1,10 +1,15 @@
-import { PROBABILITY_MODULES } from './courses/probability/index.ts';
+import {
+  getMathCourseSpec,
+  resolveMathCourseIdForModule,
+  type MathCourseId,
+} from './courses/mathCourses.ts';
 import type { MathProblem } from '../types/course.ts';
 import type { PredictQuestion } from '../types/workbench.ts';
 import type { CloudCustomProblemRecord } from '../utils/cloudSyncMerge.ts';
 import type { ProblemBankDifficulty } from './problemBankDb.ts';
 
 export interface CustomMathProblemDraftInput {
+  courseId?: MathCourseId;
   moduleId: string;
   title: string;
   prompt: string;
@@ -110,15 +115,19 @@ export function extractCustomPredictQuestion(
 }
 
 /**
- * Creates or updates a validated custom Probability problem + Firestore-ready record.
+ * Creates or updates a validated custom math problem (Probability or Signals & Systems)
+ * plus its Firestore-ready CloudCustomProblemRecord.
  */
 export function buildCustomMathProblemRecord(
   input: CustomMathProblemDraftInput,
   nowMs = Date.now(),
   existingProblemId?: string
 ): { problem: MathProblem; cloudRecord: CloudCustomProblemRecord } {
-  const mod =
-    PROBABILITY_MODULES.find((m) => m.id === input.moduleId) ?? PROBABILITY_MODULES[0];
+  const courseId: MathCourseId =
+    input.courseId ?? resolveMathCourseIdForModule(input.moduleId);
+  const courseModules = getMathCourseSpec(courseId).modules;
+  const mod = courseModules.find((m) => m.id === input.moduleId) ?? courseModules[0];
+  const prefix = courseId === 'signals-systems' ? 'sns' : 'prob';
   const title = input.title.trim().slice(0, 140);
   const prompt = input.prompt.trim().slice(0, 1200);
   if (title.length < 3) {
@@ -131,7 +140,7 @@ export function buildCustomMathProblemRecord(
     throw new Error('Expected numeric answer must be a finite number.');
   }
 
-  const scale = input.scale ?? 'probability';
+  const scale = input.scale ?? (courseId === 'signals-systems' ? 'plain' : 'probability');
   const defaultTol = scale === 'percent' ? 0.1 : scale === 'probability' ? 0.005 : 0.01;
   const tolerance =
     typeof input.tolerance === 'number' && Number.isFinite(input.tolerance) && input.tolerance >= 0
@@ -143,7 +152,7 @@ export function buildCustomMathProblemRecord(
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 28);
-  const id = existingProblemId || `prob-custom-m${mod.number}-${slug || 'item'}-${nowMs.toString(36)}`;
+  const id = existingProblemId || `${prefix}-custom-m${mod.number}-${slug || 'item'}-${nowMs.toString(36)}`;
   const canonicalDisplay =
     input.canonicalDisplay?.trim() ||
     (scale === 'percent' ? `${input.expectedValue}%` : String(input.expectedValue));
@@ -181,11 +190,11 @@ export function buildCustomMathProblemRecord(
 
   const cloudRecord: CloudCustomProblemRecord = {
     problemId: id,
-    courseId: 'probability',
+    courseId,
     unitId: mod.id,
     modality: 'math-problem',
     lessonId: mod.number,
-    microSkillId: `prob-m${mod.number}-kc1`,
+    microSkillId: `${prefix}-m${mod.number}-kc1`,
     title,
     difficulty: input.difficulty ?? 'edge-case',
     payload: problem as unknown as Record<string, unknown>,
