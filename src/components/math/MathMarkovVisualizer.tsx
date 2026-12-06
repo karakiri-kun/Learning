@@ -121,7 +121,7 @@ export function MarkovPowersVisualizer() {
         <div className="overflow-x-auto rounded border border-[#262A34] bg-[#111214]">
           <table className="w-full text-left text-[11px] font-mono tabular-nums">
             <thead>
-              <tr className="border-b border-[#242832] text-[#8B92A0]">
+              <tr className="border-b border-[#242832] text-[var(--text-muted)]">
                 <th className="px-2 py-1.5">
                   P<sup>{stepN}</sup>
                 </th>

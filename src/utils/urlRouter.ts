@@ -46,15 +46,28 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
       if (Number.isInteger(parsedLesson) && parsedLesson >= 1 && parsedLesson <= 64) {
         route.lessonId = parsedLesson;
       }
+      if (segments[4] && VALID_CODE_TABS.has(segments[4])) {
+        route.tab = segments[4] as RoutableCodeTab;
+      }
     } else if (segments[2] === 'module' && segments[3]) {
       if (isValidMathModuleForCourse(route.courseId, segments[3])) {
         route.moduleId = segments[3];
       }
+    } else if (segments[2] && VALID_CODE_TABS.has(segments[2])) {
+      route.tab = segments[2] as RoutableCodeTab;
     }
   }
 
   if (search) {
     const params = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
+    const rawCourse = params.get('course');
+    if (!route.courseId && rawCourse && isValidCourseId(rawCourse)) {
+      route.courseId = rawCourse;
+    }
+    const rawModule = params.get('module');
+    if (!route.moduleId && route.courseId && rawModule && isValidMathModuleForCourse(route.courseId, rawModule)) {
+      route.moduleId = rawModule;
+    }
     const rawTab = params.get('tab');
     if (rawTab && VALID_CODE_TABS.has(rawTab)) {
       route.tab = rawTab as RoutableCodeTab;

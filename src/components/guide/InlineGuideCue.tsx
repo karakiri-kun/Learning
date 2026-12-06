@@ -30,7 +30,7 @@ function getCueIcon(tone: GuideTone) {
     case 'mastery':
       return <BookOpenCheck className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />;
     default:
-      return <Compass className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />;
+      return <Compass className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" />;
   }
 }
 
@@ -72,12 +72,12 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
       data-testid={isEditor ? 'inline-guide-editor' : 'inline-guide-output'}
       className={
         isEditor
-          ? 'px-3.5 py-2.5 bg-[#1A1D26] border-b border-[#E05A2B]/45 flex flex-wrap items-center justify-between gap-2.5 shrink-0 animate-pop'
-          : 'rounded-md bg-[#1B1E27] border border-[#E05A2B]/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 animate-pop'
+          ? 'px-3.5 py-2.5 bg-[#1A1D26] border-b border-[var(--course-accent)]/45 flex flex-wrap items-center justify-between gap-2.5 shrink-0 animate-pop'
+          : 'rounded-md bg-[#1B1E27] border border-[var(--course-accent)]/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 animate-pop'
       }
     >
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
-        <span className="relative mt-0.5 flex items-center justify-center w-6 h-6 rounded-full bg-[#2A201D] border border-[#E05A2B]/50 shrink-0">
+        <span className="relative mt-0.5 flex items-center justify-center w-6 h-6 rounded-full bg-[#2A201D] border border-[var(--course-accent)]/50 shrink-0">
           {getCueIcon(directive.tone)}
           <span
             aria-hidden="true"
@@ -91,11 +91,11 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
             <span aria-hidden="true" className="text-[#4B5263]">
               ·
             </span>
-            <span className="font-mono text-[#F38C63]">{directive.stageLabel}</span>
+            <span className="font-mono text-[var(--course-accent)]">{directive.stageLabel}</span>
             <span aria-hidden="true" className="hidden sm:inline text-[#4B5263]">
               ·
             </span>
-            <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10.5px] text-[#8E96A6]">
+            <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#8E96A6]">
               {directive.journey.map((st, idx) => (
                 <span key={st.id} className="inline-flex items-center gap-0.5">
                   {idx > 0 && <span className="text-[#4B5263] mr-0.5">→</span>}
@@ -108,7 +108,7 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
                         ? 'text-emerald-400'
                         : st.status === 'active'
                           ? 'text-[#E5E7EB] font-semibold'
-                          : 'text-[#6E7685]'
+                          : 'text-[var(--text-muted)]'
                     }
                   >
                     {st.label} {st.detail}
@@ -133,7 +133,7 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
             type="button"
             disabled={isRunningRust}
             onClick={() => executeAction(primaryForSurface)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:opacity-60 rounded-[4px] whitespace-nowrap transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-60 rounded-[4px] whitespace-nowrap transition-colors"
           >
             {isRunAction ? (
               <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
@@ -151,7 +151,7 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
             title="Ask your Guide a question about this step"
             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#232733] hover:bg-[#2C3140] border border-[#323847] rounded-[4px] whitespace-nowrap transition-colors"
           >
-            <MessageSquare className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
+            <MessageSquare className="w-3 h-3 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
             <span>Ask Guide</span>
           </button>
         )}

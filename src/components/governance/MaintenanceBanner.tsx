@@ -64,7 +64,7 @@ export const MaintenanceBanner = memo(function MaintenanceBanner({
           <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <p className="truncate font-medium">{messageText}</p>
           {isLocalPreview && (
-            <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/30 border border-white/15 shrink-0">
+            <span className="text-[11px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/30 border border-white/15 shrink-0">
               Local preview
             </span>
           )}

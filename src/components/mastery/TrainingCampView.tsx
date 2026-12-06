@@ -132,15 +132,15 @@ export function TrainingCampView(props: TrainingCampViewProps = {}) {
       <div className="rounded-lg border border-orange-500/35 bg-zinc-900/90 p-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-orange-300 border border-orange-500/30">
+            <span className="inline-flex items-center gap-1 rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase text-orange-300 border border-orange-500/30">
               <Flame className="h-3 w-3 text-orange-400" />
               Round {currentRound.roundNumber}/{currentRound.totalRounds}
             </span>
-            <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-200 border border-zinc-700">
+            <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-200 border border-zinc-700">
               {roundMeta.shortLabel}
             </span>
             <span
-              className="rounded bg-zinc-950 px-1.5 py-0.5 font-mono text-[10px] text-orange-300 border border-zinc-800"
+              className="rounded bg-zinc-950 px-1.5 py-0.5 font-mono text-[11px] text-orange-300 border border-zinc-800"
               data-testid="camp-live-depth"
             >
               Depth {session.currentDepth}
@@ -149,7 +149,7 @@ export function TrainingCampView(props: TrainingCampViewProps = {}) {
 
           <div className="flex items-center gap-2">
             {session.streak > 0 && (
-              <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-semibold text-emerald-400">
+              <span className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-emerald-400">
                 <Zap className="h-3 w-3" />
                 {session.streak} clean
               </span>

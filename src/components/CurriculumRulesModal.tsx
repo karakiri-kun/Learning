@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { DEFAULT_CURRICULUM_RULES } from '../data/curriculum';
+import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { validateCurriculumImport } from '../utils/specGuard';
 import {
   validateProgressBackup,
@@ -68,14 +69,7 @@ export function CurriculumRulesModal({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmResetProgress, setConfirmResetProgress] = useState(false);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
-  const onCloseRef = useRef(onClose);
-
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
+  const dialogRef = useModalFocusTrap<HTMLDivElement>(isOpen, onClose);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -89,71 +83,6 @@ export function CurriculumRulesModal({
     setCopied(false);
     setConfirmResetProgress(false);
   }, [isOpen, rules]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    previousFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
-    const rafId = window.requestAnimationFrame(() => {
-      closeBtnRef.current?.focus();
-    });
-
-    const getFocusableElements = (): HTMLElement[] => {
-      const container = dialogRef.current;
-      if (!container) return [];
-      const candidates = container.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      );
-      return Array.from(candidates).filter((el) => {
-        const style = window.getComputedStyle(el);
-        return style.display !== 'none' && style.visibility !== 'hidden';
-      });
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onCloseRef.current();
-        return;
-      }
-
-      if (event.key === 'Tab') {
-        const focusables = getFocusableElements();
-        if (focusables.length === 0) {
-          event.preventDefault();
-          return;
-        }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement as HTMLElement | null;
-
-        if (!active || !dialogRef.current?.contains(active)) {
-          event.preventDefault();
-          (event.shiftKey ? last : first).focus();
-          return;
-        }
-
-        if (event.shiftKey && active === first) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && active === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('keydown', handleKeyDown);
-      const prev = previousFocusRef.current;
-      if (prev && prev.isConnected) {
-        prev.focus();
-      }
-    };
-  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -361,11 +290,10 @@ export function CurriculumRulesModal({
           </div>
 
           <button
-            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close Edit Curriculum Rules modal"
-            className="p-1.5 text-[#9CA3AF] hover:text-white hover:bg-[#242832] rounded transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            className="min-h-9 min-w-9 inline-flex items-center justify-center p-1.5 text-[#98A1B3] hover:text-white hover:bg-[#242832] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -468,7 +396,7 @@ export function CurriculumRulesModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] transition-colors"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] transition-colors"
             >
               Done
             </button>
@@ -484,7 +412,7 @@ export function CurriculumRulesModal({
               <button
                 type="button"
                 onClick={handleSave}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] transition-colors"
+                className="px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] transition-colors"
               >
                 Save Rules
               </button>

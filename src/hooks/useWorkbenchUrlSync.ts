@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
 import {
   getCourseById,
-  PROBABILITY_MODULE_IDS,
   SIGNALS_MODULE_IDS,
 } from '../data/courseCatalog';
+import { getMathModuleById } from '../data/courses/mathCourses';
 import { getCourseDisplayLessonNumber } from './progress/courseLessonScope';
 import {
   buildWorkbenchDocumentTitle,
@@ -22,6 +22,7 @@ interface UseWorkbenchUrlSyncParams {
   activeProbabilityModuleId: string;
   activeSignalsModuleId?: string;
   unlockedLessonIds: readonly number[];
+  hasPendingUpgrade?: boolean;
   onSelectCourse: (courseId: CourseId) => void;
   onSelectLesson: (lessonId: number) => void;
   onSelectProbabilityModule: (moduleId: string) => void;
@@ -34,7 +35,7 @@ interface UseWorkbenchUrlSyncParams {
  * - Hydrates deep-linked `/course/:courseId/...` URLs on mount
  * - Pushes clean URLs on course / lesson / module / tab changes
  * - Handles browser Back & Forward via `popstate`
- * - Updates `document.title` to reflect active course & unit
+ * - Updates `document.title` in a single pass to reflect active course & unit
  */
 export function useWorkbenchUrlSync({
   activeCourseId,
@@ -44,6 +45,7 @@ export function useWorkbenchUrlSync({
   activeProbabilityModuleId,
   activeSignalsModuleId = SIGNALS_MODULE_IDS[0] ?? 'sns-m1',
   unlockedLessonIds,
+  hasPendingUpgrade = false,
   onSelectCourse,
   onSelectLesson,
   onSelectProbabilityModule,
@@ -54,6 +56,7 @@ export function useWorkbenchUrlSync({
   const isApplyingPopstateRef = useRef(false);
   const callbacksRef = useRef({
     unlockedLessonIds,
+    hasPendingUpgrade,
     onSelectCourse,
     onSelectLesson,
     onSelectProbabilityModule,
@@ -62,6 +65,7 @@ export function useWorkbenchUrlSync({
   });
   callbacksRef.current = {
     unlockedLessonIds,
+    hasPendingUpgrade,
     onSelectCourse,
     onSelectLesson,
     onSelectProbabilityModule,
@@ -78,9 +82,7 @@ export function useWorkbenchUrlSync({
       if (!parsed.courseId && !parsed.tab && !parsed.lessonId && !parsed.moduleId) {
         return;
       }
-      if (isPopstate) {
-        isApplyingPopstateRef.current = true;
-      }
+      isApplyingPopstateRef.current = true;
       const cb = callbacksRef.current;
       if (parsed.courseId) {
         cb.onSelectCourse(parsed.courseId);
@@ -95,20 +97,20 @@ export function useWorkbenchUrlSync({
       if (parsed.lessonId && cb.unlockedLessonIds.includes(parsed.lessonId)) {
         cb.onSelectLesson(parsed.lessonId);
       }
-      if (parsed.tab) {
+      if (parsed.tab && (isPopstate || !cb.hasPendingUpgrade)) {
         cb.onPaneTabChange(parsed.tab);
-      } else if (isPopstate) {
+      } else if (isPopstate || cb.hasPendingUpgrade) {
         cb.onPaneTabChange('lesson');
       }
-      if (isPopstate) {
-        window.setTimeout(() => {
-          isApplyingPopstateRef.current = false;
-        }, 0);
-      }
+      window.setTimeout(() => {
+        isApplyingPopstateRef.current = false;
+      }, 0);
     };
 
-    applyRouteFromLocation(false);
-    hasHydratedUrlRef.current = true;
+    if (!hasHydratedUrlRef.current) {
+      hasHydratedUrlRef.current = true;
+      applyRouteFromLocation(false);
+    }
 
     const handlePopstate = () => applyRouteFromLocation(true);
     window.addEventListener('popstate', handlePopstate);
@@ -134,21 +136,31 @@ export function useWorkbenchUrlSync({
       syncBrowserUrl(nextUrl, isRootPath ? 'replace' : 'push');
     }
 
+    // Do not clobber an active focus timer countdown ([MM:SS Focus] ...) in document.title
+    if (/^\[\d{2}:\d{2}/.test(document.title)) {
+      return;
+    }
+
     const course = getCourseById(activeCourseId);
-    if (course.labMode === 'rustc') {
+    if (
+      activeCourseId === 'rust' &&
+      activeLessonId === 1 &&
+      (leftPaneTab === 'lesson' || leftPaneTab === 'plan')
+    ) {
+      document.title = 'Rust Beginner Workbench';
+    } else if (course.labMode === 'rustc') {
       document.title = buildWorkbenchDocumentTitle({
         courseId: activeCourseId,
         lessonTitle: activeLessonTitle,
         displayLessonNumber: getCourseDisplayLessonNumber(activeLessonId, activeCourseId),
       });
     } else if (course.labMode === 'math') {
-      const moduleIds =
-        activeCourseId === 'signals-systems' ? SIGNALS_MODULE_IDS : PROBABILITY_MODULE_IDS;
-      const modIdx = moduleIds.indexOf(activeMathModuleId);
+      const mathCourseId = activeCourseId === 'signals-systems' ? 'signals-systems' : 'probability';
+      const activeMod = getMathModuleById(mathCourseId, activeMathModuleId);
       document.title = buildWorkbenchDocumentTitle({
         courseId: activeCourseId,
-        moduleNumber: modIdx >= 0 ? modIdx + 1 : 1,
-        moduleTitle: `Module ${modIdx >= 0 ? modIdx + 1 : 1}`,
+        moduleNumber: activeMod.number,
+        moduleTitle: activeMod.shortTitle,
       });
     } else {
       document.title = buildWorkbenchDocumentTitle({ courseId: activeCourseId });

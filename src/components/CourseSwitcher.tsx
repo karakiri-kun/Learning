@@ -7,6 +7,7 @@ import {
   isCourseVisibleInSwitcher,
   resolveEffectiveCourseStatus,
 } from '../utils/governance/governancePolicy';
+import { handleMenuKeyDown } from '../utils/tablistKeyboard';
 
 export interface CourseProgressSummaryMap {
   rust: { done: number; total: number };
@@ -28,6 +29,8 @@ export const CourseSwitcher = memo(function CourseSwitcher({
 }: CourseSwitcherProps) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const activeCourse = getCourseById(activeCourseId);
   const { config: governanceConfig, isMaintainer } = useGovernanceState();
 
@@ -45,7 +48,10 @@ export const CourseSwitcher = memo(function CourseSwitcher({
       }
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
+      if (event.key === 'Escape') {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -74,13 +80,23 @@ export const CourseSwitcher = memo(function CourseSwitcher({
   return (
     <div ref={containerRef} className="relative shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         data-testid="course-switcher-btn"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Switch course (current: ${activeCourse.title})`}
         onClick={() => setOpen((v) => !v)}
-        className="px-2.5 py-1.5 rounded-md bg-[#1C1F26] hover:bg-[#252933] border border-[#2D323E] text-xs font-medium text-[#ECEEF2] flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' && !open) {
+            e.preventDefault();
+            setOpen(true);
+            requestAnimationFrame(() => {
+              menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+            });
+          }
+        }}
+        className="min-h-8 sm:min-h-9 px-2.5 py-1 rounded-md bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
         <span
           aria-hidden="true"
@@ -89,21 +105,23 @@ export const CourseSwitcher = memo(function CourseSwitcher({
         />
         <span className="max-w-[130px] sm:max-w-[180px] truncate">{activeCourse.shortTitle}</span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-[#8B92A0] transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
 
       {open && (
         <div
+          ref={menuRef}
           role="menu"
           data-testid="course-switcher-menu"
           aria-label="Available courses"
-          className="absolute left-0 top-full mt-1.5 w-80 sm:w-96 rounded-lg bg-[#181B22] border border-[#2D323E] shadow-2xl p-2 z-50"
+          onKeyDown={(e) => handleMenuKeyDown(e, () => setOpen(false), triggerRef.current)}
+          className="absolute left-0 top-full mt-1.5 w-80 sm:w-96 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-strong)] shadow-2xl p-2 z-50"
         >
-          <div className="px-2.5 py-1.5 border-b border-[#242832] mb-1.5 flex items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-[#F3F4F6]">Courses</span>
-            <span className="text-[11px] font-mono text-[#8B92A0]">
+          <div className="px-2.5 py-1.5 border-b border-[var(--border-subtle)] mb-1.5 flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[var(--text-primary)]">Courses</span>
+            <span className="text-[11px] font-mono text-[var(--text-muted)]">
               {activeTracks.length} active tracks · cloud-synced
             </span>
           </div>
@@ -137,22 +155,22 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                         style={{ backgroundColor: course.accentColor }}
                       />
                       <span className="text-xs font-semibold truncate">{course.title}</span>
-                      <span className="text-[11px] font-mono text-[#8B92A0] shrink-0">
+                      <span className="text-[11px] font-mono text-[#98A1B3] shrink-0">
                         {course.courseCode}
                       </span>
                       {lifecycle.visibility === 'maintenance' && (
-                        <span className="text-[10px] font-mono text-amber-300 shrink-0">
+                        <span className="text-[11px] font-mono text-amber-300 shrink-0">
                           Maintenance
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 pl-4 text-[11px] text-[#9CA3AF] truncate">
+                    <p className="mt-0.5 pl-4 text-xs text-[#9CA3AF] truncate">
                       {lifecycle.notice || course.tagline}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                    <span className="text-[11px] font-mono tabular-nums text-[#8B92A0] whitespace-nowrap">
+                    <span className="text-[11px] font-mono tabular-nums text-[#98A1B3] whitespace-nowrap">
                       {progressLabel}
                     </span>
                     {isSelected && (
@@ -166,7 +184,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
 
           {plannedTracks.length > 0 && (
             <div className="mt-2 pt-2 border-t border-[#242832] space-y-1">
-              <div className="px-2.5 pb-0.5 text-[10.5px] font-mono text-[#6E7685] uppercase tracking-wider">
+              <div className="px-2.5 pb-0.5 text-xs font-mono text-[#98A1B3] uppercase tracking-wider">
                 Planned Tracks
               </div>
               {plannedTracks.map((course) => {
@@ -184,7 +202,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                     className={`w-full text-left px-2.5 py-1.5 rounded-md transition-colors flex items-center justify-between gap-3 ${
                       isSelected
                         ? 'bg-[#232733] text-[#E5E7EB]'
-                        : 'text-[#8B92A0] hover:bg-[#1E222B] hover:text-[#D1D5DB]'
+                        : 'text-[#98A1B3] hover:bg-[#1E222B] hover:text-[#D1D5DB]'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -195,7 +213,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                       />
                       <span className="text-xs font-medium truncate">{course.title}</span>
                     </div>
-                    <span className="text-[10.5px] font-mono text-[#6E7685] shrink-0">
+                    <span className="text-xs font-mono text-[#98A1B3] shrink-0">
                       Coming soon
                     </span>
                   </button>

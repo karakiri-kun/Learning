@@ -42,7 +42,7 @@ export const NotificationToastStack = memo(function NotificationToastStack({
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="text-[#8B92A0] hover:text-white p-0.5 rounded shrink-0"
+              className="text-[var(--text-muted)] hover:text-white p-0.5 rounded shrink-0"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -53,7 +53,7 @@ export const NotificationToastStack = memo(function NotificationToastStack({
               <button
                 type="button"
                 onClick={() => onTriggerAction(toast.action!, toast.id)}
-                className="text-xs font-semibold text-[#E05A2B] hover:text-[#F07347]"
+                className="text-xs font-semibold text-[var(--course-accent)] hover:brightness-110"
               >
                 {toast.action.label} →
               </button>

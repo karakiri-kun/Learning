@@ -86,7 +86,7 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
           <h3 className="text-xs font-semibold text-[#F5F7FA]">
             {isEditing ? `Edit Personal ${courseTitle} Drill` : `Add Drill to ${courseTitle} Bank`}
           </h3>
-          <p className="text-[11px] text-[#8B92A0]">
+          <p className="text-[11px] text-[var(--text-muted)]">
             {isCloudSignedIn
               ? 'Saved to your personal bank and synced to Firestore.'
               : 'Saved locally — sign in anytime to sync across devices.'}
@@ -96,7 +96,7 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
           type="button"
           onClick={onCancel}
           aria-label="Close drill form"
-          className="p-1 rounded text-[#8B92A0] hover:text-white hover:bg-white/[0.06]"
+          className="p-1 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>

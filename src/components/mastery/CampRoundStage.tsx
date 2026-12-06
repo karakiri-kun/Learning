@@ -110,7 +110,7 @@ export const CampRoundStage = memo(function CampRoundStage({
           {activeChallenge.specRefs.map((ref) => (
             <span
               key={ref}
-              className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300 border border-zinc-700"
+              className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-300 border border-zinc-700"
             >
               {ref}
             </span>
@@ -121,7 +121,7 @@ export const CampRoundStage = memo(function CampRoundStage({
       {/* Code Block (Clickable lines for `spot-fault`, standard pre block otherwise) */}
       {activeChallenge.format === 'spot-fault' ? (
         <div className="overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 font-mono text-xs">
-          <div className="border-b border-zinc-800/80 bg-zinc-900/80 px-2.5 py-1 text-[10px] text-zinc-400">
+          <div className="border-b border-zinc-800/80 bg-zinc-900/80 px-2.5 py-1 text-[11px] text-zinc-400">
             Click the exact line where <code className="text-orange-300">rustc</code> reports the
             primary error
           </div>
@@ -150,7 +150,7 @@ export const CampRoundStage = memo(function CampRoundStage({
                   data-testid={`spot-fault-line-${lineNum}`}
                   className={`flex w-full items-start gap-2.5 px-2.5 py-1.5 text-left ${lineClass}`}
                 >
-                  <span className="w-5 shrink-0 select-none text-right text-[10px] text-zinc-500">
+                  <span className="w-5 shrink-0 select-none text-right text-[11px] text-zinc-500">
                     {lineNum}
                   </span>
                   <span className="whitespace-pre-wrap break-all">{line}</span>
@@ -193,11 +193,11 @@ export const CampRoundStage = memo(function CampRoundStage({
               >
                 <div className="flex w-full items-center justify-between">
                   <span className="text-xs font-bold">{opt.label}</span>
-                  <kbd className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                  <kbd className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">
                     {opt.shortcut}
                   </kbd>
                 </div>
-                <span className="mt-0.5 text-[10px] text-zinc-400">{opt.sub}</span>
+                <span className="mt-0.5 text-[11px] text-zinc-400">{opt.sub}</span>
               </button>
             );
           })}
@@ -263,7 +263,7 @@ export const CampRoundStage = memo(function CampRoundStage({
                 </p>
               )}
               {explainPriorAttempt && (
-                <div className="mt-1 text-[10px] text-zinc-400">
+                <div className="mt-1 text-[11px] text-zinc-400">
                   Your first defense: &ldquo;{explainPriorAttempt}&rdquo;
                 </div>
               )}

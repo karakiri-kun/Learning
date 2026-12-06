@@ -1,5 +1,10 @@
 import { DEFAULT_CURRICULUM_RULES } from '../../data/curriculum';
-import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../../data/lessonRegistry';
+import {
+  clampValidLessonId,
+  sanitizeEditorSplitPct,
+  sanitizeValidLessonIdList,
+  sanitizeValidTaskIdList,
+} from '../../utils/domainValidators';
 import { runLocalStorageCurriculumMigration } from '../../utils/migration/migrationMapper';
 import {
   DEFAULT_CAMP_FRONTIER,
@@ -22,20 +27,16 @@ import type {
 import { STORAGE_KEYS } from './storageKeys';
 
 export const parseStoredActiveLessonId = (raw: unknown): number | null =>
-  typeof raw === 'number' && VALID_LESSON_IDS.has(raw) ? raw : null;
+  typeof raw === 'number' && clampValidLessonId(raw, -1) === raw ? raw : null;
 
 export const parseStoredLessonIdList = (raw: unknown): number[] | null =>
-  Array.isArray(raw)
-    ? [...new Set(raw.filter((x): x is number => typeof x === 'number' && VALID_LESSON_IDS.has(x)))]
-    : null;
+  Array.isArray(raw) ? sanitizeValidLessonIdList(raw) : null;
 
 export const parseStoredTaskIdList = (raw: unknown): string[] | null =>
-  Array.isArray(raw)
-    ? [...new Set(raw.filter((x): x is string => typeof x === 'string' && VALID_TASK_IDS.has(x)))]
-    : null;
+  Array.isArray(raw) ? sanitizeValidTaskIdList(raw) : null;
 
 export const parseStoredEditorSplitPct = (raw: unknown): number | null =>
-  typeof raw === 'number' && raw >= 28 && raw <= 76 ? raw : null;
+  sanitizeEditorSplitPct(raw);
 
 export function parseStoredCurriculumRules(raw: unknown): CurriculumRules | null {
   if (!raw || typeof raw !== 'object') return null;

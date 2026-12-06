@@ -247,3 +247,197 @@ test('CoursesTab renders 3 curriculum tracks, locked downstream lessons + stale 
   assert.match(bannerHtml, /Open Lesson 9/);
   assert.match(bannerHtml, /Open Lesson 10/);
 });
+
+test('tokenizeMathInlineText and MathInlineText render inline probability/signals expressions as KaTeX spans', async () => {
+  const { tokenizeMathInlineText, MathInlineText } = await import('./math/MathInlineText');
+  const { buildMathNextDirective } = await import('./math/mathWorkspaceDirectives');
+  const { getMathCourseSpec } = await import('../data/courses/mathCourses');
+
+  const tokens = tokenizeMathInlineText(
+    'Given P(D) = 0.01 and P(+ | D) = 0.99, compute E[X] and Var(X).'
+  );
+  const mathValues = tokens.filter((t) => t.kind === 'math').map((t) => t.value);
+  assert.deepEqual(mathValues, ['P(D) = 0.01', 'P(+ | D) = 0.99', 'E[X]', 'Var(X)']);
+
+  const html = renderToStaticMarkup(
+    React.createElement(MathInlineText, {
+      text: 'Evaluate P(A ∩ B) = P(A) · P(B) and H(e^{j\\omega}).',
+    })
+  );
+  assert.match(html, /katex/);
+
+  const courseSpec = getMathCourseSpec('probability');
+  const firstMod = courseSpec.modules[0];
+  const directive = buildMathNextDirective({
+    activeModule: firstMod,
+    courseSpec,
+    progress: {
+      activeModuleId: firstMod.id,
+      completedProblemIds: [],
+      passedTrapIds: [],
+      attemptsByItemId: {},
+    },
+    onSelectProblem: noop,
+    onSelectTrap: noop,
+    onSelectModule: noop,
+  });
+  assert.equal(directive.targetItemId, firstMod.problems[0]?.id ?? null);
+});
+
+test('normalizeCourseScopedLessonCopy, resolveNextMenuItemIndex, isPureMathTableCell, and MathProblemLab enforce course-accent theme parity and ARIA keyboard navigation', async () => {
+  const { buildCalmGuidePresentation, normalizeCourseScopedLessonCopy } = await import(
+    '../utils/guideCalmCopy'
+  );
+  const { resolveNextMenuItemIndex, resolveNextTabIndex } = await import('../utils/tablistKeyboard');
+  const { MathProblemLab, isPureMathTableCell } = await import('./math/MathProblemLab');
+  const { getMathCourseSpec } = await import('../data/courses/mathCourses');
+
+  // 1. Course-scoped lesson numbering normalization for IEEE 754 (Lessons 11-14 -> 1-4)
+  assert.equal(
+    normalizeCourseScopedLessonCopy('Complete Lesson 11 and L13 before Lesson 14', 'ieee754'),
+    'Complete Lesson 1 and L3 before Lesson 4'
+  );
+  assert.equal(
+    normalizeCourseScopedLessonCopy('Complete Lesson 11 and L13', 'rust'),
+    'Complete Lesson 11 and L13'
+  );
+
+  const ieeeLesson = DEFAULT_LESSONS.find((l) => l.id === 12) ?? DEFAULT_LESSONS[0];
+  const ieeePresentation = buildCalmGuidePresentation({
+    courseId: 'ieee754',
+    leftPaneTab: 'courses',
+    lesson: ieeeLesson,
+    planSummary: {
+      isConfigured: false,
+      todayCompletedBlocks: 0,
+      todayTotalBlocks: 0,
+      nextTodayBlock: null,
+    },
+    directive: {
+      id: 'ieee-l12-step1',
+      tone: 'complete',
+      stageLabel: 'Guided Step',
+      highlightTarget: 'editor-pane',
+      headline: 'Complete Lesson 12 steps before Lesson 13',
+      detail: 'Review L11 before finishing Lesson 12.',
+      primaryAction: { kind: 'open-lesson-tab', label: 'Resume L12' },
+      journey: [
+        { id: 'guided', label: 'Steps', status: 'active', detail: '1/3' },
+        { id: 'predict', label: 'Predict', status: 'upcoming', detail: '0/2' },
+        { id: 'drill', label: 'Drill', status: 'upcoming', detail: '0/1' },
+      ],
+    },
+  });
+  assert.equal(ieeePresentation.contextLabel, 'Roadmap · Lesson 2');
+  assert.equal(ieeePresentation.primaryAction.label, 'Resume L2');
+  assert.match(ieeePresentation.detailText, /Complete Lesson 2's steps/);
+  assert.doesNotMatch(ieeePresentation.detailText, /Lesson 12|Lesson 13/);
+
+  // 2. Vertical menu & horizontal tablist keyboard cycling
+  assert.equal(resolveNextMenuItemIndex('ArrowDown', 0, 4), 1);
+  assert.equal(resolveNextMenuItemIndex('ArrowDown', 3, 4), 0);
+  assert.equal(resolveNextMenuItemIndex('ArrowUp', 0, 4), 3);
+  assert.equal(resolveNextMenuItemIndex('Home', 2, 4), 0);
+  assert.equal(resolveNextMenuItemIndex('End', 1, 4), 3);
+  assert.equal(resolveNextTabIndex('ArrowRight', 2, 3), 0);
+
+  // 3. Table cell math classification & MathProblemLab course-accent rendering
+  assert.equal(isPureMathTableCell('P(X = k)'), true);
+  assert.equal(isPureMathTableCell('H(j\\omega)'), true);
+  assert.equal(isPureMathTableCell('Total Marginal Probability'), false);
+
+  const signalsSpec = getMathCourseSpec('signals-systems');
+  const firstSignalsMod = signalsSpec.modules[0];
+  const firstSignalsProb = firstSignalsMod.problems[0];
+  const problemLabHtml = renderToStaticMarkup(
+    React.createElement(MathProblemLab, {
+      module: firstSignalsMod,
+      activeItem: { kind: 'problem', problem: firstSignalsProb },
+      isSolved: false,
+      hasNextItem: true,
+      onMarkProblemPassed: noop,
+      onMarkTrapPassed: noop,
+      onRecordAttempt: noop,
+      onNextItem: noop,
+    })
+  );
+  assert.match(problemLabHtml, /var\(--course-accent\)/);
+  assert.match(problemLabHtml, /data-testid="math-verify-btn"/);
+});
+
+test('Modularity & Redundancy: domainValidators, WorkspacePaneTabBar, MobileWorkspaceTablist, and GuideConductorBarShell', async () => {
+  const {
+    clampValidLessonId,
+    sanitizeValidLessonIdList,
+    sanitizeValidTaskIdList,
+    sanitizeEditorSplitPct,
+    sanitizeMathCourseProgress,
+  } = await import('../utils/domainValidators');
+  const { WorkspacePaneTabBar } = await import('./navigation/WorkspacePaneTabBar');
+  const { MobileWorkspaceTablist } = await import('./navigation/MobileWorkspaceTablist');
+  const { GuideConductorBarShell } = await import('./guide/GuideConductorBarShell');
+
+  assert.equal(clampValidLessonId(1, 2), 1);
+  assert.equal(clampValidLessonId(9999, 2), 2);
+  assert.deepEqual(sanitizeValidLessonIdList([1, 2, 1, 999, 'bad']), [1, 2]);
+  assert.deepEqual(sanitizeValidTaskIdList(['l1-t1', 'l1-t1', 'invalid-id']), ['l1-t1']);
+  assert.equal(sanitizeEditorSplitPct(50), 50);
+  assert.equal(sanitizeEditorSplitPct(10), null);
+
+  const sanitizedMath = sanitizeMathCourseProgress(
+    { activeModuleId: 'prob-m1', completedProblemIds: ['p1', 42], passedTrapIds: ['t1'] },
+    'prob-m2'
+  );
+  assert.equal(sanitizedMath?.activeModuleId, 'prob-m1');
+  assert.deepEqual(sanitizedMath?.completedProblemIds, ['p1']);
+
+  const paneTabBarHtml = renderToStaticMarkup(
+    React.createElement(WorkspacePaneTabBar, {
+      ariaLabel: 'Course pane views',
+      activeTab: 'lesson',
+      onSelectTab: noop,
+      isPaneExpanded: false,
+      onToggleExpandPane: noop,
+      tabs: [
+        { id: 'lesson', label: 'Lesson', testId: 'tab-lesson', Icon: () => null },
+        { id: 'tasks', label: 'Practice', testId: 'tab-tasks', Icon: () => null },
+      ],
+    })
+  );
+  assert.match(paneTabBarHtml, /role="tablist"/);
+  assert.match(paneTabBarHtml, /data-testid="tab-lesson"/);
+  assert.match(paneTabBarHtml, /var\(--course-accent\)/);
+
+  const mobileTabHtml = renderToStaticMarkup(
+    React.createElement(MobileWorkspaceTablist, {
+      ariaLabel: 'Mobile workspace view',
+      activeTab: 'lesson',
+      onSelectTab: noop,
+      tabs: [
+        { id: 'lesson', label: 'Lesson', Icon: () => null },
+        { id: 'editor', label: 'Code', Icon: () => null },
+      ],
+    })
+  );
+  assert.match(mobileTabHtml, /role="tablist"/);
+  assert.match(mobileTabHtml, /aria-selected="true"/);
+
+  const conductorHtml = renderToStaticMarkup(
+    React.createElement(GuideConductorBarShell, {
+      ariaLabel: 'Unified Course Guide',
+      testId: 'test-guide-conductor',
+      accentColor: '#f59e0b',
+      leadIcon: null,
+      contextNode: React.createElement('span', null, 'Mod 1'),
+      headlineText: 'Master Continuous Signals',
+      actionsSlot: React.createElement('button', { type: 'button' }, 'Start Step 1'),
+      askGuideBtnTestId: 'test-ask-guide-btn',
+      detailsDrawerContent: React.createElement('div', null, 'Details'),
+      renderChatDrawer: () => React.createElement('div', null, 'Drawer'),
+    })
+  );
+  assert.match(conductorHtml, /Master Continuous Signals/);
+  assert.match(conductorHtml, /Start Step 1/);
+  assert.match(conductorHtml, /Ask Coach/);
+});
+

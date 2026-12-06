@@ -31,7 +31,7 @@ export function CampDebriefView({
     <div className="space-y-3" data-testid="training-camp-debrief">
       <div className="rounded-lg border border-orange-500/35 bg-gradient-to-br from-orange-950/25 via-zinc-900/90 to-zinc-950 p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-orange-300 border border-orange-500/30">
+          <span className="inline-flex items-center gap-1 rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-orange-300 border border-orange-500/30">
             <Award className="h-3 w-3 text-orange-400" />
             Examiner Circuit Debrief
           </span>
@@ -49,7 +49,7 @@ export function CampDebriefView({
 
         <div className="mt-3 grid grid-cols-3 gap-2">
           <div className="rounded border border-zinc-800 bg-zinc-950/70 px-2.5 py-2">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">
               Frontier Shift
             </div>
             <div className="mt-0.5 font-mono text-xs font-bold text-orange-300">
@@ -57,7 +57,7 @@ export function CampDebriefView({
             </div>
           </div>
           <div className="rounded border border-zinc-800 bg-zinc-950/70 px-2.5 py-2">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">
               Newly Proven
             </div>
             <div className="mt-0.5 font-mono text-xs font-bold text-emerald-400">
@@ -66,7 +66,7 @@ export function CampDebriefView({
             </div>
           </div>
           <div className="rounded border border-zinc-800 bg-zinc-950/70 px-2.5 py-2">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">
               Overtime Rounds
             </div>
             <div className="mt-0.5 font-mono text-xs font-bold text-zinc-300">
@@ -77,7 +77,7 @@ export function CampDebriefView({
 
         {debrief.transition.newlyProvenNuances.length > 0 && (
           <div className="mt-2.5 rounded border border-emerald-500/30 bg-emerald-950/20 px-2.5 py-2">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
               Newly Proven Under Active Interrogation
             </div>
             <div className="mt-1 flex flex-wrap gap-1">
@@ -96,7 +96,7 @@ export function CampDebriefView({
 
         {debrief.transition.newlyShakyNuances.length > 0 && (
           <div className="mt-2.5 rounded border border-amber-500/30 bg-amber-950/20 px-2.5 py-2">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-300">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
               Cracks Exposed (Locked for Next Circuit)
             </div>
             <div className="mt-1 flex flex-wrap gap-1">
@@ -164,12 +164,12 @@ export function CampDebriefView({
                   <span>
                     R{item.roundNumber}: {getCampRoundLabel(item.kind).shortLabel}
                   </span>
-                  <span className="font-mono text-[10px] text-zinc-400">
+                  <span className="font-mono text-[11px] text-zinc-400">
                     (L{item.lessonIds.join('×L')})
                   </span>
                 </div>
                 <span
-                  className={`font-mono text-[10px] ${
+                  className={`font-mono text-[11px] ${
                     item.timedOut ? 'text-amber-300' : 'text-zinc-400'
                   }`}
                 >

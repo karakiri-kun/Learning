@@ -16,7 +16,7 @@ export function formatSkillLessonBadge(
 
 export function isEditableKeyboardTarget(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
-  if (!el) return false;
+  if (!el || typeof el.closest !== 'function') return false;
   const tag = el.tagName;
   return (
     tag === 'INPUT' ||

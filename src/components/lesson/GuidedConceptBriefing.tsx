@@ -62,7 +62,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
               <span aria-hidden="true" className="text-white/20">
                 ·
               </span>
-              <span className="text-[#8B92A0]">Syntax Decoder</span>
+              <span className="text-[var(--text-muted)]">Syntax Decoder</span>
             </div>
             {isCollapsed && (
               <p className="text-xs text-[#9BA3B0] truncate mt-0.5">{lesson.everydayAnalogy}</p>
@@ -77,7 +77,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
             onClick={onLoadStarterClick}
             onPointerEnter={() => onPrefetchCode?.(lesson.starterCode)}
             onFocus={() => onPrefetchCode?.(lesson.starterCode)}
-            className={`px-2 py-1 text-xs font-medium rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors ${
+            className={`min-h-8 px-2.5 py-1.5 text-xs font-medium rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors ${
               justLoadedKey === 'starter'
                 ? 'bg-emerald-500/15 text-emerald-300'
                 : 'text-[#CBD1DC] hover:text-white hover:bg-white/[0.06]'
@@ -91,7 +91,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
             type="button"
             aria-label={isCollapsed ? 'Expand concept briefing' : 'Collapse concept briefing'}
             onClick={() => setIsCollapsed((prev) => !prev)}
-            className="p-1 text-[#8B92A0] hover:text-white rounded-md hover:bg-white/[0.06] transition-colors"
+            className="min-h-8 min-w-8 p-1.5 inline-flex items-center justify-center text-[#98A1B3] hover:text-white rounded-md hover:bg-white/[0.06] transition-colors"
           >
             {isCollapsed ? (
               <ChevronDown className="w-4 h-4" aria-hidden="true" />
@@ -109,7 +109,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
             <h2 id="plain-idea-heading" className="text-xs font-semibold text-[#ECEEF2]">
               Here’s the core mental model in plain English:
             </h2>
-            <p className="text-[13px] leading-relaxed text-[#D4D9E2]">
+            <p className="text-sm leading-relaxed text-[#D4D9E2]">
               {lesson.everydayAnalogy}
             </p>
           </div>
@@ -132,13 +132,18 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                       type="button"
                       aria-expanded={isSelected}
                       onClick={() => setSelectedPieceIndex(idx)}
-                      className={`px-2.5 py-1.5 rounded-[4px] border text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                      style={
                         isSelected
-                          ? 'bg-[#232834] border-[#E05A2B]/70 text-white'
+                          ? { borderColor: 'color-mix(in srgb, var(--course-accent) 70%, transparent)' }
+                          : undefined
+                      }
+                      className={`min-h-8 px-2.5 py-1.5 rounded-[4px] border text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+                        isSelected
+                          ? 'bg-[#232834] text-white'
                           : 'bg-[#13151A] border-[#262B36] text-[#C4C9D4] hover:border-[#363D4C]'
                       }`}
                     >
-                      <code className="font-mono text-[11.5px] text-[#7DD3FC] break-all">
+                      <code className="font-mono text-xs text-[#7DD3FC] break-all">
                         {piece.code}
                       </code>
                     </button>
@@ -150,7 +155,10 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                 <div className="p-2.5 rounded-[4px] bg-[#14171E] border border-[#272C38] space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <code className="font-mono text-xs text-[#7DD3FC]">{activePiece.code}</code>
-                    <span className="text-[11px] font-mono text-[#F38C63]">
+                    <span
+                      className="text-xs font-mono"
+                      style={{ color: 'var(--course-accent)' }}
+                    >
                       {activePiece.label}
                     </span>
                   </div>
@@ -166,10 +174,14 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
               type="button"
               aria-expanded={showTermsAndMentalModel}
               onClick={() => setShowTermsAndMentalModel((prev) => !prev)}
-              className="w-full flex items-center justify-between gap-2 text-xs font-medium text-[#AEB6C4] hover:text-white transition-colors py-1"
+              className="w-full min-h-8 flex items-center justify-between gap-2 text-xs font-medium text-[#AEB6C4] hover:text-white transition-colors py-1"
             >
               <span className="flex items-center gap-1.5">
-                <BookOpen className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+                <BookOpen
+                  className="w-3.5 h-3.5"
+                  style={{ color: 'var(--course-accent)' }}
+                  aria-hidden="true"
+                />
                 <span>
                   Unpack {lesson.glossaryTerms.length} Key Terms &amp; How rustc Thinks
                 </span>
@@ -185,7 +197,11 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
               <div className="mt-2.5 space-y-3 pt-2.5 border-t border-[#232733]">
                 <div className="p-2.5 rounded-[4px] bg-[#14171E] border border-[#262B36] space-y-1">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F3F4F6]">
-                    <Cpu className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+                    <Cpu
+                      className="w-3.5 h-3.5"
+                      style={{ color: 'var(--course-accent)' }}
+                      aria-hidden="true"
+                    />
                     <span>Think Like rustc</span>
                   </div>
                   <p className="text-xs leading-relaxed text-[#C4C9D4]">
@@ -203,7 +219,8 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                   <button
                     type="button"
                     onClick={onOpenFullGlossary}
-                    className="text-xs font-medium text-[#E05A2B] hover:text-[#F07347] transition-colors pt-1 inline-block"
+                    style={{ color: 'var(--course-accent)' }}
+                    className="text-xs font-medium hover:brightness-125 transition-colors pt-1 inline-block"
                   >
                     Open Full Beginner Glossary →
                   </button>

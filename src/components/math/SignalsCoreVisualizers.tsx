@@ -118,7 +118,7 @@ export function SignalOpsVisualizer() {
             x={xMap(tick)}
             y={H - 6}
             textAnchor="middle"
-            className="fill-[#6B7280] text-[9px] font-mono"
+            className="fill-[#6B7280] text-[10px] font-mono"
           >
             {tick}
           </text>
@@ -137,15 +137,15 @@ export function SignalOpsVisualizer() {
       {mode === 'transform' ? (
         <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
           <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-            <div className="text-[10px] text-[#8B92A0]">Support</div>
+            <div className="text-[11px] text-[var(--text-muted)]">Support</div>
             <div className="text-sky-300">[{startT.toFixed(2)}, {endT.toFixed(2)}]</div>
           </div>
           <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-            <div className="text-[10px] text-[#8B92A0]">Peak at t</div>
+            <div className="text-[11px] text-[var(--text-muted)]">Peak at t</div>
             <div className="text-amber-300">{peakT.toFixed(2)}</div>
           </div>
           <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-            <div className="text-[10px] text-[#8B92A0]">Order</div>
+            <div className="text-[11px] text-[var(--text-muted)]">Order</div>
             <div className="text-[#ECEEF2]">Shift b → Scale a</div>
           </div>
         </div>
@@ -273,7 +273,7 @@ export function PoleZeroModesVisualizer() {
               fill={stable ? '#38BDF8' : '#FB7185'}
             />
           )}
-          <text x={8} y={14} className="fill-[#8B92A0] text-[9px] font-mono">
+          <text x={8} y={14} className="fill-[#8B92A0] text-[10px] font-mono">
             z-plane
           </text>
         </svg>
@@ -296,7 +296,7 @@ export function PoleZeroModesVisualizer() {
               </g>
             );
           })}
-          <text x={14} y={14} className="fill-[#8B92A0] text-[9px] font-mono">
+          <text x={14} y={14} className="fill-[#8B92A0] text-[10px] font-mono">
             h[n] (n = 0..11)
           </text>
         </svg>
@@ -417,17 +417,17 @@ export function AdcSamplingVisualizer() {
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Nyquist Check</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Nyquist Check</div>
           <div className={aliased ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold'}>
             {aliased ? 'Aliasing!' : 'No Aliasing'}
           </div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Step q (±4V)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Step q (±4V)</div>
           <div className="text-[#ECEEF2]">{qStep.toFixed(3)} V</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Max Err q/2</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Max Err q/2</div>
           <div className="text-sky-300">±{maxErr.toFixed(3)} V</div>
         </div>
       </div>

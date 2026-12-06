@@ -95,10 +95,10 @@ export function PlanCuratorForm({
   return (
     <div className="space-y-5">
       {/* One-Click Zero-Config Autopilot Banner */}
-      <section className="p-3.5 rounded-md bg-[#201A18] border border-[#E05A2B]/45 flex items-center justify-between gap-3 flex-wrap">
+      <section className="p-3.5 rounded-md bg-[#201A18] border border-[var(--course-accent)]/45 flex items-center justify-between gap-3 flex-wrap">
         <div className="space-y-0.5 min-w-0">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F5F7FA]">
-            <Zap className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
+            <Zap className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
             <span>1-Click Maximum Mastery Autopilot</span>
           </div>
           <p className="text-[11.5px] text-[#C4C9D4]">
@@ -110,7 +110,7 @@ export function PlanCuratorForm({
           type="button"
           data-testid="apply-max-autopilot-setup-btn"
           onClick={onApplyMaxVelocityAutopilot}
-          className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0"
         >
           <Zap className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Apply Max Plan Now</span>
@@ -127,12 +127,12 @@ export function PlanCuratorForm({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CalendarCheck2 className="w-4 h-4 text-[#E05A2B]" aria-hidden="true" />
+            <CalendarCheck2 className="w-4 h-4 text-[var(--course-accent)]" aria-hidden="true" />
             <h3 className="text-sm font-semibold text-[#F3F4F6]">
               01. Curate Your Mastery Schedule
             </h3>
           </div>
-          <span className="text-[11px] text-[#8B92A0]">Auto-calculates shortest viable path</span>
+          <span className="text-[11px] text-[var(--text-muted)]">Auto-calculates shortest viable path</span>
         </div>
 
         {/* Goal Mode Toggle */}
@@ -185,12 +185,12 @@ export function PlanCuratorForm({
                     }
                     className={`p-2.5 text-left rounded-[4px] border transition-colors ${
                       selected
-                        ? 'bg-[#262120] border-[#E05A2B]/70 text-white'
+                        ? 'bg-[#262120] border-[var(--course-accent)]/70 text-white'
                         : 'bg-[#131518] border-[#262A34] text-[#C4C9D4] hover:border-[#383E4C]'
                     }`}
                   >
                     <div className="text-xs font-semibold">{preset.label}</div>
-                    <div className="text-[11px] text-[#8B92A0] mt-0.5">{preset.note}</div>
+                    <div className="text-[11px] text-[var(--text-muted)] mt-0.5">{preset.note}</div>
                   </button>
                 );
               })}
@@ -214,7 +214,7 @@ export function PlanCuratorForm({
                     dailyMinutes: Math.max(15, Math.min(240, Number(e.target.value) || 30)),
                   }))
                 }
-                className="w-24 px-2.5 py-1 text-xs font-mono tabular-nums text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px] focus:outline-none focus:border-[#E05A2B]"
+                className="w-24 px-2.5 py-1 text-xs font-mono tabular-nums text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"
               />
             </div>
           </div>
@@ -234,7 +234,7 @@ export function PlanCuratorForm({
                   targetFinishDate: e.target.value || todayKey,
                 }))
               }
-              className="px-2.5 py-1 text-xs font-mono tabular-nums text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px] focus:outline-none focus:border-[#E05A2B]"
+              className="px-2.5 py-1 text-xs font-mono tabular-nums text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"
             />
           </div>
         )}
@@ -253,8 +253,8 @@ export function PlanCuratorForm({
                   onClick={() => toggleDay(day)}
                   className={`px-2.5 py-1 text-xs font-medium rounded-[4px] border whitespace-nowrap transition-colors ${
                     active
-                      ? 'bg-[#262932] text-white border-[#E05A2B]/65'
-                      : 'bg-[#131518] text-[#8B92A0] border-[#262A34] hover:text-[#ECEEF2]'
+                      ? 'bg-[#262932] text-white border-[var(--course-accent)]/65'
+                      : 'bg-[#131518] text-[var(--text-muted)] border-[#262A34] hover:text-[#ECEEF2]'
                   }`}
                 >
                   {label}
@@ -316,7 +316,7 @@ export function PlanCuratorForm({
         {/* Accountability / Enforcement Mode */}
         <div className="space-y-2 pt-1">
           <div className="flex items-center gap-1.5 text-xs font-medium text-[#C4C9D4]">
-            <Shield className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <Shield className="w-3.5 h-3.5 text-[var(--course-accent)]" aria-hidden="true" />
             <span>Enforcement Level</span>
           </div>
           <div className="grid grid-cols-1 gap-2">
@@ -331,7 +331,7 @@ export function PlanCuratorForm({
                   onClick={() => setDraft((p) => ({ ...p, enforcementMode: opt.mode }))}
                   className={`p-2.5 text-left rounded-[4px] border transition-colors ${
                     selected
-                      ? 'bg-[#262120] border-[#E05A2B]/70'
+                      ? 'bg-[#262120] border-[var(--course-accent)]/70'
                       : 'bg-[#131518] border-[#262A34] hover:border-[#383E4C]'
                   }`}
                 >
@@ -352,7 +352,7 @@ export function PlanCuratorForm({
             type="checkbox"
             checked={draft.includeSpacedReviews}
             onChange={(e) => setDraft((p) => ({ ...p, includeSpacedReviews: e.target.checked }))}
-            className="accent-[#E05A2B] w-4 h-4 shrink-0"
+            className="accent-[var(--course-accent)] w-4 h-4 shrink-0"
           />
         </label>
 
@@ -360,7 +360,7 @@ export function PlanCuratorForm({
           <button
             type="submit"
             data-testid="build-mastery-schedule-btn"
-            className="tactile-primary px-4 py-2 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+            className="tactile-primary px-4 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Build Mastery Schedule</span>

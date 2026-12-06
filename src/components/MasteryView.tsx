@@ -168,7 +168,7 @@ export const MasteryView = memo(function MasteryView() {
             type="button"
             data-testid="mastery-bank-count-btn"
             onClick={() => setSubTab('bank')}
-            className="text-[11px] font-mono text-[#8B92A0] hover:text-white tabular-nums transition-colors"
+            className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white tabular-nums transition-colors"
           >
             {bankSummary.totalCount} {activeCourse.shortTitle} bank items
           </button>
@@ -183,7 +183,7 @@ export const MasteryView = memo(function MasteryView() {
             <div className="text-xs font-semibold text-[#F3F4F6] flex items-center gap-1.5 min-w-0">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
               <span className="truncate">{activeSkillMeta.label}</span>
-              <span className="text-[#8B92A0] font-mono font-normal tabular-nums shrink-0">
+              <span className="text-[var(--text-muted)] font-mono font-normal tabular-nums shrink-0">
                 · {activeSkillPct}%
               </span>
             </div>
@@ -209,9 +209,9 @@ export const MasteryView = memo(function MasteryView() {
                 data-testid="mastery-prescribed-predict-btn"
                 onClick={() => setSubTab('predict')}
                 style={needsPredictFirst ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' } : undefined}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
+                className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
                   needsPredictFirst
-                    ? 'text-[#0B0D11] hover:opacity-90'
+                    ? 'text-white hover:brightness-110'
                     : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
                 }`}
               >
@@ -222,9 +222,9 @@ export const MasteryView = memo(function MasteryView() {
                 data-testid="mastery-prescribed-drill-btn"
                 onClick={() => handleProveSkillInDrill(activeLesson.primarySkill, primaryKc?.id)}
                 style={!needsPredictFirst ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' } : undefined}
-                className={`px-2.5 py-1 text-[11px] font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
+                className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
                   !needsPredictFirst
-                    ? 'text-[#0B0D11] hover:opacity-90'
+                    ? 'text-white hover:brightness-110'
                     : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
                 }`}
               >
@@ -236,7 +236,7 @@ export const MasteryView = memo(function MasteryView() {
               type="button"
               aria-expanded={showLessonSubSkills}
               onClick={() => setShowLessonSubSkills((v) => !v)}
-              className="text-[11px] text-[#9BA3B0] hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+              className="min-h-8 text-xs text-[#98A1B3] hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
             >
               {showLessonSubSkills ? (
                 <ChevronDown className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
@@ -260,7 +260,7 @@ export const MasteryView = memo(function MasteryView() {
                     type="button"
                     data-testid={`mastery-kc-chip-${kc.id}`}
                     onClick={() => handleProveSkillInDrill(kc.parentSkill, kc.id)}
-                    className={`px-2 py-0.5 text-[10.5px] font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
+                    className={`min-h-7 px-2.5 py-1 text-xs font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
                       verified
                         ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
                         : 'bg-[#1D2028] hover:bg-[#282D3A] text-[#CBD1DC] hover:text-white border-[#2C313E]'
@@ -310,7 +310,7 @@ export const MasteryView = memo(function MasteryView() {
         </div>
 
         {/* Quiet Stats Strip */}
-        <div className="text-[11px] font-mono tabular-nums text-[#8B92A0] flex items-center gap-1.5 flex-wrap">
+        <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
           <span>
             Accuracy:{' '}
             <span className="text-[#ECEEF2]">

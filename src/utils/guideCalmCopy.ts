@@ -1,5 +1,7 @@
 import type { GuideAction, LiveGuideDirective } from './interactiveGuideEngine.ts';
+import type { CourseId } from '../types/course.ts';
 import type { LessonSpec, ScheduledStudyBlock } from '../types/workbench.ts';
+import { getCourseDisplayLessonNumber } from '../hooks/progress/courseLessonScope.ts';
 
 export interface GuidePlanSummaryLite {
   isConfigured: boolean;
@@ -16,6 +18,23 @@ export interface CalmGuidePresentation {
   detailText: string;
   blockSummary: string | null;
   stageSummary: string;
+}
+
+/**
+ * Converts internal global lesson numbers (11–14 for standalone IEEE 754)
+ * into course-relative display numbers (Lesson 1–4 / L1–L4) at the presentation-model layer.
+ */
+export function normalizeCourseScopedLessonCopy(text: string, courseId?: CourseId): string {
+  if (courseId !== 'ieee754') return text;
+  return text
+    .replace(
+      /\bLesson\s+(1[1-4])\b/g,
+      (_m, n) => `Lesson ${getCourseDisplayLessonNumber(Number(n), 'ieee754')}`
+    )
+    .replace(
+      /\bL(1[1-4])\b/g,
+      (_m, n) => `L${getCourseDisplayLessonNumber(Number(n), 'ieee754')}`
+    );
 }
 
 /**
@@ -84,8 +103,9 @@ export function buildCalmGuidePresentation(params: {
   leftPaneTab: 'lesson' | 'courses' | 'mastery' | 'quirk' | 'plan';
   lesson: LessonSpec;
   planSummary: GuidePlanSummaryLite;
+  courseId?: CourseId;
 }): CalmGuidePresentation {
-  const { directive, leftPaneTab, lesson, planSummary } = params;
+  const { directive, leftPaneTab, lesson, planSummary, courseId } = params;
   const stepsStage = directive.journey.find((s) => s.id === 'guided');
   const predictStage = directive.journey.find((s) => s.id === 'predict');
   const drillStage = directive.journey.find((s) => s.id === 'drill');
@@ -150,12 +170,21 @@ export function buildCalmGuidePresentation(params: {
   }
 
   return {
-    contextLabel,
-    headline,
-    primaryAction,
-    secondaryAction,
-    detailText,
-    blockSummary,
+    contextLabel: normalizeCourseScopedLessonCopy(contextLabel, courseId),
+    headline: normalizeCourseScopedLessonCopy(headline, courseId),
+    primaryAction: {
+      ...primaryAction,
+      label: normalizeCourseScopedLessonCopy(primaryAction.label, courseId),
+    },
+    secondaryAction: secondaryAction
+      ? {
+          ...secondaryAction,
+          label: normalizeCourseScopedLessonCopy(secondaryAction.label, courseId),
+        }
+      : undefined,
+    detailText: normalizeCourseScopedLessonCopy(detailText, courseId),
+    blockSummary: blockSummary ? normalizeCourseScopedLessonCopy(blockSummary, courseId) : null,
     stageSummary,
   };
 }
+

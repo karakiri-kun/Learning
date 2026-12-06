@@ -30,12 +30,12 @@ export function CampLobbyView({
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <div className="flex items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-orange-300 border border-orange-500/30">
+              <span className="inline-flex items-center gap-1 rounded bg-orange-500/20 px-1.5 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wider text-orange-300 border border-orange-500/30">
                 <Flame className="h-3 w-3 text-orange-400" />
                 Rust Examiner Circuit
               </span>
               <span
-                className="rounded bg-zinc-800/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-zinc-300 border border-zinc-700"
+                className="rounded bg-zinc-800/90 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-zinc-300 border border-zinc-700"
                 data-testid="camp-frontier-depth-badge"
               >
                 {readiness.depthTitle}
@@ -59,10 +59,10 @@ export function CampLobbyView({
             <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-400" />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-1">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-orange-300">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-orange-300">
                   Examiner Priority Target
                 </span>
-                <span className="font-mono text-[10px] text-zinc-400">
+                <span className="font-mono text-[11px] text-zinc-400">
                   {readiness.prioritySkillLabel}
                 </span>
               </div>
@@ -79,7 +79,7 @@ export function CampLobbyView({
         {/* Frontier Stats Strip */}
         <div className="mt-3 grid grid-cols-3 gap-2">
           <div className="rounded border border-zinc-800/80 bg-zinc-900/60 px-2.5 py-2">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">
               Nuances Proven
             </div>
             <div className="mt-0.5 font-mono text-sm font-bold text-emerald-400">
@@ -88,21 +88,21 @@ export function CampLobbyView({
                 /{readiness.totalNuancesCount}
               </span>
             </div>
-            <div className="text-[10px] text-zinc-500">Non-MC verified</div>
+            <div className="text-[11px] text-zinc-500">Non-MC verified</div>
           </div>
           <div className="rounded border border-zinc-800/80 bg-zinc-900/60 px-2.5 py-2">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">
               Frontier Depth
             </div>
             <div className="mt-0.5 font-mono text-sm font-bold text-orange-300">
               Depth {frontier.frontierDepth}
             </div>
-            <div className="text-[10px] text-zinc-500">
+            <div className="text-[11px] text-zinc-500">
               Peak: Depth {frontier.peakFrontierDepth}
             </div>
           </div>
           <div className="rounded border border-zinc-800/80 bg-zinc-900/60 px-2.5 py-2">
-            <div className="text-[10px] uppercase tracking-wider text-zinc-400">
+            <div className="text-[11px] uppercase tracking-wider text-zinc-400">
               Exposed Cracks
             </div>
             <div
@@ -112,7 +112,7 @@ export function CampLobbyView({
             >
               {readiness.shakyNuancesCount}
             </div>
-            <div className="text-[10px] text-zinc-500">
+            <div className="text-[11px] text-zinc-500">
               {frontier.sessionsCompleted} circuit{frontier.sessionsCompleted === 1 ? '' : 's'} logged
             </div>
           </div>
@@ -135,7 +135,7 @@ export function CampLobbyView({
           <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
             Reference Nuance Proof Ledger (Ch. 8 & 10 · IEEE 754 §3)
           </span>
-          <span className="font-mono text-[10px] text-zinc-400">
+          <span className="font-mono text-[11px] text-zinc-400">
             Active Recall & Synthesis Required
           </span>
         </div>
@@ -172,14 +172,14 @@ export function CampLobbyView({
                   <div className="min-w-0">
                     <div className="truncate font-medium">
                       {nuance.shortLabel}{' '}
-                      <span className="font-mono text-[10px] text-zinc-500">
+                      <span className="font-mono text-[11px] text-zinc-500">
                         (L{nuance.lessons.join(', L')})
                       </span>
                     </div>
                   </div>
                 </div>
                 <span
-                  className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold ${
+                  className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
                     isShaky
                       ? 'bg-amber-500/20 text-amber-300'
                       : isProven

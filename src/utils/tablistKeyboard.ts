@@ -45,3 +45,60 @@ export function handleTablistKeyDown<T extends string>(
   const tabElements = event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]');
   tabElements[nextIndex]?.focus();
 }
+
+/**
+ * Pure WAI-ARIA vertical menu item index resolver for ArrowDown, ArrowUp, Home, and End.
+ * Returns null for unrelated keys.
+ */
+export function resolveNextMenuItemIndex(
+  key: string,
+  currentIndex: number,
+  totalItems: number
+): number | null {
+  if (totalItems <= 0) return null;
+  switch (key) {
+    case 'ArrowDown':
+      return currentIndex < 0 ? 0 : (currentIndex + 1) % totalItems;
+    case 'ArrowUp':
+      return currentIndex < 0 ? totalItems - 1 : (currentIndex - 1 + totalItems) % totalItems;
+    case 'Home':
+      return 0;
+    case 'End':
+      return totalItems - 1;
+    default:
+      return null;
+  }
+}
+
+/**
+ * Handles WAI-ARIA keyboard navigation inside a `role="menu"` container:
+ * cycles focus across enabled `[role="menuitem"]` buttons on ArrowDown/ArrowUp/Home/End,
+ * and closes the menu while restoring focus to the trigger button on Escape.
+ */
+export function handleMenuKeyDown(
+  event: KeyboardEvent<HTMLElement>,
+  onClose: () => void,
+  triggerElement?: HTMLElement | null
+): void {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    onClose();
+    triggerElement?.focus();
+    return;
+  }
+
+  const items = Array.from(
+    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+  );
+  if (items.length === 0) return;
+
+  const activeEl = document.activeElement as HTMLButtonElement | null;
+  const currentIndex = activeEl ? items.indexOf(activeEl) : -1;
+  const nextIndex = resolveNextMenuItemIndex(event.key, currentIndex, items.length);
+  if (nextIndex === null) return;
+
+  event.preventDefault();
+  items[nextIndex]?.focus();
+}
+

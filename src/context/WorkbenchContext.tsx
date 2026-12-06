@@ -16,6 +16,7 @@ import { useMasteryMentor } from '../hooks/useMasteryMentor';
 import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import { useCloudSync } from '../hooks/useCloudSync';
 import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
+import { buildPlannerRestoreBackupPayload } from '../utils/domainValidators';
 import type { RustRuntimeInfo } from '../types/workbench';
 import { useWorkbenchLayout } from './useWorkbenchLayout';
 import { useWorkbenchHandlers } from './useWorkbenchHandlers';
@@ -105,18 +106,16 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
         });
       }
       if (merged.plannerState && merged.plannerState.isConfigured) {
-        planner.restorePlannerFromBackup({
-          schema: 'rust-workbench-progress.v2',
-          exportedAt: new Date().toISOString(),
-          activeLessonId: merged.activeLessonId,
-          completedLessons: merged.completedLessons,
-          completedTaskIds: merged.completedTaskIds,
-          staleTaskIds: merged.staleTaskIds,
-          codeByLesson: {},
-          quirkHistoryByLesson: {},
-          masteryStats: merged.masteryStats,
-          plannerState: merged.plannerState as typeof planner.state,
-        });
+        planner.restorePlannerFromBackup(
+          buildPlannerRestoreBackupPayload({
+            activeLessonId: merged.activeLessonId,
+            completedLessons: merged.completedLessons,
+            completedTaskIds: merged.completedTaskIds,
+            staleTaskIds: merged.staleTaskIds,
+            masteryStats: merged.masteryStats,
+            plannerState: merged.plannerState as typeof planner.state,
+          })
+        );
       }
     },
     [
@@ -148,6 +147,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
+    if (activeCourse.labMode !== 'rustc') return;
     let cancelled = false;
     void fetchRustRuntimeInfo().then((info) => {
       if (!cancelled) setRustRuntime(info);
@@ -155,7 +155,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [activeCourse.labMode]);
 
   useEffect(() => {
     if (isRulesModalOpen) return;

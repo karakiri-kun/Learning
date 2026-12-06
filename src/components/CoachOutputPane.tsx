@@ -50,7 +50,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
   return (
     <section
       aria-label="Compiler Output and Spec Verifier"
-      className="@container h-full w-full flex flex-col bg-[#11141A] min-w-0 min-h-0 overflow-hidden"
+      className="@container h-full w-full flex flex-col bg-[var(--surface-panel)] min-w-0 min-h-0 overflow-hidden"
     >
       {/* Streamlined Compiler Output Header */}
       <div className="h-10 px-3 @[520px]:px-4 border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0 overflow-hidden">
@@ -80,12 +80,12 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
           )}
         </div>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onCheckDrillCode}
             disabled={isTutorLoading}
-            className="px-2 py-1 text-xs font-medium text-[#D1D5DB] hover:text-white hover:bg-white/[0.05] disabled:opacity-50 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="min-h-8 px-2.5 py-1 text-xs font-medium text-[#D1D5DB] hover:text-white hover:bg-white/[0.05] disabled:opacity-50 rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             {isCheckingCode ? (
               <Loader2
@@ -107,28 +107,30 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
             </span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              const firstError = diagnostics[0];
-              focusUnifiedGuideComposer(
-                firstError
-                  ? `Why did rustc report ${firstError.code ?? 'this error'}: "${firstError.message}"?`
-                  : undefined
-              );
-            }}
-            aria-label="Ask Coach"
-            className="px-2 py-1 text-xs font-medium text-[#9CA3AF] hover:text-white hover:bg-white/[0.05] rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
-          >
-            <MessageSquare
-              className="w-3.5 h-3.5"
-              style={{ color: 'var(--course-accent)' }}
-              aria-hidden="true"
-            />
-            <span>Ask Coach</span>
-          </button>
+          {diagnostics.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const firstError = diagnostics[0];
+                focusUnifiedGuideComposer(
+                  firstError
+                    ? `Why did rustc report ${firstError.code ?? 'this error'}: "${firstError.message}"?`
+                    : undefined
+                );
+              }}
+              aria-label="Ask Coach about compiler error"
+              className="min-h-8 px-2.5 py-1 text-xs font-medium text-[#CBD1DC] hover:text-white hover:bg-white/[0.05] rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            >
+              <MessageSquare
+                className="w-3.5 h-3.5"
+                style={{ color: 'var(--course-accent)' }}
+                aria-hidden="true"
+              />
+              <span>Ask Coach about Error</span>
+            </button>
+          )}
 
-          <span className="text-[11px] font-mono text-[#7C8496] whitespace-nowrap shrink-0 hidden @[560px]:inline pl-1.5">
+          <span className="text-xs font-mono text-[#98A1B3] whitespace-nowrap shrink-0 hidden @[560px]:inline pl-1.5">
             {lesson.sections.join(', ')}
           </span>
         </div>

@@ -43,7 +43,7 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
     <section
       aria-label="Scientific Math Scratchpad"
       data-testid="math-scratchpad"
-      className="h-full flex flex-col bg-[#11141A] border-t border-white/[0.08] min-h-0 overflow-hidden"
+      className="h-full flex flex-col bg-[var(--surface-panel)] border-t border-white/[0.08] min-h-0 overflow-hidden"
     >
       <div className="h-9 px-4 border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 text-xs font-medium text-[#D1D5DB] min-w-0">
@@ -63,7 +63,7 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
               type="button"
               onClick={() => setHistory([])}
               aria-label="Clear scratchpad history"
-              className="text-[11px] text-[#8B92A0] hover:text-[#ECEEF2] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              className="text-[11px] text-[var(--text-muted)] hover:text-[#ECEEF2] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
             >
               <Trash2 className="w-3 h-3" aria-hidden="true" />
               <span>Clear</span>
@@ -75,7 +75,7 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
               data-testid="collapse-math-scratchpad-btn"
               onClick={onCollapse}
               aria-label="Collapse Math Scratchpad"
-              className="text-[11px] text-[#8B92A0] hover:text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              className="text-[11px] text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0"
             >
               <span>Hide</span>
               <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -102,7 +102,7 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
             value={expr}
             onChange={(e) => setExpr(e.target.value)}
             placeholder="Try: comb(2000,2)*0.0012^2*0.9988^1998  or  0.0099/0.0594"
-            className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[#1A1D24] border border-[#2D323E] text-xs font-mono text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none focus:border-emerald-500"
+            className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[#1A1D24] border border-[#2D323E] text-xs font-mono text-[#F3F4F6] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-500"
           />
           <button
             type="submit"
@@ -179,7 +179,7 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
                     <button
                       type="button"
                       onClick={() => onUseResult(item.result)}
-                      className="text-[10px] text-[#9CA3AF] hover:text-white underline"
+                      className="text-[11px] text-[#9CA3AF] hover:text-white underline"
                     >
                       Use
                     </button>

@@ -269,15 +269,15 @@ export function FourierFilterVisualizer() {
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">|H(jω₀)|</div>
+          <div className="text-[11px] text-[var(--text-muted)]">|H(jω₀)|</div>
           <div className="text-emerald-300">{h1Mag.toFixed(3)} ({h1Db.toFixed(1)} dB)</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">∠H(jω₀)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">∠H(jω₀)</div>
           <div className="text-sky-300">{h1PhaseDeg.toFixed(1)}°</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Gibbs Overshoot</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Gibbs Overshoot</div>
           <div className="text-amber-300">
             {wave === 'square' ? `~${gibbsPct.toFixed(1)}%` : '0% (smooth)'}
           </div>
@@ -357,10 +357,10 @@ export function DftFftVisualizer() {
                 fill="#38BDF8"
                 fillOpacity={0.85}
               />
-              <text x={x} y={Math.max(14, 74 - barH)} textAnchor="middle" className="fill-[#ECEEF2] text-[9px] font-mono">
+              <text x={x} y={Math.max(14, 74 - barH)} textAnchor="middle" className="fill-[#ECEEF2] text-[10px] font-mono">
                 {label}
               </text>
-              <text x={x} y={95} textAnchor="middle" className="fill-[#8B92A0] text-[9px] font-mono">
+              <text x={x} y={95} textAnchor="middle" className="fill-[#8B92A0] text-[10px] font-mono">
                 X[{bin.k}]
               </text>
             </g>
@@ -386,15 +386,15 @@ export function DftFftVisualizer() {
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Direct DFT (4N²)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Direct DFT (4N²)</div>
           <div className="text-rose-300">{dftMults.toExponential(2)}</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">FFT (2N log₂N)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">FFT (2N log₂N)</div>
           <div className="text-sky-300">{fftMults.toLocaleString()}</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Speedup</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Speedup</div>
           <div className="text-emerald-300 font-semibold">{speedup.toFixed(1)}×</div>
         </div>
       </div>

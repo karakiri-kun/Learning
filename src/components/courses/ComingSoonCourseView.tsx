@@ -84,14 +84,14 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
 
           {course.plannedTopics && course.plannedTopics.length > 0 && (
             <section className="space-y-3">
-              <h2 className="text-xs font-mono text-[#8B92A0]">Planned Syllabus Structure</h2>
+              <h2 className="text-xs font-mono text-[var(--text-muted)]">Planned Syllabus Structure</h2>
               <ol className="space-y-2">
                 {course.plannedTopics.map((topic, idx) => (
                   <li
                     key={topic}
                     className="p-3.5 rounded-md bg-[#16181D] border border-[#242832] flex items-center gap-3 text-sm text-[#D1D5DB]"
                   >
-                    <span className="font-mono text-xs text-[#8B92A0] tabular-nums">
+                    <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                       0{idx + 1}.
                     </span>
                     <span>{topic}</span>

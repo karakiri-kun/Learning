@@ -440,7 +440,7 @@ export function useWorkbenchNavigation({
 
   const handleLeftPaneTabChange = useCallback(
     (tab: LeftPaneTab) => {
-      setLeftPaneTab(tab);
+      setLeftPaneTab(tab === 'plan' ? 'lesson' : tab);
       onClearTutorAndQuirkErrors();
     },
     [onClearTutorAndQuirkErrors]

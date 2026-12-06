@@ -1,26 +1,24 @@
 import { memo, useMemo, useState, type ReactNode } from 'react';
-import {
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Compass,
-  Database,
-  HelpCircle,
-  Layers,
-  Sigma,
-} from 'lucide-react';
-import type {
-  MathCourseProgress,
-  MathCourseSpec,
-  MathModuleSpec,
-} from '../../types/course';
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Compass, Database, HelpCircle, Layers, Sigma } from 'lucide-react';
+import type { MathCourseProgress, MathCourseSpec, MathModuleSpec } from '../../types/course';
 import type { ActiveMathLabItem } from './MathProblemLab';
 import { MathFormula } from './MathFormula';
-import { isProseCondition } from '../../utils/math/mathExpressionLatex';
+import { MathFormulaReferenceView } from './MathFormulaReferenceView';
+import { MathInlineText } from './MathInlineText';
+import {
+  WorkspacePaneTabBar,
+  type WorkspaceTabItem,
+} from '../navigation/WorkspacePaneTabBar';
 
-type MathPaneTab = 'today' | 'roadmap' | 'bank' | 'reference';
+const MATH_PANE_TABS = ['today', 'roadmap', 'bank', 'reference'] as const;
+type MathPaneTab = (typeof MATH_PANE_TABS)[number];
+
+const MATH_TAB_ITEMS: readonly WorkspaceTabItem<MathPaneTab>[] = [
+  { id: 'today', label: 'Today', testId: 'math-tab-today', Icon: Compass },
+  { id: 'roadmap', label: 'Roadmap', testId: 'math-tab-roadmap', Icon: Layers },
+  { id: 'bank', label: 'Bank', testId: 'math-tab-bank', Icon: Database },
+  { id: 'reference', label: 'Formulas', testId: 'math-tab-reference', Icon: Sigma },
+];
 
 interface MathCoursePaneProps {
   course: MathCourseSpec;
@@ -28,6 +26,8 @@ interface MathCoursePaneProps {
   activeItem: ActiveMathLabItem;
   progress: MathCourseProgress;
   bankContent?: ReactNode;
+  isPaneExpanded?: boolean;
+  onToggleExpandPane?: () => void;
   onSelectModule: (moduleId: string) => void;
   onSelectProblem: (moduleId: string, problemId: string) => void;
   onSelectTrap: (moduleId: string, trapId: string) => void;
@@ -39,6 +39,8 @@ export const MathCoursePane = memo(function MathCoursePane({
   activeItem,
   progress,
   bankContent,
+  isPaneExpanded = false,
+  onToggleExpandPane,
   onSelectModule,
   onSelectProblem,
   onSelectTrap,
@@ -47,78 +49,51 @@ export const MathCoursePane = memo(function MathCoursePane({
   const [roadmapFilter, setRoadmapFilter] = useState<'all' | 'case-studies'>('all');
   const [showKeyTerms, setShowKeyTerms] = useState(false);
 
-  const completedProblemSet = useMemo(
-    () => new Set(progress.completedProblemIds),
-    [progress.completedProblemIds]
-  );
+  const completedProblemSet = useMemo(() => new Set(progress.completedProblemIds), [progress.completedProblemIds]);
   const passedTrapSet = useMemo(() => new Set(progress.passedTrapIds), [progress.passedTrapIds]);
-
   const activeKey = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
 
   return (
-    <aside
+    <section
       aria-label={`${course.title} Course Navigation`}
       data-testid="math-course-pane"
-      className="h-full flex flex-col bg-[#11141A] min-w-0 overflow-hidden"
+      className="@container h-full flex flex-col bg-[var(--surface-panel)] min-w-0 overflow-hidden"
     >
-      {/* Clean Underline 4-Tab Bar (matching unified workbench shell) */}
-      <div className="h-10 px-4 border-b border-white/[0.07] bg-[#11141A] flex items-center justify-between gap-2 shrink-0">
-        <div role="tablist" aria-label="Math course views" className="flex items-center gap-4 h-full overflow-x-auto">
-          {(
-            [
-              { id: 'today', label: 'Today', Icon: Compass },
-              { id: 'roadmap', label: 'Roadmap', Icon: Layers },
-              { id: 'bank', label: 'Bank', Icon: Database },
-              { id: 'reference', label: 'Formulas', Icon: Sigma },
-            ] as const
-          ).map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              data-testid={`math-tab-${id}`}
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              style={tab === id ? { borderColor: 'var(--course-accent)' } : undefined}
-              className={`h-full px-0.5 border-b-2 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                tab === id
-                  ? 'text-white'
-                  : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
-              }`}
-            >
-              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
-
-        <span className="hidden sm:inline text-[11px] font-mono tabular-nums text-[#7C8496] whitespace-nowrap">
-          {course.courseCode}
-        </span>
-      </div>
+      <WorkspacePaneTabBar
+        ariaLabel="Math course views"
+        tabs={MATH_TAB_ITEMS}
+        activeTab={tab}
+        onSelectTab={setTab}
+        isPaneExpanded={isPaneExpanded}
+        onToggleExpandPane={onToggleExpandPane}
+        expandAriaLabel="Expand course pane"
+        rightSlot={
+          <span className="hidden sm:inline text-xs font-mono tabular-nums text-[#98A1B3] whitespace-nowrap pr-1">
+            {course.courseCode}
+          </span>
+        }
+      />
 
       {/* Scrollable Body */}
       <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5">
         {tab === 'today' && (
           <div className="max-w-2xl mx-auto space-y-6">
             <header className="space-y-2">
-              <div className="text-[11.5px] font-mono text-[#8B92A0] flex items-center gap-1.5 flex-wrap">
+              <div className="text-xs font-mono text-[#98A1B3] flex items-center gap-1.5 flex-wrap">
                 <span className="font-medium" style={{ color: 'var(--course-accent)' }}>
                   Module {activeModule.number}/{course.modules.length}
                 </span>
-                <span aria-hidden="true" className="text-[#4B5263]">
-                  ·
-                </span>
+                <span aria-hidden="true" className="text-[#4B5263]">·</span>
                 <span>{activeModule.weekLabel}</span>
-                <span aria-hidden="true" className="text-[#4B5263]">
-                  ·
-                </span>
+                <span aria-hidden="true" className="text-[#4B5263]">·</span>
                 <span>{activeModule.textbookRef}</span>
               </div>
-              <h1 className="text-[19px] font-semibold text-[#F5F7FA] tracking-tight leading-snug">
+              <h1 className="text-[21px] sm:text-[22px] font-semibold text-[#F5F7FA] tracking-tight leading-snug">
                 {activeModule.title}
               </h1>
-              <p className="text-[13px] leading-relaxed text-[#A5AEBD]">{activeModule.summary}</p>
+              <p className="text-sm leading-relaxed text-[#A5AEBD]">
+                <MathInlineText text={activeModule.summary} />
+              </p>
             </header>
 
             {/* Collapsible Bilingual Exam Vocabulary */}
@@ -132,13 +107,13 @@ export const MathCoursePane = memo(function MathCoursePane({
                 >
                   <span className="flex items-center gap-1.5 font-medium">
                     {showKeyTerms ? (
-                      <ChevronDown className="w-3.5 h-3.5 text-[#7C8496]" aria-hidden="true" />
+                      <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                     ) : (
-                      <ChevronRight className="w-3.5 h-3.5 text-[#7C8496]" aria-hidden="true" />
+                      <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
                     )}
                     <span>Key Exam Terms (EN / ID)</span>
                   </span>
-                  <span className="text-[11px] font-mono tabular-nums text-[#7C8496]">
+                  <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                     {activeModule.bilingualTerms.length} terms
                   </span>
                 </button>
@@ -147,7 +122,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                     {activeModule.bilingualTerms.map((term) => (
                       <div key={term.en} className="flex items-baseline justify-between gap-2 py-0.5">
                         <span className="text-[#ECEEF2] font-medium">{term.en}</span>
-                        <span className="text-[#7C8496] text-[11.5px] text-right">{term.id}</span>
+                        <span className="text-[var(--text-muted)] text-[11.5px] text-right">{term.id}</span>
                       </div>
                     ))}
                   </div>
@@ -157,7 +132,7 @@ export const MathCoursePane = memo(function MathCoursePane({
 
             {/* Guided & Case Study Problems (Clean Hairline Rows) */}
             <section className="space-y-2">
-              <div className="flex items-center justify-between text-[11.5px] font-mono text-[#8B92A0]">
+              <div className="flex items-center justify-between text-[11.5px] font-mono text-[var(--text-muted)]">
                 <span>Guided Problems &amp; Case Studies</span>
                 <span className="tabular-nums">
                   {activeModule.problems.filter((p) => completedProblemSet.has(p.id)).length}/
@@ -182,7 +157,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="text-[11px] font-mono text-[#8B92A0] flex items-center gap-1.5">
+                        <div className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1.5">
                           <span style={{ color: 'var(--course-accent)' }}>
                             0{problem.stepNumber}.
                           </span>
@@ -217,7 +192,7 @@ export const MathCoursePane = memo(function MathCoursePane({
 
             {/* Exam-Trap Rapid Checks (Clean Hairline Rows) */}
             <section className="space-y-2">
-              <div className="flex items-center justify-between text-[11.5px] font-mono text-[#8B92A0]">
+              <div className="flex items-center justify-between text-[11.5px] font-mono text-[var(--text-muted)]">
                 <span>Exam-Trap Rapid Checks</span>
                 <span className="tabular-nums">
                   {activeModule.traps.filter((t) => passedTrapSet.has(t.id)).length}/
@@ -236,28 +211,17 @@ export const MathCoursePane = memo(function MathCoursePane({
                       data-testid={`select-math-trap-${trap.id}`}
                       onClick={() => onSelectTrap(activeModule.id, trap.id)}
                       className={`w-full text-left py-2.5 px-3 transition-colors flex items-center justify-between gap-3 ${
-                        isCurrent
-                          ? 'bg-amber-500/[0.09] text-white'
-                          : 'text-[#CBD1DC] hover:bg-white/[0.03] hover:text-white'
+                        isCurrent ? 'bg-amber-500/[0.09] text-white' : 'text-[#CBD1DC] hover:bg-white/[0.03] hover:text-white'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <HelpCircle
-                          className="w-3.5 h-3.5 text-amber-400/90 shrink-0"
-                          aria-hidden="true"
-                        />
-                        <span className="text-[12.5px] font-medium truncate">{trap.title}</span>
+                        <HelpCircle className="w-3.5 h-3.5 text-amber-400/90 shrink-0" aria-hidden="true" />
+                        <span className="text-xs font-medium truncate">{trap.title}</span>
                       </div>
                       {isDone ? (
-                        <CheckCircle2
-                          className="w-4 h-4 text-emerald-400 shrink-0"
-                          aria-hidden="true"
-                        />
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
                       ) : (
-                        <ArrowRight
-                          className="w-3.5 h-3.5 text-[#525866] shrink-0"
-                          aria-hidden="true"
-                        />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#525866] shrink-0" aria-hidden="true" />
                       )}
                     </button>
                   );
@@ -269,7 +233,7 @@ export const MathCoursePane = memo(function MathCoursePane({
             <div className="rounded-md bg-white/[0.025] border border-white/[0.07] overflow-hidden">
               {activeModule.formulas[0] && (
                 <div className="px-3.5 py-2.5 border-b border-white/[0.06] space-y-1">
-                  <div className="text-[11px] font-mono text-[#8B92A0]">
+                  <div className="text-[11px] font-mono text-[var(--text-muted)]">
                     Key Formula · {activeModule.formulas[activeModule.formulas.length > 4 ? 4 : 0].label}
                   </div>
                   <div className="text-[13px] text-[#F3F4F6]">
@@ -324,7 +288,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                   className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
                     roadmapFilter === 'all'
                       ? 'bg-white/[0.1] text-white'
-                      : 'text-[#8B92A0] hover:text-[#ECEEF2]'
+                      : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
                   }`}
                 >
                   All Modules
@@ -335,7 +299,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                   className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
                     roadmapFilter === 'case-studies'
                       ? 'bg-white/[0.1] text-white'
-                      : 'text-[#8B92A0] hover:text-[#ECEEF2]'
+                      : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
                   }`}
                 >
                   Case Studies
@@ -375,7 +339,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                         <span style={{ color: 'var(--course-accent)' }}>
                           {String(mod.number).padStart(2, '0')}. {mod.weekLabel} · {mod.textbookRef}
                         </span>
-                        <span className="text-[#8B92A0] tabular-nums whitespace-nowrap shrink-0">
+                        <span className="text-[var(--text-muted)] tabular-nums whitespace-nowrap shrink-0">
                           {modProblemsDone}/{mod.problems.length} prob · {modTrapsDone}/
                           {mod.traps.length} traps
                         </span>
@@ -420,7 +384,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                           aria-hidden="true"
                         />
                       ) : (
-                        <ArrowRight className="w-4 h-4 text-[#6B7280] shrink-0" aria-hidden="true" />
+                        <ArrowRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                       )}
                     </button>
                   ))}
@@ -435,53 +399,8 @@ export const MathCoursePane = memo(function MathCoursePane({
           </div>
         )}
 
-        {tab === 'reference' && (
-          <div className="max-w-3xl mx-auto space-y-5">
-            <header className="space-y-1">
-              <div
-                className="text-xs font-mono flex items-center gap-1.5"
-                style={{ color: 'var(--course-accent)' }}
-              >
-                <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Exam Formula Cheat Sheet · {course.textbook}</span>
-              </div>
-              <h2 className="text-sm font-semibold text-[#F5F7FA]">
-                High-Signal Formulas &amp; Trap Invariants ({course.modules[0]?.weekLabel}–{course.modules[course.modules.length - 1]?.weekLabel})
-              </h2>
-            </header>
-
-            {course.modules.map((mod) => (
-              <section key={mod.id} className="space-y-2">
-                <h3 className="text-xs font-semibold text-[#ECEEF2] border-b border-white/[0.07] pb-1">
-                  {String(mod.number).padStart(2, '0')}. {mod.title} ({mod.weekLabel})
-                </h3>
-                <div className="divide-y divide-white/[0.05]">
-                  {mod.formulas.map((f) => (
-                    <div key={f.id} className="py-3 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0]">
-                        <span className="font-medium">{f.label}</span>
-                        {f.condition && (
-                          <span className="text-[#8B92A0] font-mono">
-                            {isProseCondition(f.condition) ? (
-                              f.condition
-                            ) : (
-                              <MathFormula expression={f.condition} />
-                            )}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[13.5px] text-[#F3F4F6] overflow-x-auto">
-                        <MathFormula formulaId={f.id} expression={f.expression} displayMode />
-                      </div>
-                      {f.note && <div className="text-[11.5px] text-amber-300/90">{f.note}</div>}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
+        {tab === 'reference' && <MathFormulaReferenceView course={course} />}
       </div>
-    </aside>
+    </section>
   );
 });

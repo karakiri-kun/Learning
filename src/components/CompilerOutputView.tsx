@@ -110,7 +110,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
           role="status"
           className="p-4 rounded-md bg-[#1A1D24] border border-[#2B303B] flex items-center gap-3 text-sm text-[#C4C9D4]"
         >
-          <Loader2 className="w-4 h-4 text-[#E05A2B] animate-spin shrink-0" />
+          <Loader2 className="w-4 h-4 text-[var(--course-accent)] animate-spin shrink-0" />
           <span>
             {isCheckingDrill
               ? tutorStatusText || 'Compiling and grading your code with rustc...'
@@ -125,9 +125,9 @@ export const CompilerOutputView = memo(function CompilerOutputView({
       {isRunningRust && executeResult && (
         <div
           role="status"
-          className="px-3.5 py-2 rounded-md bg-[#1A1D24] border border-[#E05A2B]/40 flex items-center gap-2.5 text-xs text-[#E5E7EB]"
+          className="px-3.5 py-2 rounded-md bg-[#1A1D24] border border-[var(--course-accent)]/40 flex items-center gap-2.5 text-xs text-[#E5E7EB]"
         >
-          <Loader2 className="w-3.5 h-3.5 text-[#E05A2B] animate-spin shrink-0" />
+          <Loader2 className="w-3.5 h-3.5 text-[var(--course-accent)] animate-spin shrink-0" />
           <span>
             Re-compiling with{' '}
             {rustRuntime.executionBackend === 'local-rustc'
@@ -144,7 +144,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
           {activeDrill ? (
             <>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-[11px] text-[#E05A2B]">
+                <span className="font-mono text-[11px] text-[var(--course-accent)]">
                   {activeDrill.mode === 'fix-bug' ? 'Active Bug Drill' : 'Active Scratch Drill'}
                   {activeDrill.verificationHarness ? ' · rustc assertions' : ''}
                 </span>
@@ -165,7 +165,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
                   {activeDrill.requirements.map((req, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <Circle
-                        className="w-3 h-3 text-[#7D8594] shrink-0 mt-0.5"
+                        className="w-3 h-3 text-[var(--text-muted)] shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
                       <span>{req}</span>
@@ -228,7 +228,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
                   Edited since last run
                 </span>
               )}
-              <span className="text-xs font-mono tabular-nums text-[#7D8594]">
+              <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
                 {executeResult.cached
                   ? `${executeResult.durationMs} ms · cached`
                   : `${executeResult.durationMs} ms`}
@@ -236,7 +236,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
               <button
                 type="button"
                 onClick={handleAskWhyClick}
-                className="tactile-surface px-2 py-0.5 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#1D2028] hover:bg-[#262A35] border border-[#2C313E] rounded-[4px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                className="tactile-surface px-2 py-0.5 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#1D2028] hover:bg-[#262A35] border border-[#2C313E] rounded-[4px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 Ask why?
               </button>

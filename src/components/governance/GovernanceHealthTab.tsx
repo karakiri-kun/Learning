@@ -26,7 +26,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
 }: GovernanceHealthTabProps) {
   if (!report) {
     return (
-      <div className="py-10 text-center text-xs text-[#8B92A0]">
+      <div className="py-10 text-center text-xs text-[var(--text-muted)]">
         Running runtime integrity checks…
       </div>
     );
@@ -79,7 +79,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
             type="button"
             data-testid="governance-export-diagnostics-btn"
             onClick={onExportBundle}
-            className="px-2.5 py-1.5 rounded-md bg-[#E05A2B]/20 hover:bg-[#E05A2B]/30 border border-[#E05A2B]/40 text-xs font-medium text-[#FBD7C9] flex items-center gap-1.5 transition-colors"
+            className="px-2.5 py-1.5 rounded-md bg-[var(--course-accent)]/20 hover:bg-[var(--course-accent)]/30 border border-[var(--course-accent)]/40 text-xs font-medium text-[#FBD7C9] flex items-center gap-1.5 transition-colors"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             Export JSON
@@ -120,7 +120,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-xs font-semibold text-[#F3F4F6]">{check.label}</h4>
-                    <span className="text-[10.5px] font-mono uppercase text-[#8B92A0]">
+                    <span className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
                       {check.status}
                     </span>
                   </div>
@@ -143,13 +143,13 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
       <div className="rounded-lg bg-[#141820] border border-[#242934] overflow-hidden">
         <div className="px-3 py-2 border-b border-[#242934] flex items-center justify-between">
           <h4 className="text-xs font-semibold text-[#F3F4F6]">Course Readiness Matrix</h4>
-          <span className="text-[11px] font-mono text-[#8B92A0]">
+          <span className="text-[11px] font-mono text-[var(--text-muted)]">
             Storage: {(report.storage.totalBytes / 1024).toFixed(1)} KB ({report.storage.totalKeys} keys)
           </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#10131A] text-[10.5px] font-mono uppercase text-[#7B8394]">
+            <thead className="bg-[#10131A] text-[11px] font-mono uppercase text-[var(--text-muted)]">
               <tr>
                 <th className="px-3 py-2">Course</th>
                 <th className="px-3 py-2">Rev</th>
@@ -164,7 +164,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
                 <tr key={row.courseId}>
                   <td className="px-3 py-2 font-medium text-[#F3F4F6]">
                     {row.title}{' '}
-                    <span className="text-[10.5px] font-mono text-[#7B8394]">{row.courseCode}</span>
+                    <span className="text-[11px] font-mono text-[var(--text-muted)]">{row.courseCode}</span>
                   </td>
                   <td className="px-3 py-2 font-mono text-[11px] text-[#9CA3AF]">{row.versionTag}</td>
                   <td className="px-3 py-2 font-mono tabular-nums">{row.unitCount}</td>
@@ -172,7 +172,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
                   <td className="px-3 py-2 font-mono tabular-nums">{row.customItems}</td>
                   <td className="px-3 py-2">
                     <span
-                      className={`text-[10.5px] font-mono uppercase px-1.5 py-0.5 rounded ${
+                      className={`text-[11px] font-mono uppercase px-1.5 py-0.5 rounded ${
                         row.labMode === 'coming-soon' && row.visibility === 'active'
                           ? 'bg-white/10 text-[#9CA3AF]'
                           : row.visibility === 'active'

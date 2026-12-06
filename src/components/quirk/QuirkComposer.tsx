@@ -49,7 +49,7 @@ export function QuirkComposer({
             <div className="flex items-center justify-between gap-2 text-[11px]">
               <div className="flex items-center gap-1.5 min-w-0 text-[#9CA3AF]">
                 <CornerDownRight
-                  className="w-3 h-3 text-[#E05A2B] shrink-0"
+                  className="w-3 h-3 text-[var(--course-accent)] shrink-0"
                   aria-hidden="true"
                 />
                 {activeThread ? (
@@ -58,7 +58,7 @@ export function QuirkComposer({
                     <span className="text-[#D8DCE4]">{activeThread.turns[0]?.question}</span>
                   </span>
                 ) : (
-                  <span className="text-[#E05A2B] font-mono">Starting new topic</span>
+                  <span className="text-[var(--course-accent)] font-mono">Starting new topic</span>
                 )}
               </div>
 
@@ -69,9 +69,9 @@ export function QuirkComposer({
               >
                 <span>Prompts</span>
                 {showStarterQuirks ? (
-                  <ChevronDown className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                  <ChevronDown className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
                 ) : (
-                  <ChevronUp className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                  <ChevronUp className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -88,7 +88,7 @@ export function QuirkComposer({
                   >
                     <span className="truncate">{q}</span>
                     <ArrowRight
-                      className="w-3 h-3 text-[#E05A2B] shrink-0"
+                      className="w-3 h-3 text-[var(--course-accent)] shrink-0"
                       aria-hidden="true"
                     />
                   </button>
@@ -99,7 +99,7 @@ export function QuirkComposer({
         )}
 
         {attachesLiveContext && (
-          <div className="text-[11px] font-mono text-[#8B92A0] flex items-center gap-1.5">
+          <div className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1.5">
             <span className="text-emerald-400">Context attached:</span>
             <span>live src/main.rs &amp; latest rustc diagnostic</span>
           </div>
@@ -123,13 +123,13 @@ export function QuirkComposer({
             }
             maxLength={500}
             disabled={isQuirkLoading}
-            className="flex-1 min-w-0 px-3 py-2 text-xs leading-relaxed text-[#F3F4F6] placeholder-[#6F7785] bg-[#111214] border border-[#2D323E] focus:border-[#E05A2B] rounded-md outline-none transition-colors resize-none"
+            className="flex-1 min-w-0 px-3 py-2 text-xs leading-relaxed text-[#F3F4F6] placeholder-[#6F7785] bg-[#111214] border border-[#2D323E] focus:border-[var(--course-accent)] rounded-md outline-none transition-colors resize-none"
           />
           <button
             type="button"
             onClick={onSubmit}
             disabled={isQuirkLoading || quirkInput.trim().length < 2}
-            className="tactile-primary px-3.5 py-2.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] active:bg-[#D14F22] disabled:opacity-50 rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+            className="tactile-primary px-3.5 py-2.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 active:brightness-95 disabled:opacity-50 rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             {isQuirkLoading ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />

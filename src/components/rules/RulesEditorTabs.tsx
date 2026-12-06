@@ -48,7 +48,7 @@ export function RulesEditorTabs({
             rows={12}
             value={allowedText}
             onChange={(e) => setAllowedText(e.target.value)}
-            className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
+            className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[var(--course-accent)]"
           />
         </div>
 
@@ -64,7 +64,7 @@ export function RulesEditorTabs({
             rows={12}
             value={forbiddenText}
             onChange={(e) => setForbiddenText(e.target.value)}
-            className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
+            className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[var(--course-accent)]"
           />
         </div>
       </div>
@@ -81,7 +81,7 @@ export function RulesEditorTabs({
               className="block text-xs font-semibold text-[#ECEEF2]"
             >
               Lesson {lesson.id}: {lesson.title}{' '}
-              <span className="font-mono font-normal text-[#E05A2B]">
+              <span className="font-mono font-normal text-[var(--course-accent)]">
                 ({lesson.sections.join(', ')})
               </span>
             </label>
@@ -95,7 +95,7 @@ export function RulesEditorTabs({
                   [lesson.id]: e.target.value,
                 }))
               }
-              className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-2.5 text-xs leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
+              className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-2.5 text-xs leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[var(--course-accent)]"
             />
           </div>
         ))}
@@ -156,7 +156,7 @@ export function RulesEditorTabs({
         value={importJsonText}
         onChange={(e) => setImportJsonText(e.target.value)}
         spellCheck={false}
-        className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
+        className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[var(--course-accent)]"
       />
     </div>
   );

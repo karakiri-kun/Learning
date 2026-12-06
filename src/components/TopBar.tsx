@@ -23,6 +23,7 @@ import {
 import { CURATED_BANK_INDEX_BY_COURSE } from '../data/unifiedProblemBankDb';
 import { DEFAULT_LESSONS } from '../data/curriculum';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
+import { handleMenuKeyDown } from '../utils/tablistKeyboard';
 import { CourseSwitcher } from './CourseSwitcher';
 import { NotificationCenterPopover } from './planner/NotificationCenterPopover';
 
@@ -42,6 +43,7 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
   const { appVersion, canInspectGovernance, openConsole } = useGovernanceState();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -51,7 +53,10 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        triggerRef.current?.focus();
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -70,9 +75,9 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
         disabled={isBusy}
         title={authError ?? 'Sign in with Google to save progress across devices'}
         aria-label="Sign in with Google"
-        className="px-2 sm:px-2.5 py-1.5 text-xs font-medium text-[#D1D5DB] hover:text-[#F3F4F6] bg-[#1C1F26] hover:bg-[#262A33] border border-[#2D313B] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+        className="min-h-8 sm:min-h-9 px-2.5 sm:px-3 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
-        <User className="w-3.5 h-3.5 text-[#9CA3AF]" aria-hidden="true" />
+        <User className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
         <span className="hidden sm:inline">{isBusy ? 'Signing in…' : 'Sign in'}</span>
       </button>
     );
@@ -83,13 +88,24 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
   return (
     <div ref={menuRef} className="relative shrink-0">
       <button
+        ref={triggerRef}
         type="button"
         data-testid="topbar-account-menu"
         onClick={() => setMenuOpen((v) => !v)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowDown' && !menuOpen) {
+            e.preventDefault();
+            setMenuOpen(true);
+            requestAnimationFrame(() => {
+              menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
+            });
+          }
+        }}
+        aria-haspopup="menu"
         aria-expanded={menuOpen}
         aria-label="Account menu"
         title={user.displayName || user.email}
-        className="px-2 py-1 text-xs font-medium text-[#ECEEF2] bg-[#1C1F26] hover:bg-[#262A33] border border-[#2D313B] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#E05A2B]"
+        className="min-h-8 sm:min-h-9 px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
         {user.photoUrl ? (
           <img
@@ -99,7 +115,10 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
             className="w-4 h-4 rounded-full object-cover shrink-0"
           />
         ) : (
-          <span className="w-4 h-4 rounded-full bg-[#E05A2B]/25 text-[#F8D0C0] text-[10px] font-semibold flex items-center justify-center shrink-0">
+          <span
+            className="w-4 h-4 rounded-full text-white text-[11px] font-semibold flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'color-mix(in srgb, var(--course-accent) 45%, #11141A)' }}
+          >
             {initial}
           </span>
         )}
@@ -111,13 +130,14 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
       {menuOpen && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-1.5 w-56 rounded-lg bg-[#1A1D24] border border-[#2E323C] shadow-xl p-2 z-50"
+          onKeyDown={(e) => handleMenuKeyDown(e, () => setMenuOpen(false), triggerRef.current)}
+          className="absolute right-0 top-full mt-1.5 w-56 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-strong)] shadow-xl p-2 z-50"
         >
-          <div className="px-2 py-1.5 border-b border-[#272B34] mb-1">
-            <p className="text-xs font-medium text-[#F3F4F6] truncate">
+          <div className="px-2 py-1.5 border-b border-[var(--border-subtle)] mb-1">
+            <p className="text-xs font-medium text-[var(--text-primary)] truncate">
               {user.displayName || 'Signed in'}
             </p>
-            <p className="text-[11px] text-[#9CA3AF] truncate">{user.email}</p>
+            <p className="text-[11px] text-[var(--text-muted)] truncate">{user.email}</p>
           </div>
           {authError && (
             <p className="px-2 py-1 text-[11px] text-amber-300">{authError}</p>
@@ -130,7 +150,7 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
               setMenuOpen(false);
               openConsole('releases');
             }}
-            className="w-full px-2 py-1.5 rounded text-left text-xs text-[#D1D5DB] hover:bg-[#252932] hover:text-white flex items-center gap-2 transition-colors"
+            className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
             <span>What&apos;s new (v{appVersion})</span>
@@ -144,13 +164,17 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
                 setMenuOpen(false);
                 openConsole('health');
               }}
-              className="w-full px-2 py-1.5 rounded text-left text-xs text-[#D1D5DB] hover:bg-[#252932] hover:text-white flex items-center gap-2 transition-colors"
+              className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
             >
-              <Shield className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+              <Shield
+                className="w-3.5 h-3.5"
+                style={{ color: 'var(--course-accent)' }}
+                aria-hidden="true"
+              />
               <span>Maintainer Console</span>
             </button>
           )}
-          <div className="my-1 border-t border-[#272B34]" />
+          <div className="my-1 border-t border-[var(--border-subtle)]" />
           <button
             type="button"
             role="menuitem"
@@ -159,9 +183,9 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
               setMenuOpen(false);
               void signOut();
             }}
-            className="w-full px-2 py-1.5 rounded text-left text-xs text-[#D1D5DB] hover:bg-[#252932] hover:text-white flex items-center gap-2 transition-colors"
+            className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5 text-[#9CA3AF]" aria-hidden="true" />
+            <LogOut className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
             <span>Sign out</span>
           </button>
         </div>
@@ -192,10 +216,18 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
       {timer.phase !== 'idle' && (
         <div
           data-testid="topbar-live-timer"
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
+          style={
+            timer.phase !== 'break'
+              ? {
+                  borderColor: 'color-mix(in srgb, var(--course-accent) 60%, transparent)',
+                  backgroundColor: 'color-mix(in srgb, var(--course-accent) 14%, #14171F)',
+                }
+              : undefined
+          }
+          className={`min-h-9 flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
             timer.phase === 'break'
               ? 'bg-sky-500/10 border-sky-500/35 text-sky-200'
-              : 'bg-[#281E1A] border-[#E05A2B]/60 text-[#F8D0C0]'
+              : 'text-[#F5F7FA]'
           }`}
         >
           <button
@@ -205,13 +237,21 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
             className="flex items-center gap-1.5 hover:text-white transition-colors"
           >
             {enforcementMode === 'strict' && timer.phase === 'focus' && timer.isRunning ? (
-              <Lock className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              <Lock
+                className="w-3 h-3"
+                style={{ color: 'var(--course-accent)' }}
+                aria-hidden="true"
+              />
             ) : (
-              <Timer className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+              <Timer
+                className="w-3.5 h-3.5"
+                style={{ color: 'var(--course-accent)' }}
+                aria-hidden="true"
+              />
             )}
             <span>{formatSecondsClock(timer.remainingSeconds)}</span>
             {timer.activeBlockTitle && (
-              <span className="hidden lg:inline text-[11px] font-sans text-[#D5C3BC] max-w-[160px] truncate">
+              <span className="hidden lg:inline text-[11px] font-sans text-[#CBD1DC] max-w-[160px] truncate">
                 · {timer.activeBlockTitle}
               </span>
             )}
@@ -220,7 +260,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
             type="button"
             onClick={timer.isRunning ? onPauseTimer : onResumeTimer}
             aria-label={timer.isRunning ? 'Pause focus timer' : 'Resume focus timer'}
-            className="p-0.5 rounded hover:bg-white/10 text-[#F3F4F6]"
+            className="min-h-6 min-w-6 p-1 inline-flex items-center justify-center rounded hover:bg-white/10 text-[#F3F4F6]"
           >
             {timer.isRunning ? (
               <Pause className="w-3 h-3" aria-hidden="true" />
@@ -237,7 +277,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
         onClick={onOpenPlanTab}
         title="Open centralized Study Plan, Calendar & Focus Timer"
         aria-label="Open Study Plan"
-        className="px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+        className="min-h-9 px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
         <CalendarClock
           className="w-3.5 h-3.5 shrink-0"
@@ -304,22 +344,22 @@ export const TopBar = memo(function TopBar({
           : `${completedCount}/${totalLessons} verified`;
 
   return (
-    <header className="h-12 shrink-0 bg-[#11141A] border-b border-white/[0.07] px-2.5 sm:px-4 lg:px-5 flex items-center justify-between gap-2 sm:gap-4 relative z-30">
+    <header className="h-10 sm:h-12 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)] px-2 sm:px-4 lg:px-5 flex items-center justify-between gap-1.5 sm:gap-4 relative z-30">
       {/* Zone 1: Brand Wordmark + Course Switcher */}
-      <div className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 min-w-0">
-        <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 whitespace-nowrap shrink-0 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0">
           <span
             aria-hidden="true"
             className="w-2 h-2 rounded-[2px] inline-block shrink-0"
             style={{ backgroundColor: activeCourse.accentColor }}
           />
-          <span className="font-[var(--font-display)] text-[14px] sm:text-[15px] font-semibold tracking-tight text-[#F5F7FA]">
+          <span className="font-[var(--font-display)] text-[13.5px] sm:text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
             <span className="hidden lg:inline">Mastery Workbench</span>
-            <span className="lg:hidden">Workbench</span>
+            <span className="hidden min-[410px]:inline lg:hidden">Workbench</span>
           </span>
         </div>
 
-        <span aria-hidden="true" className="text-white/20 select-none">
+        <span aria-hidden="true" className="hidden min-[410px]:inline text-white/20 select-none">
           /
         </span>
 
@@ -336,10 +376,10 @@ export const TopBar = memo(function TopBar({
       </div>
 
       {/* Zone 2 & 3: Quiet Progress, Study Plan, Alerts, Rules & Account */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+      <div className="flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
         <span
           data-testid="topbar-course-progress"
-          className="hidden sm:inline text-xs text-[#8B92A0] whitespace-nowrap shrink-0 tabular-nums mr-1"
+          className="hidden sm:inline text-xs text-[var(--text-muted)] whitespace-nowrap shrink-0 tabular-nums mr-1"
           aria-label={`Progress: ${progressText}`}
         >
           {progressText}
@@ -352,9 +392,9 @@ export const TopBar = memo(function TopBar({
             onClick={onOpenUpgradeChecklist}
             title="View pending curriculum v4 updates & mastery gates"
             aria-label={`${pendingUpgradeCount} curriculum v4 checks require verification`}
-            className="px-2 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-500/15 rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors"
+            className="min-h-8 sm:min-h-9 px-2 sm:px-2.5 py-1 text-xs font-medium text-amber-300 hover:bg-amber-500/15 rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors"
           >
-            <ShieldAlert className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
               {pendingUpgradeCount} v4 {pendingUpgradeCount === 1 ? 'check' : 'checks'}
             </span>
@@ -371,7 +411,7 @@ export const TopBar = memo(function TopBar({
             onFocus={() => onPrefetchRulesModal?.()}
             aria-label="Edit Curriculum Rules"
             title="Edit Curriculum Rules"
-            className="px-2.5 py-1.5 text-xs font-medium text-[#9BA3B0] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+            className="min-h-8 sm:min-h-9 px-2 sm:px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Rules</span>

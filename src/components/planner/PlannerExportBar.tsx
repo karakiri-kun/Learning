@@ -29,7 +29,7 @@ export function PlannerExportBar({
             title="Open-standard RFC 5545 calendar file for Thunderbird, Nextcloud, Apple Calendar, or Outlook"
             className="px-2.5 py-1 text-[11.5px] font-medium text-[#D1D5DB] hover:text-white bg-[#1D2028] hover:bg-[#272B36] disabled:opacity-45 border border-[#2E3340] rounded-[4px] flex items-center gap-1 whitespace-nowrap"
           >
-            <Download className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+            <Download className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.ics (Open Cal)</span>
           </button>
           <button
@@ -40,7 +40,7 @@ export function PlannerExportBar({
             title="Open-format Markdown checklist for Obsidian, Logseq, Notion, or GitHub"
             className="px-2.5 py-1 text-[11.5px] font-medium text-[#D1D5DB] hover:text-white bg-[#1D2028] hover:bg-[#272B36] disabled:opacity-45 border border-[#2E3340] rounded-[4px] flex items-center gap-1 whitespace-nowrap"
           >
-            <FileText className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+            <FileText className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.md (Obsidian)</span>
           </button>
           <button
@@ -51,7 +51,7 @@ export function PlannerExportBar({
             title="Structured open JSON schedule snapshot"
             className="px-2.5 py-1 text-[11.5px] font-medium text-[#D1D5DB] hover:text-white bg-[#1D2028] hover:bg-[#272B36] disabled:opacity-45 border border-[#2E3340] rounded-[4px] flex items-center gap-1 whitespace-nowrap"
           >
-            <FileJson className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+            <FileJson className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.json</span>
           </button>
         </div>

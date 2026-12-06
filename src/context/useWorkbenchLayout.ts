@@ -137,9 +137,9 @@ export function useWorkbenchLayout({
   useEffect(() => {
     if (isRulesModalOpen || !isDesktop) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'z') {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key.toLowerCase() === 'z' || e.code === 'KeyZ')) {
         e.preventDefault();
-        setFocusMode((prev) => (prev === 'split' ? 'focus-left' : 'split'));
+        setFocusMode((prev) => (prev === 'focus-left' ? 'split' : 'focus-left'));
       }
     };
     window.addEventListener('keydown', onKeyDown);

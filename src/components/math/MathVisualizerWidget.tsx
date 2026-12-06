@@ -89,7 +89,7 @@ function BayesTreeVisualizer() {
             title={`False positives: ${(falsePos * 100).toFixed(2)}% of population`}
           />
         </div>
-        <div className="flex justify-between text-[11px] font-mono tabular-nums text-[#8B92A0]">
+        <div className="flex justify-between text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
           <span>True +: {(truePos * 100).toFixed(2)}% of pop</span>
           <span>Evidence P(+): {(pPos * 100).toFixed(2)}%</span>
           <span>False +: {(falsePos * 100).toFixed(2)}% of pop</span>
@@ -385,15 +385,15 @@ function CorrelationSumVisualizer() {
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Cov[X, Y]</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Cov[X, Y]</div>
           <div className="text-[#F3F4F6] font-semibold">{cov.toFixed(1)}</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">σ(X + Y)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">σ(X + Y)</div>
           <div className="text-emerald-300 font-semibold">{stdSum.toFixed(2)} °C</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">If Indep (ρ=0)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">If Indep (ρ=0)</div>
           <div className="text-[#9CA3AF] font-semibold">{indStd.toFixed(2)} °C</div>
         </div>
       </div>

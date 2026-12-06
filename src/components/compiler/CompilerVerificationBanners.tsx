@@ -101,7 +101,7 @@ export function CompilerVerificationBanners({
               <button
                 type="button"
                 onClick={onVerifyLessonMastery}
-                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 <span>
                   {lessonId ? `Verify Lesson ${lessonId} Mastery` : 'Verify Mastery'}
@@ -149,7 +149,7 @@ export function CompilerVerificationBanners({
           aria-label="AI Drill Specification Verification"
           className={`p-3.5 rounded-md border space-y-2.5 text-xs ${
             isCheckingDrill
-              ? 'bg-[#191C24] border-[#E05A2B]/40 text-[#D8DCE4]'
+              ? 'bg-[#191C24] border-[var(--course-accent)]/40 text-[#D8DCE4]'
               : drillCheckResult?.verdict === 'pass'
                 ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'
                 : drillCheckResult?.verdict === 'needs-work'
@@ -161,7 +161,7 @@ export function CompilerVerificationBanners({
             <div className="flex items-center gap-2 min-w-0">
               {isCheckingDrill ? (
                 <Loader2
-                  className="w-4 h-4 text-[#E05A2B] animate-spin shrink-0"
+                  className="w-4 h-4 text-[var(--course-accent)] animate-spin shrink-0"
                   aria-hidden="true"
                 />
               ) : drillCheckResult?.verdict === 'pass' ? (
@@ -174,13 +174,13 @@ export function CompilerVerificationBanners({
                   className={`w-4 h-4 shrink-0 ${
                     drillCheckResult?.verdict === 'needs-work'
                       ? 'text-amber-400'
-                      : 'text-[#E05A2B]'
+                      : 'text-[var(--course-accent)]'
                   }`}
                   aria-hidden="true"
                 />
               )}
               <div className="min-w-0">
-                <span className="font-mono text-[11px] text-[#E05A2B] mr-1.5">
+                <span className="font-mono text-[11px] text-[var(--course-accent)] mr-1.5">
                   {activeDrill
                     ? activeDrill.mode === 'fix-bug'
                       ? 'Bug Drill Spec'
@@ -208,7 +208,7 @@ export function CompilerVerificationBanners({
                   type="button"
                   onClick={onCheckDrillCode}
                   disabled={isTutorLoading}
-                  className="tactile-surface px-2.5 py-1 text-[11px] font-semibold text-[#F3F4F6] bg-[#232734] hover:bg-[#2E3344] disabled:opacity-50 border border-[#363C4E] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                  className="tactile-surface px-2.5 py-1 text-[11px] font-semibold text-[#F3F4F6] bg-[#232734] hover:bg-[#2E3344] disabled:opacity-50 border border-[#363C4E] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                 >
                   <ClipboardCheck
                     className="w-3.5 h-3.5 text-emerald-400"
@@ -304,7 +304,7 @@ export function CompilerVerificationBanners({
                   {activeDrill.requirements.map((req, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <Circle
-                        className="w-3 h-3 text-[#7D8594] shrink-0 mt-0.5"
+                        className="w-3 h-3 text-[var(--text-muted)] shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
                       <span>{req}</span>

@@ -146,7 +146,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h4 className="text-xs font-semibold text-[#F3F4F6]">Global Maintenance Banner</h4>
-            <p className="text-[11px] text-[#8B92A0]">
+            <p className="text-[11px] text-[var(--text-muted)]">
               Displays a slim announcement or maintenance notice below the top navigation bar.
             </p>
           </div>
@@ -156,7 +156,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
               data-testid="governance-banner-enabled-toggle"
               checked={draft.maintenanceBanner.enabled}
               onChange={(e) => setBannerField('enabled', e.target.checked)}
-              className="accent-[#E05A2B] w-3.5 h-3.5"
+              className="accent-[var(--course-accent)] w-3.5 h-3.5"
             />
             <span>Enabled</span>
           </label>
@@ -229,13 +229,13 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
             >
               <div>
                 <p className="text-xs font-medium text-[#ECEEF2]">{item.label}</p>
-                <p className="text-[11px] text-[#8B92A0]">{item.desc}</p>
+                <p className="text-[11px] text-[var(--text-muted)]">{item.desc}</p>
               </div>
               <input
                 type="checkbox"
                 checked={draft.featureFlags[item.key]}
                 onChange={(e) => setFlagField(item.key, e.target.checked)}
-                className="accent-[#E05A2B] mt-0.5 w-3.5 h-3.5 shrink-0"
+                className="accent-[var(--course-accent)] mt-0.5 w-3.5 h-3.5 shrink-0"
               />
             </label>
           ))}
@@ -255,7 +255,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
               >
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-[#ECEEF2] truncate">{course.title}</p>
-                  <p className="text-[11px] font-mono text-[#7B8394]">{course.courseCode}</p>
+                  <p className="text-[11px] font-mono text-[var(--text-muted)]">{course.courseCode}</p>
                 </div>
                 <select
                   aria-label={`Lifecycle status for ${course.title}`}
@@ -300,7 +300,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
           <button
             type="button"
             onClick={() => setDraft(cloneDefaultGovernanceConfig())}
-            className="px-2.5 py-1.5 rounded-md bg-transparent hover:bg-white/5 text-xs text-[#8B92A0] hover:text-white flex items-center gap-1 transition-colors"
+            className="px-2.5 py-1.5 rounded-md bg-transparent hover:bg-white/5 text-xs text-[var(--text-muted)] hover:text-white flex items-center gap-1 transition-colors"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             Reset Defaults
@@ -312,7 +312,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
           data-testid="governance-publish-cloud-btn"
           disabled={!isMaintainer || cloudStatus === 'saving'}
           onClick={() => void onPublishCloud(draft)}
-          className="px-3.5 py-1.5 rounded-md bg-[#E05A2B] hover:bg-[#EC6738] text-xs font-semibold text-white flex items-center gap-1.5 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+          className="px-3.5 py-1.5 rounded-md bg-[var(--course-accent)] hover:bg-[#EC6738] text-xs font-semibold text-white flex items-center gap-1.5 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <CloudUpload className="w-3.5 h-3.5" aria-hidden="true" />
           {cloudStatus === 'saving' ? 'Publishing…' : 'Publish to Cloud'}

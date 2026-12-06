@@ -1,6 +1,7 @@
-import { memo, useEffect } from 'react';
+import { memo } from 'react';
 import { CalendarClock, X } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import { StudyPlannerView } from './StudyPlannerView';
 
 /**
@@ -10,15 +11,11 @@ import { StudyPlannerView } from './StudyPlannerView';
  */
 export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
   const { isPlannerDrawerOpen, closePlannerDrawer, activeCourse } = useCourseHubState();
-
-  useEffect(() => {
-    if (!isPlannerDrawerOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closePlannerDrawer();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isPlannerDrawerOpen, closePlannerDrawer]);
+  const drawerRef = useModalFocusTrap<HTMLElement>(
+    isPlannerDrawerOpen,
+    closePlannerDrawer,
+    '[data-testid="close-app-planner-drawer-btn"]'
+  );
 
   if (!isPlannerDrawerOpen) return null;
 
@@ -31,13 +28,15 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
       }}
     >
       <aside
+        ref={drawerRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label="Study Plan and Focus Timer"
         data-testid="app-planner-drawer"
-        className="w-full max-w-[660px] h-full bg-[#11141A] border-l border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[660px] h-full bg-[var(--surface-panel)] border-l border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
       >
-        <div className="h-11 px-5 border-b border-white/[0.07] bg-[#11141A] flex items-center justify-between gap-3 shrink-0">
+        <div className="h-11 px-5 border-b border-white/[0.07] bg-[var(--surface-panel)] flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <CalendarClock
               className="w-4 h-4 shrink-0"
@@ -50,7 +49,7 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
             <span aria-hidden="true" className="text-[#4B5263]">
               ·
             </span>
-            <span className="text-xs font-mono text-[#8F96A4] truncate">
+            <span className="text-xs font-mono text-[#98A1B3] truncate">
               {activeCourse.shortTitle}
             </span>
           </div>
@@ -59,7 +58,7 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
             data-testid="close-app-planner-drawer-btn"
             onClick={closePlannerDrawer}
             aria-label="Close Study Plan"
-            className="p-1.5 rounded text-[#8B92A0] hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="min-h-9 min-w-9 p-2 inline-flex items-center justify-center rounded-md text-[#98A1B3] hover:text-white hover:bg-white/[0.06] transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

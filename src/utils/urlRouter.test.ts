@@ -20,6 +20,19 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
     lessonId: 4,
     tab: 'mastery',
   });
+  assert.deepEqual(parseWorkbenchUrl('/course/rust/lesson/2/mastery', ''), {
+    courseId: 'rust',
+    lessonId: 2,
+    tab: 'mastery',
+  });
+  assert.deepEqual(parseWorkbenchUrl('/course/rust/courses', ''), {
+    courseId: 'rust',
+    tab: 'courses',
+  });
+  assert.deepEqual(parseWorkbenchUrl('/', '?course=probability&module=prob-m2'), {
+    courseId: 'probability',
+    moduleId: 'prob-m2',
+  });
 
   assert.deepEqual(parseWorkbenchUrl('/course/probability/module/prob-m3', ''), {
     courseId: 'probability',

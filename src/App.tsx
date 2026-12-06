@@ -1,5 +1,6 @@
 import { lazy, memo, Suspense, useCallback, type CSSProperties } from 'react';
 import { TopBar } from './components/TopBar';
+import { PaneErrorBoundary } from './components/PaneErrorBoundary';
 import { CodeLabWorkspace } from './components/code/CodeLabWorkspace';
 import { MaintenanceBanner } from './components/governance/MaintenanceBanner';
 import { AppPlannerDrawer } from './components/planner/AppPlannerDrawer';
@@ -159,6 +160,7 @@ function WorkbenchShell() {
     activeProbabilityModuleId: probabilityProgress.activeModuleId,
     activeSignalsModuleId: signalsProgress.activeModuleId,
     unlockedLessonIds: gateSnapshot.unlockedLessonIds,
+    hasPendingUpgrade: pendingUpgradeCount > 0,
     onSelectCourse: selectCourse,
     onSelectLesson,
     onSelectProbabilityModule: selectProbabilityModule,
@@ -175,7 +177,7 @@ function WorkbenchShell() {
   return (
     <div
       style={{ '--course-accent': activeCourse.accentColor } as CSSProperties}
-      className="fixed inset-0 flex flex-col overflow-hidden bg-[#0D0F13] text-[#ECEEF2]"
+      className="fixed inset-0 flex flex-col overflow-hidden bg-[var(--surface-canvas)] text-[var(--text-primary)]"
     >
       <TopBar
         totalLessons={totalLessons}
@@ -199,44 +201,48 @@ function WorkbenchShell() {
       />
 
       {isCodeLab ? (
-        <CodeLabWorkspace />
+        <PaneErrorBoundary paneName="Code Lab Workspace">
+          <CodeLabWorkspace />
+        </PaneErrorBoundary>
       ) : (
-        <Suspense
-          fallback={
-            <div className="flex-1 flex items-center justify-center text-xs font-mono text-[#8B92A0]">
-              Loading {activeCourse.title} workspace…
-            </div>
-          }
-        >
-          {activeCourse.labMode === 'math' ? (
-            <MathWorkbenchWorkspace
-              key={activeCourseId}
-              courseId={activeCourseId === 'signals-systems' ? 'signals-systems' : 'probability'}
-              progress={activeCourseId === 'signals-systems' ? signalsProgress : probabilityProgress}
-              isDesktop={isDesktop}
-              onSelectModule={
-                activeCourseId === 'signals-systems' ? selectSignalsModule : selectProbabilityModule
-              }
-              onMarkProblemPassed={
-                activeCourseId === 'signals-systems'
-                  ? markSignalsProblemPassed
-                  : markProbabilityProblemPassed
-              }
-              onMarkTrapPassed={
-                activeCourseId === 'signals-systems'
-                  ? markSignalsTrapPassed
-                  : markProbabilityTrapPassed
-              }
-              onRecordAttempt={
-                activeCourseId === 'signals-systems'
-                  ? recordSignalsAttempt
-                  : recordProbabilityAttempt
-              }
-            />
-          ) : (
-            <ComingSoonCourseView course={activeCourse} onSwitchCourse={selectCourse} />
-          )}
-        </Suspense>
+        <PaneErrorBoundary paneName={activeCourse.shortTitle}>
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
+                Loading {activeCourse.title} workspace…
+              </div>
+            }
+          >
+            {activeCourse.labMode === 'math' ? (
+              <MathWorkbenchWorkspace
+                key={activeCourseId}
+                courseId={activeCourseId === 'signals-systems' ? 'signals-systems' : 'probability'}
+                progress={activeCourseId === 'signals-systems' ? signalsProgress : probabilityProgress}
+                isDesktop={isDesktop}
+                onSelectModule={
+                  activeCourseId === 'signals-systems' ? selectSignalsModule : selectProbabilityModule
+                }
+                onMarkProblemPassed={
+                  activeCourseId === 'signals-systems'
+                    ? markSignalsProblemPassed
+                    : markProbabilityProblemPassed
+                }
+                onMarkTrapPassed={
+                  activeCourseId === 'signals-systems'
+                    ? markSignalsTrapPassed
+                    : markProbabilityTrapPassed
+                }
+                onRecordAttempt={
+                  activeCourseId === 'signals-systems'
+                    ? recordSignalsAttempt
+                    : recordProbabilityAttempt
+                }
+              />
+            ) : (
+              <ComingSoonCourseView course={activeCourse} onSwitchCourse={selectCourse} />
+            )}
+          </Suspense>
+        </PaneErrorBoundary>
       )}
 
       <AppPlannerDrawer />

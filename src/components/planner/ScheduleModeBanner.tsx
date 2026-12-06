@@ -58,7 +58,7 @@ export function ScheduleModeBanner({
                   />
                   <span>Fast-Track Autopilot</span>
                 </span>
-                <span className="text-[11px] font-mono text-[#8B92A0]">1-click</span>
+                <span className="text-[11px] font-mono text-[var(--text-muted)]">1-click</span>
               </div>
               <p className="text-xs leading-relaxed text-[#A5AEBD]">
                 <strong className="text-[#ECEEF2]">120m/day · 7d/wk</strong> · Strict Lock-In ·
@@ -80,14 +80,14 @@ export function ScheduleModeBanner({
           </div>
 
           {/* Option 2: Custom Study Schedule */}
-          <div className="p-4 rounded-md bg-[#14171F] border border-white/[0.07] flex flex-col justify-between gap-4 min-w-0">
+          <div className="p-4 rounded-md bg-[var(--surface-elevated)] border border-white/[0.07] flex flex-col justify-between gap-4 min-w-0">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13px] font-semibold text-white flex items-center gap-1.5">
                   <CalendarClock className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" aria-hidden="true" />
                   <span>Custom Schedule</span>
                 </span>
-                <span className="text-[11px] font-mono text-[#8B92A0]">Your pace</span>
+                <span className="text-[11px] font-mono text-[var(--text-muted)]">Your pace</span>
               </div>
               <p className="text-xs leading-relaxed text-[#A5AEBD]">
                 Choose your daily minutes, study days (e.g. Mon–Fri), and Gentle, Firm, or Strict
@@ -105,7 +105,7 @@ export function ScheduleModeBanner({
           </div>
         </div>
 
-        <div className="pt-1 flex items-center justify-between gap-2 flex-wrap text-xs text-[#8B92A0]">
+        <div className="pt-1 flex items-center justify-between gap-2 flex-wrap text-xs text-[var(--text-muted)]">
           <span>No calendar needed right now?</span>
           <button
             type="button"

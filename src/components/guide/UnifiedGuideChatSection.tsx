@@ -1,5 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import {
   ArrowUpRight,
   Compass,
@@ -16,22 +15,36 @@ import type { LessonSpec, MiniTask } from '../../types/workbench';
 import { buildMentorQuickPrompts, type MentorAction } from '../../utils/mentorEngine';
 import { InlineFormattedText } from '../InlineFormattedText';
 
-interface UnifiedGuideChatSectionProps {
-  lesson: LessonSpec;
-  activeStep: MiniTask | null;
+export interface GuideChatQuickPrompt {
+  label: string;
+  prompt: string;
+}
+
+export interface UnifiedGuideChatSectionProps {
+  lesson?: LessonSpec;
+  activeStep?: MiniTask | null;
+  courseTitle?: string;
+  courseContextPrefix?: string;
+  customQuickPrompts?: readonly GuideChatQuickPrompt[];
+  placeholder?: string;
+  sectionTestId?: string;
   compact?: boolean;
   prefillRequest?: { text: string; seq: number } | null;
   onClose?: () => void;
 }
 
 /**
- * Unified Conversational Guide Stream & Prompt Composer embedded directly inside the
- * Guided Path so the lesson Guide and AI Mentor are one continuous conversational voice
- * (never a separate 4th panel on the right).
+ * Unified Conversational Guide Stream & Prompt Composer shared across Rust, IEEE 754,
+ * Probability & Stochastics, Signals & Systems, and Linear Algebra.
  */
 export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
   lesson,
-  activeStep,
+  activeStep = null,
+  courseTitle,
+  courseContextPrefix,
+  customQuickPrompts,
+  placeholder,
+  sectionTestId = 'unified-guide-chat-section',
   compact = false,
   prefillRequest = null,
   onClose,
@@ -55,22 +68,38 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    if (!prefillRequest?.text) return;
-    setInput(prefillRequest.text);
+    if (prefillRequest?.text) {
+      setInput(prefillRequest.text);
+    }
     inputRef.current?.focus();
   }, [prefillRequest]);
 
-  const quickPrompts = useMemo(() => buildMentorQuickPrompts(snapshot).slice(0, 3), [snapshot]);
+  const defaultQuickPrompts = useMemo(
+    () => (customQuickPrompts ? [...customQuickPrompts] : buildMentorQuickPrompts(snapshot).slice(0, 3)),
+    [customQuickPrompts, snapshot]
+  );
 
-  const stepWalkthroughPrompt = activeStep
-    ? `Walk me through Lesson ${lesson.id} Step ${activeStep.stepNumber} ("${activeStep.title}") step by step without giving away the full answer prematurely.`
-    : `Walk me through Lesson ${lesson.id} ("${lesson.title}") and tell me what to focus on first.`;
+  const stepWalkthroughPrompt = lesson
+    ? activeStep
+      ? `Walk me through Lesson ${lesson.id} Step ${activeStep.stepNumber} ("${activeStep.title}") step by step without giving away the full answer prematurely.`
+      : `Walk me through Lesson ${lesson.id} ("${lesson.title}") and tell me what to focus on first.`
+    : null;
+
+  const dispatchMessage = (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (trimmed.length < 2 || isLoading) return;
+    if (courseContextPrefix && !trimmed.startsWith('[Course:')) {
+      onSendMessage(`[Course: ${courseContextPrefix}] ${trimmed}`);
+      return;
+    }
+    onSendMessage(trimmed);
+  };
 
   const handleSubmit = () => {
     const trimmed = input.trim();
     if (trimmed.length < 2 || isLoading) return;
     setInput('');
-    onSendMessage(trimmed);
+    dispatchMessage(trimmed);
   };
 
   const handleInputKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -88,26 +117,33 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
     }, 1800);
   };
 
+  const resolvedPlaceholder =
+    placeholder ??
+    (activeStep
+      ? `Ask your Guide about Step ${activeStep.stepNumber} ("${activeStep.title}") or paste a question...`
+      : 'Ask your Guide for a walkthrough, a hint, or an edge-case challenge...');
+
   return (
     <section
-      aria-label="Talk with Your Rust Guide"
-      data-testid="unified-guide-chat-section"
+      aria-label={courseTitle ? `Talk with Your Guide about ${courseTitle}` : 'Talk with Your Rust Guide'}
+      data-testid={sectionTestId}
       data-guide-target="mentor-btn"
       className={
         compact
-          ? 'bg-[#14171E] overflow-hidden'
-          : 'rounded-md bg-[#181B22] border border-[#2C3140] overflow-hidden'
+          ? 'bg-[var(--surface-panel)] overflow-hidden'
+          : 'rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] overflow-hidden'
       }
     >
       {/* Header */}
-      <div className="px-3.5 py-2 bg-[#171A22] border-b border-[#252A36] flex items-center justify-between gap-2">
+      <div className="px-3.5 py-2 bg-[var(--surface-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <MessageSquare className="w-3.5 h-3.5 text-[#E05A2B] shrink-0" aria-hidden="true" />
-          <div className="min-w-0">
-            <h2 className="text-xs font-semibold text-[#F3F4F6] truncate">
-              Talk with Your Guide
-            </h2>
-          </div>
+          <MessageSquare
+            className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0"
+            aria-hidden="true"
+          />
+          <h2 className="text-xs font-semibold text-[var(--text-primary)] truncate">
+            {courseTitle ? `Talk with Your Guide · ${courseTitle}` : 'Talk with Your Guide'}
+          </h2>
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {messages.length > 0 && (
@@ -116,7 +152,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
               onClick={onClearHistory}
               aria-label="Clear guide conversation"
               title="Clear conversation history"
-              className="px-2 py-1 text-[11px] text-[#9CA3AF] hover:text-white hover:bg-[#252A36] rounded-[4px] inline-flex items-center gap-1 transition-colors"
+              className="px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-[4px] inline-flex items-center gap-1 transition-colors"
             >
               <Trash2 className="w-3 h-3" aria-hidden="true" />
               <span>Clear</span>
@@ -128,7 +164,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
               onClick={onClose}
               aria-label="Close Guide chat"
               title="Minimize Guide chat"
-              className="p-1 text-[#9CA3AF] hover:text-white hover:bg-[#252A36] rounded-[4px] transition-colors"
+              className="p-1 text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-[4px] transition-colors"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -137,53 +173,73 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
       </div>
 
       <div className={compact ? 'p-3 space-y-2.5' : 'p-3.5 space-y-3'}>
-        {/* Proactive Mastery Signal Nudge */}
-        {nudge && messages.length === 0 && (
-          <div className="p-2.5 rounded-[4px] bg-[#1D202A] border border-[#303646] flex items-center justify-between gap-2.5">
+        {/* Proactive Mastery Signal Nudge (code-lab tracks) */}
+        {!courseContextPrefix && nudge && messages.length === 0 && (
+          <div className="p-2.5 rounded-[4px] bg-[var(--surface-interactive)] border border-[var(--border-strong)] flex items-center justify-between gap-2.5">
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-[#F3F4F6] truncate">
+              <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
                 {nudge.headline}
               </div>
-              <p className="text-[11px] text-[#9BA3B0] line-clamp-1">{nudge.detail}</p>
+              <p className="text-[11px] text-[var(--text-secondary)] line-clamp-1">
+                {nudge.detail}
+              </p>
             </div>
             <button
               type="button"
               disabled={isLoading}
-              onClick={() => onSendMessage(nudge.prompt)}
-              className="px-2.5 py-1 text-[11px] font-medium text-[#F5F7FA] bg-[#262B37] hover:bg-[#313847] border border-[#3B4254] rounded-[4px] whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors"
+              onClick={() => dispatchMessage(nudge.prompt)}
+              className="px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] bg-[var(--surface-elevated)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-[4px] whitespace-nowrap shrink-0 inline-flex items-center gap-1 transition-colors"
             >
               <span>Coach me</span>
-              <ArrowUpRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              <ArrowUpRight className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             </button>
           </div>
         )}
 
         {/* Contextual 1-Click Coaching Prompts */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            disabled={isLoading}
-            onClick={() => onSendMessage(stepWalkthroughPrompt)}
-            className="px-2.5 py-1 text-[11px] font-medium text-[#F38C63] hover:text-white bg-[#261F1D] hover:bg-[#322723] border border-[#E05A2B]/45 rounded-[4px] inline-flex items-center gap-1 transition-colors"
-          >
-            <Compass className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
-            <span>
-              {activeStep
-                ? `Walk me through Step ${activeStep.stepNumber}`
-                : 'Walk me through this lesson'}
-            </span>
-          </button>
-          {quickPrompts.map((qp) => (
+          {stepWalkthroughPrompt && (
             <button
-              key={qp.label}
               type="button"
               disabled={isLoading}
-              onClick={() => onSendMessage(qp.prompt)}
-              className="px-2.5 py-1 text-[11px] text-[#C4CBD8] hover:text-white bg-[#14171E] hover:bg-[#222733] border border-[#2B313F] rounded-[4px] transition-colors"
+              onClick={() => dispatchMessage(stepWalkthroughPrompt)}
+              className="px-2.5 py-1 text-[11px] font-medium text-[var(--course-accent)] hover:text-white bg-[var(--course-accent)]/10 hover:bg-[var(--course-accent)]/20 border border-[var(--course-accent)]/40 rounded-[4px] inline-flex items-center gap-1 transition-colors"
             >
-              {qp.label}
+              <Compass
+                className="w-3 h-3 text-[var(--course-accent)] shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                {activeStep
+                  ? `Walk me through Step ${activeStep.stepNumber}`
+                  : 'Walk me through this lesson'}
+              </span>
             </button>
-          ))}
+          )}
+          {defaultQuickPrompts.map((qp, idx) => {
+            const isLeadPrompt = !stepWalkthroughPrompt && idx === 0;
+            return (
+              <button
+                key={qp.label}
+                type="button"
+                disabled={isLoading}
+                onClick={() => dispatchMessage(qp.prompt)}
+                className={
+                  isLeadPrompt
+                    ? 'px-2.5 py-1 rounded-[4px] text-[11px] font-medium text-[var(--text-primary)] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] inline-flex items-center gap-1 transition-colors'
+                    : 'px-2.5 py-1 text-[11px] text-[var(--text-secondary)] hover:text-white bg-[var(--surface-canvas)] hover:bg-[var(--surface-interactive)] border border-[var(--border-subtle)] rounded-[4px] transition-colors'
+                }
+              >
+                {isLeadPrompt && (
+                  <Compass
+                    className="w-3 h-3 text-[var(--course-accent)] shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{qp.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Conversation Transcript */}
@@ -192,27 +248,27 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
             {messages.map((msg) =>
               msg.role === 'user' ? (
                 <div key={msg.id} className="flex justify-end min-w-0">
-                  <div className="max-w-[88%] px-3 py-2 rounded-md bg-[#232732] border border-[#313746] text-xs text-[#F3F4F6] leading-relaxed whitespace-pre-wrap break-words">
+                  <div className="max-w-[88%] px-3 py-2 rounded-md bg-[var(--surface-interactive)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap break-words">
                     {msg.content}
                   </div>
                 </div>
               ) : (
                 <article
                   key={msg.id}
-                  className="p-3 rounded-md bg-[#14171E] border border-[#292E3B] space-y-2 min-w-0"
+                  className="p-3 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-subtle)] space-y-2 min-w-0"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="text-xs font-semibold text-[#F5F7FA]">
+                    <h3 className="text-xs font-semibold text-[var(--text-primary)]">
                       {msg.title || 'Your Guide'}
                     </h3>
                     {msg.specCitations && msg.specCitations.length > 0 && (
-                      <span className="text-[10.5px] font-mono text-[#E8845F]">
+                      <span className="text-[11px] font-mono text-[var(--course-accent)]">
                         {msg.specCitations.join(' · ')}
                       </span>
                     )}
                   </div>
 
-                  <div className="text-xs text-[#D4D9E2] leading-relaxed space-y-1.5">
+                  <div className="text-xs text-[var(--text-secondary)] leading-relaxed space-y-1.5">
                     {msg.content.split(/\n{2,}/).map((para, idx) => (
                       <p key={idx}>
                         <InlineFormattedText text={para} />
@@ -221,7 +277,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                   </div>
 
                   {msg.actions && msg.actions.length > 0 && (
-                    <div className="pt-1.5 border-t border-[#232834] flex flex-wrap gap-1.5">
+                    <div className="pt-1.5 border-t border-[var(--border-subtle)] flex flex-wrap gap-1.5">
                       {msg.actions.map((action, idx) => {
                         const actionKey = `${msg.id}-act-${idx}`;
                         const wasTriggered = executedActionKey === actionKey;
@@ -230,10 +286,13 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                             key={actionKey}
                             type="button"
                             onClick={() => handleTriggerAction(action, actionKey)}
-                            className="px-2.5 py-1.5 rounded-[4px] bg-[#20242E] hover:bg-[#292E3B] border border-[#323847] hover:border-[#E05A2B]/60 text-xs font-medium text-[#F3F4F6] inline-flex items-center gap-1.5 transition-colors"
+                            className="px-2.5 py-1.5 rounded-[4px] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] hover:border-[var(--course-accent)]/60 text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
                           >
                             <span>{wasTriggered ? `${action.label} · Loaded` : action.label}</span>
-                            <ArrowUpRight className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                            <ArrowUpRight
+                              className="w-3 h-3 text-[var(--course-accent)]"
+                              aria-hidden="true"
+                            />
                           </button>
                         );
                       })}
@@ -247,8 +306,8 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                           key={prompt}
                           type="button"
                           disabled={isLoading}
-                          onClick={() => onSendMessage(prompt)}
-                          className="px-2 py-1 text-[11px] text-[#B8C0CE] hover:text-white bg-[#181B22] hover:bg-[#232834] border border-[#2B303B] rounded-[4px] transition-colors"
+                          onClick={() => dispatchMessage(prompt)}
+                          className="px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:text-white bg-[var(--surface-elevated)] hover:bg-[var(--surface-interactive)] border border-[var(--border-subtle)] rounded-[4px] transition-colors"
                         >
                           {prompt}
                         </button>
@@ -263,23 +322,26 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
 
         {/* Live Streaming Response */}
         {isLoading && (
-          <div className="p-3 rounded-md bg-[#14171E] border border-[#292E3B] space-y-2">
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[#9BA3B0]">
+          <div className="p-3 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-subtle)] space-y-2">
+            <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
               <span className="flex items-center gap-1.5 min-w-0">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E05A2B] shrink-0" aria-hidden="true" />
+                <Loader2
+                  className="w-3.5 h-3.5 animate-spin text-[var(--course-accent)] shrink-0"
+                  aria-hidden="true"
+                />
                 <span className="truncate">{statusText || 'Your Guide is thinking...'}</span>
               </span>
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-2 py-0.5 text-[10.5px] text-[#CFD4DF] hover:text-white bg-[#232732] border border-[#343A48] rounded-[4px] inline-flex items-center gap-1 shrink-0"
+                className="px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:text-white bg-[var(--surface-interactive)] border border-[var(--border-strong)] rounded-[4px] inline-flex items-center gap-1 shrink-0"
               >
                 <Square className="w-2.5 h-2.5" aria-hidden="true" />
                 <span>Stop</span>
               </button>
             </div>
             {streamingText && (
-              <div className="text-xs text-[#D4D9E2] leading-relaxed whitespace-pre-wrap break-words">
+              <div className="text-xs text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap break-words">
                 <InlineFormattedText text={streamingText} />
               </div>
             )}
@@ -297,7 +359,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
               <button
                 type="button"
                 onClick={onRetry}
-                className="px-2 py-1 text-[11px] font-medium text-[#F5F7FA] bg-[#362024] hover:bg-[#46292E] border border-[#6A353C] rounded-[4px] inline-flex items-center gap-1 shrink-0"
+                className="px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] bg-[#362024] hover:bg-[#46292E] border border-[#6A353C] rounded-[4px] inline-flex items-center gap-1 shrink-0"
               >
                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
                 <span>Retry</span>
@@ -315,20 +377,16 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder={
-              activeStep
-                ? `Ask your Guide about Step ${activeStep.stepNumber} ("${activeStep.title}") or paste a question...`
-                : 'Ask your Guide for a walkthrough, a hint, or an edge-case challenge...'
-            }
-            aria-label="Ask your Rust Guide"
-            className="flex-1 resize-none px-3 py-2 text-xs text-[#F3F4F6] placeholder-[#6E7685] bg-[#12141A] border border-[#2D323E] focus:border-[#E05A2B] rounded-[4px] focus:outline-none leading-relaxed"
+            placeholder={resolvedPlaceholder}
+            aria-label={courseTitle ? `Ask your ${courseTitle} Guide` : 'Ask your Rust Guide'}
+            className="flex-1 resize-none px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] bg-[var(--surface-canvas)] border border-[var(--border-strong)] focus:border-[var(--course-accent)] rounded-[4px] focus:outline-none leading-relaxed"
           />
           <button
             type="button"
             disabled={isLoading || input.trim().length < 2}
             onClick={handleSubmit}
             aria-label="Send message to Guide"
-            className="h-[52px] px-3.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] disabled:bg-[#252934] disabled:text-[#6E7685] rounded-[4px] transition-colors flex items-center justify-center gap-1.5 shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            className="h-[52px] px-3.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:bg-[var(--surface-interactive)] disabled:text-[var(--text-muted)] rounded-[4px] transition-colors flex items-center justify-center gap-1.5 shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <Send className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Ask</span>

@@ -622,20 +622,26 @@ async function main() {
       const tabBarHasNoHorizontalOverflow = Boolean(
         tablist && tablist.scrollWidth <= tablist.clientWidth + 1
       );
+      const firstTabTestId = tablist?.firstElementChild?.getAttribute('data-testid');
       const todayIsFirstTab =
-        tablist?.firstElementChild?.getAttribute('data-testid') === 'workspace-tab-today';
+        firstTabTestId === 'left-tab-lesson' || firstTabTestId === 'workspace-tab-today';
 
-      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
-      const planTab = await waitFor(() => document.querySelector('[data-testid="left-tab-plan"]'));
-      planTab?.click();
-
-      // Inline Guide chat drawer must expand right inside the Conductor without leaving Study Plan
+      // Inline Guide chat drawer must expand right inside the Conductor
       const askGuideBtn = await waitFor(() => document.querySelector('[data-testid="conductor-ask-guide-btn"]'));
       askGuideBtn?.click();
       const inlineGuideOpenedOnPlan = Boolean(
         await waitFor(() => document.querySelector('[data-testid="conductor-inline-chat"]'))
       );
       askGuideBtn?.click();
+
+      // Open the unified Study Plan drawer from TopBar
+      const openPlannerDrawer = async () => {
+        if (!document.querySelector('[data-testid="app-planner-drawer"]')) {
+          document.querySelector('[data-testid="topbar-open-plan-btn"]')?.click();
+          await waitFor(() => document.querySelector('[data-testid="app-planner-drawer"]'));
+        }
+      };
+      await openPlannerDrawer();
 
       // Onboarding card with 1-click Maximum Mastery Autopilot must render on first visit
       const onboardingCard = await waitFor(() => document.querySelector('[data-testid="planner-onboarding-card"]'));
@@ -671,9 +677,7 @@ async function main() {
       const titleHasCountdown = Boolean(await waitFor(() => /^\\[\\d{2}:\\d{2}/.test(document.title), 3000));
 
       // Verify Calendar subtab, Google Calendar sync card, & .ics/.md/.json export buttons
-      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
-      const planTabAgain = await waitFor(() => document.querySelector('[data-testid="left-tab-plan"]'));
-      planTabAgain?.click();
+      await openPlannerDrawer();
       const calSubTab = await waitFor(() => document.querySelector('[data-testid="planner-subtab-calendar"]'));
       calSubTab?.click();
       const hasCalendarGrid = Boolean(await waitFor(() => document.querySelector('[data-testid="planner-calendar-grid"]')));
@@ -682,9 +686,11 @@ async function main() {
         document.querySelector('[data-testid="export-md-btn"]') &&
         document.querySelector('[data-testid="export-json-btn"]')
       );
+      document.querySelector('[data-testid="close-planner-drawer-btn"]')?.click();
+      await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'));
 
       // Verify Strict Lock-In blocks off-plan tab switch to Reference/Quirks and Escape dismisses cleanly
-      document.querySelector('[data-testid="workspace-tab-reference"]')?.click();
+      document.querySelector('[data-testid="left-tab-quirk"]')?.click();
       const lockInModalShown = Boolean(await waitFor(() => document.querySelector('[data-testid="strict-lockin-modal"]')));
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       const lockInDismissedByEsc = Boolean(await waitFor(() => !document.querySelector('[data-testid="strict-lockin-modal"]')));
@@ -697,9 +703,7 @@ async function main() {
       document.querySelector('[data-testid="notification-center-btn"]')?.click();
 
       // Complete focus block & confirm topbar timer clears
-      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
-      const planTabFinal = await waitFor(() => document.querySelector('[data-testid="left-tab-plan"]'));
-      planTabFinal?.click();
+      await openPlannerDrawer();
       const todaySubTab = await waitFor(() => document.querySelector('[data-testid="planner-subtab-today"]'));
       todaySubTab?.click();
       const completeBtn = await waitFor(() => document.querySelector('[data-testid="complete-focus-block-btn"]'));
@@ -752,9 +756,20 @@ async function main() {
     assert.ok(plannerCheck.unreadCount >= 1, `Expected unread notifications >= 1, got ${plannerCheck.unreadCount}`);
     assert.equal(plannerCheck.timerClearedAfterComplete, true, 'Expected TopBar timer to clear after completing focus block');
 
-    // 12. Verify zero browser console errors
+    // 12. Verify zero application browser console errors (ignore disabled-HMR @vite/client websocket noise)
     const consoleOut = pw('console');
-    assert.match(consoleOut, /Errors: 0/, `Expected 0 browser console errors, got:\n${consoleOut}`);
+    const appErrorLines = consoleOut
+      .split('\n')
+      .filter(
+        (line) =>
+          (/^\[ERROR\]|^TypeError:|^ReferenceError:|^SyntaxError:|^Error:/.test(line.trim())) &&
+          !/@vite\/client|WebSocket closed without opened|ws:\/\/localhost:24678/.test(line)
+      );
+    assert.deepEqual(
+      appErrorLines,
+      [],
+      `Expected 0 browser console errors, got:\n${appErrorLines.join('\n')}\nFull console:\n${consoleOut}`
+    );
     console.log(
       'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc E0308 fail -> fix -> pass -> reload persistence -> SSE check-code -> v4 Mastery Gate lockout -> splitter -> backup 1/42 -> quirks -> camp -> v3 retraction -> CSP/calm-onboarding/1-click-autopilot/google-calendar/open-exports/timer/strict-lockin/notifications -> 0 errors).'
     );

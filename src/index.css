@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
@@ -9,7 +8,17 @@
 
 @layer base {
   :root {
+    --surface-canvas: #0D0F13;
+    --surface-panel: #11141A;
+    --surface-elevated: #161922;
+    --surface-interactive: #1C202B;
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-strong: #2A2F3C;
+    --text-primary: #F5F7FA;
+    --text-secondary: #CBD1DC;
+    --text-muted: #98A1B3;
     --course-accent: #E05A2B;
+    --course-accent-fg: #FFFFFF;
   }
 
   html,
@@ -25,8 +34,19 @@
   html {
     font-family: var(--font-sans);
     color-scheme: dark;
-    background-color: #0D0F13;
-    color: #ECEEF2;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    letter-spacing: 0.004em;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--course-accent) 30%, transparent);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--course-accent);
+    outline-offset: 2px;
   }
 
   h1, h2, h3, h4 {

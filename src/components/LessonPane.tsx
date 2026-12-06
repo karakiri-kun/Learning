@@ -180,16 +180,16 @@ export const LessonPane = memo(function LessonPane() {
           </button>
         ))}
       </div>
-      <span className="text-[11px] font-mono tabular-nums text-[#7C8496] whitespace-nowrap">
+      <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
         Lesson {displayLessonNumber}
       </span>
     </div>
   );
 
   return (
-    <aside
+    <section
       aria-label="Guided Session and Workspace Navigation"
-      className="@container h-full flex flex-col bg-[#11141A] border-r border-white/[0.07] md:border-r-0 min-w-0 overflow-hidden"
+      className="@container h-full flex flex-col bg-[var(--surface-panel)] border-r border-white/[0.07] md:border-r-0 min-w-0 overflow-hidden"
     >
       {/* Single-Row Workspace Navigation Bar */}
       <LessonPaneWorkspaceBar
@@ -288,7 +288,7 @@ export const LessonPane = memo(function LessonPane() {
                   ) : (
                     <span
                       data-testid="lesson-gate-status-badge"
-                      className="text-xs text-[#8B92A0] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="text-xs text-[var(--text-muted)] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
                       <ShieldCheck
                         className="w-3.5 h-3.5"
@@ -300,10 +300,10 @@ export const LessonPane = memo(function LessonPane() {
                   )}
                 </div>
 
-                <h1 className="text-[19px] font-semibold text-[#F5F7FA] tracking-tight leading-snug">
+                <h1 className="text-[21px] sm:text-[22px] font-semibold text-[#F5F7FA] tracking-tight leading-snug">
                   {lesson.title}
                 </h1>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#A3ACBC]">
+                <p className="mt-1.5 text-sm leading-relaxed text-[#A3ACBC]">
                   {lesson.summary}
                 </p>
               </header>
@@ -376,6 +376,6 @@ export const LessonPane = memo(function LessonPane() {
           )}
         </div>
       </div>
-    </aside>
+    </section>
   );
 });

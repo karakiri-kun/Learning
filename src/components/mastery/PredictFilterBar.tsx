@@ -123,16 +123,16 @@ export function PredictFilterBar({
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="min-w-0">
           <div className="text-xs font-semibold text-[#F5F7FA] flex items-center gap-1.5 min-w-0">
-            <Sparkles className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
+            <Sparkles className="w-3 h-3 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
             <span className="truncate">{skillLabel}</span>
-            <span className="text-[11px] font-mono font-normal tabular-nums text-[#8B92A0] shrink-0">
+            <span className="text-[11px] font-mono font-normal tabular-nums text-[var(--text-muted)] shrink-0">
               · {filteredCount} queued
             </span>
             {isBackgroundConstructing && (
               <Loader2 className="w-3 h-3 text-[#9CA3AF] animate-spin shrink-0" aria-label="Tailoring next problem" />
             )}
           </div>
-          <div className="text-[11px] text-[#8B92A0] truncate">
+          <div className="text-[11px] text-[var(--text-muted)] truncate">
             {scopeLabel}
             {predictMicroSkillId ? ` · Filtered KC` : ''}
           </div>
@@ -144,7 +144,7 @@ export function PredictFilterBar({
               type="button"
               aria-pressed={missedOnly}
               onClick={onToggleMissedOnly}
-              className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+              className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                 missedOnly
                   ? 'bg-amber-500/15 text-amber-200 border-amber-500/45'
                   : 'bg-[#111214] text-amber-300 border-amber-500/35 hover:text-amber-200'
@@ -158,12 +158,12 @@ export function PredictFilterBar({
             type="button"
             disabled={isGeneratingQuiz}
             onClick={onConstructTailored}
-            className="px-2.5 py-1 text-[11px] font-medium text-[#ECEEF2] bg-[#1D212B] hover:bg-[#262B38] border border-[#E05A2B]/45 disabled:opacity-50 rounded-[4px] flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#F38C63]"
+            className="px-2.5 py-1 text-[11px] font-medium text-[#ECEEF2] bg-[#1D212B] hover:bg-[#262B38] border border-[var(--course-accent)]/45 disabled:opacity-50 rounded-[4px] flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             {isGeneratingQuiz ? (
-              <Loader2 className="w-3 h-3 text-[#E05A2B] animate-spin" />
+              <Loader2 className="w-3 h-3 text-[var(--course-accent)] animate-spin" />
             ) : (
-              <Sparkles className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+              <Sparkles className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             )}
             <span>{isGeneratingQuiz ? 'Tailoring…' : 'Tailor'}</span>
           </button>
@@ -173,9 +173,9 @@ export function PredictFilterBar({
             data-testid="toggle-predict-filters-btn"
             aria-expanded={showManualFilters}
             onClick={() => setShowManualFilters((prev) => !prev)}
-            className="px-2 py-1 text-[11px] font-medium rounded-[4px] border bg-[#131518] text-[#C4C9D4] border-[#262B35] hover:text-white flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            className="px-2 py-1 text-[11px] font-medium rounded-[4px] border bg-[#131518] text-[#C4C9D4] border-[#262B35] hover:text-white flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
-            <SlidersHorizontal className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+            <SlidersHorizontal className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             <span>{showManualFilters ? 'Hide' : 'Filters'}</span>
             {showManualFilters ? (
               <ChevronUp className="w-3 h-3" aria-hidden="true" />
@@ -192,7 +192,7 @@ export function PredictFilterBar({
           <button
             type="button"
             onClick={onDismissNote}
-            className="text-[#8B92A0] hover:text-white text-[10px]"
+            className="text-[var(--text-muted)] hover:text-white text-[11px]"
           >
             Dismiss
           </button>
@@ -211,7 +211,7 @@ export function PredictFilterBar({
               data-testid="predict-micro-skill-selector"
               className="flex items-center gap-1.5 flex-wrap"
             >
-              <span className="text-[10.5px] font-mono text-[#8B92A0]">
+              <span className="text-[11px] font-mono text-[var(--text-muted)]">
                 L{focusedLessonId} sub-skills:
               </span>
               <button
@@ -220,7 +220,7 @@ export function PredictFilterBar({
                 onClick={() => onSelectMicroSkill(undefined)}
                 className={`px-2 py-0.5 text-[11px] font-mono rounded-[4px] border transition-colors ${
                   !predictMicroSkillId
-                    ? 'bg-[#262932] text-white border-[#E05A2B]/65'
+                    ? 'bg-[#262932] text-white border-[var(--course-accent)]/65'
                     : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
                 }`}
               >
@@ -238,7 +238,7 @@ export function PredictFilterBar({
                     onClick={() => onSelectMicroSkill(kc.id)}
                     className={`px-2 py-0.5 text-[11px] font-mono rounded-[4px] border transition-colors ${
                       isSelected
-                        ? 'bg-[#262932] text-white border-[#E05A2B]/65'
+                        ? 'bg-[#262932] text-white border-[var(--course-accent)]/65'
                         : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
                     }`}
                   >
@@ -257,13 +257,13 @@ export function PredictFilterBar({
                 aria-pressed={multiSelectLessons}
                 title="Combine multiple lessons in one filter"
                 onClick={onToggleMultiSelect}
-                className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] border transition-colors flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] border transition-colors flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                   multiSelectLessons
-                    ? 'bg-[#262932] text-white border-[#E05A2B]/60'
+                    ? 'bg-[#262932] text-white border-[var(--course-accent)]/60'
                     : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
                 }`}
               >
-                <Layers className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                <Layers className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
                 <span>Mix</span>
               </button>
 
@@ -272,9 +272,9 @@ export function PredictFilterBar({
                 disabled={filteredCount <= 1}
                 title="Shuffle problem order"
                 onClick={onShuffle}
-                className="px-2 py-0.5 text-[11px] font-medium rounded-[4px] border bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2] disabled:opacity-40 transition-colors flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                className="px-2 py-0.5 text-[11px] font-medium rounded-[4px] border bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2] disabled:opacity-40 transition-colors flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
-                <Shuffle className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                <Shuffle className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
                 <span>Shuffle</span>
               </button>
 
@@ -282,10 +282,10 @@ export function PredictFilterBar({
                 type="button"
                 aria-pressed={autoTailorEnabled}
                 onClick={onToggleAutoTailor}
-                className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                   autoTailorEnabled
                     ? 'bg-[#262932] text-emerald-300 border-emerald-500/40'
-                    : 'bg-[#131518] text-[#8B92A0] border-[#262B35] hover:text-[#ECEEF2]'
+                    : 'bg-[#131518] text-[var(--text-muted)] border-[#262B35] hover:text-[#ECEEF2]'
                 }`}
               >
                 Auto-Tailor: {autoTailorEnabled ? 'On' : 'Off'}
@@ -298,9 +298,9 @@ export function PredictFilterBar({
               type="button"
               aria-pressed={predictLessonIds.length === 0}
               onClick={onSelectAllLessons}
-              className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+              className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                 predictLessonIds.length === 0
-                  ? 'bg-[#262932] text-white border-[#E05A2B]/65'
+                  ? 'bg-[#262932] text-white border-[var(--course-accent)]/65'
                   : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
               }`}
             >
@@ -321,11 +321,11 @@ export function PredictFilterBar({
                       : `${l.id}. ${l.shortLabel}`
                   }
                   onClick={() => !isLocked && onToggleLesson(l.id)}
-                  className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[#E05A2B] ${
+                  className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                     isLocked
                       ? 'bg-[#111317] text-[#5B6270] border-[#20232C] opacity-65 cursor-not-allowed'
                       : active
-                        ? 'bg-[#262932] text-white border-[#E05A2B]/65'
+                        ? 'bg-[#262932] text-white border-[var(--course-accent)]/65'
                         : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
                   }`}
                 >

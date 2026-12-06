@@ -34,7 +34,7 @@ export const EditorStatusBar = memo(function EditorStatusBar({
     rustRuntime.executionBackend === 'local-rustc' ? 'local rustc' : 'Playground';
 
   return (
-    <div className="h-7 px-4 border-t border-white/[0.06] bg-[#11141A] flex items-center justify-between gap-4 text-[11px] text-[#7D8594] shrink-0 overflow-hidden">
+    <div className="h-7 px-4 border-t border-white/[0.06] bg-[var(--surface-panel)] flex items-center justify-between gap-4 text-xs text-[#98A1B3] shrink-0 overflow-hidden">
       <span className="truncate whitespace-nowrap">
         Rust {rustRuntime.rustEdition} · {backendLabel}
       </span>
@@ -80,7 +80,7 @@ export const EditorToolbar = memo(function EditorToolbar({
   deemphasizeRunCta,
 }: EditorToolbarProps) {
   return (
-    <div className="h-10 px-3 @[520px]:px-4 border-b border-white/[0.07] bg-[#11141A] flex items-center justify-between gap-2 @[520px]:gap-3 shrink-0 overflow-hidden">
+    <div className="h-10 px-3 @[520px]:px-4 border-b border-white/[0.07] bg-[var(--surface-panel)] flex items-center justify-between gap-2 @[520px]:gap-3 shrink-0 overflow-hidden">
       <div className="flex items-center gap-2 min-w-0 overflow-hidden">
         {onToggleExpandEditor && (
           <button
@@ -89,10 +89,10 @@ export const EditorToolbar = memo(function EditorToolbar({
             aria-pressed={isEditorExpanded}
             aria-label={isEditorExpanded ? 'Show lesson pane' : 'Expand code editor'}
             title={isEditorExpanded ? 'Restore split view' : 'Expand code editor'}
-            className={`hidden md:inline-flex items-center gap-1.5 h-7 px-2 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+            className={`hidden md:inline-flex items-center gap-1.5 min-h-8 px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               isEditorExpanded
                 ? 'bg-white/[0.08] text-white'
-                : 'text-[#8B92A0] hover:text-white hover:bg-white/[0.05]'
+                : 'text-[#98A1B3] hover:text-white hover:bg-white/[0.05]'
             }`}
           >
             {isEditorExpanded ? (
@@ -119,7 +119,7 @@ export const EditorToolbar = memo(function EditorToolbar({
           <span aria-hidden="true" className="hidden @[470px]:inline text-[#4E5563] shrink-0">
             ·
           </span>
-          <span className="hidden @[470px]:inline text-[#8F96A4] truncate">
+          <span className="hidden @[470px]:inline text-[#98A1B3] truncate">
             {activeContextLabel}
           </span>
         </div>
@@ -132,7 +132,7 @@ export const EditorToolbar = memo(function EditorToolbar({
           onClick={onFormatClick}
           title="Format Rust code (Shift+Alt+F)"
           aria-label="Format Rust code"
-          className={`px-2 py-1 text-xs font-medium rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+          className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
             justFormatted
               ? 'text-emerald-300 bg-emerald-500/12'
               : 'text-[#9CA3AF] hover:text-white hover:bg-white/[0.05]'
@@ -153,7 +153,7 @@ export const EditorToolbar = memo(function EditorToolbar({
             onClick={onRestorePassClick}
             title="Restore your last verified passing code for this step"
             aria-label="Restore last passing code"
-            className={`px-2 py-1 text-xs font-medium rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+            className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               justRestoredPass
                 ? 'text-emerald-300 bg-emerald-500/12'
                 : 'text-emerald-300/90 hover:text-emerald-200 hover:bg-emerald-500/10'
@@ -172,7 +172,7 @@ export const EditorToolbar = memo(function EditorToolbar({
           onClick={onResetClick}
           aria-label="Reset editor code"
           title="Reset editor back to original starter template"
-          className={`px-2 py-1 text-xs font-medium rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+          className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
             justReset
               ? 'text-emerald-300 bg-emerald-500/12'
               : 'text-[#9CA3AF] hover:text-white hover:bg-white/[0.05]'
@@ -201,7 +201,7 @@ export const EditorToolbar = memo(function EditorToolbar({
                   backgroundColor: 'color-mix(in srgb, var(--course-accent) 82%, #0B0D11)',
                 }
           }
-          className={`px-3 @[460px]:px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--course-accent)] ${
+          className={`min-h-8 px-3 @[460px]:px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--course-accent)] ${
             deemphasizeRunCta
               ? 'text-[#E5E7EB] hover:text-white bg-white/[0.07] hover:bg-white/[0.12]'
               : 'text-white hover:brightness-110 active:brightness-95 shadow-sm'

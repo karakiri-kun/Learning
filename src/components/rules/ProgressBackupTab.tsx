@@ -52,7 +52,7 @@ export function ProgressBackupTab({
               <h3 className="text-xs font-semibold text-[#F3F4F6]">
                 Local Workbench Progress Backup
               </h3>
-              <span className="text-[10.5px] font-mono px-1.5 py-0.5 rounded bg-[#1C2028] text-[#B4BAC6] border border-[#2C313E]">
+              <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#1C2028] text-[#B4BAC6] border border-[#2C313E]">
                 {CURRICULUM_VERSION_LABEL}
               </span>
             </div>
@@ -65,7 +65,7 @@ export function ProgressBackupTab({
             <button
               type="button"
               onClick={onOpenWhatsNew}
-              className="px-2.5 py-1 text-[11px] font-mono font-medium text-[#F38C63] bg-[#E05A2B]/10 hover:bg-[#E05A2B]/20 border border-[#E05A2B]/35 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+              className="px-2.5 py-1 text-[11px] font-mono font-medium text-[var(--course-accent)] bg-[var(--course-accent)]/10 hover:bg-[var(--course-accent)]/20 border border-[var(--course-accent)]/35 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
             >
               <Sparkles className="w-3 h-3" aria-hidden="true" />
               <span>What&apos;s New</span>
@@ -150,7 +150,7 @@ export function ProgressBackupTab({
           <button
             type="button"
             onClick={onApplyPastedProgress}
-            className="px-3 py-1 text-xs font-medium text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] transition-colors"
+            className="px-3 py-1 text-xs font-medium text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] transition-colors"
           >
             Restore Backup
           </button>
@@ -162,7 +162,7 @@ export function ProgressBackupTab({
           onChange={(e) => setProgressJsonText(e.target.value)}
           placeholder='Paste exported "rust-workbench-progress.v2" or "v1" JSON here...'
           spellCheck={false}
-          className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[#E05A2B]"
+          className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[var(--course-accent)]"
         />
       </div>
 

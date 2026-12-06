@@ -84,7 +84,7 @@ export const rustWorkbenchTheme = EditorView.theme(
     },
     '.cm-gutters': {
       backgroundColor: '#121417',
-      color: '#555C6B',
+      color: '#8C95A8',
       borderRight: '1px solid #21242B',
       minWidth: '46px',
       userSelect: 'none',
@@ -111,7 +111,7 @@ export const rustWorkbenchTheme = EditorView.theme(
       borderLeftWidth: '2px',
     },
     '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': {
-      backgroundColor: 'rgba(224, 90, 43, 0.28) !important',
+      backgroundColor: 'color-mix(in srgb, var(--course-accent) 28%, transparent) !important',
     },
     '.cm-matchingBracket': {
       backgroundColor: 'rgba(125, 211, 252, 0.18)',
@@ -137,7 +137,7 @@ export const rustWorkbenchTheme = EditorView.theme(
       marginLeft: '8px',
       padding: '2px 8px',
       borderRadius: '4px',
-      backgroundColor: '#E05A2B',
+      backgroundColor: 'var(--course-accent)',
       color: '#FFFFFF',
       fontSize: '11px',
       fontWeight: '600',
@@ -145,7 +145,7 @@ export const rustWorkbenchTheme = EditorView.theme(
       border: 'none',
     },
     '.cm-diagnosticAction:hover': {
-      backgroundColor: '#EB6A3D',
+      filter: 'brightness(1.08)',
     },
     '.cm-tooltip': {
       backgroundColor: '#1B1E26',

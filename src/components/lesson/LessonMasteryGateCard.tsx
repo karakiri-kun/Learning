@@ -55,7 +55,7 @@ const StageSection = memo(function StageSection({
         </div>
         <span
           className={`text-[11px] font-medium shrink-0 flex items-center gap-1 ${
-            passed ? 'text-emerald-400' : 'text-[#8B92A0]'
+            passed ? 'text-emerald-400' : 'text-[var(--text-muted)]'
           }`}
         >
           {passed ? (
@@ -98,7 +98,7 @@ const StageSection = memo(function StageSection({
                   {criterion.label}
                 </div>
                 {!criterion.passed && (
-                  <p className="text-[11.5px] leading-snug text-[#8B92A0] mt-0.5">
+                  <p className="text-[11.5px] leading-snug text-[var(--text-muted)] mt-0.5">
                     {criterion.detail}
                   </p>
                 )}
@@ -108,7 +108,7 @@ const StageSection = memo(function StageSection({
             <div className="flex items-center gap-2 shrink-0">
               <span
                 className={`text-xs font-mono tabular-nums whitespace-nowrap ${
-                  criterion.passed ? 'text-emerald-400' : 'text-[#8B92A0]'
+                  criterion.passed ? 'text-emerald-400' : 'text-[var(--text-muted)]'
                 }`}
               >
                 {criterion.currentText}
@@ -198,14 +198,15 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
       <div className="space-y-2.5">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div
-              className="flex items-center gap-1.5 text-xs font-semibold"
+            <h2
+              id="mastery-gate-heading"
+              className="flex items-center gap-1.5 text-[15px] font-semibold"
               style={{ color: gateStatus.gatePassed ? '#34D399' : activeCourse.accentColor }}
             >
               {gateStatus.gatePassed ? (
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
               ) : (
-                <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
               )}
               <span>
                 {gateStatus.gatePassed
@@ -214,17 +215,17 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
                     ? `Mastery Gate · Unlocks Lesson ${displayNum + 1}`
                     : 'Capstone Mastery Gate'}
               </span>
-            </div>
-            <h2 id="mastery-gate-heading" className="text-xs text-[#9BA3B0] mt-1 leading-relaxed">
+            </h2>
+            <p className="text-xs text-[#98A1B3] mt-1 leading-relaxed">
               {gateStatus.gatePassed
                 ? nextLessonLabel
                   ? `You proved mastery of Lesson ${displayNum}. Lesson ${displayNum + 1} is now unlocked.`
                   : 'All mastery and synthesis checks verified.'
                 : `Complete the verified steps and mastery checks below to unlock Lesson ${displayNum + 1}.`}
-            </h2>
+            </p>
           </div>
 
-          <span className="text-xs font-mono tabular-nums text-[#8B92A0] whitespace-nowrap shrink-0">
+          <span className="text-xs font-mono tabular-nums text-[#98A1B3] whitespace-nowrap shrink-0">
             {passedCount}/{totalCount} checks
           </span>
         </div>
@@ -254,7 +255,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
           data-testid="mastery-gate-details-toggle"
           aria-expanded={isExpanded}
           onClick={() => setIsExpanded((v) => !v)}
-          className="text-xs font-medium text-[#9BA3B0] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+          className="min-h-8 text-xs font-medium text-[#98A1B3] hover:text-white inline-flex items-center gap-1.5 transition-colors"
         >
           {isExpanded ? (
             <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
@@ -272,22 +273,21 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
           <button
             type="button"
             onClick={() => handleTriggerCriterion(nextPendingCriterion)}
-            className="px-2.5 py-1 text-xs font-medium rounded-md text-[#ECEEF2] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition-colors whitespace-nowrap"
+            className="min-h-8 px-2.5 py-1 text-xs font-medium rounded-md text-[#ECEEF2] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition-colors whitespace-nowrap"
           >
             {nextPendingCriterion.actionLabel}
           </button>
         )}
       </div>
 
-      {isExpanded && (
-        <div className="space-y-4">
-          {/* Compact Hairline Sub-Skills List */}
-          {microSkills.length > 0 && (
-            <div
-              data-testid="lesson-atomic-micro-skills"
-              className="pt-3 border-t border-white/[0.07] space-y-2"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs text-[#8B92A0]">
+      <div className="space-y-4" hidden={!isExpanded}>
+        {/* Compact Hairline Sub-Skills List */}
+        {microSkills.length > 0 && (
+          <div
+            data-testid="lesson-atomic-micro-skills"
+            className="pt-3 border-t border-white/[0.07] space-y-2"
+          >
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
                 <span className="font-medium text-[#CBD1DC]">
                   Sub-Skills · Lesson {displayNum}
                 </span>
@@ -367,8 +367,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
               onTriggerCriterion={handleTriggerCriterion}
             />
           )}
-        </div>
-      )}
+      </div>
 
       {/* Next Lesson Unlock Footer */}
       {nextLessonLabel && (
@@ -390,7 +389,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
               disabled
               data-testid="next-lesson-locked-cta"
               aria-label={`Locked: ${nextLessonLabel}. Complete ${remainingCount} remaining mastery gate checks first.`}
-              className="w-full px-3.5 py-2 text-xs font-medium text-[#8B92A0] bg-white/[0.025] border border-white/[0.07] rounded-md flex items-center justify-between gap-2 cursor-not-allowed"
+              className="w-full px-3.5 py-2 text-xs font-medium text-[var(--text-muted)] bg-white/[0.025] border border-white/[0.07] rounded-md flex items-center justify-between gap-2 cursor-not-allowed"
             >
               <span className="flex items-center gap-2 min-w-0 truncate">
                 <Lock className="w-3.5 h-3.5 text-amber-400/80 shrink-0" aria-hidden="true" />

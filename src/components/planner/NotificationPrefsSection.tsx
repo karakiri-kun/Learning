@@ -20,7 +20,7 @@ export function NotificationPrefsSection({
     <section className="space-y-3.5 p-4 rounded-md bg-[#1A1C22] border border-[#2A2E38]">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
-          <Bell className="w-4 h-4 text-[#E05A2B]" aria-hidden="true" />
+          <Bell className="w-4 h-4 text-[var(--course-accent)]" aria-hidden="true" />
           <h3 className="text-sm font-semibold text-[#F3F4F6]">
             02. Built-in Notification System
           </h3>
@@ -42,7 +42,7 @@ export function NotificationPrefsSection({
             type="checkbox"
             checked={notificationPrefs.inAppToasts}
             onChange={(e) => onUpdateNotificationPrefs({ inAppToasts: e.target.checked })}
-            className="accent-[#E05A2B] w-4 h-4"
+            className="accent-[var(--course-accent)] w-4 h-4"
           />
         </label>
 
@@ -52,7 +52,7 @@ export function NotificationPrefsSection({
             type="checkbox"
             checked={notificationPrefs.soundChimes}
             onChange={(e) => onUpdateNotificationPrefs({ soundChimes: e.target.checked })}
-            className="accent-[#E05A2B] w-4 h-4"
+            className="accent-[var(--course-accent)] w-4 h-4"
           />
         </label>
 
@@ -62,7 +62,7 @@ export function NotificationPrefsSection({
             type="checkbox"
             checked={notificationPrefs.tabTitleTimer}
             onChange={(e) => onUpdateNotificationPrefs({ tabTitleTimer: e.target.checked })}
-            className="accent-[#E05A2B] w-4 h-4"
+            className="accent-[var(--course-accent)] w-4 h-4"
           />
         </label>
 
@@ -77,7 +77,7 @@ export function NotificationPrefsSection({
               onChange={(e) =>
                 onUpdateNotificationPrefs({ browserNotifications: e.target.checked })
               }
-              className="accent-[#E05A2B] w-4 h-4"
+              className="accent-[var(--course-accent)] w-4 h-4"
             />
           ) : browserPermission === 'unsupported' ? (
             <span className="text-[11px] text-[#7B8291]">Not supported here</span>
@@ -120,7 +120,7 @@ export function NotificationPrefsSection({
               onChange={(e) =>
                 onUpdateNotificationPrefs({ quietHoursEnabled: e.target.checked })
               }
-              className="accent-[#E05A2B] w-4 h-4"
+              className="accent-[var(--course-accent)] w-4 h-4"
             />
           </label>
           {notificationPrefs.quietHoursEnabled && (

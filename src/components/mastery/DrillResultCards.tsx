@@ -104,7 +104,7 @@ export const DrillResultCards = memo(function DrillResultCards({
           >
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-0.5 min-w-0">
-                <div className="text-[11px] font-mono text-[#E05A2B]">
+                <div className="text-[11px] font-mono text-[var(--course-accent)]">
                   Spec Check ·{' '}
                   {drillCheckResult.specCitations.join(' · ') ||
                     activeLesson.sections.join(' · ')}
@@ -174,7 +174,7 @@ export const DrillResultCards = memo(function DrillResultCards({
             className="p-3.5 rounded-md bg-[#131518] border border-[#252932] flex items-center justify-between gap-3 text-xs text-[#C4C9D4]"
           >
             <div className="flex items-center gap-2.5">
-              <Loader2 className="w-4 h-4 text-[#E05A2B] animate-spin shrink-0" />
+              <Loader2 className="w-4 h-4 text-[var(--course-accent)] animate-spin shrink-0" />
               <span>
                 {tutorLoadingMode === 'fix-bug'
                   ? 'Generating and compiler-verifying a fresh bug drill...'
@@ -207,7 +207,7 @@ export const DrillResultCards = memo(function DrillResultCards({
           >
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs flex-wrap">
-                <span className="font-mono text-[11px] text-[#E05A2B] truncate">
+                <span className="font-mono text-[11px] text-[var(--course-accent)] truncate">
                   {drillResponse.mode === 'fix-bug'
                     ? 'Fix-the-Type-Error'
                     : 'Write-from-Scratch'}{' '}
@@ -237,13 +237,13 @@ export const DrillResultCards = memo(function DrillResultCards({
 
             {drillResponse.requirements && drillResponse.requirements.length > 0 && (
               <div className="p-3 rounded bg-[#181B22] border border-[#262B36] space-y-1.5">
-                <div className="text-[11px] font-mono text-[#E05A2B]">
+                <div className="text-[11px] font-mono text-[var(--course-accent)]">
                   Problem Specification Requirements
                 </div>
                 <ul className="space-y-1 text-xs leading-relaxed text-[#D8DCE4]">
                   {drillResponse.requirements.map((req, idx) => (
                     <li key={idx} className="flex items-start gap-2">
-                      <span className="font-mono text-[#E05A2B] tabular-nums shrink-0">
+                      <span className="font-mono text-[var(--course-accent)] tabular-nums shrink-0">
                         {idx + 1}.
                       </span>
                       <span>
@@ -265,10 +265,10 @@ export const DrillResultCards = memo(function DrillResultCards({
                     type="button"
                     data-testid="load-drill-btn"
                     onClick={() => onLoadDrillClick(drillResponse)}
-                    className={`tactile-primary px-3 py-1.5 text-xs font-semibold text-white rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F38C63] ${
+                    className={`tactile-primary px-3 py-1.5 text-xs font-semibold text-white rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                       justLoadedDrill
                         ? 'bg-emerald-600 hover:bg-emerald-500'
-                        : 'bg-[#E05A2B] hover:bg-[#EB6A3D]'
+                        : 'bg-[var(--course-accent)] hover:brightness-110'
                     }`}
                   >
                     {justLoadedDrill ? (
@@ -300,7 +300,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                   {revealedHints === 0 ? (
                     <>
                       <ChevronDown
-                        className="w-3.5 h-3.5 text-[#E05A2B]"
+                        className="w-3.5 h-3.5 text-[var(--course-accent)]"
                         aria-hidden="true"
                       />
                       <span>Reveal Hint 1 of {drillResponse.hints.length}</span>
@@ -308,7 +308,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                   ) : revealedHints < drillResponse.hints.length ? (
                     <>
                       <ChevronDown
-                        className="w-3.5 h-3.5 text-[#E05A2B]"
+                        className="w-3.5 h-3.5 text-[var(--course-accent)]"
                         aria-hidden="true"
                       />
                       <span>
@@ -318,7 +318,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                   ) : (
                     <>
                       <ChevronUp
-                        className="w-3.5 h-3.5 text-[#E05A2B]"
+                        className="w-3.5 h-3.5 text-[var(--course-accent)]"
                         aria-hidden="true"
                       />
                       <span>Hide Hints</span>
@@ -330,7 +330,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                   <ul className="space-y-1.5 text-xs leading-relaxed text-[#B8BECB]">
                     {drillResponse.hints.slice(0, revealedHints).map((hint, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="font-mono text-[#E05A2B] tabular-nums shrink-0">
+                        <span className="font-mono text-[var(--course-accent)] tabular-nums shrink-0">
                           {idx + 1}.
                         </span>
                         <span>

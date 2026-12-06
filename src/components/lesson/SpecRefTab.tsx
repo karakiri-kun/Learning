@@ -34,7 +34,7 @@ export const SpecRefTab = memo(function SpecRefTab({
         <ul className="space-y-2 text-[13px] leading-relaxed text-[#C4C9D4]">
           {lesson.howToCode.map((point, idx) => (
             <li key={idx} className="flex items-start gap-2.5">
-              <span className="font-mono text-xs text-[#E05A2B] mt-0.5 tabular-nums shrink-0">
+              <span className="font-mono text-xs text-[var(--course-accent)] mt-0.5 tabular-nums shrink-0">
                 0{idx + 1}.
               </span>
               <span>{point}</span>
@@ -112,7 +112,7 @@ export const SpecRefTab = memo(function SpecRefTab({
             <button
               type="button"
               onClick={onClearErrorCounts}
-              className="text-[11px] font-medium text-[#9CA3AF] hover:text-[#ECEEF2] transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B] rounded px-1"
+              className="text-[11px] font-medium text-[#9CA3AF] hover:text-[#ECEEF2] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] rounded px-1"
             >
               Clear
             </button>
@@ -142,7 +142,7 @@ export const SpecRefTab = memo(function SpecRefTab({
         >
           <h2
             id="custom-note-heading"
-            className="text-xs font-semibold text-[#E05A2B] mb-1"
+            className="text-xs font-semibold text-[var(--course-accent)] mb-1"
           >
             Your Active Curriculum Note (Lesson {lesson.id})
           </h2>

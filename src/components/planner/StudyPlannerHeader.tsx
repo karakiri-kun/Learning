@@ -63,7 +63,7 @@ export const StudyPlannerHeader = memo(function StudyPlannerHeader({
               className={`px-2 py-0.5 text-[11px] rounded-[3px] whitespace-nowrap transition-colors ${
                 scope === 'course'
                   ? 'bg-white/[0.1] text-white'
-                  : 'text-[#8B92A0] hover:text-[#ECEEF2]'
+                  : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
               }`}
             >
               This Course
@@ -72,7 +72,7 @@ export const StudyPlannerHeader = memo(function StudyPlannerHeader({
               type="button"
               onClick={() => onScopeChange('all')}
               className={`px-2 py-0.5 text-[11px] rounded-[3px] whitespace-nowrap transition-colors ${
-                scope === 'all' ? 'bg-white/[0.1] text-white' : 'text-[#8B92A0] hover:text-[#ECEEF2]'
+                scope === 'all' ? 'bg-white/[0.1] text-white' : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
               }`}
             >
               All Courses

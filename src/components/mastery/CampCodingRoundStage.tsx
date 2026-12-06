@@ -62,7 +62,7 @@ export function CampCodingRoundStage({
           )}
           <h4 className="text-xs font-bold text-zinc-100">{activeCodingDrill.title}</h4>
         </div>
-        <span className="rounded bg-orange-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-orange-300 border border-orange-500/30">
+        <span className="rounded bg-orange-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-orange-300 border border-orange-500/30">
           Live Editor + rustc
         </span>
       </div>
@@ -71,13 +71,13 @@ export function CampCodingRoundStage({
 
       {activeCodingDrill.requirements && activeCodingDrill.requirements.length > 0 && (
         <div className="rounded border border-zinc-800 bg-zinc-950/75 p-2.5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-orange-300">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-300">
             Mandatory Spec Constraints
           </div>
           <ul className="mt-1.5 space-y-1">
             {activeCodingDrill.requirements.map((req, idx) => (
               <li key={idx} className="flex items-start gap-1.5 text-xs text-zinc-200">
-                <span className="mt-0.5 font-mono text-[10px] text-orange-400">
+                <span className="mt-0.5 font-mono text-[11px] text-orange-400">
                   {idx + 1}.
                 </span>
                 <span>{req}</span>
@@ -92,7 +92,7 @@ export function CampCodingRoundStage({
           <span className="inline-flex items-center gap-1.5 font-medium text-orange-300">
             <Terminal className="h-3.5 w-3.5" />
             Loaded in middle Rust editor — press{' '}
-            <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[10px]">
+            <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[11px]">
               Run with rustc
             </kbd>{' '}
             to verify &amp; auto-check.
@@ -106,7 +106,7 @@ export function CampCodingRoundStage({
                   `Camp R${currentRound.roundNumber}: ${activeCodingDrill.title}`
                 )
               }
-              className="shrink-0 rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[10px] font-medium text-zinc-200 hover:bg-zinc-700"
+              className="shrink-0 rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
             >
               Reload Starter
             </button>

@@ -44,13 +44,13 @@ export function TodayBlockList({
           <h3 id="today-queue-heading" className="text-sm font-semibold text-[#ECEEF2]">
             Today&apos;s Committed Blocks ({metrics.todayKey})
           </h3>
-          <span className="text-xs font-mono tabular-nums text-[#8B92A0]">
+          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
             {metrics.todayCompletedCount}/{todayBlocks.length} done
           </span>
         </div>
 
         {todayBlocks.length === 0 ? (
-          <div className="p-4 rounded-md bg-[#14171F] border border-white/[0.07] text-xs text-[#9BA3B0] flex items-center justify-between gap-3 flex-wrap">
+          <div className="p-4 rounded-md bg-[var(--surface-elevated)] border border-white/[0.07] text-xs text-[#9BA3B0] flex items-center justify-between gap-3 flex-wrap">
             <span>
               {isConfigured
                 ? 'No blocks scheduled for today (rest day or all today’s blocks completed).'
@@ -66,7 +66,7 @@ export function TodayBlockList({
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.06] border border-white/[0.08] rounded-md bg-[#14171F] overflow-hidden">
+          <div className="divide-y divide-white/[0.06] border border-white/[0.08] rounded-md bg-[var(--surface-elevated)] overflow-hidden">
             {todayBlocks.map((block) => {
               const isActive = timer.activeBlockId === block.id && timer.phase === 'focus';
               const isDone = block.status === 'completed';
@@ -93,7 +93,7 @@ export function TodayBlockList({
                       onClick={() => (isManual || isDone ? onToggleBlockComplete(block.id) : onLaunchBlock(block))}
                       title={actionHint}
                       aria-label={actionHint}
-                      className="mt-0.5 text-[#8B92A0] hover:text-white shrink-0 transition-colors"
+                      className="mt-0.5 text-[var(--text-muted)] hover:text-white shrink-0 transition-colors"
                     >
                       {isDone ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
@@ -106,7 +106,7 @@ export function TodayBlockList({
                       )}
                     </button>
                     <div className="min-w-0">
-                      <div className="text-xs font-mono tabular-nums text-[#8B92A0] flex items-center gap-1.5 flex-wrap">
+                      <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
                         <span>{block.startTime}</span>
                         <span aria-hidden="true">·</span>
                         <span>{block.durationMinutes}m</span>
@@ -188,12 +188,12 @@ export function TodayBlockList({
                 className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
               >
                 <div className="min-w-0 truncate">
-                  <span className="font-mono tabular-nums text-[#8B92A0] mr-2">
+                  <span className="font-mono tabular-nums text-[var(--text-muted)] mr-2">
                     {blk.date} {blk.startTime}
                   </span>
                   <span className="text-[#E5E7EB] font-medium">{blk.title}</span>
                 </div>
-                <span className="font-mono tabular-nums text-[#8B92A0] shrink-0">
+                <span className="font-mono tabular-nums text-[var(--text-muted)] shrink-0">
                   {blk.durationMinutes}m
                 </span>
               </div>

@@ -88,15 +88,15 @@ export function DerivedTowerVisualizer() {
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Exact P(T &gt; {cutoffT})</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Exact P(T &gt; {cutoffT})</div>
           <div className="text-emerald-300 font-semibold">{(exactTail * 100).toFixed(2)}%</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Naive P(T &gt; {cutoffT})</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Naive P(T &gt; {cutoffT})</div>
           <div className="text-amber-300 font-semibold">{(naiveTail * 100).toFixed(2)}%</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Risk Multiplier</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Risk Multiplier</div>
           <div className="text-sky-300 font-semibold">{tailRatio.toFixed(2)}×</div>
         </div>
       </div>
@@ -200,15 +200,15 @@ export function RandomVectorMmseVisualizer() {
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">E[X₂ | X₁={x1}]</div>
+          <div className="text-[11px] text-[var(--text-muted)]">E[X₂ | X₁={x1}]</div>
           <div className="text-emerald-300 font-semibold">{condMean.toFixed(1)}</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Const Var(X₂|X₁)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Const Var(X₂|X₁)</div>
           <div className="text-sky-300 font-semibold">{condVar.toFixed(1)} (σ={condStd.toFixed(1)})</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Var(+) / Var(−)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Var(+) / Var(−)</div>
           <div className="text-[#F3F4F6] font-semibold">
             {varSum.toFixed(0)} / {varDiff.toFixed(0)}
           </div>
@@ -314,15 +314,15 @@ export function LlnCltBoundsVisualizer() {
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Std Error σ(Mₙ)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Std Error σ(Mₙ)</div>
           <div className="text-[#F3F4F6] font-semibold">{trueStdM.toFixed(4)}</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">Chebyshev ≤ 1/k²</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Chebyshev ≤ 1/k²</div>
           <div className="text-amber-300 font-semibold">{(chebyshevBound * 100).toFixed(2)}%</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[#8B92A0]">CLT Tail 2(1−Φ(k))</div>
+          <div className="text-[11px] text-[var(--text-muted)]">CLT Tail 2(1−Φ(k))</div>
           <div className="text-emerald-300 font-semibold">{(cltTail * 100).toFixed(2)}%</div>
         </div>
       </div>

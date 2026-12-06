@@ -34,7 +34,7 @@ export const SkillBreakdownPanel = memo(function SkillBreakdownPanel({
               ? 'bg-emerald-400'
               : score.effectivePct >= 80
                 ? 'bg-[#7DD3FC]'
-                : 'bg-[#E05A2B]';
+                : 'bg-[var(--course-accent)]';
           const statusNote = score.isStaleReviewDue
             ? 'Spaced review due'
             : score.cappedByMcOnly
@@ -57,13 +57,13 @@ export const SkillBreakdownPanel = memo(function SkillBreakdownPanel({
               <div className="h-1 w-full rounded-full bg-[#222630] overflow-hidden">
                 <div className={`h-full transition-all ${barColor}`} style={{ width: `${score.effectivePct}%` }} />
               </div>
-              <div className="flex items-center justify-between gap-2 text-[10.5px] font-mono text-[#8B92A0]">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
                 <span className="truncate">{statusNote}</span>
                 {score.cappedByMcOnly && (
                   <button
                     type="button"
                     onClick={() => onProveSkillInDrill(skill)}
-                    className="text-[#F38C63] hover:text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    className="text-[var(--course-accent)] hover:text-white inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     <Code2 className="w-3 h-3" aria-hidden="true" />
                     <span>Prove in Drill</span>

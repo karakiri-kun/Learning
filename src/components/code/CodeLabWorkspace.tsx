@@ -3,6 +3,7 @@ import { BookOpen, Code2, Terminal } from 'lucide-react';
 import { LessonPane } from '../LessonPane';
 import { RustEditorPane } from '../RustEditorPane';
 import { CoachOutputPane } from '../CoachOutputPane';
+import { PaneErrorBoundary } from '../PaneErrorBoundary';
 import { ProactiveSessionConductor } from '../guide/ProactiveSessionConductor';
 import { useActiveGuideState } from '../../context/activeGuideSlice';
 import {
@@ -15,6 +16,16 @@ import {
   MAX_EDITOR_SPLIT_PCT,
   MIN_EDITOR_SPLIT_PCT,
 } from '../../utils/workspaceLayout';
+import {
+  MobileWorkspaceTablist,
+  type MobileWorkspaceTabItem,
+} from '../navigation/MobileWorkspaceTablist';
+
+const MOBILE_CODE_TABS: readonly MobileWorkspaceTabItem<'lesson' | 'editor' | 'output'>[] = [
+  { id: 'lesson', label: 'Guide & Lesson', Icon: BookOpen },
+  { id: 'editor', label: 'Editor', Icon: Code2 },
+  { id: 'output', label: 'Output & Coach', Icon: Terminal },
+];
 
 const ConnectedCodeLabConductor = memo(function ConnectedCodeLabConductor() {
   const { lesson, activeTaskId, completedTaskIds, staleTaskIds } = useLessonPaneState();
@@ -69,49 +80,12 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
     <>
       <ConnectedCodeLabConductor />
 
-      {/* Mobile / Narrow Pane Switcher (visible below md / 768px) */}
-      <div
-        role="tablist"
-        aria-label="Workbench panes"
-        className="md:hidden flex items-center bg-[#12151B] border-b border-white/[0.07] px-2 py-1.5 gap-1 shrink-0"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobilePane === 'lesson'}
-          onClick={() => setMobilePane('lesson')}
-          className={`flex-1 py-2 text-xs font-medium rounded-[4px] flex items-center justify-center gap-1.5 ${
-            mobilePane === 'lesson' ? 'bg-[#262932] text-white' : 'text-[#9CA3AF]'
-          }`}
-        >
-          <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Guide &amp; Lesson</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobilePane === 'editor'}
-          onClick={() => setMobilePane('editor')}
-          className={`flex-1 py-2 text-xs font-medium rounded-[4px] flex items-center justify-center gap-1.5 ${
-            mobilePane === 'editor' ? 'bg-[#262932] text-white' : 'text-[#9CA3AF]'
-          }`}
-        >
-          <Code2 className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Editor</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mobilePane === 'output'}
-          onClick={() => setMobilePane('output')}
-          className={`flex-1 py-2 text-xs font-medium rounded-[4px] flex items-center justify-center gap-1.5 ${
-            mobilePane === 'output' ? 'bg-[#262932] text-white' : 'text-[#9CA3AF]'
-          }`}
-        >
-          <Terminal className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Output &amp; Coach</span>
-        </button>
-      </div>
+      <MobileWorkspaceTablist
+        ariaLabel="Workbench panes"
+        tabs={MOBILE_CODE_TABS}
+        activeTab={mobilePane}
+        onSelectTab={setMobilePane}
+      />
 
       {/* Main 2-Column Guided IDE Workbench */}
       <main
@@ -125,7 +99,9 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
             data-guide-focal={focalPane === 'lesson' ? 'true' : undefined}
             className="h-full min-h-0 min-w-0 overflow-hidden"
           >
-            <LessonPane />
+            <PaneErrorBoundary paneName="Lesson Guide">
+              <LessonPane />
+            </PaneErrorBoundary>
           </div>
         )}
 
@@ -153,21 +129,27 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
                 resetLeftPanePct();
               }
             }}
-            className="group relative h-full w-1.5 cursor-col-resize bg-[#131518] flex items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+            className="group relative h-full w-1.5 cursor-col-resize bg-[#131518] flex items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <span
               aria-hidden="true"
-              className={`w-[1px] h-full transition-colors ${
+              style={
                 activeDragHandle === 'left'
-                  ? 'bg-[#E05A2B]'
-                  : 'bg-[#2A2D34] group-hover:bg-[#E05A2B]/80'
-              }`}
+                  ? { backgroundColor: 'var(--course-accent)' }
+                  : undefined
+              }
+              className="w-[1px] h-full transition-colors bg-[#2A2D34] group-hover:bg-[var(--course-accent)]"
             />
             <span
               aria-hidden="true"
+              style={
+                activeDragHandle === 'left'
+                  ? { backgroundColor: 'var(--course-accent)' }
+                  : undefined
+              }
               className={`absolute w-1 h-9 rounded-full transition-opacity ${
                 activeDragHandle === 'left'
-                  ? 'bg-[#E05A2B] opacity-100'
+                  ? 'opacity-100'
                   : 'bg-[#6E7685] opacity-0 group-hover:opacity-90'
               }`}
             />
@@ -196,7 +178,9 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
                   : undefined
               }
             >
-              <ConnectedRustEditorPane />
+              <PaneErrorBoundary paneName="Code Editor">
+                <ConnectedRustEditorPane />
+              </PaneErrorBoundary>
             </div>
 
             <div
@@ -222,21 +206,27 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
                   setEditorSplitPct(DEFAULT_EDITOR_SPLIT_PCT);
                 }
               }}
-              className="group relative hidden md:flex h-1.5 shrink-0 cursor-row-resize bg-[#131518] items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+              className="group relative hidden md:flex h-1.5 shrink-0 cursor-row-resize bg-[#131518] items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               <span
                 aria-hidden="true"
-                className={`h-[1px] w-full transition-colors ${
+                style={
                   activeDragHandle === 'editor'
-                    ? 'bg-[#E05A2B]'
-                    : 'bg-[#2A2D34] group-hover:bg-[#E05A2B]/80'
-                }`}
+                    ? { backgroundColor: 'var(--course-accent)' }
+                    : undefined
+                }
+                className="h-[1px] w-full transition-colors bg-[#2A2D34] group-hover:bg-[var(--course-accent)]"
               />
               <span
                 aria-hidden="true"
+                style={
+                  activeDragHandle === 'editor'
+                    ? { backgroundColor: 'var(--course-accent)' }
+                    : undefined
+                }
                 className={`absolute h-1 w-9 rounded-full transition-opacity ${
                   activeDragHandle === 'editor'
-                    ? 'bg-[#E05A2B] opacity-100'
+                    ? 'opacity-100'
                     : 'bg-[#6E7685] opacity-0 group-hover:opacity-90'
                 }`}
               />
@@ -253,7 +243,9 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
                     : 'hidden'
               }
             >
-              <CoachOutputPane />
+              <PaneErrorBoundary paneName="Compiler Output">
+                <CoachOutputPane />
+              </PaneErrorBoundary>
             </div>
           </div>
         )}

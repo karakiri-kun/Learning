@@ -40,7 +40,7 @@ export function QuirkThreadCard({
       {showTopicDivider && (
         <div className="flex items-center gap-2 py-1">
           <div className="h-px flex-1 bg-[#24272E]" />
-          <span className="text-[10px] font-mono text-[#6F7785]">New Topic</span>
+          <span className="text-[11px] font-mono text-[var(--text-muted)]">New Topic</span>
           <div className="h-px flex-1 bg-[#24272E]" />
         </div>
       )}
@@ -59,8 +59,8 @@ export function QuirkThreadCard({
 
           {/* Coach Response Bubble */}
           <div className="flex items-start gap-2 pr-2">
-            <div className="w-6 h-6 rounded-[4px] bg-[#E05A2B]/15 border border-[#E05A2B]/40 flex items-center justify-center shrink-0 mt-0.5">
-              <Bot className="w-3.5 h-3.5 text-[#E05A2B]" aria-hidden="true" />
+            <div className="w-6 h-6 rounded-[4px] bg-[var(--course-accent)]/15 border border-[var(--course-accent)]/40 flex items-center justify-center shrink-0 mt-0.5">
+              <Bot className="w-3.5 h-3.5 text-[var(--course-accent)]" aria-hidden="true" />
             </div>
 
             <article
@@ -71,7 +71,7 @@ export function QuirkThreadCard({
             >
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="text-[11px] font-mono text-[#E05A2B] break-words min-w-0">
+                  <span className="text-[11px] font-mono text-[var(--course-accent)] break-words min-w-0">
                     {item.lessonId && (historyScope === 'all' || item.lessonId !== lesson.id)
                       ? `Lesson ${item.lessonId} · `
                       : ''}
@@ -86,9 +86,9 @@ export function QuirkThreadCard({
                       type="button"
                       disabled={isQuirkLoading}
                       onClick={() => onRetryQuestion(item.question)}
-                      className="px-2 py-0.5 text-[11px] font-medium text-[#ECEEF2] hover:text-white bg-[#232732] hover:bg-[#2E3342] disabled:opacity-50 border border-[#343A4B] rounded-[4px] flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                      className="px-2 py-0.5 text-[11px] font-medium text-[#ECEEF2] hover:text-white bg-[#232732] hover:bg-[#2E3342] disabled:opacity-50 border border-[#343A4B] rounded-[4px] flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                     >
-                      <RefreshCw className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                      <RefreshCw className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
                       <span>Retry with AI</span>
                     </button>
                   )}
@@ -110,7 +110,7 @@ export function QuirkThreadCard({
                   <ul className="space-y-1 text-xs leading-relaxed text-[#B8BECB]">
                     {item.hints.map((tip, tipIdx) => (
                       <li key={tipIdx} className="flex items-start gap-2">
-                        <span className="font-mono text-[#E05A2B] tabular-nums shrink-0">
+                        <span className="font-mono text-[var(--course-accent)] tabular-nums shrink-0">
                           {tipIdx + 1}.
                         </span>
                         <span className="break-words min-w-0">
@@ -131,9 +131,9 @@ export function QuirkThreadCard({
                         `Turn this Rust quirk ("${item.title}") into a concrete mastery challenge or experiment in my editor.`
                       )
                     }
-                    className="px-2.5 py-1 text-[11px] font-medium text-[#D4D9E2] hover:text-white bg-[#1B1F28] hover:bg-[#242936] border border-[#2E3442] rounded-[4px] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                    className="px-2.5 py-1 text-[11px] font-medium text-[#D4D9E2] hover:text-white bg-[#1B1F28] hover:bg-[#242936] border border-[#2E3442] rounded-[4px] inline-flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                   >
-                    <Compass className="w-3 h-3 text-[#E05A2B]" aria-hidden="true" />
+                    <Compass className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
                     <span>Practice this in AI Mentor</span>
                   </button>
                 </div>
@@ -146,17 +146,17 @@ export function QuirkThreadCard({
       {/* Follow-up suggestions for the latest turn in this thread */}
       {suggestions.length > 0 && !isQuirkLoading && (
         <div className="pl-8 space-y-1.5">
-          <div className="text-[11px] font-mono text-[#8B92A0]">Suggested follow-ups:</div>
+          <div className="text-[11px] font-mono text-[var(--text-muted)]">Suggested follow-ups:</div>
           <div className="flex flex-col gap-1.5">
             {suggestions.map((sug, sIdx) => (
               <button
                 key={sIdx}
                 type="button"
                 onClick={() => onFollowUpClick(thread, sug)}
-                className="tactile-surface w-full px-2.5 py-1.5 text-left text-xs text-[#CBD1DC] hover:text-white bg-[#1A1D24] hover:bg-[#232732] border border-[#2A2F3B] rounded-[4px] flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[#E05A2B]"
+                className="tactile-surface w-full px-2.5 py-1.5 text-left text-xs text-[#CBD1DC] hover:text-white bg-[#1A1D24] hover:bg-[#232732] border border-[#2A2F3B] rounded-[4px] flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 <span className="leading-snug">{sug}</span>
-                <ArrowRight className="w-3 h-3 text-[#E05A2B] shrink-0" aria-hidden="true" />
+                <ArrowRight className="w-3 h-3 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
               </button>
             ))}
           </div>

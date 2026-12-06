@@ -1,5 +1,6 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { Lock, ShieldAlert, X } from 'lucide-react';
+import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
 import type { LockInGuardViolation } from '../../types/workbench';
 
 interface StrictLockInModalProps {
@@ -26,19 +27,13 @@ export const StrictLockInModal = memo(function StrictLockInModal({
   const [reason, setReason] = useState<string>('');
   const [showBreakForm, setShowBreakForm] = useState<boolean>(mode === 'abandon');
 
-  useEffect(() => {
-    if (!mode) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        setShowBreakForm(false);
-        setReason('');
-        onStayFocused();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mode, onStayFocused]);
+  const handleDismissToFocus = useCallback(() => {
+    setShowBreakForm(false);
+    setReason('');
+    onStayFocused();
+  }, [onStayFocused]);
+
+  const dialogRef = useModalFocusTrap<HTMLDivElement>(Boolean(mode), handleDismissToFocus);
 
   if (!mode) return null;
 
@@ -46,6 +41,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-labelledby="strict-lockin-title"
@@ -56,7 +52,11 @@ export const StrictLockInModal = memo(function StrictLockInModal({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             {mode === 'violation' ? (
-              <Lock className="w-4 h-4 text-[#E05A2B] shrink-0 mt-0.5" aria-hidden="true" />
+              <Lock
+                className="w-4 h-4 shrink-0 mt-0.5"
+                style={{ color: 'var(--course-accent)' }}
+                aria-hidden="true"
+              />
             ) : (
               <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
             )}
@@ -75,13 +75,9 @@ export const StrictLockInModal = memo(function StrictLockInModal({
           </div>
           <button
             type="button"
-            onClick={() => {
-              setShowBreakForm(false);
-              setReason('');
-              onStayFocused();
-            }}
+            onClick={handleDismissToFocus}
             aria-label="Return to focus block"
-            className="text-[#8B92A0] hover:text-white p-1 rounded"
+            className="min-h-9 min-w-9 inline-flex items-center justify-center text-[#98A1B3] hover:text-white hover:bg-white/[0.06] p-1.5 rounded-md transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -109,7 +105,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
                     key={preset}
                     type="button"
                     onClick={() => setReason(preset)}
-                    className="px-2 py-1 text-[11px] text-[#C4C9D4] hover:text-white bg-[#1E222B] border border-[#2E3442] rounded-[4px]"
+                    className="px-2 py-1 text-xs text-[#C4C9D4] hover:text-white bg-[#1E222B] border border-[#2E3442] rounded-[4px]"
                   >
                     {preset}
                   </button>
@@ -123,19 +119,15 @@ export const StrictLockInModal = memo(function StrictLockInModal({
                 placeholder="Type a short accountability note..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full px-3 py-2 text-xs text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px] focus:outline-none focus:border-[#E05A2B]"
+                className="w-full px-3 py-2 text-xs text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"
               />
             </div>
 
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
-                onClick={() => {
-                  setShowBreakForm(false);
-                  setReason('');
-                  onStayFocused();
-                }}
-                className="tactile-primary px-3.5 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] whitespace-nowrap"
+                onClick={handleDismissToFocus}
+                className="tactile-primary px-3.5 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] whitespace-nowrap"
               >
                 Stay Locked In
               </button>
@@ -155,7 +147,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
               type="button"
               data-testid="request-break-lockin-btn"
               onClick={() => setShowBreakForm(true)}
-              className="text-xs text-[#8B92A0] hover:text-rose-300"
+              className="text-xs text-[#98A1B3] hover:text-rose-300"
             >
               Break lock-in early...
             </button>
@@ -163,7 +155,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
               type="button"
               data-testid="stay-focused-btn"
               onClick={onStayFocused}
-              className="tactile-primary px-4 py-1.5 text-xs font-semibold text-white bg-[#E05A2B] hover:bg-[#EB6A3D] rounded-[4px] whitespace-nowrap"
+              className="tactile-primary px-4 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] whitespace-nowrap"
             >
               Return to Focus Block
             </button>
