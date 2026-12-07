@@ -129,7 +129,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
                 resetLeftPanePct();
               }
             }}
-            className="group relative h-full w-1.5 cursor-col-resize bg-[#131518] flex items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="group relative h-full w-1.5 cursor-col-resize bg-[var(--surface-editor)] flex items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <span
               aria-hidden="true"
@@ -138,7 +138,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
                   ? { backgroundColor: 'var(--course-accent)' }
                   : undefined
               }
-              className="w-[1px] h-full transition-colors bg-[#2A2D34] group-hover:bg-[var(--course-accent)]"
+              className="w-[1px] h-full transition-colors bg-[var(--border-strong)] group-hover:bg-[var(--course-accent)]"
             />
             <span
               aria-hidden="true"
@@ -150,7 +150,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
               className={`absolute w-1 h-9 rounded-full transition-opacity ${
                 activeDragHandle === 'left'
                   ? 'opacity-100'
-                  : 'bg-[#6E7685] opacity-0 group-hover:opacity-90'
+                  : 'bg-[var(--text-muted)] opacity-0 group-hover:opacity-90'
               }`}
             />
           </div>
@@ -206,7 +206,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
                   setEditorSplitPct(DEFAULT_EDITOR_SPLIT_PCT);
                 }
               }}
-              className="group relative hidden md:flex h-1.5 shrink-0 cursor-row-resize bg-[#131518] items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="group relative hidden md:flex h-1.5 shrink-0 cursor-row-resize bg-[var(--surface-editor)] items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               <span
                 aria-hidden="true"
@@ -215,7 +215,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
                     ? { backgroundColor: 'var(--course-accent)' }
                     : undefined
                 }
-                className="h-[1px] w-full transition-colors bg-[#2A2D34] group-hover:bg-[var(--course-accent)]"
+                className="h-[1px] w-full transition-colors bg-[var(--border-strong)] group-hover:bg-[var(--course-accent)]"
               />
               <span
                 aria-hidden="true"
@@ -227,7 +227,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
                 className={`absolute h-1 w-9 rounded-full transition-opacity ${
                   activeDragHandle === 'editor'
                     ? 'opacity-100'
-                    : 'bg-[#6E7685] opacity-0 group-hover:opacity-90'
+                    : 'bg-[var(--text-muted)] opacity-0 group-hover:opacity-90'
                 }`}
               />
             </div>

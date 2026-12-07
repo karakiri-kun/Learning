@@ -1,7 +1,9 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
+import { getCourseById } from '../data/courseCatalog';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
 import type { LeftPaneTab } from '../components/LessonPane';
 import type { CourseId, CourseLabMode, MathCourseProgress } from '../types/course';
+import type { ActiveMathCourseId, MathLaunchIntent } from '../hooks/useCourseHub';
 import {
   getCoursePlannerSummary,
   normalizeBlockCourseId,
@@ -26,8 +28,9 @@ export interface UseWorkbenchCoordinatorActionsParams {
   probabilityProgress: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   selectCourse: (courseId: CourseId) => void;
-  selectProbabilityModule: (moduleId: string) => void;
-  selectSignalsModule?: (moduleId: string) => void;
+  selectMathModule: (courseId: ActiveMathCourseId, moduleId: string) => void;
+  launchMathModuleItem: (intent: Omit<MathLaunchIntent, 'seq'>) => void;
+  resetMathProgress: () => void;
   openPlannerDrawer: () => void;
   closePlannerDrawer: () => void;
   progress: ReturnType<typeof useWorkbenchProgress>;
@@ -45,8 +48,9 @@ export function useWorkbenchCoordinatorActions({
   probabilityProgress,
   signalsProgress,
   selectCourse,
-  selectProbabilityModule,
-  selectSignalsModule,
+  selectMathModule,
+  launchMathModuleItem,
+  resetMathProgress,
   openPlannerDrawer,
   closePlannerDrawer,
   progress,
@@ -95,6 +99,46 @@ export function useWorkbenchCoordinatorActions({
     [nav, openPlannerDrawer, planner]
   );
 
+  const handleGuardedSelectCourse = useCallback(
+    (targetCourseId: CourseId) => {
+      if (targetCourseId === activeCourseId) return;
+      const targetCourse = getCourseById(targetCourseId);
+      if (
+        !planner.checkStrictLockIn({
+          type: 'switch-course',
+          targetCourseId,
+          activeCourseId,
+          targetLabel: targetCourse.shortTitle,
+        })
+      ) {
+        return;
+      }
+      selectCourse(targetCourseId);
+    },
+    [activeCourseId, planner, selectCourse]
+  );
+
+  const handleGuardedSelectMathModule = useCallback(
+    (courseId: ActiveMathCourseId, moduleId: string) => {
+      const currentModId =
+        courseId === 'signals-systems'
+          ? (signalsProgress?.activeModuleId ?? '')
+          : probabilityProgress.activeModuleId;
+      if (
+        !planner.checkStrictLockIn({
+          type: 'select-module',
+          targetModuleId: moduleId,
+          activeModuleId: currentModId,
+          targetLabel: moduleId,
+        })
+      ) {
+        return;
+      }
+      selectMathModule(courseId, moduleId);
+    },
+    [planner, probabilityProgress.activeModuleId, selectMathModule, signalsProgress?.activeModuleId]
+  );
+
   const handleLaunchPlannedBlock = useCallback(
     (block: ScheduledStudyBlock) => {
       const targetCourseId = normalizeBlockCourseId(block);
@@ -104,17 +148,13 @@ export function useWorkbenchCoordinatorActions({
         selectCourse(targetCourseId);
       }
 
-      if (targetCourseId === 'probability') {
+      if (targetCourseId === 'probability' || targetCourseId === 'signals-systems') {
         if (block.moduleId) {
-          selectProbabilityModule(block.moduleId);
-        }
-        planner.startFocusBlock(block);
-        return;
-      }
-
-      if (targetCourseId === 'signals-systems') {
-        if (block.moduleId) {
-          selectSignalsModule?.(block.moduleId);
+          launchMathModuleItem({
+            courseId: targetCourseId,
+            moduleId: block.moduleId,
+            itemKind: block.kind === 'mastery-gate' ? 'trap' : 'problem',
+          });
         }
         planner.startFocusBlock(block);
         return;
@@ -174,14 +214,13 @@ export function useWorkbenchCoordinatorActions({
       closePlannerDrawer,
       completedTaskIds,
       editorSession,
+      launchMathModuleItem,
       masteryStats.missedQuestionIds,
       nav,
       planner,
       progress.gateSnapshot.maxUnlockedLessonId,
       progress.gateSnapshot.unlockedLessonIds,
       selectCourse,
-      selectProbabilityModule,
-      selectSignalsModule,
       staleTaskIds,
     ]
   );
@@ -289,8 +328,9 @@ export function useWorkbenchCoordinatorActions({
 
   const handleResetAllStoredProgressWithPlanner = useCallback(() => {
     resetAllStoredProgress();
+    resetMathProgress();
     planner.resetPlanner();
-  }, [planner, resetAllStoredProgress]);
+  }, [planner, resetAllStoredProgress, resetMathProgress]);
 
   const handleApplyUpgradeRecommendation = useCallback(
     (rec: CurriculumUpgradeRecommendation) => {
@@ -344,15 +384,29 @@ export function useWorkbenchCoordinatorActions({
     const plannerSnapshot = extractPlannerBackupSnapshot(planner.state);
     return {
       ...base,
+      activeCourseId,
+      mathProgress: {
+        probability: probabilityProgress,
+        ...(signalsProgress ? { signals: signalsProgress } : {}),
+      },
       ...(mentor.messages.length > 0 ? { mentorHistory: mentor.messages } : {}),
       ...(plannerSnapshot ? { plannerState: plannerSnapshot } : {}),
     };
-  }, [exportProgress, mentor.messages, planner.state]);
+  }, [
+    activeCourseId,
+    exportProgress,
+    mentor.messages,
+    planner.state,
+    probabilityProgress,
+    signalsProgress,
+  ]);
 
   return {
     exportProgressWithMentor,
     handleSelectLesson,
     handleGuardedLeftPaneTabChange,
+    handleGuardedSelectCourse,
+    handleGuardedSelectMathModule,
     handleLoadMiniTask,
     handleLoadPracticeCode: editorSession.loadPracticeCode,
     handleApplyUpgradeRecommendation,

@@ -43,13 +43,13 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
               style={{ color: 'var(--course-accent)' }}
               aria-hidden="true"
             />
-            <span className="text-[13px] font-semibold text-[#F5F7FA] truncate">
+            <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
               Study Plan &amp; Focus Timer
             </span>
-            <span aria-hidden="true" className="text-[#4B5263]">
+            <span aria-hidden="true" className="text-[var(--text-muted)]">
               ·
             </span>
-            <span className="text-xs font-mono text-[#98A1B3] truncate">
+            <span className="text-xs font-mono text-[var(--text-muted)] truncate">
               {activeCourse.shortTitle}
             </span>
           </div>
@@ -58,7 +58,7 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
             data-testid="close-app-planner-drawer-btn"
             onClick={closePlannerDrawer}
             aria-label="Close Study Plan"
-            className="min-h-9 min-w-9 p-2 inline-flex items-center justify-center rounded-md text-[#98A1B3] hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="min-h-9 min-w-9 p-2 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

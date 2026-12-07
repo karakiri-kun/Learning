@@ -2,10 +2,36 @@
  * Safe, zero-eval recursive-descent scientific expression evaluator for the Math & Theory Lab.
  *
  * Security: Never invokes `eval`, `new Function`, or dynamic code execution.
- * Supports arithmetic (+, -, *, /, ^), percentages (16.67%), constants (pi, e),
- * and probability/combinatorics helpers (comb, perm, fact, exp, ln, log10, sqrt,
- * phi, poisson, binom, erlang_cdf, abs, round).
+ * Supports arithmetic (+, -, *, /, ^), implicit multiplication (2pi, 2(3+4)),
+ * postfix factorial (5!) and percentages (16.67%), constants (pi, e),
+ * probability helpers (comb, perm, fact, phi, phi_inv, poisson, binom, geom, erlang_cdf),
+ * and signals/EE helpers (sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, sinc, sinc_norm,
+ * db, cabs, carg, deg, rad, log2, log10, ln, exp, sqrt, floor, ceil, abs, round).
  */
+
+import {
+  binomialPmf,
+  combination,
+  erlangCdf,
+  factorial,
+  geometricPmf,
+  permutation,
+  poissonPmf,
+  standardNormalCdf,
+  standardNormalInv,
+} from './mathFunctions.ts';
+
+export {
+  binomialPmf,
+  combination,
+  erlangCdf,
+  factorial,
+  geometricPmf,
+  permutation,
+  poissonPmf,
+  standardNormalCdf,
+  standardNormalInv,
+};
 
 export interface MathEvalResult {
   ok: true;
@@ -27,85 +53,11 @@ type Token =
   | { kind: 'lparen' }
   | { kind: 'rparen' }
   | { kind: 'comma' }
-  | { kind: 'percent' };
+  | { kind: 'percent' }
+  | { kind: 'bang' };
 
 const MAX_EXPRESSION_LENGTH = 240;
 const MAX_RECURSION_DEPTH = 48;
-
-export function factorial(n: number): number {
-  if (!Number.isFinite(n) || n < 0 || !Number.isInteger(n)) return Number.NaN;
-  if (n > 170) return Number.POSITIVE_INFINITY;
-  let acc = 1;
-  for (let i = 2; i <= n; i++) acc *= i;
-  return acc;
-}
-
-export function combination(n: number, k: number): number {
-  if (!Number.isInteger(n) || !Number.isInteger(k) || n < 0 || k < 0 || k > n) {
-    return Number.NaN;
-  }
-  const r = Math.min(k, n - k);
-  let res = 1;
-  for (let i = 1; i <= r; i++) {
-    res = (res * (n - r + i)) / i;
-  }
-  return Math.round(res);
-}
-
-export function permutation(n: number, k: number): number {
-  if (!Number.isInteger(n) || !Number.isInteger(k) || n < 0 || k < 0 || k > n) {
-    return Number.NaN;
-  }
-  let res = 1;
-  for (let i = 0; i < k; i++) {
-    res *= n - i;
-  }
-  return res;
-}
-
-/**
- * Standard Normal CDF Phi(z) using Abramowitz & Stegun 7.1.26 erf approximation
- * (max absolute error < 1.5e-7 across all real z).
- */
-export function standardNormalCdf(z: number): number {
-  if (!Number.isFinite(z)) return z > 0 ? 1 : 0;
-  const sign = z < 0 ? -1 : 1;
-  const x = Math.abs(z) / Math.SQRT2;
-  const t = 1 / (1 + 0.3275911 * x);
-  const a1 = 0.254829592;
-  const a2 = -0.284496736;
-  const a3 = 1.421413741;
-  const a4 = -1.453152027;
-  const a5 = 1.061405429;
-  const erf = 1 - ((((a5 * t + a4) * t + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
-  return 0.5 * (1 + sign * erf);
-}
-
-export function poissonPmf(k: number, lambda: number): number {
-  if (!Number.isInteger(k) || k < 0 || !Number.isFinite(lambda) || lambda < 0) return Number.NaN;
-  if (lambda === 0) return k === 0 ? 1 : 0;
-  return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
-}
-
-export function binomialPmf(k: number, n: number, p: number): number {
-  if (!Number.isInteger(k) || !Number.isInteger(n) || k < 0 || k > n || p < 0 || p > 1) {
-    return Number.NaN;
-  }
-  return combination(n, k) * Math.pow(p, k) * Math.pow(1 - p, n - k);
-}
-
-export function erlangCdf(x: number, k: number, lambda: number): number {
-  if (!Number.isFinite(x) || !Number.isInteger(k) || k < 1 || !Number.isFinite(lambda) || lambda <= 0) {
-    return Number.NaN;
-  }
-  if (x <= 0) return 0;
-  const mu = lambda * x;
-  let sum = 0;
-  for (let j = 0; j < k; j++) {
-    sum += (Math.pow(mu, j) * Math.exp(-mu)) / factorial(j);
-  }
-  return 1 - sum;
-}
 
 function tokenize(raw: string): Token[] | { error: string } {
   const tokens: Token[] = [];
@@ -161,41 +113,14 @@ function tokenize(raw: string): Token[] | { error: string } {
       i++;
       continue;
     }
-    if (ch === '×') {
-      tokens.push({ kind: 'op', op: '*' });
-      i++;
-      continue;
-    }
-    if (ch === '÷') {
-      tokens.push({ kind: 'op', op: '/' });
-      i++;
-      continue;
-    }
-    if (ch === '−') {
-      tokens.push({ kind: 'op', op: '-' });
-      i++;
-      continue;
-    }
-    if (ch === '(') {
-      tokens.push({ kind: 'lparen' });
-      i++;
-      continue;
-    }
-    if (ch === ')') {
-      tokens.push({ kind: 'rparen' });
-      i++;
-      continue;
-    }
-    if (ch === ',') {
-      tokens.push({ kind: 'comma' });
-      i++;
-      continue;
-    }
-    if (ch === '%') {
-      tokens.push({ kind: 'percent' });
-      i++;
-      continue;
-    }
+    if (ch === '×') { tokens.push({ kind: 'op', op: '*' }); i++; continue; }
+    if (ch === '÷') { tokens.push({ kind: 'op', op: '/' }); i++; continue; }
+    if (ch === '−') { tokens.push({ kind: 'op', op: '-' }); i++; continue; }
+    if (ch === '(') { tokens.push({ kind: 'lparen' }); i++; continue; }
+    if (ch === ')') { tokens.push({ kind: 'rparen' }); i++; continue; }
+    if (ch === ',') { tokens.push({ kind: 'comma' }); i++; continue; }
+    if (ch === '%') { tokens.push({ kind: 'percent' }); i++; continue; }
+    if (ch === '!') { tokens.push({ kind: 'bang' }); i++; continue; }
 
     return { error: `Unexpected character "${ch}".` };
   }
@@ -216,64 +141,64 @@ function callFunction(rawName: string, args: number[]): number | { error: string
       : { error: `${rawName}() expects ${expected} argument${expected === 1 ? '' : 's'}.` };
 
   switch (name) {
-    case 'sqrt':
-      return requireArgs(1) ?? Math.sqrt(args[0]);
-    case 'abs':
-      return requireArgs(1) ?? Math.abs(args[0]);
-    case 'exp':
-      return requireArgs(1) ?? Math.exp(args[0]);
+    case 'sqrt': return requireArgs(1) ?? Math.sqrt(args[0]);
+    case 'abs': return requireArgs(1) ?? Math.abs(args[0]);
+    case 'exp': return requireArgs(1) ?? Math.exp(args[0]);
     case 'ln':
-    case 'log':
-      return requireArgs(1) ?? Math.log(args[0]);
-    case 'log10':
-      return requireArgs(1) ?? Math.log10(args[0]);
-    case 'log2':
-      return requireArgs(1) ?? Math.log2(args[0]);
-    case 'sin':
-      return requireArgs(1) ?? Math.sin(args[0]);
-    case 'cos':
-      return requireArgs(1) ?? Math.cos(args[0]);
-    case 'tan':
-      return requireArgs(1) ?? Math.tan(args[0]);
-    case 'atan':
-      return requireArgs(1) ?? Math.atan(args[0]);
-    case 'sinh':
-      return requireArgs(1) ?? Math.sinh(args[0]);
-    case 'cosh':
-      return requireArgs(1) ?? Math.cosh(args[0]);
-    case 'floor':
-      return requireArgs(1) ?? Math.floor(args[0]);
-    case 'ceil':
-      return requireArgs(1) ?? Math.ceil(args[0]);
+    case 'log': return requireArgs(1) ?? Math.log(args[0]);
+    case 'log10': return requireArgs(1) ?? Math.log10(args[0]);
+    case 'log2': return requireArgs(1) ?? Math.log2(args[0]);
+    case 'sin': return requireArgs(1) ?? Math.sin(args[0]);
+    case 'cos': return requireArgs(1) ?? Math.cos(args[0]);
+    case 'tan': return requireArgs(1) ?? Math.tan(args[0]);
+    case 'asin': return requireArgs(1) ?? Math.asin(args[0]);
+    case 'acos': return requireArgs(1) ?? Math.acos(args[0]);
+    case 'atan': return requireArgs(1) ?? Math.atan(args[0]);
+    case 'atan2': return requireArgs(2) ?? Math.atan2(args[0], args[1]);
+    case 'sinh': return requireArgs(1) ?? Math.sinh(args[0]);
+    case 'cosh': return requireArgs(1) ?? Math.cosh(args[0]);
+    case 'floor': return requireArgs(1) ?? Math.floor(args[0]);
+    case 'ceil': return requireArgs(1) ?? Math.ceil(args[0]);
+    case 'db': {
+      const err = requireArgs(1);
+      if (err) return err;
+      return args[0] === 0 ? Number.NaN : 20 * Math.log10(Math.abs(args[0]));
+    }
+    case 'cabs': return requireArgs(2) ?? Math.hypot(args[0], args[1]);
+    case 'carg': return requireArgs(2) ?? Math.atan2(args[1], args[0]);
+    case 'deg': return requireArgs(1) ?? (args[0] * 180) / Math.PI;
+    case 'rad': return requireArgs(1) ?? (args[0] * Math.PI) / 180;
     case 'sinc': {
       const err = requireArgs(1);
       if (err) return err;
       return Math.abs(args[0]) < 1e-12 ? 1 : Math.sin(args[0]) / args[0];
     }
-    case 'pow':
-      return requireArgs(2) ?? Math.pow(args[0], args[1]);
+    case 'sinc_norm': {
+      const err = requireArgs(1);
+      if (err) return err;
+      const x = Math.PI * args[0];
+      return Math.abs(x) < 1e-12 ? 1 : Math.sin(x) / x;
+    }
+    case 'pow': return requireArgs(2) ?? Math.pow(args[0], args[1]);
     case 'fact':
-    case 'factorial':
-      return requireArgs(1) ?? factorial(args[0]);
+    case 'factorial': return requireArgs(1) ?? factorial(args[0]);
     case 'comb':
     case 'c':
-    case 'ncr':
-      return requireArgs(2) ?? combination(args[0], args[1]);
+    case 'ncr': return requireArgs(2) ?? combination(args[0], args[1]);
     case 'perm':
     case 'p':
-    case 'npr':
-      return requireArgs(2) ?? permutation(args[0], args[1]);
+    case 'npr': return requireArgs(2) ?? permutation(args[0], args[1]);
     case 'phi':
-    case 'normcdf':
-      return requireArgs(1) ?? standardNormalCdf(args[0]);
-    case 'poisson':
-      return requireArgs(2) ?? poissonPmf(args[0], args[1]);
+    case 'normcdf': return requireArgs(1) ?? standardNormalCdf(args[0]);
+    case 'phi_inv':
+    case 'norminv': return requireArgs(1) ?? standardNormalInv(args[0]);
+    case 'poisson': return requireArgs(2) ?? poissonPmf(args[0], args[1]);
     case 'binom':
-    case 'binomial':
-      return requireArgs(3) ?? binomialPmf(args[0], args[1], args[2]);
+    case 'binomial': return requireArgs(3) ?? binomialPmf(args[0], args[1], args[2]);
+    case 'geom':
+    case 'geometric': return requireArgs(2) ?? geometricPmf(args[0], args[1]);
     case 'erlang_cdf':
-    case 'erlangcdf':
-      return requireArgs(3) ?? erlangCdf(args[0], args[1], args[2]);
+    case 'erlangcdf': return requireArgs(3) ?? erlangCdf(args[0], args[1], args[2]);
     case 'round': {
       if (args.length === 1) return Math.round(args[0]);
       if (args.length === 2) {
@@ -289,24 +214,16 @@ function callFunction(rawName: string, args: number[]): number | { error: string
 
 export function evaluateMathExpression(input: string): MathEvalOutcome {
   const trimmed = input.trim();
-  if (!trimmed) {
-    return { ok: false, error: 'Enter a number or math expression.' };
-  }
-  if (trimmed.length > MAX_EXPRESSION_LENGTH) {
-    return { ok: false, error: 'Expression is too long.' };
-  }
+  if (!trimmed) return { ok: false, error: 'Enter a number or math expression.' };
+  if (trimmed.length > MAX_EXPRESSION_LENGTH) return { ok: false, error: 'Expression is too long.' };
 
   // Normalize Indonesian/European comma decimal only when expression is a plain single decimal like "16,67" or "0,5"
   const normalized = /^-?\d+,\d+%?$/.test(trimmed) ? trimmed.replace(',', '.') : trimmed;
 
   const tokenized = tokenize(normalized);
-  if (!Array.isArray(tokenized)) {
-    return { ok: false, error: tokenized.error };
-  }
+  if (!Array.isArray(tokenized)) return { ok: false, error: tokenized.error };
   const tokens = tokenized;
-  if (tokens.length === 0) {
-    return { ok: false, error: 'Enter a number or math expression.' };
-  }
+  if (tokens.length === 0) return { ok: false, error: 'Enter a number or math expression.' };
 
   let pos = 0;
   let depth = 0;
@@ -351,6 +268,11 @@ export function evaluateMathExpression(input: string): MathEvalOutcome {
         if (typeof right !== 'number') return right;
         if (tok.op === '/' && right === 0) return { error: 'Division by zero.' };
         left = tok.op === '*' ? left * right : left / right;
+      } else if (tok && (tok.kind === 'lparen' || tok.kind === 'ident')) {
+        // Implicit multiplication: 2pi, 2(3+4), (1+2)(3+4), 3sqrt(2), 2e^(-1)
+        const right = parsePower();
+        if (typeof right !== 'number') return right;
+        left = left * right;
       } else {
         break;
       }
@@ -385,10 +307,19 @@ export function evaluateMathExpression(input: string): MathEvalOutcome {
   const parsePostfix = (): number | { error: string } => {
     let value = parsePrimary();
     if (typeof value !== 'number') return value;
-    while (peek()?.kind === 'percent') {
-      consume();
-      hadPercentSuffix = true;
-      value = value / 100;
+    while (true) {
+      const next = peek();
+      if (next?.kind === 'percent') {
+        consume();
+        hadPercentSuffix = true;
+        value = value / 100;
+      } else if (next?.kind === 'bang') {
+        consume();
+        value = factorial(value);
+        if (!Number.isFinite(value)) return { error: 'Factorial requires a non-negative integer ≤ 170.' };
+      } else {
+        break;
+      }
     }
     return value;
   };
@@ -397,16 +328,12 @@ export function evaluateMathExpression(input: string): MathEvalOutcome {
     const tok = consume();
     if (!tok) return { error: 'Unexpected end of expression.' };
 
-    if (tok.kind === 'number') {
-      return tok.value;
-    }
+    if (tok.kind === 'number') return tok.value;
 
     if (tok.kind === 'lparen') {
       const inner = parseExpression();
       if (typeof inner !== 'number') return inner;
-      if (consume()?.kind !== 'rparen') {
-        return { error: 'Missing closing parenthesis ")".' };
-      }
+      if (consume()?.kind !== 'rparen') return { error: 'Missing closing parenthesis ")".' };
       return inner;
     }
 
@@ -426,13 +353,13 @@ export function evaluateMathExpression(input: string): MathEvalOutcome {
             break;
           }
         }
-        if (consume()?.kind !== 'rparen') {
-          return { error: `Missing closing ")" in ${tok.name}().` };
-        }
+        if (consume()?.kind !== 'rparen') return { error: `Missing closing ")" in ${tok.name}().` };
         return callFunction(tok.name, args);
       }
-      const constant = CONSTANTS[tok.name.toLowerCase()];
-      if (constant !== undefined) return constant;
+      const lowerIdent = tok.name.toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(CONSTANTS, lowerIdent)) {
+        return CONSTANTS[lowerIdent];
+      }
       return { error: `Unknown identifier "${tok.name}".` };
     }
 
@@ -440,12 +367,8 @@ export function evaluateMathExpression(input: string): MathEvalOutcome {
   };
 
   const result = parseExpression();
-  if (typeof result !== 'number') {
-    return { ok: false, error: result.error };
-  }
-  if (pos < tokens.length) {
-    return { ok: false, error: 'Unexpected extra tokens after expression.' };
-  }
+  if (typeof result !== 'number') return { ok: false, error: result.error };
+  if (pos < tokens.length) return { ok: false, error: 'Unexpected extra tokens after expression.' };
   if (!Number.isFinite(result)) {
     return { ok: false, error: 'Result is undefined or out of finite numeric range.' };
   }

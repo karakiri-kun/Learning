@@ -296,8 +296,7 @@ async function main() {
         }
         return null;
       };
-      // Switch to Roadmap -> Mastery Checks -> Drill Lab -> click Check My Code & Give Feedback
-      document.querySelector('[data-testid="workspace-tab-roadmap"]')?.click();
+      // Switch to Mastery -> Drill Lab -> click Check My Code & Give Feedback
       const masteryTab = await waitFor(() => document.querySelector('[data-testid="left-tab-mastery"]'));
       masteryTab?.click();
       const drillsSubTab = await waitFor(() =>
@@ -333,7 +332,6 @@ async function main() {
         }
         return null;
       };
-      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
       const lessonTab = await waitFor(() => document.querySelector('[data-testid="left-tab-lesson"]'));
       lessonTab?.click();
       const practiceFreshBtn = await waitFor(() =>
@@ -370,13 +368,11 @@ async function main() {
         }
         return null;
       };
-      document.querySelector('[data-testid="workspace-tab-today"]')?.click();
       const lessonTab = await waitFor(() => document.querySelector('[data-testid="left-tab-lesson"]'));
       lessonTab?.click();
       const gateCard = await waitFor(() => document.querySelector('[data-testid="lesson-mastery-gate"]'));
       const lockedNextBtn = document.querySelector('[data-testid="next-lesson-locked-cta"]');
 
-      document.querySelector('[data-testid="workspace-tab-roadmap"]')?.click();
       const lessonsTab = await waitFor(() => document.querySelector('[data-testid="left-tab-courses"]'));
       lessonsTab?.click();
       const card2 = await waitFor(() => document.querySelector('[data-testid="course-card-2"]'));
@@ -464,21 +460,15 @@ async function main() {
         }
         return null;
       };
-      document.querySelector('[data-testid="workspace-tab-reference"]')?.click();
       const quirksTab = await waitFor(() => document.querySelector('[data-testid="left-tab-quirk"]'));
       quirksTab?.click();
       const hasIeeeQuirks = Boolean(await waitFor(() =>
         /0\\.1\\s*\\+\\s*0\\.2|IEEE 754-2019|binary/i.test(document.body.textContent || '')
       ));
 
-      document.querySelector('[data-testid="workspace-tab-roadmap"]')?.click();
       const masteryTab = await waitFor(() => document.querySelector('[data-testid="left-tab-mastery"]'));
       masteryTab?.click();
-      const campSubTab = await waitFor(() =>
-        Array.from(document.querySelectorAll('button, [role="tab"]')).find((el) =>
-          /Training Camp/i.test(el.textContent || '')
-        )
-      );
+      const campSubTab = await waitFor(() => document.querySelector('[data-testid="mastery-tab-camp"]'));
       campSubTab?.click();
       const enterBtn = await waitFor(() =>
         document.querySelector('[data-testid="enter-training-camp-btn"]') ||
@@ -486,8 +476,7 @@ async function main() {
       );
       enterBtn?.click();
       const campLaunched = Boolean(await waitFor(() =>
-        /ROUND\\s*1\\s*\\/\\s*7/i.test(document.body.textContent || '') ||
-        Boolean(document.querySelector('[data-testid="camp-round-stage"]'))
+        /ROUND\\s*1\\s*\\/\\s*7|Round\\s*1/i.test(document.body.textContent || '')
       ));
       return { hasIeeeQuirks, campLaunched };
     }`);
@@ -540,7 +529,6 @@ async function main() {
       const hasRetractionNotice = Boolean(document.querySelector('[data-testid="curriculum-retraction-notice"]'));
 
       // Check Mastery tab still shows preserved 83% (15/18) and 90% best sprint + Guide's Prescribed Training banner
-      document.querySelector('[data-testid="workspace-tab-roadmap"]')?.click();
       const masteryTab = await waitFor(() => document.querySelector('[data-testid="left-tab-mastery"]'));
       masteryTab?.click();
       const sawPreservedMetrics = Boolean(await waitFor(() => {
@@ -623,8 +611,7 @@ async function main() {
         tablist && tablist.scrollWidth <= tablist.clientWidth + 1
       );
       const firstTabTestId = tablist?.firstElementChild?.getAttribute('data-testid');
-      const todayIsFirstTab =
-        firstTabTestId === 'left-tab-lesson' || firstTabTestId === 'workspace-tab-today';
+      const todayIsFirstTab = firstTabTestId === 'left-tab-lesson';
 
       // Inline Guide chat drawer must expand right inside the Conductor
       const askGuideBtn = await waitFor(() => document.querySelector('[data-testid="conductor-ask-guide-btn"]'));
@@ -686,7 +673,7 @@ async function main() {
         document.querySelector('[data-testid="export-md-btn"]') &&
         document.querySelector('[data-testid="export-json-btn"]')
       );
-      document.querySelector('[data-testid="close-planner-drawer-btn"]')?.click();
+      document.querySelector('[data-testid="close-app-planner-drawer-btn"]')?.click();
       await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'));
 
       // Verify Strict Lock-In blocks off-plan tab switch to Reference/Quirks and Escape dismisses cleanly
@@ -755,6 +742,45 @@ async function main() {
     assert.equal(plannerCheck.notifPopoverOpened, true, 'Expected Notification Center popover to open');
     assert.ok(plannerCheck.unreadCount >= 1, `Expected unread notifications >= 1, got ${plannerCheck.unreadCount}`);
     assert.equal(plannerCheck.timerClearedAfterComplete, true, 'Expected TopBar timer to clear after completing focus block');
+
+    // 11b. Multi-Course E2E Switcher: IEEE 754 (Lesson 1/4, KC 1.1) and Probability & Stochastics (KaTeX + math-verify-btn)
+    const multiCourseCheck = pwEval(`async () => {
+      const waitFor = async (fn, timeoutMs = 6000) => {
+        const start = Date.now();
+        while (Date.now() - start < timeoutMs) {
+          const val = fn();
+          if (val) return val;
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        return null;
+      };
+      document.querySelector('[data-testid="close-app-planner-drawer-btn"]')?.click();
+      await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'));
+
+      document.querySelector('[data-testid="course-switcher-btn"]')?.click();
+      const ieeeOption = await waitFor(() => document.querySelector('[data-testid="course-option-ieee754"]'));
+      ieeeOption?.click();
+      const ieeeLessonTab = await waitFor(() => document.querySelector('[data-testid="left-tab-lesson"]'));
+      ieeeLessonTab?.click();
+
+      const sawIeeeCourse = Boolean(await waitFor(() =>
+        (document.body.textContent || '').includes('Lesson 1/4') &&
+        (document.querySelector('[data-testid="lesson-atomic-micro-skills"]')?.textContent || '').includes('KC 1.1')
+      ));
+
+      document.querySelector('[data-testid="course-switcher-btn"]')?.click();
+      const probOption = await waitFor(() => document.querySelector('[data-testid="course-option-probability"]'));
+      probOption?.click();
+
+      const sawProbabilityLab = Boolean(await waitFor(() =>
+        document.querySelector('[data-testid="math-verify-btn"]') &&
+        document.querySelector('.katex')
+      ));
+
+      return { sawIeeeCourse, sawProbabilityLab };
+    }`);
+    assert.equal(multiCourseCheck.sawIeeeCourse, true, 'Expected IEEE 754 course switch to render Lesson 1/4 and course-scoped KC 1.1');
+    assert.equal(multiCourseCheck.sawProbabilityLab, true, 'Expected Probability course switch to render KaTeX formulas and math-verify-btn');
 
     // 12. Verify zero application browser console errors (ignore disabled-HMR @vite/client websocket noise)
     const consoleOut = pw('console');

@@ -38,6 +38,11 @@ export interface UseWorkbenchHandlersParams {
   clearMentorHistory: () => void;
   replaceMentorHistory: (messages: NonNullable<WorkbenchProgressBackup['mentorHistory']>) => void;
   applyImportedProgress: (backup: WorkbenchProgressBackup) => void;
+  applyImportedCourseState: (imported: {
+    activeCourseId?: WorkbenchProgressBackup['activeCourseId'];
+    probabilityProgress?: NonNullable<WorkbenchProgressBackup['mathProgress']>['probability'];
+    signalsProgress?: NonNullable<WorkbenchProgressBackup['mathProgress']>['signals'];
+  }) => void;
   restorePlannerFromBackup: (backup: WorkbenchProgressBackup) => void;
   resetAllStoredProgress: () => void;
   handleLoadMiniTask: (task: MiniTask) => void;
@@ -75,6 +80,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     clearMentorHistory,
     replaceMentorHistory,
     applyImportedProgress,
+    applyImportedCourseState,
     restorePlannerFromBackup,
     resetAllStoredProgress,
     handleLoadMiniTask,
@@ -232,6 +238,13 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       clearExecution();
       abortAllTutor();
       applyImportedProgress(backup);
+      if (backup.activeCourseId || backup.mathProgress) {
+        applyImportedCourseState({
+          activeCourseId: backup.activeCourseId,
+          probabilityProgress: backup.mathProgress?.probability,
+          signalsProgress: backup.mathProgress?.signals,
+        });
+      }
       restorePlannerFromBackup(backup);
       clearTransientCoachState();
       setQuirkError(null);
@@ -242,6 +255,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     },
     [
       abortAllTutor,
+      applyImportedCourseState,
       applyImportedProgress,
       clearExecution,
       clearTransientCoachState,

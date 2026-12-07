@@ -26,6 +26,8 @@ test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 14-lesson
 
   assert.match(visibleText, /Mastery Workbench/);
   assert.match(html, /data-testid="course-switcher-btn"/);
+  assert.match(html, /data-testid="run-rustc-btn"/);
+  assert.doesNotMatch(html, /data-testid="check-drill-code-btn"/);
   assert.match(visibleText, /First Steps in Rust, Bindings &amp; Booleans/);
   assert.match(visibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}\\s+verified`));
   assert.match(html, /role="tablist"/);
@@ -439,5 +441,63 @@ test('Modularity & Redundancy: domainValidators, WorkspacePaneTabBar, MobileWork
   assert.match(conductorHtml, /Master Continuous Signals/);
   assert.match(conductorHtml, /Start Step 1/);
   assert.match(conductorHtml, /Ask Coach/);
+  assert.match(conductorHtml, /relative z-25/);
+  assert.match(conductorHtml, /min-h-8/);
+
+  const {
+    formatCourseDisplayKcCode,
+    getCourseDisplayLessonNumber,
+    selectCourseProgressViewModel,
+  } = await import('../hooks/progress/courseLessonScope');
+  assert.equal(getCourseDisplayLessonNumber(11, 'ieee754'), 1);
+  assert.equal(formatCourseDisplayKcCode('KC 11.2', 'ieee754'), 'KC 1.2');
+  assert.equal(formatCourseDisplayKcCode('KC 14.1', 'ieee754'), 'KC 4.1');
+  assert.equal(formatCourseDisplayKcCode('KC 11.2', 'rust'), 'KC 11.2');
+
+  const probViewModel = selectCourseProgressViewModel({
+    activeCourseId: 'probability',
+    activeCourseLabMode: 'math',
+    activeCourseCode: 'PROB-101',
+    completedCount: 3,
+    totalLessons: 14,
+    rustCompletedCount: 3,
+    ieeeCompletedCount: 1,
+    probCuratedIndex: new Set(['p1', 'p2', 't1']),
+    probTotal: 10,
+    probabilityProgress: {
+      completedProblemIds: ['p1', 'p2', 'custom-p1'],
+      passedTrapIds: ['t1'],
+    },
+    snsCuratedIndex: new Set(['s1']),
+    snsTotal: 8,
+    signalsProgress: {
+      completedProblemIds: [],
+      passedTrapIds: [],
+    },
+  });
+  assert.equal(probViewModel.progressText, '3/10 verified (+1)');
+  assert.equal(probViewModel.progressByCourse.probability.done, 3);
+  assert.equal(probViewModel.progressByCourse.probability.total, 10);
+  assert.equal(probViewModel.progressByCourse.rust.done, 3);
+  assert.equal(probViewModel.progressByCourse.ieee754.done, 1);
+
+  const { createShallowSelectorSnapshot, createWorkbenchStore } = await import(
+    '../context/workbenchStore'
+  );
+  const store = createWorkbenchStore({ lessonId: 1, editorText: 'fn main() {}' });
+  let notifyCount = 0;
+  store.subscribe(() => {
+    notifyCount += 1;
+  });
+  const getLessonSlice = createShallowSelectorSnapshot(store, (s) => ({ lessonId: s.lessonId }));
+  const firstSnap = getLessonSlice();
+  // Setting shallow-equal root state is a no-op
+  store.setState({ lessonId: 1, editorText: 'fn main() {}' });
+  assert.equal(notifyCount, 0);
+  // Updating unrelated editorText notifies subscribers, but getLessonSlice returns the exact same object reference
+  store.setState({ lessonId: 1, editorText: 'fn main() { println!("hi"); }' });
+  assert.equal(notifyCount, 1);
+  assert.equal(getLessonSlice(), firstSnap);
 });
+
 

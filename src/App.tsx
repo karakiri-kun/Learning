@@ -74,9 +74,13 @@ const ConnectedGovernanceModal = memo(function ConnectedGovernanceModal() {
         healthReport={gov.healthReport}
         onAcknowledgeAllUpdates={gov.acknowledgeAllUpdates}
         onOpenCourse={selectCourse}
-        onRerunAudit={gov.runLiveHealthAudit}
+        onRerunAudit={() => {
+          void gov.runLiveHealthAudit();
+        }}
         onClearCaches={gov.clearNonEssentialCaches}
-        onExportBundle={gov.exportDiagnosticBundle}
+        onExportBundle={() => {
+          void gov.exportDiagnosticBundle();
+        }}
         onApplyLocalPreview={gov.applyLocalPreviewConfig}
         onPublishCloud={gov.publishGovernanceConfig}
         onRefreshCloud={() => gov.refreshCloudGovernance(true)}
@@ -126,6 +130,8 @@ function WorkbenchShell() {
     onOpenUpgradeChecklist,
     isDesktop,
     handleOpenRulesModal,
+    onGuardedSelectCourse,
+    onGuardedSelectMathModule,
   } = useShellState();
   const {
     lesson,
@@ -139,16 +145,16 @@ function WorkbenchShell() {
     activeCourse,
     selectCourse,
     openPlannerDrawer,
+    mathProgressByCourse,
+    markMathProblemPassed,
+    markMathTrapPassed,
+    recordMathAttempt,
+    mathLaunchIntent,
+    clearMathLaunchIntent,
     probabilityProgress,
     selectProbabilityModule,
-    markProbabilityProblemPassed,
-    markProbabilityTrapPassed,
-    recordProbabilityAttempt,
     signalsProgress,
     selectSignalsModule,
-    markSignalsProblemPassed,
-    markSignalsTrapPassed,
-    recordSignalsAttempt,
   } = useCourseHubState();
   const gov = useGovernanceState();
 
@@ -173,6 +179,24 @@ function WorkbenchShell() {
   }, []);
 
   const isCodeLab = activeCourse.labMode === 'rustc';
+  const activeMathCourseId =
+    activeCourseId === 'signals-systems' ? ('signals-systems' as const) : ('probability' as const);
+  const handleSelectActiveMathModule = useCallback(
+    (moduleId: string) => onGuardedSelectMathModule(activeMathCourseId, moduleId),
+    [activeMathCourseId, onGuardedSelectMathModule]
+  );
+  const handleMarkActiveMathProblemPassed = useCallback(
+    (problemId: string) => markMathProblemPassed(activeMathCourseId, problemId),
+    [activeMathCourseId, markMathProblemPassed]
+  );
+  const handleMarkActiveMathTrapPassed = useCallback(
+    (trapId: string) => markMathTrapPassed(activeMathCourseId, trapId),
+    [activeMathCourseId, markMathTrapPassed]
+  );
+  const handleRecordActiveMathAttempt = useCallback(
+    (itemId: string) => recordMathAttempt(activeMathCourseId, itemId),
+    [activeMathCourseId, recordMathAttempt]
+  );
 
   return (
     <div
@@ -195,7 +219,7 @@ function WorkbenchShell() {
         isLocalPreview={gov.isLocalPreview}
         pendingUpdates={gov.pendingUpdates}
         onDismissUpdate={gov.dismissUpdateNotice}
-        onOpenCourse={selectCourse}
+        onOpenCourse={onGuardedSelectCourse}
         onOpenReleaseNotes={() => gov.openConsole('releases')}
         onSyncPlanner={openPlannerDrawer}
       />
@@ -215,31 +239,21 @@ function WorkbenchShell() {
           >
             {activeCourse.labMode === 'math' ? (
               <MathWorkbenchWorkspace
-                key={activeCourseId}
-                courseId={activeCourseId === 'signals-systems' ? 'signals-systems' : 'probability'}
-                progress={activeCourseId === 'signals-systems' ? signalsProgress : probabilityProgress}
+                key={activeMathCourseId}
+                courseId={activeMathCourseId}
+                progress={mathProgressByCourse[activeMathCourseId]}
+                launchIntent={
+                  mathLaunchIntent?.courseId === activeMathCourseId ? mathLaunchIntent : null
+                }
+                onConsumeLaunchIntent={clearMathLaunchIntent}
                 isDesktop={isDesktop}
-                onSelectModule={
-                  activeCourseId === 'signals-systems' ? selectSignalsModule : selectProbabilityModule
-                }
-                onMarkProblemPassed={
-                  activeCourseId === 'signals-systems'
-                    ? markSignalsProblemPassed
-                    : markProbabilityProblemPassed
-                }
-                onMarkTrapPassed={
-                  activeCourseId === 'signals-systems'
-                    ? markSignalsTrapPassed
-                    : markProbabilityTrapPassed
-                }
-                onRecordAttempt={
-                  activeCourseId === 'signals-systems'
-                    ? recordSignalsAttempt
-                    : recordProbabilityAttempt
-                }
+                onSelectModule={handleSelectActiveMathModule}
+                onMarkProblemPassed={handleMarkActiveMathProblemPassed}
+                onMarkTrapPassed={handleMarkActiveMathTrapPassed}
+                onRecordAttempt={handleRecordActiveMathAttempt}
               />
             ) : (
-              <ComingSoonCourseView course={activeCourse} onSwitchCourse={selectCourse} />
+              <ComingSoonCourseView course={activeCourse} onSwitchCourse={onGuardedSelectCourse} />
             )}
           </Suspense>
         </PaneErrorBoundary>

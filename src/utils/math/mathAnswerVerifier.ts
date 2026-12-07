@@ -1,4 +1,5 @@
 import type { MathProblem } from '../../types/course.ts';
+import { evaluateComplexExpression, formatComplexNumber } from './complexMathEvaluator.ts';
 import { evaluateMathExpression, formatEvalNumber } from './safeMathEvaluator.ts';
 
 export interface MathVerificationResult {
@@ -53,6 +54,32 @@ export function verifyMathProblemAnswer(
     };
   }
 
+  if (spec.kind === 'complex') {
+    const complexRes = evaluateComplexExpression(trimmed);
+    if (!complexRes.ok) {
+      return {
+        passed: false,
+        feedback: complexRes.error,
+        formatTip: 'Enter rectangular form (e.g. 8 - 4j), polar (4∠-90°), or Euler form (4*exp(-j*pi/2)).',
+      };
+    }
+    const dist = Math.hypot(complexRes.re - spec.expectedRe, complexRes.im - spec.expectedIm);
+    const display = formatComplexNumber(complexRes.re, complexRes.im);
+    if (dist <= spec.tolerance) {
+      return {
+        passed: true,
+        evaluatedDisplay: display,
+        feedback: `Verified! Exact reference: ${spec.canonicalDisplay}.`,
+      };
+    }
+    return {
+      passed: false,
+      evaluatedDisplay: display,
+      feedback: `Evaluated to ${display}, which does not match the expected complex value.`,
+      formatTip: 'Check both the real and imaginary parts (sign of j / phase angle).',
+    };
+  }
+
   // Numeric verification (supports fractions like 5/6, expressions like 1 - exp(-1), decimals, and %)
   const evalOutcome = evaluateMathExpression(trimmed);
   if (!evalOutcome.ok) {
@@ -79,7 +106,7 @@ export function verifyMathProblemAnswer(
         ...(evalOutcome.hadPercentSuffix
           ? {
               formatTip:
-                'Note for EMAS3 exams: write percentage answers without the "%" sign (e.g. 16.67).',
+                'Exam formatting tip: on numeric LMS forms, omit the "%" sign and enter just the number (e.g. 16.67).',
             }
           : {}),
       };
@@ -97,7 +124,7 @@ export function verifyMathProblemAnswer(
         evaluatedDisplay: `${evaluatedDisplay} (= ${formatEvalNumber(evaluated * 100)}%)`,
         feedback: `Verified! Exact reference: ${spec.canonicalDisplay}.`,
         formatTip:
-          'Your probability value is right! Remember on EMAS3 percentage prompts to multiply by 100 (e.g. 16.67, not 0.1667).',
+          'Your probability value is right! On percentage-scale prompts, remember to multiply by 100 (e.g. 16.67, not 0.1667).',
       };
     }
 
@@ -157,3 +184,88 @@ export function verifyMathProblemAnswer(
     formatTip: 'Double-check units, variance vs. standard deviation, or formulas in the module reference.',
   };
 }
+
+export interface MathCurriculumAuditInput {
+  courseId: string;
+  modules: readonly {
+    id: string;
+    problems: readonly MathProblem[];
+    traps: readonly {
+      id: string;
+      choices: readonly { id: string; label: string }[];
+      correctChoiceId: string;
+      explanation: string;
+    }[];
+    formulas: readonly { id: string; expression: string }[];
+  }[];
+  formulaLatexOverrideIds: ReadonlySet<string>;
+}
+
+/**
+ * Deterministic Doctor audit for math courses (`probability`, `signals-systems`):
+ * verifies every worked problem's canonical answer passes `verifyMathProblemAnswer`,
+ * every numeric problem rejects an out-of-tolerance perturbation, every exam trap
+ * points to a valid `correctChoiceId`, and every formula has a curated LaTeX override.
+ */
+export function auditMathCurriculumSolvability(input: MathCurriculumAuditInput): string[] {
+  const issues: string[] = [];
+  for (const mod of input.modules) {
+    for (const problem of mod.problems) {
+      const spec = problem.answerSpec;
+      const canonical =
+        spec.kind === 'numeric'
+          ? String(spec.expected)
+          : spec.kind === 'complex'
+            ? formatComplexNumber(spec.expectedRe, spec.expectedIm)
+            : spec.kind === 'choice'
+              ? spec.correctChoiceId
+              : spec.acceptedAliases[0] ?? '';
+
+      const passOutcome = verifyMathProblemAnswer(problem, canonical);
+      if (!passOutcome.passed) {
+        issues.push(
+          `[${input.courseId}] Problem ${problem.id} in ${mod.id} failed canonical self-verification with "${canonical}": ${passOutcome.feedback}`
+        );
+      }
+
+      if (spec.kind === 'numeric') {
+        const wrongOutcome = verifyMathProblemAnswer(problem, String(spec.expected + 999));
+        if (wrongOutcome.passed) {
+          issues.push(
+            `[${input.courseId}] Problem ${problem.id} in ${mod.id} falsely accepted perturbed wrong answer ${spec.expected + 999}`
+          );
+        }
+      } else if (spec.kind === 'complex') {
+        const wrongComplex = formatComplexNumber(spec.expectedRe + 999, spec.expectedIm - 999);
+        const wrongOutcome = verifyMathProblemAnswer(problem, wrongComplex);
+        if (wrongOutcome.passed) {
+          issues.push(
+            `[${input.courseId}] Problem ${problem.id} in ${mod.id} falsely accepted perturbed wrong complex answer ${wrongComplex}`
+          );
+        }
+      }
+    }
+
+    for (const trap of mod.traps) {
+      const hasValidChoice = trap.choices.some((c) => c.id === trap.correctChoiceId);
+      if (!hasValidChoice) {
+        issues.push(
+          `[${input.courseId}] Exam trap ${trap.id} in ${mod.id} has invalid correctChoiceId "${trap.correctChoiceId}"`
+        );
+      }
+      if (!trap.explanation.trim()) {
+        issues.push(`[${input.courseId}] Exam trap ${trap.id} in ${mod.id} is missing an explanation`);
+      }
+    }
+
+    for (const formula of mod.formulas) {
+      if (!input.formulaLatexOverrideIds.has(formula.id)) {
+        issues.push(
+          `[${input.courseId}] Formula ${formula.id} in ${mod.id} is missing a curated LaTeX override in mathExpressionLatex.ts`
+        );
+      }
+    }
+  }
+  return issues;
+}
+

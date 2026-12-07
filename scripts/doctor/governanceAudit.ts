@@ -24,6 +24,7 @@ import {
   type CourseReleaseSpec,
   type ReleaseChangelogEntry,
 } from '../../src/utils/governance/releaseManifest.ts';
+import { CURATED_BANK_BY_COURSE } from '../../src/data/unifiedProblemBankDb.ts';
 import { runRuntimeIntegrityAudit } from '../../src/utils/governance/runtimeIntegrityAudit.ts';
 
 const SEMVER_RE = /^\d+\.\d+\.\d+$/;
@@ -218,6 +219,18 @@ export function auditGovernanceAndDevContract(repoRoot: string): string[] {
       courses: COURSE_CATALOG,
     })
   );
+
+  // Cross-verify live problem bank counts directly (since releaseManifest.ts stays lightweight for browser bundle hygiene)
+  for (const course of COURSE_CATALOG) {
+    const bankItems = (CURATED_BANK_BY_COURSE as Partial<Record<string, readonly unknown[]>>)[course.id];
+    const liveBankCount = bankItems?.length ?? 0;
+    const spec = COURSE_RELEASE_MANIFEST[course.id];
+    if (spec && liveBankCount !== spec.curatedItemCount) {
+      issues.push(
+        `Problem bank count drift in course "${course.id}": CURATED_BANK_BY_COURSE has ${liveBankCount} items, but COURSE_RELEASE_MANIFEST declares ${spec.curatedItemCount}.`
+      );
+    }
+  }
 
   // Execute the same pure runtime integrity audit used inside the browser Maintainer Console
   const runtimeReport = runRuntimeIntegrityAudit({

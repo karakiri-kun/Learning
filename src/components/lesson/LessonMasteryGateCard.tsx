@@ -10,7 +10,11 @@ import {
 } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { getMicroSkillsForLesson } from '../../data/microSkillGraph';
-import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
+import {
+  formatCourseDisplayKcCode,
+  getCourseDisplayLessonNumber,
+} from '../../hooks/progress/courseLessonScope';
+import { normalizeCourseScopedLessonCopy } from '../../utils/guideCalmCopy';
 import type {
   LessonMasteryGateStatus,
   LessonSpec,
@@ -47,14 +51,14 @@ const StageSection = memo(function StageSection({
   onTriggerCriterion,
 }: StageSectionProps) {
   return (
-    <div className="pt-3.5 border-t border-white/[0.07] space-y-2">
+    <div className="pt-3.5 border-t border-[var(--border-subtle)] space-y-2">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 text-xs">
-          <span className="font-mono text-[#7C8494] shrink-0">{stepTag}</span>
-          <span className="font-semibold text-[#ECEEF2] truncate">{title}</span>
+          <span className="font-mono text-[var(--text-muted)] shrink-0">{stepTag}</span>
+          <span className="font-semibold text-[var(--text-primary)] truncate">{title}</span>
         </div>
         <span
-          className={`text-[11px] font-medium shrink-0 flex items-center gap-1 ${
+          className={`text-xs font-medium shrink-0 flex items-center gap-1 ${
             passed ? 'text-emerald-400' : 'text-[var(--text-muted)]'
           }`}
         >
@@ -69,7 +73,7 @@ const StageSection = memo(function StageSection({
         </span>
       </div>
 
-      <ul className="divide-y divide-white/[0.05]">
+      <ul className="divide-y divide-[var(--border-subtle)]">
         {criteria.map((criterion) => (
           <li
             key={criterion.id}
@@ -85,20 +89,20 @@ const StageSection = memo(function StageSection({
                 />
               ) : (
                 <Circle
-                  className="w-3.5 h-3.5 text-[#4B5262] mt-0.5 shrink-0"
+                  className="w-3.5 h-3.5 text-white/25 mt-0.5 shrink-0"
                   aria-hidden="true"
                 />
               )}
               <div className="min-w-0">
                 <div
                   className={`text-xs font-medium leading-snug ${
-                    criterion.passed ? 'text-[#9BA3B0]' : 'text-[#ECEEF2]'
+                    criterion.passed ? 'text-[var(--text-muted)]' : 'text-[var(--text-primary)]'
                   }`}
                 >
                   {criterion.label}
                 </div>
                 {!criterion.passed && (
-                  <p className="text-[11.5px] leading-snug text-[var(--text-muted)] mt-0.5">
+                  <p className="text-xs leading-snug text-[var(--text-muted)] mt-0.5">
                     {criterion.detail}
                   </p>
                 )}
@@ -117,7 +121,7 @@ const StageSection = memo(function StageSection({
                 <button
                   type="button"
                   onClick={() => onTriggerCriterion(criterion)}
-                  className="px-2.5 py-1 text-xs font-medium rounded-md text-[#ECEEF2] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-8 px-2.5 py-1 text-xs font-medium rounded-md text-[var(--text-primary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] transition-colors whitespace-nowrap shrink-0"
                 >
                   {criterion.actionLabel}
                 </button>
@@ -216,7 +220,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
                     : 'Capstone Mastery Gate'}
               </span>
             </h2>
-            <p className="text-xs text-[#98A1B3] mt-1 leading-relaxed">
+            <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
               {gateStatus.gatePassed
                 ? nextLessonLabel
                   ? `You proved mastery of Lesson ${displayNum}. Lesson ${displayNum + 1} is now unlocked.`
@@ -225,7 +229,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
             </p>
           </div>
 
-          <span className="text-xs font-mono tabular-nums text-[#98A1B3] whitespace-nowrap shrink-0">
+          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap shrink-0">
             {passedCount}/{totalCount} checks
           </span>
         </div>
@@ -255,7 +259,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
           data-testid="mastery-gate-details-toggle"
           aria-expanded={isExpanded}
           onClick={() => setIsExpanded((v) => !v)}
-          className="min-h-8 text-xs font-medium text-[#98A1B3] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+          className="min-h-8 text-xs font-medium text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
         >
           {isExpanded ? (
             <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
@@ -273,7 +277,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
           <button
             type="button"
             onClick={() => handleTriggerCriterion(nextPendingCriterion)}
-            className="min-h-8 px-2.5 py-1 text-xs font-medium rounded-md text-[#ECEEF2] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition-colors whitespace-nowrap"
+            className="min-h-8 px-2.5 py-1 text-xs font-medium rounded-md text-[var(--text-primary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] transition-colors whitespace-nowrap"
           >
             {nextPendingCriterion.actionLabel}
           </button>
@@ -285,123 +289,130 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
         {microSkills.length > 0 && (
           <div
             data-testid="lesson-atomic-micro-skills"
-            className="pt-3 border-t border-white/[0.07] space-y-2"
+            className="pt-3 border-t border-[var(--border-subtle)] space-y-2"
           >
-              <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
-                <span className="font-medium text-[#CBD1DC]">
-                  Sub-Skills · Lesson {displayNum}
-                </span>
-                <span className="text-[11px]">Click to drill</span>
-              </div>
-              <ul className="divide-y divide-white/[0.05]">
-                {microSkills.map((kc) => {
-                  const verifiedSet = new Set(gateStatus.verifiedMicroSkillIds ?? []);
-                  const fullyVerified = verifiedSet.has(kc.id);
-                  return (
-                    <li
-                      key={kc.id}
-                      data-testid={`micro-skill-row-${kc.id}`}
-                      data-verified={fullyVerified ? 'true' : 'false'}
-                      className="py-2 flex items-center justify-between gap-3"
-                    >
-                      <div className="min-w-0 flex items-center gap-2.5">
-                        {fullyVerified ? (
-                          <CheckCircle2
-                            className="w-3.5 h-3.5 text-emerald-400 shrink-0"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <Circle className="w-3.5 h-3.5 text-[#4B5262] shrink-0" aria-hidden="true" />
-                        )}
-                        <div className="min-w-0">
-                          <div className="text-xs font-medium text-[#ECEEF2] truncate">
-                            <span
-                              className="font-mono"
-                              style={{ color: activeCourse.accentColor }}
-                            >
-                              {kc.code}
-                            </span>{' '}
-                            · {kc.shortLabel}
-                          </div>
-                          <div className="text-[11px] text-[#7C8494] truncate">{kc.specRef}</div>
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        data-testid={`drill-micro-skill-${kc.id}`}
-                        onClick={() => onStartLessonMasteryDrill(lesson.id, kc.id)}
-                        className="px-2 py-1 text-[11px] font-medium rounded-md text-[#CBD1DC] hover:text-white hover:bg-white/[0.07] transition-colors shrink-0 whitespace-nowrap"
-                      >
-                        Drill {kc.code}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+            <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+              <span className="font-medium text-[var(--text-secondary)]">
+                Sub-Skills · Lesson {displayNum}
+              </span>
+              <span className="text-xs">Click to drill</span>
             </div>
-          )}
+            <ul className="divide-y divide-[var(--border-subtle)]">
+              {microSkills.map((kc) => {
+                const verifiedSet = new Set(gateStatus.verifiedMicroSkillIds ?? []);
+                const fullyVerified = verifiedSet.has(kc.id);
+                const kcDisplayCode = formatCourseDisplayKcCode(kc.code, activeCourseId);
+                return (
+                  <li
+                    key={kc.id}
+                    data-testid={`micro-skill-row-${kc.id}`}
+                    data-verified={fullyVerified ? 'true' : 'false'}
+                    className="py-2 flex items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 flex items-center gap-2.5">
+                      {fullyVerified ? (
+                        <CheckCircle2
+                          className="w-3.5 h-3.5 text-emerald-400 shrink-0"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Circle className="w-3.5 h-3.5 text-white/25 shrink-0" aria-hidden="true" />
+                      )}
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-[var(--text-primary)] truncate">
+                          <span
+                            className="font-mono"
+                            style={{ color: activeCourse.accentColor }}
+                          >
+                            {kcDisplayCode}
+                          </span>{' '}
+                          · {kc.shortLabel}
+                        </div>
+                        <div className="text-xs text-[var(--text-muted)] truncate">{kc.specRef}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      data-testid={`drill-micro-skill-${kc.id}`}
+                      onClick={() => onStartLessonMasteryDrill(lesson.id, kc.id)}
+                      className="min-h-8 px-2.5 py-1 text-xs font-medium rounded-md text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.07] transition-colors shrink-0 whitespace-nowrap"
+                    >
+                      Drill {kcDisplayCode}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
 
-          {/* Stages */}
+        {/* Stages */}
+        <StageSection
+          stepTag="Stage 1"
+          title="Guided Verification"
+          passed={gateStatus.guidedTasksPassed}
+          criteria={gateStatus.guidedCriteria}
+          onTriggerCriterion={handleTriggerCriterion}
+        />
+
+        <StageSection
+          stepTag="Stage 2"
+          title={`Lesson ${displayNum} Deep Mastery`}
+          passed={gateStatus.lessonMasteryPassed}
+          criteria={gateStatus.lessonMasteryCriteria}
+          onTriggerCriterion={handleTriggerCriterion}
+        />
+
+        {gateStatus.requiresSynthesis && (
           <StageSection
-            stepTag="Stage 1"
-            title="Guided Verification"
-            passed={gateStatus.guidedTasksPassed}
-            criteria={gateStatus.guidedCriteria}
+            stepTag="Stage 3"
+            title={`Combined Lessons 1–${displayNum} Synthesis`}
+            passed={gateStatus.synthesisPassed}
+            criteria={gateStatus.synthesisCriteria}
             onTriggerCriterion={handleTriggerCriterion}
           />
-
-          <StageSection
-            stepTag="Stage 2"
-            title={`Lesson ${displayNum} Deep Mastery`}
-            passed={gateStatus.lessonMasteryPassed}
-            criteria={gateStatus.lessonMasteryCriteria}
-            onTriggerCriterion={handleTriggerCriterion}
-          />
-
-          {gateStatus.requiresSynthesis && (
-            <StageSection
-              stepTag="Stage 3"
-              title={`Combined Lessons 1–${displayNum} Synthesis`}
-              passed={gateStatus.synthesisPassed}
-              criteria={gateStatus.synthesisCriteria}
-              onTriggerCriterion={handleTriggerCriterion}
-            />
-          )}
+        )}
       </div>
 
       {/* Next Lesson Unlock Footer */}
-      {nextLessonLabel && (
-        <div className="pt-2">
-          {gateStatus.gatePassed ? (
-            <button
-              type="button"
-              data-testid="next-lesson-cta"
-              onClick={onNextLesson}
-              style={{ backgroundColor: activeCourse.accentColor }}
-              className="w-full px-4 py-2.5 text-xs font-semibold text-white rounded-md transition-all hover:brightness-110 flex items-center justify-between gap-2"
-            >
-              <span>Continue to {nextLessonLabel}</span>
-              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled
-              data-testid="next-lesson-locked-cta"
-              aria-label={`Locked: ${nextLessonLabel}. Complete ${remainingCount} remaining mastery gate checks first.`}
-              className="w-full px-3.5 py-2 text-xs font-medium text-[var(--text-muted)] bg-white/[0.025] border border-white/[0.07] rounded-md flex items-center justify-between gap-2 cursor-not-allowed"
-            >
-              <span className="flex items-center gap-2 min-w-0 truncate">
-                <Lock className="w-3.5 h-3.5 text-amber-400/80 shrink-0" aria-hidden="true" />
-                <span className="truncate">Locked · {nextLessonLabel}</span>
-              </span>
-              <span className="font-mono tabular-nums text-[11px] text-[#9BA3B0] whitespace-nowrap shrink-0">
-                {remainingCount} {remainingCount === 1 ? 'check' : 'checks'} left
-              </span>
-            </button>
-          )}
-        </div>
-      )}
+      {nextLessonLabel && (() => {
+        const displayNextLessonLabel = normalizeCourseScopedLessonCopy(
+          nextLessonLabel,
+          activeCourseId
+        );
+        return (
+          <div className="pt-2">
+            {gateStatus.gatePassed ? (
+              <button
+                type="button"
+                data-testid="next-lesson-cta"
+                onClick={onNextLesson}
+                style={{ backgroundColor: activeCourse.accentColor }}
+                className="tactile-primary w-full px-4 py-2.5 text-xs font-semibold text-white rounded-md transition-all hover:brightness-110 flex items-center justify-between gap-2"
+              >
+                <span>Continue to {displayNextLessonLabel}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled
+                data-testid="next-lesson-locked-cta"
+                aria-label={`Locked: ${displayNextLessonLabel}. Complete ${remainingCount} remaining mastery gate checks first.`}
+                className="w-full px-3.5 py-2 text-xs font-medium text-[var(--text-muted)] bg-white/[0.025] border border-[var(--border-subtle)] rounded-md flex items-center justify-between gap-2 cursor-not-allowed"
+              >
+                <span className="flex items-center gap-2 min-w-0 truncate">
+                  <Lock className="w-3.5 h-3.5 text-amber-400/80 shrink-0" aria-hidden="true" />
+                  <span className="truncate">Locked · {displayNextLessonLabel}</span>
+                </span>
+                <span className="font-mono tabular-nums text-xs text-[var(--text-muted)] whitespace-nowrap shrink-0">
+                  {remainingCount} {remainingCount === 1 ? 'check' : 'checks'} left
+                </span>
+              </button>
+            )}
+          </div>
+        );
+      })()}
     </section>
   );
 });

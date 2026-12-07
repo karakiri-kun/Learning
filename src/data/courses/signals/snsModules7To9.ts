@@ -16,7 +16,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
       { en: 'Initial / Final Value Theorem', id: 'Teorema Nilai Awal / Akhir' },
       { en: 'Sifting Property', id: 'Sifat Penyaringan Impuls' },
     ],
-    visualizerKind: 'sns-laplace-conv',
+    visualizerKind: 'sns-laplace-splane',
     formulas: [
       {
         id: 'sns-m7-f1',
@@ -46,6 +46,12 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         label: 'Laplace-to-Fourier Bridge',
         expression: 'X(jω) = X(s)|_(s=jω)  ⇔  ROC contains the jω-axis (Re(s) = 0)',
       },
+      {
+        id: 'sns-m7-f6',
+        label: 'Second-Order Standard Form & Damping Ratio ζ',
+        expression: 'H(s) = ωₙ² / (s² + 2ζωₙs + ωₙ²),   p = -ζωₙ ± jωₙ√(1 - ζ²)',
+        note: '0 < ζ < 1: underdamped (oscillatory); ζ = 1: critically damped; ζ > 1: overdamped.',
+      },
     ],
     problems: [
       {
@@ -55,7 +61,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         title: 'Evaluating the Two-Sided Laplace Transform on the jω-Axis',
         category: 'guided',
         prompt:
-          'From Slides 007: the two-sided exponential x(t) = e^(-|t|) has Laplace transform X(s) = 2 / (1 - s²) with vertical strip ROC -1 < Re(s) < 1. Since the ROC includes the jω-axis, evaluate X(jω) at ω = 1 rad/s.',
+          'The two-sided exponential x(t) = e^(-|t|) has Laplace transform X(s) = 2 / (1 - s²) with vertical strip ROC -1 < Re(s) < 1. Since the ROC includes the jω-axis, evaluate X(jω) at ω = 1 rad/s.',
         givenBullets: [
           'X(s) = 2 / (1 - s²) for -1 < Re(s) < 1',
           'Substitute s = jω with ω = 1 (recall j² = -1)',
@@ -86,7 +92,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         title: 'Final Value Theorem on a Second-Order ODE',
         category: 'guided',
         prompt:
-          'From Slides 007 (ODE + FVT check): a damped circuit obeys ÿ + 6ẏ + 8y = 2u(t) with zero initial conditions, yielding Y(s) = 2 / [s(s + 2)(s + 4)]. Use the Final Value Theorem to find the steady-state value y(∞).',
+          'A damped circuit obeys ÿ + 6ẏ + 8y = 2u(t) with zero initial conditions, yielding Y(s) = 2 / [s(s + 2)(s + 4)]. Use the Final Value Theorem to find the steady-state value y(∞).',
         givenBullets: [
           's·Y(s) = 2 / [(s + 2)(s + 4)] has poles at s = -2 and s = -4 (strictly in LHP)',
           'Therefore the Final Value Theorem is legally applicable',
@@ -116,7 +122,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         stepNumber: 3,
         title: 'Inverse Laplace PFE & Oscillatory Modes',
         category: 'case-study',
-        caseStudyTitle: 'Partial Fractions with Quadratic Factor (Slides 007 p.46–48)',
+        caseStudyTitle: 'Partial Fractions with Quadratic Factor',
         prompt:
           'A causal system has F(s) = (-2s³ + 9s² - 2s + 12) / [s(s + 1)(s² + 4)] = A/s + B/(s + 1) + (Cs + D)/(s² + 4), which inverts to f(t) = (A + B·e^(-t) + (D/2)·sin(2t))u(t). Using the Heaviside cover-up method at s = 0, compute the step coefficient A.',
         givenBullets: [
@@ -142,6 +148,36 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         ],
         takeaway:
           'Quickly verify any Laplace PFE by checking f(0⁺) against lim_(s→∞) s·F(s)!',
+      },
+      {
+        id: 'sns-m7-p4',
+        moduleId: 'sns-m7',
+        stepNumber: 4,
+        title: 'Second-Order RLC Damping Ratio ζ from s-Plane Poles',
+        category: 'guided',
+        prompt:
+          'A causal RLC low-pass circuit has transfer function H(s) = 25 / (s² + 6s + 25), matching the standard second-order form ωₙ² / (s² + 2ζωₙs + ωₙ²). Compute the damping ratio ζ.',
+        givenBullets: [
+          'Match denominator coefficients: ωₙ² = 25 ⇒ natural frequency ωₙ = 5 rad/s',
+          'Match linear term: 2ζωₙ = 6 (poles lie at s = -3 ± 4j)',
+        ],
+        formulaHint: 'Solve 2 · ζ · 5 = 6 for ζ.',
+        inputLabel: 'Damping ratio ζ',
+        inputPlaceholder: 'e.g. 0.45 or 1/2',
+        unitHint: 'Enter a decimal or fraction (0 < ζ < 1 indicates underdamped).',
+        answerSpec: {
+          kind: 'numeric',
+          expected: 0.6,
+          tolerance: 0.005,
+          canonicalDisplay: 'ζ = 6 / (2 × 5) = 0.6 (underdamped, poles at −3 ± 4j)',
+          scale: 'plain',
+        },
+        derivationSteps: [
+          'Identify natural frequency from the constant term: ωₙ = √25 = 5 rad/s.',
+          'Equate the s-coefficient: 2ζωₙ = 6 ⇒ 10ζ = 6 ⇒ ζ = 0.6.',
+          'Because 0 < ζ = 0.6 < 1, the system is underdamped with complex conjugate poles at s = -ζωₙ ± jωₙ√(1 − ζ²) = -3 ± 4j.',
+        ],
+        takeaway: 'The s-plane pole angle directly encodes damping: ζ = −σ₀ / √(σ₀² + ω_d²) = cos(θ) from the negative real axis.',
       },
     ],
     traps: [
@@ -235,7 +271,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         title: 'Discrete-Time Boxcar Self-Convolution',
         category: 'guided',
         prompt:
-          'From Slides 008: let x[n] = h[n] = 1 for n ∈ {0, 1, 2} and 0 elsewhere. Compute y[3] = (x * h)[3].',
+          'Let x[n] = h[n] = 1 for n ∈ {0, 1, 2} and 0 elsewhere. Compute y[3] = (x * h)[3].',
         givenBullets: [
           'Length of x is 3 and length of h is 3 ⇒ y[n] is nonzero on n ∈ {0, 1, 2, 3, 4}',
           'y[3] = ∑_k x[k]·h[3 - k] counts overlapping 1s',
@@ -266,7 +302,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         title: 'Geometric Exponential Self-Convolution Peak',
         category: 'guided',
         prompt:
-          'From Slides 008: convolve x[n] = (2/3)ⁿ u[n] with h[n] = (2/3)ⁿ u[n]. Compute y[2] = (x * h)[2].',
+          'Convolve the causal geometric sequences x[n] = (2/3)ⁿ u[n] and h[n] = (2/3)ⁿ u[n]. Compute y[2] = (x * h)[2].',
         givenBullets: [
           'y[n] = ∑_(k=0)^n (2/3)^k · (2/3)^(n-k) = ∑_(k=0)^n (2/3)^n',
           'Closed form: y[n] = (n + 1)(2/3)ⁿ u[n]',
@@ -296,9 +332,9 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         stepNumber: 3,
         title: 'Continuous-Time Piecewise Overlap Integral',
         category: 'case-study',
-        caseStudyTitle: 'Rect * Triangle 5-Region Integral (Slides 008 p.46–57)',
+        caseStudyTitle: 'Rect * Triangle 5-Region Integral',
         prompt:
-          'From Slides 008: let x(t) = 2 on [-1, 1] and h(t) = -2t + 2 on [0, 1] (0 elsewhere). On the trailing overlap interval 1 < t ≤ 2, y(t) = 2t² - 8t + 8 = 2(t - 2)². Evaluate y(1.5).',
+          'Let x(t) = 2 on [-1, 1] and h(t) = -2t + 2 on [0, 1] (0 elsewhere). On the trailing overlap interval 1 < t ≤ 2, y(t) = 2t² - 8t + 8 = 2(t - 2)². Evaluate y(1.5).',
         givenBullets: [
           'Support of x * h is [-1 + 0, 1 + 1] = [-1, 2]',
           'On 1 < t ≤ 2, flipped h(t - τ) overlaps x(τ) over τ ∈ [t - 1, 1]',
@@ -328,7 +364,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
       {
         id: 'sns-m8-t1',
         moduleId: 'sns-m8',
-        title: 'Spot-the-Error: Boundary Sign Check (Slides 008 p.62–63)',
+        title: 'Spot-the-Error: Boundary Sign Check',
         statement:
           'When convolving a symmetric rectangle on [-1, 1] with a symmetric triangle on [-1, 1], a student writes y(t) = ½(t + 2)² on 1 < t ≤ 2. How can you immediately spot the bug?',
         choices: [
@@ -346,7 +382,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         moduleId: 'sns-m8',
         title: 'Notation Trap: (x * h)[1] vs. x[1] * h[1]',
         statement:
-          'In Slides 008, why is writing "x[1] * h[1]" flagged as incorrect notation for the convolution at n = 1?',
+          'Why is writing "x[1] * h[1]" incorrect notation for the convolution of x and h evaluated at n = 1?',
         choices: [
           { id: 'a', label: 'Because x[1] and h[1] are single numbers, whereas (x * h)[1] sums x[k]h[1 - k] over ALL k' },
           { id: 'b', label: 'Because convolution is undefined at n = 1' },
@@ -406,6 +442,12 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         expression: '|H(jω)| = 1 / √(1 + (ωRC)²),   ∠H(jω) = -atan(ωRC),   ω_c = 1/(RC)',
         note: 'At cutoff ω = ω_c, |H| = 1/√2 ≈ 0.7071 (-3 dB) and phase = -45°.',
       },
+      {
+        id: 'sns-m9-f6',
+        label: 'Bode Decibel Gain & Parseval Power Theorem',
+        expression: '|H(jω)|_dB = 20 log₁₀|H(jω)|,   (1/T)∫_T |x(t)|² dt = ∑_(k=-∞)^∞ |a_k|²',
+        note: 'Single-pole RC LPF rolls off at -20 dB/decade above ω_c; Parseval equates time-domain average power to the sum of harmonic powers.',
+      },
     ],
     problems: [
       {
@@ -415,7 +457,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         title: 'Square Wave 3rd Harmonic Magnitude',
         category: 'guided',
         prompt:
-          'From Slides 009: a period-1 odd square wave (±1/2) has complex Fourier coefficients a_k = 1/(jπk) for odd k and 0 for even k. Compute the magnitude |a₃| of the 3rd harmonic.',
+          'A period-1 odd square wave (±1/2) has complex Fourier coefficients a_k = 1/(jπk) for odd k and 0 for even k. Compute the magnitude |a₃| of the 3rd harmonic.',
         givenBullets: [
           'a_k = 1 / (jπk) for k = ±1, ±3, ±5, …',
           '|1/j| = 1',
@@ -476,7 +518,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         stepNumber: 3,
         title: 'RC Low-Pass Filter Cutoff Gain (-3 dB Point)',
         category: 'case-study',
-        caseStudyTitle: 'RC Filter Frequency Response (Slides 009 p.39–47)',
+        caseStudyTitle: 'RC Filter Frequency Response',
         prompt:
           'An analog RC low-pass filter has system function H(s) = 1 / (1 + sRC) with cutoff frequency ω_c = 1/(RC) = 1000 rad/s. Compute the magnitude gain |H(jω_c)| at ω = ω_c.',
         givenBullets: [
@@ -501,6 +543,36 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         ],
         takeaway:
           'When a square wave’s fundamental ω₀ ≫ 1/(RC), the RC filter acts as an integrator and turns the square wave into a triangle wave!',
+      },
+      {
+        id: 'sns-m9-p4',
+        moduleId: 'sns-m9',
+        stepNumber: 4,
+        title: 'Bode Attenuation in dB One Decade Above Cutoff',
+        category: 'guided',
+        prompt:
+          'An analog single-pole RC low-pass filter has magnitude response |H(jω)| = 1 / √(1 + (ω/ω_c)²). Compute the Bode magnitude gain 20·log₁₀|H(jω)| in decibels (dB) one decade above cutoff at ω = 10·ω_c.',
+        givenBullets: [
+          'At ω = 10·ω_c, |H(j·10ω_c)| = 1 / √(1 + 10²) = 1 / √101',
+          'You can type db(1/sqrt(101)) directly in the answer box or Scratchpad',
+        ],
+        formulaHint: '20 · log₁₀(1 / √101) = -10 · log₁₀(101) ≈ -20.04 dB.',
+        inputLabel: 'Bode magnitude gain (dB)',
+        inputPlaceholder: 'e.g. -14.0 or db(0.2)',
+        unitHint: 'Enter a negative number in dB (to 2 decimal places).',
+        answerSpec: {
+          kind: 'numeric',
+          expected: -10 * Math.log10(101),
+          tolerance: 0.15,
+          canonicalDisplay: '20·log₁₀(1/√101) ≈ −20.04 dB (asymptote: −20 dB/decade)',
+          scale: 'plain',
+        },
+        derivationSteps: [
+          'Evaluate linear magnitude at ω = 10ω_c: |H(j·10ω_c)| = 1 / √(1 + 100) = 1 / √101 ≈ 0.09950.',
+          'Convert to decibels: 20·log₁₀(1/√101) = -10·log₁₀(101) ≈ -20.043 dB.',
+          'Notice how closely this matches the straight-line Bode asymptote of −20 dB/decade per single pole!',
+        ],
+        takeaway: 'Every real LHP pole contributes −20 dB/decade high-frequency roll-off and −90° asymptotic phase lag.',
       },
     ],
     traps: [

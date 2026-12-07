@@ -186,10 +186,10 @@ export const SIGNALS_MODULES_1_TO_3: readonly MathModuleSpec[] = [
     id: 'sns-m2',
     number: 2,
     weekLabel: 'Lecture 02',
-    title: 'Classification of Systems & Signal Symmetry HW',
+    title: 'Classification of Systems & Signal Symmetry',
     shortTitle: 'System Properties',
     summary:
-      'The 8 system classification axes (Linearity, Time-Invariance, Causality, BIBO Stability, Memory, Invertibility, CT/DT, Analog/Digital) plus Homework 01–02 symmetry and periodicity proofs.',
+      'The 8 system classification axes (Linearity, Time-Invariance, Causality, BIBO Stability, Memory, Invertibility, CT/DT, Analog/Digital) plus symmetry and periodicity proofs.',
     textbookRef: 'Haykin & Van Veen Ch. 1 · Slides 02',
     bilingualTerms: [
       { en: 'BIBO Stability', id: 'Kestabilan BIBO (Input Terbatas → Output Terbatas)' },
@@ -267,10 +267,10 @@ export const SIGNALS_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         id: 'sns-m2-p2',
         moduleId: 'sns-m2',
         stepNumber: 2,
-        title: 'Homework 02a: Fundamental Period of cos²(2πt)',
+        title: 'Fundamental Period of Squared Cosine cos²(2πt)',
         category: 'guided',
         prompt:
-          'From Lecture 02 Homework Problem 02(a): determine the fundamental period T₀ (in seconds) of the continuous-time signal x(t) = cos²(2πt).',
+          'Determine the fundamental period T₀ (in seconds) of the continuous-time squared sinusoid x(t) = cos²(2πt).',
         givenBullets: [
           'Use the double-angle identity: cos²(θ) = ½(1 + cos(2θ))',
           'Adding a DC constant ½ does not change the fundamental period',
@@ -298,11 +298,11 @@ export const SIGNALS_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         id: 'sns-m2-p3',
         moduleId: 'sns-m2',
         stepNumber: 3,
-        title: 'Homework 01b: Polynomial Even-Odd Split Evaluation',
+        title: 'Polynomial Even-Odd Split Evaluation',
         category: 'case-study',
-        caseStudyTitle: 'Lecture 02 Homework 01–02',
+        caseStudyTitle: 'Signal Symmetry Decomposition',
         prompt:
-          'From Homework Problem 01(b), let x(t) = 1 + t + 3t² + 5t³ + 9t⁴. Extract the odd part x_o(t) and evaluate x_o(2).',
+          'Let x(t) = 1 + t + 3t² + 5t³ + 9t⁴. Extract the odd component x_o(t) and evaluate x_o(2).',
         givenBullets: [
           'Even powers (1, t², t⁴) belong to x_e(t)',
           'Odd powers (t, t³) belong to x_o(t)',

@@ -38,11 +38,11 @@ const FALLBACK_GOVERNANCE_STATE: GovernanceContextValue = {
   refreshCloudGovernance: asyncVoid,
   publishGovernanceConfig: asyncFalse,
   applyLocalPreviewConfig: noop,
-  runLiveHealthAudit: () => {
+  runLiveHealthAudit: async () => {
     throw new Error('GovernanceProvider not mounted');
   },
   clearNonEssentialCaches: noop,
-  exportDiagnosticBundle: noop,
+  exportDiagnosticBundle: asyncVoid,
 };
 
 const GovernanceContext = createContext<GovernanceContextValue>(FALLBACK_GOVERNANCE_STATE);
@@ -50,17 +50,19 @@ const GovernanceContext = createContext<GovernanceContextValue>(FALLBACK_GOVERNA
 export function GovernanceProvider({ children }: { children: ReactNode }) {
   const { user } = useCloudAccountState();
   const { customProblems } = useProblemBankCloudState();
-  const { rustCompletedLessonsCount, staleTaskCount } = useShellState();
+  const { rustCompletedLessonsCount, ieeeCompletedLessonsCount, staleTaskCount } = useShellState();
   const { state: plannerState } = usePlannerState();
-  const { probabilityProgress } = useCourseHubState();
+  const { probabilityProgress, signalsProgress } = useCourseHubState();
 
   const tombstoneCount = useMemo(() => readDeletedCustomProblemIds().length, [customProblems]);
 
   const governance = useGovernanceRuntime({
     cloudUser: user,
     probabilityProgress,
+    signalsProgress,
     plannerState,
     rustCompletedCount: rustCompletedLessonsCount,
+    ieeeCompletedCount: ieeeCompletedLessonsCount,
     staleTaskCount,
     customProblems,
     tombstoneCount,

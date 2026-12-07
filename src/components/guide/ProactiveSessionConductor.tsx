@@ -113,9 +113,9 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
                 pingGuideTarget(directive.highlightTarget, 1400);
               }}
               style={useAccentFill ? { backgroundColor: activeCourse.accentColor } : undefined}
-              className={`min-h-7 sm:min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+              className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                 useAccentFill
-                  ? 'text-white font-semibold hover:brightness-110'
+                  ? 'tactile-primary text-white font-semibold hover:brightness-110'
                   : 'text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08]'
               }`}
             >
@@ -141,7 +141,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
                 type="button"
                 data-testid="conductor-secondary-cta"
                 onClick={() => executeAction(calm.secondaryAction!)}
-                className="hidden xl:inline-flex min-h-7 sm:min-h-8 px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md items-center gap-1 whitespace-nowrap transition-colors"
+                className="hidden xl:inline-flex min-h-8 px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md items-center gap-1 whitespace-nowrap transition-colors"
               >
                 <span>{calm.secondaryAction.label}</span>
               </button>
@@ -156,7 +156,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
               <p className="text-[var(--text-secondary)] leading-relaxed">{calm.detailText}</p>
             )}
             {calm.blockSummary && (
-              <p className="text-[11.5px] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 <span className="text-[var(--text-secondary)] font-medium">
                   Next planned block:{' '}
                 </span>
@@ -168,7 +168,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
             type="button"
             onClick={() => pingGuideTarget(directive.highlightTarget, 1600)}
             style={{ color: activeCourse.accentColor }}
-            className="text-xs font-medium hover:brightness-125 inline-flex items-center gap-1 shrink-0 transition-colors"
+            className="min-h-8 px-2 text-xs font-medium hover:brightness-125 inline-flex items-center gap-1 shrink-0 transition-colors"
           >
             <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Highlight target</span>
@@ -178,7 +178,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
       renderChatDrawer={({ prefillRequest, onClose }) => (
         <div
           data-testid="conductor-inline-chat"
-          className="border-t border-[var(--border-subtle)] bg-[var(--surface-canvas)] max-h-[380px] overflow-y-auto"
+          className="bg-[var(--surface-canvas)] max-h-[380px] overflow-y-auto"
         >
           <UnifiedGuideChatSection
             lesson={lesson}

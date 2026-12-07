@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import {
   getCourseById,
+  getMathPlannerModuleById,
+  IEEE_STANDALONE_LESSON_IDS,
   SIGNALS_MODULE_IDS,
 } from '../data/courseCatalog';
-import { getMathModuleById } from '../data/courses/mathCourses';
 import { getCourseDisplayLessonNumber } from './progress/courseLessonScope';
 import {
   buildWorkbenchDocumentTitle,
@@ -53,7 +54,7 @@ export function useWorkbenchUrlSync({
   onPaneTabChange,
 }: UseWorkbenchUrlSyncParams) {
   const hasHydratedUrlRef = useRef(false);
-  const isApplyingPopstateRef = useRef(false);
+  const pendingPopstateUrlRef = useRef<string | null>(null);
   const callbacksRef = useRef({
     unlockedLessonIds,
     hasPendingUpgrade,
@@ -82,29 +83,32 @@ export function useWorkbenchUrlSync({
       if (!parsed.courseId && !parsed.tab && !parsed.lessonId && !parsed.moduleId) {
         return;
       }
-      isApplyingPopstateRef.current = true;
+      if (isPopstate) {
+        pendingPopstateUrlRef.current = `${window.location.pathname}${window.location.search}`;
+      }
       const cb = callbacksRef.current;
       if (parsed.courseId) {
         cb.onSelectCourse(parsed.courseId);
       }
       if (parsed.moduleId) {
-        if (parsed.courseId === 'signals-systems' || parsed.moduleId.startsWith('sns-')) {
+        if (parsed.courseId === 'signals-systems' || SIGNALS_MODULE_IDS.includes(parsed.moduleId)) {
           cb.onSelectSignalsModule?.(parsed.moduleId);
         } else {
           cb.onSelectProbabilityModule(parsed.moduleId);
         }
       }
-      if (parsed.lessonId && cb.unlockedLessonIds.includes(parsed.lessonId)) {
-        cb.onSelectLesson(parsed.lessonId);
+      if (parsed.lessonId) {
+        const isIeeeEntryDeepLink =
+          parsed.courseId === 'ieee754' && parsed.lessonId === IEEE_STANDALONE_LESSON_IDS[0];
+        if (cb.unlockedLessonIds.includes(parsed.lessonId) || isIeeeEntryDeepLink) {
+          cb.onSelectLesson(parsed.lessonId);
+        }
       }
       if (parsed.tab && (isPopstate || !cb.hasPendingUpgrade)) {
         cb.onPaneTabChange(parsed.tab);
       } else if (isPopstate || cb.hasPendingUpgrade) {
         cb.onPaneTabChange('lesson');
       }
-      window.setTimeout(() => {
-        isApplyingPopstateRef.current = false;
-      }, 0);
     };
 
     if (!hasHydratedUrlRef.current) {
@@ -131,7 +135,10 @@ export function useWorkbenchUrlSync({
       tab: leftPaneTab,
     });
 
-    if (!isApplyingPopstateRef.current) {
+    if (pendingPopstateUrlRef.current !== null) {
+      // Suppress pushing a duplicate history entry while React commits a popstate transition
+      pendingPopstateUrlRef.current = null;
+    } else {
       const isRootPath = window.location.pathname === '/' || window.location.pathname === '';
       syncBrowserUrl(nextUrl, isRootPath ? 'replace' : 'push');
     }
@@ -156,7 +163,7 @@ export function useWorkbenchUrlSync({
       });
     } else if (course.labMode === 'math') {
       const mathCourseId = activeCourseId === 'signals-systems' ? 'signals-systems' : 'probability';
-      const activeMod = getMathModuleById(mathCourseId, activeMathModuleId);
+      const activeMod = getMathPlannerModuleById(mathCourseId, activeMathModuleId);
       document.title = buildWorkbenchDocumentTitle({
         courseId: activeCourseId,
         moduleNumber: activeMod.number,

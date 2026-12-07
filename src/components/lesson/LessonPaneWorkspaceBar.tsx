@@ -78,7 +78,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
       rightSlot={
         <>
           {activeTab === 'lesson' && (
-            <div className="hidden @[430px]:flex items-center gap-0.5 shrink-0">
+            <div className="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
                 disabled={!prevLessonItem}
@@ -91,11 +91,11 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                     : 'No previous lesson'
                 }
                 title={prevLessonItem ? `Previous: ${prevLessonItem.shortLabel}` : 'First lesson'}
-                className="min-h-8 min-w-8 p-1.5 inline-flex items-center justify-center rounded-md text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent transition-colors"
+                className="min-h-8 min-w-8 p-1.5 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] disabled:opacity-35 disabled:hover:bg-transparent transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
-              <span className="text-xs font-mono tabular-nums text-[#C4CAD6] whitespace-nowrap px-1">
+              <span className="hidden @[360px]:inline text-xs font-mono tabular-nums text-[var(--text-secondary)] whitespace-nowrap px-1">
                 {displayLessonNumber}/{totalLessons}
               </span>
               <button
@@ -132,7 +132,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                       ? `Next: ${nextLessonItem.shortLabel}`
                       : `Locked — click to inspect Lesson ${lesson.id} Mastery Gate`
                 }
-                className="min-h-8 min-w-8 p-1.5 inline-flex items-center justify-center rounded-md text-[#9CA3AF] hover:text-white hover:bg-[#22252C] disabled:opacity-35 disabled:hover:bg-transparent transition-colors"
+                className="min-h-8 min-w-8 p-1.5 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] disabled:opacity-35 disabled:hover:bg-transparent transition-colors"
               >
                 {nextLessonItem && !isNextLessonUnlocked ? (
                   <Lock className="w-3.5 h-3.5 text-amber-400/90" aria-hidden="true" />
@@ -144,7 +144,7 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
           )}
 
           {(activeTab === 'courses' || activeTab === 'mastery') && (
-            <span className="hidden @[480px]:inline text-xs font-mono tabular-nums text-[#98A1B3] whitespace-nowrap pr-1">
+            <span className="hidden @[480px]:inline text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap pr-1">
               {completedLessonsCount}/{totalLessons}
             </span>
           )}

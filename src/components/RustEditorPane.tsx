@@ -450,7 +450,7 @@ export const RustEditorPane = memo(function RustEditorPane({
   return (
     <section
       aria-label="Rust Code Editor"
-      className="@container h-full w-full flex flex-col bg-[#131518] min-w-0 min-h-0 overflow-hidden"
+      className="@container h-full w-full flex flex-col bg-[var(--surface-editor)] min-w-0 min-h-0 overflow-hidden"
     >
       <EditorToolbar
         sessionKey={sessionKey}
@@ -475,7 +475,7 @@ export const RustEditorPane = memo(function RustEditorPane({
 
       <div
         ref={hostRef}
-        className="flex-1 min-h-0 min-w-0 overflow-hidden bg-[#131518]"
+        className="flex-1 min-h-0 min-w-0 overflow-hidden bg-[var(--surface-editor)]"
       />
 
       <EditorStatusBar

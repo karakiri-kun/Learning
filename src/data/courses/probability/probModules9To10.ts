@@ -279,6 +279,12 @@ export const PROBABILITY_MODULES_9_TO_10: readonly MathModuleSpec[] = [
         expression: 'X_n = Y_{n−1} + Y_n (Non-Markov)  ⇒  V_n = (Y_{n−1}, Y_n) (4-state Markov)',
         note: 'Pack needed past history into an augmented state tuple to restore the Markov property.',
       },
+      {
+        id: 'm10-f6',
+        label: 'Stationary Distribution & Absorbing States',
+        expression: 'π = π·P,   ∑ᵢ πᵢ = 1,   Absorbing state: pᵢᵢ = 1',
+        note: 'An irreducible, aperiodic (ergodic) chain converges to a unique stationary π independent of p(0); multiple absorbing states yield infinitely many stationary distributions.',
+      },
     ],
     problems: [
       {
@@ -414,6 +420,41 @@ export const PROBABILITY_MODULES_9_TO_10: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Always multiply p(0) on the LEFT of P so rows remain properly weighted; multiplying P·p(0)ᵀ yields an invalid sum of 1.2330 ≠ 1.',
       },
+      {
+        id: 'prob-m10-p5',
+        moduleId: 'prob-m10',
+        stepNumber: 5,
+        title: 'Stationary Distribution π = πP of a 2-State Data Center Node',
+        category: 'guided',
+        prompt:
+          'A data center node switches each minute between Active (A) and Maintenance (M) with transition matrix P = [[0.85, 0.15], [0.60, 0.40]] (so a = p_AM = 0.15 and b = p_MA = 0.60). Solve the stationary balance equation π = πP with π_A + π_M = 1 to find the long-run probability π_A that the node is Active.',
+        givenTable: {
+          caption: 'Data Center Node Transition Matrix P',
+          headers: ['From \\ To', 'A (Active)', 'M (Maintenance)'],
+          rows: [
+            ['A', '0.85', '0.15'],
+            ['M', '0.60', '0.40'],
+          ],
+        },
+        formulaHint: 'Balance flow out of A with flow into A: π_A · 0.15 = π_M · 0.60, or use π_A = b / (a + b).',
+        inputLabel: 'Stationary Active probability π_A',
+        inputPlaceholder: 'e.g. 2/3 or 0.67',
+        unitHint: 'Enter a fraction (a/b) or decimal between 0 and 1.',
+        answerSpec: {
+          kind: 'numeric',
+          expected: 0.8,
+          tolerance: 0.001,
+          canonicalDisplay: 'π_A = 0.60 / (0.15 + 0.60) = 4/5 = 0.80 (80% uptime)',
+          scale: 'probability',
+        },
+        derivationSteps: [
+          'Write the first component of π = πP: π_A = 0.85·π_A + 0.60·π_M ⇒ 0.15·π_A = 0.60·π_M.',
+          'Substitute the normalization constraint π_M = 1 − π_A: 0.15·π_A = 0.60(1 − π_A) ⇒ 0.75·π_A = 0.60.',
+          'Solve: π_A = 0.60 / 0.75 = 4/5 = 0.80, and π_M = 0.20.',
+          'Check: [0.80, 0.20]·P = [0.68 + 0.12, 0.12 + 0.08] = [0.80, 0.20] = π!',
+        ],
+        takeaway: 'Because π = πP is linearly dependent (rank n−1), always replace one balance equation with the normalization constraint ∑ πᵢ = 1.',
+      },
     ],
     traps: [
       {
@@ -463,6 +504,22 @@ export const PROBABILITY_MODULES_9_TO_10: readonly MathModuleSpec[] = [
         explanation:
           'Markov only requires future to depend on present Xₙ (not earlier history), even if P_n varies with clock time n. And without conditioning on Xₙ, past X_{n−1} still informs future X_{n+1} through Xₙ!',
         examRule: 'Markov means X_{n+1} ⊥ X_{n−1} | Xₙ (conditional independence), and time-homogeneity (constant P) is a separate assumption.',
+      },
+      {
+        id: 'prob-m10-t4',
+        moduleId: 'prob-m10',
+        title: 'Ergodic Stationary Uniqueness vs. Absorbing States',
+        statement:
+          'Compare two Markov chains: (1) an irreducible, aperiodic (ergodic) server chain, and (2) a chain with two absorbing states (p₁₁ = 1 and p₃₃ = 1). How does lim_{n→∞} p(0)Pⁿ depend on the initial distribution p(0)?',
+        choices: [
+          { id: 'a', label: 'Both chains always converge to a unique stationary vector independent of p(0)' },
+          { id: 'b', label: 'Ergodic chain: unique π independent of p(0); Two absorbing states: depends on p(0) (infinitely many stationary distributions)' },
+          { id: 'c', label: 'Neither chain has any stationary distribution π = πP' },
+        ],
+        correctChoiceId: 'b',
+        explanation:
+          'In an ergodic chain, every row of Pⁿ converges to the same unique π, erasing initial-state memory. With two absorbing states, [1,0,0], [0,0,1], and every convex blend α[1,0,0]+(1−α)[0,0,1] satisfy π = πP, and absorption probabilities depend directly on p(0).',
+        examRule: 'Check irreducibility and aperiodicity before assuming a unique stationary distribution π independent of p(0).',
       },
     ],
   },

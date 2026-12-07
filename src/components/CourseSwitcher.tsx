@@ -121,7 +121,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
         >
           <div className="px-2.5 py-1.5 border-b border-[var(--border-subtle)] mb-1.5 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-[var(--text-primary)]">Courses</span>
-            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+            <span className="text-xs font-mono text-[var(--text-muted)]">
               {activeTracks.length} active tracks · cloud-synced
             </span>
           </div>
@@ -143,8 +143,8 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                   }}
                   className={`w-full text-left px-2.5 py-2 rounded-md transition-colors flex items-start justify-between gap-3 ${
                     isSelected
-                      ? 'bg-[#232733] text-white'
-                      : 'text-[#D1D5DB] hover:bg-[#1E222B] hover:text-white'
+                      ? 'bg-[var(--surface-interactive)] text-white'
+                      : 'text-[var(--text-secondary)] hover:bg-white/[0.04] hover:text-white'
                   }`}
                 >
                   <div className="min-w-0 flex-1">
@@ -155,22 +155,22 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                         style={{ backgroundColor: course.accentColor }}
                       />
                       <span className="text-xs font-semibold truncate">{course.title}</span>
-                      <span className="text-[11px] font-mono text-[#98A1B3] shrink-0">
+                      <span className="text-xs font-mono text-[var(--text-muted)] shrink-0">
                         {course.courseCode}
                       </span>
                       {lifecycle.visibility === 'maintenance' && (
-                        <span className="text-[11px] font-mono text-amber-300 shrink-0">
+                        <span className="text-xs font-mono text-amber-300 shrink-0">
                           Maintenance
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 pl-4 text-xs text-[#9CA3AF] truncate">
+                    <p className="mt-0.5 pl-4 text-xs text-[var(--text-muted)] truncate">
                       {lifecycle.notice || course.tagline}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                    <span className="text-[11px] font-mono tabular-nums text-[#98A1B3] whitespace-nowrap">
+                    <span className="text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
                       {progressLabel}
                     </span>
                     {isSelected && (
@@ -183,8 +183,8 @@ export const CourseSwitcher = memo(function CourseSwitcher({
           </div>
 
           {plannedTracks.length > 0 && (
-            <div className="mt-2 pt-2 border-t border-[#242832] space-y-1">
-              <div className="px-2.5 pb-0.5 text-xs font-mono text-[#98A1B3] uppercase tracking-wider">
+            <div className="mt-2 pt-2 border-t border-[var(--border-subtle)] space-y-1">
+              <div className="px-2.5 pb-0.5 text-xs font-mono text-[var(--text-muted)] uppercase tracking-wider">
                 Planned Tracks
               </div>
               {plannedTracks.map((course) => {
@@ -201,8 +201,8 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                     }}
                     className={`w-full text-left px-2.5 py-1.5 rounded-md transition-colors flex items-center justify-between gap-3 ${
                       isSelected
-                        ? 'bg-[#232733] text-[#E5E7EB]'
-                        : 'text-[#98A1B3] hover:bg-[#1E222B] hover:text-[#D1D5DB]'
+                        ? 'bg-[var(--surface-interactive)] text-[var(--text-primary)]'
+                        : 'text-[var(--text-muted)] hover:bg-white/[0.04] hover:text-[var(--text-secondary)]'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -213,7 +213,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                       />
                       <span className="text-xs font-medium truncate">{course.title}</span>
                     </div>
-                    <span className="text-xs font-mono text-[#98A1B3] shrink-0">
+                    <span className="text-xs font-mono text-[var(--text-muted)] shrink-0">
                       Coming soon
                     </span>
                   </button>

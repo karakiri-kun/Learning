@@ -42,8 +42,14 @@ export function getDefaultMathModuleId(courseId: MathCourseId): string {
   return MATH_COURSES_BY_ID[courseId].modules[0].id;
 }
 
+const MODULE_TO_MATH_COURSE_MAP: ReadonlyMap<string, MathCourseId> = new Map(
+  MATH_COURSE_IDS.flatMap((courseId) =>
+    MATH_COURSES_BY_ID[courseId].modules.map((mod) => [mod.id, courseId] as const)
+  )
+);
+
 export function resolveMathCourseIdForModule(moduleId: string): MathCourseId {
-  return moduleId.startsWith('sns-') ? 'signals-systems' : 'probability';
+  return MODULE_TO_MATH_COURSE_MAP.get(moduleId) ?? 'probability';
 }
 
 export function isCourseMathLab(courseId: CourseId): courseId is MathCourseId {

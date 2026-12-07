@@ -28,6 +28,7 @@ import {
 } from '../../hooks/progress/courseLessonScope.ts';
 import { DEFAULT_MASTERY_STATS } from '../masteryEngine.ts';
 import { evaluateMathExpression } from './safeMathEvaluator.ts';
+import { evaluateComplexExpression } from './complexMathEvaluator.ts';
 import { verifyMathProblemAnswer } from './mathAnswerVerifier.ts';
 
 test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, probability, and signals helpers without eval', () => {
@@ -68,6 +69,40 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
   approx('sinc(0)', 1, 1e-9);
   approx('sinc(0.5)', Math.sin(0.5) / 0.5, 1e-6);
 
+  // Upgraded math functions: implicit multiplication, postfix !, inverse normal, geometric PMF, dB, complex helpers
+  approx('2pi', 2 * Math.PI, 1e-6);
+  approx('2(3 + 4)', 14, 1e-9);
+  approx('(1 + 2)(3 + 4)', 21, 1e-9);
+  approx('5!', 120, 1e-9);
+  approx('10! / (5! * 3! * 2!)', 2520, 1e-6);
+  approx('phi_inv(0.975)', 1.959964, 1e-4);
+  approx('norminv(0.5)', 0, 1e-6);
+  approx('geom(3, 0.25)', 0.75 * 0.75 * 0.25, 1e-6);
+  approx('db(1/sqrt(2))', -3.0103, 1e-3);
+  approx('cabs(3, 4)', 5, 1e-9);
+  approx('carg(1, 1)', Math.PI / 4, 1e-6);
+  approx('sinc_norm(0.5)', Math.sin(0.5 * Math.PI) / (0.5 * Math.PI), 1e-6);
+
+  // Complex / phasor evaluator (rectangular, polar, Euler)
+  const rect = evaluateComplexExpression('-2 + 2j');
+  assert.equal(rect.ok, true);
+  if (rect.ok) {
+    assert.ok(Math.abs(rect.re - -2) < 1e-9);
+    assert.ok(Math.abs(rect.im - 2) < 1e-9);
+  }
+  const polar = evaluateComplexExpression('2*sqrt(2)∠135°');
+  assert.equal(polar.ok, true);
+  if (polar.ok) {
+    assert.ok(Math.abs(polar.re - -2) < 1e-6);
+    assert.ok(Math.abs(polar.im - 2) < 1e-6);
+  }
+  const euler = evaluateComplexExpression('4 * exp(-j * pi / 2)');
+  assert.equal(euler.ok, true);
+  if (euler.ok) {
+    assert.ok(Math.abs(euler.re) < 1e-6);
+    assert.ok(Math.abs(euler.im - -4) < 1e-6);
+  }
+
   const divZero = evaluateMathExpression('5 / (2 - 2)');
   assert.equal(divZero.ok, false);
 
@@ -75,9 +110,9 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
   assert.equal(badSyntax.ok, false);
 });
 
-test('mathAnswerVerifier accepts canonical answers, equivalent forms, and rejects wrong answers across all 34 Probability problems', () => {
-  assert.equal(ALL_PROBABILITY_PROBLEMS.length, 34);
-  assert.equal(ALL_PROBABILITY_TRAPS.length, 25);
+test('mathAnswerVerifier accepts canonical answers, equivalent forms, and rejects wrong answers across all 36 Probability problems', () => {
+  assert.equal(ALL_PROBABILITY_PROBLEMS.length, 36);
+  assert.equal(ALL_PROBABILITY_TRAPS.length, 26);
   assert.equal(
     PROBABILITY_TOTAL_ITEMS,
     ALL_PROBABILITY_PROBLEMS.length + ALL_PROBABILITY_TRAPS.length
@@ -92,9 +127,11 @@ test('mathAnswerVerifier accepts canonical answers, equivalent forms, and reject
     const sampleCorrect =
       spec.kind === 'numeric'
         ? String(spec.expected)
-        : spec.kind === 'choice'
-          ? spec.correctChoiceId
-          : spec.acceptedAliases[0];
+        : spec.kind === 'complex'
+          ? `${spec.expectedRe} + ${spec.expectedIm}j`
+          : spec.kind === 'choice'
+            ? spec.correctChoiceId
+            : spec.acceptedAliases[0];
 
     const passRes = verifyMathProblemAnswer(problem, sampleCorrect);
     assert.equal(
@@ -293,10 +330,10 @@ test('every Probability and Signals problem maps to a valid formula in its modul
   assert.equal(isProseCondition('P(B) > 0'), false);
 });
 
-test('Signals & Systems covers all 11 modules, 33 self-verifying problems, and 22 exam traps', () => {
+test('Signals & Systems covers all 11 modules, 37 self-verifying problems (including complex DFT), and 23 exam traps', () => {
   assert.equal(SIGNALS_MODULES.length, 11);
-  assert.equal(ALL_SIGNALS_PROBLEMS.length, 33);
-  assert.equal(ALL_SIGNALS_TRAPS.length, 22);
+  assert.equal(ALL_SIGNALS_PROBLEMS.length, 37);
+  assert.equal(ALL_SIGNALS_TRAPS.length, 23);
   assert.equal(
     SIGNALS_TOTAL_ITEMS,
     ALL_SIGNALS_PROBLEMS.length + ALL_SIGNALS_TRAPS.length
@@ -311,9 +348,11 @@ test('Signals & Systems covers all 11 modules, 33 self-verifying problems, and 2
     const sampleCorrect =
       spec.kind === 'numeric'
         ? String(spec.expected)
-        : spec.kind === 'choice'
-          ? spec.correctChoiceId
-          : spec.acceptedAliases[0];
+        : spec.kind === 'complex'
+          ? `${spec.expectedRe} + ${spec.expectedIm}j`
+          : spec.kind === 'choice'
+            ? spec.correctChoiceId
+            : spec.acceptedAliases[0];
 
     const passRes = verifyMathProblemAnswer(problem, sampleCorrect);
     assert.equal(
@@ -330,10 +369,13 @@ test('Signals & Systems covers all 11 modules, 33 self-verifying problems, and 2
         false,
         `Signals problem ${problem.id} unexpectedly accepted wrong answer "${wrongVal}"`
       );
+    } else if (spec.kind === 'complex') {
+      const failRes = verifyMathProblemAnswer(problem, `${spec.expectedRe + 10} - 9j`);
+      assert.equal(failRes.passed, false);
     }
   }
 
-  // Spot-check symbolic formula evaluation on key Signals & Systems problems
+  // Spot-check symbolic and complex/phasor evaluation on key Signals & Systems problems
   const m1p1 = ALL_SIGNALS_PROBLEMS.find((p) => p.id === 'sns-m1-p1');
   assert.ok(m1p1);
   assert.equal(verifyMathProblemAnswer(m1p1, 'cosh(2)*cos(1)').passed, true);
@@ -343,9 +385,109 @@ test('Signals & Systems covers all 11 modules, 33 self-verifying problems, and 2
   assert.ok(m6p2);
   assert.equal(verifyMathProblemAnswer(m6p2, '20 / 2^12 * 1000').passed, true);
 
+  const m9p4 = ALL_SIGNALS_PROBLEMS.find((p) => p.id === 'sns-m9-p4');
+  assert.ok(m9p4);
+  assert.equal(verifyMathProblemAnswer(m9p4, 'db(1/sqrt(101))').passed, true);
+
   const m11p3 = ALL_SIGNALS_PROBLEMS.find((p) => p.id === 'sns-m11-p3');
   assert.ok(m11p3);
   assert.equal(verifyMathProblemAnswer(m11p3, '(2*1024)/log2(1024)').passed, true);
+
+  const m11p4 = ALL_SIGNALS_PROBLEMS.find((p) => p.id === 'sns-m11-p4');
+  assert.ok(m11p4);
+  assert.equal(verifyMathProblemAnswer(m11p4, '-2 + 2j').passed, true);
+  assert.equal(verifyMathProblemAnswer(m11p4, '2.8284∠135°').passed, true);
+  assert.equal(verifyMathProblemAnswer(m11p4, '-2 - 2j').passed, false);
+});
+
+test('auditMathCurriculumSolvability and adversarial parser fuzzing guard math, KaTeX, and Rust parsers against malformed inputs', async () => {
+  const { auditMathCurriculumSolvability } = await import('./mathAnswerVerifier.ts');
+  const { getAllFormulaLatexOverrideIds } = await import('./mathExpressionLatex.ts');
+  const { tokenizeMathInlineText } = await import('../../components/math/MathInlineText.tsx');
+  const { parseRustcStderr } = await import('../rustcParser.ts');
+  const { runRustPreFlightLint } = await import('../rustPreFlight.ts');
+
+  const overrideIds = new Set(getAllFormulaLatexOverrideIds());
+  assert.deepEqual(
+    auditMathCurriculumSolvability({
+      courseId: 'probability',
+      modules: PROBABILITY_MODULES,
+      formulaLatexOverrideIds: overrideIds,
+    }),
+    []
+  );
+  assert.deepEqual(
+    auditMathCurriculumSolvability({
+      courseId: 'signals-systems',
+      modules: SIGNALS_MODULES,
+      formulaLatexOverrideIds: overrideIds,
+    }),
+    []
+  );
+
+  // Adversarial / boundary fuzzing on safeMathEvaluator (must never throw or return NaN/Infinity on ok: true)
+  const adversarialExpressions = [
+    '',
+    '   ',
+    '0/0',
+    '-0/0',
+    '1 / (3 - 3)',
+    '1 / sin(0)',
+    '1e309',
+    '-1e309',
+    '((((((1 + 2))))))',
+    '((1 + 2)',
+    '(1 + 2))',
+    '1 + * 2',
+    '2 ^ ^ 3',
+    'fact(-1)',
+    'fact(1000)',
+    'comb(5, 10)',
+    'comb(-2, 1)',
+    'perm(3, 9)',
+    'ln(0)',
+    'ln(-5)',
+    'log2(0)',
+    'sqrt(-1)',
+    '%%',
+    '50%%%',
+    '__proto__',
+    'constructor()',
+    '1/1e-308',
+  ];
+
+  for (const expr of adversarialExpressions) {
+    const res = evaluateMathExpression(expr);
+    if (res.ok) {
+      assert.equal(
+        Number.isFinite(res.value),
+        true,
+        `evaluateMathExpression("${expr}") returned ok:true with non-finite value ${res.value}`
+      );
+    } else {
+      assert.ok(res.error.length > 0, `Expected descriptive error for "${expr}"`);
+    }
+  }
+
+  // Adversarial inline math tokenization & Rust preflight/stderr fuzzing (must never throw)
+  const fuzzStrings = [
+    '',
+    'P(A | B) = (((',
+    'H(e^{j\\omega}) with unmatched { braces }}} and $100 currency',
+    'error[E9999]: synthetic fuzz\n --> src/main.rs:999999:999999\n  |\n1 | fn main() {',
+    'fn main() {\n  let raw = r#"unterminated raw string;\n  let x: u8 = 99999999999999999999999999;\n}',
+  ];
+
+  for (const sample of fuzzStrings) {
+    const mathTokens = tokenizeMathInlineText(sample);
+    assert.equal(
+      mathTokens.map((t) => t.value).join(''),
+      sample,
+      'tokenizeMathInlineText must preserve exact input characters losslessly'
+    );
+    assert.ok(Array.isArray(parseRustcStderr(sample)));
+    assert.ok(Array.isArray(runRustPreFlightLint(sample)));
+  }
 });
 
 

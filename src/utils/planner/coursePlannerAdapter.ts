@@ -161,6 +161,42 @@ export function buildCourseStudyUnits(params: {
           taskIds: [...pendingTraps],
         });
       }
+
+      const midpointNumber = courseId === 'signals-systems' ? 6 : 5;
+      const isCheckpoint = mod.number === midpointNumber || mod.number === modules.length;
+      if (isCheckpoint) {
+        const rangeStart = mod.number === midpointNumber ? 1 : midpointNumber + 1;
+        const rangeModules = modules.filter(
+          (m) => m.number >= rangeStart && m.number <= mod.number
+        );
+        const pendingRangeTraps = rangeModules.flatMap((m) =>
+          m.trapIds.filter((id) => !passedTraps.has(id))
+        );
+        const label = mod.number === midpointNumber ? 'Midterm' : 'Final';
+
+        if (pendingRangeTraps.length > 0) {
+          units.push({
+            courseId,
+            moduleId: mod.id,
+            kind: 'synthesis-sprint',
+            lessonId: mod.number,
+            title: `${label} Synthesis (Modules ${rangeStart}–${mod.number})`,
+            subtitle: `Cross-module exam-trap synthesis (${pendingRangeTraps.length} checks remaining)`,
+            durationMinutes: 25,
+            taskIds: pendingRangeTraps,
+          });
+        }
+
+        units.push({
+          courseId,
+          moduleId: mod.id,
+          kind: 'spaced-review',
+          lessonId: mod.number,
+          title: `${label} Formula & Trap Spaced Review (M${rangeStart}–M${mod.number})`,
+          subtitle: `Active recall of key identities, bounds & common exam traps across Modules ${rangeStart}–${mod.number}`,
+          durationMinutes: 20,
+        });
+      }
     }
 
     return units;
@@ -304,7 +340,7 @@ export function getCoursePlannerSummary(params: {
       activeUnitLabel: `Module ${activeMod.number} (${activeMod.weekLabel}): ${activeMod.shortTitle}`,
       scheduleSummaryLine: `${course.title} (${course.courseCode}) · ${modules.length} exam modules into daily study blocks`,
       onboardingQuestion: `How do you want to schedule your ${modules.length} ${course.title} modules?`,
-      autopilotCoverageBullet: `all ${modules.length} exam modules + exam-trap verification checks`,
+      autopilotCoverageBullet: `all ${modules.length} exam modules, trap checks, synthesis & spaced reviews`,
     };
   }
 

@@ -108,7 +108,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
       {(isRunningRust || isCheckingDrill) && !executeResult && (
         <div
           role="status"
-          className="p-4 rounded-md bg-[#1A1D24] border border-[#2B303B] flex items-center gap-3 text-sm text-[#C4C9D4]"
+          className="p-4 rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] flex items-center gap-3 text-sm text-[var(--text-secondary)]"
         >
           <Loader2 className="w-4 h-4 text-[var(--course-accent)] animate-spin shrink-0" />
           <span>
@@ -125,7 +125,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
       {isRunningRust && executeResult && (
         <div
           role="status"
-          className="px-3.5 py-2 rounded-md bg-[#1A1D24] border border-[var(--course-accent)]/40 flex items-center gap-2.5 text-xs text-[#E5E7EB]"
+          className="px-3.5 py-2 rounded-md bg-[var(--surface-elevated)] border border-[var(--course-accent)]/40 flex items-center gap-2.5 text-xs text-[var(--text-primary)]"
         >
           <Loader2 className="w-3.5 h-3.5 text-[var(--course-accent)] animate-spin shrink-0" />
           <span>
@@ -140,19 +140,19 @@ export const CompilerOutputView = memo(function CompilerOutputView({
 
       {/* Empty / Ready State */}
       {!isRunningRust && !isCheckingDrill && !executeResult && (
-        <div className="p-5 rounded-md bg-[#131518] border border-[#24272E] space-y-2.5">
+        <div className="p-5 rounded-md bg-[var(--surface-editor)] border border-[var(--border-strong)] space-y-2.5">
           {activeDrill ? (
             <>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-[11px] text-[var(--course-accent)]">
+                <span className="font-mono text-xs text-[var(--course-accent)]">
                   {activeDrill.mode === 'fix-bug' ? 'Active Bug Drill' : 'Active Scratch Drill'}
                   {activeDrill.verificationHarness ? ' · rustc assertions' : ''}
                 </span>
-                <span className="text-sm font-semibold text-[#F3F4F6]">{activeDrill.title}</span>
+                <span className="text-sm font-semibold text-[var(--text-primary)]">{activeDrill.title}</span>
               </div>
-              <p className="text-[13px] leading-relaxed text-[#9CA3AF]">
-                Click <strong className="text-[#ECEEF2] font-medium">Run with rustc</strong> (or
-                press <code className="font-mono text-xs text-[#CBD1DC]">Ctrl+Enter</code>) to
+              <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">
+                Click <strong className="text-[var(--text-primary)] font-medium">Run with rustc</strong> (or
+                press <code className="font-mono text-xs text-[var(--text-secondary)]">Ctrl+Enter</code>) to
                 compile and automatically grade your solution against the drill spec—passing counts
                 as coding proof for{' '}
                 <strong className="text-emerald-300 font-medium">
@@ -161,7 +161,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
                 .
               </p>
               {activeDrill.requirements && activeDrill.requirements.length > 0 && (
-                <ul className="pt-2 border-t border-[#24272E] space-y-1 text-xs text-[#B8BECB]">
+                <ul className="pt-2 border-t border-[var(--border-subtle)] space-y-1 text-xs text-[var(--text-secondary)]">
                   {activeDrill.requirements.map((req, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <Circle
@@ -176,13 +176,13 @@ export const CompilerOutputView = memo(function CompilerOutputView({
             </>
           ) : (
             <>
-              <h2 className="text-sm font-semibold text-[#ECEEF2]">Ready to compile with rustc</h2>
-              <p className="text-[13px] leading-relaxed text-[#9CA3AF]">
-                Click <strong className="text-[#ECEEF2] font-medium">Run with rustc</strong> (or
-                press <code className="font-mono text-xs text-[#CBD1DC]">Ctrl+Enter</code>) to
+              <h2 className="text-sm font-semibold text-[var(--text-primary)]">Ready to compile with rustc</h2>
+              <p className="text-[13px] leading-relaxed text-[var(--text-muted)]">
+                Click <strong className="text-[var(--text-primary)] font-medium">Run with rustc</strong> (or
+                press <code className="font-mono text-xs text-[var(--text-secondary)]">Ctrl+Enter</code>) to
                 compile your code on the real Rust compiler and inspect{' '}
-                <code className="font-mono text-xs text-[#CBD1DC]">stdout</code> and{' '}
-                <code className="font-mono text-xs text-[#CBD1DC]">stderr</code>.
+                <code className="font-mono text-xs text-[var(--text-secondary)]">stdout</code> and{' '}
+                <code className="font-mono text-xs text-[var(--text-secondary)]">stderr</code>.
               </p>
             </>
           )}
@@ -200,7 +200,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
           {/* Status Header */}
           <div
             key={runSeq}
-            className={`flex items-center justify-between gap-2 pb-2.5 px-1 -mx-1 rounded-sm border-b border-[#24272E] ${
+            className={`flex items-center justify-between gap-2 pb-2.5 px-1 -mx-1 rounded-sm border-b border-[var(--border-subtle)] ${
               runSeq > 0 ? 'animate-flash' : ''
             }`}
           >
@@ -224,7 +224,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {isOutputStale && !isRunningRust && (
-                <span className="text-[11px] font-medium text-amber-300/90 whitespace-nowrap">
+                <span className="text-xs font-medium text-amber-300/90 whitespace-nowrap">
                   Edited since last run
                 </span>
               )}
@@ -236,7 +236,7 @@ export const CompilerOutputView = memo(function CompilerOutputView({
               <button
                 type="button"
                 onClick={handleAskWhyClick}
-                className="tactile-surface px-2 py-0.5 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#1D2028] hover:bg-[#262A35] border border-[#2C313E] rounded-[4px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                className="tactile-surface min-h-7 px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-[4px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 Ask why?
               </button>
@@ -290,8 +290,8 @@ export const CompilerOutputView = memo(function CompilerOutputView({
           {/* Program stdout */}
           {executeResult.stdout && (
             <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-[#C4C9D4]">Standard Output (stdout)</div>
-              <pre className="p-3.5 rounded-md bg-[#111214] border border-[#252932] font-mono text-xs leading-relaxed text-emerald-300 whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+              <div className="text-xs font-semibold text-[var(--text-secondary)]">Standard Output (stdout)</div>
+              <pre className="p-3.5 rounded-md bg-[var(--surface-code)] border border-[var(--border-strong)] font-mono text-xs leading-relaxed text-emerald-300 whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
                 {executeResult.stdout}
               </pre>
             </div>
@@ -300,17 +300,17 @@ export const CompilerOutputView = memo(function CompilerOutputView({
           {/* Compiler stderr */}
           {executeResult.stderr && (
             <div className="space-y-1.5">
-              <div className="text-xs font-semibold text-[#C4C9D4]">
+              <div className="text-xs font-semibold text-[var(--text-secondary)]">
                 Compiler Messages (stderr)
               </div>
-              <pre className="p-3.5 rounded-md bg-[#111214] border border-[#252932] font-mono text-xs leading-relaxed text-[#D8DCE4] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+              <pre className="p-3.5 rounded-md bg-[var(--surface-code)] border border-[var(--border-strong)] font-mono text-xs leading-relaxed text-[var(--text-primary)] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
                 {executeResult.stderr}
               </pre>
             </div>
           )}
 
           {executeResult.success && !executeResult.stdout && !executeResult.error && (
-            <div className="text-xs text-[#9CA3AF]">
+            <div className="text-xs text-[var(--text-muted)]">
               Program exited with status 0 and produced no stdout output.
             </div>
           )}

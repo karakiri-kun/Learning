@@ -16,7 +16,7 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
       { en: 'Duality Property', id: 'Sifat Dualitas Waktu–Frekuensi' },
       { en: 'Frequency Modulation / Shift', id: 'Modulasi / Pergeseran Frekuensi' },
     ],
-    visualizerKind: 'sns-fourier-filter',
+    visualizerKind: 'sns-ctft-sinc',
     formulas: [
       {
         id: 'sns-m10-f1',
@@ -56,7 +56,7 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         title: 'Rectangular Pulse Spectrum First Zero Crossing',
         category: 'guided',
         prompt:
-          'From Slides 010 (p.40–42): a rectangular pulse equals 1 on [-2, 2] (total width T = 4) and 0 elsewhere, giving X(jω) = 2sin(2ω)/ω = 4·sinc(2ω). Compute the first positive null frequency ω₀ > 0 (in rad/s) where X(jω₀) = 0.',
+          'A rectangular pulse equals 1 on [-2, 2] (total width T = 4) and 0 elsewhere, giving X(jω) = 2sin(2ω)/ω = 4·sinc(2ω). Compute the first positive null frequency ω₀ > 0 (in rad/s) where X(jω₀) = 0.',
         givenBullets: [
           'X(jω) = 4·sin(2ω)/(2ω) has DC peak X(0) = 4',
           'Zeros occur where sin(2ω) = 0 with ω ≠ 0',
@@ -87,7 +87,7 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         title: 'DC Spectral Peak via Moment Property & Linearity',
         category: 'guided',
         prompt:
-          'From Slides 010 (p.59): a two-level stepped pulse is written as x(t) = rect(t/8) + rect(t/4) (amplitude 1 on [-4, 4] plus an extra +1 on [-2, 2]). Use the DC moment property X(j0) = ∫ x(t) dt to find X(j0).',
+          'A two-level stepped pulse is written as x(t) = rect(t/8) + rect(t/4) (amplitude 1 on [-4, 4] plus an extra +1 on [-2, 2]). Use the DC moment property X(j0) = ∫ x(t) dt to find X(j0).',
         givenBullets: [
           'rect(t/8) has width 8 and height 1 (area 8)',
           'rect(t/4) has width 4 and height 1 (area 4)',
@@ -117,9 +117,9 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         stepNumber: 3,
         title: 'Time-Shifted & Scaled Pulse Magnitude Spectrum',
         category: 'case-study',
-        caseStudyTitle: 'Shifted Rect Transform (Slides 010 p.60)',
+        caseStudyTitle: 'Shifted Rectangular Pulse Transform',
         prompt:
-          'From Slides 010 (p.60): let g(t) = 3·rect((t - 4)/2) (amplitude 3, width 2, centered at t = 4). Its CTFT is G(jω) = 6·sinc(ω)·e^(-j4ω) where sinc(u) = sin(u)/u. Compute the magnitude |G(jω)| at ω = π/2.',
+          'Let g(t) = 3·rect((t - 4)/2) (amplitude 3, width 2, centered at t = 4). Its CTFT is G(jω) = 6·sinc(ω)·e^(-j4ω) where sinc(u) = sin(u)/u. Compute the magnitude |G(jω)| at ω = π/2.',
         givenBullets: [
           '|e^(-j4ω)| = 1 for every real frequency ω (time shift only affects phase!)',
           'sinc(π/2) = sin(π/2) / (π/2) = 2/π',
@@ -225,6 +225,12 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         expression: 'M_DFT = 4 N²,   M_FFT = 2 N log₂(N),   Speedup = 2 N / log₂(N)',
         note: 'At N = 1024, FFT is 204.8× faster; at N = 65,536, FFT is ~8,192× faster!',
       },
+      {
+        id: 'sns-m11-f6',
+        label: 'Circular vs. Linear Convolution & Zero-Padding',
+        expression: 'DFT{x ⊛_N h} = X[k]·H[k],   Linear match requires N ≥ L_x + L_h - 1',
+        note: 'Multiplying N-point DFTs performs N-point circular convolution; zero-pad both sequences to N ≥ L_x + L_h - 1 to prevent time-domain wrap-around aliasing.',
+      },
     ],
     problems: [
       {
@@ -234,7 +240,7 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         title: 'DTFT DC Gain of a Causal Geometric Sequence',
         category: 'guided',
         prompt:
-          'From Slides 011 (p.6–7): the sequence x[n] = (0.5)ⁿ u[n] has DTFT X(e^(jω)) = 1 / (1 - 0.5·e^(-jω)). Compute its DC spectral magnitude |X(e^(j0))| at ω = 0.',
+          'The sequence x[n] = (0.5)ⁿ u[n] has DTFT X(e^(jω)) = 1 / (1 - 0.5·e^(-jω)). Compute its DC spectral magnitude |X(e^(j0))| at ω = 0.',
         givenBullets: [
           '|a| = 0.5 < 1, so the geometric series converges on the unit circle',
           'At ω = 0, e^(-j0) = 1',
@@ -265,7 +271,7 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         title: '4-Point DFT of a Sampled Multi-Tone Signal',
         category: 'guided',
         prompt:
-          'From Slides 011 (p.25–28): sampling f(t) = 5 + 2cos(2πt - 90°) + 3cos(4πt) at f_s = 4 Hz (N = 4) yields samples f[n] = [8, 4, 8, 0]ᵀ. Using the 4-point DFT row k = 1 ([1, -j, -1, +j]), compute the magnitude |F[1]| of the 1 Hz bin.',
+          'Sampling f(t) = 5 + 2cos(2πt - 90°) + 3cos(4πt) at f_s = 4 Hz (N = 4) yields samples f[n] = [8, 4, 8, 0]ᵀ. Using the 4-point DFT row k = 1 ([1, -j, -1, +j]), compute the magnitude |F[1]| of the 1 Hz bin.',
         givenTable: {
           caption: '4-Point DFT Matrix Rows (W₄ = -j)',
           headers: ['Bin k', 'Freq (Hz)', 'Matrix Row [W₄^(kn)]'],
@@ -302,9 +308,9 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         stepNumber: 3,
         title: 'Radix-2 FFT Speedup at N = 1024',
         category: 'case-study',
-        caseStudyTitle: 'DFT vs. FFT Operation Count (Slides 011 p.23–24)',
+        caseStudyTitle: 'DFT vs. FFT Operation Count',
         prompt:
-          'From Slides 011 (p.23–24): a direct N-point DFT requires 4N² real multiplications, while a radix-2 FFT requires 2N·log₂(N) real multiplications. Compute the exact speedup ratio M_DFT / M_FFT for N = 1024.',
+          'A direct N-point DFT requires 4N² real multiplications, while a radix-2 FFT requires 2N·log₂(N) real multiplications. Compute the exact speedup ratio M_DFT / M_FFT for N = 1024.',
         givenBullets: [
           'M_DFT = 4 × 1024² = 4,194,304 real multiplications',
           'M_FFT = 2 × 1024 × log₂(1024) = 20,480 real multiplications',
@@ -317,7 +323,7 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
           kind: 'numeric',
           expected: 204.8,
           tolerance: 0.3,
-          canonicalDisplay: '2048 / 10 = 204.8× (≈ 205× in slides)',
+          canonicalDisplay: '2048 / 10 = 204.8×',
           scale: 'plain',
         },
         derivationSteps: [
@@ -327,6 +333,68 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         ],
         takeaway:
           'FFT computes the EXACT same numbers as the DFT — its massive O(N log N) speedup comes purely from factoring twiddle-factor symmetries.',
+      },
+      {
+        id: 'sns-m11-p4',
+        moduleId: 'sns-m11',
+        stepNumber: 4,
+        title: 'Complex 4-Point DFT Bin Evaluation (Rectangular or Polar)',
+        category: 'guided',
+        prompt:
+          'Compute the complex 4-point DFT bin X[1] = ∑_(n=0)^3 x[n]·W₄ⁿ for the ramp sequence x[n] = [1, 2, 3, 4], where W₄ = -j gives row [1, -j, -1, +j]. Enter the full complex value in rectangular (a + bj) or polar (r∠θ°) form.',
+        givenBullets: [
+          'x[0] = 1, x[1] = 2, x[2] = 3, x[3] = 4',
+          'Twiddle row for k = 1: [1, -j, -1, +j]',
+          'Accepts rectangular (a + bj), polar (r∠θ°), or Euler form (r*exp(j*θ))',
+        ],
+        formulaHint: 'X[1] = 1(1) + 2(-j) + 3(-1) + 4(+j) = (1 - 3) + (-2 + 4)j.',
+        inputLabel: 'Complex bin value X[1]',
+        inputPlaceholder: 'e.g. 3 - 4j or 5∠-53.1°',
+        unitHint: 'Complex number: rectangular (a + bj) or polar (r∠θ°).',
+        answerSpec: {
+          kind: 'complex',
+          expectedRe: -2,
+          expectedIm: 2,
+          tolerance: 0.02,
+          canonicalDisplay: '−2 + 2j  (2√2 ∠ 135°)',
+        },
+        derivationSteps: [
+          'Dot the k = 1 DFT row [1, -j, -1, +j] with x = [1, 2, 3, 4]ᵀ:',
+          'Real part: Re(X[1]) = 1(1) + 3(-1) = 1 - 3 = -2.',
+          'Imaginary part: Im(X[1]) = 2(-1) + 4(+1) = +2.',
+          'Therefore X[1] = -2 + 2j, with magnitude 2√2 ≈ 2.828 and phase +135° (and by conjugate symmetry, X[3] = -2 - 2j).',
+        ],
+        takeaway: 'Every real-input DFT carries BOTH amplitude and phase inside its complex bins, with X[N − k] = X*[k].',
+      },
+      {
+        id: 'sns-m11-p5',
+        moduleId: 'sns-m11',
+        stepNumber: 5,
+        title: 'Minimum Zero-Padded FFT Length for Linear Convolution',
+        category: 'guided',
+        prompt:
+          'You want to compute the exact linear convolution of a 50-sample sensor signal (L_x = 50) with a 15-tap FIR filter (L_h = 15) using radix-2 FFT multiplication without circular wrap-around aliasing. What is the smallest power-of-2 FFT length N = 2^m that guarantees exact linear convolution?',
+        givenBullets: [
+          'Linear convolution output length: L_y = L_x + L_h - 1',
+          'Zero-pad both x[n] and h[n] to a power-of-2 FFT size N ≥ L_y',
+        ],
+        formulaHint: 'Compute L_x + L_h - 1 = 50 + 15 - 1, then pick the smallest 2^m ≥ L_y.',
+        inputLabel: 'Minimum radix-2 FFT length N',
+        inputPlaceholder: 'e.g. 32 or 128',
+        unitHint: 'Enter a power-of-2 integer.',
+        answerSpec: {
+          kind: 'numeric',
+          expected: 64,
+          tolerance: 0.01,
+          canonicalDisplay: 'N = 64 (= 50 + 15 − 1 = 2⁶)',
+          scale: 'plain',
+        },
+        derivationSteps: [
+          'Compute linear convolution length: L_y = L_x + L_h - 1 = 50 + 15 - 1 = 64 samples.',
+          'Check powers of 2: 2⁵ = 32 < 64 (would alias!), 2⁶ = 64 ≥ 64 (exact fit!).',
+          'Zero-padding both sequences to N = 64 computes the exact linear convolution via 64-point FFT.',
+        ],
+        takeaway: 'Don’t drop the −1 in L_x + L_h − 1 — here 50 + 15 − 1 = 64 fits cleanly in a 64-point FFT instead of wasting a 128-point FFT!',
       },
     ],
     traps: [
@@ -361,6 +429,22 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         explanation:
           'FFT uses exact twiddle-factor periodicity and conjugate symmetry to factor the dense N×N DFT matrix into log₂(N) sparse butterfly stages — zero mathematical approximation!',
         examRule: 'FFT = exact DFT computed in O(N log₂ N) instead of O(N²) operations.',
+      },
+      {
+        id: 'sns-m11-t3',
+        moduleId: 'sns-m11',
+        title: 'DFT Multiplication Equals Circular Convolution, Not Linear',
+        statement:
+          'You take the 8-point DFT of two length-8 signals x[n] and h[n], multiply X[k]·H[k] bin-by-bin, and take the 8-point IDFT. Does the output equal linear convolution (x * h)[n]?',
+        choices: [
+          { id: 'a', label: 'Yes — multiplying N-point DFTs always gives exact linear convolution' },
+          { id: 'b', label: 'No — it gives 8-point circular convolution with wrap-around aliasing; you must zero-pad to N ≥ 8 + 8 - 1 = 15 (e.g. 16)' },
+          { id: 'c', label: 'Yes, provided both sequences are real-valued' },
+        ],
+        correctChoiceId: 'b',
+        explanation:
+          'Because the DFT treats signals as N-periodic, X[k]·H[k] corresponds to N-point circular convolution. Since linear convolution has length 8 + 8 − 1 = 15, samples n = 8..14 wrap around and corrupt n = 0..6 unless you zero-pad to N ≥ 15.',
+        examRule: 'Fast FFT linear convolution ALWAYS requires zero-padding both signals to N ≥ L_x + L_h − 1.',
       },
     ],
   },

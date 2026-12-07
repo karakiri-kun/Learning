@@ -1,6 +1,6 @@
 /**
- * Curated publication-grade KaTeX LaTeX overrides for all 55 Signals & Systems
- * formulas (Modules 1–11) and primary-formula links for all 33 worked problems.
+ * Curated publication-grade KaTeX LaTeX overrides for all 58 Signals & Systems
+ * formulas (Modules 1–11) and primary-formula links for all 37 worked problems.
  */
 
 export const SIGNALS_FORMULA_LATEX_OVERRIDES: Record<string, string> = {
@@ -52,6 +52,7 @@ export const SIGNALS_FORMULA_LATEX_OVERRIDES: Record<string, string> = {
   'sns-m7-f3': String.raw`\frac{dx}{dt} \leftrightarrow sX(s),\quad \int_{-\infty}^{t} x(\tau)\,d\tau \leftrightarrow \frac{X(s)}{s},\quad x(t - T) \leftrightarrow e^{-sT}X(s)`,
   'sns-m7-f4': String.raw`x(0^+) = \lim_{s\to\infty} sX(s),\quad x(\infty) = \lim_{s\to 0} sX(s)`,
   'sns-m7-f5': String.raw`X(j\omega) = X(s)\big|_{s=j\omega} \;\Leftrightarrow\; \text{ROC contains } \operatorname{Re}(s) = 0`,
+  'sns-m7-f6': String.raw`H(s) = \frac{\omega_n^2}{s^2 + 2\zeta\omega_n s + \omega_n^2},\quad p = -\zeta\omega_n \pm j\omega_n\sqrt{1 - \zeta^2}`,
 
   // Module 8: Convolution (DT & CT)
   'sns-m8-f1': String.raw`y[n] = (x * h)[n] = \sum_{k=-\infty}^{\infty} x[k]\,h[n - k]`,
@@ -66,6 +67,7 @@ export const SIGNALS_FORMULA_LATEX_OVERRIDES: Record<string, string> = {
   'sns-m9-f3': String.raw`\frac{dx}{dt} \leftrightarrow jk\omega_0 a_k,\quad b_k = -\frac{1}{2k^2\pi^2}\;(k\text{ odd, triangle }\pm\tfrac{1}{8})`,
   'sns-m9-f4': String.raw`e^{j\omega t} \xrightarrow{\text{LTI}} H(j\omega)\,e^{j\omega t},\quad y(t) = \sum_{k=-\infty}^{\infty} a_k H(jk\omega_0)\,e^{jk\omega_0 t}`,
   'sns-m9-f5': String.raw`|H(j\omega)| = \frac{1}{\sqrt{1 + (\omega RC)^2}},\quad \angle H(j\omega) = -\arctan(\omega RC),\quad \omega_c = \frac{1}{RC}`,
+  'sns-m9-f6': String.raw`|H(j\omega)|_{\mathrm{dB}} = 20\log_{10}|H(j\omega)|,\quad \frac{1}{T}\int_T |x(t)|^2\,dt = \sum_{k=-\infty}^{\infty} |a_k|^2`,
 
   // Module 10: Continuous-Time Fourier Transform
   'sns-m10-f1': String.raw`X(j\omega) = \int_{-\infty}^{\infty} x(t)\,e^{-j\omega t}\,dt,\quad x(t) = \frac{1}{2\pi}\int_{-\infty}^{\infty} X(j\omega)\,e^{j\omega t}\,d\omega`,
@@ -80,6 +82,7 @@ export const SIGNALS_FORMULA_LATEX_OVERRIDES: Record<string, string> = {
   'sns-m11-f3': String.raw`X[k] = \sum_{n=0}^{N-1} x[n]\,W_N^{nk},\quad W_N = e^{-j2\pi/N},\quad x[n] = \frac{1}{N}\sum_{k=0}^{N-1} X[k]\,W_N^{-nk}`,
   'sns-m11-f4': String.raw`W_4^0 = 1,\quad W_4^1 = -j,\quad W_4^2 = -1,\quad W_4^3 = +j`,
   'sns-m11-f5': String.raw`M_{\mathrm{DFT}} = 4N^2,\quad M_{\mathrm{FFT}} = 2N\log_2(N),\quad \text{Speedup} = \frac{2N}{\log_2(N)}`,
+  'sns-m11-f6': String.raw`\mathrm{DFT}\{x \circledast_N h\} = X[k]\,H[k],\quad \text{Linear match requires } N \ge L_x + L_h - 1`,
 };
 
 export const SIGNALS_PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
@@ -104,16 +107,20 @@ export const SIGNALS_PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'sns-m7-p1': 'sns-m7-f5',
   'sns-m7-p2': 'sns-m7-f4',
   'sns-m7-p3': 'sns-m7-f2',
+  'sns-m7-p4': 'sns-m7-f6',
   'sns-m8-p1': 'sns-m8-f1',
   'sns-m8-p2': 'sns-m8-f3',
   'sns-m8-p3': 'sns-m8-f2',
   'sns-m9-p1': 'sns-m9-f2',
   'sns-m9-p2': 'sns-m9-f3',
   'sns-m9-p3': 'sns-m9-f5',
+  'sns-m9-p4': 'sns-m9-f6',
   'sns-m10-p1': 'sns-m10-f2',
   'sns-m10-p2': 'sns-m10-f3',
   'sns-m10-p3': 'sns-m10-f4',
   'sns-m11-p1': 'sns-m11-f2',
   'sns-m11-p2': 'sns-m11-f4',
   'sns-m11-p3': 'sns-m11-f5',
+  'sns-m11-p4': 'sns-m11-f4',
+  'sns-m11-p5': 'sns-m11-f6',
 };

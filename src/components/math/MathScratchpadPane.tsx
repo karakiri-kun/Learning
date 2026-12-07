@@ -1,8 +1,11 @@
 import { memo, useMemo, useState } from 'react';
 import { ArrowUpRight, Calculator, ChevronDown, Trash2 } from 'lucide-react';
+import type { MathCourseId } from '../../data/courses/mathCourses';
+import { evaluateComplexExpression, formatComplexNumber } from '../../utils/math/complexMathEvaluator';
 import { evaluateMathExpression, formatEvalNumber } from '../../utils/math/safeMathEvaluator';
 
 interface MathScratchpadPaneProps {
+  courseId?: MathCourseId;
   onUseResult?: (valueText: string) => void;
   onCollapse?: () => void;
 }
@@ -13,31 +16,73 @@ interface HistoryEntry {
   result: string;
 }
 
-const QUICK_EXAMPLES: ReadonlyArray<{ label: string; expr: string }> = [
+const PROBABILITY_EXAMPLES: ReadonlyArray<{ label: string; expr: string }> = [
   { label: 'C(2000,2)', expr: 'comb(2000, 2)' },
-  { label: 'e⁻²·⁴', expr: 'exp(-2.4)' },
+  { label: '5!', expr: '5!' },
   { label: '1 − Φ(2)', expr: '1 - phi(2)' },
+  { label: 'Φ⁻¹(0.95)', expr: 'phi_inv(0.95)' },
   { label: 'Erlang(6,3,0.5)', expr: 'erlang_cdf(6, 3, 0.5)' },
-  { label: '√230.4', expr: 'sqrt(230.4)' },
 ];
 
+const SIGNALS_EXAMPLES: ReadonlyArray<{ label: string; expr: string }> = [
+  { label: 'cosh(2)cos(1)', expr: 'cosh(2)*cos(1)' },
+  { label: '−3 dB', expr: 'db(1/sqrt(2))' },
+  { label: 'sinc(π/2)', expr: 'sinc(pi/2)' },
+  { label: '|3+4j|', expr: 'cabs(3, 4)' },
+  { label: '4e⁻ʲπ/²', expr: '4*exp(-j*pi/2)' },
+];
+
+function looksComplexExpression(expr: string): boolean {
+  if (expr.includes('∠') || expr.includes('<')) return true;
+  // Strip known real function names/constants containing i or j before testing for standalone imaginary unit
+  const stripped = expr.replace(
+    /\b(?:pi|sin|asin|sinh|sinc|sinc_norm|binom|binomial|poisson|phi|phi_inv|norminv|ceil|factorial)\b/gi,
+    ''
+  );
+  return /(?:^|[^a-zA-Z_])[ij](?![a-zA-Z_])|\d[ij](?![a-zA-Z_])/i.test(stripped);
+}
+
 export const MathScratchpadPane = memo(function MathScratchpadPane({
+  courseId = 'probability',
   onUseResult,
   onCollapse,
 }: MathScratchpadPaneProps) {
+  const isSignals = courseId === 'signals-systems';
   const [expr, setExpr] = useState('');
   const [history, setHistory] = useState<HistoryEntry[]>([]);
 
-  const liveOutcome = useMemo(() => {
-    if (!expr.trim()) return null;
-    return evaluateMathExpression(expr);
-  }, [expr]);
+  const liveResult = useMemo(() => {
+    const trimmed = expr.trim();
+    if (!trimmed) return null;
+    if (looksComplexExpression(trimmed)) {
+      const cRes = evaluateComplexExpression(trimmed);
+      if (!cRes.ok) return { ok: false as const, error: cRes.error };
+      const rect = formatComplexNumber(cRes.re, cRes.im);
+      const mag = formatEvalNumber(Math.hypot(cRes.re, cRes.im));
+      const deg = formatEvalNumber((Math.atan2(cRes.im, cRes.re) * 180) / Math.PI);
+      return {
+        ok: true as const,
+        valueText: rect,
+        displayLine: `= ${rect}  (|z| = ${mag}, ∠${deg}°)`,
+      };
+    }
+    const rRes = evaluateMathExpression(trimmed);
+    if (!rRes.ok) return { ok: false as const, error: rRes.error };
+    const formatted = formatEvalNumber(rRes.value);
+    const showPct = !isSignals && rRes.value >= 0 && rRes.value <= 1;
+    return {
+      ok: true as const,
+      valueText: formatted,
+      displayLine: showPct ? `= ${formatted}  (${(rRes.value * 100).toFixed(2)}%)` : `= ${formatted}`,
+    };
+  }, [expr, isSignals]);
 
   const handleCommit = () => {
-    if (!expr.trim() || !liveOutcome || !liveOutcome.ok) return;
-    const formatted = formatEvalNumber(liveOutcome.value);
-    setHistory((prev) => [{ id: Date.now(), expr: expr.trim(), result: formatted }, ...prev].slice(0, 8));
+    if (!expr.trim() || !liveResult || !liveResult.ok) return;
+    setHistory((prev) => [{ id: Date.now(), expr: expr.trim(), result: liveResult.valueText }, ...prev].slice(0, 8));
   };
+
+  const quickExamples = isSignals ? SIGNALS_EXAMPLES : PROBABILITY_EXAMPLES;
 
   return (
     <section
@@ -54,7 +99,9 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
           />
           <span className="shrink-0">Math Scratchpad</span>
           <span className="hidden lg:inline text-[11px] font-mono text-[#70788A] truncate">
-            · comb(n,k) · perm(n,k) · exp(x) · ln(x) · phi(z) · poisson(k,λ) · binom(k,n,p)
+            {isSignals
+              ? '· sin · cos · cosh · sinc · db(x) · log2 · cabs · carg · 8 - 4j · 5∠45°'
+              : '· comb(n,k) · n! · exp · ln · phi(z) · phi_inv(p) · poisson · binom · geom'}
           </span>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -101,12 +148,16 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
             type="text"
             value={expr}
             onChange={(e) => setExpr(e.target.value)}
-            placeholder="Try: comb(2000,2)*0.0012^2*0.9988^1998  or  0.0099/0.0594"
-            className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[#1A1D24] border border-[#2D323E] text-xs font-mono text-[#F3F4F6] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-emerald-500"
+            placeholder={
+              isSignals
+                ? 'Try: db(1/sqrt(2))  or  4*exp(-j*pi/2)  or  (2*1024)/log2(1024)'
+                : 'Try: comb(2000,2)*0.0012^2*0.9988^1998  or  phi_inv(0.975)  or  5!'
+            }
+            className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[#1A1D24] border border-[#2D323E] text-xs font-mono text-[#F3F4F6] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)]"
           />
           <button
             type="submit"
-            disabled={!liveOutcome?.ok}
+            disabled={!liveResult?.ok}
             className="px-3 py-2 rounded-md text-xs font-medium bg-[#222630] hover:bg-[#2C313E] text-[#ECEEF2] border border-[#323745] disabled:opacity-45 whitespace-nowrap shrink-0"
           >
             Save
@@ -114,28 +165,28 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
         </form>
 
         {/* Live Result Readout */}
-        {liveOutcome && (
+        {liveResult && (
           <div
             data-testid="math-scratchpad-result"
             className={`px-3 py-2 rounded-md border text-xs font-mono tabular-nums flex items-center justify-between gap-2 ${
-              liveOutcome.ok
-                ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'
+              liveResult.ok
+                ? 'bg-white/[0.04] border-white/[0.14] text-[#F3F4F6]'
                 : 'bg-[#1D1A1A] border-amber-500/30 text-amber-300'
             }`}
           >
             <span className="truncate">
-              {liveOutcome.ok
-                ? liveOutcome.value >= 0 && liveOutcome.value <= 1
-                  ? `= ${formatEvalNumber(liveOutcome.value)}  (${(liveOutcome.value * 100).toFixed(2)}%)`
-                  : `= ${formatEvalNumber(liveOutcome.value)}`
-                : liveOutcome.error}
+              {liveResult.ok ? liveResult.displayLine : liveResult.error}
             </span>
-            {liveOutcome.ok && onUseResult && (
+            {liveResult.ok && onUseResult && (
               <button
                 type="button"
                 data-testid="scratchpad-use-result-btn"
-                onClick={() => onUseResult(formatEvalNumber(liveOutcome.value))}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 text-[11px] font-sans font-medium whitespace-nowrap shrink-0"
+                onClick={() => onUseResult(liveResult.valueText)}
+                style={{
+                  backgroundColor: 'color-mix(in srgb, var(--course-accent) 22%, transparent)',
+                  color: '#F8FAFC',
+                }}
+                className="inline-flex items-center gap-1 px-2 py-1 rounded hover:brightness-110 text-[11px] font-sans font-medium whitespace-nowrap shrink-0"
               >
                 <span>Use in Answer</span>
                 <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
@@ -146,7 +197,7 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
 
         {/* Preset Quick Functions */}
         <div className="flex items-center gap-1.5 flex-wrap">
-          {QUICK_EXAMPLES.map((item) => (
+          {quickExamples.map((item) => (
             <button
               key={item.label}
               type="button"
@@ -174,7 +225,7 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
                   {item.expr}
                 </button>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-emerald-300">= {item.result}</span>
+                  <span style={{ color: 'var(--course-accent)' }}>= {item.result}</span>
                   {onUseResult && (
                     <button
                       type="button"

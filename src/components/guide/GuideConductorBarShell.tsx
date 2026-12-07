@@ -69,7 +69,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
       aria-label={ariaLabel}
       data-testid={testId}
       data-guide-target="guide-bar"
-      className="shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)]"
+      className="relative z-25 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)]"
     >
       <div
         className="h-[2px] w-full"
@@ -77,7 +77,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
         aria-hidden="true"
       />
 
-      <div className="min-h-[34px] md:min-h-[40px] px-3 sm:px-4 lg:px-5 py-1 flex items-center justify-between gap-2 sm:gap-3 flex-nowrap">
+      <div className="min-h-[38px] md:min-h-[42px] px-3 sm:px-4 lg:px-5 py-1 flex items-center justify-between gap-2 sm:gap-3 flex-nowrap">
         {/* Left: Quiet Context + Crisp 1-Line Next Step */}
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <div className="flex items-center gap-1.5 shrink-0 text-xs">
@@ -114,7 +114,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
               setIsDetailsOpen((open) => !open);
               setIsChatOpen(false);
             }}
-            className={`min-h-7 sm:min-h-8 px-2 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
+            className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
               isDetailsOpen
                 ? 'bg-white/[0.09] text-white'
                 : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]'
@@ -133,7 +133,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
               setIsDetailsOpen(false);
             }}
             title="Ask Coach a question (Ctrl+Shift+M)"
-            className={`min-h-7 sm:min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+            className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               isChatOpen
                 ? 'bg-white/[0.1] text-white'
                 : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
@@ -163,17 +163,20 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
       {isDetailsOpen && (
         <div
           data-testid={detailsDrawerTestId}
-          className="px-4 lg:px-5 py-2.5 border-t border-[var(--border-subtle)] bg-[var(--surface-canvas)] flex items-center justify-between gap-4 flex-wrap text-xs"
+          className="absolute inset-x-0 top-full z-40 px-4 lg:px-5 py-2.5 border-b border-[var(--border-strong)] bg-[var(--surface-elevated)] shadow-2xl flex items-center justify-between gap-4 flex-wrap text-xs"
         >
           {detailsDrawerContent}
         </div>
       )}
 
-      {isChatOpen &&
-        renderChatDrawer({
-          prefillRequest: chatPrefill,
-          onClose: () => setIsChatOpen(false),
-        })}
+      {isChatOpen && (
+        <div className="absolute inset-x-0 top-full z-40 border-b border-[var(--border-strong)] bg-[var(--surface-canvas)] shadow-2xl">
+          {renderChatDrawer({
+            prefillRequest: chatPrefill,
+            onClose: () => setIsChatOpen(false),
+          })}
+        </div>
+      )}
     </section>
   );
 });

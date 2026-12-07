@@ -80,7 +80,7 @@ export const AppCourseConductor = memo(function AppCourseConductor({
             type="button"
             data-testid="course-conductor-primary-cta"
             onClick={onPrimaryAction}
-            className="min-h-7 sm:min-h-8 px-2.5 py-1 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="min-h-8 px-2.5 py-1 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <span>{primaryActionLabel}</span>
             <ArrowRight className="w-3 h-3 shrink-0" style={{ color: accentColor }} aria-hidden="true" />

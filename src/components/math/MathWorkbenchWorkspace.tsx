@@ -1,10 +1,11 @@
-import { memo, useCallback, useMemo, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import 'katex/dist/katex.min.css';
 import { BookOpen, Calculator, ChevronUp, Sigma } from 'lucide-react';
-import { getCourseById } from '../../data/courseCatalog';
+import { getCourseById, getMathCuratedItemIdSet } from '../../data/courseCatalog';
 import { getMathCourseSpec, getMathModuleById, type MathCourseId } from '../../data/courses/mathCourses';
 import { extractCustomMathProblem, resolveCustomRecordCourseId, type UnifiedProblemRecord } from '../../data/unifiedProblemBankDb';
 import { useLessonPaneState, useProblemBankCloudState, useShellState } from '../../context/WorkbenchContext';
+import type { MathLaunchIntent } from '../../hooks/useCourseHub';
 import type { MathCourseProgress, MathProblem } from '../../types/course';
 import { PaneErrorBoundary } from '../PaneErrorBoundary';
 import { CourseProblemBankPanel } from '../bank/CourseProblemBankPanel';
@@ -28,6 +29,8 @@ const MOBILE_MATH_TABS: readonly MobileWorkspaceTabItem<'course' | 'lab' | 'scra
 interface MathWorkbenchWorkspaceProps {
   courseId?: MathCourseId;
   progress: MathCourseProgress;
+  launchIntent?: MathLaunchIntent | null;
+  onConsumeLaunchIntent?: () => void;
   isDesktop: boolean;
   onSelectModule: (moduleId: string) => void;
   onMarkProblemPassed: (problemId: string) => void;
@@ -38,6 +41,8 @@ interface MathWorkbenchWorkspaceProps {
 export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   courseId = 'probability',
   progress,
+  launchIntent = null,
+  onConsumeLaunchIntent,
   isDesktop,
   onSelectModule,
   onMarkProblemPassed,
@@ -85,9 +90,44 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const [isAddCustomOpen, setIsAddCustomOpen] = useState(false);
   const [editingCustomProblem, setEditingCustomProblem] = useState<MathProblem | null>(null);
   const [scratchpadPaste, setScratchpadPaste] = useState<{ text: string; seq: number } | null>(null);
+  const lastSyncedModuleIdRef = useRef<string>(activeModule.id);
+  const itemOpenedAtRef = useRef<number>(Date.now());
+
+  // Sync selectedItemId when activeModule changes externally (URL popstate, Study Planner, etc.)
+  useEffect(() => {
+    if (lastSyncedModuleIdRef.current === activeModule.id) return;
+    lastSyncedModuleIdRef.current = activeModule.id;
+    const belongsToModule =
+      activeModule.problems.some((p) => p.id === selectedItemId) ||
+      activeModule.traps.some((t) => t.id === selectedItemId) ||
+      customMathProblems.some((p) => p.id === selectedItemId && p.moduleId === activeModule.id);
+    if (!belongsToModule) {
+      const firstUnsolved = activeModule.problems.find((p) => !progress.completedProblemIds.includes(p.id));
+      setSelectedItemId(firstUnsolved?.id ?? activeModule.problems[0]?.id ?? '');
+    }
+  }, [activeModule, customMathProblems, progress.completedProblemIds, selectedItemId]);
+
+  // Honor explicit Study Planner launch intents (e.g., Exam-Trap blocks jump straight to first unsolved trap)
+  useEffect(() => {
+    if (!launchIntent || launchIntent.courseId !== courseId) return;
+    const targetMod = getMathModuleById(courseId, launchIntent.moduleId);
+    if (launchIntent.itemId) {
+      setSelectedItemId(launchIntent.itemId);
+    } else if (launchIntent.itemKind === 'trap') {
+      const firstUnsolvedTrap = targetMod.traps.find((t) => !progress.passedTrapIds.includes(t.id));
+      setSelectedItemId(firstUnsolvedTrap?.id ?? targetMod.traps[0]?.id ?? targetMod.problems[0]?.id ?? '');
+    } else {
+      const firstUnsolvedProb = targetMod.problems.find((p) => !progress.completedProblemIds.includes(p.id));
+      setSelectedItemId(firstUnsolvedProb?.id ?? targetMod.problems[0]?.id ?? '');
+    }
+    setMobileView('lab');
+    onConsumeLaunchIntent?.();
+  }, [courseId, launchIntent, onConsumeLaunchIntent, progress.completedProblemIds, progress.passedTrapIds]);
 
   const activeItem = useMemo<ActiveMathLabItem>(() => {
-    const matchedCustom = customMathProblems.find((p) => p.id === selectedItemId);
+    const matchedCustom = customMathProblems.find(
+      (p) => p.id === selectedItemId && p.moduleId === activeModule.id
+    );
     if (matchedCustom) return { kind: 'problem', problem: matchedCustom };
     const matchedProblem = activeModule.problems.find((p) => p.id === selectedItemId);
     if (matchedProblem) return { kind: 'problem', problem: matchedProblem };
@@ -97,6 +137,10 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   }, [activeModule, customMathProblems, selectedItemId]);
 
   const activeItemId = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
+
+  useEffect(() => {
+    itemOpenedAtRef.current = Date.now();
+  }, [activeItemId]);
 
   const orderedItems = useMemo<ActiveMathLabItem[]>(
     () => [
@@ -159,20 +203,24 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
       onRecordAttempt(itemId);
       const isTrap = activeItem.kind === 'trap' && activeItem.trap.id === itemId;
       const prefix = isSignals ? 'sns' : 'prob';
+      const itemOrdinal = isTrap
+        ? Math.max(1, activeModule.traps.findIndex((t) => t.id === itemId) + 1)
+        : Math.max(1, activeModule.problems.findIndex((p) => p.id === itemId) + 1);
+      const elapsedMs = Math.max(0, Math.min(3_600_000, Date.now() - itemOpenedAtRef.current));
       recordCloudAttempt({
         courseId,
         unitId: activeModule.id,
         problemId: itemId,
         microSkillId: isTrap
-          ? `${prefix}-m${activeModule.number}-trap1`
-          : `${prefix}-m${activeModule.number}-kc1`,
+          ? `${prefix}-m${activeModule.number}-trap${itemOrdinal}`
+          : `${prefix}-m${activeModule.number}-kc${itemOrdinal}`,
         modality: isTrap ? 'exam-trap' : 'math-problem',
         lessonId: activeModule.number,
         passed,
-        durationMs: 0,
+        durationMs: elapsedMs,
       });
     },
-    [activeItem, activeModule.id, activeModule.number, courseId, isSignals, onRecordAttempt, recordCloudAttempt]
+    [activeItem, activeModule, courseId, isSignals, onRecordAttempt, recordCloudAttempt]
   );
 
   const isBankRecordSolved = useCallback(
@@ -204,11 +252,21 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const hasNextItem =
     currentIdx < orderedItems.length - 1 || activeModule.number < courseSpec.modules.length;
 
+  const curatedIdSet = useMemo(() => getMathCuratedItemIdSet(courseId), [courseId]);
   const totalItems = useMemo(
     () => courseSpec.modules.reduce((sum, m) => sum + m.problems.length + m.traps.length, 0),
     [courseSpec.modules]
   );
-  const totalDone = progress.completedProblemIds.length + progress.passedTrapIds.length;
+  const curatedDone = useMemo(
+    () =>
+      progress.completedProblemIds.filter((id) => curatedIdSet.has(id)).length +
+      progress.passedTrapIds.filter((id) => curatedIdSet.has(id)).length,
+    [curatedIdSet, progress.completedProblemIds, progress.passedTrapIds]
+  );
+  const personalDone = useMemo(
+    () => progress.completedProblemIds.filter((id) => !curatedIdSet.has(id)).length,
+    [curatedIdSet, progress.completedProblemIds]
+  );
 
   const nextDirective = useMemo(
     () =>
@@ -249,7 +307,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         courseTitle={courseSpec.title}
         courseCode={courseSpec.courseCode}
         accentColor={courseCatalogEntry.accentColor}
-        statusLine={`${totalDone}/${totalItems} verified · Module ${activeModule.number}/${courseSpec.modules.length} (${activeModule.weekLabel})`}
+        statusLine={`${curatedDone}/${totalItems} verified${personalDone > 0 ? ` (+${personalDone})` : ''} · Module ${activeModule.number}/${courseSpec.modules.length} (${activeModule.weekLabel})`}
         directiveText={nextDirective.text}
         primaryActionLabel={nextDirective.actionLabel}
         onPrimaryAction={nextDirective.onAction}
@@ -350,46 +408,29 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
             onPointerDown={() => setActiveDragHandle('left')}
             onDoubleClick={resetLeftPanePct}
             onKeyDown={(e) => {
-              if (e.key === 'ArrowLeft') {
-                e.preventDefault();
-                setLeftPanePct((p) => p - 3);
-              } else if (e.key === 'ArrowRight') {
-                e.preventDefault();
-                setLeftPanePct((p) => p + 3);
-              } else if (e.key === 'Home') {
-                e.preventDefault();
-                resetLeftPanePct();
-              }
+              if (e.key === 'ArrowLeft') { e.preventDefault(); setLeftPanePct((p) => p - 3); }
+              else if (e.key === 'ArrowRight') { e.preventDefault(); setLeftPanePct((p) => p + 3); }
+              else if (e.key === 'Home') { e.preventDefault(); resetLeftPanePct(); }
             }}
-            className="group relative h-full w-1.5 cursor-col-resize bg-[#131518] flex items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="group relative h-full w-1.5 cursor-col-resize bg-[var(--surface-editor)] flex items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <span
               aria-hidden="true"
-              style={
-                activeDragHandle === 'left'
-                  ? { backgroundColor: 'var(--course-accent)' }
-                  : undefined
-              }
-              className="w-[1px] h-full transition-colors bg-[#2A2D34] group-hover:bg-[var(--course-accent)]"
+              style={activeDragHandle === 'left' ? { backgroundColor: 'var(--course-accent)' } : undefined}
+              className="w-[1px] h-full transition-colors bg-[var(--border-strong)] group-hover:bg-[var(--course-accent)]"
             />
             <span
               aria-hidden="true"
-              style={
-                activeDragHandle === 'left'
-                  ? { backgroundColor: 'var(--course-accent)' }
-                  : undefined
-              }
+              style={activeDragHandle === 'left' ? { backgroundColor: 'var(--course-accent)' } : undefined}
               className={`absolute w-1 h-9 rounded-full transition-opacity ${
-                activeDragHandle === 'left'
-                  ? 'opacity-100'
-                  : 'bg-[#6E7685] opacity-0 group-hover:opacity-90'
+                activeDragHandle === 'left' ? 'opacity-100' : 'bg-[var(--text-muted)] opacity-0 group-hover:opacity-90'
               }`}
             />
           </div>
         )}
 
         {showLab && (
-          <div className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-[#0E1015]">
+          <div className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-[var(--surface-canvas)]">
             {(isDesktop || mobileView === 'lab') && (
               <div className="flex-1 min-h-0 overflow-hidden">
                 <PaneErrorBoundary paneName="Math Problem Lab">
@@ -413,19 +454,15 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                 type="button"
                 data-testid="toggle-math-scratchpad-btn"
                 onClick={() => setIsScratchpadOpen(true)}
-                className="h-9 px-4 border-t border-white/[0.07] bg-[var(--surface-panel)] hover:bg-[#161A22] flex items-center justify-between gap-3 text-xs text-[#98A1B3] hover:text-white transition-colors shrink-0"
+                className="h-9 px-4 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] flex items-center justify-between gap-3 text-xs text-[var(--text-muted)] hover:text-white transition-colors shrink-0"
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <Calculator
-                    className="w-3.5 h-3.5 shrink-0"
-                    style={{ color: 'var(--course-accent)' }}
-                    aria-hidden="true"
-                  />
-                  <span className="font-medium text-[#D1D5DB]">Math Scratchpad</span>
-                  <span className="hidden lg:inline font-mono text-[11px] text-[#98A1B3] truncate">
+                  <Calculator className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+                  <span className="font-medium text-[var(--text-secondary)]">Math Scratchpad</span>
+                  <span className="hidden lg:inline font-mono text-xs text-[var(--text-muted)] truncate">
                     {isSignals
-                      ? 'sin, cos, cosh, sinc, log2, atan, exp, pi'
-                      : 'comb, perm, exp, ln, phi, poisson, binom'}
+                      ? 'sin, cos, cosh, sinc, db, cabs, carg, 8 - 4j, 5∠45°'
+                      : 'comb, n!, exp, ln, phi, phi_inv, poisson, binom, geom'}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs font-medium shrink-0">
@@ -436,14 +473,9 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
             )}
 
             {((isDesktop && isScratchpadOpen) || (!isDesktop && mobileView === 'scratchpad')) && (
-              <div
-                className={
-                  isDesktop
-                    ? 'h-[240px] max-h-[40%] shrink-0 overflow-hidden'
-                    : 'flex-1 min-h-0 overflow-hidden'
-                }
-              >
+              <div className={isDesktop ? 'h-[240px] max-h-[40%] shrink-0 overflow-hidden' : 'flex-1 min-h-0 overflow-hidden'}>
                 <MathScratchpadPane
+                  courseId={courseId}
                   onCollapse={isDesktop ? () => setIsScratchpadOpen(false) : undefined}
                   onUseResult={(text) => {
                     setScratchpadPaste({ text, seq: Date.now() });

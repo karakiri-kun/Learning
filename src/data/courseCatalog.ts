@@ -125,7 +125,7 @@ export const PROBABILITY_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Week 2B',
     shortTitle: 'Six Discrete Families',
     title: 'Six Discrete Families & Binomial–Poisson Limit',
-    problemIds: ['prob-m3-p1', 'prob-m3-p2', 'prob-m3-p3'],
+    problemIds: ['prob-m3-p1', 'prob-m3-p2', 'prob-m3-p3', 'prob-m3-p4'],
     trapIds: ['prob-m3-t1', 'prob-m3-t2'],
   },
   {
@@ -188,8 +188,8 @@ export const PROBABILITY_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Week 14',
     shortTitle: 'Markov Chains & Pⁿ',
     title: 'Markov Chains, Transition Matrices & n-Step Probabilities',
-    problemIds: ['prob-m10-p1', 'prob-m10-p2', 'prob-m10-p3', 'prob-m10-p4'],
-    trapIds: ['prob-m10-t1', 'prob-m10-t2', 'prob-m10-t3'],
+    problemIds: ['prob-m10-p1', 'prob-m10-p2', 'prob-m10-p3', 'prob-m10-p4', 'prob-m10-p5'],
+    trapIds: ['prob-m10-t1', 'prob-m10-t2', 'prob-m10-t3', 'prob-m10-t4'],
   },
 ];
 
@@ -217,7 +217,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     number: 2,
     weekLabel: 'Lecture 02',
     shortTitle: 'System Properties',
-    title: 'Classification of Systems & Signal Symmetry HW',
+    title: 'Classification of Systems & Signal Symmetry',
     problemIds: ['sns-m2-p1', 'sns-m2-p2', 'sns-m2-p3'],
     trapIds: ['sns-m2-t1', 'sns-m2-t2'],
   },
@@ -263,7 +263,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Lecture 07',
     shortTitle: 'Laplace Transform',
     title: 'Laplace Transform, s-Plane ROC & ODEs',
-    problemIds: ['sns-m7-p1', 'sns-m7-p2', 'sns-m7-p3'],
+    problemIds: ['sns-m7-p1', 'sns-m7-p2', 'sns-m7-p3', 'sns-m7-p4'],
     trapIds: ['sns-m7-t1', 'sns-m7-t2'],
   },
   {
@@ -281,7 +281,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Lecture 09',
     shortTitle: 'Fourier Series & Filters',
     title: 'Fourier Series, Gibbs Phenomenon & RC Filtering',
-    problemIds: ['sns-m9-p1', 'sns-m9-p2', 'sns-m9-p3'],
+    problemIds: ['sns-m9-p1', 'sns-m9-p2', 'sns-m9-p3', 'sns-m9-p4'],
     trapIds: ['sns-m9-t1', 'sns-m9-t2'],
   },
   {
@@ -299,8 +299,8 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Lecture 11',
     shortTitle: 'DTFT, DFT & FFT',
     title: 'DTFT, Discrete Fourier Transform (DFT) & FFT',
-    problemIds: ['sns-m11-p1', 'sns-m11-p2', 'sns-m11-p3'],
-    trapIds: ['sns-m11-t1', 'sns-m11-t2'],
+    problemIds: ['sns-m11-p1', 'sns-m11-p2', 'sns-m11-p3', 'sns-m11-p4', 'sns-m11-p5'],
+    trapIds: ['sns-m11-t1', 'sns-m11-t2', 'sns-m11-t3'],
   },
 ];
 
@@ -315,6 +315,30 @@ export function getMathPlannerModules(
   courseId: 'probability' | 'signals-systems'
 ): readonly MathPlannerModuleMeta[] {
   return courseId === 'signals-systems' ? SIGNALS_PLANNER_MODULES : PROBABILITY_PLANNER_MODULES;
+}
+
+export function getMathPlannerModuleById(
+  courseId: 'probability' | 'signals-systems',
+  moduleId: string
+): MathPlannerModuleMeta {
+  const modules = getMathPlannerModules(courseId);
+  return modules.find((m) => m.id === moduleId) ?? modules[0];
+}
+
+export const PROBABILITY_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
+  PROBABILITY_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
+);
+
+export const SIGNALS_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
+  SIGNALS_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
+);
+
+export function getMathCuratedItemIdSet(
+  courseId: 'probability' | 'signals-systems'
+): ReadonlySet<string> {
+  return courseId === 'signals-systems'
+    ? SIGNALS_CURATED_ITEM_ID_SET
+    : PROBABILITY_CURATED_ITEM_ID_SET;
 }
 
 export function isValidCourseId(value: unknown): value is CourseId {

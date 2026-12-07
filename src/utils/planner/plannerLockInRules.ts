@@ -131,12 +131,16 @@ export function computePlannerMetrics(params: {
   };
 }
 
+export type StrictLockInAction =
+  | { type: 'select-lesson'; targetLessonId: number }
+  | { type: 'switch-tab'; targetTab: 'lesson' | 'courses' | 'mastery' | 'quirk' | 'plan' }
+  | { type: 'switch-course'; targetCourseId: string; activeCourseId: string; targetLabel?: string }
+  | { type: 'select-module'; targetModuleId: string; activeModuleId: string; targetLabel?: string };
+
 export function evaluateStrictLockInNavigation(params: {
   enforcementMode: EnforcementMode;
   timer: FocusTimerState;
-  action:
-    | { type: 'select-lesson'; targetLessonId: number }
-    | { type: 'switch-tab'; targetTab: 'lesson' | 'courses' | 'mastery' | 'quirk' | 'plan' };
+  action: StrictLockInAction;
 }): LockInGuardViolation | null {
   const { enforcementMode, timer, action } = params;
   if (enforcementMode !== 'strict') return null;
@@ -151,6 +155,30 @@ export function evaluateStrictLockInNavigation(params: {
       return {
         attemptedTarget: `Lesson ${action.targetLessonId}`,
         reason: `Strict Lock-In is active for "${activeTitle}" (Lesson ${timer.activeLessonId}). Finish this block or end lock-in early to switch lessons.`,
+        activeLessonId: timer.activeLessonId,
+        activeBlockTitle: activeTitle,
+      };
+    }
+    return null;
+  }
+
+  if (action.type === 'switch-course') {
+    if (action.targetCourseId !== action.activeCourseId) {
+      return {
+        attemptedTarget: action.targetLabel ?? action.targetCourseId,
+        reason: `Strict Lock-In is active for "${activeTitle}". Finish this focus block or end lock-in early before switching courses.`,
+        activeLessonId: timer.activeLessonId,
+        activeBlockTitle: activeTitle,
+      };
+    }
+    return null;
+  }
+
+  if (action.type === 'select-module') {
+    if (action.targetModuleId !== action.activeModuleId) {
+      return {
+        attemptedTarget: action.targetLabel ?? action.targetModuleId,
+        reason: `Strict Lock-In is active for "${activeTitle}". Finish this focus block or end lock-in early before switching modules.`,
         activeLessonId: timer.activeLessonId,
         activeBlockTitle: activeTitle,
       };

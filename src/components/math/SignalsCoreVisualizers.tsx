@@ -163,47 +163,77 @@ export function SignalOpsVisualizer() {
 export function PoleZeroModesVisualizer() {
   const [radius, setRadius] = useState(0.8);
   const [angleDeg, setAngleDeg] = useState(60);
+  const [rocMode, setRocMode] = useState<'causal' | 'anticausal'>('causal');
+  const [showZero, setShowZero] = useState(true);
 
   const omega = (angleDeg * Math.PI) / 180;
   const isReal = angleDeg === 0 || angleDeg === 180;
   const px = radius * Math.cos(omega);
   const py = radius * Math.sin(omega);
-  const stable = radius < 0.999;
   const marginal = Math.abs(radius - 1) <= 0.015;
+  const stable = rocMode === 'causal' ? radius < 0.999 : radius > 1.001;
 
-  const stems = Array.from({ length: 12 }, (_, n) => {
-    const val = isReal
+  const stems = Array.from({ length: 12 }, (_, idx) => {
+    const n = rocMode === 'causal' ? idx : idx - 11;
+    const raw = isReal
       ? Math.pow(angleDeg === 180 ? -radius : radius, n)
       : Math.pow(radius, n) * Math.cos(omega * n);
+    const val = rocMode === 'causal' ? raw : -raw;
     return { n, val };
   });
   const maxAbs = Math.max(1.2, ...stems.map((s) => Math.abs(s.val)));
 
   const cx = 64;
   const cy = 62;
-  const unitR = 38;
+  const maxPlaneR = Math.max(1.35, radius + 0.18);
+  const unitR = 48 / maxPlaneR;
+  const poleX = cx + px * unitR;
+  const poleY = cy - py * unitR;
+  const conjY = cy + py * unitR;
+  const poleColor = stable ? '#38BDF8' : marginal ? '#FBBF24' : '#FB7185';
+  const rocRadiusPx = radius * unitR;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5">
-        {[
-          { label: 'Decay 0.7', r: 0.7, a: 0 },
-          { label: 'Alt −0.8', r: 0.8, a: 180 },
-          { label: 'Osc π/3', r: 0.85, a: 60 },
-          { label: 'Fibonacci φ', r: 1.62, a: 0 },
-        ].map((preset) => (
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div className="flex flex-wrap gap-1">
+          {[
+            { label: 'Decay 0.7', r: 0.7, a: 0 },
+            { label: 'Alt −0.8', r: 0.8, a: 180 },
+            { label: 'Osc π/3', r: 0.85, a: 60 },
+            { label: 'Fibonacci φ', r: 1.62, a: 0 },
+          ].map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              onClick={() => {
+                setRadius(preset.r);
+                setAngleDeg(preset.a);
+              }}
+              className="px-2 py-0.5 text-[11px] font-mono rounded bg-[#111214] border border-[#262A34] text-[#C5CBD6] hover:border-sky-400/50 hover:text-sky-200 transition-colors"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-1">
           <button
-            key={preset.label}
             type="button"
-            onClick={() => {
-              setRadius(preset.r);
-              setAngleDeg(preset.a);
-            }}
-            className="px-2 py-0.5 text-[11px] font-mono rounded bg-[#111214] border border-[#262A34] text-[#C5CBD6] hover:border-sky-400/50 hover:text-sky-200 transition-colors"
+            onClick={() => setRocMode(rocMode === 'causal' ? 'anticausal' : 'causal')}
+            className="px-2 py-0.5 text-[10px] font-mono rounded border bg-sky-500/15 border-sky-400/40 text-sky-200"
           >
-            {preset.label}
+            {rocMode === 'causal' ? 'Causal |z|>|p|' : 'Anti |z|<|p|'}
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => setShowZero((v) => !v)}
+            className={`px-2 py-0.5 text-[10px] font-mono rounded border ${
+              showZero ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
+            }`}
+          >
+            Zero ○
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 text-xs text-[#C5CBD6]">
@@ -242,70 +272,57 @@ export function PoleZeroModesVisualizer() {
       </div>
 
       <div className="grid grid-cols-[128px_1fr] gap-2">
-        <svg
-          viewBox="0 0 128 124"
-          className="w-full h-32 rounded bg-[#111214] border border-[#262A34]"
-          role="img"
-          aria-label="z-plane unit circle with causal pole locations"
-        >
-          <line x1={12} y1={cy} x2={116} y2={cy} stroke="#374151" strokeWidth="1" />
-          <line x1={cx} y1={10} x2={cx} y2={114} stroke="#374151" strokeWidth="1" />
-          <circle
-            cx={cx}
-            cy={cy}
-            r={unitR}
-            fill="none"
-            stroke="#34D399"
-            strokeWidth="1.2"
-            strokeDasharray="3 2"
-          />
-          <circle
-            cx={cx + Math.max(-1.45, Math.min(1.45, px)) * unitR}
-            cy={cy - Math.max(-1.45, Math.min(1.45, py)) * unitR}
-            r={3.5}
-            fill={stable ? '#38BDF8' : '#FB7185'}
-          />
-          {!isReal && (
-            <circle
-              cx={cx + Math.max(-1.45, Math.min(1.45, px)) * unitR}
-              cy={cy + Math.max(-1.45, Math.min(1.45, py)) * unitR}
-              r={3.5}
-              fill={stable ? '#38BDF8' : '#FB7185'}
-            />
+        <svg viewBox="0 0 128 124" className="w-full h-32 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="z-plane unit circle with poles, optional zero, and ROC shading">
+          {rocMode === 'anticausal' ? (
+            <circle cx={cx} cy={cy} r={rocRadiusPx} fill={stable ? 'rgba(16,185,129,0.14)' : 'rgba(251,113,133,0.12)'} />
+          ) : (
+            <>
+              <rect x={0} y={0} width={128} height={124} fill={stable ? 'rgba(16,185,129,0.11)' : 'rgba(251,113,133,0.1)'} />
+              <circle cx={cx} cy={cy} r={rocRadiusPx} fill="#111214" />
+            </>
           )}
-          <text x={8} y={14} className="fill-[#8B92A0] text-[10px] font-mono">
-            z-plane
-          </text>
+          <line x1={10} y1={cy} x2={118} y2={cy} stroke="#374151" strokeWidth="1" />
+          <line x1={cx} y1={10} x2={cx} y2={114} stroke="#374151" strokeWidth="1" />
+          <circle cx={cx} cy={cy} r={unitR} fill="none" stroke="#34D399" strokeWidth="1.2" strokeDasharray="3 2" />
+          <circle cx={cx} cy={cy} r={rocRadiusPx} fill="none" stroke="#38BDF8" strokeWidth="0.9" strokeDasharray="2 2" />
+          {showZero && <circle cx={cx} cy={cy} r={3.2} fill="#111214" stroke="#E5E7EB" strokeWidth="1.6" />}
+          <g stroke={poleColor} strokeWidth="2" strokeLinecap="round">
+            <line x1={poleX - 3.5} y1={poleY - 3.5} x2={poleX + 3.5} y2={poleY + 3.5} />
+            <line x1={poleX - 3.5} y1={poleY + 3.5} x2={poleX + 3.5} y2={poleY - 3.5} />
+            {!isReal && (
+              <>
+                <line x1={poleX - 3.5} y1={conjY - 3.5} x2={poleX + 3.5} y2={conjY + 3.5} />
+                <line x1={poleX - 3.5} y1={conjY + 3.5} x2={poleX + 3.5} y2={conjY - 3.5} />
+              </>
+            )}
+          </g>
+          <text x={8} y={13} className="fill-[#8B92A0] text-[9px] font-mono">z-plane (× pole)</text>
         </svg>
 
-        <svg
-          viewBox="0 0 220 124"
-          className="w-full h-32 rounded bg-[#111214] border border-[#262A34]"
-          role="img"
-          aria-label="Discrete-time impulse response h[n] stem plot"
-        >
+        <svg viewBox="0 0 220 124" className="w-full h-32 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="Discrete-time impulse response h[n] stem plot">
           <line x1={14} y1={62} x2={208} y2={62} stroke="#374151" strokeWidth="1" />
-          {stems.map(({ n, val }) => {
-            const sx = 22 + n * 16.5;
+          {stems.map(({ n, val }, idx) => {
+            const sx = 22 + idx * 16.5;
             const sy = 62 - (val / maxAbs) * 46;
-            const color = stable ? '#38BDF8' : marginal ? '#FBBF24' : '#FB7185';
             return (
               <g key={n}>
-                <line x1={sx} y1={62} x2={sx} y2={sy} stroke={color} strokeWidth="1.8" />
-                <circle cx={sx} cy={sy} r={2.8} fill={color} />
+                <line x1={sx} y1={62} x2={sx} y2={sy} stroke={poleColor} strokeWidth="1.8" />
+                <circle cx={sx} cy={sy} r={2.6} fill={poleColor} />
               </g>
             );
           })}
-          <text x={14} y={14} className="fill-[#8B92A0] text-[10px] font-mono">
-            h[n] (n = 0..11)
+          <text x={14} y={14} className="fill-[#8B92A0] text-[9.5px] font-mono">
+            h[n] ({rocMode === 'causal' ? 'n = 0..11' : 'n = −11..0'})
           </text>
         </svg>
       </div>
 
       <div className="flex items-center justify-between text-[11px] font-mono tabular-nums px-2.5 py-1.5 rounded bg-[#111214] border border-[#262A34]">
-        <span className="text-[#9CA3AF]">Causal ROC: |z| &gt; {radius.toFixed(2)}</span>
+        <span className="text-[#9CA3AF]">
+          ROC: |z| {rocMode === 'causal' ? '>' : '<'} {radius.toFixed(2)}
+        </span>
         <span className={stable ? 'text-emerald-300' : marginal ? 'text-amber-300' : 'text-rose-300'}>
-          {stable ? 'BIBO Stable (inside |z|=1)' : marginal ? 'Marginally Stable (|z|=1)' : 'Unstable (diverges)'}
+          {stable ? 'BIBO Stable (|z|=1 ∈ ROC)' : marginal ? 'Marginally Stable (|z|=1)' : 'Unstable (diverges)'}
         </span>
       </div>
     </div>
@@ -320,10 +337,16 @@ export function AdcSamplingVisualizer() {
   const vFs = 8; // ±4 V bipolar input
   const qStep = vFs / levels;
   const maxErr = qStep / 2;
+  const sqnrDb = 6.02 * bits + 1.76;
   const aliased = fsRatio < 2.0;
 
+  const quantize = (v: number) => {
+    const idx = Math.max(0, Math.min(levels - 1, Math.floor((v + 4) / qStep)));
+    return -4 + (idx + 0.5) * qStep;
+  };
+
   const W = 320;
-  const H = 120;
+  const H = 124;
   const xMap = (t: number) => 18 + (t / 2) * (W - 36);
   const yMap = (v: number) => H / 2 - (v / 4.4) * (H / 2 - 14);
 
@@ -332,7 +355,7 @@ export function AdcSamplingVisualizer() {
   const aliasFreq = Math.abs(1 - fsRatio);
   for (let i = 0; i <= 120; i++) {
     const t = (i / 120) * 2;
-    const v = 3.5 * Math.cos(2 * Math.PI * 1 * t);
+    const v = 3.5 * Math.cos(2 * Math.PI * t);
     analogPts.push(`${i === 0 ? 'M' : 'L'}${xMap(t).toFixed(1)},${yMap(v).toFixed(1)}`);
     if (aliased) {
       const va = 3.5 * Math.cos(2 * Math.PI * aliasFreq * t);
@@ -341,9 +364,24 @@ export function AdcSamplingVisualizer() {
   }
 
   const ts = 1 / fsRatio;
-  const samplePoints: Array<{ t: number; v: number }> = [];
+  const samplePoints: Array<{ t: number; v: number; vq: number }> = [];
   for (let t = 0; t <= 2.001; t += ts) {
-    samplePoints.push({ t, v: 3.5 * Math.cos(2 * Math.PI * t) });
+    const v = 3.5 * Math.cos(2 * Math.PI * t);
+    samplePoints.push({ t, v, vq: quantize(v) });
+  }
+
+  const stairPts: string[] = [];
+  samplePoints.forEach((pt, idx) => {
+    const x0 = xMap(pt.t);
+    const yq = yMap(pt.vq);
+    const x1 = idx < samplePoints.length - 1 ? xMap(samplePoints[idx + 1].t) : xMap(2);
+    stairPts.push(`${idx === 0 ? 'M' : 'L'}${x0.toFixed(1)},${yq.toFixed(1)} L${x1.toFixed(1)},${yq.toFixed(1)}`);
+  });
+
+  const gridStride = levels <= 8 ? 1 : levels <= 16 ? 2 : levels <= 32 ? 4 : 8;
+  const qGridLines: number[] = [];
+  for (let i = 0; i < levels; i += gridStride) {
+    qGridLines.push(-4 + (i + 0.5) * qStep);
   }
 
   return (
@@ -352,9 +390,7 @@ export function AdcSamplingVisualizer() {
         <label className="space-y-1">
           <div className="flex justify-between font-mono tabular-nums">
             <span>Ratio Fₛ / fₘₐₓ</span>
-            <span className={aliased ? 'text-amber-300' : 'text-emerald-300'}>
-              {fsRatio.toFixed(1)}×
-            </span>
+            <span className={aliased ? 'text-amber-300' : 'text-emerald-300'}>{fsRatio.toFixed(1)}×</span>
           </div>
           <input
             type="range"
@@ -383,54 +419,39 @@ export function AdcSamplingVisualizer() {
         </label>
       </div>
 
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-32 rounded bg-[#111214] border border-[#262A34]"
-        role="img"
-        aria-label="ADC sampling and Nyquist aliasing waveform plot"
-      >
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-32 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="ADC sampling, quantization staircase, and Nyquist aliasing waveform plot">
+        {qGridLines.map((lvl) => (
+          <line key={lvl} x1={18} y1={yMap(lvl)} x2={W - 18} y2={yMap(lvl)} stroke="#1F2937" strokeWidth="0.8" />
+        ))}
         <line x1={18} y1={H / 2} x2={W - 18} y2={H / 2} stroke="#374151" strokeWidth="1" />
-        <path d={analogPts.join(' ')} fill="none" stroke="#6B7280" strokeWidth="1.5" />
-        {aliased && (
-          <path
-            d={aliasPts.join(' ')}
-            fill="none"
-            stroke="#FBBF24"
-            strokeWidth="2"
-            strokeDasharray="4 3"
-          />
-        )}
+        <path d={analogPts.join(' ')} fill="none" stroke="#6B7280" strokeWidth="1.4" />
+        <path d={stairPts.join(' ')} fill="none" stroke="#34D399" strokeWidth="1.7" />
+        {aliased && <path d={aliasPts.join(' ')} fill="none" stroke="#FBBF24" strokeWidth="1.8" strokeDasharray="4 3" />}
         {samplePoints.map((pt, idx) => (
           <g key={idx}>
-            <line
-              x1={xMap(pt.t)}
-              y1={H / 2}
-              x2={xMap(pt.t)}
-              y2={yMap(pt.v)}
-              stroke="#38BDF8"
-              strokeWidth="1.4"
-            />
-            <circle cx={xMap(pt.t)} cy={yMap(pt.v)} r={2.8} fill="#38BDF8" />
+            <line x1={xMap(pt.t)} y1={yMap(pt.v)} x2={xMap(pt.t)} y2={yMap(pt.vq)} stroke="#FB7185" strokeWidth="1.4" />
+            <circle cx={xMap(pt.t)} cy={yMap(pt.vq)} r={2.6} fill="#38BDF8" />
           </g>
         ))}
       </svg>
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[11px] text-[var(--text-muted)]">Nyquist Check</div>
+          <div className="text-[10px] text-[var(--text-muted)]">Nyquist Check</div>
           <div className={aliased ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold'}>
             {aliased ? 'Aliasing!' : 'No Aliasing'}
           </div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[11px] text-[var(--text-muted)]">Step q (±4V)</div>
-          <div className="text-[#ECEEF2]">{qStep.toFixed(3)} V</div>
+          <div className="text-[10px] text-[var(--text-muted)]">Step q / Max Err</div>
+          <div className="text-[#ECEEF2]">{qStep.toFixed(2)}V / ±{maxErr.toFixed(2)}V</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[11px] text-[var(--text-muted)]">Max Err q/2</div>
-          <div className="text-sky-300">±{maxErr.toFixed(3)} V</div>
+          <div className="text-[10px] text-[var(--text-muted)]">Ideal SQNR</div>
+          <div className="text-emerald-300 font-semibold">{sqnrDb.toFixed(1)} dB</div>
         </div>
       </div>
     </div>
   );
 }
+

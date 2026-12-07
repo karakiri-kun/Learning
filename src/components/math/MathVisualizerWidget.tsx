@@ -3,6 +3,7 @@ import type { MathVisualizerKind } from '../../types/course';
 import { binomialPmf, erlangCdf, poissonPmf } from '../../utils/math/safeMathEvaluator';
 import {
   DerivedTowerVisualizer,
+  DiscreteCdfVisualizer,
   LlnCltBoundsVisualizer,
   RandomVectorMmseVisualizer,
 } from './MathAdvancedVisualizers';
@@ -12,6 +13,10 @@ import {
   PoleZeroModesVisualizer,
   SignalOpsVisualizer,
 } from './SignalsCoreVisualizers';
+import {
+  CtftSincVisualizer,
+  LaplaceSPlaneVisualizer,
+} from './SignalsFrequencyVisualizers';
 import {
   DftFftVisualizer,
   FourierFilterVisualizer,
@@ -347,7 +352,7 @@ function BivariateSupportVisualizer() {
             {inZoneA ? 'Zone A (y ≥ x): F(x, y) = x⁴' : 'Zone B (y < x): F(x, y) = 2x²y² − y⁴'}
           </div>
           <div className="text-[#ECEEF2]">
-            F_&#123;X,Y&#125;({xVal.toFixed(2)}, {yVal.toFixed(2)}) = {cdfValue.toFixed(4)}
+            F<sub>X,Y</sub>({xVal.toFixed(2)}, {yVal.toFixed(2)}) = {cdfValue.toFixed(4)}
           </div>
         </div>
       </div>
@@ -412,6 +417,8 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
   switch (kind) {
     case 'bayes-tree':
       return <BayesTreeVisualizer />;
+    case 'discrete-cdf-steps':
+      return <DiscreteCdfVisualizer />;
     case 'binomial-poisson':
       return <BinomialPoissonVisualizer />;
     case 'continuous-curves':
@@ -434,10 +441,14 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
       return <PoleZeroModesVisualizer />;
     case 'sns-adc-sampling':
       return <AdcSamplingVisualizer />;
+    case 'sns-laplace-splane':
+      return <LaplaceSPlaneVisualizer />;
     case 'sns-laplace-conv':
       return <LaplaceConvVisualizer />;
     case 'sns-fourier-filter':
       return <FourierFilterVisualizer />;
+    case 'sns-ctft-sinc':
+      return <CtftSincVisualizer />;
     case 'sns-dft-fft':
       return <DftFftVisualizer />;
   }

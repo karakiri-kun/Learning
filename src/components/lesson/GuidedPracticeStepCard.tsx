@@ -81,11 +81,11 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
               aria-hidden="true"
             />
           ) : (
-            <Circle className="w-4 h-4 text-[#4B5262] shrink-0" aria-hidden="true" />
+            <Circle className="w-4 h-4 text-white/25 shrink-0" aria-hidden="true" />
           )}
 
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs text-[#98A1B3]">
+            <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
               <span
                 className="font-mono font-medium"
                 style={isSelected ? { color: accentColor } : undefined}
@@ -115,7 +115,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
             </div>
             <h3
               className={`text-[14px] leading-snug mt-0.5 ${
-                isSelected ? 'font-semibold text-[#F5F7FA]' : 'font-medium text-[#CBD1DC]'
+                isSelected ? 'font-semibold text-[var(--text-primary)]' : 'font-medium text-[var(--text-secondary)]'
               }`}
             >
               {task.title}
@@ -135,10 +135,10 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
               : isStale
                 ? 'text-amber-200 bg-amber-500/15 hover:bg-amber-500/25'
                 : isDone
-                  ? 'text-[#9BA3B0] hover:text-white hover:bg-white/[0.06]'
+                  ? 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]'
                   : isLoaded
-                    ? 'text-[#DCE1EB] bg-white/[0.06]'
-                    : 'text-[#CBD1DC] hover:text-white hover:bg-white/[0.06]'
+                    ? 'text-[var(--text-primary)] bg-white/[0.06]'
+                    : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
           }`}
         >
           {isJustLoaded ? (
@@ -175,13 +175,13 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
           data-testid="active-step-guide-bubble"
           className="pl-9 pr-3 pb-4 pt-1 space-y-3"
         >
-          <p className="text-[13.5px] leading-relaxed text-[#D4D9E2]">
+          <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
             <InlineFormattedText text={task.goal} />
           </p>
 
-          <div className="text-xs text-[#9BA3B0] leading-relaxed">
-            <span className="text-[#7C8494]">Verifier check: </span>
-            <span className="text-[#E5E7EB]">
+          <div className="text-xs text-[var(--text-muted)] leading-relaxed">
+            <span>Verifier check: </span>
+            <span className="text-[var(--text-primary)]">
               <InlineFormattedText text={task.expectedCue} />
             </span>
           </div>
@@ -191,7 +191,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
               type="button"
               onClick={() => onToggleNudge(task.id)}
               aria-expanded={hintStage > 0}
-              className="text-xs text-[#9BA3B0] hover:text-white transition-colors inline-flex items-center gap-1"
+              className="min-h-8 text-xs text-[var(--text-muted)] hover:text-white transition-colors inline-flex items-center gap-1"
             >
               <span>{hintStage > 0 ? 'Hide nudge' : 'Need a nudge?'}</span>
               {hintStage > 0 ? (
@@ -206,7 +206,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
                 type="button"
                 onClick={onContinueToPredict}
                 style={{ backgroundColor: accentColor }}
-                className="px-3 py-1.5 text-xs font-semibold text-white rounded-md inline-flex items-center gap-1.5 hover:brightness-110 transition-all"
+                className="tactile-primary min-h-8 px-3 py-1.5 text-xs font-semibold text-white rounded-md inline-flex items-center gap-1.5 hover:brightness-110 transition-all"
               >
                 <span>Continue to Predict Output</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -215,7 +215,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
           </div>
 
           {hintStage >= 1 && (
-            <div className="p-3 rounded-md bg-[#0E1117] border border-white/[0.08] space-y-2 text-xs leading-relaxed text-[#D0D5DF]">
+            <div className="p-3 rounded-md bg-[var(--surface-code)] border border-[var(--border-subtle)] space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
               <div>
                 <span className="font-semibold text-sky-300">Conceptual nudge: </span>
                 {conceptualNudge}
@@ -234,13 +234,13 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
                     </button>
                   ) : (
                     <>
-                      <span className="text-[11px] text-[var(--text-muted)]">
+                      <span className="text-xs text-[var(--text-muted)]">
                         Run once with rustc to unlock syntax hint
                       </span>
                       <button
                         type="button"
                         onClick={() => onRevealSyntaxHint(task.id)}
-                        className="text-[11px] text-[#9CA3AF] hover:text-white underline underline-offset-2"
+                        className="text-xs text-[var(--text-muted)] hover:text-white underline underline-offset-2"
                       >
                         Reveal anyway
                       </button>
@@ -248,7 +248,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
                   )}
                 </div>
               ) : (
-                <div className="pt-2 border-t border-white/[0.07]">
+                <div className="pt-2 border-t border-[var(--border-subtle)]">
                   <span className="font-semibold" style={{ color: accentColor }}>
                     Syntax hint:{' '}
                   </span>

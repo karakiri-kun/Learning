@@ -127,6 +127,8 @@ const selectShellState = (s: WorkbenchRootState) => ({
   desktopGridLayout: s.layout.desktopGridLayout,
   handleToggleMentor: s.handlers.handleToggleMentor,
   handleOpenRulesModal: s.handlers.handleOpenRulesModal,
+  onGuardedSelectCourse: s.actions.handleGuardedSelectCourse,
+  onGuardedSelectMathModule: s.actions.handleGuardedSelectMathModule,
 });
 
 const selectLessonPaneState = (s: WorkbenchRootState) => ({

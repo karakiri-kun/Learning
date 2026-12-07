@@ -8,13 +8,12 @@ import {
 } from '../../data/courseCatalog.ts';
 import { CURRICULUM_VERSION, CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest.ts';
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
-import { CURATED_BANK_BY_COURSE } from '../../data/unifiedProblemBankDb.ts';
 import type { CourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.5.0';
+export const WORKBENCH_APP_VERSION = '2.6.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
-export const WORKBENCH_RELEASE_DATE = '2026-12-06';
+export const WORKBENCH_RELEASE_DATE = '2026-12-07';
 
 export interface CourseReleaseFingerprint {
   readonly unitCount: number;
@@ -70,7 +69,7 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     versionTag: `v${CURRICULUM_VERSION}`,
     updatedAt: '2026-12-03',
     unitCount: DEFAULT_LESSONS.length,
-    curatedItemCount: CURATED_BANK_BY_COURSE.rust.length,
+    curatedItemCount: 260,
     releaseSnapshot: {
       unitCount: 14,
       curatedItemCount: 260,
@@ -91,7 +90,7 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     versionTag: 'v2',
     updatedAt: '2026-12-04',
     unitCount: IEEE_STANDALONE_LESSON_IDS.length,
-    curatedItemCount: CURATED_BANK_BY_COURSE.ieee754.length,
+    curatedItemCount: 64,
     releaseSnapshot: {
       unitCount: 4,
       curatedItemCount: 64,
@@ -108,23 +107,23 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   probability: {
     courseId: 'probability',
-    contentRevision: 2,
-    versionTag: 'v2 · Weeks 1–14',
+    contentRevision: 3,
+    versionTag: 'v3 · Weeks 1–14',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: PROBABILITY_PLANNER_MODULES.length,
     curatedItemCount: PROBABILITY_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 10,
-      curatedItemCount: 59,
+      curatedItemCount: 62,
     },
-    headline: 'Probability & Stochastics v2: Weeks 7, 9, 10 & 14 Added',
+    headline: 'Probability & Stochastics v3: Discrete CDF Lab, Stationary Chains & Synthesis',
     summary:
-      'Expanded from 6 to 10 modules (59 curated items) covering Derived RVs, Random Vectors & MMSE, LLN/CLT, and Markov Chains with 4 new interactive visualizers.',
+      'Expanded to 62 curated items across 10 modules with a dedicated Module 2 PMF/CDF Step Visualizer, conceptual distribution selection, Markov stationary distributions, and phi_inv/geom evaluator helpers.',
     highlights: [
-      'Module 7 (Week 7): Derived RVs, conditional expectation & Tower Property',
-      'Module 8 (Week 9): Random vectors, covariance matrices & linear MMSE prediction',
-      'Module 9 (Week 10): Markov/Chebyshev bounds, WLLN & Central Limit Theorem explorer',
-      'Module 10 (Week 14): Markov chains, transition matrices & n-step Pⁿ explorer',
+      'Module 2: Dedicated interactive PMF bars + right-continuous CDF step-jump visualizer',
+      'Module 3: Conceptual distribution selection problem distinguishing Binomial, Geometric, Pascal & Poisson',
+      'Module 10: Stationary distribution π = πP balance equation, worked uptime problem & absorbing-chain trap',
+      'Math Engine: Added Acklam phi_inv(p), geom(k,p), implicit multiplication & postfix factorials (5!)',
     ],
     expectedPlannerUnitCount: PROBABILITY_PLANNER_MODULES.length,
   },
@@ -145,29 +144,41 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   'signals-systems': {
     courseId: 'signals-systems',
-    contentRevision: 1,
-    versionTag: 'v1 · Lectures 01–11',
+    contentRevision: 2,
+    versionTag: 'v2 · Lectures 01–11',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: SIGNALS_PLANNER_MODULES.length,
     curatedItemCount: SIGNALS_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 11,
-      curatedItemCount: 55,
+      curatedItemCount: 60,
     },
-    headline: 'Signals & Systems v1: Full 11-Lecture Interactive Track Launched',
+    headline: 'Signals & Systems v2: Complex DFT, s-Plane & CTFT Visualizers',
     summary:
-      'Complete 11-module Signals & Systems engineering curriculum (55 curated items, 55 KaTeX formulas, 6 interactive SVG visualizers) synthesized from Lectures 01–11.',
+      'Upgraded to 60 curated items, 58 KaTeX formulas, and 8 visualizers including Laplace s-Plane/ROC, CTFT Pulse-Sinc Duality, quantized ADC staircase, CT/DT convolution, and complex-phasor answer grading.',
     highlights: [
-      'Lectures 01–04: Signal operations, system properties, DT delay operator ℛ, feedback loops & poles',
-      'Lectures 05–08: Z-Transform & ROC, ADC Nyquist/PCM quantization, Laplace transform & DT/CT convolution',
-      'Lectures 09–11: Fourier series & RC filtering, CTFT duality/modulation, DTFT, 4-point DFT & radix-2 FFT',
-      '6 interactive visualizers (Shift/Scale, z-Plane Poles, ADC Aliasing, Flip-Slide Convolution, Gibbs/RC, DFT/FFT)',
+      'Complex/Phasor Engine: Enter rectangular (-2 + 2j), polar (2.828∠135°), or Euler forms in lab & scratchpad',
+      'New Visualizers: Laplace s-Plane Pole/ROC & Damping Explorer (M7) and CTFT Pulse ↔ Sinc Duality (M10)',
+      'Upgraded Labs: ADC quantization staircase, z-Plane × poles + ROC toggle, CT convolution & editable DFT inputs',
+      'Curriculum Depth: Second-order damping ratio ζ, Bode dB roll-off, complex DFT bin & zero-padded FFT convolution',
     ],
     expectedPlannerUnitCount: SIGNALS_PLANNER_MODULES.length,
   },
 };
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
+  {
+    version: '2.6.0',
+    date: WORKBENCH_RELEASE_DATE,
+    title: 'App Architecture, Complex Signals Engine & Curriculum Hardening',
+    scope: 'platform',
+    changes: [
+      'Eliminated eager mastery-problem-bank bundle bleed from the initial HTML preload and lazy-loaded runtime governance diagnostics',
+      'Normalized multi-course backup/import/reset, Strict Lock-In across courses & modules, URL popstate sync, and Midterm/Final synthesis + spaced-review blocks in Study Planner',
+      'Added complex/phasor evaluator & verifier, implicit multiplication, postfix factorials, Acklam phi_inv, and Signals-aware Scratchpad',
+      'Built 3 new visualizers (Discrete PMF/CDF, Laplace s-Plane/ROC, CTFT Sinc Duality), upgraded ADC/z-Plane/Convolution/DFT labs, and expanded Probability (62 items) & Signals (60 items)',
+    ],
+  },
   {
     version: '2.5.0',
     date: WORKBENCH_RELEASE_DATE,
@@ -249,8 +260,10 @@ export interface PendingUpdateDetectionInput {
   seenRevisions: SeenCourseRevisions;
   hasStoredSeenRevisions: boolean;
   probabilityProgress: MathCourseProgress;
+  signalsProgress?: MathCourseProgress;
   plannerState: PlannerState;
   rustCompletedCount: number;
+  ieeeCompletedCount?: number;
 }
 
 /**
@@ -263,53 +276,75 @@ export function detectPendingLearnerUpdates(
 ): PendingCourseUpdateNotice[] {
   const notices: PendingCourseUpdateNotice[] = [];
 
-  const probSpec = COURSE_RELEASE_MANIFEST.probability;
-  const probBlocks = input.plannerState.blocks.filter((b) => b.courseId === 'probability');
-  const scheduledProbUnitIds = new Set(
-    probBlocks
-      .map((b) => b.moduleId)
-      .filter((id): id is string => typeof id === 'string' && id.length > 0)
-  );
-  const probHasPriorActivity =
-    input.probabilityProgress.completedProblemIds.length > 0 ||
-    input.probabilityProgress.passedTrapIds.length > 0 ||
-    Object.keys(input.probabilityProgress.attemptsByItemId ?? {}).length > 0 ||
-    probBlocks.length > 0;
-
-  const probPlannerMissingModules =
-    probBlocks.length > 0 &&
-    scheduledProbUnitIds.size > 0 &&
-    scheduledProbUnitIds.size < PROBABILITY_PLANNER_MODULES.length
-      ? PROBABILITY_PLANNER_MODULES.length - scheduledProbUnitIds.size
-      : 0;
-
-  const recordedProbRev = input.seenRevisions.probability;
-  const probRevOutdated =
-    typeof recordedProbRev === 'number'
-      ? recordedProbRev < probSpec.contentRevision
-      : !input.hasStoredSeenRevisions && probHasPriorActivity && probPlannerMissingModules > 0;
-
-  if (probRevOutdated || probPlannerMissingModules > 0) {
-    const fromRev = typeof recordedProbRev === 'number' ? recordedProbRev : 1;
-    notices.push({
-      id: `update-probability-r${probSpec.contentRevision}`,
+  const mathTracks: readonly {
+    courseId: 'probability' | 'signals-systems';
+    progress?: MathCourseProgress;
+    expectedModules: number;
+    label: string;
+  }[] = [
+    {
       courseId: 'probability',
-      fromRevision: fromRev,
-      toRevision: probSpec.contentRevision,
-      versionTag: probSpec.versionTag,
-      title: probSpec.headline,
-      summary:
-        probPlannerMissingModules > 0
-          ? `${probPlannerMissingModules} new Probability modules (Weeks 7–14) are ready and can be added to your Study Plan without losing your existing completions.`
-          : probSpec.summary,
-      highlights: probSpec.highlights,
-      requiresPlannerSync: probPlannerMissingModules > 0,
-      missingUnitCount: probPlannerMissingModules,
-    });
+      progress: input.probabilityProgress,
+      expectedModules: PROBABILITY_PLANNER_MODULES.length,
+      label: 'Probability',
+    },
+    {
+      courseId: 'signals-systems',
+      progress: input.signalsProgress,
+      expectedModules: SIGNALS_PLANNER_MODULES.length,
+      label: 'Signals & Systems',
+    },
+  ];
+
+  for (const track of mathTracks) {
+    const spec = COURSE_RELEASE_MANIFEST[track.courseId];
+    const courseBlocks = input.plannerState.blocks.filter((b) => b.courseId === track.courseId);
+    const scheduledUnitIds = new Set(
+      courseBlocks
+        .map((b) => b.moduleId)
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+    );
+    const hasPriorActivity =
+      (track.progress?.completedProblemIds.length ?? 0) > 0 ||
+      (track.progress?.passedTrapIds.length ?? 0) > 0 ||
+      Object.keys(track.progress?.attemptsByItemId ?? {}).length > 0 ||
+      courseBlocks.length > 0;
+
+    const plannerMissingModules =
+      courseBlocks.length > 0 &&
+      scheduledUnitIds.size > 0 &&
+      scheduledUnitIds.size < track.expectedModules
+        ? track.expectedModules - scheduledUnitIds.size
+        : 0;
+
+    const recordedRev = input.seenRevisions[track.courseId];
+    const revOutdated =
+      typeof recordedRev === 'number'
+        ? recordedRev > 0 && recordedRev < spec.contentRevision
+        : !input.hasStoredSeenRevisions && hasPriorActivity && plannerMissingModules > 0;
+
+    if (revOutdated || plannerMissingModules > 0) {
+      const fromRev = typeof recordedRev === 'number' ? recordedRev : 1;
+      notices.push({
+        id: `update-${track.courseId}-r${spec.contentRevision}`,
+        courseId: track.courseId,
+        fromRevision: fromRev,
+        toRevision: spec.contentRevision,
+        versionTag: spec.versionTag,
+        title: spec.headline,
+        summary:
+          plannerMissingModules > 0
+            ? `${plannerMissingModules} new ${track.label} module${plannerMissingModules === 1 ? '' : 's'} can be added to your Study Plan without losing existing completions.`
+            : spec.summary,
+        highlights: spec.highlights,
+        requiresPlannerSync: plannerMissingModules > 0,
+        missingUnitCount: plannerMissingModules,
+      });
+    }
   }
 
-  // Generic check for any other active course if a returning learner's seen revision lags behind
-  for (const courseId of ['rust', 'ieee754', 'signals-systems'] as const) {
+  // Generic check for code-lab courses if a returning learner's seen revision lags behind
+  for (const courseId of ['rust', 'ieee754'] as const) {
     const spec = COURSE_RELEASE_MANIFEST[courseId];
     const seenRev = input.seenRevisions[courseId];
     if (typeof seenRev === 'number' && seenRev > 0 && seenRev < spec.contentRevision) {

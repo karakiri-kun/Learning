@@ -49,6 +49,10 @@ import {
   hasMiniTaskVerifier,
   verifyMiniTask,
 } from '../src/utils/taskVerifier.ts';
+import { PROBABILITY_MODULES } from '../src/data/courses/probability/index.ts';
+import { SIGNALS_MODULES } from '../src/data/courses/signals/index.ts';
+import { auditMathCurriculumSolvability } from '../src/utils/math/mathAnswerVerifier.ts';
+import { getAllFormulaLatexOverrideIds } from '../src/utils/math/mathExpressionLatex.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -204,11 +208,31 @@ const matrixIssues = auditCurriculumIntegrity({
 });
 
 const starterIssues = auditStarterCodeNotPreSolved(DEFAULT_LESSONS, verifyMiniTask);
-const offlineIssues = auditOfflineProgressionSolvability({
-  lessons: DEFAULT_LESSONS,
-  masteryQuestions: MASTERY_PREDICT_BANK,
-  curatedDrills: ALL_CURATED_CODING_DRILLS,
-});
+const formulaLatexOverrideIds = new Set(getAllFormulaLatexOverrideIds());
+const mathCurriculumIssues = [
+  ...auditMathCurriculumSolvability({
+    courseId: 'probability',
+    modules: PROBABILITY_MODULES,
+    formulaLatexOverrideIds,
+  }),
+  ...auditMathCurriculumSolvability({
+    courseId: 'signals-systems',
+    modules: SIGNALS_MODULES,
+    formulaLatexOverrideIds,
+  }),
+].map((message) => ({
+  severity: 'error',
+  area: 'math-curriculum-solvability',
+  message,
+}));
+const offlineIssues = [
+  ...auditOfflineProgressionSolvability({
+    lessons: DEFAULT_LESSONS,
+    masteryQuestions: MASTERY_PREDICT_BANK,
+    curatedDrills: ALL_CURATED_CODING_DRILLS,
+  }),
+  ...mathCurriculumIssues,
+];
 
 const boundaryIssues = auditClientServerBoundaries(REPO_ROOT).map((message) => ({
   severity: 'error',

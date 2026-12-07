@@ -51,9 +51,11 @@ test('Probability course generates 10-module exam units and verifies monotonical
     },
   });
 
-  // 10 problem blocks + 10 exam-trap check blocks = 20 exam study units
-  assert.equal(units.length, 20);
+  // 10 problem blocks + 10 exam-trap check blocks + 2 synthesis sprints + 2 spaced reviews = 24 units
+  assert.equal(units.length, 24);
   assert.ok(units.every((u) => u.courseId === 'probability' && Boolean(u.moduleId)));
+  assert.equal(units.filter((u) => u.kind === 'synthesis-sprint').length, 2);
+  assert.equal(units.filter((u) => u.kind === 'spaced-review').length, 2);
 
   const config = buildDefaultStudyPlanConfig();
   const plan = generateAdaptiveStudyPlan({
@@ -68,7 +70,7 @@ test('Probability course generates 10-module exam units and verifies monotonical
     customUnits: units,
   });
 
-  assert.equal(plan.blocks.length, 20);
+  assert.equal(plan.blocks.length, 24);
   assert.ok(plan.blocks.every((b) => b.courseId === 'probability'));
 
   // Solving all 3 Module 1 problems automatically verifies only Module 1's problem block
@@ -113,8 +115,10 @@ test('Signals & Systems generates 11-module units and auto-verifies via signalsP
     },
   });
 
-  assert.equal(units.length, 22);
+  assert.equal(units.length, 26);
   assert.ok(units.every((u) => u.courseId === 'signals-systems' && Boolean(u.moduleId)));
+  assert.equal(units.filter((u) => u.kind === 'synthesis-sprint').length, 2);
+  assert.equal(units.filter((u) => u.kind === 'spaced-review').length, 2);
 
   const config = buildDefaultStudyPlanConfig();
   const plan = generateAdaptiveStudyPlan({
@@ -129,7 +133,7 @@ test('Signals & Systems generates 11-module units and auto-verifies via signalsP
     customUnits: units,
   });
 
-  assert.equal(plan.blocks.length, 22);
+  assert.equal(plan.blocks.length, 26);
   assert.equal(isSelfCheckableStudyBlock(plan.blocks[0]), false);
 
   const reconciled = reconcileBlocksWithCurriculumProgress(plan.blocks, {
@@ -203,7 +207,7 @@ test('Generating a Probability schedule preserves existing Rust blocks harmoniou
   });
 
   assert.equal(getCourseBlocks(combinedPlan.blocks, 'rust').length, rustPlan.blocks.length);
-  assert.equal(getCourseBlocks(combinedPlan.blocks, 'probability').length, 20);
+  assert.equal(getCourseBlocks(combinedPlan.blocks, 'probability').length, 24);
 });
 
 test('Standalone IEEE 754 and coming-soon courses generate course-scoped units and headers', () => {

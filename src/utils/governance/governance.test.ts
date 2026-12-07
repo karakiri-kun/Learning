@@ -19,7 +19,9 @@ import { runRuntimeIntegrityAudit } from './runtimeIntegrityAudit.ts';
 test('releaseManifest tracks real semver and all 5 registered courses', () => {
   assert.match(WORKBENCH_APP_VERSION, /^\d+\.\d+\.\d+$/);
   assert.equal(COURSE_RELEASE_MANIFEST.probability.unitCount, 10);
-  assert.equal(COURSE_RELEASE_MANIFEST.probability.curatedItemCount, 59);
+  assert.equal(COURSE_RELEASE_MANIFEST.probability.curatedItemCount, 62);
+  assert.equal(COURSE_RELEASE_MANIFEST['signals-systems'].unitCount, 11);
+  assert.equal(COURSE_RELEASE_MANIFEST['signals-systems'].curatedItemCount, 60);
   assert.equal(COURSE_RELEASE_MANIFEST.rust.unitCount, 14);
   assert.equal(COURSE_RELEASE_MANIFEST.ieee754.unitCount, 4);
 });
@@ -77,9 +79,28 @@ test('detectPendingLearnerUpdates stays silent for fresh learners and notifies r
   assert.equal(returning.length, 1);
   assert.equal(returning[0].courseId, 'probability');
   assert.equal(returning[0].fromRevision, 1);
-  assert.equal(returning[0].toRevision, 2);
+  assert.equal(returning[0].toRevision, 3);
   assert.equal(returning[0].requiresPlannerSync, true);
   assert.equal(returning[0].missingUnitCount, 4);
+
+  // Returning Signals & Systems v1 learner receives v2 update notice
+  const returningSignals = detectPendingLearnerUpdates({
+    seenRevisions: { rust: 4, ieee754: 2, probability: 3, 'signals-systems': 1 },
+    hasStoredSeenRevisions: true,
+    probabilityProgress: emptyProb,
+    signalsProgress: {
+      activeModuleId: 'sns-m1',
+      completedProblemIds: ['sns-m1-p1'],
+      passedTrapIds: [],
+      attemptsByItemId: {},
+    },
+    plannerState: emptyPlanner,
+    rustCompletedCount: 0,
+  });
+  assert.equal(returningSignals.length, 1);
+  assert.equal(returningSignals[0].courseId, 'signals-systems');
+  assert.equal(returningSignals[0].fromRevision, 1);
+  assert.equal(returningSignals[0].toRevision, 2);
 });
 
 test('isMaintainerAccount enforces strict exact email match and rejects lookalikes', () => {

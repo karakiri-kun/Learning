@@ -105,7 +105,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         formulaHint: 'First find P(+) = P(+|Sick)P(Sick) + P(+|Healthy)P(Healthy), then apply Bayes.',
         inputLabel: 'Posterior P(Sick | +) in percent',
         inputPlaceholder: 'e.g. 24.50',
-        unitHint: 'EMAS3 style: percentage (0–100), rounded to 2 decimals.',
+        unitHint: 'Percentage (0–100), rounded to 2 decimals.',
         answerSpec: {
           kind: 'numeric',
           expected: (0.0099 / 0.0594) * 100,
@@ -203,7 +203,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
       { en: 'Expected Value', id: 'Nilai Harapan E[X]' },
       { en: 'Variance', id: 'Variansi Var(X)' },
     ],
-    visualizerKind: 'binomial-poisson',
+    visualizerKind: 'discrete-cdf-steps',
     formulas: [
       {
         id: 'm2-f1',
@@ -444,7 +444,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         formulaHint: 'P(W = 2) = comb(2000, 2) * (0.0012)^2 * (0.9988)^1998, or binom(2, 2000, 0.0012) * 100.',
         inputLabel: 'Exact P(W = 2) in percent',
         inputPlaceholder: 'e.g. 18.45',
-        unitHint: 'Percentage (0–100), 2 decimals (EMAS3 format).',
+        unitHint: 'Percentage (0–100), rounded to 2 decimals.',
         answerSpec: {
           kind: 'numeric',
           expected: 26.14,
@@ -489,6 +489,40 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
           'Thus 1 zero-year happens by pure chance! Two consecutive zero-years have probability 0.0907² = 0.82% < 1%.',
         ],
         takeaway: 'Always check baseline Poisson probability P(X = 0) = e^{−λ} before claiming a real trend from small counts.',
+      },
+      {
+        id: 'prob-m3-p4',
+        moduleId: 'prob-m3',
+        stepNumber: 4,
+        title: 'Distribution Selection: Waiting for the 3rd Valid Packet',
+        category: 'guided',
+        prompt:
+          'A wireless receiver checks incoming frames independently, where each frame passes CRC verification with probability p = 0.20. Let X be the total number of frames checked until (and including) the 3rd valid frame is received. Which discrete family models X?',
+        givenBullets: [
+          'Each trial is independent Bernoulli(p = 0.20)',
+          'The number of trials is NOT fixed in advance — you stop on the r = 3rd success',
+          'Support: k = 3, 4, 5, …',
+        ],
+        formulaHint: 'Contrast fixed-n success count (Binomial) vs. random trial count to r-th success (Pascal / Negative Binomial).',
+        inputLabel: 'Select the matching discrete distribution family',
+        inputPlaceholder: '',
+        answerSpec: {
+          kind: 'choice',
+          choices: [
+            { id: 'a', label: 'Binomial(n = 3, p = 0.20) — counts successes in 3 fixed frames' },
+            { id: 'b', label: 'Pascal(r = 3, p = 0.20) — counts total trials until the 3rd success (E[X] = 15)' },
+            { id: 'c', label: 'Geometric(p = 0.20) — stops immediately at the 1st success' },
+            { id: 'd', label: 'Poisson(λ = 3) — counts rare arrivals in a continuous time window' },
+          ],
+          correctChoiceId: 'b',
+          canonicalDisplay: 'Pascal(r = 3, p = 0.20)',
+        },
+        derivationSteps: [
+          'Binomial fixes the total number of trials n and counts random successes — here successes are fixed at r = 3 while trial count X is random.',
+          'Geometric(p) is the special case r = 1 (waiting for the 1st success only).',
+          'Waiting for the r-th independent Bernoulli success follows Pascal(r = 3, p = 0.20) with P_X(k) = C(k−1, 2)·0.2³·0.8^{k−3} and E[X] = r/p = 15 frames.',
+        ],
+        takeaway: 'Ask two questions first: is total trial count n fixed (Binomial) or is target success count r fixed (Geometric / Pascal)?',
       },
     ],
     traps: [

@@ -70,6 +70,7 @@ const FORMULA_LATEX_OVERRIDES: Record<string, string> = {
   'm10-f3': String.raw`\mathbf{p}(n+1) = \mathbf{p}(n)\mathbf{P},\quad \mathbf{p}(n) = \mathbf{p}(0)\mathbf{P}^n`,
   'm10-f4': String.raw`s_n = s^* + (s_0 - s^*)(1 - a - b)^n,\quad s^* = \frac{a}{a+b}`,
   'm10-f5': String.raw`X_n = Y_{n-1}+Y_n\;\text{(Non-Markov)} \;\Rightarrow\; V_n = (Y_{n-1}, Y_n)\;\text{(4-state Markov)}`,
+  'm10-f6': String.raw`\boldsymbol{\pi} = \boldsymbol{\pi}\mathbf{P},\quad \sum_{i} \pi_i = 1,\quad \text{Absorbing: } p_{ii} = 1`,
 };
 
 const UNICODE_SUBSCRIPT_MAP: Record<string, string> = {
@@ -180,6 +181,7 @@ const PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'prob-m3-p1': 'm3-f1',
   'prob-m3-p2': 'm3-f2',
   'prob-m3-p3': 'm3-f4',
+  'prob-m3-p4': 'm3-f3',
   'prob-m4-p1': 'm4-f3',
   'prob-m4-p2': 'm4-f4',
   'prob-m4-p3': 'm4-f5',
@@ -205,6 +207,7 @@ const PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'prob-m10-p2': 'm10-f4',
   'prob-m10-p3': 'm10-f2',
   'prob-m10-p4': 'm10-f3',
+  'prob-m10-p5': 'm10-f6',
 };
 
 export function getPrimaryFormulaIdForProblem(problemId: string): string | undefined {

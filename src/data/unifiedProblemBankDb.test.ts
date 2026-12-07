@@ -31,18 +31,18 @@ test('Unified Problem Bank partitions dedicated curated banks and normalizes IEE
   assert.ok(ieeeItems.every((r) => r.unitNumber >= 1 && r.unitNumber <= 4));
   assert.ok(ieeeItems.every((r) => !/\bKC 1[1-4]\./.test(r.microSkillCode)));
 
-  // Probability dedicated bank contains all 34 math problems + 25 exam traps = 59 curated items
-  assert.equal(summary.probability.curatedCount, 59);
-  assert.equal(summary.probability.byModality['math-problem'], 34);
-  assert.equal(summary.probability.byModality['exam-trap'], 25);
+  // Probability dedicated bank contains all 36 math problems + 26 exam traps = 62 curated items
+  assert.equal(summary.probability.curatedCount, 62);
+  assert.equal(summary.probability.byModality['math-problem'], 36);
+  assert.equal(summary.probability.byModality['exam-trap'], 26);
   const probItems = queryUnifiedProblemBank({ courseId: 'probability' });
   assert.ok(probItems.every((r) => r.courseId === 'probability'));
   assert.ok(probItems.every((r) => r.moduleId?.startsWith('prob-m')));
 
-  // Signals & Systems dedicated bank contains all 33 worked problems + 22 exam traps = 55 curated items
-  assert.equal(summary['signals-systems'].curatedCount, 55);
-  assert.equal(summary['signals-systems'].byModality['math-problem'], 33);
-  assert.equal(summary['signals-systems'].byModality['exam-trap'], 22);
+  // Signals & Systems dedicated bank contains all 37 worked problems + 23 exam traps = 60 curated items
+  assert.equal(summary['signals-systems'].curatedCount, 60);
+  assert.equal(summary['signals-systems'].byModality['math-problem'], 37);
+  assert.equal(summary['signals-systems'].byModality['exam-trap'], 23);
   const snsItems = queryUnifiedProblemBank({ courseId: 'signals-systems' });
   assert.ok(snsItems.every((r) => r.courseId === 'signals-systems'));
   assert.ok(snsItems.every((r) => r.moduleId?.startsWith('sns-m')));

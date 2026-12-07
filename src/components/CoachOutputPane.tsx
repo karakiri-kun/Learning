@@ -53,9 +53,9 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
       className="@container h-full w-full flex flex-col bg-[var(--surface-panel)] min-w-0 min-h-0 overflow-hidden"
     >
       {/* Streamlined Compiler Output Header */}
-      <div className="h-10 px-3 @[520px]:px-4 border-b border-white/[0.07] flex items-center justify-between gap-2 shrink-0 overflow-hidden">
+      <div className="h-10 px-3 @[520px]:px-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0 overflow-hidden">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F3F4F6] whitespace-nowrap shrink-0">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap shrink-0">
             <Terminal
               className="w-3.5 h-3.5"
               style={{ color: 'var(--course-accent)' }}
@@ -65,12 +65,12 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
           </div>
           {activeDrill && (
             <>
-              <span aria-hidden="true" className="hidden @[380px]:inline text-[#4E5563] text-xs">
+              <span aria-hidden="true" className="hidden @[380px]:inline text-white/25 text-xs">
                 ·
               </span>
               <span
                 title={`${activeDrill.mode === 'fix-bug' ? 'Bug Drill' : 'Scratch Drill'}: ${activeDrill.title}`}
-                className="hidden @[380px]:inline text-[11px] font-mono truncate"
+                className="hidden @[380px]:inline text-xs font-mono truncate"
                 style={{ color: 'var(--course-accent)' }}
               >
                 {activeDrill.mode === 'fix-bug' ? 'Bug Drill' : 'Scratch Drill'}:{' '}
@@ -81,31 +81,34 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={onCheckDrillCode}
-            disabled={isTutorLoading}
-            className="min-h-8 px-2.5 py-1 text-xs font-medium text-[#D1D5DB] hover:text-white hover:bg-white/[0.05] disabled:opacity-50 rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
-          >
-            {isCheckingCode ? (
-              <Loader2
-                className="w-3.5 h-3.5 animate-spin"
-                style={{ color: 'var(--course-accent)' }}
-                aria-hidden="true"
-              />
-            ) : (
-              <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-            )}
-            <span>
+          {(activeDrill || isCheckingCode) && (
+            <button
+              type="button"
+              data-testid="check-drill-code-btn"
+              onClick={onCheckDrillCode}
+              disabled={isTutorLoading}
+              className="min-h-8 px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05] disabled:opacity-50 rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            >
               {isCheckingCode ? (
-                'Grading...'
+                <Loader2
+                  className="w-3.5 h-3.5 animate-spin"
+                  style={{ color: 'var(--course-accent)' }}
+                  aria-hidden="true"
+                />
               ) : (
-                <>
-                  Check<span className="hidden @[480px]:inline"> My Code</span>
-                </>
+                <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
               )}
-            </span>
-          </button>
+              <span>
+                {isCheckingCode ? (
+                  'Grading...'
+                ) : (
+                  <>
+                    Check<span className="hidden @[480px]:inline"> My Code</span>
+                  </>
+                )}
+              </span>
+            </button>
+          )}
 
           {diagnostics.length > 0 && (
             <button
@@ -119,7 +122,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
                 );
               }}
               aria-label="Ask Coach about compiler error"
-              className="min-h-8 px-2.5 py-1 text-xs font-medium text-[#CBD1DC] hover:text-white hover:bg-white/[0.05] rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="min-h-8 px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05] rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               <MessageSquare
                 className="w-3.5 h-3.5"
@@ -130,7 +133,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
             </button>
           )}
 
-          <span className="text-xs font-mono text-[#98A1B3] whitespace-nowrap shrink-0 hidden @[560px]:inline pl-1.5">
+          <span className="text-xs font-mono text-[var(--text-muted)] whitespace-nowrap shrink-0 hidden @[560px]:inline pl-1.5">
             {lesson.sections.join(', ')}
           </span>
         </div>

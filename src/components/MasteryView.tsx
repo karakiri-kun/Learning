@@ -6,6 +6,10 @@ import {
   getUnifiedBankSummaryByCourse,
   type ActiveBankCourseId,
 } from '../data/unifiedProblemBankDb';
+import {
+  formatCourseDisplayKcCode,
+  getCourseDisplayLessonNumber,
+} from '../hooks/progress/courseLessonScope';
 import { computeSkillMasteryScore, NON_AUTO_SKILL_KEYS } from '../utils/masteryEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { useCourseHubState } from '../context/courseHubContext';
@@ -139,6 +143,7 @@ export const MasteryView = memo(function MasteryView() {
 
   const bankCourseId: Extract<ActiveBankCourseId, 'rust' | 'ieee754'> =
     activeCourseId === 'ieee754' ? 'ieee754' : 'rust';
+  const displayLessonNumber = getCourseDisplayLessonNumber(activeLesson.id, activeCourseId);
   const bankSummary = useMemo(
     () => getUnifiedBankSummaryByCourse(customProblems)[bankCourseId],
     [bankCourseId, customProblems]
@@ -161,14 +166,14 @@ export const MasteryView = memo(function MasteryView() {
     <div className="space-y-4">
       <div className="space-y-3">
         <div className="flex items-baseline justify-between gap-2 flex-wrap">
-          <h1 className="text-base font-semibold text-[#F5F7FA] tracking-tight leading-snug">
-            Lesson {bankCourseId === 'ieee754' ? Math.max(1, activeLesson.id - 10) : activeLesson.id} Mastery
+          <h1 className="text-base font-semibold text-[var(--text-primary)] tracking-tight leading-snug">
+            Lesson {displayLessonNumber} Mastery
           </h1>
           <button
             type="button"
             data-testid="mastery-bank-count-btn"
             onClick={() => setSubTab('bank')}
-            className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white tabular-nums transition-colors"
+            className="min-h-8 text-xs font-mono text-[var(--text-muted)] hover:text-white tabular-nums transition-colors"
           >
             {bankSummary.totalCount} {activeCourse.shortTitle} bank items
           </button>
@@ -177,26 +182,26 @@ export const MasteryView = memo(function MasteryView() {
         {/* Streamlined Lesson Gate Card */}
         <div
           data-testid="mastery-guide-prescription"
-          className="p-3 rounded-md bg-[#161922] border border-[#2A2F3C] space-y-2.5"
+          className="p-3 rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] space-y-2.5"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="text-xs font-semibold text-[#F3F4F6] flex items-center gap-1.5 min-w-0">
+            <div className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 min-w-0">
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
               <span className="truncate">{activeSkillMeta.label}</span>
               <span className="text-[var(--text-muted)] font-mono font-normal tabular-nums shrink-0">
                 · {activeSkillPct}%
               </span>
             </div>
-            <div className="text-[11px] font-mono tabular-nums text-[#9BA3B0] flex items-center gap-1.5">
+            <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5">
               <span className={stepsDoneCount >= stepsReqCount ? 'text-emerald-400' : ''}>
                 Steps {stepsDoneCount}/{stepsReqCount}
               </span>
-              <span aria-hidden="true" className="text-[#4B5263]">·</span>
-              <span className={predictDoneCount >= predictReqCount ? 'text-emerald-400' : 'text-[#ECEEF2]'}>
+              <span aria-hidden="true" className="text-white/25">·</span>
+              <span className={predictDoneCount >= predictReqCount ? 'text-emerald-400' : 'text-[var(--text-primary)]'}>
                 Predict {predictDoneCount}/{predictReqCount}
               </span>
-              <span aria-hidden="true" className="text-[#4B5263]">·</span>
-              <span className={drillDoneCount >= drillReqCount ? 'text-emerald-400' : 'text-[#ECEEF2]'}>
+              <span aria-hidden="true" className="text-white/25">·</span>
+              <span className={drillDoneCount >= drillReqCount ? 'text-emerald-400' : 'text-[var(--text-primary)]'}>
                 Drill {drillDoneCount}/{drillReqCount}
               </span>
             </div>
@@ -211,8 +216,8 @@ export const MasteryView = memo(function MasteryView() {
                 style={needsPredictFirst ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' } : undefined}
                 className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
                   needsPredictFirst
-                    ? 'text-white hover:brightness-110'
-                    : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
+                    ? 'tactile-primary text-white hover:brightness-110'
+                    : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] border-[var(--border-strong)]'
                 }`}
               >
                 Start Predict
@@ -224,8 +229,8 @@ export const MasteryView = memo(function MasteryView() {
                 style={!needsPredictFirst ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' } : undefined}
                 className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
                   !needsPredictFirst
-                    ? 'text-white hover:brightness-110'
-                    : 'bg-[#1D2028] hover:bg-[#262A35] text-[#CBD1DC] border-[#2E3340]'
+                    ? 'tactile-primary text-white hover:brightness-110'
+                    : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] border-[var(--border-strong)]'
                 }`}
               >
                 Start Drill
@@ -236,7 +241,7 @@ export const MasteryView = memo(function MasteryView() {
               type="button"
               aria-expanded={showLessonSubSkills}
               onClick={() => setShowLessonSubSkills((v) => !v)}
-              className="min-h-8 text-xs text-[#98A1B3] hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+              className="min-h-8 text-xs text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
             >
               {showLessonSubSkills ? (
                 <ChevronDown className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
@@ -248,22 +253,20 @@ export const MasteryView = memo(function MasteryView() {
           </div>
 
           {showLessonSubSkills && (
-            <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[#232732]">
+            <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
               {lessonKcs.map((kc) => {
                 const verified = activeGate?.verifiedMicroSkillIds?.includes(kc.id);
-                const kcLabel = bankCourseId === 'ieee754'
-                  ? kc.code.replace(/\bKC\s*(1[1-4])\./i, (_m, n) => `KC ${Number(n) - 10}.`)
-                  : kc.code;
+                const kcLabel = formatCourseDisplayKcCode(kc.code, activeCourseId);
                 return (
                   <button
                     key={kc.id}
                     type="button"
                     data-testid={`mastery-kc-chip-${kc.id}`}
                     onClick={() => handleProveSkillInDrill(kc.parentSkill, kc.id)}
-                    className={`min-h-7 px-2.5 py-1 text-xs font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
+                    className={`min-h-8 px-2.5 py-1 text-xs font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
                       verified
                         ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
-                        : 'bg-[#1D2028] hover:bg-[#282D3A] text-[#CBD1DC] hover:text-white border-[#2C313E]'
+                        : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] hover:text-white border-[var(--border-strong)]'
                     }`}
                   >
                     {verified && <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" aria-hidden="true" />}
@@ -280,7 +283,7 @@ export const MasteryView = memo(function MasteryView() {
           role="tablist"
           aria-label="Mastery modes"
           onKeyDown={(e) => handleTablistKeyDown(e, MASTERY_TABS, subTab, setSubTab)}
-          className="grid grid-cols-3 @[480px]:grid-cols-5 gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] w-full"
+          className="grid grid-cols-3 @[480px]:grid-cols-5 gap-1 bg-[var(--surface-editor)] p-1 rounded-md border border-[var(--border-strong)] w-full"
         >
           {(
             [
@@ -299,8 +302,8 @@ export const MasteryView = memo(function MasteryView() {
               aria-selected={subTab === id}
               tabIndex={subTab === id ? 0 : -1}
               onClick={() => setSubTab(id)}
-              className={`px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 ${
-                subTab === id ? 'bg-[#262932] text-white' : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+              className={`min-h-8 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 ${
+                subTab === id ? 'bg-[var(--surface-interactive)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
@@ -310,18 +313,18 @@ export const MasteryView = memo(function MasteryView() {
         </div>
 
         {/* Quiet Stats Strip */}
-        <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+        <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
           <span>
             Accuracy:{' '}
-            <span className="text-[#ECEEF2]">
+            <span className="text-[var(--text-primary)]">
               {overallAccuracyPct !== null ? `${overallAccuracyPct}% (${stats.totalCorrect}/${stats.totalAnswered})` : '—'}
             </span>
           </span>
-          <span aria-hidden="true" className="text-[#525866]">·</span>
+          <span aria-hidden="true" className="text-white/25">·</span>
           <span>
-            Best sprint: <span className="text-[#ECEEF2]">{stats.bestSprintPct !== null ? `${stats.bestSprintPct}%` : '—'}</span>
+            Best sprint: <span className="text-[var(--text-primary)]">{stats.bestSprintPct !== null ? `${stats.bestSprintPct}%` : '—'}</span>
           </span>
-          <span aria-hidden="true" className="text-[#525866]">·</span>
+          <span aria-hidden="true" className="text-white/25">·</span>
           <span>
             Missed queue:{' '}
             <span className={stats.missedQuestionIds.length > 0 ? 'text-amber-300' : 'text-emerald-400'}>
@@ -330,18 +333,18 @@ export const MasteryView = memo(function MasteryView() {
           </span>
           {solvedDrillsCount > 0 && (
             <>
-              <span aria-hidden="true" className="text-[#525866]">·</span>
+              <span aria-hidden="true" className="text-white/25">·</span>
               <span>Drills solved: <span className="text-emerald-400">{solvedDrillsCount}</span></span>
             </>
           )}
           {skillBreakdown.length > 0 && (
             <>
-              <span aria-hidden="true" className="text-[#525866]">·</span>
+              <span aria-hidden="true" className="text-white/25">·</span>
               <button
                 type="button"
                 aria-expanded={showSkillBreakdown}
                 onClick={() => setShowSkillBreakdown((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-[#CBD1DC] hover:text-white transition-colors rounded-[3px]"
+                className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-white transition-colors rounded-[3px]"
               >
                 {showSkillBreakdown ? (
                   <ChevronDown className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
@@ -362,9 +365,7 @@ export const MasteryView = memo(function MasteryView() {
         )}
       </div>
 
-      <div hidden={subTab !== 'camp'}>
-        <TrainingCampView />
-      </div>
+      {subTab === 'camp' && <TrainingCampView />}
 
       {subTab === 'bank' && (
         <CodeCourseBankTab
@@ -375,19 +376,23 @@ export const MasteryView = memo(function MasteryView() {
         />
       )}
 
-      <div hidden={subTab === 'camp' || subTab === 'bank'} className="space-y-4">
+      {subTab === 'predict' && (
         <PredictTab
-          isActive={subTab === 'predict'}
+          isActive={true}
           reviewMissedToken={reviewMissedToken}
           targetQuestion={targetPredictQuestion}
         />
+      )}
+
+      {subTab === 'sprint' && (
         <SprintTab
-          isActive={subTab === 'sprint'}
+          isActive={true}
           onReviewMissed={handleReviewMissedFromSprint}
           onLaunchDeepDrill={handleLaunchDeepDrillFromSprint}
         />
-        <DrillLabTab isActive={subTab === 'focused'} />
-      </div>
+      )}
+
+      {subTab === 'focused' && <DrillLabTab isActive={true} />}
     </div>
   );
 });

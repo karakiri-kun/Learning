@@ -12,16 +12,20 @@ import {
   Timer,
   User,
 } from 'lucide-react';
-import { useCloudAccountState, usePlannerTopBarState } from '../context/WorkbenchContext';
+import {
+  useCloudAccountState,
+  usePlannerTopBarState,
+  useShellState,
+} from '../context/WorkbenchContext';
 import { useCourseHubState } from '../context/courseHubContext';
 import { useGovernanceState } from '../context/governanceContext';
 import {
-  IEEE_STANDALONE_LESSON_IDS,
+  PROBABILITY_CURATED_ITEM_ID_SET,
   PROBABILITY_TOTAL_ITEMS,
+  SIGNALS_CURATED_ITEM_ID_SET,
   SIGNALS_TOTAL_ITEMS,
 } from '../data/courseCatalog';
-import { CURATED_BANK_INDEX_BY_COURSE } from '../data/unifiedProblemBankDb';
-import { DEFAULT_LESSONS } from '../data/curriculum';
+import { selectCourseProgressViewModel } from '../hooks/progress/courseLessonScope';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
 import { handleMenuKeyDown } from '../utils/tablistKeyboard';
 import { CourseSwitcher } from './CourseSwitcher';
@@ -116,8 +120,8 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
           />
         ) : (
           <span
-            className="w-4 h-4 rounded-full text-white text-[11px] font-semibold flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'color-mix(in srgb, var(--course-accent) 45%, #11141A)' }}
+            className="w-4 h-4 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0"
+            style={{ backgroundColor: 'color-mix(in srgb, var(--course-accent) 45%, var(--surface-panel))' }}
           >
             {initial}
           </span>
@@ -137,10 +141,10 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
             <p className="text-xs font-medium text-[var(--text-primary)] truncate">
               {user.displayName || 'Signed in'}
             </p>
-            <p className="text-[11px] text-[var(--text-muted)] truncate">{user.email}</p>
+            <p className="text-xs text-[var(--text-muted)] truncate">{user.email}</p>
           </div>
           {authError && (
-            <p className="px-2 py-1 text-[11px] text-amber-300">{authError}</p>
+            <p className="px-2 py-1 text-xs text-amber-300">{authError}</p>
           )}
           <button
             type="button"
@@ -220,21 +224,21 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
             timer.phase !== 'break'
               ? {
                   borderColor: 'color-mix(in srgb, var(--course-accent) 60%, transparent)',
-                  backgroundColor: 'color-mix(in srgb, var(--course-accent) 14%, #14171F)',
+                  backgroundColor: 'color-mix(in srgb, var(--course-accent) 14%, var(--surface-panel))',
                 }
               : undefined
           }
-          className={`min-h-9 flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
+          className={`min-h-9 flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
             timer.phase === 'break'
               ? 'bg-sky-500/10 border-sky-500/35 text-sky-200'
-              : 'text-[#F5F7FA]'
+              : 'text-[var(--text-primary)]'
           }`}
         >
           <button
             type="button"
             onClick={onOpenPlanTab}
             title="Click to view active timer in Study Plan"
-            className="flex items-center gap-1.5 hover:text-white transition-colors"
+            className="min-h-8 flex items-center gap-1.5 hover:text-white transition-colors"
           >
             {enforcementMode === 'strict' && timer.phase === 'focus' && timer.isRunning ? (
               <Lock
@@ -251,7 +255,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
             )}
             <span>{formatSecondsClock(timer.remainingSeconds)}</span>
             {timer.activeBlockTitle && (
-              <span className="hidden lg:inline text-[11px] font-sans text-[#CBD1DC] max-w-[160px] truncate">
+              <span className="hidden lg:inline text-xs font-sans text-[var(--text-secondary)] max-w-[160px] truncate">
                 · {timer.activeBlockTitle}
               </span>
             )}
@@ -260,7 +264,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
             type="button"
             onClick={timer.isRunning ? onPauseTimer : onResumeTimer}
             aria-label={timer.isRunning ? 'Pause focus timer' : 'Resume focus timer'}
-            className="min-h-6 min-w-6 p-1 inline-flex items-center justify-center rounded hover:bg-white/10 text-[#F3F4F6]"
+            className="min-h-8 min-w-8 p-1.5 inline-flex items-center justify-center rounded hover:bg-white/10 text-[var(--text-primary)]"
           >
             {timer.isRunning ? (
               <Pause className="w-3 h-3" aria-hidden="true" />
@@ -277,7 +281,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
         onClick={onOpenPlanTab}
         title="Open centralized Study Plan, Calendar & Focus Timer"
         aria-label="Open Study Plan"
-        className="min-h-9 px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+        className="min-h-9 px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
         <CalendarClock
           className="w-3.5 h-3.5 shrink-0"
@@ -312,36 +316,29 @@ export const TopBar = memo(function TopBar({
   onOpenRulesModal,
   onPrefetchRulesModal,
 }: TopBarProps) {
-  const { activeCourseId, activeCourse, selectCourse, probabilityProgress, signalsProgress } =
+  const { activeCourseId, activeCourse, probabilityProgress, signalsProgress } =
     useCourseHubState();
-  const probTotal = PROBABILITY_TOTAL_ITEMS;
-  const probCuratedIndex = CURATED_BANK_INDEX_BY_COURSE.probability;
-  const probCuratedDone =
-    probabilityProgress.completedProblemIds.filter((id) => probCuratedIndex.has(id)).length +
-    probabilityProgress.passedTrapIds.filter((id) => probCuratedIndex.has(id)).length;
-  const probPersonalDone =
-    probabilityProgress.completedProblemIds.filter((id) => !probCuratedIndex.has(id)).length;
-
-  const snsTotal = SIGNALS_TOTAL_ITEMS;
-  const snsCuratedIndex = CURATED_BANK_INDEX_BY_COURSE['signals-systems'];
-  const snsCuratedDone =
-    signalsProgress.completedProblemIds.filter((id) => snsCuratedIndex.has(id)).length +
-    signalsProgress.passedTrapIds.filter((id) => snsCuratedIndex.has(id)).length;
-  const snsPersonalDone =
-    signalsProgress.completedProblemIds.filter((id) => !snsCuratedIndex.has(id)).length;
+  const { onGuardedSelectCourse } = useShellState();
 
   const isCodeLab = activeCourse.labMode === 'rustc';
   const showUpgradeCheck =
     isCodeLab && pendingUpgradeCount > 0 && completedCount > 0 && onOpenUpgradeChecklist;
 
-  const progressText =
-    activeCourseId === 'probability'
-      ? `${probCuratedDone}/${probTotal} verified${probPersonalDone > 0 ? ` (+${probPersonalDone})` : ''}`
-      : activeCourseId === 'signals-systems'
-        ? `${snsCuratedDone}/${snsTotal} verified${snsPersonalDone > 0 ? ` (+${snsPersonalDone})` : ''}`
-        : activeCourse.labMode === 'coming-soon'
-          ? activeCourse.courseCode
-          : `${completedCount}/${totalLessons} verified`;
+  const { progressText, progressByCourse } = selectCourseProgressViewModel({
+    activeCourseId,
+    activeCourseLabMode: activeCourse.labMode,
+    activeCourseCode: activeCourse.courseCode,
+    completedCount,
+    totalLessons,
+    rustCompletedCount,
+    ieeeCompletedCount,
+    probCuratedIndex: PROBABILITY_CURATED_ITEM_ID_SET,
+    probTotal: PROBABILITY_TOTAL_ITEMS,
+    probabilityProgress,
+    snsCuratedIndex: SIGNALS_CURATED_ITEM_ID_SET,
+    snsTotal: SIGNALS_TOTAL_ITEMS,
+    signalsProgress,
+  });
 
   return (
     <header className="h-10 sm:h-12 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)] px-2 sm:px-4 lg:px-5 flex items-center justify-between gap-1.5 sm:gap-4 relative z-30">
@@ -365,13 +362,8 @@ export const TopBar = memo(function TopBar({
 
         <CourseSwitcher
           activeCourseId={activeCourseId}
-          progressByCourse={{
-            rust: { done: rustCompletedCount, total: DEFAULT_LESSONS.length },
-            ieee754: { done: ieeeCompletedCount, total: IEEE_STANDALONE_LESSON_IDS.length },
-            probability: { done: probCuratedDone, total: probTotal },
-            'signals-systems': { done: snsCuratedDone, total: snsTotal },
-          }}
-          onSelectCourse={selectCourse}
+          progressByCourse={progressByCourse}
+          onSelectCourse={onGuardedSelectCourse}
         />
       </div>
 

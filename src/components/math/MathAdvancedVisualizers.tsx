@@ -329,3 +329,158 @@ export function LlnCltBoundsVisualizer() {
     </div>
   );
 }
+
+interface DiscreteSupportPreset {
+  id: 'die' | 'coin' | 'nonuniform';
+  label: string;
+  points: Array<{ x: number; p: number }>;
+}
+
+const DISCRETE_CDF_PRESETS: DiscreteSupportPreset[] = [
+  {
+    id: 'nonuniform',
+    label: 'Skewed {0,1,3,4}',
+    points: [
+      { x: 0, p: 0.15 },
+      { x: 1, p: 0.35 },
+      { x: 3, p: 0.3 },
+      { x: 4, p: 0.2 },
+    ],
+  },
+  {
+    id: 'die',
+    label: 'Fair Die {1..6}',
+    points: [1, 2, 3, 4, 5, 6].map((x) => ({ x, p: 1 / 6 })),
+  },
+  {
+    id: 'coin',
+    label: 'Biased {0,1}',
+    points: [
+      { x: 0, p: 0.3 },
+      { x: 1, p: 0.7 },
+    ],
+  },
+];
+
+/** Week 2: Discrete PMF Bars & Right-Continuous CDF Step Jumps */
+export function DiscreteCdfVisualizer() {
+  const [presetId, setPresetId] = useState<DiscreteSupportPreset['id']>('nonuniform');
+  const [queryX, setQueryX] = useState(1.5);
+
+  const preset = DISCRETE_CDF_PRESETS.find((p) => p.id === presetId) ?? DISCRETE_CDF_PRESETS[0];
+  const minX = -0.5;
+  const maxX = Math.max(4.5, preset.points[preset.points.length - 1].x + 0.8);
+
+  const expected = preset.points.reduce((acc, pt) => acc + pt.x * pt.p, 0);
+  const variance = preset.points.reduce((acc, pt) => acc + (pt.x - expected) ** 2 * pt.p, 0);
+  const cdfAtQuery = preset.points
+    .filter((pt) => pt.x <= queryX + 1e-9)
+    .reduce((acc, pt) => acc + pt.p, 0);
+  const exactJump = preset.points.find((pt) => Math.abs(pt.x - queryX) < 1e-6)?.p ?? 0;
+
+  const W = 176;
+  const H = 112;
+  const mapX = (v: number) => 18 + ((v - minX) / (maxX - minX)) * (W - 30);
+  const maxPmf = Math.max(0.4, ...preset.points.map((pt) => pt.p));
+
+  const steps: Array<{ x0: number; x1: number; y: number; jumpX?: number; prevY?: number }> = [];
+  let cum = 0;
+  let prevX = minX;
+  for (const pt of preset.points) {
+    steps.push({ x0: prevX, x1: pt.x, y: cum });
+    const nextCum = Math.min(1, cum + pt.p);
+    steps.push({ x0: pt.x, x1: pt.x, y: nextCum, jumpX: pt.x, prevY: cum });
+    cum = nextCum;
+    prevX = pt.x;
+  }
+  steps.push({ x0: prevX, x1: maxX, y: 1 });
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {DISCRETE_CDF_PRESETS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setPresetId(item.id)}
+            className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
+              presetId === item.id
+                ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
+                : 'bg-[#111214] border-[#262A34] text-[#9CA3AF] hover:text-[#ECEEF2]'
+            }`}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <label className="block space-y-1 text-xs text-[#C5CBD6]">
+        <div className="flex justify-between font-mono tabular-nums">
+          <span>Query point x (right-continuous F(x) = P(X ≤ x))</span>
+          <span className="text-amber-300">x = {queryX.toFixed(1)}</span>
+        </div>
+        <input
+          type="range"
+          min={-0.5}
+          max={6.5}
+          step={0.5}
+          value={queryX}
+          onChange={(e) => setQueryX(Number(e.target.value))}
+          className="w-full accent-amber-500"
+        />
+      </label>
+
+      <div className="grid grid-cols-2 gap-2">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-28 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="Discrete PMF bar chart">
+          <line x1={16} y1={88} x2={W - 10} y2={88} stroke="#374151" strokeWidth="1" />
+          {preset.points.map((pt) => {
+            const x = mapX(pt.x);
+            const h = (pt.p / maxPmf) * 60;
+            const active = pt.x <= queryX + 1e-9;
+            return (
+              <g key={pt.x}>
+                <line x1={x} y1={88} x2={x} y2={88 - h} stroke={active ? '#10B981' : '#4B5563'} strokeWidth="4" />
+                <circle cx={x} cy={88 - h} r={3} fill={active ? '#34D399' : '#6B7280'} />
+                <text x={x} y={102} textAnchor="middle" className="fill-[#8B92A0] text-[8.5px] font-mono">{pt.x}</text>
+              </g>
+            );
+          })}
+          <text x={10} y={14} className="fill-[#8B92A0] text-[8.5px] font-mono">PMF p(x) (shaded ≤ x)</text>
+        </svg>
+
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-28 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="Right-continuous discrete CDF step function">
+          <line x1={16} y1={88} x2={W - 10} y2={88} stroke="#374151" strokeWidth="1" />
+          <line x1={mapX(Math.min(maxX, Math.max(minX, queryX)))} y1={16} x2={mapX(Math.min(maxX, Math.max(minX, queryX)))} y2={92} stroke="#F59E0B" strokeWidth="1.2" strokeDasharray="3 2" />
+          {steps.map((s, idx) =>
+            s.jumpX === undefined ? (
+              <line key={idx} x1={mapX(s.x0)} y1={88 - s.y * 66} x2={mapX(s.x1)} y2={88 - s.y * 66} stroke="#38BDF8" strokeWidth="2" />
+            ) : (
+              <g key={idx}>
+                <line x1={mapX(s.jumpX)} y1={88 - (s.prevY ?? 0) * 66} x2={mapX(s.jumpX)} y2={88 - s.y * 66} stroke="#38BDF8" strokeWidth="1" strokeDasharray="2 2" />
+                <circle cx={mapX(s.jumpX)} cy={88 - (s.prevY ?? 0) * 66} r={2.6} fill="#111214" stroke="#38BDF8" strokeWidth="1.4" />
+                <circle cx={mapX(s.jumpX)} cy={88 - s.y * 66} r={2.8} fill="#38BDF8" />
+              </g>
+            ),
+          )}
+          <text x={10} y={14} className="fill-[#8B92A0] text-[8.5px] font-mono">CDF F(x): jump = p(x)</text>
+        </svg>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
+        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+          <div className="text-[10px] text-[var(--text-muted)]">F({queryX.toFixed(1)}) / Jump</div>
+          <div className="text-sky-300 font-semibold">{cdfAtQuery.toFixed(3)} ({exactJump.toFixed(2)})</div>
+        </div>
+        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+          <div className="text-[10px] text-[var(--text-muted)]">Mean E[X]</div>
+          <div className="text-emerald-300 font-semibold">{expected.toFixed(3)}</div>
+        </div>
+        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+          <div className="text-[10px] text-[var(--text-muted)]">Var[X]</div>
+          <div className="text-[#ECEEF2] font-semibold">{variance.toFixed(3)}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+

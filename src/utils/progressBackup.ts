@@ -26,7 +26,10 @@ import {
   sanitizePlannerBackupSnapshot,
   type PlannerBackupSnapshot,
 } from './plannerBackup.ts';
+import { isValidCourseId } from '../data/courseCatalog.ts';
+import { sanitizeMathProgressBundle } from './cloudSyncMerge.ts';
 import { sanitizeUntrustedRuleText, validateCurriculumImport } from './specGuard.ts';
+import type { CourseId, MathCourseProgress } from '../types/course.ts';
 import type {
   CurriculumRules,
   CurriculumUpgradeReport,
@@ -58,6 +61,9 @@ export interface WorkbenchProgressBackup {
   rules?: CurriculumRules;
   mentorHistory?: MentorMessage[];
   aiPredictQuestions?: PredictQuestion[];
+  /** Optional active course and math-course progress (Probability, Signals & Systems). */
+  activeCourseId?: CourseId;
+  mathProgress?: { probability?: MathCourseProgress; signals?: MathCourseProgress };
   /** Optional portable Study Planner snapshot (schedule, session logs, notification rules). */
   plannerState?: PlannerBackupSnapshot;
   /** Populated transiently when importing an older backup triggers curriculum migration/upgrade notes. */
@@ -446,6 +452,8 @@ export function validateProgressBackup(rawJson: string):
   }
 
   const plannerState = sanitizePlannerBackupSnapshot(obj.plannerState);
+  const activeCourseId = isValidCourseId(obj.activeCourseId) ? obj.activeCourseId : undefined;
+  const mathProgress = sanitizeMathProgressBundle(obj.mathProgress);
 
   const meta = buildBackupCurriculumMetadata(completedLessons, completedTaskIds);
 
@@ -456,6 +464,7 @@ export function validateProgressBackup(rawJson: string):
       // Preserve incoming schema tag when v1 was supplied so callers inspecting schema stay compatible
       schema: obj.schema === 'rust-workbench-progress.v1' ? 'rust-workbench-progress.v1' : 'rust-workbench-progress.v2',
       exportedAt: typeof obj.exportedAt === 'string' ? obj.exportedAt : new Date().toISOString(),
+      ...(activeCourseId ? { activeCourseId } : {}),
       activeLessonId,
       completedLessons,
       completedTaskIds,
@@ -472,6 +481,7 @@ export function validateProgressBackup(rawJson: string):
       ...(rules ? { rules } : {}),
       ...(mentorHistory ? { mentorHistory } : {}),
       ...(aiPredictQuestions ? { aiPredictQuestions } : {}),
+      ...(mathProgress ? { mathProgress } : {}),
       ...(plannerState ? { plannerState } : {}),
       ...(migrationOutcome.upgradeReport ? { upgradeReport: migrationOutcome.upgradeReport } : {}),
     },

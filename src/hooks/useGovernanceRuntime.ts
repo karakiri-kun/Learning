@@ -17,11 +17,7 @@ import {
   type PendingCourseUpdateNotice,
   type SeenCourseRevisions,
 } from '../utils/governance/releaseManifest';
-import {
-  readBrowserLocalStorageEntries,
-  runRuntimeIntegrityAudit,
-  type GovernanceHealthReport,
-} from '../utils/governance/runtimeIntegrityAudit';
+import type { GovernanceHealthReport } from '../utils/governance/runtimeIntegrityAudit';
 import { createLazyModuleLoader } from '../utils/lazyClientModule';
 
 export type GovernanceConsoleTab = 'releases' | 'health' | 'controls';
@@ -32,6 +28,9 @@ const GOVERNANCE_CACHE_TTL_MS = 15 * 60 * 1000;
 
 const governanceCloudLoader = createLazyModuleLoader(
   () => import('../utils/governance/governanceCloudClient')
+);
+const runtimeAuditLoader = createLazyModuleLoader(
+  () => import('../utils/governance/runtimeIntegrityAudit')
 );
 
 const INITIAL_GOVERNANCE_QUERY: { open: boolean; tab: GovernanceConsoleTab } = (() => {
@@ -117,8 +116,10 @@ function isLocalhostPreview(): boolean {
 export interface UseGovernanceRuntimeOptions {
   cloudUser: CloudUserInfo | null;
   probabilityProgress: MathCourseProgress;
+  signalsProgress?: MathCourseProgress;
   plannerState: PlannerState;
   rustCompletedCount: number;
+  ieeeCompletedCount?: number;
   staleTaskCount: number;
   customProblems: readonly CloudCustomProblemRecord[];
   tombstoneCount: number;
@@ -128,8 +129,10 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
   const {
     cloudUser,
     probabilityProgress,
+    signalsProgress,
     plannerState,
     rustCompletedCount,
+    ieeeCompletedCount = 0,
     staleTaskCount,
     customProblems,
     tombstoneCount,
@@ -162,11 +165,15 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
   // Initialize seen revisions silently for brand-new learners so they never see stale update banners
   useEffect(() => {
     if (seenState.hasStored) return;
-    const hasPriorProb =
+    const hasPriorMath =
       probabilityProgress.completedProblemIds.length > 0 ||
       probabilityProgress.passedTrapIds.length > 0 ||
-      plannerState.blocks.some((b) => b.courseId === 'probability');
-    if (!hasPriorProb && rustCompletedCount === 0) {
+      (signalsProgress?.completedProblemIds.length ?? 0) > 0 ||
+      (signalsProgress?.passedTrapIds.length ?? 0) > 0 ||
+      plannerState.blocks.some(
+        (b) => b.courseId === 'probability' || b.courseId === 'signals-systems'
+      );
+    if (!hasPriorMath && rustCompletedCount === 0 && ieeeCompletedCount === 0) {
       const current = getCurrentSeenCourseRevisions();
       writeSeenRevisionsToStorage(current);
       setSeenState({ revisions: current, hasStored: true });
@@ -175,8 +182,11 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
     seenState.hasStored,
     probabilityProgress.completedProblemIds.length,
     probabilityProgress.passedTrapIds.length,
+    signalsProgress?.completedProblemIds.length,
+    signalsProgress?.passedTrapIds.length,
     plannerState.blocks,
     rustCompletedCount,
+    ieeeCompletedCount,
   ]);
 
   const pendingUpdates = useMemo<PendingCourseUpdateNotice[]>(
@@ -185,10 +195,19 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
         seenRevisions: seenState.revisions,
         hasStoredSeenRevisions: seenState.hasStored,
         probabilityProgress,
+        signalsProgress,
         plannerState,
         rustCompletedCount,
+        ieeeCompletedCount,
       }),
-    [seenState, probabilityProgress, plannerState, rustCompletedCount]
+    [
+      seenState,
+      probabilityProgress,
+      signalsProgress,
+      plannerState,
+      rustCompletedCount,
+      ieeeCompletedCount,
+    ]
   );
 
   const refreshCloudGovernance = useCallback(async (force = false) => {
@@ -227,9 +246,9 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
     return () => window.clearTimeout(timer);
   }, [refreshCloudGovernance]);
 
-  // Support `Ctrl+Shift+G` shortcut for maintainer/dev inspection
+  // Support `Ctrl+Shift+G` shortcut exclusively for maintainers or local dev inspection
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !canInspectGovernance) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'g') {
         e.preventDefault();
@@ -238,15 +257,16 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [canInspectGovernance]);
 
-  const runLiveHealthAudit = useCallback((): GovernanceHealthReport => {
-    const report = runRuntimeIntegrityAudit({
+  const runLiveHealthAudit = useCallback(async (): Promise<GovernanceHealthReport> => {
+    const mod = await runtimeAuditLoader.load();
+    const report = mod.runRuntimeIntegrityAudit({
       governanceConfig: effectiveConfig,
       customProblems,
       staleTaskCount,
       tombstoneCount,
-      storageEntries: readBrowserLocalStorageEntries(),
+      storageEntries: mod.readBrowserLocalStorageEntries(),
     });
     setHealthReport(report);
     return report;
@@ -254,7 +274,7 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
 
   useEffect(() => {
     if (isConsoleOpen) {
-      runLiveHealthAudit();
+      void runLiveHealthAudit();
     }
   }, [isConsoleOpen, runLiveHealthAudit]);
 
@@ -348,11 +368,11 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
         ? `Cleared ${cleared} non-essential cache key(s). Learner progress was untouched.`
         : 'No stale cache entries required cleanup.'
     );
-    runLiveHealthAudit();
+    void runLiveHealthAudit();
   }, [runLiveHealthAudit]);
 
-  const exportDiagnosticBundle = useCallback(() => {
-    const report = runLiveHealthAudit();
+  const exportDiagnosticBundle = useCallback(async () => {
+    const report = await runLiveHealthAudit();
     const bundle = {
       exportedAtIso: new Date().toISOString(),
       appVersion: WORKBENCH_APP_VERSION,

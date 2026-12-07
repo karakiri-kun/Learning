@@ -1,5 +1,6 @@
 import { useCallback, useState, type MutableRefObject } from 'react';
 import { evaluateStrictLockInNavigation } from '../../utils/studyPlannerEngine';
+import type { StrictLockInAction } from '../../utils/planner/plannerLockInRules';
 import type {
   LockInGuardViolation,
   PlannerNotification,
@@ -16,11 +17,7 @@ export function useStrictLockIn({ stateRef, pushNotification }: UseStrictLockInP
   const [lockInViolation, setLockInViolation] = useState<LockInGuardViolation | null>(null);
 
   const checkStrictLockIn = useCallback(
-    (
-      action:
-        | { type: 'select-lesson'; targetLessonId: number }
-        | { type: 'switch-tab'; targetTab: 'lesson' | 'courses' | 'mastery' | 'quirk' | 'plan' }
-    ): boolean => {
+    (action: StrictLockInAction): boolean => {
       const violation = evaluateStrictLockInNavigation({
         enforcementMode: stateRef.current.config.enforcementMode,
         timer: stateRef.current.timer,

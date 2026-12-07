@@ -252,6 +252,61 @@ test('evaluateStrictLockInNavigation enforces lesson and tab boundaries only in 
   });
   assert.ok(quirkBlock);
   assert.match(quirkBlock.reason, /Strict Lock-In/);
+
+  // Strict mode blocks switching courses or modules while focus timer runs
+  const courseBlock = evaluateStrictLockInNavigation({
+    enforcementMode: 'strict',
+    timer: activeTimer,
+    action: {
+      type: 'switch-course',
+      activeCourseId: 'probability',
+      targetCourseId: 'signals-systems',
+      targetLabel: 'Signals & Systems',
+    },
+  });
+  assert.ok(courseBlock);
+  assert.equal(courseBlock.attemptedTarget, 'Signals & Systems');
+  assert.match(courseBlock.reason, /switching courses/i);
+
+  assert.equal(
+    evaluateStrictLockInNavigation({
+      enforcementMode: 'strict',
+      timer: activeTimer,
+      action: {
+        type: 'switch-course',
+        activeCourseId: 'probability',
+        targetCourseId: 'probability',
+      },
+    }),
+    null
+  );
+
+  const moduleBlock = evaluateStrictLockInNavigation({
+    enforcementMode: 'strict',
+    timer: activeTimer,
+    action: {
+      type: 'select-module',
+      activeModuleId: 'sns-m7',
+      targetModuleId: 'sns-m11',
+      targetLabel: 'Module 11',
+    },
+  });
+  assert.ok(moduleBlock);
+  assert.equal(moduleBlock.attemptedTarget, 'Module 11');
+  assert.match(moduleBlock.reason, /switching modules/i);
+
+  assert.equal(
+    evaluateStrictLockInNavigation({
+      enforcementMode: 'strict',
+      timer: activeTimer,
+      action: {
+        type: 'select-module',
+        activeModuleId: 'sns-m7',
+        targetModuleId: 'sns-m7',
+      },
+    }),
+    null
+  );
 });
 
 test('exportStudyPlanToIcs produces valid RFC 5545 VCALENDAR with VALARM reminders for pending blocks', () => {

@@ -38,6 +38,15 @@ export function getCourseDisplayLessonNumber(lessonId: number, courseId: CourseI
   return lessonId;
 }
 
+/**
+ * Formats an internal Knowledge Component code (e.g. `KC 11.1`) into its course-relative
+ * display code (`KC 1.1` for `ieee754`, unchanged for `rust`).
+ */
+export function formatCourseDisplayKcCode(kcCode: string, courseId: CourseId): string {
+  if (courseId !== 'ieee754') return kcCode;
+  return kcCode.replace(/\bKC\s*(1[1-4])\./i, (_match, num) => `KC ${Number(num) - 10}.`);
+}
+
 export interface CodeCourseGateBundle {
   fullGateSnapshot: CurriculumGateSnapshot;
   ieeeGateSnapshot: CurriculumGateSnapshot;
@@ -71,5 +80,66 @@ export function evaluateCodeCourseGates(params: {
     fullGateSnapshot,
     ieeeGateSnapshot,
     activeGateSnapshot: params.activeCourseId === 'ieee754' ? ieeeGateSnapshot : fullGateSnapshot,
+  };
+}
+
+export interface CourseProgressViewModel {
+  progressText: string;
+  progressByCourse: {
+    rust: { done: number; total: number };
+    ieee754: { done: number; total: number };
+    probability: { done: number; total: number };
+    'signals-systems': { done: number; total: number };
+  };
+}
+
+export function selectCourseProgressViewModel(params: {
+  activeCourseId: CourseId;
+  activeCourseLabMode: string;
+  activeCourseCode: string;
+  completedCount: number;
+  totalLessons: number;
+  rustCompletedCount: number;
+  ieeeCompletedCount: number;
+  probCuratedIndex: { has(id: string): boolean };
+  probTotal: number;
+  probabilityProgress: { completedProblemIds: readonly string[]; passedTrapIds: readonly string[] };
+  snsCuratedIndex: { has(id: string): boolean };
+  snsTotal: number;
+  signalsProgress: { completedProblemIds: readonly string[]; passedTrapIds: readonly string[] };
+}): CourseProgressViewModel {
+  const probCuratedDone =
+    params.probabilityProgress.completedProblemIds.filter((id) => params.probCuratedIndex.has(id))
+      .length +
+    params.probabilityProgress.passedTrapIds.filter((id) => params.probCuratedIndex.has(id)).length;
+  const probPersonalDone = params.probabilityProgress.completedProblemIds.filter(
+    (id) => !params.probCuratedIndex.has(id)
+  ).length;
+
+  const snsCuratedDone =
+    params.signalsProgress.completedProblemIds.filter((id) => params.snsCuratedIndex.has(id))
+      .length +
+    params.signalsProgress.passedTrapIds.filter((id) => params.snsCuratedIndex.has(id)).length;
+  const snsPersonalDone = params.signalsProgress.completedProblemIds.filter(
+    (id) => !params.snsCuratedIndex.has(id)
+  ).length;
+
+  const progressText =
+    params.activeCourseId === 'probability'
+      ? `${probCuratedDone}/${params.probTotal} verified${probPersonalDone > 0 ? ` (+${probPersonalDone})` : ''}`
+      : params.activeCourseId === 'signals-systems'
+        ? `${snsCuratedDone}/${params.snsTotal} verified${snsPersonalDone > 0 ? ` (+${snsPersonalDone})` : ''}`
+        : params.activeCourseLabMode === 'coming-soon'
+          ? params.activeCourseCode
+          : `${params.completedCount}/${params.totalLessons} verified`;
+
+  return {
+    progressText,
+    progressByCourse: {
+      rust: { done: params.rustCompletedCount, total: DEFAULT_LESSONS.length },
+      ieee754: { done: params.ieeeCompletedCount, total: IEEE_STANDALONE_LESSON_IDS.length },
+      probability: { done: probCuratedDone, total: params.probTotal },
+      'signals-systems': { done: snsCuratedDone, total: params.snsTotal },
+    },
   };
 }

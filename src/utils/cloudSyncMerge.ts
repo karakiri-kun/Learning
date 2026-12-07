@@ -170,6 +170,16 @@ function sanitizeMathCourseProgress(
   };
 }
 
+export function sanitizeMathProgressBundle(
+  raw: unknown
+): { probability?: MathCourseProgress; signals?: MathCourseProgress } | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const probability = sanitizeMathCourseProgress(obj.probability, VALID_PROB_MODULE_SET, PROBABILITY_MODULE_IDS[0] ?? 'prob-m1');
+  const signals = sanitizeMathCourseProgress(obj.signals ?? obj['signals-systems'], VALID_SIGNALS_MODULE_SET, SIGNALS_MODULE_IDS[0] ?? 'sns-m1');
+  return probability || signals ? { ...(probability ? { probability } : {}), ...(signals ? { signals } : {}) } : undefined;
+}
+
 function mergeMathCourseProgress(
   local?: MathCourseProgress,
   cloud?: MathCourseProgress,
@@ -178,15 +188,12 @@ function mergeMathCourseProgress(
 ): MathCourseProgress | undefined {
   const cleanLocal = sanitizeMathCourseProgress(local, validModuleSet, defaultModuleId);
   const cleanCloud = sanitizeMathCourseProgress(cloud, validModuleSet, defaultModuleId);
-  if (!cleanLocal && !cleanCloud) return undefined;
   if (!cleanLocal) return cleanCloud;
   if (!cleanCloud) return cleanLocal;
-
   const attemptsByItemId: Record<string, number> = { ...cleanCloud.attemptsByItemId };
   for (const [id, count] of Object.entries(cleanLocal.attemptsByItemId)) {
     attemptsByItemId[id] = Math.max(attemptsByItemId[id] ?? 0, count);
   }
-
   return sanitizeMathCourseProgress(
     {
       activeModuleId: cleanCloud.activeModuleId || cleanLocal.activeModuleId,

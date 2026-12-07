@@ -64,7 +64,9 @@ export const MathProblemLab = memo(function MathProblemLab({
   const [trapChecked, setTrapChecked] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
-  const [showVisualizer, setShowVisualizer] = useState(false);
+  const [showVisualizer, setShowVisualizer] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
+  );
 
   useEffect(() => {
     setAnswerText('');
@@ -357,7 +359,7 @@ export const MathProblemLab = memo(function MathProblemLab({
                       type="submit"
                       data-testid="math-verify-btn"
                       style={{ backgroundColor: 'var(--course-accent)' }}
-                      className="px-4 py-2.5 rounded-md hover:brightness-110 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                      className="tactile-primary px-4 py-2.5 rounded-md hover:brightness-110 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                     >
                       Verify Answer
                     </button>
@@ -370,14 +372,14 @@ export const MathProblemLab = memo(function MathProblemLab({
                     data-testid="math-verify-btn"
                     disabled={!selectedChoiceId}
                     style={{ backgroundColor: 'var(--course-accent)' }}
-                    className="px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold text-white whitespace-nowrap transition-all"
+                    className="tactile-primary px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold text-white whitespace-nowrap transition-all"
                   >
                     Verify Answer
                   </button>
                 )}
 
                 {activeItem.problem.unitHint && (
-                  <p className="text-[11px] text-[var(--text-muted)]">{activeItem.problem.unitHint}</p>
+                  <p className="text-xs text-[var(--text-muted)]">{activeItem.problem.unitHint}</p>
                 )}
               </form>
 
@@ -406,7 +408,7 @@ export const MathProblemLab = memo(function MathProblemLab({
                         type="button"
                         data-testid="math-next-item-btn"
                         onClick={onNextItem}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap shrink-0"
                       >
                         <span>Next</span>
                         <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -414,19 +416,19 @@ export const MathProblemLab = memo(function MathProblemLab({
                     )}
                   </div>
                   {verification.formatTip && (
-                    <p className="text-[11px] text-[#D1D5DB]">{verification.formatTip}</p>
+                    <p className="text-xs text-[var(--text-secondary)]">{verification.formatTip}</p>
                   )}
                 </div>
               )}
 
               {/* Worked Solution Disclosure */}
-              <div className="border-t border-[#242832] pt-3">
+              <div className="border-t border-[var(--border-subtle)] pt-3">
                 <button
                   type="button"
                   data-testid="toggle-worked-solution-btn"
                   aria-expanded={showSolution}
                   onClick={() => setShowSolution((v) => !v)}
-                  className="text-xs font-medium text-[#9CA3AF] hover:text-[#F3F4F6] inline-flex items-center gap-1.5"
+                  className="min-h-8 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5"
                 >
                   {showSolution ? (
                     <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
@@ -437,15 +439,15 @@ export const MathProblemLab = memo(function MathProblemLab({
                 </button>
 
                 {showSolution && (
-                  <div className="mt-3 p-4 rounded-md bg-[#16181F] border border-[#262A34] space-y-2.5">
-                    <ol className="space-y-1.5 text-xs text-[#D1D5DB] leading-relaxed list-decimal pl-4">
+                  <div className="mt-3 p-4 rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] space-y-2.5">
+                    <ol className="space-y-1.5 text-xs text-[var(--text-secondary)] leading-relaxed list-decimal pl-4">
                       {activeItem.problem.derivationSteps.map((step, i) => (
                         <li key={i}>
                           <MathInlineText text={step} />
                         </li>
                       ))}
                     </ol>
-                    <p className="pt-2 border-t border-[#242832] text-xs text-emerald-300 font-medium">
+                    <p className="pt-2 border-t border-[var(--border-subtle)] text-xs text-emerald-300 font-medium">
                       Key takeaway: <MathInlineText text={activeItem.problem.takeaway} />
                     </p>
                   </div>

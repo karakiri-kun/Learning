@@ -159,7 +159,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                       <div className="min-w-0">
                         <div className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1.5">
                           <span style={{ color: 'var(--course-accent)' }}>
-                            0{problem.stepNumber}.
+                            {String(problem.stepNumber).padStart(2, '0')}.
                           </span>
                           <span className="truncate">
                             {problem.category === 'case-study'
@@ -234,12 +234,12 @@ export const MathCoursePane = memo(function MathCoursePane({
               {activeModule.formulas[0] && (
                 <div className="px-3.5 py-2.5 border-b border-white/[0.06] space-y-1">
                   <div className="text-[11px] font-mono text-[var(--text-muted)]">
-                    Key Formula · {activeModule.formulas[activeModule.formulas.length > 4 ? 4 : 0].label}
+                    Key Formula · {activeModule.formulas[0].label}
                   </div>
                   <div className="text-[13px] text-[#F3F4F6]">
                     <MathFormula
-                      formulaId={activeModule.formulas[activeModule.formulas.length > 4 ? 4 : 0].id}
-                      expression={activeModule.formulas[activeModule.formulas.length > 4 ? 4 : 0].expression}
+                      formulaId={activeModule.formulas[0].id}
+                      expression={activeModule.formulas[0].expression}
                     />
                   </div>
                 </div>

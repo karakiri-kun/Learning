@@ -34,6 +34,7 @@ export interface CourseCatalogEntry {
 
 export type MathVisualizerKind =
   | 'bayes-tree'
+  | 'discrete-cdf-steps'
   | 'binomial-poisson'
   | 'continuous-curves'
   | 'bivariate-support'
@@ -45,8 +46,10 @@ export type MathVisualizerKind =
   | 'sns-signal-ops'
   | 'sns-pole-zero'
   | 'sns-adc-sampling'
+  | 'sns-laplace-splane'
   | 'sns-laplace-conv'
   | 'sns-fourier-filter'
+  | 'sns-ctft-sinc'
   | 'sns-dft-fft';
 
 export interface MathFormulaItem {
@@ -81,9 +84,21 @@ export type MathAnswerSpec =
       scale?: 'plain' | 'probability' | 'percent';
     }
   | {
+      kind: 'complex';
+      /** Expected real component. */
+      expectedRe: number;
+      /** Expected imaginary component (coefficient of j or i). */
+      expectedIm: number;
+      /** Euclidean tolerance |z - z_expected| <= tolerance in the complex plane. */
+      tolerance: number;
+      /** Display form shown in worked solution (e.g. "8 - 4j" or "4∠-90°"). */
+      canonicalDisplay: string;
+    }
+  | {
       kind: 'choice';
       choices: ReadonlyArray<{ id: string; label: string }>;
       correctChoiceId: string;
+      canonicalDisplay?: string;
     }
   | {
       kind: 'keyword';
