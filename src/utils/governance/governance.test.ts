@@ -79,13 +79,13 @@ test('detectPendingLearnerUpdates stays silent for fresh learners and notifies r
   assert.equal(returning.length, 1);
   assert.equal(returning[0].courseId, 'probability');
   assert.equal(returning[0].fromRevision, 1);
-  assert.equal(returning[0].toRevision, 3);
+  assert.equal(returning[0].toRevision, 4);
   assert.equal(returning[0].requiresPlannerSync, true);
   assert.equal(returning[0].missingUnitCount, 4);
 
   // Returning Signals & Systems v1 learner receives v2 update notice
   const returningSignals = detectPendingLearnerUpdates({
-    seenRevisions: { rust: 4, ieee754: 2, probability: 3, 'signals-systems': 1 },
+    seenRevisions: { rust: 4, ieee754: 2, probability: 4, 'signals-systems': 1 },
     hasStoredSeenRevisions: true,
     probabilityProgress: emptyProb,
     signalsProgress: {

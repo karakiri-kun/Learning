@@ -854,3 +854,94 @@ test('reconcileGatedCompletedLessons and migrateProgressPayload honor already-pr
   assert.deepEqual(reconciled.retractedLessonIds, [2, 3]);
 });
 
+test('Standalone IEEE 754 course (Lessons 11–14) progresses through Stage C Synthesis Checkpoints (L12 & L14) with zero Rust prerequisites and course-relative labels', () => {
+  const now = 1_750_000_000_000;
+  const ieeeLessons = DEFAULT_LESSONS.filter((l) => l.id >= 11 && l.id <= 14);
+  let progress = { completedTaskIds: [] as string[], stats: DEFAULT_MASTERY_STATS };
+
+  // 1. Fresh standalone IEEE 754 learner starts at Lesson 11 (display Lesson 1)
+  const freshSnap = evaluateCurriculumGates({
+    lessons: ieeeLessons,
+    completedTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    now,
+  });
+  assert.equal(freshSnap.maxUnlockedLessonId, 11);
+  assert.deepEqual(freshSnap.unlockedLessonIds, [11]);
+  assert.equal(
+    freshSnap.byLessonId[11].lessonMasteryCriteria[0].label,
+    'Lesson 1 Predict-rustc recall'
+  );
+  assert.equal(freshSnap.byLessonId[11].lessonMasteryCriteria[2].actionLabel, 'Drill L1');
+
+  // 2. Pass Lesson 11 (IEEE L1) Stage A + Stage B -> unlocks Lesson 12 (IEEE L2)
+  progress = passLessonStageAAndB(11, progress, now);
+  const afterL11 = evaluateCurriculumGates({
+    lessons: ieeeLessons,
+    completedTaskIds: progress.completedTaskIds,
+    masteryStats: progress.stats,
+    now: now + 1000,
+  });
+  assert.equal(afterL11.byLessonId[11].gatePassed, true);
+  assert.deepEqual(afterL11.unlockedLessonIds, [11, 12]);
+
+  // 3. Pass Lesson 12 (IEEE L2) Stage A + Stage B -> Stage C Synthesis is required over [11, 12] (L1–2)
+  progress = passLessonStageAAndB(12, progress, now + 2000);
+  const afterL12StageB = evaluateCurriculumGates({
+    lessons: ieeeLessons,
+    completedTaskIds: progress.completedTaskIds,
+    masteryStats: progress.stats,
+    now: now + 3000,
+  });
+  assert.equal(afterL12StageB.byLessonId[12].requiresSynthesis, true);
+  assert.equal(afterL12StageB.byLessonId[12].synthesisPassed, false);
+  assert.equal(
+    afterL12StageB.byLessonId[12].synthesisCriteria[0].label,
+    'Combined Lessons 1–2 Exam >= 85%'
+  );
+  assert.equal(afterL12StageB.byLessonId[12].synthesisCriteria[0].actionLabel, 'Exam L1–2');
+  assert.equal(afterL12StageB.byLessonId[12].synthesisCriteria[1].actionLabel, 'Synthesize L1–2');
+
+  // 4. Pass Stage C Synthesis at Lesson 12 using ONLY standalone IEEE range [11, 12] (zero Rust lessons 1..10!)
+  const range11To12 = buildCumulativeLessonRange(12, 11);
+  assert.deepEqual(range11To12, [11, 12]);
+  progress.stats = recordCompletedSprint(
+    progress.stats,
+    {
+      totalCount: 4,
+      correctCount: 4,
+      accuracyPct: 100,
+      totalElapsedSec: 60,
+      avgSecondsPerRound: 15,
+      gradeLabel: 'Spec Fluent',
+      missedQuestionIds: [],
+      missedProperties: [],
+    },
+    { lessonIds: range11To12, source: 'sprint', now: now + 4000 }
+  );
+  progress.stats = recordDrillPassOutcome(
+    progress.stats,
+    {
+      mode: 'fix-bug',
+      title: 'IEEE L1–2 Combined Synthesis',
+      starterCode: 'fn main() { println!("(1026, 3)"); }',
+      lessonIds: range11To12,
+      difficulty: 'edge-case',
+      skillFocus: 'auto',
+    },
+    now + 5000
+  ).stats;
+
+  const afterL12Synth = evaluateCurriculumGates({
+    lessons: ieeeLessons,
+    completedTaskIds: progress.completedTaskIds,
+    masteryStats: progress.stats,
+    now: now + 6000,
+  });
+  assert.equal(afterL12Synth.byLessonId[12].synthesisPassed, true);
+  assert.equal(afterL12Synth.byLessonId[12].gatePassed, true);
+  assert.deepEqual(afterL12Synth.unlockedLessonIds, [11, 12, 13]);
+  assert.deepEqual(afterL12Synth.verifiedCompletedLessons, [11, 12]);
+});
+
+

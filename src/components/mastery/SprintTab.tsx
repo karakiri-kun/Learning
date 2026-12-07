@@ -171,7 +171,7 @@ export const SprintTab = memo(function SprintTab(props: SprintTabProps) {
             </div>
           </div>
 
-          {synthesisTargetUpTo && synthesisTargetUpTo >= 2 && (
+          {synthesisTargetUpTo && synthesisTargetUpTo >= (lessons[0]?.id ?? 1) + 1 && (
             <div
               data-testid="sprint-synthesis-banner"
               className="p-2.5 rounded-[4px] bg-[#13151A] border border-[var(--course-accent)]/45 flex items-start gap-2 text-[11px] text-[#D7DCE5]"
@@ -182,13 +182,13 @@ export const SprintTab = memo(function SprintTab(props: SprintTabProps) {
               />
               <div className="space-y-0.5">
                 <div className="font-mono font-semibold text-[#F5F7FA]">
-                  Combined Lessons 1–{synthesisTargetUpTo} Synthesis Exam Mode
+                  Combined Lessons 1–{synthesisTargetUpTo - (lessons[0]?.id ?? 1) + 1} Synthesis Exam Mode
                 </div>
                 <div className="text-[#9CA3AF] leading-relaxed">
                   Score &gt;= {SYNTHESIS_GATE_MIN_SPRINT_PCT}% across &gt;={' '}
                   {SYNTHESIS_GATE_MIN_SPRINT_ROUNDS} rounds covering at least{' '}
-                  {getRequiredSynthesisLessonBreadth(synthesisTargetUpTo)} lessons (including L
-                  {synthesisTargetUpTo}) to satisfy Stage 3 Synthesis.
+                  {getRequiredSynthesisLessonBreadth(synthesisTargetUpTo, lessons[0]?.id ?? 1)} lessons (including L
+                  {synthesisTargetUpTo - (lessons[0]?.id ?? 1) + 1}) to satisfy Stage 3 Synthesis.
                 </div>
               </div>
             </div>
@@ -208,7 +208,7 @@ export const SprintTab = memo(function SprintTab(props: SprintTabProps) {
                     ? `All Unlocked (${unlockedList.length})`
                     : `All ${lessons.length}`}
                 </button>
-                {frontierLessonId >= 2 && (
+                {frontierLessonId >= (lessons[0]?.id ?? 1) + 1 && (
                   <>
                     <span aria-hidden="true" className="text-[#525866]">
                       ·
@@ -218,7 +218,7 @@ export const SprintTab = memo(function SprintTab(props: SprintTabProps) {
                       onClick={() => handleSelectCumulativeSynthesis(frontierLessonId)}
                       className="text-emerald-300 hover:text-emerald-200 font-medium"
                     >
-                      Combined L1–{frontierLessonId}
+                      Combined L1–{frontierLessonId - (lessons[0]?.id ?? 1) + 1}
                     </button>
                   </>
                 )}
@@ -230,7 +230,7 @@ export const SprintTab = memo(function SprintTab(props: SprintTabProps) {
                   onClick={() => handleUpdateSprintLessons([activeLesson.id])}
                   className="text-[#9CA3AF] hover:text-[#ECEEF2] font-medium"
                 >
-                  L{activeLesson.id} only
+                  L{activeLesson.id - (lessons[0]?.id ?? 1) + 1} only
                 </button>
               </div>
             </div>

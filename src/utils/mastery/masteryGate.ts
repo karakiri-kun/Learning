@@ -81,6 +81,7 @@ export function evaluateLessonMasteryGate(
     allQuestions: readonly PredictQuestion[];
     isUnlocked: boolean;
     now: number;
+    firstLessonId?: number;
     enforceAllLessonsSynthesis?: boolean;
   }
 ): LessonMasteryGateStatus {
@@ -91,8 +92,15 @@ export function evaluateLessonMasteryGate(
     allQuestions,
     isUnlocked,
     now,
+    firstLessonId = 1,
     enforceAllLessonsSynthesis,
   } = ctx;
+  const startLessonId = Math.max(1, Math.floor(firstLessonId));
+  const displayLessonNum = Math.max(1, lesson.id - startLessonId + 1);
+  const formatDisplayKc = (code: string) =>
+    startLessonId > 1
+      ? code.replace(/\bKC\s*(\d+)\./i, (_m, n) => `KC ${Math.max(1, Number(n) - startLessonId + 1)}.`)
+      : code;
 
   // --- Stage A: Guided rustc steps ---
   const totalTaskCount = lesson.miniTasks.length;
@@ -110,10 +118,10 @@ export function evaluateLessonMasteryGate(
       id: `l${lesson.id}-guided`,
       label: `All ${totalTaskCount} Guided Steps verified with rustc`,
       detail: guidedTasksPassed
-        ? `Every step in Lesson ${lesson.id} passed real rustc verification at the current revision.`
+        ? `Every step in Lesson ${displayLessonNum} passed real rustc verification at the current revision.`
         : firstUnverifiedTask
           ? `Compile and pass Step ${firstUnverifiedTask.stepNumber} ("${firstUnverifiedTask.title}") with rustc — manual self-marking does not count.`
-          : `Compile all ${totalTaskCount} steps in Lesson ${lesson.id} with rustc.`,
+          : `Compile all ${totalTaskCount} steps in Lesson ${displayLessonNum} with rustc.`,
       passed: guidedTasksPassed,
       currentText: `${verifiedTaskCount}/${totalTaskCount}`,
       targetText: `${totalTaskCount}/${totalTaskCount}`,
@@ -178,6 +186,7 @@ export function evaluateLessonMasteryGate(
     masteryStats,
     allQuestions,
   });
+  const nextKcDisplayCode = formatDisplayKc(atomicKcGate.nextTargetMicroSkill.code);
   const requiredMicroSkillBreadth = Math.min(
     MASTERY_GATE_MIN_PREDICT_PER_LESSON,
     Math.max(1, atomicKcGate.nodes.length),
@@ -195,13 +204,13 @@ export function evaluateLessonMasteryGate(
   const lessonMasteryCriteria: MasteryGateCriterion[] = [
     {
       id: `l${lesson.id}-predict`,
-      label: `Lesson ${lesson.id} Predict-rustc recall`,
+      label: `Lesson ${displayLessonNum} Predict-rustc recall`,
       detail:
         predictRecallMet && microSkillBreadthMet
-          ? `Passed ${passedPredictCount} distinct Lesson ${lesson.id} prediction checks across ${stageBVerifiedKcCount}/${atomicKcGate.nodes.length} atomic micro-skills.`
+          ? `Passed ${passedPredictCount} distinct Lesson ${displayLessonNum} prediction checks across ${stageBVerifiedKcCount}/${atomicKcGate.nodes.length} atomic micro-skills.`
           : !predictRecallMet
-            ? `Pass ${requiredPredictCount - passedPredictCount} more distinct Predict-rustc ${requiredPredictCount - passedPredictCount === 1 ? 'problem' : 'problems'} (next: ${atomicKcGate.nextTargetMicroSkill.code} · ${atomicKcGate.nextTargetMicroSkill.shortLabel}).`
-            : `Cover at least ${requiredMicroSkillBreadth} distinct Lesson ${lesson.id} micro-skills in Stage B (${stageBVerifiedKcCount}/${requiredMicroSkillBreadth} proven — next: ${atomicKcGate.nextTargetMicroSkill.code} · ${atomicKcGate.nextTargetMicroSkill.shortLabel}).`,
+            ? `Pass ${requiredPredictCount - passedPredictCount} more distinct Predict-rustc ${requiredPredictCount - passedPredictCount === 1 ? 'problem' : 'problems'} (next: ${nextKcDisplayCode} · ${atomicKcGate.nextTargetMicroSkill.shortLabel}).`
+            : `Cover at least ${requiredMicroSkillBreadth} distinct Lesson ${displayLessonNum} micro-skills in Stage B (${stageBVerifiedKcCount}/${requiredMicroSkillBreadth} proven — next: ${nextKcDisplayCode} · ${atomicKcGate.nextTargetMicroSkill.shortLabel}).`,
       passed: predictRecallMet && microSkillBreadthMet,
       currentText:
         predictRecallMet && !microSkillBreadthMet
@@ -209,7 +218,7 @@ export function evaluateLessonMasteryGate(
           : `${Math.min(passedPredictCount, requiredPredictCount)}/${requiredPredictCount}`,
       targetText: `${requiredPredictCount}/${requiredPredictCount}`,
       actionKind: 'lesson-predict',
-      actionLabel: `Predict ${atomicKcGate.nextTargetMicroSkill.code}`,
+      actionLabel: `Predict ${nextKcDisplayCode}`,
       microSkillId: atomicKcGate.nextTargetMicroSkill.id,
     },
     {
@@ -233,15 +242,15 @@ export function evaluateLessonMasteryGate(
     },
     {
       id: `l${lesson.id}-drill`,
-      label: `Lesson ${lesson.id} rustc-verified coding drill`,
+      label: `Lesson ${displayLessonNum} rustc-verified coding drill`,
       detail: lessonDrillMet
-        ? `Verified ${lessonDrillCount} independent coding ${lessonDrillCount === 1 ? 'drill' : 'drills'} covering Lesson ${lesson.id}.`
-        : `Solve at least 1 Fix-the-Error or Write-from-Scratch coding drill targeting Lesson ${lesson.id} (${atomicKcGate.nextTargetMicroSkill.code} · ${atomicKcGate.nextTargetMicroSkill.shortLabel}) in rustc.`,
+        ? `Verified ${lessonDrillCount} independent coding ${lessonDrillCount === 1 ? 'drill' : 'drills'} covering Lesson ${displayLessonNum}.`
+        : `Solve at least 1 Fix-the-Error or Write-from-Scratch coding drill targeting Lesson ${displayLessonNum} (${nextKcDisplayCode} · ${atomicKcGate.nextTargetMicroSkill.shortLabel}) in rustc.`,
       passed: lessonDrillMet,
       currentText: `${Math.min(lessonDrillCount, MASTERY_GATE_MIN_DRILLS_PER_LESSON)}/${MASTERY_GATE_MIN_DRILLS_PER_LESSON}`,
       targetText: `${MASTERY_GATE_MIN_DRILLS_PER_LESSON}/${MASTERY_GATE_MIN_DRILLS_PER_LESSON}`,
       actionKind: 'lesson-drill',
-      actionLabel: `Drill L${lesson.id}`,
+      actionLabel: `Drill L${displayLessonNum}`,
       microSkillId: atomicKcGate.nextTargetMicroSkill.id,
     },
   ];
@@ -249,8 +258,8 @@ export function evaluateLessonMasteryGate(
   if (!zeroLessonMissesMet) {
     lessonMasteryCriteria.unshift({
       id: `l${lesson.id}-missed`,
-      label: `Clear unresolved Lesson ${lesson.id} missed queue`,
-      detail: `${unresolvedLessonMissCount} missed ${unresolvedLessonMissCount === 1 ? 'question' : 'questions'} in Lesson ${lesson.id} must be cleared via clean recall.`,
+      label: `Clear unresolved Lesson ${displayLessonNum} missed queue`,
+      detail: `${unresolvedLessonMissCount} missed ${unresolvedLessonMissCount === 1 ? 'question' : 'questions'} in Lesson ${displayLessonNum} must be cleared via clean recall.`,
       passed: false,
       currentText: `${unresolvedLessonMissCount} open`,
       targetText: '0 open',
@@ -270,6 +279,7 @@ export function evaluateLessonMasteryGate(
     synthesisCriteria,
   } = evaluateStageCSynthesisGate({
     lessonId: lesson.id,
+    firstLessonId: startLessonId,
     enforceAllLessonsSynthesis,
     allQuestions,
     missedQuestionSet,
@@ -280,15 +290,16 @@ export function evaluateLessonMasteryGate(
   const gatePassed = guidedTasksPassed && lessonMasteryPassed && synthesisPassed;
   const structuralGatePassed = gatePassed;
 
-  const prevNeedsSynthesis = enforceAllLessonsSynthesis
-    ? lesson.id - 1 >= 2
-    : isSynthesisCheckpointLesson(lesson.id - 1);
+  const prevDisplayNum = displayLessonNum - 1;
+  const prevNeedsSynthesis =
+    prevDisplayNum >= 2 &&
+    (enforceAllLessonsSynthesis || isSynthesisCheckpointLesson(lesson.id - 1));
   const unlockRequirementSummary =
-    lesson.id === 1
+    displayLessonNum === 1
       ? 'Always unlocked'
       : prevNeedsSynthesis
-        ? `Prove Lesson ${lesson.id - 1} Mastery + Combined L1–${lesson.id - 1} Synthesis Checkpoint to unlock`
-        : `Prove Lesson ${lesson.id - 1} Deep Mastery to unlock`;
+        ? `Prove Lesson ${prevDisplayNum} Mastery + Combined L1–${prevDisplayNum} Synthesis Checkpoint to unlock`
+        : `Prove Lesson ${prevDisplayNum} Deep Mastery to unlock`;
 
   return {
     lessonId: lesson.id,
@@ -323,24 +334,18 @@ export function evaluateLessonMasteryGate(
     requiredMicroSkillBreadth,
     unverifiedMicroSkillIds: atomicKcGate.unverifiedMicroSkillIds,
     nextTargetMicroSkillId: atomicKcGate.nextTargetMicroSkill.id,
-    nextTargetMicroSkillCode: atomicKcGate.nextTargetMicroSkill.code,
+    nextTargetMicroSkillCode: nextKcDisplayCode,
   };
 }
 
 /**
- * Evaluates the entire 14-lesson progressive unlock chain sequentially.
- *
- * Contiguous unlock & non-collapsing retention invariant:
- * - Lesson 1 is always unlocked.
- * - Lesson K+1 unlocks if and only if Lesson K is unlocked AND Lesson K's structural gate passes
- *   (Guided rustc Steps + Lesson K Deep Mastery + Combined 1..K Synthesis when K is a checkpoint).
- * - Time-based forgetting decay (`primarySkillStale === true`) surfaces in `staleReviewLessonIds`
- *   without ever re-locking already-earned lessons or retracting structural completion!
+ * Evaluates the entire progressive unlock chain sequentially.
  */
 export function evaluateCurriculumGates(
   input: EvaluateMasteryGateInput
 ): CurriculumGateSnapshot {
   const lessons = input.lessons ?? DEFAULT_LESSONS;
+  const firstLessonId = lessons[0]?.id ?? 1;
   const completedTaskSet = new Set(input.completedTaskIds);
   const staleTaskSet = new Set(input.staleTaskIds ?? []);
   const now = input.now ?? Date.now();
@@ -366,6 +371,7 @@ export function evaluateCurriculumGates(
       allQuestions,
       isUnlocked,
       now,
+      firstLessonId,
       enforceAllLessonsSynthesis: input.enforceAllLessonsSynthesis,
     });
     byLessonId[lesson.id] = status;
@@ -387,7 +393,7 @@ export function evaluateCurriculumGates(
   }
 
   const maxUnlockedLessonId =
-    unlockedLessonIds.length > 0 ? unlockedLessonIds[unlockedLessonIds.length - 1] : 1;
+    unlockedLessonIds.length > 0 ? unlockedLessonIds[unlockedLessonIds.length - 1] : firstLessonId;
 
   return {
     maxUnlockedLessonId,
@@ -435,13 +441,17 @@ export function clampLessonIdToUnlocked(
 }
 
 /**
- * Builds the canonical cumulative lesson ID array `[1, 2, ..., upToLessonId]`
- * for Combined 1..K Synthesis Sprints and Coding Drills.
+ * Builds the canonical cumulative lesson ID array `[firstLessonId, ..., upToLessonId]`
+ * for Combined Synthesis Sprints and Coding Drills.
  */
-export function buildCumulativeLessonRange(upToLessonId: number): number[] {
-  const clamped = Math.max(1, Math.floor(upToLessonId));
+export function buildCumulativeLessonRange(
+  upToLessonId: number,
+  firstLessonId = 1
+): number[] {
+  const start = Math.max(1, Math.floor(firstLessonId));
+  const clamped = Math.max(start, Math.floor(upToLessonId));
   const ids: number[] = [];
-  for (let i = 1; i <= clamped; i++) {
+  for (let i = start; i <= clamped; i++) {
     ids.push(i);
   }
   return ids;

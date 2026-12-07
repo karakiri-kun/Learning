@@ -1,6 +1,12 @@
-import { memo, useMemo, useState, type ReactNode } from 'react';
-import { ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Compass, Database, HelpCircle, Layers, Sigma } from 'lucide-react';
+import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Compass, Database, Flame, HelpCircle, Layers, Sigma } from 'lucide-react';
 import type { MathCourseProgress, MathCourseSpec, MathModuleSpec } from '../../types/course';
+import {
+  buildWorkbenchUrl,
+  parseWorkbenchUrl,
+  syncBrowserUrl,
+  type RoutableMathTab,
+} from '../../utils/urlRouter';
 import type { ActiveMathLabItem } from './MathProblemLab';
 import { MathFormula } from './MathFormula';
 import { MathFormulaReferenceView } from './MathFormulaReferenceView';
@@ -10,15 +16,21 @@ import {
   type WorkspaceTabItem,
 } from '../navigation/WorkspacePaneTabBar';
 
-const MATH_PANE_TABS = ['today', 'roadmap', 'bank', 'reference'] as const;
-type MathPaneTab = (typeof MATH_PANE_TABS)[number];
+type MathPaneTab = RoutableMathTab;
 
-const MATH_TAB_ITEMS: readonly WorkspaceTabItem<MathPaneTab>[] = [
+const BASE_MATH_TAB_ITEMS: readonly WorkspaceTabItem<MathPaneTab>[] = [
   { id: 'today', label: 'Today', testId: 'math-tab-today', Icon: Compass },
   { id: 'roadmap', label: 'Roadmap', testId: 'math-tab-roadmap', Icon: Layers },
   { id: 'bank', label: 'Bank', testId: 'math-tab-bank', Icon: Database },
   { id: 'reference', label: 'Formulas', testId: 'math-tab-reference', Icon: Sigma },
 ];
+
+const CRAM_TAB_ITEM: WorkspaceTabItem<MathPaneTab> = {
+  id: 'cram',
+  label: '1-Day',
+  testId: 'math-tab-cram',
+  Icon: Flame,
+};
 
 interface MathCoursePaneProps {
   course: MathCourseSpec;
@@ -26,6 +38,7 @@ interface MathCoursePaneProps {
   activeItem: ActiveMathLabItem;
   progress: MathCourseProgress;
   bankContent?: ReactNode;
+  cramContent?: ReactNode;
   isPaneExpanded?: boolean;
   onToggleExpandPane?: () => void;
   onSelectModule: (moduleId: string) => void;
@@ -39,15 +52,54 @@ export const MathCoursePane = memo(function MathCoursePane({
   activeItem,
   progress,
   bankContent,
+  cramContent,
   isPaneExpanded = false,
   onToggleExpandPane,
   onSelectModule,
   onSelectProblem,
   onSelectTrap,
 }: MathCoursePaneProps) {
-  const [tab, setTab] = useState<MathPaneTab>('today');
+  const [tab, setTabState] = useState<MathPaneTab>(() => {
+    if (typeof window === 'undefined') return 'today';
+    const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+    return parsed.mathTab ?? 'today';
+  });
   const [roadmapFilter, setRoadmapFilter] = useState<'all' | 'case-studies'>('all');
   const [showKeyTerms, setShowKeyTerms] = useState(false);
+
+  const setTab = useCallback(
+    (nextTab: MathPaneTab) => {
+      setTabState(nextTab);
+      const nextUrl = buildWorkbenchUrl({
+        courseId: course.courseId,
+        moduleId: activeModule.id,
+        mathTab: nextTab,
+      });
+      syncBrowserUrl(nextUrl, 'push');
+    },
+    [activeModule.id, course.courseId]
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopstate = () => {
+      const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+      if (parsed.courseId === course.courseId) {
+        setTabState(parsed.mathTab ?? 'today');
+      }
+    };
+    window.addEventListener('popstate', handlePopstate);
+    return () => window.removeEventListener('popstate', handlePopstate);
+  }, [course.courseId]);
+
+  const tabItems = useMemo(
+    () =>
+      cramContent
+        ? [BASE_MATH_TAB_ITEMS[0], CRAM_TAB_ITEM, ...BASE_MATH_TAB_ITEMS.slice(1)]
+        : BASE_MATH_TAB_ITEMS,
+    [cramContent]
+  );
+  const effectiveTab: MathPaneTab = tab === 'cram' && !cramContent ? 'today' : tab;
 
   const completedProblemSet = useMemo(() => new Set(progress.completedProblemIds), [progress.completedProblemIds]);
   const passedTrapSet = useMemo(() => new Set(progress.passedTrapIds), [progress.passedTrapIds]);
@@ -61,22 +113,26 @@ export const MathCoursePane = memo(function MathCoursePane({
     >
       <WorkspacePaneTabBar
         ariaLabel="Math course views"
-        tabs={MATH_TAB_ITEMS}
-        activeTab={tab}
+        tabs={tabItems}
+        activeTab={effectiveTab}
         onSelectTab={setTab}
         isPaneExpanded={isPaneExpanded}
         onToggleExpandPane={onToggleExpandPane}
         expandAriaLabel="Expand course pane"
         rightSlot={
-          <span className="hidden sm:inline text-xs font-mono tabular-nums text-[#98A1B3] whitespace-nowrap pr-1">
-            {course.courseCode}
-          </span>
+          !cramContent ? (
+            <span className="hidden sm:inline text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap pr-1">
+              {course.courseCode}
+            </span>
+          ) : undefined
         }
       />
 
       {/* Scrollable Body */}
       <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5">
-        {tab === 'today' && (
+        {effectiveTab === 'cram' && cramContent}
+
+        {effectiveTab === 'today' && (
           <div className="max-w-2xl mx-auto space-y-6">
             <header className="space-y-2">
               <div className="text-xs font-mono text-[#98A1B3] flex items-center gap-1.5 flex-wrap">
@@ -272,7 +328,7 @@ export const MathCoursePane = memo(function MathCoursePane({
           </div>
         )}
 
-        {tab === 'roadmap' && (
+        {effectiveTab === 'roadmap' && (
           <div className="max-w-3xl mx-auto space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
@@ -393,13 +449,13 @@ export const MathCoursePane = memo(function MathCoursePane({
           </div>
         )}
 
-        {tab === 'bank' && (
+        {effectiveTab === 'bank' && (
           <div className="max-w-3xl mx-auto">
             {bankContent}
           </div>
         )}
 
-        {tab === 'reference' && <MathFormulaReferenceView course={course} />}
+        {effectiveTab === 'reference' && <MathFormulaReferenceView course={course} />}
       </div>
     </section>
   );

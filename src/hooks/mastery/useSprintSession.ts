@@ -117,14 +117,17 @@ export function useSprintSession({
     allTiersDescription: 'Mixes Standard, Edge Case, and Spec Deep-Dive rounds.',
   });
 
+  const firstCourseLessonId = lessons[0]?.id ?? 1;
+
   useEffect(() => {
     if (!navigationRequest || navigationRequest.subTab !== 'sprint') return;
     if (navigationRequest.seq === lastSprintNavSeqRef.current) return;
     lastSprintNavSeqRef.current = navigationRequest.seq;
 
     const targetRange =
-      navigationRequest.synthesisUpToLessonId && navigationRequest.synthesisUpToLessonId >= 2
-        ? buildCumulativeLessonRange(navigationRequest.synthesisUpToLessonId)
+      navigationRequest.synthesisUpToLessonId &&
+      navigationRequest.synthesisUpToLessonId >= firstCourseLessonId + 1
+        ? buildCumulativeLessonRange(navigationRequest.synthesisUpToLessonId, firstCourseLessonId)
         : navigationRequest.lessonIds ?? [];
     const safeRange = targetRange.filter((id) => unlockedSet.has(id));
     setSprintLessonIds(safeRange);
@@ -133,11 +136,12 @@ export function useSprintSession({
     setSprintPresetId('quick');
     setSprintPhase('setup');
     setSynthesisTargetUpTo(
-      navigationRequest.synthesisUpToLessonId && navigationRequest.synthesisUpToLessonId >= 2
+      navigationRequest.synthesisUpToLessonId &&
+        navigationRequest.synthesisUpToLessonId >= firstCourseLessonId + 1
         ? navigationRequest.synthesisUpToLessonId
         : null
     );
-  }, [navigationRequest, unlockedSet]);
+  }, [firstCourseLessonId, navigationRequest, unlockedSet]);
 
   const finalizeSprint = useCallback(
     (
@@ -391,7 +395,7 @@ export function useSprintSession({
 
   const handleSelectCumulativeSynthesis = useCallback(
     (upToLessonId: number) => {
-      const range = buildCumulativeLessonRange(upToLessonId).filter((id) =>
+      const range = buildCumulativeLessonRange(upToLessonId, firstCourseLessonId).filter((id) =>
         unlockedSet.has(id)
       );
       setSprintLessonIds(range);
@@ -400,7 +404,7 @@ export function useSprintSession({
       setSprintPresetId('quick');
       setSynthesisTargetUpTo(upToLessonId);
     },
-    [unlockedSet]
+    [firstCourseLessonId, unlockedSet]
   );
 
   const activeSprintQuestion =

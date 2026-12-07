@@ -53,7 +53,7 @@ export function DrillScopeConfigPanel({
                 ? `All Unlocked (${unlockedList.length})`
                 : `All ${lessons.length}`}
             </button>
-            {frontierLessonId >= 2 && (
+            {frontierLessonId >= (lessons[0]?.id ?? 1) + 1 && (
               <>
                 <span aria-hidden="true" className="text-[#525866]">
                   ·
@@ -62,16 +62,17 @@ export function DrillScopeConfigPanel({
                   type="button"
                   onClick={() =>
                     onDrillConfigChange({
-                      lessonIds: buildCumulativeLessonRange(frontierLessonId).filter((id) =>
-                        unlockedSet.has(id)
-                      ),
+                      lessonIds: buildCumulativeLessonRange(
+                        frontierLessonId,
+                        lessons[0]?.id ?? 1
+                      ).filter((id) => unlockedSet.has(id)),
                       difficulty: 'edge-case',
                       skillFocus: 'auto',
                     })
                   }
                   className="text-emerald-300 hover:text-emerald-200 font-medium"
                 >
-                  Combined L1–{frontierLessonId}
+                  Combined L1–{frontierLessonId - (lessons[0]?.id ?? 1) + 1}
                 </button>
               </>
             )}
@@ -85,7 +86,7 @@ export function DrillScopeConfigPanel({
               }
               className="text-[#9CA3AF] hover:text-[#ECEEF2] font-medium"
             >
-              Lesson {activeLesson.id} only
+              Lesson {activeLesson.id - (lessons[0]?.id ?? 1) + 1} only
             </button>
           </div>
         </div>

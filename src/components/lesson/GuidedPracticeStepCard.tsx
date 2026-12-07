@@ -150,7 +150,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
             <>
               <span>
                 {isStale
-                  ? 'Load v3 Step'
+                  ? 'Reload Updated Step'
                   : isDone
                     ? 'Practice Fresh'
                     : isLoaded

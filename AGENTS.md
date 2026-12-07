@@ -1,6 +1,6 @@
 # AGENTS.md — AI & Maintainer Engineering Contract
 
-This repository (**Mastery Workbench**) is a multi-course engineering & math learning platform (`Rust`, `IEEE Std 754-2019`, `Probability & Stochastics`, plus planned tracks for `Linear Algebra` and `Signals & Systems`).
+This repository (**Mastery Workbench**) is a multi-course engineering & math learning platform (`Rust`, `IEEE Std 754-2019`, `Probability & Stochastics`, and `Signals & Systems`, plus a planned track for `Linear Algebra`).
 
 Read this file before making structural, curriculum, schema, or Firebase changes. Most rules below are mechanically enforced by `npm run doctor` and `npm run verify`.
 
@@ -22,7 +22,7 @@ Read this file before making structural, curriculum, schema, or Firebase changes
 ## 2. Mandatory Playbooks
 
 ### A. Adding Course Content, Lecture Weeks, or a New Course
-Whenever you add lessons, modules, problems, traps, or activate a planned course (`linear-algebra`, `signals-systems`):
+Whenever you add lessons, modules, problems, traps, or activate a planned course (`linear-algebra`):
 1. **Catalog & Problem Bank:** Register/update the course in `src/data/courseCatalog.ts` and partition its items in `src/data/unifiedProblemBankDb.ts` (zero cross-course ID leaks or duplicates).
 2. **Study Planner Parity:** Ensure planner modules/units in `src/data/courseCatalog.ts` and `src/utils/planner/coursePlannerAdapter.ts` match the curriculum 1-to-1.
 3. **Verifiers / Math KaTeX:**

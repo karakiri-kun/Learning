@@ -1,5 +1,5 @@
 import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
-import type { MathCourseProgress } from '../types/course';
+import type { CourseId, MathCourseProgress } from '../types/course';
 import type { MasteryStats, PlannerState } from '../types/workbench';
 import type { WorkbenchProgressBackup } from './progressBackup';
 
@@ -72,16 +72,19 @@ export function sanitizeMathCourseProgress(
 }
 
 export function buildPlannerRestoreBackupPayload(params: {
+  activeCourseId?: CourseId;
   activeLessonId: number;
   completedLessons: number[];
   completedTaskIds: string[];
   staleTaskIds: string[];
   masteryStats: MasteryStats;
+  mathProgress?: { probability?: MathCourseProgress; signals?: MathCourseProgress };
   plannerState: PlannerState;
 }): WorkbenchProgressBackup {
   return {
     schema: 'rust-workbench-progress.v2',
     exportedAt: new Date().toISOString(),
+    ...(params.activeCourseId ? { activeCourseId: params.activeCourseId } : {}),
     activeLessonId: params.activeLessonId,
     completedLessons: params.completedLessons,
     completedTaskIds: params.completedTaskIds,
@@ -89,6 +92,7 @@ export function buildPlannerRestoreBackupPayload(params: {
     codeByLesson: {},
     quirkHistoryByLesson: {},
     masteryStats: params.masteryStats,
+    ...(params.mathProgress ? { mathProgress: params.mathProgress } : {}),
     plannerState: params.plannerState,
   };
 }

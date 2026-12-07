@@ -1,7 +1,7 @@
 {
   "name": "rust-beginner-workbench",
   "private": true,
-  "version": "2.6.0",
+  "version": "2.7.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -13,7 +13,7 @@
     "lint:rules": "eslint firestore.rules",
     "doctor": "tsx scripts/curriculum-doctor.mjs",
     "evolve": "tsx scripts/evolve.mjs",
-    "test": "tsx --test src/data/problemBankDb.test.ts src/data/unifiedProblemBankDb.test.ts src/utils/workbench.test.ts src/utils/urlRouter.test.ts src/utils/masteryEngine.test.ts src/utils/masteryGate.test.ts src/utils/mentorEngine.test.ts src/utils/interactiveGuideEngine.test.ts src/utils/architectureRefactors.test.ts src/utils/architectureBoundaries.test.ts src/utils/sessionAndSync.test.ts src/utils/curriculumMigration.test.ts src/utils/drillHarness.test.ts src/utils/studyPlannerEngine.test.ts src/utils/planner/coursePlannerAdapter.test.ts src/utils/apiGateway.test.ts src/utils/math/mathLab.test.ts src/utils/governance/governance.test.ts src/components/workbenchComponents.test.tsx server/server.integration.test.ts server/aiRouter.integration.test.ts server/routes/campRoute.test.ts server/rustPlayground.test.ts server/security.test.ts server/transportLayer.test.ts",
+    "test": "tsx --test src/data/problemBankDb.test.ts src/data/unifiedProblemBankDb.test.ts src/utils/workbench.test.ts src/utils/urlRouter.test.ts src/utils/masteryEngine.test.ts src/utils/masteryGate.test.ts src/utils/mentorEngine.test.ts src/utils/interactiveGuideEngine.test.ts src/utils/architectureRefactors.test.ts src/utils/architectureBoundaries.test.ts src/utils/sessionAndSync.test.ts src/utils/curriculumMigration.test.ts src/utils/drillHarness.test.ts src/utils/studyPlannerEngine.test.ts src/utils/planner/coursePlannerAdapter.test.ts src/utils/apiGateway.test.ts src/utils/math/mathLab.test.ts src/utils/math/probabilityCramEngine.test.ts src/utils/governance/governance.test.ts src/components/workbenchComponents.test.tsx server/server.integration.test.ts server/aiRouter.integration.test.ts server/routes/campRoute.test.ts server/rustPlayground.test.ts server/security.test.ts server/transportLayer.test.ts",
     "test:e2e": "node scripts/e2e-workbench.mjs",
     "verify": "node scripts/verify-all.mjs"
   },

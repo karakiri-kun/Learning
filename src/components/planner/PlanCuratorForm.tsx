@@ -6,6 +6,7 @@ import type {
   StudyPacePreset,
   StudyPlanConfig,
 } from '../../types/workbench';
+import { MAX_DAILY_STUDY_MINUTES } from '../../utils/planner/plannerDateAndDefaults';
 import { NotificationPrefsSection } from './NotificationPrefsSection';
 
 interface PlanCuratorFormProps {
@@ -39,7 +40,8 @@ const PACE_PRESETS: Array<{
 }> = [
   { id: 'steady', label: 'Steady · 30m/day', dailyMinutes: 30, focusBlockMinutes: 20, note: 'Sustainable' },
   { id: 'accelerated', label: 'Fast · 60m/day', dailyMinutes: 60, focusBlockMinutes: 25, note: 'Recommended' },
-  { id: 'intensive', label: 'Sprint · 90m/day', dailyMinutes: 90, focusBlockMinutes: 30, note: 'Shortest time' },
+  { id: 'intensive', label: 'Sprint · 90m/day', dailyMinutes: 90, focusBlockMinutes: 30, note: 'Shortest multi-day' },
+  { id: 'custom', label: '1-Day Cram · 9h', dailyMinutes: 540, focusBlockMinutes: 30, note: 'Exam tomorrow' },
 ];
 
 const ENFORCEMENT_OPTIONS: Array<{
@@ -167,13 +169,13 @@ export function PlanCuratorForm({
         {/* Pace Presets or Target Date */}
         {draft.goalMode === 'daily-budget' ? (
           <div className="space-y-2.5">
-            <div className="grid grid-cols-1 @[420px]:grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {PACE_PRESETS.map((preset) => {
                 const selected =
                   draft.pacePreset === preset.id && draft.dailyMinutes === preset.dailyMinutes;
                 return (
                   <button
-                    key={preset.id}
+                    key={preset.label}
                     type="button"
                     onClick={() =>
                       setDraft((p) => ({
@@ -198,20 +200,20 @@ export function PlanCuratorForm({
 
             <div className="flex items-center justify-between gap-3 pt-1">
               <label htmlFor="daily-mins-input" className="text-xs text-[#C4C9D4]">
-                Custom daily budget (minutes)
+                Custom daily budget (minutes, up to 10h cram)
               </label>
               <input
                 id="daily-mins-input"
                 type="number"
                 min={15}
-                max={240}
+                max={MAX_DAILY_STUDY_MINUTES}
                 step={5}
                 value={draft.dailyMinutes}
                 onChange={(e) =>
                   setDraft((p) => ({
                     ...p,
                     pacePreset: 'custom',
-                    dailyMinutes: Math.max(15, Math.min(240, Number(e.target.value) || 30)),
+                    dailyMinutes: Math.max(15, Math.min(MAX_DAILY_STUDY_MINUTES, Number(e.target.value) || 30)),
                   }))
                 }
                 className="w-24 px-2.5 py-1 text-xs font-mono tabular-nums text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"

@@ -1,5 +1,12 @@
+import {
+  isValidCourseId,
+  PROBABILITY_CURATED_ITEM_ID_SET,
+  SIGNALS_CURATED_ITEM_ID_SET,
+} from '../data/courseCatalog.ts';
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
+import { buildCourseStudyUnits } from './planner/coursePlannerAdapter.ts';
+import { MAX_DAILY_STUDY_MINUTES } from './planner/plannerDateAndDefaults.ts';
 import { sanitizeUntrustedRuleText } from './specGuard.ts';
 import {
   buildDefaultNotificationPrefs,
@@ -9,6 +16,7 @@ import {
   rebalanceOverdueBlocks,
   toLocalDateKey,
 } from './studyPlannerEngine.ts';
+import type { CourseId, MathCourseProgress } from '../types/course.ts';
 import type {
   EnforcementMode,
   MasteryStats,
@@ -41,18 +49,8 @@ export interface PlannerBackupSnapshot {
 const VALID_GOAL_MODES = new Set<StudyPlanConfig['goalMode']>(['daily-budget', 'target-date']);
 const VALID_ENFORCEMENT = new Set<EnforcementMode>(['guided', 'firm', 'strict']);
 const VALID_PACE_PRESETS = new Set<StudyPacePreset>(['steady', 'accelerated', 'intensive', 'custom']);
-const VALID_BLOCK_KINDS = new Set<StudyBlockKind>([
-  'lesson-tasks',
-  'mastery-gate',
-  'spaced-review',
-  'synthesis-sprint',
-]);
-const VALID_BLOCK_STATUS = new Set<StudyBlockStatus>([
-  'scheduled',
-  'in-progress',
-  'completed',
-  'missed',
-]);
+const VALID_BLOCK_KINDS = new Set<StudyBlockKind>(['lesson-tasks', 'mastery-gate', 'spaced-review', 'synthesis-sprint']);
+const VALID_BLOCK_STATUS = new Set<StudyBlockStatus>(['scheduled', 'in-progress', 'completed', 'missed']);
 const VALID_SKILLS = new Set<PlannerSkillFocus>([
   'mutability-shadowing',
   'numeric-overflow-casts',
@@ -66,6 +64,11 @@ const VALID_SKILLS = new Set<PlannerSkillFocus>([
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MODULE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
+
+function isValidPlannerTaskId(id: string): boolean {
+  return VALID_TASK_IDS.has(id) || PROBABILITY_CURATED_ITEM_ID_SET.has(id) || SIGNALS_CURATED_ITEM_ID_SET.has(id);
+}
 
 function clampInt(raw: unknown, min: number, max: number, fallback: number): number {
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return fallback;
@@ -126,13 +129,10 @@ export function sanitizePlannerBackupSnapshot(raw: unknown): PlannerBackupSnapsh
     goalMode: VALID_GOAL_MODES.has(rawCfg.goalMode as StudyPlanConfig['goalMode'])
       ? (rawCfg.goalMode as StudyPlanConfig['goalMode'])
       : defaultConfig.goalMode,
-    dailyMinutes: clampInt(rawCfg.dailyMinutes, 15, 240, defaultConfig.dailyMinutes),
+    dailyMinutes: clampInt(rawCfg.dailyMinutes, 15, MAX_DAILY_STUDY_MINUTES, defaultConfig.dailyMinutes),
     targetFinishDate: sanitizeDateKey(rawCfg.targetFinishDate),
     studyDays: rawStudyDays.length > 0 ? rawStudyDays : defaultConfig.studyDays,
-    preferredStartTime: sanitizeTimeString(
-      rawCfg.preferredStartTime,
-      defaultConfig.preferredStartTime
-    ),
+    preferredStartTime: sanitizeTimeString(rawCfg.preferredStartTime, defaultConfig.preferredStartTime),
     focusBlockMinutes: clampInt(rawCfg.focusBlockMinutes, 15, 90, defaultConfig.focusBlockMinutes),
     breakMinutes: clampInt(rawCfg.breakMinutes, 3, 20, defaultConfig.breakMinutes),
     enforcementMode: VALID_ENFORCEMENT.has(rawCfg.enforcementMode as EnforcementMode)
@@ -149,35 +149,21 @@ export function sanitizePlannerBackupSnapshot(raw: unknown): PlannerBackupSnapsh
 
   const defaultPrefs = buildDefaultNotificationPrefs();
   const rawPrefs =
-    obj.notificationPrefs &&
-    typeof obj.notificationPrefs === 'object' &&
-    !Array.isArray(obj.notificationPrefs)
+    obj.notificationPrefs && typeof obj.notificationPrefs === 'object' && !Array.isArray(obj.notificationPrefs)
       ? (obj.notificationPrefs as Record<string, unknown>)
       : {};
 
   const notificationPrefs: NotificationPreferences = {
-    inAppToasts:
-      typeof rawPrefs.inAppToasts === 'boolean' ? rawPrefs.inAppToasts : defaultPrefs.inAppToasts,
-    soundChimes:
-      typeof rawPrefs.soundChimes === 'boolean' ? rawPrefs.soundChimes : defaultPrefs.soundChimes,
+    inAppToasts: typeof rawPrefs.inAppToasts === 'boolean' ? rawPrefs.inAppToasts : defaultPrefs.inAppToasts,
+    soundChimes: typeof rawPrefs.soundChimes === 'boolean' ? rawPrefs.soundChimes : defaultPrefs.soundChimes,
     browserNotifications:
       typeof rawPrefs.browserNotifications === 'boolean'
         ? rawPrefs.browserNotifications
         : defaultPrefs.browserNotifications,
-    tabTitleTimer:
-      typeof rawPrefs.tabTitleTimer === 'boolean'
-        ? rawPrefs.tabTitleTimer
-        : defaultPrefs.tabTitleTimer,
-    idleReminderMinutes: clampInt(
-      rawPrefs.idleReminderMinutes,
-      0,
-      30,
-      defaultPrefs.idleReminderMinutes
-    ),
+    tabTitleTimer: typeof rawPrefs.tabTitleTimer === 'boolean' ? rawPrefs.tabTitleTimer : defaultPrefs.tabTitleTimer,
+    idleReminderMinutes: clampInt(rawPrefs.idleReminderMinutes, 0, 30, defaultPrefs.idleReminderMinutes),
     quietHoursEnabled:
-      typeof rawPrefs.quietHoursEnabled === 'boolean'
-        ? rawPrefs.quietHoursEnabled
-        : defaultPrefs.quietHoursEnabled,
+      typeof rawPrefs.quietHoursEnabled === 'boolean' ? rawPrefs.quietHoursEnabled : defaultPrefs.quietHoursEnabled,
     quietHoursStart: sanitizeTimeString(rawPrefs.quietHoursStart, defaultPrefs.quietHoursStart),
     quietHoursEnd: sanitizeTimeString(rawPrefs.quietHoursEnd, defaultPrefs.quietHoursEnd),
     mutedUntilMs: null,
@@ -202,8 +188,11 @@ export function sanitizePlannerBackupSnapshot(raw: unknown): PlannerBackupSnapsh
       ) {
         continue;
       }
+      const courseId = isValidCourseId(b.courseId) ? b.courseId : undefined;
+      const moduleId =
+        typeof b.moduleId === 'string' && MODULE_ID_RE.test(b.moduleId) ? b.moduleId : undefined;
       const taskIds = Array.isArray(b.taskIds)
-        ? b.taskIds.filter((t): t is string => typeof t === 'string' && VALID_TASK_IDS.has(t))
+        ? b.taskIds.filter((t): t is string => typeof t === 'string' && isValidPlannerTaskId(t))
         : undefined;
       const skillFocus = VALID_SKILLS.has(b.skillFocus as PlannerSkillFocus)
         ? (b.skillFocus as PlannerSkillFocus)
@@ -211,6 +200,8 @@ export function sanitizePlannerBackupSnapshot(raw: unknown): PlannerBackupSnapsh
 
       blocks.push({
         id: sanitizeUntrustedRuleText(b.id, 96),
+        ...(courseId ? { courseId } : {}),
+        ...(moduleId ? { moduleId } : {}),
         date,
         startTime: sanitizeTimeString(b.startTime, config.preferredStartTime),
         durationMinutes: clampInt(b.durationMinutes, 5, 180, config.focusBlockMinutes),
@@ -253,9 +244,11 @@ export function sanitizePlannerBackupSnapshot(raw: unknown): PlannerBackupSnapsh
       ) {
         continue;
       }
+      const courseId = isValidCourseId(l.courseId) ? l.courseId : undefined;
       sessionLogs.push({
         id: sanitizeUntrustedRuleText(l.id, 96),
         blockId: typeof l.blockId === 'string' ? sanitizeUntrustedRuleText(l.blockId, 96) : null,
+        ...(courseId ? { courseId } : {}),
         lessonId,
         kind,
         title: sanitizeUntrustedRuleText(typeof l.title === 'string' ? l.title : '', 140) || `Lesson ${lessonId} Session`,
@@ -282,16 +275,14 @@ export function sanitizePlannerBackupSnapshot(raw: unknown): PlannerBackupSnapsh
 }
 
 /**
- * Reconciles Study Planner state after restoring a Progress Backup:
- * - If the backup includes `plannerState`, restores its config, completed block history,
- *   session logs, and notification prefs, then regenerates + rebalances pending blocks
- *   against the restored lesson/task/mastery state so no stale or past-dated blocks remain.
- * - If importing an older backup without `plannerState` while a local schedule is active,
- *   re-synchronizes the active schedule against the newly restored lesson progress.
+ * Reconciles Study Planner state after restoring a Progress Backup across all courses.
  */
 export function reconcilePlannerAfterProgressImport(params: {
   importedPlannerState?: PlannerBackupSnapshot;
   currentPlannerState: PlannerState;
+  activeCourseId?: CourseId;
+  probabilityProgress?: MathCourseProgress | null;
+  signalsProgress?: MathCourseProgress | null;
   completedLessons: number[];
   completedTaskIds: string[];
   staleTaskIds: string[];
@@ -328,18 +319,40 @@ export function reconcilePlannerAfterProgressImport(params: {
     };
   }
 
-  // Regenerate pending blocks strictly from the restored curriculum & mastery state,
-  // preserving historical completed blocks from the snapshot.
-  const { blocks: generatedBlocks, effectiveDailyMinutes } = generateAdaptiveStudyPlan({
-    config: source.config,
-    lessons: DEFAULT_LESSONS,
-    completedLessons: params.completedLessons,
-    completedTaskIds: params.completedTaskIds,
-    staleTaskIds: params.staleTaskIds,
-    masteryStats: params.masteryStats,
-    todayKey,
-    existingCompletedBlocks: source.blocks,
-  });
+  const distinctCourses = [...new Set(source.blocks.map((b) => b.courseId ?? 'rust'))];
+  const coursesToReconcile: CourseId[] =
+    distinctCourses.length > 0 ? distinctCourses : [params.activeCourseId ?? 'rust'];
+  let rollingBlocks: ScheduledStudyBlock[] = source.blocks;
+  let effectiveDailyMinutes = source.config.dailyMinutes;
+
+  for (const courseId of coursesToReconcile) {
+    const customUnits = buildCourseStudyUnits({
+      courseId,
+      focusBlockMinutes: source.config.focusBlockMinutes,
+      rustLessons: DEFAULT_LESSONS,
+      completedLessons: params.completedLessons,
+      completedTaskIds: params.completedTaskIds,
+      staleTaskIds: params.staleTaskIds,
+      probabilityProgress: params.probabilityProgress,
+      signalsProgress: params.signalsProgress,
+    });
+    const gen = generateAdaptiveStudyPlan({
+      config: source.config,
+      lessons: DEFAULT_LESSONS,
+      completedLessons: params.completedLessons,
+      completedTaskIds: params.completedTaskIds,
+      staleTaskIds: params.staleTaskIds,
+      masteryStats: params.masteryStats,
+      todayKey,
+      existingCompletedBlocks: rollingBlocks,
+      courseId,
+      customUnits,
+      probabilityProgress: params.probabilityProgress,
+      signalsProgress: params.signalsProgress,
+    });
+    rollingBlocks = gen.blocks;
+    effectiveDailyMinutes = gen.effectiveDailyMinutes;
+  }
 
   const resolvedConfig: StudyPlanConfig = {
     ...source.config,
@@ -347,7 +360,7 @@ export function reconcilePlannerAfterProgressImport(params: {
   };
 
   const rebalanced = rebalanceOverdueBlocks({
-    blocks: generatedBlocks,
+    blocks: rollingBlocks,
     config: resolvedConfig,
     todayKey,
   });

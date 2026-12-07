@@ -143,3 +143,66 @@ export function selectCourseProgressViewModel(params: {
     },
   };
 }
+
+export interface CourseScopedMasteryTotals {
+  answered: number;
+  correct: number;
+  bestSprintPct: number | null;
+  missedCount: number;
+  solvedDrillsCount: number;
+}
+
+export function selectCourseScopedMasteryTotals(params: {
+  activeCourseId: CourseId;
+  lessons: readonly LessonSpec[];
+  stats: MasteryStats;
+  aiPredictQuestions: readonly PredictQuestion[];
+  gateSnapshot: CurriculumGateSnapshot;
+}): CourseScopedMasteryTotals {
+  const { activeCourseId, lessons, stats, aiPredictQuestions, gateSnapshot } = params;
+  if (activeCourseId !== 'ieee754') {
+    return {
+      answered: stats.totalAnswered,
+      correct: stats.totalCorrect,
+      bestSprintPct: stats.bestSprintPct,
+      missedCount: stats.missedQuestionIds.length,
+      solvedDrillsCount: (stats.solvedDrillIds ?? []).length,
+    };
+  }
+
+  const courseLessonIdSet = new Set(lessons.map((l) => l.id));
+  const courseSkills = new Set(lessons.map((l) => l.primarySkill));
+  let answered = 0;
+  let correct = 0;
+  for (const skill of courseSkills) {
+    const entry = stats.bySkill[skill];
+    if (entry) {
+      answered += entry.answered;
+      correct += entry.correct;
+    }
+  }
+  const scopedSprints = (stats.cumulativeSprintHistory ?? []).filter((rec) =>
+    rec.lessonIds.some((lid) => courseLessonIdSet.has(lid))
+  );
+  const bestSprintPct =
+    scopedSprints.length > 0 ? Math.max(...scopedSprints.map((rec) => rec.accuracyPct)) : null;
+  const missedSet = new Set(stats.missedQuestionIds);
+  const aiOverlappingMisses = aiPredictQuestions.filter(
+    (q) => missedSet.has(q.id) && q.lessons.some((lid) => courseLessonIdSet.has(lid))
+  ).length;
+  const gateMisses = Object.values(gateSnapshot.byLessonId).reduce(
+    (sum, g) => sum + g.unresolvedLessonMissCount,
+    0
+  );
+  const solvedDrillsCount = (stats.drillPassHistory ?? []).filter(
+    (d) => d.compilerVerified && d.lessonIds.some((lid) => courseLessonIdSet.has(lid))
+  ).length;
+
+  return {
+    answered,
+    correct,
+    bestSprintPct,
+    missedCount: Math.max(gateMisses, aiOverlappingMisses),
+    solvedDrillsCount,
+  };
+}

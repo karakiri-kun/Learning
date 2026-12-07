@@ -110,6 +110,9 @@ export function useStudyPlanner({
       const reconciled = reconcilePlannerAfterProgressImport({
         importedPlannerState: backup.plannerState,
         currentPlannerState: stateRef.current,
+        activeCourseId: backup.activeCourseId ?? activeCourseId,
+        probabilityProgress: backup.mathProgress?.probability ?? probabilityProgress,
+        signalsProgress: backup.mathProgress?.signals ?? signalsProgress,
         completedLessons: backup.completedLessons,
         completedTaskIds: backup.completedTaskIds,
         staleTaskIds: backup.staleTaskIds ?? [],
@@ -119,7 +122,7 @@ export function useStudyPlanner({
       notifications.clearToasts();
       strictLockIn.dismissLockInViolation();
     },
-    [notifications, strictLockIn]
+    [activeCourseId, notifications, probabilityProgress, signalsProgress, strictLockIn]
   );
 
   return {

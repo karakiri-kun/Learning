@@ -174,8 +174,12 @@ export function useWorkbenchNavigation({
 
   const handleStartSynthesisSprint = useCallback(
     (upToLessonId: number = activeLesson.id) => {
-      const clampedUpTo = Math.min(Math.max(1, upToLessonId), gateSnapshot.maxUnlockedLessonId);
-      const lessonIds = buildCumulativeLessonRange(clampedUpTo);
+      const firstLessonId = gateSnapshot.unlockedLessonIds[0] ?? 1;
+      const clampedUpTo = Math.min(
+        Math.max(firstLessonId, upToLessonId),
+        gateSnapshot.maxUnlockedLessonId
+      );
+      const lessonIds = buildCumulativeLessonRange(clampedUpTo, firstLessonId);
       setLeftPaneTab('mastery');
       setMobilePane('lesson');
       onClearTutorAndQuirkErrors();
@@ -186,18 +190,23 @@ export function useWorkbenchNavigation({
         synthesisUpToLessonId: clampedUpTo,
       });
     },
-    [activeLesson.id, gateSnapshot.maxUnlockedLessonId, onClearTutorAndQuirkErrors]
+    [activeLesson.id, gateSnapshot.maxUnlockedLessonId, gateSnapshot.unlockedLessonIds, onClearTutorAndQuirkErrors]
   );
 
   const handleStartSynthesisDrill = useCallback(
     (upToLessonId: number = activeLesson.id) => {
-      const clampedUpTo = Math.min(Math.max(1, upToLessonId), gateSnapshot.maxUnlockedLessonId);
-      const lessonIds = buildCumulativeLessonRange(clampedUpTo);
+      const firstLessonId = gateSnapshot.unlockedLessonIds[0] ?? 1;
+      const clampedUpTo = Math.min(
+        Math.max(firstLessonId, upToLessonId),
+        gateSnapshot.maxUnlockedLessonId
+      );
+      const lessonIds = buildCumulativeLessonRange(clampedUpTo, firstLessonId);
+      const displayUpTo = clampedUpTo - firstLessonId + 1;
       const nextConfig: DrillConfig = {
         lessonIds,
         skillFocus: 'auto',
         difficulty: 'edge-case',
-        targetMisconception: `Synthesize Lessons 1–${clampedUpTo} concepts together under rustc`,
+        targetMisconception: `Synthesize Lessons 1–${displayUpTo} concepts together under rustc`,
       };
       setDrillConfig(nextConfig);
       setLeftPaneTab('mastery');
@@ -212,7 +221,7 @@ export function useWorkbenchNavigation({
       });
       onCallTutor('scratch-challenge', nextConfig);
     },
-    [activeLesson.id, gateSnapshot.maxUnlockedLessonId, onCallTutor, onClearTutorAndQuirkErrors]
+    [activeLesson.id, gateSnapshot.maxUnlockedLessonId, gateSnapshot.unlockedLessonIds, onCallTutor, onClearTutorAndQuirkErrors]
   );
 
   const handleReviewMissedQueue = useCallback(() => {

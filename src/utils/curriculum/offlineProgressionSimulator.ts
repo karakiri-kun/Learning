@@ -192,32 +192,35 @@ export function auditOfflineProgressionSolvability(input: {
       }
     }
 
-    if (isSynthesisCheckpointLesson(lesson.id)) {
+    const startLessonId = lessons[0]?.id ?? 1;
+    if (isSynthesisCheckpointLesson(lesson.id) && lesson.id >= startLessonId + 1) {
       const combinedDrills = curatedDrills.filter(
         (d) =>
           d.lessons.includes(lesson.id) &&
-          d.lessons.some((lid) => lid >= 1 && lid < lesson.id) &&
+          d.lessons.some((lid) => lid >= startLessonId && lid < lesson.id) &&
           d.lessons.every((lid) => lid <= lesson.id)
       );
       if (combinedDrills.length === 0) {
         issues.push({
           severity: 'error',
           area: 'mastery',
-          message: `Synthesis checkpoint Lesson ${lesson.id} ("${lesson.title}") has no offline combined coding drill uniting Lesson ${lesson.id} with an earlier lesson in 1..${lesson.id - 1}.`,
+          message: `Synthesis checkpoint Lesson ${lesson.id} ("${lesson.title}") has no offline combined coding drill uniting Lesson ${lesson.id} with an earlier lesson in ${startLessonId}..${lesson.id - 1}.`,
         });
       }
 
       const cumulativeBank = masteryQuestions.filter(
         (q) =>
-          q.lessons.some((lid) => lid >= 1 && lid <= lesson.id) &&
+          q.lessons.some((lid) => lid >= startLessonId && lid <= lesson.id) &&
           q.lessons.every((lid) => lid <= lesson.id)
       );
       const coveredCumulativeLessons = [
         ...new Set(
-          cumulativeBank.flatMap((q) => q.lessons).filter((lid) => lid >= 1 && lid <= lesson.id)
+          cumulativeBank
+            .flatMap((q) => q.lessons)
+            .filter((lid) => lid >= startLessonId && lid <= lesson.id)
         ),
       ];
-      const minBreadth = getRequiredSynthesisLessonBreadth(lesson.id);
+      const minBreadth = getRequiredSynthesisLessonBreadth(lesson.id, startLessonId);
       if (
         cumulativeBank.length < SYNTHESIS_GATE_MIN_SPRINT_ROUNDS ||
         !coveredCumulativeLessons.includes(lesson.id) ||
@@ -226,7 +229,7 @@ export function auditOfflineProgressionSolvability(input: {
         issues.push({
           severity: 'error',
           area: 'mastery',
-          message: `Synthesis checkpoint Lesson ${lesson.id} lacks enough self-contained Predict questions across Lessons 1..${lesson.id} to form a ${SYNTHESIS_GATE_MIN_SPRINT_ROUNDS}-round synthesis exam covering >= ${minBreadth} lessons.`,
+          message: `Synthesis checkpoint Lesson ${lesson.id} lacks enough self-contained Predict questions across Lessons ${startLessonId}..${lesson.id} to form a ${SYNTHESIS_GATE_MIN_SPRINT_ROUNDS}-round synthesis exam covering >= ${minBreadth} lessons.`,
         });
       } else {
         stats = recordCompletedSprint(

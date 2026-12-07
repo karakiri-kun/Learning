@@ -13,6 +13,7 @@ import {
   addMinutesToTimeString,
   countStudyDaysInRange,
   findNextStudyDateKey,
+  MAX_DAILY_STUDY_MINUTES,
 } from './plannerDateAndDefaults.ts';
 
 const MINUTES_PER_MINI_TASK = 12;
@@ -174,7 +175,10 @@ export function generateAdaptiveStudyPlan(params: {
     });
 
   const totalCurriculumMinutes = units.reduce((sum, u) => sum + u.durationMinutes, 0);
-  let effectiveDailyMinutes = Math.max(15, Math.min(240, Math.round(config.dailyMinutes)));
+  let effectiveDailyMinutes = Math.max(
+    15,
+    Math.min(MAX_DAILY_STUDY_MINUTES, Math.round(config.dailyMinutes))
+  );
 
   if (config.goalMode === 'target-date' && config.targetFinishDate) {
     const availableDays = Math.max(
@@ -183,7 +187,7 @@ export function generateAdaptiveStudyPlan(params: {
     );
     effectiveDailyMinutes = Math.max(
       20,
-      Math.min(240, Math.ceil(totalCurriculumMinutes / availableDays / 5) * 5)
+      Math.min(MAX_DAILY_STUDY_MINUTES, Math.ceil(totalCurriculumMinutes / availableDays / 5) * 5)
     );
   }
 
@@ -208,7 +212,10 @@ export function generateAdaptiveStudyPlan(params: {
   const blocks: ScheduledStudyBlock[] = [...otherCourseBlocks, ...keptCompleted];
 
   let currentDate = findNextStudyDateKey(todayKey, studyDays);
-  let usedMinutesOnDate = keptCompleted
+  let usedStudyMinutesOnDate = keptCompleted
+    .filter((b) => b.date === currentDate)
+    .reduce((sum, b) => sum + b.durationMinutes, 0);
+  let wallOffsetMinutesOnDate = keptCompleted
     .filter((b) => b.date === currentDate)
     .reduce((sum, b) => sum + b.durationMinutes + config.breakMinutes, 0);
   let seq = blocks.length + 1;
@@ -239,12 +246,14 @@ export function generateAdaptiveStudyPlan(params: {
   };
 
   for (const unit of units) {
-    if (usedMinutesOnDate > 0 && usedMinutesOnDate + unit.durationMinutes > effectiveDailyMinutes) {
+    if (usedStudyMinutesOnDate > 0 && usedStudyMinutesOnDate + unit.durationMinutes > effectiveDailyMinutes) {
       currentDate = findNextStudyDateKey(addDaysToDateKey(currentDate, 1), studyDays);
-      usedMinutesOnDate = 0;
+      usedStudyMinutesOnDate = 0;
+      wallOffsetMinutesOnDate = 0;
     }
-    pushBlockOnDate(currentDate, usedMinutesOnDate, unit);
-    usedMinutesOnDate += unit.durationMinutes + config.breakMinutes;
+    pushBlockOnDate(currentDate, wallOffsetMinutesOnDate, unit);
+    usedStudyMinutesOnDate += unit.durationMinutes;
+    wallOffsetMinutesOnDate += unit.durationMinutes + config.breakMinutes;
   }
 
   const isCodeCourse = courseId === 'rust' || courseId === 'ieee754';

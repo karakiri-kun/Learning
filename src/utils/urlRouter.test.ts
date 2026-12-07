@@ -34,13 +34,15 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
     moduleId: 'prob-m2',
   });
 
-  assert.deepEqual(parseWorkbenchUrl('/course/probability/module/prob-m3', ''), {
+  assert.deepEqual(parseWorkbenchUrl('/course/probability/module/prob-m3', '?tab=cram'), {
     courseId: 'probability',
     moduleId: 'prob-m3',
+    mathTab: 'cram',
   });
-  assert.deepEqual(parseWorkbenchUrl('/course/signals-systems/module/sns-m5', ''), {
+  assert.deepEqual(parseWorkbenchUrl('/course/signals-systems/module/sns-m5', '?tab=reference'), {
     courseId: 'signals-systems',
     moduleId: 'sns-m5',
+    mathTab: 'reference',
   });
 
   // Invalid or cross-course segments are ignored cleanly
@@ -69,8 +71,20 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
     '/course/probability/module/prob-m5'
   );
   assert.equal(
+    buildWorkbenchUrl({ courseId: 'probability', moduleId: 'prob-m5', mathTab: 'cram' }),
+    '/course/probability/module/prob-m5?tab=cram'
+  );
+  assert.equal(
+    buildWorkbenchUrl({ courseId: 'probability', moduleId: 'prob-m5', mathTab: 'today' }),
+    '/course/probability/module/prob-m5'
+  );
+  assert.equal(
     buildWorkbenchUrl({ courseId: 'signals-systems', moduleId: 'sns-m8', tab: 'courses' }),
     '/course/signals-systems/module/sns-m8'
+  );
+  assert.equal(
+    buildWorkbenchUrl({ courseId: 'signals-systems', moduleId: 'sns-m8', mathTab: 'reference' }),
+    '/course/signals-systems/module/sns-m8?tab=reference'
   );
   assert.equal(
     buildWorkbenchUrl({ courseId: 'linear-algebra' }),

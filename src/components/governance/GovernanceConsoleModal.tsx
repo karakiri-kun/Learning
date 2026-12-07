@@ -209,7 +209,7 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
                 <h3 className="text-xs font-semibold text-[#D1D5DB] mb-2">
                   Course Curriculum Revisions
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {COURSE_CATALOG.filter((c) => c.labMode !== 'coming-soon').map((course) => {
                     const spec = COURSE_RELEASE_MANIFEST[course.id];
                     return (

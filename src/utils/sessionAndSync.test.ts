@@ -339,6 +339,21 @@ test('Study Planner state round-trips through Progress Backup v2, sanitizes untr
       blocks: [
         ...snapshot.blocks,
         {
+          id: 'prob-m1-completed',
+          courseId: 'probability',
+          moduleId: 'prob-m1',
+          date: '2026-12-01',
+          startTime: '19:00',
+          durationMinutes: 25,
+          kind: 'lesson-tasks',
+          lessonId: 1,
+          title: 'Module 1 (Week 1): Axioms & Bayes',
+          subtitle: 'Guided problems',
+          taskIds: ['prob-m1-p1', 'invalid-math-id'],
+          status: 'completed',
+          completedAt: 1_700_000_450_000,
+        },
+        {
           id: 'bad-lesson-block',
           date: '2026-12-02',
           startTime: '19:00',
@@ -362,16 +377,24 @@ test('Study Planner state round-trips through Progress Backup v2, sanitizes untr
   assert.equal(validated.data.mathProgress?.signals?.activeModuleId, 'sns-m11');
   assert.deepEqual(validated.data.mathProgress?.signals?.passedTrapIds, ['sns-m11-t3']);
   assert.ok(validated.data.plannerState);
-  assert.equal(validated.data.plannerState.config.dailyMinutes, 240);
+  assert.equal(validated.data.plannerState.config.dailyMinutes, 600);
   assert.deepEqual(validated.data.plannerState.config.studyDays, [0, 1]);
   assert.ok(
     validated.data.plannerState.blocks.every((b) => b.id !== 'bad-lesson-block'),
     'Sanitizer must drop blocks targeting unknown lesson IDs'
   );
+  const probSanitizedBlock = validated.data.plannerState.blocks.find((b) => b.id === 'prob-m1-completed');
+  assert.ok(probSanitizedBlock, 'Sanitizer must preserve valid Probability blocks');
+  assert.equal(probSanitizedBlock?.courseId, 'probability');
+  assert.equal(probSanitizedBlock?.moduleId, 'prob-m1');
+  assert.deepEqual(probSanitizedBlock?.taskIds, ['prob-m1-p1']);
 
   const reconciled = reconcilePlannerAfterProgressImport({
     importedPlannerState: validated.data.plannerState,
     currentPlannerState: defaultState,
+    activeCourseId: validated.data.activeCourseId,
+    probabilityProgress: validated.data.mathProgress?.probability,
+    signalsProgress: validated.data.mathProgress?.signals,
     completedLessons: [1, 2],
     completedTaskIds: validated.data.completedTaskIds,
     staleTaskIds: [],
@@ -386,6 +409,14 @@ test('Study Planner state round-trips through Progress Backup v2, sanitizes untr
     reconciled.nextState.blocks.some((b) => b.id === 'completed-hist-1' && b.status === 'completed'),
     'Historical completed blocks must be preserved on restore'
   );
+  assert.ok(
+    reconciled.nextState.blocks.some((b) => b.id === 'prob-m1-completed' && b.status === 'completed'),
+    'Verified completed Probability blocks must be preserved on multi-course restore'
+  );
+  assert.ok(
+    reconciled.nextState.blocks.some((b) => b.courseId === 'probability' && b.status !== 'completed'),
+    'Reconciled multi-course schedule must regenerate remaining Probability study blocks'
+  );
   const pendingBlocks = reconciled.nextState.blocks.filter((b) => b.status !== 'completed');
   assert.ok(pendingBlocks.length > 0);
   assert.ok(
@@ -394,9 +425,9 @@ test('Study Planner state round-trips through Progress Backup v2, sanitizes untr
   );
   assert.ok(
     pendingBlocks
-      .filter((b) => b.kind === 'lesson-tasks' || b.kind === 'mastery-gate')
+      .filter((b) => (b.courseId ?? 'rust') === 'rust' && (b.kind === 'lesson-tasks' || b.kind === 'mastery-gate'))
       .every((b) => b.lessonId !== 1 && b.lessonId !== 2),
-    'Reconciled lesson-tasks and mastery-gate blocks must not reschedule restored completedLessons [1, 2]'
+    'Reconciled Rust lesson-tasks and mastery-gate blocks must not reschedule restored completedLessons [1, 2]'
   );
 
   const legacyReconciled = reconcilePlannerAfterProgressImport({

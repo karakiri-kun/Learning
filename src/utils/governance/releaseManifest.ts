@@ -11,7 +11,7 @@ import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import type { CourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.6.0';
+export const WORKBENCH_APP_VERSION = '2.7.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
 export const WORKBENCH_RELEASE_DATE = '2026-12-07';
 
@@ -107,8 +107,8 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   probability: {
     courseId: 'probability',
-    contentRevision: 3,
-    versionTag: 'v3 · Weeks 1–14',
+    contentRevision: 4,
+    versionTag: 'v4 · Weeks 1–14 + 1-Day Cram',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: PROBABILITY_PLANNER_MODULES.length,
     curatedItemCount: PROBABILITY_TOTAL_ITEMS,
@@ -116,14 +116,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       unitCount: 10,
       curatedItemCount: 62,
     },
-    headline: 'Probability & Stochastics v3: Discrete CDF Lab, Stationary Chains & Synthesis',
+    headline: 'Probability & Stochastics v4: 1-Day Exam Cram Studio & 8h Survival Spine',
     summary:
-      'Expanded to 62 curated items across 10 modules with a dedicated Module 2 PMF/CDF Step Visualizer, conceptual distribution selection, Markov stationary distributions, and phi_inv/geom evaluator helpers.',
+      '62 curated items across 10 modules (Weeks 1–14), 10 interactive SVG visualizers, plus the 1-Day Exam Cram Studio (5-stage 8h survival spine, 15-leaf classification decision tree, and cross-module no-hints mock exam).',
     highlights: [
-      'Module 2: Dedicated interactive PMF bars + right-continuous CDF step-jump visualizer',
-      'Module 3: Conceptual distribution selection problem distinguishing Binomial, Geometric, Pascal & Poisson',
-      'Module 10: Stationary distribution π = πP balance equation, worked uptime problem & absorbing-chain trap',
-      'Math Engine: Added Acklam phi_inv(p), geom(k,p), implicit multiplication & postfix factorials (5!)',
+      '1-Day Cram Studio: 5-stage 8h Survival Spine with curated anchor problems, traps & exam formulas',
+      '15-Leaf Decision Tree: Interactive classification wizard mapping word problems to the exact distribution or rule',
+      'No-Hints Mock Exam: Cross-module timed exam readiness simulator with post-exam breakdown',
+      'Full 10-Visualizer Lab: Dedicated interactive SVG visualizers for every module M1–M10 including Discrete PMF/CDF',
     ],
     expectedPlannerUnitCount: PROBABILITY_PLANNER_MODULES.length,
   },
@@ -167,6 +167,17 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
 };
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
+  {
+    version: '2.7.0',
+    date: WORKBENCH_RELEASE_DATE,
+    title: 'Probability 1-Day Exam Cram Studio & Multi-Course Planner Backup Parity',
+    scope: 'platform',
+    changes: [
+      'Added Probability 1-Day Exam Cram Studio (1-Day tab) with a 5-stage 8h Survival Spine, 15-leaf Distribution Decision Tree, and cross-module No-Hints Mock Exam',
+      'Added 1-Day Cram · 9h study planner pace preset (up to 600m/day) with 7-day schedules and full multi-course backup/import/reconciliation parity across Rust, IEEE 754, Probability, and Signals & Systems',
+      'Strengthened doctor freshness & governance audits across README.md, AGENTS.md, and multi-course planner snapshots',
+    ],
+  },
   {
     version: '2.6.0',
     date: WORKBENCH_RELEASE_DATE,

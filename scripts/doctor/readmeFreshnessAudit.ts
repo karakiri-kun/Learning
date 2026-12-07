@@ -76,7 +76,7 @@ const REQUIRED_DOCUMENTED_SCRIPTS = [
 const RETIRED_README_PATTERNS: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
   {
     pattern: /\b5-tab left pane\b/i,
-    reason: 'Stale UI description ("5-tab left pane"); workspace now uses 3 primary tabs (Today, Roadmap, Reference).',
+    reason: 'Stale UI description ("5-tab left pane"); workspace now uses dedicated multi-tab rails.',
   },
   {
     pattern: /\b7-check\b/i,
@@ -89,6 +89,18 @@ const RETIRED_README_PATTERNS: ReadonlyArray<{ pattern: RegExp; reason: string }
   {
     pattern: /\b6 exam-ready modules\b/i,
     reason: 'Stale Probability module count ("6 exam-ready modules"); Probability now spans 10 modules (Weeks 1–14).',
+  },
+  {
+    pattern: /\b59 curated items\b/i,
+    reason: 'Stale Probability item count ("59 curated items"); Probability now has 62 curated items.',
+  },
+  {
+    pattern: /\b9 interactive SVG visualizers\b/i,
+    reason: 'Stale Probability visualizer count ("9 interactive SVG visualizers"); Probability now has 10 interactive SVG visualizers.',
+  },
+  {
+    pattern: /ready-for-materials tracks for \*\*Linear Algebra\*\* and \*\*Signals & Systems\*\*/i,
+    reason: 'Stale course status: Signals & Systems (EE-SNS) is an active 11-module course; only Linear Algebra is staged.',
   },
 ];
 

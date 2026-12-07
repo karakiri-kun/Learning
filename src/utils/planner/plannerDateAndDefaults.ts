@@ -5,6 +5,8 @@ import type {
   StudyPlanConfig,
 } from '../../types/workbench.ts';
 
+export const MAX_DAILY_STUDY_MINUTES = 600;
+
 export function toLocalDateKey(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');

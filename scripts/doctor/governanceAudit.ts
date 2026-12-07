@@ -192,6 +192,11 @@ export function auditAgentsContract(repoRoot: string): string[] {
       issues.push(`AGENTS.md is missing required developer contract reference "${token}".`);
     }
   }
+  if (/planned tracks for `Linear Algebra` and `Signals & Systems`/i.test(content)) {
+    issues.push(
+      'AGENTS.md contains stale course status ("planned tracks for `Linear Algebra` and `Signals & Systems`"); Signals & Systems is active.'
+    );
+  }
   return issues;
 }
 

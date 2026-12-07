@@ -14,6 +14,7 @@ import { AppCourseConductor } from '../guide/AppCourseConductor';
 import { MathCoursePane } from './MathCoursePane';
 import { MathProblemLab, type ActiveMathLabItem } from './MathProblemLab';
 import { MathScratchpadPane } from './MathScratchpadPane';
+import { ProbabilityCramStudio } from './ProbabilityCramStudio';
 import { buildMathGuideQuickPrompts, buildMathNextDirective } from './mathWorkspaceDirectives';
 import {
   MobileWorkspaceTablist,
@@ -345,6 +346,18 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                 progress={progress}
                 isPaneExpanded={isPaneExpanded}
                 onToggleExpandPane={onToggleExpandPane}
+                cramContent={
+                  courseId === 'probability' ? (
+                    <ProbabilityCramStudio
+                      progress={progress}
+                      onSelectProblem={handleSelectProblem}
+                      onSelectTrap={handleSelectTrap}
+                      onMarkProblemPassed={onMarkProblemPassed}
+                      onMarkTrapPassed={onMarkTrapPassed}
+                      onRecordAttempt={handleRecordMathAttempt}
+                    />
+                  ) : undefined
+                }
                 bankContent={
                   <div className="space-y-4">
                     {isAddCustomOpen && (
@@ -360,10 +373,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                           setEditingCustomProblem(null);
                           handleSelectProblem(problem.moduleId, problem.id);
                         }}
-                        onCancel={() => {
-                          setIsAddCustomOpen(false);
-                          setEditingCustomProblem(null);
-                        }}
+                        onCancel={() => { setIsAddCustomOpen(false); setEditingCustomProblem(null); }}
                       />
                     )}
                     <CourseProblemBankPanel
@@ -373,16 +383,13 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                       recentAttempts={recentAttempts.filter((a) => a.courseId === courseId)}
                       isSolved={isBankRecordSolved}
                       onSelectRecord={handleSelectBankRecord}
-                      onEditCustom={(record) => {
-                        if (!record.customMathProblem) return;
-                        setEditingCustomProblem(record.customMathProblem);
+                      onEditCustom={(rec) => {
+                        if (!rec.customMathProblem) return;
+                        setEditingCustomProblem(rec.customMathProblem);
                         setIsAddCustomOpen(true);
                       }}
                       onDeleteCustom={deleteCustomProblem}
-                      onOpenAddCustom={() => {
-                        setEditingCustomProblem(null);
-                        setIsAddCustomOpen((v) => !v);
-                      }}
+                      onOpenAddCustom={() => { setEditingCustomProblem(null); setIsAddCustomOpen((v) => !v); }}
                       activeRecordId={activeItemId}
                     />
                   </div>
@@ -422,9 +429,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
             <span
               aria-hidden="true"
               style={activeDragHandle === 'left' ? { backgroundColor: 'var(--course-accent)' } : undefined}
-              className={`absolute w-1 h-9 rounded-full transition-opacity ${
-                activeDragHandle === 'left' ? 'opacity-100' : 'bg-[var(--text-muted)] opacity-0 group-hover:opacity-90'
-              }`}
+              className={`absolute w-1 h-9 rounded-full transition-opacity ${activeDragHandle === 'left' ? 'opacity-100' : 'bg-[var(--text-muted)] opacity-0 group-hover:opacity-90'}`}
             />
           </div>
         )}
@@ -460,9 +465,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                   <Calculator className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
                   <span className="font-medium text-[var(--text-secondary)]">Math Scratchpad</span>
                   <span className="hidden lg:inline font-mono text-xs text-[var(--text-muted)] truncate">
-                    {isSignals
-                      ? 'sin, cos, cosh, sinc, db, cabs, carg, 8 - 4j, 5∠45°'
-                      : 'comb, n!, exp, ln, phi, phi_inv, poisson, binom, geom'}
+                    {isSignals ? 'sin, cos, cosh, sinc, db, cabs, carg, 8 - 4j, 5∠45°' : 'comb, n!, exp, ln, phi, phi_inv, poisson, binom, geom'}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs font-medium shrink-0">
@@ -477,10 +480,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                 <MathScratchpadPane
                   courseId={courseId}
                   onCollapse={isDesktop ? () => setIsScratchpadOpen(false) : undefined}
-                  onUseResult={(text) => {
-                    setScratchpadPaste({ text, seq: Date.now() });
-                    if (!isDesktop) setMobileView('lab');
-                  }}
+                  onUseResult={(text) => { setScratchpadPaste({ text, seq: Date.now() }); if (!isDesktop) setMobileView('lab'); }}
                 />
               </div>
             )}

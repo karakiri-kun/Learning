@@ -1,24 +1,16 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, Code2, Crosshair, Database, Flame, ShieldCheck, Timer } from 'lucide-react';
+import { ChevronDown, ChevronRight, Code2, Crosshair, Database, Flame, Timer } from 'lucide-react';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
 import { getMicroSkillsForLesson } from '../data/microSkillGraph';
-import {
-  getUnifiedBankSummaryByCourse,
-  type ActiveBankCourseId,
-} from '../data/unifiedProblemBankDb';
-import {
-  formatCourseDisplayKcCode,
-  getCourseDisplayLessonNumber,
-} from '../hooks/progress/courseLessonScope';
+import { getUnifiedBankSummaryByCourse, type ActiveBankCourseId } from '../data/unifiedProblemBankDb';
+import { getCourseDisplayLessonNumber, selectCourseScopedMasteryTotals } from '../hooks/progress/courseLessonScope';
 import { computeSkillMasteryScore, NON_AUTO_SKILL_KEYS } from '../utils/masteryEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { useCourseHubState } from '../context/courseHubContext';
-import {
-  useMasteryPaneState,
-  useProblemBankCloudState,
-} from '../context/WorkbenchContext';
+import { useMasteryPaneState, useProblemBankCloudState } from '../context/WorkbenchContext';
 import { CodeCourseBankTab } from './bank/CodeCourseBankTab';
 import { DrillLabTab } from './mastery/DrillLabTab';
+import { MasteryPrescriptionCard } from './mastery/MasteryPrescriptionCard';
 import { PredictTab } from './mastery/PredictTab';
 import { SkillBreakdownPanel } from './mastery/SkillBreakdownPanel';
 import { SprintTab } from './mastery/SprintTab';
@@ -32,23 +24,15 @@ export const MasteryView = memo(function MasteryView() {
   const { activeCourseId, activeCourse } = useCourseHubState();
   const { customProblems } = useProblemBankCloudState();
   const {
-    activeLesson,
-    masteryStats: stats,
-    drillConfig,
-    onDrillConfigChange,
-    onRunDrill,
-    navigationRequest,
-    gateSnapshot,
+    activeLesson, lessons, masteryStats: stats, aiPredictQuestions,
+    drillConfig, onDrillConfigChange, onRunDrill, navigationRequest, gateSnapshot,
   } = useMasteryPaneState();
   const [subTab, setSubTab] = useState<MasteryTab>('predict');
   const [reviewMissedToken, setReviewMissedToken] = useState<number>(0);
   const [targetPredictQuestion, setTargetPredictQuestion] = useState<{
-    questionId: string;
-    lessonId: number;
-    seq: number;
+    questionId: string; lessonId: number; seq: number;
   } | null>(null);
   const [showSkillBreakdown, setShowSkillBreakdown] = useState<boolean>(false);
-  const [showLessonSubSkills, setShowLessonSubSkills] = useState<boolean>(false);
 
   const handleOpenPredictQuestion = useCallback((questionId: string, lessonId: number) => {
     setTargetPredictQuestion({ questionId, lessonId, seq: Date.now() });
@@ -93,19 +77,34 @@ export const MasteryView = memo(function MasteryView() {
     [onDrillConfigChange, onRunDrill]
   );
 
+  const courseSkillKeys = useMemo(() => {
+    const lessonIdSet = new Set(lessons.map((l) => l.id));
+    const relevant = new Set(lessons.map((l) => l.primarySkill));
+    return NON_AUTO_SKILL_KEYS.filter(
+      (skill) =>
+        relevant.has(skill) || SKILL_FOCUS_META[skill].lessons.some((lid) => lessonIdSet.has(lid))
+    );
+  }, [lessons]);
+
+  const scopedTotals = useMemo(
+    () => selectCourseScopedMasteryTotals({ activeCourseId, lessons, stats, aiPredictQuestions, gateSnapshot }),
+    [activeCourseId, aiPredictQuestions, gateSnapshot, lessons, stats]
+  );
+
   const overallAccuracyPct =
-    stats.totalAnswered > 0 ? Math.round((stats.totalCorrect / stats.totalAnswered) * 100) : null;
-  const solvedDrillsCount = (stats.solvedDrillIds ?? []).length;
+    scopedTotals.answered > 0 ? Math.round((scopedTotals.correct / scopedTotals.answered) * 100) : null;
+  const solvedDrillsCount = scopedTotals.solvedDrillsCount;
 
   const skillBreakdown = useMemo(() => {
-    return NON_AUTO_SKILL_KEYS.map((skill) => {
-      const entry = stats.bySkill[skill];
-      if (!entry || entry.answered <= 0) return null;
-      return { skill, meta: SKILL_FOCUS_META[skill], score: computeSkillMasteryScore(entry) };
-    })
+    return courseSkillKeys
+      .map((skill) => {
+        const entry = stats.bySkill[skill];
+        if (!entry || entry.answered <= 0) return null;
+        return { skill, meta: SKILL_FOCUS_META[skill], score: computeSkillMasteryScore(entry) };
+      })
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .sort((a, b) => a.score.effectivePct - b.score.effectivePct);
-  }, [stats.bySkill]);
+  }, [courseSkillKeys, stats.bySkill]);
 
   const handleProveSkillInDrill = useCallback(
     (skill: Exclude<DrillSkillFocus, 'auto'>, microSkillId?: string) => {
@@ -139,7 +138,6 @@ export const MasteryView = memo(function MasteryView() {
     activeGate && activeGate.passedPredictCount < activeGate.requiredPredictCount
   );
   const lessonKcs = useMemo(() => getMicroSkillsForLesson(activeLesson.id), [activeLesson.id]);
-  const primaryKc = lessonKcs[0];
 
   const bankCourseId: Extract<ActiveBankCourseId, 'rust' | 'ieee754'> =
     activeCourseId === 'ieee754' ? 'ieee754' : 'rust';
@@ -162,6 +160,22 @@ export const MasteryView = memo(function MasteryView() {
   );
   const drillReqCount = activeGate?.requiredLessonDrillCount ?? 1;
 
+  const handleLaunchSynthesisDrillFromCard = useCallback(() => {
+    const firstCourseLessonId = lessons[0]?.id ?? 1;
+    const cumulativeIds = lessons
+      .map((l) => l.id)
+      .filter((id) => id >= firstCourseLessonId && id <= activeLesson.id);
+    const nextConfig: DrillConfig = {
+      lessonIds: cumulativeIds.length >= 2 ? cumulativeIds : [firstCourseLessonId, activeLesson.id],
+      difficulty: 'edge-case',
+      skillFocus: 'auto',
+      targetMisconception: `Synthesize Lessons 1–${displayLessonNumber} concepts together under rustc`,
+    };
+    onDrillConfigChange(nextConfig);
+    setSubTab('focused');
+    onRunDrill('scratch-challenge', nextConfig);
+  }, [activeLesson.id, displayLessonNumber, lessons, onDrillConfigChange, onRunDrill]);
+
   return (
     <div className="space-y-4">
       <div className="space-y-3">
@@ -179,104 +193,26 @@ export const MasteryView = memo(function MasteryView() {
           </button>
         </div>
 
-        {/* Streamlined Lesson Gate Card */}
-        <div
-          data-testid="mastery-guide-prescription"
-          className="p-3 rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] space-y-2.5"
-        >
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 min-w-0">
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-              <span className="truncate">{activeSkillMeta.label}</span>
-              <span className="text-[var(--text-muted)] font-mono font-normal tabular-nums shrink-0">
-                · {activeSkillPct}%
-              </span>
-            </div>
-            <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5">
-              <span className={stepsDoneCount >= stepsReqCount ? 'text-emerald-400' : ''}>
-                Steps {stepsDoneCount}/{stepsReqCount}
-              </span>
-              <span aria-hidden="true" className="text-white/25">·</span>
-              <span className={predictDoneCount >= predictReqCount ? 'text-emerald-400' : 'text-[var(--text-primary)]'}>
-                Predict {predictDoneCount}/{predictReqCount}
-              </span>
-              <span aria-hidden="true" className="text-white/25">·</span>
-              <span className={drillDoneCount >= drillReqCount ? 'text-emerald-400' : 'text-[var(--text-primary)]'}>
-                Drill {drillDoneCount}/{drillReqCount}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                type="button"
-                data-testid="mastery-prescribed-predict-btn"
-                onClick={() => setSubTab('predict')}
-                style={needsPredictFirst ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' } : undefined}
-                className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
-                  needsPredictFirst
-                    ? 'tactile-primary text-white hover:brightness-110'
-                    : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] border-[var(--border-strong)]'
-                }`}
-              >
-                Start Predict
-              </button>
-              <button
-                type="button"
-                data-testid="mastery-prescribed-drill-btn"
-                onClick={() => handleProveSkillInDrill(activeLesson.primarySkill, primaryKc?.id)}
-                style={!needsPredictFirst ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' } : undefined}
-                className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
-                  !needsPredictFirst
-                    ? 'tactile-primary text-white hover:brightness-110'
-                    : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] border-[var(--border-strong)]'
-                }`}
-              >
-                Start Drill
-              </button>
-            </div>
-
-            <button
-              type="button"
-              aria-expanded={showLessonSubSkills}
-              onClick={() => setShowLessonSubSkills((v) => !v)}
-              className="min-h-8 text-xs text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
-            >
-              {showLessonSubSkills ? (
-                <ChevronDown className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-              ) : (
-                <ChevronRight className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-              )}
-              <span>Sub-skills ({lessonKcs.length})</span>
-            </button>
-          </div>
-
-          {showLessonSubSkills && (
-            <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
-              {lessonKcs.map((kc) => {
-                const verified = activeGate?.verifiedMicroSkillIds?.includes(kc.id);
-                const kcLabel = formatCourseDisplayKcCode(kc.code, activeCourseId);
-                return (
-                  <button
-                    key={kc.id}
-                    type="button"
-                    data-testid={`mastery-kc-chip-${kc.id}`}
-                    onClick={() => handleProveSkillInDrill(kc.parentSkill, kc.id)}
-                    className={`min-h-8 px-2.5 py-1 text-xs font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
-                      verified
-                        ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
-                        : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] hover:text-white border-[var(--border-strong)]'
-                    }`}
-                  >
-                    {verified && <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400" aria-hidden="true" />}
-                    <span style={{ color: 'var(--course-accent)' }}>{kcLabel}</span> · {kc.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        <MasteryPrescriptionCard
+          activeCourseId={activeCourseId}
+          displayLessonNumber={displayLessonNumber}
+          skillLabel={activeSkillMeta.label}
+          activeSkillPct={activeSkillPct}
+          primarySkill={activeLesson.primarySkill}
+          activeGate={activeGate}
+          stepsDoneCount={stepsDoneCount}
+          stepsReqCount={stepsReqCount}
+          predictDoneCount={predictDoneCount}
+          predictReqCount={predictReqCount}
+          drillDoneCount={drillDoneCount}
+          drillReqCount={drillReqCount}
+          needsPredictFirst={needsPredictFirst}
+          lessonKcs={lessonKcs}
+          onStartPredict={() => setSubTab('predict')}
+          onProveSkillInDrill={handleProveSkillInDrill}
+          onOpenSynthSprint={() => setSubTab('sprint')}
+          onLaunchSynthDrill={handleLaunchSynthesisDrillFromCard}
+        />
 
         {/* Crisp 5-Mode Switcher */}
         <div
@@ -317,18 +253,23 @@ export const MasteryView = memo(function MasteryView() {
           <span>
             Accuracy:{' '}
             <span className="text-[var(--text-primary)]">
-              {overallAccuracyPct !== null ? `${overallAccuracyPct}% (${stats.totalCorrect}/${stats.totalAnswered})` : '—'}
+              {overallAccuracyPct !== null
+                ? `${overallAccuracyPct}% (${scopedTotals.correct}/${scopedTotals.answered})`
+                : '—'}
             </span>
           </span>
           <span aria-hidden="true" className="text-white/25">·</span>
           <span>
-            Best sprint: <span className="text-[var(--text-primary)]">{stats.bestSprintPct !== null ? `${stats.bestSprintPct}%` : '—'}</span>
+            Best sprint:{' '}
+            <span className="text-[var(--text-primary)]">
+              {scopedTotals.bestSprintPct !== null ? `${scopedTotals.bestSprintPct}%` : '—'}
+            </span>
           </span>
           <span aria-hidden="true" className="text-white/25">·</span>
           <span>
             Missed queue:{' '}
-            <span className={stats.missedQuestionIds.length > 0 ? 'text-amber-300' : 'text-emerald-400'}>
-              {stats.missedQuestionIds.length}
+            <span className={scopedTotals.missedCount > 0 ? 'text-amber-300' : 'text-emerald-400'}>
+              {scopedTotals.missedCount}
             </span>
           </span>
           {solvedDrillsCount > 0 && (
@@ -351,7 +292,7 @@ export const MasteryView = memo(function MasteryView() {
                 ) : (
                   <ChevronRight className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
                 )}
-                <span>Skill Scores ({skillBreakdown.length}/{NON_AUTO_SKILL_KEYS.length})</span>
+                <span>Skill Scores ({skillBreakdown.length}/{courseSkillKeys.length})</span>
               </button>
             </>
           )}

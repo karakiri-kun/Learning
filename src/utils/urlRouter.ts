@@ -7,15 +7,18 @@ import {
 import type { CourseId } from '../types/course.ts';
 
 export type RoutableCodeTab = 'lesson' | 'courses' | 'mastery' | 'quirk';
+export type RoutableMathTab = 'today' | 'cram' | 'roadmap' | 'bank' | 'reference';
 
 export interface WorkbenchUrlRoute {
   courseId?: CourseId;
   lessonId?: number;
   moduleId?: string;
   tab?: RoutableCodeTab;
+  mathTab?: RoutableMathTab;
 }
 
 const VALID_CODE_TABS = new Set<string>(['lesson', 'courses', 'mastery', 'quirk']);
+const VALID_MATH_TABS = new Set<string>(['today', 'cram', 'roadmap', 'bank', 'reference']);
 const VALID_PROB_MODULES = new Set<string>(PROBABILITY_MODULE_IDS);
 const VALID_SIGNALS_MODULES = new Set<string>(SIGNALS_MODULE_IDS);
 
@@ -31,7 +34,8 @@ function isValidMathModuleForCourse(courseId: CourseId, moduleId: string): boole
  *   /course/:courseId
  *   /course/:courseId/lesson/:lessonId
  *   /course/:courseId/module/:moduleId
- *   ?tab=lesson|courses|mastery|quirk
+ *   ?tab=lesson|courses|mastery|quirk (code courses)
+ *   ?tab=today|cram|roadmap|bank|reference (math courses)
  */
 export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRoute {
   const cleanPath = pathname.replace(/\/+$/, '') || '/';
@@ -53,8 +57,17 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
       if (isValidMathModuleForCourse(route.courseId, segments[3])) {
         route.moduleId = segments[3];
       }
+      if (segments[4] && VALID_MATH_TABS.has(segments[4])) {
+        route.mathTab = segments[4] as RoutableMathTab;
+      }
     } else if (segments[2] && VALID_CODE_TABS.has(segments[2])) {
       route.tab = segments[2] as RoutableCodeTab;
+    } else if (
+      segments[2] &&
+      getCourseById(route.courseId).labMode === 'math' &&
+      VALID_MATH_TABS.has(segments[2])
+    ) {
+      route.mathTab = segments[2] as RoutableMathTab;
     }
   }
 
@@ -69,8 +82,13 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
       route.moduleId = rawModule;
     }
     const rawTab = params.get('tab');
-    if (rawTab && VALID_CODE_TABS.has(rawTab)) {
-      route.tab = rawTab as RoutableCodeTab;
+    if (rawTab) {
+      const isMathCourse = Boolean(route.courseId && getCourseById(route.courseId).labMode === 'math');
+      if (isMathCourse && VALID_MATH_TABS.has(rawTab)) {
+        route.mathTab = rawTab as RoutableMathTab;
+      } else if (VALID_CODE_TABS.has(rawTab)) {
+        route.tab = rawTab as RoutableCodeTab;
+      }
     }
   }
 
@@ -85,8 +103,9 @@ export function buildWorkbenchUrl(params: {
   lessonId?: number;
   moduleId?: string;
   tab?: string;
+  mathTab?: RoutableMathTab;
 }): string {
-  const { courseId, lessonId, moduleId, tab } = params;
+  const { courseId, lessonId, moduleId, tab, mathTab } = params;
   const course = getCourseById(courseId);
 
   let pathname = `/course/${courseId}`;
@@ -104,6 +123,11 @@ export function buildWorkbenchUrl(params: {
     VALID_CODE_TABS.has(tab)
   ) {
     query.set('tab', tab);
+  } else if (course.labMode === 'math') {
+    const candidateMathTab = mathTab ?? (tab && VALID_MATH_TABS.has(tab) ? tab : undefined);
+    if (candidateMathTab && candidateMathTab !== 'today' && VALID_MATH_TABS.has(candidateMathTab)) {
+      query.set('tab', candidateMathTab);
+    }
   }
 
   const qs = query.toString();

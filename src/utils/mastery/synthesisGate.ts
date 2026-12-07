@@ -25,9 +25,14 @@ export function isSynthesisCheckpointLesson(lessonId: number): boolean {
  * Returns the minimum number of distinct lessons a Combined 1..K Sprint/Camp must cover
  * so that cumulative exams genuinely test earlier foundations alongside Lesson K.
  */
-export function getRequiredSynthesisLessonBreadth(lessonId: number): number {
-  if (lessonId <= 1) return 1;
-  return Math.min(lessonId, 4);
+export function getRequiredSynthesisLessonBreadth(
+  lessonId: number,
+  firstLessonId = 1
+): number {
+  const start = Math.max(1, Math.floor(firstLessonId));
+  const span = lessonId - start + 1;
+  if (span <= 1) return 1;
+  return Math.min(span, 4);
 }
 
 export interface StageCSynthesisEvaluation {
@@ -42,6 +47,7 @@ export interface StageCSynthesisEvaluation {
 
 export function evaluateStageCSynthesisGate(params: {
   lessonId: number;
+  firstLessonId?: number;
   enforceAllLessonsSynthesis?: boolean;
   allQuestions: readonly PredictQuestion[];
   missedQuestionSet: ReadonlySet<string>;
@@ -50,6 +56,7 @@ export function evaluateStageCSynthesisGate(params: {
 }): StageCSynthesisEvaluation {
   const {
     lessonId,
+    firstLessonId = 1,
     enforceAllLessonsSynthesis,
     allQuestions,
     missedQuestionSet,
@@ -57,9 +64,11 @@ export function evaluateStageCSynthesisGate(params: {
     verifiedDrills,
   } = params;
 
+  const startLessonId = Math.max(1, Math.floor(firstLessonId));
+  const displayLessonNum = Math.max(1, lessonId - startLessonId + 1);
   const requiresSynthesis = enforceAllLessonsSynthesis
-    ? lessonId >= 2
-    : isSynthesisCheckpointLesson(lessonId);
+    ? displayLessonNum >= 2
+    : isSynthesisCheckpointLesson(lessonId) && displayLessonNum >= 2;
 
   if (!requiresSynthesis) {
     return {
@@ -73,9 +82,9 @@ export function evaluateStageCSynthesisGate(params: {
     };
   }
 
-  const minBreadth = getRequiredSynthesisLessonBreadth(lessonId);
+  const minBreadth = getRequiredSynthesisLessonBreadth(lessonId, startLessonId);
   const cumulativeQuestions = allQuestions.filter((q) =>
-    q.lessons.some((lid) => lid >= 1 && lid <= lessonId)
+    q.lessons.some((lid) => lid >= startLessonId && lid <= lessonId)
   );
   const synthesisUnresolvedMissCount = cumulativeQuestions.filter((q) =>
     missedQuestionSet.has(q.id)
@@ -83,9 +92,9 @@ export function evaluateStageCSynthesisGate(params: {
 
   const qualifyingSprints = (masteryStats.cumulativeSprintHistory ?? []).filter((rec) => {
     if (rec.totalCount < SYNTHESIS_GATE_MIN_SPRINT_ROUNDS) return false;
-    const inRange = rec.lessonIds.filter((lid) => lid >= 1 && lid <= lessonId);
+    const inRange = rec.lessonIds.filter((lid) => lid >= startLessonId && lid <= lessonId);
     const includesCurrent = inRange.includes(lessonId);
-    const includesEarlier = inRange.some((lid) => lid < lessonId);
+    const includesEarlier = inRange.some((lid) => lid >= startLessonId && lid < lessonId);
     return includesCurrent && includesEarlier && inRange.length >= minBreadth;
   });
 
@@ -101,7 +110,7 @@ export function evaluateStageCSynthesisGate(params: {
 
   const combinedDrills = verifiedDrills.filter((d) => {
     const includesCurrent = d.lessonIds.includes(lessonId);
-    const includesEarlier = d.lessonIds.some((lid) => lid >= 1 && lid < lessonId);
+    const includesEarlier = d.lessonIds.some((lid) => lid >= startLessonId && lid < lessonId);
     return includesCurrent && includesEarlier;
   });
   const synthesisCombinedDrillCount = combinedDrills.length;
@@ -112,12 +121,12 @@ export function evaluateStageCSynthesisGate(params: {
     synthesisSprintPassed && synthesisDrillPassed && zeroCumulativeMisses;
 
   const synthesisCriteria: MasteryGateCriterion[] = [];
-  const rangeLabel = `1–${lessonId}`;
+  const rangeLabel = `1–${displayLessonNum}`;
   if (!zeroCumulativeMisses) {
     synthesisCriteria.push({
       id: `l${lessonId}-synth-missed`,
       label: `Zero unresolved misses across Lessons ${rangeLabel}`,
-      detail: `${synthesisUnresolvedMissCount} missed ${synthesisUnresolvedMissCount === 1 ? 'item' : 'items'} in Lessons ${rangeLabel} must be cleared before unlocking Lesson ${lessonId + 1}.`,
+      detail: `${synthesisUnresolvedMissCount} missed ${synthesisUnresolvedMissCount === 1 ? 'item' : 'items'} in Lessons ${rangeLabel} must be cleared before unlocking Lesson ${displayLessonNum + 1}.`,
       passed: false,
       currentText: `${synthesisUnresolvedMissCount} open`,
       targetText: '0 open',
@@ -132,7 +141,7 @@ export function evaluateStageCSynthesisGate(params: {
       label: `Combined Lessons ${rangeLabel} Exam >= ${SYNTHESIS_GATE_MIN_SPRINT_PCT}%`,
       detail: synthesisSprintPassed
         ? `Best combined Lessons ${rangeLabel} exam score: ${synthesisBestSprintPct}%.`
-        : `Pass a Timed Sprint or Training Camp spanning Lessons ${rangeLabel} (>= ${SYNTHESIS_GATE_MIN_SPRINT_ROUNDS} rounds, >= ${minBreadth} lessons including L${lessonId}) with >= ${SYNTHESIS_GATE_MIN_SPRINT_PCT}% accuracy.`,
+        : `Pass a Timed Sprint or Training Camp spanning Lessons ${rangeLabel} (>= ${SYNTHESIS_GATE_MIN_SPRINT_ROUNDS} rounds, >= ${minBreadth} lessons including L${displayLessonNum}) with >= ${SYNTHESIS_GATE_MIN_SPRINT_PCT}% accuracy.`,
       passed: synthesisSprintPassed,
       currentText:
         synthesisBestSprintPct !== null ? `${synthesisBestSprintPct}%` : 'Not passed',
@@ -144,8 +153,8 @@ export function evaluateStageCSynthesisGate(params: {
       id: `l${lessonId}-synth-drill`,
       label: `Combined Lessons ${rangeLabel} Coding Synthesis Drill`,
       detail: synthesisDrillPassed
-        ? `Verified ${synthesisCombinedDrillCount} multi-lesson coding ${synthesisCombinedDrillCount === 1 ? 'drill' : 'drills'} combining Lesson ${lessonId} with earlier lessons.`
-        : `Solve 1 rustc-verified coding drill combining Lesson ${lessonId} with earlier lessons (1..${lessonId - 1}).`,
+        ? `Verified ${synthesisCombinedDrillCount} multi-lesson coding ${synthesisCombinedDrillCount === 1 ? 'drill' : 'drills'} combining Lesson ${displayLessonNum} with earlier lessons.`
+        : `Solve 1 rustc-verified coding drill combining Lesson ${displayLessonNum} with earlier lessons (1..${displayLessonNum - 1}).`,
       passed: synthesisDrillPassed,
       currentText: `${Math.min(synthesisCombinedDrillCount, SYNTHESIS_GATE_MIN_COMBINED_DRILLS)}/${SYNTHESIS_GATE_MIN_COMBINED_DRILLS}`,
       targetText: `${SYNTHESIS_GATE_MIN_COMBINED_DRILLS}/${SYNTHESIS_GATE_MIN_COMBINED_DRILLS}`,

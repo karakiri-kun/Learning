@@ -110,20 +110,28 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       if (merged.plannerState && merged.plannerState.isConfigured) {
         planner.restorePlannerFromBackup(
           buildPlannerRestoreBackupPayload({
+            activeCourseId: merged.activeCourseId ?? activeCourseId,
             activeLessonId: merged.activeLessonId,
             completedLessons: merged.completedLessons,
             completedTaskIds: merged.completedTaskIds,
             staleTaskIds: merged.staleTaskIds,
             masteryStats: merged.masteryStats,
+            mathProgress: {
+              probability: merged.mathProgress?.probability ?? probabilityProgress ?? undefined,
+              signals: merged.mathProgress?.signals ?? signalsProgress ?? undefined,
+            },
             plannerState: merged.plannerState as typeof planner.state,
           })
         );
       }
     },
     [
+      activeCourseId,
       applyMergedCloudCourseState,
+      probabilityProgress,
       progress.applyMergedCloudState,
       planner.restorePlannerFromBackup,
+      signalsProgress,
     ]
   );
 

@@ -127,12 +127,14 @@ export function useWorkbenchUrlSync({
 
     const activeMathModuleId =
       activeCourseId === 'signals-systems' ? activeSignalsModuleId : activeProbabilityModuleId;
+    const currentParsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
 
     const nextUrl = buildWorkbenchUrl({
       courseId: activeCourseId,
       lessonId: activeLessonId,
       moduleId: activeMathModuleId,
       tab: leftPaneTab,
+      mathTab: currentParsed.courseId === activeCourseId ? currentParsed.mathTab : undefined,
     });
 
     if (pendingPopstateUrlRef.current !== null) {

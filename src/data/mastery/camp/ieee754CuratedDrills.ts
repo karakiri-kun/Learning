@@ -215,7 +215,7 @@ export const IEEE754_CURATED_DRILLS: readonly CampCuratedCodingDrill[] = [
     nuanceId: 'ieee754-biased-exp-hidden-bit',
     skillFocus: 'ieee754-formats-bits',
     microSkillId: 'kc-l12-2',
-    lessons: [6, 10, 12],
+    lessons: [6, 10, 11, 12],
     drill: {
       mode: 'fix-bug',
       title: 'Fix `binary64` Biased Exponent Type Mismatch (`E0308`)',

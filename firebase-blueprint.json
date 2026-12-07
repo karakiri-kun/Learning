@@ -88,7 +88,7 @@
         },
         "mathProgress": {
           "type": "object",
-          "description": "Synchronized progression for non-Rust math lab courses (e.g. Probability & Stochastics)."
+          "description": "Synchronized progression for non-Rust math lab courses (Probability & Stochastics, Signals & Systems)."
         },
         "updatedAt": {
           "type": "string",

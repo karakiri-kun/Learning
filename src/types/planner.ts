@@ -20,7 +20,7 @@ export type TimerPhase = 'idle' | 'focus' | 'break';
 export interface StudyPlanConfig {
   /** Whether the user targets a finish date or sets a fixed daily minute budget. */
   goalMode: 'daily-budget' | 'target-date';
-  /** Target daily focused minutes (15..240). */
+  /** Target daily focused minutes (15..600). */
   dailyMinutes: number;
   /** Optional target completion date (YYYY-MM-DD in local time). */
   targetFinishDate: string | null;
