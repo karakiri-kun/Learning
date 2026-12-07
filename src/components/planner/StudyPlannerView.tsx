@@ -81,13 +81,14 @@ export const StudyPlannerView = memo(function StudyPlannerView({
   );
 
   const visibleMetrics = useMemo(() => {
-    if (scope === 'all' || !hasOtherCourseBlocks) return metrics;
-    return computePlannerMetrics({
-      blocks: visibleBlocks,
-      sessionLogs: state.sessionLogs,
-      todayKey: metrics.todayKey,
-    });
-  }, [scope, hasOtherCourseBlocks, metrics, visibleBlocks, state.sessionLogs]);
+    if (scope === 'all') return metrics;
+    const courseByBlockId = new Map(blocks.map((b) => [b.id, normalizeBlockCourseId(b)]));
+    const courseLogs = state.sessionLogs.filter(
+      (l) => (l.courseId ?? (l.blockId ? courseByBlockId.get(l.blockId) : undefined) ?? 'rust') === activeCourseId
+    );
+    if (!hasOtherCourseBlocks && courseLogs.length === state.sessionLogs.length) return metrics;
+    return computePlannerMetrics({ blocks: visibleBlocks, sessionLogs: courseLogs, todayKey: metrics.todayKey });
+  }, [scope, blocks, hasOtherCourseBlocks, metrics, visibleBlocks, state.sessionLogs, activeCourseId]);
 
   const isVisibleScopeConfigured =
     scope === 'all'

@@ -1,3 +1,4 @@
+import type { CourseId } from '../types/course.ts';
 import type { ScheduledStudyBlock } from '../types/workbench.ts';
 import {
   executeWithExponentialBackoff,
@@ -127,26 +128,42 @@ export function formatLocalRfc3339DateTime(
   return `${yyyy}-${mon}-${day}T${hrs}:${mins}:00${sign}${offH}:${offM}`;
 }
 
+const COURSE_CALENDAR_PREFIX: Record<CourseId, string> = {
+  rust: '[Rust Mastery]',
+  ieee754: '[IEEE 754]',
+  probability: '[Probability]',
+  'signals-systems': '[Signals & Systems]',
+  'linear-algebra': '[Linear Algebra]',
+};
+
 export function buildGoogleCalendarEventPayload(
   block: ScheduledStudyBlock,
   timeZone: string
 ): GoogleCalendarEventPayload {
+  const courseId: CourseId = block.courseId ?? 'rust';
+  const isCodeCourse = courseId === 'rust' || courseId === 'ieee754';
+  const prefix = COURSE_CALENDAR_PREFIX[courseId] ?? '[Mastery Workbench]';
+  const unitLabel = isCodeCourse ? `Lesson ${block.lessonId}` : `Module ${block.lessonId}`;
   const kindLabel =
     block.kind === 'mastery-gate'
-      ? 'Mastery Gate Proof'
+      ? isCodeCourse
+        ? 'Mastery Gate Proof'
+        : 'Exam-Trap Check'
       : block.kind === 'spaced-review'
         ? `Spaced Review (+${block.reviewIntervalDays ?? 1}d)`
         : block.kind === 'synthesis-sprint'
           ? 'Synthesis Sprint'
-          : 'Guided rustc Tasks';
+          : isCodeCourse
+            ? 'Guided rustc Tasks'
+            : 'Guided Problem Lab';
 
   return {
-    summary: `[Rust Mastery] ${block.title}`,
+    summary: `${prefix} ${block.title}`,
     description: [
-      `${kindLabel} · Lesson ${block.lessonId}`,
+      `${kindLabel} · ${unitLabel}`,
       block.subtitle,
       `Duration: ${block.durationMinutes} min focused sprint.`,
-      'Created by Rust Beginner Workbench Mastery Planner.',
+      'Created by Mastery Workbench Study Planner.',
     ].join('\n'),
     start: {
       dateTime: formatLocalRfc3339DateTime(block.date, block.startTime, 0),

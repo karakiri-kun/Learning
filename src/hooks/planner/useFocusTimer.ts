@@ -23,7 +23,7 @@ import type {
 } from '../../types/workbench';
 import { MAX_NOTIFICATIONS, MAX_SESSION_LOGS } from './plannerStorage';
 
-const BASE_DOCUMENT_TITLE = 'Rust Beginner Workbench';
+const BASE_DOCUMENT_TITLE = 'Mastery Workbench';
 
 interface UseFocusTimerParams {
   timer: FocusTimerState;
@@ -33,6 +33,29 @@ interface UseFocusTimerParams {
   deliverChannels: (notification: PlannerNotification, prefs: NotificationPreferences) => void;
   onClearLockIn: () => void;
 }
+
+const isCodeFocusCourse = (courseId?: FocusTimerState['activeCourseId']): boolean =>
+  (courseId ?? 'rust') === 'rust' || courseId === 'ieee754';
+
+const buildSessionLog = (
+  t: FocusTimerState,
+  nowMs: number,
+  focusedSeconds: number,
+  completed: boolean,
+  abandonReason?: string
+): StudySessionLog => ({
+  id: `log-${nowMs}`,
+  blockId: t.activeBlockId,
+  courseId: t.activeCourseId ?? 'rust',
+  lessonId: t.activeLessonId ?? 1,
+  kind: t.activeBlockKind ?? 'lesson-tasks',
+  title: t.activeBlockTitle ?? 'Focused Study Block',
+  startedAt: t.startedAtMs ?? nowMs - focusedSeconds * 1000,
+  endedAt: nowMs,
+  focusedSeconds,
+  completed,
+  ...(abandonReason ? { abandonReason } : {}),
+});
 
 const updateBlockAfterFocus = (
   blk: ScheduledStudyBlock,
@@ -108,17 +131,7 @@ export function useFocusTimer({
             const nextBlocks = prev.blocks.map((blk) =>
               updateBlockAfterFocus(blk, t.activeBlockId, actualMinutes, nowMs)
             );
-            const logEntry: StudySessionLog = {
-              id: `log-${nowMs}`,
-              blockId: t.activeBlockId,
-              lessonId: t.activeLessonId ?? 1,
-              kind: t.activeBlockKind ?? 'lesson-tasks',
-              title: t.activeBlockTitle ?? 'Focused Rust Sprint',
-              startedAt: t.startedAtMs ?? nowMs - focusedSec * 1000,
-              endedAt: nowMs,
-              focusedSeconds: focusedSec,
-              completed: true,
-            };
+            const logEntry = buildSessionLog(t, nowMs, focusedSec, true);
             pendingToast = createPlannerNotification({
               category: 'milestone',
               severity: 'success',
@@ -158,13 +171,16 @@ export function useFocusTimer({
         let idleNudged = t.idleNudged;
 
         if (t.phase === 'focus') {
+          const isCodeCourse = isCodeFocusCourse(t.activeCourseId);
           if (!halfwayNudged && t.plannedSeconds >= 600 && nextRemaining <= t.plannedSeconds / 2) {
             halfwayNudged = true;
             pendingToast = createPlannerNotification({
               category: 'pacing',
               severity: 'info',
               title: 'Halfway checkpoint',
-              message: `${formatSecondsClock(nextRemaining)} left in "${t.activeBlockTitle ?? 'Focus Block'}". Run rustc early to verify your progress.`,
+              message: isCodeCourse
+                ? `${formatSecondsClock(nextRemaining)} left in "${t.activeBlockTitle ?? 'Focus Block'}". Run rustc early to verify your progress.`
+                : `${formatSecondsClock(nextRemaining)} left in "${t.activeBlockTitle ?? 'Focus Block'}". Verify your active derivations early.`,
               nowMs,
             });
           } else if (!finalStretchNudged && t.plannedSeconds >= 300 && nextRemaining <= 180) {
@@ -173,7 +189,9 @@ export function useFocusTimer({
               category: 'pacing',
               severity: 'warning',
               title: 'Final 3 minutes',
-              message: 'Wrap up your current code check and pass rustc before the timer expires.',
+              message: isCodeCourse
+                ? 'Wrap up your current code check and pass rustc before the timer expires.'
+                : 'Wrap up your current problem check and verify your answers before the timer expires.',
               nowMs,
             });
           } else if (
@@ -185,8 +203,8 @@ export function useFocusTimer({
             pendingToast = createPlannerNotification({
               category: 'pacing',
               severity: 'warning',
-              title: 'Still working on your Rust block?',
-              message: `No editor or keyboard activity detected for ${prev.notificationPrefs.idleReminderMinutes} min. Pause the timer if you stepped away so your velocity stays accurate.`,
+              title: 'Still working on your focus block?',
+              message: `No workbench or keyboard activity detected for ${prev.notificationPrefs.idleReminderMinutes} min. Pause the timer if you stepped away so your velocity stays accurate.`,
               nowMs,
             });
           }
@@ -313,17 +331,8 @@ export function useFocusTimer({
 
     const focusedSeconds = Math.max(60, t.elapsedSeconds);
     const actualMinutes = Math.max(1, Math.round(focusedSeconds / 60));
-    const logEntry: StudySessionLog = {
-      id: `log-${nowMs}`,
-      blockId: t.activeBlockId,
-      lessonId: t.activeLessonId ?? 1,
-      kind: t.activeBlockKind ?? 'lesson-tasks',
-      title: t.activeBlockTitle ?? 'Focused Rust Block',
-      startedAt: t.startedAtMs ?? nowMs - focusedSeconds * 1000,
-      endedAt: nowMs,
-      focusedSeconds,
-      completed: true,
-    };
+    const isCodeCourse = isCodeFocusCourse(t.activeCourseId);
+    const logEntry = buildSessionLog(t, nowMs, focusedSeconds, true);
     const activeBlk = stateRef.current.blocks.find((b) => b.id === t.activeBlockId);
     const marksComplete = !activeBlk || activeBlk.kind === 'spaced-review' || activeBlk.status === 'completed';
 
@@ -333,7 +342,9 @@ export function useFocusTimer({
       title: marksComplete ? 'Block verified & logged!' : 'Focus session logged!',
       message: marksComplete
         ? `Completed "${logEntry.title}" in ${actualMinutes}m. Great momentum.`
-        : `Logged ${actualMinutes}m on "${logEntry.title}". Finish its rustc & Mastery checks to check off this block.`,
+        : isCodeCourse
+          ? `Logged ${actualMinutes}m on "${logEntry.title}". Finish its rustc & Mastery checks to check off this block.`
+          : `Logged ${actualMinutes}m on "${logEntry.title}". Finish its problem & exam-trap checks to check off this block.`,
       nowMs,
       action: { label: `Take ${stateRef.current.config.breakMinutes}m Break`, kind: 'start-break' },
     });
@@ -357,21 +368,8 @@ export function useFocusTimer({
       if (t.phase === 'idle') return;
 
       const trimmedReason = reason.trim() || 'Ended session early';
-      const logEntry: StudySessionLog | null =
-        t.phase === 'focus'
-          ? {
-              id: `log-${nowMs}`,
-              blockId: t.activeBlockId,
-              lessonId: t.activeLessonId ?? 1,
-              kind: t.activeBlockKind ?? 'lesson-tasks',
-              title: t.activeBlockTitle ?? 'Focused Rust Block',
-              startedAt: t.startedAtMs ?? nowMs,
-              endedAt: nowMs,
-              focusedSeconds: t.elapsedSeconds,
-              completed: false,
-              abandonReason: trimmedReason,
-            }
-          : null;
+      const logEntry =
+        t.phase === 'focus' ? buildSessionLog(t, nowMs, t.elapsedSeconds, false, trimmedReason) : null;
 
       const notification = createPlannerNotification({
         category: 'lockin',

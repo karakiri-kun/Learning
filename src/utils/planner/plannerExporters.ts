@@ -1,9 +1,32 @@
+import type { CourseId } from '../../types/course.ts';
 import type {
   PlannerMetrics,
   ScheduledStudyBlock,
   StudyPlanConfig,
 } from '../../types/workbench.ts';
 import { formatMinutesAsDuration } from './plannerDateAndDefaults.ts';
+
+const COURSE_BRANDING: Record<CourseId, { prefix: string; planTitle: string }> = {
+  rust: { prefix: '[Rust Mastery]', planTitle: 'Rust Mastery Study Plan' },
+  ieee754: { prefix: '[IEEE 754]', planTitle: 'IEEE 754 Mastery Study Plan' },
+  probability: { prefix: '[Probability]', planTitle: 'Probability & Stochastics Study Plan' },
+  'signals-systems': { prefix: '[Signals & Systems]', planTitle: 'Signals & Systems Study Plan' },
+  'linear-algebra': { prefix: '[Linear Algebra]', planTitle: 'Linear Algebra Study Plan' },
+};
+
+function resolveCoursePrefix(courseId?: CourseId): string {
+  return COURSE_BRANDING[courseId ?? 'rust']?.prefix ?? '[Mastery Workbench]';
+}
+
+function resolvePlanTitle(blocks: readonly ScheduledStudyBlock[]): string {
+  if (blocks.length === 0) return COURSE_BRANDING.rust.planTitle;
+  const courseIds = new Set<CourseId>(blocks.map((b) => b.courseId ?? 'rust'));
+  if (courseIds.size === 1) {
+    const [only] = courseIds;
+    return COURSE_BRANDING[only]?.planTitle ?? 'Mastery Workbench Study Plan';
+  }
+  return 'Mastery Workbench Study Plan';
+}
 
 function escapeIcsText(value: string): string {
   return value
@@ -32,27 +55,29 @@ export function exportStudyPlanToIcs(
 ): string {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   const activeBlocks = blocks.filter((b) => b.status !== 'completed');
+  const calName = resolvePlanTitle(activeBlocks.length > 0 ? activeBlocks : blocks);
 
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Rust Beginner Workbench//Mastery Planner//EN',
+    'PRODID:-//Mastery Workbench//Study Planner//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:Rust Mastery Study Plan',
+    `X-WR-CALNAME:${escapeIcsText(calName)}`,
   ];
 
   for (const blk of activeBlocks) {
     const dtStart = formatIcsLocalDateTime(blk.date, blk.startTime, 0);
     const dtEnd = formatIcsLocalDateTime(blk.date, blk.startTime, blk.durationMinutes);
     const uid = `${blk.id}@rust-beginner-workbench.local`;
+    const prefix = resolveCoursePrefix(blk.courseId);
     lines.push(
       'BEGIN:VEVENT',
       `UID:${uid}`,
       `DTSTAMP:${stamp}`,
       `DTSTART:${dtStart}`,
       `DTEND:${dtEnd}`,
-      `SUMMARY:${escapeIcsText(`[Rust Mastery] ${blk.title}`)}`,
+      `SUMMARY:${escapeIcsText(`${prefix} ${blk.title}`)}`,
       `DESCRIPTION:${escapeIcsText(`${blk.subtitle} (${blk.durationMinutes} min focused block)`)}`,
       'BEGIN:VALARM',
       'TRIGGER:-PT10M',
@@ -83,7 +108,7 @@ export function exportStudyPlanToMarkdown(
   }
 
   const lines: string[] = [
-    '# Rust Mastery Study Plan',
+    `# ${resolvePlanTitle(blocks)}`,
     '',
     `- **Daily Budget:** ${config.dailyMinutes} min/day (${config.focusBlockMinutes}m focus / ${config.breakMinutes}m break)`,
     `- **Enforcement:** ${config.enforcementMode === 'strict' ? 'Strict Lock-In' : config.enforcementMode === 'firm' ? 'Firm Accountability' : 'Guided Pace'}`,

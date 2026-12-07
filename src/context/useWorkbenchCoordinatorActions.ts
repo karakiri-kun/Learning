@@ -1,5 +1,5 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
-import { getCourseById } from '../data/courseCatalog';
+import { getCourseById, getMathPlannerModules } from '../data/courseCatalog';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
 import type { LeftPaneTab } from '../components/LessonPane';
 import type { CourseId, CourseLabMode, MathCourseProgress } from '../types/course';
@@ -149,12 +149,44 @@ export function useWorkbenchCoordinatorActions({
       }
 
       if (targetCourseId === 'probability' || targetCourseId === 'signals-systems') {
-        if (block.moduleId) {
-          launchMathModuleItem({
-            courseId: targetCourseId,
-            moduleId: block.moduleId,
-            itemKind: block.kind === 'mastery-gate' ? 'trap' : 'problem',
-          });
+        const mathProgress =
+          targetCourseId === 'signals-systems' ? signalsProgress : probabilityProgress;
+        const modules = getMathPlannerModules(targetCourseId);
+        const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
+        const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
+
+        if (block.kind === 'mastery-gate' || block.kind === 'synthesis-sprint') {
+          const targetTrapId =
+            block.taskIds?.find((id) => !passedTraps.has(id)) ?? block.taskIds?.[0];
+          const owningModule =
+            (targetTrapId ? modules.find((m) => m.trapIds.includes(targetTrapId)) : undefined) ??
+            modules.find((m) => m.id === block.moduleId) ??
+            modules[0];
+          if (owningModule) {
+            launchMathModuleItem({
+              courseId: targetCourseId,
+              moduleId: owningModule.id,
+              ...(targetTrapId ? { itemId: targetTrapId } : {}),
+              itemKind: 'trap',
+            });
+          }
+        } else {
+          const targetProblemId =
+            block.taskIds?.find((id) => !completedProblems.has(id)) ?? block.taskIds?.[0];
+          const owningModule =
+            (targetProblemId
+              ? modules.find((m) => m.problemIds.includes(targetProblemId))
+              : undefined) ??
+            modules.find((m) => m.id === block.moduleId) ??
+            modules[0];
+          if (owningModule) {
+            launchMathModuleItem({
+              courseId: targetCourseId,
+              moduleId: owningModule.id,
+              ...(targetProblemId ? { itemId: targetProblemId } : {}),
+              itemKind: 'problem',
+            });
+          }
         }
         planner.startFocusBlock(block);
         return;
@@ -218,9 +250,11 @@ export function useWorkbenchCoordinatorActions({
       masteryStats.missedQuestionIds,
       nav,
       planner,
+      probabilityProgress,
       progress.gateSnapshot.maxUnlockedLessonId,
       progress.gateSnapshot.unlockedLessonIds,
       selectCourse,
+      signalsProgress,
       staleTaskIds,
     ]
   );
@@ -234,10 +268,19 @@ export function useWorkbenchCoordinatorActions({
         probabilityProgress,
         signalsProgress,
       });
+      let resolvedLessonId = activeLesson.id;
+      if (activeCourseId === 'probability' || activeCourseId === 'signals-systems') {
+        const mathProgress =
+          activeCourseId === 'signals-systems' ? signalsProgress : probabilityProgress;
+        const modules = getMathPlannerModules(activeCourseId);
+        const activeMod =
+          modules.find((m) => m.id === mathProgress?.activeModuleId) ?? modules[0];
+        if (activeMod) resolvedLessonId = activeMod.number;
+      }
       closePlannerDrawer();
       planner.startFocusBlock({
         courseId: activeCourseId,
-        lessonId: activeLesson.id,
+        lessonId: resolvedLessonId,
         title: summary.activeUnitLabel,
         durationMinutes: minutes,
       });

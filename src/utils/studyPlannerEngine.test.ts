@@ -728,5 +728,175 @@ test('reconcileBlocksWithCurriculumProgress retracts premature mastery-gate comp
   assert.match(reconciled.blocks[1].subtitle, /Steps: 3\/3 ✓ · Predict: 0\/2 · Drill: 0\/1/);
 });
 
+test('generateAdaptiveStudyPlan and rebalanceOverdueBlocks prevent wall-clock collisions across courses and completed blocks', () => {
+  const todayKey = '2026-12-08';
+  const config = {
+    ...buildDefaultStudyPlanConfig(todayKey),
+    dailyMinutes: 60,
+    preferredStartTime: '19:00',
+    breakMinutes: 5,
+    studyDays: [0, 1, 2, 3, 4, 5, 6],
+    includeSpacedReviews: false,
+  };
+
+  // Existing Rust blocks on today and tomorrow starting at 19:00
+  const existingRustBlocks = [
+    {
+      id: 'blk-rust-d1',
+      courseId: 'rust' as const,
+      date: '2026-12-08',
+      startTime: '19:00',
+      durationMinutes: 25,
+      kind: 'lesson-tasks' as const,
+      lessonId: 1,
+      title: 'Lesson 1',
+      subtitle: 'Rust tasks',
+      status: 'scheduled' as const,
+    },
+    {
+      id: 'blk-rust-d2',
+      courseId: 'rust' as const,
+      date: '2026-12-09',
+      startTime: '19:00',
+      durationMinutes: 30,
+      kind: 'lesson-tasks' as const,
+      lessonId: 2,
+      title: 'Lesson 2',
+      subtitle: 'Rust tasks',
+      status: 'scheduled' as const,
+    },
+  ];
+
+  const probPlan = generateAdaptiveStudyPlan({
+    config,
+    lessons: DEFAULT_LESSONS,
+    completedLessons: [],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    todayKey,
+    existingCompletedBlocks: existingRustBlocks,
+    courseId: 'probability',
+    customUnits: [
+      {
+        courseId: 'probability',
+        moduleId: 'prob-m1',
+        kind: 'lesson-tasks',
+        lessonId: 1,
+        title: 'Module 1 Problems',
+        subtitle: '4 problems',
+        durationMinutes: 45,
+      },
+      {
+        courseId: 'probability',
+        moduleId: 'prob-m1',
+        kind: 'mastery-gate',
+        lessonId: 1,
+        title: 'Module 1 Traps',
+        subtitle: '3 traps',
+        durationMinutes: 25,
+      },
+    ],
+  });
+
+  const probDay1 = probPlan.blocks.find((b) => b.courseId === 'probability' && b.date === '2026-12-08');
+  const probDay2 = probPlan.blocks.find((b) => b.courseId === 'probability' && b.date === '2026-12-09');
+  assert.ok(probDay1);
+  assert.ok(probDay2);
+  // Day 1 Rust block is 19:00..19:25 + 5m break -> Probability starts at 19:30
+  assert.equal(probDay1.startTime, '19:30');
+  // Day 2 Rust block is 19:00..19:30 + 5m break -> Probability starts at 19:35
+  assert.equal(probDay2.startTime, '19:35');
+
+  // Rebalancing overdue blocks when today already has a completed block at 19:00 (25m)
+  const rebalanced = rebalanceOverdueBlocks({
+    config,
+    todayKey,
+    blocks: [
+      {
+        id: 'blk-done-today',
+        courseId: 'probability',
+        date: todayKey,
+        startTime: '19:00',
+        durationMinutes: 25,
+        kind: 'lesson-tasks',
+        lessonId: 1,
+        title: 'Done Today',
+        subtitle: 'Verified',
+        status: 'completed',
+      },
+      {
+        id: 'blk-overdue',
+        courseId: 'probability',
+        date: '2026-12-06',
+        startTime: '19:00',
+        durationMinutes: 20,
+        kind: 'mastery-gate',
+        lessonId: 1,
+        title: 'Overdue Trap Check',
+        subtitle: '3 traps',
+        status: 'scheduled',
+      },
+    ],
+  });
+  const moved = rebalanced.blocks.find((b) => b.id === 'blk-overdue');
+  assert.ok(moved);
+  assert.equal(moved.date, todayKey);
+  assert.equal(moved.startTime, '19:30');
+});
+
+test('planner exporters and Google Calendar sync apply course-aware branding for Probability and multi-course schedules', () => {
+  const todayKey = '2026-12-08';
+  const cfg = buildDefaultStudyPlanConfig(todayKey);
+  const probBlock = {
+    id: 'blk-prob-1',
+    courseId: 'probability' as const,
+    moduleId: 'prob-m1',
+    date: todayKey,
+    startTime: '19:00',
+    durationMinutes: 30,
+    kind: 'lesson-tasks' as const,
+    lessonId: 1,
+    title: 'Module 1: Foundations & Bayes',
+    subtitle: '4 guided problems',
+    status: 'scheduled' as const,
+  };
+  const rustBlock = {
+    id: 'blk-rust-1',
+    courseId: 'rust' as const,
+    date: todayKey,
+    startTime: '19:35',
+    durationMinutes: 25,
+    kind: 'mastery-gate' as const,
+    lessonId: 1,
+    title: 'Lesson 1 Mastery Gate',
+    subtitle: 'Predict + drill',
+    status: 'scheduled' as const,
+  };
+
+  const probIcs = exportStudyPlanToIcs([probBlock], new Date('2026-12-08T10:00:00Z'));
+  assert.ok(probIcs.includes('X-WR-CALNAME:Probability & Stochastics Study Plan'));
+  assert.ok(probIcs.includes('SUMMARY:[Probability] Module 1: Foundations & Bayes'));
+  assert.equal(probIcs.includes('[Rust Mastery]'), false);
+
+  const probMetrics = computePlannerMetrics({ blocks: [probBlock], sessionLogs: [], todayKey });
+  const probMd = exportStudyPlanToMarkdown([probBlock], cfg, probMetrics);
+  assert.ok(probMd.includes('# Probability & Stochastics Study Plan'));
+
+  const mixedMetrics = computePlannerMetrics({
+    blocks: [probBlock, rustBlock],
+    sessionLogs: [],
+    todayKey,
+  });
+  const mixedMd = exportStudyPlanToMarkdown([probBlock, rustBlock], cfg, mixedMetrics);
+  assert.ok(mixedMd.includes('# Mastery Workbench Study Plan'));
+
+  const gcalPayload = buildGoogleCalendarEventPayload(probBlock, 'America/Los_Angeles');
+  assert.equal(gcalPayload.summary, '[Probability] Module 1: Foundations & Bayes');
+  assert.ok(gcalPayload.description.includes('Guided Problem Lab · Module 1'));
+  assert.equal(gcalPayload.description.includes('rustc'), false);
+});
+
+
 
 

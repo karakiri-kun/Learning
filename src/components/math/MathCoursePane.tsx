@@ -135,31 +135,31 @@ export const MathCoursePane = memo(function MathCoursePane({
         {effectiveTab === 'today' && (
           <div className="max-w-2xl mx-auto space-y-6">
             <header className="space-y-2">
-              <div className="text-xs font-mono text-[#98A1B3] flex items-center gap-1.5 flex-wrap">
+              <div className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
                 <span className="font-medium" style={{ color: 'var(--course-accent)' }}>
                   Module {activeModule.number}/{course.modules.length}
                 </span>
-                <span aria-hidden="true" className="text-[#4B5263]">·</span>
+                <span aria-hidden="true" className="text-[var(--text-muted)] opacity-50">·</span>
                 <span>{activeModule.weekLabel}</span>
-                <span aria-hidden="true" className="text-[#4B5263]">·</span>
+                <span aria-hidden="true" className="text-[var(--text-muted)] opacity-50">·</span>
                 <span>{activeModule.textbookRef}</span>
               </div>
-              <h1 className="text-[21px] sm:text-[22px] font-semibold text-[#F5F7FA] tracking-tight leading-snug">
+              <h1 className="text-[21px] sm:text-[22px] font-semibold text-[var(--text-primary)] tracking-tight leading-snug">
                 {activeModule.title}
               </h1>
-              <p className="text-sm leading-relaxed text-[#A5AEBD]">
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                 <MathInlineText text={activeModule.summary} />
               </p>
             </header>
 
             {/* Collapsible Bilingual Exam Vocabulary */}
             {activeModule.bilingualTerms.length > 0 && (
-              <div className="border-y border-white/[0.07]">
+              <div className="border-y border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setShowKeyTerms((prev) => !prev)}
                   aria-expanded={showKeyTerms}
-                  className="w-full py-2.5 flex items-center justify-between gap-2 text-xs text-[#9BA3B0] hover:text-[#ECEEF2] transition-colors"
+                  className="w-full py-2.5 flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
                 >
                   <span className="flex items-center gap-1.5 font-medium">
                     {showKeyTerms ? (
@@ -177,7 +177,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                   <div className="pb-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
                     {activeModule.bilingualTerms.map((term) => (
                       <div key={term.en} className="flex items-baseline justify-between gap-2 py-0.5">
-                        <span className="text-[#ECEEF2] font-medium">{term.en}</span>
+                        <span className="text-[var(--text-primary)] font-medium">{term.en}</span>
                         <span className="text-[var(--text-muted)] text-[11.5px] text-right">{term.id}</span>
                       </div>
                     ))}
@@ -196,7 +196,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                 </span>
               </div>
 
-              <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
+              <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
                 {activeModule.problems.map((problem) => {
                   const isCurrent = activeKey === problem.id;
                   const isDone = completedProblemSet.has(problem.id);
@@ -208,8 +208,8 @@ export const MathCoursePane = memo(function MathCoursePane({
                       onClick={() => onSelectProblem(activeModule.id, problem.id)}
                       className={`w-full text-left py-3 px-3 transition-colors flex items-start justify-between gap-3 ${
                         isCurrent
-                          ? 'bg-white/[0.06] text-white'
-                          : 'text-[#CBD1DC] hover:bg-white/[0.03] hover:text-white'
+                          ? 'bg-white/[0.06] text-[var(--text-primary)]'
+                          : 'text-[var(--text-secondary)] hover:bg-white/[0.03] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <div className="min-w-0">
@@ -223,7 +223,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                               : 'Worked Problem'}
                           </span>
                         </div>
-                        <div className="text-[13px] font-medium text-[#F3F4F6] mt-0.5 leading-snug">
+                        <div className="text-[13px] font-medium text-[var(--text-primary)] mt-0.5 leading-snug">
                           {problem.title}
                         </div>
                       </div>
@@ -235,7 +235,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                       ) : (
                         <ArrowRight
                           className={`w-4 h-4 shrink-0 mt-0.5 transition-colors ${
-                            isCurrent ? 'text-white' : 'text-[#525866]'
+                            isCurrent ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
                           }`}
                           aria-hidden="true"
                         />
@@ -256,7 +256,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                 </span>
               </div>
 
-              <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
+              <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
                 {activeModule.traps.map((trap) => {
                   const isCurrent = activeKey === trap.id;
                   const isDone = passedTrapSet.has(trap.id);
@@ -267,7 +267,9 @@ export const MathCoursePane = memo(function MathCoursePane({
                       data-testid={`select-math-trap-${trap.id}`}
                       onClick={() => onSelectTrap(activeModule.id, trap.id)}
                       className={`w-full text-left py-2.5 px-3 transition-colors flex items-center justify-between gap-3 ${
-                        isCurrent ? 'bg-amber-500/[0.09] text-white' : 'text-[#CBD1DC] hover:bg-white/[0.03] hover:text-white'
+                        isCurrent
+                          ? 'bg-amber-500/[0.09] text-[var(--text-primary)]'
+                          : 'text-[var(--text-secondary)] hover:bg-white/[0.03] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
@@ -277,7 +279,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                       {isDone ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
                       ) : (
-                        <ArrowRight className="w-3.5 h-3.5 text-[#525866] shrink-0" aria-hidden="true" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
                       )}
                     </button>
                   );
@@ -286,13 +288,13 @@ export const MathCoursePane = memo(function MathCoursePane({
             </section>
 
             {/* Compact KaTeX Key Formula Preview + Cheat Sheet Link */}
-            <div className="rounded-md bg-white/[0.025] border border-white/[0.07] overflow-hidden">
+            <div className="rounded-md bg-white/[0.025] border border-[var(--border-subtle)] overflow-hidden">
               {activeModule.formulas[0] && (
-                <div className="px-3.5 py-2.5 border-b border-white/[0.06] space-y-1">
+                <div className="px-3.5 py-2.5 border-b border-[var(--border-subtle)] space-y-1">
                   <div className="text-[11px] font-mono text-[var(--text-muted)]">
                     Key Formula · {activeModule.formulas[0].label}
                   </div>
-                  <div className="text-[13px] text-[#F3F4F6]">
+                  <div className="text-[13px] text-[var(--text-primary)]">
                     <MathFormula
                       formulaId={activeModule.formulas[0].id}
                       expression={activeModule.formulas[0].expression}
@@ -306,7 +308,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                 onClick={() => setTab('reference')}
                 className="w-full py-2.5 px-3.5 hover:bg-white/[0.04] flex items-center justify-between gap-3 text-xs transition-colors"
               >
-                <span className="flex items-center gap-2 text-[#D1D5DB]">
+                <span className="flex items-center gap-2 text-[var(--text-secondary)]">
                   <Sigma
                     className="w-3.5 h-3.5 shrink-0"
                     style={{ color: 'var(--course-accent)' }}
@@ -332,19 +334,19 @@ export const MathCoursePane = memo(function MathCoursePane({
           <div className="max-w-3xl mx-auto space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
-                <h2 className="text-sm font-semibold text-[#F5F7FA]">
+                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                   {course.modules.length}-Module Exam Roadmap ({course.courseCode})
                 </h2>
-                <p className="text-xs text-[#9BA3B0] mt-0.5">{course.examFocusNote}</p>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">{course.examFocusNote}</p>
               </div>
-              <div className="flex items-center gap-0.5 p-0.5 rounded bg-white/[0.04] border border-white/[0.07]">
+              <div className="flex items-center gap-0.5 p-0.5 rounded bg-white/[0.04] border border-[var(--border-subtle)]">
                 <button
                   type="button"
                   onClick={() => setRoadmapFilter('all')}
                   className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
                     roadmapFilter === 'all'
-                      ? 'bg-white/[0.1] text-white'
-                      : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
+                      ? 'bg-white/[0.1] text-[var(--text-primary)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   All Modules
@@ -354,8 +356,8 @@ export const MathCoursePane = memo(function MathCoursePane({
                   onClick={() => setRoadmapFilter('case-studies')}
                   className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
                     roadmapFilter === 'case-studies'
-                      ? 'bg-white/[0.1] text-white'
-                      : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
+                      ? 'bg-white/[0.1] text-[var(--text-primary)]'
+                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   }`}
                 >
                   Case Studies
@@ -364,7 +366,7 @@ export const MathCoursePane = memo(function MathCoursePane({
             </div>
 
             {roadmapFilter === 'all' ? (
-              <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
+              <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
                 {course.modules.map((mod) => {
                   const modProblemsDone = mod.problems.filter((p) =>
                     completedProblemSet.has(p.id)
@@ -400,16 +402,16 @@ export const MathCoursePane = memo(function MathCoursePane({
                           {mod.traps.length} traps
                         </span>
                       </div>
-                      <div className="text-[13.5px] font-semibold text-[#F3F4F6] mt-1">
+                      <div className="text-[13.5px] font-semibold text-[var(--text-primary)] mt-1">
                         {mod.title}
                       </div>
-                      <p className="text-xs text-[#9BA3B0] mt-0.5 line-clamp-2">{mod.summary}</p>
+                      <p className="text-xs text-[var(--text-muted)] mt-0.5 line-clamp-2">{mod.summary}</p>
                     </button>
                   );
                 })}
               </div>
             ) : (
-              <div className="divide-y divide-white/[0.06] border-y border-white/[0.06]">
+              <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
                 {course.modules
                   .flatMap((m) =>
                     m.problems
@@ -430,7 +432,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                         <div className="text-[11px] font-mono text-sky-300">
                           {problem.caseStudyTitle} · {mod.weekLabel}
                         </div>
-                        <div className="text-[13px] font-medium text-[#F3F4F6] mt-0.5">
+                        <div className="text-[13px] font-medium text-[var(--text-primary)] mt-0.5">
                           {problem.title}
                         </div>
                       </div>

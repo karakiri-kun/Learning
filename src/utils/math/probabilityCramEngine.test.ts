@@ -137,33 +137,62 @@ test('PROBABILITY_DECISION_TREE has zero broken links, zero orphan nodes, and va
 
   const leaves = allNodeIds.filter((id) => PROBABILITY_DECISION_TREE[id].kind === 'leaf');
   assert.ok(leaves.length >= 15, `Expected at least 15 diagnostic leaves, got ${leaves.length}`);
+
+  // Verify fixed leaf mappings match their exact problem types
+  const bayesLeaf = PROBABILITY_DECISION_TREE['leaf-bayes'];
+  const binomialLeaf = PROBABILITY_DECISION_TREE['leaf-binomial'];
+  const geometricLeaf = PROBABILITY_DECISION_TREE['leaf-geometric'];
+  assert.equal(bayesLeaf.kind, 'leaf');
+  assert.equal(bayesLeaf.practiceItemId, 'prob-m1-p2');
+  assert.equal(binomialLeaf.kind, 'leaf');
+  assert.equal(binomialLeaf.practiceItemId, 'prob-m3-p2');
+  assert.equal(geometricLeaf.kind, 'leaf');
+  assert.equal(geometricLeaf.practiceItemId, 'prob-m3-p1');
 });
 
-test('computeProbabilityCramReadiness tracks readiness monotonically and recommends anchors before remaining traps', () => {
+test('computeProbabilityCramReadiness tracks readiness monotonically without double-counting Stage 5 traps', () => {
+  assert.equal(PROBABILITY_CRAM_STAGES[0].anchors[0].itemId, 'prob-m1-p2');
+
   const empty = computeProbabilityCramReadiness(createEmptyProgress());
   assert.equal(empty.overallReadinessPct, 0);
+  assert.equal(empty.totalAnchors, 17);
   assert.equal(empty.totalAnchorsDone, 0);
   assert.equal(empty.totalTrapsDone, 0);
   assert.equal(empty.totalTraps, 26);
+  assert.equal(empty.stages[4].trapsTotal, 26);
+  assert.equal(empty.stages[4].trapsDone, 0);
   assert.ok(empty.nextTarget);
-  assert.equal(empty.nextTarget.itemId, PROBABILITY_CRAM_STAGES[0].anchors[0].itemId);
+  assert.equal(empty.nextTarget.itemId, 'prob-m1-p2');
 
-  // Solve every anchor across all 5 stages -> nextTarget should switch to the first unsolved trap
+  // Passing only the 4 Stage 5 spotlight trap anchors must NOT increment totalAnchorsDone or complete Stage 5 at 100%
+  const stage5TrapIds = PROBABILITY_CRAM_STAGES[4].anchors.map((a) => a.itemId);
+  const stage5Partial = computeProbabilityCramReadiness({
+    activeModuleId: 'prob-m10',
+    completedProblemIds: [],
+    passedTrapIds: stage5TrapIds,
+    attemptsByItemId: {},
+  });
+  assert.equal(stage5Partial.totalAnchorsDone, 0);
+  assert.equal(stage5Partial.totalTrapsDone, stage5TrapIds.length);
+  assert.equal(stage5Partial.stages[4].trapsDone, stage5TrapIds.length);
+  assert.equal(stage5Partial.stages[4].trapsTotal, 26);
+  assert.ok(stage5Partial.stages[4].completedPct < 100);
+
+  // Solve every problem anchor across all 5 stages -> nextTarget should switch to the first unsolved trap
   const allAnchorProblemIds: string[] = [];
-  const allAnchorTrapIds: string[] = [];
   for (const stage of PROBABILITY_CRAM_STAGES) {
     for (const anchor of stage.anchors) {
       if (anchor.kind === 'problem') allAnchorProblemIds.push(anchor.itemId);
-      else allAnchorTrapIds.push(anchor.itemId);
     }
   }
 
   const anchorsCleared = computeProbabilityCramReadiness({
     activeModuleId: 'prob-m1',
     completedProblemIds: allAnchorProblemIds,
-    passedTrapIds: allAnchorTrapIds,
+    passedTrapIds: [],
     attemptsByItemId: {},
   });
+  assert.equal(anchorsCleared.totalAnchorsDone, 17);
   assert.equal(anchorsCleared.totalAnchorsDone, anchorsCleared.totalAnchors);
   assert.ok(anchorsCleared.overallReadinessPct > 0 && anchorsCleared.overallReadinessPct < 100);
   assert.ok(anchorsCleared.nextTarget);
@@ -178,6 +207,7 @@ test('computeProbabilityCramReadiness tracks readiness monotonically and recomme
     attemptsByItemId: {},
   });
   assert.equal(full.overallReadinessPct, 100);
+  assert.equal(full.stages[4].completedPct, 100);
   assert.equal(full.nextTarget, null);
 });
 

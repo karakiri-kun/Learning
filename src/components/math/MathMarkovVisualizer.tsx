@@ -30,29 +30,95 @@ export function matrixPower(p: Matrix, n: number): Matrix {
   return result;
 }
 
-const SERVER_3_P: Matrix = [
-  [0.9, 0.08, 0.02],
-  [0.3, 0.6, 0.1],
-  [0.5, 0.0, 0.5],
-];
+type MarkovPresetId = 'server3' | 'wireless2' | 'retry2' | 'datacenter2';
 
-const WIRELESS_2_P: Matrix = [
-  [0.95, 0.05],
-  [0.25, 0.75],
-];
+interface MarkovPresetConfig {
+  id: MarkovPresetId;
+  buttonLabel: string;
+  matrix: Matrix;
+  labels: readonly string[];
+  targetCol: number;
+  highlightRow: number;
+  highlightCol: number;
+  highlightSub: string;
+  convergenceCaption: string;
+}
+
+const MARKOV_PRESETS: Record<MarkovPresetId, MarkovPresetConfig> = {
+  server3: {
+    id: 'server3',
+    buttonLabel: '3-State Server (L, R, T)',
+    matrix: [
+      [0.9, 0.08, 0.02],
+      [0.3, 0.6, 0.1],
+      [0.5, 0.0, 0.5],
+    ],
+    labels: ['L', 'R', 'T'],
+    targetCol: 2,
+    highlightRow: 0,
+    highlightCol: 2,
+    highlightSub: 'LT',
+    convergenceCaption: 'P(Xₙ=T | X₀=L vs T) converges to 0.0625',
+  },
+  wireless2: {
+    id: 'wireless2',
+    buttonLabel: 'Wireless (a=0.05, b=0.25)',
+    matrix: [
+      [0.95, 0.05],
+      [0.25, 0.75],
+    ],
+    labels: ['Good (1)', 'Bad (2)'],
+    targetCol: 1,
+    highlightRow: 1,
+    highlightCol: 0,
+    highlightSub: '21',
+    convergenceCaption: 'P(Xₙ=Bad | X₀=1 vs 2) converges to 1/6 ≈ 0.1667',
+  },
+  retry2: {
+    id: 'retry2',
+    buttonLabel: 'Retry-Buffer (Quiz 6)',
+    matrix: [
+      [0.9317, 0.0683],
+      [0.6509, 0.3491],
+    ],
+    labels: ['A (Aman)', 'K (Kelebihan)'],
+    targetCol: 1,
+    highlightRow: 1,
+    highlightCol: 1,
+    highlightSub: 'KK',
+    convergenceCaption: 'P(Xₙ=K | X₀=A vs K) converges to 0.0950',
+  },
+  datacenter2: {
+    id: 'datacenter2',
+    buttonLabel: 'Data Center (M10-P5)',
+    matrix: [
+      [0.85, 0.15],
+      [0.6, 0.4],
+    ],
+    labels: ['A (Active)', 'M (Maint)'],
+    targetCol: 0,
+    highlightRow: 1,
+    highlightCol: 0,
+    highlightSub: 'MA',
+    convergenceCaption: 'P(Xₙ=A | X₀=A vs M) converges to π_A = 0.8000',
+  },
+};
+
+const PRESET_ORDER: readonly MarkovPresetId[] = ['server3', 'wireless2', 'retry2', 'datacenter2'];
 
 /** Week 14: Markov Chain P^n Matrix Power & Convergence Explorer */
 export function MarkovPowersVisualizer() {
-  const [preset, setPreset] = useState<'server3' | 'wireless2'>('server3');
+  const [preset, setPreset] = useState<MarkovPresetId>('server3');
   const [stepN, setStepN] = useState(2);
 
-  const pMat = preset === 'server3' ? SERVER_3_P : WIRELESS_2_P;
-  const labels = preset === 'server3' ? ['L', 'R', 'T'] : ['Good (1)', 'Bad (2)'];
+  const cfg = MARKOV_PRESETS[preset];
+  const pMat = cfg.matrix;
+  const labels = cfg.labels;
 
   const pn = useMemo(() => matrixPower(pMat, stepN), [pMat, stepN]);
 
   const series = useMemo(() => {
-    const targetCol = preset === 'server3' ? 2 : 1;
+    const targetCol = cfg.targetCol;
     const row0: string[] = [];
     const rowLast: string[] = [];
     const lastIdx = pMat.length - 1;
@@ -66,41 +132,40 @@ export function MarkovPowersVisualizer() {
       cur = multiplyMatrices(cur, pMat);
     }
     return { row0: row0.join(' '), rowLast: rowLast.join(' ') };
-  }, [pMat, preset]);
+  }, [cfg.targetCol, pMat]);
 
-  const highlightEntry = preset === 'server3' ? pn[0][2] : pn[1][0];
-  const naivePower =
-    preset === 'server3' ? Math.pow(pMat[0][2], stepN) : Math.pow(pMat[1][0], stepN);
-  const highlightSub = preset === 'server3' ? 'LT' : '21';
+  const highlightEntry = pn[cfg.highlightRow][cfg.highlightCol];
+  const naivePower = Math.pow(pMat[cfg.highlightRow][cfg.highlightCol], stepN);
+  const highlightSub = cfg.highlightSub;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-testid="markov-powers-visualizer">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex rounded bg-[#111214] border border-[#262A34] p-0.5 text-[11px]">
-          <button
-            type="button"
-            onClick={() => setPreset('server3')}
-            className={`px-2 py-1 rounded transition-colors ${
-              preset === 'server3' ? 'bg-emerald-600 text-white' : 'text-[#9CA3AF] hover:text-white'
-            }`}
-          >
-            3-State Server (L, R, T)
-          </button>
-          <button
-            type="button"
-            onClick={() => setPreset('wireless2')}
-            className={`px-2 py-1 rounded transition-colors ${
-              preset === 'wireless2' ? 'bg-emerald-600 text-white' : 'text-[#9CA3AF] hover:text-white'
-            }`}
-          >
-            2-State Wireless (a=0.05, b=0.25)
-          </button>
+        <div className="inline-flex flex-wrap rounded bg-[var(--surface-panel)] border border-[var(--border-strong)] p-0.5 text-[11px] gap-0.5">
+          {PRESET_ORDER.map((id) => {
+            const item = MARKOV_PRESETS[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                data-testid={`markov-preset-${id}`}
+                onClick={() => setPreset(id)}
+                className={`px-2 py-1 rounded transition-colors ${
+                  preset === id
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {item.buttonLabel}
+              </button>
+            );
+          })}
         </div>
         <span className="text-xs font-mono text-emerald-300 tabular-nums">n = {stepN} steps</span>
       </div>
 
-      <label className="block space-y-1 text-xs text-[#C5CBD6]">
-        <div className="flex justify-between font-mono tabular-nums">
+      <label className="block space-y-1 text-xs text-[var(--text-secondary)]">
+        <div className="flex justify-between font-mono tabular-nums gap-2 flex-wrap">
           <span>Step Horizon n (P⁽ⁿ⁾ = Pⁿ)</span>
           <span className="text-sky-300">
             p<sub>{highlightSub}</sub>({stepN}) = {highlightEntry.toFixed(4)} (trap p<sup>{stepN}</sup> = {naivePower.toFixed(4)})
@@ -118,10 +183,10 @@ export function MarkovPowersVisualizer() {
       </label>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-        <div className="overflow-x-auto rounded border border-[#262A34] bg-[#111214]">
+        <div className="overflow-x-auto rounded border border-[var(--border-strong)] bg-[var(--surface-panel)]">
           <table className="w-full text-left text-[11px] font-mono tabular-nums">
             <thead>
-              <tr className="border-b border-[#242832] text-[var(--text-muted)]">
+              <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
                 <th className="px-2 py-1.5">
                   P<sup>{stepN}</sup>
                 </th>
@@ -130,7 +195,7 @@ export function MarkovPowersVisualizer() {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#1E222B] text-[#ECEEF2]">
+            <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-primary)]">
               {pn.map((row, rIdx) => (
                 <tr key={labels[rIdx]}>
                   <td className="px-2 py-1.5 text-emerald-300 font-semibold">{labels[rIdx]}</td>
@@ -147,7 +212,7 @@ export function MarkovPowersVisualizer() {
 
         <svg
           viewBox="0 0 360 104"
-          className="w-full h-24 bg-[#111214] rounded border border-[#262A34]"
+          className="w-full h-24 bg-[var(--surface-panel)] rounded border border-[var(--border-strong)]"
           role="img"
           aria-label="Markov chain multi-step row convergence over n = 1 to 20"
         >
@@ -164,7 +229,7 @@ export function MarkovPowersVisualizer() {
             strokeDasharray="3 3"
           />
           <text x="24" y="16" fill="#9CA3AF" fontSize="8.5" fontFamily="monospace">
-            {preset === 'server3' ? 'P(Xₙ=T | X₀=L vs T) converges to 0.0625' : 'P(Xₙ=Bad | X₀=1 vs 2) converges to 1/6'}
+            {cfg.convergenceCaption}
           </text>
         </svg>
       </div>

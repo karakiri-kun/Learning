@@ -12,6 +12,7 @@ export const selectPlannerState = (s: WorkbenchRootState) => ({
   onRebalanceOverdue: s.planner.rebalanceOverdue,
   onLaunchBlock: s.actions.handleLaunchPlannedBlock,
   onStartQuickSprint: s.actions.handleStartQuickSprint,
+  onStartFocusBlock: s.planner.startFocusBlock,
   onPauseTimer: s.planner.pauseTimer,
   onResumeTimer: s.planner.resumeTimer,
   onCompleteActiveBlock: s.planner.completeActiveBlock,

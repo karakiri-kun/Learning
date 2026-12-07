@@ -29,8 +29,8 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
           <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Exam-Trap Rapid Check</span>
         </div>
-        <h2 className="text-lg font-semibold text-[#F5F7FA] tracking-tight">{trap.title}</h2>
-        <p className="text-sm leading-relaxed text-[#D1D5DB]">
+        <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">{trap.title}</h2>
+        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
           <MathInlineText text={trap.statement} />
         </p>
       </div>

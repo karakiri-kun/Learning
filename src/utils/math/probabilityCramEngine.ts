@@ -87,18 +87,29 @@ export function computeProbabilityCramReadiness(progress: MathCourseProgress): P
   const completedProblems = new Set(progress.completedProblemIds);
   const passedTraps = new Set(progress.passedTrapIds);
 
-  const uniqueAnchorIds = new Set<string>();
-  const uniqueAnchorsDone = new Set<string>();
+  const allTrapIds: Array<{ moduleId: string; trapId: string; title: string }> = [];
+  for (const mod of PROBABILITY_MODULES) {
+    for (const trap of mod.traps) {
+      allTrapIds.push({ moduleId: mod.id, trapId: trap.id, title: trap.title });
+    }
+  }
+  const totalTrapsDone = allTrapIds.filter((t) => passedTraps.has(t.trapId)).length;
+
+  // Track unique problem anchors separately from traps so trap anchors in Stage 5 are never double-counted
+  const uniqueProblemAnchorIds = new Set<string>();
+  const uniqueProblemAnchorsDone = new Set<string>();
   let nextTarget: CramNextTarget | null = null;
 
   const stages: StageReadinessSummary[] = PROBABILITY_CRAM_STAGES.map((stage) => {
     let anchorsDone = 0;
     for (const anchor of stage.anchors) {
-      uniqueAnchorIds.add(anchor.itemId);
       const done = isAnchorComplete(anchor, completedProblems, passedTraps);
+      if (anchor.kind === 'problem') {
+        uniqueProblemAnchorIds.add(anchor.itemId);
+        if (done) uniqueProblemAnchorsDone.add(anchor.itemId);
+      }
       if (done) {
         anchorsDone += 1;
-        uniqueAnchorsDone.add(anchor.itemId);
       } else if (!nextTarget) {
         nextTarget = {
           moduleId: anchor.moduleId,
@@ -108,6 +119,20 @@ export function computeProbabilityCramReadiness(progress: MathCourseProgress): P
           stageNumber: stage.stageNumber,
         };
       }
+    }
+
+    const isFullTrapBlitzStage = stage.stageNumber === 5 && stage.examTrapIds.length === 0;
+    if (isFullTrapBlitzStage) {
+      const trapsTotal = allTrapIds.length;
+      const completedPct = trapsTotal === 0 ? 100 : Math.round((totalTrapsDone / trapsTotal) * 100);
+      return {
+        stage,
+        anchorsDone,
+        anchorsTotal: stage.anchors.length,
+        trapsDone: totalTrapsDone,
+        trapsTotal,
+        completedPct,
+      };
     }
 
     let trapsDone = 0;
@@ -129,14 +154,7 @@ export function computeProbabilityCramReadiness(progress: MathCourseProgress): P
     };
   });
 
-  // If all anchor items are cleared, recommend the first remaining unsolved exam trap across M1..M10
-  const allTrapIds: Array<{ moduleId: string; trapId: string; title: string }> = [];
-  for (const mod of PROBABILITY_MODULES) {
-    for (const trap of mod.traps) {
-      allTrapIds.push({ moduleId: mod.id, trapId: trap.id, title: trap.title });
-    }
-  }
-  const totalTrapsDone = allTrapIds.filter((t) => passedTraps.has(t.trapId)).length;
+  // If all stage anchors are cleared, recommend the first remaining unsolved exam trap across M1..M10
   if (!nextTarget) {
     const firstUnsolvedTrap = allTrapIds.find((t) => !passedTraps.has(t.trapId));
     if (firstUnsolvedTrap) {
@@ -150,14 +168,14 @@ export function computeProbabilityCramReadiness(progress: MathCourseProgress): P
     }
   }
 
-  const totalUnits = uniqueAnchorIds.size + allTrapIds.length;
-  const doneUnits = uniqueAnchorsDone.size + totalTrapsDone;
+  const totalUnits = uniqueProblemAnchorIds.size + allTrapIds.length;
+  const doneUnits = uniqueProblemAnchorsDone.size + totalTrapsDone;
   const overallReadinessPct = totalUnits === 0 ? 100 : Math.round((doneUnits / totalUnits) * 100);
 
   return {
     stages,
-    totalAnchorsDone: uniqueAnchorsDone.size,
-    totalAnchors: uniqueAnchorIds.size,
+    totalAnchorsDone: uniqueProblemAnchorsDone.size,
+    totalAnchors: uniqueProblemAnchorIds.size,
     totalTrapsDone,
     totalTraps: allTrapIds.length,
     overallReadinessPct,

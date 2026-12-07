@@ -134,6 +134,30 @@ export function findWeakReviewSkills(
   return weak.sort((a, b) => a.accuracyPct - b.accuracyPct).slice(0, 3);
 }
 
+function parseTimeStringToMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  const safeH = Number.isFinite(h) ? h : 19;
+  const safeM = Number.isFinite(m) ? m : 0;
+  return safeH * 60 + safeM;
+}
+
+function computeWallOffsetPastBlocks(
+  dateBlocks: readonly ScheduledStudyBlock[],
+  preferredStartTime: string,
+  breakMinutes: number
+): number {
+  if (dateBlocks.length === 0) return 0;
+  const baseMins = parseTimeStringToMinutes(preferredStartTime);
+  let maxOffset = 0;
+  for (const blk of dateBlocks) {
+    const startMins = parseTimeStringToMinutes(blk.startTime);
+    const endWithBreak = startMins + blk.durationMinutes + breakMinutes;
+    const offset = endWithBreak - baseMins;
+    if (offset > maxOffset) maxOffset = offset;
+  }
+  return maxOffset;
+}
+
 export function generateAdaptiveStudyPlan(params: {
   config: StudyPlanConfig;
   lessons: readonly LessonSpec[];
@@ -211,13 +235,18 @@ export function generateAdaptiveStudyPlan(params: {
   );
   const blocks: ScheduledStudyBlock[] = [...otherCourseBlocks, ...keptCompleted];
 
+  const getExistingWallOffsetForDate = (dateKey: string): number =>
+    computeWallOffsetPastBlocks(
+      blocks.filter((b) => b.date === dateKey),
+      config.preferredStartTime,
+      config.breakMinutes
+    );
+
   let currentDate = findNextStudyDateKey(todayKey, studyDays);
   let usedStudyMinutesOnDate = keptCompleted
     .filter((b) => b.date === currentDate)
     .reduce((sum, b) => sum + b.durationMinutes, 0);
-  let wallOffsetMinutesOnDate = keptCompleted
-    .filter((b) => b.date === currentDate)
-    .reduce((sum, b) => sum + b.durationMinutes + config.breakMinutes, 0);
+  let wallOffsetMinutesOnDate = getExistingWallOffsetForDate(currentDate);
   let seq = blocks.length + 1;
 
   const pushBlockOnDate = (
@@ -248,8 +277,10 @@ export function generateAdaptiveStudyPlan(params: {
   for (const unit of units) {
     if (usedStudyMinutesOnDate > 0 && usedStudyMinutesOnDate + unit.durationMinutes > effectiveDailyMinutes) {
       currentDate = findNextStudyDateKey(addDaysToDateKey(currentDate, 1), studyDays);
-      usedStudyMinutesOnDate = 0;
-      wallOffsetMinutesOnDate = 0;
+      usedStudyMinutesOnDate = keptCompleted
+        .filter((b) => b.date === currentDate)
+        .reduce((sum, b) => sum + b.durationMinutes, 0);
+      wallOffsetMinutesOnDate = getExistingWallOffsetForDate(currentDate);
     }
     pushBlockOnDate(currentDate, wallOffsetMinutesOnDate, unit);
     usedStudyMinutesOnDate += unit.durationMinutes;
@@ -265,17 +296,10 @@ export function generateAdaptiveStudyPlan(params: {
       weakSkills.forEach((weak, idx) => {
         const offsetDays = SPACED_REVIEW_OFFSETS[idx] ?? 1;
         const reviewDate = findNextStudyDateKey(addDaysToDateKey(todayKey, offsetDays), studyDays);
-        const dayExistingMinutes = blocks
-          .filter(
-            (b) =>
-              (b.courseId ?? 'rust') === courseId &&
-              b.date === reviewDate &&
-              b.status !== 'completed'
-          )
-          .reduce((acc, b) => acc + b.durationMinutes + config.breakMinutes, 0);
+        const dayWallOffset = getExistingWallOffsetForDate(reviewDate);
         pushBlockOnDate(
           reviewDate,
-          dayExistingMinutes,
+          dayWallOffset,
           {
             courseId,
             kind: 'spaced-review',
@@ -290,17 +314,10 @@ export function generateAdaptiveStudyPlan(params: {
       });
     } else if (hasMissedQueue) {
       const reviewDate = findNextStudyDateKey(addDaysToDateKey(todayKey, 1), studyDays);
-      const dayExistingMinutes = blocks
-        .filter(
-          (b) =>
-            (b.courseId ?? 'rust') === courseId &&
-            b.date === reviewDate &&
-            b.status !== 'completed'
-        )
-        .reduce((acc, b) => acc + b.durationMinutes + config.breakMinutes, 0);
+      const dayWallOffset = getExistingWallOffsetForDate(reviewDate);
       pushBlockOnDate(
         reviewDate,
-        dayExistingMinutes,
+        dayWallOffset,
         {
           courseId,
           kind: 'spaced-review',
@@ -350,21 +367,36 @@ export function rebalanceOverdueBlocks(params: {
   const upcoming = activeOrPending.filter((b) => b.date >= todayKey && b.status !== 'missed');
   const queue = [...overdue, ...upcoming];
 
+  const getCompletedOnDate = (dateKey: string) => completed.filter((b) => b.date === dateKey);
+
   let cursorDate = findNextStudyDateKey(todayKey, studyDays);
-  let usedMinutes = 0;
+  const initialCompleted = getCompletedOnDate(cursorDate);
+  let usedStudyMinutes = initialCompleted.reduce((sum, b) => sum + b.durationMinutes, 0);
+  let wallOffsetMinutes = computeWallOffsetPastBlocks(
+    initialCompleted,
+    config.preferredStartTime,
+    config.breakMinutes
+  );
 
   const repacked: ScheduledStudyBlock[] = queue.map((block) => {
-    if (usedMinutes > 0 && usedMinutes + block.durationMinutes > dailyCap) {
+    if (usedStudyMinutes > 0 && usedStudyMinutes + block.durationMinutes > dailyCap) {
       cursorDate = findNextStudyDateKey(addDaysToDateKey(cursorDate, 1), studyDays);
-      usedMinutes = 0;
+      const completedOnCursor = getCompletedOnDate(cursorDate);
+      usedStudyMinutes = completedOnCursor.reduce((sum, b) => sum + b.durationMinutes, 0);
+      wallOffsetMinutes = computeWallOffsetPastBlocks(
+        completedOnCursor,
+        config.preferredStartTime,
+        config.breakMinutes
+      );
     }
     const nextBlock: ScheduledStudyBlock = {
       ...block,
       date: cursorDate,
-      startTime: addMinutesToTimeString(config.preferredStartTime, usedMinutes),
+      startTime: addMinutesToTimeString(config.preferredStartTime, wallOffsetMinutes),
       status: block.status === 'in-progress' ? 'in-progress' : 'scheduled',
     };
-    usedMinutes += block.durationMinutes + config.breakMinutes;
+    usedStudyMinutes += block.durationMinutes;
+    wallOffsetMinutes += block.durationMinutes + config.breakMinutes;
     return nextBlock;
   });
 

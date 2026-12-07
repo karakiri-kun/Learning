@@ -14,6 +14,7 @@ import {
   parseLocalDateKey,
   toLocalDateKey,
 } from '../../utils/studyPlannerEngine';
+import { isSelfCheckableStudyBlock } from '../../utils/planner/coursePlannerAdapter';
 import type { ScheduledStudyBlock } from '../../types/workbench';
 import { GoogleCalendarSyncCard } from './GoogleCalendarSyncCard';
 
@@ -285,6 +286,7 @@ export function PlannerCalendarPanel({
             {selectedBlocks.map((blk) => {
               const isDone = blk.status === 'completed';
               const isMissed = blk.status === 'missed' || (!isDone && blk.date < todayKey);
+              const isManual = isSelfCheckableStudyBlock(blk);
               return (
                 <div
                   key={blk.id}
@@ -293,8 +295,21 @@ export function PlannerCalendarPanel({
                   <div className="flex items-start gap-2.5 min-w-0">
                     <button
                       type="button"
-                      onClick={() => onToggleBlockComplete(blk.id)}
-                      aria-label={isDone ? `Mark "${blk.title}" incomplete` : `Mark "${blk.title}" done`}
+                      onClick={() => (isManual || isDone ? onToggleBlockComplete(blk.id) : onLaunchBlock(blk))}
+                      aria-label={
+                        isDone
+                          ? `Mark "${blk.title}" incomplete`
+                          : isManual
+                            ? `Mark "${blk.title}" done`
+                            : `Launch "${blk.title}" to verify and complete`
+                      }
+                      title={
+                        isDone
+                          ? 'Mark incomplete'
+                          : isManual
+                            ? 'Mark done'
+                            : 'Launch block to verify and auto-check'
+                      }
                       className="mt-0.5 text-[var(--text-muted)] hover:text-emerald-400 shrink-0"
                     >
                       {isDone ? (

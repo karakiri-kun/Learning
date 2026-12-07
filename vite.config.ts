@@ -59,6 +59,9 @@ export default defineConfig(() => {
             if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
               return 'firebase-auth';
             }
+            if (id.includes('node_modules/katex')) {
+              return 'katex-vendor';
+            }
             if (id.includes('node_modules/lucide-react')) {
               return 'icons';
             }
