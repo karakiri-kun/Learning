@@ -39,6 +39,26 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
     moduleId: 'prob-m3',
     mathTab: 'cram',
   });
+  assert.deepEqual(parseWorkbenchUrl('/course/probability/module/prob-m3', '?tab=cram&sub=mock'), {
+    courseId: 'probability',
+    moduleId: 'prob-m3',
+    mathTab: 'cram',
+    cramSub: 'mock',
+  });
+  assert.deepEqual(parseWorkbenchUrl('/course/probability/module/prob-m5', '?tab=cram&item=prob-m5-p3'), {
+    courseId: 'probability',
+    moduleId: 'prob-m5',
+    mathTab: 'cram',
+    itemId: 'prob-m5-p3',
+  });
+  assert.equal(
+    buildWorkbenchUrl({ courseId: 'probability', moduleId: 'prob-m1', mathTab: 'cram', cramSub: 'tree' }),
+    '/course/probability/module/prob-m1?tab=cram&sub=tree'
+  );
+  assert.equal(
+    buildWorkbenchUrl({ courseId: 'probability', moduleId: 'prob-m5', mathTab: 'cram', itemId: 'prob-m5-p3' }),
+    '/course/probability/module/prob-m5?tab=cram&item=prob-m5-p3'
+  );
   assert.deepEqual(parseWorkbenchUrl('/course/signals-systems/module/sns-m5', '?tab=reference'), {
     courseId: 'signals-systems',
     moduleId: 'sns-m5',

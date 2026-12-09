@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { ArrowUpRight, Calculator, ChevronDown, Trash2 } from 'lucide-react';
+import { ArrowUpRight, Calculator, ChevronDown, ChevronUp, Trash2 } from 'lucide-react';
 import type { MathCourseId } from '../../data/courses/mathCourses';
 import { evaluateComplexExpression, formatComplexNumber } from '../../utils/math/complexMathEvaluator';
 import { evaluateMathExpression, formatEvalNumber } from '../../utils/math/safeMathEvaluator';
@@ -17,11 +17,13 @@ interface HistoryEntry {
 }
 
 const PROBABILITY_EXAMPLES: ReadonlyArray<{ label: string; expr: string }> = [
-  { label: 'C(2000,2)', expr: 'comb(2000, 2)' },
-  { label: '5!', expr: '5!' },
-  { label: '1 − Φ(2)', expr: '1 - phi(2)' },
-  { label: 'Φ⁻¹(0.95)', expr: 'phi_inv(0.95)' },
-  { label: 'Erlang(6,3,0.5)', expr: 'erlang_cdf(6, 3, 0.5)' },
+  { label: 'comb(n,k)', expr: 'comb(2000, 2)' },
+  { label: 'binom(k,n,p)', expr: 'binom(2, 5, 0.3)' },
+  { label: 'poisson(k,λ)', expr: 'poisson(2, 3)' },
+  { label: 'geom(k,p)', expr: 'geom(3, 0.25)' },
+  { label: 'qfunc(z)', expr: 'qfunc(2)' },
+  { label: 'invphi(p)', expr: 'invphi(0.95)' },
+  { label: 'erlang_cdf(x,k,λ)', expr: 'erlang_cdf(6, 3, 0.5)' },
 ];
 
 const SIGNALS_EXAMPLES: ReadonlyArray<{ label: string; expr: string }> = [
@@ -36,7 +38,7 @@ function looksComplexExpression(expr: string): boolean {
   if (expr.includes('∠') || expr.includes('<')) return true;
   // Strip known real function names/constants containing i or j before testing for standalone imaginary unit
   const stripped = expr.replace(
-    /\b(?:pi|sin|asin|sinh|sinc|sinc_norm|binom|binomial|poisson|phi|phi_inv|norminv|ceil|factorial)\b/gi,
+    /\b(?:pi|sin|asin|sinh|sinc|sinc_norm|binom|binomial|poisson|phi|phi_inv|invphi|norminv|ceil|factorial)\b/gi,
     ''
   );
   return /(?:^|[^a-zA-Z_])[ij](?![a-zA-Z_])|\d[ij](?![a-zA-Z_])/i.test(stripped);
@@ -242,5 +244,49 @@ export const MathScratchpadPane = memo(function MathScratchpadPane({
         )}
       </div>
     </section>
+  );
+});
+
+export const MathDesktopScratchpadDock = memo(function MathDesktopScratchpadDock({
+  courseId,
+  isSignals,
+  isOpen,
+  onOpen,
+  onCollapse,
+  onUseResult,
+}: {
+  courseId: MathCourseId;
+  isSignals: boolean;
+  isOpen: boolean;
+  onOpen: () => void;
+  onCollapse: () => void;
+  onUseResult: (text: string) => void;
+}) {
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        data-testid="toggle-math-scratchpad-btn"
+        onClick={onOpen}
+        className="h-9 px-4 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] flex items-center justify-between gap-3 text-xs text-[var(--text-muted)] hover:text-white transition-colors shrink-0"
+      >
+        <span className="flex items-center gap-2 min-w-0">
+          <Calculator className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+          <span className="font-medium text-[var(--text-secondary)]">Math Scratchpad</span>
+          <span className="hidden lg:inline font-mono text-xs text-[var(--text-muted)] truncate">
+            {isSignals ? 'sin, cos, cosh, sinc, db, cabs, carg, 8 - 4j, 5∠45°' : 'comb, n!, phi, qfunc, invphi, poisson, binom, geom'}
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1 text-xs font-medium shrink-0">
+          <span>Open Calculator</span>
+          <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+        </span>
+      </button>
+    );
+  }
+  return (
+    <div className="h-[240px] max-h-[40%] shrink-0 overflow-hidden">
+      <MathScratchpadPane courseId={courseId} onCollapse={onCollapse} onUseResult={onUseResult} />
+    </div>
   );
 });

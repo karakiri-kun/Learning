@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {createPwaPrecachePlugin} from './scripts/vitePwaPrecachePlugin.ts';
 
 export default defineConfig(() => {
   return {
@@ -27,6 +28,7 @@ export default defineConfig(() => {
           }
         },
       },
+      createPwaPrecachePlugin(import.meta.dirname),
     ],
     resolve: {
       alias: {
@@ -64,9 +66,6 @@ export default defineConfig(() => {
             }
             if (id.includes('node_modules/lucide-react')) {
               return 'icons';
-            }
-            if (id.includes('node_modules/motion') || id.includes('node_modules/framer-motion')) {
-              return 'motion-vendor';
             }
             if (
               id.includes('node_modules/react-dom') ||

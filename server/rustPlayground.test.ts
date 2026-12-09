@@ -458,8 +458,10 @@ test('edition-scoped exec cache prevents cross-edition poisoning, and localRustc
   assert.equal(dllRunCount, 1);
   assert.equal(dllCrashResult.available, false);
 
-  // 4. Host-escape Rust operations fall back to sandboxed Playground without even invoking local rustc
+  // 4. Host-escape Rust operations, raw identifiers (`r#fs`), and OOM bombs fall back without invoking local rustc
   assert.equal(containsUnsafeLocalHostOps('fn main() { let _ = std::fs::read_to_string("/etc/passwd"); }'), true);
+  assert.equal(containsUnsafeLocalHostOps('fn main() { let _ = std::r#fs::read_to_string("/etc/passwd"); }'), true);
+  assert.equal(containsUnsafeLocalHostOps('fn main() { let _v = vec![0u8; 1 << 30]; }'), true);
   assert.equal(containsUnsafeLocalHostOps('fn main() { println!("{}", include_str!("/etc/hosts")); }'), true);
   assert.equal(containsUnsafeLocalHostOps('fn main() { // std::fs comment is fine\n let x = 1; }'), false);
 

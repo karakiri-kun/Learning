@@ -10,6 +10,7 @@ import {
 import type { CurriculumRules } from '../types/workbench';
 import { RulesEditorTabs } from './rules/RulesEditorTabs';
 import { ProgressBackupTab } from './rules/ProgressBackupTab';
+import { LocalAiSettingsTab } from './rules/LocalAiSettingsTab';
 
 const MAX_UPLOAD_BYTES = 512 * 1024; // 512 KB cap for imported JSON files
 
@@ -59,7 +60,7 @@ export function CurriculumRulesModal({
   onSave,
   onClose,
 }: CurriculumRulesModalProps) {
-  const [activeTab, setActiveTab] = useState<'rules' | 'notes' | 'json' | 'progress'>('rules');
+  const [activeTab, setActiveTab] = useState<'rules' | 'notes' | 'json' | 'progress' | 'local-ai'>('rules');
   const [allowedText, setAllowedText] = useState('');
   const [forbiddenText, setForbiddenText] = useState('');
   const [lessonNotes, setLessonNotes] = useState<Record<number, string>>({});
@@ -176,7 +177,7 @@ export function CurriculumRulesModal({
     reader.readAsText(file);
   };
 
-  const switchToTab = (next: 'rules' | 'notes' | 'json' | 'progress') => {
+  const switchToTab = (next: 'rules' | 'notes' | 'json' | 'progress' | 'local-ai') => {
     setErrorMsg(null);
     setStatusMsg(null);
     setConfirmResetProgress(false);
@@ -259,7 +260,8 @@ export function CurriculumRulesModal({
     setStatusMsg('All saved progress, editor buffers, and Q&A history have been reset.');
   };
 
-  const tabs: Array<{ id: 'rules' | 'notes' | 'json' | 'progress'; label: string }> = [
+  const tabs: Array<{ id: 'rules' | 'notes' | 'json' | 'progress' | 'local-ai'; label: string }> = [
+    { id: 'local-ai', label: 'Local AI ($0)' },
     { id: 'rules', label: 'Syntax Rules' },
     { id: 'notes', label: 'Lesson Notes' },
     { id: 'json', label: 'JSON Export / Import' },
@@ -324,7 +326,7 @@ export function CurriculumRulesModal({
             ))}
           </div>
 
-          {activeTab !== 'progress' && (
+          {activeTab !== 'progress' && activeTab !== 'local-ai' && (
             <button
               type="button"
               onClick={handleResetDefaults}
@@ -356,7 +358,9 @@ export function CurriculumRulesModal({
             </div>
           )}
 
-          {activeTab === 'progress' ? (
+          {activeTab === 'local-ai' ? (
+            <LocalAiSettingsTab />
+          ) : activeTab === 'progress' ? (
             <ProgressBackupTab
               progressSummary={progressSummary}
               plannerSummary={plannerSummary}
@@ -392,7 +396,7 @@ export function CurriculumRulesModal({
 
         {/* Footer */}
         <div className="px-5 py-3.5 border-t border-[#252932] bg-[#14161A] flex items-center justify-end gap-2.5 shrink-0">
-          {activeTab === 'progress' ? (
+          {activeTab === 'progress' || activeTab === 'local-ai' ? (
             <button
               type="button"
               onClick={onClose}

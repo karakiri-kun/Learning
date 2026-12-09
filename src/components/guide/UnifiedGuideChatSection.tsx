@@ -15,7 +15,7 @@ import { useMentorDrawerState, useMentorStream } from '../../context/WorkbenchCo
 import type { LessonSpec, MiniTask } from '../../types/workbench';
 import { normalizeCourseScopedLessonCopy } from '../../utils/guideCalmCopy';
 import { buildMentorQuickPrompts, type MentorAction } from '../../utils/mentorEngine';
-import { InlineFormattedText } from '../InlineFormattedText';
+import { GuideChatMessageText } from './GuideChatMessageText';
 
 export interface GuideChatQuickPrompt {
   label: string;
@@ -31,7 +31,7 @@ export interface UnifiedGuideChatSectionProps {
   placeholder?: string;
   sectionTestId?: string;
   compact?: boolean;
-  prefillRequest?: { text: string; seq: number } | null;
+  prefillRequest?: { text: string; seq: number; autoSend?: boolean } | null;
   onClose?: () => void;
 }
 
@@ -69,12 +69,29 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
   const [input, setInput] = useState<string>('');
   const [executedActionKey, setExecutedActionKey] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const lastHandledSeqRef = useRef<number>(0);
+
+  const dispatchMessage = (rawText: string) => {
+    const trimmed = rawText.trim();
+    if (trimmed.length < 2 || isLoading) return;
+    if (courseContextPrefix && !trimmed.startsWith('[Course:')) {
+      onSendMessage(`[Course: ${courseContextPrefix}] ${trimmed}`);
+      return;
+    }
+    onSendMessage(trimmed);
+  };
 
   useEffect(() => {
-    if (prefillRequest?.text) {
-      setInput(prefillRequest.text);
+    if (!prefillRequest?.text || prefillRequest.seq === lastHandledSeqRef.current) return;
+    lastHandledSeqRef.current = prefillRequest.seq;
+    if (prefillRequest.autoSend && !isLoading) {
+      setInput('');
+      dispatchMessage(prefillRequest.text);
+      return;
     }
+    setInput(prefillRequest.text);
     inputRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefillRequest]);
 
   const defaultQuickPrompts = useMemo(
@@ -94,16 +111,6 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
       : `Walk me through Lesson ${lesson.id} ("${lesson.title}") and tell me what to focus on first.`
     : null;
 
-  const dispatchMessage = (rawText: string) => {
-    const trimmed = rawText.trim();
-    if (trimmed.length < 2 || isLoading) return;
-    if (courseContextPrefix && !trimmed.startsWith('[Course:')) {
-      onSendMessage(`[Course: ${courseContextPrefix}] ${trimmed}`);
-      return;
-    }
-    onSendMessage(trimmed);
-  };
-
   const handleSubmit = () => {
     const trimmed = input.trim();
     if (trimmed.length < 2 || isLoading) return;
@@ -118,10 +125,33 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
     }
   };
 
+  const actionTimerRef = useRef<number | null>(null);
+  const transcriptRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = transcriptRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [messages.length, streamingText, isLoading]);
+
+  useEffect(
+    () => () => {
+      if (actionTimerRef.current !== null) {
+        window.clearTimeout(actionTimerRef.current);
+      }
+    },
+    []
+  );
+
   const handleTriggerAction = (action: MentorAction, key: string) => {
     onExecuteAction(action);
     setExecutedActionKey(key);
-    window.setTimeout(() => {
+    if (actionTimerRef.current !== null) {
+      window.clearTimeout(actionTimerRef.current);
+    }
+    actionTimerRef.current = window.setTimeout(() => {
+      actionTimerRef.current = null;
       setExecutedActionKey((prev) => (prev === key ? null : prev));
     }, 1800);
   };
@@ -253,12 +283,12 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
 
         {/* Conversation Transcript */}
         {messages.length > 0 && (
-          <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+          <div ref={transcriptRef} className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
             {messages.map((msg) =>
               msg.role === 'user' ? (
                 <div key={msg.id} className="flex justify-end min-w-0">
                   <div className="max-w-[88%] px-3 py-2 rounded-md bg-[var(--surface-interactive)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap break-words">
-                    {msg.content}
+                    {msg.content.replace(/^\[Course:[^\]]+\]\s*/, '')}
                   </div>
                 </div>
               ) : (
@@ -280,7 +310,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
                   <div className="text-xs text-[var(--text-secondary)] leading-relaxed space-y-1.5">
                     {msg.content.split(/\n{2,}/).map((para, idx) => (
                       <p key={idx}>
-                        <InlineFormattedText text={para} />
+                        <GuideChatMessageText text={para} />
                       </p>
                     ))}
                   </div>
@@ -331,7 +361,11 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
 
         {/* Live Streaming Response */}
         {isLoading && (
-          <div className="p-3 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-subtle)] space-y-2">
+          <div
+            aria-live="polite"
+            aria-atomic="false"
+            className="p-3 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-subtle)] space-y-2"
+          >
             <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
               <span className="flex items-center gap-1.5 min-w-0">
                 <Loader2
@@ -351,7 +385,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
             </div>
             {streamingText && (
               <div className="text-xs text-[var(--text-secondary)] leading-relaxed whitespace-pre-wrap break-words">
-                <InlineFormattedText text={streamingText} />
+                <GuideChatMessageText text={streamingText} />
               </div>
             )}
           </div>

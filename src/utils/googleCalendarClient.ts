@@ -20,30 +20,34 @@ import {
   type GoogleCalendarSyncResult,
   type GoogleCalendarUserSummary,
 } from './googleCalendarSync';
+import {
+  clearSharedGoogleCalendarToken,
+  getSharedGoogleCalendarToken,
+  setSharedGoogleCalendarToken,
+} from './googleCalendarTokenStore';
 import { runWithBoundedConcurrency } from './idempotentSyncEngine';
 
 export const SCOPES = ['https://www.googleapis.com/auth/calendar.events'] as const;
 
 const CALENDAR_API_BASE = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
-// Conservative 55-minute client-side TTL (Google OAuth access tokens expire at 60m)
-const ACCESS_TOKEN_TTL_MS = 55 * 60_000;
-const MUTATION_CONCURRENCY = 4;
+// Sequential writes with polite pacing prevent Google Calendar 403 rateLimitExceeded bursts
+const MUTATION_CONCURRENCY = 1;
+const MUTATION_PACE_DELAY_MS = 350;
 
 let firebaseApp: FirebaseApp | null = null;
 let firebaseAuth: Auth | null = null;
 let isSigningIn = false;
-// In-memory access token cache only — never persisted to localStorage or sessionStorage.
-let cachedAccessToken: string | null = null;
-let cachedAccessTokenExpiresAtMs: number | null = null;
 
 function clearCachedToken(): void {
-  cachedAccessToken = null;
-  cachedAccessTokenExpiresAtMs = null;
+  clearSharedGoogleCalendarToken();
 }
 
 function isCachedTokenFresh(): boolean {
-  if (!cachedAccessToken || !cachedAccessTokenExpiresAtMs) return false;
-  return Date.now() < cachedAccessTokenExpiresAtMs;
+  return getSharedGoogleCalendarToken() !== null;
+}
+
+function sleepMs(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 function ensureAuth(): Auth {
@@ -81,7 +85,7 @@ export function initGoogleCalendarAuth(
             email: user.email,
             displayName: user.displayName,
           },
-          isCachedTokenFresh() ? cachedAccessToken : null
+          isCachedTokenFresh() ? getSharedGoogleCalendarToken() : null
         );
       } else if (!isSigningIn) {
         clearCachedToken();
@@ -106,15 +110,14 @@ export async function signInWithGoogleCalendar(loginHint?: string | null): Promi
     if (!credential?.accessToken) {
       throw new Error('Google sign-in succeeded but no Calendar access token was returned.');
     }
-    cachedAccessToken = credential.accessToken;
-    cachedAccessTokenExpiresAtMs = Date.now() + ACCESS_TOKEN_TTL_MS;
+    setSharedGoogleCalendarToken(credential.accessToken);
     return {
       user: {
         uid: result.user.uid,
         email: result.user.email,
         displayName: result.user.displayName,
       },
-      accessToken: cachedAccessToken,
+      accessToken: credential.accessToken,
     };
   } finally {
     isSigningIn = false;
@@ -122,11 +125,7 @@ export async function signInWithGoogleCalendar(loginHint?: string | null): Promi
 }
 
 export async function getGoogleCalendarAccessToken(): Promise<string | null> {
-  if (!isCachedTokenFresh()) {
-    clearCachedToken();
-    return null;
-  }
-  return cachedAccessToken;
+  return getSharedGoogleCalendarToken();
 }
 
 async function resolveOrRefreshAccessToken(loginHint?: string | null): Promise<string> {
@@ -226,6 +225,7 @@ export async function syncStudyPlanToGoogleCalendar(
         throw new Error(`Failed to create calendar event (${res.status}): ${body.slice(0, 120)}`);
       }
       created += 1;
+      await sleepMs(MUTATION_PACE_DELAY_MS);
     } else if (task.kind === 'update') {
       const res = await executeCalendarFetchWithRetry(
         fetch,
@@ -245,6 +245,7 @@ export async function syncStudyPlanToGoogleCalendar(
         throw new Error(`Failed to update calendar event (${res.status}): ${body.slice(0, 120)}`);
       }
       updated += 1;
+      await sleepMs(MUTATION_PACE_DELAY_MS);
     } else {
       const res = await executeCalendarFetchWithRetry(
         fetch,
@@ -260,6 +261,7 @@ export async function syncStudyPlanToGoogleCalendar(
       if (res.ok || res.status === 404 || res.status === 410) {
         deleted += 1;
       }
+      await sleepMs(MUTATION_PACE_DELAY_MS);
     }
     completedOps += 1;
     reportProgress();
@@ -321,6 +323,7 @@ export async function removeSyncedStudyPlanFromGoogleCalendar(
     }
     completedOps += 1;
     onProgress?.({ phase: 'applying', done: completedOps, total: ownedEvents.length });
+    await sleepMs(MUTATION_PACE_DELAY_MS);
   });
 
   return { deleted };

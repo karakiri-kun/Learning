@@ -361,8 +361,9 @@ export function recordMasteryOutcome(
     nextSamples = [...prevSamples, { ok: 0 as const, w: baseWeight, itemId: question.id, modality }].slice(-RECENT_OUTCOMES_WINDOW);
     nextRecent = [...nextRecent, 0].slice(-RECENT_OUTCOMES_WINDOW);
   } else if (!isEarlyCooldownWarmup && !isConsecutiveSamePass) {
-    const sampleWeight = isAlreadyPassedRepeat ? Math.round(baseWeight * 0.25 * 100) / 100 : baseWeight;
-    nextSamples = [...prevSamples, { ok: 1 as const, w: sampleWeight, itemId: question.id, modality }].slice(-RECENT_OUTCOMES_WINDOW);
+    // Store full baseWeight; computeSkillMasteryScore applies single-pass repeat discounting
+    // so re-answering a previously passed question correctly can never lower mastery evidence.
+    nextSamples = [...prevSamples, { ok: 1 as const, w: baseWeight, itemId: question.id, modality }].slice(-RECENT_OUTCOMES_WINDOW);
     nextRecent = [...nextRecent, 1].slice(-RECENT_OUTCOMES_WINDOW);
   }
 
@@ -373,11 +374,32 @@ export function recordMasteryOutcome(
     : prevDistinct.filter((id) => id !== question.id);
 
   const kc = resolveQuestionMicroSkill(question);
+  const prevKcEntry = stats.byMicroSkill?.[kc.id];
+  const prevKcSamples = prevKcEntry?.recentSamples ?? [];
+  const lastKcSample = prevKcSamples[prevKcSamples.length - 1];
+  const isConsecutiveSameKcPass =
+    correct &&
+    !wasMissed &&
+    (prevKcEntry?.distinctPassedIds ?? []).includes(question.id) &&
+    lastKcSample?.itemId === question.id &&
+    lastKcSample.ok === 1;
+  const shouldAppendKcSample = !correct || (!isEarlyCooldownWarmup && !isConsecutiveSameKcPass);
+
   const nextByMicroSkill: Record<string, SkillMasteryEntry> = {
     ...(stats.byMicroSkill ?? {}),
-    [kc.id]: appendMicroSkillSample(stats.byMicroSkill?.[kc.id], {
-      ok: correct ? 1 : 0, weight: baseWeight, itemId: question.id, modality, now,
-    }),
+    ...(shouldAppendKcSample
+      ? {
+          [kc.id]: appendMicroSkillSample(prevKcEntry, {
+            ok: correct ? 1 : 0,
+            weight: baseWeight,
+            itemId: question.id,
+            modality,
+            now,
+          }),
+        }
+      : prevKcEntry
+        ? { [kc.id]: { ...prevKcEntry, lastPracticedAt: now } }
+        : {}),
   };
 
   return {

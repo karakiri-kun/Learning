@@ -178,22 +178,6 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   onOpenWhatsNewReport: s.progress.openWhatsNewReport,
   isPaneExpanded: s.layout.focusMode === 'focus-left',
   onToggleExpandPane: s.layout.toggleLeftFocus,
-  isPlanConfigured: s.planner.state.isConfigured,
-  planDailyMinutes: s.planner.state.config.dailyMinutes,
-  planEnforcementMode: s.planner.state.config.enforcementMode,
-  todayFocusedMinutes: s.planner.metrics.todayFocusedMinutes,
-  todayCompletedBlocks: s.planner.metrics.todayCompletedCount,
-  todayTotalBlocks: s.planner.blocks.filter((b) => b.date === s.planner.metrics.todayKey).length,
-  nextTodayBlock:
-    s.planner.blocks.find(
-      (b) => b.date === s.planner.metrics.todayKey && b.status !== 'completed'
-    ) ?? null,
-  timerPhase: s.planner.state.timer.phase,
-  timerRemainingSeconds: s.planner.state.timer.remainingSeconds,
-  timerIsRunning: s.planner.state.timer.isRunning,
-  onOpenPlanTab: s.actions.handleOpenPlanTab,
-  onLaunchPlannedBlock: s.actions.handleLaunchPlannedBlock,
-  onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
 });
 
 const selectMasteryPaneState = (s: WorkbenchRootState) => ({
@@ -308,18 +292,33 @@ const selectRulesModalState = (s: WorkbenchRootState) => ({
   isOpen: s.ui.isRulesModalOpen,
   rules: s.progress.rules,
   progressSummary: s.progress.progressSummary,
-  plannerSummary: {
-    isConfigured: s.planner.state.isConfigured,
-    dailyMinutes: s.planner.state.config.dailyMinutes,
-    scheduledBlocks: s.planner.blocks.length,
-    totalFocusedMinutes: s.planner.metrics.totalFocusedMinutes,
-  },
+  plannerIsConfigured: s.planner.state.isConfigured,
+  plannerDailyMinutes: s.planner.state.config.dailyMinutes,
+  plannerScheduledBlocks: s.planner.blocks.length,
+  plannerTotalFocusedMinutes: s.planner.metrics.totalFocusedMinutes,
   onExportProgress: s.actions.exportProgressWithMentor,
   onImportProgress: s.handlers.handleImportProgress,
   onResetAllProgress: s.handlers.handleResetAllProgress,
   onOpenWhatsNew: s.actions.handleOpenWhatsNewFromModal,
   onSave: s.progress.setRules,
   onClose: s.handlers.handleCloseRulesModal,
+});
+
+const selectWorkbenchUrlRouteSlice = (s: WorkbenchRootState) => ({
+  lesson: s.progress.activeLesson,
+  paneTab: s.nav.leftPaneTab,
+  gateSnapshot: s.progress.gateSnapshot,
+  onSelectLesson: s.actions.handleSelectLesson,
+  onPaneTabChange: s.actions.handleGuardedLeftPaneTabChange,
+});
+
+const selectLeftPaneExpandState = (s: WorkbenchRootState) => ({
+  isPaneExpanded: s.layout.focusMode === 'focus-left',
+  onToggleExpandPane: s.layout.toggleLeftFocus,
+});
+
+const selectPlannerBlocksForGovernance = (s: WorkbenchRootState) => ({
+  blocks: s.planner.blocks,
 });
 
 const selectTutorStream = (s: WorkbenchRootState) => ({
@@ -395,6 +394,18 @@ export const useEditorPaneState = createRequiredSliceHook('useEditorPaneState', 
 export const useCoachOutputState = createRequiredSliceHook('useCoachOutputState', selectCoachOutputState);
 export const useMentorDrawerState = createRequiredSliceHook('useMentorDrawerState', selectMentorDrawerState);
 export const useRulesModalState = createRequiredSliceHook('useRulesModalState', selectRulesModalState);
+export const useWorkbenchUrlRouteSlice = createRequiredSliceHook(
+  'useWorkbenchUrlRouteSlice',
+  selectWorkbenchUrlRouteSlice
+);
+export const useLeftPaneExpandState = createRequiredSliceHook(
+  'useLeftPaneExpandState',
+  selectLeftPaneExpandState
+);
+export const usePlannerBlocksForGovernance = createRequiredSliceHook(
+  'usePlannerBlocksForGovernance',
+  selectPlannerBlocksForGovernance
+);
 export const usePlannerState = createRequiredSliceHook('usePlannerState', selectPlannerState);
 export const useGoogleCalendarSlice = createRequiredSliceHook('useGoogleCalendarSlice', selectGoogleCalendarState);
 export const usePlannerTopBarState = createRequiredSliceHook('usePlannerTopBarState', selectPlannerTopBarState);

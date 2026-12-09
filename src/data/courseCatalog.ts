@@ -52,20 +52,15 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
   },
   {
     id: 'linear-algebra',
-    title: 'Linear Algebra',
+    title: 'Linear Algebra (VMLS)',
     shortTitle: 'Linear Algebra',
-    courseCode: 'MATH-LA',
-    labMode: 'coming-soon',
-    status: 'ready-for-materials',
+    courseCode: 'EE-ALIN',
+    labMode: 'math',
+    status: 'active',
     accentColor: '#A78BFA',
-    tagline: 'Vector spaces, linear transformations, eigenvalues, orthogonality, and SVD.',
-    sourceReference: 'Awaiting your lecture slides / syllabus',
-    plannedTopics: [
-      'Systems of Linear Equations, Row Reduction & Matrix Algebra',
-      'Vector Spaces, Subspaces, Basis, Rank & Nullity',
-      'Determinants, Eigenvalues, Eigenvectors & Diagonalization',
-      'Inner Products, Gram-Schmidt, Least Squares & SVD',
-    ],
+    tagline:
+      'Vectors, norms & correlation, incidence/Toeplitz matrices, Leslie/SIRD dynamics, Least Squares, regularization & KKT.',
+    sourceReference: 'Boyd & Vandenberghe VMLS · Aljabar Linear Lanjut (Ch. 1–16)',
   },
   {
     id: 'signals-systems',
@@ -228,7 +223,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     shortTitle: 'DT Operator Algebra',
     title: 'Discrete-Time Systems & Operator Algebra',
     problemIds: ['sns-m3-p1', 'sns-m3-p2', 'sns-m3-p3'],
-    trapIds: ['sns-m3-t1', 'sns-m3-t2'],
+    trapIds: ['sns-m3-t1', 'sns-m3-t2', 'sns-m3-t3'],
   },
   {
     id: 'sns-m4',
@@ -254,7 +249,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Lecture 06',
     shortTitle: 'ADC, Nyquist & PCM',
     title: 'Analog-to-Digital Converter (ADC), Sampling & PCM',
-    problemIds: ['sns-m6-p1', 'sns-m6-p2', 'sns-m6-p3'],
+    problemIds: ['sns-m6-p1', 'sns-m6-p2', 'sns-m6-p3', 'sns-m6-p4'],
     trapIds: ['sns-m6-t1', 'sns-m6-t2'],
   },
   {
@@ -264,7 +259,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     shortTitle: 'Laplace Transform',
     title: 'Laplace Transform, s-Plane ROC & ODEs',
     problemIds: ['sns-m7-p1', 'sns-m7-p2', 'sns-m7-p3', 'sns-m7-p4'],
-    trapIds: ['sns-m7-t1', 'sns-m7-t2'],
+    trapIds: ['sns-m7-t1', 'sns-m7-t2', 'sns-m7-t3'],
   },
   {
     id: 'sns-m8',
@@ -281,7 +276,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Lecture 09',
     shortTitle: 'Fourier Series & Filters',
     title: 'Fourier Series, Gibbs Phenomenon & RC Filtering',
-    problemIds: ['sns-m9-p1', 'sns-m9-p2', 'sns-m9-p3', 'sns-m9-p4'],
+    problemIds: ['sns-m9-p1', 'sns-m9-p2', 'sns-m9-p3', 'sns-m9-p4', 'sns-m9-p5'],
     trapIds: ['sns-m9-t1', 'sns-m9-t2'],
   },
   {
@@ -290,7 +285,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Lecture 10',
     shortTitle: 'Fourier Transform',
     title: 'Continuous-Time Fourier Transform (CTFT)',
-    problemIds: ['sns-m10-p1', 'sns-m10-p2', 'sns-m10-p3'],
+    problemIds: ['sns-m10-p1', 'sns-m10-p2', 'sns-m10-p3', 'sns-m10-p4'],
     trapIds: ['sns-m10-t1', 'sns-m10-t2'],
   },
   {
@@ -311,14 +306,123 @@ export const SIGNALS_TOTAL_ITEMS = SIGNALS_PLANNER_MODULES.reduce(
   0
 );
 
+export const LINALG_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
+  {
+    id: 'la-m1',
+    number: 1,
+    weekLabel: 'Ch. 1',
+    shortTitle: 'Vectors & Inner Products',
+    title: 'Vectors, Linear Combinations, Inner Products & Flops',
+    problemIds: ['la-m1-p1', 'la-m1-p2', 'la-m1-p3'],
+    trapIds: ['la-m1-t1', 'la-m1-t2'],
+  },
+  {
+    id: 'la-m2',
+    number: 2,
+    weekLabel: 'Ch. 2',
+    shortTitle: 'Linear & Affine Functions',
+    title: 'Linear & Affine Functions, Taylor Approximation & Regression',
+    problemIds: ['la-m2-p1', 'la-m2-p2', 'la-m2-p3'],
+    trapIds: ['la-m2-t1', 'la-m2-t2'],
+  },
+  {
+    id: 'la-m3',
+    number: 3,
+    weekLabel: 'Ch. 3',
+    shortTitle: 'Norm, Distance & Correlation',
+    title: 'Norms, RMS, Chebyshev Bound, Angle & Correlation',
+    problemIds: ['la-m3-p1', 'la-m3-p2', 'la-m3-p3'],
+    trapIds: ['la-m3-t1', 'la-m3-t2'],
+  },
+  {
+    id: 'la-m4',
+    number: 4,
+    weekLabel: 'Ch. 6–7',
+    shortTitle: 'Matrices & Graph Incidence',
+    title: 'Matrices, Graph Incidence, Dirichlet Energy & Toeplitz Convolution',
+    problemIds: ['la-m4-p1', 'la-m4-p2', 'la-m4-p3'],
+    trapIds: ['la-m4-t1', 'la-m4-t2'],
+  },
+  {
+    id: 'la-m5',
+    number: 5,
+    weekLabel: 'Ch. 8',
+    shortTitle: 'Linear Equations & Jacobian',
+    title: 'Linear Maps, Price Elasticity, Jacobian & Chemical Balancing',
+    problemIds: ['la-m5-p1', 'la-m5-p2', 'la-m5-p3'],
+    trapIds: ['la-m5-t1', 'la-m5-t2'],
+  },
+  {
+    id: 'la-m6',
+    number: 6,
+    weekLabel: 'Ch. 9',
+    shortTitle: 'Linear Dynamical Systems',
+    title: 'Linear Dynamical Systems: Leslie Population & SIRD Epidemics',
+    problemIds: ['la-m6-p1', 'la-m6-p2', 'la-m6-p3'],
+    trapIds: ['la-m6-t1', 'la-m6-t2'],
+  },
+  {
+    id: 'la-m7',
+    number: 7,
+    weekLabel: 'Ch. 12',
+    shortTitle: 'Least Squares & QR',
+    title: 'Least Squares, Normal Equations, Pseudo-Inverse & QR',
+    problemIds: ['la-m7-p1', 'la-m7-p2', 'la-m7-p3', 'la-m7-p4'],
+    trapIds: ['la-m7-t1', 'la-m7-t2'],
+  },
+  {
+    id: 'la-m8',
+    number: 8,
+    weekLabel: 'Ch. 13–14',
+    shortTitle: 'Data Fitting & Classification',
+    title: 'Least Squares Data Fitting, Cross-Validation & Classification',
+    problemIds: ['la-m8-p1', 'la-m8-p2', 'la-m8-p3'],
+    trapIds: ['la-m8-t1', 'la-m8-t2'],
+  },
+  {
+    id: 'la-m9',
+    number: 9,
+    weekLabel: 'Ch. 15',
+    shortTitle: 'Multi-Objective & Regularization',
+    title: 'Multi-Objective Least Squares, Pareto Curve & Regularization',
+    problemIds: ['la-m9-p1', 'la-m9-p2', 'la-m9-p3'],
+    trapIds: ['la-m9-t1', 'la-m9-t2'],
+  },
+  {
+    id: 'la-m10',
+    number: 10,
+    weekLabel: 'Ch. 16',
+    shortTitle: 'Constrained LS & KKT',
+    title: 'Constrained Least Squares, Least Norm & KKT Systems',
+    problemIds: ['la-m10-p1', 'la-m10-p2', 'la-m10-p3', 'la-m10-p4'],
+    trapIds: ['la-m10-t1', 'la-m10-t2'],
+  },
+];
+
+export const LINALG_MODULE_IDS: readonly string[] = LINALG_PLANNER_MODULES.map((m) => m.id);
+
+export const LINALG_TOTAL_ITEMS = LINALG_PLANNER_MODULES.reduce(
+  (sum, m) => sum + m.problemIds.length + m.trapIds.length,
+  0
+);
+
+const MATH_PLANNER_MODULES_BY_COURSE: Record<
+  'probability' | 'signals-systems' | 'linear-algebra',
+  readonly MathPlannerModuleMeta[]
+> = {
+  probability: PROBABILITY_PLANNER_MODULES,
+  'signals-systems': SIGNALS_PLANNER_MODULES,
+  'linear-algebra': LINALG_PLANNER_MODULES,
+};
+
 export function getMathPlannerModules(
-  courseId: 'probability' | 'signals-systems'
+  courseId: 'probability' | 'signals-systems' | 'linear-algebra'
 ): readonly MathPlannerModuleMeta[] {
-  return courseId === 'signals-systems' ? SIGNALS_PLANNER_MODULES : PROBABILITY_PLANNER_MODULES;
+  return MATH_PLANNER_MODULES_BY_COURSE[courseId];
 }
 
 export function getMathPlannerModuleById(
-  courseId: 'probability' | 'signals-systems',
+  courseId: 'probability' | 'signals-systems' | 'linear-algebra',
   moduleId: string
 ): MathPlannerModuleMeta {
   const modules = getMathPlannerModules(courseId);
@@ -333,12 +437,23 @@ export const SIGNALS_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
   SIGNALS_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
 );
 
+export const LINALG_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
+  LINALG_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
+);
+
+const MATH_CURATED_ITEM_ID_SET_BY_COURSE: Record<
+  'probability' | 'signals-systems' | 'linear-algebra',
+  ReadonlySet<string>
+> = {
+  probability: PROBABILITY_CURATED_ITEM_ID_SET,
+  'signals-systems': SIGNALS_CURATED_ITEM_ID_SET,
+  'linear-algebra': LINALG_CURATED_ITEM_ID_SET,
+};
+
 export function getMathCuratedItemIdSet(
-  courseId: 'probability' | 'signals-systems'
+  courseId: 'probability' | 'signals-systems' | 'linear-algebra'
 ): ReadonlySet<string> {
-  return courseId === 'signals-systems'
-    ? SIGNALS_CURATED_ITEM_ID_SET
-    : PROBABILITY_CURATED_ITEM_ID_SET;
+  return MATH_CURATED_ITEM_ID_SET_BY_COURSE[courseId];
 }
 
 export function isValidCourseId(value: unknown): value is CourseId {

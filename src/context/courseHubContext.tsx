@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { COURSE_CATALOG } from '../data/courseCatalog';
 import {
+  DEFAULT_LINALG_PROGRESS,
   DEFAULT_PROBABILITY_PROGRESS,
   DEFAULT_SIGNALS_PROGRESS,
   useCourseHub,
@@ -22,10 +23,13 @@ const FALLBACK_COURSE_HUB_STATE: CourseHubState = {
   mathProgressByCourse: {
     probability: DEFAULT_PROBABILITY_PROGRESS,
     'signals-systems': DEFAULT_SIGNALS_PROGRESS,
+    'linear-algebra': DEFAULT_LINALG_PROGRESS,
   },
   selectMathModule: noop,
   markMathProblemPassed: noop,
   markMathTrapPassed: noop,
+  setMathItemConfidence: noop,
+  markMathCramMilestone: noop,
   recordMathAttempt: noop,
   mathLaunchIntent: null,
   launchMathModuleItem: noop,
@@ -40,6 +44,7 @@ const FALLBACK_COURSE_HUB_STATE: CourseHubState = {
   markSignalsProblemPassed: noop,
   markSignalsTrapPassed: noop,
   recordSignalsAttempt: noop,
+  linalgProgress: DEFAULT_LINALG_PROGRESS,
   applyMergedCloudCourseState: noop,
   applyImportedCourseState: noop,
   resetMathProgress: noop,

@@ -44,12 +44,12 @@ export class PaneErrorBoundary extends Component<
           data-testid={`pane-error-boundary-${this.props.paneName.toLowerCase().replace(/\s+/g, '-')}`}
           className="h-full w-full flex flex-col items-center justify-center p-6 bg-[var(--surface-panel)] text-center"
         >
-          <div className="max-w-sm space-y-3 p-4 rounded-lg bg-[#161922] border border-white/[0.08]">
+          <div className="max-w-sm space-y-3 p-4 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-strong)]">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-amber-300">
               <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{this.props.paneName} encountered an issue</span>
             </div>
-            <p className="text-xs text-[#98A1B3] font-mono break-words">
+            <p className="text-xs text-[var(--text-muted)] font-mono break-words">
               {this.state.error?.message || 'Unexpected rendering error in this pane.'}
             </p>
             <button

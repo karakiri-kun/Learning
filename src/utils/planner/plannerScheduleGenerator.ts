@@ -1,4 +1,7 @@
 import type { CourseId, MathCourseProgress } from '../../types/course.ts';
+import type { FsrsDeck } from '../../types/fsrs.ts';
+import { buildFsrsPlannerReviewBlocks } from '../fsrs/fsrsPlannerBridge.ts';
+import { loadFsrsDeckFromStorage } from '../fsrs/fsrsStorage.ts';
 import type {
   LessonSpec,
   MasteryStats,
@@ -171,6 +174,8 @@ export function generateAdaptiveStudyPlan(params: {
   customUnits?: readonly UnscheduledStudyUnit[];
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
+  fsrsDeck?: FsrsDeck;
+  nowMs?: number;
 }): { blocks: ScheduledStudyBlock[]; effectiveDailyMinutes: number } {
   const {
     config,
@@ -185,6 +190,8 @@ export function generateAdaptiveStudyPlan(params: {
     customUnits,
     probabilityProgress = null,
     signalsProgress = null,
+    fsrsDeck,
+    nowMs,
   } = params;
 
   const studyDays = config.studyDays.length > 0 ? config.studyDays : [1, 2, 3, 4, 5];
@@ -288,14 +295,65 @@ export function generateAdaptiveStudyPlan(params: {
   }
 
   const isCodeCourse = courseId === 'rust' || courseId === 'ieee754';
-  if (config.includeSpacedReviews && isCodeCourse) {
-    const weakSkills = findWeakReviewSkills(lessons, masteryStats);
-    const hasMissedQueue = (masteryStats.missedQuestionIds?.length ?? 0) > 0;
+  if (config.includeSpacedReviews) {
+    const activeDeck = fsrsDeck ?? loadFsrsDeckFromStorage();
+    const fsrsReviewSpecs = buildFsrsPlannerReviewBlocks({
+      courseId,
+      deck: activeDeck,
+      todayKey,
+      targetFinishDate: config.targetFinishDate ?? undefined,
+      fallbackLessonId: lessons[0]?.id ?? 1,
+      nowMs,
+    });
 
-    if (weakSkills.length > 0) {
-      weakSkills.forEach((weak, idx) => {
-        const offsetDays = SPACED_REVIEW_OFFSETS[idx] ?? 1;
-        const reviewDate = findNextStudyDateKey(addDaysToDateKey(todayKey, offsetDays), studyDays);
+    if (fsrsReviewSpecs.length > 0) {
+      for (const spec of fsrsReviewSpecs) {
+        const reviewDate = findNextStudyDateKey(
+          addDaysToDateKey(todayKey, spec.offsetDays),
+          studyDays
+        );
+        const dayWallOffset = getExistingWallOffsetForDate(reviewDate);
+        pushBlockOnDate(
+          reviewDate,
+          dayWallOffset,
+          {
+            courseId,
+            moduleId: spec.primaryModuleId,
+            kind: 'spaced-review',
+            lessonId: spec.primaryLessonId,
+            title: spec.title,
+            subtitle: spec.subtitle,
+            durationMinutes: spec.durationMinutes,
+          },
+          { reviewIntervalDays: Math.max(1, spec.offsetDays) }
+        );
+      }
+    } else if (isCodeCourse) {
+      const weakSkills = findWeakReviewSkills(lessons, masteryStats);
+      const hasMissedQueue = (masteryStats.missedQuestionIds?.length ?? 0) > 0;
+
+      if (weakSkills.length > 0) {
+        weakSkills.forEach((weak, idx) => {
+          const offsetDays = SPACED_REVIEW_OFFSETS[idx] ?? 1;
+          const reviewDate = findNextStudyDateKey(addDaysToDateKey(todayKey, offsetDays), studyDays);
+          const dayWallOffset = getExistingWallOffsetForDate(reviewDate);
+          pushBlockOnDate(
+            reviewDate,
+            dayWallOffset,
+            {
+              courseId,
+              kind: 'spaced-review',
+              lessonId: weak.lessonId,
+              title: `Spaced Review (${offsetDays}d): Lesson ${weak.lessonId}`,
+              subtitle: `Reinforce weak skill (${weak.accuracyPct}% accuracy) before decay`,
+              durationMinutes: MINUTES_PER_SPACED_REVIEW,
+              skillFocus: weak.skillFocus,
+            },
+            { reviewIntervalDays: offsetDays }
+          );
+        });
+      } else if (hasMissedQueue) {
+        const reviewDate = findNextStudyDateKey(addDaysToDateKey(todayKey, 1), studyDays);
         const dayWallOffset = getExistingWallOffsetForDate(reviewDate);
         pushBlockOnDate(
           reviewDate,
@@ -303,31 +361,14 @@ export function generateAdaptiveStudyPlan(params: {
           {
             courseId,
             kind: 'spaced-review',
-            lessonId: weak.lessonId,
-            title: `Spaced Review (${offsetDays}d): Lesson ${weak.lessonId}`,
-            subtitle: `Reinforce weak skill (${weak.accuracyPct}% accuracy) before decay`,
+            lessonId: lessons[0]?.id ?? 1,
+            title: 'Spaced Review (1d): Missed Queue',
+            subtitle: `Clear ${masteryStats.missedQuestionIds.length} missed mastery check(s)`,
             durationMinutes: MINUTES_PER_SPACED_REVIEW,
-            skillFocus: weak.skillFocus,
           },
-          { reviewIntervalDays: offsetDays }
+          { reviewIntervalDays: 1 }
         );
-      });
-    } else if (hasMissedQueue) {
-      const reviewDate = findNextStudyDateKey(addDaysToDateKey(todayKey, 1), studyDays);
-      const dayWallOffset = getExistingWallOffsetForDate(reviewDate);
-      pushBlockOnDate(
-        reviewDate,
-        dayWallOffset,
-        {
-          courseId,
-          kind: 'spaced-review',
-          lessonId: lessons[0]?.id ?? 1,
-          title: 'Spaced Review (1d): Missed Queue',
-          subtitle: `Clear ${masteryStats.missedQuestionIds.length} missed mastery check(s)`,
-          durationMinutes: MINUTES_PER_SPACED_REVIEW,
-        },
-        { reviewIntervalDays: 1 }
-      );
+      }
     }
   }
 

@@ -46,7 +46,7 @@ test('resolveTrustProxySetting accurately handles local-rustc fail-closed, dual-
   assert.equal(resolveTrustProxySetting({ localRustc: false }, { TRUST_PROXY_HOPS: '99' }), 5);
   assert.equal(resolveTrustProxySetting({ localRustc: false }, { TRUST_PROXY_HOPS: '0' }), false);
   // 4. Default single-proxy deployment -> 1 hop
-  assert.equal(resolveTrustProxySetting({ localRustc: false }, {}), 1);
+  assert.equal(resolveTrustProxySetting({ localRustc: false }, {}), false);
 });
 
 test('createRequestIdMiddleware preserves safe X-Request-Id and replaces unsafe/missing values', async () => {

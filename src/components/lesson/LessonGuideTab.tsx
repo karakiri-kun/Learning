@@ -1,5 +1,5 @@
-import { memo, useEffect, useState } from 'react';
-import { Check } from 'lucide-react';
+import { lazy, memo, Suspense, useEffect, useState } from 'react';
+import { Check, ChevronDown, ChevronRight, Cpu } from 'lucide-react';
 import { useActiveGuideState, useHasWorkbenchStore } from '../../context/activeGuideSlice';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
@@ -13,6 +13,13 @@ import type {
 import { GuidedConceptBriefing } from './GuidedConceptBriefing';
 import { GuidedPracticeStepCard } from './GuidedPracticeStepCard';
 import { LessonMasteryGateCard } from './LessonMasteryGateCard';
+
+const LazyIeee754BitLab = lazy(() =>
+  import('../visualizers/Ieee754BitLab').then((m) => ({ default: m.Ieee754BitLab }))
+);
+const LazyRustBitwiseLab = lazy(() =>
+  import('../visualizers/RustBitwiseLab').then((m) => ({ default: m.RustBitwiseLab }))
+);
 
 interface LessonGuideTabProps {
   lesson: LessonSpec;
@@ -76,6 +83,13 @@ export const LessonGuideTab = memo(function LessonGuideTab({
     activeTaskId ?? firstPendingTask.id
   );
   const [hintStageByTaskId, setHintStageByTaskId] = useState<Record<string, 0 | 1 | 2>>({});
+  const isIeeeBitLesson = lesson.id >= 11 && lesson.id <= 14;
+  const isRustBitLesson = lesson.id === 6 || lesson.id === 9 || lesson.id === 10;
+  const [showBitLab, setShowBitLab] = useState<boolean>(isIeeeBitLesson || isRustBitLesson);
+
+  useEffect(() => {
+    setShowBitLab(isIeeeBitLesson || isRustBitLesson);
+  }, [isIeeeBitLesson, isRustBitLesson, lesson.id]);
 
   useEffect(() => {
     if (activeTaskId && lesson.miniTasks.some((t) => t.id === activeTaskId)) {
@@ -209,6 +223,56 @@ export const LessonGuideTab = memo(function LessonGuideTab({
         onPrefetchCode={onPrefetchCode}
         onOpenFullGlossary={onOpenFullGlossary}
       />
+
+      {/* 2b. Interactive Bit-Level Visual Lab (IEEE 754 L11-14 & Rust L6/L9-10) */}
+      {(isIeeeBitLesson || isRustBitLesson) && (
+        <section aria-label="Interactive Bit Lab" className="space-y-2">
+          <button
+            type="button"
+            data-testid="toggle-interactive-bit-lab"
+            onClick={() => setShowBitLab((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.07] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] transition-colors"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Cpu className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
+              <span>
+                {isIeeeBitLesson
+                  ? 'Interactive IEEE 754 Bit-Flipper Lab'
+                  : 'Interactive Rust Bitwise & Cast Lab'}
+              </span>
+            </span>
+            {showBitLab ? (
+              <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            ) : (
+              <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+            )}
+          </button>
+
+          {showBitLab && (
+            <Suspense
+              fallback={
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-black/20 p-4 text-xs font-mono text-[var(--text-muted)]">
+                  Loading interactive bit lab…
+                </div>
+              }
+            >
+              {isIeeeBitLesson ? (
+                <LazyIeee754BitLab
+                  key={`ieee-${lesson.id}`}
+                  initialPresetId={
+                    lesson.id === 13 ? 'min-sub' : lesson.id === 14 ? 'qnan' : 'point-one'
+                  }
+                />
+              ) : (
+                <LazyRustBitwiseLab
+                  key={`rust-bit-${lesson.id}`}
+                  initialMode={lesson.id === 6 ? 'cast' : 'bitwise'}
+                />
+              )}
+            </Suspense>
+          )}
+        </section>
+      )}
 
       {/* 3. Guided Practice Steps — Clean Full-Width Vertical Accordion */}
       <section aria-labelledby="mini-tasks-heading" className="space-y-3">

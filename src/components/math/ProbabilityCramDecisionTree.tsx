@@ -1,26 +1,46 @@
-import { memo, useState } from 'react';
-import { ArrowLeft, ArrowRight, RotateCcw } from 'lucide-react';
+import { memo, useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, GitBranch, RotateCcw, Zap } from 'lucide-react';
 import {
+  PROBABILITY_DECISION_TREE,
   PROBABILITY_DECISION_TREE_ROOT_ID,
   type DecisionTreeBranch,
+  type DecisionTreeNode,
 } from '../../data/courses/probability/cramData';
+import type { DistributionBlitzItem } from '../../data/courses/probability/cramLessonsData';
 import { getDecisionTreeNode } from '../../utils/math/probabilityCramEngine';
 import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
+import { ProbabilityDistributionBlitz } from './ProbabilityDistributionBlitz';
 
 interface ProbabilityCramDecisionTreeProps {
+  decisionTree?: Readonly<Record<string, DecisionTreeNode>>;
+  decisionTreeRootId?: string;
+  blitzItems?: readonly DistributionBlitzItem[];
+  blitzTitle?: string;
+  blitzDescription?: string;
+  isActive?: boolean;
+  onBlitzActiveChange?: (active: boolean) => void;
   onLaunchItem: (moduleId: string, itemId: string, kind: 'problem' | 'trap') => void;
 }
 
 export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecisionTree({
+  decisionTree = PROBABILITY_DECISION_TREE,
+  decisionTreeRootId = PROBABILITY_DECISION_TREE_ROOT_ID,
+  blitzItems,
+  blitzTitle,
+  blitzDescription,
+  isActive = true,
+  onBlitzActiveChange,
   onLaunchItem,
 }: ProbabilityCramDecisionTreeProps) {
+  const [mode, setMode] = useState<'tree' | 'blitz'>('tree');
+  const [blitzPlaying, setBlitzPlaying] = useState(false);
   const [trail, setTrail] = useState<Array<{ nodeId: string; chosenLabel?: string }>>([
-    { nodeId: PROBABILITY_DECISION_TREE_ROOT_ID },
+    { nodeId: decisionTreeRootId },
   ]);
 
   const currentEntry = trail[trail.length - 1];
-  const node = getDecisionTreeNode(currentEntry.nodeId);
+  const node = getDecisionTreeNode(currentEntry.nodeId, decisionTree, decisionTreeRootId);
 
   const handleChooseBranch = (branch: DecisionTreeBranch) => {
     setTrail((prev) => [...prev, { nodeId: branch.nextNodeId, chosenLabel: branch.label }]);
@@ -31,11 +51,74 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
   };
 
   const handleReset = () => {
-    setTrail([{ nodeId: PROBABILITY_DECISION_TREE_ROOT_ID }]);
+    setTrail([{ nodeId: decisionTreeRootId }]);
   };
+
+  useEffect(() => {
+    if (!isActive || mode !== 'tree') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'Backspace' && trail.length > 1) {
+        e.preventDefault();
+        handleBack();
+        return;
+      }
+      if (node.kind === 'question') {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < node.branches.length) {
+          handleChooseBranch(node.branches[idx]);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isActive, mode, node, trail.length]);
 
   return (
     <div data-testid="cram-decision-tree" className="space-y-4">
+      {!blitzPlaying && (
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1 p-1 rounded-md bg-[var(--surface-panel)] border border-[var(--border-subtle)]">
+            <button
+              type="button"
+              data-testid="decision-mode-tree"
+              onClick={() => setMode('tree')}
+              className={`px-2.5 py-1 rounded text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                mode === 'tree' ? 'bg-white/[0.1] text-white' : 'text-[var(--text-muted)] hover:text-white'
+              }`}
+            >
+              <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Diagnostic Tree</span>
+            </button>
+            <button
+              type="button"
+              data-testid="decision-mode-blitz"
+              onClick={() => setMode('blitz')}
+              className={`px-2.5 py-1 rounded text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                mode === 'blitz' ? 'bg-white/[0.1] text-white' : 'text-[var(--text-muted)] hover:text-white'
+              }`}
+            >
+              <Zap className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              <span>60s Recognition Blitz</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {mode === 'blitz' ? (
+        <ProbabilityDistributionBlitz
+          items={blitzItems}
+          title={blitzTitle}
+          description={blitzDescription}
+          isActive={isActive && mode === 'blitz'}
+          onActivePhaseChange={(active) => {
+            setBlitzPlaying(active);
+            onBlitzActiveChange?.(active);
+          }}
+        />
+      ) : (
+        <>
       <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
         <div className="text-xs text-[var(--text-muted)] flex items-center gap-1.5 min-w-0 truncate">
           <span className="font-mono text-[11px]" style={{ color: 'var(--course-accent)' }}>
@@ -157,6 +240,8 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
             </button>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

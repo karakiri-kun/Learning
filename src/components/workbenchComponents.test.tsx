@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import App from '../App';
+import { CodeLabWorkspace } from './code/CodeLabWorkspace';
 import { CompilerOutputView } from './CompilerOutputView';
 import { CurriculumRulesModal } from './CurriculumRulesModal';
 import { CurriculumUpgradeBanner } from './lesson/CurriculumUpgradeBanner';
 import { CoursesTab } from './lesson/CoursesTab';
 import { QuirkQAView } from './QuirkQAView';
+import { CourseHubProvider } from '../context/courseHubContext';
 import { WorkbenchProvider } from '../context/WorkbenchContext';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
 import {
@@ -21,19 +23,30 @@ import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 const noop = () => {};
 
 test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 14-lesson verified progress, Course Switcher, and accessible splitters', () => {
-  const html = renderToStaticMarkup(React.createElement(App));
-  const visibleText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const appHtml = renderToStaticMarkup(React.createElement(App));
+  const appVisibleText = appHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
-  assert.match(visibleText, /Mastery Workbench/);
-  assert.match(html, /data-testid="course-switcher-btn"/);
-  assert.match(html, /data-testid="run-rustc-btn"/);
-  assert.doesNotMatch(html, /data-testid="check-drill-code-btn"/);
-  assert.match(visibleText, /First Steps in Rust, Bindings &amp; Booleans/);
-  assert.match(visibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}\\s+verified`));
-  assert.match(html, /role="tablist"/);
-  assert.match(html, /role="separator"/);
-  assert.match(html, /data-testid="lesson-mastery-gate"/);
-  assert.match(visibleText, /Ready to compile with rustc/);
+  assert.match(appVisibleText, /Mastery Workbench/);
+  assert.match(appHtml, /data-testid="course-switcher-btn"/);
+  assert.match(appVisibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}\\s+verified`));
+
+  // CodeLabWorkspace is lazy-loaded in App so Math routes skip CodeMirror; verify its SSR directly
+  const workspaceHtml = renderToStaticMarkup(
+    React.createElement(
+      CourseHubProvider,
+      null,
+      React.createElement(WorkbenchProvider, null, React.createElement(CodeLabWorkspace))
+    )
+  );
+  const workspaceText = workspaceHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
+  assert.match(workspaceHtml, /data-testid="run-rustc-btn"/);
+  assert.doesNotMatch(workspaceHtml, /data-testid="check-drill-code-btn"/);
+  assert.match(workspaceText, /First Steps in Rust, Bindings &amp; Booleans/);
+  assert.match(workspaceHtml, /role="tablist"/);
+  assert.match(workspaceHtml, /role="separator"/);
+  assert.match(workspaceHtml, /data-testid="lesson-mastery-gate"/);
+  assert.match(workspaceText, /Ready to compile with rustc/);
 });
 
 test('CompilerOutputView renders ready state, rustc error quick-card, and verified pass banners accurately', () => {
@@ -440,7 +453,7 @@ test('Modularity & Redundancy: domainValidators, WorkspacePaneTabBar, MobileWork
   );
   assert.match(conductorHtml, /Master Continuous Signals/);
   assert.match(conductorHtml, /Start Step 1/);
-  assert.match(conductorHtml, /Ask Coach/);
+  assert.match(conductorHtml, /AI Guide/);
   assert.match(conductorHtml, /relative z-25/);
   assert.match(conductorHtml, /min-h-8/);
 

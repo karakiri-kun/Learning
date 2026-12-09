@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
 import {
   BookMarked,
   BookOpen,
@@ -11,7 +11,9 @@ import { useCourseHubState } from '../context/courseHubContext';
 import { useLessonPaneState } from '../context/WorkbenchContext';
 import { getLessonTrack, getTrackBadgeLabel } from '../data/lessonRegistry';
 import { getCourseDisplayLessonNumber } from '../hooks/progress/courseLessonScope';
-import { MasteryView } from './MasteryView';
+const MasteryView = lazy(() =>
+  import('./MasteryView').then((m) => ({ default: m.MasteryView }))
+);
 import { QuirkQAView } from './QuirkQAView';
 import { CoursesTab } from './lesson/CoursesTab';
 import { CurriculumUpgradeBanner } from './lesson/CurriculumUpgradeBanner';
@@ -354,7 +356,17 @@ export const LessonPane = memo(function LessonPane() {
             />
           )}
 
-          {effectiveTab === 'mastery' && <MasteryView />}
+          {effectiveTab === 'mastery' && (
+            <Suspense
+              fallback={
+                <div className="py-8 text-center text-xs font-mono text-[var(--text-muted)]">
+                  Loading Mastery Lab…
+                </div>
+              }
+            >
+              <MasteryView />
+            </Suspense>
+          )}
 
           {effectiveTab === 'quirk' && referenceSubTab === 'glossary' && (
             <div className="space-y-4">

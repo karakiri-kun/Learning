@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from 'express';
 import type { GoogleGenAI } from '@google/genai';
+import { asyncHandler } from './routeHelpers.ts';
 import { pickCuratedOfflineDrill } from '../../shared/curriculum.ts';
 import {
   buildSpecLockedSystemPrompt,
@@ -84,7 +85,7 @@ export function createTutorDrillRouter({
 }: TutorDrillRouterOptions): Router {
   const router = Router();
 
-  router.post('/api/tutor', tutorLimiter, async (req, res) => {
+  router.post('/api/tutor', tutorLimiter, asyncHandler(async (req, res) => {
     const parsedCtx = parseSharedTutorRequestContext(req, res, {
       maxCodeLength,
       allowedModes: ALLOWED_MODES,
@@ -341,7 +342,7 @@ export function createTutorDrillRouter({
         });
       }
     }
-  });
+  }));
 
   return router;
 }

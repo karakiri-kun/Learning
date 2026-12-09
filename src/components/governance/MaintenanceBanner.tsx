@@ -1,8 +1,14 @@
 import { memo } from 'react';
 import { AlertTriangle, Info, Sparkles, Wrench, X } from 'lucide-react';
 import type { CourseId } from '../../types/course';
-import type { GovernanceRuntimeConfig } from '../../utils/governance/governancePolicy';
-import type { PendingCourseUpdateNotice } from '../../utils/governance/releaseManifest';
+import {
+  isAppVersionBelowRecommended,
+  type GovernanceRuntimeConfig,
+} from '../../utils/governance/governancePolicy';
+import {
+  WORKBENCH_APP_VERSION,
+  type PendingCourseUpdateNotice,
+} from '../../utils/governance/releaseManifest';
 
 interface MaintenanceBannerProps {
   config: GovernanceRuntimeConfig;
@@ -26,16 +32,22 @@ export const MaintenanceBanner = memo(function MaintenanceBanner({
   const { maintenanceBanner, featureFlags } = config;
   const showMaintenanceBanner =
     maintenanceBanner.enabled && maintenanceBanner.message.trim().length > 0;
-  const topUpdate = !showMaintenanceBanner ? pendingUpdates[0] : undefined;
+  const needsAppUpgrade = isAppVersionBelowRecommended(
+    WORKBENCH_APP_VERSION,
+    config.minRecommendedAppVersion
+  );
+  const topUpdate = !showMaintenanceBanner && !needsAppUpgrade ? pendingUpdates[0] : undefined;
 
-  if (!showMaintenanceBanner && !featureFlags.readOnlyMaintenanceMode && !topUpdate) {
+  if (!showMaintenanceBanner && !featureFlags.readOnlyMaintenanceMode && !needsAppUpgrade && !topUpdate) {
     return null;
   }
 
-  if (showMaintenanceBanner || featureFlags.readOnlyMaintenanceMode) {
+  if (showMaintenanceBanner || featureFlags.readOnlyMaintenanceMode || needsAppUpgrade) {
     const severity = featureFlags.readOnlyMaintenanceMode
       ? 'maintenance'
-      : maintenanceBanner.severity;
+      : needsAppUpgrade && !showMaintenanceBanner
+        ? 'warning'
+        : maintenanceBanner.severity;
     const styles =
       severity === 'maintenance'
         ? 'bg-orange-500/12 border-orange-500/35 text-orange-100'
@@ -52,7 +64,9 @@ export const MaintenanceBanner = memo(function MaintenanceBanner({
 
     const messageText = showMaintenanceBanner
       ? maintenanceBanner.message
-      : 'Read-only maintenance mode is active. Local progress remains safe; cloud writes are temporarily paused.';
+      : featureFlags.readOnlyMaintenanceMode
+        ? 'Read-only maintenance mode is active. Local progress remains safe; cloud writes are temporarily paused.'
+        : `App version v${WORKBENCH_APP_VERSION} is below recommended v${config.minRecommendedAppVersion}. Refresh to load the latest release.`;
 
     return (
       <div

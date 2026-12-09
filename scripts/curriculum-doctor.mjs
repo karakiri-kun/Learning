@@ -35,6 +35,7 @@ import {
   auditRegisteredTestFiles,
   syncReadmeFactsBlock,
 } from './integrationDoctor.ts';
+import { auditGitHygiene } from './doctor/gitHygieneAudit.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
 import { filterPredictQuestions } from '../src/utils/mastery/predictFilters.ts';
@@ -273,6 +274,12 @@ const governanceContractIssues = auditGovernanceAndDevContract(REPO_ROOT).map((m
   message,
 }));
 
+const gitHygieneIssues = auditGitHygiene(REPO_ROOT).map((message) => ({
+  severity: 'error',
+  area: 'git-hygiene',
+  message,
+}));
+
 const allIssues = [
   ...microSkillBankIssues,
   ...matrixIssues,
@@ -285,6 +292,7 @@ const allIssues = [
   ...registeredTestIssues,
   ...readmeFreshnessIssues,
   ...governanceContractIssues,
+  ...gitHygieneIssues,
 ];
 
 console.log('==============================================================');
@@ -331,6 +339,9 @@ console.log(
 );
 console.log(
   `  [10] Governance & AI Contract  : ${governanceContractIssues.length === 0 ? 'PASS (version, fingerprints, runtime audit, rules & AGENTS.md)' : `FAIL (${governanceContractIssues.length} issues)`}`
+);
+console.log(
+  `  [11] Git Hygiene Guard        : ${gitHygieneIssues.length === 0 ? 'PASS (repo exists, no stale uncommitted work)' : `FAIL (${gitHygieneIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

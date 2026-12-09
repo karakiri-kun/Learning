@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Activity, BookOpenCheck, Shield, Sliders, X } from 'lucide-react';
 import { COURSE_CATALOG } from '../../data/courseCatalog';
 import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
+import { handleTablistKeyDown } from '../../utils/tablistKeyboard';
 import type { GovernanceConsoleTab } from '../../hooks/useGovernanceRuntime';
 import type { CourseId } from '../../types/course';
 import type { GovernanceRuntimeConfig } from '../../utils/governance/governancePolicy';
@@ -135,6 +136,14 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
         <div
           role="tablist"
           aria-label="Governance sections"
+          onKeyDown={(e) =>
+            handleTablistKeyDown(
+              e,
+              tabs.map((t) => t.id),
+              resolvedTab,
+              onTabChange
+            )
+          }
           className="px-4 sm:px-5 pt-2 border-b border-[#222733] flex items-center gap-1 overflow-x-auto"
         >
           {tabs.map((tab) => {
@@ -143,9 +152,12 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
             return (
               <button
                 key={tab.id}
+                id={`governance-tab-${tab.id}`}
                 type="button"
                 role="tab"
+                tabIndex={active ? 0 : -1}
                 aria-selected={active}
+                aria-controls={`governance-panel-${tab.id}`}
                 data-testid={`governance-tab-${tab.id}`}
                 onClick={() => onTabChange(tab.id)}
                 style={active ? { borderColor: 'var(--course-accent)' } : undefined}
@@ -163,7 +175,12 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5">
+        <div
+          id={`governance-panel-${resolvedTab}`}
+          role="tabpanel"
+          aria-labelledby={`governance-tab-${resolvedTab}`}
+          className="flex-1 overflow-y-auto p-4 sm:p-5"
+        >
           {resolvedTab === 'releases' && (
             <div className="space-y-5" data-testid="governance-releases-tab">
               {pendingUpdates.length > 0 && (

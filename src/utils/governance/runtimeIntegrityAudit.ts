@@ -1,14 +1,23 @@
 import {
   COURSE_CATALOG,
   IEEE_STANDALONE_LESSON_IDS,
+  LINALG_PLANNER_MODULES,
+  LINALG_TOTAL_ITEMS,
   PROBABILITY_PLANNER_MODULES,
   PROBABILITY_TOTAL_ITEMS,
   SIGNALS_PLANNER_MODULES,
   SIGNALS_TOTAL_ITEMS,
 } from '../../data/courseCatalog.ts';
+import {
+  LINEAR_ALGEBRA_CRAM_PACK,
+  PROBABILITY_CRAM_PACK,
+  SIGNALS_CRAM_PACK,
+} from '../../data/courses/mathCramPacks.ts';
+import { LINALG_MODULES } from '../../data/courses/linalg/index.ts';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
 import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
+import { buildProbabilityMockExam } from '../math/probabilityCramEngine.ts';
 import {
   CURATED_BANK_BY_COURSE,
   getUnifiedBankSummaryByCourse,
@@ -179,6 +188,12 @@ export function runRuntimeIntegrityAudit(
       curriculum: SIGNALS_MODULES,
       declaredTotal: SIGNALS_TOTAL_ITEMS,
     },
+    {
+      label: 'Linear Algebra',
+      planner: LINALG_PLANNER_MODULES,
+      curriculum: LINALG_MODULES,
+      declaredTotal: LINALG_TOTAL_ITEMS,
+    },
   ] as const;
 
   let totalMathModulesCount = 0;
@@ -236,6 +251,7 @@ export function runRuntimeIntegrityAudit(
     'ieee754',
     'probability',
     'signals-systems',
+    'linear-algebra',
   ];
   for (const courseId of activeCourses) {
     const records = CURATED_BANK_BY_COURSE[courseId];
@@ -266,7 +282,7 @@ export function runRuntimeIntegrityAudit(
   const katexIssues: string[] = [];
   let totalFormulas = 0;
   let totalMathProblems = 0;
-  for (const mod of [...PROBABILITY_MODULES, ...SIGNALS_MODULES]) {
+  for (const mod of [...PROBABILITY_MODULES, ...SIGNALS_MODULES, ...LINALG_MODULES]) {
     for (const formula of mod.formulas) {
       totalFormulas += 1;
       if (!formulaOverrideSet.has(formula.id)) {
@@ -343,6 +359,69 @@ export function runRuntimeIntegrityAudit(
     status: storageStatus,
     summary: `${kb} KB across ${storage.totalKeys} key(s) (${storage.workbenchKeys} workbench keys) · ${tombstoneCount} tombstones · ${staleTaskCount} stale tasks.`,
     details: storageDetails,
+  });
+
+  // 6. Math 1-Day Cram Packs integrity (Probability + Signals & Systems)
+  const cramDetails: string[] = [];
+  for (const pack of [PROBABILITY_CRAM_PACK, SIGNALS_CRAM_PACK, LINEAR_ALGEBRA_CRAM_PACK]) {
+    const modById = new Map(pack.modules.map((m) => [m.id, m]));
+    if (pack.stages.length !== 5) {
+      cramDetails.push(`${pack.courseId}: expected 5 cram stages, found ${pack.stages.length}.`);
+    }
+    for (const stage of pack.stages) {
+      if (!pack.guidedLessons[stage.id]) {
+        cramDetails.push(`${pack.courseId}: missing guided lesson for ${stage.id}.`);
+      }
+      for (const anchor of stage.anchors) {
+        const mod = modById.get(anchor.moduleId);
+        const exists =
+          anchor.kind === 'trap'
+            ? Boolean(mod?.traps.some((t) => t.id === anchor.itemId))
+            : Boolean(mod?.problems.some((p) => p.id === anchor.itemId));
+        if (!exists) {
+          cramDetails.push(`${pack.courseId}: broken anchor ${anchor.moduleId}/${anchor.itemId}.`);
+        }
+      }
+    }
+    const visited = new Set<string>();
+    const queue = [pack.decisionTreeRootId];
+    while (queue.length > 0) {
+      const id = queue.shift()!;
+      if (visited.has(id)) continue;
+      visited.add(id);
+      const node = pack.decisionTree[id];
+      if (!node) {
+        cramDetails.push(`${pack.courseId}: broken decision tree link "${id}".`);
+        continue;
+      }
+      if (node.kind === 'question') {
+        for (const b of node.branches) queue.push(b.nextNodeId);
+      } else {
+        const mod = modById.get(node.practiceModuleId);
+        const exists =
+          node.practiceKind === 'trap'
+            ? Boolean(mod?.traps.some((t) => t.id === node.practiceItemId))
+            : Boolean(mod?.problems.some((p) => p.id === node.practiceItemId));
+        if (!exists) {
+          cramDetails.push(`${pack.courseId}: broken tree leaf target ${node.practiceItemId}.`);
+        }
+      }
+    }
+    const mock6 = buildProbabilityMockExam({ size: 6, seed: 17, modules: pack.modules });
+    const mock10 = buildProbabilityMockExam({ size: 10, seed: 17, modules: pack.modules });
+    if (mock6.length !== 6 || mock10.length !== 10) {
+      cramDetails.push(`${pack.courseId}: mock pool size mismatch (6Q=${mock6.length}, 10Q=${mock10.length}).`);
+    }
+  }
+  checks.push({
+    id: 'math-cram-packs-integrity',
+    label: '1-Day Cram Packs (Probability & Signals)',
+    status: cramDetails.length === 0 ? 'pass' : 'fail',
+    summary:
+      cramDetails.length === 0
+        ? `2 cram packs verified (10 stages, 10 guided lessons, ${Object.keys(PROBABILITY_CRAM_PACK.decisionTree).length + Object.keys(SIGNALS_CRAM_PACK.decisionTree).length} tree nodes, 6Q/10Q mock pools).`
+        : `${cramDetails.length} cram pack integrity issue(s) detected.`,
+    details: cramDetails,
   });
 
   const passedCount = checks.filter((c) => c.status === 'pass').length;

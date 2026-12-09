@@ -6,6 +6,7 @@ const DEFAULT_WAKEUP_RETRY_DELAYS_MS = [400, 1000, 2200] as const;
 const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504]);
 
 let currentTransportState: BackendTransportState = 'ready';
+let staticSpaHostDetected = false;
 const listeners = new Set<TransportListener>();
 
 export function getBackendTransportState(): BackendTransportState {
@@ -33,6 +34,7 @@ function setBackendTransportState(next: BackendTransportState): void {
 
 export function resetBackendTransportStateForTests(): void {
   currentTransportState = 'ready';
+  staticSpaHostDetected = false;
 }
 
 /**
@@ -190,6 +192,24 @@ export async function gatewayFetch(
             (!contentType.includes(expectedContentType!) &&
               !contentType.includes('application/json')));
         const isTransientGateway = TRANSIENT_GATEWAY_STATUSES.has(res.status);
+
+        // Fail fast on static SPA hosting (e.g., Firebase Hosting Spark rewrite to index.html)
+        if (isHtmlWakeupInterstitial && contentType.includes('text/html')) {
+          if (staticSpaHostDetected) {
+            setBackendTransportState('offline');
+            return res;
+          }
+          try {
+            const snippet = await res.clone().text();
+            if (snippet.includes('id="root"') || snippet.includes("id='root'")) {
+              staticSpaHostDetected = true;
+              setBackendTransportState('offline');
+              return res;
+            }
+          } catch {
+            // ignore clone/text read errors
+          }
+        }
 
         if (!isHtmlWakeupInterstitial && !isTransientGateway) {
           return res;

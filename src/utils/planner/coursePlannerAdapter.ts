@@ -3,6 +3,8 @@ import {
   getMathPlannerModules,
   IEEE_STANDALONE_LESSON_IDS,
 } from '../../data/courseCatalog.ts';
+import { getMathCourseRegistryEntry } from '../../data/courses/mathCourses.ts';
+import { PROBABILITY_CRAM_STAGES } from '../../data/courses/probability/cramData.ts';
 import type { CourseId, MathCourseProgress } from '../../types/course.ts';
 import type { LessonSpec, ScheduledStudyBlock } from '../../types/workbench.ts';
 import {
@@ -59,6 +61,7 @@ export function buildCourseStudyUnits(params: {
   staleTaskIds: readonly string[];
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
+  cramMode?: boolean;
 }): UnscheduledStudyUnit[] {
   const {
     courseId,
@@ -69,6 +72,7 @@ export function buildCourseStudyUnits(params: {
     staleTaskIds,
     probabilityProgress,
     signalsProgress,
+    cramMode = false,
   } = params;
   const clampedBlock = Math.max(15, Math.min(90, focusBlockMinutes));
 
@@ -121,6 +125,33 @@ export function buildCourseStudyUnits(params: {
     });
   }
 
+  if (courseId === 'probability' && cramMode) {
+    const completedProblems = new Set(probabilityProgress?.completedProblemIds ?? []);
+    const passedTraps = new Set(probabilityProgress?.passedTrapIds ?? []);
+    const cramUnits: UnscheduledStudyUnit[] = [];
+    for (const stage of PROBABILITY_CRAM_STAGES) {
+      const pendingAnchorIds = stage.anchors
+        .filter((a) => (a.kind === 'trap' ? !passedTraps.has(a.itemId) : !completedProblems.has(a.itemId)))
+        .map((a) => a.itemId);
+      const pendingTrapIds = stage.examTrapIds.filter((id) => !passedTraps.has(id));
+      const allPending = [...new Set([...pendingAnchorIds, ...pendingTrapIds])];
+      if (allPending.length === 0 && stage.stageNumber < 5) continue;
+      const firstModId = stage.moduleIds[0] ?? 'prob-m1';
+      const parsedModNum = Number(firstModId.replace(/^prob-m/, ''));
+      cramUnits.push({
+        courseId: 'probability',
+        moduleId: firstModId,
+        kind: stage.stageNumber === 5 ? 'synthesis-sprint' : 'lesson-tasks',
+        lessonId: Number.isFinite(parsedModNum) && parsedModNum > 0 ? parsedModNum : stage.stageNumber,
+        title: `1-Day Cram Stage ${stage.stageNumber}: ${stage.title}`,
+        subtitle: `${stage.timeWindow} · ${pendingAnchorIds.length}/${stage.anchors.length} anchors${stage.examTrapIds.length > 0 ? ` · ${pendingTrapIds.length}/${stage.examTrapIds.length} traps` : ''}`,
+        durationMinutes: stage.durationMinutes,
+        taskIds: allPending,
+      });
+    }
+    return cramUnits;
+  }
+
   if (courseId === 'probability' || courseId === 'signals-systems') {
     const mathProgress = resolveMathProgressForCourse(
       courseId,
@@ -162,7 +193,8 @@ export function buildCourseStudyUnits(params: {
         });
       }
 
-      const midpointNumber = courseId === 'signals-systems' ? 6 : 5;
+      const midpointNumber =
+        getMathCourseRegistryEntry(courseId)?.midpointModuleNumber ?? Math.ceil(modules.length / 2);
       const isCheckpoint = mod.number === midpointNumber || mod.number === modules.length;
       if (isCheckpoint) {
         const rangeStart = mod.number === midpointNumber ? 1 : midpointNumber + 1;

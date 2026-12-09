@@ -5,6 +5,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from 'react';
+import { loadLocalAiConfig, requestLocalLlmJson } from '../../utils/ai/localLlmClient';
 import {
   evaluateExactRecallAnswer,
   recordMasteryOutcome,
@@ -210,21 +211,66 @@ export function useCampInteractiveAnswers({
     setIsGradingExplain(true);
 
     try {
-      const resp = await fetch('/api/camp/grade-explanation', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          code: activeChallenge.code,
-          prompt: activeChallenge.prompt,
-          canonicalRule: activeChallenge.canonicalRule,
-          requiredConcepts: activeChallenge.requiredConcepts,
-          learnerAnswer: explainInput.trim(),
-          attemptNumber,
-          ...(explainPriorAttempt ? { priorAnswer: explainPriorAttempt } : {}),
-        }),
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const grade = (await resp.json()) as CampExplainGrade;
+      let grade: CampExplainGrade | null = null;
+      const aiCfg = loadLocalAiConfig();
+      if (aiCfg.mode === 'local' || aiCfg.mode === 'auto') {
+        const localRes = await requestLocalLlmJson<Partial<CampExplainGrade>>({
+          config: aiCfg,
+          messages: [
+            {
+              role: 'system',
+              content:
+                'You are a strict, encouraging Rust Reference examiner. Respond ONLY with JSON: {"verdict":"proven"|"partial"|"missed","critique":"1-2 crisp sentences","followUpChallenge":"optional 1 short Socratic question if partial"}.',
+            },
+            {
+              role: 'user',
+              content: `Prompt: ${activeChallenge.prompt}\nCanonical rule: ${activeChallenge.canonicalRule}\nRequired concepts: ${activeChallenge.requiredConcepts.join(', ')}\nLearner answer: ${explainInput.trim()}`,
+            },
+          ],
+        });
+        if (
+          localRes.ok &&
+          (localRes.data.verdict === 'proven' ||
+            localRes.data.verdict === 'partial' ||
+            localRes.data.verdict === 'missed') &&
+          typeof localRes.data.critique === 'string'
+        ) {
+          grade = {
+            verdict: localRes.data.verdict,
+            critique: localRes.data.critique,
+            canonicalRule: activeChallenge.canonicalRule,
+            ...(typeof localRes.data.followUpChallenge === 'string'
+              ? { followUpChallenge: localRes.data.followUpChallenge }
+              : {}),
+          };
+        }
+      }
+
+      if (!grade && aiCfg.mode !== 'local' && aiCfg.mode !== 'offline') {
+        const resp = await fetch('/api/camp/grade-explanation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            challengeId: activeChallenge.id,
+            code: activeChallenge.code,
+            prompt: activeChallenge.prompt,
+            canonicalRule: activeChallenge.canonicalRule,
+            requiredConcepts: activeChallenge.requiredConcepts,
+            ...(activeChallenge.rubricSignature
+              ? { rubricSignature: activeChallenge.rubricSignature }
+              : {}),
+            learnerAnswer: explainInput.trim(),
+            attemptNumber,
+            ...(explainPriorAttempt ? { priorAnswer: explainPriorAttempt } : {}),
+          }),
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        grade = (await resp.json()) as CampExplainGrade;
+      }
+
+      if (!grade) {
+        throw new Error('Fallback to offline grader');
+      }
 
       setExplainAttemptCount(attemptNumber);
       setExplainGrade(grade);

@@ -1,7 +1,7 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Sliders, Timer } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
-import { usePlannerState } from '../../context/WorkbenchContext';
+import { useGoogleCalendarSlice, usePlannerState } from '../../context/WorkbenchContext';
 import {
   getCourseBlocks,
   getCoursePlannerSummary,
@@ -9,6 +9,7 @@ import {
 } from '../../utils/planner/coursePlannerAdapter';
 import { computePlannerMetrics } from '../../utils/studyPlannerEngine';
 import { handleTablistKeyDown } from '../../utils/tablistKeyboard';
+import { ActiveScheduleStrip } from './ActiveScheduleStrip';
 import { PlanCuratorForm } from './PlanCuratorForm';
 import { PlannerCalendarPanel } from './PlannerCalendarPanel';
 import { StudyPlannerHeader } from './StudyPlannerHeader';
@@ -29,34 +30,34 @@ export const StudyPlannerView = memo(function StudyPlannerView({
   inDrawer?: boolean;
 } = {}) {
   const { activeCourseId, probabilityProgress, signalsProgress } = useCourseHubState();
-  const {
-    state,
-    blocks,
-    metrics,
-    activeLessonId,
-    activeLessonLabel,
-    browserPermission,
-    onSavePlan,
-    onApplyMaxVelocityAutopilot,
-    onRebalanceOverdue,
-    onLaunchBlock,
-    onStartQuickSprint,
-    onPauseTimer,
-    onResumeTimer,
-    onCompleteActiveBlock,
-    onOpenAbandonPrompt,
-    onStartBreak,
-    onToggleBlockComplete,
-    onUpdateNotificationPrefs,
-    onRequestBrowserPermission,
-    onSendTestNotification,
-    onExportIcs,
-    onExportMarkdown,
-    onExportJson,
-  } = usePlannerState();
+  const planner = usePlannerState();
+  const gcal = useGoogleCalendarSlice();
+  const { state, blocks, metrics, activeLessonId, activeLessonLabel, browserPermission } = planner;
+  const [isDeletingSchedule, setIsDeletingSchedule] = useState(false);
+
+  const handleDeleteSchedule = useCallback(async () => {
+    setIsDeletingSchedule(true);
+    try {
+      if (gcal.isConnected) {
+        await gcal.onRemoveSynced();
+      }
+    } finally {
+      planner.onResetPlanner();
+      setIsDeletingSchedule(false);
+    }
+  }, [gcal, planner]);
 
   const [subTab, setSubTab] = useState<PlannerSubTab>('today');
-  const [scope, setScope] = useState<'course' | 'all'>('course');
+  const currentCourseBlocksCount = useMemo(
+    () => getCourseBlocks(blocks, activeCourseId).length,
+    [blocks, activeCourseId]
+  );
+  const [scope, setScope] = useState<'course' | 'all'>(() =>
+    currentCourseBlocksCount === 0 && blocks.length > 0 ? 'all' : 'course'
+  );
+  useEffect(() => {
+    if (currentCourseBlocksCount === 0 && blocks.length > 0) setScope('all');
+  }, [blocks.length, currentCourseBlocksCount]);
 
   const summary = useMemo(
     () =>
@@ -136,6 +137,18 @@ export const StudyPlannerView = memo(function StudyPlannerView({
         ))}
       </div>
 
+      <ActiveScheduleStrip
+        totalBlocks={blocks.length}
+        courseBlocks={currentCourseBlocksCount}
+        scope={scope}
+        activeSubTab={subTab}
+        isGoogleCalendarConnected={gcal.isConnected}
+        isDeleting={isDeletingSchedule || gcal.isBusy}
+        onViewAllBlocks={() => { setScope('all'); setSubTab('calendar'); }}
+        onConfigure={() => setSubTab('setup')}
+        onDeleteSchedule={handleDeleteSchedule}
+      />
+
       {subTab === 'today' && (
         <TodayFocusPanel
           isConfigured={isVisibleScopeConfigured}
@@ -148,19 +161,19 @@ export const StudyPlannerView = memo(function StudyPlannerView({
           readyUnitLabel={summary.activeUnitLabel}
           onboardingQuestion={summary.onboardingQuestion}
           autopilotCoverageBullet={summary.autopilotCoverageBullet}
-          onApplyMaxVelocityAutopilot={onApplyMaxVelocityAutopilot}
-          onExportIcs={onExportIcs}
-          onExportMarkdown={onExportMarkdown}
-          onExportJson={onExportJson}
-          onLaunchBlock={onLaunchBlock}
-          onStartQuickSprint={onStartQuickSprint}
-          onPauseTimer={onPauseTimer}
-          onResumeTimer={onResumeTimer}
-          onCompleteActiveBlock={onCompleteActiveBlock}
-          onRequestAbandonBlock={onOpenAbandonPrompt}
-          onStartBreak={onStartBreak}
-          onToggleBlockComplete={onToggleBlockComplete}
-          onRebalanceOverdue={onRebalanceOverdue}
+          onApplyMaxVelocityAutopilot={planner.onApplyMaxVelocityAutopilot}
+          onExportIcs={planner.onExportIcs}
+          onExportMarkdown={planner.onExportMarkdown}
+          onExportJson={planner.onExportJson}
+          onLaunchBlock={planner.onLaunchBlock}
+          onStartQuickSprint={planner.onStartQuickSprint}
+          onPauseTimer={planner.onPauseTimer}
+          onResumeTimer={planner.onResumeTimer}
+          onCompleteActiveBlock={planner.onCompleteActiveBlock}
+          onRequestAbandonBlock={planner.onOpenAbandonPrompt}
+          onStartBreak={planner.onStartBreak}
+          onToggleBlockComplete={planner.onToggleBlockComplete}
+          onRebalanceOverdue={planner.onRebalanceOverdue}
           onOpenSetup={() => setSubTab('setup')}
           onOpenCalendar={() => setSubTab('calendar')}
         />
@@ -170,11 +183,11 @@ export const StudyPlannerView = memo(function StudyPlannerView({
         <PlannerCalendarPanel
           blocks={visibleBlocks}
           todayKey={visibleMetrics.todayKey}
-          onLaunchBlock={onLaunchBlock}
-          onToggleBlockComplete={onToggleBlockComplete}
-          onExportIcs={onExportIcs}
-          onExportMarkdown={onExportMarkdown}
-          onExportJson={onExportJson}
+          onLaunchBlock={planner.onLaunchBlock}
+          onToggleBlockComplete={planner.onToggleBlockComplete}
+          onExportIcs={planner.onExportIcs}
+          onExportMarkdown={planner.onExportMarkdown}
+          onExportJson={planner.onExportJson}
         />
       )}
 
@@ -184,17 +197,11 @@ export const StudyPlannerView = memo(function StudyPlannerView({
           notificationPrefs={state.notificationPrefs}
           browserPermission={browserPermission}
           todayKey={visibleMetrics.todayKey}
-          onApplyMaxVelocityAutopilot={() => {
-            onApplyMaxVelocityAutopilot();
-            setSubTab('today');
-          }}
-          onSavePlan={(nextCfg) => {
-            onSavePlan(nextCfg);
-            setSubTab('today');
-          }}
-          onUpdateNotificationPrefs={onUpdateNotificationPrefs}
-          onRequestBrowserPermission={onRequestBrowserPermission}
-          onSendTestNotification={onSendTestNotification}
+          onApplyMaxVelocityAutopilot={() => { planner.onApplyMaxVelocityAutopilot(); setSubTab('today'); }}
+          onSavePlan={(nextCfg) => { planner.onSavePlan(nextCfg); setSubTab('today'); }}
+          onUpdateNotificationPrefs={planner.onUpdateNotificationPrefs}
+          onRequestBrowserPermission={planner.onRequestBrowserPermission}
+          onSendTestNotification={planner.onSendTestNotification}
         />
       )}
     </div>

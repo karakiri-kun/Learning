@@ -192,3 +192,95 @@ export function verifyGateOpenTruthTable(
 
   return { matches: true };
 }
+
+/**
+ * Evaluates a constant Rust boolean expression (`true`, `false`, `!`, `&&`, `||`, `&`, `|`, `^`, parens)
+ * with exact Rust precedence. Returns `null` if the expression contains unknown identifiers or syntax.
+ */
+export function evaluateRustBoolExpr(
+  expr: string,
+  env: Partial<Record<'is_admin' | 'has_ticket' | 'is_banned', boolean>> = {}
+): boolean | null {
+  const tokens = tokenizeGateBoolExpr(expr);
+  if (!tokens) return null;
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const consume = () => tokens[pos++];
+
+  const parseOr = (): boolean | null => {
+    let left = parseAnd();
+    if (left === null) return null;
+    while (peek()?.kind === 'op' && peek()?.value === '||') {
+      consume();
+      const right = parseAnd();
+      if (right === null) return null;
+      left = left || right;
+    }
+    return left;
+  };
+  const parseAnd = (): boolean | null => {
+    let left = parseBitOr();
+    if (left === null) return null;
+    while (peek()?.kind === 'op' && peek()?.value === '&&') {
+      consume();
+      const right = parseBitOr();
+      if (right === null) return null;
+      left = left && right;
+    }
+    return left;
+  };
+  const parseBitOr = (): boolean | null => {
+    let left = parseBitXor();
+    if (left === null) return null;
+    while (peek()?.kind === 'op' && peek()?.value === '|') {
+      consume();
+      const right = parseBitXor();
+      if (right === null) return null;
+      left = left || right;
+    }
+    return left;
+  };
+  const parseBitXor = (): boolean | null => {
+    let left = parseBitAnd();
+    if (left === null) return null;
+    while (peek()?.kind === 'op' && peek()?.value === '^') {
+      consume();
+      const right = parseBitAnd();
+      if (right === null) return null;
+      left = left !== right;
+    }
+    return left;
+  };
+  const parseBitAnd = (): boolean | null => {
+    let left = parseUnary();
+    if (left === null) return null;
+    while (peek()?.kind === 'op' && peek()?.value === '&') {
+      consume();
+      const right = parseUnary();
+      if (right === null) return null;
+      left = left && right;
+    }
+    return left;
+  };
+  const parseUnary = (): boolean | null => {
+    if (peek()?.kind === 'op' && peek()?.value === '!') {
+      consume();
+      const inner = parseUnary();
+      return inner === null ? null : !inner;
+    }
+    const tok = consume();
+    if (!tok) return null;
+    if (tok.kind === 'lit') return tok.value;
+    if (tok.kind === 'id') return typeof env[tok.value] === 'boolean' ? env[tok.value]! : null;
+    if (tok.kind === 'paren' && tok.value === '(') {
+      const inner = parseOr();
+      const close = consume();
+      if (inner === null || close?.kind !== 'paren' || close.value !== ')') return null;
+      return inner;
+    }
+    return null;
+  };
+
+  const result = parseOr();
+  return pos === tokens.length ? result : null;
+}

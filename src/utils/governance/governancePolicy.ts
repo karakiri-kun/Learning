@@ -1,12 +1,12 @@
 import { COURSE_CATALOG, isValidCourseId } from '../../data/courseCatalog.ts';
 import type { CourseCatalogEntry, CourseId } from '../../types/course.ts';
 
-/**
- * Bootstrapped maintainer email synchronized with `firestore.rules` `isAdmin()`.
- * Client-side checks only gate UI affordances; Firestore security rules independently
- * enforce `request.auth.token.email_verified == true` and admin membership on every write.
- */
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'fahrezapurnomo162@gmail.com';
+export type GovernanceAccountRole = 'admin' | 'maintainer' | 'learner';
+
+export interface MaintainerAccessContext {
+  hasAdminClaim?: boolean;
+  adminDocRole?: GovernanceAccountRole | null;
+}
 
 export type MaintenanceSeverity = 'info' | 'warning' | 'maintenance';
 export type CourseVisibilityStatus = 'active' | 'maintenance' | 'hidden';
@@ -42,7 +42,7 @@ export interface GovernanceRuntimeConfig {
 
 export const DEFAULT_GOVERNANCE_CONFIG: GovernanceRuntimeConfig = {
   schemaVersion: 1,
-  minRecommendedAppVersion: '2.4.0',
+  minRecommendedAppVersion: '2.7.0',
   maintenanceBanner: {
     enabled: false,
     severity: 'info',
@@ -61,9 +61,29 @@ const VALID_SEVERITIES = new Set<MaintenanceSeverity>(['info', 'warning', 'maint
 const VALID_VISIBILITY = new Set<CourseVisibilityStatus>(['active', 'maintenance', 'hidden']);
 const SEMVER_RE = /^\d{1,3}\.\d{1,3}\.\d{1,3}$/;
 
-export function isMaintainerAccount(email?: string | null): boolean {
-  if (typeof email !== 'string') return false;
-  return email.trim().toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL;
+/** Returns true when `currentVersion` is strictly lower than `minRecommendedVersion` (semver). */
+export function isAppVersionBelowRecommended(
+  currentVersion: string,
+  minRecommendedVersion: string
+): boolean {
+  if (!SEMVER_RE.test(currentVersion) || !SEMVER_RE.test(minRecommendedVersion)) return false;
+  const cur = currentVersion.split('.').map(Number);
+  const min = minRecommendedVersion.split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    if (cur[i] < min[i]) return true;
+    if (cur[i] > min[i]) return false;
+  }
+  return false;
+}
+
+/**
+ * Evaluates maintainer write-UI eligibility from verified Firebase Auth custom claims
+ * or `/admins/{uid}` role membership (never from hardcoded personal email PII in client bundles).
+ */
+export function isMaintainerAccount(context?: MaintainerAccessContext | null): boolean {
+  if (!context) return false;
+  if (context.hasAdminClaim === true) return true;
+  return context.adminDocRole === 'admin' || context.adminDocRole === 'maintainer';
 }
 
 /**

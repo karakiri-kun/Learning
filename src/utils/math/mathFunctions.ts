@@ -81,10 +81,28 @@ export function standardNormalInv(p: number): number {
     ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
 }
 
+/** Log-factorial via Stirling/Lanczos approximation for large k, exact log-sum for small k. */
+function logFactorial(k: number): number {
+  if (k <= 1) return 0;
+  if (k <= 64) {
+    let acc = 0;
+    for (let i = 2; i <= k; i++) acc += Math.log(i);
+    return acc;
+  }
+  const x = k + 1;
+  return (
+    (x - 0.5) * Math.log(x) -
+    x +
+    0.5 * Math.log(2 * Math.PI) +
+    1 / (12 * x) -
+    1 / (360 * x * x * x)
+  );
+}
+
 export function poissonPmf(k: number, lambda: number): number {
   if (!Number.isInteger(k) || k < 0 || !Number.isFinite(lambda) || lambda < 0) return Number.NaN;
   if (lambda === 0) return k === 0 ? 1 : 0;
-  return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
+  return Math.exp(k * Math.log(lambda) - lambda - logFactorial(k));
 }
 
 export function binomialPmf(k: number, n: number, p: number): number {
@@ -110,7 +128,61 @@ export function erlangCdf(x: number, k: number, lambda: number): number {
   const mu = lambda * x;
   let sum = 0;
   for (let j = 0; j < k; j++) {
-    sum += (Math.pow(mu, j) * Math.exp(-mu)) / factorial(j);
+    sum += poissonPmf(j, mu);
   }
-  return 1 - sum;
+  return Math.max(0, Math.min(1, 1 - sum));
+}
+
+export function binomialCdf(k: number, n: number, p: number): number {
+  if (!Number.isFinite(k) || !Number.isInteger(n) || n < 0 || p < 0 || p > 1) return Number.NaN;
+  const hi = Math.floor(k);
+  if (hi < 0) return 0;
+  if (hi >= n) return 1;
+  let sum = 0;
+  for (let i = 0; i <= hi; i++) sum += binomialPmf(i, n, p);
+  return Math.max(0, Math.min(1, sum));
+}
+
+export function poissonCdf(k: number, lambda: number): number {
+  if (!Number.isFinite(k) || !Number.isFinite(lambda) || lambda < 0) return Number.NaN;
+  const hi = Math.floor(k);
+  if (hi < 0) return 0;
+  const capped = Math.min(hi, 1000);
+  let sum = 0;
+  for (let i = 0; i <= capped; i++) sum += poissonPmf(i, lambda);
+  return Math.max(0, Math.min(1, sum));
+}
+
+/** Geometric CDF P(X <= k) = 1 - (1-p)^k for k = 1, 2, 3, ... */
+export function geometricCdf(k: number, p: number): number {
+  if (!Number.isFinite(k) || !Number.isFinite(p) || p <= 0 || p > 1) return Number.NaN;
+  const hi = Math.floor(k);
+  if (hi < 1) return 0;
+  return Math.max(0, Math.min(1, 1 - Math.pow(1 - p, hi)));
+}
+
+/** Converts decibels (magnitude dB) to linear gain: 10^(dB / 20). */
+export function dbToMag(dbVal: number): number {
+  if (!Number.isFinite(dbVal)) return Number.NaN;
+  return Math.pow(10, dbVal / 20);
+}
+
+/** Principal aliased frequency in [0, fs / 2] when sampling f0 at rate fs. */
+export function aliasedFrequency(f0: number, fs: number): number {
+  if (!Number.isFinite(f0) || !Number.isFinite(fs) || fs <= 0) return Number.NaN;
+  return Math.abs(f0 - fs * Math.round(f0 / fs));
+}
+
+/** DFT twiddle factor W_N^k = exp(-j * 2 * pi * k / N). */
+export function twiddleFactor(n: number, k: number): { re: number; im: number } {
+  if (!Number.isFinite(n) || !Number.isFinite(k) || n === 0) {
+    return { re: Number.NaN, im: Number.NaN };
+  }
+  const angle = (-2 * Math.PI * k) / n;
+  const re = Math.cos(angle);
+  const im = Math.sin(angle);
+  return {
+    re: Math.abs(re) < 1e-12 ? 0 : re,
+    im: Math.abs(im) < 1e-12 ? 0 : im,
+  };
 }

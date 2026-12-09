@@ -1,12 +1,13 @@
-import { memo, type CSSProperties } from 'react';
-import { BookOpen, Code2, Terminal } from 'lucide-react';
+import { memo, useEffect, useState, type CSSProperties } from 'react';
+import { BookOpen, ChevronDown, ChevronUp, Code2, Terminal } from 'lucide-react';
 import { LessonPane } from '../LessonPane';
 import { RustEditorPane } from '../RustEditorPane';
 import { CoachOutputPane } from '../CoachOutputPane';
 import { PaneErrorBoundary } from '../PaneErrorBoundary';
 import { ProactiveSessionConductor } from '../guide/ProactiveSessionConductor';
-import { useActiveGuideState } from '../../context/activeGuideSlice';
+import { useActiveGuideState, useGuideFocalPane } from '../../context/activeGuideSlice';
 import {
+  useCoachOutputState,
   useEditorPaneState,
   useLessonPaneState,
   useShellState,
@@ -64,7 +65,15 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
     setActiveDragHandle,
     desktopGridLayout,
   } = useShellState();
-  const { focalPane } = useActiveGuideState();
+  const focalPane = useGuideFocalPane();
+  const { runSeq, isRunningRust } = useCoachOutputState();
+  const [isOutputCollapsed, setIsOutputCollapsed] = useState(false);
+
+  useEffect(() => {
+    if (runSeq > 0 || isRunningRust) {
+      setIsOutputCollapsed(false);
+    }
+  }, [isRunningRust, runSeq]);
 
   const showLeft = isDesktop ? desktopGridLayout.showLeftPane : mobilePane === 'lesson';
   const showIde = isDesktop ? desktopGridLayout.showIdePane : mobilePane !== 'lesson';
@@ -174,7 +183,9 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
               }
               style={
                 isDesktop
-                  ? { flexBasis: 'var(--editor-split-pct, 55%)', flexGrow: 0, flexShrink: 0 }
+                  ? isOutputCollapsed
+                    ? { flex: '1 1 0%' }
+                    : { flexBasis: 'var(--editor-split-pct, 55%)', flexGrow: 0, flexShrink: 0 }
                   : undefined
               }
             >
@@ -232,21 +243,48 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
               />
             </div>
 
-            <div
-              data-guide-target="output-pane"
-              data-guide-focal={focalPane === 'output' ? 'true' : undefined}
-              className={
-                isDesktop
-                  ? 'flex-1 min-h-0 min-w-0 overflow-hidden'
-                  : mobilePane === 'output'
-                    ? 'flex-1 min-h-0 min-w-0 overflow-hidden'
-                    : 'hidden'
-              }
-            >
-              <PaneErrorBoundary paneName="Compiler Output">
-                <CoachOutputPane />
-              </PaneErrorBoundary>
-            </div>
+            {isDesktop && isOutputCollapsed ? (
+              <button
+                type="button"
+                data-testid="expand-compiler-output-btn"
+                onClick={() => setIsOutputCollapsed(false)}
+                className="h-9 px-4 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] hover:text-white shrink-0 transition-colors"
+              >
+                <span className="inline-flex items-center gap-2 font-medium">
+                  <Terminal className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+                  <span>Compiler Output &amp; AI Guide</span>
+                </span>
+                <ChevronUp className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+              </button>
+            ) : (
+              <div
+                data-guide-target="output-pane"
+                data-guide-focal={focalPane === 'output' ? 'true' : undefined}
+                className={
+                  isDesktop
+                    ? 'flex-1 min-h-0 min-w-0 overflow-hidden relative'
+                    : mobilePane === 'output'
+                      ? 'flex-1 min-h-0 min-w-0 overflow-hidden'
+                      : 'hidden'
+                }
+              >
+                {isDesktop && (
+                  <button
+                    type="button"
+                    data-testid="collapse-compiler-output-btn"
+                    onClick={() => setIsOutputCollapsed(true)}
+                    title="Collapse compiler output"
+                    aria-label="Collapse compiler output"
+                    className="absolute right-2 top-1.5 z-10 p-1 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.08] transition-colors"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                )}
+                <PaneErrorBoundary paneName="Compiler Output">
+                  <CoachOutputPane />
+                </PaneErrorBoundary>
+              </div>
+            )}
           </div>
         )}
       </main>

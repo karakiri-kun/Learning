@@ -8,16 +8,18 @@
 
 @layer base {
   :root {
-    --surface-canvas: #0D0F13;
-    --surface-panel: #11141A;
-    --surface-elevated: #161922;
-    --surface-interactive: #1C202B;
-    --surface-editor: #131518;
-    --surface-code: #0E1117;
-    --border-subtle: rgba(255, 255, 255, 0.07);
-    --border-strong: #2A2F3C;
+    --surface-canvas: #090B0F;
+    --surface-panel: #11151D;
+    --surface-elevated: #181E29;
+    --surface-interactive: #202736;
+    --surface-editor: #0E1117;
+    --surface-code: #0C0F14;
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --border-strong: rgba(255, 255, 255, 0.12);
+    --radius-control: 6px;
+    --radius-card: 12px;
     --text-primary: #F5F7FA;
-    --text-secondary: #CBD1DC;
+    --text-secondary: #D1D7E2;
     --text-muted: #98A1B3;
     --course-accent: #E05A2B;
     --course-accent-fg: #FFFFFF;
@@ -78,8 +80,7 @@ button:not(:disabled),
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-button:not(:disabled):active,
-[role="tab"]:not(:disabled):active {
+button:not(:disabled):not([role="tab"]):active {
   transform: translateY(1px) scale(0.985);
 }
 
@@ -194,7 +195,12 @@ button:not(:disabled):active,
   }
 }
 
-/* Custom subtle dark scrollbars for IDE panes */
+/* Custom subtle dark scrollbars for IDE panes (Chromium/WebKit + Firefox) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2C3039 #131518;
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;

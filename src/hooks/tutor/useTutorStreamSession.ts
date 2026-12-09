@@ -6,6 +6,7 @@ import {
   simpleHash,
 } from '../../utils/codeCacheKey';
 import { LruCache } from '../../utils/lruCache';
+import { loadLocalAiConfig, streamLocalLlmChat } from '../../utils/ai/localLlmClient';
 import { consumeSseStream, createRafTextFlusher } from '../../utils/sseParser';
 import {
   buildClientOfflineCheckCodeFallback,
@@ -190,6 +191,45 @@ export function useTutorStreamSession(params: {
       setTutorStatusText('');
 
       try {
+        // Try user's $0 local Ollama/LM Studio model first for Rust error explanations
+        const aiCfg = loadLocalAiConfig();
+        if (mode === 'explain-error' && (aiCfg.mode === 'local' || aiCfg.mode === 'auto')) {
+          setTutorStatusText(`Explaining error with local ${aiCfg.model} ($0)...`);
+          const localRes = await streamLocalLlmChat({
+            config: aiCfg,
+            signal: controller.signal,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You are a concise Rust compiler tutor. Explain why rustc rejected the code in 2-4 crisp sentences and give 1 concrete fix without rewriting the entire file.',
+              },
+              {
+                role: 'user',
+                content: `Lesson ${lesson.id} (${lesson.title})\n\nCode:\n\`\`\`rust\n${codeForRequest.slice(0, 2500)}\n\`\`\`\n\nCompiler stderr:\n${stderrForRequest.slice(0, 1500)}`,
+              },
+            ],
+            onToken: (visible) => streamFlusher.flushNow(visible),
+          });
+          if (localRes.ok) {
+            setErrorExplanation({
+              mode: 'explain-error',
+              title: `Local Rust Coach (${aiCfg.model})`,
+              explanation: localRes.text,
+              specCitations: [...lesson.sections.slice(0, 2), `Local · ${aiCfg.model} ($0)`],
+              hints: [],
+              fallback: false,
+            });
+            streamFlusher.flushNow('');
+            setTutorStatusText('');
+            return;
+          }
+          if (aiCfg.mode === 'local') {
+            setErrorExplanation(buildClientOfflineExplainFallback(lesson, stderrForRequest));
+            return;
+          }
+        }
+
         const response = await fetchTutorWithRetry(
           '/api/tutor/stream',
           {

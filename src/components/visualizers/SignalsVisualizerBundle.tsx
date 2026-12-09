@@ -1,0 +1,74 @@
+import { memo, useState } from 'react';
+import type { MathVisualizerKind } from '../../types/course';
+import {
+  AdcSamplingVisualizer,
+  SignalOpsVisualizer,
+} from '../math/SignalsCoreVisualizers';
+import { CtftSincVisualizer } from '../math/SignalsFrequencyVisualizers';
+import {
+  DftFftVisualizer,
+  FourierFilterVisualizer,
+} from '../math/SignalsTransformVisualizers';
+import { AnimatedConvolutionLab } from './AnimatedConvolutionLab';
+import { AsymptoticBodeLab } from './AsymptoticBodeLab';
+import { DraggablePoleZeroBode } from './DraggablePoleZeroBode';
+
+const FourierAndBodeLab = memo(function FourierAndBodeLab() {
+  const [subMode, setSubMode] = useState<'bode' | 'harmonics'>('bode');
+  return (
+    <div className="space-y-2.5">
+      <div className="inline-flex rounded-md bg-white/[0.04] border border-white/[0.08] p-0.5 text-[11px] font-mono">
+        <button
+          type="button"
+          data-testid="sns-m9-tab-bode"
+          onClick={() => setSubMode('bode')}
+          className={`px-2.5 py-0.5 rounded font-medium ${
+            subMode === 'bode' ? 'bg-amber-500/20 text-amber-200' : 'text-gray-400 hover:text-white'
+          }`}
+        >
+          Log-Freq Asymptotic Bode
+        </button>
+        <button
+          type="button"
+          data-testid="sns-m9-tab-harmonics"
+          onClick={() => setSubMode('harmonics')}
+          className={`px-2.5 py-0.5 rounded font-medium ${
+            subMode === 'harmonics' ? 'bg-amber-500/20 text-amber-200' : 'text-gray-400 hover:text-white'
+          }`}
+        >
+          RC Square-Wave Harmonics
+        </button>
+      </div>
+      {subMode === 'bode' ? <AsymptoticBodeLab /> : <FourierFilterVisualizer />}
+    </div>
+  );
+});
+
+export const SignalsVisualizerBundle = memo(function SignalsVisualizerBundle({
+  kind,
+}: {
+  kind: MathVisualizerKind;
+}) {
+  switch (kind) {
+    case 'sns-signal-ops':
+      return <SignalOpsVisualizer />;
+    case 'sns-pole-zero':
+      return <DraggablePoleZeroBode domain="z" />;
+    case 'sns-adc-sampling':
+      return <AdcSamplingVisualizer />;
+    case 'sns-laplace-splane':
+      return <DraggablePoleZeroBode domain="s" />;
+    case 'sns-laplace-conv':
+      return <AnimatedConvolutionLab />;
+    case 'sns-fourier-filter':
+      return <FourierAndBodeLab />;
+    case 'sns-ctft-sinc':
+      return <CtftSincVisualizer />;
+    case 'sns-dft-fft':
+      return <DftFftVisualizer />;
+    default:
+      return null;
+  }
+});
+
+export default SignalsVisualizerBundle;

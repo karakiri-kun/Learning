@@ -112,6 +112,18 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
           tolerance: 0.1,
           canonicalDisplay: '0.0099 / 0.0594 ≈ 16.67%',
           scale: 'percent',
+          commonMistakes: [
+            {
+              value: 99,
+              tolerance: 0.5,
+              diagnosis: '99% is P(+ | Sick) (sensitivity), not P(Sick | +)! Don’t flip the conditional — apply Bayes’ theorem with the 1% prior.',
+            },
+            {
+              value: 0.99,
+              tolerance: 0.01,
+              diagnosis: '0.99 is P(+ | Sick) (sensitivity), not P(Sick | +)! Apply Bayes’ theorem with the 1% base rate.',
+            },
+          ],
         },
         derivationSteps: [
           'Apply Law of Total Probability over partition {Sick, Healthy}:',

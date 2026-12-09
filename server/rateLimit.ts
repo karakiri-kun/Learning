@@ -63,6 +63,11 @@ export class InMemorySlidingWindowStore implements RateLimitStore {
     const effectiveCount = bucket.currCount + bucket.prevCount * prevWeight;
 
     if (effectiveCount >= maxRequests) {
+      // Refresh LRU order on rejected requests too so blocked IPs cannot be evicted early
+      if (this.buckets.has(key)) {
+        this.buckets.delete(key);
+        this.buckets.set(key, bucket);
+      }
       let waitMs = windowMs - elapsedInWindow;
       if (bucket.currCount < maxRequests && bucket.prevCount > 0) {
         // Earliest time when weighted previous-window contribution drops below threshold

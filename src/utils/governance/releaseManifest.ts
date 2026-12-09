@@ -1,6 +1,8 @@
 import {
   COURSE_CATALOG,
   IEEE_STANDALONE_LESSON_IDS,
+  LINALG_PLANNER_MODULES,
+  LINALG_TOTAL_ITEMS,
   PROBABILITY_PLANNER_MODULES,
   PROBABILITY_TOTAL_ITEMS,
   SIGNALS_PLANNER_MODULES,
@@ -11,7 +13,7 @@ import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import type { CourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.7.0';
+export const WORKBENCH_APP_VERSION = '2.8.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
 export const WORKBENCH_RELEASE_DATE = '2026-12-07';
 
@@ -129,18 +131,24 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   'linear-algebra': {
     courseId: 'linear-algebra',
-    contentRevision: 0,
-    versionTag: 'planned',
-    updatedAt: '2026-12-04',
-    unitCount: 0,
-    curatedItemCount: 0,
+    contentRevision: 1,
+    versionTag: 'v1 · VMLS Ch. 1–16 + 1-Day Cram',
+    updatedAt: WORKBENCH_RELEASE_DATE,
+    unitCount: LINALG_PLANNER_MODULES.length,
+    curatedItemCount: LINALG_TOTAL_ITEMS,
     releaseSnapshot: {
-      unitCount: 0,
-      curatedItemCount: 0,
+      unitCount: 10,
+      curatedItemCount: 52,
     },
-    headline: 'Linear Algebra (Planned)',
-    summary: 'Course slot registered in the catalog and Firestore rules; awaiting lecture materials.',
-    highlights: ['Registered course schema & cloud isolation ready for syllabus import'],
+    headline: 'Linear Algebra (VMLS) v1: Vectors to KKT + 1-Day Exam Cram Studio',
+    summary:
+      '52 curated items across 10 VMLS modules (Ch. 1–16), 50 KaTeX formulas, 4 interactive SVG labs (Vector Geometry, 2D Map/SIRD Dynamics, LS/Pareto Regularization, CLS/KKT Tangency), and a full 1-Day Exam Cram Studio.',
+    highlights: [
+      'Full VMLS Curriculum: Vectors, Linear/Affine/Taylor, Norms & Correlation, Incidence & Toeplitz, Jacobians, Leslie/SIRD, Least Squares & QR, Fitting/ROC, Regularization & KKT',
+      '4 Interactive Visual Labs: Vector Angle/Projection, 2D Map & SIRD Epidemic LDS, Tikhonov Pareto Trade-Off, and CLS/Least Norm KKT Geometry',
+      '1-Day Exam Cram Studio: 5-stage 8h Survival Spine, 10-leaf VMLS Method Finder, 18-item Disguised Blitz & Timed No-Hints Mock Exam',
+    ],
+    expectedPlannerUnitCount: LINALG_PLANNER_MODULES.length,
   },
   'signals-systems': {
     courseId: 'signals-systems',
@@ -151,11 +159,11 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
     curatedItemCount: SIGNALS_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 11,
-      curatedItemCount: 60,
+      curatedItemCount: 65,
     },
-    headline: 'Signals & Systems v2: Complex DFT, s-Plane & CTFT Visualizers',
+    headline: 'Signals & Systems v2: Complex DFT, s-Plane, Asymptotic Bode & Spectral Replicas',
     summary:
-      'Upgraded to 60 curated items, 58 KaTeX formulas, and 8 visualizers including Laplace s-Plane/ROC, CTFT Pulse-Sinc Duality, quantized ADC staircase, CT/DT convolution, and complex-phasor answer grading.',
+      'Upgraded to 65 curated items, 58 KaTeX formulas, and 8 interactive labs including Log-Frequency Asymptotic Bode, s/z-Plane ROC strips & annuli, spectral-replica folding, Rect vs. Hann FFT windowing, and Signals-exclusive Scratch tools.',
     highlights: [
       'Complex/Phasor Engine: Enter rectangular (-2 + 2j), polar (2.828∠135°), or Euler forms in lab & scratchpad',
       'New Visualizers: Laplace s-Plane Pole/ROC & Damping Explorer (M7) and CTFT Pulse ↔ Sinc Duality (M10)',
@@ -167,6 +175,17 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
 };
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
+  {
+    version: '2.8.0',
+    date: WORKBENCH_RELEASE_DATE,
+    title: 'Linear Algebra (VMLS) Interactive Course & 1-Day Exam Cram Studio',
+    scope: 'linear-algebra',
+    changes: [
+      'Launched Linear Algebra (EE-ALIN · Boyd & Vandenberghe VMLS Ch. 1–16) with 10 modules, 32 worked problems, 20 exam-trap rapid checks (52 curated items), and 50 curated KaTeX formulas',
+      'Built 4 lazy-loaded interactive SVG labs: Vector Angle/Projection/Cauchy-Schwarz, 2D Linear Map & SIRD Epidemic Dynamics, Least Squares & Tikhonov Pareto Curve, and Constrained LS / Least Norm / KKT Geometry',
+      'Added Linear Algebra 1-Day Exam Cram Studio with 5-stage 8h Survival Spine, 10-leaf VMLS Method Finder, 4 Guided Stage Lessons, 18-item Disguised Blitz, and Timed Mock Exam',
+    ],
+  },
   {
     version: '2.7.0',
     date: WORKBENCH_RELEASE_DATE,
@@ -272,7 +291,8 @@ export interface PendingUpdateDetectionInput {
   hasStoredSeenRevisions: boolean;
   probabilityProgress: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
-  plannerState: PlannerState;
+  linalgProgress?: MathCourseProgress;
+  plannerState: Pick<PlannerState, 'blocks'>;
   rustCompletedCount: number;
   ieeeCompletedCount?: number;
 }
@@ -288,7 +308,7 @@ export function detectPendingLearnerUpdates(
   const notices: PendingCourseUpdateNotice[] = [];
 
   const mathTracks: readonly {
-    courseId: 'probability' | 'signals-systems';
+    courseId: 'probability' | 'signals-systems' | 'linear-algebra';
     progress?: MathCourseProgress;
     expectedModules: number;
     label: string;
@@ -304,6 +324,12 @@ export function detectPendingLearnerUpdates(
       progress: input.signalsProgress,
       expectedModules: SIGNALS_PLANNER_MODULES.length,
       label: 'Signals & Systems',
+    },
+    {
+      courseId: 'linear-algebra',
+      progress: input.linalgProgress,
+      expectedModules: LINALG_PLANNER_MODULES.length,
+      label: 'Linear Algebra',
     },
   ];
 

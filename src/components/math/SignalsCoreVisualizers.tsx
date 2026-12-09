@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { aliasedFrequency } from '../../utils/math/mathFunctions';
 
 function baseTriPulse(t: number): number {
   if (t < 0 || t > 2) return 0;
@@ -160,178 +161,12 @@ export function SignalOpsVisualizer() {
   );
 }
 
-export function PoleZeroModesVisualizer() {
-  const [radius, setRadius] = useState(0.8);
-  const [angleDeg, setAngleDeg] = useState(60);
-  const [rocMode, setRocMode] = useState<'causal' | 'anticausal'>('causal');
-  const [showZero, setShowZero] = useState(true);
-
-  const omega = (angleDeg * Math.PI) / 180;
-  const isReal = angleDeg === 0 || angleDeg === 180;
-  const px = radius * Math.cos(omega);
-  const py = radius * Math.sin(omega);
-  const marginal = Math.abs(radius - 1) <= 0.015;
-  const stable = rocMode === 'causal' ? radius < 0.999 : radius > 1.001;
-
-  const stems = Array.from({ length: 12 }, (_, idx) => {
-    const n = rocMode === 'causal' ? idx : idx - 11;
-    const raw = isReal
-      ? Math.pow(angleDeg === 180 ? -radius : radius, n)
-      : Math.pow(radius, n) * Math.cos(omega * n);
-    const val = rocMode === 'causal' ? raw : -raw;
-    return { n, val };
-  });
-  const maxAbs = Math.max(1.2, ...stems.map((s) => Math.abs(s.val)));
-
-  const cx = 64;
-  const cy = 62;
-  const maxPlaneR = Math.max(1.35, radius + 0.18);
-  const unitR = 48 / maxPlaneR;
-  const poleX = cx + px * unitR;
-  const poleY = cy - py * unitR;
-  const conjY = cy + py * unitR;
-  const poleColor = stable ? '#38BDF8' : marginal ? '#FBBF24' : '#FB7185';
-  const rocRadiusPx = radius * unitR;
-
-  return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex flex-wrap gap-1">
-          {[
-            { label: 'Decay 0.7', r: 0.7, a: 0 },
-            { label: 'Alt −0.8', r: 0.8, a: 180 },
-            { label: 'Osc π/3', r: 0.85, a: 60 },
-            { label: 'Fibonacci φ', r: 1.62, a: 0 },
-          ].map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => {
-                setRadius(preset.r);
-                setAngleDeg(preset.a);
-              }}
-              className="px-2 py-0.5 text-[11px] font-mono rounded bg-[#111214] border border-[#262A34] text-[#C5CBD6] hover:border-sky-400/50 hover:text-sky-200 transition-colors"
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={() => setRocMode(rocMode === 'causal' ? 'anticausal' : 'causal')}
-            className="px-2 py-0.5 text-[10px] font-mono rounded border bg-sky-500/15 border-sky-400/40 text-sky-200"
-          >
-            {rocMode === 'causal' ? 'Causal |z|>|p|' : 'Anti |z|<|p|'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowZero((v) => !v)}
-            className={`px-2 py-0.5 text-[10px] font-mono rounded border ${
-              showZero ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-            }`}
-          >
-            Zero ○
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 text-xs text-[#C5CBD6]">
-        <label className="space-y-1">
-          <div className="flex justify-between font-mono tabular-nums">
-            <span>Pole radius |p|</span>
-            <span className={stable ? 'text-emerald-300' : marginal ? 'text-amber-300' : 'text-rose-300'}>
-              {radius.toFixed(2)}
-            </span>
-          </div>
-          <input
-            type="range"
-            min={0.3}
-            max={1.65}
-            step={0.05}
-            value={radius}
-            onChange={(e) => setRadius(Number(e.target.value))}
-            className="w-full accent-sky-500"
-          />
-        </label>
-        <label className="space-y-1">
-          <div className="flex justify-between font-mono tabular-nums">
-            <span>Pole angle Ω</span>
-            <span className="text-sky-300">{angleDeg}°</span>
-          </div>
-          <input
-            type="range"
-            min={0}
-            max={180}
-            step={15}
-            value={angleDeg}
-            onChange={(e) => setAngleDeg(Number(e.target.value))}
-            className="w-full accent-indigo-500"
-          />
-        </label>
-      </div>
-
-      <div className="grid grid-cols-[128px_1fr] gap-2">
-        <svg viewBox="0 0 128 124" className="w-full h-32 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="z-plane unit circle with poles, optional zero, and ROC shading">
-          {rocMode === 'anticausal' ? (
-            <circle cx={cx} cy={cy} r={rocRadiusPx} fill={stable ? 'rgba(16,185,129,0.14)' : 'rgba(251,113,133,0.12)'} />
-          ) : (
-            <>
-              <rect x={0} y={0} width={128} height={124} fill={stable ? 'rgba(16,185,129,0.11)' : 'rgba(251,113,133,0.1)'} />
-              <circle cx={cx} cy={cy} r={rocRadiusPx} fill="#111214" />
-            </>
-          )}
-          <line x1={10} y1={cy} x2={118} y2={cy} stroke="#374151" strokeWidth="1" />
-          <line x1={cx} y1={10} x2={cx} y2={114} stroke="#374151" strokeWidth="1" />
-          <circle cx={cx} cy={cy} r={unitR} fill="none" stroke="#34D399" strokeWidth="1.2" strokeDasharray="3 2" />
-          <circle cx={cx} cy={cy} r={rocRadiusPx} fill="none" stroke="#38BDF8" strokeWidth="0.9" strokeDasharray="2 2" />
-          {showZero && <circle cx={cx} cy={cy} r={3.2} fill="#111214" stroke="#E5E7EB" strokeWidth="1.6" />}
-          <g stroke={poleColor} strokeWidth="2" strokeLinecap="round">
-            <line x1={poleX - 3.5} y1={poleY - 3.5} x2={poleX + 3.5} y2={poleY + 3.5} />
-            <line x1={poleX - 3.5} y1={poleY + 3.5} x2={poleX + 3.5} y2={poleY - 3.5} />
-            {!isReal && (
-              <>
-                <line x1={poleX - 3.5} y1={conjY - 3.5} x2={poleX + 3.5} y2={conjY + 3.5} />
-                <line x1={poleX - 3.5} y1={conjY + 3.5} x2={poleX + 3.5} y2={conjY - 3.5} />
-              </>
-            )}
-          </g>
-          <text x={8} y={13} className="fill-[#8B92A0] text-[9px] font-mono">z-plane (× pole)</text>
-        </svg>
-
-        <svg viewBox="0 0 220 124" className="w-full h-32 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="Discrete-time impulse response h[n] stem plot">
-          <line x1={14} y1={62} x2={208} y2={62} stroke="#374151" strokeWidth="1" />
-          {stems.map(({ n, val }, idx) => {
-            const sx = 22 + idx * 16.5;
-            const sy = 62 - (val / maxAbs) * 46;
-            return (
-              <g key={n}>
-                <line x1={sx} y1={62} x2={sx} y2={sy} stroke={poleColor} strokeWidth="1.8" />
-                <circle cx={sx} cy={sy} r={2.6} fill={poleColor} />
-              </g>
-            );
-          })}
-          <text x={14} y={14} className="fill-[#8B92A0] text-[9.5px] font-mono">
-            h[n] ({rocMode === 'causal' ? 'n = 0..11' : 'n = −11..0'})
-          </text>
-        </svg>
-      </div>
-
-      <div className="flex items-center justify-between text-[11px] font-mono tabular-nums px-2.5 py-1.5 rounded bg-[#111214] border border-[#262A34]">
-        <span className="text-[#9CA3AF]">
-          ROC: |z| {rocMode === 'causal' ? '>' : '<'} {radius.toFixed(2)}
-        </span>
-        <span className={stable ? 'text-emerald-300' : marginal ? 'text-amber-300' : 'text-rose-300'}>
-          {stable ? 'BIBO Stable (|z|=1 ∈ ROC)' : marginal ? 'Marginally Stable (|z|=1)' : 'Unstable (diverges)'}
-        </span>
-      </div>
-    </div>
-  );
-}
-
 export function AdcSamplingVisualizer() {
+  const [tab, setTab] = useState<'time' | 'replicas'>('time');
   const [fsRatio, setFsRatio] = useState(2.4);
   const [bits, setBits] = useState(3);
+  const [toneHz, setToneHz] = useState(700);
+  const [sampleHz, setSampleHz] = useState(1000);
 
   const levels = Math.pow(2, bits);
   const vFs = 8; // ±4 V bipolar input
@@ -339,6 +174,25 @@ export function AdcSamplingVisualizer() {
   const maxErr = qStep / 2;
   const sqnrDb = 6.02 * bits + 1.76;
   const aliased = fsRatio < 2.0;
+
+  const nyquistHz = sampleHz / 2;
+  const foldedHz = aliasedFrequency(toneHz, sampleHz);
+  const isReplicaAliased = toneHz > nyquistHz;
+  const replicaMaxAxis = 2600;
+  const freqToX = (f: number) => 160 + (f / replicaMaxAxis) * 144;
+  const replicaLines: Array<{ f: number; isBase: boolean; inBand: boolean }> = [];
+  for (let k = -2; k <= 2; k++) {
+    for (const sign of [-1, 1] as const) {
+      const f = k * sampleHz + sign * toneHz;
+      if (Math.abs(f) <= replicaMaxAxis) {
+        replicaLines.push({
+          f,
+          isBase: k === 0,
+          inBand: Math.abs(f) <= nyquistHz + 1e-6,
+        });
+      }
+    }
+  }
 
   const quantize = (v: number) => {
     const idx = Math.max(0, Math.min(levels - 1, Math.floor((v + 4) / qStep)));
@@ -385,7 +239,124 @@ export function AdcSamplingVisualizer() {
   }
 
   return (
-    <div className="space-y-3">
+    <div data-testid="adc-sampling-visualizer" className="space-y-3">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <span className="text-[11px] font-medium text-[#C5CBD6]">
+          {tab === 'time' ? 'Time-Domain Sampling & Quantization' : 'Spectral Replica Folding (k·fₛ ± f₀)'}
+        </span>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            data-testid="adc-tab-time"
+            onClick={() => setTab('time')}
+            className={`px-2 py-0.5 text-[11px] rounded border transition-colors ${
+              tab === 'time'
+                ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
+                : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
+            }`}
+          >
+            Time &amp; ADC
+          </button>
+          <button
+            type="button"
+            data-testid="adc-tab-replicas"
+            onClick={() => setTab('replicas')}
+            className={`px-2 py-0.5 text-[11px] rounded border transition-colors ${
+              tab === 'replicas'
+                ? 'bg-amber-500/20 border-amber-400/50 text-amber-200'
+                : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
+            }`}
+          >
+            Spectral Replicas
+          </button>
+        </div>
+      </div>
+
+      {tab === 'replicas' ? (
+        <>
+          <div className="grid grid-cols-2 gap-3 text-xs text-[#C5CBD6]">
+            <label className="space-y-1">
+              <div className="flex justify-between font-mono tabular-nums">
+                <span>Tone f₀</span>
+                <span className="text-sky-300">{toneHz} Hz</span>
+              </div>
+              <input
+                type="range"
+                min={100}
+                max={2200}
+                step={50}
+                value={toneHz}
+                onChange={(e) => setToneHz(Number(e.target.value))}
+                className="w-full accent-sky-500"
+              />
+            </label>
+            <label className="space-y-1">
+              <div className="flex justify-between font-mono tabular-nums">
+                <span>Sample Rate fₛ</span>
+                <span className={isReplicaAliased ? 'text-amber-300' : 'text-emerald-300'}>{sampleHz} Hz</span>
+              </div>
+              <input
+                type="range"
+                min={600}
+                max={2600}
+                step={100}
+                value={sampleHz}
+                onChange={(e) => setSampleHz(Number(e.target.value))}
+                className="w-full accent-amber-500"
+              />
+            </label>
+          </div>
+
+          <svg viewBox="0 0 320 124" className="w-full h-32 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="Spectral replica folding across Nyquist baseband window">
+            {/* Baseband LPF window [-fs/2, +fs/2] */}
+            <rect
+              x={freqToX(-nyquistHz)}
+              y={14}
+              width={Math.max(4, freqToX(nyquistHz) - freqToX(-nyquistHz))}
+              height={84}
+              fill={isReplicaAliased ? 'rgba(251,191,36,0.10)' : 'rgba(52,211,153,0.10)'}
+              stroke={isReplicaAliased ? '#FBBF24' : '#34D399'}
+              strokeDasharray="3 2"
+            />
+            <line x1={12} y1={98} x2={308} y2={98} stroke="#374151" strokeWidth="1" />
+            <line x1={160} y1={14} x2={160} y2={98} stroke="#4B5563" strokeWidth="1" />
+            {replicaLines.map((rl, idx) => {
+              const x = freqToX(rl.f);
+              const color = rl.isBase ? '#38BDF8' : rl.inBand ? '#FBBF24' : '#8B5CF6';
+              const topY = rl.isBase ? 26 : rl.inBand ? 32 : 44;
+              return (
+                <g key={idx}>
+                  <line x1={x} y1={98} x2={x} y2={topY} stroke={color} strokeWidth={rl.inBand ? 2.4 : 1.5} />
+                  <circle cx={x} cy={topY} r={rl.inBand ? 3.2 : 2.2} fill={color} />
+                </g>
+              );
+            })}
+            <text x={freqToX(-nyquistHz)} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[9px] font-mono">−fₛ/2</text>
+            <text x={160} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[9px] font-mono">0</text>
+            <text x={freqToX(nyquistHz)} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[9px] font-mono">+fₛ/2</text>
+          </svg>
+
+          <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
+            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+              <div className="text-[10px] text-[var(--text-muted)]">Nyquist fₛ/2</div>
+              <div className="text-[#ECEEF2]">{nyquistHz.toFixed(0)} Hz</div>
+            </div>
+            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+              <div className="text-[10px] text-[var(--text-muted)]">Folded f_alias</div>
+              <div className={isReplicaAliased ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold'}>
+                {foldedHz.toFixed(0)} Hz
+              </div>
+            </div>
+            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+              <div className="text-[10px] text-[var(--text-muted)]">Replica Status</div>
+              <div className={isReplicaAliased ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold'}>
+                {isReplicaAliased ? 'Aliased!' : 'Clean'}
+              </div>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
       <div className="grid grid-cols-2 gap-3 text-xs text-[#C5CBD6]">
         <label className="space-y-1">
           <div className="flex justify-between font-mono tabular-nums">
@@ -451,6 +422,8 @@ export function AdcSamplingVisualizer() {
           <div className="text-emerald-300 font-semibold">{sqnrDb.toFixed(1)} dB</div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

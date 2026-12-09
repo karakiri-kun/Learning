@@ -5,9 +5,9 @@ An interactive dark-mode multi-course learning workbench featuring a top-bar **C
 <!-- AUTO-SYNC:STATS-START -->
 | Area | Live Verified Snapshot (auto-checked by `npm run doctor`) |
 | --- | --- |
-| **Release & Schema** | v2.7.0 · Schema v4 (Maintainer Console + `AGENTS.md` engineering contract) |
+| **Release & Schema** | v2.8.0 · Schema v4 (Maintainer Console + `AGENTS.md` engineering contract) |
 | **Rust & IEEE Curriculum** | 14 lessons across 4 co-located bundles (42 atomic sub-skills, KC 1.1..14.3) |
-| **Multi-Course Problem Banks** | Rust: 260 compiler-verified items (42 tasks · 94 Predict · 60 drills · 64 Camp) · IEEE 754: 64 items · Probability: 10 modules / 62 items · Signals & Systems: 11 modules / 60 items |
+| **Multi-Course Problem Banks** | Rust: 260 compiler-verified items (42 tasks · 94 Predict · 60 drills · 64 Camp) · IEEE 754: 64 items · Probability: 10 modules / 62 items · Signals & Systems: 11 modules / 65 items |
 | **Cloud Sync & Governance** | Unified Google Sign-In + Cloud Firestore persistence & `/governance/runtime` controls (`firestore.rules`, `npm run lint:rules`) |
 | **Automated Guards** | 11-check Doctor (`npm run doctor`) + 5-block AlphaEvolve harness (`npm run evolve -- --check`) |
 <!-- AUTO-SYNC:STATS-END -->

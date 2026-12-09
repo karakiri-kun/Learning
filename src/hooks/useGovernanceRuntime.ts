@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CourseId, MathCourseProgress } from '../types/course';
 import type { PlannerState } from '../types/workbench';
 import type { CloudCustomProblemRecord, CloudUserInfo } from '../utils/cloudSyncMerge';
+import { setActiveGovernanceFeatureFlags } from '../utils/governance/governanceFlagRuntime';
 import {
   DEFAULT_GOVERNANCE_CONFIG,
-  isMaintainerAccount,
   sanitizeGovernanceRuntimeConfig,
   type GovernanceRuntimeConfig,
 } from '../utils/governance/governancePolicy';
@@ -117,7 +117,7 @@ export interface UseGovernanceRuntimeOptions {
   cloudUser: CloudUserInfo | null;
   probabilityProgress: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
-  plannerState: PlannerState;
+  plannerState: Pick<PlannerState, 'blocks'>;
   rustCompletedCount: number;
   ieeeCompletedCount?: number;
   staleTaskCount: number;
@@ -156,7 +156,30 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
   const [consoleTab, setConsoleTab] = useState<GovernanceConsoleTab>(INITIAL_GOVERNANCE_QUERY.tab);
   const [healthReport, setHealthReport] = useState<GovernanceHealthReport | null>(null);
 
-  const isMaintainer = useMemo(() => isMaintainerAccount(cloudUser?.email), [cloudUser?.email]);
+  const [isCloudMaintainer, setIsCloudMaintainer] = useState(false);
+
+  useEffect(() => {
+    const uid = cloudUser?.uid;
+    if (!uid) {
+      setIsCloudMaintainer(false);
+      return;
+    }
+    let cancelled = false;
+    void governanceCloudLoader
+      .load()
+      .then((mod) => mod.checkCloudMaintainerAccess(uid))
+      .then((allowed) => {
+        if (!cancelled) setIsCloudMaintainer(allowed);
+      })
+      .catch(() => {
+        if (!cancelled) setIsCloudMaintainer(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudUser?.uid]);
+
+  const isMaintainer = isCloudMaintainer;
   const isDevPreview = useMemo(() => isLocalhostPreview(), []);
   const canInspectGovernance = isMaintainer || isDevPreview;
 
@@ -273,10 +296,14 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
   }, [effectiveConfig, customProblems, staleTaskCount, tombstoneCount]);
 
   useEffect(() => {
-    if (isConsoleOpen) {
+    setActiveGovernanceFeatureFlags(effectiveConfig.featureFlags);
+  }, [effectiveConfig.featureFlags]);
+
+  useEffect(() => {
+    if (isConsoleOpen && canInspectGovernance) {
       void runLiveHealthAudit();
     }
-  }, [isConsoleOpen, runLiveHealthAudit]);
+  }, [canInspectGovernance, isConsoleOpen, runLiveHealthAudit]);
 
   const openConsole = useCallback((tab: GovernanceConsoleTab = 'releases') => {
     setConsoleTab(tab);
@@ -391,29 +418,54 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
     setLastMaintenanceMessage('Downloaded diagnostic JSON bundle.');
   }, [effectiveConfig, localPreviewConfig, pendingUpdates, runLiveHealthAudit]);
 
-  return {
-    appVersion: WORKBENCH_APP_VERSION,
-    config: effectiveConfig,
-    isLocalPreview: Boolean(localPreviewConfig),
-    isMaintainer,
-    canInspectGovernance,
-    cloudStatus,
-    cloudError,
-    lastMaintenanceMessage,
-    pendingUpdates,
-    isConsoleOpen,
-    consoleTab,
-    setConsoleTab,
-    healthReport,
-    openConsole,
-    closeConsole,
-    dismissUpdateNotice,
-    acknowledgeAllUpdates,
-    refreshCloudGovernance,
-    publishGovernanceConfig,
-    applyLocalPreviewConfig,
-    runLiveHealthAudit,
-    clearNonEssentialCaches,
-    exportDiagnosticBundle,
-  };
+  return useMemo(
+    () => ({
+      appVersion: WORKBENCH_APP_VERSION,
+      config: effectiveConfig,
+      isLocalPreview: Boolean(localPreviewConfig),
+      isMaintainer,
+      canInspectGovernance,
+      cloudStatus,
+      cloudError,
+      lastMaintenanceMessage,
+      pendingUpdates,
+      isConsoleOpen,
+      consoleTab,
+      setConsoleTab,
+      healthReport,
+      openConsole,
+      closeConsole,
+      dismissUpdateNotice,
+      acknowledgeAllUpdates,
+      refreshCloudGovernance,
+      publishGovernanceConfig,
+      applyLocalPreviewConfig,
+      runLiveHealthAudit,
+      clearNonEssentialCaches,
+      exportDiagnosticBundle,
+    }),
+    [
+      effectiveConfig,
+      localPreviewConfig,
+      isMaintainer,
+      canInspectGovernance,
+      cloudStatus,
+      cloudError,
+      lastMaintenanceMessage,
+      pendingUpdates,
+      isConsoleOpen,
+      consoleTab,
+      healthReport,
+      openConsole,
+      closeConsole,
+      dismissUpdateNotice,
+      acknowledgeAllUpdates,
+      refreshCloudGovernance,
+      publishGovernanceConfig,
+      applyLocalPreviewConfig,
+      runLiveHealthAudit,
+      clearNonEssentialCaches,
+      exportDiagnosticBundle,
+    ]
+  );
 }

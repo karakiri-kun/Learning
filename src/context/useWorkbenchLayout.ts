@@ -170,23 +170,26 @@ export function useWorkbenchLayout({
     resolvedLeftPx: desktopGridLayout.resolvedLeftPx,
   });
 
-  return {
-    viewportWidth,
-    isDesktop,
-    isLgDesktop,
-    focusMode,
-    setFocusMode,
-    toggleLeftFocus,
-    toggleEditorFocus,
-    ensureSplitVisible,
-    leftPanePct,
-    setLeftPanePct,
-    resetLeftPanePct,
-    mentorWidthPx,
-    setMentorWidthPx,
-    resetMentorWidthPx,
-    activeDragHandle,
-    setActiveDragHandle,
-    desktopGridLayout,
-  };
+  return useMemo(
+    () => ({
+      viewportWidth,
+      isDesktop,
+      isLgDesktop,
+      focusMode,
+      setFocusMode,
+      toggleLeftFocus,
+      toggleEditorFocus,
+      ensureSplitVisible,
+      leftPanePct,
+      setLeftPanePct,
+      resetLeftPanePct,
+      mentorWidthPx,
+      setMentorWidthPx,
+      resetMentorWidthPx,
+      activeDragHandle,
+      setActiveDragHandle,
+      desktopGridLayout,
+    }),
+    [viewportWidth, isDesktop, isLgDesktop, focusMode, setFocusMode, toggleLeftFocus, toggleEditorFocus, ensureSplitVisible, leftPanePct, setLeftPanePct, resetLeftPanePct, mentorWidthPx, setMentorWidthPx, resetMentorWidthPx, activeDragHandle, setActiveDragHandle, desktopGridLayout]
+  );
 }

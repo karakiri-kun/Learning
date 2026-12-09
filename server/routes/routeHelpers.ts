@@ -1,6 +1,18 @@
-import type { Response } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { GoogleGenAI } from '@google/genai';
 import { getGeminiClient } from '../ai/routing.ts';
+
+/**
+ * Wraps an Express 4 async route handler so rejected promises forward cleanly
+ * to the Express error middleware instead of becoming unhandled rejections.
+ */
+export function asyncHandler(
+  fn: (req: Request, res: Response, next: NextFunction) => Promise<void>
+): RequestHandler {
+  return (req, res, next) => {
+    Promise.resolve(fn(req, res, next)).catch(next);
+  };
+}
 
 /**
  * Creates an AbortSignal tied to client disconnect before the Express response finishes.

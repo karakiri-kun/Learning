@@ -1,7 +1,6 @@
 import { memo } from 'react';
-import { ArrowRight, BookOpen, Timer } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { usePlannerTopBarState } from '../../context/WorkbenchContext';
-import { formatSecondsClock } from '../../utils/studyPlannerEngine';
 import {
   CourseGuideInlineChat,
   type CourseGuideQuickPrompt,
@@ -41,11 +40,8 @@ export const AppCourseConductor = memo(function AppCourseConductor({
     todayFocusedMinutes,
     todayCompletedCount,
     todayTotalBlocks,
-    timer,
     onOpenPlanTab,
   } = usePlannerTopBarState();
-
-  const isTimerActive = timer.phase !== 'idle';
 
   return (
     <GuideConductorBarShell
@@ -56,20 +52,9 @@ export const AppCourseConductor = memo(function AppCourseConductor({
         <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
       }
       contextNode={
-        isTimerActive ? (
-          <button
-            type="button"
-            onClick={onOpenPlanTab}
-            className="font-mono tabular-nums text-[var(--text-primary)] hover:text-white inline-flex items-center gap-1 whitespace-nowrap"
-          >
-            <Timer className="w-3 h-3 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
-            <span>{formatSecondsClock(timer.remainingSeconds)}</span>
-          </button>
-        ) : (
-          <span className="text-[var(--text-muted)] whitespace-nowrap hidden sm:inline">
-            {courseCode}
-          </span>
-        )
+        <span className="text-[var(--text-muted)] whitespace-nowrap hidden sm:inline">
+          {courseCode}
+        </span>
       }
       headlineText={directiveText}
       detailsToggleAriaLabel="Toggle study session details"

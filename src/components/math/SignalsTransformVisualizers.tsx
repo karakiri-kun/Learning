@@ -1,171 +1,5 @@
 import { useState } from 'react';
 
-export function LaplaceConvVisualizer() {
-  const [domain, setDomain] = useState<'dt' | 'ct'>('dt');
-  const [preset, setPreset] = useState<'box' | 'exp'>('box');
-  const [shiftN, setShiftN] = useState(2);
-  const [shiftT, setShiftT] = useState(1.0);
-
-  const xSeq = preset === 'box' ? [1, 1, 1, 0, 0] : [1, 0.5, 0.25, 0.125, 0];
-  const hSeq = preset === 'box' ? [1, 1, 1, 0, 0] : [1, 0.5, 0.25, 0.125, 0];
-  const getX = (k: number) => (k >= 0 && k < xSeq.length ? xSeq[k] : 0);
-  const getH = (k: number) => (k >= 0 && k < hSeq.length ? hSeq[k] : 0);
-
-  const yValues = Array.from({ length: 7 }, (_, n) => {
-    let sum = 0;
-    for (let k = -2; k <= 6; k++) sum += getX(k) * getH(n - k);
-    return { n, val: sum };
-  });
-  const currentY = yValues.find((item) => item.n === shiftN)?.val ?? 0;
-
-  // CT convolution: Box([0,1])*Box([0,1]) = triangle on [0,2]; exp(-t)u(t)*exp(-t)u(t) = t*exp(-t)u(t)
-  const ctY = (t: number) => {
-    if (t < 0) return 0;
-    if (preset === 'box') return t <= 1 ? t : t <= 2 ? 2 - t : 0;
-    return t * Math.exp(-t);
-  };
-  const ctCurrentY = ctY(shiftT);
-  const ctMapX = (u: number) => 16 + ((u + 0.5) / 3.5) * 148;
-  const ctOutPath = Array.from({ length: 61 }, (_, i) => {
-    const t = (i / 60) * 3.0;
-    const val = ctY(t);
-    const maxV = preset === 'box' ? 1.1 : 0.42;
-    return `${i === 0 ? 'M' : 'L'}${ctMapX(t).toFixed(1)},${(84 - (val / maxV) * 56).toFixed(1)}`;
-  }).join(' ');
-  const ctOverlapPath = (() => {
-    const lo = preset === 'box' ? Math.max(0, shiftT - 1) : 0;
-    const hi = preset === 'box' ? Math.min(1, shiftT) : shiftT;
-    if (hi <= lo) return '';
-    const pts = [`M${ctMapX(lo).toFixed(1)},84`];
-    for (let i = 0; i <= 24; i++) {
-      const tau = lo + (i / 24) * (hi - lo);
-      const prod = preset === 'box' ? 1 : Math.exp(-shiftT);
-      pts.push(`L${ctMapX(tau).toFixed(1)},${(84 - prod * 50).toFixed(1)}`);
-    }
-    pts.push(`L${ctMapX(hi).toFixed(1)},84 Z`);
-    return pts.join(' ');
-  })();
-
-  return (
-    <div className="space-y-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex gap-1">
-          {(['dt', 'ct'] as const).map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => setDomain(d)}
-              className={`px-2 py-0.5 text-[11px] font-mono rounded border ${
-                domain === d ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-              }`}
-            >
-              {d === 'dt' ? 'DT ∑ x[k]h[n−k]' : 'CT ∫ x(τ)h(t−τ)dτ'}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={() => setPreset('box')}
-            className={`px-2 py-0.5 text-[11px] rounded border ${
-              preset === 'box' ? 'bg-sky-500/20 border-sky-400/50 text-sky-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-            }`}
-          >
-            Box * Box
-          </button>
-          <button
-            type="button"
-            onClick={() => setPreset('exp')}
-            className={`px-2 py-0.5 text-[11px] rounded border ${
-              preset === 'exp' ? 'bg-sky-500/20 border-sky-400/50 text-sky-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-            }`}
-          >
-            {domain === 'dt' ? '(½)ⁿ * (½)ⁿ' : 'e⁻ᵗ * e⁻ᵗ'}
-          </button>
-        </div>
-      </div>
-
-      {domain === 'dt' ? (
-        <>
-          <label className="block space-y-1 text-xs text-[#C5CBD6]">
-            <div className="flex justify-between font-mono tabular-nums">
-              <span>Evaluation Index n</span>
-              <span className="text-sky-300">n = {shiftN} → y[{shiftN}] = {currentY.toFixed(3)}</span>
-            </div>
-            <input type="range" min={0} max={6} step={1} value={shiftN} onChange={(e) => setShiftN(Number(e.target.value))} className="w-full accent-sky-500" />
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <svg viewBox="0 0 180 110" className="w-full h-28 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="DT convolution overlap">
-              <line x1={12} y1={84} x2={168} y2={84} stroke="#374151" strokeWidth="1" />
-              {[-1, 0, 1, 2, 3, 4, 5].map((k, idx) => {
-                const sx = 22 + idx * 22;
-                const xv = getX(k);
-                const hv = getH(shiftN - k);
-                const overlap = xv > 0 && hv > 0;
-                return (
-                  <g key={k}>
-                    {xv > 0 && <line x1={sx - 3} y1={84} x2={sx - 3} y2={84 - xv * 52} stroke="#38BDF8" strokeWidth="2" />}
-                    {hv > 0 && <line x1={sx + 3} y1={84} x2={sx + 3} y2={84 - hv * 52} stroke={overlap ? '#34D399' : '#FBBF24'} strokeWidth="2" />}
-                    <text x={sx} y={98} textAnchor="middle" className="fill-[#6B7280] text-[8px] font-mono">{k}</text>
-                  </g>
-                );
-              })}
-              <text x={10} y={14} className="fill-[#8B92A0] text-[8px] font-mono">x[k] &amp; h[{shiftN}−k]</text>
-            </svg>
-            <svg viewBox="0 0 180 110" className="w-full h-28 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="DT convolution output y[n]">
-              <line x1={12} y1={84} x2={168} y2={84} stroke="#374151" strokeWidth="1" />
-              {yValues.map(({ n, val }) => {
-                const sx = 22 + n * 22;
-                const active = n === shiftN;
-                const barH = (val / 3.1) * 56;
-                return (
-                  <g key={n}>
-                    <line x1={sx} y1={84} x2={sx} y2={84 - barH} stroke={active ? '#34D399' : '#818CF8'} strokeWidth={active ? '3' : '2'} />
-                    <circle cx={sx} cy={84 - barH} r={active ? 3.5 : 2.5} fill={active ? '#34D399' : '#818CF8'} />
-                    <text x={sx} y={98} textAnchor="middle" className="fill-[#6B7280] text-[8px] font-mono">{n}</text>
-                  </g>
-                );
-              })}
-              <text x={10} y={14} className="fill-[#8B92A0] text-[8px] font-mono">Output y[n]</text>
-            </svg>
-          </div>
-        </>
-      ) : (
-        <>
-          <label className="block space-y-1 text-xs text-[#C5CBD6]">
-            <div className="flex justify-between font-mono tabular-nums">
-              <span>Slide Time t</span>
-              <span className="text-emerald-300">t = {shiftT.toFixed(1)} → y({shiftT.toFixed(1)}) = {ctCurrentY.toFixed(3)}</span>
-            </div>
-            <input type="range" min={0} max={3} step={0.1} value={shiftT} onChange={(e) => setShiftT(Number(e.target.value))} className="w-full accent-emerald-500" />
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <svg viewBox="0 0 180 110" className="w-full h-28 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="Continuous-time convolution overlap integral area">
-              <line x1={12} y1={84} x2={168} y2={84} stroke="#374151" strokeWidth="1" />
-              {ctOverlapPath && <path d={ctOverlapPath} fill="rgba(52, 211, 153, 0.25)" stroke="#34D399" strokeWidth="1.5" />}
-              {preset === 'box' ? (
-                <>
-                  <rect x={ctMapX(0)} y={34} width={ctMapX(1) - ctMapX(0)} height={50} fill="none" stroke="#38BDF8" strokeWidth="1.5" />
-                  <rect x={ctMapX(shiftT - 1)} y={34} width={ctMapX(1) - ctMapX(0)} height={50} fill="none" stroke="#FBBF24" strokeWidth="1.5" strokeDasharray="3 2" />
-                </>
-              ) : (
-                <text x={16} y={54} className="fill-[#34D399] text-[8.5px] font-mono">Area = ∫₀ᵗ e⁻ᵗ dτ = t·e⁻ᵗ</text>
-              )}
-              <text x={10} y={14} className="fill-[#8B92A0] text-[8px] font-mono">Overlap x(τ)·h({shiftT.toFixed(1)}−τ)</text>
-            </svg>
-            <svg viewBox="0 0 180 110" className="w-full h-28 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="Continuous-time convolution output waveform y(t)">
-              <line x1={12} y1={84} x2={168} y2={84} stroke="#374151" strokeWidth="1" />
-              <path d={ctOutPath} fill="none" stroke="#818CF8" strokeWidth="2" />
-              <circle cx={ctMapX(shiftT)} cy={84 - (ctCurrentY / (preset === 'box' ? 1.1 : 0.42)) * 56} r={3.5} fill="#34D399" />
-              <text x={10} y={14} className="fill-[#8B92A0] text-[8px] font-mono">Output y(t) = {preset === 'box' ? 'tri(t−1)' : 't·e⁻ᵗu(t)'}</text>
-            </svg>
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
 export function FourierFilterVisualizer() {
   const [wave, setWave] = useState<'square' | 'triangle'>('square');
   const [harmonics, setHarmonics] = useState(7);
@@ -313,9 +147,41 @@ const DFT_PRESETS: Array<{ label: string; seq: [number, number, number, number] 
 ];
 
 export function DftFftVisualizer() {
+  const [labMode, setLabMode] = useState<'dft4' | 'leakage'>('dft4');
   const [seq, setSeq] = useState<[number, number, number, number]>([8, 4, 8, 0]);
   const [viewMode, setViewMode] = useState<'mag' | 'phase'>('mag');
   const [fftLog2N, setFftLog2N] = useState(10);
+  const [windowKind, setWindowKind] = useState<'rect' | 'hann'>('rect');
+  const [padN, setPadN] = useState<8 | 16 | 32>(16);
+  const [toneCycles, setToneCycles] = useState(2.5);
+
+  // Windowing & Zero-Padding Leakage Computation (L = 8 samples padded to N = 8/16/32)
+  const leakageL = 8;
+  const leakageBins = Array.from({ length: padN / 2 + 1 }, (_, k) => {
+    let re = 0;
+    let im = 0;
+    for (let n = 0; n < leakageL; n++) {
+      const w =
+        windowKind === 'hann'
+          ? 0.5 * (1 - Math.cos((2 * Math.PI * n) / (leakageL - 1)))
+          : 1;
+      const sample = Math.cos((2 * Math.PI * toneCycles * n) / leakageL) * w;
+      const ang = (-2 * Math.PI * k * n) / padN;
+      re += sample * Math.cos(ang);
+      im += sample * Math.sin(ang);
+    }
+    return { k, mag: Math.hypot(re, im) };
+  });
+  const leakageMax = Math.max(1e-6, ...leakageBins.map((b) => b.mag));
+  const isCoherent = Math.abs(toneCycles - Math.round(toneCycles)) < 1e-6;
+  const peakIdx = leakageBins.reduce((best, b, i) => (b.mag > leakageBins[best].mag ? i : best), 0);
+  const sidelobeMags = leakageBins
+    .filter((_, i) => Math.abs(i - peakIdx) >= (padN === 8 ? 2 : padN === 16 ? 3 : 5))
+    .map((b) => b.mag);
+  const maxSidelobeDb =
+    sidelobeMags.length > 0
+      ? 20 * Math.log10(Math.max(1e-4, Math.max(...sidelobeMags) / leakageMax))
+      : -40;
 
   const bins = [0, 1, 2, 3].map((k) => {
     let re = 0;
@@ -349,7 +215,122 @@ export function DftFftVisualizer() {
   const speedup = dftMults / fftMults;
 
   return (
-    <div className="space-y-2.5">
+    <div data-testid="dft-fft-visualizer" className="space-y-2.5">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <span className="text-[11px] font-medium text-[#C5CBD6]">
+          {labMode === 'dft4' ? '4-Point DFT Matrix & FFT Speedup' : 'Windowing (Rect vs. Hann) & Zero-Padding'}
+        </span>
+        <div className="flex gap-1">
+          <button
+            type="button"
+            data-testid="dft-tab-4pt"
+            onClick={() => setLabMode('dft4')}
+            className={`px-2 py-0.5 text-[10.5px] font-mono rounded border ${
+              labMode === 'dft4' ? 'bg-sky-500/20 border-sky-400/50 text-sky-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
+            }`}
+          >
+            4-pt DFT
+          </button>
+          <button
+            type="button"
+            data-testid="dft-tab-leakage"
+            onClick={() => setLabMode('leakage')}
+            className={`px-2 py-0.5 text-[10.5px] font-mono rounded border ${
+              labMode === 'leakage' ? 'bg-amber-500/20 border-amber-400/50 text-amber-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
+            }`}
+          >
+            Window &amp; Zero-Pad
+          </button>
+        </div>
+      </div>
+
+      {labMode === 'leakage' ? (
+        <>
+          <div className="flex items-center justify-between gap-2 flex-wrap text-[10.5px] font-mono">
+            <div className="flex gap-1">
+              {(['rect', 'hann'] as const).map((wk) => (
+                <button
+                  key={wk}
+                  type="button"
+                  data-testid={`dft-window-${wk}`}
+                  onClick={() => setWindowKind(wk)}
+                  className={`px-2 py-0.5 rounded border ${
+                    windowKind === wk ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
+                  }`}
+                >
+                  {wk === 'rect' ? 'Rectangular' : 'Hann Window'}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-1">
+              {([8, 16, 32] as const).map((nVal) => (
+                <button
+                  key={nVal}
+                  type="button"
+                  data-testid={`dft-pad-${nVal}`}
+                  onClick={() => setPadN(nVal)}
+                  className={`px-2 py-0.5 rounded border ${
+                    padN === nVal ? 'bg-sky-500/20 border-sky-400/50 text-sky-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
+                  }`}
+                >
+                  N={nVal}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <label className="block space-y-1 text-xs text-[#C5CBD6]">
+            <div className="flex justify-between font-mono tabular-nums">
+              <span>Tone Cycles in L = 8 samples</span>
+              <span className={isCoherent ? 'text-emerald-300' : 'text-amber-300'}>
+                {toneCycles.toFixed(2)} cycles ({isCoherent ? 'Coherent' : 'Leakage'})
+              </span>
+            </div>
+            <input
+              type="range"
+              min={1}
+              max={3.5}
+              step={0.25}
+              value={toneCycles}
+              onChange={(e) => setToneCycles(Number(e.target.value))}
+              className="w-full accent-amber-500"
+            />
+          </label>
+
+          <svg viewBox="0 0 320 104" className="w-full h-28 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="Windowed and zero-padded DFT magnitude spectrum">
+            <line x1={16} y1={84} x2={304} y2={84} stroke="#374151" strokeWidth="1" />
+            {leakageBins.map((b, idx) => {
+              const x = 22 + (idx / Math.max(1, leakageBins.length - 1)) * 276;
+              const h = (b.mag / leakageMax) * 62;
+              return (
+                <g key={b.k}>
+                  <line x1={x} y1={84} x2={x} y2={84 - h} stroke={idx === peakIdx ? '#34D399' : '#38BDF8'} strokeWidth={padN === 32 ? 2 : 3.2} />
+                  <circle cx={x} cy={84 - h} r={padN === 32 ? 1.8 : 2.5} fill={idx === peakIdx ? '#34D399' : '#7DD3FC'} />
+                </g>
+              );
+            })}
+            <text x={22} y={98} className="fill-[#8B92A0] text-[9px] font-mono">0</text>
+            <text x={160} y={98} textAnchor="middle" className="fill-[#8B92A0] text-[9px] font-mono">π/2</text>
+            <text x={298} y={98} textAnchor="end" className="fill-[#8B92A0] text-[9px] font-mono">π (N/2)</text>
+          </svg>
+
+          <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
+            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+              <div className="text-[10px] text-[var(--text-muted)]">Peak Bin k</div>
+              <div className="text-emerald-300 font-semibold">k = {peakIdx} / {padN}</div>
+            </div>
+            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+              <div className="text-[10px] text-[var(--text-muted)]">Max Sidelobe</div>
+              <div className="text-sky-300 font-semibold">{maxSidelobeDb.toFixed(1)} dB</div>
+            </div>
+            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+              <div className="text-[10px] text-[var(--text-muted)]">Zero-Padding</div>
+              <div className="text-[#ECEEF2]">{padN - leakageL} zeros</div>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
       <div className="flex flex-wrap items-center justify-between gap-1.5">
         <div className="flex flex-wrap gap-1">
           {DFT_PRESETS.map((p) => (
@@ -448,6 +429,8 @@ export function DftFftVisualizer() {
           <div className="text-emerald-300 font-semibold">{speedup.toFixed(1)}×</div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -648,3 +648,77 @@ test('readmeFreshnessAudit dynamically matches canonical registry counts without
   );
   assert.match(rendered, /11-check Doctor/);
 });
+
+test('cloudSyncMerge merges nested mastery maps monotonically and prevents zombie miss resurrection', async () => {
+  const { CLOUD_SCHEMA_VERSION, mergeCloudAndLocalWorkbenchState } = await import('./cloudSyncMerge.ts');
+  const { DEFAULT_MASTERY_STATS } = await import('./masteryEngine.ts');
+
+  const merged = mergeCloudAndLocalWorkbenchState({
+    cloud: {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      activeLessonId: 2,
+      completedLessons: [1],
+      completedTaskIds: ['l1-t1'],
+      staleTaskIds: [],
+      masteryStats: {
+        ...DEFAULT_MASTERY_STATS,
+        passedQuestionIds: ['q-cleared', 'q-cloud'],
+        missedQuestionIds: [],
+        taskMastery: {
+          'l1-t1': { independence: 'independent', attempts: 1, hintsUsed: 0, completedAt: 2000, verifiedRevision: 2 },
+        },
+        bySkill: {
+          'mutability-shadowing': {
+            answered: 6,
+            correct: 6,
+            drillsPassed: 2,
+            independentTasksPassed: 3,
+            distinctPassedIds: ['q-cleared', 'q-cloud', 'drill:1'],
+            lastPracticedAt: 5000,
+          },
+        },
+      },
+    },
+    local: {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      activeLessonId: 1,
+      completedLessons: [],
+      completedTaskIds: ['l1-t1'],
+      staleTaskIds: [],
+      masteryStats: {
+        ...DEFAULT_MASTERY_STATS,
+        passedQuestionIds: ['q-local'],
+        missedQuestionIds: ['q-cleared'],
+        missedProgress: {
+          'q-cleared': { consecutiveCorrect: 0, nextReviewAt: 1500, lastMissedAt: 1000 },
+        },
+        taskMastery: {
+          'l1-t1': { independence: 'manual', attempts: 1, hintsUsed: 0, completedAt: 3000, verifiedRevision: 1 },
+        },
+        bySkill: {
+          'mutability-shadowing': {
+            answered: 1,
+            correct: 1,
+            drillsPassed: 0,
+            independentTasksPassed: 0,
+            distinctPassedIds: ['q-local'],
+            lastPracticedAt: 4000,
+          },
+        },
+      },
+    },
+  });
+
+  // Cloud independent task completion must NOT be downgraded to local manual
+  assert.equal(merged.masteryStats.taskMastery?.['l1-t1']?.independence, 'independent');
+  assert.equal(merged.masteryStats.taskMastery?.['l1-t1']?.verifiedRevision, 2);
+
+  // Nested bySkill must preserve cloud drillsPassed/independentTasksPassed and union distinctPassedIds
+  const skill = merged.masteryStats.bySkill['mutability-shadowing'];
+  assert.equal(skill.drillsPassed, 2);
+  assert.equal(skill.independentTasksPassed, 3);
+  assert.deepEqual((skill.distinctPassedIds ?? []).sort(), ['drill:1', 'q-cleared', 'q-cloud', 'q-local']);
+
+  // Cleared miss on cloud (lastPracticedAt=5000) must NOT be resurrected by stale local miss (lastMissedAt=1000)
+  assert.equal(merged.masteryStats.missedQuestionIds.includes('q-cleared'), false);
+});

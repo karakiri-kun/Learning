@@ -46,6 +46,7 @@ const MODALITY_OPTIONS_BY_COURSE: Record<ActiveBankCourseId, readonly UnifiedPro
   ieee754: ['guided-task', 'predict-rustc', 'coding-drill', 'camp-diagnostic'],
   probability: ['math-problem', 'exam-trap'],
   'signals-systems': ['math-problem', 'exam-trap'],
+  'linear-algebra': ['math-problem', 'exam-trap'],
 };
 
 export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({

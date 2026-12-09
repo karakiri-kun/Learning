@@ -232,8 +232,8 @@ test('Standalone IEEE 754 and coming-soon courses generate course-scoped units a
     completedTaskIds: [],
     staleTaskIds: [],
   });
-  assert.equal(laUnits.length, 4);
-  assert.ok(laUnits.every((u) => u.courseId === 'linear-algebra' && u.kind === 'spaced-review'));
+  assert.ok(laUnits.length >= 10);
+  assert.ok(laUnits.every((u) => u.courseId === 'linear-algebra'));
 
   const summary = getCoursePlannerSummary({
     courseId: 'probability',

@@ -3,6 +3,7 @@ import type { MutableRefObject } from 'react';
 import { buildQuirkCacheKey, simpleHash } from '../../utils/codeCacheKey';
 import { isContextDependentQuirk } from '../../utils/specGuard';
 import { LruCache } from '../../utils/lruCache';
+import { loadLocalAiConfig, streamLocalLlmChat } from '../../utils/ai/localLlmClient';
 import { consumeSseStream, createRafTextFlusher } from '../../utils/sseParser';
 import {
   buildClientOfflineQuirkFallback,
@@ -195,6 +196,54 @@ export function useQuirkCoach({
       };
 
       try {
+        // Try user's $0 local Ollama/LM Studio model first for Rust quirk Q&A
+        const aiCfg = loadLocalAiConfig();
+        if (aiCfg.mode === 'offline') {
+          deliverOfflineQuirkFallback();
+          return;
+        }
+        if (aiCfg.mode === 'local' || aiCfg.mode === 'auto') {
+          setQuirkStatusText(`Answering with local ${aiCfg.model} ($0)...`);
+          const localRes = await streamLocalLlmChat({
+            config: aiCfg,
+            signal: controller.signal,
+            messages: [
+              {
+                role: 'system',
+                content:
+                  'You are a concise Rust Reference tutor. Answer the learner question in 2-4 crisp sentences grounded in Rust semantics, mentioning the key edge case or trap.',
+              },
+              {
+                role: 'user',
+                content: `Lesson ${lesson.id} (${lesson.title}): ${cleanQuestion}${codeForRequest ? `\n\nActive code:\n\`\`\`rust\n${codeForRequest.slice(0, 1500)}\n\`\`\`` : ''}`,
+              },
+            ],
+            onToken: (visible) => streamFlusher.flushNow(visible),
+          });
+          if (localRes.ok) {
+            addQuirkQA(lesson.id, {
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              threadId,
+              question: cleanQuestion,
+              title: `Local Rust Reference (${aiCfg.model})`,
+              answer: localRes.text,
+              specCitations: [...lesson.sections.slice(0, 2), `Local · ${aiCfg.model} ($0)`],
+              hints: [],
+              followUpSuggestions: [],
+              compilerVerified: false,
+              fallback: false,
+              createdAt: Date.now(),
+            });
+            streamFlusher.flushNow('');
+            setQuirkStatusText('');
+            return;
+          }
+          if (aiCfg.mode === 'local') {
+            deliverOfflineQuirkFallback();
+            return;
+          }
+        }
+
         const response = await fetchTutorWithRetry(
           '/api/tutor/stream',
           {

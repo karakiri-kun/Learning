@@ -121,7 +121,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
                     : undefined
                 );
               }}
-              aria-label="Ask Coach about compiler error"
+              aria-label="Ask AI Guide about compiler error"
               className="min-h-8 px-2.5 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05] rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               <MessageSquare
@@ -129,7 +129,7 @@ export const CoachOutputPane = memo(function CoachOutputPane() {
                 style={{ color: 'var(--course-accent)' }}
                 aria-hidden="true"
               />
-              <span>Ask Coach about Error</span>
+              <span>Ask AI Guide</span>
             </button>
           )}
 

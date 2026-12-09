@@ -65,6 +65,8 @@ export interface CampExplainWhyChallenge extends CampChallengeBase {
   observedOutput?: string;
   canonicalRule: string;
   requiredConcepts: string[];
+  /** Server-issued HMAC-SHA256 signature binding AI-generated rubric fields for /api/camp/grade-explanation. */
+  rubricSignature?: string;
 }
 
 export type CampInteractiveChallenge =

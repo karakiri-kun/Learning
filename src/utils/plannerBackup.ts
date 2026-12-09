@@ -335,6 +335,7 @@ export function reconcilePlannerAfterProgressImport(params: {
       staleTaskIds: params.staleTaskIds,
       probabilityProgress: params.probabilityProgress,
       signalsProgress: params.signalsProgress,
+      cramMode: source.config.dailyMinutes >= 480,
     });
     const gen = generateAdaptiveStudyPlan({
       config: source.config,

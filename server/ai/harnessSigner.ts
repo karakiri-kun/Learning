@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import {
   CURATED_BUG_SURGERY,
+  CURATED_EXPLAIN_WHY,
   CURATED_WRITE_SCRATCH,
 } from '../../shared/curriculum.ts';
 import {
@@ -10,8 +11,12 @@ import {
 } from '../../shared/verifiers.ts';
 import type { ActiveDrillContext, DrillVerificationHarness } from '../../shared/types.ts';
 
-// Process-scoped ephemeral HMAC key; clients cannot forge or mutate verification harnesses.
-const HARNESS_HMAC_KEY = crypto.randomBytes(32);
+// Optional shared HMAC secret for multi-instance consistency; falls back to an ephemeral 32-byte key.
+const HARNESS_HMAC_KEY: Buffer =
+  typeof process.env.HARNESS_HMAC_SECRET === 'string' &&
+  process.env.HARNESS_HMAC_SECRET.trim().length >= 32
+    ? crypto.createHash('sha256').update(process.env.HARNESS_HMAC_SECRET.trim()).digest()
+    : crypto.randomBytes(32);
 
 export interface DrillHarnessMeta {
   mode: 'scratch-challenge' | 'fix-bug';
@@ -159,4 +164,110 @@ export function resolveTrustedDrillHarness(
   }
 
   return verifySignedDrillHarness(meta, activeDrill.verificationHarness);
+}
+
+export interface CampExplainRubric {
+  code: string;
+  prompt: string;
+  canonicalRule: string;
+  requiredConcepts: string[];
+}
+
+function canonicalizeCampRubric(rubric: CampExplainRubric): {
+  clean: CampExplainRubric;
+  payload: string;
+} | null {
+  const code = rubric.code.trim().slice(0, 4000);
+  const prompt = rubric.prompt.trim().slice(0, 600);
+  const canonicalRule = rubric.canonicalRule.trim().slice(0, 800);
+  const requiredConcepts = rubric.requiredConcepts
+    .filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
+    .map((s) => s.trim().slice(0, 80))
+    .slice(0, 6);
+
+  if (!code || !prompt || !canonicalRule) return null;
+
+  const clean: CampExplainRubric = { code, prompt, canonicalRule, requiredConcepts };
+  const payload = JSON.stringify({
+    kind: 'camp-explain-rubric-v1',
+    code: clean.code,
+    prompt: clean.prompt,
+    canonicalRule: clean.canonicalRule,
+    requiredConcepts: clean.requiredConcepts,
+  });
+  return { clean, payload };
+}
+
+export function signCampExplainRubric(rubric: CampExplainRubric): string | undefined {
+  const canonical = canonicalizeCampRubric(rubric);
+  if (!canonical) return undefined;
+  return crypto.createHmac('sha256', HARNESS_HMAC_KEY).update(canonical.payload).digest('hex');
+}
+
+export function verifySignedCampExplainRubric(
+  rubric: CampExplainRubric,
+  signature: string | undefined | null
+): CampExplainRubric | null {
+  if (typeof signature !== 'string') return null;
+  const sigHex = signature.trim();
+  if (!/^[0-9a-f]{64}$/i.test(sigHex)) return null;
+
+  const canonical = canonicalizeCampRubric(rubric);
+  if (!canonical) return null;
+
+  const expectedSig = crypto
+    .createHmac('sha256', HARNESS_HMAC_KEY)
+    .update(canonical.payload)
+    .digest();
+  const actualSig = Buffer.from(sigHex, 'hex');
+  if (expectedSig.length !== actualSig.length) return null;
+  if (!crypto.timingSafeEqual(expectedSig, actualSig)) return null;
+
+  return canonical.clean;
+}
+
+const CURATED_EXPLAIN_BY_ID = new Map<string, CampExplainRubric>();
+const CURATED_EXPLAIN_BY_CONTENT = new Map<string, CampExplainRubric>();
+for (const item of CURATED_EXPLAIN_WHY) {
+  const rubric: CampExplainRubric = {
+    code: item.code.trim(),
+    prompt: item.prompt.trim(),
+    canonicalRule: item.canonicalRule.trim(),
+    requiredConcepts: [...item.requiredConcepts],
+  };
+  CURATED_EXPLAIN_BY_ID.set(item.id, rubric);
+  CURATED_EXPLAIN_BY_CONTENT.set(`${rubric.code}\0${rubric.prompt}`, rubric);
+}
+
+/**
+ * Resolves a server-authoritative grading rubric for `POST /api/camp/grade-explanation`.
+ * 1. Curated challenges always use the server's built-in rubric (ignoring client tampering).
+ * 2. AI-generated challenges require a valid HMAC-SHA256 `rubricSignature`.
+ */
+export function resolveTrustedCampExplainRubric(input: {
+  challengeId?: string;
+  code: string;
+  prompt: string;
+  canonicalRule: string;
+  requiredConcepts: string[];
+  rubricSignature?: string;
+}): CampExplainRubric | null {
+  if (typeof input.challengeId === 'string' && input.challengeId.trim()) {
+    const curatedById = CURATED_EXPLAIN_BY_ID.get(input.challengeId.trim());
+    if (curatedById) return curatedById;
+  }
+  const curatedByContent = CURATED_EXPLAIN_BY_CONTENT.get(
+    `${input.code.trim()}\0${input.prompt.trim()}`
+  );
+  if (curatedByContent) return curatedByContent;
+
+  return verifySignedCampExplainRubric(
+    {
+      code: input.code,
+      prompt: input.prompt,
+      canonicalRule: input.canonicalRule,
+      requiredConcepts: input.requiredConcepts,
+    },
+    input.rubricSignature
+  );
 }

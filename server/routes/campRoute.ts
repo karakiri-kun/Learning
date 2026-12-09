@@ -15,7 +15,9 @@ import {
 } from '../ai/routing.ts';
 import type { RustExecVerifier } from '../ai/rustCandidateVerifier.ts';
 import { generateCampChallenge, gradeCampExplanation } from '../ai/campGenerator.ts';
+import { resolveTrustedCampExplainRubric } from '../ai/harnessSigner.ts';
 import {
+  asyncHandler,
   createRequestAbortSignal,
   requireGeminiClient,
   sanitizeStringList,
@@ -48,7 +50,7 @@ export function createCampRouter({
 }: CampRouterOptions): Router {
   const router = Router();
 
-  router.post('/api/camp/generate', tutorLimiter, async (req, res) => {
+  router.post('/api/camp/generate', tutorLimiter, asyncHandler(async (req, res) => {
     const format = req.body?.format as CampInteractiveFormat;
     if (!ALLOWED_FORMATS.has(format)) {
       res.status(400).json({ error: 'Invalid camp challenge format.' });
@@ -113,9 +115,15 @@ export function createCampRouter({
         });
       }
     }
-  });
+  }));
 
-  router.post('/api/camp/grade-explanation', tutorLimiter, async (req, res) => {
+  router.post('/api/camp/grade-explanation', tutorLimiter, asyncHandler(async (req, res) => {
+    const challengeId =
+      typeof req.body?.challengeId === 'string' ? req.body.challengeId.trim().slice(0, 96) : '';
+    const rubricSignature =
+      typeof req.body?.rubricSignature === 'string'
+        ? req.body.rubricSignature.trim().slice(0, 128)
+        : undefined;
     const code = typeof req.body?.code === 'string' ? req.body.code.trim().slice(0, 4000) : '';
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim().slice(0, 600) : '';
     const canonicalRule =
@@ -143,6 +151,21 @@ export function createCampRouter({
       return;
     }
 
+    const trustedRubric = resolveTrustedCampExplainRubric({
+      challengeId,
+      code,
+      prompt,
+      canonicalRule,
+      requiredConcepts,
+      rubricSignature,
+    });
+    if (!trustedRubric) {
+      res.status(400).json({
+        error: 'Invalid or unverified explanation grading rubric.',
+      });
+      return;
+    }
+
     const ai = requireGeminiClient(res, aiClient, 'AI explanation grading');
     if (!ai) return;
 
@@ -151,10 +174,10 @@ export function createCampRouter({
     try {
       const result = await gradeCampExplanation({
         ai,
-        code,
-        prompt,
-        canonicalRule,
-        requiredConcepts,
+        code: trustedRubric.code,
+        prompt: trustedRubric.prompt,
+        canonicalRule: trustedRubric.canonicalRule,
+        requiredConcepts: trustedRubric.requiredConcepts,
         learnerAnswer,
         attemptNumber,
         priorAnswer,
@@ -172,7 +195,7 @@ export function createCampRouter({
         });
       }
     }
-  });
+  }));
 
   return router;
 }

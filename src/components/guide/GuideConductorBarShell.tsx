@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, type ReactNode } from 'react';
+import { memo, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, ChevronUp, Info, MessageSquare } from 'lucide-react';
 
 export interface GuideConductorPrefillRequest {
@@ -50,6 +50,9 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
   const [isChatOpen, setIsChatOpen] = useState(false);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [chatPrefill, setChatPrefill] = useState<GuideConductorPrefillRequest | null>(null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const detailsDrawerId = useId();
+  const chatDrawerId = useId();
 
   useEffect(() => {
     const onFocusGuide = (event: Event) => {
@@ -64,8 +67,31 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
     return () => window.removeEventListener('rbw:focus-unified-guide', onFocusGuide);
   }, []);
 
+  useEffect(() => {
+    if (!isChatOpen && !isDetailsOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsChatOpen(false);
+        setIsDetailsOpen(false);
+      }
+    };
+    const onPointerDown = (event: MouseEvent) => {
+      if (sectionRef.current && !sectionRef.current.contains(event.target as Node)) {
+        setIsChatOpen(false);
+        setIsDetailsOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onPointerDown);
+    };
+  }, [isChatOpen, isDetailsOpen]);
+
   return (
     <section
+      ref={sectionRef}
       aria-label={ariaLabel}
       data-testid={testId}
       data-guide-target="guide-bar"
@@ -108,6 +134,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
             type="button"
             data-testid={detailsToggleTestId}
             aria-expanded={isDetailsOpen}
+            aria-controls={detailsDrawerId}
             aria-label={detailsToggleAriaLabel}
             title={detailsToggleTitle}
             onClick={() => {
@@ -128,11 +155,12 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
             type="button"
             data-testid={askGuideBtnTestId}
             aria-expanded={isChatOpen}
+            aria-controls={chatDrawerId}
             onClick={() => {
               setIsChatOpen((open) => !open);
               setIsDetailsOpen(false);
             }}
-            title="Ask Coach a question (Ctrl+Shift+M)"
+            title="Open AI Guide (Ctrl+Shift+M)"
             className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               isChatOpen
                 ? 'bg-white/[0.1] text-white'
@@ -144,7 +172,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
               style={{ color: accentColor }}
               aria-hidden="true"
             />
-            <span>Ask Coach</span>
+            <span>AI Guide</span>
             {isChatOpen ? (
               <ChevronUp
                 className="w-3 h-3 shrink-0 text-[var(--text-muted)]"
@@ -162,6 +190,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
 
       {isDetailsOpen && (
         <div
+          id={detailsDrawerId}
           data-testid={detailsDrawerTestId}
           className="absolute inset-x-0 top-full z-40 px-4 lg:px-5 py-2.5 border-b border-[var(--border-strong)] bg-[var(--surface-elevated)] shadow-2xl flex items-center justify-between gap-4 flex-wrap text-xs"
         >
@@ -170,7 +199,10 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
       )}
 
       {isChatOpen && (
-        <div className="absolute inset-x-0 top-full z-40 border-b border-[var(--border-strong)] bg-[var(--surface-canvas)] shadow-2xl">
+        <div
+          id={chatDrawerId}
+          className="absolute inset-x-0 top-full z-40 border-b border-[var(--border-strong)] bg-[var(--surface-canvas)] shadow-2xl"
+        >
           {renderChatDrawer({
             prefillRequest: chatPrefill,
             onClose: () => setIsChatOpen(false),

@@ -16,6 +16,7 @@ import type { CourseId } from '../types/course';
 import type { LeftPaneTab } from '../components/LessonPane';
 
 interface UseWorkbenchUrlSyncParams {
+  isHomeView?: boolean;
   activeCourseId: CourseId;
   activeLessonId: number;
   activeLessonTitle: string;
@@ -39,6 +40,7 @@ interface UseWorkbenchUrlSyncParams {
  * - Updates `document.title` in a single pass to reflect active course & unit
  */
 export function useWorkbenchUrlSync({
+  isHomeView = false,
   activeCourseId,
   activeLessonId,
   activeLessonTitle,
@@ -55,7 +57,13 @@ export function useWorkbenchUrlSync({
 }: UseWorkbenchUrlSyncParams) {
   const hasHydratedUrlRef = useRef(false);
   const pendingPopstateUrlRef = useRef<string | null>(null);
+  const pendingDeepLinkLessonIdRef = useRef<number | null>(null);
   const callbacksRef = useRef({
+    activeCourseId,
+    activeLessonId,
+    activeProbabilityModuleId,
+    activeSignalsModuleId,
+    leftPaneTab,
     unlockedLessonIds,
     hasPendingUpgrade,
     onSelectCourse,
@@ -65,6 +73,11 @@ export function useWorkbenchUrlSync({
     onPaneTabChange,
   });
   callbacksRef.current = {
+    activeCourseId,
+    activeLessonId,
+    activeProbabilityModuleId,
+    activeSignalsModuleId,
+    leftPaneTab,
     unlockedLessonIds,
     hasPendingUpgrade,
     onSelectCourse,
@@ -101,7 +114,11 @@ export function useWorkbenchUrlSync({
         const isIeeeEntryDeepLink =
           parsed.courseId === 'ieee754' && parsed.lessonId === IEEE_STANDALONE_LESSON_IDS[0];
         if (cb.unlockedLessonIds.includes(parsed.lessonId) || isIeeeEntryDeepLink) {
+          pendingDeepLinkLessonIdRef.current = null;
           cb.onSelectLesson(parsed.lessonId);
+        } else if (!isPopstate) {
+          // Hold deep-linked lesson ID so cloud hydration can fulfill it once progress loads
+          pendingDeepLinkLessonIdRef.current = parsed.lessonId;
         }
       }
       if (parsed.tab && (isPopstate || !cb.hasPendingUpgrade)) {
@@ -116,14 +133,52 @@ export function useWorkbenchUrlSync({
       applyRouteFromLocation(false);
     }
 
-    const handlePopstate = () => applyRouteFromLocation(true);
+    const handlePopstate = () => {
+      applyRouteFromLocation(true);
+      // If a Strict Lock-In guard rejected the popstate tab/course change, re-align the URL
+      window.setTimeout(() => {
+        if (pendingPopstateUrlRef.current !== null) {
+          pendingPopstateUrlRef.current = null;
+          const cb = callbacksRef.current;
+          const activeMathMod =
+            cb.activeCourseId === 'signals-systems'
+              ? cb.activeSignalsModuleId
+              : cb.activeProbabilityModuleId;
+          const currentUrl = buildWorkbenchUrl({
+            courseId: cb.activeCourseId,
+            lessonId: cb.activeLessonId,
+            moduleId: activeMathMod,
+            tab: cb.leftPaneTab,
+          });
+          syncBrowserUrl(currentUrl, 'replace');
+        }
+      }, 0);
+    };
     window.addEventListener('popstate', handlePopstate);
     return () => window.removeEventListener('popstate', handlePopstate);
   }, []);
 
+  // Fulfill a deep-linked lesson once cloud sync hydrates unlockedLessonIds
+  useEffect(() => {
+    const pendingLessonId = pendingDeepLinkLessonIdRef.current;
+    if (pendingLessonId !== null && unlockedLessonIds.includes(pendingLessonId)) {
+      pendingDeepLinkLessonIdRef.current = null;
+      callbacksRef.current.onSelectLesson(pendingLessonId);
+    }
+  }, [unlockedLessonIds]);
+
   // Push / replace URL & update document.title whenever active workbench route changes
   useEffect(() => {
     if (typeof window === 'undefined' || !hasHydratedUrlRef.current) return;
+    if (isHomeView) {
+      if (window.location.pathname !== '/' && window.location.pathname !== '') {
+        syncBrowserUrl('/', 'push');
+      }
+      if (!/^\[\d{2}:\d{2}/.test(document.title)) {
+        document.title = 'Home | Mastery Workbench';
+      }
+      return;
+    }
 
     const activeMathModuleId =
       activeCourseId === 'signals-systems' ? activeSignalsModuleId : activeProbabilityModuleId;
@@ -135,6 +190,8 @@ export function useWorkbenchUrlSync({
       moduleId: activeMathModuleId,
       tab: leftPaneTab,
       mathTab: currentParsed.courseId === activeCourseId ? currentParsed.mathTab : undefined,
+      cramSub: currentParsed.courseId === activeCourseId ? currentParsed.cramSub : undefined,
+      itemId: currentParsed.courseId === activeCourseId ? currentParsed.itemId : undefined,
     });
 
     if (pendingPopstateUrlRef.current !== null) {
@@ -156,7 +213,7 @@ export function useWorkbenchUrlSync({
       activeLessonId === 1 &&
       (leftPaneTab === 'lesson' || leftPaneTab === 'plan')
     ) {
-      document.title = 'Rust Beginner Workbench';
+      document.title = 'Mastery Workbench';
     } else if (course.labMode === 'rustc') {
       document.title = buildWorkbenchDocumentTitle({
         courseId: activeCourseId,
@@ -175,6 +232,7 @@ export function useWorkbenchUrlSync({
       document.title = buildWorkbenchDocumentTitle({ courseId: activeCourseId });
     }
   }, [
+    isHomeView,
     activeCourseId,
     activeLessonId,
     activeLessonTitle,

@@ -10,7 +10,9 @@ import {
 } from 'firebase/firestore';
 import firebaseConfig from '../../../firebase-applet-config.json';
 import {
+  isMaintainerAccount,
   sanitizeGovernanceRuntimeConfig,
+  type GovernanceAccountRole,
   type GovernanceRuntimeConfig,
 } from './governancePolicy';
 
@@ -39,18 +41,43 @@ function handleGovernanceFirestoreError(
   path: string
 ): never {
   const { auth } = ensureGovernanceFirestore();
+  const rawMessage = error instanceof Error ? error.message : String(error);
   const errInfo = {
-    error: error instanceof Error ? error.message : String(error),
+    error: rawMessage,
     operationType,
     path,
     authInfo: {
       userId: auth.currentUser?.uid ?? null,
-      email: auth.currentUser?.email ?? null,
       emailVerified: auth.currentUser?.emailVerified ?? null,
     },
   };
   console.error('Governance Firestore Error: ', JSON.stringify(errInfo));
-  throw new Error(JSON.stringify(errInfo));
+  throw new Error(`Governance ${operationType} (${path}) failed: ${rawMessage}`);
+}
+
+/**
+ * Checks whether the currently signed-in user has verified maintainer/admin authority via
+ * Firebase Auth custom claim (`token.admin == true`) or `/admins/{uid}` role membership.
+ */
+export async function checkCloudMaintainerAccess(uid: string): Promise<boolean> {
+  if (!uid) return false;
+  const { auth, db } = ensureGovernanceFirestore();
+  try {
+    const currentUser = auth.currentUser;
+    if (!currentUser || currentUser.uid !== uid || currentUser.emailVerified !== true) {
+      return false;
+    }
+    const tokenResult = await currentUser.getIdTokenResult();
+    if (tokenResult.claims?.admin === true) {
+      return true;
+    }
+    const snap = await getDoc(doc(db, 'admins', uid));
+    if (!snap.exists()) return false;
+    const role = snap.data()?.role as GovernanceAccountRole | undefined;
+    return isMaintainerAccount({ adminDocRole: role ?? null });
+  } catch {
+    return false;
+  }
 }
 
 /**

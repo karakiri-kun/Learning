@@ -268,7 +268,10 @@ async function createServer() {
     });
   }
 
+  let isShuttingDown = false;
   const shutdown = () => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
     stopTelemetryLogger?.();
     // Broadcast graceful reconnect hint to all active SSE clients before tearing down sockets
     drainActiveSseSessions('server-restarting');

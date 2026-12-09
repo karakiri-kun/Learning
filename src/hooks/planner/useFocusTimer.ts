@@ -85,9 +85,7 @@ export function useFocusTimer({
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const touch = () => {
-      lastActivityMsRef.current = Date.now();
-    };
+    const touch = () => { lastActivityMsRef.current = Date.now(); };
     window.addEventListener('pointerdown', touch, { passive: true });
     window.addEventListener('keydown', touch, { passive: true });
     return () => {
@@ -96,15 +94,19 @@ export function useFocusTimer({
     };
   }, []);
 
+  const savedRouteTitleRef = useRef<string | null>(null);
   useEffect(() => {
     if (typeof document === 'undefined') return;
+    const isTimerTitle = /^\[\d{2}:\d{2}\s+(?:Focus|Break)\]/.test(document.title);
     if (tabTitleTimer && timer.phase !== 'idle') {
+      if (!isTimerTitle) savedRouteTitleRef.current = document.title || BASE_DOCUMENT_TITLE;
       const prefix = timer.phase === 'focus' ? 'Focus' : 'Break';
-      document.title = `[${formatSecondsClock(timer.remainingSeconds)} ${prefix}] ${BASE_DOCUMENT_TITLE}`;
+      document.title = `[${formatSecondsClock(timer.remainingSeconds)} ${prefix}] ${savedRouteTitleRef.current || BASE_DOCUMENT_TITLE}`;
       return;
     }
-    if (document.title !== BASE_DOCUMENT_TITLE) {
-      document.title = BASE_DOCUMENT_TITLE;
+    if (isTimerTitle) {
+      document.title = savedRouteTitleRef.current || BASE_DOCUMENT_TITLE;
+      savedRouteTitleRef.current = null;
     }
   }, [timer.phase, timer.remainingSeconds, tabTitleTimer]);
 
@@ -113,43 +115,44 @@ export function useFocusTimer({
 
     const interval = window.setInterval(() => {
       const nowMs = Date.now();
+      const prev = stateRef.current;
+      const t = prev.timer;
+      if (!t.isRunning || t.phase === 'idle') return;
+
+      const deltaSec = Math.max(1, Math.floor((nowMs - (t.lastTickMs ?? nowMs)) / 1000));
+      const nextRemaining = Math.max(0, t.remainingSeconds - deltaSec);
+      const nextElapsed = t.elapsedSeconds + deltaSec;
+
       let pendingToast: PlannerNotification | null = null;
       let shouldClearLockIn = false;
+      let nextState: PlannerState;
 
-      setState((prev) => {
-        const t = prev.timer;
-        if (!t.isRunning || t.phase === 'idle') return prev;
-        const deltaSec = Math.max(1, Math.floor((nowMs - (t.lastTickMs ?? nowMs)) / 1000));
-        const nextRemaining = Math.max(0, t.remainingSeconds - deltaSec);
-        const nextElapsed = t.elapsedSeconds + deltaSec;
-
-        if (nextRemaining === 0) {
-          shouldClearLockIn = true;
-          if (t.phase === 'focus') {
-            const focusedSec = Math.max(60, nextElapsed);
-            const actualMinutes = Math.max(1, Math.round(focusedSec / 60));
-            const nextBlocks = prev.blocks.map((blk) =>
-              updateBlockAfterFocus(blk, t.activeBlockId, actualMinutes, nowMs)
-            );
-            const logEntry = buildSessionLog(t, nowMs, focusedSec, true);
-            pendingToast = createPlannerNotification({
-              category: 'milestone',
-              severity: 'success',
-              title: 'Focus block completed!',
-              message: `Logged ${actualMinutes} focused min on "${logEntry.title}". Take a ${prev.config.breakMinutes}-min break to consolidate memory.`,
-              nowMs,
-              action: { label: `Start ${prev.config.breakMinutes}m Break`, kind: 'start-break' },
-            });
-            return {
-              ...prev,
-              updatedAt: nowMs,
-              blocks: nextBlocks,
-              sessionLogs: [logEntry, ...prev.sessionLogs].slice(0, MAX_SESSION_LOGS),
-              timer: buildIdleTimerState(toLocalDateKey(new Date(nowMs))),
-              notifications: [pendingToast, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
-            };
-          }
-
+      if (nextRemaining === 0) {
+        shouldClearLockIn = true;
+        if (t.phase === 'focus') {
+          const focusedSec = Math.max(60, nextElapsed);
+          const actualMinutes = Math.max(1, Math.round(focusedSec / 60));
+          const nextBlocks = prev.blocks.map((blk) =>
+            updateBlockAfterFocus(blk, t.activeBlockId, actualMinutes, nowMs)
+          );
+          const logEntry = buildSessionLog(t, nowMs, focusedSec, true);
+          pendingToast = createPlannerNotification({
+            category: 'milestone',
+            severity: 'success',
+            title: 'Focus block completed!',
+            message: `Logged ${actualMinutes} focused min on "${logEntry.title}". Take a ${prev.config.breakMinutes}-min break to consolidate memory.`,
+            nowMs,
+            action: { label: `Start ${prev.config.breakMinutes}m Break`, kind: 'start-break' },
+          });
+          nextState = {
+            ...prev,
+            updatedAt: nowMs,
+            blocks: nextBlocks,
+            sessionLogs: [logEntry, ...prev.sessionLogs].slice(0, MAX_SESSION_LOGS),
+            timer: buildIdleTimerState(toLocalDateKey(new Date(nowMs))),
+            notifications: [pendingToast, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
+          };
+        } else {
           pendingToast = createPlannerNotification({
             category: 'timer',
             severity: 'info',
@@ -158,14 +161,14 @@ export function useFocusTimer({
             nowMs,
             action: { label: 'Open Plan', kind: 'open-plan' },
           });
-          return {
+          nextState = {
             ...prev,
             updatedAt: nowMs,
             timer: buildIdleTimerState(t.dailyCheckInDate),
             notifications: [pendingToast, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
           };
         }
-
+      } else {
         let halfwayNudged = t.halfwayNudged;
         let finalStretchNudged = t.finalStretchNudged;
         let idleNudged = t.idleNudged;
@@ -210,7 +213,7 @@ export function useFocusTimer({
           }
         }
 
-        return {
+        nextState = {
           ...prev,
           timer: {
             ...t,
@@ -225,9 +228,12 @@ export function useFocusTimer({
             ? { notifications: [pendingToast, ...prev.notifications].slice(0, MAX_NOTIFICATIONS) }
             : {}),
         };
-      });
+      }
 
-      if (pendingToast) deliverChannels(pendingToast, stateRef.current.notificationPrefs);
+      stateRef.current = nextState;
+      setState(nextState);
+
+      if (pendingToast) deliverChannels(pendingToast, nextState.notificationPrefs);
       if (shouldClearLockIn) onClearLockIn();
     }, 1_000);
 

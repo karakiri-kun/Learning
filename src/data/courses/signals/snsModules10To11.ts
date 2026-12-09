@@ -71,6 +71,10 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
           tolerance: 0.005,
           canonicalDisplay: 'ω₀ = π/2 ≈ 1.5708 rad/s',
           scale: 'plain',
+          commonMistakes: [
+            { value: Math.PI, diagnosis: 'sin(2ω) = 0 hits its first positive zero at 2ω = π ⇒ ω = π/2, not ω = π.' },
+            { value: 0.5, diagnosis: '0.5 Hz is the cyclic frequency f₀; multiply by 2π to get angular frequency ω₀ = π/2 rad/s (or check T = 4).' },
+          ],
         },
         derivationSteps: [
           'Compute X(jω) = ∫_(-2)^2 e^(-jωt) dt = [e^(-jωt)/(-jω)]_(-2)^2 = 2sin(2ω)/ω.',
@@ -134,6 +138,9 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
           tolerance: 0.01,
           canonicalDisplay: '12/π ≈ 3.8197',
           scale: 'plain',
+          commonMistakes: [
+            { value: 6, diagnosis: '6 is the DC peak |G(0)|; at ω = π/2, multiply by |sinc(π/2)| = 2/π to get 12/π.' },
+          ],
         },
         derivationSteps: [
           'Base pulse 3·rect(t/2) has width 2 and height 3, giving 6·sinc(ω).',
@@ -142,6 +149,41 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
         ],
         takeaway:
           'A pure time shift x(t - t₀) leaves the magnitude spectrum |X(jω)| completely unchanged and adds linear phase -ωt₀.',
+      },
+      {
+        id: 'sns-m10-p4',
+        moduleId: 'sns-m10',
+        stepNumber: 4,
+        title: 'AM Cosine Modulation Upper Sideband Frequency',
+        category: 'guided',
+        prompt:
+          'A baseband voice signal bandlimited to |f| ≤ f_m = 4 kHz is amplitude-modulated by a cosine carrier c(t) = cos(2π f_c t) with f_c = 100 kHz, forming y(t) = x(t)·cos(2π f_c t). Compute the highest positive frequency (in kHz) present in Y(f).',
+        givenBullets: [
+          'Euler identity: cos(2π f_c t) = ½(e^(+j2πf_c t) + e^(−j2πf_c t))',
+          'Modulation property: Y(f) = ½[X(f − f_c) + X(f + f_c)]',
+        ],
+        formulaHint: 'The right-shifted copy X(f − f_c) spans [f_c − f_m, f_c + f_m].',
+        inputLabel: 'Upper sideband edge (kHz)',
+        inputPlaceholder: 'Enter your answer',
+        unitHint: 'Enter value in kHz.',
+        answerSpec: {
+          kind: 'numeric',
+          expected: 104,
+          tolerance: 0.1,
+          canonicalDisplay: 'f_USB = f_c + f_m = 100 + 4 = 104 kHz (DSB bandwidth = 8 kHz)',
+          scale: 'plain',
+          commonMistakes: [
+            { value: 96, diagnosis: '96 kHz is the LOWER sideband edge (f_c − f_m); the highest positive frequency is the upper sideband f_c + f_m = 104 kHz.' },
+            { value: 100, diagnosis: '100 kHz is the carrier center f_c; baseband sidebands extend ±4 kHz around f_c up to 104 kHz.' },
+            { value: 8, diagnosis: '8 kHz is the total double-sideband bandwidth (2 f_m), not the highest positive frequency f_c + f_m = 104 kHz.' },
+          ],
+        },
+        derivationSteps: [
+          'Apply CTFT modulation: x(t)cos(2π f_c t) ↔ ½[X(f − f_c) + X(f + f_c)].',
+          'The copy centered at +100 kHz spans [100 − 4, 100 + 4] = [96 kHz, 104 kHz].',
+          'Therefore the highest positive frequency in the modulated AM spectrum is 104 kHz.',
+        ],
+        takeaway: 'Cosine AM modulation shifts the baseband spectrum to ±f_c and doubles the positive-frequency transmission bandwidth to 2 f_m.',
       },
     ],
     traps: [
@@ -325,6 +367,9 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
           tolerance: 0.3,
           canonicalDisplay: '2048 / 10 = 204.8×',
           scale: 'plain',
+          commonMistakes: [
+            { value: 102.4, tolerance: 0.5, diagnosis: 'Check the constant factor: M_DFT = 4N² and M_FFT = 2N·log₂(N) ⇒ ratio is 2N / log₂(N) = 204.8× (not N / log₂ N).' },
+          ],
         },
         derivationSteps: [
           'Compute log₂(1024) = 10.',
@@ -388,6 +433,11 @@ export const SIGNALS_MODULES_10_TO_11: readonly MathModuleSpec[] = [
           tolerance: 0.01,
           canonicalDisplay: 'N = 64 (= 50 + 15 − 1 = 2⁶)',
           scale: 'plain',
+          commonMistakes: [
+            { value: 128, diagnosis: 'Watch the −1 in L_x + L_h − 1! 50 + 15 − 1 = 64, which already fits exactly in a 64-point FFT.' },
+            { value: 65, diagnosis: '65 is L_x + L_h (forgot −1) and is not a power of 2; L_y = 50 + 15 − 1 = 64 = 2⁶.' },
+            { value: 32, diagnosis: 'N = 32 < 64 causes severe circular wrap-around aliasing!' },
+          ],
         },
         derivationSteps: [
           'Compute linear convolution length: L_y = L_x + L_h - 1 = 50 + 15 - 1 = 64 samples.',

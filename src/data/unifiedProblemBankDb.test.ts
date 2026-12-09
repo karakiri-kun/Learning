@@ -39,10 +39,10 @@ test('Unified Problem Bank partitions dedicated curated banks and normalizes IEE
   assert.ok(probItems.every((r) => r.courseId === 'probability'));
   assert.ok(probItems.every((r) => r.moduleId?.startsWith('prob-m')));
 
-  // Signals & Systems dedicated bank contains all 37 worked problems + 23 exam traps = 60 curated items
-  assert.equal(summary['signals-systems'].curatedCount, 60);
-  assert.equal(summary['signals-systems'].byModality['math-problem'], 37);
-  assert.equal(summary['signals-systems'].byModality['exam-trap'], 23);
+  // Signals & Systems dedicated bank contains all 40 worked problems + 25 exam traps = 65 curated items
+  assert.equal(summary['signals-systems'].curatedCount, 65);
+  assert.equal(summary['signals-systems'].byModality['math-problem'], 40);
+  assert.equal(summary['signals-systems'].byModality['exam-trap'], 25);
   const snsItems = queryUnifiedProblemBank({ courseId: 'signals-systems' });
   assert.ok(snsItems.every((r) => r.courseId === 'signals-systems'));
   assert.ok(snsItems.every((r) => r.moduleId?.startsWith('sns-m')));

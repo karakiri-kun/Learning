@@ -11,7 +11,7 @@ export interface CourseGuideInlineChatProps {
   courseContextPrefix: string;
   quickPrompts: readonly CourseGuideQuickPrompt[];
   placeholder: string;
-  prefillRequest?: { text: string; seq: number } | null;
+  prefillRequest?: { text: string; seq: number; autoSend?: boolean } | null;
   onClose: () => void;
 }
 

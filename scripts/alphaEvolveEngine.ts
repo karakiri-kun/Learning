@@ -411,7 +411,12 @@ export function evaluateBundleTopologyFitness(repoRoot: string): AxisFitnessRepo
     existingIdx &&
     fs.readFileSync(path.join(assetsDir, existingIdx), 'utf8').split('\n').length > 200;
   if (!fs.existsSync(assetsDir) || isUnminifiedDevBuild) {
-    spawnSync('npx', ['vite', 'build'], { cwd: repoRoot, stdio: 'ignore', timeout: 30_000 });
+    spawnSync(process.platform === 'win32' ? 'npx.cmd' : 'npx', ['vite', 'build'], {
+      cwd: repoRoot,
+      stdio: 'ignore',
+      timeout: 30_000,
+      shell: process.platform === 'win32',
+    });
   }
   const quarantineIssues = auditLazySdkQuarantine(repoRoot);
   if (!fs.existsSync(assetsDir)) {

@@ -8,9 +8,14 @@ import {
   SIGNALS_FORMULA_LATEX_OVERRIDES,
   SIGNALS_PROBLEM_PRIMARY_FORMULA_MAP,
 } from './signalsFormulaLatex.ts';
+import {
+  LINALG_FORMULA_LATEX_OVERRIDES,
+  LINALG_PROBLEM_PRIMARY_FORMULA_MAP,
+} from './linalgFormulaLatex.ts';
 
 const FORMULA_LATEX_OVERRIDES: Record<string, string> = {
   ...SIGNALS_FORMULA_LATEX_OVERRIDES,
+  ...LINALG_FORMULA_LATEX_OVERRIDES,
   // Module 1
   'm1-f1': String.raw`P(A) \ge 0,\quad P(S) = 1,\quad P\!\left(\bigcup_i A_i\right) = \sum_i P(A_i)\;\text{(disjoint } A_i\text{)}`,
   'm1-f2': String.raw`P(A \cup B) = P(A) + P(B) - P(A \cap B)`,
@@ -172,6 +177,7 @@ export function mathExpressionToLatex(expression: string, formulaId?: string): s
 
 const PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   ...SIGNALS_PROBLEM_PRIMARY_FORMULA_MAP,
+  ...LINALG_PROBLEM_PRIMARY_FORMULA_MAP,
   'prob-m1-p1': 'm1-f3',
   'prob-m1-p2': 'm1-f5',
   'prob-m1-p3': 'm1-f6',

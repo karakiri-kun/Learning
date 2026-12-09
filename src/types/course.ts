@@ -50,7 +50,11 @@ export type MathVisualizerKind =
   | 'sns-laplace-conv'
   | 'sns-fourier-filter'
   | 'sns-ctft-sinc'
-  | 'sns-dft-fft';
+  | 'sns-dft-fft'
+  | 'la-vector-geometry'
+  | 'la-matrix-dynamics'
+  | 'la-ls-regularization'
+  | 'la-cls-kkt';
 
 export interface MathFormulaItem {
   id: string;
@@ -82,6 +86,12 @@ export type MathAnswerSpec =
        * and entering `16.67%` is automatically normalized to 0.1667.
        */
       scale?: 'plain' | 'probability' | 'percent';
+      /** Optional known trap values mapped to targeted diagnostic explanations. */
+      commonMistakes?: ReadonlyArray<{
+        value: number;
+        tolerance?: number;
+        diagnosis: string;
+      }>;
     }
   | {
       kind: 'complex';
@@ -165,9 +175,24 @@ export interface MathCourseSpec {
   modules: readonly MathModuleSpec[];
 }
 
+export type MathMasteryTier = 'assisted' | 'verified';
+export type MathConfidenceRating = 'guessed' | 'shaky' | 'solid';
+export type MathCramMilestoneField =
+  | 'completedGuidedStageIds'
+  | 'clearedRecallStageIds'
+  | 'pulsedStageIds';
+
 export interface MathCourseProgress {
   activeModuleId: string;
   completedProblemIds: string[];
   passedTrapIds: string[];
   attemptsByItemId: Record<string, number>;
+  /** Tracks whether each passed item was solved with derivation/hints ('assisted') or cold ('verified'). */
+  masteryTierByItemId?: Record<string, MathMasteryTier>;
+  /** Metacognitive confidence rating recorded right after solving an item. */
+  confidenceByItemId?: Record<string, MathConfidenceRating>;
+  /** Synced 1-Day Cram milestones (Guided Lessons, Cold Recall Warmups, Stage Pulses). */
+  completedGuidedStageIds?: string[];
+  clearedRecallStageIds?: string[];
+  pulsedStageIds?: string[];
 }

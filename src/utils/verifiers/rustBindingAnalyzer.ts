@@ -1,3 +1,6 @@
+import { evaluateRustBoolExpr } from './boolExprEval.ts';
+import { evaluateRustIntExpr } from './intExprEval.ts';
+
 export interface ParsedLetBinding {
   name: string;
   mutable: boolean;
@@ -131,28 +134,66 @@ export function isBindingPrintedInPrintln(cleanCode: string, varName: string): b
  * evaluates to `false` (e.g. `false`, `!true`, `true && false`, `5 < 3`, etc.) rather than `true`.
  */
 export function doesBoolBindingResolveToFalse(cleanCode: string, varName: string): boolean {
-  const bindings = extractLetBindings(cleanCode).filter((b) => b.name === varName);
+  const allBindings = extractLetBindings(cleanCode);
+  const bindings = allBindings.filter((b) => b.name === varName);
   if (bindings.length === 0) return false;
 
+  // Track boolean values of bindings in declaration order so shadowing like `let flag = true; let flag = !flag;` resolves accurately
+  const boolEnv: Record<string, boolean> = {};
+  const resolveExpr = (raw: string): boolean | null => {
+    const norm = raw.trim().replace(/\s+/g, '');
+    if (norm === 'true' || norm === '!false') return true;
+    if (norm === 'false' || norm === '!true' || norm === '!!false') return false;
+    if (norm.startsWith('!') && norm.slice(1) in boolEnv) return !boolEnv[norm.slice(1)];
+    if (norm in boolEnv) return boolEnv[norm];
+    const evalBool = evaluateRustBoolExpr(raw, {});
+    if (evalBool !== null) return evalBool;
+    const cmpMatch = raw.trim().match(/^(.+?)\s*(==|!=|<=|>=|<|>)\s*(.+)$/);
+    if (cmpMatch) {
+      const lhs = evaluateRustIntExpr(cmpMatch[1], {});
+      const rhs = evaluateRustIntExpr(cmpMatch[3], {});
+      if (lhs !== null && rhs !== null) {
+        const op = cmpMatch[2];
+        return op === '=='
+          ? lhs === rhs
+          : op === '!='
+            ? lhs !== rhs
+            : op === '<='
+              ? lhs <= rhs
+              : op === '>='
+                ? lhs >= rhs
+                : op === '<'
+                  ? lhs < rhs
+                  : lhs > rhs;
+      }
+    }
+    return null;
+  };
+
+  for (const b of allBindings) {
+    const v = resolveExpr(b.rhs);
+    if (v !== null) boolEnv[b.name] = v;
+  }
+
   let latestExpr = bindings[bindings.length - 1].rhs.trim();
+  let hadReassignment = false;
   const escaped = varName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const reassignRe = new RegExp(`(?:^|[;{]\\s*)${escaped}\\s*=\\s*([^;=][^;]*);`, 'gm');
   for (const match of cleanCode.matchAll(reassignRe)) {
     latestExpr = match[1].trim();
+    hadReassignment = true;
+  }
+
+  if (hadReassignment) {
+    const v = resolveExpr(latestExpr);
+    if (v !== null) return !v;
+  } else if (varName in boolEnv) {
+    return !boolEnv[varName];
   }
 
   const normalized = latestExpr.replace(/\s+/g, '');
-  if (normalized === 'true' || normalized === '!false') return false;
-  if (
-    normalized === 'false' ||
-    normalized === '!true' ||
-    normalized === '!!false' ||
-    normalized.includes('&&false') ||
-    normalized.startsWith('false&&')
-  ) {
-    return true;
-  }
-  return normalized !== 'true';
+  if (normalized.includes('&&false') || normalized.startsWith('false&&')) return true;
+  return false;
 }
 
 /**

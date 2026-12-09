@@ -5,7 +5,7 @@ import {
   hasCachedOrInFlightExec,
   isPlaygroundCoolingDown,
 } from '../rustPlayground.ts';
-import { createRequestAbortSignal } from './routeHelpers.ts';
+import { asyncHandler, createRequestAbortSignal } from './routeHelpers.ts';
 
 export interface RustRouterOptions {
   maxCodeLength: number;
@@ -26,7 +26,7 @@ export function createRustRouter({
   router.use('/api/rust', createLocalRustcLoopbackGuard(isLocalRustcEnabledFn));
 
   // 1. Real Rust compiler proxy via official Rust Playground API
-  router.post('/api/rust/execute', executeLimiter, async (req, res) => {
+  router.post('/api/rust/execute', executeLimiter, asyncHandler(async (req, res) => {
     const code = typeof req.body?.code === 'string' ? req.body.code : '';
     if (!code.trim()) {
       res.status(400).json({ error: 'Rust source code cannot be empty.' });
@@ -70,12 +70,12 @@ export function createRustRouter({
       edition: result.edition,
       backend: result.backend,
     });
-  });
+  }));
 
   // 2. Low-priority concurrency-2 cache warmer for built-in unmodified lesson/task snippets.
   //    Supports `hydrate: true` to push compiled results directly back into the client's
   //    persistent IndexedDB compile cache in one round-trip!
-  router.post('/api/rust/warm', warmLimiter, async (req, res) => {
+  router.post('/api/rust/warm', warmLimiter, asyncHandler(async (req, res) => {
     const rawCodes = Array.isArray(req.body?.codes) ? req.body.codes : [];
     const hydrate = req.body?.hydrate === true;
     const snippets = rawCodes
@@ -148,7 +148,7 @@ export function createRustRouter({
       hydrated: results.length,
       results,
     });
-  });
+  }));
 
   return router;
 }

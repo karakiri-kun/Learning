@@ -48,7 +48,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
       data-testid="strict-lockin-modal"
       className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-md rounded-md bg-[#16181D] border border-[#323746] shadow-2xl p-5 space-y-4">
+      <div className="w-full max-w-md rounded-md bg-[var(--surface-panel)] border border-[var(--border-strong)] shadow-2xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             {mode === 'violation' ? (
@@ -61,12 +61,12 @@ export const StrictLockInModal = memo(function StrictLockInModal({
               <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
             )}
             <div>
-              <h2 id="strict-lockin-title" className="text-sm font-semibold text-[#F5F7FA]">
+              <h2 id="strict-lockin-title" className="text-sm font-semibold text-[var(--text-primary)]">
                 {mode === 'violation'
                   ? `Strict Lock-In Active`
                   : `End Focus Block Early?`}
               </h2>
-              <p className="text-xs text-[#B4BAC6] mt-1 leading-relaxed">
+              <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
                 {mode === 'violation' && violation
                   ? violation.reason
                   : `You are currently committed to "${activeBlockTitle ?? 'your active focus block'}". Logging a brief reason keeps your adherence history honest.`}
@@ -77,7 +77,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
             type="button"
             onClick={handleDismissToFocus}
             aria-label="Return to focus block"
-            className="min-h-9 min-w-9 inline-flex items-center justify-center text-[#98A1B3] hover:text-white hover:bg-white/[0.06] p-1.5 rounded-md transition-colors"
+            className="min-h-9 min-w-9 inline-flex items-center justify-center text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] p-1.5 rounded-md transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

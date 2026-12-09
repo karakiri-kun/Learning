@@ -1,6 +1,7 @@
 import {
   getCourseById,
   isValidCourseId,
+  LINALG_MODULE_IDS,
   PROBABILITY_MODULE_IDS,
   SIGNALS_MODULE_IDS,
 } from '../data/courseCatalog.ts';
@@ -8,6 +9,7 @@ import type { CourseId } from '../types/course.ts';
 
 export type RoutableCodeTab = 'lesson' | 'courses' | 'mastery' | 'quirk';
 export type RoutableMathTab = 'today' | 'cram' | 'roadmap' | 'bank' | 'reference';
+export type RoutableCramSubTab = 'spine' | 'tree' | 'mock';
 
 export interface WorkbenchUrlRoute {
   courseId?: CourseId;
@@ -15,15 +17,20 @@ export interface WorkbenchUrlRoute {
   moduleId?: string;
   tab?: RoutableCodeTab;
   mathTab?: RoutableMathTab;
+  cramSub?: RoutableCramSubTab;
+  itemId?: string;
 }
 
 const VALID_CODE_TABS = new Set<string>(['lesson', 'courses', 'mastery', 'quirk']);
 const VALID_MATH_TABS = new Set<string>(['today', 'cram', 'roadmap', 'bank', 'reference']);
+const VALID_CRAM_SUB_TABS = new Set<string>(['spine', 'tree', 'mock']);
 const VALID_PROB_MODULES = new Set<string>(PROBABILITY_MODULE_IDS);
 const VALID_SIGNALS_MODULES = new Set<string>(SIGNALS_MODULE_IDS);
+const VALID_LINALG_MODULES = new Set<string>(LINALG_MODULE_IDS);
 
 function isValidMathModuleForCourse(courseId: CourseId, moduleId: string): boolean {
   if (courseId === 'signals-systems') return VALID_SIGNALS_MODULES.has(moduleId);
+  if (courseId === 'linear-algebra') return VALID_LINALG_MODULES.has(moduleId);
   if (courseId === 'probability') return VALID_PROB_MODULES.has(moduleId);
   return false;
 }
@@ -90,6 +97,14 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
         route.tab = rawTab as RoutableCodeTab;
       }
     }
+    const rawSub = params.get('sub');
+    if (rawSub && route.mathTab === 'cram' && VALID_CRAM_SUB_TABS.has(rawSub)) {
+      route.cramSub = rawSub as RoutableCramSubTab;
+    }
+    const rawItem = params.get('item');
+    if (rawItem && /^[a-z0-9_-]{3,80}$/i.test(rawItem)) {
+      route.itemId = rawItem;
+    }
   }
 
   return route;
@@ -104,8 +119,10 @@ export function buildWorkbenchUrl(params: {
   moduleId?: string;
   tab?: string;
   mathTab?: RoutableMathTab;
+  cramSub?: RoutableCramSubTab;
+  itemId?: string;
 }): string {
-  const { courseId, lessonId, moduleId, tab, mathTab } = params;
+  const { courseId, lessonId, moduleId, tab, mathTab, cramSub, itemId } = params;
   const course = getCourseById(courseId);
 
   let pathname = `/course/${courseId}`;
@@ -127,6 +144,12 @@ export function buildWorkbenchUrl(params: {
     const candidateMathTab = mathTab ?? (tab && VALID_MATH_TABS.has(tab) ? tab : undefined);
     if (candidateMathTab && candidateMathTab !== 'today' && VALID_MATH_TABS.has(candidateMathTab)) {
       query.set('tab', candidateMathTab);
+    }
+    if (candidateMathTab === 'cram' && cramSub && cramSub !== 'spine' && VALID_CRAM_SUB_TABS.has(cramSub)) {
+      query.set('sub', cramSub);
+    }
+    if (itemId && /^[a-z0-9_-]{3,80}$/i.test(itemId)) {
+      query.set('item', itemId);
     }
   }
 

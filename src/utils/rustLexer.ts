@@ -254,7 +254,25 @@ export function tokenizeRust(code: string): RustToken[] {
       }
     }
 
-    // 7. Identifier / keyword / type / boolean / macro!
+    // 7. Raw identifier (`r#ident`) or regular identifier / keyword / type / boolean / macro!
+    if (
+      ch === 'r' &&
+      code[i + 1] === '#' &&
+      i + 2 < len &&
+      IDENT_START_RE.test(code[i + 2])
+    ) {
+      let j = i + 3;
+      while (j < len && IDENT_CONT_RE.test(code[j])) j++;
+      if (code[j] === '!') {
+        pushToken('macro', code.slice(i, j + 1));
+        i = j + 1;
+        continue;
+      }
+      pushToken('plain', code.slice(i, j));
+      i = j;
+      continue;
+    }
+
     if (IDENT_START_RE.test(ch)) {
       let j = i + 1;
       while (j < len && IDENT_CONT_RE.test(code[j])) j++;

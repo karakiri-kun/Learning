@@ -53,6 +53,12 @@ Whenever you add lessons, modules, problems, traps, or activate a planned course
 
 ---
 
+## 3. Version Control Is Mandatory
+
+- This repo is under git. Never leave work uncommitted: run `npm run autosave:once` (or keep `npm run autosave` running in a terminal) so every change is snapshotted automatically.
+- Before and after every task, an agent MUST commit (`npm run autosave:once`, or a proper `git commit` with a descriptive message). Never rewrite or delete `.git`.
+- `npm run doctor` check [11] Git Hygiene Guard FAILS if the repo is missing or any change sits uncommitted for more than 30 minutes.
+
 ## 3. Required Verification Gate Before Finishing a Task
 
 Run these commands after making changes:

@@ -1,7 +1,11 @@
-import { lazy, memo, Suspense, useCallback, type CSSProperties } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { TopBar } from './components/TopBar';
+import { AppNavRail } from './components/navigation/AppNavRail';
+import { PwaUpdateBanner } from './components/navigation/PwaUpdateBanner';
+import { CourseLobbyCard } from './components/courses/CourseLobbyCard';
+import { HomeSkeleton, WorkspaceSkeleton } from './components/ui/WorkspaceSkeleton';
+import { getCourseDisplayLessonNumber } from './hooks/progress/courseLessonScope';
 import { PaneErrorBoundary } from './components/PaneErrorBoundary';
-import { CodeLabWorkspace } from './components/code/CodeLabWorkspace';
 import { MaintenanceBanner } from './components/governance/MaintenanceBanner';
 import { AppPlannerDrawer } from './components/planner/AppPlannerDrawer';
 import { NotificationToastStack } from './components/planner/NotificationToastStack';
@@ -11,12 +15,27 @@ import { GovernanceProvider, useGovernanceState } from './context/governanceCont
 import {
   WorkbenchProvider,
   useCloudAccountState,
-  useLessonPaneState,
   usePlannerOverlayState,
   useRulesModalState,
   useShellState,
+  useWorkbenchUrlRouteSlice,
 } from './context/WorkbenchContext';
 import { useWorkbenchUrlSync } from './hooks/useWorkbenchUrlSync';
+import type { CourseId } from './types/course';
+import type { FsrsReviewQueueItem } from './types/fsrs';
+import { parseWorkbenchUrl, type RoutableMathTab } from './utils/urlRouter';
+
+const HomeDashboardView = lazy(() =>
+  import('./components/home/HomeDashboardView').then((m) => ({
+    default: m.HomeDashboardView,
+  }))
+);
+
+const CodeLabWorkspace = lazy(() =>
+  import('./components/code/CodeLabWorkspace').then((m) => ({
+    default: m.CodeLabWorkspace,
+  }))
+);
 
 const loadCurriculumRulesModal = () =>
   import('./components/CurriculumRulesModal').then((m) => ({
@@ -45,7 +64,23 @@ const ConnectedRulesModal = memo(function ConnectedRulesModal() {
   if (!modal.isOpen) return null;
   return (
     <Suspense fallback={null}>
-      <CurriculumRulesModal {...modal} />
+      <CurriculumRulesModal
+        isOpen={modal.isOpen}
+        rules={modal.rules}
+        progressSummary={modal.progressSummary}
+        plannerSummary={{
+          isConfigured: modal.plannerIsConfigured,
+          dailyMinutes: modal.plannerDailyMinutes,
+          scheduledBlocks: modal.plannerScheduledBlocks,
+          totalFocusedMinutes: modal.plannerTotalFocusedMinutes,
+        }}
+        onExportProgress={modal.onExportProgress}
+        onImportProgress={modal.onImportProgress}
+        onResetAllProgress={modal.onResetAllProgress}
+        onOpenWhatsNew={modal.onOpenWhatsNew}
+        onSave={modal.onSave}
+        onClose={modal.onClose}
+      />
     </Suspense>
   );
 });
@@ -90,7 +125,11 @@ const ConnectedGovernanceModal = memo(function ConnectedGovernanceModal() {
   );
 });
 
-const ConnectedPlannerOverlays = memo(function ConnectedPlannerOverlays() {
+const ConnectedPlannerOverlays = memo(function ConnectedPlannerOverlays({
+  suppressToasts = false,
+}: {
+  suppressToasts?: boolean;
+}) {
   const {
     toasts,
     onDismissToast,
@@ -104,11 +143,13 @@ const ConnectedPlannerOverlays = memo(function ConnectedPlannerOverlays() {
 
   return (
     <>
-      <NotificationToastStack
-        toasts={toasts}
-        onDismiss={onDismissToast}
-        onTriggerAction={onTriggerNotificationAction}
-      />
+      {!suppressToasts && (
+        <NotificationToastStack
+          toasts={toasts}
+          onDismiss={onDismissToast}
+          onTriggerAction={onTriggerNotificationAction}
+        />
+      )}
       <StrictLockInModal
         mode={lockInModalMode}
         violation={lockInViolation}
@@ -139,7 +180,7 @@ function WorkbenchShell() {
     gateSnapshot,
     onSelectLesson,
     onPaneTabChange,
-  } = useLessonPaneState();
+  } = useWorkbenchUrlRouteSlice();
   const {
     activeCourseId,
     activeCourse,
@@ -148,8 +189,11 @@ function WorkbenchShell() {
     mathProgressByCourse,
     markMathProblemPassed,
     markMathTrapPassed,
+    setMathItemConfidence,
+    markMathCramMilestone,
     recordMathAttempt,
     mathLaunchIntent,
+    launchMathModuleItem,
     clearMathLaunchIntent,
     probabilityProgress,
     selectProbabilityModule,
@@ -157,8 +201,34 @@ function WorkbenchShell() {
     selectSignalsModule,
   } = useCourseHubState();
   const gov = useGovernanceState();
+  const [isHomeView, setIsHomeView] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+    return !parsed.courseId;
+  });
+  const [requestedMathTab, setRequestedMathTab] = useState<{
+    tab: RoutableMathTab;
+    seq: number;
+  } | null>(null);
+  const [activeMathTab, setActiveMathTab] = useState<RoutableMathTab>(() => {
+    if (typeof window === 'undefined') return 'today';
+    return parseWorkbenchUrl(window.location.pathname, window.location.search).mathTab ?? 'today';
+  });
+  const [isInFocusedSession, setIsInFocusedSession] = useState(false);
+  const [showCodeCourseLobby, setShowCodeCourseLobby] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopstate = () => {
+      const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+      setIsHomeView(!parsed.courseId);
+    };
+    window.addEventListener('popstate', onPopstate);
+    return () => window.removeEventListener('popstate', onPopstate);
+  }, []);
 
   useWorkbenchUrlSync({
+    isHomeView,
     activeCourseId,
     activeLessonId: lesson.id,
     activeLessonTitle: lesson.title,
@@ -174,6 +244,55 @@ function WorkbenchShell() {
     onPaneTabChange,
   });
 
+  const handleOpenCourseFromNav = useCallback(
+    (courseId: CourseId, options?: { mathTab?: RoutableMathTab }) => {
+      setIsHomeView(false);
+      setIsInFocusedSession(false);
+      setShowCodeCourseLobby(courseId === 'rust' || courseId === 'ieee754');
+      onGuardedSelectCourse(courseId);
+      if (options?.mathTab) {
+        setRequestedMathTab({ tab: options.mathTab, seq: Date.now() });
+      } else {
+        setRequestedMathTab(null);
+      }
+    },
+    [onGuardedSelectCourse]
+  );
+
+  const handleLaunchFsrsReviewItem = useCallback(
+    (item: FsrsReviewQueueItem) => {
+      setIsHomeView(false);
+      setIsInFocusedSession(false);
+      setShowCodeCourseLobby(false);
+      onGuardedSelectCourse(item.courseId);
+      if (
+        (item.courseId === 'probability' || item.courseId === 'signals-systems') &&
+        item.moduleId
+      ) {
+        setRequestedMathTab({ tab: 'today', seq: Date.now() });
+        launchMathModuleItem({
+          courseId: item.courseId,
+          moduleId: item.moduleId,
+          itemKind: item.subtitle.includes('Trap') ? 'trap' : 'problem',
+          itemId: item.itemId,
+        });
+      } else if (item.lessonId) {
+        onSelectLesson(item.lessonId);
+        onPaneTabChange('mastery');
+      }
+    },
+    [launchMathModuleItem, onGuardedSelectCourse, onPaneTabChange, onSelectLesson]
+  );
+
+  const handleOpenProblemBankFromNav = useCallback(() => {
+    setIsHomeView(false);
+    if (activeCourse.labMode === 'math') {
+      setRequestedMathTab({ tab: 'bank', seq: Date.now() });
+    } else {
+      onPaneTabChange('mastery');
+    }
+  }, [activeCourse.labMode, onPaneTabChange]);
+
   const handlePrefetchRulesModal = useCallback(() => {
     void loadCurriculumRulesModal();
   }, []);
@@ -186,12 +305,24 @@ function WorkbenchShell() {
     [activeMathCourseId, onGuardedSelectMathModule]
   );
   const handleMarkActiveMathProblemPassed = useCallback(
-    (problemId: string) => markMathProblemPassed(activeMathCourseId, problemId),
+    (problemId: string, tier?: 'assisted' | 'verified') =>
+      markMathProblemPassed(activeMathCourseId, problemId, tier),
     [activeMathCourseId, markMathProblemPassed]
   );
   const handleMarkActiveMathTrapPassed = useCallback(
-    (trapId: string) => markMathTrapPassed(activeMathCourseId, trapId),
+    (trapId: string, tier?: 'assisted' | 'verified') =>
+      markMathTrapPassed(activeMathCourseId, trapId, tier),
     [activeMathCourseId, markMathTrapPassed]
+  );
+  const handleSetActiveMathConfidence = useCallback(
+    (itemId: string, rating: 'guessed' | 'shaky' | 'solid') =>
+      setMathItemConfidence(activeMathCourseId, itemId, rating),
+    [activeMathCourseId, setMathItemConfidence]
+  );
+  const handleMarkActiveMathCramMilestone = useCallback(
+    (field: 'completedGuidedStageIds' | 'clearedRecallStageIds' | 'pulsedStageIds', id: string) =>
+      markMathCramMilestone(activeMathCourseId, field, id),
+    [activeMathCourseId, markMathCramMilestone]
   );
   const handleRecordActiveMathAttempt = useCallback(
     (itemId: string) => recordMathAttempt(activeMathCourseId, itemId),
@@ -200,69 +331,136 @@ function WorkbenchShell() {
 
   return (
     <div
-      style={{ '--course-accent': activeCourse.accentColor } as CSSProperties}
-      className="fixed inset-0 flex flex-col overflow-hidden bg-[var(--surface-canvas)] text-[var(--text-primary)]"
+      style={
+        {
+          '--course-accent': activeCourse.accentColor,
+          '--course-accent-fg': activeCourseId === 'rust' ? '#FFFFFF' : '#0B0D11',
+        } as CSSProperties
+      }
+      className="fixed inset-0 flex flex-row overflow-hidden bg-[var(--surface-canvas)] text-[var(--text-primary)]"
     >
-      <TopBar
-        totalLessons={totalLessons}
-        completedCount={completedLessonsCount}
-        rustCompletedCount={rustCompletedLessonsCount}
-        ieeeCompletedCount={ieeeCompletedLessonsCount}
-        pendingUpgradeCount={pendingUpgradeCount}
-        onOpenUpgradeChecklist={onOpenUpgradeChecklist}
-        onOpenRulesModal={handleOpenRulesModal}
-        onPrefetchRulesModal={handlePrefetchRulesModal}
-      />
-
-      <MaintenanceBanner
-        config={gov.config}
-        isLocalPreview={gov.isLocalPreview}
-        pendingUpdates={gov.pendingUpdates}
-        onDismissUpdate={gov.dismissUpdateNotice}
-        onOpenCourse={onGuardedSelectCourse}
-        onOpenReleaseNotes={() => gov.openConsole('releases')}
-        onSyncPlanner={openPlannerDrawer}
-      />
-
-      {isCodeLab ? (
-        <PaneErrorBoundary paneName="Code Lab Workspace">
-          <CodeLabWorkspace />
-        </PaneErrorBoundary>
-      ) : (
-        <PaneErrorBoundary paneName={activeCourse.shortTitle}>
-          <Suspense
-            fallback={
-              <div className="flex-1 flex items-center justify-center text-xs font-mono text-[var(--text-muted)]">
-                Loading {activeCourse.title} workspace…
-              </div>
-            }
-          >
-            {activeCourse.labMode === 'math' ? (
-              <MathWorkbenchWorkspace
-                key={activeMathCourseId}
-                courseId={activeMathCourseId}
-                progress={mathProgressByCourse[activeMathCourseId]}
-                launchIntent={
-                  mathLaunchIntent?.courseId === activeMathCourseId ? mathLaunchIntent : null
-                }
-                onConsumeLaunchIntent={clearMathLaunchIntent}
-                isDesktop={isDesktop}
-                onSelectModule={handleSelectActiveMathModule}
-                onMarkProblemPassed={handleMarkActiveMathProblemPassed}
-                onMarkTrapPassed={handleMarkActiveMathTrapPassed}
-                onRecordAttempt={handleRecordActiveMathAttempt}
-              />
-            ) : (
-              <ComingSoonCourseView course={activeCourse} onSwitchCourse={onGuardedSelectCourse} />
-            )}
-          </Suspense>
-        </PaneErrorBoundary>
+      {!isInFocusedSession && (
+        <AppNavRail
+          isHomeView={isHomeView}
+          isCramActive={
+            (activeCourseId === 'probability' || activeCourseId === 'signals-systems') &&
+            activeMathTab === 'cram'
+          }
+          activeCourseId={activeCourseId}
+          onGoHome={() => {
+            setIsInFocusedSession(false);
+            setIsHomeView(true);
+          }}
+          onSelectCourse={handleOpenCourseFromNav}
+          onOpenPlanner={openPlannerDrawer}
+          onOpenProblemBank={handleOpenProblemBankFromNav}
+          onOpenPreferences={handleOpenRulesModal}
+        />
       )}
+
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+        {!isInFocusedSession && (
+          <TopBar
+            totalLessons={totalLessons}
+            completedCount={completedLessonsCount}
+            rustCompletedCount={rustCompletedLessonsCount}
+            ieeeCompletedCount={ieeeCompletedLessonsCount}
+            pendingUpgradeCount={pendingUpgradeCount}
+            onGoHome={() => {
+              setIsInFocusedSession(false);
+              setIsHomeView(true);
+            }}
+            onOpenUpgradeChecklist={onOpenUpgradeChecklist}
+            onOpenRulesModal={handleOpenRulesModal}
+            onPrefetchRulesModal={handlePrefetchRulesModal}
+          />
+        )}
+
+        {!isInFocusedSession && (
+          <MaintenanceBanner
+            config={gov.config}
+            isLocalPreview={gov.isLocalPreview}
+            pendingUpdates={gov.pendingUpdates}
+            onDismissUpdate={gov.dismissUpdateNotice}
+            onOpenCourse={(id) => handleOpenCourseFromNav(id)}
+            onOpenReleaseNotes={() => gov.openConsole('releases')}
+            onSyncPlanner={openPlannerDrawer}
+          />
+        )}
+
+        {isHomeView ? (
+          <PaneErrorBoundary paneName="Home Dashboard">
+            <Suspense fallback={<HomeSkeleton />}>
+              <HomeDashboardView
+                probabilityProgress={probabilityProgress}
+                signalsProgress={signalsProgress}
+                rustCompletedCount={rustCompletedLessonsCount}
+                ieeeCompletedCount={ieeeCompletedLessonsCount}
+                onOpenCourse={handleOpenCourseFromNav}
+                onOpenPlanner={openPlannerDrawer}
+                onLaunchReviewItem={handleLaunchFsrsReviewItem}
+              />
+            </Suspense>
+          </PaneErrorBoundary>
+        ) : isCodeLab && showCodeCourseLobby ? (
+          <CourseLobbyCard
+            course={activeCourse}
+            completedLessonsCount={
+              activeCourseId === 'ieee754' ? ieeeCompletedLessonsCount : rustCompletedLessonsCount
+            }
+            totalLessonsCount={activeCourse.codeLessonIds?.length ?? totalLessons}
+            activeLessonNumber={getCourseDisplayLessonNumber(lesson.id, activeCourseId)}
+            activeLessonTitle={lesson.title}
+            activeLessonSummary={lesson.summary}
+            onEnterCodeLab={() => setShowCodeCourseLobby(false)}
+            onBrowseRoadmap={() => {
+              onPaneTabChange('courses');
+              setShowCodeCourseLobby(false);
+            }}
+          />
+        ) : isCodeLab ? (
+          <PaneErrorBoundary paneName="Code Lab Workspace">
+            <Suspense fallback={<WorkspaceSkeleton />}>
+              <CodeLabWorkspace />
+            </Suspense>
+          </PaneErrorBoundary>
+        ) : (
+          <PaneErrorBoundary paneName={activeCourse.shortTitle}>
+            <Suspense fallback={<WorkspaceSkeleton />}>
+              {activeCourse.labMode === 'math' ? (
+                <MathWorkbenchWorkspace
+                  key={activeMathCourseId}
+                  courseId={activeMathCourseId}
+                  progress={mathProgressByCourse[activeMathCourseId]}
+                  launchIntent={
+                    mathLaunchIntent?.courseId === activeMathCourseId ? mathLaunchIntent : null
+                  }
+                  requestedMathTab={requestedMathTab}
+                  onConsumeRequestedMathTab={() => setRequestedMathTab(null)}
+                  onActiveMathTabChange={setActiveMathTab}
+                  onFocusedSessionChange={setIsInFocusedSession}
+                  onConsumeLaunchIntent={clearMathLaunchIntent}
+                  isDesktop={isDesktop}
+                  onSelectModule={handleSelectActiveMathModule}
+                  onMarkProblemPassed={handleMarkActiveMathProblemPassed}
+                  onMarkTrapPassed={handleMarkActiveMathTrapPassed}
+                  onSetConfidence={handleSetActiveMathConfidence}
+                  onMarkCramMilestone={handleMarkActiveMathCramMilestone}
+                  onRecordAttempt={handleRecordActiveMathAttempt}
+                />
+              ) : (
+                <ComingSoonCourseView course={activeCourse} onSwitchCourse={(id) => handleOpenCourseFromNav(id)} />
+              )}
+            </Suspense>
+          </PaneErrorBoundary>
+        )}
+      </div>
 
       <AppPlannerDrawer />
       <ConnectedRulesModal />
       <ConnectedGovernanceModal />
-      <ConnectedPlannerOverlays />
+      <ConnectedPlannerOverlays suppressToasts={isInFocusedSession} />
+      <PwaUpdateBanner />
     </div>
   );
 }

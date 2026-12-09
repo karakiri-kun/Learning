@@ -250,6 +250,10 @@ export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
           tolerance: 0.001,
           canonicalDisplay: 'x[-1] = 2⁻¹ = 0.5',
           scale: 'plain',
+          commonMistakes: [
+            { value: -0.5, diagnosis: 'Watch the double minus! For |z| < 2, −z/(z − 2) inverts to +2ⁿ u[−1 − n], giving +0.5 at n = −1.' },
+            { value: 2, diagnosis: 'You evaluated 2⁺¹ instead of 2⁻¹ at n = −1.' },
+          ],
         },
         derivationSteps: [
           'Split by partial fractions: X(z) = z/(z - 1/2) + [-z/(z - 2)].',
@@ -432,6 +436,10 @@ export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
           tolerance: 0.02,
           canonicalDisplay: 'f_s = 8.8 kHz',
           scale: 'plain',
+          commonMistakes: [
+            { value: 8, diagnosis: '8 kHz is the bare theoretical Nyquist rate (2·f_max); apply the Lecture 06 engineering margin f_s ≥ 2.2·f_max = 8.8 kHz.' },
+            { value: 4, diagnosis: '4 kHz is f_max itself — Nyquist requires strictly more than 2·f_max.' },
+          ],
         },
         derivationSteps: [
           'Ideal brick-wall anti-aliasing filters do not exist physically.',
@@ -463,6 +471,10 @@ export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
           tolerance: 0.05,
           canonicalDisplay: '20 V / 4096 = 4.88 mV (≈ 4.9 mV in slide)',
           scale: 'plain',
+          commonMistakes: [
+            { value: 10000 / 4096, tolerance: 0.08, diagnosis: 'You used 10 V instead of the full bipolar swing V_fs = (+10) − (−10) = 20 V!' },
+            { value: 20 / 4096, tolerance: 0.001, diagnosis: 'That is in Volts (0.00488 V) — multiply by 1000 to report in millivolts (mV).' },
+          ],
         },
         derivationSteps: [
           'Compute full-scale range: V_fs = 10 - (-10) = 20 V.',
@@ -501,6 +513,9 @@ export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
           tolerance: 0.005,
           canonicalDisplay: 'e_max = q/2 = 0.5 V',
           scale: 'plain',
+          commonMistakes: [
+            { value: 1, diagnosis: '1 V is the full quantization step q (1 LSB); maximum quantization error is half an LSB (e_max = q / 2 = 0.5 V).' },
+          ],
         },
         derivationSteps: [
           'Full-scale range: V_fs = 4 - (-4) = 8 V.',
@@ -509,6 +524,41 @@ export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         ],
         takeaway:
           'Maximum non-overload quantization error is always half an LSB (q/2), occurring at the decision boundaries.',
+      },
+      {
+        id: 'sns-m6-p4',
+        moduleId: 'sns-m6',
+        stepNumber: 4,
+        title: 'Aliased Folding Frequency of an Undersampled Tone',
+        category: 'guided',
+        prompt:
+          'A pure 700 Hz cosine tone is sampled at f_s = 1000 Hz (violating Nyquist since f_s/2 = 500 Hz < 700 Hz) and reconstructed by an ideal baseband low-pass filter passing [-500 Hz, +500 Hz]. Compute the aliased output frequency f_alias (in Hz).',
+        givenBullets: [
+          'Sampling creates spectral replicas at k·f_s ± f₀ for all integers k',
+          'For k = 1, the negative-frequency replica lands at f_s − f₀ = 1000 − 700 Hz inside [-f_s/2, f_s/2]',
+        ],
+        formulaHint: 'f_alias = |f₀ − f_s · round(f₀ / f_s)| = |700 − 1000| (or use alias(700, 1000) in the Scratchpad).',
+        inputLabel: 'Aliased frequency f_alias (Hz)',
+        inputPlaceholder: 'e.g. 250 Hz',
+        unitHint: 'Enter value in Hz.',
+        answerSpec: {
+          kind: 'numeric',
+          expected: 300,
+          tolerance: 0.5,
+          canonicalDisplay: 'f_alias = |700 − 1000| = 300 Hz',
+          scale: 'plain',
+          commonMistakes: [
+            { value: 700, diagnosis: '700 Hz lies above the Nyquist folding frequency f_s/2 = 500 Hz — it folds back into baseband as |700 − 1000| = 300 Hz.' },
+            { value: 500, diagnosis: '500 Hz is the Nyquist folding boundary f_s/2; the folded tone lands at |700 − 1000| = 300 Hz.' },
+          ],
+        },
+        derivationSteps: [
+          'Check Nyquist boundary: f_s / 2 = 500 Hz < f₀ = 700 Hz, so aliasing occurs.',
+          'Find the nearest integer multiple of f_s: round(700 / 1000) = 1 ⇒ 1 × 1000 = 1000 Hz.',
+          'Compute folded baseband frequency: f_alias = |700 − 1000| = 300 Hz (which lies inside [0, 500 Hz]).',
+        ],
+        takeaway:
+          'Every undersampled sinusoid folds accordion-style into [0, f_s/2] at f_alias = |f₀ − k·f_s|.',
       },
     ],
     traps: [

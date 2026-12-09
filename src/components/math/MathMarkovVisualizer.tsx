@@ -1,4 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import type { MathProblem } from '../../types/course';
+import { MarkovTransitionGraph } from '../visualizers/MarkovTransitionGraph';
 
 type Matrix = number[][];
 
@@ -106,10 +108,22 @@ const MARKOV_PRESETS: Record<MarkovPresetId, MarkovPresetConfig> = {
 
 const PRESET_ORDER: readonly MarkovPresetId[] = ['server3', 'wireless2', 'retry2', 'datacenter2'];
 
+function inferMarkovPreset(problem?: MathProblem): MarkovPresetId {
+  if (!problem) return 'server3';
+  if (problem.id === 'prob-m10-p3') return 'wireless2';
+  if (problem.id === 'prob-m10-p4') return 'retry2';
+  if (problem.id === 'prob-m10-p5') return 'datacenter2';
+  return 'server3';
+}
+
 /** Week 14: Markov Chain P^n Matrix Power & Convergence Explorer */
-export function MarkovPowersVisualizer() {
-  const [preset, setPreset] = useState<MarkovPresetId>('server3');
+export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: MathProblem }) {
+  const [preset, setPreset] = useState<MarkovPresetId>(() => inferMarkovPreset(activeProblem));
   const [stepN, setStepN] = useState(2);
+
+  useEffect(() => {
+    if (activeProblem) setPreset(inferMarkovPreset(activeProblem));
+  }, [activeProblem?.id]);
 
   const cfg = MARKOV_PRESETS[preset];
   const pMat = cfg.matrix;
@@ -181,6 +195,14 @@ export function MarkovPowersVisualizer() {
           className="w-full accent-emerald-500"
         />
       </label>
+
+      {/* Live Directed State-Transition Graph synced with n */}
+      <MarkovTransitionGraph
+        matrix={pMat}
+        stateProbs={pn[0] ?? []}
+        labels={labels}
+        stepN={stepN}
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
         <div className="overflow-x-auto rounded border border-[var(--border-strong)] bg-[var(--surface-panel)]">

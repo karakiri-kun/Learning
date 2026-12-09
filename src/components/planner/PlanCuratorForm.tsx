@@ -41,7 +41,7 @@ const PACE_PRESETS: Array<{
   { id: 'steady', label: 'Steady · 30m/day', dailyMinutes: 30, focusBlockMinutes: 20, note: 'Sustainable' },
   { id: 'accelerated', label: 'Fast · 60m/day', dailyMinutes: 60, focusBlockMinutes: 25, note: 'Recommended' },
   { id: 'intensive', label: 'Sprint · 90m/day', dailyMinutes: 90, focusBlockMinutes: 30, note: 'Shortest multi-day' },
-  { id: 'custom', label: '1-Day Cram · 9h', dailyMinutes: 540, focusBlockMinutes: 30, note: 'Exam tomorrow' },
+  { id: 'custom', label: '1-Day Cram · 8h', dailyMinutes: 480, focusBlockMinutes: 90, note: '5-Stage Spine' },
 ];
 
 const ENFORCEMENT_OPTIONS: Array<{

@@ -5,6 +5,11 @@ import {
   limit, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore,
 } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
+import {
+  clearSharedGoogleCalendarToken,
+  setSharedGoogleCalendarToken,
+} from './googleCalendarTokenStore';
+import { isGovernanceCloudWritesPaused } from './governance/governanceFlagRuntime';
 import { isValidCourseId } from '../data/courseCatalog';
 import {
   sanitizeCloudId, sanitizeWorkbenchCloudPayload, stripUndefinedDeep,
@@ -102,8 +107,13 @@ export function subscribeToCloudAuth(
 export async function signInWithGoogleAccount(): Promise<CloudUserInfo> {
   const { auth } = ensureFirebaseServices();
   const provider = new GoogleAuthProvider();
+  provider.addScope('https://www.googleapis.com/auth/calendar.events');
   provider.setCustomParameters({ prompt: 'select_account' });
   const result = await signInWithPopup(auth, provider);
+  const credential = GoogleAuthProvider.credentialFromResult(result);
+  if (credential?.accessToken) {
+    setSharedGoogleCalendarToken(credential.accessToken);
+  }
   const info = toCloudUserInfo(result.user);
   if (!info) {
     throw new Error('Google sign-in did not return a verified email address.');
@@ -113,6 +123,7 @@ export async function signInWithGoogleAccount(): Promise<CloudUserInfo> {
 }
 
 export async function signOutCloudAccount(): Promise<void> {
+  clearSharedGoogleCalendarToken();
   const { auth } = ensureFirebaseServices();
   await signOut(auth);
 }
@@ -173,6 +184,7 @@ export async function loadCloudWorkbenchState(
       campFrontier: data.campFrontier,
       plannerState: data.plannerState,
       mathProgress: data.mathProgress,
+      fsrsDeck: data.fsrsDeck,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);
@@ -183,6 +195,7 @@ export async function saveCourseProgressToCloud(
   uid: string,
   record: CloudCourseProgressRecord
 ): Promise<void> {
+  if (isGovernanceCloudWritesPaused()) return;
   const { db } = ensureFirebaseServices();
   if (!isValidCourseId(record.courseId)) return;
   const path = `users/${uid}/courseProgress/${record.courseId}`;
@@ -209,6 +222,7 @@ export async function saveCloudWorkbenchState(
   user: CloudUserInfo,
   payload: CloudWorkbenchPayload
 ): Promise<void> {
+  if (isGovernanceCloudWritesPaused()) return;
   const { db } = ensureFirebaseServices();
   const clean = sanitizeWorkbenchCloudPayload(payload);
   const userRef = doc(db, 'users', user.uid);
@@ -243,6 +257,7 @@ export async function saveCodeDraftToCloud(
   uid: string,
   draft: CloudCodeDraftRecord
 ): Promise<void> {
+  if (isGovernanceCloudWritesPaused()) return;
   const { db } = ensureFirebaseServices();
   const draftKey = sanitizeCloudId(draft.draftKey, 'draft').slice(0, 64);
   const path = `users/${uid}/codeDrafts/${draftKey}`;
@@ -315,6 +330,7 @@ export async function logAttemptToCloud(
   uid: string,
   attempt: CloudProblemAttemptInput
 ): Promise<void> {
+  if (isGovernanceCloudWritesPaused()) return;
   const { db } = ensureFirebaseServices();
   const attemptId = sanitizeCloudId(
     `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -388,6 +404,7 @@ export async function saveVerifiedCustomProblemToCloud(
   uid: string,
   problem: CloudCustomProblemRecord
 ): Promise<void> {
+  if (isGovernanceCloudWritesPaused()) return;
   const { db } = ensureFirebaseServices();
   const problemId = sanitizeCloudId(problem.problemId, 'custom-prob');
   const docRef = doc(db, 'users', uid, 'customProblems', problemId);
@@ -425,6 +442,7 @@ export async function deleteVerifiedCustomProblemFromCloud(
   uid: string,
   problemId: string
 ): Promise<void> {
+  if (isGovernanceCloudWritesPaused()) return;
   const { db } = ensureFirebaseServices();
   const cleanId = sanitizeCloudId(problemId, 'custom-prob');
   const path = `users/${uid}/customProblems/${cleanId}`;

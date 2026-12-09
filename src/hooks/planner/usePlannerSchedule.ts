@@ -67,6 +67,7 @@ export function usePlannerSchedule({
         staleTaskIds,
         probabilityProgress,
         signalsProgress,
+        cramMode: nextConfig.dailyMinutes >= 480,
       });
 
       const { blocks, effectiveDailyMinutes } = generateAdaptiveStudyPlan({

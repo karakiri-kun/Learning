@@ -10,20 +10,28 @@
  */
 
 import {
+  aliasedFrequency,
+  binomialCdf,
   binomialPmf,
   combination,
+  dbToMag,
   erlangCdf,
   factorial,
+  geometricCdf,
   geometricPmf,
   permutation,
+  poissonCdf,
   poissonPmf,
   standardNormalCdf,
   standardNormalInv,
+  twiddleFactor,
 } from './mathFunctions.ts';
 
 export {
+  aliasedFrequency,
   binomialPmf,
   combination,
+  dbToMag,
   erlangCdf,
   factorial,
   geometricPmf,
@@ -31,6 +39,7 @@ export {
   poissonPmf,
   standardNormalCdf,
   standardNormalInv,
+  twiddleFactor,
 };
 
 export interface MathEvalResult {
@@ -164,6 +173,18 @@ function callFunction(rawName: string, args: number[]): number | { error: string
       if (err) return err;
       return args[0] === 0 ? Number.NaN : 20 * Math.log10(Math.abs(args[0]));
     }
+    case 'db2mag': return requireArgs(1) ?? dbToMag(args[0]);
+    case 'mag': {
+      if (args.length === 1) return Math.abs(args[0]);
+      if (args.length === 2) return Math.hypot(args[0], args[1]);
+      return { error: 'mag() expects 1 or 2 arguments.' };
+    }
+    case 'phase_deg': {
+      if (args.length === 1) return args[0] < 0 ? 180 : 0;
+      if (args.length === 2) return (Math.atan2(args[1], args[0]) * 180) / Math.PI;
+      return { error: 'phase_deg() expects 1 or 2 arguments.' };
+    }
+    case 'alias': return requireArgs(2) ?? aliasedFrequency(args[0], args[1]);
     case 'cabs': return requireArgs(2) ?? Math.hypot(args[0], args[1]);
     case 'carg': return requireArgs(2) ?? Math.atan2(args[1], args[0]);
     case 'deg': return requireArgs(1) ?? (args[0] * 180) / Math.PI;
@@ -190,13 +211,22 @@ function callFunction(rawName: string, args: number[]): number | { error: string
     case 'npr': return requireArgs(2) ?? permutation(args[0], args[1]);
     case 'phi':
     case 'normcdf': return requireArgs(1) ?? standardNormalCdf(args[0]);
+    case 'qfunc':
+    case 'q': return requireArgs(1) ?? (1 - standardNormalCdf(args[0]));
     case 'phi_inv':
+    case 'invphi':
     case 'norminv': return requireArgs(1) ?? standardNormalInv(args[0]);
     case 'poisson': return requireArgs(2) ?? poissonPmf(args[0], args[1]);
+    case 'poisson_cdf':
+    case 'poissoncdf': return requireArgs(2) ?? poissonCdf(args[0], args[1]);
     case 'binom':
     case 'binomial': return requireArgs(3) ?? binomialPmf(args[0], args[1], args[2]);
+    case 'binom_cdf':
+    case 'binomcdf': return requireArgs(3) ?? binomialCdf(args[0], args[1], args[2]);
     case 'geom':
     case 'geometric': return requireArgs(2) ?? geometricPmf(args[0], args[1]);
+    case 'geom_cdf':
+    case 'geomcdf': return requireArgs(2) ?? geometricCdf(args[0], args[1]);
     case 'erlang_cdf':
     case 'erlangcdf': return requireArgs(3) ?? erlangCdf(args[0], args[1], args[2]);
     case 'round': {

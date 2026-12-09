@@ -1,64 +1,146 @@
-import { memo, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Clock, RotateCcw, XCircle } from 'lucide-react';
-import type { MathCourseProgress } from '../../types/course';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import type { CourseId, MathCourseProgress, MathMasteryTier, MathModuleSpec } from '../../types/course';
+import { recordCompletedMockExam } from '../../utils/diagnostics/mockExamHistory';
 import { verifyMathProblemAnswer } from '../../utils/math/mathAnswerVerifier';
 import {
   buildProbabilityMockExam,
   summarizeMockExamResults,
   type CramMockExamItem,
 } from '../../utils/math/probabilityCramEngine';
+import {
+  loadPersistedMockSession,
+  savePersistedMockSession,
+} from '../../utils/math/probabilityMockStorage';
 import { formatSecondsClock } from '../../utils/planner/plannerDateAndDefaults';
-import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
-import { isPureMathTableCell } from './MathProblemLab';
+import {
+  ProbabilityCramMockGivenData,
+  ProbabilityCramMockSetup,
+  ProbabilityCramMockSummary,
+} from './ProbabilityCramMockViews';
+
+export interface MockAttemptMeta {
+  moduleId: string;
+  kind: 'problem' | 'trap';
+  errorCode?: string;
+}
 
 interface ProbabilityCramMockExamProps {
+  courseId?: CourseId;
   progress: MathCourseProgress;
-  onMarkProblemPassed: (problemId: string) => void;
-  onMarkTrapPassed: (trapId: string) => void;
-  onRecordAttempt: (itemId: string) => void;
+  modules?: readonly MathModuleSpec[];
+  storageKey?: string;
+  isVisible?: boolean;
+  externalDraftValue?: { text: string; seq: number } | null;
+  onActivePhaseChange?: (active: boolean) => void;
+  onMarkProblemPassed: (problemId: string, tier?: MathMasteryTier) => void;
+  onMarkTrapPassed: (trapId: string, tier?: MathMasteryTier) => void;
+  onRecordAttempt: (itemId: string, passed: boolean, meta?: MockAttemptMeta) => void;
   onLaunchRemediation: (moduleId: string, itemId: string, kind: 'problem' | 'trap') => void;
 }
 
 type MockPhase = 'setup' | 'active' | 'summary';
 
 export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
+  courseId = 'probability',
   progress,
+  modules,
+  storageKey,
+  isVisible = true,
+  externalDraftValue,
+  onActivePhaseChange,
   onMarkProblemPassed,
   onMarkTrapPassed,
   onRecordAttempt,
   onLaunchRemediation,
 }: ProbabilityCramMockExamProps) {
-  const [phase, setPhase] = useState<MockPhase>('setup');
-  const [examSize, setExamSize] = useState<6 | 10>(6);
-  const [items, setItems] = useState<CramMockExamItem[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [remainingSeconds, setRemainingSeconds] = useState(15 * 60);
+  const initialSession = useMemo(
+    () => loadPersistedMockSession(storageKey, modules),
+    [modules, storageKey]
+  );
+  const [phase, setPhase] = useState<MockPhase>(() => initialSession?.phase ?? 'setup');
+  const [examSize, setExamSize] = useState<6 | 10>(() => initialSession?.examSize ?? 6);
+  const [items, setItems] = useState<CramMockExamItem[]>(() => initialSession?.items ?? []);
+  const [currentIndex, setCurrentIndex] = useState(() => initialSession?.currentIndex ?? 0);
+  const [remainingSeconds, setRemainingSeconds] = useState(
+    () => initialSession?.remainingSeconds ?? 15 * 60
+  );
   const [inputDraft, setInputDraft] = useState('');
   const [selectedChoiceId, setSelectedChoiceId] = useState('');
+  const [draftsByItemId, setDraftsByItemId] = useState<Record<string, string>>({});
+  const [confirmEndExam, setConfirmEndExam] = useState(false);
   const [feedback, setFeedback] = useState<{ passed: boolean; message: string } | null>(null);
-  const [passedByItemId, setPassedByItemId] = useState<Record<string, boolean>>({});
-  const [answeredIds, setAnsweredIds] = useState<Record<string, boolean>>({});
+  const [passedByItemId, setPassedByItemId] = useState<Record<string, boolean>>(
+    () => initialSession?.passedByItemId ?? {}
+  );
+  const [answeredIds, setAnsweredIds] = useState<Record<string, boolean>>(
+    () => initialSession?.answeredIds ?? {}
+  );
 
+  // Pure 1s countdown; auto-pauses when tab is hidden (!isVisible) so clock never drains silently
   useEffect(() => {
-    if (phase !== 'active') return;
+    if (phase !== 'active' || !isVisible) return;
     const timer = window.setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          setPhase('summary');
-          return 0;
-        }
-        return prev - 1;
-      });
+      setRemainingSeconds((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [phase]);
+  }, [isVisible, phase]);
+
+  useEffect(() => {
+    if (phase === 'active' && remainingSeconds === 0) {
+      setPhase('summary');
+    }
+  }, [phase, remainingSeconds]);
+
+  const wasActiveRef = useRef(false);
+
+  useEffect(() => {
+    onActivePhaseChange?.(phase === 'active');
+    if (phase === 'active') {
+      wasActiveRef.current = true;
+    } else if (phase === 'summary' && wasActiveRef.current && items.length > 0) {
+      wasActiveRef.current = false;
+      const summaryNow = summarizeMockExamResults(items, passedByItemId);
+      recordCompletedMockExam({
+        courseId,
+        examSize,
+        items,
+        passedByItemId,
+        answeredIds,
+        weakModuleIds: summaryNow.weaknesses.map((w) => w.moduleId),
+      });
+    }
+  }, [answeredIds, courseId, examSize, items, onActivePhaseChange, passedByItemId, phase]);
+
+  useEffect(() => {
+    if (phase === 'active' && externalDraftValue?.text) {
+      setInputDraft(externalDraftValue.text);
+    }
+  }, [externalDraftValue, phase]);
+
+  // Persist active/summary exam across tab, sub-tab, and mobile-pane switches
+  useEffect(() => {
+    savePersistedMockSession(
+      {
+        phase,
+        examSize,
+        items,
+        currentIndex,
+        remainingSeconds,
+        passedByItemId,
+        answeredIds,
+      },
+      storageKey
+    );
+  }, [phase, examSize, items, currentIndex, remainingSeconds, passedByItemId, answeredIds, storageKey]);
 
   const startMockExam = (size: 6 | 10) => {
     const generated = buildProbabilityMockExam({
       size,
       seed: Math.floor(Date.now() / 1000) % 100_000,
       progress,
+      modules,
     });
     setExamSize(size);
     setItems(generated);
@@ -66,6 +148,8 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
     setRemainingSeconds(size === 6 ? 15 * 60 : 30 * 60);
     setInputDraft('');
     setSelectedChoiceId('');
+    setDraftsByItemId({});
+    setConfirmEndExam(false);
     setFeedback(null);
     setPassedByItemId({});
     setAnsweredIds({});
@@ -74,45 +158,63 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
 
   const currentItem = items[currentIndex] ?? null;
 
+  const navigateToIndex = (nextIdx: number) => {
+    if (nextIdx < 0 || nextIdx >= items.length || nextIdx === currentIndex) return;
+    if (currentItem) {
+      const currentVal =
+        currentItem.kind === 'trap' || currentItem.problem.answerSpec.kind === 'choice'
+          ? selectedChoiceId
+          : inputDraft;
+      setDraftsByItemId((prev) => ({ ...prev, [currentItem.id]: currentVal }));
+    }
+    const nextItem = items[nextIdx];
+    const saved = draftsByItemId[nextItem.id] ?? '';
+    const nextIsChoice =
+      nextItem.kind === 'trap' || nextItem.problem.answerSpec.kind === 'choice';
+    setCurrentIndex(nextIdx);
+    setInputDraft(nextIsChoice ? '' : saved);
+    setSelectedChoiceId(nextIsChoice ? saved : '');
+    setFeedback(null);
+    setConfirmEndExam(false);
+  };
+
   const handleSubmitAnswer = () => {
     if (!currentItem) return;
-    onRecordAttempt(currentItem.id);
+    const meta: MockAttemptMeta = { moduleId: currentItem.moduleId, kind: currentItem.kind };
+    const firstAttempt = !answeredIds[currentItem.id];
 
     if (currentItem.kind === 'trap') {
       if (!selectedChoiceId) return;
       const passed = selectedChoiceId === currentItem.trap.correctChoiceId;
-      setPassedByItemId((prev) => ({ ...prev, [currentItem.id]: prev[currentItem.id] || passed }));
+      onRecordAttempt(currentItem.id, passed, { ...meta, ...(passed ? {} : { errorCode: 'wrong-choice' }) });
+      if (firstAttempt) setPassedByItemId((prev) => ({ ...prev, [currentItem.id]: passed }));
       setAnsweredIds((prev) => ({ ...prev, [currentItem.id]: true }));
-      if (passed) onMarkTrapPassed(currentItem.id);
+      if (passed) onMarkTrapPassed(currentItem.id, firstAttempt ? 'verified' : 'assisted');
       setFeedback({
         passed,
-        message: passed
-          ? `Correct — ${currentItem.trap.examRule}`
-          : `Missed — ${currentItem.trap.explanation}`,
+        message: passed ? `Correct — ${currentItem.trap.examRule}` : `Missed — ${currentItem.trap.explanation}`,
       });
       return;
     }
 
-    const answer =
-      currentItem.problem.answerSpec.kind === 'choice' ? selectedChoiceId : inputDraft.trim();
+    const answer = currentItem.problem.answerSpec.kind === 'choice' ? selectedChoiceId : inputDraft.trim();
     if (!answer) return;
     const outcome = verifyMathProblemAnswer(currentItem.problem, answer);
-    setPassedByItemId((prev) => ({ ...prev, [currentItem.id]: prev[currentItem.id] || outcome.passed }));
+    onRecordAttempt(currentItem.id, outcome.passed, { ...meta, ...(outcome.errorCode ? { errorCode: outcome.errorCode } : {}) });
+    if (firstAttempt) setPassedByItemId((prev) => ({ ...prev, [currentItem.id]: outcome.passed }));
     setAnsweredIds((prev) => ({ ...prev, [currentItem.id]: true }));
-    if (outcome.passed) onMarkProblemPassed(currentItem.id);
+    if (outcome.passed) onMarkProblemPassed(currentItem.id, firstAttempt ? 'verified' : 'assisted');
     setFeedback({
       passed: outcome.passed,
-      message: outcome.feedback,
+      message: outcome.formatTip ? `${outcome.feedback} ${outcome.formatTip}` : outcome.feedback,
     });
   };
 
   const handleNextOrFinish = () => {
     if (currentIndex < items.length - 1) {
-      setCurrentIndex((i) => i + 1);
-      setInputDraft('');
-      setSelectedChoiceId('');
-      setFeedback(null);
+      navigateToIndex(currentIndex + 1);
     } else {
+      setConfirmEndExam(false);
       setPhase('summary');
     }
   };
@@ -123,112 +225,17 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
   );
 
   if (phase === 'setup') {
-    return (
-      <div data-testid="cram-mock-setup" className="space-y-4">
-        <div className="space-y-1">
-          <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
-            No-Hints Cross-Module Exam Sprint
-          </h3>
-          <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-            Chapter titles and module numbers are hidden while you solve so you train distribution
-            and theorem recognition under real exam pressure. Passed items count toward your course progress.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button
-            type="button"
-            data-testid="start-mock-6-btn"
-            onClick={() => startMockExam(6)}
-            className="text-left p-3.5 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-[var(--border-subtle)] transition-colors space-y-1"
-          >
-            <div className="text-xs font-mono tabular-nums" style={{ color: 'var(--course-accent)' }}>
-              6 Questions · 15 min
-            </div>
-            <div className="text-sm font-semibold text-[var(--text-primary)]">Quick Exam Blitz</div>
-            <p className="text-xs text-[var(--text-muted)]">
-              Spans Foundations, Discrete/Continuous Models, Covariance, MMSE &amp; Markov.
-            </p>
-          </button>
-
-          <button
-            type="button"
-            data-testid="start-mock-10-btn"
-            onClick={() => startMockExam(10)}
-            className="text-left p-3.5 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-[var(--border-subtle)] transition-colors space-y-1"
-          >
-            <div className="text-xs font-mono tabular-nums" style={{ color: 'var(--course-accent)' }}>
-              10 Questions · 30 min
-            </div>
-            <div className="text-sm font-semibold text-[var(--text-primary)]">Full M1–M10 Simulation</div>
-            <p className="text-xs text-[var(--text-muted)]">
-              One randomized question from every single module across the entire semester.
-            </p>
-          </button>
-        </div>
-      </div>
-    );
+    return <ProbabilityCramMockSetup onStart={startMockExam} />;
   }
 
   if (phase === 'summary') {
     return (
-      <div data-testid="cram-mock-summary" className="space-y-4">
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
-          <div>
-            <div className="text-xs font-mono text-[var(--text-muted)]">Mock Exam Complete</div>
-            <h3 className="text-lg font-semibold text-[var(--text-primary)] tabular-nums">
-              {summary.passed}/{summary.total} passed ({summary.scorePct}%)
-            </h3>
-          </div>
-          <button
-            type="button"
-            onClick={() => startMockExam(examSize)}
-            className="px-3 py-2 text-xs font-medium text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.1] rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>New Sprint</span>
-          </button>
-        </div>
-
-        {summary.weaknesses.length === 0 ? (
-          <div className="p-4 rounded-md bg-emerald-500/[0.08] border border-emerald-500/25 text-xs text-emerald-200">
-            Clean sweep across all tested modules. You recognized every model and trap without chapter hints.
-          </div>
-        ) : (
-          <div className="space-y-2">
-            <div className="text-xs font-mono text-[var(--text-muted)]">
-              Weakest Modules to Drill Right Now ({summary.weaknesses.length})
-            </div>
-            <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-              {summary.weaknesses.map((w) => (
-                <div
-                  key={w.moduleId}
-                  className="py-2.5 px-2 flex items-center justify-between gap-3"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-[var(--text-primary)]">
-                      Module {w.moduleNumber} · {w.moduleShortTitle}
-                    </div>
-                    <div className="text-[11px] font-mono text-amber-300/90 tabular-nums">
-                      {w.missed} missed — reveal full derivation in Lab
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onLaunchRemediation(w.moduleId, w.firstMissedItemId, w.firstMissedKind)
-                    }
-                    className="px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] bg-white/[0.07] hover:bg-white/[0.12] rounded-[4px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
-                  >
-                    <span>Fix Now</span>
-                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+      <ProbabilityCramMockSummary
+        summary={summary}
+        examSize={examSize}
+        onRestart={startMockExam}
+        onLaunchRemediation={onLaunchRemediation}
+      />
     );
   }
 
@@ -265,20 +272,73 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
             <Clock className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
             <span>{formatSecondsClock(remainingSeconds)}</span>
           </span>
-          <button
-            type="button"
-            onClick={() => setPhase('summary')}
-            className="text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-2 whitespace-nowrap"
-          >
-            End Exam
-          </button>
+          {confirmEndExam ? (
+            <span className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="cram-mock-confirm-end-btn"
+                onClick={() => {
+                  setConfirmEndExam(false);
+                  setPhase('summary');
+                }}
+                className="text-rose-300 hover:text-rose-200 font-semibold underline underline-offset-2 whitespace-nowrap"
+              >
+                Confirm End?
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmEndExam(false)}
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)] whitespace-nowrap"
+              >
+                Cancel
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              data-testid="cram-mock-end-btn"
+              onClick={() => setConfirmEndExam(true)}
+              className="text-[var(--text-muted)] hover:text-[var(--text-primary)] underline underline-offset-2 whitespace-nowrap"
+            >
+              End Exam
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Prompt + Given Parameters / Table */}
+      {/* Skip & Review Question Strip */}
+      <div className="flex items-center gap-1 flex-wrap" aria-label="Jump to question">
+        {items.map((item, idx) => {
+          const isCurrent = idx === currentIndex;
+          const isDone = Boolean(answeredIds[item.id]);
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigateToIndex(idx)}
+              aria-current={isCurrent ? 'step' : undefined}
+              className={`px-2 py-0.5 text-[11px] font-mono tabular-nums rounded-[3px] border transition-colors ${
+                isCurrent
+                  ? 'border-[var(--course-accent)] text-[var(--text-primary)] bg-white/[0.1]'
+                  : isDone
+                    ? 'border-emerald-500/30 text-emerald-300 bg-emerald-500/[0.08]'
+                    : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              Q{idx + 1}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Prompt + Given Parameters / Table (mask theorem/week titles until submitted) */}
       <div className="space-y-2.5">
         <h3 className="text-[15px] font-semibold text-[var(--text-primary)] leading-snug">
-          {currentItem.kind === 'trap' ? currentItem.trap.title : currentItem.problem.title}
+          {feedback
+            ? currentItem.kind === 'trap'
+              ? currentItem.trap.title
+              : currentItem.problem.title
+            : `Question ${currentIndex + 1} — ${currentItem.kind === 'trap' ? 'Conceptual Check' : 'Calculation'}`}
         </h3>
         <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
           <MathInlineText
@@ -286,72 +346,36 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
           />
         </p>
 
-        {currentItem.kind === 'problem' &&
-          currentItem.problem.givenBullets &&
-          currentItem.problem.givenBullets.length > 0 && (
-            <ul
-              data-testid="cram-mock-given-bullets"
-              className="space-y-1 pl-4 list-disc text-xs text-[var(--text-secondary)] font-mono"
-            >
-              {currentItem.problem.givenBullets.map((line) => (
-                <li key={line}>
-                  <MathInlineText text={line} />
-                </li>
-              ))}
-            </ul>
-          )}
-
-        {currentItem.kind === 'problem' && currentItem.problem.givenTable && (
-          <div
-            data-testid="cram-mock-given-table"
-            className="overflow-x-auto rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)]"
-          >
-            <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-muted)]">
-              {currentItem.problem.givenTable.caption}
-            </div>
-            <table className="w-full text-left text-xs font-mono tabular-nums">
-              <thead>
-                <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
-                  {currentItem.problem.givenTable.headers.map((h) => (
-                    <th key={h} className="px-2.5 py-1.5 font-medium">
-                      {isPureMathTableCell(h) ? (
-                        <MathFormula expression={h} />
-                      ) : (
-                        <MathInlineText text={h} />
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-primary)]">
-                {currentItem.problem.givenTable.rows.map((row, rIdx) => (
-                  <tr key={rIdx}>
-                    {row.map((cell, cIdx) => (
-                      <td key={cIdx} className="px-2.5 py-1.5">
-                        {isPureMathTableCell(cell) ? (
-                          <MathFormula expression={cell} />
-                        ) : (
-                          <MathInlineText text={cell} />
-                        )}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        {currentItem.kind === 'problem' && (
+          <ProbabilityCramMockGivenData problem={currentItem.problem} revealed={Boolean(feedback)} />
         )}
       </div>
 
       {/* Answer Controls */}
       {isChoiceItem ? (
-        <div className="space-y-2">
+        <div
+          role="radiogroup"
+          aria-label="Answer choices"
+          onKeyDown={(e) => {
+            const num = Number(e.key);
+            if (num >= 1 && num <= choices.length) {
+              setSelectedChoiceId(choices[num - 1].id);
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              if (feedback) handleNextOrFinish();
+              else handleSubmitAnswer();
+            }
+          }}
+          className="space-y-2"
+        >
           {choices.map((c) => {
             const selected = selectedChoiceId === c.id;
             return (
               <button
                 key={c.id}
                 type="button"
+                role="radio"
+                aria-checked={selected}
                 onClick={() => setSelectedChoiceId(c.id)}
                 className={`w-full text-left px-3 py-2.5 rounded-[4px] border text-xs transition-colors ${
                   selected
@@ -378,7 +402,8 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                handleSubmitAnswer();
+                if (feedback) handleNextOrFinish();
+                else handleSubmitAnswer();
               }
             }}
             placeholder={currentItem.problem.inputPlaceholder}
@@ -393,6 +418,8 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
       {/* Feedback + Worked Derivation */}
       {feedback && (
         <div
+          role="status"
+          aria-live="polite"
           data-testid="cram-mock-feedback"
           className={`p-3 rounded-md border text-xs leading-relaxed space-y-2.5 ${
             feedback.passed
@@ -433,16 +460,29 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
       )}
 
       {/* Action Footer */}
-      <div className="flex items-center justify-between gap-3 pt-1">
-        <button
-          type="button"
-          data-testid="cram-mock-submit-btn"
-          onClick={handleSubmitAnswer}
-          style={{ backgroundColor: 'var(--course-accent)' }}
-          className="px-4 py-2 text-xs font-semibold text-[#0B0D11] hover:brightness-110 rounded-[4px] whitespace-nowrap shrink-0 transition-all"
-        >
-          {isAnswered ? 'Re-Check Answer' : 'Submit Answer'}
-        </button>
+      <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            data-testid="cram-mock-prev-btn"
+            disabled={currentIndex === 0}
+            onClick={() => navigateToIndex(currentIndex - 1)}
+            className="px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed rounded-[4px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Prev</span>
+          </button>
+          <button
+            type="button"
+            data-testid="cram-mock-submit-btn"
+            disabled={isChoiceItem ? !selectedChoiceId : !inputDraft.trim()}
+            onClick={handleSubmitAnswer}
+            style={{ backgroundColor: 'var(--course-accent)' }}
+            className="px-4 py-2 text-xs font-semibold text-[#0B0D11] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed rounded-[4px] whitespace-nowrap shrink-0 transition-all"
+          >
+            {isAnswered ? 'Re-Check Answer' : 'Submit Answer'}
+          </button>
+        </div>
 
         <button
           type="button"

@@ -1,4 +1,5 @@
 import type { CourseId, MathCourseProgress } from '../types/course.ts';
+import type { FsrsDeck } from '../types/fsrs.ts';
 import type {
   MasteryStats,
   PlannerState,
@@ -11,11 +12,26 @@ import {
 } from '../data/courseCatalog.ts';
 import type { CampFrontierProgress } from './masteryEngine.ts';
 import { sanitizeMasteryStats } from './masteryEngine.ts';
+import {
+  mergeCampFrontierProgress,
+  mergeMissedState,
+  mergePlannerStates,
+  mergeSkillMasteryMaps,
+  mergeTaskMasteryMaps,
+} from './cloudSyncMasteryMerge.ts';
+import {
+  mergeMathCourseProgress,
+  sanitizeMathCourseProgress,
+  sanitizeMathProgressBundle,
+  VALID_PROB_MODULE_SET,
+  VALID_SIGNALS_MODULE_SET,
+} from './math/mathProgressMerge.ts';
+import { mergeFsrsDecks, sanitizeFsrsDeck } from './fsrs/fsrsStorage.ts';
+
+export { sanitizeMathProgressBundle };
 
 export const CLOUD_SCHEMA_VERSION = 1;
 const VALID_ID_RE = /[^a-zA-Z0-9_-]/g;
-const VALID_PROB_MODULE_SET = new Set<string>(PROBABILITY_MODULE_IDS);
-const VALID_SIGNALS_MODULE_SET = new Set<string>(SIGNALS_MODULE_IDS);
 
 export interface CloudMathProgressBundle {
   probability?: MathCourseProgress;
@@ -41,6 +57,7 @@ export interface CloudWorkbenchPayload {
   campFrontier?: CampFrontierProgress;
   plannerState?: Partial<PlannerState>;
   mathProgress?: CloudMathProgressBundle;
+  fsrsDeck?: FsrsDeck;
 }
 
 export interface CloudCourseProgressRecord {
@@ -133,79 +150,6 @@ export function stripUndefinedDeep<T>(value: T): T {
   return value;
 }
 
-function sanitizeMathCourseProgress(
-  raw: unknown,
-  validModuleSet: ReadonlySet<string> = VALID_PROB_MODULE_SET,
-  defaultModuleId: string = PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
-): MathCourseProgress | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
-  const obj = raw as Record<string, unknown>;
-  const activeModuleId =
-    typeof obj.activeModuleId === 'string' && validModuleSet.has(obj.activeModuleId)
-      ? obj.activeModuleId
-      : defaultModuleId;
-
-  const completedProblemIds = Array.isArray(obj.completedProblemIds)
-    ? [...new Set(obj.completedProblemIds.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 128))].slice(0, 250)
-    : [];
-
-  const passedTrapIds = Array.isArray(obj.passedTrapIds)
-    ? [...new Set(obj.passedTrapIds.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 128))].slice(0, 250)
-    : [];
-
-  const attemptsByItemId: Record<string, number> = {};
-  if (obj.attemptsByItemId && typeof obj.attemptsByItemId === 'object') {
-    for (const [key, val] of Object.entries(obj.attemptsByItemId as Record<string, unknown>).slice(0, 250)) {
-      if (key.length > 0 && key.length <= 128 && typeof val === 'number' && Number.isFinite(val) && val >= 0) {
-        attemptsByItemId[key] = Math.min(999, Math.floor(val));
-      }
-    }
-  }
-
-  return {
-    activeModuleId,
-    completedProblemIds,
-    passedTrapIds,
-    attemptsByItemId,
-  };
-}
-
-export function sanitizeMathProgressBundle(
-  raw: unknown
-): { probability?: MathCourseProgress; signals?: MathCourseProgress } | undefined {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const obj = raw as Record<string, unknown>;
-  const probability = sanitizeMathCourseProgress(obj.probability, VALID_PROB_MODULE_SET, PROBABILITY_MODULE_IDS[0] ?? 'prob-m1');
-  const signals = sanitizeMathCourseProgress(obj.signals ?? obj['signals-systems'], VALID_SIGNALS_MODULE_SET, SIGNALS_MODULE_IDS[0] ?? 'sns-m1');
-  return probability || signals ? { ...(probability ? { probability } : {}), ...(signals ? { signals } : {}) } : undefined;
-}
-
-function mergeMathCourseProgress(
-  local?: MathCourseProgress,
-  cloud?: MathCourseProgress,
-  validModuleSet: ReadonlySet<string> = VALID_PROB_MODULE_SET,
-  defaultModuleId: string = PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
-): MathCourseProgress | undefined {
-  const cleanLocal = sanitizeMathCourseProgress(local, validModuleSet, defaultModuleId);
-  const cleanCloud = sanitizeMathCourseProgress(cloud, validModuleSet, defaultModuleId);
-  if (!cleanLocal) return cleanCloud;
-  if (!cleanCloud) return cleanLocal;
-  const attemptsByItemId: Record<string, number> = { ...cleanCloud.attemptsByItemId };
-  for (const [id, count] of Object.entries(cleanLocal.attemptsByItemId)) {
-    attemptsByItemId[id] = Math.max(attemptsByItemId[id] ?? 0, count);
-  }
-  return sanitizeMathCourseProgress(
-    {
-      activeModuleId: cleanCloud.activeModuleId || cleanLocal.activeModuleId,
-      completedProblemIds: [...cleanLocal.completedProblemIds, ...cleanCloud.completedProblemIds],
-      passedTrapIds: [...cleanLocal.passedTrapIds, ...cleanCloud.passedTrapIds],
-      attemptsByItemId,
-    },
-    validModuleSet,
-    defaultModuleId
-  );
-}
-
 /**
  * Bounds outgoing workbench cloud payload to exact `firebase-blueprint.json` limits.
  */
@@ -273,6 +217,10 @@ export function sanitizeWorkbenchCloudPayload(
       ...(cleanSignals ? { signals: cleanSignals } : {}),
     };
   }
+  const cleanFsrsDeck = sanitizeFsrsDeck(payload.fsrsDeck);
+  if (Object.keys(cleanFsrsDeck).length > 0) {
+    sanitized.fsrsDeck = cleanFsrsDeck;
+  }
   return sanitized;
 }
 
@@ -311,6 +259,8 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     ...(lStats.cumulativeSprintHistory ?? []),
   ].filter((rec, idx, arr) => arr.findIndex((r) => r.id === rec.id) === idx);
 
+  const { missedQuestionIds, missedProgress } = mergeMissedState(cStats, lStats);
+
   const mergedStats: MasteryStats = sanitizeMasteryStats({
     ...cStats,
     totalAnswered: Math.max(lStats.totalAnswered, cStats.totalAnswered),
@@ -328,30 +278,16 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     passedQuestionIds: [
       ...new Set([...(lStats.passedQuestionIds ?? []), ...(cStats.passedQuestionIds ?? [])]),
     ],
-    missedQuestionIds: [
-      ...new Set([...(lStats.missedQuestionIds ?? []), ...(cStats.missedQuestionIds ?? [])]),
-    ],
+    missedQuestionIds,
     solvedDrillIds: [
       ...new Set([...(lStats.solvedDrillIds ?? []), ...(cStats.solvedDrillIds ?? [])]),
     ],
     drillPassHistory: mergedDrillHistory,
     cumulativeSprintHistory: mergedSprintHistory,
-    taskMastery: {
-      ...(cStats.taskMastery ?? {}),
-      ...(lStats.taskMastery ?? {}),
-    },
-    missedProgress: {
-      ...(cStats.missedProgress ?? {}),
-      ...(lStats.missedProgress ?? {}),
-    },
-    bySkill: {
-      ...cStats.bySkill,
-      ...lStats.bySkill,
-    },
-    byMicroSkill: {
-      ...(cStats.byMicroSkill ?? {}),
-      ...(lStats.byMicroSkill ?? {}),
-    },
+    taskMastery: mergeTaskMasteryMaps(cStats.taskMastery, lStats.taskMastery),
+    missedProgress,
+    bySkill: mergeSkillMasteryMaps(cStats.bySkill, lStats.bySkill),
+    byMicroSkill: mergeSkillMasteryMaps(cStats.byMicroSkill, lStats.byMicroSkill),
   });
 
   const mergedProb = mergeMathCourseProgress(
@@ -383,8 +319,8 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     staleTaskIds,
     deletedCustomProblemIds: deletedCustomProblemIds.length > 0 ? deletedCustomProblemIds : undefined,
     masteryStats: mergedStats,
-    campFrontier: cloud.campFrontier ?? local.campFrontier,
-    plannerState: cloud.plannerState ?? local.plannerState,
+    campFrontier: mergeCampFrontierProgress(cloud.campFrontier, local.campFrontier),
+    plannerState: mergePlannerStates(cloud.plannerState, local.plannerState),
     mathProgress:
       mergedProb || mergedSignals
         ? {
@@ -392,6 +328,7 @@ export function mergeCloudAndLocalWorkbenchState(params: {
             ...(mergedSignals ? { signals: mergedSignals } : {}),
           }
         : undefined,
+    fsrsDeck: mergeFsrsDecks(local.fsrsDeck, cloud.fsrsDeck),
   });
 }
 
@@ -448,7 +385,9 @@ export function mergeCloudCustomProblemRecords(
 
   for (const rec of cloud) upsert(rec);
   for (const rec of local) upsert(rec);
-  return Array.from(byId.values()).slice(0, 80);
+  return Array.from(byId.values())
+    .sort((a, b) => (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0))
+    .slice(0, 80);
 }
 
 /**

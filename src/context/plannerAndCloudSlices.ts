@@ -8,6 +8,7 @@ export const selectPlannerState = (s: WorkbenchRootState) => ({
   activeLessonLabel: s.progress.activeLesson.shortLabel,
   browserPermission: s.planner.browserPermission,
   onSavePlan: s.planner.createOrUpdatePlan,
+  onResetPlanner: s.planner.resetPlanner,
   onApplyMaxVelocityAutopilot: s.planner.applyMaxVelocityAutopilot,
   onRebalanceOverdue: s.planner.rebalanceOverdue,
   onLaunchBlock: s.actions.handleLaunchPlannedBlock,

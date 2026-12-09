@@ -176,7 +176,16 @@ export function defineDeclarativeTaskVerifier(
               }
             }
             if (rule.symbolicFormula.testCases && rule.symbolicFormula.testCases.length > 0) {
-              if (!doesActiveBindingMatchSymbolicFormula(ctx.cleanCode, rule.symbolicFormula.testCases)) {
+              const allMatchForBinding = rule.symbolicFormula.testCases.every(
+                (tc) => evaluateRustIntExpr(b.rhs, tc.env) === tc.expected
+              );
+              if (
+                !allMatchForBinding &&
+                !doesActiveBindingMatchSymbolicFormula(ctx.cleanCode, rule.symbolicFormula.testCases)
+              ) {
+                return false;
+              }
+              if (!allMatchForBinding) {
                 return false;
               }
             }

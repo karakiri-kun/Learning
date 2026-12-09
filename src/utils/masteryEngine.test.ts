@@ -963,6 +963,26 @@ test('Mastery rigor: Bayesian shrinkage, weighted anti-farming, stability-scaled
     `Expected repeated farming of 1 question to stay <= 60%, got ${farmedScore.effectivePct}%`
   );
 
+  // 2b. Non-consecutive repeat pass must NEVER lower mastery score (no double-discounting paradox)
+  const twoDistinct = recordMasteryOutcome(
+    oneWin,
+    { id: 'q-std-2', skillFocus: 'unicode-scalars', difficulty: 'standard' },
+    true,
+    now + 60_000
+  );
+  const beforeRepeat = computeSkillMasteryScore(twoDistinct.bySkill['unicode-scalars'], now + 60_000);
+  const afterRepeat = recordMasteryOutcome(
+    twoDistinct,
+    { id: 'q-std-1', skillFocus: 'unicode-scalars', difficulty: 'standard' },
+    true,
+    now + 120_000
+  );
+  const afterRepeatScore = computeSkillMasteryScore(afterRepeat.bySkill['unicode-scalars'], now + 120_000);
+  assert.ok(
+    afterRepeatScore.effectivePct >= beforeRepeat.effectivePct,
+    `Answering a repeated question correctly must not lower mastery (${beforeRepeat.effectivePct}% -> ${afterRepeatScore.effectivePct}%)`
+  );
+
   // 3. Difficulty & modality weighting: spec-deep-dive + scratch drill outweighs standard MC
   const hardScore = computeSkillMasteryScore(
     {

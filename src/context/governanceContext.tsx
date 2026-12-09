@@ -6,7 +6,7 @@ import { WORKBENCH_APP_VERSION } from '../utils/governance/releaseManifest';
 import { useCourseHubState } from './courseHubContext';
 import {
   useCloudAccountState,
-  usePlannerState,
+  usePlannerBlocksForGovernance,
   useProblemBankCloudState,
   useShellState,
 } from './WorkbenchContext';
@@ -51,16 +51,17 @@ export function GovernanceProvider({ children }: { children: ReactNode }) {
   const { user } = useCloudAccountState();
   const { customProblems } = useProblemBankCloudState();
   const { rustCompletedLessonsCount, ieeeCompletedLessonsCount, staleTaskCount } = useShellState();
-  const { state: plannerState } = usePlannerState();
+  const { blocks: plannerBlocks } = usePlannerBlocksForGovernance();
   const { probabilityProgress, signalsProgress } = useCourseHubState();
 
   const tombstoneCount = useMemo(() => readDeletedCustomProblemIds().length, [customProblems]);
+  const plannerSliceForGov = useMemo(() => ({ blocks: plannerBlocks }), [plannerBlocks]);
 
   const governance = useGovernanceRuntime({
     cloudUser: user,
     probabilityProgress,
     signalsProgress,
-    plannerState,
+    plannerState: plannerSliceForGov,
     rustCompletedCount: rustCompletedLessonsCount,
     ieeeCompletedCount: ieeeCompletedLessonsCount,
     staleTaskCount,

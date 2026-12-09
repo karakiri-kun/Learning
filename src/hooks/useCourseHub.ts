@@ -2,13 +2,22 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   getCourseById,
   isValidCourseId,
+  LINALG_MODULE_IDS,
   PROBABILITY_MODULE_IDS,
   SIGNALS_MODULE_IDS,
 } from '../data/courseCatalog';
-import type { CourseId, MathCourseProgress } from '../types/course';
+import type {
+  CourseId,
+  MathConfidenceRating,
+  MathCourseProgress,
+  MathCramMilestoneField,
+  MathMasteryTier,
+} from '../types/course';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
+import { deriveMathFsrsRating } from '../utils/fsrs/fsrsGradeMapper';
+import { recordFsrsReviewEvent } from '../utils/fsrs/fsrsRuntime';
 
-export type ActiveMathCourseId = 'probability' | 'signals-systems';
+export type ActiveMathCourseId = 'probability' | 'signals-systems' | 'linear-algebra';
 
 export interface MathLaunchIntent {
   courseId: ActiveMathCourseId;
@@ -22,6 +31,7 @@ export const COURSE_HUB_STORAGE_KEYS = {
   activeCourseId: 'rbw.activeCourseId.v1',
   probabilityProgress: 'rbw.courseProgress.probability.v1',
   signalsProgress: 'rbw.courseProgress.signals.v1',
+  linalgProgress: 'rbw.courseProgress.linalg.v1',
 } as const;
 
 export const DEFAULT_PROBABILITY_PROGRESS: MathCourseProgress = {
@@ -38,8 +48,16 @@ export const DEFAULT_SIGNALS_PROGRESS: MathCourseProgress = {
   attemptsByItemId: {},
 };
 
+export const DEFAULT_LINALG_PROGRESS: MathCourseProgress = {
+  activeModuleId: LINALG_MODULE_IDS[0] ?? 'la-m1',
+  completedProblemIds: [],
+  passedTrapIds: [],
+  attemptsByItemId: {},
+};
+
 const VALID_PROBABILITY_MODULE_IDS = new Set<string>(PROBABILITY_MODULE_IDS);
 const VALID_SIGNALS_MODULE_IDS = new Set<string>(SIGNALS_MODULE_IDS);
+const VALID_LINALG_MODULE_IDS = new Set<string>(LINALG_MODULE_IDS);
 
 function parseStoredCourseId(raw: unknown): CourseId {
   return isValidCourseId(raw) ? raw : 'rust';
@@ -74,7 +92,37 @@ function parseMathProgressForCourse(
     }
   }
 
-  return { activeModuleId, completedProblemIds, passedTrapIds, attemptsByItemId };
+  const masteryTierByItemId: Record<string, MathMasteryTier> = {};
+  if (obj.masteryTierByItemId && typeof obj.masteryTierByItemId === 'object') {
+    for (const [k, v] of Object.entries(obj.masteryTierByItemId as Record<string, unknown>)) {
+      if (v === 'assisted' || v === 'verified') masteryTierByItemId[k] = v;
+    }
+  }
+
+  const confidenceByItemId: Record<string, MathConfidenceRating> = {};
+  if (obj.confidenceByItemId && typeof obj.confidenceByItemId === 'object') {
+    for (const [k, v] of Object.entries(obj.confidenceByItemId as Record<string, unknown>)) {
+      if (v === 'guessed' || v === 'shaky' || v === 'solid') confidenceByItemId[k] = v;
+    }
+  }
+
+  const parseIdList = (rawList: unknown): string[] =>
+    Array.isArray(rawList) ? [...new Set(rawList.filter((v): v is string => typeof v === 'string'))] : [];
+  const completedGuidedStageIds = parseIdList(obj.completedGuidedStageIds);
+  const clearedRecallStageIds = parseIdList(obj.clearedRecallStageIds);
+  const pulsedStageIds = parseIdList(obj.pulsedStageIds);
+
+  return {
+    activeModuleId,
+    completedProblemIds,
+    passedTrapIds,
+    attemptsByItemId,
+    ...(Object.keys(masteryTierByItemId).length > 0 ? { masteryTierByItemId } : {}),
+    ...(Object.keys(confidenceByItemId).length > 0 ? { confidenceByItemId } : {}),
+    ...(completedGuidedStageIds.length > 0 ? { completedGuidedStageIds } : {}),
+    ...(clearedRecallStageIds.length > 0 ? { clearedRecallStageIds } : {}),
+    ...(pulsedStageIds.length > 0 ? { pulsedStageIds } : {}),
+  };
 }
 
 function parseStoredProbabilityProgress(raw: unknown): MathCourseProgress {
@@ -85,6 +133,10 @@ function parseStoredSignalsProgress(raw: unknown): MathCourseProgress {
   return parseMathProgressForCourse(raw, VALID_SIGNALS_MODULE_IDS, DEFAULT_SIGNALS_PROGRESS);
 }
 
+function parseStoredLinalgProgress(raw: unknown): MathCourseProgress {
+  return parseMathProgressForCourse(raw, VALID_LINALG_MODULE_IDS, DEFAULT_LINALG_PROGRESS);
+}
+
 function mergeMathProgressState(
   prev: MathCourseProgress,
   clean: MathCourseProgress
@@ -93,11 +145,32 @@ function mergeMathProgressState(
   for (const [k, v] of Object.entries(clean.attemptsByItemId)) {
     attemptsByItemId[k] = Math.max(attemptsByItemId[k] ?? 0, v);
   }
+  const masteryTierByItemId: Record<string, MathMasteryTier> = {
+    ...(prev.masteryTierByItemId ?? {}),
+  };
+  for (const [k, v] of Object.entries(clean.masteryTierByItemId ?? {})) {
+    if (masteryTierByItemId[k] !== 'verified' || v === 'verified') {
+      masteryTierByItemId[k] = v;
+    }
+  }
+  const confidenceByItemId: Record<string, MathConfidenceRating> = {
+    ...(prev.confidenceByItemId ?? {}),
+    ...(clean.confidenceByItemId ?? {}),
+  };
+  const unionIds = (a?: string[], b?: string[]): string[] => [...new Set([...(a ?? []), ...(b ?? [])])];
+  const completedGuidedStageIds = unionIds(prev.completedGuidedStageIds, clean.completedGuidedStageIds);
+  const clearedRecallStageIds = unionIds(prev.clearedRecallStageIds, clean.clearedRecallStageIds);
+  const pulsedStageIds = unionIds(prev.pulsedStageIds, clean.pulsedStageIds);
   return {
     activeModuleId: clean.activeModuleId || prev.activeModuleId,
     completedProblemIds: [...new Set([...prev.completedProblemIds, ...clean.completedProblemIds])],
     passedTrapIds: [...new Set([...prev.passedTrapIds, ...clean.passedTrapIds])],
     attemptsByItemId,
+    ...(Object.keys(masteryTierByItemId).length > 0 ? { masteryTierByItemId } : {}),
+    ...(Object.keys(confidenceByItemId).length > 0 ? { confidenceByItemId } : {}),
+    ...(completedGuidedStageIds.length > 0 ? { completedGuidedStageIds } : {}),
+    ...(clearedRecallStageIds.length > 0 ? { clearedRecallStageIds } : {}),
+    ...(pulsedStageIds.length > 0 ? { pulsedStageIds } : {}),
   };
 }
 
@@ -122,6 +195,13 @@ export function useCourseHub() {
       { delayMs: 120, parse: parseStoredSignalsProgress }
     );
 
+  const [linalgProgress, setLinalgProgress] =
+    useDebouncedLocalStorage<MathCourseProgress>(
+      COURSE_HUB_STORAGE_KEYS.linalgProgress,
+      DEFAULT_LINALG_PROGRESS,
+      { delayMs: 120, parse: parseStoredLinalgProgress }
+    );
+
   const [mathLaunchIntent, setMathLaunchIntent] = useState<MathLaunchIntent | null>(null);
 
   const activeCourse = useMemo(() => getCourseById(activeCourseId), [activeCourseId]);
@@ -130,8 +210,9 @@ export function useCourseHub() {
     () => ({
       probability: probabilityProgress,
       'signals-systems': signalsProgress,
+      'linear-algebra': linalgProgress,
     }),
-    [probabilityProgress, signalsProgress]
+    [probabilityProgress, signalsProgress, linalgProgress]
   );
 
   const selectCourse = useCallback(
@@ -146,11 +227,13 @@ export function useCourseHub() {
     (courseId: ActiveMathCourseId, updater: (prev: MathCourseProgress) => MathCourseProgress) => {
       if (courseId === 'signals-systems') {
         setSignalsProgress(updater);
+      } else if (courseId === 'linear-algebra') {
+        setLinalgProgress(updater);
       } else {
         setProbabilityProgress(updater);
       }
     },
-    [setProbabilityProgress, setSignalsProgress]
+    [setProbabilityProgress, setSignalsProgress, setLinalgProgress]
   );
 
   const selectMathModule = useCallback(
@@ -163,23 +246,89 @@ export function useCourseHub() {
   );
 
   const markMathProblemPassed = useCallback(
-    (courseId: ActiveMathCourseId, problemId: string) => {
-      updateMathCourse(courseId, (prev) =>
-        prev.completedProblemIds.includes(problemId)
-          ? prev
-          : { ...prev, completedProblemIds: [...prev.completedProblemIds, problemId] }
-      );
+    (courseId: ActiveMathCourseId, problemId: string, tier: MathMasteryTier = 'verified') => {
+      recordFsrsReviewEvent({
+        courseId,
+        itemId: problemId,
+        rating: deriveMathFsrsRating({ passed: true, tier }),
+      });
+      updateMathCourse(courseId, (prev) => {
+        const alreadyCompleted = prev.completedProblemIds.includes(problemId);
+        const existingTier = prev.masteryTierByItemId?.[problemId];
+        // Never downgrade a verified mastery back to assisted
+        const nextTier: MathMasteryTier =
+          existingTier === 'verified' || tier === 'verified' ? 'verified' : 'assisted';
+        if (alreadyCompleted && existingTier === nextTier) return prev;
+        return {
+          ...prev,
+          completedProblemIds: alreadyCompleted
+            ? prev.completedProblemIds
+            : [...prev.completedProblemIds, problemId],
+          masteryTierByItemId: {
+            ...(prev.masteryTierByItemId ?? {}),
+            [problemId]: nextTier,
+          },
+        };
+      });
     },
     [updateMathCourse]
   );
 
   const markMathTrapPassed = useCallback(
-    (courseId: ActiveMathCourseId, trapId: string) => {
-      updateMathCourse(courseId, (prev) =>
-        prev.passedTrapIds.includes(trapId)
-          ? prev
-          : { ...prev, passedTrapIds: [...prev.passedTrapIds, trapId] }
-      );
+    (courseId: ActiveMathCourseId, trapId: string, tier: MathMasteryTier = 'verified') => {
+      recordFsrsReviewEvent({
+        courseId,
+        itemId: trapId,
+        rating: deriveMathFsrsRating({ passed: true, tier }),
+      });
+      updateMathCourse(courseId, (prev) => {
+        const alreadyPassed = prev.passedTrapIds.includes(trapId);
+        const existingTier = prev.masteryTierByItemId?.[trapId];
+        const nextTier: MathMasteryTier =
+          existingTier === 'verified' || tier === 'verified' ? 'verified' : 'assisted';
+        if (alreadyPassed && existingTier === nextTier) return prev;
+        return {
+          ...prev,
+          passedTrapIds: alreadyPassed ? prev.passedTrapIds : [...prev.passedTrapIds, trapId],
+          masteryTierByItemId: {
+            ...(prev.masteryTierByItemId ?? {}),
+            [trapId]: nextTier,
+          },
+        };
+      });
+    },
+    [updateMathCourse]
+  );
+
+  const setMathItemConfidence = useCallback(
+    (courseId: ActiveMathCourseId, itemId: string, rating: MathConfidenceRating) => {
+      updateMathCourse(courseId, (prev) => {
+        const tier = prev.masteryTierByItemId?.[itemId];
+        recordFsrsReviewEvent({
+          courseId,
+          itemId,
+          rating: deriveMathFsrsRating({ passed: true, tier, confidence: rating }),
+          force: true,
+        });
+        return {
+          ...prev,
+          confidenceByItemId: {
+            ...(prev.confidenceByItemId ?? {}),
+            [itemId]: rating,
+          },
+        };
+      });
+    },
+    [updateMathCourse]
+  );
+
+  const markMathCramMilestone = useCallback(
+    (courseId: ActiveMathCourseId, field: MathCramMilestoneField, milestoneId: string) => {
+      updateMathCourse(courseId, (prev) => {
+        const current = prev[field] ?? [];
+        if (current.includes(milestoneId)) return prev;
+        return { ...prev, [field]: [...current, milestoneId] };
+      });
     },
     [updateMathCourse]
   );
@@ -249,6 +398,7 @@ export function useCourseHub() {
       activeCourseId?: CourseId;
       probabilityProgress?: MathCourseProgress;
       signalsProgress?: MathCourseProgress;
+      linalgProgress?: MathCourseProgress;
     }) => {
       if (merged.probabilityProgress) {
         const clean = parseStoredProbabilityProgress(merged.probabilityProgress);
@@ -258,11 +408,15 @@ export function useCourseHub() {
         const clean = parseStoredSignalsProgress(merged.signalsProgress);
         setSignalsProgress((prev) => mergeMathProgressState(prev, clean));
       }
+      if (merged.linalgProgress) {
+        const clean = parseStoredLinalgProgress(merged.linalgProgress);
+        setLinalgProgress((prev) => mergeMathProgressState(prev, clean));
+      }
       if (merged.activeCourseId && isValidCourseId(merged.activeCourseId)) {
         setActiveCourseId((prev) => prev || merged.activeCourseId!);
       }
     },
-    [setActiveCourseId, setProbabilityProgress, setSignalsProgress]
+    [setActiveCourseId, setProbabilityProgress, setSignalsProgress, setLinalgProgress]
   );
 
   const applyImportedCourseState = useCallback(
@@ -270,6 +424,7 @@ export function useCourseHub() {
       activeCourseId?: CourseId;
       probabilityProgress?: MathCourseProgress;
       signalsProgress?: MathCourseProgress;
+      linalgProgress?: MathCourseProgress;
     }) => {
       if (imported.probabilityProgress) {
         setProbabilityProgress(parseStoredProbabilityProgress(imported.probabilityProgress));
@@ -277,18 +432,22 @@ export function useCourseHub() {
       if (imported.signalsProgress) {
         setSignalsProgress(parseStoredSignalsProgress(imported.signalsProgress));
       }
+      if (imported.linalgProgress) {
+        setLinalgProgress(parseStoredLinalgProgress(imported.linalgProgress));
+      }
       if (imported.activeCourseId && isValidCourseId(imported.activeCourseId)) {
         setActiveCourseId(imported.activeCourseId);
       }
     },
-    [setActiveCourseId, setProbabilityProgress, setSignalsProgress]
+    [setActiveCourseId, setProbabilityProgress, setSignalsProgress, setLinalgProgress]
   );
 
   const resetMathProgress = useCallback(() => {
     setProbabilityProgress(DEFAULT_PROBABILITY_PROGRESS);
     setSignalsProgress(DEFAULT_SIGNALS_PROGRESS);
+    setLinalgProgress(DEFAULT_LINALG_PROGRESS);
     setMathLaunchIntent(null);
-  }, [setProbabilityProgress, setSignalsProgress]);
+  }, [setProbabilityProgress, setSignalsProgress, setLinalgProgress]);
 
   return {
     activeCourseId,
@@ -298,6 +457,8 @@ export function useCourseHub() {
     selectMathModule,
     markMathProblemPassed,
     markMathTrapPassed,
+    setMathItemConfidence,
+    markMathCramMilestone,
     recordMathAttempt,
     mathLaunchIntent,
     launchMathModuleItem,
@@ -312,6 +473,7 @@ export function useCourseHub() {
     markSignalsProblemPassed,
     markSignalsTrapPassed,
     recordSignalsAttempt,
+    linalgProgress,
     applyMergedCloudCourseState,
     applyImportedCourseState,
     resetMathProgress,

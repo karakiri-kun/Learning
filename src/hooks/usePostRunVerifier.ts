@@ -4,6 +4,7 @@ import { parseRustcStderr } from '../utils/rustcParser';
 import { verifyMiniTask } from '../utils/taskVerifier';
 import { runDeterministicDrillPreChecks } from '../utils/drillVerifier';
 import { normalizeRustCacheKey } from '../utils/codeCacheKey';
+import { playTactileCue } from '../utils/audioChime';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -264,6 +265,7 @@ export function usePostRunVerifier({
       setTaskVerification(verification);
 
       if (verification?.status === 'pass') {
+        playTactileCue('pass');
         callbacksRef.current.onPrefetchScratchDrill();
         const usedSyntaxHint = syntaxHintUsedByTaskIdRef.current.has(verification.taskId);
         markTaskAndLessonPassed(

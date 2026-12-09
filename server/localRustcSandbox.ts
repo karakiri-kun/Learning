@@ -160,16 +160,21 @@ const UNSAFE_MACRO_NAMES = new Set([
   'concat!',
 ]);
 
+export const RUN_MAX_MEMORY_MB = 256;
+export const MAX_COMPILED_BINARY_BYTES = 16 * 1024 * 1024;
+
 const UNSAFE_LOCAL_HOST_PATTERNS: RegExp[] = [
   /\b(?:std|core|alloc)\s*::\s*\{?[^;]*\b(?:fs|process|net|env|os|ffi|path|ptr|thread|arch|intrinsics|mem)\b/,
   /\b(?:include_str|include_bytes|include|env|option_env|asm|global_asm|llvm_asm|macro_rules|concat)\s*!/,
   /#\s*!?\s*\[\s*(?:link|link_name|link_section|export_name|no_mangle|path|proc_macro|macro_export|recursion_limit|type_length_limit)\b/,
   /#\s*!?\s*\[[^\]]*\b(?:path|export_name|link_section|link_name|no_mangle|recursion_limit|type_length_limit)\s*[=(,\]]/,
-  /\bmod\s+[a-zA-Z_][a-zA-Z0-9_]*\s*;/,
+  /\bmod\s+(?:r#)?[a-zA-Z_][a-zA-Z0-9_]*\s*;/,
   /\buse\s+(?:::\s*)?(?:std|core|alloc)\s+as\b/,
   /\bextern\b/,
   /\bunsafe\b/,
   /\buse\s+(?:::\s*)?(?:std|core|alloc)\s*::\s*\*/,
+  // Guard against trivial local-host OOM bombs (`vec![0; 1 << 30]`, `[0u8; 100_000_000]`, `with_capacity(1 << 28)`)
+  /(?:vec!\s*\[[^;\]]*;|\[[^;\]]*;|\bwith_capacity\s*\()\s*(?:1\s*<<\s*(?:2[5-9]|[3-9]\d)|[1-9]\d{7,}|[1-9]\d{1,2}(?:_\d{3}){2,})/,
 ];
 
 export function containsUnsafeLocalHostOps(code: string): boolean {
@@ -180,16 +185,17 @@ export function containsUnsafeLocalHostOps(code: string): boolean {
     if (tok.type === 'comment' || tok.type === 'string' || tok.type === 'char') {
       continue;
     }
-    if (tok.type === 'macro' && UNSAFE_MACRO_NAMES.has(tok.value)) {
+    const normalizedVal = tok.value.startsWith('r#') ? tok.value.slice(2) : tok.value;
+    if (tok.type === 'macro' && UNSAFE_MACRO_NAMES.has(normalizedVal)) {
       return true;
     }
     if (
       (tok.type === 'keyword' || tok.type === 'plain') &&
-      (tok.value === 'unsafe' || tok.value === 'extern')
+      (normalizedVal === 'unsafe' || normalizedVal === 'extern')
     ) {
       return true;
     }
-    if (tok.type === 'plain' && UNSAFE_MODULE_IDENTIFIERS.has(tok.value)) {
+    if (tok.type === 'plain' && UNSAFE_MODULE_IDENTIFIERS.has(normalizedVal)) {
       let prevIdx = i - 1;
       while (prevIdx >= 0 && (tokens[prevIdx].type === 'comment' || /^\s+$/.test(tokens[prevIdx].value))) {
         prevIdx--;
@@ -282,6 +288,7 @@ export function defaultExecFile(
     env?: NodeJS.ProcessEnv;
     windowsHide?: boolean;
     platform?: NodeJS.Platform;
+    maxMemoryMb?: number;
     killTreeImpl?: (pid: number | undefined, platform: NodeJS.Platform) => Promise<void>;
   }
 ): Promise<{ stdout: string; stderr: string }> {
@@ -297,9 +304,25 @@ export function defaultExecFile(
     }
 
     const maxBuffer = options.maxBuffer ?? RUN_MAX_BUFFER;
+    const usePosixMemLimit =
+      platform !== 'win32' &&
+      typeof options.maxMemoryMb === 'number' &&
+      Number.isFinite(options.maxMemoryMb) &&
+      options.maxMemoryMb >= 32;
+    const spawnFile = usePosixMemLimit ? '/bin/sh' : file;
+    const spawnArgs = usePosixMemLimit
+      ? [
+          '-c',
+          `ulimit -v ${Math.floor(options.maxMemoryMb! * 1024)} -f 2048 2>/dev/null || true; exec "$@"`,
+          '_',
+          file,
+          ...args,
+        ]
+      : [...args];
+
     let child: ReturnType<typeof spawn>;
     try {
-      child = spawn(file, [...args], {
+      child = spawn(spawnFile, spawnArgs, {
         cwd: options.cwd,
         env: options.env,
         detached: platform !== 'win32',

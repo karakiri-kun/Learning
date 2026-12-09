@@ -57,13 +57,18 @@ function findLatestSourceMtime(rootPaths) {
   return { latestMs, latestRelPath };
 }
 
+function resolveBin(cmd) {
+  return process.platform === 'win32' && (cmd === 'npm' || cmd === 'npx') ? `${cmd}.cmd` : cmd;
+}
+
 function runStep(label, cmd, args) {
   const startedAt = Date.now();
   console.log(`\n==> [verify] ${label}`);
-  const result = spawnSync(cmd, args, {
+  const result = spawnSync(resolveBin(cmd), args, {
     cwd: REPO_ROOT,
     stdio: 'inherit',
     env: process.env,
+    shell: process.platform === 'win32',
   });
   const elapsedSec = ((Date.now() - startedAt) / 1000).toFixed(2);
   if (result.status !== 0) {
@@ -91,11 +96,11 @@ async function probeHealth() {
 async function main() {
   const totalStart = Date.now();
 
-  runStep('Curriculum Doctor', 'npm', ['run', 'doctor']);
-  runStep('Unit & Integration Tests', 'npm', ['test']);
   runStep('TypeScript Lint', 'npm', ['run', 'lint']);
   runStep('Firestore Security Rules Lint', 'npm', ['run', 'lint:rules']);
   runStep('Production Build', 'npm', ['run', 'build']);
+  runStep('Curriculum Doctor (incl. post-build dist/ quarantine)', 'npm', ['run', 'doctor']);
+  runStep('Unit & Integration Tests', 'npm', ['test']);
   runStep('AlphaEvolve Multi-Objective Fitness Check', 'npm', ['run', 'evolve', '--', '--check']);
 
   if (SKIP_E2E) {

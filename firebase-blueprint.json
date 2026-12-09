@@ -90,6 +90,10 @@
           "type": "object",
           "description": "Synchronized progression for non-Rust math lab courses (Probability & Stochastics, Signals & Systems)."
         },
+        "fsrsDeck": {
+          "type": "object",
+          "description": "Bounded map (max 400 entries) of compact FSRS-6 spaced-repetition memory cards keyed by courseId:itemId."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"

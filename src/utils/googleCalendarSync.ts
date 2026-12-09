@@ -297,20 +297,21 @@ export function buildGoogleCalendarSyncPreview(
 
 export type CalendarFetchRetryOptions = Omit<BackoffRetryOptions, 'createAuthExpiredError'>;
 
-/**
- * Executes a Google Calendar API request with fail-fast 401 expiry detection
- * and bounded exponential backoff on transient 429/502/503/504 responses.
- */
 export async function executeCalendarFetchWithRetry(
   fetchFn: typeof fetch,
   url: string,
   init: RequestInit,
   options: CalendarFetchRetryOptions = {}
 ): Promise<Response> {
-  return executeWithExponentialBackoff(fetchFn, url, init, {
-    ...options,
-    createAuthExpiredError: () => new GoogleCalendarAuthExpiredError(),
-  });
+  const backoffOpts = { ...options, createAuthExpiredError: () => new GoogleCalendarAuthExpiredError() };
+  for (let attempt = 0; attempt <= 4; attempt++) {
+    const res = await executeWithExponentialBackoff(fetchFn, url, init, backoffOpts);
+    if (res.status !== 403 || attempt === 4) return res;
+    const bodyText = await res.clone().text().catch(() => '');
+    if (!/rateLimitExceeded|userRateLimitExceeded/i.test(bodyText)) return res;
+    await new Promise((r) => setTimeout(r, 1000 * 2 ** attempt + Math.floor(Math.random() * 250)));
+  }
+  return executeWithExponentialBackoff(fetchFn, url, init, backoffOpts);
 }
 
 /**

@@ -1,8 +1,12 @@
-import { memo } from 'react';
+import { lazy, memo, Suspense } from 'react';
 import { CalendarClock, X } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
-import { StudyPlannerView } from './StudyPlannerView';
+import { DrawerSkeleton } from '../ui/WorkspaceSkeleton';
+
+const StudyPlannerView = lazy(() =>
+  import('./StudyPlannerView').then((m) => ({ default: m.StudyPlannerView }))
+);
 
 /**
  * Centralized App-Layer Study Planner Drawer.
@@ -65,7 +69,9 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 @container">
-          <StudyPlannerView inDrawer />
+          <Suspense fallback={<DrawerSkeleton />}>
+            <StudyPlannerView inDrawer />
+          </Suspense>
         </div>
       </aside>
     </div>

@@ -539,6 +539,22 @@ export const SIGNALS_MODULES_1_TO_3: readonly MathModuleSpec[] = [
           '1/(1 - ℛ) = 1 + ℛ + ℛ² + ⋯ yields y[n] = 1 for every n ≥ 0. Cyclic feedback allows a single delay element to sustain an infinitely long (IIR) response.',
         examRule: 'Acyclic (feedforward) graphs always have finite impulse response; cyclic (feedback) graphs can sustain infinite responses.',
       },
+      {
+        id: 'sns-m3-t3',
+        moduleId: 'sns-m3',
+        title: 'Direct Form I vs. Direct Form II (Canonical) Delay Count',
+        statement:
+          'A 2nd-order causal IIR filter H(z) = (b₀ + b₁z⁻¹ + b₂z⁻²) / (1 + a₁z⁻¹ + a₂z⁻²) is implemented in Direct Form I vs. Direct Form II. How many unit-delay elements (z⁻¹) does each structure require?',
+        choices: [
+          { id: 'a', label: 'Direct Form I uses 4 delays (2 feedforward + 2 feedback); Direct Form II shares the state branch and uses only 2 delays' },
+          { id: 'b', label: 'Both Direct Form I and Direct Form II always require 4 delays' },
+          { id: 'c', label: 'Direct Form I uses 2 delays; Direct Form II uses 4 delays' },
+        ],
+        correctChoiceId: 'a',
+        explanation:
+          'Because LTI blocks commute, swapping the numerator (zeros) and denominator (poles) lets both branches share the exact same delay line w[n−1], w[n−2] — cutting delay memory in half to the canonical minimum max(M, N) = 2.',
+        examRule: 'Direct Form II is canonical: it uses the minimum possible number of delays max(M, N).',
+      },
     ],
   },
 ];

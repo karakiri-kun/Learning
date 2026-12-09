@@ -199,12 +199,13 @@ export const EditorToolbar = memo(function EditorToolbar({
               ? undefined
               : {
                   backgroundColor: 'var(--course-accent)',
+                  color: 'var(--course-accent-fg)',
                 }
           }
           className={`min-h-8 px-3 @[460px]:px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--course-accent)] ${
             deemphasizeRunCta
               ? 'text-[var(--text-primary)] hover:text-white bg-white/[0.07] hover:bg-white/[0.12]'
-              : 'tactile-primary text-white hover:brightness-110 active:brightness-95'
+              : 'tactile-primary hover:brightness-110 active:brightness-95'
           }`}
         >
           {isRunning ? (

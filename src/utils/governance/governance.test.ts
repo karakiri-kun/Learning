@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildDefaultPlannerState } from '../studyPlannerEngine.ts';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
   DEFAULT_GOVERNANCE_CONFIG,
+  isAppVersionBelowRecommended,
   isCourseVisibleInSwitcher,
   isMaintainerAccount,
   sanitizeGovernanceRuntimeConfig,
 } from './governancePolicy.ts';
+import {
+  isGovernanceCloudWritesPaused,
+  setActiveGovernanceFeatureFlags,
+} from './governanceFlagRuntime.ts';
 import {
   COURSE_RELEASE_MANIFEST,
   detectPendingLearnerUpdates,
@@ -21,7 +25,7 @@ test('releaseManifest tracks real semver and all 5 registered courses', () => {
   assert.equal(COURSE_RELEASE_MANIFEST.probability.unitCount, 10);
   assert.equal(COURSE_RELEASE_MANIFEST.probability.curatedItemCount, 62);
   assert.equal(COURSE_RELEASE_MANIFEST['signals-systems'].unitCount, 11);
-  assert.equal(COURSE_RELEASE_MANIFEST['signals-systems'].curatedItemCount, 60);
+  assert.equal(COURSE_RELEASE_MANIFEST['signals-systems'].curatedItemCount, 65);
   assert.equal(COURSE_RELEASE_MANIFEST.rust.unitCount, 14);
   assert.equal(COURSE_RELEASE_MANIFEST.ieee754.unitCount, 4);
 });
@@ -103,13 +107,14 @@ test('detectPendingLearnerUpdates stays silent for fresh learners and notifies r
   assert.equal(returningSignals[0].toRevision, 2);
 });
 
-test('isMaintainerAccount enforces strict exact email match and rejects lookalikes', () => {
-  assert.equal(isMaintainerAccount(BOOTSTRAPPED_ADMIN_EMAIL), true);
-  assert.equal(isMaintainerAccount(`  ${BOOTSTRAPPED_ADMIN_EMAIL.toUpperCase()}  `), true);
-  assert.equal(isMaintainerAccount('attacker+' + BOOTSTRAPPED_ADMIN_EMAIL), false);
-  assert.equal(isMaintainerAccount('fahrezapurnomo162@gmail.com.evil.test'), false);
+test('isMaintainerAccount authorizes only verified admin claims or admin/maintainer roles', () => {
+  assert.equal(isMaintainerAccount({ hasAdminClaim: true }), true);
+  assert.equal(isMaintainerAccount({ adminDocRole: 'admin' }), true);
+  assert.equal(isMaintainerAccount({ adminDocRole: 'maintainer' }), true);
+  assert.equal(isMaintainerAccount({ adminDocRole: 'learner' }), false);
+  assert.equal(isMaintainerAccount({ hasAdminClaim: false, adminDocRole: null }), false);
   assert.equal(isMaintainerAccount(null), false);
-  assert.equal(isMaintainerAccount(''), false);
+  assert.equal(isMaintainerAccount(undefined), false);
 });
 
 test('sanitizeGovernanceRuntimeConfig clamps inputs, strips invalid courses, and protects core Rust course', () => {
@@ -166,8 +171,28 @@ test('runRuntimeIntegrityAudit passes 100% on live curriculum and warns on overs
   assert.equal(healthyReport.overallStatus, 'pass');
   assert.equal(healthyReport.failedCount, 0);
   assert.equal(healthyReport.warningCount, 0);
-  assert.equal(healthyReport.checks.length, 5);
+  assert.equal(healthyReport.checks.length, 6);
+  const cramCheck = healthyReport.checks.find((c) => c.id === 'math-cram-packs-integrity');
+  assert.ok(cramCheck, 'math-cram-packs-integrity check should be present');
+  assert.equal(cramCheck.status, 'pass');
   assert.equal(healthyReport.courseMatrix.length, 5);
+
+  // Version & runtime write-pause enforcement
+  assert.equal(isAppVersionBelowRecommended('2.7.0', '2.7.0'), false);
+  assert.equal(isAppVersionBelowRecommended('2.6.9', '2.7.0'), true);
+  assert.equal(isAppVersionBelowRecommended('2.7.0', '2.8.0'), true);
+  setActiveGovernanceFeatureFlags({
+    ...DEFAULT_GOVERNANCE_CONFIG.featureFlags,
+    readOnlyMaintenanceMode: true,
+  });
+  assert.equal(isGovernanceCloudWritesPaused(), true);
+  setActiveGovernanceFeatureFlags({
+    ...DEFAULT_GOVERNANCE_CONFIG.featureFlags,
+    cloudSyncEnabled: false,
+  });
+  assert.equal(isGovernanceCloudWritesPaused(), true);
+  setActiveGovernanceFeatureFlags(DEFAULT_GOVERNANCE_CONFIG.featureFlags);
+  assert.equal(isGovernanceCloudWritesPaused(), false);
 
   const bloatedReport = runRuntimeIntegrityAudit({
     governanceConfig: DEFAULT_GOVERNANCE_CONFIG,

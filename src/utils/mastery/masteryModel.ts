@@ -287,6 +287,18 @@ export function computeSkillMasteryScore(
 
   if (Array.isArray(entry.recentSamples) && entry.recentSamples.length > 0) {
     const window = entry.recentSamples.slice(-RECENT_OUTCOMES_WINDOW);
+    // Pick the highest-weight (tie-broken by newest) passing sample per itemId as the primary
+    // 1.0x evidence sample; duplicate passes on the same item receive 0.25x marginal evidence.
+    const primaryPassIdxByItem = new Map<string, number>();
+    for (let i = 0; i < window.length; i++) {
+      const sample = window[i];
+      if (sample.ok > 0 && sample.itemId) {
+        const prevIdx = primaryPassIdxByItem.get(sample.itemId);
+        if (prevIdx === undefined || sample.w >= window[prevIdx].w) {
+          primaryPassIdxByItem.set(sample.itemId, i);
+        }
+      }
+    }
     const seenPassItems = new Set<string>();
     for (let i = window.length - 1; i >= 0; i--) {
       const sample = window[i];
@@ -296,10 +308,9 @@ export function computeSkillMasteryScore(
 
       let repeatMultiplier = 1;
       if (sample.ok > 0 && sample.itemId) {
-        if (seenPassItems.has(sample.itemId)) {
+        seenPassItems.add(sample.itemId);
+        if (primaryPassIdxByItem.get(sample.itemId) !== i) {
           repeatMultiplier = 0.25;
-        } else {
-          seenPassItems.add(sample.itemId);
         }
       } else if (sample.ok === 0 && sample.itemId) {
         // If this previously missed item has since been mastered/cleared into distinctPassedIds

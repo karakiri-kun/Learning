@@ -22,7 +22,11 @@ import {
   type AlphaEvolveEvaluationReport,
   type EvolveBlockSpec,
 } from './alphaEvolveEngine.ts';
-import { GLOBAL_DEFAULT_LINE_CEILING, LEGACY_LINE_CEILINGS } from './integrationDoctor.ts';
+import {
+  GLOBAL_DEFAULT_LINE_CEILING,
+  LEGACY_LINE_CEILINGS,
+  MODULAR_LINE_CEILINGS,
+} from './integrationDoctor.ts';
 
 export interface SandboxedMutationOutcome {
   blockId: EvolveBlockSpec['id'];
@@ -159,16 +163,6 @@ export function evaluateParetoDominance(params: {
       reason: `Target axis held-out F1 improved from ${baseTargetAxis.heldOutF1} to ${candTargetAxis.heldOutF1}.`,
     };
   }
-  if (
-    candidate.compositeScore === baseline.compositeScore &&
-    candBlock.lineCount > 0 &&
-    candBlock.lineCount < baseBlock.lineCount
-  ) {
-    return {
-      dominates: true,
-      reason: `Maintained ${candidate.compositeScore}/100 fitness while simplifying ${blockId} from ${baseBlock.lineCount} to ${candBlock.lineCount} lines.`,
-    };
-  }
 
   return {
     dominates: false,
@@ -226,7 +220,12 @@ export function runSandboxedMutationTrial(params: {
     };
   }
 
-  const ceiling = LEGACY_LINE_CEILINGS[spec.filePath] ?? GLOBAL_DEFAULT_LINE_CEILING;
+  const modularCeiling = MODULAR_LINE_CEILINGS.find(([p]) => p === spec.filePath)?.[1];
+  const ceiling = Math.min(
+    modularCeiling ?? GLOBAL_DEFAULT_LINE_CEILING,
+    LEGACY_LINE_CEILINGS[spec.filePath] ?? GLOBAL_DEFAULT_LINE_CEILING,
+    GLOBAL_DEFAULT_LINE_CEILING
+  );
   if (patched.totalLines > ceiling) {
     return {
       blockId,
@@ -243,63 +242,53 @@ export function runSandboxedMutationTrial(params: {
     };
   }
 
+  const rejectTrial = (reason: string, reverted = true) => ({
+    blockId,
+    sourceLabel,
+    accepted: false,
+    reverted,
+    reason,
+    baselineScore: baseline.compositeScore,
+    candidateScore: null,
+    baselineAxisScore: baseAxis.score,
+    candidateAxisScore: null,
+    baselineHeldOutF1: baseAxis.heldOutF1 ?? 1,
+    candidateHeldOutF1: null,
+  });
+
   try {
     fs.writeFileSync(absPath, patched.patchedSource, 'utf8');
 
+    const npxBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+    const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+    const winShell = process.platform === 'win32';
+
     // Gate 1: TypeScript compilation check
-    const tscRes = spawnSync('npx', ['tsc', '--noEmit'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      timeout: 30_000,
-    });
+    const tscRes = spawnSync(npxBin, ['tsc', '--noEmit'], { cwd: repoRoot, encoding: 'utf8', timeout: 30_000, shell: winShell });
     if (tscRes.status !== 0) {
       fs.writeFileSync(absPath, originalContent, 'utf8');
-      return {
-        blockId,
-        sourceLabel,
-        accepted: false,
-        reverted: true,
-        reason: `TypeScript check failed (exit ${tscRes.status}). Auto-reverted.`,
-        baselineScore: baseline.compositeScore,
-        candidateScore: null,
-        baselineAxisScore: baseAxis.score,
-        candidateAxisScore: null,
-        baselineHeldOutF1: baseAxis.heldOutF1 ?? 1,
-        candidateHeldOutF1: null,
-      };
+      return rejectTrial(`TypeScript check failed (exit ${tscRes.status}). Auto-reverted.`);
     }
 
     // Gate 2: Optional full unit test suite check
     if (runFullTests) {
-      const testRes = spawnSync('npm', ['test'], {
-        cwd: repoRoot,
-        encoding: 'utf8',
-        timeout: 60_000,
-      });
+      const testRes = spawnSync(npmBin, ['test'], { cwd: repoRoot, encoding: 'utf8', timeout: 60_000, shell: winShell });
       if (testRes.status !== 0) {
         fs.writeFileSync(absPath, originalContent, 'utf8');
-        return {
-          blockId,
-          sourceLabel,
-          accepted: false,
-          reverted: true,
-          reason: `Unit test suite failed (exit ${testRes.status}). Auto-reverted.`,
-          baselineScore: baseline.compositeScore,
-          candidateScore: null,
-          baselineAxisScore: baseAxis.score,
-          candidateAxisScore: null,
-          baselineHeldOutF1: baseAxis.heldOutF1 ?? 1,
-          candidateHeldOutF1: null,
-        };
+        return rejectTrial(`Unit test suite failed (exit ${testRes.status}). Auto-reverted.`);
+      }
+    }
+
+    if (blockId === 'vite-chunk-topology') {
+      const buildRes = spawnSync(npxBin, ['vite', 'build'], { cwd: repoRoot, encoding: 'utf8', timeout: 45_000, shell: winShell });
+      if (buildRes.status !== 0) {
+        fs.writeFileSync(absPath, originalContent, 'utf8');
+        return rejectTrial(`Vite production build failed (exit ${buildRes.status}). Auto-reverted.`);
       }
     }
 
     // Gate 3: Multi-objective evaluation in fresh child process so ESM imports reload the mutated file
-    const evalRes = spawnSync('npx', ['tsx', 'scripts/evolve.mjs', '--json'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      timeout: 30_000,
-    });
+    const evalRes = spawnSync(npxBin, ['tsx', 'scripts/evolve.mjs', '--json'], { cwd: repoRoot, encoding: 'utf8', timeout: 30_000, shell: winShell });
     if (evalRes.status !== 0) {
       fs.writeFileSync(absPath, originalContent, 'utf8');
       return {

@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import {
   CalendarClock,
+  Home,
   Lock,
   LogOut,
   Pause,
@@ -27,6 +28,7 @@ import {
 } from '../data/courseCatalog';
 import { selectCourseProgressViewModel } from '../hooks/progress/courseLessonScope';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
+import { AudioMuteToggleButton } from './navigation/AudioMuteToggleButton';
 import { handleMenuKeyDown } from '../utils/tablistKeyboard';
 import { CourseSwitcher } from './CourseSwitcher';
 import { NotificationCenterPopover } from './planner/NotificationCenterPopover';
@@ -37,6 +39,7 @@ interface TopBarProps {
   rustCompletedCount?: number;
   ieeeCompletedCount?: number;
   pendingUpgradeCount?: number;
+  onGoHome?: () => void;
   onOpenUpgradeChecklist?: () => void;
   onOpenRulesModal: () => void;
   onPrefetchRulesModal?: () => void;
@@ -44,7 +47,7 @@ interface TopBarProps {
 
 const TopBarAccountControl = memo(function TopBarAccountControl() {
   const { user, isBusy, authError, signIn, signOut } = useCloudAccountState();
-  const { appVersion, canInspectGovernance, openConsole } = useGovernanceState();
+  const { appVersion, isMaintainer, openConsole } = useGovernanceState();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -159,7 +162,7 @@ const TopBarAccountControl = memo(function TopBarAccountControl() {
             <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
             <span>What&apos;s new (v{appVersion})</span>
           </button>
-          {canInspectGovernance && (
+          {isMaintainer && (
             <button
               type="button"
               role="menuitem"
@@ -312,6 +315,7 @@ export const TopBar = memo(function TopBar({
   rustCompletedCount = completedCount,
   ieeeCompletedCount = 0,
   pendingUpgradeCount = 0,
+  onGoHome,
   onOpenUpgradeChecklist,
   onOpenRulesModal,
   onPrefetchRulesModal,
@@ -341,9 +345,21 @@ export const TopBar = memo(function TopBar({
   });
 
   return (
-    <header className="h-10 sm:h-12 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)] px-2 sm:px-4 lg:px-5 flex items-center justify-between gap-1.5 sm:gap-4 relative z-30">
-      {/* Zone 1: Brand Wordmark + Course Switcher */}
+    <header className="h-10 sm:h-12 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)] px-2 sm:px-4 lg:px-5 flex md:hidden items-center justify-between gap-1.5 sm:gap-4 relative z-30">
+      {/* Zone 1: Home + Brand Wordmark + Course Switcher */}
       <div className="flex items-center gap-1.5 sm:gap-2.5 whitespace-nowrap shrink-0 min-w-0">
+        {onGoHome && (
+          <button
+            type="button"
+            data-testid="topbar-home-btn"
+            onClick={onGoHome}
+            aria-label="Home"
+            title="Home"
+            className="min-h-8 min-w-8 p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center justify-center shrink-0 transition-colors"
+          >
+            <Home className="w-4 h-4" aria-hidden="true" />
+          </button>
+        )}
         <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0">
           <span
             aria-hidden="true"
@@ -394,6 +410,7 @@ export const TopBar = memo(function TopBar({
         )}
 
         <TopBarPlannerControls />
+        <AudioMuteToggleButton variant="topbar" />
 
         {isCodeLab && (
           <button
@@ -401,12 +418,12 @@ export const TopBar = memo(function TopBar({
             onClick={onOpenRulesModal}
             onPointerEnter={() => onPrefetchRulesModal?.()}
             onFocus={() => onPrefetchRulesModal?.()}
-            aria-label="Edit Curriculum Rules"
-            title="Edit Curriculum Rules"
+            aria-label="Preferences"
+            title="Preferences & study rules"
             className="min-h-8 sm:min-h-9 px-2 sm:px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Rules</span>
+            <span className="hidden sm:inline">Preferences</span>
           </button>
         )}
 

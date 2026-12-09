@@ -133,7 +133,8 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
             type="button"
             disabled={isRunningRust}
             onClick={() => executeAction(primaryForSurface)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-60 rounded-[4px] whitespace-nowrap transition-colors"
+            style={{ color: 'var(--course-accent-fg)' }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-60 rounded-[4px] whitespace-nowrap transition-colors"
           >
             {isRunAction ? (
               <Play className="w-3 h-3 fill-current shrink-0" aria-hidden="true" />
@@ -147,12 +148,12 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
         {primaryForSurface?.kind !== 'open-mentor' && (
           <button
             type="button"
-            onClick={() => executeAction({ kind: 'open-mentor', label: 'Ask Guide' })}
-            title="Ask your Guide a question about this step"
+            onClick={() => executeAction({ kind: 'open-mentor', label: 'AI Guide' })}
+            title="Ask your AI Guide a question about this step"
             className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#232733] hover:bg-[#2C3140] border border-[#323847] rounded-[4px] whitespace-nowrap transition-colors"
           >
             <MessageSquare className="w-3 h-3 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
-            <span>Ask Guide</span>
+            <span>AI Guide</span>
           </button>
         )}
 

@@ -1,4 +1,4 @@
-import { useCallback, useContext, useMemo } from 'react';
+import { useCallback, useContext, useDeferredValue, useMemo } from 'react';
 import { DEFAULT_LESSONS } from '../data/curriculum';
 import { getAdjacentLessons } from '../data/lessonRegistry';
 import {
@@ -100,6 +100,7 @@ export function useActiveGuideState(): {
   executeAction: (action: GuideAction) => void;
 } {
   const s = useRequiredSlice('useActiveGuideState', selectActiveGuideRawState);
+  const deferredCode = useDeferredValue(s.currentCode);
 
   const directive = useMemo(() => {
     const { next } = getAdjacentLessons(s.activeLesson.id);
@@ -124,7 +125,7 @@ export function useActiveGuideState(): {
       taskVerification: s.taskVerification,
       activeDrill: s.activeDrill,
       drillCheckResult: s.drillCheckResult,
-      currentCode: s.currentCode,
+      currentCode: deferredCode,
       leftPaneTab: s.leftPaneTab,
       isPlanConfigured: s.isPlanConfigured,
       nextTodayBlock: s.nextTodayBlock,
@@ -147,7 +148,7 @@ export function useActiveGuideState(): {
     s.taskVerification,
     s.activeDrill,
     s.drillCheckResult,
-    s.currentCode,
+    deferredCode,
     s.leftPaneTab,
     s.isPlanConfigured,
     s.nextTodayBlock,
@@ -333,6 +334,56 @@ export function useActiveGuideState(): {
     planSummary,
     executeAction,
   };
+}
+
+const selectGuideFocalRawState = (s: WorkbenchRootState) => ({
+  activeLesson: s.progress.activeLesson,
+  activeTaskId: s.progress.activeTaskMeta.id,
+  completedTaskIds: s.progress.completedTaskIds,
+  staleTaskIds: s.progress.staleTaskIds,
+  activeLessonGateStatus: s.progress.activeLessonGateStatus,
+  unlockedLessonIds: s.progress.gateSnapshot.unlockedLessonIds,
+  isRunningRust: s.runner.isRunningRust,
+  executeResult: s.runner.executeResult,
+  isOutputStale: s.ui.isOutputStale,
+  diagnostics: s.ui.diagnostics,
+  taskVerification: s.verifier.taskVerification,
+  activeDrill: s.progress.activeDrill,
+  drillCheckResult: s.coach.drillCheckResult,
+  leftPaneTab: s.nav.leftPaneTab,
+});
+
+/**
+ * Lightweight focal-pane selector for `CodeLabWorkspace` that excludes 1-second timer
+ * ticks and per-keystroke `currentCode` updates.
+ */
+export function useGuideFocalPane(): GuideFocalPane {
+  const s = useRequiredSlice('useGuideFocalPane', selectGuideFocalRawState);
+  return useMemo(() => {
+    const { next: nextLesson } = getAdjacentLessons(s.activeLesson.id);
+    const directive = computeLiveGuideDirective({
+      activeLesson: s.activeLesson,
+      totalLessons: DEFAULT_LESSONS.length,
+      activeTaskId: s.activeTaskId,
+      completedTaskIds: s.completedTaskIds,
+      staleTaskIds: s.staleTaskIds,
+      activeLessonGateStatus: s.activeLessonGateStatus,
+      nextLessonId: nextLesson?.id ?? null,
+      nextLessonTitle: nextLesson?.title ?? null,
+      isNextLessonUnlocked: nextLesson ? s.unlockedLessonIds.includes(nextLesson.id) : false,
+      isRunningRust: s.isRunningRust,
+      executeResult: s.executeResult,
+      isOutputStale: s.isOutputStale,
+      diagnostics: s.diagnostics,
+      taskVerification: s.taskVerification,
+      activeDrill: s.activeDrill,
+      drillCheckResult: s.drillCheckResult,
+      currentCode: '',
+      leftPaneTab: s.leftPaneTab,
+      isPlanConfigured: false,
+    });
+    return resolveGuideSurfaces(directive).focalPane;
+  }, [s]);
 }
 
 export function useHasWorkbenchStore(): boolean {

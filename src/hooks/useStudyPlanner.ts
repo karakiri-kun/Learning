@@ -12,8 +12,9 @@ import { reconcilePlannerAfterProgressImport } from '../utils/plannerBackup';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { CourseId, MathCourseProgress } from '../types/course';
 import type { CurriculumGateSnapshot, MasteryStats, PlannerState } from '../types/workbench';
-import { loadStoredPlannerState, savePlannerState } from './planner/plannerStorage';
+import { loadStoredPlannerState } from './planner/plannerStorage';
 import { useFocusTimer } from './planner/useFocusTimer';
+import { useDebouncedPlannerSave } from './planner/useDebouncedPlannerSave';
 import { useGoogleCalendarSync, type GoogleCalendarSyncMeta } from './planner/useGoogleCalendarSync';
 import { usePlannerNotifications } from './planner/usePlannerNotifications';
 import { usePlannerSchedule } from './planner/usePlannerSchedule';
@@ -46,9 +47,7 @@ export function useStudyPlanner({
   const stateRef = useRef<PlannerState>(state);
   stateRef.current = state;
 
-  useEffect(() => {
-    savePlannerState(state);
-  }, [state]);
+  useDebouncedPlannerSave(state, stateRef);
 
   const notifications = usePlannerNotifications({ notifications: state.notifications, stateRef, setState });
   const strictLockIn = useStrictLockIn({ stateRef, pushNotification: notifications.pushNotification });
@@ -125,25 +124,28 @@ export function useStudyPlanner({
     [activeCourseId, notifications, probabilityProgress, signalsProgress, strictLockIn]
   );
 
-  return {
-    state,
-    blocks: normalizedBlocks,
-    metrics,
-    unreadCount: notifications.unreadCount,
-    activeToasts: notifications.activeToasts,
-    browserPermission: notifications.browserPermission,
-    ...strictLockIn,
-    ...googleCalendar,
-    ...schedule,
-    ...focusTimer,
-    dismissToast: notifications.dismissToast,
-    markNotificationRead: notifications.markNotificationRead,
-    markAllNotificationsRead: notifications.markAllNotificationsRead,
-    clearNotifications: notifications.clearNotifications,
-    updateNotificationPrefs: notifications.updateNotificationPrefs,
-    requestBrowserNotificationPermission: notifications.requestBrowserNotificationPermission,
-    sendTestNotification: notifications.sendTestNotification,
-    restorePlannerFromBackup,
-    resetPlanner,
-  };
+  return useMemo(
+    () => ({
+      state,
+      blocks: normalizedBlocks,
+      metrics,
+      unreadCount: notifications.unreadCount,
+      activeToasts: notifications.activeToasts,
+      browserPermission: notifications.browserPermission,
+      ...strictLockIn,
+      ...googleCalendar,
+      ...schedule,
+      ...focusTimer,
+      dismissToast: notifications.dismissToast,
+      markNotificationRead: notifications.markNotificationRead,
+      markAllNotificationsRead: notifications.markAllNotificationsRead,
+      clearNotifications: notifications.clearNotifications,
+      updateNotificationPrefs: notifications.updateNotificationPrefs,
+      requestBrowserNotificationPermission: notifications.requestBrowserNotificationPermission,
+      sendTestNotification: notifications.sendTestNotification,
+      restorePlannerFromBackup,
+      resetPlanner,
+    }),
+    [state, normalizedBlocks, metrics, notifications, strictLockIn, googleCalendar, schedule, focusTimer, restorePlannerFromBackup, resetPlanner]
+  );
 }

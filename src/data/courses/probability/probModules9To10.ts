@@ -106,6 +106,13 @@ export const PROBABILITY_MODULES_9_TO_10: readonly MathModuleSpec[] = [
           tolerance: 0.25,
           canonicalDisplay: 'Φ(3.5 / √7.5) ≈ 89.94% (exact Binomial: 89.98%)',
           scale: 'percent',
+          commonMistakes: [
+            {
+              value: 86.33,
+              tolerance: 0.35,
+              diagnosis: '86.33% is Φ((18 − 15)/√7.5) WITHOUT the +0.5 continuity correction! Use 18.5 as the cutoff for P(S₃₀ ≤ 18).',
+            },
+          ],
         },
         derivationSteps: [
           'Parameters of S₃₀: μ = 15 and σ = √7.5 ≈ 2.7386.',

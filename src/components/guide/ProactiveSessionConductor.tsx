@@ -112,10 +112,14 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
                 executeAction(calm.primaryAction);
                 pingGuideTarget(directive.highlightTarget, 1400);
               }}
-              style={useAccentFill ? { backgroundColor: activeCourse.accentColor } : undefined}
+              style={
+                useAccentFill
+                  ? { backgroundColor: activeCourse.accentColor, color: 'var(--course-accent-fg)' }
+                  : undefined
+              }
               className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                 useAccentFill
-                  ? 'tactile-primary text-white font-semibold hover:brightness-110'
+                  ? 'tactile-primary font-semibold hover:brightness-110'
                   : 'text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08]'
               }`}
             >
@@ -178,7 +182,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
       renderChatDrawer={({ prefillRequest, onClose }) => (
         <div
           data-testid="conductor-inline-chat"
-          className="bg-[var(--surface-canvas)] max-h-[380px] overflow-y-auto"
+          className="bg-[var(--surface-canvas)]"
         >
           <UnifiedGuideChatSection
             lesson={lesson}

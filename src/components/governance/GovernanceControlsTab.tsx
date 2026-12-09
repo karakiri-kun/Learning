@@ -3,7 +3,6 @@ import { CloudUpload, Eye, Lock, RotateCcw, ShieldCheck } from 'lucide-react';
 import { COURSE_CATALOG } from '../../data/courseCatalog';
 import type { CourseId } from '../../types/course';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
   cloneDefaultGovernanceConfig,
   type CourseVisibilityStatus,
   type GovernanceRuntimeConfig,
@@ -104,7 +103,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
             <p className="text-[#9CA3AF]">
               {isMaintainer
                 ? `Cloud writes publish directly to Firestore /governance/runtime.`
-                : `Cloud publishing requires signing in as verified maintainer (${BOOTSTRAPPED_ADMIN_EMAIL}). You can still test local previews safely.`}
+                : `Cloud publishing requires signing in with a verified maintainer account. You can still test local previews safely.`}
             </p>
           </div>
         </div>

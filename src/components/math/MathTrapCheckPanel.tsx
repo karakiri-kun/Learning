@@ -36,7 +36,7 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
       </div>
 
       <div className="space-y-2">
-        {trap.choices.map((choice) => {
+        {trap.choices.map((choice, idx) => {
           const isChosen = selectedChoiceId === choice.id;
           const isCorrect = choice.id === trap.correctChoiceId;
           let borderClass =
@@ -57,6 +57,9 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
               onClick={() => onSelectChoice(choice.id)}
               className={`w-full text-left px-3.5 py-3 rounded-md border text-xs leading-relaxed transition-colors ${borderClass}`}
             >
+              <kbd className="hidden sm:inline-block px-1 py-0.2 mr-2 rounded bg-white/[0.08] font-mono text-[10px] text-[var(--text-muted)]">
+                {idx + 1}
+              </kbd>
               <span className="font-mono text-[var(--text-muted)] mr-2 uppercase">{choice.id}.</span>
               <span>
                 <MathInlineText text={choice.label} />
@@ -73,9 +76,10 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
           disabled={!selectedChoiceId}
           onClick={onCheckTrap}
           style={{ backgroundColor: 'var(--course-accent)' }}
-          className="min-h-9 px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold text-white whitespace-nowrap transition-all"
+          className="min-h-9 px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-all"
         >
-          Check Reasoning
+          <span>Check Reasoning</span>
+          <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">↵</kbd>
         </button>
         {trapChecked && selectedChoiceId === trap.correctChoiceId && hasNextItem && (
           <button
@@ -84,6 +88,7 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
             className="min-h-9 px-3.5 py-2 rounded-md bg-[var(--surface-interactive)] hover:bg-white/[0.1] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 whitespace-nowrap"
           >
             <span>Next Item</span>
+            <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-white/[0.08] text-[10px] font-mono text-[var(--text-muted)]">N</kbd>
             <ArrowRight className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
           </button>
         )}

@@ -27,8 +27,22 @@ service cloud.firestore {
     function isAdmin() {
       return isVerifiedUser()
         && (
-          request.auth.token.email == 'fahrezapurnomo162@gmail.com'
-          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          request.auth.token.admin == true
+          || (
+            exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+            && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin'
+          )
+        );
+    }
+
+    function isMaintainer() {
+      return isVerifiedUser()
+        && (
+          isAdmin()
+          || (
+            exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+            && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'maintainer'
+          )
         );
     }
 
@@ -70,10 +84,80 @@ service cloud.firestore {
         && data.uid == request.auth.uid
         && isValidId(data.uid)
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.email == request.auth.token.email
         && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
-        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 512 && (data.photoUrl == '' || data.photoUrl.matches('^https://.*'))))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidMasteryStatsMap(m) {
+      return m is map
+        && m.keys().size() <= 16
+        && m.keys().hasOnly([
+          'totalAnswered',
+          'totalCorrect',
+          'missedQuestionIds',
+          'bySkill',
+          'byMicroSkill',
+          'bestSprintPct',
+          'sprintsCompleted',
+          'missedProgress',
+          'seenQuestionIds',
+          'passedQuestionIds',
+          'solvedDrillIds',
+          'drillPassHistory',
+          'cumulativeSprintHistory',
+          'taskMastery'
+        ])
+        && (!('bySkill' in m) || (m.bySkill is map && m.bySkill.keys().size() <= 32))
+        && (!('byMicroSkill' in m) || (m.byMicroSkill is map && m.byMicroSkill.keys().size() <= 64))
+        && (!('taskMastery' in m) || (m.taskMastery is map && m.taskMastery.keys().size() <= 120))
+        && (!('missedProgress' in m) || (m.missedProgress is map && m.missedProgress.keys().size() <= 120))
+        && (!('drillPassHistory' in m) || (m.drillPassHistory is list && m.drillPassHistory.size() <= 120))
+        && (!('cumulativeSprintHistory' in m) || (m.cumulativeSprintHistory is list && m.cumulativeSprintHistory.size() <= 60));
+    }
+
+    function isValidCampFrontierMap(m) {
+      return m is map
+        && m.keys().size() <= 10
+        && m.keys().hasOnly([
+          'frontierDepth',
+          'peakFrontierDepth',
+          'sessionsCompleted',
+          'totalRoundsPassed',
+          'totalRoundsAttempted',
+          'provenNuances',
+          'shakyNuances',
+          'recentComboSignatures'
+        ]);
+    }
+
+    function isValidPlannerStateMap(m) {
+      return m is map
+        && m.keys().size() <= 24
+        && (!('blocks' in m) || (m.blocks is list && m.blocks.size() <= 180));
+    }
+
+    function isValidMathProgressMap(m) {
+      return m is map
+        && m.keys().size() <= 8
+        && m.keys().hasOnly(['probability', 'signals', 'linear-algebra']);
+    }
+
+    function isValidFsrsDeckMap(m) {
+      return m is map && m.keys().size() <= 400;
+    }
+
+    function isValidCustomProblemPayload(p) {
+      return p is map
+        && p.keys().size() >= 1
+        && p.keys().size() <= 24
+        && (!('code' in p) || (p.code is string && p.code.size() <= 16000))
+        && (!('prompt' in p) || (p.prompt is string && p.prompt.size() <= 4000))
+        && (!('explanation' in p) || (p.explanation is string && p.explanation.size() <= 4000))
+        && (!('starterCode' in p) || (p.starterCode is string && p.starterCode.size() <= 16000))
+        && (!('solutionCode' in p) || (p.solutionCode is string && p.solutionCode.size() <= 16000));
     }
 
     function isValidWorkbenchState(data, userId) {
@@ -100,6 +184,7 @@ service cloud.firestore {
           'campFrontier',
           'plannerState',
           'mathProgress',
+          'fsrsDeck',
           'updatedAt'
         ])
         && data.ownerId == userId
@@ -112,10 +197,11 @@ service cloud.firestore {
         && isValidBoundedStringList(data.completedTaskIds, 120, 64)
         && isValidBoundedStringList(data.staleTaskIds, 120, 64)
         && (!('deletedCustomProblemIds' in data) || isValidBoundedStringList(data.deletedCustomProblemIds, 120, 128))
-        && data.masteryStats is map
-        && (!('campFrontier' in data) || data.campFrontier is map)
-        && (!('plannerState' in data) || data.plannerState is map)
-        && (!('mathProgress' in data) || data.mathProgress is map)
+        && isValidMasteryStatsMap(data.masteryStats)
+        && (!('campFrontier' in data) || isValidCampFrontierMap(data.campFrontier))
+        && (!('plannerState' in data) || isValidPlannerStateMap(data.plannerState))
+        && (!('mathProgress' in data) || isValidMathProgressMap(data.mathProgress))
+        && (!('fsrsDeck' in data) || isValidFsrsDeckMap(data.fsrsDeck))
         && data.updatedAt is timestamp;
     }
 
@@ -148,7 +234,7 @@ service cloud.firestore {
         && data.activeUnitId is string && data.activeUnitId.size() >= 1 && data.activeUnitId.size() <= 64 && data.activeUnitId.matches('^[a-zA-Z0-9_\\-]+$')
         && isValidBoundedStringList(data.completedItemIds, 250, 128)
         && isValidBoundedStringList(data.passedSecondaryIds, 250, 128)
-        && (!('attemptsByItemId' in data) || data.attemptsByItemId is map)
+        && (!('attemptsByItemId' in data) || (data.attemptsByItemId is map && data.attemptsByItemId.keys().size() <= 300))
         && data.updatedAt is timestamp;
     }
 
@@ -245,7 +331,7 @@ service cloud.firestore {
         && data.microSkillId is string && data.microSkillId.size() >= 1 && data.microSkillId.size() <= 64 && data.microSkillId.matches('^[a-zA-Z0-9_\\-]+$')
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
         && data.difficulty in ['foundation', 'edge-case', 'synthesis']
-        && data.payload is map
+        && isValidCustomProblemPayload(data.payload)
         && data.createdAt is timestamp
         && (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
@@ -368,6 +454,7 @@ service cloud.firestore {
             'campFrontier',
             'plannerState',
             'mathProgress',
+            'fsrsDeck',
             'updatedAt'
           ]);
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'state';
@@ -433,7 +520,7 @@ service cloud.firestore {
           && incoming().createdAt == request.time
           && existsAfter(/databases/$(database)/documents/users/$(userId));
         allow update: if false;
-        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(attemptId);
+        allow delete: if false;
       }
 
       // Editable personal & verified problems expanding each course's bank
@@ -487,13 +574,13 @@ service cloud.firestore {
     match /governance/{docId} {
       allow get: if isValidId(docId) && docId == 'runtime';
       allow list: if false;
-      allow create: if isAdmin()
+      allow create: if isMaintainer()
         && isValidId(docId)
         && docId == 'runtime'
         && isValidGovernanceRuntimeConfig(incoming())
         && incoming().updatedByUid == request.auth.uid
         && incoming().updatedAt == request.time;
-      allow update: if isAdmin()
+      allow update: if isMaintainer()
         && isValidId(docId)
         && docId == 'runtime'
         && isValidGovernanceRuntimeConfig(incoming())

@@ -1,41 +1,55 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import 'katex/dist/katex.min.css';
-import { BookOpen, Calculator, ChevronUp, Sigma } from 'lucide-react';
-import { getCourseById, getMathCuratedItemIdSet } from '../../data/courseCatalog';
+import { getCourseById } from '../../data/courseCatalog';
 import { getMathCourseSpec, getMathModuleById, type MathCourseId } from '../../data/courses/mathCourses';
+import { getMathCramPack, hasMathCramPack } from '../../data/courses/mathCramPacks';
+import { buildMathMentorContext } from '../../utils/math/mathMentorContext';
 import { extractCustomMathProblem, resolveCustomRecordCourseId, type UnifiedProblemRecord } from '../../data/unifiedProblemBankDb';
-import { useLessonPaneState, useProblemBankCloudState, useShellState } from '../../context/WorkbenchContext';
+import { useGovernanceState } from '../../context/governanceContext';
+import { useLeftPaneExpandState, useProblemBankCloudState } from '../../context/WorkbenchContext';
+import { useSessionFocusGuard } from '../../hooks/useSessionFocusGuard';
+import { SessionReentryBar } from '../navigation/SessionReentryBar';
 import type { MathLaunchIntent } from '../../hooks/useCourseHub';
-import type { MathCourseProgress, MathProblem } from '../../types/course';
+import type {
+  MathConfidenceRating,
+  MathCourseProgress,
+  MathCramMilestoneField,
+  MathMasteryTier,
+  MathProblem,
+} from '../../types/course';
 import { PaneErrorBoundary } from '../PaneErrorBoundary';
 import { CourseProblemBankPanel } from '../bank/CourseProblemBankPanel';
 import { CustomMathProblemForm } from '../bank/CustomMathProblemForm';
-import { AppCourseConductor } from '../guide/AppCourseConductor';
 import { MathCoursePane } from './MathCoursePane';
+import { MathCramToolDrawers, type CramToolDrawer } from './MathCramToolDrawers';
 import { MathProblemLab, type ActiveMathLabItem } from './MathProblemLab';
-import { MathScratchpadPane } from './MathScratchpadPane';
 import { ProbabilityCramStudio } from './ProbabilityCramStudio';
-import { buildMathGuideQuickPrompts, buildMathNextDirective } from './mathWorkspaceDirectives';
 import {
-  MobileWorkspaceTablist,
-  type MobileWorkspaceTabItem,
-} from '../navigation/MobileWorkspaceTablist';
-
-const MOBILE_MATH_TABS: readonly MobileWorkspaceTabItem<'course' | 'lab' | 'scratchpad'>[] = [
-  { id: 'course', label: 'Modules', Icon: BookOpen },
-  { id: 'lab', label: 'Problem Lab', Icon: Sigma },
-  { id: 'scratchpad', label: 'Scratchpad', Icon: Calculator },
-];
+  buildMathGuideQuickPrompts,
+  findNextProbabilityCramItem,
+} from './mathWorkspaceDirectives';
+import {
+  buildWorkbenchUrl,
+  parseWorkbenchUrl,
+  syncBrowserUrl,
+  type RoutableMathTab,
+} from '../../utils/urlRouter';
 
 interface MathWorkbenchWorkspaceProps {
   courseId?: MathCourseId;
   progress: MathCourseProgress;
   launchIntent?: MathLaunchIntent | null;
+  requestedMathTab?: { tab: RoutableMathTab; seq: number } | null;
+  onConsumeRequestedMathTab?: () => void;
+  onActiveMathTabChange?: (tab: RoutableMathTab) => void;
+  onFocusedSessionChange?: (active: boolean) => void;
   onConsumeLaunchIntent?: () => void;
   isDesktop: boolean;
   onSelectModule: (moduleId: string) => void;
-  onMarkProblemPassed: (problemId: string) => void;
-  onMarkTrapPassed: (trapId: string) => void;
+  onMarkProblemPassed: (problemId: string, tier?: MathMasteryTier) => void;
+  onMarkTrapPassed: (trapId: string, tier?: MathMasteryTier) => void;
+  onSetConfidence?: (itemId: string, rating: MathConfidenceRating) => void;
+  onMarkCramMilestone?: (field: MathCramMilestoneField, id: string) => void;
   onRecordAttempt: (itemId: string) => void;
 }
 
@@ -43,11 +57,17 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   courseId = 'probability',
   progress,
   launchIntent = null,
+  requestedMathTab = null,
+  onConsumeRequestedMathTab,
+  onActiveMathTabChange,
+  onFocusedSessionChange,
   onConsumeLaunchIntent,
-  isDesktop,
+  isDesktop: _isDesktop,
   onSelectModule,
   onMarkProblemPassed,
   onMarkTrapPassed,
+  onSetConfidence,
+  onMarkCramMilestone,
   onRecordAttempt,
 }: MathWorkbenchWorkspaceProps) {
   const courseSpec = useMemo(() => getMathCourseSpec(courseId), [courseId]);
@@ -59,9 +79,10 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     [courseId, progress.activeModuleId]
   );
 
-  const { leftPanePct, setLeftPanePct, resetLeftPanePct, activeDragHandle, setActiveDragHandle, desktopGridLayout } =
-    useShellState();
-  const { isPaneExpanded, onToggleExpandPane } = useLessonPaneState();
+  const { isPaneExpanded, onToggleExpandPane } = useLeftPaneExpandState();
+  const gov = useGovernanceState();
+  const aiCoachEnabled = gov.config.featureFlags.aiCoachEnabled;
+  const customAuthoringEnabled = gov.config.featureFlags.customBankAuthoringEnabled;
 
   const {
     isCloudSignedIn,
@@ -83,11 +104,27 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   }, [courseId, customProblems]);
 
   const [selectedItemId, setSelectedItemId] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const parsedItem = parseWorkbenchUrl(window.location.pathname, window.location.search).itemId;
+      if (parsedItem) return parsedItem;
+    }
     const firstUnsolved = activeModule.problems.find((p) => !progress.completedProblemIds.includes(p.id));
     return firstUnsolved?.id ?? activeModule.problems[0]?.id ?? '';
   });
-  const [mobileView, setMobileView] = useState<'course' | 'lab' | 'scratchpad'>('course');
-  const [isScratchpadOpen, setIsScratchpadOpen] = useState(false);
+  const [activeCourseTab, setActiveCourseTab] = useState<RoutableMathTab>('today');
+  const [cramFocusView, setCramFocusView] = useState<'studio' | 'lab'>(() => {
+    if (typeof window === 'undefined') return 'studio';
+    return parseWorkbenchUrl(window.location.pathname, window.location.search).itemId ? 'lab' : 'studio';
+  });
+  const [cramDrawer, setCramDrawer] = useState<CramToolDrawer>('none');
+  const [guidePrefill, setGuidePrefill] = useState<{ text: string; seq: number; autoSend?: boolean } | null>(null);
+  const handleAskCoach = useCallback((text: string) => {
+    setGuidePrefill({ text, seq: Date.now(), autoSend: true });
+    setCramDrawer('guide');
+  }, []);
+  const [isGuidedLessonActive, setIsGuidedLessonActive] = useState(false);
+  const [isMockExamActive, setIsMockExamActive] = useState(false);
+  const [isBlitzActive, setIsBlitzActive] = useState(false);
   const [isAddCustomOpen, setIsAddCustomOpen] = useState(false);
   const [editingCustomProblem, setEditingCustomProblem] = useState<MathProblem | null>(null);
   const [scratchpadPaste, setScratchpadPaste] = useState<{ text: string; seq: number } | null>(null);
@@ -121,7 +158,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
       const firstUnsolvedProb = targetMod.problems.find((p) => !progress.completedProblemIds.includes(p.id));
       setSelectedItemId(firstUnsolvedProb?.id ?? targetMod.problems[0]?.id ?? '');
     }
-    setMobileView('lab');
+    setCramFocusView('lab');
     onConsumeLaunchIntent?.();
   }, [courseId, launchIntent, onConsumeLaunchIntent, progress.completedProblemIds, progress.passedTrapIds]);
 
@@ -159,66 +196,86 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         : false
   );
 
-  const handleSelectModule = useCallback(
-    (moduleId: string) => {
-      onSelectModule(moduleId);
-      const nextMod = getMathModuleById(courseId, moduleId);
-      const firstUnsolved = nextMod.problems.find((p) => !progress.completedProblemIds.includes(p.id));
-      setSelectedItemId(firstUnsolved?.id ?? nextMod.problems[0]?.id ?? '');
-    },
-    [courseId, onSelectModule, progress.completedProblemIds]
-  );
+  const handleSelectModule = useCallback((moduleId: string) => {
+    onSelectModule(moduleId);
+    const nextMod = getMathModuleById(courseId, moduleId);
+    const firstUnsolved = nextMod.problems.find((p) => !progress.completedProblemIds.includes(p.id));
+    setSelectedItemId(firstUnsolved?.id ?? nextMod.problems[0]?.id ?? '');
+  }, [courseId, onSelectModule, progress.completedProblemIds]);
 
-  const handleSelectProblem = useCallback(
-    (moduleId: string, problemId: string) => {
-      if (moduleId !== activeModule.id) onSelectModule(moduleId);
-      setSelectedItemId(problemId);
-      setMobileView('lab');
-    },
-    [activeModule.id, onSelectModule]
-  );
-
-  const handleSelectTrap = useCallback(
-    (moduleId: string, trapId: string) => {
-      if (moduleId !== activeModule.id) onSelectModule(moduleId);
-      setSelectedItemId(trapId);
-      setMobileView('lab');
-    },
-    [activeModule.id, onSelectModule]
-  );
-
-  const handleSelectBankRecord = useCallback(
-    (record: UnifiedProblemRecord) => {
-      const targetModId = record.moduleId ?? activeModule.id;
-      if (record.modality === 'exam-trap') {
-        handleSelectTrap(targetModId, record.id);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopstate = () => {
+      const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+      if (parsed.itemId) {
+        setSelectedItemId(parsed.itemId);
+        setCramFocusView('lab');
       } else {
-        handleSelectProblem(targetModId, record.id);
+        setCramFocusView('studio');
       }
+    };
+    window.addEventListener('popstate', onPopstate);
+    return () => window.removeEventListener('popstate', onPopstate);
+  }, []);
+
+  const syncFocusUrl = useCallback(
+    (moduleId: string, itemId?: string) => {
+      if (typeof window === 'undefined') return;
+      const current = parseWorkbenchUrl(window.location.pathname, window.location.search);
+      const url = buildWorkbenchUrl({
+        courseId,
+        moduleId,
+        mathTab: activeCourseTab,
+        cramSub: current.cramSub,
+        itemId,
+      });
+      syncBrowserUrl(url, 'push');
     },
-    [activeModule.id, handleSelectProblem, handleSelectTrap]
+    [activeCourseTab, courseId]
   );
+
+  const handleSelectProblem = useCallback((moduleId: string, problemId: string) => {
+    if (moduleId !== activeModule.id) onSelectModule(moduleId);
+    setSelectedItemId(problemId);
+    setCramFocusView('lab');
+    syncFocusUrl(moduleId, problemId);
+  }, [activeModule.id, onSelectModule, syncFocusUrl]);
+
+  const handleSelectTrap = useCallback((moduleId: string, trapId: string) => {
+    if (moduleId !== activeModule.id) onSelectModule(moduleId);
+    setSelectedItemId(trapId);
+    setCramFocusView('lab');
+    syncFocusUrl(moduleId, trapId);
+  }, [activeModule.id, onSelectModule, syncFocusUrl]);
+
+  const handleSelectBankRecord = useCallback((record: UnifiedProblemRecord) => {
+    const targetModId = record.moduleId ?? activeModule.id;
+    if (record.modality === 'exam-trap') handleSelectTrap(targetModId, record.id);
+    else handleSelectProblem(targetModId, record.id);
+  }, [activeModule.id, handleSelectProblem, handleSelectTrap]);
 
   const handleRecordMathAttempt = useCallback(
-    (itemId: string, passed = false) => {
+    (itemId: string, passed = false, meta?: { moduleId?: string; kind?: 'problem' | 'trap'; errorCode?: string }) => {
       onRecordAttempt(itemId);
-      const isTrap = activeItem.kind === 'trap' && activeItem.trap.id === itemId;
+      const targetMod = meta?.moduleId ? getMathModuleById(courseId, meta.moduleId) : activeModule;
+      const isTrap = meta?.kind ? meta.kind === 'trap' : activeItem.kind === 'trap' && activeItem.trap.id === itemId;
       const prefix = isSignals ? 'sns' : 'prob';
       const itemOrdinal = isTrap
-        ? Math.max(1, activeModule.traps.findIndex((t) => t.id === itemId) + 1)
-        : Math.max(1, activeModule.problems.findIndex((p) => p.id === itemId) + 1);
+        ? Math.max(1, targetMod.traps.findIndex((t) => t.id === itemId) + 1)
+        : Math.max(1, targetMod.problems.findIndex((p) => p.id === itemId) + 1);
       const elapsedMs = Math.max(0, Math.min(3_600_000, Date.now() - itemOpenedAtRef.current));
       recordCloudAttempt({
         courseId,
-        unitId: activeModule.id,
+        unitId: targetMod.id,
         problemId: itemId,
         microSkillId: isTrap
-          ? `${prefix}-m${activeModule.number}-trap${itemOrdinal}`
-          : `${prefix}-m${activeModule.number}-kc${itemOrdinal}`,
+          ? `${prefix}-m${targetMod.number}-trap${itemOrdinal}`
+          : `${prefix}-m${targetMod.number}-kc${itemOrdinal}`,
         modality: isTrap ? 'exam-trap' : 'math-problem',
-        lessonId: activeModule.number,
+        lessonId: targetMod.number,
         passed,
         durationMs: elapsedMs,
+        ...(meta?.errorCode ? { errorCode: meta.errorCode } : {}),
       });
     },
     [activeItem, activeModule, courseId, isSignals, onRecordAttempt, recordCloudAttempt]
@@ -232,7 +289,17 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     [progress.completedProblemIds, progress.passedTrapIds]
   );
 
+  const isCramTabActive = activeCourseTab === 'cram';
+
   const handleNextItem = useCallback(() => {
+    if (isCramTabActive && hasMathCramPack(courseId)) {
+      const nextCram = findNextProbabilityCramItem(progress, activeItemId, getMathCramPack(courseId));
+      if (nextCram) {
+        if (nextCram.kind === 'trap') handleSelectTrap(nextCram.moduleId, nextCram.itemId);
+        else handleSelectProblem(nextCram.moduleId, nextCram.itemId);
+        return;
+      }
+    }
     if (currentIdx >= 0 && currentIdx < orderedItems.length - 1) {
       const next = orderedItems[currentIdx + 1];
       setSelectedItemId(next.kind === 'problem' ? next.problem.id : next.trap.id);
@@ -240,10 +307,13 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     }
     const modIndex = courseSpec.modules.findIndex((m) => m.id === activeModule.id);
     if (modIndex >= 0 && modIndex < courseSpec.modules.length - 1) {
-      const nextMod = courseSpec.modules[modIndex + 1];
-      handleSelectModule(nextMod.id);
+      handleSelectModule(courseSpec.modules[modIndex + 1].id);
     }
-  }, [activeModule.id, courseSpec.modules, currentIdx, handleSelectModule, orderedItems]);
+  }, [
+    activeItemId, activeModule.id, courseId, courseSpec.modules, currentIdx,
+    handleSelectModule, handleSelectProblem, handleSelectTrap,
+    isCramTabActive, orderedItems, progress,
+  ]);
 
   const isSolved =
     activeItem.kind === 'problem'
@@ -253,114 +323,89 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const hasNextItem =
     currentIdx < orderedItems.length - 1 || activeModule.number < courseSpec.modules.length;
 
-  const curatedIdSet = useMemo(() => getMathCuratedItemIdSet(courseId), [courseId]);
-  const totalItems = useMemo(
-    () => courseSpec.modules.reduce((sum, m) => sum + m.problems.length + m.traps.length, 0),
-    [courseSpec.modules]
-  );
-  const curatedDone = useMemo(
-    () =>
-      progress.completedProblemIds.filter((id) => curatedIdSet.has(id)).length +
-      progress.passedTrapIds.filter((id) => curatedIdSet.has(id)).length,
-    [curatedIdSet, progress.completedProblemIds, progress.passedTrapIds]
-  );
-  const personalDone = useMemo(
-    () => progress.completedProblemIds.filter((id) => !curatedIdSet.has(id)).length,
-    [curatedIdSet, progress.completedProblemIds]
-  );
+  const guideQuickPrompts = useMemo(() => buildMathGuideQuickPrompts(activeModule, activeItem), [activeItem, activeModule]);
 
-  const nextDirective = useMemo(
-    () =>
-      buildMathNextDirective({
-        activeModule,
-        courseSpec,
-        progress,
-        onSelectProblem: handleSelectProblem,
-        onSelectTrap: handleSelectTrap,
-        onSelectModule: handleSelectModule,
-      }),
-    [activeModule, courseSpec, handleSelectModule, handleSelectProblem, handleSelectTrap, progress]
-  );
+  const showBrowse = cramFocusView === 'studio';
+  const showSolve = cramFocusView === 'lab';
+  const isCramSessionActive = isGuidedLessonActive || isMockExamActive || isBlitzActive;
+  const isInFocusedSession = showSolve || isCramSessionActive;
 
-  const guideQuickPrompts = useMemo(
-    () => buildMathGuideQuickPrompts(activeModule, activeItem),
-    [activeItem, activeModule]
-  );
+  useEffect(() => {
+    onFocusedSessionChange?.(isInFocusedSession);
+    return () => onFocusedSessionChange?.(false);
+  }, [isInFocusedSession, onFocusedSessionChange]);
 
-  const showLeft = isDesktop ? desktopGridLayout.showLeftPane : mobileView === 'course';
-  const showLab = isDesktop ? desktopGridLayout.showIdePane : mobileView !== 'course';
+  const handleSessionTabHidden = useCallback(() => {
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('rbw:cram-clock-pause'));
+  }, []);
+  const handleSessionResume = useCallback(() => {
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('rbw:cram-clock-resume'));
+  }, []);
+  const { reentryPrompt, dismissReentry } = useSessionFocusGuard({
+    isActive: isInFocusedSession,
+    onTabHidden: handleSessionTabHidden,
+    onResume: handleSessionResume,
+  });
+  const backLabel =
+    activeCourseTab === 'cram'
+      ? '1-Day Cram'
+      : activeCourseTab === 'bank'
+        ? 'Problem Bank'
+        : `Module ${activeModule.number}`;
+  const progressLabel = `${Math.max(1, currentIdx + 1)}/${orderedItems.length}`;
 
-  const mainGridStyle: CSSProperties | undefined = isDesktop
-    ? ({
-        gridTemplateColumns: desktopGridLayout.gridTemplateColumns,
-        '--left-pane-w': `${desktopGridLayout.resolvedLeftPx}px`,
-      } as CSSProperties)
-    : undefined;
-
-  const isDirectiveTargetAlreadyActive =
-    (isDesktop || mobileView === 'lab') &&
-    nextDirective.targetItemId !== null &&
-    nextDirective.targetItemId === activeItemId;
+  const chatPlaceholder = isSignals
+    ? `Ask AI Guide about Module ${activeModule.number} (${activeModule.weekLabel}), poles/ROC, convolution, Fourier, or exam traps...`
+    : `Ask AI Guide about Module ${activeModule.number} (${activeModule.weekLabel}), Bayes' theorem, integrals, or exam traps...`;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-      <AppCourseConductor
-        courseTitle={courseSpec.title}
-        courseCode={courseSpec.courseCode}
-        accentColor={courseCatalogEntry.accentColor}
-        statusLine={`${curatedDone}/${totalItems} verified${personalDone > 0 ? ` (+${personalDone})` : ''} · Module ${activeModule.number}/${courseSpec.modules.length} (${activeModule.weekLabel})`}
-        directiveText={nextDirective.text}
-        primaryActionLabel={nextDirective.actionLabel}
-        onPrimaryAction={nextDirective.onAction}
-        hidePrimaryAction={isDirectiveTargetAlreadyActive}
-        courseContextPrefix={`${courseSpec.title} (${courseSpec.courseCode}), Module ${activeModule.number}: ${activeModule.title}`}
-        quickPrompts={guideQuickPrompts}
-        chatPlaceholder={
-          isSignals
-            ? `Ask your Guide about Module ${activeModule.number} (${activeModule.weekLabel}), poles/ROC, convolution, Fourier, or exam traps...`
-            : `Ask your Guide about Module ${activeModule.number} (${activeModule.weekLabel}), Bayes' theorem, integrals, or exam traps...`
-        }
-      />
-
-      <MobileWorkspaceTablist
-        ariaLabel="Math workspace panes"
-        tabs={MOBILE_MATH_TABS}
-        activeTab={mobileView}
-        onSelectTab={setMobileView}
-      />
-
-      {/* Desktop 2-Column Resizable Split / Mobile Active Pane */}
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
+      {reentryPrompt && <SessionReentryBar prompt={reentryPrompt} onResume={dismissReentry} />}
+      {/* Clean Single-Column Browse vs. Focused Problem Session */}
       <main
         id="workbench-main-grid"
         data-testid="math-workbench-main"
-        style={mainGridStyle}
-        className="flex-1 min-h-0 min-w-0 grid grid-cols-1 overflow-hidden"
+        className={`flex-1 min-h-0 min-w-0 grid grid-cols-1 overflow-hidden transition-[padding] ${cramDrawer === 'calculator' ? 'lg:pr-[420px]' : ''}`}
       >
-        {showLeft && (
-          <div className="h-full min-h-0 min-w-0 border-r border-white/[0.07] md:border-r-0 overflow-hidden">
+        <div className={`${showBrowse ? 'flex' : 'hidden'} flex-col h-full min-h-0 min-w-0 overflow-hidden`}>
+          <div className="flex-1 min-h-0 overflow-hidden">
             <PaneErrorBoundary paneName="Math Course Modules">
               <MathCoursePane
                 course={courseSpec}
                 activeModule={activeModule}
                 activeItem={activeItem}
                 progress={progress}
-                isPaneExpanded={isPaneExpanded}
-                onToggleExpandPane={onToggleExpandPane}
-                cramContent={
-                  courseId === 'probability' ? (
+                hideTabBar={isCramSessionActive}
+                requestedTab={requestedMathTab}
+                onConsumeRequestedTab={onConsumeRequestedMathTab}
+                onActiveTabChange={(nextTab) => {
+                  setActiveCourseTab(nextTab);
+                  onActiveMathTabChange?.(nextTab);
+                  setCramFocusView('studio');
+                }}
+                  cramContent={
                     <ProbabilityCramStudio
+                      pack={getMathCramPack(courseId)}
                       progress={progress}
+                      activeItemId={activeItem.kind === 'trap' ? activeItem.trap.id : activeItem.problem.id}
+                      isTabActive={isCramTabActive && showBrowse}
+                      hideStudioChrome={isCramSessionActive}
+                      externalDraftValue={isMockExamActive ? scratchpadPaste : null}
+                      onGuidedLessonActiveChange={setIsGuidedLessonActive}
+                      onMockActiveChange={setIsMockExamActive}
+                      onBlitzActiveChange={setIsBlitzActive}
                       onSelectProblem={handleSelectProblem}
                       onSelectTrap={handleSelectTrap}
                       onMarkProblemPassed={onMarkProblemPassed}
                       onMarkTrapPassed={onMarkTrapPassed}
+                      onMarkCramMilestone={onMarkCramMilestone}
                       onRecordAttempt={handleRecordMathAttempt}
+                      onAskCoach={handleAskCoach}
                     />
-                  ) : undefined
-                }
+                  }
                 bankContent={
                   <div className="space-y-4">
-                    {isAddCustomOpen && (
+                    {customAuthoringEnabled && isAddCustomOpen && (
                       <CustomMathProblemForm
                         key={editingCustomProblem?.id ?? `new-${courseId}-problem`}
                         courseId={courseId}
@@ -389,7 +434,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                         setIsAddCustomOpen(true);
                       }}
                       onDeleteCustom={deleteCustomProblem}
-                      onOpenAddCustom={() => { setEditingCustomProblem(null); setIsAddCustomOpen((v) => !v); }}
+                      onOpenAddCustom={customAuthoringEnabled ? () => { setEditingCustomProblem(null); setIsAddCustomOpen((v) => !v); } : undefined}
                       activeRecordId={activeItemId}
                     />
                   </div>
@@ -400,93 +445,53 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
               />
             </PaneErrorBoundary>
           </div>
-        )}
+        </div>
 
-        {desktopGridLayout.showLeftSplitter && (
-          <div
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize modules and problem lab panes (double-click to reset)"
-            aria-valuenow={Math.round(leftPanePct)}
-            aria-valuemin={24}
-            aria-valuemax={72}
-            tabIndex={0}
-            title="Drag to resize · Double-click to reset"
-            onPointerDown={() => setActiveDragHandle('left')}
-            onDoubleClick={resetLeftPanePct}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowLeft') { e.preventDefault(); setLeftPanePct((p) => p - 3); }
-              else if (e.key === 'ArrowRight') { e.preventDefault(); setLeftPanePct((p) => p + 3); }
-              else if (e.key === 'Home') { e.preventDefault(); resetLeftPanePct(); }
-            }}
-            className="group relative h-full w-1.5 cursor-col-resize bg-[var(--surface-editor)] flex items-center justify-center select-none focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
-          >
-            <span
-              aria-hidden="true"
-              style={activeDragHandle === 'left' ? { backgroundColor: 'var(--course-accent)' } : undefined}
-              className="w-[1px] h-full transition-colors bg-[var(--border-strong)] group-hover:bg-[var(--course-accent)]"
-            />
-            <span
-              aria-hidden="true"
-              style={activeDragHandle === 'left' ? { backgroundColor: 'var(--course-accent)' } : undefined}
-              className={`absolute w-1 h-9 rounded-full transition-opacity ${activeDragHandle === 'left' ? 'opacity-100' : 'bg-[var(--text-muted)] opacity-0 group-hover:opacity-90'}`}
-            />
-          </div>
-        )}
-
-        {showLab && (
+        {showSolve && (
           <div className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-[var(--surface-canvas)]">
-            {(isDesktop || mobileView === 'lab') && (
-              <div className="flex-1 min-h-0 overflow-hidden">
-                <PaneErrorBoundary paneName="Math Problem Lab">
-                  <MathProblemLab
-                    module={activeModule}
-                    activeItem={activeItem}
-                    isSolved={isSolved}
-                    externalDraftValue={scratchpadPaste}
-                    hasNextItem={hasNextItem}
-                    onMarkProblemPassed={onMarkProblemPassed}
-                    onMarkTrapPassed={onMarkTrapPassed}
-                    onRecordAttempt={handleRecordMathAttempt}
-                    onNextItem={handleNextItem}
-                  />
-                </PaneErrorBoundary>
-              </div>
-            )}
-
-            {isDesktop && !isScratchpadOpen && (
-              <button
-                type="button"
-                data-testid="toggle-math-scratchpad-btn"
-                onClick={() => setIsScratchpadOpen(true)}
-                className="h-9 px-4 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] flex items-center justify-between gap-3 text-xs text-[var(--text-muted)] hover:text-white transition-colors shrink-0"
-              >
-                <span className="flex items-center gap-2 min-w-0">
-                  <Calculator className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                  <span className="font-medium text-[var(--text-secondary)]">Math Scratchpad</span>
-                  <span className="hidden lg:inline font-mono text-xs text-[var(--text-muted)] truncate">
-                    {isSignals ? 'sin, cos, cosh, sinc, db, cabs, carg, 8 - 4j, 5∠45°' : 'comb, n!, exp, ln, phi, phi_inv, poisson, binom, geom'}
-                  </span>
-                </span>
-                <span className="inline-flex items-center gap-1 text-xs font-medium shrink-0">
-                  <span>Open Calculator</span>
-                  <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                </span>
-              </button>
-            )}
-
-            {((isDesktop && isScratchpadOpen) || (!isDesktop && mobileView === 'scratchpad')) && (
-              <div className={isDesktop ? 'h-[240px] max-h-[40%] shrink-0 overflow-hidden' : 'flex-1 min-h-0 overflow-hidden'}>
-                <MathScratchpadPane
-                  courseId={courseId}
-                  onCollapse={isDesktop ? () => setIsScratchpadOpen(false) : undefined}
-                  onUseResult={(text) => { setScratchpadPaste({ text, seq: Date.now() }); if (!isDesktop) setMobileView('lab'); }}
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <PaneErrorBoundary paneName="Math Problem Lab">
+                <MathProblemLab
+                  module={activeModule}
+                  activeItem={activeItem}
+                  isSolved={isSolved}
+                  masteryTier={progress.masteryTierByItemId?.[activeItemId]}
+                  confidenceRating={progress.confidenceByItemId?.[activeItemId]}
+                  externalDraftValue={isMockExamActive ? null : scratchpadPaste}
+                  hasNextItem={hasNextItem}
+                  onMarkProblemPassed={onMarkProblemPassed}
+                  onMarkTrapPassed={onMarkTrapPassed}
+                  onSetConfidence={onSetConfidence}
+                  onAskCoach={handleAskCoach}
+                  onRecordAttempt={handleRecordMathAttempt}
+                  onNextItem={handleNextItem}
+                  backLabel={backLabel}
+                  progressLabel={progressLabel}
+                  onBack={() => { setCramFocusView('studio'); syncFocusUrl(activeModule.id, undefined); }}
                 />
-              </div>
-            )}
+              </PaneErrorBoundary>
+            </div>
           </div>
         )}
       </main>
+
+      <MathCramToolDrawers
+        courseId={courseId}
+        courseSpec={courseSpec}
+        activeItemId={activeItemId}
+        activeDrawer={cramDrawer}
+        noHintsMode={isMockExamActive || isBlitzActive}
+        aiCoachEnabled={aiCoachEnabled}
+        isFocusSession={isInFocusedSession}
+        onChangeDrawer={setCramDrawer}
+        onUseScratchpadResult={(text) => setScratchpadPaste({ text, seq: Date.now() })}
+        courseContextPrefix={buildMathMentorContext({
+          courseId, courseSpec, activeModule, activeItem, progress, recentAttempts, isCramMode: isCramTabActive,
+        })}
+        quickPrompts={guideQuickPrompts}
+        chatPlaceholder={chatPlaceholder}
+        guidePrefillRequest={guidePrefill}
+      />
     </div>
   );
 });

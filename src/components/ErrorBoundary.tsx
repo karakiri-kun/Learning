@@ -34,16 +34,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   };
 
   private handleResetLocalData = () => {
+    const isWorkbenchKey = (key: string | null): key is string =>
+      Boolean(
+        key &&
+          (key.startsWith('rbw.') ||
+            key.startsWith('rbw_') ||
+            key.startsWith('mastery-workbench:'))
+      );
     try {
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < window.localStorage.length; i++) {
-        const key = window.localStorage.key(i);
-        if (key && key.startsWith('rbw.')) {
-          keysToRemove.push(key);
+      for (const store of [window.localStorage, window.sessionStorage]) {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < store.length; i++) {
+          const key = store.key(i);
+          if (isWorkbenchKey(key)) keysToRemove.push(key);
         }
-      }
-      for (const key of keysToRemove) {
-        window.localStorage.removeItem(key);
+        for (const key of keysToRemove) store.removeItem(key);
       }
     } catch {
       // Ignore storage access errors in restricted environments

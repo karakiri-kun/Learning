@@ -6,7 +6,13 @@
  * and complex arithmetic (+, -, *, /, ^).
  */
 
-import { evaluateMathExpression, formatEvalNumber } from './safeMathEvaluator.ts';
+import {
+  aliasedFrequency,
+  dbToMag,
+  evaluateMathExpression,
+  formatEvalNumber,
+  twiddleFactor,
+} from './safeMathEvaluator.ts';
 
 export interface ComplexNumber {
   re: number;
@@ -22,7 +28,8 @@ type CToken =
   | { kind: 'ident'; name: string }
   | { kind: 'op'; op: '+' | '-' | '*' | '/' | '^' }
   | { kind: 'lparen' }
-  | { kind: 'rparen' };
+  | { kind: 'rparen' }
+  | { kind: 'comma' };
 
 const MAX_COMPLEX_LENGTH = 240;
 const MAX_COMPLEX_DEPTH = 40;
@@ -113,13 +120,29 @@ function tokenizeComplex(raw: string): CToken[] | { error: string } {
     if (ch === '−') { tokens.push({ kind: 'op', op: '-' }); i++; continue; }
     if (ch === '(') { tokens.push({ kind: 'lparen' }); i++; continue; }
     if (ch === ')') { tokens.push({ kind: 'rparen' }); i++; continue; }
+    if (ch === ',') { tokens.push({ kind: 'comma' }); i++; continue; }
     return { error: `Unexpected character "${ch}" in complex expression.` };
   }
   return tokens;
 }
 
-function callComplexFn(rawName: string, arg: ComplexNumber): ComplexNumber | { error: string } {
+function callComplexFn(rawName: string, args: ComplexNumber[]): ComplexNumber | { error: string } {
   const name = rawName.toLowerCase();
+  if (name === 'twiddle') {
+    if (args.length !== 2) return { error: 'twiddle(N, k) expects 2 arguments.' };
+    if (Math.abs(args[0].im) > 1e-10 || Math.abs(args[1].im) > 1e-10) {
+      return { error: 'twiddle(N, k) expects real N and k.' };
+    }
+    const w = twiddleFactor(args[0].re, args[1].re);
+    return Number.isFinite(w.re) && Number.isFinite(w.im) ? w : { error: 'Invalid twiddle(N, k) arguments.' };
+  }
+  if (name === 'alias') {
+    if (args.length !== 2) return { error: 'alias(f0, fs) expects 2 arguments.' };
+    const val = aliasedFrequency(args[0].re, args[1].re);
+    return Number.isFinite(val) ? { re: val, im: 0 } : { error: 'alias(f0, fs) requires fs > 0.' };
+  }
+  if (args.length !== 1) return { error: `${rawName}() expects 1 argument.` };
+  const arg = args[0];
   const isReal = Math.abs(arg.im) < 1e-10;
   switch (name) {
     case 'exp':
@@ -134,10 +157,20 @@ function callComplexFn(rawName: string, arg: ComplexNumber): ComplexNumber | { e
       return { re: arg.im, im: 0 };
     case 'abs':
     case 'cabs':
+    case 'mag':
       return { re: Math.hypot(arg.re, arg.im), im: 0 };
     case 'arg':
     case 'carg':
       return { re: Math.atan2(arg.im, arg.re), im: 0 };
+    case 'phase_deg':
+      return { re: (Math.atan2(arg.im, arg.re) * 180) / Math.PI, im: 0 };
+    case 'db': {
+      const r = Math.hypot(arg.re, arg.im);
+      if (r === 0) return { error: 'db(0) is undefined.' };
+      return { re: 20 * Math.log10(r), im: 0 };
+    }
+    case 'db2mag':
+      return { re: dbToMag(arg.re), im: 0 };
     case 'sin':
       return { re: Math.sin(arg.re) * Math.cosh(arg.im), im: Math.cos(arg.re) * Math.sinh(arg.im) };
     case 'cos':
@@ -157,34 +190,55 @@ function callComplexFn(rawName: string, arg: ComplexNumber): ComplexNumber | { e
   }
 }
 
+function evalPolarPair(magExpr: string, angleExpr: string): ComplexEvalOutcome {
+  const magRes = evaluateMathExpression(magExpr.trim());
+  if (!magRes.ok) return { ok: false, error: `Invalid polar magnitude: ${magRes.error}` };
+  const rawAngle = angleExpr.trim();
+  const explicitRad =
+    /\brad\b/i.test(rawAngle) ||
+    /(?:^|[^a-zA-Z_])pi(?![a-zA-Z_])/i.test(rawAngle) ||
+    rawAngle.includes('π');
+  const explicitDeg = /°|\bdeg\b/i.test(rawAngle);
+  const cleanedAngle = rawAngle.replace(/°|\bdeg\b|\brad\b/gi, '').trim();
+  const angRes = evaluateMathExpression(cleanedAngle);
+  if (!angRes.ok) return { ok: false, error: `Invalid polar angle: ${angRes.error}` };
+  const useDegrees = explicitDeg || !explicitRad;
+  const rad = useDegrees ? (angRes.value * Math.PI) / 180 : angRes.value;
+  const re = magRes.value * Math.cos(rad);
+  const im = magRes.value * Math.sin(rad);
+  if (!Number.isFinite(re) || !Number.isFinite(im)) {
+    return { ok: false, error: 'Polar value is out of finite range.' };
+  }
+  return { ok: true, re, im };
+}
+
 /**
  * Evaluates a complex expression in rectangular (`8 - 4j`, `3 + 4i`),
- * polar (`5∠45°`, `4 < -90 deg`), or Euler (`4*exp(-j*pi/2)`) form.
+ * polar (`5∠45°`, `4 < -90 deg`, `(5∠45°) + (3∠-30°)`), or Euler (`4*exp(-j*pi/2)`) form.
  */
 export function evaluateComplexExpression(input: string): ComplexEvalOutcome {
-  const trimmed = input.trim();
+  let trimmed = input.trim();
   if (!trimmed) return { ok: false, error: 'Enter a complex number (e.g. 8 - 4j or 4*exp(-j*pi/2)).' };
   if (trimmed.length > MAX_COMPLEX_LENGTH) return { ok: false, error: 'Expression is too long.' };
 
-  // Support polar shorthand: `r ∠ angle` or `r < angle` (defaults to degrees if °/deg present or no pi/rad)
+  // Expand parenthesized compound polar terms such as `(5∠45°) + (3∠-30°)` or `2*(4∠90°)`
+  if (/[∠<]/.test(trimmed) && /\([^()]*[∠<][^()]*\)/.test(trimmed)) {
+    let polarErr: string | null = null;
+    trimmed = trimmed.replace(/\(([^()∠<]+)[∠<]([^()∠<]+)\)/g, (_m, mag: string, ang: string) => {
+      const res = evalPolarPair(mag, ang);
+      if (!res.ok) {
+        polarErr = res.error;
+        return '0';
+      }
+      return `((${res.re})+(${res.im})*j)`;
+    });
+    if (polarErr) return { ok: false, error: polarErr };
+  }
+
+  // Support top-level polar shorthand: `r ∠ angle` or `r < angle`
   const polarMatch = trimmed.match(/^(.+?)\s*(?:∠|<)\s*(.+)$/);
-  if (polarMatch) {
-    const magRes = evaluateMathExpression(polarMatch[1].trim());
-    if (!magRes.ok) return { ok: false, error: `Invalid polar magnitude: ${magRes.error}` };
-    const rawAngle = polarMatch[2].trim();
-    const explicitRad = /\brad\b/i.test(rawAngle) || /\bpi\b/i.test(rawAngle);
-    const explicitDeg = /°|\bdeg\b/i.test(rawAngle);
-    const cleanedAngle = rawAngle.replace(/°|\bdeg\b|\brad\b/gi, '').trim();
-    const angRes = evaluateMathExpression(cleanedAngle);
-    if (!angRes.ok) return { ok: false, error: `Invalid polar angle: ${angRes.error}` };
-    const useDegrees = explicitDeg || !explicitRad;
-    const rad = useDegrees ? (angRes.value * Math.PI) / 180 : angRes.value;
-    const re = magRes.value * Math.cos(rad);
-    const im = magRes.value * Math.sin(rad);
-    if (!Number.isFinite(re) || !Number.isFinite(im)) {
-      return { ok: false, error: 'Polar value is out of finite range.' };
-    }
-    return { ok: true, re, im };
+  if (polarMatch && !/[∠<]/.test(polarMatch[2])) {
+    return evalPolarPair(polarMatch[1], polarMatch[2]);
   }
 
   const tokenized = tokenizeComplex(trimmed);
@@ -285,10 +339,21 @@ export function evaluateComplexExpression(input: string): ComplexEvalOutcome {
     if (tok.kind === 'ident') {
       if (peek()?.kind === 'lparen') {
         consume();
-        const arg = parseExpr();
-        if ('error' in arg) return arg;
+        const args: ComplexNumber[] = [];
+        if (peek()?.kind !== 'rparen') {
+          while (true) {
+            const arg = parseExpr();
+            if ('error' in arg) return arg;
+            args.push(arg);
+            if (peek()?.kind === 'comma') {
+              consume();
+              continue;
+            }
+            break;
+          }
+        }
         if (consume()?.kind !== 'rparen') return { error: `Missing closing ")" in ${tok.name}().` };
-        return callComplexFn(tok.name, arg);
+        return callComplexFn(tok.name, args);
       }
       const lower = tok.name.toLowerCase();
       if (lower === 'j' || lower === 'i') return { re: 0, im: 1 };

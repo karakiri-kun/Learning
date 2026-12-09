@@ -41,7 +41,7 @@ export function resolveTrustProxySetting(
   if (env.NGINX_PORT || env.K_SERVICE) {
     return 2;
   }
-  return 1;
+  return false;
 }
 
 /**
@@ -117,6 +117,11 @@ export function buildContentSecurityPolicy(
   const frameSrc = uniqueTokens(["'self'", ...collect((s) => s.frameSrc)]);
   const imgSrc = uniqueTokens(["'self'", 'data:', 'blob:', ...collect((s) => s.imgSrc)]);
 
+  const frameAncestorsEnv = process.env.ALLOWED_FRAME_ANCESTORS?.trim();
+  const frameAncestorsDirective = frameAncestorsEnv
+    ? `frame-ancestors ${frameAncestorsEnv}`
+    : null;
+
   return [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
@@ -125,8 +130,11 @@ export function buildContentSecurityPolicy(
     `connect-src ${connectSrc}`,
     `frame-src ${frameSrc}`,
     `img-src ${imgSrc}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
+    ...(frameAncestorsDirective ? [frameAncestorsDirective] : []),
   ].join('; ');
 }
 
@@ -142,6 +150,9 @@ export function createSecurityHeadersMiddleware(isProd: boolean) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (isProd) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
     res.setHeader('Content-Security-Policy', csp);
     next();
   };
@@ -323,7 +334,7 @@ export function createLocalRustcLoopbackGuard(
  * oversized payloads (`413`), and unexpected Express errors never leak default HTML pages.
  */
 export function createApiJsonErrorHandler(): ErrorRequestHandler {
-  return (err: unknown, _req: Request, res: Response, next: NextFunction): void => {
+  return (err: unknown, req: Request, res: Response, next: NextFunction): void => {
     if (res.headersSent) {
       next(err);
       return;
@@ -349,6 +360,8 @@ export function createApiJsonErrorHandler(): ErrorRequestHandler {
       return;
     }
 
+    const reqId = (req as Request & { requestId?: string }).requestId ?? 'unknown';
+    console.error(`[api-error] requestId=${reqId} ${req.method} ${req.originalUrl}`, err);
     res.status(500).json({ error: 'Internal server error.' });
   };
 }

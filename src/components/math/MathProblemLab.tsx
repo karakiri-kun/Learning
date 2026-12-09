@@ -1,23 +1,19 @@
 import { memo, useEffect, useState } from 'react';
-import {
-  ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Lightbulb,
-  ShieldAlert,
-  Sliders,
-} from 'lucide-react';
-import type { MathModuleSpec, MathProblem, MathTrapCheck } from '../../types/course';
-import {
-  verifyMathProblemAnswer,
-  type MathVerificationResult,
-} from '../../utils/math/mathAnswerVerifier';
+import { ArrowLeft, ArrowRight, CheckCircle2, ShieldAlert, Sliders } from 'lucide-react';
+import { useMathLabKeyboardFlow } from '../../hooks/math/useMathLabKeyboardFlow';
+import { useMathStruggleDetector } from '../../hooks/math/useMathStruggleDetector';
+import type { MathConfidenceRating, MathMasteryTier, MathModuleSpec, MathProblem, MathTrapCheck } from '../../types/course';
+import { verifyMathProblemAnswer, type MathVerificationResult } from '../../utils/math/mathAnswerVerifier';
+import { playTactileCue } from '../../utils/audioChime';
+import { FullscreenFocusButton } from '../navigation/FullscreenFocusButton';
+import { MathCoachNudge } from './MathCoachNudge';
 import { MathVisualizerWidget } from './MathVisualizerWidget';
 import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
+import { MathMasteryConfidenceBar } from './MathMasteryConfidenceBar';
+import { MathProgressiveScaffold } from './MathProgressiveScaffold';
+import { MathSetupCheck } from './MathSetupCheck';
 import { MathTrapCheckPanel } from './MathTrapCheckPanel';
-import { getPrimaryFormulaIdForProblem } from '../../utils/math/mathExpressionLatex';
 
 export function isPureMathTableCell(cell: string): boolean {
   const trimmed = cell.trim();
@@ -37,24 +33,38 @@ interface MathProblemLabProps {
   module: MathModuleSpec;
   activeItem: ActiveMathLabItem;
   isSolved: boolean;
+  masteryTier?: MathMasteryTier;
+  confidenceRating?: MathConfidenceRating;
   externalDraftValue?: { text: string; seq: number } | null;
   hasNextItem: boolean;
-  onMarkProblemPassed: (problemId: string) => void;
-  onMarkTrapPassed: (trapId: string) => void;
-  onRecordAttempt: (itemId: string, passed?: boolean) => void;
+  onMarkProblemPassed: (problemId: string, tier?: MathMasteryTier) => void;
+  onMarkTrapPassed: (trapId: string, tier?: MathMasteryTier) => void;
+  onSetConfidence?: (itemId: string, rating: MathConfidenceRating) => void;
+  onAskCoach?: (prompt: string) => void;
+  onRecordAttempt: (itemId: string, passed?: boolean, meta?: { moduleId?: string; kind?: 'problem' | 'trap'; errorCode?: string }) => void;
   onNextItem: () => void;
+  backLabel?: string;
+  progressLabel?: string;
+  onBack?: () => void;
 }
 
 export const MathProblemLab = memo(function MathProblemLab({
   module,
   activeItem,
   isSolved,
+  masteryTier,
+  confidenceRating,
   externalDraftValue,
   hasNextItem,
   onMarkProblemPassed,
   onMarkTrapPassed,
+  onSetConfidence,
+  onAskCoach,
   onRecordAttempt,
   onNextItem,
+  backLabel,
+  progressLabel,
+  onBack,
 }: MathProblemLabProps) {
   const itemKey = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
 
@@ -62,20 +72,21 @@ export const MathProblemLab = memo(function MathProblemLab({
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   const [verification, setVerification] = useState<MathVerificationResult | null>(null);
   const [trapChecked, setTrapChecked] = useState(false);
-  const [showHint, setShowHint] = useState(false);
-  const [showSolution, setShowSolution] = useState(false);
+  const [justSolved, setJustSolved] = useState(false);
+  const [usedAssistance, setUsedAssistance] = useState(false);
+  const [lastSolveTier, setLastSolveTier] = useState<MathMasteryTier | null>(null);
+  const [scaffoldResetNonce, setScaffoldResetNonce] = useState(0);
   const [showVisualizer, setShowVisualizer] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
   );
 
-  useEffect(() => {
-    setAnswerText('');
-    setSelectedChoiceId(null);
-    setVerification(null);
-    setTrapChecked(false);
-    setShowHint(false);
-    setShowSolution(false);
-  }, [itemKey]);
+  const resetLabState = () => {
+    setAnswerText(''); setSelectedChoiceId(null); setVerification(null);
+    setTrapChecked(false); setJustSolved(false); setUsedAssistance(false); setLastSolveTier(null);
+  };
+  useEffect(resetLabState, [itemKey]);
+  const struggle = useMathStruggleDetector(itemKey, isSolved || justSolved);
+  const handleSoloRetry = () => { resetLabState(); setScaffoldResetNonce((n) => n + 1); };
 
   useEffect(() => {
     if (!externalDraftValue || activeItem.kind !== 'problem') return;
@@ -89,10 +100,14 @@ export const MathProblemLab = memo(function MathProblemLab({
       activeItem.problem.answerSpec.kind === 'choice' ? selectedChoiceId ?? '' : answerText;
     const res = verifyMathProblemAnswer(activeItem.problem, raw);
     setVerification(res);
-    onRecordAttempt(activeItem.problem.id, res.passed);
+    onRecordAttempt(activeItem.problem.id, res.passed, res.errorCode ? { errorCode: res.errorCode } : undefined);
+    struggle.recordAttemptOutcome(res.passed, res.passed ? null : res.feedback);
     if (res.passed) {
-      onMarkProblemPassed(activeItem.problem.id);
-      setShowSolution(true);
+      const tier: MathMasteryTier = usedAssistance ? 'assisted' : 'verified';
+      setLastSolveTier(tier);
+      onMarkProblemPassed(activeItem.problem.id, tier);
+      playTactileCue('pass');
+      setJustSolved(true);
     }
   };
 
@@ -100,11 +115,25 @@ export const MathProblemLab = memo(function MathProblemLab({
     if (activeItem.kind !== 'trap' || !selectedChoiceId) return;
     setTrapChecked(true);
     const trapPassed = selectedChoiceId === activeItem.trap.correctChoiceId;
-    onRecordAttempt(activeItem.trap.id, trapPassed);
+    onRecordAttempt(activeItem.trap.id, trapPassed, trapPassed ? undefined : { errorCode: 'wrong-choice' });
     if (trapPassed) {
-      onMarkTrapPassed(activeItem.trap.id);
+      onMarkTrapPassed(activeItem.trap.id, 'verified');
+      playTactileCue('pass');
     }
   };
+
+  const activeChoices = activeItem.kind === 'trap'
+    ? activeItem.trap.choices.map((c) => c.id)
+    : activeItem.problem.answerSpec.kind === 'choice' ? activeItem.problem.answerSpec.choices.map((c) => c.id) : [];
+  useMathLabKeyboardFlow({
+    itemKey, choiceIds: activeChoices, canSubmitChoice: Boolean(selectedChoiceId), canAdvance: hasNextItem,
+    isSolved: activeItem.kind === 'problem' ? Boolean(verification?.passed) : trapChecked && selectedChoiceId === activeItem.trap.correctChoiceId,
+    inputSelector: '#math-answer-input',
+    onSelectChoice: (id) => { setSelectedChoiceId(id); setVerification(null); setTrapChecked(false); },
+    onSubmit: () => (activeItem.kind === 'problem' ? handleCheckProblem() : handleCheckTrap()),
+    onRateConfidence: activeItem.kind === 'problem' && onSetConfidence ? (r) => onSetConfidence(activeItem.problem.id, r) : undefined,
+    onNext: onNextItem,
+  });
 
   return (
     <section
@@ -115,6 +144,17 @@ export const MathProblemLab = memo(function MathProblemLab({
       {/* Top Bar of Math Lab */}
       <div className="h-10 px-4 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] flex items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-2 min-w-0 text-xs font-mono">
+          {onBack && (
+            <button
+              type="button"
+              data-testid="math-lab-back-to-cram"
+              onClick={onBack}
+              className="px-2 py-1 -ml-1 rounded-md text-xs font-sans font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.07] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{backLabel ?? 'Back'}</span>
+            </button>
+          )}
           <span
             className="font-semibold whitespace-nowrap"
             style={{ color: 'var(--course-accent)' }}
@@ -131,9 +171,15 @@ export const MathProblemLab = memo(function MathProblemLab({
           <span className="text-[var(--text-muted)] truncate">
             M{module.number} · {module.shortTitle}
           </span>
+          {progressLabel && (
+            <span className="hidden sm:inline px-1.5 py-0.5 rounded bg-white/[0.06] text-[11px] text-[var(--text-secondary)] tabular-nums shrink-0">
+              {progressLabel}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <FullscreenFocusButton />
           {isSolved && (
             <span
               data-testid="math-item-verified-status"
@@ -178,7 +224,7 @@ export const MathProblemLab = memo(function MathProblemLab({
           {showVisualizer && (
             <div
               data-testid="math-visualizer-panel"
-              className="p-4 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-strong)] space-y-2.5"
+              className="p-4 rounded-xl bg-[var(--surface-elevated)] space-y-2.5"
             >
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-[var(--text-primary)]">
@@ -186,7 +232,10 @@ export const MathProblemLab = memo(function MathProblemLab({
                 </span>
                 <span className="text-[11px] font-mono text-[var(--text-muted)]">{module.weekLabel}</span>
               </div>
-              <MathVisualizerWidget kind={module.visualizerKind} />
+              <MathVisualizerWidget
+                kind={module.visualizerKind}
+                activeProblem={activeItem.kind === 'problem' ? activeItem.problem : undefined}
+              />
             </div>
           )}
 
@@ -225,37 +274,32 @@ export const MathProblemLab = memo(function MathProblemLab({
                     {activeItem.problem.givenTable.caption}
                   </div>
                   <table className="w-full text-left text-xs font-mono tabular-nums">
-                    <thead>
-                      <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
-                        {activeItem.problem.givenTable.headers.map((h) => (
-                          <th key={h} className="px-3 py-2 font-medium">
-                            {isPureMathTableCell(h) ? (
-                              <MathFormula expression={h} />
-                            ) : (
-                              <MathInlineText text={h} />
-                            )}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/[0.05] text-[var(--text-primary)]">
-                      {activeItem.problem.givenTable.rows.map((row, rIdx) => (
-                        <tr key={rIdx}>
-                          {row.map((cell, cIdx) => (
-                            <td key={cIdx} className="px-3 py-2">
-                              {isPureMathTableCell(cell) ? (
-                                <MathFormula expression={cell} />
-                              ) : (
-                                <MathInlineText text={cell} />
-                              )}
-                            </td>
+                      <thead>
+                        <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+                          {activeItem.problem.givenTable.headers.map((h) => (
+                            <th key={h} className="px-3 py-2 font-medium">
+                              {isPureMathTableCell(h) ? <MathFormula expression={h} /> : <MathInlineText text={h} />}
+                            </th>
                           ))}
                         </tr>
-                      ))}
-                    </tbody>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.05] text-[var(--text-primary)]">
+                        {activeItem.problem.givenTable.rows.map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            {row.map((cell, cIdx) => (
+                              <td key={cIdx} className="px-3 py-2">
+                                {isPureMathTableCell(cell) ? <MathFormula expression={cell} /> : <MathInlineText text={cell} />}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
                   </table>
                 </div>
               )}
+
+              {/* Optional "Check My Setup" Micro-Step */}
+              <MathSetupCheck module={module} problem={activeItem.problem} />
 
               {/* Answer Submission Form */}
               <form
@@ -272,42 +316,7 @@ export const MathProblemLab = memo(function MathProblemLab({
                   >
                     {activeItem.problem.inputLabel}
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => setShowHint((v) => !v)}
-                    className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 whitespace-nowrap"
-                  >
-                    <Lightbulb className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-                    <span>{showHint ? 'Hide Formula Hint' : 'Formula Hint'}</span>
-                  </button>
                 </div>
-
-                {showHint &&
-                  (() => {
-                    const matchedFormulaId = getPrimaryFormulaIdForProblem(activeItem.problem.id);
-                    const matchedFormula =
-                      (matchedFormulaId
-                        ? module.formulas.find((f) => f.id === matchedFormulaId)
-                        : undefined) ?? module.formulas[0];
-                    return (
-                      <div
-                        data-testid="math-formula-hint-box"
-                        className="px-3.5 py-2.5 rounded bg-[var(--surface-interactive)] border border-[var(--border-strong)] space-y-2"
-                      >
-                        {matchedFormula && (
-                          <div className="text-[13px] text-[var(--text-primary)] pb-1.5 border-b border-[var(--border-subtle)]">
-                            <MathFormula
-                              formulaId={matchedFormula.id}
-                              expression={matchedFormula.expression}
-                            />
-                          </div>
-                        )}
-                        <div className="text-xs font-mono text-amber-200 leading-relaxed">
-                          <MathInlineText text={activeItem.problem.formulaHint} />
-                        </div>
-                      </div>
-                    );
-                  })()}
 
                 {activeItem.problem.answerSpec.kind === 'choice' ? (
                   <div className="space-y-2">
@@ -351,6 +360,7 @@ export const MathProblemLab = memo(function MathProblemLab({
                       onChange={(e) => {
                         setAnswerText(e.target.value);
                         setVerification(null);
+                        struggle.recordInputActivity();
                       }}
                       placeholder={activeItem.problem.inputPlaceholder}
                       className="flex-1 min-w-0 px-3 py-2.5 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)]"
@@ -358,8 +368,8 @@ export const MathProblemLab = memo(function MathProblemLab({
                     <button
                       type="submit"
                       data-testid="math-verify-btn"
-                      style={{ backgroundColor: 'var(--course-accent)' }}
-                      className="tactile-primary px-4 py-2.5 rounded-md hover:brightness-110 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                      style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
+                      className="tactile-primary px-4 py-2.5 rounded-md hover:brightness-110 text-xs font-semibold whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                     >
                       Verify Answer
                     </button>
@@ -371,8 +381,8 @@ export const MathProblemLab = memo(function MathProblemLab({
                     type="submit"
                     data-testid="math-verify-btn"
                     disabled={!selectedChoiceId}
-                    style={{ backgroundColor: 'var(--course-accent)' }}
-                    className="tactile-primary px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold text-white whitespace-nowrap transition-all"
+                    style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
+                    className="tactile-primary px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold whitespace-nowrap transition-all"
                   >
                     Verify Answer
                   </button>
@@ -388,9 +398,9 @@ export const MathProblemLab = memo(function MathProblemLab({
                 <div
                   data-testid="math-verification-feedback"
                   data-passed={verification.passed ? 'true' : 'false'}
-                  className={`p-3.5 rounded-md border text-xs space-y-1.5 ${
+                  className={`p-4 rounded-xl border text-[13px] space-y-1.5 ${
                     verification.passed
-                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-200'
+                      ? 'animate-pop bg-emerald-500/12 border-emerald-500/40 text-emerald-100'
                       : 'bg-amber-500/10 border-amber-500/40 text-amber-200'
                   }`}
                 >
@@ -408,51 +418,65 @@ export const MathProblemLab = memo(function MathProblemLab({
                         type="button"
                         data-testid="math-next-item-btn"
                         onClick={onNextItem}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap shrink-0"
                       >
                         <span>Next</span>
+                        <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">N</kbd>
                         <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                      </button>
+                    )}
+                    {verification.passed && !hasNextItem && onBack && (
+                      <button
+                        type="button"
+                        data-testid="math-complete-back-btn"
+                        onClick={onBack}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap shrink-0"
+                      >
+                        <ArrowLeft className="w-3 h-3" aria-hidden="true" />
+                        <span>Done · Back to {backLabel ?? 'Overview'}</span>
                       </button>
                     )}
                   </div>
                   {verification.formatTip && (
                     <p className="text-xs text-[var(--text-secondary)]">{verification.formatTip}</p>
                   )}
+                  {verification.passed && (
+                    <MathMasteryConfidenceBar
+                      itemId={activeItem.problem.id}
+                      itemTitle={activeItem.problem.title}
+                      tier={lastSolveTier ?? masteryTier ?? 'verified'}
+                      confidenceRating={confidenceRating}
+                      onSoloRetry={handleSoloRetry}
+                      onSetConfidence={onSetConfidence}
+                      onAskCoach={onAskCoach}
+                    />
+                  )}
                 </div>
               )}
 
-              {/* Worked Solution Disclosure */}
-              <div className="border-t border-[var(--border-subtle)] pt-3">
-                <button
-                  type="button"
-                  data-testid="toggle-worked-solution-btn"
-                  aria-expanded={showSolution}
-                  onClick={() => setShowSolution((v) => !v)}
-                  className="min-h-8 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5"
-                >
-                  {showSolution ? (
-                    <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-                  )}
-                  <span>{showSolution ? 'Hide Worked Derivation' : 'Show Worked Derivation'}</span>
-                </button>
+              {/* Proactive Socratic Coach Nudge (2 misses / 90s freeze / instant reveal) */}
+              {struggle.nudgeReason && onAskCoach && (
+                <MathCoachNudge
+                  reason={struggle.nudgeReason}
+                  problemTitle={activeItem.problem.title}
+                  diagnosticDetail={struggle.lastDiagnostic}
+                  onOpenCoach={(prompt) => {
+                    struggle.clearNudge();
+                    onAskCoach(prompt);
+                  }}
+                  onDefer={struggle.deferNudge}
+                />
+              )}
 
-                {showSolution && (
-                  <div className="mt-3 p-4 rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] space-y-2.5">
-                    <ol className="space-y-1.5 text-xs text-[var(--text-secondary)] leading-relaxed list-decimal pl-4">
-                      {activeItem.problem.derivationSteps.map((step, i) => (
-                        <li key={i}>
-                          <MathInlineText text={step} />
-                        </li>
-                      ))}
-                    </ol>
-                    <p className="pt-2 border-t border-[var(--border-subtle)] text-xs text-emerald-300 font-medium">
-                      Key takeaway: <MathInlineText text={activeItem.problem.takeaway} />
-                    </p>
-                  </div>
-                )}
-              </div>
+              {/* 3-Stage Progressive Scaffolding & Faded Worked Derivation */}
+              <MathProgressiveScaffold
+                module={module}
+                problem={activeItem.problem}
+                forceRevealAll={justSolved}
+                resetNonce={scaffoldResetNonce}
+                onAssistanceUsed={() => setUsedAssistance(true)}
+                onRevealAllClicked={struggle.recordRevealAllClicked}
+              />
             </div>
           ) : (
             <MathTrapCheckPanel

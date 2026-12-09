@@ -6,7 +6,10 @@ const FOCUSABLE_SELECTOR =
 function getVisibleFocusableElements(container: HTMLElement): HTMLElement[] {
   const candidates = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
   return candidates.filter(
-    (el) => !el.closest('[hidden]') && el.getAttribute('aria-hidden') !== 'true'
+    (el) =>
+      !el.closest('[hidden]') &&
+      el.getAttribute('aria-hidden') !== 'true' &&
+      el.getClientRects().length > 0
   );
 }
 
@@ -22,6 +25,8 @@ export function useModalFocusTrap<T extends HTMLElement = HTMLElement>(
   initialFocusSelector?: string
 ) {
   const containerRef = useRef<T | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -41,7 +46,7 @@ export function useModalFocusTrap<T extends HTMLElement = HTMLElement>(
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -82,7 +87,7 @@ export function useModalFocusTrap<T extends HTMLElement = HTMLElement>(
         previouslyFocused.focus();
       }
     };
-  }, [isOpen, onClose, initialFocusSelector]);
+  }, [isOpen, initialFocusSelector]);
 
   return containerRef;
 }

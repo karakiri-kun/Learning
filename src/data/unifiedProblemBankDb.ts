@@ -3,8 +3,12 @@ import type { PredictQuestion } from '../types/workbench.ts';
 import type { CloudCustomProblemRecord } from '../utils/cloudSyncMerge.ts';
 import { IEEE_STANDALONE_LESSON_IDS } from './courseCatalog.ts';
 import { getMathCourseSpec } from './courses/mathCourses.ts';
-import { PROBABILITY_MODULES } from './courses/probability/index.ts';
-import { SIGNALS_MODULES } from './courses/signals/index.ts';
+import {
+  getMathCourseRegistryEntry,
+  MATH_COURSE_IDS,
+  MATH_COURSE_REGISTRY,
+  type MathCourseId,
+} from './courses/mathCourses.ts';
 import {
   buildCustomCodeDrillRecord,
   buildCustomMathProblemRecord,
@@ -26,7 +30,12 @@ export {
 };
 export type { CustomCodeDrillDraftInput, CustomCodeDrillPayload, CustomMathProblemDraftInput };
 
-export type ActiveBankCourseId = 'rust' | 'ieee754' | 'probability' | 'signals-systems';
+export type ActiveBankCourseId =
+  | 'rust'
+  | 'ieee754'
+  | 'probability'
+  | 'signals-systems'
+  | 'linear-algebra';
 
 export type UnifiedProblemModality =
   | 'guided-task'
@@ -137,15 +146,12 @@ function buildIeeeBankRecords(): readonly UnifiedProblemRecord[] {
 }
 
 function buildMathCourseBankRecords(
-  courseId: 'probability' | 'signals-systems',
-  modules: typeof PROBABILITY_MODULES
+  courseId: MathCourseId
 ): readonly UnifiedProblemRecord[] {
-  const isSignals = courseId === 'signals-systems';
-  const idPrefix = isSignals ? 'sns' : 'prob';
-  const probCodePrefix = isSignals ? 'SS' : 'PM';
-  const trapCodePrefix = isSignals ? 'ST' : 'PT';
+  const entry = getMathCourseRegistryEntry(courseId);
+  const { idPrefix, probCodePrefix, trapCodePrefix, spec } = entry;
   const records: UnifiedProblemRecord[] = [];
-  for (const mod of modules) {
+  for (const mod of spec.modules) {
     mod.problems.forEach((problem, idx) => {
       const ordinal = idx + 1;
       records.push({
@@ -199,8 +205,9 @@ export const CURATED_BANK_BY_COURSE: Readonly<
 > = {
   rust: buildRustBankRecords(),
   ieee754: buildIeeeBankRecords(),
-  probability: buildMathCourseBankRecords('probability', PROBABILITY_MODULES),
-  'signals-systems': buildMathCourseBankRecords('signals-systems', SIGNALS_MODULES),
+  probability: buildMathCourseBankRecords('probability'),
+  'signals-systems': buildMathCourseBankRecords('signals-systems'),
+  'linear-algebra': buildMathCourseBankRecords('linear-algebra'),
 };
 
 /** Pre-built O(1) lookup index by (courseId -> problemId -> UnifiedProblemRecord). */
@@ -211,6 +218,7 @@ export const CURATED_BANK_INDEX_BY_COURSE: Readonly<
   ieee754: new Map(CURATED_BANK_BY_COURSE.ieee754.map((r) => [r.id, r])),
   probability: new Map(CURATED_BANK_BY_COURSE.probability.map((r) => [r.id, r])),
   'signals-systems': new Map(CURATED_BANK_BY_COURSE['signals-systems'].map((r) => [r.id, r])),
+  'linear-algebra': new Map(CURATED_BANK_BY_COURSE['linear-algebra'].map((r) => [r.id, r])),
 };
 
 export function isActiveBankCourseId(
@@ -220,14 +228,18 @@ export function isActiveBankCourseId(
     courseId === 'rust' ||
     courseId === 'ieee754' ||
     courseId === 'probability' ||
-    courseId === 'signals-systems'
+    courseId === 'signals-systems' ||
+    courseId === 'linear-algebra'
   );
 }
 
 export function resolveCustomRecordCourseId(rec: CloudCustomProblemRecord): ActiveBankCourseId {
   if (isActiveBankCourseId(rec.courseId)) return rec.courseId;
-  if (rec.unitId?.startsWith('sns-') || rec.problemId.startsWith('sns-')) {
-    return 'signals-systems';
+  for (const mathId of MATH_COURSE_IDS) {
+    const prefix = `${MATH_COURSE_REGISTRY[mathId].idPrefix}-`;
+    if (rec.unitId?.startsWith(prefix) || rec.problemId.startsWith(prefix)) {
+      return mathId;
+    }
   }
   if (rec.modality === 'math-problem' || rec.modality === 'exam-trap') return 'probability';
   return IEEE_LESSON_SET.has(rec.lessonId) ? 'ieee754' : 'rust';
@@ -235,13 +247,17 @@ export function resolveCustomRecordCourseId(rec: CloudCustomProblemRecord): Acti
 
 function toUnifiedCustomRecord(rec: CloudCustomProblemRecord): UnifiedProblemRecord {
   const courseId = resolveCustomRecordCourseId(rec);
-  if (courseId === 'probability' || courseId === 'signals-systems') {
+  if (
+    courseId === 'probability' ||
+    courseId === 'signals-systems' ||
+    courseId === 'linear-algebra'
+  ) {
     const courseModules = getMathCourseSpec(courseId).modules;
     const mod =
       courseModules.find((m) => m.id === rec.unitId) ??
       courseModules[Math.min(courseModules.length - 1, Math.max(0, rec.lessonId - 1))] ??
       courseModules[0];
-    const codePrefix = courseId === 'signals-systems' ? 'SS' : 'PM';
+    const codePrefix = getMathCourseRegistryEntry(courseId).probCodePrefix;
     return {
       id: rec.problemId,
       courseId,
@@ -345,6 +361,7 @@ export function getUnifiedBankSummaryByCourse(
     'ieee754',
     'probability',
     'signals-systems',
+    'linear-algebra',
   ];
   const summary = {} as Record<ActiveBankCourseId, CourseProblemBankSummary>;
 

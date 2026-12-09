@@ -27,7 +27,7 @@ const BASE_MATH_TAB_ITEMS: readonly WorkspaceTabItem<MathPaneTab>[] = [
 
 const CRAM_TAB_ITEM: WorkspaceTabItem<MathPaneTab> = {
   id: 'cram',
-  label: '1-Day',
+  label: '1-Day Cram',
   testId: 'math-tab-cram',
   Icon: Flame,
 };
@@ -39,8 +39,10 @@ interface MathCoursePaneProps {
   progress: MathCourseProgress;
   bankContent?: ReactNode;
   cramContent?: ReactNode;
-  isPaneExpanded?: boolean;
-  onToggleExpandPane?: () => void;
+  hideTabBar?: boolean;
+  requestedTab?: { tab: MathPaneTab; seq: number } | null;
+  onConsumeRequestedTab?: () => void;
+  onActiveTabChange?: (tab: MathPaneTab) => void;
   onSelectModule: (moduleId: string) => void;
   onSelectProblem: (moduleId: string, problemId: string) => void;
   onSelectTrap: (moduleId: string, trapId: string) => void;
@@ -53,8 +55,10 @@ export const MathCoursePane = memo(function MathCoursePane({
   progress,
   bankContent,
   cramContent,
-  isPaneExpanded = false,
-  onToggleExpandPane,
+  hideTabBar = false,
+  requestedTab = null,
+  onConsumeRequestedTab,
+  onActiveTabChange,
   onSelectModule,
   onSelectProblem,
   onSelectTrap,
@@ -101,6 +105,18 @@ export const MathCoursePane = memo(function MathCoursePane({
   );
   const effectiveTab: MathPaneTab = tab === 'cram' && !cramContent ? 'today' : tab;
 
+  useEffect(() => {
+    if (requestedTab) {
+      const targetTab = requestedTab.tab === 'cram' && !cramContent ? 'today' : requestedTab.tab;
+      setTab(targetTab);
+      onConsumeRequestedTab?.();
+    }
+  }, [cramContent, onConsumeRequestedTab, requestedTab, setTab]);
+
+  useEffect(() => {
+    onActiveTabChange?.(effectiveTab);
+  }, [effectiveTab, onActiveTabChange]);
+
   const completedProblemSet = useMemo(() => new Set(progress.completedProblemIds), [progress.completedProblemIds]);
   const passedTrapSet = useMemo(() => new Set(progress.passedTrapIds), [progress.passedTrapIds]);
   const activeKey = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
@@ -111,26 +127,29 @@ export const MathCoursePane = memo(function MathCoursePane({
       data-testid="math-course-pane"
       className="@container h-full flex flex-col bg-[var(--surface-panel)] min-w-0 overflow-hidden"
     >
-      <WorkspacePaneTabBar
-        ariaLabel="Math course views"
-        tabs={tabItems}
-        activeTab={effectiveTab}
-        onSelectTab={setTab}
-        isPaneExpanded={isPaneExpanded}
-        onToggleExpandPane={onToggleExpandPane}
-        expandAriaLabel="Expand course pane"
-        rightSlot={
-          !cramContent ? (
-            <span className="hidden sm:inline text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap pr-1">
-              {course.courseCode}
-            </span>
-          ) : undefined
-        }
-      />
+      {!hideTabBar && (
+        <WorkspacePaneTabBar
+          ariaLabel="Math course views"
+          tabs={tabItems}
+          activeTab={effectiveTab}
+          onSelectTab={setTab}
+          rightSlot={
+            !cramContent ? (
+              <span className="hidden sm:inline text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap pr-1">
+                {course.courseCode}
+              </span>
+            ) : undefined
+          }
+        />
+      )}
 
       {/* Scrollable Body */}
       <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5">
-        {effectiveTab === 'cram' && cramContent}
+        {cramContent && (
+          <div className={effectiveTab === 'cram' ? undefined : 'hidden'}>
+            {cramContent}
+          </div>
+        )}
 
         {effectiveTab === 'today' && (
           <div className="max-w-2xl mx-auto space-y-6">
@@ -150,6 +169,23 @@ export const MathCoursePane = memo(function MathCoursePane({
               <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                 <MathInlineText text={activeModule.summary} />
               </p>
+              {(() => {
+                const nextProb = activeModule.problems.find((p) => !completedProblemSet.has(p.id));
+                const nextTrap = !nextProb ? activeModule.traps.find((t) => !passedTrapSet.has(t.id)) : undefined;
+                if (!nextProb && !nextTrap) return null;
+                return (
+                  <button
+                    type="button"
+                    data-testid="math-module-continue-btn"
+                    onClick={() => nextProb ? onSelectProblem(activeModule.id, nextProb.id) : onSelectTrap(activeModule.id, nextTrap!.id)}
+                    style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
+                    className="mt-1 px-4 py-2 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5 transition-all"
+                  >
+                    <span>{nextProb ? `Continue Module ${activeModule.number}: Problem ${nextProb.stepNumber}` : `Continue Module ${activeModule.number}: Exam Trap`}</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </button>
+                );
+              })()}
             </header>
 
             {/* Collapsible Bilingual Exam Vocabulary */}
@@ -424,7 +460,6 @@ export const MathCoursePane = memo(function MathCoursePane({
                       type="button"
                       onClick={() => {
                         onSelectProblem(mod.id, problem.id);
-                        setTab('today');
                       }}
                       className="w-full text-left py-3 px-2.5 hover:bg-white/[0.025] transition-colors flex items-center justify-between gap-3"
                     >

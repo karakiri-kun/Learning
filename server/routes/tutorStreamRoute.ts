@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from 'express';
+import { asyncHandler } from './routeHelpers.ts';
 import type { GoogleGenAI } from '@google/genai';
 import { buildSpecLockedSystemPrompt } from '../../shared/verifiers.ts';
 import type { TaskSpecCheck, TutorMode } from '../../shared/types.ts';
@@ -99,7 +100,7 @@ export function createTutorStreamRouter({
   const totalStreamTimeoutMs = streamTimeouts?.totalMs ?? 25_000;
   const router = Router();
 
-  router.post('/api/tutor/stream', tutorLimiter, async (req, res) => {
+  router.post('/api/tutor/stream', tutorLimiter, asyncHandler(async (req, res) => {
     const parsedCtx = parseSharedTutorRequestContext(req, res, {
       maxCodeLength,
       allowedModes: STREAM_MODES,
@@ -322,6 +323,7 @@ export function createTutorStreamRouter({
                       deterministicChecks,
                     });
             if (deterministicFallback) {
+              emit({ type: 'reset' });
               emit({ type: 'done', response: deterministicFallback });
             } else {
               emit({
@@ -335,7 +337,7 @@ export function createTutorStreamRouter({
     );
 
     endStream();
-  });
+  }));
 
   return router;
 }

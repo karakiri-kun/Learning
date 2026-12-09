@@ -78,6 +78,8 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
   approx('phi_inv(0.975)', 1.959964, 1e-4);
   approx('norminv(0.5)', 0, 1e-6);
   approx('geom(3, 0.25)', 0.75 * 0.75 * 0.25, 1e-6);
+  approx('qfunc(0)', 0.5, 1e-6);
+  approx('invphi(0.5)', 0, 1e-5);
   approx('db(1/sqrt(2))', -3.0103, 1e-3);
   approx('cabs(3, 4)', 5, 1e-9);
   approx('carg(1, 1)', Math.PI / 4, 1e-6);
@@ -95,6 +97,26 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
   if (polar.ok) {
     assert.ok(Math.abs(polar.re - -2) < 1e-6);
     assert.ok(Math.abs(polar.im - 2) < 1e-6);
+  }
+  // Implicit numeric coefficient on pi (`2pi`, `-3pi/2`) must be interpreted as radians, not degrees
+  const polarImplicitPi = evaluateComplexExpression('5∠2pi');
+  assert.equal(polarImplicitPi.ok, true);
+  if (polarImplicitPi.ok) {
+    assert.ok(Math.abs(polarImplicitPi.re - 5) < 1e-6);
+    assert.ok(Math.abs(polarImplicitPi.im) < 1e-6);
+  }
+  // Compound polar arithmetic `(5∠0°) + (3∠90°)` = 5 + 3j
+  const compoundPolar = evaluateComplexExpression('(5∠0°) + (3∠90°)');
+  assert.equal(compoundPolar.ok, true);
+  if (compoundPolar.ok) {
+    assert.ok(Math.abs(compoundPolar.re - 5) < 1e-6);
+    assert.ok(Math.abs(compoundPolar.im - 3) < 1e-6);
+  }
+  // Large-parameter Poisson PMF evaluates in log-space without Infinity/Infinity NaN overflow
+  const largePoisson = evaluateMathExpression('poisson(200, 200)');
+  assert.equal(largePoisson.ok, true);
+  if (largePoisson.ok) {
+    assert.ok(Number.isFinite(largePoisson.value) && Math.abs(largePoisson.value - 0.0282035) < 1e-4);
   }
   const euler = evaluateComplexExpression('4 * exp(-j * pi / 2)');
   assert.equal(euler.ok, true);
@@ -212,7 +234,8 @@ test('Multi-course catalog & standalone IEEE 754 course unlock Lesson 11 immedia
   assert.equal(getCourseById('signals-systems').labMode, 'math');
   assert.equal(getCourseById('signals-systems').status, 'active');
   assert.equal(getCourseById('ieee754').labMode, 'rustc');
-  assert.equal(getCourseById('linear-algebra').labMode, 'coming-soon');
+  assert.equal(getCourseById('linear-algebra').labMode, 'math');
+  assert.equal(getCourseById('linear-algebra').status, 'active');
   assert.equal(getLessonsForCodeCourse('ieee754').length, IEEE_STANDALONE_LESSON_IDS.length);
   assert.equal(IEEE_STANDALONE_LESSONS[0].id, 11);
   assert.equal(getCourseDisplayLessonNumber(11, 'ieee754'), 1);
@@ -330,10 +353,10 @@ test('every Probability and Signals problem maps to a valid formula in its modul
   assert.equal(isProseCondition('P(B) > 0'), false);
 });
 
-test('Signals & Systems covers all 11 modules, 37 self-verifying problems (including complex DFT), and 23 exam traps', () => {
+test('Signals & Systems covers all 11 modules, 40 self-verifying problems (including complex DFT), and 25 exam traps', () => {
   assert.equal(SIGNALS_MODULES.length, 11);
-  assert.equal(ALL_SIGNALS_PROBLEMS.length, 37);
-  assert.equal(ALL_SIGNALS_TRAPS.length, 23);
+  assert.equal(ALL_SIGNALS_PROBLEMS.length, 40);
+  assert.equal(ALL_SIGNALS_TRAPS.length, 25);
   assert.equal(
     SIGNALS_TOTAL_ITEMS,
     ALL_SIGNALS_PROBLEMS.length + ALL_SIGNALS_TRAPS.length
@@ -487,6 +510,36 @@ test('auditMathCurriculumSolvability and adversarial parser fuzzing guard math, 
     );
     assert.ok(Array.isArray(parseRustcStderr(sample)));
     assert.ok(Array.isArray(runRustPreFlightLint(sample)));
+  }
+});
+
+test('mathAnswerVerifier diagnoses complement, variance/std-dev, sign-flip, and explicit commonMistakes traps', () => {
+  const bayes = ALL_PROBABILITY_PROBLEMS.find((p) => p.id === 'prob-m1-p2')!;
+  const bayesTrap = verifyMathProblemAnswer(bayes, '99');
+  assert.equal(bayesTrap.passed, false);
+  assert.match(bayesTrap.feedback, /P\(\+ \| Sick\)/);
+
+  const bayesComplement = verifyMathProblemAnswer(bayes, '83.33');
+  assert.equal(bayesComplement.passed, false);
+  assert.match(bayesComplement.feedback, /complement/i);
+
+  const clt = ALL_PROBABILITY_PROBLEMS.find((p) => p.id === 'prob-m9-p2')!;
+  const cltUncorrected = verifyMathProblemAnswer(clt, '86.33');
+  assert.equal(cltUncorrected.passed, false);
+  assert.match(cltUncorrected.feedback, /continuity correction/i);
+
+  const stdDevProb = ALL_PROBABILITY_PROBLEMS.find((p) => p.id === 'prob-m6-p2')!;
+  if (stdDevProb.answerSpec.kind === 'numeric') {
+    const varianceInstead = verifyMathProblemAnswer(
+      stdDevProb,
+      String(stdDevProb.answerSpec.expected * stdDevProb.answerSpec.expected)
+    );
+    assert.equal(varianceInstead.passed, false);
+    assert.match(varianceInstead.feedback, /variance/i);
+
+    const signFlip = verifyMathProblemAnswer(stdDevProb, String(-stdDevProb.answerSpec.expected));
+    assert.equal(signFlip.passed, false);
+    assert.match(signFlip.feedback, /Sign mismatch/i);
   }
 });
 

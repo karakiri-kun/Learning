@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -11,7 +11,9 @@ import {
   isMissingBinaryError,
   isTimeoutError,
   killProcessTree,
+  MAX_COMPILED_BINARY_BYTES,
   RUN_MAX_BUFFER,
+  RUN_MAX_MEMORY_MB,
   type ExecErrorLike,
   type KillProcessTreeDeps,
 } from './localRustcSandbox.ts';
@@ -167,10 +169,20 @@ export async function executeWithLocalRustc(
     }
 
     try {
+      const binStat = await stat(binaryPath).catch(() => null);
+      if (binStat && binStat.size > MAX_COMPILED_BINARY_BYTES) {
+        return {
+          available: true,
+          success: false,
+          stdout: '',
+          stderr: `Compiled binary exceeded the ${Math.round(MAX_COMPILED_BINARY_BYTES / (1024 * 1024))} MB local execution safety limit.`,
+        };
+      }
       const ran = await execFileImpl(binaryPath, [], {
         cwd: tempDir,
         timeout: runTimeoutMs,
         maxBuffer: RUN_MAX_BUFFER,
+        maxMemoryMb: RUN_MAX_MEMORY_MB,
         signal: options?.signal,
         env: childEnv,
         windowsHide: true,

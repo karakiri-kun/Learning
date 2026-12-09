@@ -26,18 +26,18 @@ export const NotificationToastStack = memo(function NotificationToastStack({
           key={toast.id}
           role="status"
           data-testid="planner-toast"
-          className={`pointer-events-auto p-3 rounded-md bg-[#181B22] border shadow-xl space-y-1.5 ${
+          className={`pointer-events-auto p-3 rounded-md bg-[var(--surface-elevated)] border shadow-xl space-y-1.5 ${
             toast.severity === 'urgent'
               ? 'border-rose-500/55'
               : toast.severity === 'warning'
                 ? 'border-amber-500/50'
                 : toast.severity === 'success'
                   ? 'border-emerald-500/45'
-                  : 'border-[#343A48]'
+                  : 'border-[var(--border-strong)]'
           }`}
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="text-xs font-semibold text-[#F5F7FA]">{toast.title}</div>
+            <div className="text-xs font-semibold text-[var(--text-primary)]">{toast.title}</div>
             <button
               type="button"
               onClick={() => onDismiss(toast.id)}
@@ -47,7 +47,7 @@ export const NotificationToastStack = memo(function NotificationToastStack({
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
-          <p className="text-[11.5px] leading-snug text-[#B4BAC6]">{toast.message}</p>
+          <p className="text-[11.5px] leading-snug text-[var(--text-secondary)]">{toast.message}</p>
           {toast.action && (
             <div className="pt-0.5">
               <button

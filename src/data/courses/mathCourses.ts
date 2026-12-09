@@ -1,18 +1,61 @@
 import type { CourseId, MathCourseSpec, MathModuleSpec } from '../../types/course.ts';
 import { PROBABILITY_COURSE_SPEC } from './probability/index.ts';
 import { SIGNALS_COURSE_SPEC } from './signals/index.ts';
+import { LINALG_COURSE_SPEC } from './linalg/index.ts';
 
-export type MathCourseId = 'probability' | 'signals-systems';
+export type MathCourseId = 'probability' | 'signals-systems' | 'linear-algebra';
 
 export const MATH_COURSE_IDS: readonly MathCourseId[] = [
   'probability',
   'signals-systems',
+  'linear-algebra',
 ] as const;
 
-export const MATH_COURSES_BY_ID: Record<MathCourseId, MathCourseSpec> = {
-  probability: PROBABILITY_COURSE_SPEC,
-  'signals-systems': SIGNALS_COURSE_SPEC,
+export interface MathCourseRegistryEntry {
+  id: MathCourseId;
+  idPrefix: string;
+  probCodePrefix: string;
+  trapCodePrefix: string;
+  midpointModuleNumber: number;
+  spec: MathCourseSpec;
+}
+
+export const MATH_COURSE_REGISTRY: Record<MathCourseId, MathCourseRegistryEntry> = {
+  probability: {
+    id: 'probability',
+    idPrefix: 'prob',
+    probCodePrefix: 'PM',
+    trapCodePrefix: 'PT',
+    midpointModuleNumber: 5,
+    spec: PROBABILITY_COURSE_SPEC,
+  },
+  'signals-systems': {
+    id: 'signals-systems',
+    idPrefix: 'sns',
+    probCodePrefix: 'SS',
+    trapCodePrefix: 'ST',
+    midpointModuleNumber: 6,
+    spec: SIGNALS_COURSE_SPEC,
+  },
+  'linear-algebra': {
+    id: 'linear-algebra',
+    idPrefix: 'la',
+    probCodePrefix: 'LA',
+    trapCodePrefix: 'LT',
+    midpointModuleNumber: 5,
+    spec: LINALG_COURSE_SPEC,
+  },
 };
+
+export const MATH_COURSES_BY_ID: Record<MathCourseId, MathCourseSpec> = {
+  probability: MATH_COURSE_REGISTRY.probability.spec,
+  'signals-systems': MATH_COURSE_REGISTRY['signals-systems'].spec,
+  'linear-algebra': MATH_COURSE_REGISTRY['linear-algebra'].spec,
+};
+
+export function getMathCourseRegistryEntry(courseId: MathCourseId): MathCourseRegistryEntry {
+  return MATH_COURSE_REGISTRY[courseId];
+}
 
 export const ALL_MATH_COURSES: readonly MathCourseSpec[] = MATH_COURSE_IDS.map(
   (id) => MATH_COURSES_BY_ID[id]
@@ -23,7 +66,11 @@ export const ALL_MATH_MODULES: readonly MathModuleSpec[] = ALL_MATH_COURSES.flat
 );
 
 export function isMathCourseId(courseId: string): courseId is MathCourseId {
-  return courseId === 'probability' || courseId === 'signals-systems';
+  return (
+    courseId === 'probability' ||
+    courseId === 'signals-systems' ||
+    courseId === 'linear-algebra'
+  );
 }
 
 export function getMathCourseSpec(courseId: MathCourseId): MathCourseSpec {

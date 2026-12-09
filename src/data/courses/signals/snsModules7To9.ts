@@ -107,6 +107,10 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
           tolerance: 0.001,
           canonicalDisplay: 'y(∞) = 1/4 = 0.25 (exact y(t) = ¼ - ½e^(-2t) + ¼e^(-4t))',
           scale: 'plain',
+          commonMistakes: [
+            { value: 0, diagnosis: 'Multiply Y(s) by s BEFORE taking s → 0 so the 1/s step pole cancels!' },
+            { value: 2, diagnosis: 'You kept the numerator 2 without dividing by (0 + 2)(0 + 4) = 8.' },
+          ],
         },
         derivationSteps: [
           'Check poles of s·Y(s) = 2 / [(s + 2)(s + 4)]: s = -2, -4 both have Re(s) < 0.',
@@ -171,6 +175,10 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
           tolerance: 0.005,
           canonicalDisplay: 'ζ = 6 / (2 × 5) = 0.6 (underdamped, poles at −3 ± 4j)',
           scale: 'plain',
+          commonMistakes: [
+            { value: 1.2, diagnosis: 'Remember the factor of 2 in 2ζωₙ = 6 — solve ζ = 6 / (2·5) = 0.6, not 6 / 5.' },
+            { value: 3, diagnosis: '3 is σ = ζωₙ; divide by ωₙ = √25 = 5 to obtain the damping ratio ζ = 0.6.' },
+          ],
         },
         derivationSteps: [
           'Identify natural frequency from the constant term: ωₙ = √25 = 5 rad/s.',
@@ -212,6 +220,22 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         explanation:
           'Sifting extracts a single point value of a function under an integral with δ(t - t₀); shifting delays the signal in time and multiplies its Laplace transform by e^(-sT).',
         examRule: 'Sifting = sampling with δ(t); Shifting = delaying by T (factor e^(-sT)).',
+      },
+      {
+        id: 'sns-m7-t3',
+        moduleId: 'sns-m7',
+        title: 'Final Value Theorem RHP Pole Trap',
+        statement:
+          'A student applies the Final Value Theorem to X(s) = 1 / [s(s − 2)] and writes x(∞) = lim_(s→0) s·X(s) = −0.5. Why is this completely invalid?',
+        choices: [
+          { id: 'a', label: 's·X(s) = 1/(s − 2) has a pole at s = +2 in the Right Half-Plane (Re(s) > 0), so x(t) diverges to +∞' },
+          { id: 'b', label: 'The Final Value Theorem cannot be used whenever X(s) has a pole at s = 0' },
+          { id: 'c', label: 'The limit at s → 0 should be +0.5 instead of −0.5' },
+        ],
+        correctChoiceId: 'a',
+        explanation:
+          'Inverting X(s) = 1/[s(s − 2)] gives x(t) = ½(e^(2t) − 1)u(t), which explodes exponentially to +∞! FVT is legal ONLY when every pole of s·X(s) lies strictly in the Left Half-Plane (Re(s) < 0).',
+        examRule: 'ALWAYS inspect the poles of s·X(s) before applying FVT — any RHP or jω-axis pole invalidates FVT.',
       },
     ],
   },
@@ -535,6 +559,10 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
           tolerance: 0.005,
           canonicalDisplay: '1/√2 ≈ 0.7071 (-3.01 dB, phase = -45°)',
           scale: 'plain',
+          commonMistakes: [
+            { value: 0.5, diagnosis: '0.5 is the POWER ratio |H|² (−3 dB = half power); the linear amplitude gain is |H| = 1/√2 ≈ 0.7071.' },
+            { value: -3, tolerance: 0.1, diagnosis: '−3 is the gain in dB; this prompt asks for the linear magnitude gain |H(jω_c)| = 1/√2.' },
+          ],
         },
         derivationSteps: [
           'Substitute ω = ω_c = 1/(RC) into H(jω) = 1 / (1 + jωRC): H(jω_c) = 1 / (1 + j).',
@@ -566,6 +594,10 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
           tolerance: 0.15,
           canonicalDisplay: '20·log₁₀(1/√101) ≈ −20.04 dB (asymptote: −20 dB/decade)',
           scale: 'plain',
+          commonMistakes: [
+            { value: 20, tolerance: 0.2, diagnosis: 'Attenuation below unity is NEGATIVE in dB (−20.04 dB, not +20 dB).' },
+            { value: -10, tolerance: 0.2, diagnosis: 'Use 20·log₁₀|H| for amplitude/voltage gain, not 10·log₁₀|H|!' },
+          ],
         },
         derivationSteps: [
           'Evaluate linear magnitude at ω = 10ω_c: |H(j·10ω_c)| = 1 / √(1 + 100) = 1 / √101 ≈ 0.09950.',
@@ -573,6 +605,41 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
           'Notice how closely this matches the straight-line Bode asymptote of −20 dB/decade per single pole!',
         ],
         takeaway: 'Every real LHP pole contributes −20 dB/decade high-frequency roll-off and −90° asymptotic phase lag.',
+      },
+      {
+        id: 'sns-m9-p5',
+        moduleId: 'sns-m9',
+        stepNumber: 5,
+        title: 'Parseval Average Power from Fourier Series Coefficients',
+        category: 'guided',
+        prompt:
+          'A real periodic signal x(t) has nonzero complex Fourier Series coefficients a₀ = 2, a₊₁ = a₋₁ = 1.5, and a₊₂ = −a₋₂ = 0.5j. Using Parseval’s power theorem P_avg = ∑_(k=-∞)^∞ |a_k|², compute the total average power of x(t).',
+        givenBullets: [
+          'DC term: |a₀|² = 2² = 4',
+          'Both +k and −k harmonics contribute: |a₊₁|² + |a₋₁|² and |a₊₂|² + |a₋₂|²',
+        ],
+        formulaHint: 'P_avg = |2|² + 2·|1.5|² + 2·|0.5j|².',
+        inputLabel: 'Total average power P_avg',
+        inputPlaceholder: 'Enter your answer',
+        unitHint: 'Enter a numeric value.',
+        answerSpec: {
+          kind: 'numeric',
+          expected: 9,
+          tolerance: 0.01,
+          canonicalDisplay: 'P_avg = 4 + 2(2.25) + 2(0.25) = 9',
+          scale: 'plain',
+          commonMistakes: [
+            { value: 6.5, diagnosis: 'You only summed k ≥ 0! Remember Parseval sums over BOTH +k and −k harmonics (k = ±1 and k = ±2).' },
+            { value: 5, diagnosis: 'Square each coefficient magnitude |a_k|² before summing (and include both ±k terms).' },
+          ],
+        },
+        derivationSteps: [
+          'Compute DC power: |a₀|² = 2² = 4.',
+          'Compute 1st harmonic pair: |a₊₁|² + |a₋₁|² = 1.5² + 1.5² = 4.5.',
+          'Compute 2nd harmonic pair: |a₊₂|² + |a₋₂|² = 0.5² + 0.5² = 0.5.',
+          'Sum all spectral powers: P_avg = 4 + 4.5 + 0.5 = 9.',
+        ],
+        takeaway: 'Parseval’s theorem lets you compute exact time-domain average power directly from ∑|a_k|² without ever integrating x²(t).',
       },
     ],
     traps: [

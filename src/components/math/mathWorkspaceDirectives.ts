@@ -1,4 +1,8 @@
 import type { MathCourseSpec, MathModuleSpec, MathCourseProgress } from '../../types/course';
+import { getMathCramPack, hasMathCramPack } from '../../data/courses/mathCramPacks';
+import { PROBABILITY_CRAM_STAGES } from '../../data/courses/probability/cramData';
+import type { MathCramPack } from '../../types/mathCramPack';
+import { computeProbabilityCramReadiness } from '../../utils/math/probabilityCramEngine';
 import type { CourseGuideQuickPrompt } from '../guide/CourseGuideInlineChat';
 import type { ActiveMathLabItem } from './MathProblemLab';
 
@@ -9,10 +13,39 @@ export interface MathConductorDirective {
   onAction: () => void;
 }
 
+export function findNextProbabilityCramItem(
+  progress: MathCourseProgress,
+  currentItemId: string,
+  pack?: MathCramPack
+): { moduleId: string; itemId: string; kind: 'problem' | 'trap' } | null {
+  const stages = pack?.stages ?? PROBABILITY_CRAM_STAGES;
+  const ordered: Array<{ moduleId: string; itemId: string; kind: 'problem' | 'trap' }> = [];
+  const seen = new Set<string>();
+  for (const stage of stages) {
+    for (const a of stage.anchors) {
+      if (!seen.has(a.itemId)) {
+        seen.add(a.itemId);
+        ordered.push({ moduleId: a.moduleId, itemId: a.itemId, kind: a.kind });
+      }
+    }
+    for (const trapId of stage.examTrapIds) {
+      if (!seen.has(trapId)) {
+        seen.add(trapId);
+        ordered.push({ moduleId: trapId.replace(/-t\d+$/, ''), itemId: trapId, kind: 'trap' });
+      }
+    }
+  }
+  const idx = ordered.findIndex((item) => item.itemId === currentItemId);
+  if (idx >= 0 && idx < ordered.length - 1) return ordered[idx + 1];
+  const next = computeProbabilityCramReadiness(progress, stages, pack?.modules).nextTarget;
+  return next ? { moduleId: next.moduleId, itemId: next.itemId, kind: next.kind } : null;
+}
+
 export function buildMathNextDirective(params: {
   activeModule: MathModuleSpec;
   courseSpec: MathCourseSpec;
   progress: MathCourseProgress;
+  isCramMode?: boolean;
   onSelectProblem: (moduleId: string, problemId: string) => void;
   onSelectTrap: (moduleId: string, trapId: string) => void;
   onSelectModule: (moduleId: string) => void;
@@ -21,10 +54,34 @@ export function buildMathNextDirective(params: {
     activeModule,
     courseSpec,
     progress,
+    isCramMode = false,
     onSelectProblem,
     onSelectTrap,
     onSelectModule,
   } = params;
+
+  if (isCramMode && hasMathCramPack(courseSpec.courseId)) {
+    const pack = getMathCramPack(courseSpec.courseId);
+    const readiness = computeProbabilityCramReadiness(progress, pack.stages, pack.modules, { courseId: pack.courseId });
+    if (readiness.nextTarget) {
+      const target = readiness.nextTarget;
+      return {
+        text: `1-Day Cram Stage ${target.stageNumber} (${readiness.overallReadinessPct}% ready): ${target.label}`,
+        actionLabel: target.kind === 'trap' ? 'Open Exam Trap' : 'Open Cram Anchor',
+        targetItemId: target.itemId,
+        onAction: () =>
+          target.kind === 'trap'
+            ? onSelectTrap(target.moduleId, target.itemId)
+            : onSelectProblem(target.moduleId, target.itemId),
+      };
+    }
+    return {
+      text: '1-Day Cram Spine 100% cleared — run a timed No-Hints Mock Exam to verify exam readiness.',
+      actionLabel: 'Review Module 1',
+      targetItemId: null,
+      onAction: () => onSelectModule(courseSpec.modules[0].id),
+    };
+  }
   const completedSet = new Set(progress.completedProblemIds);
   const trapSet = new Set(progress.passedTrapIds);
 

@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
+import {
+  loadLocalAiConfig,
+  streamLocalLlmChat,
+  type LocalChatMessage,
+} from '../utils/ai/localLlmClient';
 import { gatewayFetch } from '../utils/apiGateway';
 import { consumeSseStream, createRafTextFlusher } from '../utils/sseParser';
 import {
@@ -174,7 +179,62 @@ export function useMasteryMentor({
         setStatusText('');
       };
 
+      const tryLocalLlmStream = async (): Promise<boolean> => {
+        const aiCfg = loadLocalAiConfig();
+        if (aiCfg.mode !== 'local' && aiCfg.mode !== 'auto') return false;
+        setStatusText(`Connecting to local ${aiCfg.model} ($0)...`);
+        const systemPrompt = [
+          'You are a concise, Socratic STEM & Rust mastery coach.',
+          'Never spoil the final numeric answer unprompted; explain intuition in 2-4 crisp sentences using inline LaTeX ($...$) for math, highlight the #1 exam trap, and ask 1 short guiding question.',
+          'If asked for a 3-question recap, ask ONE question at a time and wait for the student’s reply. Reply in the student’s language (English or Bahasa Indonesia).',
+        ].join('\n');
+        const localMessages: LocalChatMessage[] = [
+          { role: 'system', content: systemPrompt },
+          ...priorHistory.slice(-6).map((m) => ({
+            role: (m.role === 'mentor' ? 'assistant' : 'user') as 'user' | 'assistant',
+            content: m.content,
+          })),
+          { role: 'user', content: trimmed },
+        ];
+        const result = await streamLocalLlmChat({
+          config: aiCfg,
+          messages: localMessages,
+          signal: controller.signal,
+          onToken: (visible) => {
+            setStatusText(`Streaming from local ${aiCfg.model}...`);
+            streamFlusher.flushNow(visible);
+          },
+        });
+        if (!result.ok) return false;
+        const localMsg = toMentorMessage({
+          title: `Local Coach (${aiCfg.model})`,
+          content: result.text,
+          specCitations: [`Local · ${aiCfg.model} ($0)`],
+          actions: [],
+          followUpPrompts: [],
+          fallback: false,
+        });
+        setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), localMsg]);
+        streamFlusher.flushNow('');
+        setStatusText('');
+        return true;
+      };
+
       const executeStreamAttempt = async (allowReconnectRetry: boolean): Promise<void> => {
+        const aiCfg = loadLocalAiConfig();
+        if (aiCfg.mode === 'offline') {
+          deliverLocalFallback();
+          return;
+        }
+        if (aiCfg.mode === 'local' || aiCfg.mode === 'auto') {
+          const servedLocally = await tryLocalLlmStream();
+          if (servedLocally) return;
+          if (aiCfg.mode === 'local') {
+            deliverLocalFallback();
+            return;
+          }
+        }
+
         const response = await gatewayFetch(
           '/api/mentor/stream',
           {
