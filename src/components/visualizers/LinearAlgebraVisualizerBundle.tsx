@@ -23,13 +23,13 @@ const VectorGeometryLab = memo(function VectorGeometryLab() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-[11px] font-mono uppercase tracking-wider text-violet-300">
-            Interactive Lab · Vector Angle, Projection &amp; Cauchy–Schwarz
+            Interactive Lab · Vector Angle, Projection, Cauchy–Schwarz &amp; De-Meaned Correlation
           </p>
           <p className="text-xs text-gray-300">
             Adjust <span className="text-violet-300 font-mono">a</span> and{' '}
-            <span className="text-cyan-300 font-mono">b</span> to inspect{' '}
-            <span className="font-mono">aᵀb</span>, projection, and{' '}
-            <span className="font-mono">|aᵀb| ≤ ‖a‖‖b‖</span>.
+            <span className="text-cyan-300 font-mono">b</span> to compare raw inner product{' '}
+            <span className="font-mono">aᵀb</span> vs. de-meaned correlation{' '}
+            <span className="font-mono text-amber-300">ρ = cos∠(ã, b̃)</span>.
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
@@ -39,10 +39,28 @@ const VectorGeometryLab = memo(function VectorGeometryLab() {
           <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-200 border border-cyan-400/25">
             ∠(a,b) = {m.angleDeg.toFixed(1)}°
           </span>
-          <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200 border border-emerald-400/25">
-            |cos θ| = {m.cauchyRatio.toFixed(2)}
+          <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/25">
+            ρ(ã,b̃) = {m.correlationRho.toFixed(2)}
           </span>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+        <span className="text-gray-400">Presets:</span>
+        <button
+          type="button"
+          onClick={() => { setAx(1); setAy(0); setBx(0); setBy(1); }}
+          className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-400/30 hover:bg-amber-500/30"
+        >
+          Orthogonal Trap: a=(1,0), b=(0,1) → aᵀb=0 but ρ=−1
+        </button>
+        <button
+          type="button"
+          onClick={() => { setAx(3); setAy(1); setBx(1); setBy(3); }}
+          className="px-2 py-0.5 rounded bg-white/[0.06] text-gray-200 hover:bg-white/[0.12]"
+        >
+          Default: a=(3,1), b=(1,3)
+        </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center">
@@ -99,8 +117,13 @@ const VectorGeometryLab = memo(function VectorGeometryLab() {
               <span className="w-10 text-right text-white">{ctrl.val.toFixed(1)}</span>
             </label>
           ))}
-          <div className="pt-1 text-[11px] text-amber-300/90">
-            proj_a(b) = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)}) · {Math.abs(m.dot) < 1e-6 ? 'Orthogonal (90°)' : 'Non-orthogonal'}
+          <div className="pt-1 text-[11px] text-amber-300/90 space-y-0.5">
+            <div>
+              proj_a(b) = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)}) · {Math.abs(m.dot) < 1e-6 ? 'Orthogonal (90°)' : 'Non-orthogonal'}
+            </div>
+            <div className="text-cyan-200/90">
+              De-meaned: ã=({m.deMeanedA[0].toFixed(2)}, {m.deMeanedA[1].toFixed(2)}), b̃=({m.deMeanedB[0].toFixed(2)}, {m.deMeanedB[1].toFixed(2)}) ⇒ ρ = {m.correlationRho.toFixed(2)}
+            </div>
           </div>
         </div>
       </div>
@@ -109,7 +132,7 @@ const VectorGeometryLab = memo(function VectorGeometryLab() {
 });
 
 const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
-  const [tab, setTab] = useState<'transform' | 'sird'>('transform');
+  const [tab, setTab] = useState<'transform' | 'sird'>('sird');
   const [a11, setA11] = useState(1);
   const [a12, setA12] = useState(0.5);
   const [a21, setA21] = useState(0);
@@ -141,17 +164,17 @@ const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
         <div className="inline-flex rounded-md bg-white/[0.04] border border-white/[0.08] p-0.5 text-[11px] font-mono">
           <button
             type="button"
+            onClick={() => setTab('sird')}
+            className={`px-2.5 py-0.5 rounded ${tab === 'sird' ? 'bg-violet-500/25 text-violet-200' : 'text-gray-400'}`}
+          >
+            SIRD Epidemic LDS (1ᵀA = 1ᵀ)
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('transform')}
             className={`px-2.5 py-0.5 rounded ${tab === 'transform' ? 'bg-violet-500/25 text-violet-200' : 'text-gray-400'}`}
           >
             2D Linear Map Ax
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('sird')}
-            className={`px-2.5 py-0.5 rounded ${tab === 'sird' ? 'bg-violet-500/25 text-violet-200' : 'text-gray-400'}`}
-          >
-            SIRD Epidemic LDS
           </button>
         </div>
         {tab === 'transform' ? (
@@ -161,7 +184,7 @@ const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
           </div>
         ) : (
           <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-200 text-[11px] font-mono">
-            1ᵀA = 1ᵀ (Mass Conserved)
+            1ᵀA = 1ᵀ (Columns sum to 1 → Mass Conserved)
           </span>
         )}
       </div>
@@ -213,10 +236,10 @@ const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
             <path d={sirdPath('I')} fill="none" stroke="#f87171" strokeWidth="2.2" />
             <path d={sirdPath('R')} fill="none" stroke="#34d399" strokeWidth="2" />
             <path d={sirdPath('D')} fill="none" stroke="#a1a1aa" strokeWidth="1.8" strokeDasharray="3 2" />
-            <text x="24" y="159" fill="#38bdf8" fontSize="9" fontFamily="monospace">S</text>
-            <text x="52" y="159" fill="#f87171" fontSize="9" fontFamily="monospace">I</text>
-            <text x="80" y="159" fill="#34d399" fontSize="9" fontFamily="monospace">R</text>
-            <text x="108" y="159" fill="#a1a1aa" fontSize="9" fontFamily="monospace">D (t = 0..40 days)</text>
+            <text x="24" y="159" fill="#38bdf8" fontSize="9" fontFamily="monospace">S (Susceptible)</text>
+            <text x="105" y="159" fill="#f87171" fontSize="9" fontFamily="monospace">I (Infected)</text>
+            <text x="172" y="159" fill="#34d399" fontSize="9" fontFamily="monospace">R (Recovered)</text>
+            <text x="244" y="159" fill="#a1a1aa" fontSize="9" fontFamily="monospace">D</text>
           </svg>
           <div className="space-y-2 text-xs font-mono">
             {[
@@ -230,8 +253,8 @@ const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
                 <span className="w-12 text-right text-white">{(c.val * 100).toFixed(0)}%</span>
               </label>
             ))}
-            <div className="text-[11px] text-gray-400">
-              Day 40: S={(sird[40].S * 100).toFixed(0)}% · I={(sird[40].I * 100).toFixed(0)}% · R={(sird[40].R * 100).toFixed(0)}% · D={(sird[40].D * 100).toFixed(0)}%
+            <div className="text-[11px] text-gray-300">
+              Day 40: S={(sird[40].S * 100).toFixed(0)}% · I={(sird[40].I * 100).toFixed(0)}% · R={(sird[40].R * 100).toFixed(0)}% · D={(sird[40].D * 100).toFixed(0)}% (Sum = 100%)
             </div>
           </div>
         </div>
@@ -268,11 +291,12 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-[11px] font-mono uppercase tracking-wider text-violet-300">
-            Interactive Lab · Least Squares &amp; Tikhonov Pareto Trade-Off
+            Interactive Lab · Least Squares (Aᵀr = 0) &amp; Tikhonov Pareto Trade-Off
           </p>
           <p className="text-xs text-gray-300">
             Sweep <span className="font-mono text-amber-300">λ</span> in{' '}
-            <span className="font-mono">‖Aθ − y‖² + λ‖θ‖²</span> (stacked with{' '}
+            <span className="font-mono">‖Aθ − y‖² + λ‖θ‖²</span> (stacked block uses{' '}
+            <span className="font-mono text-violet-300">√λ·I</span> with{' '}
             <span className="font-mono text-violet-300">√λ = {Math.sqrt(lambda).toFixed(2)}</span>).
           </p>
         </div>
@@ -343,7 +367,6 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
   const sy = (y: number) => 110 - y * 22;
   const radiusPx = Math.sqrt(sol.distSq) * 22;
 
-  // Constraint line endpoints along c1*x + c2*y = d
   const linePts = useMemo(() => {
     const pts: Array<[number, number]> = [];
     if (Math.abs(c2) >= Math.abs(c1) && Math.abs(c2) > 1e-6) {
@@ -363,7 +386,7 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
           </p>
           <p className="text-xs text-gray-300">
             Minimize <span className="font-mono">‖x − b‖²</span> subject to{' '}
-            <span className="font-mono text-amber-300">{c1}x₁ + {c2}x₂ = {d}</span>.
+            <span className="font-mono text-amber-300">{c1}x₁ + {c2}x₂ = {d}</span> (purple circles: level sets of ‖x−b‖²; amber line: constraint hyperplane).
           </p>
         </div>
         <div className="flex gap-1.5 text-[11px] font-mono">

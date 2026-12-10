@@ -111,69 +111,82 @@ function BivariateSupportVisualizer() {
     : `${toSvgX(0)},${toSvgY(0)} ${toSvgX(xVal)},${toSvgY(0)} ${toSvgX(xVal)},${toSvgY(yVal)} ${toSvgX(yVal)},${toSvgY(yVal)}`;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-3 items-center">
-      <svg
-        viewBox="0 0 168 154"
-        className="w-full max-w-[170px] mx-auto bg-[#111214] rounded border border-[#262A34]"
-        role="img"
-        aria-label="CPU triangle support 0 <= v <= u <= 1 with shaded CDF intersection"
-      >
-        <rect x={24} y={16} width={120} height={120} fill="none" stroke="#2D323E" strokeWidth="1" />
-        <polygon
-          points={`${toSvgX(0)},${toSvgY(0)} ${toSvgX(1)},${toSvgY(0)} ${toSvgX(1)},${toSvgY(1)}`}
-          fill="rgba(56, 189, 248, 0.12)"
-          stroke="#38BDF8"
-          strokeWidth="1.2"
-        />
-        <polygon points={polyPoints} fill="rgba(16, 185, 129, 0.42)" stroke="#10B981" strokeWidth="1.5" />
-        <circle cx={toSvgX(xVal)} cy={toSvgY(yVal)} r={3.5} fill="#F59E0B" />
-        <text x={84} y={150} textAnchor="middle" fill="#8B92A0" fontSize="9" fontFamily="monospace">
-          u (0 → 1)
-        </text>
-        <text x={11} y={76} textAnchor="middle" fill="#8B92A0" fontSize="9" fontFamily="monospace">
-          v
-        </text>
-      </svg>
-
-      <div className="space-y-2.5 text-xs">
-        <label className="block space-y-1 text-[#C5CBD6]">
-          <div className="flex justify-between font-mono tabular-nums">
-            <span>Query x (u ≤ x)</span>
-            <span className="text-emerald-300">x = {xVal.toFixed(2)}</span>
-          </div>
-          <input
-            type="range"
-            min={0.1}
-            max={1.0}
-            step={0.05}
-            value={xVal}
-            onChange={(e) => setXVal(Number(e.target.value))}
-            className="w-full accent-emerald-500"
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <span className="font-medium text-[#ECEEF2]">
+          Joint PDF <span className="font-mono text-sky-300">f(u,v) = 8uv</span> on Triangle Support{' '}
+          <span className="font-mono text-sky-300">0 ≤ v ≤ u ≤ 1</span>
+        </span>
+        <span className="text-[#9CA3AF]">
+          Sky: Support · Emerald: CDF Region {'{u ≤ x, v ≤ y}'} · Amber dot: Query (x, y)
+        </span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-[170px_1fr] gap-3 items-center">
+        <svg
+          viewBox="0 0 168 154"
+          className="w-full max-w-[170px] mx-auto bg-[#111214] rounded border border-[#262A34]"
+          role="img"
+          aria-label="CPU triangle support 0 <= v <= u <= 1 with shaded CDF intersection"
+        >
+          <rect x={24} y={16} width={120} height={120} fill="none" stroke="#2D323E" strokeWidth="1" />
+          <polygon
+            points={`${toSvgX(0)},${toSvgY(0)} ${toSvgX(1)},${toSvgY(0)} ${toSvgX(1)},${toSvgY(1)}`}
+            fill="rgba(56, 189, 248, 0.12)"
+            stroke="#38BDF8"
+            strokeWidth="1.2"
           />
-        </label>
+          <polygon points={polyPoints} fill="rgba(16, 185, 129, 0.42)" stroke="#10B981" strokeWidth="1.5" />
+          <circle cx={toSvgX(xVal)} cy={toSvgY(yVal)} r={3.5} fill="#F59E0B" />
+          <text x={84} y={150} textAnchor="middle" fill="#8B92A0" fontSize="9" fontFamily="monospace">
+            u (0 → 1)
+          </text>
+          <text x={11} y={76} textAnchor="middle" fill="#8B92A0" fontSize="9" fontFamily="monospace">
+            v
+          </text>
+        </svg>
 
-        <label className="block space-y-1 text-[#C5CBD6]">
-          <div className="flex justify-between font-mono tabular-nums">
-            <span>Query y (v ≤ y)</span>
-            <span className="text-amber-300">y = {yVal.toFixed(2)}</span>
-          </div>
-          <input
-            type="range"
-            min={0.1}
-            max={1.0}
-            step={0.05}
-            value={yVal}
-            onChange={(e) => setYVal(Number(e.target.value))}
-            className="w-full accent-amber-500"
-          />
-        </label>
+        <div className="space-y-2.5 text-xs">
+          <label className="block space-y-1 text-[#C5CBD6]">
+            <div className="flex justify-between font-mono tabular-nums">
+              <span>Query x (u ≤ x)</span>
+              <span className="text-emerald-300">x = {xVal.toFixed(2)}</span>
+            </div>
+            <input
+              type="range"
+              min={0.1}
+              max={1.0}
+              step={0.05}
+              value={xVal}
+              onChange={(e) => setXVal(Number(e.target.value))}
+              className="w-full accent-emerald-500"
+            />
+          </label>
 
-        <div className="pt-1 border-t border-[#242832] font-mono tabular-nums text-[11px] space-y-0.5">
-          <div className="text-sky-300">
-            {inZoneA ? 'Zone A (y ≥ x): F(x, y) = x⁴' : 'Zone B (y < x): F(x, y) = 2x²y² − y⁴'}
-          </div>
-          <div className="text-[#ECEEF2]">
-            F<sub>X,Y</sub>({xVal.toFixed(2)}, {yVal.toFixed(2)}) = {cdfValue.toFixed(4)}
+          <label className="block space-y-1 text-[#C5CBD6]">
+            <div className="flex justify-between font-mono tabular-nums">
+              <span>Query y (v ≤ y)</span>
+              <span className="text-amber-300">y = {yVal.toFixed(2)}</span>
+            </div>
+            <input
+              type="range"
+              min={0.1}
+              max={1.0}
+              step={0.05}
+              value={yVal}
+              onChange={(e) => setYVal(Number(e.target.value))}
+              className="w-full accent-amber-500"
+            />
+          </label>
+
+          <div className="pt-1 border-t border-[#242832] font-mono tabular-nums text-[11px] space-y-0.5">
+            <div className="text-sky-300">
+              {inZoneA
+                ? 'Zone A (y ≥ x, top unclipped triangle): F(x, y) = x⁴'
+                : 'Zone B (y < x, clipped trapezoid): F(x, y) = 2x²y² − y⁴'}
+            </div>
+            <div className="text-[#ECEEF2]">
+              F<sub>X,Y</sub>({xVal.toFixed(2)}, {yVal.toFixed(2)}) = {cdfValue.toFixed(4)}
+            </div>
           </div>
         </div>
       </div>

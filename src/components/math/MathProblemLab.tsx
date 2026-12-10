@@ -76,9 +76,7 @@ export const MathProblemLab = memo(function MathProblemLab({
   const [usedAssistance, setUsedAssistance] = useState(false);
   const [lastSolveTier, setLastSolveTier] = useState<MathMasteryTier | null>(null);
   const [scaffoldResetNonce, setScaffoldResetNonce] = useState(0);
-  const [showVisualizer, setShowVisualizer] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : false
-  );
+  const [showVisualizer, setShowVisualizer] = useState(true);
 
   const resetLabState = () => {
     setAnswerText(''); setSelectedChoiceId(null); setVerification(null);

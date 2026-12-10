@@ -182,16 +182,20 @@ export const AppNavRail = memo(function AppNavRail({
                 onSelectCourse(
                   activeCourseId === 'signals-systems' && snsVisible
                     ? 'signals-systems'
-                    : probVisible
-                      ? 'probability'
-                      : 'signals-systems',
+                    : activeCourseId === 'linear-algebra'
+                      ? 'linear-algebra'
+                      : probVisible
+                        ? 'probability'
+                        : 'signals-systems',
                   { mathTab: 'cram' }
                 )
               }
               title={
                 activeCourseId === 'signals-systems'
                   ? 'Signals & Systems 1-Day Cram'
-                  : 'Probability 1-Day Cram'
+                  : activeCourseId === 'linear-algebra'
+                    ? 'Linear Algebra 1-Day Cram'
+                    : 'Probability 1-Day Cram'
               }
               className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 transition-colors ${
                 collapsed ? 'justify-center px-0' : ''
@@ -220,7 +224,12 @@ export const AppNavRail = memo(function AppNavRail({
               const isSelected =
                 !isHomeView &&
                 activeCourseId === course.id &&
-                !(isCramActive && (course.id === 'probability' || course.id === 'signals-systems'));
+                !(
+                  isCramActive &&
+                  (course.id === 'probability' ||
+                    course.id === 'signals-systems' ||
+                    course.id === 'linear-algebra')
+                );
               return (
                 <button
                   key={course.id}

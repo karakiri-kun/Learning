@@ -209,7 +209,7 @@ test('Phase 2: FSRS planner bridge boosts target retention near exam date and Cr
       st: 2 as const,
     },
     [`probability:${stage2Anchor.itemId}`]: {
-      s: 0.3,
+      s: 0.1,
       d: 7.5,
       last: now - 4 * 3_600_000,
       due: now + 2 * 3_600_000,

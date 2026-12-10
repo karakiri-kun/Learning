@@ -155,6 +155,21 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                 </div>
               )}
             </div>
+            {lesson.intuitionPrimer && (
+              <div
+                data-testid="guided-lesson-intuition-primer"
+                className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-3 space-y-1.5 text-[13px] leading-relaxed"
+              >
+                <p className="text-[var(--text-primary)]">
+                  <strong className="text-emerald-300 font-semibold">Core Intuition: </strong>
+                  <MathInlineText text={lesson.intuitionPrimer.coreIdea} />
+                </p>
+                <p className="text-xs text-[var(--text-secondary)]">
+                  <strong className="text-sky-300 font-medium">How to read this graph: </strong>
+                  <MathInlineText text={lesson.intuitionPrimer.sandboxGuide} />
+                </p>
+              </div>
+            )}
             <MathVisualizerWidget kind={activeVisualizerKind} />
           </div>
 

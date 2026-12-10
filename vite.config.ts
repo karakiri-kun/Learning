@@ -114,11 +114,7 @@ export default defineConfig(() => {
             if (id.includes('/src/components/mastery/camp/')) {
               return 'mastery-camp-ui';
             }
-            if (
-              id.includes('/src/components/mastery/') ||
-              id.includes('/src/hooks/mastery/') ||
-              id.includes('/src/components/MasteryView')
-            ) {
+            if (id.includes('/src/components/mastery/')) {
               return 'mastery-ui';
             }
             if (

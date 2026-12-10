@@ -12,6 +12,11 @@ export interface VectorGeometryMetrics {
   projY: number;
   cauchyRatio: number;
   distAB: number;
+  meanA: number;
+  meanB: number;
+  deMeanedA: [number, number];
+  deMeanedB: [number, number];
+  correlationRho: number;
 }
 
 export function computeVectorGeometry(
@@ -27,6 +32,18 @@ export function computeVectorGeometry(
   const cosTheta = denom > 1e-9 ? Math.max(-1, Math.min(1, dot / denom)) : 0;
   const angleDeg = (Math.acos(cosTheta) * 180) / Math.PI;
   const scale = normA > 1e-9 ? dot / (normA * normA) : 0;
+  const meanA = 0.5 * (ax + ay);
+  const meanB = 0.5 * (bx + by);
+  const da1 = ax - meanA;
+  const da2 = ay - meanA;
+  const db1 = bx - meanB;
+  const db2 = by - meanB;
+  const normDa = Math.hypot(da1, da2);
+  const normDb = Math.hypot(db1, db2);
+  const correlationRho =
+    normDa * normDb > 1e-9
+      ? Math.max(-1, Math.min(1, (da1 * db1 + da2 * db2) / (normDa * normDb)))
+      : 0;
   return {
     dot,
     normA,
@@ -37,6 +54,11 @@ export function computeVectorGeometry(
     projY: scale * ay,
     cauchyRatio: denom > 1e-9 ? Math.abs(dot) / denom : 0,
     distAB: Math.hypot(ax - bx, ay - by),
+    meanA,
+    meanB,
+    deMeanedA: [da1, da2],
+    deMeanedB: [db1, db2],
+    correlationRho,
   };
 }
 

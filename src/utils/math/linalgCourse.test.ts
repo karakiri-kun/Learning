@@ -62,7 +62,10 @@ test('Linear Algebra Cram Pack: 5 stages, anchors resolve, decision tree and bli
   assert.equal(pack.blitzItems.length, 18);
   const modById = new Map(pack.modules.map((m) => [m.id, m]));
   for (const stage of pack.stages) {
-    assert.ok(pack.guidedLessons[stage.id], `missing lesson ${stage.id}`);
+    const lesson = pack.guidedLessons[stage.id];
+    assert.ok(lesson, `missing lesson ${stage.id}`);
+    assert.ok(lesson.intuitionPrimer?.coreIdea.length, `missing intuitionPrimer.coreIdea on ${stage.id}`);
+    assert.ok(lesson.intuitionPrimer?.sandboxGuide.length, `missing intuitionPrimer.sandboxGuide on ${stage.id}`);
     for (const a of stage.anchors) {
       const mod = modById.get(a.moduleId);
       assert.ok(mod?.problems.some((p) => p.id === a.itemId), `broken anchor ${a.itemId}`);
@@ -86,6 +89,7 @@ test('Linear Algebra Cram Pack: 5 stages, anchors resolve, decision tree and bli
 test('Linear Algebra visualizer math matches VMLS worked examples', () => {
   const g = computeVectorGeometry(1, 0, 0, 1);
   assert.ok(Math.abs(g.angleDeg - 90) < 1e-9);
+  assert.ok(Math.abs(g.correlationRho + 1) < 1e-9);
   const cls = solveCls2dKkt(4, 0, 1, 1, 2);
   assert.ok(Math.abs(cls.x1 - 3) < 1e-9 && Math.abs(cls.x2 + 1) < 1e-9 && Math.abs(cls.z - 2) < 1e-9);
   const ln = solveCls2dKkt(0, 0, 3, 4, 25);

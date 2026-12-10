@@ -16,6 +16,10 @@ export interface GuidedStageLessonSpec {
     readonly kind: MathVisualizerKind;
     readonly label: string;
   }>;
+  readonly intuitionPrimer?: {
+    readonly coreIdea: string;
+    readonly sandboxGuide: string;
+  };
   readonly predictPrompt: string;
   readonly predictChoices: ReadonlyArray<{ readonly id: string; readonly label: string }>;
   readonly correctPredictId: string;
@@ -53,6 +57,12 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     stageNumber: 1,
     title: 'Foundations: Bayes & Counting',
     visualizerKind: 'bayes-tree',
+    intuitionPrimer: {
+      coreIdea:
+        'Bayes’ Rule is a ratio of areas: the true-positive rectangle P(A)·P(B|A) divided by the total flagged area P(A)·P(B|A) + P(Aᶜ)·P(B|Aᶜ). When a flaw is rare (tiny prior P(A)), false alarms from the huge normal population can easily outnumber real detections.',
+      sandboxGuide:
+        'Slide Prior P(A) down to 1% and False Positive P(B|Aᶜ) to 5% in the area box below to see why the amber false-alarm block dwarfs the emerald true-positive sliver.',
+    },
     predictPrompt:
       'A rare flaw occurs in 1% of chips. A scanner catches 99% of bad chips, but falsely flags 5% of good chips. If a chip is flagged, is P(Bad | Flagged) closest to:',
     predictChoices: [
@@ -110,7 +120,18 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     stageId: 'cram-s2',
     stageNumber: 2,
     title: 'Core Discrete & Continuous Models',
-    visualizerKind: 'binomial-poisson',
+    visualizerKind: 'continuous-curves',
+    visualizerTabs: [
+      { kind: 'continuous-curves', label: 'Exponential & Normal' },
+      { kind: 'binomial-poisson', label: 'Binomial vs. Poisson' },
+      { kind: 'discrete-cdf-steps', label: 'Discrete PMF/CDF' },
+    ],
+    intuitionPrimer: {
+      coreIdea:
+        'A Poisson process with arrival rate λ has two faces: the integer count of arrivals in window t is Poisson(μ = λt), while the continuous waiting time until the next arrival is Exponential(λ) with survival probability P(T > t) = P(N(t) = 0) = e^{−λt}.',
+      sandboxGuide:
+        'Use the Exponential & Normal tab to inspect continuous waiting-time tail areas e^{−λt}, or switch to Binomial vs. Poisson to see how Binomial(n, p) converges to Poisson(λ = np).',
+    },
     predictPrompt:
       'Requests arrive as a Poisson process at λ = 2/min. You already waited 3 minutes with zero arrivals. How does the expected remaining wait compare to a fresh start?',
     predictChoices: [
@@ -168,7 +189,18 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     stageId: 'cram-s3',
     stageNumber: 3,
     title: 'Joint PDFs, Covariance & Tower Law',
-    visualizerKind: 'bivariate-support',
+    visualizerKind: 'correlation-sum',
+    visualizerTabs: [
+      { kind: 'correlation-sum', label: 'Covariance & Var(X+Y)' },
+      { kind: 'bivariate-support', label: '2D Triangle Support' },
+      { kind: 'derived-tower', label: 'Tower & Jensen' },
+    ],
+    intuitionPrimer: {
+      coreIdea:
+        'Covariance measures linear tilt between X and Y: Var(X+Y) = Var(X) + Var(Y) + 2ρσ_Xσ_Y. Zero covariance (ρ = 0) only means no linear trend — a symmetric curve like Y = X² on [−1, 1] has Cov(X,Y) = 0 despite 100% dependence!',
+      sandboxGuide:
+        'Drag correlation ρ in the Covariance tab to watch the 2ρσ_Xσ_Y cross-term expand or shrink Var(X+Y), then switch to 2D Triangle Support to see how non-rectangular boundaries split integration into Zone A vs. Zone B.',
+    },
     predictPrompt:
       'If Cov(X, Y) = 0 for two random variables X and Y, are X and Y guaranteed to be independent?',
     predictChoices: [
@@ -227,6 +259,17 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     stageNumber: 4,
     title: 'LMMSE, CLT & Markov Chains',
     visualizerKind: 'lln-clt-bounds',
+    visualizerTabs: [
+      { kind: 'lln-clt-bounds', label: 'CLT & Chebyshev' },
+      { kind: 'random-vector-mmse', label: 'Linear MMSE' },
+      { kind: 'markov-powers', label: 'Markov Steady State' },
+    ],
+    intuitionPrimer: {
+      coreIdea:
+        'When approximating an integer sum S_n with a smooth Gaussian curve via CLT, each integer k owns the interval [k − 0.5, k + 0.5]. Meanwhile, Linear MMSE projects Y onto X via a* = C_XX⁻¹ c_XY, and Markov chains settle into the left eigenvector π P = π.',
+      sandboxGuide:
+        'Compare Markov, Chebyshev, and CLT tail estimates in the first tab, or switch tabs to inspect Linear MMSE weights and Markov transition powers P^n.',
+    },
     predictPrompt:
       'When approximating a discrete Binomial sum P(S_30 ≤ 18) with the continuous Central Limit Theorem, why do we evaluate Φ at 18.5 instead of 18?',
     predictChoices: [
@@ -285,6 +328,17 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     stageNumber: 5,
     title: 'Exam Simulation & Trap Blitz',
     visualizerKind: 'markov-powers',
+    visualizerTabs: [
+      { kind: 'markov-powers', label: 'Markov Chains' },
+      { kind: 'lln-clt-bounds', label: 'Chebyshev & CLT' },
+      { kind: 'bayes-tree', label: 'Bayes Area' },
+    ],
+    intuitionPrimer: {
+      coreIdea:
+        'Real exams scramble all 10 modules without section labels. Spend your first 15 seconds scanning for cue words ("Given/flagged" → Bayes, "until 1st" → Geometric/Exponential, "unknown distribution bound" → Markov/Chebyshev, "long-run fraction" → πP = π).',
+      sandboxGuide:
+        'Flip between the Markov Chains, Chebyshev & CLT, and Bayes Area tabs below to review the three highest-frequency final exam visual models.',
+    },
     predictPrompt:
       'In a real exam with NO chapter headers, what is the single highest-ROI first step before writing any numbers?',
     predictChoices: [

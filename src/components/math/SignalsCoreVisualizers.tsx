@@ -1,165 +1,7 @@
 import { useState } from 'react';
 import { aliasedFrequency } from '../../utils/math/mathFunctions';
 
-function baseTriPulse(t: number): number {
-  if (t < 0 || t > 2) return 0;
-  if (t <= 1) return t;
-  return 2 - t;
-}
-
-export function SignalOpsVisualizer() {
-  const [mode, setMode] = useState<'transform' | 'evenodd'>('transform');
-  const [scaleA, setScaleA] = useState(2);
-  const [shiftB, setShiftB] = useState(1);
-
-  const tMin = -3;
-  const tMax = 3;
-  const samples = 121;
-  const W = 320;
-  const H = 124;
-  const xMap = (t: number) => 20 + ((t - tMin) / (tMax - tMin)) * (W - 40);
-  const yMap = (v: number) => H - 22 - v * 78;
-
-  const buildPath = (fn: (t: number) => number) => {
-    const pts: string[] = [];
-    for (let i = 0; i < samples; i++) {
-      const t = tMin + (i / (samples - 1)) * (tMax - tMin);
-      pts.push(`${i === 0 ? 'M' : 'L'}${xMap(t).toFixed(1)},${yMap(fn(t)).toFixed(1)}`);
-    }
-    return pts.join(' ');
-  };
-
-  const origPath = buildPath(baseTriPulse);
-  const transPath = buildPath((t) => baseTriPulse(scaleA * t - shiftB));
-  const evenPath = buildPath((t) => 0.5 * (baseTriPulse(t) + baseTriPulse(-t)));
-  const oddPath = buildPath((t) => 0.5 * (baseTriPulse(t) - baseTriPulse(-t)));
-
-  const startT = shiftB / scaleA;
-  const peakT = (1 + shiftB) / scaleA;
-  const endT = (2 + shiftB) / scaleA;
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-[#C5CBD6]">
-          {mode === 'transform' ? 'Precedence Rule: y(t) = x(at − b)' : 'Even & Odd Decomposition'}
-        </span>
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={() => setMode('transform')}
-            className={`px-2 py-0.5 text-[11px] rounded border transition-colors ${
-              mode === 'transform'
-                ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
-                : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-            }`}
-          >
-            Shift &amp; Scale
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('evenodd')}
-            className={`px-2 py-0.5 text-[11px] rounded border transition-colors ${
-              mode === 'evenodd'
-                ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
-                : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-            }`}
-          >
-            Even / Odd
-          </button>
-        </div>
-      </div>
-
-      {mode === 'transform' && (
-        <div className="grid grid-cols-2 gap-3 text-xs text-[#C5CBD6]">
-          <label className="space-y-1">
-            <div className="flex justify-between font-mono tabular-nums">
-              <span>Scale a</span>
-              <span className="text-sky-300">{scaleA.toFixed(1)}</span>
-            </div>
-            <input
-              type="range"
-              min={0.5}
-              max={2.5}
-              step={0.5}
-              value={scaleA}
-              onChange={(e) => setScaleA(Number(e.target.value))}
-              className="w-full accent-sky-500"
-            />
-          </label>
-          <label className="space-y-1">
-            <div className="flex justify-between font-mono tabular-nums">
-              <span>Shift b</span>
-              <span className="text-amber-300">{shiftB >= 0 ? `+${shiftB.toFixed(1)}` : shiftB.toFixed(1)}</span>
-            </div>
-            <input
-              type="range"
-              min={-2}
-              max={2}
-              step={0.5}
-              value={shiftB}
-              onChange={(e) => setShiftB(Number(e.target.value))}
-              className="w-full accent-amber-500"
-            />
-          </label>
-        </div>
-      )}
-
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-32 rounded bg-[#111214] border border-[#262A34]"
-        role="img"
-        aria-label="Signal transformation and even-odd decomposition waveform plot"
-      >
-        <line x1={20} y1={yMap(0)} x2={W - 20} y2={yMap(0)} stroke="#374151" strokeWidth="1" />
-        <line x1={xMap(0)} y1={12} x2={xMap(0)} y2={H - 12} stroke="#374151" strokeWidth="1" />
-        {[-2, -1, 0, 1, 2].map((tick) => (
-          <text
-            key={tick}
-            x={xMap(tick)}
-            y={H - 6}
-            textAnchor="middle"
-            className="fill-[#6B7280] text-[10px] font-mono"
-          >
-            {tick}
-          </text>
-        ))}
-        <path d={origPath} fill="none" stroke="#6B7280" strokeWidth="1.5" strokeDasharray="4 3" />
-        {mode === 'transform' ? (
-          <path d={transPath} fill="none" stroke="#38BDF8" strokeWidth="2.2" />
-        ) : (
-          <>
-            <path d={evenPath} fill="none" stroke="#34D399" strokeWidth="2" />
-            <path d={oddPath} fill="none" stroke="#FBBF24" strokeWidth="1.8" />
-          </>
-        )}
-      </svg>
-
-      {mode === 'transform' ? (
-        <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
-          <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-            <div className="text-[11px] text-[var(--text-muted)]">Support</div>
-            <div className="text-sky-300">[{startT.toFixed(2)}, {endT.toFixed(2)}]</div>
-          </div>
-          <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-            <div className="text-[11px] text-[var(--text-muted)]">Peak at t</div>
-            <div className="text-amber-300">{peakT.toFixed(2)}</div>
-          </div>
-          <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-            <div className="text-[11px] text-[var(--text-muted)]">Order</div>
-            <div className="text-[#ECEEF2]">Shift b → Scale a</div>
-          </div>
-        </div>
-      ) : (
-        <p className="text-[11px] text-[#9CA3AF]">
-          Dashed gray: <span className="font-mono text-[#ECEEF2]">x(t)</span> · Emerald:{' '}
-          <span className="font-mono text-emerald-300">xₑ(t)</span> (symmetric) · Amber:{' '}
-          <span className="font-mono text-amber-300">xₒ(t)</span> (anti-symmetric, xₒ(0) = 0).
-        </p>
-      )}
-    </div>
-  );
-}
+export { SignalOpsVisualizer } from './SignalOpsLab';
 
 export function AdcSamplingVisualizer() {
   const [tab, setTab] = useState<'time' | 'replicas'>('time');
@@ -336,6 +178,13 @@ export function AdcSamplingVisualizer() {
             <text x={freqToX(nyquistHz)} y={114} textAnchor="middle" className="fill-[#9CA3AF] text-[9px] font-mono">+fₛ/2</text>
           </svg>
 
+          <p className="text-[11px] text-[#9CA3AF]">
+            Sky: <span className="font-mono text-sky-300">Baseband ±f₀</span> · Amber:{' '}
+            <span className="font-mono text-amber-300">In-band folded alias</span> · Purple:{' '}
+            <span className="font-mono text-purple-300">Out-of-band replicas k·fₛ ± f₀</span> · Dashed box:{' '}
+            <span className="font-mono text-[#ECEEF2]">Nyquist passband [−fₛ/2, +fₛ/2]</span>.
+          </p>
+
           <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
               <div className="text-[10px] text-[var(--text-muted)]">Nyquist fₛ/2</div>
@@ -405,6 +254,18 @@ export function AdcSamplingVisualizer() {
           </g>
         ))}
       </svg>
+
+      <p className="text-[11px] text-[#9CA3AF]">
+        Gray: <span className="font-mono text-[#ECEEF2]">Analog x(t)</span> · Emerald:{' '}
+        <span className="font-mono text-emerald-300">B-bit ADC staircase</span> · Sky dots:{' '}
+        <span className="font-mono text-sky-300">Quantized samples x_q[n]</span> · Rose bars:{' '}
+        <span className="font-mono text-rose-300">Quantization error e[n]</span>
+        {aliased ? (
+          <>
+            {' '}· Amber dashed: <span className="font-mono text-amber-300">Aliased false wave (Fₛ &lt; 2fₘₐₓ)</span>
+          </>
+        ) : null}.
+      </p>
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">

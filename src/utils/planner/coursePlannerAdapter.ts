@@ -37,11 +37,14 @@ export function getCourseBlocks(
 }
 
 function resolveMathProgressForCourse(
-  courseId: 'probability' | 'signals-systems',
+  courseId: 'probability' | 'signals-systems' | 'linear-algebra',
   probabilityProgress?: MathCourseProgress | null,
-  signalsProgress?: MathCourseProgress | null
+  signalsProgress?: MathCourseProgress | null,
+  linalgProgress?: MathCourseProgress | null
 ): MathCourseProgress | null | undefined {
-  return courseId === 'signals-systems' ? signalsProgress : probabilityProgress;
+  if (courseId === 'signals-systems') return signalsProgress;
+  if (courseId === 'linear-algebra') return linalgProgress;
+  return probabilityProgress;
 }
 
 /**
@@ -50,7 +53,7 @@ function resolveMathProgressForCourse(
  * - `ieee754`: standalone IEEE Std 754-2019 Lessons 1–4 (internal IDs 11–14, 1-based titles)
  * - `probability`: 10 ENCE605020 exam modules (guided/case-study problems + exam-trap checks)
  * - `signals-systems`: 11 EE-SNS lecture modules (worked problems + exam-trap checks)
- * - `linear-algebra`: self-study syllabus focus sprints until slides are added
+ * - `linear-algebra`: 10 EE-ALIN VMLS modules (worked problems + exam-trap checks)
  */
 export function buildCourseStudyUnits(params: {
   courseId: CourseId;
@@ -61,6 +64,7 @@ export function buildCourseStudyUnits(params: {
   staleTaskIds: readonly string[];
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
+  linalgProgress?: MathCourseProgress | null;
   cramMode?: boolean;
 }): UnscheduledStudyUnit[] {
   const {
@@ -72,6 +76,7 @@ export function buildCourseStudyUnits(params: {
     staleTaskIds,
     probabilityProgress,
     signalsProgress,
+    linalgProgress,
     cramMode = false,
   } = params;
   const clampedBlock = Math.max(15, Math.min(90, focusBlockMinutes));
@@ -152,11 +157,16 @@ export function buildCourseStudyUnits(params: {
     return cramUnits;
   }
 
-  if (courseId === 'probability' || courseId === 'signals-systems') {
+  if (
+    courseId === 'probability' ||
+    courseId === 'signals-systems' ||
+    courseId === 'linear-algebra'
+  ) {
     const mathProgress = resolveMathProgressForCourse(
       courseId,
       probabilityProgress,
-      signalsProgress
+      signalsProgress,
+      linalgProgress
     );
     const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
     const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);

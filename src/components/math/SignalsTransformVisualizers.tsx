@@ -119,6 +119,11 @@ export function FourierFilterVisualizer() {
         <path d={filteredPts.join(' ')} fill="none" stroke="#34D399" strokeWidth="2.1" />
       </svg>
 
+      <p className="text-[11px] text-[#9CA3AF]">
+        Sky: <span className="font-mono text-sky-300">Raw N-harmonic Fourier sum x_N(t)</span> (showing ~9% Gibbs ears at jump discontinuities) · Emerald:{' '}
+        <span className="font-mono text-emerald-300">RC low-pass filtered output y(t)</span> (higher harmonics attenuated by |H(jkω₀)| = 1/√(1+(kω₀/ω_c)²)).
+      </p>
+
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
           <div className="text-[11px] text-[var(--text-muted)]">|H(jω₀)|</div>
@@ -429,6 +434,11 @@ export function DftFftVisualizer() {
           <div className="text-emerald-300 font-semibold">{speedup.toFixed(1)}×</div>
         </div>
       </div>
+
+      <p className="text-[11px] text-[#9CA3AF]">
+        <span className="font-mono text-amber-300">Linear Convolution via N-pt FFT:</span> multiplying X[k]·H[k] computes N-point circular convolution; zero-pad both sequences to{' '}
+        <span className="font-mono text-sky-300">N ≥ L + M − 1</span> (e.g., L=10, M=7 ⇒ N ≥ 16) to prevent wrap-around aliasing.
+      </p>
         </>
       )}
     </div>

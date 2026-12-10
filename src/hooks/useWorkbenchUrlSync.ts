@@ -3,6 +3,7 @@ import {
   getCourseById,
   getMathPlannerModuleById,
   IEEE_STANDALONE_LESSON_IDS,
+  LINALG_MODULE_IDS,
   SIGNALS_MODULE_IDS,
 } from '../data/courseCatalog';
 import { getCourseDisplayLessonNumber } from './progress/courseLessonScope';
@@ -23,12 +24,14 @@ interface UseWorkbenchUrlSyncParams {
   leftPaneTab: LeftPaneTab;
   activeProbabilityModuleId: string;
   activeSignalsModuleId?: string;
+  activeLinalgModuleId?: string;
   unlockedLessonIds: readonly number[];
   hasPendingUpgrade?: boolean;
   onSelectCourse: (courseId: CourseId) => void;
   onSelectLesson: (lessonId: number) => void;
   onSelectProbabilityModule: (moduleId: string) => void;
   onSelectSignalsModule?: (moduleId: string) => void;
+  onSelectLinalgModule?: (moduleId: string) => void;
   onPaneTabChange: (tab: LeftPaneTab) => void;
 }
 
@@ -47,12 +50,14 @@ export function useWorkbenchUrlSync({
   leftPaneTab,
   activeProbabilityModuleId,
   activeSignalsModuleId = SIGNALS_MODULE_IDS[0] ?? 'sns-m1',
+  activeLinalgModuleId = LINALG_MODULE_IDS[0] ?? 'la-m1',
   unlockedLessonIds,
   hasPendingUpgrade = false,
   onSelectCourse,
   onSelectLesson,
   onSelectProbabilityModule,
   onSelectSignalsModule,
+  onSelectLinalgModule,
   onPaneTabChange,
 }: UseWorkbenchUrlSyncParams) {
   const hasHydratedUrlRef = useRef(false);
@@ -63,6 +68,7 @@ export function useWorkbenchUrlSync({
     activeLessonId,
     activeProbabilityModuleId,
     activeSignalsModuleId,
+    activeLinalgModuleId,
     leftPaneTab,
     unlockedLessonIds,
     hasPendingUpgrade,
@@ -70,6 +76,7 @@ export function useWorkbenchUrlSync({
     onSelectLesson,
     onSelectProbabilityModule,
     onSelectSignalsModule,
+    onSelectLinalgModule,
     onPaneTabChange,
   });
   callbacksRef.current = {
@@ -77,6 +84,7 @@ export function useWorkbenchUrlSync({
     activeLessonId,
     activeProbabilityModuleId,
     activeSignalsModuleId,
+    activeLinalgModuleId,
     leftPaneTab,
     unlockedLessonIds,
     hasPendingUpgrade,
@@ -84,6 +92,7 @@ export function useWorkbenchUrlSync({
     onSelectLesson,
     onSelectProbabilityModule,
     onSelectSignalsModule,
+    onSelectLinalgModule,
     onPaneTabChange,
   };
 
@@ -106,6 +115,8 @@ export function useWorkbenchUrlSync({
       if (parsed.moduleId) {
         if (parsed.courseId === 'signals-systems' || SIGNALS_MODULE_IDS.includes(parsed.moduleId)) {
           cb.onSelectSignalsModule?.(parsed.moduleId);
+        } else if (parsed.courseId === 'linear-algebra' || LINALG_MODULE_IDS.includes(parsed.moduleId)) {
+          cb.onSelectLinalgModule?.(parsed.moduleId);
         } else {
           cb.onSelectProbabilityModule(parsed.moduleId);
         }
@@ -143,7 +154,9 @@ export function useWorkbenchUrlSync({
           const activeMathMod =
             cb.activeCourseId === 'signals-systems'
               ? cb.activeSignalsModuleId
-              : cb.activeProbabilityModuleId;
+              : cb.activeCourseId === 'linear-algebra'
+                ? cb.activeLinalgModuleId
+                : cb.activeProbabilityModuleId;
           const currentUrl = buildWorkbenchUrl({
             courseId: cb.activeCourseId,
             lessonId: cb.activeLessonId,
@@ -181,7 +194,11 @@ export function useWorkbenchUrlSync({
     }
 
     const activeMathModuleId =
-      activeCourseId === 'signals-systems' ? activeSignalsModuleId : activeProbabilityModuleId;
+      activeCourseId === 'signals-systems'
+        ? activeSignalsModuleId
+        : activeCourseId === 'linear-algebra'
+          ? activeLinalgModuleId
+          : activeProbabilityModuleId;
     const currentParsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
 
     const nextUrl = buildWorkbenchUrl({
@@ -221,7 +238,12 @@ export function useWorkbenchUrlSync({
         displayLessonNumber: getCourseDisplayLessonNumber(activeLessonId, activeCourseId),
       });
     } else if (course.labMode === 'math') {
-      const mathCourseId = activeCourseId === 'signals-systems' ? 'signals-systems' : 'probability';
+      const mathCourseId =
+        activeCourseId === 'signals-systems'
+          ? 'signals-systems'
+          : activeCourseId === 'linear-algebra'
+            ? 'linear-algebra'
+            : 'probability';
       const activeMod = getMathPlannerModuleById(mathCourseId, activeMathModuleId);
       document.title = buildWorkbenchDocumentTitle({
         courseId: activeCourseId,
@@ -239,5 +261,6 @@ export function useWorkbenchUrlSync({
     leftPaneTab,
     activeProbabilityModuleId,
     activeSignalsModuleId,
+    activeLinalgModuleId,
   ]);
 }

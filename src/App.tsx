@@ -199,6 +199,8 @@ function WorkbenchShell() {
     selectProbabilityModule,
     signalsProgress,
     selectSignalsModule,
+    linalgProgress,
+    selectMathModule,
   } = useCourseHubState();
   const gov = useGovernanceState();
   const [isHomeView, setIsHomeView] = useState<boolean>(() => {
@@ -227,6 +229,11 @@ function WorkbenchShell() {
     return () => window.removeEventListener('popstate', onPopstate);
   }, []);
 
+  const handleSelectLinalgModule = useCallback(
+    (moduleId: string) => selectMathModule('linear-algebra', moduleId),
+    [selectMathModule]
+  );
+
   useWorkbenchUrlSync({
     isHomeView,
     activeCourseId,
@@ -235,12 +242,14 @@ function WorkbenchShell() {
     leftPaneTab: paneTab,
     activeProbabilityModuleId: probabilityProgress.activeModuleId,
     activeSignalsModuleId: signalsProgress.activeModuleId,
+    activeLinalgModuleId: linalgProgress.activeModuleId,
     unlockedLessonIds: gateSnapshot.unlockedLessonIds,
     hasPendingUpgrade: pendingUpgradeCount > 0,
     onSelectCourse: selectCourse,
     onSelectLesson,
     onSelectProbabilityModule: selectProbabilityModule,
     onSelectSignalsModule: selectSignalsModule,
+    onSelectLinalgModule: handleSelectLinalgModule,
     onPaneTabChange,
   });
 
@@ -266,7 +275,9 @@ function WorkbenchShell() {
       setShowCodeCourseLobby(false);
       onGuardedSelectCourse(item.courseId);
       if (
-        (item.courseId === 'probability' || item.courseId === 'signals-systems') &&
+        (item.courseId === 'probability' ||
+          item.courseId === 'signals-systems' ||
+          item.courseId === 'linear-algebra') &&
         item.moduleId
       ) {
         setRequestedMathTab({ tab: 'today', seq: Date.now() });
@@ -299,7 +310,11 @@ function WorkbenchShell() {
 
   const isCodeLab = activeCourse.labMode === 'rustc';
   const activeMathCourseId =
-    activeCourseId === 'signals-systems' ? ('signals-systems' as const) : ('probability' as const);
+    activeCourseId === 'signals-systems'
+      ? ('signals-systems' as const)
+      : activeCourseId === 'linear-algebra'
+        ? ('linear-algebra' as const)
+        : ('probability' as const);
   const handleSelectActiveMathModule = useCallback(
     (moduleId: string) => onGuardedSelectMathModule(activeMathCourseId, moduleId),
     [activeMathCourseId, onGuardedSelectMathModule]
@@ -343,7 +358,9 @@ function WorkbenchShell() {
         <AppNavRail
           isHomeView={isHomeView}
           isCramActive={
-            (activeCourseId === 'probability' || activeCourseId === 'signals-systems') &&
+            (activeCourseId === 'probability' ||
+              activeCourseId === 'signals-systems' ||
+              activeCourseId === 'linear-algebra') &&
             activeMathTab === 'cram'
           }
           activeCourseId={activeCourseId}

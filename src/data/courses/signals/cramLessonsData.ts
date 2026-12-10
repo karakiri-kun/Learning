@@ -14,6 +14,12 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     stageNumber: 1,
     title: 'Signal Ops, BIBO Stability & Delay Operator R',
     visualizerKind: 'sns-signal-ops',
+    intuitionPrimer: {
+      coreIdea:
+        'In y(t) = x(at − b), Shift b (+b shifts RIGHT / delays in time; −b shifts LEFT / advances) happens FIRST to give v(t) = x(t − b), and Time-Scale a (a > 1 compresses width toward t = 0; a < 1 stretches) happens SECOND by dividing every time coordinate by a. That is why the peak at t = 1 moves to 1 + b and then to (1 + b)/a (net shift = b/a).',
+      sandboxGuide:
+        'Click "Question: x(2t − 4)" in the sandbox below to watch the amber curve ① shift right by 4 to [4, 6] and the sky-blue curve ② compress by ÷2 onto [2, 3] with peak at t = 2.5 — while the rose dashed curve shows the wrong scale-first trap!',
+    },
     predictPrompt:
       'To plot x(2t − 4) from x(t), which operation order gives the right waveform?',
     predictChoices: [
@@ -23,7 +29,7 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     ],
     correctPredictId: 'b',
     intuitionReveal:
-      'Factor x(2(t − 2)): shifting right by 4 then compressing by 2 moves the origin to t = 2. Compressing first would shift to t = 4 (wrong!).',
+      'Factor x(2(t − 2)): shifting right by 4 then compressing by 2 moves the origin to t = 2 (and the triangle peak from 1 → 5 → 2.5). Compressing first would put the origin at t = 4 and peak at t = 4.5 (wrong!).',
     formulaId: 'sns-m2-f1',
     formulaFallback: 'y[n] = ∑ h[k] x[n − k],  BIBO ⇔ ∑ |h[k]| < ∞',
     decoderTokens: [
@@ -51,6 +57,16 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     stageNumber: 2,
     title: 'Feedback Poles, Modes & Z-Transform ROC',
     visualizerKind: 'sns-pole-zero',
+    visualizerTabs: [
+      { kind: 'sns-pole-zero', label: 'Z-Plane Poles & Bode' },
+      { kind: 'sns-laplace-conv', label: 'LTI Convolution' },
+    ],
+    intuitionPrimer: {
+      coreIdea:
+        'Each pole p_k of H(z) generates a natural mode (p_k)^n u[n]. In discrete time, stability means |p_k| < 1 (inside the unit circle |z| = 1) so |p_k|^n → 0. Any pole with |p_k| > 1 (even negative like z = −1.2) grows exponentially!',
+      sandboxGuide:
+        'Drag the pole × inside vs. outside the dashed unit circle |z| = 1 below to see the impulse response h[n] switch from decaying to exploding.',
+    },
     predictPrompt:
       'A causal discrete-time LTI system has poles at z = 0.5 and z = −1.2. Is it BIBO stable?',
     predictChoices: [
@@ -93,6 +109,12 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
       { kind: 'sns-laplace-splane', label: 'Laplace s-Plane' },
       { kind: 'sns-laplace-conv', label: 'Convolution' },
     ],
+    intuitionPrimer: {
+      coreIdea:
+        'Sampling in time at rate f_s replicates the spectrum at every integer multiple k·f_s ± f₀. If f_s ≤ 2f_max, neighboring replicas intrude into the Nyquist passband [−f_s/2, +f_s/2] and impersonate a lower-frequency alias.',
+      sandboxGuide:
+        'Switch between "Time & ADC" and "Spectral Replicas" in the Nyquist & ADC sandbox, or click "Laplace s-Plane" and "Convolution" to inspect LHP stability (Re(s) < 0) and flip-and-slide overlap.',
+    },
     predictPrompt:
       'A continuous-time signal has highest frequency f_max = 4 kHz. What is the minimum Nyquist sampling rate f_s to avoid aliasing?',
     predictChoices: [
@@ -129,12 +151,18 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     stageId: 'sns-cram-s4',
     stageNumber: 4,
     title: 'Fourier Series, CTFT & DTFT / DFT / FFT',
-    visualizerKind: 'sns-ctft-sinc',
+    visualizerKind: 'sns-dft-fft',
     visualizerTabs: [
+      { kind: 'sns-dft-fft', label: 'DFT / FFT & Zero-Pad' },
       { kind: 'sns-ctft-sinc', label: 'CTFT Sinc' },
-      { kind: 'sns-dft-fft', label: 'DFT / FFT' },
       { kind: 'sns-fourier-filter', label: 'RC Bode Filter' },
     ],
+    intuitionPrimer: {
+      coreIdea:
+        'Multiplying two N-point DFTs X[k]·H[k] computes N-point circular convolution (periodic wrap-around). To get exact linear convolution of a length-L signal and length-M filter, you MUST zero-pad both to N ≥ L + M − 1.',
+      sandboxGuide:
+        'Explore the DFT / FFT & Zero-Pad lab below (note the linear convolution bound N ≥ L + M − 1), then switch to CTFT Sinc and RC Bode Filter to see time-frequency reciprocity Δt·Δω = const and −20 dB/dec roll-off.',
+    },
     predictPrompt:
       'You want to compute the linear convolution of a length-10 signal with a length-7 filter using an FFT. What is the minimum DFT length N?',
     predictChoices: [
@@ -171,7 +199,17 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     stageId: 'sns-cram-s5',
     stageNumber: 5,
     title: 'Exam Synthesis: Domain & Transform Recognition',
-    visualizerKind: 'sns-fourier-filter',
+    visualizerKind: 'sns-pole-zero',
+    visualizerTabs: [
+      { kind: 'sns-pole-zero', label: 'Z-Plane Annular ROC' },
+      { kind: 'sns-fourier-filter', label: 'Bode Rolloff' },
+    ],
+    intuitionPrimer: {
+      coreIdea:
+        'In the Z-plane, an outward ROC |z| > r₁ is right-sided (causal), an inward ROC |z| < r₂ is left-sided (anti-causal), and a ring r₁ < |z| < r₂ is two-sided. Regardless of causality, the system is BIBO stable iff the unit circle |z| = 1 lies inside the ROC.',
+      sandboxGuide:
+        'Inspect the Z-Plane unit circle |z| = 1 below to see why an annular ring 0.5 < |z| < 2 encloses |z| = 1 (making it two-sided AND stable), or switch to Bode Rolloff to check RC filter attenuation.',
+    },
     predictPrompt:
       'On the final exam, a prompt gives an annular ROC 0.5 < |z| < 2 for X(z). What does that immediately tell you about x[n]?',
     predictChoices: [

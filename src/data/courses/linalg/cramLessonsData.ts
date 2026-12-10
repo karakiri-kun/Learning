@@ -14,6 +14,12 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     stageNumber: 1,
     title: 'Vectors, Affine Maps, RMS Identity & Correlation',
     visualizerKind: 'la-vector-geometry',
+    intuitionPrimer: {
+      coreIdea:
+        'Raw orthogonality (aᵀb = 0) measures angle from the origin (0, 0), whereas correlation ρ = cos∠(ã, b̃) first subtracts each vector’s mean avg(a) and avg(b). Because de-meaned vector x̃ is always orthogonal to the constant vector avg(x)1, the Pythagorean theorem gives rms(x)² = avg(x)² + std(x)².',
+      sandboxGuide:
+        'Click "Orthogonal Trap: a=(1,0), b=(0,1)" in the sandbox below to see why two 90° orthogonal vectors have de-meaned vectors ã = (0.5, −0.5) and b̃ = (−0.5, 0.5) pointing in opposite directions (ρ = −1).',
+    },
     predictPrompt:
       'Two vectors a = (1, 0) and b = (0, 1) satisfy aᵀb = 0 (orthogonal). What is their correlation coefficient ρ?',
     predictChoices: [
@@ -51,6 +57,12 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     stageNumber: 2,
     title: 'Incidence Matrices, Jacobians & SIRD Dynamics',
     visualizerKind: 'la-matrix-dynamics',
+    intuitionPrimer: {
+      coreIdea:
+        'In a column-vector Linear Dynamical System x_{t+1} = Ax_t (like SIRD epidemic compartments), column j of A tells where state j flows next. Total population 1ᵀx_t is conserved iff 1ᵀA = 1ᵀ (every column sums to 1). On graphs, Aᵀv computes edge potential drops, and D(v) = ‖Aᵀv‖² is the Dirichlet energy.',
+      sandboxGuide:
+        'Adjust infection β, recovery γ, and mortality μ in the SIRD Epidemic LDS tab below and verify that S + I + R + D always sums to 100%, or switch to 2D Linear Map Ax to inspect column-space geometry.',
+    },
     predictPrompt:
       'In a column-vector epidemic LDS x_{t+1} = Ax_t where total population 1ᵀx_t is conserved every day, what must equal 1?',
     predictChoices: [
@@ -88,6 +100,16 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     stageNumber: 3,
     title: 'Least Squares, Normal Equations, QR & Classification',
     visualizerKind: 'la-ls-regularization',
+    visualizerTabs: [
+      { kind: 'la-ls-regularization', label: 'Least Squares & Ridge' },
+      { kind: 'la-vector-geometry', label: 'Orthogonal Projection' },
+    ],
+    intuitionPrimer: {
+      coreIdea:
+        'Least squares finds x̂ so that Ax̂ is the orthogonal projection of b onto range(A), meaning the residual r̂ = Ax̂ − b is perpendicular to every column of A: Aᵀ(Ax̂ − b) = 0. The Gram matrix AᵀA is invertible iff A has linearly independent columns.',
+      sandboxGuide:
+        'Compare the unregularized λ = 0 least-squares fit (dashed line) against Tikhonov regularization (λ > 0), which adds λI to AᵀA so (AᵀA + λI) is always invertible even when columns are collinear.',
+    },
     predictPrompt:
       'For a tall matrix A ∈ R^{10×3}, if the 3rd column equals the sum of the first 2 columns, is AᵀA invertible?',
     predictChoices: [
@@ -124,7 +146,17 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     stageId: 'la-cram-s4',
     stageNumber: 4,
     title: 'Multi-Objective Regularization, CLS & KKT Systems',
-    visualizerKind: 'la-cls-kkt',
+    visualizerKind: 'la-ls-regularization',
+    visualizerTabs: [
+      { kind: 'la-ls-regularization', label: 'Stacked √λ & Pareto' },
+      { kind: 'la-cls-kkt', label: 'CLS & KKT Tangency' },
+    ],
+    intuitionPrimer: {
+      coreIdea:
+        'To turn a weighted sum of squared norms ‖A₁x − b₁‖² + λ‖A₂x − b₂‖² into a single stacked least-squares problem ‖Ãx − b̃‖², you MUST multiply the second block by √λ (because squaring the norm squares √λ back to λ). For hard linear constraints Cx = d, KKT tangency aligns the objective gradient with Cᵀz.',
+      sandboxGuide:
+        'In the Stacked √λ & Pareto tab below, note how sweeping λ moves the yellow operating point along the Pareto trade-off curve between data residual J₁ and parameter energy J₂, then switch to CLS & KKT Tangency.',
+    },
     predictPrompt:
       'To rewrite minimize ‖A₁x − b₁‖² + 16‖A₂x − b₂‖² as a single stacked least squares problem ‖Ãx − b̃‖², what factor multiplies A₂ inside Ã?',
     predictChoices: [
@@ -162,6 +194,16 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     stageNumber: 5,
     title: 'Exam Synthesis: Tall LS vs. Wide Least Norm vs. KKT',
     visualizerKind: 'la-cls-kkt',
+    visualizerTabs: [
+      { kind: 'la-cls-kkt', label: 'KKT & Least Norm' },
+      { kind: 'la-ls-regularization', label: 'Tall LS & Ridge' },
+    ],
+    intuitionPrimer: {
+      coreIdea:
+        'Master the 3-way matrix-shape dispatch: (1) Tall over-determined Ax ≈ b uses left pseudo-inverse (AᵀA)⁻¹Aᵀb; (2) Wide under-determined Cx = d uses right pseudo-inverse Cᵀ(CCᵀ)⁻¹d; (3) Constrained LS uses the (n + p) × (n + p) KKT block matrix [[2AᵀA, Cᵀ], [C, 0]].',
+      sandboxGuide:
+        'Click "Least Norm Preset (b=0)" vs. "CLS Preset" in the KKT & Least Norm lab below to see how the purple level-set circle centered at b kisses the amber constraint hyperplane cᵀx = d at x̂.',
+    },
     predictPrompt:
       'On the final exam, a system has A ∈ R^{30×8} and C ∈ R^{3×8}. What is the size of the KKT matrix, and does A alone need independent columns?',
     predictChoices: [
