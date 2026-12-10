@@ -16,9 +16,14 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     visualizerKind: 'la-vector-geometry',
     intuitionPrimer: {
       coreIdea:
-        'Raw orthogonality (aᵀb = 0) measures angle from the origin (0, 0), whereas correlation ρ = cos∠(ã, b̃) first subtracts each vector’s mean avg(a) and avg(b). Because de-meaned vector x̃ is always orthogonal to the constant vector avg(x)1, the Pythagorean theorem gives rms(x)² = avg(x)² + std(x)².',
+        'A vector is just an arrow (or a list of numbers). Two arrows at 90° have zero dot product — they point sideways from each other. But "correlation" asks a slightly different question: after subtracting each list’s own average, do their ups and downs move together or opposite? That is why two 90° arrows can actually have −100% correlation!',
+      quickLegend: [
+        { symbol: 'aᵀb', meaning: 'dot product — multiply matching entries and add them up (0 = 90°)' },
+        { symbol: 'ã (de-meaned)', meaning: 'subtract the average from every entry so the list centers at 0' },
+        { symbol: 'ρ (correlation)', meaning: 'pattern match after centering (+1 identical, −1 opposite)' },
+      ],
       sandboxGuide:
-        'Click "Orthogonal Trap: a=(1,0), b=(0,1)" in the sandbox below to see why two 90° orthogonal vectors have de-meaned vectors ã = (0.5, −0.5) and b̃ = (−0.5, 0.5) pointing in opposite directions (ρ = −1).',
+        'Click "Orthogonal Trap" below: arrows a=(1,0) and b=(0,1) meet at 90° (dot product = 0), yet when one goes up the other goes down, giving correlation ρ = −1!',
     },
     predictPrompt:
       'Two vectors a = (1, 0) and b = (0, 1) satisfy aᵀb = 0 (orthogonal). What is their correlation coefficient ρ?',
@@ -59,9 +64,14 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     visualizerKind: 'la-matrix-dynamics',
     intuitionPrimer: {
       coreIdea:
-        'In a column-vector Linear Dynamical System x_{t+1} = Ax_t (like SIRD epidemic compartments), column j of A tells where state j flows next. Total population 1ᵀx_t is conserved iff 1ᵀA = 1ᵀ (every column sums to 1). On graphs, Aᵀv computes edge potential drops, and D(v) = ‖Aᵀv‖² is the Dirichlet energy.',
+        'A matrix is a machine that transforms one list of numbers into tomorrow’s list of numbers. In an epidemic model (Healthy, Infected, Recovered, Deceased), each column of the matrix shows how 100% of one group splits up tomorrow — so if nobody disappears from the town, every column must add up to 1 (100%).',
+      quickLegend: [
+        { symbol: 'xₜ → xₜ₊₁', meaning: 'today’s counts multiplied by matrix A to get tomorrow’s counts' },
+        { symbol: 'Column sum = 1', meaning: '100% of every group is accounted for tomorrow (no one vanishes)' },
+        { symbol: 'Dirichlet energy', meaning: 'how bumpy values are across a network (sum of squared drops)' },
+      ],
       sandboxGuide:
-        'Adjust infection β, recovery γ, and mortality μ in the SIRD Epidemic LDS tab below and verify that S + I + R + D always sums to 100%, or switch to 2D Linear Map Ax to inspect column-space geometry.',
+        'Adjust infection and recovery rates in the SIRD epidemic chart below and watch the 4 population groups shift day by day while always totaling 100%.',
     },
     predictPrompt:
       'In a column-vector epidemic LDS x_{t+1} = Ax_t where total population 1ᵀx_t is conserved every day, what must equal 1?',
@@ -106,9 +116,14 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     ],
     intuitionPrimer: {
       coreIdea:
-        'Least squares finds x̂ so that Ax̂ is the orthogonal projection of b onto range(A), meaning the residual r̂ = Ax̂ − b is perpendicular to every column of A: Aᵀ(Ax̂ − b) = 0. The Gram matrix AᵀA is invertible iff A has linearly independent columns.',
+        'When you have more noisy data points than line knobs (e.g., 5 scattered dots and 1 straight line), no line can hit every single dot. Least Squares picks the single best-fit line that makes the total squared vertical miss (the red error bars) as small as possible — which geometrically means dropping a 90° shadow straight onto the space of possible predictions.',
+      quickLegend: [
+        { symbol: 'Residual r', meaning: 'vertical miss between each real data dot and your fitted line' },
+        { symbol: 'Aᵀr = 0', meaning: '90° shadow rule — at the best fit, errors cannot lean along any feature' },
+        { symbol: 'λ (ridge penalty)', meaning: 'brake pedal that keeps line weights small so noisy dots cannot pull it wild' },
+      ],
       sandboxGuide:
-        'Compare the unregularized λ = 0 least-squares fit (dashed line) against Tikhonov regularization (λ > 0), which adds λI to AᵀA so (AᵀA + λI) is always invertible even when columns are collinear.',
+        'Drag the penalty slider λ below from 0.01 to 50: watch the purple line flatten out as you trade a little extra error (red bars) for simpler, smaller weights.',
     },
     predictPrompt:
       'For a tall matrix A ∈ R^{10×3}, if the 3rd column equals the sum of the first 2 columns, is AᵀA invertible?',
@@ -153,9 +168,14 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     ],
     intuitionPrimer: {
       coreIdea:
-        'To turn a weighted sum of squared norms ‖A₁x − b₁‖² + λ‖A₂x − b₂‖² into a single stacked least-squares problem ‖Ãx − b̃‖², you MUST multiply the second block by √λ (because squaring the norm squares √λ back to λ). For hard linear constraints Cx = d, KKT tangency aligns the objective gradient with Cᵀz.',
+        'Real engineering always balances competing goals — like fitting data accurately while keeping controls smooth, or obeying a strict budget/rule you cannot break. A soft trade-off adds a penalty knob λ (producing a smooth trade-off curve), while a hard rule forces your answer to sit right on a boundary line where the smallest error circle just kisses that line.',
+      quickLegend: [
+        { symbol: 'Pareto curve', meaning: 'best possible trade-off menu between lower error and simpler weights' },
+        { symbol: '√λ stacking', meaning: 'multiply the 2nd goal by √λ so squaring its error restores weight λ' },
+        { symbol: 'KKT point', meaning: 'exact spot where the error circle touches the hard constraint line' },
+      ],
       sandboxGuide:
-        'In the Stacked √λ & Pareto tab below, note how sweeping λ moves the yellow operating point along the Pareto trade-off curve between data residual J₁ and parameter energy J₂, then switch to CLS & KKT Tangency.',
+        'Slide λ below to move the amber dot along the green trade-off curve, then switch to "CLS & KKT Tangency" to see the error circle kiss the hard amber constraint line.',
     },
     predictPrompt:
       'To rewrite minimize ‖A₁x − b₁‖² + 16‖A₂x − b₂‖² as a single stacked least squares problem ‖Ãx − b̃‖², what factor multiplies A₂ inside Ã?',
@@ -200,9 +220,14 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     ],
     intuitionPrimer: {
       coreIdea:
-        'Master the 3-way matrix-shape dispatch: (1) Tall over-determined Ax ≈ b uses left pseudo-inverse (AᵀA)⁻¹Aᵀb; (2) Wide under-determined Cx = d uses right pseudo-inverse Cᵀ(CCᵀ)⁻¹d; (3) Constrained LS uses the (n + p) × (n + p) KKT block matrix [[2AᵀA, Cᵀ], [C, 0]].',
+        'Every optimization problem in this course boils down to the shape of your system: (1) Too many equations for your knobs (tall table) → find the closest compromise (Least Squares); (2) Too few equations (wide table, infinitely many exact solutions) → pick the shortest, lowest-energy solution (Least Norm); (3) Closest fit WITH mandatory hard rules → solve the combined KKT system.',
+      quickLegend: [
+        { symbol: 'Tall (more rows)', meaning: 'impossible to hit every point → Least Squares best compromise' },
+        { symbol: 'Wide (more knobs)', meaning: 'many exact answers → Least Norm picks the shortest vector' },
+        { symbol: 'KKT system', meaning: 'best compromise while obeying exact linear rules Cx = d' },
+      ],
       sandboxGuide:
-        'Click "Least Norm Preset (b=0)" vs. "CLS Preset" in the KKT & Least Norm lab below to see how the purple level-set circle centered at b kisses the amber constraint hyperplane cᵀx = d at x̂.',
+        'Click "Least Norm Preset" vs. "CLS Preset" below to watch the smallest circle centered at the target kiss the amber rule line at the optimal point.',
     },
     predictPrompt:
       'On the final exam, a system has A ∈ R^{30×8} and C ∈ R^{3×8}. What is the size of the KKT matrix, and does A alone need independent columns?',

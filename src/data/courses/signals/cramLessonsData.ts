@@ -16,9 +16,14 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     visualizerKind: 'sns-signal-ops',
     intuitionPrimer: {
       coreIdea:
-        'To build y(t) = x(at − b), always perform Shift b FIRST (+b delays/moves RIGHT, −b advances/moves LEFT) to get v(t) = x(t − b), and Time-Scale a SECOND by dividing every time coordinate by a (a > 1 compresses width toward t = 0; a < 1 stretches). That is why a peak at t = 1 moves to 1 + b on Track 2, and then to (1 + b)/a on Track 3.',
+        'Think of a signal as a recording playing on a timeline. Writing x(2t − 4) does two things to that recording: shifting it later in time, and playing it at 2× fast-forward speed. Order matters! Always slide the clip right or left FIRST, then speed up or slow down around t = 0 SECOND — otherwise your clip ends up in the wrong spot on the timeline.',
+      quickLegend: [
+        { symbol: 't − b', meaning: 'delays the signal (slides it RIGHT by b seconds)' },
+        { symbol: 'a · t', meaning: 'speeds up playback by a× (squeezes the shape narrower by a)' },
+        { symbol: 'BIBO stable', meaning: 'calm input always produces a calm output (never blows up to ∞)' },
+      ],
       sandboxGuide:
-        'Follow the pulse down the 3 vertically aligned timeline tracks below: Track 1 shows the original pulse on [0, 2], Track 2 shifts it right by +4 onto [4, 6], and Track 3 divides every time value by 2 onto [2, 3] with peak at t = 2.50.',
+        'Follow the triangle pulse down the 3 stacked tracks below: Track 1 is the original clip, Track 2 slides it right by +4, and Track 3 squeezes it 2× narrower so the peak lands at t = 2.50.',
     },
     predictPrompt:
       'To plot x(2t − 4) from x(t), which operation order gives the right waveform?',
@@ -63,9 +68,14 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     ],
     intuitionPrimer: {
       coreIdea:
-        'Each pole p_k of H(z) generates a natural mode (p_k)^n u[n]. In discrete time, stability means |p_k| < 1 (inside the unit circle |z| = 1) so |p_k|^n → 0. Any pole with |p_k| > 1 (even negative like z = −1.2) grows exponentially!',
+        'Think of an echo chamber or microphone feedback loop: every beat, the system multiplies the previous echo by a number p (called a "pole"). If |p| is less than 1 (say 0.8), each echo gets quieter until it fades away — safe and stable! If |p| is greater than 1 (even −1.2), each echo gets louder and explodes into deafening screeching!',
+      quickLegend: [
+        { symbol: 'Pole ×', meaning: 'system’s built-in echo multiplier p (decays if |p| < 1, blows up if |p| > 1)' },
+        { symbol: 'Unit circle |z|=1', meaning: 'the safety fence — all poles inside means echoes fade away' },
+        { symbol: 'ROC', meaning: 'valid zone of z values where the transform formula actually converges' },
+      ],
       sandboxGuide:
-        'Drag the pole × inside vs. outside the dashed unit circle |z| = 1 below to see the impulse response h[n] switch from decaying to exploding.',
+        'Drag the pole × inside vs. outside the dashed safety circle below and watch the system’s response switch from dying out to exploding.',
     },
     predictPrompt:
       'A causal discrete-time LTI system has poles at z = 0.5 and z = −1.2. Is it BIBO stable?',
@@ -111,9 +121,14 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     ],
     intuitionPrimer: {
       coreIdea:
-        'Sampling in time at rate f_s replicates the spectrum at every integer multiple k·f_s ± f₀. If f_s ≤ 2f_max, neighboring replicas intrude into the Nyquist passband [−f_s/2, +f_s/2] and impersonate a lower-frequency alias.',
+        'Turning smooth real-world sound into digital snapshots is like filming a spinning wagon wheel: if your camera takes snapshots too slowly, the wheel appears to spin backward! Nyquist’s rule says you MUST take more than 2 snapshots per cycle of the fastest wiggle — otherwise high pitches disguise themselves as fake low pitches (aliasing).',
+      quickLegend: [
+        { symbol: 'f_s (sample rate)', meaning: 'how many digital snapshots you capture per second' },
+        { symbol: 'Aliasing', meaning: 'high frequency masquerading as a fake slow wave when sampled too slowly' },
+        { symbol: 's-Plane (Re < 0)', meaning: 'continuous-time safety zone — poles on the LEFT half decay safely' },
+      ],
       sandboxGuide:
-        'Switch between "Time & ADC" and "Spectral Replicas" in the Nyquist & ADC sandbox, or click "Laplace s-Plane" and "Convolution" to inspect LHP stability (Re(s) < 0) and flip-and-slide overlap.',
+        'Slow down the sampling rate f_s below until it drops under 2× the signal frequency and watch the digital dots connect into a fake slow wave!',
     },
     predictPrompt:
       'A continuous-time signal has highest frequency f_max = 4 kHz. What is the minimum Nyquist sampling rate f_s to avoid aliasing?',
@@ -159,9 +174,14 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     ],
     intuitionPrimer: {
       coreIdea:
-        'Multiplying two N-point DFTs X[k]·H[k] computes N-point circular convolution (periodic wrap-around). To get exact linear convolution of a length-L signal and length-M filter, you MUST zero-pad both to N ≥ L + M − 1.',
+        'Every signal is secretly a recipe of pure musical notes (frequencies) — the Fourier Transform reveals that recipe. In digital computers, the fast FFT treats your clip like a looping circle, so if you filter a signal without adding enough silent padding zeros at the end, the echo tail wraps around and crashes into the beginning!',
+      quickLegend: [
+        { symbol: 'Spectrum', meaning: 'bar chart showing how much of each pitch/frequency is inside a signal' },
+        { symbol: 'Zero-padding', meaning: 'adding extra zeros (to length L + M − 1) so echoes never wrap around' },
+        { symbol: '−3 dB cutoff', meaning: 'pitch where a filter cuts signal power in half (amplitude × 0.707)' },
+      ],
       sandboxGuide:
-        'Explore the DFT / FFT & Zero-Pad lab below (note the linear convolution bound N ≥ L + M − 1), then switch to CTFT Sinc and RC Bode Filter to see time-frequency reciprocity Δt·Δω = const and −20 dB/dec roll-off.',
+        'Inspect the FFT zero-padding lab below, then click "CTFT Sinc" to see how squeezing a pulse shorter in time stretches its frequency recipe wider.',
     },
     predictPrompt:
       'You want to compute the linear convolution of a length-10 signal with a length-7 filter using an FFT. What is the minimum DFT length N?',
@@ -206,9 +226,14 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     ],
     intuitionPrimer: {
       coreIdea:
-        'In the Z-plane, an outward ROC |z| > r₁ is right-sided (causal), an inward ROC |z| < r₂ is left-sided (anti-causal), and a ring r₁ < |z| < r₂ is two-sided. Regardless of causality, the system is BIBO stable iff the unit circle |z| = 1 lies inside the ROC.',
+        'Every Signals exam question gives away its exact tool in the first sentence: check whether time is smooth (t → Laplace / Fourier) or stepped snapshots (n → Z-Transform / DFT), and whether the signal repeats forever (Fourier Series) or happens once (Fourier Transform). For stability, just ask: does the safety boundary sit inside the valid zone?',
+      quickLegend: [
+        { symbol: 'Smooth time t', meaning: 'safety boundary is left half-plane (Re(s) < 0)' },
+        { symbol: 'Stepped time n', meaning: 'safety boundary is inside the unit circle (|z| = 1)' },
+        { symbol: 'Ring ROC', meaning: 'two-sided signal — stable whenever the ring encloses |z| = 1' },
+      ],
       sandboxGuide:
-        'Inspect the Z-Plane unit circle |z| = 1 below to see why an annular ring 0.5 < |z| < 2 encloses |z| = 1 (making it two-sided AND stable), or switch to Bode Rolloff to check RC filter attenuation.',
+        'Inspect the Z-Plane safety circle below to see how poles determine stability, or switch to Bode Rolloff to check how fast an RC filter silences high frequencies.',
     },
     predictPrompt:
       'On the final exam, a prompt gives an annular ROC 0.5 < |z| < 2 for X(z). What does that immediately tell you about x[n]?',

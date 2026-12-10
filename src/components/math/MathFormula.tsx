@@ -44,8 +44,10 @@ export const MathFormula = memo(function MathFormula({
   return (
     <span
       data-testid={formulaId ? `katex-formula-${formulaId}` : 'katex-formula'}
-      className={`katex-rendered overflow-x-auto max-w-full ${
-        displayMode ? 'block py-0.5' : 'inline-block align-baseline'
+      className={`katex-rendered ${
+        displayMode
+          ? 'block overflow-x-auto max-w-full py-0.5'
+          : 'katex-inline inline'
       } ${className}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />

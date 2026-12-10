@@ -18,6 +18,10 @@ export interface GuidedStageLessonSpec {
   }>;
   readonly intuitionPrimer?: {
     readonly coreIdea: string;
+    readonly quickLegend?: ReadonlyArray<{
+      readonly symbol: string;
+      readonly meaning: string;
+    }>;
     readonly sandboxGuide: string;
   };
   readonly predictPrompt: string;
@@ -59,9 +63,14 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     visualizerKind: 'bayes-tree',
     intuitionPrimer: {
       coreIdea:
-        'Bayes’ Rule is a ratio of areas: the true-positive rectangle P(A)·P(B|A) divided by the total flagged area P(A)·P(B|A) + P(Aᶜ)·P(B|Aᶜ). When a flaw is rare (tiny prior P(A)), false alarms from the huge normal population can easily outnumber real detections.',
+        'Imagine a rare disease that only 1 in 100 people actually have. Even a very accurate test makes occasional mistakes on healthy people. Because there are 99 times more healthy people than sick people, those rare false alarms easily outnumber the real cases — so getting a positive test often still means you are healthy!',
+      quickLegend: [
+        { symbol: 'P(Sick | +)', meaning: 'chance you are sick, GIVEN a positive test ("|" means "given")' },
+        { symbol: 'D vs. ¬D', meaning: 'D = has the condition; ¬D (or Dᶜ) = healthy ("not D")' },
+        { symbol: 'Prior', meaning: 'starting rarity before taking any test' },
+      ],
       sandboxGuide:
-        'Slide Prior P(A) down to 1% and False Positive P(B|Aᶜ) to 5% in the area box below to see why the amber false-alarm block dwarfs the emerald true-positive sliver.',
+        'Click "Rare Disease (1%)" below. Start with 1,000 people on the left, then look at the bar on the right: once you keep ONLY positive tests, ~50 false alarms swamp the ~10 real cases.',
     },
     predictPrompt:
       'A rare flaw occurs in 1% of chips. A scanner catches 99% of bad chips, but falsely flags 5% of good chips. If a chip is flagged, is P(Bad | Flagged) closest to:',
@@ -128,9 +137,14 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     ],
     intuitionPrimer: {
       coreIdea:
-        'A Poisson process with arrival rate λ has two faces: the integer count of arrivals in window t is Poisson(μ = λt), while the continuous waiting time until the next arrival is Exponential(λ) with survival probability P(T > t) = P(N(t) = 0) = e^{−λt}.',
+        'Picture random emails popping into your inbox at a steady average speed — say 2 per minute, with no schedule. You can ask two questions about the exact same stream: "How many arrive in the next 5 minutes?" (a whole-number count, called Poisson) or "How long do I wait until the very next one?" (a continuous wait time, called Exponential). Waiting 5 minutes with zero emails is the exact same event as the first email taking more than 5 minutes!',
+      quickLegend: [
+        { symbol: 'λ (lambda)', meaning: 'average speed of arrivals (e.g., 2 emails per minute)' },
+        { symbol: 'Poisson', meaning: 'counts HOW MANY random events happen in a fixed time window' },
+        { symbol: 'Exponential', meaning: 'measures HOW LONG you wait until the next event (memoryless)' },
+      ],
       sandboxGuide:
-        'Use the Exponential & Normal tab to inspect continuous waiting-time tail areas e^{−λt}, or switch to Binomial vs. Poisson to see how Binomial(n, p) converges to Poisson(λ = np).',
+        'Drag the arrival speed λ faster and slower below: green shaded area = chance an arrival happens BEFORE your cutoff time; amber area = chance you are still waiting.',
     },
     predictPrompt:
       'Requests arrive as a Poisson process at λ = 2/min. You already waited 3 minutes with zero arrivals. How does the expected remaining wait compare to a fresh start?',
@@ -197,9 +211,14 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     ],
     intuitionPrimer: {
       coreIdea:
-        'Covariance measures linear tilt between X and Y: Var(X+Y) = Var(X) + Var(Y) + 2ρσ_Xσ_Y. Zero covariance (ρ = 0) only means no linear trend — a symmetric curve like Y = X² on [−1, 1] has Cov(X,Y) = 0 despite 100% dependence!',
+        'When you add two random quantities together (like two stocks in a portfolio), their combined swing depends on whether they move in sync. If they rise and fall together, swings amplify each other; if one rises when the other drops, they cancel out and calm the total down! Watch out: zero linear tilt (correlation = 0) only means no straight-line pattern — a U-shaped curve can still link them 100%.',
+      quickLegend: [
+        { symbol: 'ρ (rho)', meaning: 'how strongly two numbers tilt together (−1 opposite, 0 flat, +1 in sync)' },
+        { symbol: 'σ (sigma)', meaning: 'typical spread ("swing size") around the average' },
+        { symbol: 'Var = σ²', meaning: 'squared spread — variances add cleanly, standard deviations do not' },
+      ],
       sandboxGuide:
-        'Drag correlation ρ in the Covariance tab to watch the 2ρσ_Xσ_Y cross-term expand or shrink Var(X+Y), then switch to 2D Triangle Support to see how non-rectangular boundaries split integration into Zone A vs. Zone B.',
+        'Drag Correlation ρ from −0.9 to +0.9 below: watch the dot cloud tilt on the left while the green total bell curve stretches wider (more risk) or pinches narrower (cancellations) on the right.',
     },
     predictPrompt:
       'If Cov(X, Y) = 0 for two random variables X and Y, are X and Y guaranteed to be independent?',
@@ -266,9 +285,14 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     ],
     intuitionPrimer: {
       coreIdea:
-        'When approximating an integer sum S_n with a smooth Gaussian curve via CLT, each integer k owns the interval [k − 0.5, k + 0.5]. Meanwhile, Linear MMSE projects Y onto X via a* = C_XX⁻¹ c_XY, and Markov chains settle into the left eigenvector π P = π.',
+        'Three big real-world superpowers live here: (1) Averaging more independent measurements shrinks noise like 1/√n and turns almost any sum into a smooth bell curve (CLT); (2) Linear MMSE draws the single best straight prediction line through noisy data; (3) Markov chains model systems that hop between states (like Sunny/Rainy or Idle/Busy) until they settle into stable long-run percentages.',
+      quickLegend: [
+        { symbol: 'CLT', meaning: 'Central Limit Theorem — sums of many random pieces look like a bell curve' },
+        { symbol: 'MMSE', meaning: 'best straight-line guess of an unknown score from a clue you observed' },
+        { symbol: 'π (pi)', meaning: 'long-run percentage of time a system spends in each state' },
+      ],
       sandboxGuide:
-        'Compare Markov, Chebyshev, and CLT tail estimates in the first tab, or switch tabs to inspect Linear MMSE weights and Markov transition powers P^n.',
+        'Slide Sample Size n up in the first tab to watch measurement error shrink, then flip to Linear MMSE and Markov Steady State to see each idea visually.',
     },
     predictPrompt:
       'When approximating a discrete Binomial sum P(S_30 ≤ 18) with the continuous Central Limit Theorem, why do we evaluate Φ at 18.5 instead of 18?',
@@ -335,9 +359,14 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
     ],
     intuitionPrimer: {
       coreIdea:
-        'Real exams scramble all 10 modules without section labels. Spend your first 15 seconds scanning for cue words ("Given/flagged" → Bayes, "until 1st" → Geometric/Exponential, "unknown distribution bound" → Markov/Chebyshev, "long-run fraction" → πP = π).',
+        'Real exams mix every topic together with no chapter labels. Before writing a single number, spend 15 seconds spotting the story type: updating odds after a clue or test → Bayes; waiting for the 1st event → Geometric or Exponential; safety bound with no bell-curve info → Chebyshev; long-run state percentages → Markov Chain.',
+      quickLegend: [
+        { symbol: '"Given / flagged"', meaning: 'update your odds using Bayes’ Rule' },
+        { symbol: '"Until 1st / rate"', meaning: 'waiting time (Exponential) or arrival count (Poisson)' },
+        { symbol: '"Long-run share"', meaning: 'Markov steady-state balance (inflow = outflow)' },
+      ],
       sandboxGuide:
-        'Flip between the Markov Chains, Chebyshev & CLT, and Bayes Area tabs below to review the three highest-frequency final exam visual models.',
+        'Flip through the 3 tabs below (Markov Chains, Chebyshev & CLT, Bayes Area) to refresh the visual picture behind each exam story type.',
     },
     predictPrompt:
       'In a real exam with NO chapter headers, what is the single highest-ROI first step before writing any numbers?',

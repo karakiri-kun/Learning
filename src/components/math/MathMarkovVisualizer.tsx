@@ -43,6 +43,7 @@ interface MarkovPresetConfig {
   highlightRow: number;
   highlightCol: number;
   highlightSub: string;
+  steadyTarget: number;
   convergenceCaption: string;
 }
 
@@ -60,7 +61,8 @@ const MARKOV_PRESETS: Record<MarkovPresetId, MarkovPresetConfig> = {
     highlightRow: 0,
     highlightCol: 2,
     highlightSub: 'LT',
-    convergenceCaption: 'P(Xₙ=T | X₀=L vs T) converges to 0.0625',
+    steadyTarget: 0.0625,
+    convergenceCaption: 'P(Xₙ=T | X₀=L vs T) → π_T = 0.0625',
   },
   wireless2: {
     id: 'wireless2',
@@ -74,7 +76,8 @@ const MARKOV_PRESETS: Record<MarkovPresetId, MarkovPresetConfig> = {
     highlightRow: 1,
     highlightCol: 0,
     highlightSub: '21',
-    convergenceCaption: 'P(Xₙ=Bad | X₀=1 vs 2) converges to 1/6 ≈ 0.1667',
+    steadyTarget: 1 / 6,
+    convergenceCaption: 'P(Xₙ=Bad | X₀=1 vs 2) → π₂ = 0.1667',
   },
   retry2: {
     id: 'retry2',
@@ -83,12 +86,13 @@ const MARKOV_PRESETS: Record<MarkovPresetId, MarkovPresetConfig> = {
       [0.9317, 0.0683],
       [0.6509, 0.3491],
     ],
-    labels: ['A (Aman)', 'K (Kelebihan)'],
+    labels: ['A (Aman)', 'K (Over)'],
     targetCol: 1,
     highlightRow: 1,
     highlightCol: 1,
     highlightSub: 'KK',
-    convergenceCaption: 'P(Xₙ=K | X₀=A vs K) converges to 0.0950',
+    steadyTarget: 0.095,
+    convergenceCaption: 'P(Xₙ=K | X₀=A vs K) → π_K = 0.0950',
   },
   datacenter2: {
     id: 'datacenter2',
@@ -102,7 +106,8 @@ const MARKOV_PRESETS: Record<MarkovPresetId, MarkovPresetConfig> = {
     highlightRow: 1,
     highlightCol: 0,
     highlightSub: 'MA',
-    convergenceCaption: 'P(Xₙ=A | X₀=A vs M) converges to π_A = 0.8000',
+    steadyTarget: 0.8,
+    convergenceCaption: 'P(Xₙ=A | X₀=A vs M) → π_A = 0.8000',
   },
 };
 
@@ -131,6 +136,9 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
 
   const pn = useMemo(() => matrixPower(pMat, stepN), [pMat, stepN]);
 
+  const stepToX = (step: number) => 36 + ((step - 1) / 19) * 320;
+  const probToY = (prob: number) => 126 - Math.min(1, Math.max(0, prob)) * 98;
+
   const series = useMemo(() => {
     const targetCol = cfg.targetCol;
     const row0: string[] = [];
@@ -138,32 +146,34 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
     const lastIdx = pMat.length - 1;
     let cur = pMat;
     for (let step = 1; step <= 20; step++) {
-      const px = 20 + ((step - 1) / 19) * 320;
-      const y0 = 92 - Math.min(1, cur[0][targetCol]) * 76;
-      const yL = 92 - Math.min(1, cur[lastIdx][targetCol]) * 76;
-      row0.push(`${px.toFixed(1)},${y0.toFixed(1)}`);
-      rowLast.push(`${px.toFixed(1)},${yL.toFixed(1)}`);
+      const px = stepToX(step);
+      row0.push(`${px.toFixed(1)},${probToY(cur[0][targetCol]).toFixed(1)}`);
+      rowLast.push(`${px.toFixed(1)},${probToY(cur[lastIdx][targetCol]).toFixed(1)}`);
       cur = multiplyMatrices(cur, pMat);
     }
     return { row0: row0.join(' '), rowLast: rowLast.join(' ') };
   }, [cfg.targetCol, pMat]);
 
+  const lastIdx = pMat.length - 1;
+  const curRow0Prob = pn[0][cfg.targetCol];
+  const curRowLastProb = pn[lastIdx][cfg.targetCol];
   const highlightEntry = pn[cfg.highlightRow][cfg.highlightCol];
   const naivePower = Math.pow(pMat[cfg.highlightRow][cfg.highlightCol], stepN);
   const highlightSub = cfg.highlightSub;
 
   return (
-    <div className="space-y-3" data-testid="markov-powers-visualizer">
-      <div>
-        <span className="text-xs font-semibold text-[#ECEEF2]">
+    <div className="space-y-4" data-testid="markov-powers-visualizer">
+      <div className="space-y-0.5">
+        <div className="text-sm font-semibold text-[#F5F7FA]">
           Markov Multi-Step Matrix Pⁿ &amp; Steady-State Mixing (πP = π)
-        </span>
-        <p className="text-[11px] text-[#9CA3AF]">
-          Slide n upward to watch every row of Pⁿ converge to the exact same stationary distribution π — emerald (starting in {labels[0]}) and amber (starting in {labels[labels.length - 1]}) forget their initial state!
+        </div>
+        <p className="text-xs text-[#98A1B3]">
+          Slide n upward to watch every row of Pⁿ converge to the exact same stationary distribution π — emerald (starting in {labels[0]}) and amber (starting in {labels[lastIdx]}) forget their starting state!
         </p>
       </div>
+
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex flex-wrap rounded bg-[var(--surface-panel)] border border-[var(--border-strong)] p-0.5 text-[11px] gap-0.5">
+        <div className="inline-flex flex-wrap rounded-lg bg-white/[0.04] border border-white/[0.08] p-0.5 text-[11px] gap-0.5">
           {PRESET_ORDER.map((id) => {
             const item = MARKOV_PRESETS[id];
             return (
@@ -172,10 +182,10 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
                 type="button"
                 data-testid={`markov-preset-${id}`}
                 onClick={() => setPreset(id)}
-                className={`px-2 py-1 rounded transition-colors ${
+                className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
                   preset === id
-                    ? 'bg-emerald-600 text-white'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'bg-emerald-500/20 text-emerald-200 font-semibold'
+                    : 'text-[#98A1B3] hover:text-white'
                 }`}
               >
                 {item.buttonLabel}
@@ -183,14 +193,14 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
             );
           })}
         </div>
-        <span className="text-xs font-mono text-emerald-300 tabular-nums">n = {stepN} steps</span>
+        <span className="text-xs font-mono text-emerald-300 font-semibold tabular-nums">n = {stepN} steps</span>
       </div>
 
-      <label className="block space-y-1 text-xs text-[var(--text-secondary)]">
+      <label className="block space-y-1.5 text-xs">
         <div className="flex justify-between font-mono tabular-nums gap-2 flex-wrap">
-          <span>Step Horizon n (P⁽ⁿ⁾ = Pⁿ)</span>
+          <span className="text-[#D1D7E2]">Step Horizon n (P⁽ⁿ⁾ = Pⁿ)</span>
           <span className="text-sky-300">
-            p<sub>{highlightSub}</sub>({stepN}) = {highlightEntry.toFixed(4)} (trap p<sup>{stepN}</sup> = {naivePower.toFixed(4)})
+            p<sub>{highlightSub}</sub>({stepN}) = {highlightEntry.toFixed(4)} · trap p<sup>{stepN}</sup> = {naivePower.toFixed(4)}
           </span>
         </div>
         <input
@@ -200,11 +210,10 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
           step={1}
           value={stepN}
           onChange={(e) => setStepN(Number(e.target.value))}
-          className="w-full accent-emerald-500"
+          className="w-full accent-emerald-400"
         />
       </label>
 
-      {/* Live Directed State-Transition Graph synced with n */}
       <MarkovTransitionGraph
         matrix={pMat}
         stateProbs={pn[0] ?? []}
@@ -212,20 +221,18 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
         stepN={stepN}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-        <div className="overflow-x-auto rounded border border-[var(--border-strong)] bg-[var(--surface-panel)]">
-          <table className="w-full text-left text-[11px] font-mono tabular-nums">
+      <div className="grid grid-cols-1 md:grid-cols-[0.95fr_1.15fr] gap-4 items-stretch">
+        <div className="overflow-x-auto rounded-lg border border-white/[0.07] bg-[#0B0E14] p-2 flex items-center">
+          <table className="w-full text-left text-xs font-mono tabular-nums">
             <thead>
-              <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
-                <th className="px-2 py-1.5">
-                  P<sup>{stepN}</sup>
-                </th>
+              <tr className="border-b border-white/[0.08] text-[#98A1B3]">
+                <th className="px-2 py-1.5">P<sup>{stepN}</sup></th>
                 {labels.map((l) => (
                   <th key={l} className="px-2 py-1.5">{l}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-primary)]">
+            <tbody className="divide-y divide-white/[0.06] text-[#F5F7FA]">
               {pn.map((row, rIdx) => (
                 <tr key={labels[rIdx]}>
                   <td className="px-2 py-1.5 text-emerald-300 font-semibold">{labels[rIdx]}</td>
@@ -240,28 +247,47 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
           </table>
         </div>
 
-        <svg
-          viewBox="0 0 360 104"
-          className="w-full h-24 bg-[var(--surface-panel)] rounded border border-[var(--border-strong)]"
-          role="img"
-          aria-label="Markov chain multi-step row convergence over n = 1 to 20"
-        >
-          <line x1="20" y1="92" x2="340" y2="92" stroke="#374151" strokeWidth="1" />
-          <polyline points={series.row0} fill="none" stroke="#10B981" strokeWidth="2" />
-          <polyline points={series.rowLast} fill="none" stroke="#F59E0B" strokeWidth="2" />
-          <line
-            x1={20 + ((stepN - 1) / 19) * 320}
-            y1="14"
-            x2={20 + ((stepN - 1) / 19) * 320}
-            y2="92"
-            stroke="#38BDF8"
-            strokeWidth="1.2"
-            strokeDasharray="3 3"
-          />
-          <text x="24" y="16" fill="#9CA3AF" fontSize="8.5" fontFamily="monospace">
-            {cfg.convergenceCaption}
-          </text>
-        </svg>
+        <div className="rounded-lg border border-white/[0.07] bg-[#0B0E14] p-2.5">
+          <svg
+            viewBox="0 0 380 152"
+            className="w-full h-40"
+            role="img"
+            aria-label="Markov chain multi-step row convergence over n = 1 to 20"
+          >
+            {[0, 0.5, 1].map((pv) => (
+              <g key={pv}>
+                <line x1={36} y1={probToY(pv)} x2={356} y2={probToY(pv)} stroke="rgba(255,255,255,0.06)" />
+                <text x={30} y={probToY(pv) + 3} textAnchor="end" fill="#6B7280" fontSize="8.5" fontFamily="monospace">
+                  {pv.toFixed(1)}
+                </text>
+              </g>
+            ))}
+            <line x1={36} y1={126} x2={356} y2={126} stroke="rgba(255,255,255,0.22)" />
+            {/* Steady-state asymptote */}
+            <line
+              x1={36}
+              y1={probToY(cfg.steadyTarget)}
+              x2={356}
+              y2={probToY(cfg.steadyTarget)}
+              stroke="rgba(56,189,248,0.5)"
+              strokeWidth="1.2"
+              strokeDasharray="4 3"
+            />
+            <polyline points={series.row0} fill="none" stroke="#10B981" strokeWidth="2.2" />
+            <polyline points={series.rowLast} fill="none" stroke="#F59E0B" strokeWidth="2.2" />
+            <line x1={stepToX(stepN)} y1={22} x2={stepToX(stepN)} y2={126} stroke="#38BDF8" strokeWidth="1.2" strokeDasharray="3 3" />
+            <circle cx={stepToX(stepN)} cy={probToY(curRow0Prob)} r={3.8} fill="#10B981" stroke="#0B0E14" strokeWidth="1" />
+            <circle cx={stepToX(stepN)} cy={probToY(curRowLastProb)} r={3.8} fill="#F59E0B" stroke="#0B0E14" strokeWidth="1" />
+            <text x={40} y={16} fill="#9CA3AF" fontSize="9" fontFamily="monospace">
+              {cfg.convergenceCaption}
+            </text>
+            {[1, 5, 10, 15, 20].map((nt) => (
+              <text key={nt} x={stepToX(nt)} y={142} textAnchor="middle" fill="#8B92A0" fontSize="8.5" fontFamily="monospace">
+                n={nt}
+              </text>
+            ))}
+          </svg>
+        </div>
       </div>
     </div>
   );

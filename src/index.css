@@ -230,4 +230,8 @@ button:not(:disabled):not([role="tab"]):active {
 .katex-rendered .katex {
   font-size: 1.04em;
 }
+.katex-inline .katex {
+  font-size: 1em;
+  line-height: 1;
+}
 

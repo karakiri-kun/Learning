@@ -127,23 +127,23 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
       {/* Step 1: Visual Intuition + Predict Before You Calculate */}
       {stepIdx === 0 && (
         <div className="space-y-4">
-          <div className="rounded-xl bg-[var(--surface-elevated)] p-4 space-y-3">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="text-xs font-mono uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+          <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3 flex-wrap pb-3 border-b border-[var(--border-subtle)]">
+              <div className="text-xs font-medium text-emerald-300 flex items-center gap-1.5">
+                <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Interactive Intuition Sandbox</span>
               </div>
               {lesson.visualizerTabs && lesson.visualizerTabs.length > 1 && (
                 <div
                   data-testid="guided-lesson-visualizer-tabs"
-                  className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px]"
+                  className="inline-flex rounded-lg bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px]"
                 >
                   {lesson.visualizerTabs.map((tab) => (
                     <button
                       key={tab.kind}
                       type="button"
                       onClick={() => setActiveVisualizerKind(tab.kind)}
-                      className={`px-2 py-0.5 rounded font-medium transition-colors ${
+                      className={`px-2.5 py-1 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
                         activeVisualizerKind === tab.kind
                           ? 'bg-emerald-500/20 text-emerald-200'
                           : 'text-[var(--text-muted)] hover:text-white'
@@ -158,14 +158,24 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
             {lesson.intuitionPrimer && (
               <div
                 data-testid="guided-lesson-intuition-primer"
-                className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-3 space-y-1.5 text-[13px] leading-relaxed"
+                className="space-y-2.5 text-[13.5px] leading-relaxed pb-3.5 border-b border-[var(--border-subtle)]"
               >
                 <p className="text-[var(--text-primary)]">
-                  <strong className="text-emerald-300 font-semibold">Core Intuition: </strong>
+                  <strong className="text-emerald-300 font-semibold">The Idea in Plain English: </strong>
                   <MathInlineText text={lesson.intuitionPrimer.coreIdea} />
                 </p>
-                <p className="text-xs text-[var(--text-secondary)]">
-                  <strong className="text-sky-300 font-medium">How to read this graph: </strong>
+                {lesson.intuitionPrimer.quickLegend && lesson.intuitionPrimer.quickLegend.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                    {lesson.intuitionPrimer.quickLegend.map((item) => (
+                      <div key={item.symbol} className="space-y-0.5 pl-2.5 border-l border-white/[0.12]">
+                        <div className="font-mono text-xs font-semibold text-white">{item.symbol}</div>
+                        <div className="text-xs text-[var(--text-secondary)] leading-snug">{item.meaning}</div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <p className="text-xs text-[var(--text-secondary)] pt-0.5">
+                  <strong className="text-sky-300 font-medium">Try this: </strong>
                   <MathInlineText text={lesson.intuitionPrimer.sandboxGuide} />
                 </p>
               </div>

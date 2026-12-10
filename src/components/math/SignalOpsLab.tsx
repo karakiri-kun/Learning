@@ -361,10 +361,10 @@ export function SignalOpsVisualizer({
         </label>
 
         <label className="p-2.5 rounded-lg bg-[#111214] border border-[#262A34] space-y-1">
-          <div className="flex justify-between font-mono tabular-nums">
-            <span className="text-sky-300 font-semibold">Step 2 · Time-Scale Speed a</span>
-            <span className="text-sky-200 font-semibold">
-              a = {scaleA}× ({scaleA > 1 ? `Compress ÷${scaleA}` : scaleA < 1 ? `Stretch ×${(1 / scaleA).toFixed(1)}` : '1×'})
+          <div className="flex justify-between gap-2 font-mono tabular-nums">
+            <span className="text-sky-300 font-semibold whitespace-nowrap">Step 2 · Speed a</span>
+            <span className="text-sky-200 font-semibold whitespace-nowrap">
+              {scaleA}× ({scaleA > 1 ? `Compress ÷${scaleA}` : scaleA < 1 ? `Stretch ×${(1 / scaleA).toFixed(1)}` : 'Normal'})
             </span>
           </div>
           <div className="text-[11px] text-[#9CA3AF]">{scaleWord}</div>
