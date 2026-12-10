@@ -73,6 +73,9 @@ npm run doctor
 # 3. Run the full verification pipeline (doctor -> tests -> tsc -> firestore rules lint -> vite build -> AlphaEvolve):
 npm run verify -- --skip-e2e
 # (Or run `npm run verify -- --require-e2e` when the dev server is running on port 3000)
+
+# 4. Deploy production build (`dist/`) to Firebase Hosting (`https://gen-lang-client-0356877739.web.app`):
+npm run deploy:hosting
 ```
 
 Individual commands:
@@ -81,3 +84,4 @@ Individual commands:
 - `npm run lint:rules` — Firestore security rules ESLint validation (`eslint firestore.rules`).
 - `npm run build` — Production Vite bundle into `dist/` (also verified for lazy SDK chunk isolation).
 - `npm run evolve -- --check` — Multi-objective fitness gate across all 5 `# EVOLVE-BLOCK` targets.
+- `npm run deploy:hosting` — Syncs/restores cached Firebase CLI session (`.firebase/firebase-tools.json`) across container restarts and deploys `dist/` to Firebase Hosting.

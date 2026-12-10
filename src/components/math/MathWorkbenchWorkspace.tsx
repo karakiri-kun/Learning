@@ -342,21 +342,20 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('rbw:cram-clock-resume'));
   }, []);
   const { reentryPrompt, dismissReentry } = useSessionFocusGuard({
-    isActive: isInFocusedSession,
-    onTabHidden: handleSessionTabHidden,
-    onResume: handleSessionResume,
+    isActive: isInFocusedSession, onTabHidden: handleSessionTabHidden, onResume: handleSessionResume,
   });
-  const backLabel =
-    activeCourseTab === 'cram'
-      ? '1-Day Cram'
-      : activeCourseTab === 'bank'
-        ? 'Problem Bank'
-        : `Module ${activeModule.number}`;
+  const backLabel = activeCourseTab === 'cram' ? '1-Day Cram' : activeCourseTab === 'bank' ? 'Problem Bank' : `Module ${activeModule.number}`;
   const progressLabel = `${Math.max(1, currentIdx + 1)}/${orderedItems.length}`;
-
   const chatPlaceholder = isSignals
     ? `Ask AI Guide about Module ${activeModule.number} (${activeModule.weekLabel}), poles/ROC, convolution, Fourier, or exam traps...`
     : `Ask AI Guide about Module ${activeModule.number} (${activeModule.weekLabel}), Bayes' theorem, integrals, or exam traps...`;
+  const handleCourseTabChange = useCallback((nextTab: RoutableMathTab) => {
+    setActiveCourseTab((prev) => {
+      if (prev !== nextTab) setCramFocusView('studio');
+      return nextTab;
+    });
+    onActiveMathTabChange?.(nextTab);
+  }, [onActiveMathTabChange]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
@@ -378,11 +377,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                 hideTabBar={isCramSessionActive}
                 requestedTab={requestedMathTab}
                 onConsumeRequestedTab={onConsumeRequestedMathTab}
-                onActiveTabChange={(nextTab) => {
-                  setActiveCourseTab(nextTab);
-                  onActiveMathTabChange?.(nextTab);
-                  setCramFocusView('studio');
-                }}
+                onActiveTabChange={handleCourseTabChange}
                   cramContent={
                     <ProbabilityCramStudio
                       pack={getMathCramPack(courseId)}

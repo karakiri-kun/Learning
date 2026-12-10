@@ -151,6 +151,10 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
         </div>
       </div>
 
+      <p className="text-[11px] text-[var(--text-muted)]">
+        Value = (−1)^Sign × (1 + Fraction) × 2^(Exponent − Bias). Flipping an amber Exponent bit jumps by powers of 2 (doubling ULP spacing); all-0 exponent triggers subnormals, all-1 triggers ±∞ or NaN.
+      </p>
+
       {/* Presets + Custom Input */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1 flex-wrap">

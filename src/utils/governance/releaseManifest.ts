@@ -13,9 +13,9 @@ import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import type { CourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.8.0';
+export const WORKBENCH_APP_VERSION = '2.9.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
-export const WORKBENCH_RELEASE_DATE = '2026-12-07';
+export const WORKBENCH_RELEASE_DATE = '2026-12-10';
 
 export interface CourseReleaseFingerprint {
   readonly unitCount: number;
@@ -175,6 +175,17 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
 };
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
+  {
+    version: '2.9.0',
+    date: WORKBENCH_RELEASE_DATE,
+    title: '2-Step Signal Ops Lab & 15-Stage Guided 1-Day Cram Intuition Overhaul',
+    scope: 'platform',
+    changes: [
+      'Rebuilt SignalOpsVisualizer (x(at - b)) as a 2-step Shift-then-Scale progression on an unclipped wide axis with directional shift/scale arrows, 1-click question presets, and a Wrong-Order Trap overlay',
+      'Added Core Intuition & How-to-Read-This-Graph primers and aligned default visualizers across all 15 Guided 1-Day Cram Stage Lessons (Probability, Signals & Systems, and Linear Algebra)',
+      'Added de-meaned correlation ρ(ã, b̃) and Orthogonal Trap preset to Linear Algebra VectorGeometryLab, explicit color legends across math visualizers, and default-open sandboxes in MathProblemLab',
+    ],
+  },
   {
     version: '2.8.0',
     date: WORKBENCH_RELEASE_DATE,

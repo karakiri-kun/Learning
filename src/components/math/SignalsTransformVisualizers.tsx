@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { MathProblem } from '../../types/course';
 
 export function FourierFilterVisualizer() {
   const [wave, setWave] = useState<'square' | 'triangle'>('square');
   const [harmonics, setHarmonics] = useState(7);
   const [omegaRatio, setOmegaRatio] = useState(1.0); // ω₀ / ω_c
 
-  const W = 320;
-  const H = 122;
-  const xMap = (u: number) => 16 + u * (W - 32);
-  const yMap = (v: number) => H / 2 - v * 52;
+  const W = 360;
+  const H_ROW = 74;
+  const xMap = (u: number) => 18 + u * (W - 36);
+  const yMap = (v: number) => H_ROW / 2 - v * 28;
 
   const rawPts: string[] = [];
   const filteredPts: string[] = [];
@@ -45,10 +46,15 @@ export function FourierFilterVisualizer() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-medium text-[#C5CBD6]">
-          Fourier Series Synthesis &amp; RC LPF Response
-        </span>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <span className="text-xs font-semibold text-[#ECEEF2]">
+            2-Track Fourier Harmonic Synthesis &amp; RC Low-Pass Filtering
+          </span>
+          <p className="text-[11px] text-[#9CA3AF]">
+            Track 1 builds the periodic input from N odd harmonics (notice the ~9% Gibbs ears on square jumps). Track 2 passes each harmonic k·ω₀ through the RC filter H(jkω₀).
+          </p>
+        </div>
         <div className="flex gap-1">
           <button
             type="button"
@@ -76,10 +82,10 @@ export function FourierFilterVisualizer() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 text-xs text-[#C5CBD6]">
-        <label className="space-y-1">
+        <label className="p-2 rounded bg-[#111214] border border-[#262A34] space-y-1">
           <div className="flex justify-between font-mono tabular-nums">
-            <span>Max Harmonic N</span>
-            <span className="text-sky-300">{harmonics}</span>
+            <span>Track 1 · Harmonics Summed N</span>
+            <span className="text-sky-300 font-semibold">k = 1..{harmonics}</span>
           </div>
           <input
             type="range"
@@ -91,10 +97,10 @@ export function FourierFilterVisualizer() {
             className="w-full accent-sky-500"
           />
         </label>
-        <label className="space-y-1">
+        <label className="p-2 rounded bg-[#111214] border border-[#262A34] space-y-1">
           <div className="flex justify-between font-mono tabular-nums">
-            <span>RC Ratio ω₀ / ω_c</span>
-            <span className="text-emerald-300">{omegaRatio.toFixed(1)}×</span>
+            <span>Track 2 · RC Cutoff Ratio ω₀ / ω_c</span>
+            <span className="text-emerald-300 font-semibold">{omegaRatio.toFixed(1)}×</span>
           </div>
           <input
             type="range"
@@ -108,33 +114,60 @@ export function FourierFilterVisualizer() {
         </label>
       </div>
 
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-32 rounded bg-[#111214] border border-[#262A34]"
-        role="img"
-        aria-label="Fourier series partial sum and RC low-pass filtered waveform"
-      >
-        <line x1={16} y1={H / 2} x2={W - 16} y2={H / 2} stroke="#374151" strokeWidth="1" />
-        <path d={rawPts.join(' ')} fill="none" stroke="#38BDF8" strokeWidth="1.6" />
-        <path d={filteredPts.join(' ')} fill="none" stroke="#34D399" strokeWidth="2.1" />
-      </svg>
+      <div className="space-y-2">
+        <div className="rounded-lg bg-[#111214] border border-[#262A34] p-2.5 space-y-1">
+          <div className="flex items-center justify-between text-[11px] font-mono">
+            <span className="text-sky-300 font-semibold">
+              TRACK 1 · Raw {harmonics}-Harmonic Input x_N(t)
+            </span>
+            <span className="text-amber-300">
+              {wave === 'square' ? `Gibbs jump overshoot: ~${gibbsPct.toFixed(1)}%` : 'Continuous triangle (0% Gibbs)'}
+            </span>
+          </div>
+          <svg
+            viewBox={`0 0 ${W} ${H_ROW}`}
+            className="w-full h-18 rounded bg-[#0B0C0E] border border-white/[0.05]"
+            role="img"
+            aria-label="Track 1 Fourier series partial sum input waveform"
+          >
+            <line x1={18} y1={H_ROW / 2} x2={W - 18} y2={H_ROW / 2} stroke="#374151" strokeWidth="1" />
+            <path d={rawPts.join(' ')} fill="none" stroke="#38BDF8" strokeWidth="1.9" />
+          </svg>
+        </div>
 
-      <p className="text-[11px] text-[#9CA3AF]">
-        Sky: <span className="font-mono text-sky-300">Raw N-harmonic Fourier sum x_N(t)</span> (showing ~9% Gibbs ears at jump discontinuities) · Emerald:{' '}
-        <span className="font-mono text-emerald-300">RC low-pass filtered output y(t)</span> (higher harmonics attenuated by |H(jkω₀)| = 1/√(1+(kω₀/ω_c)²)).
-      </p>
+        <div className="rounded-lg bg-[#111214] border border-[#262A34] p-2.5 space-y-1">
+          <div className="flex items-center justify-between text-[11px] font-mono">
+            <span className="text-emerald-300 font-semibold">
+              TRACK 2 · RC Low-Pass Output y(t) (High Harmonics Smoothed Out)
+            </span>
+            <span className="text-[#9CA3AF]">
+              1st harmonic gain |H(jω₀)| = {h1Mag.toFixed(2)} ({h1Db.toFixed(1)} dB)
+            </span>
+          </div>
+          <svg
+            viewBox={`0 0 ${W} ${H_ROW}`}
+            className="w-full h-18 rounded bg-[#0B0C0E] border border-white/[0.05]"
+            role="img"
+            aria-label="Track 2 RC low-pass filtered output waveform"
+          >
+            <line x1={18} y1={H_ROW / 2} x2={W - 18} y2={H_ROW / 2} stroke="#374151" strokeWidth="1" />
+            <path d={rawPts.join(' ')} fill="none" stroke="#475569" strokeWidth="1.1" strokeDasharray="3 3" />
+            <path d={filteredPts.join(' ')} fill="none" stroke="#34D399" strokeWidth="2.1" />
+          </svg>
+        </div>
+      </div>
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[11px] text-[var(--text-muted)]">|H(jω₀)|</div>
+          <div className="text-[10px] text-[var(--text-muted)]">Fundamental |H(jω₀)|</div>
           <div className="text-emerald-300">{h1Mag.toFixed(3)} ({h1Db.toFixed(1)} dB)</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[11px] text-[var(--text-muted)]">∠H(jω₀)</div>
+          <div className="text-[10px] text-[var(--text-muted)]">Phase Lag ∠H(jω₀)</div>
           <div className="text-sky-300">{h1PhaseDeg.toFixed(1)}°</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[11px] text-[var(--text-muted)]">Gibbs Overshoot</div>
+          <div className="text-[10px] text-[var(--text-muted)]">Gibbs Overshoot</div>
           <div className="text-amber-300">
             {wave === 'square' ? `~${gibbsPct.toFixed(1)}%` : '0% (smooth)'}
           </div>
@@ -151,7 +184,7 @@ const DFT_PRESETS: Array<{ label: string; seq: [number, number, number, number] 
   { label: '[1,0,1,0]', seq: [1, 0, 1, 0] },
 ];
 
-export function DftFftVisualizer() {
+export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProblem } = {}) {
   const [labMode, setLabMode] = useState<'dft4' | 'leakage'>('dft4');
   const [seq, setSeq] = useState<[number, number, number, number]>([8, 4, 8, 0]);
   const [viewMode, setViewMode] = useState<'mag' | 'phase'>('mag');
@@ -159,6 +192,16 @@ export function DftFftVisualizer() {
   const [windowKind, setWindowKind] = useState<'rect' | 'hann'>('rect');
   const [padN, setPadN] = useState<8 | 16 | 32>(16);
   const [toneCycles, setToneCycles] = useState(2.5);
+
+  useEffect(() => {
+    if (!activeProblem) return;
+    const hay = `${activeProblem.id} ${activeProblem.title} ${activeProblem.prompt}`.toLowerCase();
+    if (/window|leakage|zero-pad|circular|l \+ m/.test(hay)) {
+      setLabMode('leakage');
+    } else {
+      setLabMode('dft4');
+    }
+  }, [activeProblem?.id]);
 
   // Windowing & Zero-Padding Leakage Computation (L = 8 samples padded to N = 8/16/32)
   const leakageL = 8;
@@ -222,9 +265,16 @@ export function DftFftVisualizer() {
   return (
     <div data-testid="dft-fft-visualizer" className="space-y-2.5">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="text-[11px] font-medium text-[#C5CBD6]">
-          {labMode === 'dft4' ? '4-Point DFT Matrix & FFT Speedup' : 'Windowing (Rect vs. Hann) & Zero-Padding'}
-        </span>
+        <div>
+          <span className="text-xs font-semibold text-[#ECEEF2]">
+            {labMode === 'dft4' ? '4-Point DFT Matrix & Radix-2 FFT Speedup' : 'Spectral Leakage, Windowing & Zero-Padding (N ≥ L + M − 1)'}
+          </span>
+          <p className="text-[11px] text-[#9CA3AF]">
+            {labMode === 'dft4'
+              ? 'X[0] is the DC sum, X[2] is the alternating Nyquist sum, and Radix-2 FFT cuts 4N² real multiplications down to 2N·log₂(N).'
+              : 'Non-integer cycles leak energy across bins; Hann windowing suppresses sidelobes, and zero-padding to N ≥ L + M − 1 prevents circular wrap-around.'}
+          </p>
+        </div>
         <div className="flex gap-1">
           <button
             type="button"
@@ -288,7 +338,7 @@ export function DftFftVisualizer() {
             <div className="flex justify-between font-mono tabular-nums">
               <span>Tone Cycles in L = 8 samples</span>
               <span className={isCoherent ? 'text-emerald-300' : 'text-amber-300'}>
-                {toneCycles.toFixed(2)} cycles ({isCoherent ? 'Coherent' : 'Leakage'})
+                {toneCycles.toFixed(2)} cycles ({isCoherent ? 'Coherent — Zero Leakage' : 'Non-Integer — Spectral Leakage'})
               </span>
             </div>
             <input
@@ -336,109 +386,104 @@ export function DftFftVisualizer() {
         </>
       ) : (
         <>
-      <div className="flex flex-wrap items-center justify-between gap-1.5">
-        <div className="flex flex-wrap gap-1">
-          {DFT_PRESETS.map((p) => (
-            <button
-              key={p.label}
-              type="button"
-              onClick={() => setSeq(p.seq)}
-              className="px-2 py-0.5 text-[11px] font-mono rounded bg-[#111214] border border-[#262A34] text-[#C5CBD6] hover:border-sky-400/50 hover:text-sky-200 transition-colors"
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        <div className="flex gap-1">
-          {(['mag', 'phase'] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setViewMode(m)}
-              className={`px-2 py-0.5 text-[10px] font-mono rounded border ${
-                viewMode === m ? 'bg-sky-500/20 border-sky-400/50 text-sky-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-              }`}
-            >
-              {m === 'mag' ? '|X[k]|' : '∠X[k]'}
-            </button>
-          ))}
-        </div>
-      </div>
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex flex-wrap gap-1">
+              {DFT_PRESETS.map((p) => (
+                <button
+                  key={p.label}
+                  type="button"
+                  onClick={() => setSeq(p.seq)}
+                  className="px-2 py-0.5 text-[11px] font-mono rounded bg-[#111214] border border-[#262A34] text-[#C5CBD6] hover:border-sky-400/50 hover:text-sky-200 transition-colors"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-1">
+              {(['mag', 'phase'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setViewMode(m)}
+                  className={`px-2 py-0.5 text-[10px] font-mono rounded border ${
+                    viewMode === m ? 'bg-sky-500/20 border-sky-400/50 text-sky-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
+                  }`}
+                >
+                  {m === 'mag' ? '|X[k]|' : '∠X[k]'}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px]">
-        {seq.map((val, idx) => (
-          <label key={idx} className="flex items-center gap-1 px-1.5 py-1 rounded bg-[#111214] border border-[#262A34]">
-            <span className="text-[10px] text-[var(--text-muted)]">x[{idx}]</span>
-            <input
-              type="number"
-              value={val}
-              onChange={(e) => updateSample(idx, e.target.value)}
-              className="w-full bg-transparent text-right text-[#ECEEF2] focus:outline-none"
-              aria-label={`DFT input sample x[${idx}]`}
-            />
+          <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px]">
+            {seq.map((val, idx) => (
+              <label key={idx} className="flex items-center gap-1 px-1.5 py-1 rounded bg-[#111214] border border-[#262A34]">
+                <span className="text-[10px] text-[var(--text-muted)]">x[{idx}]</span>
+                <input
+                  type="number"
+                  value={val}
+                  onChange={(e) => updateSample(idx, e.target.value)}
+                  className="w-full bg-transparent text-right text-[#ECEEF2] focus:outline-none"
+                  aria-label={`DFT input sample x[${idx}]`}
+                />
+              </label>
+            ))}
+          </div>
+
+          <svg viewBox="0 0 320 104" className="w-full h-28 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="4-point DFT magnitude and phase spectrum chart">
+            <line x1={24} y1={viewMode === 'mag' ? 80 : 54} x2={296} y2={viewMode === 'mag' ? 80 : 54} stroke="#374151" strokeWidth="1" />
+            {bins.map((bin, idx) => {
+              const x = 52 + idx * 66;
+              const rectLabel =
+                bin.im === 0
+                  ? `${bin.re.toFixed(0)}`
+                  : `${bin.re.toFixed(0)}${bin.im > 0 ? '+' : '−'}${Math.abs(bin.im).toFixed(0)}j`;
+              if (viewMode === 'phase') {
+                const stemY = 54 - (bin.deg / 180) * 34;
+                return (
+                  <g key={bin.k}>
+                    <line x1={x} y1={54} x2={x} y2={stemY} stroke="#F59E0B" strokeWidth="2.5" />
+                    <circle cx={x} cy={stemY} r={3.2} fill="#F59E0B" />
+                    <text x={x} y={bin.deg >= 0 ? Math.max(14, stemY - 6) : Math.min(82, stemY + 11)} textAnchor="middle" className="fill-[#ECEEF2] text-[9.5px] font-mono">
+                      {bin.deg.toFixed(0)}°
+                    </text>
+                    <text x={x} y={96} textAnchor="middle" className="fill-[#8B92A0] text-[10px] font-mono">X[{bin.k}]</text>
+                  </g>
+                );
+              }
+              const barH = (bin.mag / maxMag) * 52;
+              return (
+                <g key={bin.k}>
+                  <rect x={x - 14} y={80 - barH} width={28} height={Math.max(2, barH)} rx={3} fill="#38BDF8" fillOpacity={0.85} />
+                  <text x={x} y={Math.max(14, 74 - barH)} textAnchor="middle" className="fill-[#ECEEF2] text-[10px] font-mono">{rectLabel}</text>
+                  <text x={x} y={95} textAnchor="middle" className="fill-[#8B92A0] text-[10px] font-mono">X[{bin.k}]</text>
+                </g>
+              );
+            })}
+          </svg>
+
+          <label className="block space-y-1 text-xs text-[#C5CBD6]">
+            <div className="flex justify-between font-mono tabular-nums">
+              <span>Radix-2 FFT Size N = 2^{fftLog2N}</span>
+              <span className="text-emerald-300">N = {fftN.toLocaleString()}</span>
+            </div>
+            <input type="range" min={6} max={16} step={1} value={fftLog2N} onChange={(e) => setFftLog2N(Number(e.target.value))} className="w-full accent-emerald-500" />
           </label>
-        ))}
-      </div>
 
-      <svg viewBox="0 0 320 104" className="w-full h-28 rounded bg-[#111214] border border-[#262A34]" role="img" aria-label="4-point DFT magnitude and phase spectrum chart">
-        <line x1={24} y1={viewMode === 'mag' ? 80 : 54} x2={296} y2={viewMode === 'mag' ? 80 : 54} stroke="#374151" strokeWidth="1" />
-        {bins.map((bin, idx) => {
-          const x = 52 + idx * 66;
-          const rectLabel =
-            bin.im === 0
-              ? `${bin.re.toFixed(0)}`
-              : `${bin.re.toFixed(0)}${bin.im > 0 ? '+' : '−'}${Math.abs(bin.im).toFixed(0)}j`;
-          if (viewMode === 'phase') {
-            const stemY = 54 - (bin.deg / 180) * 34;
-            return (
-              <g key={bin.k}>
-                <line x1={x} y1={54} x2={x} y2={stemY} stroke="#F59E0B" strokeWidth="2.5" />
-                <circle cx={x} cy={stemY} r={3.2} fill="#F59E0B" />
-                <text x={x} y={bin.deg >= 0 ? Math.max(14, stemY - 6) : Math.min(82, stemY + 11)} textAnchor="middle" className="fill-[#ECEEF2] text-[9.5px] font-mono">
-                  {bin.deg.toFixed(0)}°
-                </text>
-                <text x={x} y={96} textAnchor="middle" className="fill-[#8B92A0] text-[10px] font-mono">X[{bin.k}]</text>
-              </g>
-            );
-          }
-          const barH = (bin.mag / maxMag) * 52;
-          return (
-            <g key={bin.k}>
-              <rect x={x - 14} y={80 - barH} width={28} height={Math.max(2, barH)} rx={3} fill="#38BDF8" fillOpacity={0.85} />
-              <text x={x} y={Math.max(14, 74 - barH)} textAnchor="middle" className="fill-[#ECEEF2] text-[10px] font-mono">{rectLabel}</text>
-              <text x={x} y={95} textAnchor="middle" className="fill-[#8B92A0] text-[10px] font-mono">X[{bin.k}]</text>
-            </g>
-          );
-        })}
-      </svg>
-
-      <label className="block space-y-1 text-xs text-[#C5CBD6]">
-        <div className="flex justify-between font-mono tabular-nums">
-          <span>Radix-2 FFT Size N = 2^{fftLog2N}</span>
-          <span className="text-emerald-300">N = {fftN.toLocaleString()}</span>
-        </div>
-        <input type="range" min={6} max={16} step={1} value={fftLog2N} onChange={(e) => setFftLog2N(Number(e.target.value))} className="w-full accent-emerald-500" />
-      </label>
-
-      <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
-        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[var(--text-muted)]">Direct DFT (4N²)</div>
-          <div className="text-rose-300">{dftMults.toExponential(2)}</div>
-        </div>
-        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[var(--text-muted)]">FFT (2N log₂N)</div>
-          <div className="text-sky-300">{fftMults.toLocaleString()}</div>
-        </div>
-        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[var(--text-muted)]">Speedup</div>
-          <div className="text-emerald-300 font-semibold">{speedup.toFixed(1)}×</div>
-        </div>
-      </div>
-
-      <p className="text-[11px] text-[#9CA3AF]">
-        <span className="font-mono text-amber-300">Linear Convolution via N-pt FFT:</span> multiplying X[k]·H[k] computes N-point circular convolution; zero-pad both sequences to{' '}
-        <span className="font-mono text-sky-300">N ≥ L + M − 1</span> (e.g., L=10, M=7 ⇒ N ≥ 16) to prevent wrap-around aliasing.
-      </p>
+          <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
+            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+              <div className="text-[10px] text-[var(--text-muted)]">Direct DFT (4N²)</div>
+              <div className="text-rose-300">{dftMults.toExponential(2)}</div>
+            </div>
+            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+              <div className="text-[10px] text-[var(--text-muted)]">FFT (2N log₂N)</div>
+              <div className="text-sky-300">{fftMults.toLocaleString()}</div>
+            </div>
+            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+              <div className="text-[10px] text-[var(--text-muted)]">Speedup</div>
+              <div className="text-emerald-300 font-semibold">{speedup.toFixed(1)}×</div>
+            </div>
+          </div>
         </>
       )}
     </div>

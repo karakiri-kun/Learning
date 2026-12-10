@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEBOUNCE_MS = 45_000;
-const IGNORED = /(^|[\\/])(\.git|node_modules|dist|build|coverage|\.playwright-cli|\.aistudio)([\\/]|$)/;
+const IGNORED = /(^|[\\/])(\.git|node_modules|dist|build|coverage|\.playwright-cli|\.aistudio|\.firebase)([\\/]|$)/;
 
 function git(args) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

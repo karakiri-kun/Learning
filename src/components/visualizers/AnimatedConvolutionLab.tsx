@@ -66,6 +66,15 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
       data-testid="animated-convolution-lab"
       className="rounded-xl bg-[#10131C] border border-white/[0.08] p-4 space-y-3"
     >
+      <div>
+        <span className="text-xs font-semibold text-[#ECEEF2]">
+          Interactive Flip & Slide Convolution Lab ({domain === 'ct' ? 'Continuous y(t) = ∫ x(τ)h(t−τ) dτ' : 'Discrete y[n] = Σ x[k]h[n−k]'})
+        </span>
+        <p className="text-[11px] text-[#9CA3AF]">
+          Flip h backwards, slide it right by {domain === 'ct' ? 't' : 'n'}, multiply overlapping heights (shaded emerald), and sum/integrate that area to plot one point of the output on the right.
+        </p>
+      </div>
+
       {/* Controls Bar */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5">
@@ -169,10 +178,10 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
           {/* Flip & Slide + Overlap Area */}
           <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
             <div className="flex items-center justify-between text-[10px] font-mono text-gray-400">
-              <span>Flip &amp; Slide (shaded = overlap product)</span>
-              <span className="text-sky-300">x(τ)</span>
+              <span>Sky: x(τ) · Amber: h(t−τ)</span>
+              <span className="text-emerald-300">Shaded = overlap</span>
             </div>
-            <svg viewBox="0 0 360 112" className="w-full h-28">
+            <svg viewBox="0 0 360 116" className="w-full h-30">
               <line x1={14} y1={96} x2={346} y2={96} stroke="rgba(255,255,255,0.2)" />
               {/* Shaded overlap polygon */}
               <polygon
@@ -200,18 +209,23 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
                   .map((s) => `${tauToX(s.tau).toFixed(1)},${valToY(s.hShifted).toFixed(1)}`)
                   .join(' ')}
               />
+              {[-1, 0, 1, 2, 3, 4, 5].map((tk) => (
+                <text key={tk} x={tauToX(tk)} y={110} textAnchor="middle" fill="#8B92A0" fontSize={8.5} fontFamily="monospace">
+                  {tk}
+                </text>
+              ))}
             </svg>
           </div>
 
           {/* Output y(t) trace */}
           <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
             <div className="flex items-center justify-between text-[10px] font-mono text-gray-400">
-              <span>Output y(t) = ∫ x(τ)h(t - τ) dτ</span>
+              <span>Output y(t) = ∫ x(τ)h(t−τ) dτ</span>
               <span className="text-emerald-300">
-                {preset === 'exp' ? 'e⁻ᵗ - e⁻²ᵗ' : 'Triangle'}
+                {preset === 'exp' ? 'e⁻ᵗ − e⁻²ᵗ' : 'Triangle'}
               </span>
             </div>
-            <svg viewBox="0 0 360 112" className="w-full h-28">
+            <svg viewBox="0 0 360 116" className="w-full h-30">
               <line x1={14} y1={96} x2={346} y2={96} stroke="rgba(255,255,255,0.2)" />
               <polyline
                 fill="none"
@@ -238,14 +252,19 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
                 stroke="#fff"
                 strokeWidth={1.2}
               />
+              {[0, 1, 2, 3, 4, 5].map((tk) => (
+                <text key={tk} x={tOutToX(tk)} y={110} textAnchor="middle" fill="#8B92A0" fontSize={8.5} fontFamily="monospace">
+                  t={tk}
+                </text>
+              ))}
             </svg>
           </div>
         </div>
       ) : dt ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-            <div className="text-[10px] font-mono text-gray-400">DT Overlap: x[k] (blue) &amp; h[n-k] (amber)</div>
-            <svg viewBox="0 0 360 112" className="w-full h-28">
+            <div className="text-[10px] font-mono text-gray-400">DT Overlap: x[k] (sky) &amp; h[n−k] (amber) · emerald = product</div>
+            <svg viewBox="0 0 360 116" className="w-full h-30">
               <line x1={14} y1={96} x2={346} y2={96} stroke="rgba(255,255,255,0.2)" />
               {dt.kRange.map((k, idx) => {
                 const x = 28 + idx * 30;
@@ -259,6 +278,9 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
                     <circle cx={x - 3} cy={yX} r={2.5} fill="#38bdf8" />
                     <line x1={x + 3} y1={96} x2={x + 3} y2={yH} stroke="#fbbf24" strokeWidth={2} />
                     <circle cx={x + 3} cy={yH} r={2.5} fill="#fbbf24" />
+                    <text x={x} y={110} textAnchor="middle" fill="#8B92A0" fontSize={8} fontFamily="monospace">
+                      {k}
+                    </text>
                   </g>
                 );
               })}
@@ -266,8 +288,8 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
           </div>
 
           <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-            <div className="text-[10px] font-mono text-gray-400">Output y[n] = Σ x[k]h[n - k]</div>
-            <svg viewBox="0 0 360 112" className="w-full h-28">
+            <div className="text-[10px] font-mono text-gray-400">Output y[n] = Σ x[k]h[n − k]</div>
+            <svg viewBox="0 0 360 116" className="w-full h-30">
               <line x1={14} y1={96} x2={346} y2={96} stroke="rgba(255,255,255,0.2)" />
               {dt.yCurve.map((pt, idx) => {
                 const x = 28 + idx * 32;
@@ -277,6 +299,9 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
                   <g key={pt.n}>
                     <line x1={x} y1={96} x2={x} y2={y} stroke={active ? '#34d399' : 'rgba(52,211,153,0.45)'} strokeWidth={active ? 2.6 : 1.8} />
                     <circle cx={x} cy={y} r={active ? 4 : 2.5} fill={active ? '#34d399' : '#10b981'} />
+                    <text x={x} y={110} textAnchor="middle" fill={active ? '#34d399' : '#8B92A0'} fontSize={8} fontFamily="monospace">
+                      {pt.n}
+                    </text>
                   </g>
                 );
               })}

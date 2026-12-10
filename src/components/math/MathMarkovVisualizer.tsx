@@ -154,6 +154,14 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
 
   return (
     <div className="space-y-3" data-testid="markov-powers-visualizer">
+      <div>
+        <span className="text-xs font-semibold text-[#ECEEF2]">
+          Markov Multi-Step Matrix Pⁿ &amp; Steady-State Mixing (πP = π)
+        </span>
+        <p className="text-[11px] text-[#9CA3AF]">
+          Slide n upward to watch every row of Pⁿ converge to the exact same stationary distribution π — emerald (starting in {labels[0]}) and amber (starting in {labels[labels.length - 1]}) forget their initial state!
+        </p>
+      </div>
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="inline-flex flex-wrap rounded bg-[var(--surface-panel)] border border-[var(--border-strong)] p-0.5 text-[11px] gap-0.5">
           {PRESET_ORDER.map((id) => {

@@ -16,9 +16,9 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     visualizerKind: 'sns-signal-ops',
     intuitionPrimer: {
       coreIdea:
-        'In y(t) = x(at − b), Shift b (+b shifts RIGHT / delays in time; −b shifts LEFT / advances) happens FIRST to give v(t) = x(t − b), and Time-Scale a (a > 1 compresses width toward t = 0; a < 1 stretches) happens SECOND by dividing every time coordinate by a. That is why the peak at t = 1 moves to 1 + b and then to (1 + b)/a (net shift = b/a).',
+        'To build y(t) = x(at − b), always perform Shift b FIRST (+b delays/moves RIGHT, −b advances/moves LEFT) to get v(t) = x(t − b), and Time-Scale a SECOND by dividing every time coordinate by a (a > 1 compresses width toward t = 0; a < 1 stretches). That is why a peak at t = 1 moves to 1 + b on Track 2, and then to (1 + b)/a on Track 3.',
       sandboxGuide:
-        'Click "Question: x(2t − 4)" in the sandbox below to watch the amber curve ① shift right by 4 to [4, 6] and the sky-blue curve ② compress by ÷2 onto [2, 3] with peak at t = 2.5 — while the rose dashed curve shows the wrong scale-first trap!',
+        'Follow the pulse down the 3 vertically aligned timeline tracks below: Track 1 shows the original pulse on [0, 2], Track 2 shifts it right by +4 onto [4, 6], and Track 3 divides every time value by 2 onto [2, 3] with peak at t = 2.50.',
     },
     predictPrompt:
       'To plot x(2t − 4) from x(t), which operation order gives the right waveform?',

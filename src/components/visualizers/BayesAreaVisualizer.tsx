@@ -30,10 +30,15 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
       data-testid="bayes-area-visualizer"
       className="rounded-xl bg-[#10131C] border border-white/[0.08] p-4 space-y-3"
     >
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="text-xs font-semibold text-[#ECEEF2]">
-          2D Bayes Area Square — Base-Rate Fallacy Explorer
-        </span>
+      <div className="flex items-start justify-between gap-2 flex-wrap">
+        <div>
+          <span className="text-xs font-semibold text-[#ECEEF2]">
+            2D Bayes Area Square — Base-Rate Fallacy Explorer
+          </span>
+          <p className="text-[11px] text-[#9CA3AF]">
+            Column width = prior P(D) vs P(¬D); shaded top height = positive test rate. Posterior P(D|+) is simply green area ÷ (green + amber areas).
+          </p>
+        </div>
         <div className="flex items-center gap-1">
           <button
             type="button"

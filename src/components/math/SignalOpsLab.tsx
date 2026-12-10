@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { MathProblem } from '../../types/course';
 
 function baseTriPulse(t: number): number {
   if (t < 0 || t > 2) return 0;
@@ -6,392 +7,456 @@ function baseTriPulse(t: number): number {
   return 2 - t;
 }
 
-export function SignalOpsVisualizer() {
-  const [mode, setMode] = useState<'transform' | 'evenodd'>('transform');
-  const [scaleA, setScaleA] = useState(2);
-  const [shiftB, setShiftB] = useState(4);
-  const [showWrongOrder, setShowWrongOrder] = useState(true);
+const W = 440;
+const H_SINGLE = 72;
+const tMin = -2.5;
+const tMax = 6.5;
+const xMap = (t: number) => 28 + ((t - tMin) / (tMax - tMin)) * (W - 56);
+const yMapSingle = (v: number) => H_SINGLE - 18 - v * 42;
+const TICKS = [-2, -1, 0, 1, 2, 3, 4, 5, 6];
 
-  const tMin = -4.5;
-  const tMax = 6.5;
+function buildSinglePath(fn: (t: number) => number): string {
   const samples = 221;
-  const W = 420;
-  const H = 166;
-  const xMap = (t: number) => 22 + ((t - tMin) / (tMax - tMin)) * (W - 44);
-  const yMap = (v: number) => H - 26 - v * 92;
+  const pts: string[] = [];
+  for (let i = 0; i < samples; i++) {
+    const t = tMin + (i / (samples - 1)) * (tMax - tMin);
+    pts.push(`${i === 0 ? 'M' : 'L'}${xMap(t).toFixed(1)},${yMapSingle(fn(t)).toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
 
-  const buildPath = (fn: (t: number) => number) => {
-    const pts: string[] = [];
-    for (let i = 0; i < samples; i++) {
-      const t = tMin + (i / (samples - 1)) * (tMax - tMin);
-      pts.push(`${i === 0 ? 'M' : 'L'}${xMap(t).toFixed(1)},${yMap(fn(t)).toFixed(1)}`);
-    }
-    return pts.join(' ');
-  };
-
-  const origPath = buildPath(baseTriPulse);
-  const shiftedOnlyPath = buildPath((t) => baseTriPulse(t - shiftB));
-  const finalPath = buildPath((t) => baseTriPulse(scaleA * t - shiftB));
-  const wrongOrderPath = buildPath((t) => baseTriPulse(scaleA * (t - shiftB)));
-  const evenPath = buildPath((t) => 0.5 * (baseTriPulse(t) + baseTriPulse(-t)));
-  const oddPath = buildPath((t) => 0.5 * (baseTriPulse(t) - baseTriPulse(-t)));
-
-  const shiftedPeakT = 1 + shiftB;
-  const startT = shiftB / scaleA;
-  const peakT = (1 + shiftB) / scaleA;
-  const endT = (2 + shiftB) / scaleA;
-  const netShift = shiftB / scaleA;
-  const wrongPeakT = shiftB + 1 / scaleA;
-
-  const bSignStr = shiftB === 0 ? '' : shiftB > 0 ? ` − ${shiftB}` : ` + ${Math.abs(shiftB)}`;
-  const netSignStr =
-    netShift === 0
-      ? 't'
-      : netShift > 0
-        ? `t − ${Number(netShift.toFixed(2))}`
-        : `t + ${Number(Math.abs(netShift).toFixed(2))}`;
-  const scaleDesc =
-    scaleA > 1
-      ? `Compresses width by ${scaleA}× toward t = 0`
-      : scaleA < 1
-        ? `Stretches width by ${(1 / scaleA).toFixed(1)}× away from t = 0`
-        : 'No time scaling (1×)';
-  const shiftDesc =
-    shiftB > 0
-      ? `Delays / shifts RIGHT by +${shiftB}`
-      : shiftB < 0
-        ? `Advances / shifts LEFT by ${shiftB}`
-        : 'No time shift (0)';
-
+function StepTimelineRow({
+  badge,
+  title,
+  formula,
+  supportText,
+  peakT,
+  fromPeakT,
+  arrowLabel,
+  strokeColor,
+  fillColor,
+  pathD,
+  ghostPathD,
+}: {
+  badge: string;
+  title: string;
+  formula: string;
+  supportText: string;
+  peakT: number;
+  fromPeakT?: number;
+  arrowLabel?: string;
+  strokeColor: string;
+  fillColor: string;
+  pathD: string;
+  ghostPathD?: string;
+}) {
   return (
-    <div data-testid="signal-ops-visualizer" className="space-y-3">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div>
-          <span className="text-xs font-semibold text-[#ECEEF2]">
-            {mode === 'transform'
-              ? `y(t) = x(${scaleA}t${bSignStr}) = x(${scaleA}(${netSignStr}))`
-              : 'Even & Odd Decomposition: x(t) = xₑ(t) + xₒ(t)'}
+    <div className="rounded-lg bg-[#111214] border border-[#262A34] p-2.5 space-y-1.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-2">
+          <span
+            className="px-1.5 py-0.5 rounded font-mono text-[10.5px] font-semibold"
+            style={{ backgroundColor: fillColor, color: strokeColor }}
+          >
+            {badge}
           </span>
-          <p className="text-[11px] text-[#9CA3AF]">
-            {mode === 'transform'
-              ? 'Step 1: Shift x(t) by b to get v(t) = x(t − b). Step 2: Divide every time coordinate by a to get y(t) = v(at).'
-              : 'Any signal splits into a symmetric even part xₑ(t) = ½[x(t)+x(−t)] and anti-symmetric odd part xₒ(t) = ½[x(t)−x(−t)].'}
-          </p>
+          <span className="font-semibold text-[#ECEEF2]">{title}</span>
+          <span className="font-mono text-[11px] text-[#9CA3AF]">{formula}</span>
         </div>
-        <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={() => setMode('transform')}
-            className={`px-2.5 py-1 text-[11px] rounded border transition-colors ${
-              mode === 'transform'
-                ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
-                : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-            }`}
-          >
-            Shift &amp; Scale (2-Step)
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('evenodd')}
-            className={`px-2.5 py-1 text-[11px] rounded border transition-colors ${
-              mode === 'evenodd'
-                ? 'bg-sky-500/20 border-sky-400/50 text-sky-200'
-                : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-            }`}
-          >
-            Even / Odd Split
-          </button>
+        <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
+          <span className="text-[#9CA3AF]">
+            Interval: <strong className="text-[#ECEEF2]">{supportText}</strong>
+          </span>
+          <span style={{ color: strokeColor }}>
+            Peak at t = <strong>{peakT.toFixed(2)}</strong>
+          </span>
         </div>
       </div>
 
-      {mode === 'transform' && (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="text-[10.5px] font-mono uppercase tracking-wider text-[#8B92A0] mr-1">
-                Presets:
-              </span>
-              <button
-                type="button"
-                data-testid="preset-x-2t-minus-4"
-                onClick={() => {
-                  setScaleA(2);
-                  setShiftB(4);
-                }}
-                className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
-                  scaleA === 2 && shiftB === 4
-                    ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
-                    : 'bg-[#111214] border-[#262A34] text-[#C5CBD6] hover:border-sky-400/40'
-                }`}
-              >
-                Question: x(2t − 4)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setScaleA(2);
-                  setShiftB(1);
-                }}
-                className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
-                  scaleA === 2 && shiftB === 1
-                    ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
-                    : 'bg-[#111214] border-[#262A34] text-[#C5CBD6] hover:border-sky-400/40'
-                }`}
-              >
-                x(2t − 1)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setScaleA(0.5);
-                  setShiftB(-1);
-                }}
-                className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
-                  scaleA === 0.5 && shiftB === -1
-                    ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
-                    : 'bg-[#111214] border-[#262A34] text-[#C5CBD6] hover:border-sky-400/40'
-                }`}
-              >
-                Stretch: x(0.5t + 1)
-              </button>
-            </div>
-            <button
-              type="button"
-              data-testid="signal-ops-wrong-order-toggle"
-              onClick={() => setShowWrongOrder((v) => !v)}
-              className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
-                showWrongOrder
-                  ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
-                  : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
-              }`}
-            >
-              {showWrongOrder ? 'Hide Wrong-Order Trap' : 'Show Wrong-Order Trap'}
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#C5CBD6]">
-            <label className="p-2 rounded bg-[#111214] border border-[#262A34] space-y-1">
-              <div className="flex justify-between font-mono tabular-nums">
-                <span>Step 1 · Shift b in x(at − b)</span>
-                <span className="text-amber-300 font-semibold">
-                  b = {shiftB >= 0 ? `+${shiftB.toFixed(1)}` : shiftB.toFixed(1)}
-                </span>
-              </div>
-              <div className="text-[10.5px] text-[#9CA3AF]">{shiftDesc}</div>
-              <input
-                type="range"
-                min={-3}
-                max={4}
-                step={0.5}
-                value={shiftB}
-                onChange={(e) => setShiftB(Number(e.target.value))}
-                className="w-full accent-amber-500"
-              />
-            </label>
-            <label className="p-2 rounded bg-[#111214] border border-[#262A34] space-y-1">
-              <div className="flex justify-between font-mono tabular-nums">
-                <span>Step 2 · Time-Scale a</span>
-                <span className="text-sky-300 font-semibold">a = {scaleA.toFixed(1)}×</span>
-              </div>
-              <div className="text-[10.5px] text-[#9CA3AF]">{scaleDesc}</div>
-              <input
-                type="range"
-                min={0.5}
-                max={2.5}
-                step={0.5}
-                value={scaleA}
-                onChange={(e) => setScaleA(Number(e.target.value))}
-                className="w-full accent-sky-500"
-              />
-            </label>
-          </div>
-        </>
-      )}
-
       <svg
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-44 rounded bg-[#111214] border border-[#262A34]"
+        viewBox={`0 0 ${W} ${H_SINGLE}`}
+        className="w-full h-16 rounded bg-[#0B0C0E] border border-white/[0.05]"
         role="img"
-        aria-label="Signal transformation step-by-step shift and scale waveform plot"
+        aria-label={`${title} timeline plot`}
       >
-        <line x1={22} y1={yMap(0)} x2={W - 22} y2={yMap(0)} stroke="#374151" strokeWidth="1" />
-        <line x1={xMap(0)} y1={14} x2={xMap(0)} y2={H - 18} stroke="#4B5563" strokeWidth="1" strokeDasharray="2 2" />
-        {[-4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6].map((tick) => (
+        <line x1={28} y1={yMapSingle(0)} x2={W - 28} y2={yMapSingle(0)} stroke="#374151" strokeWidth="1" />
+        <line
+          x1={xMap(0)}
+          y1={6}
+          x2={xMap(0)}
+          y2={H_SINGLE - 14}
+          stroke="#4B5563"
+          strokeWidth="1"
+          strokeDasharray="2 2"
+        />
+        {TICKS.map((tick) => (
           <g key={tick}>
-            <line x1={xMap(tick)} y1={yMap(0) - 3} x2={xMap(tick)} y2={yMap(0) + 3} stroke="#4B5563" strokeWidth="1" />
+            <line
+              x1={xMap(tick)}
+              y1={yMapSingle(0) - 2.5}
+              x2={xMap(tick)}
+              y2={yMapSingle(0) + 2.5}
+              stroke="#4B5563"
+              strokeWidth="1"
+            />
             <text
               x={xMap(tick)}
-              y={H - 7}
+              y={H_SINGLE - 4}
               textAnchor="middle"
-              className="fill-[#8B92A0] text-[9.5px] font-mono"
+              className="fill-[#8B92A0] text-[8.5px] font-mono"
             >
               {tick}
             </text>
           </g>
         ))}
 
-        {/* Step 0: Base signal x(t) on [0, 2] */}
-        <path d={origPath} fill="none" stroke="#94A3B8" strokeWidth="1.6" strokeDasharray="4 3" />
-
-        {mode === 'transform' ? (
-          <>
-            {/* Step 1: Intermediate shifted signal v(t) = x(t - b) */}
-            {shiftB !== 0 && (
-              <path
-                d={shiftedOnlyPath}
-                fill="none"
-                stroke="#FBBF24"
-                strokeWidth="1.7"
-                strokeDasharray="5 3"
-              />
-            )}
-
-            {/* Wrong order trap: scaling first then shifting by b -> x(a(t - b)) */}
-            {showWrongOrder && Math.abs(wrongPeakT - peakT) > 1e-3 && (
-              <g>
-                <path
-                  d={wrongOrderPath}
-                  fill="none"
-                  stroke="#FB7185"
-                  strokeWidth="1.6"
-                  strokeDasharray="3 3"
-                />
-                <circle cx={xMap(wrongPeakT)} cy={yMap(1)} r={3} fill="#FB7185" />
-                <text
-                  x={Math.min(W - 48, Math.max(48, xMap(wrongPeakT)))}
-                  y={yMap(1) - 7}
-                  textAnchor="middle"
-                  className="fill-rose-300 text-[9px] font-mono"
-                >
-                  Wrong: t={wrongPeakT.toFixed(1)}
-                </text>
-              </g>
-            )}
-
-            {/* Step 2: Final transformed signal y(t) = x(at - b) */}
-            <path d={finalPath} fill="rgba(56, 189, 248, 0.14)" stroke="#38BDF8" strokeWidth="2.4" />
-
-            {/* Peak markers & step arrows */}
-            <circle cx={xMap(1)} cy={yMap(1)} r={2.8} fill="#94A3B8" />
-            {shiftB !== 0 && (
-              <>
-                <circle cx={xMap(shiftedPeakT)} cy={yMap(1)} r={3} fill="#FBBF24" />
-                <line
-                  x1={xMap(1)}
-                  y1={24}
-                  x2={xMap(shiftedPeakT)}
-                  y2={24}
-                  stroke="#FBBF24"
-                  strokeWidth="1.4"
-                />
-                <text
-                  x={(xMap(1) + xMap(shiftedPeakT)) / 2}
-                  y={18}
-                  textAnchor="middle"
-                  className="fill-amber-300 text-[9px] font-mono"
-                >
-                  ① Shift {shiftB > 0 ? `+${shiftB}` : shiftB}
-                </text>
-              </>
-            )}
-            <circle cx={xMap(peakT)} cy={yMap(1)} r={3.6} fill="#38BDF8" />
-            {scaleA !== 1 && (
-              <>
-                <line
-                  x1={xMap(shiftedPeakT)}
-                  y1={39}
-                  x2={xMap(peakT)}
-                  y2={39}
-                  stroke="#38BDF8"
-                  strokeWidth="1.5"
-                />
-                <text
-                  x={(xMap(shiftedPeakT) + xMap(peakT)) / 2}
-                  y={34}
-                  textAnchor="middle"
-                  className="fill-sky-300 text-[9px] font-mono"
-                >
-                  ② ÷a (÷{scaleA})
-                </text>
-              </>
-            )}
-            <text
-              x={Math.min(W - 45, Math.max(45, xMap(peakT)))}
-              y={yMap(1) + 14}
-              textAnchor="middle"
-              className="fill-sky-200 text-[9.5px] font-mono font-semibold"
-            >
-              Peak t={peakT.toFixed(2)}
-            </text>
-          </>
-        ) : (
-          <>
-            <path d={evenPath} fill="none" stroke="#34D399" strokeWidth="2.1" />
-            <path d={oddPath} fill="none" stroke="#FBBF24" strokeWidth="1.9" />
-          </>
+        {ghostPathD && (
+          <path d={ghostPathD} fill="none" stroke="#64748B" strokeWidth="1.2" strokeDasharray="3 3" opacity={0.65} />
         )}
+        <path d={pathD} fill={fillColor} stroke={strokeColor} strokeWidth="2.1" />
+
+        {fromPeakT !== undefined && Math.abs(fromPeakT - peakT) > 0.05 && (
+          <g>
+            <circle cx={xMap(fromPeakT)} cy={yMapSingle(1)} r={2.4} fill="#64748B" />
+            <line
+              x1={xMap(fromPeakT)}
+              y1={12}
+              x2={xMap(peakT)}
+              y2={12}
+              stroke={strokeColor}
+              strokeWidth="1.5"
+            />
+            <text
+              x={(xMap(fromPeakT) + xMap(peakT)) / 2}
+              y={9}
+              textAnchor="middle"
+              fill={strokeColor}
+              className="text-[8.5px] font-mono font-semibold"
+            >
+              {arrowLabel}
+            </text>
+          </g>
+        )}
+        <circle cx={xMap(peakT)} cy={yMapSingle(1)} r={3.2} fill={strokeColor} />
+      </svg>
+    </div>
+  );
+}
+
+function EvenOddDecompositionPanel() {
+  const [decayAlpha, setDecayAlpha] = useState(0.7);
+  const H_EO = 128;
+  const tMinEO = -2.2;
+  const tMaxEO = 2.2;
+  const xEO = (t: number) => 28 + ((t - tMinEO) / (tMaxEO - tMinEO)) * (W - 56);
+  const yEO = (v: number) => H_EO / 2 - v * 22;
+
+  const sig = (t: number) => Math.exp(-decayAlpha * t) * Math.cos(2 * t);
+  const evenFn = (t: number) => 0.5 * (sig(t) + sig(-t));
+  const oddFn = (t: number) => 0.5 * (sig(t) - sig(-t));
+
+  const buildEO = (fn: (t: number) => number) => {
+    const pts: string[] = [];
+    for (let i = 0; i <= 180; i++) {
+      const t = tMinEO + (i / 180) * (tMaxEO - tMinEO);
+      const v = Math.max(-2.3, Math.min(2.3, fn(t)));
+      pts.push(`${i === 0 ? 'M' : 'L'}${xEO(t).toFixed(1)},${yEO(v).toFixed(1)}`);
+    }
+    return pts.join(' ');
+  };
+
+  return (
+    <div className="space-y-3" data-testid="signal-ops-evenodd-panel">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span className="text-xs font-semibold text-[#ECEEF2]">
+            Even &amp; Odd Decomposition: x(t) = xₑ(t) + xₒ(t)
+          </span>
+          <p className="text-[11px] text-[#9CA3AF]">
+            Mirror x(t) across t = 0 to get x(−t). Even part averages them: xₑ(t) = ½[x(t)+x(−t)]. Odd part subtracts: xₒ(t) = ½[x(t)−x(−t)].
+          </p>
+        </div>
+        <label className="flex items-center gap-2 text-xs font-mono text-[#C5CBD6] bg-[#111214] border border-[#262A34] px-2.5 py-1 rounded">
+          <span>Envelope decay α</span>
+          <input
+            type="range"
+            min={0.2}
+            max={1.2}
+            step={0.1}
+            value={decayAlpha}
+            onChange={(e) => setDecayAlpha(Number(e.target.value))}
+            className="w-24 accent-emerald-400"
+          />
+          <span className="text-emerald-300">α = {decayAlpha.toFixed(1)}</span>
+        </label>
+      </div>
+
+      <svg
+        viewBox={`0 0 ${W} ${H_EO}`}
+        className="w-full h-32 rounded bg-[#111214] border border-[#262A34]"
+        role="img"
+        aria-label="Even and odd signal decomposition plot"
+      >
+        <line x1={28} y1={yEO(0)} x2={W - 28} y2={yEO(0)} stroke="#374151" strokeWidth="1" />
+        <line x1={xEO(0)} y1={10} x2={xEO(0)} y2={H_EO - 14} stroke="#4B5563" strokeWidth="1" strokeDasharray="2 2" />
+        <path d={buildEO(sig)} fill="none" stroke="#94A3B8" strokeWidth="1.4" strokeDasharray="3 3" />
+        <path d={buildEO(evenFn)} fill="none" stroke="#34D399" strokeWidth="2.1" />
+        <path d={buildEO(oddFn)} fill="none" stroke="#FBBF24" strokeWidth="1.9" />
       </svg>
 
-      {mode === 'transform' ? (
-        <>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#C5CBD6] px-1">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block w-3 h-0.5 border-b border-dashed border-slate-400" />
-              <span className="font-mono text-slate-300">Base x(t)</span> on [0, 2]
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block w-3 h-0.5 border-b border-dashed border-amber-400" />
-              <span className="font-mono text-amber-300">① Shifted x(t − {shiftB})</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="inline-block w-3 h-0.5 bg-sky-400" />
-              <span className="font-mono text-sky-300">
-                ② Final x({scaleA}t{bSignStr})
-              </span>
-            </span>
-            {showWrongOrder && (
-              <span className="inline-flex items-center gap-1.5">
-                <span className="inline-block w-3 h-0.5 border-b border-dashed border-rose-400" />
-                <span className="font-mono text-rose-300">
-                  Wrong order x({scaleA}(t − {shiftB}))
-                </span>
-              </span>
-            )}
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono">
+        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+          <div className="text-slate-300">Original x(t) = e^(−αt)cos(2t)</div>
+          <div className="text-[10px] text-[#9CA3AF]">Neither even nor odd when α ≠ 0</div>
+        </div>
+        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+          <div className="text-emerald-300">Even xₑ(t) = cosh(αt)cos(2t)</div>
+          <div className="text-[10px] text-[#9CA3AF]">Mirror-symmetric: xₑ(−t) = xₑ(t)</div>
+        </div>
+        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+          <div className="text-amber-300">Odd xₒ(t) = −sinh(αt)cos(2t)</div>
+          <div className="text-[10px] text-[#9CA3AF]">Anti-symmetric: xₒ(0) = 0 always</div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
-            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10.5px] text-amber-300">① Shift by b = {shiftB}</div>
-              <div className="text-[#ECEEF2]">
-                [0, 2] → [{shiftB.toFixed(1)}, {(2 + shiftB).toFixed(1)}]
-              </div>
-              <div className="text-[10px] text-[#9CA3AF]">Peak moves 1 → {shiftedPeakT.toFixed(1)}</div>
-            </div>
-            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10.5px] text-sky-300">② Compress/Scale by ÷{scaleA}</div>
-              <div className="text-sky-200 font-semibold">
-                Support [{startT.toFixed(2)}, {endT.toFixed(2)}]
-              </div>
-              <div className="text-[10px] text-[#9CA3AF]">
-                Peak at t = (1+b)/a = {peakT.toFixed(2)}
-              </div>
-            </div>
-            <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10.5px] text-rose-300">Net Shift &amp; Trap Check</div>
-              <div className="text-[#ECEEF2]">Net shift = b/a = {netShift.toFixed(2)}</div>
-              <div className="text-[10px] text-[#9CA3AF]">
-                Scale-first trap peak: t = {wrongPeakT.toFixed(2)}
-              </div>
-            </div>
+export function SignalOpsVisualizer({
+  activeProblem,
+  focusTopic,
+}: {
+  activeProblem?: MathProblem;
+  focusTopic?: 'transform' | 'evenodd';
+} = {}) {
+  const inferredTopic: 'transform' | 'evenodd' =
+    focusTopic ??
+    (activeProblem?.id === 'sns-m1-p1' ? 'evenodd' : 'transform');
+
+  const [scaleA, setScaleA] = useState(2);
+  const [shiftB, setShiftB] = useState(4);
+  const [showWrongTrap, setShowWrongTrap] = useState(false);
+
+  if (inferredTopic === 'evenodd') {
+    return (
+      <div data-testid="signal-ops-visualizer">
+        <EvenOddDecompositionPanel />
+      </div>
+    );
+  }
+
+  const origPath = buildSinglePath(baseTriPulse);
+  const shiftedPath = buildSinglePath((t) => baseTriPulse(t - shiftB));
+  const finalPath = buildSinglePath((t) => baseTriPulse(scaleA * t - shiftB));
+  const wrongOrderPath = buildSinglePath((t) => baseTriPulse(scaleA * (t - shiftB)));
+
+  const shiftedStart = 0 + shiftB;
+  const shiftedPeak = 1 + shiftB;
+  const shiftedEnd = 2 + shiftB;
+
+  const finalStart = shiftedStart / scaleA;
+  const finalPeak = shiftedPeak / scaleA;
+  const finalEnd = shiftedEnd / scaleA;
+  const wrongStart = shiftB;
+  const wrongPeak = shiftB + 1 / scaleA;
+  const wrongEnd = shiftB + 2 / scaleA;
+
+  const bExpr = shiftB === 0 ? '' : shiftB > 0 ? ` − ${shiftB}` : ` + ${Math.abs(shiftB)}`;
+  const shiftWord =
+    shiftB > 0
+      ? `Moves pulse RIGHT by +${shiftB} sec (delayed in time)`
+      : shiftB < 0
+        ? `Moves pulse LEFT by ${Math.abs(shiftB)} sec (advanced in time)`
+        : 'No horizontal shift (b = 0)';
+  const scaleWord =
+    scaleA > 1
+      ? `Divides every time value by ${scaleA} → pulse plays ${scaleA}× faster (squeezed toward t = 0)`
+      : scaleA < 1
+        ? `Divides every time value by ${scaleA} → pulse plays ${(1 / scaleA).toFixed(1)}× slower (stretched from t = 0)`
+        : 'No time scaling (a = 1)';
+
+  return (
+    <div data-testid="signal-ops-visualizer" className="space-y-3">
+      {/* Plain-English Intuition Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="text-xs font-semibold text-[#ECEEF2]">
+            3-Track Step-by-Step Timeline for{' '}
+            <span className="font-mono text-sky-300">
+              y(t) = x({scaleA}t{bExpr})
+            </span>
           </div>
-        </>
-      ) : (
-        <p className="text-[11px] text-[#9CA3AF]">
-          Dashed gray: <span className="font-mono text-[#ECEEF2]">x(t)</span> on [0, 2] · Emerald:{' '}
-          <span className="font-mono text-emerald-300">xₑ(t)</span> (mirror-symmetric across t = 0) ·
-          Amber: <span className="font-mono text-amber-300">xₒ(t)</span> (anti-symmetric, always
-          passes through xₒ(0) = 0).
-        </p>
+          <p className="text-[11px] text-[#9CA3AF]">
+            Instead of piling curves onto one messy graph, follow the pulse down the 3 aligned tracks below:
+            <strong> Track 1</strong> (original) → <strong>Track 2</strong> (shift first) → <strong>Track 3</strong> (divide time by a).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            data-testid="preset-x-2t-minus-4"
+            onClick={() => {
+              setScaleA(2);
+              setShiftB(4);
+            }}
+            className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
+              scaleA === 2 && shiftB === 4
+                ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+                : 'bg-[#111214] border-[#262A34] text-[#C5CBD6] hover:border-sky-400/40'
+            }`}
+          >
+            Example: x(2t − 4)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setScaleA(2);
+              setShiftB(-2);
+            }}
+            className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
+              scaleA === 2 && shiftB === -2
+                ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
+                : 'bg-[#111214] border-[#262A34] text-[#C5CBD6] hover:border-sky-400/40'
+            }`}
+          >
+            Shift Left: x(2t + 2)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setScaleA(0.5);
+              setShiftB(1);
+            }}
+            className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
+              scaleA === 0.5 && shiftB === 1
+                ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
+                : 'bg-[#111214] border-[#262A34] text-[#C5CBD6] hover:border-sky-400/40'
+            }`}
+          >
+            Stretch: x(0.5t − 1)
+          </button>
+        </div>
+      </div>
+
+      {/* Interactive Controls with Plain-English Meaning */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#C5CBD6]">
+        <label className="p-2.5 rounded-lg bg-[#111214] border border-[#262A34] space-y-1">
+          <div className="flex justify-between font-mono tabular-nums">
+            <span className="text-amber-300 font-semibold">Step 1 · Time Shift b</span>
+            <span className="text-amber-200 font-semibold">
+              {shiftB > 0 ? `Shift RIGHT by +${shiftB}` : shiftB < 0 ? `Shift LEFT by ${shiftB}` : 'b = 0'}
+            </span>
+          </div>
+          <div className="text-[11px] text-[#9CA3AF]">{shiftWord}</div>
+          <input
+            type="range"
+            min={-2}
+            max={4}
+            step={0.5}
+            value={shiftB}
+            onChange={(e) => setShiftB(Number(e.target.value))}
+            className="w-full accent-amber-500"
+          />
+        </label>
+
+        <label className="p-2.5 rounded-lg bg-[#111214] border border-[#262A34] space-y-1">
+          <div className="flex justify-between font-mono tabular-nums">
+            <span className="text-sky-300 font-semibold">Step 2 · Time-Scale Speed a</span>
+            <span className="text-sky-200 font-semibold">
+              a = {scaleA}× ({scaleA > 1 ? `Compress ÷${scaleA}` : scaleA < 1 ? `Stretch ×${(1 / scaleA).toFixed(1)}` : '1×'})
+            </span>
+          </div>
+          <div className="text-[11px] text-[#9CA3AF]">{scaleWord}</div>
+          <input
+            type="range"
+            min={0.5}
+            max={2.5}
+            step={0.5}
+            value={scaleA}
+            onChange={(e) => setScaleA(Number(e.target.value))}
+            className="w-full accent-sky-500"
+          />
+        </label>
+      </div>
+
+      {/* 3 Separate Vertically Aligned Timeline Tracks */}
+      <div className="space-y-2">
+        <StepTimelineRow
+          badge="START"
+          title="Original Signal x(t)"
+          formula="Triangle pulse on [0, 2]"
+          supportText="[0.00, 2.00]"
+          peakT={1}
+          strokeColor="#94A3B8"
+          fillColor="rgba(148, 163, 184, 0.16)"
+          pathD={origPath}
+        />
+
+        <StepTimelineRow
+          badge="STEP 1"
+          title={`Shift First by b = ${shiftB >= 0 ? `+${shiftB}` : shiftB}`}
+          formula={`v(t) = x(t${bExpr})`}
+          supportText={`[${shiftedStart.toFixed(2)}, ${shiftedEnd.toFixed(2)}]`}
+          peakT={shiftedPeak}
+          fromPeakT={1}
+          arrowLabel={shiftB >= 0 ? `+${shiftB} right →` : `← ${shiftB} left`}
+          strokeColor="#FBBF24"
+          fillColor="rgba(251, 191, 36, 0.16)"
+          pathD={shiftedPath}
+          ghostPathD={origPath}
+        />
+
+        <StepTimelineRow
+          badge="STEP 2"
+          title={`Divide Every Time Coordinate by a = ${scaleA}`}
+          formula={`y(t) = v(${scaleA}t) = x(${scaleA}t${bExpr})`}
+          supportText={`[${finalStart.toFixed(2)}, ${finalEnd.toFixed(2)}]`}
+          peakT={finalPeak}
+          fromPeakT={shiftedPeak}
+          arrowLabel={`÷${scaleA} toward t=0`}
+          strokeColor="#38BDF8"
+          fillColor="rgba(56, 189, 248, 0.18)"
+          pathD={finalPath}
+          ghostPathD={shiftedPath}
+        />
+      </div>
+
+      {/* Optional Wrong-Order Comparison Track (separate row, off by default) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <div className="text-[11px] text-[#9CA3AF]">
+          <strong className="text-[#ECEEF2]">Why this order works:</strong> Inside{' '}
+          <span className="font-mono text-sky-300">
+            x({scaleA}t{bExpr})
+          </span>
+          , set the argument equal to the original landmarks: <span className="font-mono">{scaleA}t{bExpr} = 0 ⇒ t = {finalStart.toFixed(2)}</span> (start) and{' '}
+          <span className="font-mono">{scaleA}t{bExpr} = 1 ⇒ t = {finalPeak.toFixed(2)}</span> (peak).
+        </div>
+        <button
+          type="button"
+          data-testid="signal-ops-wrong-order-toggle"
+          onClick={() => setShowWrongTrap((v) => !v)}
+          className={`px-2.5 py-1 text-[11px] font-mono rounded border transition-colors ${
+            showWrongTrap
+              ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
+              : 'bg-[#111214] border-[#262A34] text-[#9CA3AF] hover:text-white'
+          }`}
+        >
+          {showWrongTrap ? 'Hide Wrong-Order Comparison' : 'Compare: What if you scaled first? (Trap)'}
+        </button>
+      </div>
+
+      {showWrongTrap && (
+        <StepTimelineRow
+          badge="WRONG ORDER"
+          title={`Mistake: Scaling by ${scaleA} first, then shifting by ${shiftB}`}
+          formula={`Produces x(${scaleA}(t${bExpr})) ≠ x(${scaleA}t${bExpr})`}
+          supportText={`[${wrongStart.toFixed(2)}, ${wrongEnd.toFixed(2)}]`}
+          peakT={wrongPeak}
+          strokeColor="#FB7185"
+          fillColor="rgba(251, 113, 133, 0.16)"
+          pathD={wrongOrderPath}
+        />
       )}
     </div>
   );

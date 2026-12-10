@@ -64,10 +64,15 @@ export const CorrelationEllipseVisualizer = memo(function CorrelationEllipseVisu
       data-testid="correlation-ellipse-visualizer"
       className="rounded-xl bg-[#10131C] border border-white/[0.08] p-4 space-y-3"
     >
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <span className="text-xs font-semibold text-[#ECEEF2]">
-          2D Correlation Ellipse &amp; Sum Distribution Var[X + Y]
-        </span>
+      <div className="flex items-start justify-between gap-2 flex-wrap">
+        <div>
+          <span className="text-xs font-semibold text-[#ECEEF2]">
+            2D Correlation Ellipse &amp; Sum Distribution Var[X + Y]
+          </span>
+          <p className="text-[11px] text-[#9CA3AF]">
+            Positive ρ tilts the cloud up-right so X and Y fluctuate together (wider sum); negative ρ tilts down-right so highs cancel lows (narrower sum).
+          </p>
+        </div>
         <div className="flex items-center gap-1">
           {([-0.9, 0, 0.9] as const).map((presetRho) => (
             <button
@@ -113,6 +118,8 @@ export const CorrelationEllipseVisualizer = memo(function CorrelationEllipseVisu
             {scatterDots.map((d, idx) => (
               <circle key={idx} cx={d.cx} cy={d.cy} r={2} fill="rgba(221,214,254,0.8)" />
             ))}
+            <text x={154} y={61} textAnchor="end" fill="#8B92A0" fontSize={8} fontFamily="monospace">X</text>
+            <text x={91} y={18} fill="#8B92A0" fontSize={8} fontFamily="monospace">Y</text>
           </svg>
         </div>
 

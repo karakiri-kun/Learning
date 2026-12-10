@@ -37,9 +37,9 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
   return (
     <Suspense fallback={<VisualizerFallback />}>
       {isSignals ? (
-        <LazySignalsVisualizerBundle kind={kind} />
+        <LazySignalsVisualizerBundle kind={kind} activeProblem={activeProblem} />
       ) : isLinalg ? (
-        <LazyLinearAlgebraVisualizerBundle kind={kind} />
+        <LazyLinearAlgebraVisualizerBundle kind={kind} activeProblem={activeProblem} />
       ) : (
         <LazyProbabilityVisualizerBundle kind={kind} activeProblem={activeProblem} />
       )}

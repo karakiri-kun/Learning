@@ -134,6 +134,10 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
         </div>
       </div>
 
+      <p className="text-[11px] text-[#9CA3AF]">
+        Each real pole bends the dashed asymptote down −20 dB/dec (phase −90°); each real zero bends up +20 dB/dec (+90°); underdamped 2nd-order poles (ζ &lt; 0.71) create a resonant peak near ω_n.
+      </p>
+
       {/* Live Readout Badges */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px] font-mono">
         <div className="rounded-md bg-black/30 border border-white/[0.07] px-2.5 py-1.5">

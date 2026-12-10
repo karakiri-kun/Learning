@@ -14,6 +14,25 @@ function inferCurveMode(problem?: MathProblem): CurveMode {
   return 'erlang';
 }
 
+const MODE_INTUITION: Record<CurveMode, { title: string; guide: string }> = {
+  exponential: {
+    title: 'Exponential(λ) — Waiting Time for 1st Arrival (Memoryless)',
+    guide: 'Shaded emerald area to the LEFT of x = P(T ≤ x) = 1 − e^(−λx). Unshaded right tail = P(T > x) = e^(−λx). Higher λ makes arrivals faster (mean 1/λ shrinks).',
+  },
+  erlang: {
+    title: 'Erlang(k, λ) — Waiting Time for k-th Arrival (Sum of k Exponentials)',
+    guide: 'Adding k independent Exp(λ) waiting times shifts the peak right to (k−1)/λ with mean E[T] = k/λ. At k = 1 it reduces to Exponential.',
+  },
+  gaussian: {
+    title: 'Standard Normal Z ~ N(0, 1) — Cumulative Φ(z) vs. Tail Q(z)',
+    guide: 'Shaded left area = Φ(z) = P(Z ≤ z). Unshaded right tail = Q(z) = 1 − Φ(z). Always standardize first via z = (x − μ)/σ!',
+  },
+  uniform: {
+    title: 'Uniform(0, 1) — Flat Constant Density',
+    guide: 'Every sub-interval of the same width has equal probability: shaded area to the left of x is simply the rectangle width x × 1 = x.',
+  },
+};
+
 export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: MathProblem }) {
   const [mode, setMode] = useState<CurveMode>(() => inferCurveMode(activeProblem));
   const [k, setK] = useState(3);
@@ -32,37 +51,43 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
   let primaryReadout = '';
   let secondaryReadout = '';
   let cutLabel = '';
+  let axisTicks: Array<{ px: number; label: string }> = [];
 
   if (mode === 'gaussian') {
     const minZ = -3.5;
     const maxZ = 3.5;
+    const toPx = (z: number) => 20 + ((z - minZ) / (maxZ - minZ)) * 320;
     const pdf = (z: number) => Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
     const peak = pdf(0);
-    shadePoints.push('16,92');
+    shadePoints.push('20,94');
     for (let i = 0; i <= 90; i++) {
       const z = minZ + (i / 90) * (maxZ - minZ);
-      const px = 16 + ((z - minZ) / (maxZ - minZ)) * 328;
-      const py = 92 - (pdf(z) / peak) * 74;
+      const px = toPx(z);
+      const py = 94 - (pdf(z) / peak) * 74;
       points.push(`${px.toFixed(1)},${py.toFixed(1)}`);
       if (z <= zCut) shadePoints.push(`${px.toFixed(1)},${py.toFixed(1)}`);
     }
-    cutPx = 16 + ((zCut - minZ) / (maxZ - minZ)) * 328;
-    shadePoints.push(`${cutPx.toFixed(1)},92`);
+    cutPx = toPx(zCut);
+    shadePoints.push(`${cutPx.toFixed(1)},94`);
     const phiVal = standardNormalCdf(zCut);
-    primaryReadout = `Φ(${zCut.toFixed(2)}) = ${(phiVal * 100).toFixed(2)}%`;
-    secondaryReadout = `Q(${zCut.toFixed(2)}) = ${((1 - phiVal) * 100).toFixed(2)}%`;
+    primaryReadout = `Left Φ(${zCut.toFixed(2)}) = ${(phiVal * 100).toFixed(2)}%`;
+    secondaryReadout = `Right Q(${zCut.toFixed(2)}) = ${((1 - phiVal) * 100).toFixed(2)}%`;
     cutLabel = `z=${zCut.toFixed(2)}`;
+    axisTicks = [-3, -2, -1, 0, 1, 2, 3].map((z) => ({ px: toPx(z), label: `${z}σ` }));
   } else if (mode === 'uniform') {
-    shadePoints.push('16,92', '16,32');
-    points.push('16,92', '16,32', '344,32', '344,92');
-    cutPx = 16 + uCut * 328;
-    shadePoints.push(`${cutPx.toFixed(1)},32`, `${cutPx.toFixed(1)},92`);
-    primaryReadout = `P(U ≤ ${uCut.toFixed(2)}) = ${(uCut * 100).toFixed(1)}%`;
-    secondaryReadout = `P(U > ${uCut.toFixed(2)}) = ${((1 - uCut) * 100).toFixed(1)}%`;
+    const toPx = (u: number) => 20 + u * 320;
+    shadePoints.push('20,94', '20,34');
+    points.push('20,94', '20,34', '340,34', '340,94');
+    cutPx = toPx(uCut);
+    shadePoints.push(`${cutPx.toFixed(1)},34`, `${cutPx.toFixed(1)},94`);
+    primaryReadout = `Left P(U ≤ ${uCut.toFixed(2)}) = ${(uCut * 100).toFixed(1)}%`;
+    secondaryReadout = `Right P(U > ${uCut.toFixed(2)}) = ${((1 - uCut) * 100).toFixed(1)}%`;
     cutLabel = `x=${uCut.toFixed(2)}`;
+    axisTicks = [0, 0.25, 0.5, 0.75, 1].map((u) => ({ px: toPx(u), label: u.toFixed(2) }));
   } else {
     const effK = mode === 'exponential' ? 1 : k;
     const maxX = 16;
+    const toPx = (x: number) => 20 + (x / maxX) * 320;
     const pdf = (x: number) => {
       if (x < 0) return 0;
       let fact = 1;
@@ -71,50 +96,53 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
     };
     let peak = 0.1;
     for (let i = 0; i <= 90; i++) peak = Math.max(peak, pdf((i / 90) * maxX));
-    shadePoints.push('16,92');
+    shadePoints.push('20,94');
     for (let i = 0; i <= 90; i++) {
       const x = (i / 90) * maxX;
-      const px = 16 + (x / maxX) * 328;
-      const py = 92 - (pdf(x) / peak) * 74;
+      const px = toPx(x);
+      const py = 94 - (pdf(x) / peak) * 74;
       points.push(`${px.toFixed(1)},${py.toFixed(1)}`);
       if (x <= thresholdX) shadePoints.push(`${px.toFixed(1)},${py.toFixed(1)}`);
     }
-    cutPx = 16 + (Math.min(thresholdX, maxX) / maxX) * 328;
-    shadePoints.push(`${cutPx.toFixed(1)},92`);
+    cutPx = toPx(Math.min(thresholdX, maxX));
+    shadePoints.push(`${cutPx.toFixed(1)},94`);
     const cdfVal = erlangCdf(thresholdX, effK, lambda);
-    primaryReadout = `P(T ≤ ${thresholdX}) = ${(cdfVal * 100).toFixed(2)}%`;
-    secondaryReadout = `P(T > ${thresholdX}) = ${((1 - cdfVal) * 100).toFixed(2)}%`;
+    primaryReadout = `Left P(T ≤ ${thresholdX}) = ${(cdfVal * 100).toFixed(2)}%`;
+    secondaryReadout = `Right P(T > ${thresholdX}) = ${((1 - cdfVal) * 100).toFixed(2)}%`;
     cutLabel = `x=${thresholdX}`;
+    axisTicks = [0, 4, 8, 12, 16].map((x) => ({ px: toPx(x), label: String(x) }));
   }
 
+  const info = MODE_INTUITION[mode];
+
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-[var(--surface-panel)] border border-[var(--border-subtle)]">
+    <div data-testid="continuous-curves-visualizer" className="space-y-3">
+      <div className="flex items-start justify-between gap-2 flex-wrap">
+        <div className="space-y-0.5 max-w-xl">
+          <div className="text-xs font-semibold text-[#ECEEF2]">{info.title}</div>
+          <p className="text-[11px] text-[#9CA3AF]">{info.guide}</p>
+        </div>
+        <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-[var(--surface-panel)] border border-[var(--border-subtle)] shrink-0">
           {(['exponential', 'erlang', 'gaussian', 'uniform'] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setMode(m)}
               className={`px-2 py-1 rounded text-[11px] font-mono capitalize transition-colors ${
-                mode === m ? 'bg-white/[0.12] text-white' : 'text-[var(--text-muted)] hover:text-white'
+                mode === m ? 'bg-white/[0.12] text-white font-semibold' : 'text-[var(--text-muted)] hover:text-white'
               }`}
             >
               {m}
             </button>
           ))}
         </div>
-        <div className="text-[11px] font-mono tabular-nums flex items-center gap-2">
-          <span className="text-emerald-300">{primaryReadout}</span>
-          <span className="text-amber-300">{secondaryReadout}</span>
-        </div>
       </div>
 
       {mode === 'gaussian' ? (
-        <label className="block space-y-1 text-xs text-[#C5CBD6]">
+        <label className="block p-2 rounded bg-[#111214] border border-[#262A34] space-y-1 text-xs text-[#C5CBD6]">
           <div className="flex justify-between font-mono tabular-nums">
-            <span>Standard Normal Cutoff z</span>
-            <span className="text-sky-300">z = {zCut.toFixed(2)}</span>
+            <span>Standard Normal Cutoff z (mean 0, σ = 1)</span>
+            <span className="text-sky-300 font-semibold">z = {zCut.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -127,10 +155,10 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
           />
         </label>
       ) : mode === 'uniform' ? (
-        <label className="block space-y-1 text-xs text-[#C5CBD6]">
+        <label className="block p-2 rounded bg-[#111214] border border-[#262A34] space-y-1 text-xs text-[#C5CBD6]">
           <div className="flex justify-between font-mono tabular-nums">
             <span>Uniform(0, 1) Cutoff x</span>
-            <span className="text-sky-300">x = {uCut.toFixed(2)}</span>
+            <span className="text-sky-300 font-semibold">x = {uCut.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -143,12 +171,12 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
           />
         </label>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {mode === 'erlang' ? (
-            <label className="block space-y-1 text-xs text-[#C5CBD6]">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {mode === 'erlang' && (
+            <label className="block p-2 rounded bg-[#111214] border border-[#262A34] space-y-1 text-xs text-[#C5CBD6]">
               <div className="flex justify-between font-mono tabular-nums">
-                <span>Erlang stages k (λ = {lambda.toFixed(1)})</span>
-                <span className="text-emerald-300">k = {k} · E[T] = {(k / lambda).toFixed(1)}</span>
+                <span>Stages k</span>
+                <span className="text-emerald-300 font-semibold">k = {k}</span>
               </div>
               <input
                 type="range"
@@ -160,28 +188,28 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
                 className="w-full accent-emerald-500"
               />
             </label>
-          ) : (
-            <label className="block space-y-1 text-xs text-[#C5CBD6]">
-              <div className="flex justify-between font-mono tabular-nums">
-                <span>Rate λ (E[T] = 1/λ)</span>
-                <span className="text-emerald-300">λ = {lambda.toFixed(2)} · E[T] = {(1 / lambda).toFixed(1)}</span>
-              </div>
-              <input
-                type="range"
-                min={0.2}
-                max={1.5}
-                step={0.1}
-                value={lambda}
-                onChange={(e) => setLambda(Number(e.target.value))}
-                className="w-full accent-emerald-500"
-              />
-            </label>
           )}
-
-          <label className="block space-y-1 text-xs text-[#C5CBD6]">
+          <label className="block p-2 rounded bg-[#111214] border border-[#262A34] space-y-1 text-xs text-[#C5CBD6]">
+            <div className="flex justify-between font-mono tabular-nums">
+              <span>Rate λ</span>
+              <span className="text-emerald-300 font-semibold">
+                λ = {lambda.toFixed(1)} (E[T] = {((mode === 'erlang' ? k : 1) / lambda).toFixed(1)})
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0.2}
+              max={1.5}
+              step={0.1}
+              value={lambda}
+              onChange={(e) => setLambda(Number(e.target.value))}
+              className="w-full accent-emerald-500"
+            />
+          </label>
+          <label className="block p-2 rounded bg-[#111214] border border-[#262A34] space-y-1 text-xs text-[#C5CBD6]">
             <div className="flex justify-between font-mono tabular-nums">
               <span>Cutoff x</span>
-              <span className="text-sky-300">x = {thresholdX}</span>
+              <span className="text-sky-300 font-semibold">x = {thresholdX}</span>
             </div>
             <input
               type="range"
@@ -197,19 +225,36 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
       )}
 
       <svg
-        viewBox="0 0 360 108"
-        className="w-full h-28 bg-[#111214] rounded border border-[#262A34]"
+        viewBox="0 0 360 116"
+        className="w-full h-32 bg-[#111214] rounded border border-[#262A34]"
         role="img"
         aria-label={`${mode} density curve with shaded cumulative area`}
       >
-        <polygon points={shadePoints.join(' ')} fill="rgba(16, 185, 129, 0.25)" />
-        <polyline points={points.join(' ')} fill="none" stroke="#10B981" strokeWidth="2" />
-        <line x1={cutPx} y1={14} x2={cutPx} y2={92} stroke="#38BDF8" strokeWidth="1.5" strokeDasharray="3 3" />
-        <line x1="16" y1="92" x2="344" y2="92" stroke="#374151" strokeWidth="1" />
-        <text x={cutPx} y={104} textAnchor="middle" fill="#38BDF8" fontSize="9" fontFamily="monospace">
+        <polygon points={shadePoints.join(' ')} fill="rgba(16, 185, 129, 0.28)" />
+        <polyline points={points.join(' ')} fill="none" stroke="#10B981" strokeWidth="2.1" />
+        <line x1={cutPx} y1={14} x2={cutPx} y2={94} stroke="#38BDF8" strokeWidth="1.6" strokeDasharray="3 3" />
+        <line x1="20" y1="94" x2="340" y2="94" stroke="#374151" strokeWidth="1" />
+        <text x={Math.min(326, Math.max(36, cutPx))} y={12} textAnchor="middle" fill="#7DD3FC" fontSize="8.5" fontFamily="monospace" fontWeight="bold">
           {cutLabel}
         </text>
+        {axisTicks.map((t) => (
+          <g key={t.label}>
+            <line x1={t.px} y1={92} x2={t.px} y2={96} stroke="#4B5563" />
+            <text x={t.px} y={108} textAnchor="middle" fill="#8B92A0" fontSize="8.5" fontFamily="monospace">
+              {t.label}
+            </text>
+          </g>
+        ))}
       </svg>
+
+      <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
+        <div className="p-2 rounded bg-[#111214] border border-[#262A34] text-emerald-300 font-semibold">
+          {primaryReadout}
+        </div>
+        <div className="p-2 rounded bg-[#111214] border border-[#262A34] text-amber-300 font-semibold">
+          {secondaryReadout}
+        </div>
+      </div>
     </div>
   );
 }

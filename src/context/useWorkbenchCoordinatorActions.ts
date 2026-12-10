@@ -123,7 +123,9 @@ export function useWorkbenchCoordinatorActions({
       const currentModId =
         courseId === 'signals-systems'
           ? (signalsProgress?.activeModuleId ?? '')
-          : probabilityProgress.activeModuleId;
+          : courseId === 'linear-algebra'
+            ? ''
+            : probabilityProgress.activeModuleId;
       if (
         !planner.checkStrictLockIn({
           type: 'select-module',
@@ -148,7 +150,11 @@ export function useWorkbenchCoordinatorActions({
         selectCourse(targetCourseId);
       }
 
-      if (targetCourseId === 'probability' || targetCourseId === 'signals-systems') {
+      if (
+        targetCourseId === 'probability' ||
+        targetCourseId === 'signals-systems' ||
+        targetCourseId === 'linear-algebra'
+      ) {
         const mathProgress =
           targetCourseId === 'signals-systems' ? signalsProgress : probabilityProgress;
         const modules = getMathPlannerModules(targetCourseId);
@@ -188,11 +194,6 @@ export function useWorkbenchCoordinatorActions({
             });
           }
         }
-        planner.startFocusBlock(block);
-        return;
-      }
-
-      if (targetCourseId === 'linear-algebra') {
         planner.startFocusBlock(block);
         return;
       }

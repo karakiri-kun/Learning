@@ -135,6 +135,12 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
         </div>
       </div>
 
+      <p className="text-[11px] text-[var(--text-muted)]">
+        {mode === 'bitwise'
+          ? 'Unsigned right-shift (>> u8) always fills left bits with 0 (logical). Signed right-shift (>> i8) copies the top sign bit (arithmetic), preserving negative sign.'
+          : 'Narrowing casts (u16 as u8) silently chop off the high byte; widening signed casts (i8 as i16) copy bit 7 into all upper bits to preserve two’s-complement value.'}
+      </p>
+
       {mode === 'bitwise' ? (
         <div className="space-y-3">
           <div className="space-y-1.5">

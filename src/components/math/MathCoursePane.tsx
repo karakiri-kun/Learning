@@ -72,11 +72,11 @@ export const MathCoursePane = memo(function MathCoursePane({
   const [showKeyTerms, setShowKeyTerms] = useState(false);
 
   const setTab = useCallback(
-    (nextTab: MathPaneTab) => {
+    (nextTab: MathPaneTab, nextModuleId?: string) => {
       setTabState(nextTab);
       const nextUrl = buildWorkbenchUrl({
         courseId: course.courseId,
-        moduleId: activeModule.id,
+        moduleId: nextModuleId ?? activeModule.id,
         mathTab: nextTab,
       });
       syncBrowserUrl(nextUrl, 'push');
@@ -419,7 +419,7 @@ export const MathCoursePane = memo(function MathCoursePane({
                       data-testid={`math-module-card-${mod.id}`}
                       onClick={() => {
                         onSelectModule(mod.id);
-                        setTab('today');
+                        setTab('today', mod.id);
                       }}
                       className={`w-full text-left py-3.5 px-3 transition-colors ${
                         isCurrent

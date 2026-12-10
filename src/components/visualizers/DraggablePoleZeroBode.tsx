@@ -219,6 +219,12 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
         </div>
       </div>
 
+      <p className="text-[11px] text-[#9CA3AF]">
+        {domain === 'z'
+          ? 'Drag × poles: radius r controls decay/growth (rⁿ); angle θ sets oscillation frequency. BIBO stable iff the green unit circle |z| = 1 lies inside the shaded ROC.'
+          : 'Drag × poles: horizontal σ₀ = Re(s) controls exponential decay (left of jω decays, right explodes); height ω₀ sets oscillation speed. Stable iff jω-axis lies inside the shaded ROC.'}
+      </p>
+
       {/* 3-Panel Coupled Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {/* Panel 1: Draggable Pole-Zero Plane */}
@@ -321,6 +327,10 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
                 <line x1={poleSvg.x + 4.5} y1={py - 4.5} x2={poleSvg.x - 4.5} y2={py + 4.5} stroke="#fb7185" strokeWidth={2} />
               </g>
             ))}
+            <text x={PLANE_SIZE - 6} y={PLANE_CENTER - 4} textAnchor="end" fill="#6b7280" fontSize={8} fontFamily="monospace">Re</text>
+            <text x={domain === 'z' ? PLANE_CENTER + 4 : 116} y={14} fill="#6b7280" fontSize={8} fontFamily="monospace">
+              {domain === 'z' ? 'Im' : 'jω'}
+            </text>
           </svg>
         </div>
 
@@ -361,6 +371,8 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
                     .join(' ')}
                 />
               )}
+            <text x={14} y={116} fill="#6b7280" fontSize={8} fontFamily="monospace">{domain === 'z' ? 'n=0' : 't=0'}</text>
+            <text x={168} y={116} textAnchor="end" fill="#6b7280" fontSize={8} fontFamily="monospace">{domain === 'z' ? 'n=24' : 't=6s'}</text>
           </svg>
         </div>
 

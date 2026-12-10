@@ -46,16 +46,18 @@ const FourierAndBodeLab = memo(function FourierAndBodeLab() {
 
 export const SignalsVisualizerBundle = memo(function SignalsVisualizerBundle({
   kind,
+  activeProblem,
 }: {
   kind: MathVisualizerKind;
+  activeProblem?: import('../../types/course').MathProblem;
 }) {
   switch (kind) {
     case 'sns-signal-ops':
-      return <SignalOpsVisualizer />;
+      return <SignalOpsVisualizer activeProblem={activeProblem} />;
     case 'sns-pole-zero':
       return <DraggablePoleZeroBode domain="z" />;
     case 'sns-adc-sampling':
-      return <AdcSamplingVisualizer />;
+      return <AdcSamplingVisualizer activeProblem={activeProblem} />;
     case 'sns-laplace-splane':
       return <DraggablePoleZeroBode domain="s" />;
     case 'sns-laplace-conv':
@@ -65,7 +67,7 @@ export const SignalsVisualizerBundle = memo(function SignalsVisualizerBundle({
     case 'sns-ctft-sinc':
       return <CtftSincVisualizer />;
     case 'sns-dft-fft':
-      return <DftFftVisualizer />;
+      return <DftFftVisualizer activeProblem={activeProblem} />;
     default:
       return null;
   }
