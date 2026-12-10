@@ -1,12 +1,18 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { PROBABILITY_MODULES } from '../../data/courses/probability';
 import type { CourseId, MathCourseProgress, MathMasteryTier, MathModuleSpec } from '../../types/course';
 import { recordCompletedMockExam } from '../../utils/diagnostics/mockExamHistory';
+import { recordCramDrillOutcome } from '../../utils/math/cramAdaptiveCalibration';
+import { loadCramBktStore, recordBktAttemptInStore, saveCramBktStore } from '../../utils/math/cramBktMastery';
 import { verifyMathProblemAnswer } from '../../utils/math/mathAnswerVerifier';
+import {
+  buildProceduralMockExam,
+  type ProceduralCramMockExamItem,
+} from '../../utils/math/proceduralCourseAdapter';
 import {
   buildProbabilityMockExam,
   summarizeMockExamResults,
-  type CramMockExamItem,
 } from '../../utils/math/probabilityCramEngine';
 import {
   loadPersistedMockSession,
@@ -18,6 +24,7 @@ import {
   ProbabilityCramMockGivenData,
   ProbabilityCramMockSetup,
   ProbabilityCramMockSummary,
+  type MockExamGenerationMode,
 } from './ProbabilityCramMockViews';
 
 export interface MockAttemptMeta {
@@ -42,6 +49,10 @@ interface ProbabilityCramMockExamProps {
 
 type MockPhase = 'setup' | 'active' | 'summary';
 
+function resolveBaseItemId(item: ProceduralCramMockExamItem): string {
+  return item.kind === 'trap' ? item.trap.id : item.problem.id;
+}
+
 export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
   courseId = 'probability',
   progress,
@@ -55,46 +66,36 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
   onRecordAttempt,
   onLaunchRemediation,
 }: ProbabilityCramMockExamProps) {
+  const resolvedModules = modules ?? PROBABILITY_MODULES;
   const initialSession = useMemo(
-    () => loadPersistedMockSession(storageKey, modules),
-    [modules, storageKey]
+    () => loadPersistedMockSession(storageKey, resolvedModules),
+    [resolvedModules, storageKey]
   );
   const [phase, setPhase] = useState<MockPhase>(() => initialSession?.phase ?? 'setup');
   const [examSize, setExamSize] = useState<6 | 10>(() => initialSession?.examSize ?? 6);
-  const [items, setItems] = useState<CramMockExamItem[]>(() => initialSession?.items ?? []);
+  const [examMode, setExamMode] = useState<MockExamGenerationMode>('procedural');
+  const [items, setItems] = useState<ProceduralCramMockExamItem[]>(() => initialSession?.items ?? []);
   const [currentIndex, setCurrentIndex] = useState(() => initialSession?.currentIndex ?? 0);
-  const [remainingSeconds, setRemainingSeconds] = useState(
-    () => initialSession?.remainingSeconds ?? 15 * 60
-  );
+  const [remainingSeconds, setRemainingSeconds] = useState(() => initialSession?.remainingSeconds ?? 15 * 60);
   const [inputDraft, setInputDraft] = useState('');
   const [selectedChoiceId, setSelectedChoiceId] = useState('');
   const [draftsByItemId, setDraftsByItemId] = useState<Record<string, string>>({});
   const [confirmEndExam, setConfirmEndExam] = useState(false);
   const [feedback, setFeedback] = useState<{ passed: boolean; message: string } | null>(null);
-  const [passedByItemId, setPassedByItemId] = useState<Record<string, boolean>>(
-    () => initialSession?.passedByItemId ?? {}
-  );
-  const [answeredIds, setAnsweredIds] = useState<Record<string, boolean>>(
-    () => initialSession?.answeredIds ?? {}
-  );
+  const [passedByItemId, setPassedByItemId] = useState<Record<string, boolean>>(() => initialSession?.passedByItemId ?? {});
+  const [answeredIds, setAnsweredIds] = useState<Record<string, boolean>>(() => initialSession?.answeredIds ?? {});
 
-  // Pure 1s countdown; auto-pauses when tab is hidden (!isVisible) so clock never drains silently
   useEffect(() => {
     if (phase !== 'active' || !isVisible) return;
-    const timer = window.setInterval(() => {
-      setRemainingSeconds((prev) => Math.max(0, prev - 1));
-    }, 1000);
+    const timer = window.setInterval(() => setRemainingSeconds((prev) => Math.max(0, prev - 1)), 1000);
     return () => window.clearInterval(timer);
   }, [isVisible, phase]);
 
   useEffect(() => {
-    if (phase === 'active' && remainingSeconds === 0) {
-      setPhase('summary');
-    }
+    if (phase === 'active' && remainingSeconds === 0) setPhase('summary');
   }, [phase, remainingSeconds]);
 
   const wasActiveRef = useRef(false);
-
   useEffect(() => {
     onActivePhaseChange?.(phase === 'active');
     if (phase === 'active') {
@@ -103,56 +104,40 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
       wasActiveRef.current = false;
       const summaryNow = summarizeMockExamResults(items, passedByItemId);
       recordCompletedMockExam({
-        courseId,
-        examSize,
-        items,
-        passedByItemId,
-        answeredIds,
+        courseId, examSize, items, passedByItemId, answeredIds,
         weakModuleIds: summaryNow.weaknesses.map((w) => w.moduleId),
       });
     }
   }, [answeredIds, courseId, examSize, items, onActivePhaseChange, passedByItemId, phase]);
 
   useEffect(() => {
-    if (phase === 'active' && externalDraftValue?.text) {
-      setInputDraft(externalDraftValue.text);
-    }
+    if (phase === 'active' && externalDraftValue?.text) setInputDraft(externalDraftValue.text);
   }, [externalDraftValue, phase]);
 
-  // Persist active/summary exam across tab, sub-tab, and mobile-pane switches
   useEffect(() => {
     savePersistedMockSession(
-      {
-        phase,
-        examSize,
-        items,
-        currentIndex,
-        remainingSeconds,
-        passedByItemId,
-        answeredIds,
-      },
+      { phase, examSize, items, currentIndex, remainingSeconds, passedByItemId, answeredIds },
       storageKey
     );
   }, [phase, examSize, items, currentIndex, remainingSeconds, passedByItemId, answeredIds, storageKey]);
 
-  const startMockExam = (size: 6 | 10) => {
-    const generated = buildProbabilityMockExam({
-      size,
-      seed: Math.floor(Date.now() / 1000) % 100_000,
-      progress,
-      modules,
-    });
+  const startMockExam = (size: 6 | 10, mode: MockExamGenerationMode = examMode) => {
+    const seed = Math.floor(Date.now()) % 1_000_000;
+    const generated: ProceduralCramMockExamItem[] =
+      mode === 'procedural'
+        ? buildProceduralMockExam({ courseId, modules: resolvedModules, size, seed })
+        : [];
+    const finalItems: ProceduralCramMockExamItem[] =
+      generated.length > 0
+        ? generated
+        : buildProbabilityMockExam({ size, seed: seed % 100_000, progress, modules: resolvedModules });
+    setExamMode(mode);
     setExamSize(size);
-    setItems(generated);
+    setItems(finalItems);
     setCurrentIndex(0);
     setRemainingSeconds(size === 6 ? 15 * 60 : 30 * 60);
-    setInputDraft('');
-    setSelectedChoiceId('');
-    setDraftsByItemId({});
-    setConfirmEndExam(false);
-    setFeedback(null);
-    setPassedByItemId({});
-    setAnsweredIds({});
+    setInputDraft(''); setSelectedChoiceId(''); setDraftsByItemId({});
+    setConfirmEndExam(false); setFeedback(null); setPassedByItemId({}); setAnsweredIds({});
     setPhase('active');
   };
 
@@ -169,8 +154,7 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
     }
     const nextItem = items[nextIdx];
     const saved = draftsByItemId[nextItem.id] ?? '';
-    const nextIsChoice =
-      nextItem.kind === 'trap' || nextItem.problem.answerSpec.kind === 'choice';
+    const nextIsChoice = nextItem.kind === 'trap' || nextItem.problem.answerSpec.kind === 'choice';
     setCurrentIndex(nextIdx);
     setInputDraft(nextIsChoice ? '' : saved);
     setSelectedChoiceId(nextIsChoice ? saved : '');
@@ -178,18 +162,38 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
     setConfirmEndExam(false);
   };
 
+  const syncProceduralMockBkt = (item: ProceduralCramMockExamItem, passed: boolean, isNumeric: boolean) => {
+    if (!item.proceduralMeta) return;
+    const nextBkt = recordBktAttemptInStore(loadCramBktStore(), {
+      conceptId: item.proceduralMeta.conceptId,
+      stageId: item.proceduralMeta.stageId,
+      isCorrect: passed,
+      isNumericInput: isNumeric,
+    });
+    saveCramBktStore(nextBkt);
+    if (courseId === 'probability' || courseId === 'linear-algebra' || courseId === 'signals-systems') {
+      recordCramDrillOutcome({
+        courseId, stageId: item.proceduralMeta.stageId, cardId: item.proceduralMeta.conceptId,
+        conceptLabel: item.kind === 'trap' ? item.trap.title : item.problem.title,
+        relatedItemId: resolveBaseItemId(item), isCorrect: passed, isTransfer: passed,
+      });
+    }
+  };
+
   const handleSubmitAnswer = () => {
     if (!currentItem) return;
     const meta: MockAttemptMeta = { moduleId: currentItem.moduleId, kind: currentItem.kind };
     const firstAttempt = !answeredIds[currentItem.id];
+    const baseItemId = resolveBaseItemId(currentItem);
 
     if (currentItem.kind === 'trap') {
       if (!selectedChoiceId) return;
       const passed = selectedChoiceId === currentItem.trap.correctChoiceId;
-      onRecordAttempt(currentItem.id, passed, { ...meta, ...(passed ? {} : { errorCode: 'wrong-choice' }) });
+      syncProceduralMockBkt(currentItem, passed, false);
+      onRecordAttempt(baseItemId, passed, { ...meta, ...(passed ? {} : { errorCode: 'wrong-choice' }) });
       if (firstAttempt) setPassedByItemId((prev) => ({ ...prev, [currentItem.id]: passed }));
       setAnsweredIds((prev) => ({ ...prev, [currentItem.id]: true }));
-      if (passed) onMarkTrapPassed(currentItem.id, firstAttempt ? 'verified' : 'assisted');
+      if (passed) onMarkTrapPassed(baseItemId, firstAttempt ? 'verified' : 'assisted');
       setFeedback({
         passed,
         message: passed ? `Correct — ${currentItem.trap.examRule}` : `Missed — ${currentItem.trap.explanation}`,
@@ -197,13 +201,15 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
       return;
     }
 
-    const answer = currentItem.problem.answerSpec.kind === 'choice' ? selectedChoiceId : inputDraft.trim();
+    const isChoice = currentItem.problem.answerSpec.kind === 'choice';
+    const answer = isChoice ? selectedChoiceId : inputDraft.trim();
     if (!answer) return;
     const outcome = verifyMathProblemAnswer(currentItem.problem, answer);
-    onRecordAttempt(currentItem.id, outcome.passed, { ...meta, ...(outcome.errorCode ? { errorCode: outcome.errorCode } : {}) });
+    syncProceduralMockBkt(currentItem, outcome.passed, !isChoice);
+    onRecordAttempt(baseItemId, outcome.passed, { ...meta, ...(outcome.errorCode ? { errorCode: outcome.errorCode } : {}) });
     if (firstAttempt) setPassedByItemId((prev) => ({ ...prev, [currentItem.id]: outcome.passed }));
     setAnsweredIds((prev) => ({ ...prev, [currentItem.id]: true }));
-    if (outcome.passed) onMarkProblemPassed(currentItem.id, firstAttempt ? 'verified' : 'assisted');
+    if (outcome.passed) onMarkProblemPassed(baseItemId, firstAttempt ? 'verified' : 'assisted');
     setFeedback({
       passed: outcome.passed,
       message: outcome.formatTip ? `${outcome.feedback} ${outcome.formatTip}` : outcome.feedback,
@@ -211,34 +217,25 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
   };
 
   const handleNextOrFinish = () => {
-    if (currentIndex < items.length - 1) {
-      navigateToIndex(currentIndex + 1);
-    } else {
-      setConfirmEndExam(false);
-      setPhase('summary');
-    }
+    if (currentIndex < items.length - 1) navigateToIndex(currentIndex + 1);
+    else { setConfirmEndExam(false); setPhase('summary'); }
   };
 
-  const summary = useMemo(
-    () => summarizeMockExamResults(items, passedByItemId),
-    [items, passedByItemId]
-  );
+  const summary = useMemo(() => summarizeMockExamResults(items, passedByItemId), [items, passedByItemId]);
 
-  if (phase === 'setup') {
-    return <ProbabilityCramMockSetup onStart={startMockExam} />;
-  }
-
+  if (phase === 'setup') return <ProbabilityCramMockSetup onStart={startMockExam} />;
   if (phase === 'summary') {
     return (
       <ProbabilityCramMockSummary
         summary={summary}
         examSize={examSize}
-        onRestart={startMockExam}
-        onLaunchRemediation={onLaunchRemediation}
+        onRestart={(size) => startMockExam(size, examMode)}
+        onLaunchRemediation={(modId, itemId, kind) =>
+          onLaunchRemediation(modId, itemId.replace(/::proc-\d+$/, ''), kind)
+        }
       />
     );
   }
-
   if (!currentItem) return null;
 
   const isChoiceItem =

@@ -18,7 +18,7 @@ export const SIGNALS_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Signal Ops, LTI Properties & Delay Operator R',
     moduleIds: ['sns-m1', 'sns-m2', 'sns-m3'],
     mentalModel:
-      'Shift BEFORE scaling on x(at−b). BIBO stability requires an absolutely summable/integrable impulse response, and the right-shift operator R turns DT difference equations into rational algebra.',
+      'For x(at − b), always slide the clip FIRST and speed up/squeeze SECOND. A system is BIBO stable (calm input → calm output) whenever its impulse response adds up to a finite total ∑|h[k]| < ∞, and the 1-step delay operator R turns feedback equations into simple algebra (remember pole p = 1/R).',
     keyFormulaId: 'sns-m1-f1',
     keyFormulaFallback: 'x_e(t) = 1/2 [x(t) + x(-t)],  y[n] = H(R) x[n]',
     anchors: [
@@ -37,7 +37,7 @@ export const SIGNALS_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Feedback Poles, Modes & Z-Transform ROC',
     moduleIds: ['sns-m4', 'sns-m5'],
     mentalModel:
-      'Poles are the roots of the denominator in z (or reciprocals of roots in R). Inside the unit circle |p| < 1 decays; on |p| = 1 oscillates. The ROC never contains poles and determines causality/stability.',
+      'Think of poles as echo multipliers: inside the unit circle (|p| < 1) echoes fade safely away; outside (|p| > 1) they blow up. The Region of Convergence (valid zone) never touches a pole and immediately tells you whether a signal runs forward, backward, or two-sided — and if it encloses |z| = 1, the system is stable.',
     keyFormulaId: 'sns-m5-f1',
     keyFormulaFallback: 'X(z) = ∑ x[n] z^{-n},  Causal & Stable ⇔ all |p_k| < 1',
     anchors: [
@@ -56,7 +56,7 @@ export const SIGNALS_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Nyquist Sampling, Laplace s-Plane & Convolution',
     moduleIds: ['sns-m6', 'sns-m7', 'sns-m8'],
     mentalModel:
-      'Sample strictly above 2 f_max to prevent aliasing. In CT, Laplace poles in the Left Half-Plane (Re(s) < 0) guarantee decay; time-domain convolution (flip, shift, multiply, integrate) becomes multiplication in s.',
+      'Take more than 2 snapshots per fastest cycle (f_s > 2 f_max) so high pitches never disguise themselves as fake slow waves (aliasing). In smooth continuous time, Laplace poles in the Left Half-Plane (Re(s) < 0) guarantee decay, and messy time convolution becomes simple multiplication in s.',
     keyFormulaId: 'sns-m7-f1',
     keyFormulaFallback: 'X(s) = ∫ x(t) e^{-st} dt,  f_s > 2 f_{max}',
     anchors: [
@@ -77,7 +77,7 @@ export const SIGNALS_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Fourier Series, CTFT & DTFT / DFT / FFT',
     moduleIds: ['sns-m9', 'sns-m10', 'sns-m11'],
     mentalModel:
-      'Periodic CT signals decompose into discrete harmonics (FS); aperiodic CT pulses map to continuous sinc spectra (CTFT); sampled sequences have 2π-periodic spectra (DTFT) computed in O(N log₂ N) via zero-padded FFT.',
+      'Repeating continuous waves split into discrete harmonic pitches (Fourier Series); one-shot pulses spread into smooth continuous spectra (CTFT, where squeezing time widens frequency); and digital FFT filtering MUST pad with zeros to at least L + M − 1 so echo tails never wrap around.',
     keyFormulaId: 'sns-m10-f1',
     keyFormulaFallback: 'X(jω) = ∫ x(t) e^{-jωt} dt,  N_{FFT} ≥ L + M − 1',
     anchors: [
@@ -101,7 +101,7 @@ export const SIGNALS_CRAM_STAGES: readonly ProbabilityCramStage[] = [
       'sns-m6', 'sns-m7', 'sns-m8', 'sns-m9', 'sns-m10', 'sns-m11',
     ],
     mentalModel:
-      'Real EE-SNS exams hide the chapter header. First identify domain (CT vs DT) and signal type (periodic, aperiodic, causal feedback, or sampled), then apply the exact transform/ROC rule under time pressure.',
+      'Real exams hide chapter headers. Check two cues in the first 10 seconds: smooth time t (safety zone Re(s) < 0) vs. stepped snapshots n (safety circle |z| < 1), and repeating (Fourier Series) vs. one-shot (CTFT). Drill the traps below before launching your timed mock.',
     keyFormulaId: 'sns-m11-f5',
     keyFormulaFallback: 'Linear Conv via FFT: N ≥ L + M − 1  |  Causal Stable: |p|<1 (z) or Re(s)<0',
     anchors: [

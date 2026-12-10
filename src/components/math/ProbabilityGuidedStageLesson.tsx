@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import type { GuidedStageLessonSpec } from '../../data/courses/probability/cramLessonsData';
 import type { ProbabilityCramStage } from '../../data/courses/probability/cramData';
-import { evaluateMathExpression } from '../../utils/math/safeMathEvaluator';
 import { FullscreenFocusButton } from '../navigation/FullscreenFocusButton';
+import { CRAM_INTENSE_DRILLS } from '../../data/math/cramIntenseDrills';
+import { CramFadedExampleStep } from './CramFadedExampleStep';
+import { CramIntenseDrillPanel } from './CramIntenseDrillPanel';
 import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
 import { MathVisualizerWidget } from './MathVisualizerWidget';
@@ -31,7 +33,7 @@ interface ProbabilityGuidedStageLessonProps {
   onLaunchMock: () => void;
 }
 
-const STEP_LABELS = ['1. Visual Intuition', '2. Formula Decoder', '3. Faded Example', '4. Solve & Trap'] as const;
+const STEP_LABELS = ['1. Visual Intuition', '2. Formula Decoder', '3. Guided Calc', '4. Intense Drill'] as const;
 
 export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStageLesson({
   stage,
@@ -49,34 +51,21 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
   const [activeVisualizerKind, setActiveVisualizerKind] = useState(lesson.visualizerKind);
   const [predictChoice, setPredictChoice] = useState<string | null>(null);
   const [activeTokenIdx, setActiveTokenIdx] = useState(0);
-  const [fadedInput, setFadedInput] = useState('');
-  const [fadedResult, setFadedResult] = useState<{ passed: boolean; msg: string } | null>(null);
+  const [hasAttemptedFaded, setHasAttemptedFaded] = useState(false);
+  const [drillMastered, setDrillMastered] = useState(false);
+
+  const stageDrillCards = CRAM_INTENSE_DRILLS[lesson.stageId] ?? [];
 
   useEffect(() => {
     setActiveVisualizerKind(lesson.visualizerKind);
+    setHasAttemptedFaded(false);
+    setDrillMastered(false);
   }, [lesson.stageId, lesson.visualizerKind]);
-
-  const handleCheckFaded = () => {
-    const trimmed = fadedInput.trim();
-    if (!trimmed) return;
-    const ev = evaluateMathExpression(trimmed);
-    if (!ev.ok) {
-      setFadedResult({ passed: false, msg: `Could not parse "${trimmed}" — try a decimal, fraction, or exp/sqrt expression.` });
-      return;
-    }
-    const passed = Math.abs(ev.value - lesson.fadedExample.expected) <= lesson.fadedExample.tolerance;
-    setFadedResult({
-      passed,
-      msg: passed
-        ? `Correct! ${lesson.fadedExample.canonicalAnswer}. ${lesson.fadedExample.explanation}`
-        : `Got ${ev.value.toFixed(4)} — expected ${lesson.fadedExample.canonicalAnswer}. ${lesson.fadedExample.explanation}`,
-    });
-  };
 
   const activeToken = lesson.decoderTokens[activeTokenIdx] ?? lesson.decoderTokens[0];
   const hasAttemptedPredict = predictChoice !== null;
-  const hasAttemptedFaded = fadedResult !== null;
-  const canCompleteLesson = hasAttemptedPredict && hasAttemptedFaded;
+  const hasClearedDrill = stageDrillCards.length === 0 || drillMastered;
+  const canCompleteLesson = hasAttemptedPredict && hasAttemptedFaded && hasClearedDrill;
 
   return (
     <div data-testid="cram-guided-stage-lesson" className="space-y-5">
@@ -288,81 +277,28 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
         </div>
       )}
 
-      {/* Step 3: Faded Worked Example */}
+      {/* Step 3: Faded Worked Example (with Fresh Procedural Variations) */}
       {stepIdx === 2 && (
-        <div className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-4">
-          <div className="space-y-1">
-            <div className="text-xs font-mono uppercase tracking-wider text-emerald-300">
-              Faded Worked Example — We Do, Then You Finish
-            </div>
-            <h4 className="text-base font-semibold text-[var(--text-primary)]">
-              {lesson.fadedExample.title}
-            </h4>
-            <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed">
-              <MathInlineText text={lesson.fadedExample.scenario} />
-            </p>
-          </div>
-
-          <ol className="space-y-2 text-[13.5px] text-[var(--text-secondary)] list-decimal pl-5 bg-[var(--surface-panel)] p-4 rounded-lg">
-            {lesson.fadedExample.givenSteps.map((s, i) => (
-              <li key={i} className="leading-relaxed">
-                <MathInlineText text={s} />
-              </li>
-            ))}
-          </ol>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleCheckFaded();
-            }}
-            className="space-y-2.5"
-          >
-            <label htmlFor="faded-step-input" className="text-[13px] font-medium text-[var(--text-primary)] block">
-              <MathInlineText text={lesson.fadedExample.fadedPrompt} />
-            </label>
-            <div className="flex items-center gap-2">
-              <input
-                id="faded-step-input"
-                type="text"
-                value={fadedInput}
-                onChange={(e) => {
-                  setFadedInput(e.target.value);
-                  setFadedResult(null);
-                }}
-                placeholder={lesson.fadedExample.placeholder}
-                className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[var(--surface-panel)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--course-accent)]"
-              />
-              <button
-                type="submit"
-                style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
-                className="px-4 py-2 rounded-md text-xs font-semibold hover:brightness-110 whitespace-nowrap"
-              >
-                Check Step 3
-              </button>
-            </div>
-          </form>
-
-          {fadedResult && (
-            <div
-              className={`animate-pop p-3.5 rounded-lg border text-[13px] leading-relaxed ${
-                fadedResult.passed
-                  ? 'bg-emerald-500/12 border-emerald-500/35 text-emerald-100'
-                  : 'bg-amber-500/10 border-amber-500/35 text-amber-100'
-              }`}
-            >
-              <MathInlineText text={fadedResult.msg} />
-            </div>
-          )}
-        </div>
+        <CramFadedExampleStep
+          stageId={lesson.stageId}
+          baseExample={lesson.fadedExample}
+          onAttempted={() => setHasAttemptedFaded(true)}
+        />
       )}
 
-      {/* Step 4: Stage Recap & Direct Launch to Anchor / Trap */}
-      {stepIdx === 3 && (
-        <div className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-4">
-          <div className="text-xs font-mono uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
+      {/* Step 4: Intense Intuition Drill Gauntlet + Plain-English Takeaway & Exam Launches */}
+      <div className={stepIdx === 3 ? 'space-y-4 min-w-0' : 'hidden'}>
+        <CramIntenseDrillPanel
+          stageId={lesson.stageId}
+          stageNumber={stage.stageNumber}
+          cards={stageDrillCards}
+          onMasteredChange={setDrillMastered}
+        />
+
+        <div className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-4 min-w-0">
+          <div className="text-xs font-medium text-emerald-300 flex items-center gap-1.5">
             <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Ready to Solve — Stage {stage.stageNumber} Recap</span>
+            <span>Stage {stage.stageNumber} Key Takeaway &amp; Full Exam Practice</span>
           </div>
           <p className="text-[14.5px] text-[var(--text-secondary)] leading-relaxed">
             <MathInlineText text={stage.mentalModel} />
@@ -373,26 +309,23 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
               className="rounded-lg bg-amber-500/10 border border-amber-500/35 px-3.5 py-2.5 text-xs text-amber-200 space-y-2"
             >
               <div className="font-medium">
-                Attempt both interactive checks to mark this lesson complete:
+                Finish these interactive checks to mark Stage {stage.stageNumber} complete:
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 {!hasAttemptedPredict && (
-                  <button
-                    type="button"
-                    onClick={() => setStepIdx(0)}
-                    className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium"
-                  >
-                    Go to Step 1: Predict →
+                  <button type="button" onClick={() => setStepIdx(0)} className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium">
+                    Step 1: Predict Check →
                   </button>
                 )}
                 {!hasAttemptedFaded && (
-                  <button
-                    type="button"
-                    onClick={() => setStepIdx(2)}
-                    className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium"
-                  >
-                    Go to Step 3: Faded Example →
+                  <button type="button" onClick={() => setStepIdx(2)} className="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-medium">
+                    Step 3: Guided Calc →
                   </button>
+                )}
+                {!hasClearedDrill && (
+                  <span className="px-2.5 py-1 rounded bg-white/[0.06] text-amber-100 font-medium">
+                    Hit 90% BKT mastery on all stage concepts above ↑
+                  </span>
                 )}
               </div>
             </div>
@@ -409,19 +342,17 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                 <span>Start No-Hints Mock Exam</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
-            ) : (
-              firstAnchor && (
-                <button
-                  type="button"
-                  disabled={!canCompleteLesson}
-                  onClick={() => { if (canCompleteLesson) onCompleteLesson?.(); onLaunchAnchor(firstAnchor.moduleId, firstAnchor.itemId, firstAnchor.kind); }}
-                  style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
-                  className="px-4 py-2 rounded-md text-xs font-semibold hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
-                >
-                  <span>Solve Anchor: {firstAnchor.label}</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
-              )
+            ) : firstAnchor && (
+              <button
+                type="button"
+                disabled={!canCompleteLesson}
+                onClick={() => { if (canCompleteLesson) onCompleteLesson?.(); onLaunchAnchor(firstAnchor.moduleId, firstAnchor.itemId, firstAnchor.kind); }}
+                style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
+                className="px-4 py-2 rounded-md text-xs font-semibold hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+              >
+                <span>Solve Exam Problem: {firstAnchor.label}</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
             )}
             {firstTrap && (
               <button
@@ -436,7 +367,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
             )}
           </div>
         </div>
-      )}
+      </div>
 
       {/* Stepper Footer */}
       <div className="flex items-center justify-between pt-1">

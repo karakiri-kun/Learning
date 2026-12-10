@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -10,6 +10,13 @@ import {
   Timer,
 } from 'lucide-react';
 import { GUIDED_STAGE_LESSONS, type GuidedStageLessonSpec } from '../../data/courses/probability/cramLessonsData';
+import {
+  getCourseWeakCalibrationRecords,
+  inferCourseIdFromStageId,
+  loadCramCalibrationStore,
+  subscribeCramCalibration,
+  type CramConceptCalibrationRecord,
+} from '../../utils/math/cramAdaptiveCalibration';
 import type { ProbabilityCramReadiness } from '../../utils/math/probabilityCramEngine';
 import { formatSecondsClock } from '../../utils/planner/plannerDateAndDefaults';
 import { ProbabilityCramStageBody } from './ProbabilityCramStageBody';
@@ -68,6 +75,18 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
     readiness.stages.find((s) => s.stage.stageNumber === currentStageNumber) ?? readiness.stages[0];
 
   const currentStage = currentSummary.stage;
+  const courseId = inferCourseIdFromStageId(currentStage.id);
+  const [weakDrillRecords, setWeakDrillRecords] = useState<readonly CramConceptCalibrationRecord[]>(
+    () => getCourseWeakCalibrationRecords(loadCramCalibrationStore(), courseId)
+  );
+
+  useEffect(() => {
+    setWeakDrillRecords(getCourseWeakCalibrationRecords(loadCramCalibrationStore(), courseId));
+    return subscribeCramCalibration((store) => {
+      setWeakDrillRecords(getCourseWeakCalibrationRecords(store, courseId));
+    });
+  }, [courseId]);
+
   const currentGuidedDone = completedGuidedStageSet.has(currentStage.id);
   const currentFirstAnchor =
     currentStage.anchors.find((a) =>
@@ -264,6 +283,33 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
             </li>
           )}
         </ol>
+
+        {/* Clean zero-pill Live Calibration summary when unresolved drill misses exist */}
+        {weakDrillRecords.length > 0 && (
+          <div
+            data-testid="cram-spine-calibration-note"
+            className="pt-3 border-t border-[var(--border-subtle)] flex items-baseline justify-between gap-3 flex-wrap text-xs"
+          >
+            <span className="text-amber-200/95 min-w-0">
+              <strong className="font-semibold text-amber-300">Calibrated to your misses:</strong>{' '}
+              {weakDrillRecords
+                .slice(0, 3)
+                .map((r) => r.conceptLabel)
+                .join(', ')}
+              {weakDrillRecords.length > 3 ? ` +${weakDrillRecords.length - 3} more` : ''}{' '}
+              <span className="text-[var(--text-muted)]">
+                — weighted into Cold Recall &amp; Mock Exam
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => onStartGuidedLesson(weakDrillRecords[0].stageId)}
+              className="text-amber-300 hover:text-amber-200 font-medium whitespace-nowrap shrink-0 transition-colors"
+            >
+              Re-drill Weak Spot →
+            </button>
+          </div>
+        )}
 
         {/* Single Dominant Primary CTA */}
         <div className="pt-1">

@@ -14,26 +14,63 @@ import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
 import { isPureMathTableCell } from './MathProblemLab';
 
+export type MockExamGenerationMode = 'procedural' | 'curated';
+
 export const ProbabilityCramMockSetup = memo(function ProbabilityCramMockSetup({
   mockSetupCopy,
   onStart,
 }: {
   mockSetupCopy?: CramMockSetupCopy;
-  onStart: (size: 6 | 10) => void;
+  onStart: (size: 6 | 10, mode: MockExamGenerationMode) => void;
 }) {
   const { activeCourseId } = useCourseHubState();
+  const [mode, setMode] = useState<MockExamGenerationMode>('procedural');
   const copy =
     mockSetupCopy ??
     getMathCramPack(hasMathCramPack(activeCourseId) ? activeCourseId : 'probability').mockSetupCopy;
   return (
     <div data-testid="cram-mock-setup" className="space-y-4">
-      <div className="space-y-1">
-        <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
-          No-Hints Cross-Module Exam Sprint
-        </h3>
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
+            No-Hints Cross-Module Exam Sprint
+          </h3>
+          <div
+            data-testid="cram-mock-mode-toggle"
+            className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px]"
+          >
+            <button
+              type="button"
+              data-testid="mock-mode-procedural-btn"
+              aria-pressed={mode === 'procedural'}
+              onClick={() => setMode('procedural')}
+              className={`px-2.5 py-1 rounded font-medium transition-colors whitespace-nowrap ${
+                mode === 'procedural'
+                  ? 'bg-emerald-500/20 text-emerald-200'
+                  : 'text-[var(--text-muted)] hover:text-white'
+              }`}
+            >
+              Fresh Procedural
+            </button>
+            <button
+              type="button"
+              data-testid="mock-mode-curated-btn"
+              aria-pressed={mode === 'curated'}
+              onClick={() => setMode('curated')}
+              className={`px-2.5 py-1 rounded font-medium transition-colors whitespace-nowrap ${
+                mode === 'curated'
+                  ? 'bg-white/[0.12] text-white'
+                  : 'text-[var(--text-muted)] hover:text-white'
+              }`}
+            >
+              Classic Curated
+            </button>
+          </div>
+        </div>
         <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-          Chapter titles, table captions, and module numbers are hidden while you solve so you train{' '}
-          {copy.recognitionScope} Passed items count toward your course progress.
+          {mode === 'procedural'
+            ? 'Generates brand-new numbers and stories on-site every run, weighted toward your lowest BKT mastery concepts. Chapter titles stay hidden until submitted.'
+            : `Chapter titles, table captions, and module numbers are hidden while you solve so you train ${copy.recognitionScope} Passed items count toward your course progress.`}
         </p>
       </div>
 
@@ -41,11 +78,11 @@ export const ProbabilityCramMockSetup = memo(function ProbabilityCramMockSetup({
         <button
           type="button"
           data-testid="start-mock-6-btn"
-          onClick={() => onStart(6)}
+          onClick={() => onStart(6, mode)}
           className="text-left p-3.5 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-[var(--border-subtle)] transition-colors space-y-1"
         >
           <div className="text-xs font-mono tabular-nums" style={{ color: 'var(--course-accent)' }}>
-            6 Questions · 15 min
+            6 Questions · 15 min {mode === 'procedural' ? '· Fresh Numbers' : ''}
           </div>
           <div className="text-sm font-semibold text-[var(--text-primary)]">Quick Exam Blitz</div>
           <p className="text-xs text-[var(--text-muted)]">{copy.quickBlitzStages}</p>
@@ -54,15 +91,17 @@ export const ProbabilityCramMockSetup = memo(function ProbabilityCramMockSetup({
         <button
           type="button"
           data-testid="start-mock-10-btn"
-          onClick={() => onStart(10)}
+          onClick={() => onStart(10, mode)}
           className="text-left p-3.5 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-[var(--border-subtle)] transition-colors space-y-1"
         >
           <div className="text-xs font-mono tabular-nums" style={{ color: 'var(--course-accent)' }}>
-            10 Questions · 30 min
+            10 Questions · 30 min {mode === 'procedural' ? '· Fresh Numbers' : ''}
           </div>
           <div className="text-sm font-semibold text-[var(--text-primary)]">{copy.fullSimTitle}</div>
           <p className="text-xs text-[var(--text-muted)]">
-            One randomized question from every single module across the entire semester.
+            {mode === 'procedural'
+              ? '10 newly generated procedural questions spanning your weakest concepts across the entire course.'
+              : 'One randomized question from every single module across the entire semester.'}
           </p>
         </button>
       </div>

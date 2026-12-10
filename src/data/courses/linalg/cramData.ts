@@ -18,7 +18,7 @@ export const LINALG_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Vectors, Linear/Affine Maps, Norms & Correlation',
     moduleIds: ['la-m1', 'la-m2', 'la-m3'],
     mentalModel:
-      'Every scalar linear map is aᵀx (with f(0)=0); affine adds +b (and preserves weights summing to 1). RMS² = avg² + std², Chebyshev bounds outliers by ‖x‖²/a², and correlation ρ is cos ∠(ã, b̃) on DE-MEANED vectors.',
+      'A strictly linear map passes through zero (f(0) = 0); adding a constant offset makes it affine (aᵀx + b). Root-mean-square power splits cleanly like a right triangle (rms² = avg² + std²), and correlation ρ ALWAYS subtracts each list’s average first before comparing patterns.',
     keyFormulaId: 'la-m3-f3',
     keyFormulaFallback: 'rms(x)² = avg(x)² + std(x)²,   ρ = (ãᵀb̃) / (‖ã‖ ‖b̃‖)',
     anchors: [
@@ -37,7 +37,7 @@ export const LINALG_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Matrices, Incidence, Jacobians & Dynamical Systems',
     moduleIds: ['la-m4', 'la-m5', 'la-m6'],
     mentalModel:
-      'Track matrix dimensions relentlessly: incidence A is (nodes × edges), so Ax = node net-flow and Aᵀv = edge differences (Dirichlet energy ‖Aᵀv‖²). Jacobian rows are ∇fᵢᵀ, and column-conserving LDS x_{t+1} = Ax_t satisfies 1ᵀA = 1ᵀ.',
+      'Always check matrix shapes before multiplying: for a network matrix A (nodes × edges), Ax gives net flow at each node while Aᵀv gives height drops across each edge (and squared norm ‖Aᵀv‖² measures roughness). In epidemic updates x_{t+1} = Ax_t, every column sums to 1 so nobody disappears.',
     keyFormulaId: 'la-m4-f4',
     keyFormulaFallback: 'u = Aᵀv,  D(v) = ‖Aᵀv‖²,  x_{t+1} = A x_t',
     anchors: [
@@ -56,7 +56,7 @@ export const LINALG_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Least Squares, Normal Equations, QR & Data Fitting',
     moduleIds: ['la-m7', 'la-m8'],
     mentalModel:
-      'Tall A with independent columns ⇒ AᵀA invertible ⇒ (AᵀA)x̂ = Aᵀb = QR solve (2mn² flops), with optimal residual orthogonal to every column of A (Aᵀr̂ = 0). Straight-line fit has slope ρ·std(y)/std(x) and RMS error std(y)√(1−ρ²).',
+      'When you have more noisy measurements than knobs (tall table A with non-redundant columns), Least Squares drops a 90° shadow to find the closest fit — check Aᵀr̂ = 0 to prove your error is minimal. Judge polynomial degree on unseen validation data, never training error alone.',
     keyFormulaId: 'la-m7-f3',
     keyFormulaFallback: '(AᵀA)x̂ = Aᵀb  ⇒  x̂ = (AᵀA)⁻¹Aᵀb = A†b,  R x̂ = Qᵀb',
     anchors: [
@@ -75,7 +75,7 @@ export const LINALG_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Multi-Objective LS, Regularization, CLS & KKT',
     moduleIds: ['la-m9', 'la-m10'],
     mentalModel:
-      'Stack multi-objective blocks with √λᵢ (NOT λᵢ!). Tikhonov AᵀA + λI is ALWAYS invertible for λ > 0. For hard constraints Cx = d, solve the (n+p)×(n+p) KKT system (valid iff C has ind. rows & [A;C] has ind. cols); wide Least Norm uses right inverse Cᵀ(CCᵀ)⁻¹d.',
+      'Soft trade-offs stack a √λ penalty block (so squaring restores weight λ, and AᵀA + λI never breaks). Hard mandatory rules Cx = d are solved either with the (n+p)×(n+p) KKT system or, when you have more knobs than rules, the shortest-vector right inverse Cᵀ(CCᵀ)⁻¹d.',
     keyFormulaId: 'la-m10-f3',
     keyFormulaFallback: '[2AᵀA  Cᵀ; C  0][x̂; z] = [2Aᵀb; d],   x̂_LN = Cᵀ(CCᵀ)⁻¹d',
     anchors: [
@@ -94,7 +94,7 @@ export const LINALG_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Cross-Module Traps & Timed No-Hints Mock Exam',
     moduleIds: ['la-m1', 'la-m3', 'la-m7', 'la-m9', 'la-m10'],
     mentalModel:
-      'Real Aljabar Linear Lanjut exams mix VMLS chapters without labels. Before computing, ask: (1) Tall LS, Wide Least Norm, or Constrained KKT? (2) De-meaned ρ or raw angle? (3) √λ stacking or λ in normal equations?',
+      'Real exams remove chapter labels. Spend 10 seconds classifying the shape first: too many equations → Tall Least Squares; too few equations → Wide Least Norm; hard rules → KKT system. Double-check de-meaned correlation and √λ stacking before calculating.',
     keyFormulaId: 'la-m10-f4',
     keyFormulaFallback: 'Tall A: (AᵀA)⁻¹Aᵀb  |  Wide C: Cᵀ(CCᵀ)⁻¹d  |  CLS: KKT (n+p)×(n+p)',
     anchors: [

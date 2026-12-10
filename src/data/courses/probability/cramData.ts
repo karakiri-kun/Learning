@@ -65,7 +65,7 @@ export const PROBABILITY_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Foundations, Bayes & Discrete Mechanics',
     moduleIds: ['prob-m1', 'prob-m2'],
     mentalModel:
-      'Conditioning shrinks the sample space to the given event. Expectation E[g(X)] is a probability-weighted center of mass, and Var(X) = E[X²] − (E[X])² is average squared spread.',
+      'Every probability problem starts with the full menu of possible outcomes (called the sample space). Seeing a clue — like a positive test — throws away every outcome that disagrees and zooms into ONLY the matching group, so Bayes’ Rule is simply True Positives ÷ (True Positives + False Alarms).',
     keyFormulaId: 'm1-f5',
     keyFormulaFallback: 'P(B_i | A) = P(A | B_i)P(B_i) / ∑ P(A | B_j)P(B_j)',
     anchors: [
@@ -84,7 +84,7 @@ export const PROBABILITY_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Named Discrete & Continuous Stories',
     moduleIds: ['prob-m3', 'prob-m4'],
     mentalModel:
-      'Every named distribution is a physical experiment: fixed-n successes (Binomial), waiting for 1st/k-th success (Geometric/Pascal), rare interval counts (Poisson), Poisson waiting times (Exponential/Erlang), and standardized bell curves Φ((x−μ)/σ).',
+      'Every named distribution is just a reusable real-world story: fixed number of tries (Binomial), repeating until the 1st hit (Geometric), random event counts in a window (Poisson), memoryless wait time until the next hit (Exponential), or a smooth bell curve standardized by dividing by σ (Normal).',
     keyFormulaId: 'm4-f5',
     keyFormulaFallback: 'P(X ≤ x) = Φ((x − μ) / σ)',
     anchors: [
@@ -105,7 +105,7 @@ export const PROBABILITY_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'Joint PDFs, Covariance & Tower Conditioning',
     moduleIds: ['prob-m5', 'prob-m6', 'prob-m7'],
     mentalModel:
-      'Sketch the 2D support before integrating marginals; non-rectangular triangles kill independence immediately. Uncorrelated (Cov = 0) does NOT imply independent except for Jointly Gaussian pairs. Tower Property E[X] = E[E[X|Y]] collapses two-stage randomness.',
+      'Always sketch the allowed 2D region first — if the shape is a triangle instead of a rectangle, X and Y cannot be independent. Remember variances add with a cross-term (+2·Cov), zero straight-line correlation does NOT rule out curved dependence, and the Tower Law averages one stage at a time.',
     keyFormulaId: 'm6-f4',
     keyFormulaFallback: 'Independent ⇒ Cov = 0 (Converse holds ONLY for Joint Gaussian)',
     anchors: [
@@ -133,7 +133,7 @@ export const PROBABILITY_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: 'LMMSE Prediction, Limits (LLN/CLT) & Markov Chains',
     moduleIds: ['prob-m8', 'prob-m9', 'prob-m10'],
     mentalModel:
-      'LMMSE shrinks error to (1 − ρ²)σ_Y² using only means, variances, and ρ. Averaging kills independent noise σ²/n (never shared drift B). Markov state vectors always multiply on the LEFT: p(n) = p(0)Pⁿ and steady state solves π = πP with ∑πᵢ = 1.',
+      'Averaging n independent measurements shrinks random noise by 1/√n (but never fixes a shared bias). Best straight-line prediction (LMMSE) cuts error to (1 − ρ²)σ_Y². For Markov chains, multiply your row of state probabilities on the LEFT (p(0)·P) and balance inflow = outflow for long-run percentages.',
     keyFormulaId: 'm10-f6',
     keyFormulaFallback: 'π = πP,  ∑ πᵢ = 1',
     anchors: [
@@ -164,7 +164,7 @@ export const PROBABILITY_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     title: '26-Trap Blitz & No-Hints Mock Exam',
     moduleIds: ['prob-m1', 'prob-m2', 'prob-m3', 'prob-m4', 'prob-m5', 'prob-m6', 'prob-m7', 'prob-m8', 'prob-m9', 'prob-m10'],
     mentalModel:
-      'Real exams remove chapter labels. Spend the final 105 minutes eliminating every remaining exam trap and running timed cross-module mock sprints using the Decision Tree only when stuck.',
+      'Real exams hide chapter names. Spend your first 15 seconds spotting the story (updating odds → Bayes, wait time → Exponential, unknown shape → Chebyshev, long-run states → Markov), then drill out every remaining trap before your timed mock.',
     keyFormulaId: 'm9-f4',
     keyFormulaFallback: 'Z_n = (S_n − nμ) / (σ√n) → N(0, 1)',
     anchors: [

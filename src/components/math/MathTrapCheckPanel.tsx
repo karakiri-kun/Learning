@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { ArrowRight, HelpCircle } from 'lucide-react';
+import { ArrowRight, HelpCircle, RefreshCw } from 'lucide-react';
 import type { MathTrapCheck } from '../../types/course';
 import { MathInlineText } from './MathInlineText';
 
@@ -8,9 +8,11 @@ interface MathTrapCheckPanelProps {
   selectedChoiceId: string | null;
   trapChecked: boolean;
   hasNextItem: boolean;
+  diagnosticBug?: string;
   onSelectChoice: (choiceId: string) => void;
   onCheckTrap: () => void;
   onNextItem: () => void;
+  onFreshVariation?: () => void;
 }
 
 export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
@@ -18,9 +20,11 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
   selectedChoiceId,
   trapChecked,
   hasNextItem,
+  diagnosticBug,
   onSelectChoice,
   onCheckTrap,
   onNextItem,
+  onFreshVariation,
 }: MathTrapCheckPanelProps) {
   return (
     <div className="space-y-5">
@@ -30,7 +34,7 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
           <span>Exam-Trap Rapid Check</span>
         </div>
         <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">{trap.title}</h2>
-        <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+        <p data-testid="trap-statement-text" className="text-sm leading-relaxed text-[var(--text-secondary)]">
           <MathInlineText text={trap.statement} />
         </p>
       </div>
@@ -69,18 +73,29 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
         })}
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5 flex-wrap">
         <button
           type="button"
           data-testid="check-trap-btn"
           disabled={!selectedChoiceId}
           onClick={onCheckTrap}
-          style={{ backgroundColor: 'var(--course-accent)' }}
-          className="min-h-9 px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold text-white whitespace-nowrap inline-flex items-center gap-1.5 transition-all"
+          style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
+          className="min-h-9 px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all"
         >
           <span>Check Reasoning</span>
           <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">↵</kbd>
         </button>
+        {trapChecked && onFreshVariation && (
+          <button
+            type="button"
+            data-testid="trap-next-variation-btn"
+            onClick={onFreshVariation}
+            className="min-h-9 px-3.5 py-2 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-medium text-emerald-200 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Fresh Trap Variation</span>
+          </button>
+        )}
         {trapChecked && selectedChoiceId === trap.correctChoiceId && hasNextItem && (
           <button
             type="button"
@@ -108,6 +123,11 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
               ? 'Correct — trap avoided.'
               : 'Caught by the exam trap — review the invariant below.'}
           </div>
+          {diagnosticBug && selectedChoiceId !== trap.correctChoiceId && (
+            <p className="text-amber-200 font-medium leading-relaxed">
+              Why that option failed: <MathInlineText text={diagnosticBug} />
+            </p>
+          )}
           <p className="text-[var(--text-secondary)] leading-relaxed">
             <MathInlineText text={trap.explanation} />
           </p>

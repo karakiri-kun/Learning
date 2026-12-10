@@ -1,0 +1,51 @@
+import { PROB_STAGE1_GENERATORS } from './probStage1Generators.ts';
+import { PROB_STAGE2_GENERATORS } from './probStage2Generators.ts';
+import { PROB_STAGE3_GENERATORS } from './probStage3Generators.ts';
+import { PROB_STAGE4_GENERATORS } from './probStage4Generators.ts';
+import { PROB_STAGE5_GENERATORS } from './probStage5Generators.ts';
+import { LINALG_GENERATORS_A } from './linalgGeneratorsA.ts';
+import { LINALG_GENERATORS_B } from './linalgGeneratorsB.ts';
+import { LINALG_GENERATORS_C } from './linalgGeneratorsC.ts';
+import { SIGNALS_GENERATORS_A } from './signalsGeneratorsA.ts';
+import { SIGNALS_GENERATORS_B } from './signalsGeneratorsB.ts';
+import { SIGNALS_GENERATORS_C } from './signalsGeneratorsC.ts';
+import type { ProceduralConceptFamily } from './types.ts';
+
+export type {
+  ConceptLessonCard,
+  ConceptSymbolMeaning,
+  GeneratedChoiceOption,
+  GeneratedDrillProblem,
+  ProceduralConceptFamily,
+} from './types.ts';
+
+export const ALL_PROCEDURAL_CONCEPT_FAMILIES: readonly ProceduralConceptFamily[] = [
+  ...PROB_STAGE1_GENERATORS,
+  ...PROB_STAGE2_GENERATORS,
+  ...PROB_STAGE3_GENERATORS,
+  ...PROB_STAGE4_GENERATORS,
+  ...PROB_STAGE5_GENERATORS,
+  ...LINALG_GENERATORS_A,
+  ...LINALG_GENERATORS_B,
+  ...LINALG_GENERATORS_C,
+  ...SIGNALS_GENERATORS_A,
+  ...SIGNALS_GENERATORS_B,
+  ...SIGNALS_GENERATORS_C,
+];
+
+const BY_STAGE_MAP = new Map<string, readonly ProceduralConceptFamily[]>();
+const BY_CONCEPT_ID_MAP = new Map<string, ProceduralConceptFamily>();
+
+for (const family of ALL_PROCEDURAL_CONCEPT_FAMILIES) {
+  BY_CONCEPT_ID_MAP.set(family.conceptId, family);
+  const existing = BY_STAGE_MAP.get(family.stageId) ?? [];
+  BY_STAGE_MAP.set(family.stageId, [...existing, family]);
+}
+
+export function getStageConceptFamilies(stageId: string): readonly ProceduralConceptFamily[] {
+  return BY_STAGE_MAP.get(stageId) ?? [];
+}
+
+export function getConceptFamilyById(conceptId: string): ProceduralConceptFamily | undefined {
+  return BY_CONCEPT_ID_MAP.get(conceptId);
+}

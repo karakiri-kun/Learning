@@ -1,6 +1,10 @@
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
 import type { MathModuleSpec } from '../../types/course.ts';
-import type { CramMockExamItem } from './probabilityCramEngine.ts';
+import {
+  rebuildProceduralMockItem,
+  type ProceduralCramMockExamItem,
+  type ProceduralMockMeta,
+} from './proceduralCourseAdapter.ts';
 
 const DEFAULT_STORAGE_KEY = 'rbw_prob_cram_mock_session_v1';
 
@@ -13,7 +17,7 @@ interface StorageLike {
 export interface PersistedMockSession {
   phase: 'setup' | 'active' | 'summary';
   examSize: 6 | 10;
-  items: CramMockExamItem[];
+  items: ProceduralCramMockExamItem[];
   currentIndex: number;
   remainingSeconds: number;
   passedByItemId: Record<string, boolean>;
@@ -23,7 +27,12 @@ export interface PersistedMockSession {
 interface RawMockSession {
   phase: 'setup' | 'active' | 'summary';
   examSize: 6 | 10;
-  itemRefs: Array<{ id: string; kind: 'problem' | 'trap'; moduleId: string }>;
+  itemRefs: Array<{
+    id: string;
+    kind: 'problem' | 'trap';
+    moduleId: string;
+    proceduralMeta?: ProceduralMockMeta;
+  }>;
   currentIndex: number;
   remainingSeconds: number;
   passedByItemId: Record<string, boolean>;
@@ -49,10 +58,22 @@ export function loadPersistedMockSession(
       return null;
     }
     const modById = new Map(modules.map((m) => [m.id, m]));
-    const items: CramMockExamItem[] = [];
-    for (const ref of parsed.itemRefs) {
+    const items: ProceduralCramMockExamItem[] = [];
+    for (let idx = 0; idx < parsed.itemRefs.length; idx++) {
+      const ref = parsed.itemRefs[idx];
       const mod = modById.get(ref.moduleId);
       if (!mod) continue;
+      if (ref.proceduralMeta) {
+        const rebuilt = rebuildProceduralMockItem({
+          id: ref.id,
+          kind: ref.kind,
+          mod,
+          meta: ref.proceduralMeta,
+          stepNumber: idx + 1,
+        });
+        if (rebuilt) items.push(rebuilt);
+        continue;
+      }
       if (ref.kind === 'trap') {
         const trap = mod.traps.find((t) => t.id === ref.id);
         if (trap) {
@@ -128,6 +149,7 @@ export function savePersistedMockSession(
         id: it.id,
         kind: it.kind,
         moduleId: it.moduleId,
+        ...(it.proceduralMeta ? { proceduralMeta: it.proceduralMeta } : {}),
       })),
       currentIndex: session.currentIndex,
       remainingSeconds: session.remainingSeconds,

@@ -12,6 +12,11 @@ import { getCardRetrievability } from '../fsrs/fsrsEngine.ts';
 import { makeFsrsCardKey } from '../fsrs/fsrsGradeMapper.ts';
 import { loadMockExamHistory, type MockExamRunRecord } from './mockExamHistory.ts';
 import { loadFsrsDeckFromStorage } from '../fsrs/fsrsStorage.ts';
+import {
+  getWeakDrillItemIdsFromStore,
+  loadCramCalibrationStore,
+  type CramCalibrationStore,
+} from '../math/cramAdaptiveCalibration.ts';
 
 export type SurgicalDrillCourseId = 'probability' | 'signals-systems' | 'linear-algebra';
 
@@ -44,6 +49,7 @@ export type SurgicalDrillItem =
  * Priority weights:
  *  +100 Illusion of Competence (rated Solid, yet lapsed / assisted / faded)
  *   +80 Recent Mock Exam miss or timeout
+ *   +75 Active 1-Day Cram drill miss (needs transfer proof)
  *   +65 Unpassed or recently failed Exam Trap
  *   +55 Assisted mastery (never verified cold)
  *   +40 FSRS due / fading (R < 0.85 or D > 7.0 or Guessed/Shaky)
@@ -54,6 +60,7 @@ export function buildSurgicalDrillSet(params: {
   signalsProgress?: MathCourseProgress;
   linalgProgress?: MathCourseProgress;
   mockHistory?: readonly MockExamRunRecord[];
+  cramCalibration?: CramCalibrationStore;
   courseFilter?: SurgicalDrillCourseId | 'all';
   limit?: number;
   nowMs?: number;
@@ -64,6 +71,7 @@ export function buildSurgicalDrillSet(params: {
     signalsProgress,
     linalgProgress,
     mockHistory = [],
+    cramCalibration = loadCramCalibrationStore(),
     courseFilter = 'all',
     limit = 5,
     nowMs = Date.now(),
@@ -88,6 +96,7 @@ export function buildSurgicalDrillSet(params: {
     const attempts = progress?.attemptsByItemId ?? {};
     const passedTraps = new Set(progress?.passedTrapIds ?? []);
     const completedProbs = new Set(progress?.completedProblemIds ?? []);
+    const weakDrillItems = getWeakDrillItemIdsFromStore(cramCalibration, courseId);
 
     const scoreItem = (
       itemId: string,
@@ -124,6 +133,11 @@ export function buildSurgicalDrillSet(params: {
       if (tier === 'assisted') {
         score += 55;
         if (!reasonBadge) reasonBadge = 'Assisted — Verify Cold';
+      }
+      const drillWeakness = weakDrillItems.get(itemId);
+      if (drillWeakness) {
+        score += 75 + Math.min(20, Math.max(0, drillWeakness.missCount - 1) * 10);
+        if (!reasonBadge) reasonBadge = 'Drill Miss · Verify Cold';
       }
       if (
         (card && (r < 0.85 || d > 7.0 || card.due <= nowMs)) ||
@@ -218,15 +232,17 @@ export function buildItemWeaknessScoreMap(params: {
   progress?: MathCourseProgress;
   deck?: FsrsDeck;
   mockHistory?: readonly MockExamRunRecord[];
+  cramCalibration?: CramCalibrationStore;
   nowMs?: number;
 }): Record<string, number> {
-  const { courseId, progress, deck, mockHistory, nowMs } = params;
+  const { courseId, progress, deck, mockHistory, cramCalibration, nowMs } = params;
   const scored = buildSurgicalDrillSet({
     deck: deck ?? loadFsrsDeckFromStorage(),
     probabilityProgress: courseId === 'probability' ? progress : undefined,
     signalsProgress: courseId === 'signals-systems' ? progress : undefined,
     linalgProgress: courseId === 'linear-algebra' ? progress : undefined,
     mockHistory: mockHistory ?? loadMockExamHistory(),
+    cramCalibration: cramCalibration ?? loadCramCalibrationStore(),
     courseFilter: courseId,
     limit: 200,
     nowMs,
