@@ -221,8 +221,8 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
         stepN={stepN}
       />
 
-      <div className="grid grid-cols-1 md:grid-cols-[0.95fr_1.15fr] gap-4 items-stretch">
-        <div className="overflow-x-auto rounded-lg border border-white/[0.07] bg-[#0B0E14] p-2 flex items-center">
+      <div className="grid grid-cols-1 md:grid-cols-[0.95fr_1.15fr] gap-4 items-stretch min-w-0">
+        <div className="min-w-0 overflow-x-auto rounded-lg border border-white/[0.07] bg-[#0B0E14] p-2 flex items-center">
           <table className="w-full text-left text-xs font-mono tabular-nums">
             <thead>
               <tr className="border-b border-white/[0.08] text-[#98A1B3]">
@@ -247,7 +247,7 @@ export function MarkovPowersVisualizer({ activeProblem }: { activeProblem?: Math
           </table>
         </div>
 
-        <div className="rounded-lg border border-white/[0.07] bg-[#0B0E14] p-2.5">
+        <div className="min-w-0 rounded-lg border border-white/[0.07] bg-[#0B0E14] p-2.5">
           <svg
             viewBox="0 0 380 152"
             className="w-full h-40"

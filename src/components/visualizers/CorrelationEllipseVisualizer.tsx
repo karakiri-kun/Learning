@@ -98,8 +98,15 @@ export const CorrelationEllipseVisualizer = memo(function CorrelationEllipseVisu
         </div>
       </div>
 
-      <label className="flex items-center gap-3 text-xs text-[#D1D7E2]">
-        <span className="whitespace-nowrap font-medium text-[#F5F7FA]">How closely X &amp; Y move together <span className="font-mono text-[#8B92A0]">(ρ)</span></span>
+      <label className="block space-y-1.5 text-xs text-[#D1D7E2]">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="font-medium text-[#F5F7FA]">
+            How closely X &amp; Y move together <span className="font-mono text-[#8B92A0]">(correlation ρ)</span>
+          </span>
+          <span className="font-mono text-violet-300 font-semibold tabular-nums">
+            ρ = {rho >= 0 ? `+${rho.toFixed(2)}` : rho.toFixed(2)}
+          </span>
+        </div>
         <input
           type="range"
           min={-0.98}
@@ -107,18 +114,15 @@ export const CorrelationEllipseVisualizer = memo(function CorrelationEllipseVisu
           step={0.02}
           value={rho}
           onChange={(e) => setRho(Number(e.target.value))}
-          className="flex-1 accent-violet-400"
+          className="w-full accent-violet-400"
         />
-        <span className="w-14 text-right text-violet-300 font-semibold tabular-nums">
-          {rho >= 0 ? `+${rho.toFixed(2)}` : rho.toFixed(2)}
-        </span>
       </label>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
         {/* 2D Covariance Ellipse */}
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-mono">
-            <span className="text-[#F5F7FA] font-semibold">Joint (X, Y) Cloud &amp; 1σ/2σ Contours</span>
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5">
+          <div className="flex items-center justify-between gap-x-2 gap-y-0.5 flex-wrap text-[11px] font-mono">
+            <span className="text-[#F5F7FA] font-semibold">Joint (X, Y) Cloud &amp; 1σ/2σ</span>
             <span className="text-violet-300 tabular-nums">Cov = {cov.toFixed(1)}</span>
           </div>
           <svg viewBox="0 0 240 180" className="w-full h-48" role="img" aria-label="2D bivariate Gaussian scatter cloud and covariance ellipse">
@@ -157,10 +161,10 @@ export const CorrelationEllipseVisualizer = memo(function CorrelationEllipseVisu
         </div>
 
         {/* Sum Bell Curve X + Y */}
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-            <span className="text-[#F5F7FA] font-semibold whitespace-nowrap">Sum X + Y (vs. Indep)</span>
-            <span className="text-emerald-300 whitespace-nowrap tabular-nums">σ = {sdSum.toFixed(2)}</span>
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5">
+          <div className="flex items-center justify-between gap-x-2 gap-y-0.5 flex-wrap text-[11px] font-mono">
+            <span className="text-[#F5F7FA] font-semibold">Sum X + Y (vs. Indep)</span>
+            <span className="text-emerald-300 tabular-nums">σ = {sdSum.toFixed(2)}</span>
           </div>
           <svg viewBox="0 0 260 180" className="w-full h-48" role="img" aria-label="Distribution of sum X plus Y compared against independent baseline">
             {[100, 120, 140, 160, 180].map((v) => (
@@ -189,9 +193,16 @@ export const CorrelationEllipseVisualizer = memo(function CorrelationEllipseVisu
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-white/[0.06] text-xs font-mono tabular-nums text-[#98A1B3]">
-        <span>Var(X + Y) = 64 + 64 + 2({cov.toFixed(1)}) = <strong className="text-emerald-300">{varSum.toFixed(1)}</strong></span>
-        <span>Independent baseline (ρ=0): <strong className="text-[#D1D7E2]">128.0 (σ = {sdIndep.toFixed(2)})</strong></span>
+      <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5 text-[11.5px] font-mono tabular-nums text-[#98A1B3]">
+        <div className="text-[#8B92A0]">
+          Variables: σ_X = σ_Y = 8 (each spread) · Cov(X,Y) = ρ·σ_X·σ_Y = ({rho.toFixed(2)})(8)(8) ={' '}
+          <strong className="text-violet-300">{cov.toFixed(1)}</strong>
+        </div>
+        <div className="text-[#D1D7E2]">
+          <span className="text-sky-300 font-semibold">Formula:</span> Var(X + Y) = σ_X² + σ_Y² + 2·Cov(X,Y) = 64 + 64 + 2({cov.toFixed(1)}) ={' '}
+          <strong className="text-emerald-300">{varSum.toFixed(1)}</strong>{' '}
+          ⇒ σ(X+Y) = √{varSum.toFixed(1)} = <strong className="text-emerald-300">{sdSum.toFixed(2)}</strong>
+        </div>
       </div>
     </div>
   );

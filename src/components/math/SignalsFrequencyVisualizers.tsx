@@ -142,9 +142,9 @@ export function CtftSincVisualizer() {
         </label>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5">
-          <div className="flex justify-between text-[11px] font-mono">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[11px] font-mono">
             <span className="text-sky-300 font-semibold">Time Domain: x(t)</span>
             <span className="text-[#98A1B3]">
               rect(t/{pulseWidth.toFixed(1)}){carrierW0 > 0 ? `·cos(${carrierW0}t)` : ''}
@@ -171,8 +171,8 @@ export function CtftSincVisualizer() {
           </svg>
         </div>
 
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5">
-          <div className="flex justify-between text-[11px] font-mono">
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-[11px] font-mono">
             <span className="text-emerald-300 font-semibold">Frequency Domain: |X(jω)|</span>
             <span className="text-amber-300">
               {carrierW0 === 0 ? `1st null ±${firstNull.toFixed(1)} rad/s` : `Shifted to ±${carrierW0} rad/s`}
@@ -214,17 +214,30 @@ export function CtftSincVisualizer() {
       </div>
 
       <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/[0.06] font-mono tabular-nums text-xs">
-        <div>
+        <div className="min-w-0">
           <div className="text-[10.5px] text-[#98A1B3]">Peak |X| (Area)</div>
           <div className="text-sky-300 font-semibold text-sm">{peakAmp.toFixed(2)}</div>
         </div>
-        <div>
+        <div className="min-w-0">
           <div className="text-[10.5px] text-[#98A1B3]">1st Null ±2π/T</div>
           <div className="text-amber-300 font-semibold text-sm">±{firstNull.toFixed(2)} rad/s</div>
         </div>
-        <div>
+        <div className="min-w-0">
           <div className="text-[10.5px] text-[#98A1B3]">Main Lobe 4π/T</div>
           <div className="text-emerald-300 font-semibold text-sm">{mainLobeBw.toFixed(2)} rad/s</div>
+        </div>
+      </div>
+
+      <div className="pt-2 border-t border-white/[0.06] text-[11.5px] text-[#A8B0BE] space-y-1">
+        <p className="leading-relaxed">
+          <span className="font-mono text-sky-300">T</span> = pulse duration in seconds ·{' '}
+          <span className="font-mono text-emerald-300">ω</span> = angular frequency (rad/s) ·{' '}
+          <span className="font-mono text-amber-300">ω₀</span> = cosine carrier shift
+        </p>
+        <div className="font-mono text-[11px] text-[#E6EBF3] tabular-nums">
+          {carrierW0 === 0
+            ? `X(jω) = T·sinc(ωT/2) = ${pulseWidth.toFixed(2)}·sin(${(pulseWidth / 2).toFixed(2)}ω) / (${(pulseWidth / 2).toFixed(2)}ω) → nulls at ±2π/${pulseWidth.toFixed(2)} = ±${firstNull.toFixed(2)}`
+            : `Modulation: x(t)·cos(${carrierW0}t) ⇔ ½[X(j(ω−${carrierW0})) + X(j(ω+${carrierW0}))] (half height = ${peakAmp.toFixed(2)})`}
         </div>
       </div>
     </div>

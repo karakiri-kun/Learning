@@ -66,8 +66,8 @@ export const VectorGeometryLab = memo(function VectorGeometryLab() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-5 items-center">
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
+      <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-5 items-center min-w-0">
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
           <svg viewBox="0 0 260 236" className="w-full h-56" role="img" aria-label="2D vector geometry plane showing vectors a, b, and orthogonal projection">
             <defs>
               <marker id="vec-arrow-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
@@ -119,7 +119,7 @@ export const VectorGeometryLab = memo(function VectorGeometryLab() {
           </svg>
         </div>
 
-        <div className="space-y-3 text-xs font-mono">
+        <div className="min-w-0 space-y-3 text-xs font-mono">
           {[
             { label: 'a₁', val: ax, set: setAx, color: 'accent-violet-400' },
             { label: 'a₂', val: ay, set: setAy, color: 'accent-violet-400' },
@@ -141,11 +141,15 @@ export const VectorGeometryLab = memo(function VectorGeometryLab() {
             </label>
           ))}
           <div className="pt-3 border-t border-white/[0.08] text-[11.5px] space-y-1.5">
+            <div className="text-[#D1D7E2]">
+              Dot: aᵀb = ({ax.toFixed(1)})({bx.toFixed(1)}) + ({ay.toFixed(1)})({by.toFixed(1)}) ={' '}
+              <strong className="text-violet-300">{m.dot.toFixed(2)}</strong>
+            </div>
             <div className="text-amber-300">
-              proj_a(b) = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)}) · {Math.abs(m.dot) < 1e-6 ? 'Orthogonal (90°)' : 'Non-orthogonal'}
+              Shadow proj_a(b) = (aᵀb / ‖a‖²)·a = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)})
             </div>
             <div className="text-cyan-200/90">
-              De-meaned: ã=({m.deMeanedA[0].toFixed(2)}, {m.deMeanedA[1].toFixed(2)}), b̃=({m.deMeanedB[0].toFixed(2)}, {m.deMeanedB[1].toFixed(2)}) ⇒ ρ = {m.correlationRho.toFixed(2)}
+              Centered: ã=({m.deMeanedA[0].toFixed(2)}, {m.deMeanedA[1].toFixed(2)}), b̃=({m.deMeanedB[0].toFixed(2)}, {m.deMeanedB[1].toFixed(2)}) ⇒ ρ = {m.correlationRho.toFixed(2)}
             </div>
           </div>
         </div>
@@ -224,8 +228,8 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
       </div>
 
       {tab === 'transform' ? (
-        <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-5 items-center">
-          <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
+        <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-5 items-center min-w-0">
+          <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
             <svg viewBox="0 0 260 236" className="w-full h-56" role="img" aria-label="2D linear transformation parallelogram showing basis vectors and determinant area">
               <defs>
                 <marker id="mat-e1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
@@ -258,7 +262,7 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
               </text>
             </svg>
           </div>
-          <div className="space-y-3 text-xs font-mono">
+          <div className="min-w-0 space-y-3 text-xs font-mono">
             <div className="flex flex-wrap gap-1.5">
               <button type="button" onClick={() => { setA11(0.71); setA12(-0.71); setA21(0.71); setA22(0.71); }} className="px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.11] text-[#D1D7E2]">Rot 45° (det=1)</button>
               <button type="button" onClick={() => { setA11(1); setA12(0.8); setA21(0); setA22(1); }} className="px-2.5 py-1 rounded-md bg-white/[0.05] hover:bg-white/[0.11] text-[#D1D7E2]">Shear (det=1)</button>
@@ -279,8 +283,8 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 items-center">
-          <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 items-center min-w-0">
+          <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
             <svg viewBox="0 0 340 186" className="w-full h-48" role="img" aria-label="SIRD epidemic linear dynamical system trajectories over 40 days">
               {[0, 0.5, 1].map((v) => (
                 <g key={v}>
@@ -305,7 +309,7 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
               <text x="268" y="178" fill="#A1A1AA" fontSize="9" fontFamily="monospace">D (Deceased)</text>
             </svg>
           </div>
-          <div className="space-y-3 text-xs font-mono">
+          <div className="min-w-0 space-y-3 text-xs font-mono">
             {[
               { label: 'Infect β', val: beta, set: setBeta, max: 0.25 },
               { label: 'Recov γ', val: gamma, set: setGamma, max: 0.3 },

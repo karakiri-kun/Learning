@@ -214,8 +214,8 @@ function BivariateSupportVisualizer() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-5 items-center">
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
+      <div className="grid grid-cols-1 md:grid-cols-[240px_1fr] gap-5 items-center min-w-0">
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
           <svg
             viewBox="0 0 226 218"
             className="w-full h-52"
@@ -278,7 +278,7 @@ function BivariateSupportVisualizer() {
           </svg>
         </div>
 
-        <div className="space-y-4 text-xs">
+        <div className="min-w-0 space-y-4 text-xs">
           <label className="block space-y-1.5">
             <div className="flex justify-between font-mono tabular-nums">
               <span className="text-[#D1D7E2]">Query x (right wall u ≤ x)</span>

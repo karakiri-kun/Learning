@@ -64,8 +64,13 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
         </div>
       </div>
 
-      <label className="flex items-center gap-3 text-xs font-mono text-[#D1D7E2]">
-        <span className="whitespace-nowrap">Penalty log₁₀(λ) (block √λ·I = {Math.sqrt(lambda).toFixed(2)}·I)</span>
+      <label className="block space-y-1.5 text-xs font-mono text-[#D1D7E2]">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span>
+            Ridge penalty λ <span className="text-[#8B92A0]">(stacked block √λ·I = {Math.sqrt(lambda).toFixed(2)}·I)</span>
+          </span>
+          <span className="text-amber-300 font-semibold tabular-nums">λ = {lambda.toFixed(2)}</span>
+        </div>
         <input
           type="range"
           min={-2}
@@ -73,13 +78,12 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
           step={0.1}
           value={logLambda}
           onChange={(e) => setLogLambda(Number(e.target.value))}
-          className="flex-1 accent-violet-400"
+          className="w-full accent-violet-400"
         />
-        <span className="w-24 text-right text-amber-300 font-semibold tabular-nums">λ = {lambda.toFixed(2)}</span>
       </label>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
           <svg viewBox="0 0 264 184" className="w-full h-52" role="img" aria-label="Regularized linear regression fit with vertical error residuals">
             {[-2, -1, 0, 1, 2].map((xv) => (
               <g key={xv}>
@@ -102,7 +106,7 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
           </svg>
         </div>
 
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
           <svg viewBox="0 0 264 184" className="w-full h-52" role="img" aria-label="Tikhonov regularization Pareto frontier trading data residual J1 against parameter norm J2">
             {[0, 0.5, 1].map((frac) => (
               <g key={frac}>
@@ -130,6 +134,16 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
               Pareto Frontier: ‖θ‖² = {current.j2ParamNormSq.toFixed(2)}
             </text>
           </svg>
+        </div>
+      </div>
+
+      <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1 text-[11.5px] font-mono tabular-nums text-[#98A1B3]">
+        <div className="text-[#8B92A0]">
+          Variables: θ = (intercept {current.intercept.toFixed(2)}, slope {current.slope.toFixed(2)}) · J₁ = sum of squared red misses · J₂ = ‖θ‖²
+        </div>
+        <div className="text-[#D1D7E2]">
+          <span className="text-sky-300 font-semibold">Objective:</span> J₁ + λ·J₂ = {current.j1DataResidual.toFixed(2)} + ({lambda.toFixed(2)})({current.j2ParamNormSq.toFixed(2)}) ={' '}
+          <strong className="text-emerald-300">{(current.j1DataResidual + lambda * current.j2ParamNormSq).toFixed(2)}</strong>
         </div>
       </div>
     </div>
@@ -200,8 +214,8 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-5 items-center">
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
+      <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-5 items-center min-w-0">
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
           <svg viewBox="0 0 260 236" className="w-full h-56" role="img" aria-label="KKT tangency circle kissing linear constraint line at optimal point x-hat">
             {[-4, -2, 2, 4].map((t) => (
               <g key={t}>
@@ -238,7 +252,7 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
           </svg>
         </div>
 
-        <div className="space-y-3 text-xs font-mono">
+        <div className="min-w-0 space-y-3 text-xs font-mono">
           {[
             { label: 'b₁', val: b1, set: setB1, min: -4, max: 4 },
             { label: 'b₂', val: b2, set: setB2, min: -4, max: 4 },

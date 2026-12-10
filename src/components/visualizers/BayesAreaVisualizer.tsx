@@ -198,14 +198,14 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
       </div>
 
       {/* Main Two-Stage Visual Canvas */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-5 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch min-w-0">
         {/* Stage 1: Full Population (1,000-Person Icon Grid OR Annotated 2D Unit Square) */}
-        <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3.5 flex flex-col justify-between space-y-2.5">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-            <span className="text-[#F5F7FA] font-semibold whitespace-nowrap">
-              {viewMode === 'grid' ? 'Step 1 · 1,000 People' : 'Step 1 · Unit Square (Area = 1)'}
+        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3.5 flex flex-col justify-between space-y-2.5">
+          <div className="flex items-center justify-between gap-x-2 gap-y-0.5 flex-wrap text-[11px] font-mono">
+            <span className="text-[#F5F7FA] font-semibold">
+              {viewMode === 'grid' ? 'Step 1 · 1,000 People' : 'Step 1 · Unit Square'}
             </span>
-            <span className="text-[#98A1B3] whitespace-nowrap tabular-nums">
+            <span className="text-[#98A1B3] tabular-nums">
               {viewMode === 'grid' ? '1 dot = 5' : `D ${prevalencePct.toFixed(1)}% · ¬D ${(100 - prevalencePct).toFixed(1)}%`}
             </span>
           </div>
@@ -298,11 +298,11 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
         </div>
 
         {/* Stage 2: Filtered Positive-Test Pool (The Bayes Posterior!) */}
-        <div className="flex flex-col justify-between space-y-3.5 py-1">
+        <div className="min-w-0 flex flex-col justify-between space-y-3.5 py-1">
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-              <span className="text-[#F5F7FA] font-semibold whitespace-nowrap">Step 2 · Keep ONLY Positive (+) Tests</span>
-              <span className="text-[#98A1B3] whitespace-nowrap tabular-nums">{totalPosCount} / 1,000 flagged</span>
+            <div className="flex items-center justify-between gap-x-2 gap-y-0.5 flex-wrap text-[11px] font-mono">
+              <span className="text-[#F5F7FA] font-semibold">Step 2 · Positive (+) Only</span>
+              <span className="text-[#98A1B3] tabular-nums">{totalPosCount} / 1,000 flagged</span>
             </div>
 
             {/* Live plain-English arithmetic story */}
@@ -320,18 +320,18 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
                   className="h-full bg-emerald-500/80 flex items-center justify-center text-[11px] font-mono font-bold text-emerald-950 transition-all duration-150 overflow-hidden whitespace-nowrap"
                   style={{ width: `${tpBarPct}%` }}
                 >
-                  {tpBarPct >= 14 ? `${tpBarPct.toFixed(0)}% Real` : ''}
+                  {tpBarPct >= 18 ? `${tpBarPct.toFixed(0)}% Real` : ''}
                 </div>
                 <div
                   className="h-full bg-amber-500/75 flex items-center justify-center text-[11px] font-mono font-bold text-amber-950 transition-all duration-150 overflow-hidden whitespace-nowrap"
                   style={{ width: `${fpBarPct}%` }}
                 >
-                  {fpBarPct >= 16 ? `${fpBarPct.toFixed(0)}% False Alarm` : ''}
+                  {fpBarPct >= 22 ? `${fpBarPct.toFixed(0)}% False` : ''}
                 </div>
               </div>
-              <div className="flex justify-between text-[11px] font-mono tabular-nums">
-                <span className="text-emerald-300">{tpCount} real cases ({(tp * 100).toFixed(2)}%)</span>
-                <span className="text-amber-300">{fpCount} false alarms ({(fp * 100).toFixed(2)}%)</span>
+              <div className="flex justify-between gap-2 flex-wrap text-[11px] font-mono tabular-nums">
+                <span className="text-emerald-300">{tpCount} real ({(tp * 100).toFixed(2)}%)</span>
+                <span className="text-amber-300">{fpCount} false ({(fp * 100).toFixed(2)}%)</span>
               </div>
             </div>
           </div>
@@ -341,16 +341,16 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
             <div className="text-xs text-emerald-300 font-medium">
               Chance you are actually sick if you test positive
             </div>
-            <div className="flex items-baseline gap-3 flex-wrap">
+            <div className="flex items-baseline gap-x-2.5 gap-y-0.5 flex-wrap">
               <span className="text-3xl font-bold font-mono tabular-nums text-[#F5F7FA]">
                 {(posterior * 100).toFixed(1)}%
               </span>
               <span className="text-xs font-mono text-[#D1D7E2] tabular-nums">
-                = {tpCount} real ÷ {totalPosCount} positive tests
+                = {tpCount} real ÷ {totalPosCount} positive
               </span>
             </div>
             <div className="text-[11px] font-mono text-[#8B92A0] tabular-nums">
-              Exam notation: Posterior P(D | +) = {(tp * 100).toFixed(2)}% ÷ {(pPos * 100).toFixed(2)}%
+              Posterior P(D | +) = {(tp * 100).toFixed(2)}% ÷ {(pPos * 100).toFixed(2)}%
             </div>
           </div>
 
@@ -371,6 +371,49 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
               </>
             )}
           </p>
+        </div>
+      </div>
+
+      {/* Explicit Variable Definitions + Live Formula Substitution */}
+      <div
+        data-testid="bayes-formula-breakdown"
+        className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3.5 space-y-2.5 text-xs min-w-0"
+      >
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <span className="font-semibold text-[#F5F7FA]">
+            Formula &amp; Variable Definitions (Live Numbers)
+          </span>
+          <span className="text-[11px] font-mono text-[#8B92A0]">
+            D = sick · ¬D = healthy · + = positive test · | = &ldquo;given&rdquo;
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 font-mono text-[11.5px] tabular-nums">
+          <div className="text-[#D1D7E2]">
+            <span className="text-emerald-300 font-semibold">TP</span> (True Pos, sick &amp; +) ={' '}
+            <span className="text-[#98A1B3]">P(D)·P(+|D)</span> = {prevalencePct.toFixed(1)}% × {sensitivityPct}% ={' '}
+            <strong className="text-emerald-300">{(tp * 100).toFixed(2)}%</strong>
+          </div>
+          <div className="text-[#D1D7E2]">
+            <span className="text-amber-300 font-semibold">FP</span> (False Pos, healthy &amp; +) ={' '}
+            <span className="text-[#98A1B3]">P(¬D)·P(+|¬D)</span> = {(100 - prevalencePct).toFixed(1)}% ×{' '}
+            {falsePosPct.toFixed(1)}% = <strong className="text-amber-300">{(fp * 100).toFixed(2)}%</strong>
+          </div>
+          <div className="text-[#98A1B3]">
+            <span className="text-[#D1D7E2]">FN</span> (False Neg, sick &amp; −) = P(D)·(1−P(+|D)) ={' '}
+            {(fn * 100).toFixed(2)}%
+          </div>
+          <div className="text-[#98A1B3]">
+            <span className="text-[#D1D7E2]">TN</span> (True Neg, healthy &amp; −) = P(¬D)·(1−P(+|¬D)) ={' '}
+            {(tn * 100).toFixed(2)}%
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-white/[0.07] font-mono text-[11.5px] leading-relaxed text-[#D1D7E2] tabular-nums">
+          <span className="text-sky-300 font-semibold">Bayes&apos; Rule:</span>{' '}
+          P(D | +) = TP ÷ (TP + FP) = {(tp * 100).toFixed(2)}% ÷ ({(tp * 100).toFixed(2)}% + {(fp * 100).toFixed(2)}%) ={' '}
+          {(tp * 100).toFixed(2)}% ÷ {(pPos * 100).toFixed(2)}% ={' '}
+          <strong className="text-emerald-300">{(posterior * 100).toFixed(1)}%</strong>
         </div>
       </div>
     </div>

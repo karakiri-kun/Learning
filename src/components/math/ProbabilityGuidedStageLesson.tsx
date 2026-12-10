@@ -126,8 +126,8 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
 
       {/* Step 1: Visual Intuition + Predict Before You Calculate */}
       {stepIdx === 0 && (
-        <div className="space-y-4">
-          <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4">
+        <div className="space-y-4 min-w-0">
+          <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4 min-w-0 overflow-hidden">
             <div className="flex items-center justify-between gap-3 flex-wrap pb-3 border-b border-[var(--border-subtle)]">
               <div className="text-xs font-medium text-emerald-300 flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
