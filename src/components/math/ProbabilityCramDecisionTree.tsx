@@ -10,9 +10,11 @@ import type { DistributionBlitzItem } from '../../data/courses/probability/cramL
 import { getDecisionTreeNode } from '../../utils/math/probabilityCramEngine';
 import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
+import type { CourseId } from '../../types/course';
 import { ProbabilityDistributionBlitz } from './ProbabilityDistributionBlitz';
 
 interface ProbabilityCramDecisionTreeProps {
+  courseId?: CourseId;
   decisionTree?: Readonly<Record<string, DecisionTreeNode>>;
   decisionTreeRootId?: string;
   blitzItems?: readonly DistributionBlitzItem[];
@@ -24,6 +26,7 @@ interface ProbabilityCramDecisionTreeProps {
 }
 
 export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecisionTree({
+  courseId = 'probability',
   decisionTree = PROBABILITY_DECISION_TREE,
   decisionTreeRootId = PROBABILITY_DECISION_TREE_ROOT_ID,
   blitzItems,
@@ -108,6 +111,7 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
 
       {mode === 'blitz' ? (
         <ProbabilityDistributionBlitz
+          courseId={courseId}
           items={blitzItems}
           title={blitzTitle}
           description={blitzDescription}

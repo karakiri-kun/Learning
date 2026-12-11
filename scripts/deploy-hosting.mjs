@@ -56,16 +56,40 @@ export function hasAuthenticatedCliSession(filePath) {
   }
 }
 
+export function parseServiceAccountJson(rawValue) {
+  if (typeof rawValue !== 'string') return null;
+  const trimmed = rawValue.trim();
+  if (!trimmed) return null;
+  const candidates = [trimmed];
+  if (!trimmed.startsWith('{')) {
+    try {
+      candidates.push(Buffer.from(trimmed, 'base64').toString('utf8').trim());
+    } catch {
+      // Ignore invalid base64
+    }
+  }
+  for (const text of candidates) {
+    try {
+      const data = JSON.parse(text);
+      if (
+        data?.type === 'service_account' &&
+        typeof data?.client_email === 'string' &&
+        typeof data?.private_key === 'string' &&
+        data.private_key.includes('PRIVATE KEY')
+      ) {
+        return JSON.stringify(data);
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+  return null;
+}
+
 export function isValidServiceAccountFile(filePath) {
   try {
     if (!filePath || !fs.existsSync(filePath)) return false;
-    const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    return (
-      data?.type === 'service_account' &&
-      typeof data?.client_email === 'string' &&
-      typeof data?.private_key === 'string' &&
-      data.private_key.includes('PRIVATE KEY')
-    );
+    return parseServiceAccountJson(fs.readFileSync(filePath, 'utf8')) !== null;
   } catch {
     return false;
   }
@@ -126,6 +150,27 @@ export function syncFirebaseCliAuthCache(options = {}) {
 export function resolveDeployAuth(options = {}) {
   const env = options.env ?? process.env;
   const paths = resolveHostingAuthPaths(options);
+
+  const rawJsonSecret =
+    env.FIREBASE_SERVICE_ACCOUNT_JSON ??
+    env.FIREBASE_SERVICE_ACCOUNT ??
+    env.FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0356877739;
+  const normalizedSaJson = parseServiceAccountJson(rawJsonSecret);
+  if (normalizedSaJson) {
+    const tmpFile = path.join(os.tmpdir(), `firebase-sa-${process.pid}-${Date.now()}.json`);
+    fs.writeFileSync(tmpFile, normalizedSaJson, { encoding: 'utf8', mode: 0o600 });
+    return {
+      mode: 'service-account-json-env',
+      envPatch: { GOOGLE_APPLICATION_CREDENTIALS: tmpFile },
+      cleanup: () => {
+        try {
+          fs.rmSync(tmpFile, { force: true });
+        } catch {
+          // Ignore cleanup errors
+        }
+      },
+    };
+  }
 
   if (env.GOOGLE_APPLICATION_CREDENTIALS && isValidServiceAccountFile(env.GOOGLE_APPLICATION_CREDENTIALS)) {
     return {
@@ -239,43 +284,48 @@ async function main() {
 
   const auth = resolveDeployAuth();
 
-  if (args.includes('--status')) {
-    console.log(JSON.stringify({ authMode: auth.mode, cacheStatus: auth.cacheStatus ?? null }));
-    return;
-  }
+  try {
+    if (args.includes('--status')) {
+      console.log(JSON.stringify({ authMode: auth.mode, cacheStatus: auth.cacheStatus ?? null }));
+      return;
+    }
 
-  if (args.includes('--sync-only')) {
-    console.log(`[deploy:hosting] Auth sync complete (mode=${auth.mode}).`);
-    return;
-  }
+    if (args.includes('--sync-only')) {
+      console.log(`[deploy:hosting] Auth sync complete (mode=${auth.mode}).`);
+      return;
+    }
 
-  if (auth.mode === 'none') {
-    console.error(
-      '[deploy:hosting] No Firebase Hosting credentials found. Either:\n' +
-        '  1. Place a GCP service account JSON at .firebase/service-account.json (or set GOOGLE_APPLICATION_CREDENTIALS), OR\n' +
-        '  2. Run `node scripts/deploy-hosting.mjs --login-start`, authorize once, then `--login-complete <code> --deploy`.'
-    );
-    process.exit(1);
-  }
+    if (auth.mode === 'none') {
+      console.error(
+        '[deploy:hosting] No Firebase Hosting credentials found. Either:\n' +
+          '  1. Set FIREBASE_SERVICE_ACCOUNT_JSON env secret (raw or base64 service account JSON), OR\n' +
+          '  2. Place a GCP service account JSON at .firebase/service-account.json (or set GOOGLE_APPLICATION_CREDENTIALS), OR\n' +
+          '  3. Run `node scripts/deploy-hosting.mjs --login-start`, authorize once, then `--login-complete <code> --deploy`.'
+      );
+      process.exit(1);
+    }
 
-  console.log(`[deploy:hosting] Using auth mode: ${auth.mode}`);
-  const buildRes = spawnSync('npm', ['run', 'build'], {
-    cwd: DEFAULT_REPO_ROOT,
-    stdio: 'inherit',
-    env: process.env,
-  });
-  if (buildRes.status !== 0) {
-    process.exit(buildRes.status ?? 1);
-  }
+    console.log(`[deploy:hosting] Using auth mode: ${auth.mode}`);
+    const buildRes = spawnSync('npm', ['run', 'build'], {
+      cwd: DEFAULT_REPO_ROOT,
+      stdio: 'inherit',
+      env: process.env,
+    });
+    if (buildRes.status !== 0) {
+      process.exit(buildRes.status ?? 1);
+    }
 
-  const deployRes = spawnSync('firebase', ['deploy', '--only', 'hosting'], {
-    cwd: DEFAULT_REPO_ROOT,
-    stdio: 'inherit',
-    env: { ...process.env, ...auth.envPatch, NO_COLOR: '1' },
-  });
-  syncFirebaseCliAuthCache();
-  if (deployRes.status !== 0) {
-    process.exit(deployRes.status ?? 1);
+    const deployRes = spawnSync('firebase', ['deploy', '--only', 'hosting'], {
+      cwd: DEFAULT_REPO_ROOT,
+      stdio: 'inherit',
+      env: { ...process.env, ...auth.envPatch, NO_COLOR: '1' },
+    });
+    syncFirebaseCliAuthCache();
+    if (deployRes.status !== 0) {
+      process.exit(deployRes.status ?? 1);
+    }
+  } finally {
+    auth.cleanup?.();
   }
 }
 

@@ -1,6 +1,8 @@
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import katex from 'katex';
 import { mathExpressionToLatex } from '../../utils/math/mathExpressionLatex';
+
+let katexCssRequested = false;
 
 interface MathFormulaProps {
   /** Raw Unicode math expression or LaTeX string */
@@ -14,8 +16,8 @@ interface MathFormulaProps {
 
 /**
  * Renders publication-grade mathematical notation using KaTeX.
- * Strictly imported inside the lazy Math workspace chunk so code-lab tracks
- * never download KaTeX CSS/fonts on initial load.
+ * Lazily loads KaTeX CSS on first browser mount so math modals opened on Home
+ * render crisp typography without bloating initial code-lab loads.
  */
 export const MathFormula = memo(function MathFormula({
   expression,
@@ -23,6 +25,13 @@ export const MathFormula = memo(function MathFormula({
   displayMode = false,
   className = '',
 }: MathFormulaProps) {
+  useEffect(() => {
+    if (!katexCssRequested) {
+      katexCssRequested = true;
+      void import('katex/dist/katex.min.css');
+    }
+  }, []);
+
   const html = useMemo(() => {
     const latex = mathExpressionToLatex(expression, formulaId);
     try {

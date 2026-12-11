@@ -1,9 +1,15 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock, ShieldAlert, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, RefreshCw, ShieldAlert, Zap } from 'lucide-react';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index';
 import type { CourseId, MathMasteryTier, MathModuleSpec, MathProblem } from '../../types/course';
 import { recordFsrsReviewEvent } from '../../utils/fsrs/fsrsRuntime';
+import {
+  loadCramBktStore,
+  recordBktAttemptInStore,
+  saveCramBktStore,
+} from '../../utils/math/cramBktMastery';
 import { verifyMathProblemAnswer, type MathVerificationResult } from '../../utils/math/mathAnswerVerifier';
+import { buildProceduralRecallProblem } from '../../utils/math/proceduralRetentionAdapter';
 import { useMathLabKeyboardFlow } from '../../hooks/math/useMathLabKeyboardFlow';
 import { playTactileCue } from '../../utils/audioChime';
 import { MathInlineText } from './MathInlineText';
@@ -41,10 +47,25 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
   onCompleteWarmup,
   onBack,
 }: ProbabilityIntradayRecallGateProps) {
-  const problem: MathProblem | null = useMemo(() => {
+  const baseProblem: MathProblem | null = useMemo(() => {
     const mod = modules.find((m) => m.id === recallItem.moduleId);
     return mod?.problems.find((p) => p.id === recallItem.itemId) ?? null;
   }, [modules, recallItem.itemId, recallItem.moduleId]);
+
+  const [sessionSeed] = useState<number>(() => (Date.now() % 8999) + 1000);
+  const [variationIdx, setVariationIdx] = useState(1);
+  const [useOriginal, setUseOriginal] = useState(false);
+
+  const proceduralRecall = useMemo(() => {
+    if (!baseProblem || useOriginal) return null;
+    return buildProceduralRecallProblem({
+      baseProblem,
+      variationIndex: variationIdx,
+      sessionSeed,
+    });
+  }, [baseProblem, sessionSeed, useOriginal, variationIdx]);
+
+  const problem = proceduralRecall?.problem ?? baseProblem;
 
   const [secondsLeft, setSecondsLeft] = useState(60);
   const [answerText, setAnswerText] = useState('');
@@ -60,16 +81,25 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
   }, [result?.passed, secondsLeft]);
 
   const submitRecall = () => {
-    if (!problem) return;
+    if (!problem || !baseProblem) return;
     const raw = problem.answerSpec.kind === 'choice' ? selectedChoiceId ?? '' : answerText;
     if (!raw.trim()) return;
     const outcome = verifyMathProblemAnswer(problem, raw);
     setResult(outcome);
+    if (proceduralRecall) {
+      const nextBkt = recordBktAttemptInStore(loadCramBktStore(), {
+        conceptId: proceduralRecall.family.conceptId,
+        stageId: proceduralRecall.family.stageId,
+        isCorrect: outcome.passed,
+        isNumericInput: problem.answerSpec.kind !== 'choice',
+      });
+      saveCramBktStore(nextBkt);
+    }
     if (outcome.passed) {
       playTactileCue('pass');
-      onMarkProblemPassed(problem.id, 'verified');
+      onMarkProblemPassed(baseProblem.id, 'verified');
     } else {
-      recordFsrsReviewEvent({ courseId, itemId: problem.id, rating: 1 });
+      recordFsrsReviewEvent({ courseId, itemId: baseProblem.id, rating: 1 });
     }
   };
 
@@ -147,15 +177,36 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
       </div>
 
       <div className="space-y-1.5">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-          <Zap className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Before Stage {targetStageNumber} · 60-Second Cold Recall Warmup</span>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Before Stage {targetStageNumber} · 60-Second Cold Recall Warmup</span>
+          </div>
+          <div className="flex items-center gap-2 text-[11px]">
+            <button
+              type="button"
+              data-testid="recall-toggle-original-btn"
+              onClick={() => { setUseOriginal((v) => !v); setResult(null); setAnswerText(''); setSelectedChoiceId(null); }}
+              className="text-[var(--text-muted)] hover:text-white transition-colors"
+            >
+              {useOriginal ? 'Fresh Variation' : 'Original'}
+            </button>
+            <button
+              type="button"
+              data-testid="recall-fresh-variation-btn"
+              onClick={() => { setUseOriginal(false); setVariationIdx((v) => v + 1); setResult(null); setAnswerText(''); setSelectedChoiceId(null); }}
+              className="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-200 font-medium inline-flex items-center gap-1 transition-colors"
+            >
+              <RefreshCw className="w-3 h-3" aria-hidden="true" />
+              <span>Fresh Numbers</span>
+            </button>
+          </div>
         </div>
         <h3 className="text-lg font-semibold text-[var(--text-primary)]">{problem.title}</h3>
         <p className="text-xs text-[var(--text-muted)]">{REASON_COPY[recallItem.reason]}</p>
       </div>
 
-      <div className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 text-sm text-[var(--text-primary)] leading-relaxed">
+      <div data-testid="recall-prompt-text" className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 text-sm text-[var(--text-primary)] leading-relaxed">
         <MathInlineText text={problem.prompt} />
       </div>
 

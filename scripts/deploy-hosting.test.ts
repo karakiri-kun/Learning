@@ -77,6 +77,44 @@ test('resolveDeployAuth prioritizes Service Account over CLI cache and detects m
   }
 });
 
+test('resolveDeployAuth supports raw and base64 FIREBASE_SERVICE_ACCOUNT_JSON env secrets with cleanup', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-hosting-json-env-'));
+  const repoRoot = path.join(tmpRoot, 'repo');
+  const homeDir = path.join(tmpRoot, 'home');
+  fs.mkdirSync(repoRoot, { recursive: true });
+  fs.mkdirSync(homeDir, { recursive: true });
+
+  const sampleSa = JSON.stringify({
+    type: 'service_account',
+    client_email: 'deployer@gen-lang-client-0356877739.iam.gserviceaccount.com',
+    private_key: '-----BEGIN PRIVATE KEY-----\nTEST\n-----END PRIVATE KEY-----\n',
+  });
+
+  try {
+    const rawAuth = resolveDeployAuth({
+      repoRoot,
+      homeDir,
+      env: { FIREBASE_SERVICE_ACCOUNT_JSON: sampleSa },
+    });
+    assert.equal(rawAuth.mode, 'service-account-json-env');
+    assert.equal(isValidServiceAccountFile(rawAuth.envPatch.GOOGLE_APPLICATION_CREDENTIALS), true);
+    rawAuth.cleanup?.();
+    assert.equal(fs.existsSync(rawAuth.envPatch.GOOGLE_APPLICATION_CREDENTIALS), false);
+
+    const b64Auth = resolveDeployAuth({
+      repoRoot,
+      homeDir,
+      env: { FIREBASE_SERVICE_ACCOUNT_JSON: Buffer.from(sampleSa, 'utf8').toString('base64') },
+    });
+    assert.equal(b64Auth.mode, 'service-account-json-env');
+    assert.equal(isValidServiceAccountFile(b64Auth.envPatch.GOOGLE_APPLICATION_CREDENTIALS), true);
+    b64Auth.cleanup?.();
+    assert.equal(fs.existsSync(b64Auth.envPatch.GOOGLE_APPLICATION_CREDENTIALS), false);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
 test('.firebase auth cache stays strictly git-ignored and excluded from Firebase Hosting uploads', () => {
   const repoRoot = process.cwd();
   const gitignore = fs.readFileSync(path.join(repoRoot, '.gitignore'), 'utf8');

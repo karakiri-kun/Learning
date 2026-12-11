@@ -472,6 +472,7 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
 
       <div role="tabpanel" className={subView === 'tree' ? undefined : 'hidden'}>
         <ProbabilityCramDecisionTree
+          courseId={pack.courseId}
           decisionTree={pack.decisionTree} decisionTreeRootId={pack.decisionTreeRootId}
           blitzItems={pack.blitzItems} blitzTitle={pack.blitzTitle} blitzDescription={pack.blitzDescription}
           isActive={isTabActive && subView === 'tree'}
@@ -481,17 +482,12 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
 
       <div role="tabpanel" className={subView === 'mock' ? undefined : 'hidden'}>
         <ProbabilityCramMockExam
-          courseId={pack.courseId}
-          progress={progress}
-          modules={pack.modules}
+          courseId={pack.courseId} progress={progress} modules={pack.modules}
           storageKey={`${pack.storagePrefix}_cram_mock_session_v1`}
-          isVisible={isTabActive && subView === 'mock'}
-          externalDraftValue={externalDraftValue}
+          isVisible={isTabActive && subView === 'mock'} externalDraftValue={externalDraftValue}
           onActivePhaseChange={handleMockActiveChange}
-          onMarkProblemPassed={onMarkProblemPassed}
-          onMarkTrapPassed={onMarkTrapPassed}
-          onRecordAttempt={onRecordAttempt}
-          onLaunchRemediation={handleLaunchItem}
+          onMarkProblemPassed={onMarkProblemPassed} onMarkTrapPassed={onMarkTrapPassed}
+          onRecordAttempt={onRecordAttempt} onLaunchRemediation={handleLaunchItem}
         />
       </div>
     </div>

@@ -1,16 +1,21 @@
 import { memo, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, Crosshair, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Crosshair, RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
 import { PACE_MODE_META, type CramPaceMode } from '../../hooks/math/useProbabilityCramSchedule';
 import type { MathCourseProgress } from '../../types/course';
 import type { MathCramPack } from '../../types/mathCramPack';
 import { playTactileCue } from '../../utils/audioChime';
 import {
-  buildCramDiagnosticProbes,
+  loadCramBktStore,
+  recordBktAttemptInStore,
+  saveCramBktStore,
+} from '../../utils/math/cramBktMastery';
+import {
   classifyStagePlacements,
   computeDynamicStageBudgets,
   type StagePlacement,
 } from '../../utils/math/cramDiagnosticEngine';
 import { verifyMathProblemAnswer } from '../../utils/math/mathAnswerVerifier';
+import { buildProceduralDiagnosticProbes } from '../../utils/math/proceduralRetentionAdapter';
 import { MathInlineText } from './MathInlineText';
 
 export interface CramDiagnosticCompletion {
@@ -50,7 +55,11 @@ export const CramDiagnosticPretest = memo(function CramDiagnosticPretest({
   onComplete,
   onBack,
 }: CramDiagnosticPretestProps) {
-  const allProbes = useMemo(() => buildCramDiagnosticProbes(pack, progress), [pack, progress]);
+  const [diagnosticSeed, setDiagnosticSeed] = useState<number>(() => (Date.now() % 8999) + 1000);
+  const allProbes = useMemo(
+    () => buildProceduralDiagnosticProbes(pack, progress, diagnosticSeed),
+    [pack, progress, diagnosticSeed]
+  );
   const activeProbes = useMemo(() => allProbes.filter((p) => !p.autoVerified), [allProbes]);
 
   const [stepIdx, setStepIdx] = useState(0);
@@ -62,8 +71,28 @@ export const CramDiagnosticPretest = memo(function CramDiagnosticPretest({
 
   const current = activeProbes[stepIdx];
 
+  const handleRerollSet = () => {
+    setDiagnosticSeed((s) => ((s * 37 + 19) % 8999) + 1000);
+    setStepIdx(0);
+    setSelectedChoice('');
+    setAnswerText('');
+    setPassedByStage({});
+    setPassedItems([]);
+    setFinished(false);
+  };
+
   const advance = (passed: boolean) => {
     if (!current) return;
+    if (current.proceduralMeta) {
+      const isNumeric = current.kind === 'problem' && current.problem?.answerSpec.kind !== 'choice';
+      const nextBkt = recordBktAttemptInStore(loadCramBktStore(), {
+        conceptId: current.proceduralMeta.conceptId,
+        stageId: current.proceduralMeta.stageId,
+        isCorrect: passed,
+        isNumericInput: isNumeric,
+      });
+      saveCramBktStore(nextBkt);
+    }
     if (passed) {
       playTactileCue('pass');
       setPassedItems((prev) => [...prev, { kind: current.kind, itemId: current.itemId }]);
@@ -190,24 +219,42 @@ export const CramDiagnosticPretest = memo(function CramDiagnosticPretest({
 
   return (
     <form data-testid="cram-diagnostic-pretest" onSubmit={handleSubmit} className="space-y-4">
-      <div className="flex items-center justify-between gap-2 text-xs">
+      <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
         <span className="font-mono uppercase tracking-wider text-sky-300 inline-flex items-center gap-1.5">
           <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
           <span>
             Diagnostic Probe {stepIdx + 1} / {activeProbes.length} · Stage {current.stageNumber}
           </span>
         </span>
-        {allProbes.length > activeProbes.length && (
-          <span className="text-[11px] text-emerald-300 inline-flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
-            <span>{allProbes.length - activeProbes.length} stage(s) auto-verified</span>
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {allProbes.length > activeProbes.length && (
+            <span className="text-[11px] text-emerald-300 inline-flex items-center gap-1">
+              <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
+              <span>{allProbes.length - activeProbes.length} stage(s) auto-verified</span>
+            </span>
+          )}
+          <button
+            type="button"
+            data-testid="cram-diagnostic-reroll-btn"
+            onClick={handleRerollSet}
+            className="px-2 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-[var(--border-subtle)] text-[11px] font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 transition-colors"
+          >
+            <RefreshCw className="w-3 h-3" aria-hidden="true" />
+            <span>Fresh Set</span>
+          </button>
+        </div>
       </div>
 
       <div className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-3.5 space-y-1.5">
-        <div className="text-xs font-semibold text-[var(--text-primary)]">{current.title}</div>
-        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-[var(--text-primary)]">{current.title}</div>
+          {current.proceduralMeta && (
+            <span className="text-[10.5px] font-mono text-emerald-300/90 tabular-nums shrink-0">
+              Fresh #{current.proceduralMeta.seed % 10000}
+            </span>
+          )}
+        </div>
+        <p data-testid="cram-diagnostic-prompt" className="text-xs text-[var(--text-secondary)] leading-relaxed">
           <MathInlineText text={current.prompt} />
         </p>
       </div>

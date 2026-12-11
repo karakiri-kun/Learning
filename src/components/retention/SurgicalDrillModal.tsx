@@ -1,15 +1,25 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   CheckCircle2,
   Crosshair,
+  RefreshCw,
   RotateCcw,
   ShieldAlert,
+  Sparkles,
   X,
   XCircle,
 } from 'lucide-react';
 import type { SurgicalDrillItem } from '../../utils/diagnostics/surgicalDrillEngine';
+import {
+  createInitialConceptBkt,
+  loadCramBktStore,
+  recordBktAttemptInStore,
+  saveCramBktStore,
+  type CramBktStore,
+} from '../../utils/math/cramBktMastery';
 import { verifyMathProblemAnswer } from '../../utils/math/mathAnswerVerifier';
+import { buildProceduralSurgicalVariant } from '../../utils/math/proceduralRetentionAdapter';
 import { useMathLabKeyboardFlow } from '../../hooks/math/useMathLabKeyboardFlow';
 import { playTactileCue } from '../../utils/audioChime';
 import { MathInlineText } from '../math/MathInlineText';
@@ -37,6 +47,10 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
   const [feedback, setFeedback] = useState<{ passed: boolean; message: string } | null>(null);
   const [resultsById, setResultsById] = useState<Record<string, boolean>>({});
   const [finished, setFinished] = useState(false);
+  const [sessionSeed, setSessionSeed] = useState<number>(() => (Date.now() % 8999) + 1000);
+  const [variationIndex, setVariationIndex] = useState(1);
+  const [useOriginalAnchor, setUseOriginalAnchor] = useState(false);
+  const [bktStore, setBktStore] = useState<CramBktStore>(() => loadCramBktStore());
 
   useEffect(() => {
     if (isOpen) {
@@ -46,10 +60,30 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
       setFeedback(null);
       setResultsById({});
       setFinished(false);
+      setSessionSeed((Date.now() % 8999) + 1000);
+      setVariationIndex(1);
+      setUseOriginalAnchor(false);
+      setBktStore(loadCramBktStore());
     }
   }, [isOpen, items]);
 
-  const current = items[index];
+  const baseCurrent = items[index];
+  const proceduralBuilt = useMemo(() => {
+    if (!baseCurrent || useOriginalAnchor) return null;
+    return buildProceduralSurgicalVariant({
+      baseItem: baseCurrent,
+      variationIndex,
+      sessionSeed,
+      bktStore,
+    });
+  }, [baseCurrent, bktStore, sessionSeed, useOriginalAnchor, variationIndex]);
+
+  const current = proceduralBuilt?.item ?? baseCurrent;
+  const activeBktRec = proceduralBuilt
+    ? bktStore.byConceptId[proceduralBuilt.family.conceptId] ??
+      createInitialConceptBkt(proceduralBuilt.family.conceptId, proceduralBuilt.family.stageId)
+    : null;
+
   const passedCount = Object.values(resultsById).filter(Boolean).length;
   const isChoice =
     Boolean(current) &&
@@ -61,24 +95,55 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
         ? current.problem.answerSpec.choices
         : [];
 
+  const handleFreshVariation = () => {
+    setUseOriginalAnchor(false);
+    setVariationIndex((v) => v + 1);
+    setAnswerText('');
+    setSelectedChoiceId('');
+    setFeedback(null);
+  };
+
+  const handleToggleAnchor = () => {
+    setUseOriginalAnchor((prev) => !prev);
+    setAnswerText('');
+    setSelectedChoiceId('');
+    setFeedback(null);
+  };
+
+  const syncBkt = (passed: boolean, isNumeric: boolean) => {
+    if (!proceduralBuilt) return;
+    const next = recordBktAttemptInStore(bktStore, {
+      conceptId: proceduralBuilt.family.conceptId,
+      stageId: proceduralBuilt.family.stageId,
+      isCorrect: passed,
+      isNumericInput: isNumeric,
+    });
+    saveCramBktStore(next);
+    setBktStore(next);
+  };
+
   const submitCurrent = () => {
-    if (!current || feedback) return;
+    if (!current || !baseCurrent || feedback) return;
 
     if (current.kind === 'trap') {
       if (!selectedChoiceId) return;
       const passed = selectedChoiceId === current.trap.correctChoiceId;
-      setResultsById((prev) => ({ ...prev, [current.itemId]: passed }));
+      syncBkt(passed, false);
+      setResultsById((prev) => ({ ...prev, [baseCurrent.itemId]: passed }));
       if (passed) {
         playTactileCue('pass');
-        onGraduateItem(current);
+        onGraduateItem(baseCurrent);
       } else {
-        onRecordMiss?.(current, 'wrong-choice');
+        onRecordMiss?.(baseCurrent, 'wrong-choice');
       }
+      const bugNote = !passed ? proceduralBuilt?.diagnosticByChoiceId?.[selectedChoiceId] : undefined;
       setFeedback({
         passed,
         message: passed
           ? `Verified Cold! ${current.trap.examRule}`
-          : `Missed — ${current.trap.explanation}`,
+          : bugNote
+            ? `Missed — ${bugNote}`
+            : `Missed — ${current.trap.explanation}`,
       });
       return;
     }
@@ -87,12 +152,13 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
       current.problem.answerSpec.kind === 'choice' ? selectedChoiceId : answerText.trim();
     if (!raw) return;
     const outcome = verifyMathProblemAnswer(current.problem, raw);
-    setResultsById((prev) => ({ ...prev, [current.itemId]: outcome.passed }));
+    syncBkt(outcome.passed, current.problem.answerSpec.kind !== 'choice');
+    setResultsById((prev) => ({ ...prev, [baseCurrent.itemId]: outcome.passed }));
     if (outcome.passed) {
       playTactileCue('pass');
-      onGraduateItem(current);
+      onGraduateItem(baseCurrent);
     } else {
-      onRecordMiss?.(current, outcome.errorCode);
+      onRecordMiss?.(baseCurrent, outcome.errorCode);
     }
     setFeedback({
       passed: outcome.passed,
@@ -113,6 +179,8 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
       setAnswerText('');
       setSelectedChoiceId('');
       setFeedback(null);
+      setVariationIndex(1);
+      setUseOriginalAnchor(false);
     } else {
       playTactileCue('stage-unlock');
       setFinished(true);
@@ -156,8 +224,8 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
             <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate">
               Surgical Remediation Sprint
             </h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase bg-rose-500/15 text-rose-300 border border-rose-500/30">
-              No Hints · Cold Verify
+            <span className="text-[11px] font-mono text-rose-300/90 whitespace-nowrap">
+              · No Hints · Cold Verify
             </span>
           </div>
           <button
@@ -250,12 +318,55 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
                 </span>
               </div>
 
+              {/* Procedural Transfer Control Bar */}
+              <div
+                data-testid="surgical-procedural-bar"
+                className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-[11.5px]"
+              >
+                <div className="flex items-center gap-2 font-mono text-emerald-300">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {proceduralBuilt ? `Fresh Variation #${variationIndex}` : 'Original Anchor'}
+                  </span>
+                  {activeBktRec && (
+                    <>
+                      <span aria-hidden="true" className="text-white/20">·</span>
+                      <span data-testid="surgical-bkt-readout" className="text-[var(--text-secondary)] tabular-nums">
+                        BKT {Math.round(activeBktRec.pMastery * 100)}%
+                      </span>
+                    </>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="surgical-reset-anchor-btn"
+                    onClick={handleToggleAnchor}
+                    className="px-2 py-1 rounded text-[11px] text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    {useOriginalAnchor ? 'Use Fresh Variation' : 'Original Anchor'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="surgical-fresh-variation-btn"
+                    onClick={handleFreshVariation}
+                    className="px-2.5 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[11px] font-medium text-emerald-200 inline-flex items-center gap-1 transition-colors"
+                  >
+                    <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                    <span>Fresh Variation</span>
+                  </button>
+                </div>
+              </div>
+
               {/* Prompt */}
               <div className="space-y-2">
                 <h3 className="text-base font-semibold text-[var(--text-primary)]">
                   {current.kind === 'trap' ? current.trap.title : current.problem.title}
                 </h3>
-                <div className="rounded-xl bg-black/30 border border-[var(--border-subtle)] p-4 text-sm text-[var(--text-primary)] leading-relaxed">
+                <div
+                  data-testid="surgical-drill-prompt"
+                  className="rounded-xl bg-black/30 border border-[var(--border-subtle)] p-4 text-sm text-[var(--text-primary)] leading-relaxed"
+                >
                   <MathInlineText
                     text={current.kind === 'trap' ? current.trap.statement : current.problem.prompt}
                   />

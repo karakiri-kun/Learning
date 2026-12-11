@@ -234,4 +234,14 @@ button:not(:disabled):not([role="tab"]):active {
   font-size: 1em;
   line-height: 1;
 }
+/* Prevent unstyled MathML duplication before lazy katex.min.css mounts */
+.katex-rendered .katex-mathml {
+  position: absolute;
+  clip: rect(1px, 1px, 1px, 1px);
+  padding: 0;
+  border: 0;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
 
