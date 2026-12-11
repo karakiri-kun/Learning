@@ -1,6 +1,7 @@
 import {
   COURSE_CATALOG,
-  IEEE_STANDALONE_LESSON_IDS,
+  IEEE754_PLANNER_MODULES,
+  IEEE754_TOTAL_ITEMS,
   LINALG_PLANNER_MODULES,
   LINALG_TOTAL_ITEMS,
   PROBABILITY_PLANNER_MODULES,
@@ -13,9 +14,9 @@ import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import type { CourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.9.0';
+export const WORKBENCH_APP_VERSION = '2.10.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
-export const WORKBENCH_RELEASE_DATE = '2026-12-10';
+export const WORKBENCH_RELEASE_DATE = '2026-12-11';
 
 export interface CourseReleaseFingerprint {
   readonly unitCount: number;
@@ -88,24 +89,24 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   ieee754: {
     courseId: 'ieee754',
-    contentRevision: 2,
-    versionTag: 'v2',
-    updatedAt: '2026-12-04',
-    unitCount: IEEE_STANDALONE_LESSON_IDS.length,
-    curatedItemCount: 64,
+    contentRevision: 3,
+    versionTag: 'v3 · Pure Mathematical Concepts + 1-Day Cram',
+    updatedAt: WORKBENCH_RELEASE_DATE,
+    unitCount: IEEE754_PLANNER_MODULES.length,
+    curatedItemCount: IEEE754_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 4,
-      curatedItemCount: 64,
+      curatedItemCount: 20,
     },
-    headline: 'IEEE Std 754-2019 Standalone Track v2',
+    headline: 'IEEE Std 754-2019 v3: Pure Mathematical Floating-Point Concepts & 1-Day Cram Studio',
     summary:
-      'Standalone 4-lesson IEEE 754-2019 Clause 3 course with dedicated 64-item problem bank, bit-level visualizers, and isolated study planning.',
+      'Rebuilt as a pure mathematical concepts track (zero coding editor): 4 modules, 20 KaTeX formulas, 20 curated problems & traps, interactive bit-representation visualizers, and a full procedural 1-Day Cram Studio.',
     highlights: [
-      'Independent 4-lesson track (Levels, binary32/64, Subnormals/NaN, Decimal formats)',
-      'Dedicated 64-item problem bank isolated from general Rust lessons',
-      'Direct bitwise bridge back to Rust Language without losing progress',
+      'Pure mathematical track: bit encoding, bias, exactness, subnormals, ULP, machine epsilon, rounding ties-to-even, ±∞, NaN, and decimal formats',
+      'Interactive IEEE 754 Bit-Flipper & Subnormal labs with zero code snippets',
+      'Full procedural 1-Day Exam Cram Studio: 5-stage survival spine, decision tree, dynamic Quick-ID Blitz, and infinite parameterized practice',
     ],
-    expectedPlannerUnitCount: IEEE_STANDALONE_LESSON_IDS.length,
+    expectedPlannerUnitCount: IEEE754_PLANNER_MODULES.length,
   },
   probability: {
     courseId: 'probability',
@@ -176,8 +177,19 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
   {
-    version: '2.9.0',
+    version: '2.10.0',
     date: WORKBENCH_RELEASE_DATE,
+    title: 'Pure Mathematical IEEE 754 Course & Dynamic Procedural Rust Engine',
+    scope: 'platform',
+    changes: [
+      'Rebuilt IEEE Std 754-2019 as a pure mathematical concepts course (labMode: math, zero coding editor or Rust snippets) with 4 modules, 20 KaTeX formulas, 20 curated problems & traps, procedural problem generation, and a full 5-stage 1-Day Exam Cram Studio',
+      'Built an instant 0ms Procedural Rust Engine across all 14 Rust lessons: mastery-calibrated dynamic Concept Briefs with live re-parameterizable Rust traces, instant procedural Predict-rustc variations, and instant procedural Coding Drills & Fix-the-Bug challenges',
+      'Expanded procedural practice, non-spoiling dynamic concept briefs, and dynamic Blitz/Diagnostic/Surgical Recall modals across all active mathematical tracks',
+    ],
+  },
+  {
+    version: '2.9.0',
+    date: '2026-12-10',
     title: '2-Step Signal Ops Lab & 15-Stage Guided 1-Day Cram Intuition Overhaul',
     scope: 'platform',
     changes: [
@@ -303,6 +315,7 @@ export interface PendingUpdateDetectionInput {
   probabilityProgress: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   linalgProgress?: MathCourseProgress;
+  ieee754Progress?: MathCourseProgress;
   plannerState: Pick<PlannerState, 'blocks'>;
   rustCompletedCount: number;
   ieeeCompletedCount?: number;
@@ -319,7 +332,7 @@ export function detectPendingLearnerUpdates(
   const notices: PendingCourseUpdateNotice[] = [];
 
   const mathTracks: readonly {
-    courseId: 'probability' | 'signals-systems' | 'linear-algebra';
+    courseId: 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
     progress?: MathCourseProgress;
     expectedModules: number;
     label: string;
@@ -341,6 +354,12 @@ export function detectPendingLearnerUpdates(
       progress: input.linalgProgress,
       expectedModules: LINALG_PLANNER_MODULES.length,
       label: 'Linear Algebra',
+    },
+    {
+      courseId: 'ieee754',
+      progress: input.ieee754Progress,
+      expectedModules: IEEE754_PLANNER_MODULES.length,
+      label: 'IEEE 754',
     },
   ];
 
@@ -392,7 +411,7 @@ export function detectPendingLearnerUpdates(
   }
 
   // Generic check for code-lab courses if a returning learner's seen revision lags behind
-  for (const courseId of ['rust', 'ieee754'] as const) {
+  for (const courseId of ['rust'] as const) {
     const spec = COURSE_RELEASE_MANIFEST[courseId];
     const seenRev = input.seenRevisions[courseId];
     if (typeof seenRev === 'number' && seenRev > 0 && seenRev < spec.contentRevision) {

@@ -11,7 +11,6 @@ import {
   saveCramBktStore,
   type CramBktStore,
 } from '../../utils/math/cramBktMastery';
-import type { ProceduralConceptFamily } from '../../utils/math/cramGenerators';
 import {
   buildProceduralLabProblem,
   buildProceduralLabTrap,
@@ -86,9 +85,10 @@ export const MathProblemLab = memo(function MathProblemLab({
   const [showVisualizer, setShowVisualizer] = useState(true);
 
   const [bktStore, setBktStore] = useState<CramBktStore>(() => loadCramBktStore());
-  const [variationCount, setVariationCount] = useState(0);
-  const [procProblem, setProcProblem] = useState<{ problem: MathProblem; family: ProceduralConceptFamily; seed: number } | null>(null);
-  const [procTrap, setProcTrap] = useState<{ trap: MathTrapCheck; family: ProceduralConceptFamily; seed: number; diagnosticByChoiceId: Readonly<Record<string, string>> } | null>(null);
+  const [generationBkt, setGenerationBkt] = useState<CramBktStore>(() => loadCramBktStore());
+  const [sessionSeed, setSessionSeed] = useState<number>(() => (Date.now() % 9000) + 17);
+  const [variationCount, setVariationCount] = useState(1);
+  const [useOriginalAnchor, setUseOriginalAnchor] = useState(false);
 
   const defaultFamily = useMemo(() => getProceduralFamiliesForLabItem(module.id, itemKey)[0] ?? null, [module.id, itemKey]);
   const resetAttemptState = () => {
@@ -96,58 +96,49 @@ export const MathProblemLab = memo(function MathProblemLab({
     setTrapChecked(false); setJustSolved(false); setUsedAssistance(false); setLastSolveTier(null);
   };
   useEffect(() => {
-    resetAttemptState(); setVariationCount(0); setProcProblem(null); setProcTrap(null); setBktStore(loadCramBktStore());
+    const freshBkt = loadCramBktStore();
+    resetAttemptState(); setUseOriginalAnchor(false); setVariationCount(1);
+    setSessionSeed((s) => ((s * 31 + 17) % 9000) + 11);
+    setBktStore(freshBkt); setGenerationBkt(freshBkt);
   }, [itemKey]);
 
-  const effectiveProblem = activeItem.kind === 'problem' ? (procProblem?.problem ?? activeItem.problem) : null;
+  const procBuilt = useMemo(() => {
+    if (useOriginalAnchor) return null;
+    const forcedSeed = ((sessionSeed * 131 + variationCount * 53 + itemKey.length * 19) >>> 0) || 7;
+    if (activeItem.kind === 'problem') {
+      const built = buildProceduralLabProblem({ baseProblem: activeItem.problem, variationIndex: variationCount, bktStore: generationBkt, forcedSeed });
+      return built ? { kind: 'problem' as const, problem: built.problem, family: built.family, seed: built.seed } : null;
+    }
+    const built = buildProceduralLabTrap({ baseTrap: activeItem.trap, variationIndex: variationCount, bktStore: generationBkt, forcedSeed });
+    return built ? { kind: 'trap' as const, trap: built.trap, family: built.family, seed: built.seed, diagnosticByChoiceId: built.diagnosticByChoiceId } : null;
+  }, [activeItem, generationBkt, itemKey.length, sessionSeed, useOriginalAnchor, variationCount]);
+
+  const procTrap = procBuilt?.kind === 'trap' ? procBuilt : null;
+  const effectiveProblem = activeItem.kind === 'problem' ? (procBuilt?.kind === 'problem' ? procBuilt.problem : activeItem.problem) : null;
   const effectiveTrap = activeItem.kind === 'trap' ? (procTrap?.trap ?? activeItem.trap) : null;
-  const activeFamily = procProblem?.family ?? procTrap?.family ?? defaultFamily;
-  const activeSeed = procProblem?.seed ?? procTrap?.seed ?? null;
-  const isProceduralActive = Boolean(procProblem || procTrap);
+  const activeFamily = procBuilt?.family ?? defaultFamily;
+  const activeSeed = procBuilt?.seed ?? null;
+  const isProceduralActive = Boolean(procBuilt);
   const activeBktRec = activeFamily
     ? bktStore.byConceptId[activeFamily.conceptId] ?? createInitialConceptBkt(activeFamily.conceptId, activeFamily.stageId)
     : null;
 
-  const struggle = useMathStruggleDetector(`${itemKey}:${variationCount}`, isSolved || justSolved);
+  const struggle = useMathStruggleDetector(`${itemKey}:${useOriginalAnchor ? 0 : variationCount}`, isSolved || justSolved);
   const handleSoloRetry = () => { resetAttemptState(); setScaffoldResetNonce((n) => n + 1); };
 
   const handleGenerateVariation = () => {
-    const nextIdx = variationCount + 1;
-    if (activeItem.kind === 'problem') {
-      const built = buildProceduralLabProblem({
-        baseProblem: activeItem.problem,
-        variationIndex: nextIdx,
-        bktStore,
-      });
-      if (built) {
-        setProcProblem({ problem: built.problem, family: built.family, seed: built.seed });
-        setVariationCount(nextIdx);
-        resetAttemptState();
-        setScaffoldResetNonce((n) => n + 1);
-      }
+    setGenerationBkt(bktStore);
+    if (useOriginalAnchor) {
+      setUseOriginalAnchor(false);
     } else {
-      const built = buildProceduralLabTrap({
-        baseTrap: activeItem.trap,
-        variationIndex: nextIdx,
-        bktStore,
-      });
-      if (built) {
-        setProcTrap({
-          trap: built.trap,
-          family: built.family,
-          seed: built.seed,
-          diagnosticByChoiceId: built.diagnosticByChoiceId,
-        });
-        setVariationCount(nextIdx);
-        resetAttemptState();
-      }
+      setVariationCount((n) => n + 1);
     }
+    resetAttemptState();
+    setScaffoldResetNonce((n) => n + 1);
   };
 
   const handleResetToAnchor = () => {
-    setProcProblem(null);
-    setProcTrap(null);
-    setVariationCount(0);
+    setUseOriginalAnchor(true);
     resetAttemptState();
     setScaffoldResetNonce((n) => n + 1);
   };
@@ -319,6 +310,7 @@ export const MathProblemLab = memo(function MathProblemLab({
               activeSeed={activeSeed}
               bktMasteryPct={Math.round(activeBktRec.pMastery * 100)}
               isMastered={isConceptMastered(activeBktRec)}
+              bktRecord={activeBktRec}
               onGenerateVariation={handleGenerateVariation}
               onResetToAnchor={handleResetToAnchor}
             />

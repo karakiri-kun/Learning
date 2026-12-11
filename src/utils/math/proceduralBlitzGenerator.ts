@@ -31,6 +31,7 @@ import {
   LINALG_BLITZ_TEMPLATES,
   SIGNALS_BLITZ_TEMPLATES,
 } from './proceduralBlitzTemplatesLinalgSignals.ts';
+import { IEEE754_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesIeee.ts';
 
 export type ProceduralBlitzItem = DistributionBlitzItem & {
   readonly conceptId: string;
@@ -59,11 +60,12 @@ function buildShuffledModelChoices(
 }
 
 const TEMPLATES_BY_COURSE: Readonly<
-  Record<'probability' | 'linear-algebra' | 'signals-systems', readonly BlitzTemplateSpec[]>
+  Record<'probability' | 'linear-algebra' | 'signals-systems' | 'ieee754', readonly BlitzTemplateSpec[]>
 > = {
   probability: PROBABILITY_BLITZ_TEMPLATES,
   'linear-algebra': LINALG_BLITZ_TEMPLATES,
   'signals-systems': SIGNALS_BLITZ_TEMPLATES,
+  ieee754: IEEE754_BLITZ_TEMPLATES,
 };
 
 /**
@@ -77,7 +79,9 @@ export function buildProceduralBlitzDeck(args: {
   bktStore?: CramBktStore;
 }): ProceduralBlitzItem[] {
   const courseKey =
-    args.courseId === 'linear-algebra' || args.courseId === 'signals-systems'
+    args.courseId === 'linear-algebra' ||
+    args.courseId === 'signals-systems' ||
+    args.courseId === 'ieee754'
       ? args.courseId
       : 'probability';
   const templates = TEMPLATES_BY_COURSE[courseKey];

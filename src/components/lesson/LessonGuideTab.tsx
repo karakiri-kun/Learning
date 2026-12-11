@@ -35,6 +35,7 @@ interface LessonGuideTabProps {
   nextBestAction?: NextBestAction | null;
   onExecuteNextBestAction?: (action: NextBestAction) => void;
   onLoadStarterClick: () => void;
+  onLoadPracticeCode?: (code: string, title: string) => void;
   onLoadTaskClick: (task: MiniTask) => void;
   onPrefetchCode?: (code: string) => void;
   onSyntaxHintRevealed?: (taskId: string) => void;
@@ -59,6 +60,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
   justLoadedKey,
   nextLessonLabel,
   onLoadStarterClick,
+  onLoadPracticeCode,
   onLoadTaskClick,
   onPrefetchCode,
   onSyntaxHintRevealed,
@@ -217,9 +219,11 @@ export const LessonGuideTab = memo(function LessonGuideTab({
       {/* 2. Quiet Concept Briefing Disclosure */}
       <GuidedConceptBriefing
         lesson={lesson}
+        masteryStats={masteryStats}
         defaultCollapsed={completedInLesson > 0}
         justLoadedKey={justLoadedKey}
         onLoadStarterClick={onLoadStarterClick}
+        onLoadPracticeCode={onLoadPracticeCode}
         onPrefetchCode={onPrefetchCode}
         onOpenFullGlossary={onOpenFullGlossary}
       />

@@ -5,6 +5,7 @@ import {
   Layers,
   Loader2,
   Lock,
+  RefreshCw,
   Shuffle,
   SlidersHorizontal,
   Sparkles,
@@ -48,6 +49,7 @@ interface PredictFilterBarProps {
   onDismissNote: () => void;
   onToggleAutoTailor: () => void;
   onConstructTailored: () => void;
+  onGenerateProcedural?: () => void;
 }
 
 export function PredictFilterBar({
@@ -80,6 +82,7 @@ export function PredictFilterBar({
   onDismissNote,
   onToggleAutoTailor,
   onConstructTailored,
+  onGenerateProcedural,
 }: PredictFilterBarProps) {
   const [showManualFilters, setShowManualFilters] = useState(false);
   const unlockedList =
@@ -154,6 +157,18 @@ export function PredictFilterBar({
             </button>
           )}
 
+          {onGenerateProcedural && (
+            <button
+              type="button"
+              data-testid="rust-predict-fresh-variation-btn"
+              onClick={onGenerateProcedural}
+              className="px-2.5 py-1 text-[11px] font-medium text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 rounded-[4px] flex items-center gap-1 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            >
+              <RefreshCw className="w-3 h-3 text-emerald-300" aria-hidden="true" />
+              <span>Fresh Variation</span>
+            </button>
+          )}
+
           <button
             type="button"
             disabled={isGeneratingQuiz}
@@ -165,7 +180,7 @@ export function PredictFilterBar({
             ) : (
               <Sparkles className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
             )}
-            <span>{isGeneratingQuiz ? 'Tailoring…' : 'Tailor'}</span>
+            <span>{isGeneratingQuiz ? 'Tailoring…' : 'AI Tailor'}</span>
           </button>
 
           <button

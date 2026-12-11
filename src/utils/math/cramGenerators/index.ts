@@ -9,6 +9,7 @@ import { LINALG_GENERATORS_C } from './linalgGeneratorsC.ts';
 import { SIGNALS_GENERATORS_A } from './signalsGeneratorsA.ts';
 import { SIGNALS_GENERATORS_B } from './signalsGeneratorsB.ts';
 import { SIGNALS_GENERATORS_C } from './signalsGeneratorsC.ts';
+import { IEEE754_GENERATORS } from './ieee754Generators.ts';
 import type { ProceduralConceptFamily } from './types.ts';
 
 export type {
@@ -31,6 +32,7 @@ export const ALL_PROCEDURAL_CONCEPT_FAMILIES: readonly ProceduralConceptFamily[]
   ...SIGNALS_GENERATORS_A,
   ...SIGNALS_GENERATORS_B,
   ...SIGNALS_GENERATORS_C,
+  ...IEEE754_GENERATORS,
 ];
 
 const BY_STAGE_MAP = new Map<string, readonly ProceduralConceptFamily[]>();

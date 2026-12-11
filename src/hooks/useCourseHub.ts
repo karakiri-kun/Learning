@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
   getCourseById,
+  IEEE754_MODULE_IDS,
   isValidCourseId,
   LINALG_MODULE_IDS,
   PROBABILITY_MODULE_IDS,
@@ -17,7 +18,7 @@ import { useDebouncedLocalStorage } from './useDebouncedStorage';
 import { deriveMathFsrsRating } from '../utils/fsrs/fsrsGradeMapper';
 import { recordFsrsReviewEvent } from '../utils/fsrs/fsrsRuntime';
 
-export type ActiveMathCourseId = 'probability' | 'signals-systems' | 'linear-algebra';
+export type ActiveMathCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
 
 export interface MathLaunchIntent {
   courseId: ActiveMathCourseId;
@@ -32,6 +33,7 @@ export const COURSE_HUB_STORAGE_KEYS = {
   probabilityProgress: 'rbw.courseProgress.probability.v1',
   signalsProgress: 'rbw.courseProgress.signals.v1',
   linalgProgress: 'rbw.courseProgress.linalg.v1',
+  ieee754Progress: 'rbw.courseProgress.ieee754.v1',
 } as const;
 
 export const DEFAULT_PROBABILITY_PROGRESS: MathCourseProgress = {
@@ -55,9 +57,17 @@ export const DEFAULT_LINALG_PROGRESS: MathCourseProgress = {
   attemptsByItemId: {},
 };
 
+export const DEFAULT_IEEE754_PROGRESS: MathCourseProgress = {
+  activeModuleId: IEEE754_MODULE_IDS[0] ?? 'ieee-m1',
+  completedProblemIds: [],
+  passedTrapIds: [],
+  attemptsByItemId: {},
+};
+
 const VALID_PROBABILITY_MODULE_IDS = new Set<string>(PROBABILITY_MODULE_IDS);
 const VALID_SIGNALS_MODULE_IDS = new Set<string>(SIGNALS_MODULE_IDS);
 const VALID_LINALG_MODULE_IDS = new Set<string>(LINALG_MODULE_IDS);
+const VALID_IEEE754_MODULE_IDS = new Set<string>(IEEE754_MODULE_IDS);
 
 function parseStoredCourseId(raw: unknown): CourseId {
   return isValidCourseId(raw) ? raw : 'rust';
@@ -125,17 +135,14 @@ function parseMathProgressForCourse(
   };
 }
 
-function parseStoredProbabilityProgress(raw: unknown): MathCourseProgress {
-  return parseMathProgressForCourse(raw, VALID_PROBABILITY_MODULE_IDS, DEFAULT_PROBABILITY_PROGRESS);
-}
-
-function parseStoredSignalsProgress(raw: unknown): MathCourseProgress {
-  return parseMathProgressForCourse(raw, VALID_SIGNALS_MODULE_IDS, DEFAULT_SIGNALS_PROGRESS);
-}
-
-function parseStoredLinalgProgress(raw: unknown): MathCourseProgress {
-  return parseMathProgressForCourse(raw, VALID_LINALG_MODULE_IDS, DEFAULT_LINALG_PROGRESS);
-}
+const parseStoredProbabilityProgress = (raw: unknown) =>
+  parseMathProgressForCourse(raw, VALID_PROBABILITY_MODULE_IDS, DEFAULT_PROBABILITY_PROGRESS);
+const parseStoredSignalsProgress = (raw: unknown) =>
+  parseMathProgressForCourse(raw, VALID_SIGNALS_MODULE_IDS, DEFAULT_SIGNALS_PROGRESS);
+const parseStoredLinalgProgress = (raw: unknown) =>
+  parseMathProgressForCourse(raw, VALID_LINALG_MODULE_IDS, DEFAULT_LINALG_PROGRESS);
+const parseStoredIeee754Progress = (raw: unknown) =>
+  parseMathProgressForCourse(raw, VALID_IEEE754_MODULE_IDS, DEFAULT_IEEE754_PROGRESS);
 
 function mergeMathProgressState(
   prev: MathCourseProgress,
@@ -195,15 +202,14 @@ export function useCourseHub() {
       { delayMs: 120, parse: parseStoredSignalsProgress }
     );
 
-  const [linalgProgress, setLinalgProgress] =
-    useDebouncedLocalStorage<MathCourseProgress>(
-      COURSE_HUB_STORAGE_KEYS.linalgProgress,
-      DEFAULT_LINALG_PROGRESS,
-      { delayMs: 120, parse: parseStoredLinalgProgress }
-    );
+  const [linalgProgress, setLinalgProgress] = useDebouncedLocalStorage<MathCourseProgress>(
+    COURSE_HUB_STORAGE_KEYS.linalgProgress, DEFAULT_LINALG_PROGRESS, { delayMs: 120, parse: parseStoredLinalgProgress }
+  );
+  const [ieee754Progress, setIeee754Progress] = useDebouncedLocalStorage<MathCourseProgress>(
+    COURSE_HUB_STORAGE_KEYS.ieee754Progress, DEFAULT_IEEE754_PROGRESS, { delayMs: 120, parse: parseStoredIeee754Progress }
+  );
 
   const [mathLaunchIntent, setMathLaunchIntent] = useState<MathLaunchIntent | null>(null);
-
   const activeCourse = useMemo(() => getCourseById(activeCourseId), [activeCourseId]);
 
   const mathProgressByCourse = useMemo<Record<ActiveMathCourseId, MathCourseProgress>>(
@@ -211,8 +217,9 @@ export function useCourseHub() {
       probability: probabilityProgress,
       'signals-systems': signalsProgress,
       'linear-algebra': linalgProgress,
+      ieee754: ieee754Progress,
     }),
-    [probabilityProgress, signalsProgress, linalgProgress]
+    [probabilityProgress, signalsProgress, linalgProgress, ieee754Progress]
   );
 
   const selectCourse = useCallback(
@@ -225,15 +232,12 @@ export function useCourseHub() {
 
   const updateMathCourse = useCallback(
     (courseId: ActiveMathCourseId, updater: (prev: MathCourseProgress) => MathCourseProgress) => {
-      if (courseId === 'signals-systems') {
-        setSignalsProgress(updater);
-      } else if (courseId === 'linear-algebra') {
-        setLinalgProgress(updater);
-      } else {
-        setProbabilityProgress(updater);
-      }
+      if (courseId === 'signals-systems') setSignalsProgress(updater);
+      else if (courseId === 'linear-algebra') setLinalgProgress(updater);
+      else if (courseId === 'ieee754') setIeee754Progress(updater);
+      else setProbabilityProgress(updater);
     },
-    [setProbabilityProgress, setSignalsProgress, setLinalgProgress]
+    [setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]
   );
 
   const selectMathModule = useCallback(
@@ -399,24 +403,15 @@ export function useCourseHub() {
       probabilityProgress?: MathCourseProgress;
       signalsProgress?: MathCourseProgress;
       linalgProgress?: MathCourseProgress;
+      ieee754Progress?: MathCourseProgress;
     }) => {
-      if (merged.probabilityProgress) {
-        const clean = parseStoredProbabilityProgress(merged.probabilityProgress);
-        setProbabilityProgress((prev) => mergeMathProgressState(prev, clean));
-      }
-      if (merged.signalsProgress) {
-        const clean = parseStoredSignalsProgress(merged.signalsProgress);
-        setSignalsProgress((prev) => mergeMathProgressState(prev, clean));
-      }
-      if (merged.linalgProgress) {
-        const clean = parseStoredLinalgProgress(merged.linalgProgress);
-        setLinalgProgress((prev) => mergeMathProgressState(prev, clean));
-      }
-      if (merged.activeCourseId && isValidCourseId(merged.activeCourseId)) {
-        setActiveCourseId((prev) => prev || merged.activeCourseId!);
-      }
+      if (merged.probabilityProgress) setProbabilityProgress((p) => mergeMathProgressState(p, parseStoredProbabilityProgress(merged.probabilityProgress)));
+      if (merged.signalsProgress) setSignalsProgress((p) => mergeMathProgressState(p, parseStoredSignalsProgress(merged.signalsProgress)));
+      if (merged.linalgProgress) setLinalgProgress((p) => mergeMathProgressState(p, parseStoredLinalgProgress(merged.linalgProgress)));
+      if (merged.ieee754Progress) setIeee754Progress((p) => mergeMathProgressState(p, parseStoredIeee754Progress(merged.ieee754Progress)));
+      if (merged.activeCourseId && isValidCourseId(merged.activeCourseId)) setActiveCourseId((prev) => prev || merged.activeCourseId!);
     },
-    [setActiveCourseId, setProbabilityProgress, setSignalsProgress, setLinalgProgress]
+    [setActiveCourseId, setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]
   );
 
   const applyImportedCourseState = useCallback(
@@ -425,29 +420,24 @@ export function useCourseHub() {
       probabilityProgress?: MathCourseProgress;
       signalsProgress?: MathCourseProgress;
       linalgProgress?: MathCourseProgress;
+      ieee754Progress?: MathCourseProgress;
     }) => {
-      if (imported.probabilityProgress) {
-        setProbabilityProgress(parseStoredProbabilityProgress(imported.probabilityProgress));
-      }
-      if (imported.signalsProgress) {
-        setSignalsProgress(parseStoredSignalsProgress(imported.signalsProgress));
-      }
-      if (imported.linalgProgress) {
-        setLinalgProgress(parseStoredLinalgProgress(imported.linalgProgress));
-      }
-      if (imported.activeCourseId && isValidCourseId(imported.activeCourseId)) {
-        setActiveCourseId(imported.activeCourseId);
-      }
+      if (imported.probabilityProgress) setProbabilityProgress(parseStoredProbabilityProgress(imported.probabilityProgress));
+      if (imported.signalsProgress) setSignalsProgress(parseStoredSignalsProgress(imported.signalsProgress));
+      if (imported.linalgProgress) setLinalgProgress(parseStoredLinalgProgress(imported.linalgProgress));
+      if (imported.ieee754Progress) setIeee754Progress(parseStoredIeee754Progress(imported.ieee754Progress));
+      if (imported.activeCourseId && isValidCourseId(imported.activeCourseId)) setActiveCourseId(imported.activeCourseId);
     },
-    [setActiveCourseId, setProbabilityProgress, setSignalsProgress, setLinalgProgress]
+    [setActiveCourseId, setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]
   );
 
   const resetMathProgress = useCallback(() => {
     setProbabilityProgress(DEFAULT_PROBABILITY_PROGRESS);
     setSignalsProgress(DEFAULT_SIGNALS_PROGRESS);
     setLinalgProgress(DEFAULT_LINALG_PROGRESS);
+    setIeee754Progress(DEFAULT_IEEE754_PROGRESS);
     setMathLaunchIntent(null);
-  }, [setProbabilityProgress, setSignalsProgress, setLinalgProgress]);
+  }, [setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]);
 
   return {
     activeCourseId,
@@ -474,6 +464,7 @@ export function useCourseHub() {
     markSignalsTrapPassed,
     recordSignalsAttempt,
     linalgProgress,
+    ieee754Progress,
     applyMergedCloudCourseState,
     applyImportedCourseState,
     resetMathProgress,

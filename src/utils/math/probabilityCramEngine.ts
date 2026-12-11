@@ -176,7 +176,8 @@ export function computeProbabilityCramReadiness(
   options?: { fastTrackEnabled?: boolean; courseId?: SurgicalDrillCourseId; mockMissedIds?: ReadonlySet<string> }
 ): ProbabilityCramReadiness {
   const fastTrackEnabled = Boolean(options?.fastTrackEnabled);
-  const resolvedCourseId: SurgicalDrillCourseId = options?.courseId ?? (courseModules[0]?.id.startsWith('sns-') ? 'signals-systems' : 'probability');
+  const firstId = courseModules[0]?.id ?? '';
+  const resolvedCourseId: SurgicalDrillCourseId = options?.courseId ?? (firstId.startsWith('sns-') ? 'signals-systems' : firstId.startsWith('la-') ? 'linear-algebra' : firstId.startsWith('ieee-') ? 'ieee754' : 'probability');
   const mockMissedIds = options?.mockMissedIds ?? getRecentMockMissedIds(resolvedCourseId);
   const completedProblems = new Set(progress.completedProblemIds);
   const passedTraps = new Set(progress.passedTrapIds);
@@ -355,80 +356,69 @@ export function buildProbabilityMockExam(params: {
   mockHistory?: readonly MockExamRunRecord[];
 }): CramMockExamItem[] {
   const { size, seed = 42, progress, modules = PROBABILITY_MODULES } = params;
-  const resolvedCourseId: SurgicalDrillCourseId = params.courseId ?? (modules[0]?.id.startsWith('sns-') ? 'signals-systems' : 'probability');
+  const firstModId = modules[0]?.id ?? '';
+  const resolvedCourseId: SurgicalDrillCourseId = params.courseId ?? (firstModId.startsWith('sns-') ? 'signals-systems' : firstModId.startsWith('la-') ? 'linear-algebra' : firstModId.startsWith('ieee-') ? 'ieee754' : 'probability');
   const weaknessMap = buildItemWeaknessScoreMap({ courseId: resolvedCourseId, progress, deck: params.fsrsDeck, mockHistory: params.mockHistory });
   const solvedProbs = new Set(progress?.completedProblemIds ?? []);
   const passedTraps = new Set(progress?.passedTrapIds ?? []);
-
   const selectFromGroup = (indices: number[], count: number): MathModuleSpec[] => {
     const group = indices.map((i) => modules[i]).filter((m): m is MathModuleSpec => Boolean(m));
     const maxWeak = (m: MathModuleSpec) => Math.max(0, ...m.problems.map((p) => weaknessMap[p.id] ?? 0), ...m.traps.map((t) => weaknessMap[t.id] ?? 0));
     const hasUnsolved = (m: MathModuleSpec) => m.problems.some((p) => !solvedProbs.has(p.id)) || m.traps.some((t) => !passedTraps.has(t.id));
-    return [...group].sort((a, b) => {
-      const wDiff = maxWeak(b) - maxWeak(a);
-      if (wDiff !== 0) return wDiff;
-      const uDiff = Number(!hasUnsolved(a)) - Number(!hasUnsolved(b));
-      if (uDiff !== 0) return uDiff;
-      return deterministicHash(seed + 17, a.id) - deterministicHash(seed + 17, b.id);
-    }).slice(0, count);
+    return [...group].sort((a, b) => (maxWeak(b) - maxWeak(a)) || (Number(!hasUnsolved(a)) - Number(!hasUnsolved(b))) || (deterministicHash(seed + 17, a.id) - deterministicHash(seed + 17, b.id))).slice(0, count);
   };
-
-  // Select which modules to cover: 10 distinct modules for 10-item exam, or a seeded 6-module stratified sample
-  // across all 4 quarters so every module rotates in over multiple runs.
   const selectedModules =
-    size === 10
-      ? modules.length <= 10
-        ? [...modules]
-        : selectFromGroup(
-            modules.map((_, i) => i),
-            10
-          )
-      : [
-          ...selectFromGroup([0, 1], 1),
-          ...selectFromGroup([2, 3], 1),
-          ...selectFromGroup([4, 5, 6], 2),
-          ...selectFromGroup(
-            modules.map((_, i) => i).filter((i) => i >= 7),
-            2
-          ),
-        ];
-
-  // Seed-varied balanced problem/trap mask so every module tests BOTH calculations and traps across runs
+    modules.length <= size
+      ? [...modules]
+      : size === 10
+        ? selectFromGroup(modules.map((_, i) => i), 10)
+        : [
+            ...selectFromGroup([0, 1], 1),
+            ...selectFromGroup([2, 3], 1),
+            ...selectFromGroup([4, 5, 6], 2),
+            ...selectFromGroup(modules.map((_, i) => i).filter((i) => i >= 7), 2),
+          ];
   const trapCountTarget = Math.floor(selectedModules.length / 2);
   const trapModuleIds = new Set(
-    [...selectedModules]
-      .sort((a, b) => deterministicHash(seed + 313, a.id) - deterministicHash(seed + 313, b.id))
-      .slice(0, trapCountTarget)
-      .map((m) => m.id)
+    [...selectedModules].sort((a, b) => deterministicHash(seed + 313, a.id) - deterministicHash(seed + 313, b.id)).slice(0, trapCountTarget).map((m) => m.id)
   );
-
   const picked: CramMockExamItem[] = [];
+  const pickedIds = new Set<string>();
+  const rankItem = (id: string, isSolved: boolean) => ({ w: weaknessMap[id] ?? 0, s: Number(isSolved), h: deterministicHash(seed, id) });
   selectedModules.forEach((mod) => {
     const preferTrap = trapModuleIds.has(mod.id);
     if (preferTrap && mod.traps.length > 0) {
-      const sortedTraps = [...mod.traps].sort((a, b) => {
-        const wDiff = (weaknessMap[b.id] ?? 0) - (weaknessMap[a.id] ?? 0);
-        if (wDiff !== 0) return wDiff;
-        const solvedDiff = Number(passedTraps.has(a.id)) - Number(passedTraps.has(b.id));
-        if (solvedDiff !== 0) return solvedDiff;
-        return deterministicHash(seed, a.id) - deterministicHash(seed, b.id);
-      });
-      const trap = sortedTraps[0];
+      const trap = [...mod.traps].sort((a, b) => {
+        const ra = rankItem(a.id, passedTraps.has(a.id)); const rb = rankItem(b.id, passedTraps.has(b.id));
+        return (rb.w - ra.w) || (ra.s - rb.s) || (ra.h - rb.h);
+      })[0];
+      pickedIds.add(trap.id);
       picked.push({ id: trap.id, kind: 'trap', moduleId: mod.id, moduleNumber: mod.number, moduleShortTitle: mod.shortTitle, trap });
     } else if (mod.problems.length > 0) {
-      const sortedProblems = [...mod.problems].sort((a, b) => {
-        const wDiff = (weaknessMap[b.id] ?? 0) - (weaknessMap[a.id] ?? 0);
-        if (wDiff !== 0) return wDiff;
-        const solvedDiff = Number(solvedProbs.has(a.id)) - Number(solvedProbs.has(b.id));
-        if (solvedDiff !== 0) return solvedDiff;
-        return deterministicHash(seed, a.id) - deterministicHash(seed, b.id);
-      });
-      const problem = sortedProblems[0];
+      const problem = [...mod.problems].sort((a, b) => {
+        const ra = rankItem(a.id, solvedProbs.has(a.id)); const rb = rankItem(b.id, solvedProbs.has(b.id));
+        return (rb.w - ra.w) || (ra.s - rb.s) || (ra.h - rb.h);
+      })[0];
+      pickedIds.add(problem.id);
       picked.push({ id: problem.id, kind: 'problem', moduleId: mod.id, moduleNumber: mod.number, moduleShortTitle: mod.shortTitle, problem });
     }
   });
-
-  // Shuffle order across modules so module number cannot be inferred from question index
+  if (modules.length > 1 && picked.length < size) {
+    const extras: CramMockExamItem[] = [];
+    for (const mod of modules) {
+      for (const problem of mod.problems) if (!pickedIds.has(problem.id)) extras.push({ id: problem.id, kind: 'problem', moduleId: mod.id, moduleNumber: mod.number, moduleShortTitle: mod.shortTitle, problem });
+      for (const trap of mod.traps) if (!pickedIds.has(trap.id)) extras.push({ id: trap.id, kind: 'trap', moduleId: mod.id, moduleNumber: mod.number, moduleShortTitle: mod.shortTitle, trap });
+    }
+    extras.sort((a, b) => {
+      const ra = rankItem(a.id, a.kind === 'trap' ? passedTraps.has(a.id) : solvedProbs.has(a.id));
+      const rb = rankItem(b.id, b.kind === 'trap' ? passedTraps.has(b.id) : solvedProbs.has(b.id));
+      return (rb.w - ra.w) || (ra.s - rb.s) || (ra.h - rb.h);
+    });
+    for (const item of extras) {
+      if (picked.length >= size) break;
+      picked.push(item);
+    }
+  }
   return picked.sort((a, b) => deterministicHash(seed + 997, a.id) - deterministicHash(seed + 997, b.id));
 }
 

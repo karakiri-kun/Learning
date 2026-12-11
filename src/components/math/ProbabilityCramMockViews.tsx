@@ -125,6 +125,7 @@ export const ProbabilityCramMockSummary = memo(function ProbabilityCramMockSumma
     probabilityProgress,
     signalsProgress,
     linalgProgress,
+    ieee754Progress,
     markMathProblemPassed,
     markMathTrapPassed,
   } = useCourseHubState();
@@ -136,13 +137,16 @@ export const ProbabilityCramMockSummary = memo(function ProbabilityCramMockSumma
         ? 'signals-systems'
         : activeCourseId === 'linear-algebra'
           ? 'linear-algebra'
-          : 'probability';
+          : activeCourseId === 'ieee754'
+            ? 'ieee754'
+            : 'probability';
     setSurgicalItems(
       buildSurgicalDrillSet({
         deck: loadFsrsDeckFromStorage(),
         probabilityProgress,
         signalsProgress,
         linalgProgress,
+        ieee754Progress,
         mockHistory: loadMockExamHistory(),
         courseFilter,
         limit: 5,

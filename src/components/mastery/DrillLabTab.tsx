@@ -15,6 +15,7 @@ import type { DarkSelectOption } from '../DarkSelect';
 import { DrillResultCards } from './DrillResultCards';
 import { DrillScopeConfigPanel } from './DrillScopeConfigPanel';
 import { formatSkillLessonBadge } from './masteryShared';
+import { generateProceduralRustDrill } from '../../utils/rust/proceduralRustEngine';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -86,6 +87,9 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
   const [showFocusConfig, setShowFocusConfig] = useState<boolean>(false);
   const [revealedHints, setRevealedHints] = useState<number>(0);
   const [justLoadedDrill, setJustLoadedDrill] = useState<boolean>(false);
+  const [localProceduralDrill, setLocalProceduralDrill] = useState<TutorResponse | null>(null);
+  const procSeqRef = useRef<number>(1);
+  const effectiveDrillResponse = localProceduralDrill ?? drillResponse;
   const drillLoadTimerRef = useRef<number | null>(null);
   const prefetchTimerRef = useRef<number | null>(null);
   const checkCardRef = useRef<HTMLDivElement | null>(null);
@@ -171,12 +175,28 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
     configOverride?: DrillConfig
   ) => {
     cancelScheduledPrefetch();
-    if (mode !== 'check-code') setRevealedHints(0);
+    if (mode !== 'check-code') {
+      setRevealedHints(0);
+      setLocalProceduralDrill(null);
+    }
     onRunDrill(mode, configOverride ?? effectiveDrillConfig);
   };
 
+  const handleInstantProceduralDrill = (mode: 'scratch-challenge' | 'fix-bug') => {
+    const seed = (Date.now() % 10000) + procSeqRef.current++ * 73 + primaryLessonId * 19;
+    const generated = generateProceduralRustDrill({
+      lessonId: primaryLessonId,
+      mode,
+      seed,
+      microSkillId: effectiveDrillConfig.microSkillId,
+    });
+    setRevealedHints(0);
+    setLocalProceduralDrill(generated);
+    handleLoadDrillClick(generated);
+  };
+
   const isPreviewingDifferentDrill = Boolean(
-    activeDrill && drillResponse && drillResponse.title !== activeDrill.title
+    activeDrill && effectiveDrillResponse && effectiveDrillResponse.title !== activeDrill.title
   );
 
   const handleLoadDrillClick = (resp: TutorResponse) => {
@@ -346,66 +366,27 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
           />
         )}
 
-        {/* Prescribed Drill Actions */}
         <div className="space-y-1.5 pt-1">
-          <button
-            type="button"
-            data-testid="start-prescribed-drill-btn"
-            disabled={isTutorLoading}
-            onPointerEnter={() => schedulePrefetch('scratch-challenge')}
-            onPointerLeave={cancelScheduledPrefetch}
-            onFocus={() => schedulePrefetch('scratch-challenge')}
-            onBlur={cancelScheduledPrefetch}
-            onClick={() => handleDrillTrigger('scratch-challenge')}
-            className="tactile-primary w-full px-3.5 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 rounded-[4px] flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
-          >
-            <span className="flex items-center gap-2">
-              <PenTool className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span>
-                {activeDrill
-                  ? `Prescribe Fresh ${prescribedSkillMeta.shortLabel} Challenge`
-                  : `Start Prescribed ${prescribedSkillMeta.shortLabel} Drill`}
-              </span>
-            </span>
-            {isTutorLoading && tutorLoadingMode === 'scratch-challenge' && (
-              <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-            )}
-          </button>
-
           <div className="grid grid-cols-1 @sm:grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              disabled={isTutorLoading}
-              onPointerEnter={() => schedulePrefetch('fix-bug')}
-              onPointerLeave={cancelScheduledPrefetch}
-              onFocus={() => schedulePrefetch('fix-bug')}
-              onBlur={cancelScheduledPrefetch}
-              onClick={() => handleDrillTrigger('fix-bug')}
-              className="tactile-surface w-full px-3 py-2 text-xs font-medium text-[#F3F4F6] bg-[#222630] hover:bg-[#2C313F] disabled:opacity-50 border border-[#343A48] rounded-[4px] flex items-center justify-between gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
-            >
-              <span className="flex items-center gap-1.5 truncate">
-                <Bug className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
-                <span className="truncate">Fix-the-Bug ({prescribedSkillMeta.shortLabel})</span>
-              </span>
-              {isTutorLoading && tutorLoadingMode === 'fix-bug' && (
-                <Loader2 className="w-3.5 h-3.5 text-[var(--course-accent)] animate-spin shrink-0" />
-              )}
+            <button type="button" data-testid="rust-instant-procedural-drill-btn" onClick={() => handleInstantProceduralDrill('scratch-challenge')} className="tactile-primary w-full px-3 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+              <PenTool className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span>Instant Procedural Drill</span>
             </button>
-
-            <button
-              type="button"
-              data-testid="check-code-btn"
-              disabled={isTutorLoading}
-              onClick={() => handleDrillTrigger('check-code')}
-              className="tactile-surface w-full px-3 py-2 text-xs font-medium text-[#F3F4F6] bg-[#14171D] hover:bg-[#1E222B] disabled:opacity-50 border border-[#2C313E] rounded-[4px] flex items-center justify-between gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
-            >
-              <span className="flex items-center gap-1.5 truncate">
-                <ClipboardCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                <span className="truncate">Check My Code &amp; Give Feedback</span>
-              </span>
-              {isTutorLoading && tutorLoadingMode === 'check-code' && (
-                <Loader2 className="w-3.5 h-3.5 text-emerald-400 animate-spin shrink-0" />
-              )}
+            <button type="button" data-testid="rust-instant-fixbug-btn" onClick={() => handleInstantProceduralDrill('fix-bug')} className="tactile-surface w-full px-3 py-2 text-xs font-semibold text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 rounded-[4px] flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+              <Bug className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span>Instant Fix-the-Bug</span>
+            </button>
+          </div>
+          <button type="button" data-testid="start-prescribed-drill-btn" disabled={isTutorLoading} onPointerEnter={() => schedulePrefetch('scratch-challenge')} onPointerLeave={cancelScheduledPrefetch} onFocus={() => schedulePrefetch('scratch-challenge')} onBlur={cancelScheduledPrefetch} onClick={() => handleDrillTrigger('scratch-challenge')} className="tactile-surface w-full px-3.5 py-2 text-xs font-medium text-[#F3F4F6] bg-[#222630] hover:bg-[#2C313F] disabled:opacity-50 border border-[#343A48] rounded-[4px] flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+            <span className="flex items-center gap-2"><Sparkles className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" /><span>{activeDrill ? `AI Prescribed ${prescribedSkillMeta.shortLabel} Challenge` : `AI Prescribed ${prescribedSkillMeta.shortLabel} Drill`}</span></span>
+            {isTutorLoading && tutorLoadingMode === 'scratch-challenge' && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+          </button>
+          <div className="grid grid-cols-1 @sm:grid-cols-2 gap-1.5">
+            <button type="button" disabled={isTutorLoading} onPointerEnter={() => schedulePrefetch('fix-bug')} onPointerLeave={cancelScheduledPrefetch} onFocus={() => schedulePrefetch('fix-bug')} onBlur={cancelScheduledPrefetch} onClick={() => handleDrillTrigger('fix-bug')} className="tactile-surface w-full px-3 py-2 text-xs font-medium text-[#F3F4F6] bg-[#222630] hover:bg-[#2C313F] disabled:opacity-50 border border-[#343A48] rounded-[4px] flex items-center justify-between gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+              <span className="flex items-center gap-1.5 truncate"><Bug className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" /><span className="truncate">AI Fix-the-Bug ({prescribedSkillMeta.shortLabel})</span></span>
+              {isTutorLoading && tutorLoadingMode === 'fix-bug' && <Loader2 className="w-3.5 h-3.5 text-[var(--course-accent)] animate-spin shrink-0" />}
+            </button>
+            <button type="button" data-testid="check-code-btn" disabled={isTutorLoading} onClick={() => handleDrillTrigger('check-code')} className="tactile-surface w-full px-3 py-2 text-xs font-medium text-[#F3F4F6] bg-[#14171D] hover:bg-[#1E222B] disabled:opacity-50 border border-[#2C313E] rounded-[4px] flex items-center justify-between gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+              <span className="flex items-center gap-1.5 truncate"><ClipboardCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" /><span className="truncate">Check My Code &amp; Give Feedback</span></span>
+              {isTutorLoading && tutorLoadingMode === 'check-code' && <Loader2 className="w-3.5 h-3.5 text-emerald-400 animate-spin shrink-0" />}
             </button>
           </div>
         </div>
@@ -448,7 +429,7 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
         tutorStatusText={tutorStatusText}
         liveStreamBody={liveStreamBody}
         drillCheckResult={drillCheckResult}
-        drillResponse={drillResponse}
+        drillResponse={effectiveDrillResponse}
         isPreviewingDifferentDrill={isPreviewingDifferentDrill}
         justLoadedDrill={justLoadedDrill}
         revealedHints={revealedHints}
@@ -456,7 +437,7 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
         onCancelTutor={onCancelTutor}
         onLoadDrillClick={handleLoadDrillClick}
         onToggleHint={() =>
-          setRevealedHints((prev) => (drillResponse && prev < drillResponse.hints.length ? prev + 1 : 0))
+          setRevealedHints((prev) => (effectiveDrillResponse && prev < effectiveDrillResponse.hints.length ? prev + 1 : 0))
         }
       />
     </div>

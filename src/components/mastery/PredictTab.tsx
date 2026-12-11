@@ -108,6 +108,7 @@ export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
         onDismissNote={() => session.setFilterAdjustmentNote(null)}
         onToggleAutoTailor={session.handleToggleAutoTailor}
         onConstructTailored={() => void session.handleGenerateAiQuiz()}
+        onGenerateProcedural={session.handleGenerateProceduralQuestion}
       />
 
       {session.quizGenError && (

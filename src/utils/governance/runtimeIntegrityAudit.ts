@@ -1,5 +1,7 @@
 import {
   COURSE_CATALOG,
+  IEEE754_PLANNER_MODULES,
+  IEEE754_TOTAL_ITEMS,
   IEEE_STANDALONE_LESSON_IDS,
   LINALG_PLANNER_MODULES,
   LINALG_TOTAL_ITEMS,
@@ -9,10 +11,12 @@ import {
   SIGNALS_TOTAL_ITEMS,
 } from '../../data/courseCatalog.ts';
 import {
+  IEEE754_CRAM_PACK,
   LINEAR_ALGEBRA_CRAM_PACK,
   PROBABILITY_CRAM_PACK,
   SIGNALS_CRAM_PACK,
 } from '../../data/courses/mathCramPacks.ts';
+import { IEEE754_MODULES } from '../../data/courses/ieee754/index.ts';
 import { LINALG_MODULES } from '../../data/courses/linalg/index.ts';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
 import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
@@ -194,6 +198,12 @@ export function runRuntimeIntegrityAudit(
       curriculum: LINALG_MODULES,
       declaredTotal: LINALG_TOTAL_ITEMS,
     },
+    {
+      label: 'IEEE 754',
+      planner: IEEE754_PLANNER_MODULES,
+      curriculum: IEEE754_MODULES,
+      declaredTotal: IEEE754_TOTAL_ITEMS,
+    },
   ] as const;
 
   let totalMathModulesCount = 0;
@@ -282,7 +292,7 @@ export function runRuntimeIntegrityAudit(
   const katexIssues: string[] = [];
   let totalFormulas = 0;
   let totalMathProblems = 0;
-  for (const mod of [...PROBABILITY_MODULES, ...SIGNALS_MODULES, ...LINALG_MODULES]) {
+  for (const mod of [...PROBABILITY_MODULES, ...SIGNALS_MODULES, ...LINALG_MODULES, ...IEEE754_MODULES]) {
     for (const formula of mod.formulas) {
       totalFormulas += 1;
       if (!formulaOverrideSet.has(formula.id)) {
@@ -363,7 +373,7 @@ export function runRuntimeIntegrityAudit(
 
   // 6. Math 1-Day Cram Packs integrity (Probability + Signals & Systems)
   const cramDetails: string[] = [];
-  for (const pack of [PROBABILITY_CRAM_PACK, SIGNALS_CRAM_PACK, LINEAR_ALGEBRA_CRAM_PACK]) {
+  for (const pack of [PROBABILITY_CRAM_PACK, SIGNALS_CRAM_PACK, LINEAR_ALGEBRA_CRAM_PACK, IEEE754_CRAM_PACK]) {
     const modById = new Map(pack.modules.map((m) => [m.id, m]));
     if (pack.stages.length !== 5) {
       cramDetails.push(`${pack.courseId}: expected 5 cram stages, found ${pack.stages.length}.`);
@@ -415,11 +425,11 @@ export function runRuntimeIntegrityAudit(
   }
   checks.push({
     id: 'math-cram-packs-integrity',
-    label: '1-Day Cram Packs (Probability & Signals)',
+    label: '1-Day Cram Packs (All Math Courses)',
     status: cramDetails.length === 0 ? 'pass' : 'fail',
     summary:
       cramDetails.length === 0
-        ? `2 cram packs verified (10 stages, 10 guided lessons, ${Object.keys(PROBABILITY_CRAM_PACK.decisionTree).length + Object.keys(SIGNALS_CRAM_PACK.decisionTree).length} tree nodes, 6Q/10Q mock pools).`
+        ? `4 cram packs verified (20 stages, 20 guided lessons, ${Object.keys(PROBABILITY_CRAM_PACK.decisionTree).length + Object.keys(SIGNALS_CRAM_PACK.decisionTree).length + Object.keys(LINEAR_ALGEBRA_CRAM_PACK.decisionTree).length + Object.keys(IEEE754_CRAM_PACK.decisionTree).length} tree nodes, 6Q/10Q mock pools).`
         : `${cramDetails.length} cram pack integrity issue(s) detected.`,
     details: cramDetails,
   });

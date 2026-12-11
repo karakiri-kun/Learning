@@ -83,8 +83,8 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
     '/course/rust/lesson/2?tab=courses'
   );
   assert.equal(
-    buildWorkbenchUrl({ courseId: 'ieee754', lessonId: 11, tab: 'lesson' }),
-    '/course/ieee754/lesson/11'
+    buildWorkbenchUrl({ courseId: 'ieee754', moduleId: 'ieee-m1', mathTab: 'today' }),
+    '/course/ieee754/module/ieee-m1'
   );
   assert.equal(
     buildWorkbenchUrl({ courseId: 'probability', moduleId: 'prob-m5', tab: 'courses' }),

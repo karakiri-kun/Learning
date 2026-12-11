@@ -39,6 +39,12 @@ export interface ModelAttempt {
   useThinking: boolean;
 }
 
+export interface ModelCircuitBreakerSnapshot {
+  degradedModels: string[];
+  cooldownRemainingMsByModel: Record<string, number>;
+  consecutiveFailureCounts: Record<string, number>;
+}
+
 /**
  * Consecutive-failure-threshold per-model circuit breaker:
  * requires `failureThreshold` consecutive transient failures (default 2) before cooling down
@@ -77,6 +83,21 @@ export class ModelCircuitBreaker {
       return false;
     }
     return true;
+  }
+
+  getSnapshot(now = Date.now()): ModelCircuitBreakerSnapshot {
+    const degradedModels: string[] = [];
+    const cooldownRemainingMsByModel: Record<string, number> = {};
+    for (const [model, until] of this.cooldownUntil.entries()) {
+      if (now >= until) {
+        this.cooldownUntil.delete(model);
+      } else {
+        degradedModels.push(model);
+        cooldownRemainingMsByModel[model] = Math.max(0, until - now);
+      }
+    }
+    const consecutiveFailureCounts = Object.fromEntries(this.consecutiveFailures.entries());
+    return { degradedModels, cooldownRemainingMsByModel, consecutiveFailureCounts };
   }
 
   /**

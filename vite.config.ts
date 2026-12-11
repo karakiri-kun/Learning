@@ -5,7 +5,10 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {createPwaPrecachePlugin} from './scripts/vitePwaPrecachePlugin.ts';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
+  if (command === 'build' && process.env.NODE_ENV !== 'production') {
+    process.env.NODE_ENV = 'production';
+  }
   return {
     plugins: [
       react(),
@@ -110,6 +113,25 @@ export default defineConfig(() => {
               id.includes('/src/utils/migration/')
             ) {
               return 'mastery-engine';
+            }
+            if (id.includes('/src/utils/rust/')) {
+              return 'rust-procedural';
+            }
+            if (id.includes('/src/data/courses/probability/')) {
+              return 'math-probability-data';
+            }
+            if (id.includes('/src/data/courses/signals/')) {
+              return 'math-signals-data';
+            }
+            if (id.includes('/src/data/courses/linalg/')) {
+              return 'math-linalg-data';
+            }
+            if (
+              id.includes('/src/data/courses/ieee754/') ||
+              id.includes('/src/utils/math/cramGenerators/ieee754') ||
+              id.includes('/src/utils/math/proceduralBlitzTemplatesIeee')
+            ) {
+              return 'math-ieee754-data';
             }
             if (id.includes('/src/components/mastery/camp/')) {
               return 'mastery-camp-ui';

@@ -13,6 +13,7 @@ import {
   type PredictRustcProof,
 } from './useInteractiveQuestionSession';
 import { usePredictFilters, type PredictTargetQuestionRequest } from './usePredictFilters';
+import { generateProceduralRustPredictQuestion } from '../../utils/rust/proceduralRustEngine';
 import type {
   DrillConfig,
   LessonSpec,
@@ -90,6 +91,7 @@ export function usePredictSession({
 
   const missLockedAtRef = useRef<number>(0);
   const bgConstructingRef = useRef<boolean>(false);
+  const proceduralSeqRef = useRef<number>(1);
 
   const {
     isVerifyingRustc,
@@ -331,6 +333,24 @@ export function usePredictSession({
     }
   };
 
+  const handleGenerateProceduralQuestion = useCallback(() => {
+    const targetLessonId =
+      filters.predictLessonIds.length === 1
+        ? filters.predictLessonIds[0]
+        : activeLesson.id;
+    const seq = proceduralSeqRef.current++;
+    const seed = (Date.now() % 10000) + seq * 97 + targetLessonId * 31;
+    const question = generateProceduralRustPredictQuestion({
+      lessonId: targetLessonId,
+      seed,
+      microSkillId: filters.predictMicroSkillId,
+    });
+    setQuizGenError(null);
+    onAddAiQuestion(question);
+    filters.alignFiltersForGeneratedQuestion(question);
+    resetPredictInteraction();
+  }, [activeLesson.id, filters, onAddAiQuestion, resetPredictInteraction]);
+
   useChoiceKeyboardShortcuts({
     enabled: isActive && Boolean(displayedQuestion),
     choices: displayedQuestion?.choices ?? null,
@@ -399,5 +419,6 @@ export function usePredictSession({
     handleVerifyWithRustc,
     handleLoadIntoEditor,
     handleGenerateAiQuiz,
+    handleGenerateProceduralQuestion,
   };
 }

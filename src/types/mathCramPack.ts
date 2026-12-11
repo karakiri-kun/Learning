@@ -26,7 +26,7 @@ export interface CramMockSetupCopy {
   readonly fullSimTitle: string;
 }
 
-export type MathCramCourseId = 'probability' | 'signals-systems' | 'linear-algebra';
+export type MathCramCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
 
 export interface MathCramPack {
   readonly courseId: MathCramCourseId;

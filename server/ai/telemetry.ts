@@ -1,11 +1,20 @@
 import { resolveGeminiModels } from './routing.ts';
 
+export type ProceduralSynthesisKind = 'bank' | 'drill' | 'predict' | 'camp' | 'mentorFallback';
+
 export interface AiTelemetrySnapshot {
   cacheHits: { explain: number; quirk: number; checkCode: number };
   cacheMisses: { explain: number; quirk: number; checkCode: number };
   routes: { fast: number; reasoning: number };
   toolOutcomes: { turn1Pass: number; turn2Pass: number; fallback: number };
   shortCircuits: { deterministicCheck: number };
+  proceduralSynthesis: {
+    bank: number;
+    drill: number;
+    predict: number;
+    camp: number;
+    mentorFallback: number;
+  };
   tokens: { prompt: number; candidates: number };
 }
 
@@ -18,6 +27,7 @@ export interface AiTelemetryReport extends AiTelemetrySnapshot {
     totalRoutedRequests: number;
     reasoningRoutePct: number | null;
     totalTokens: number;
+    totalProceduralSyntheses: number;
   };
 }
 
@@ -28,6 +38,7 @@ function createEmptyTelemetry(): AiTelemetrySnapshot {
     routes: { fast: 0, reasoning: 0 },
     toolOutcomes: { turn1Pass: 0, turn2Pass: 0, fallback: 0 },
     shortCircuits: { deterministicCheck: 0 },
+    proceduralSynthesis: { bank: 0, drill: 0, predict: 0, camp: 0, mentorFallback: 0 },
     tokens: { prompt: 0, candidates: 0 },
   };
 }
@@ -55,6 +66,10 @@ export function recordToolOutcome(outcome: 'turn1Pass' | 'turn2Pass' | 'fallback
 
 export function recordDeterministicShortCircuit(): void {
   telemetry.shortCircuits.deterministicCheck++;
+}
+
+export function recordProceduralSynthesis(kind: ProceduralSynthesisKind): void {
+  telemetry.proceduralSynthesis[kind]++;
 }
 
 export function recordAiUsage(usage?: {
@@ -87,6 +102,12 @@ export function getAiTelemetryReport(now = Date.now()): AiTelemetryReport {
   const totalMisses = snap.cacheMisses.explain + snap.cacheMisses.quirk + snap.cacheMisses.checkCode;
   const totalCacheLookups = totalHits + totalMisses;
   const totalRoutedRequests = snap.routes.fast + snap.routes.reasoning;
+  const totalProceduralSyntheses =
+    snap.proceduralSynthesis.bank +
+    snap.proceduralSynthesis.drill +
+    snap.proceduralSynthesis.predict +
+    snap.proceduralSynthesis.camp +
+    snap.proceduralSynthesis.mentorFallback;
 
   return {
     ...snap,
@@ -102,6 +123,7 @@ export function getAiTelemetryReport(now = Date.now()): AiTelemetryReport {
           ? Math.round((snap.routes.reasoning / totalRoutedRequests) * 1000) / 10
           : null,
       totalTokens: snap.tokens.prompt + snap.tokens.candidates,
+      totalProceduralSyntheses,
     },
   };
 }
@@ -115,6 +137,7 @@ export function formatAiTelemetrySummary(report: AiTelemetryReport = getAiTeleme
     `cache(lookups=${report.derived.totalCacheLookups}, hitRate=${hitRate}) ` +
     `tools(t1=${report.toolOutcomes.turn1Pass}, t2=${report.toolOutcomes.turn2Pass}, fb=${report.toolOutcomes.fallback}) ` +
     `shortCircuits=${report.shortCircuits.deterministicCheck} ` +
+    `procedural=${report.derived.totalProceduralSyntheses} ` +
     `tokens(in=${report.tokens.prompt}, out=${report.tokens.candidates})`
   );
 }

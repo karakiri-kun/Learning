@@ -1,5 +1,12 @@
 export type BackendTransportState = 'ready' | 'waking' | 'offline';
 
+export interface GatewayRateLimitSnapshot {
+  readonly limit: number;
+  readonly remaining: number;
+  readonly resetEpochSec: number;
+  readonly updatedAtMs: number;
+}
+
 type TransportListener = (state: BackendTransportState) => void;
 
 const DEFAULT_WAKEUP_RETRY_DELAYS_MS = [400, 1000, 2200] as const;
@@ -7,10 +14,39 @@ const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504]);
 
 let currentTransportState: BackendTransportState = 'ready';
 let staticSpaHostDetected = false;
+let lastRateLimitSnapshot: GatewayRateLimitSnapshot | null = null;
 const listeners = new Set<TransportListener>();
 
 export function getBackendTransportState(): BackendTransportState {
   return currentTransportState;
+}
+
+export function getLastRateLimitSnapshot(): GatewayRateLimitSnapshot | null {
+  return lastRateLimitSnapshot;
+}
+
+function captureRateLimitHeaders(res: Response): void {
+  const limit = Number(res.headers.get('x-ratelimit-limit'));
+  const remaining = Number(res.headers.get('x-ratelimit-remaining'));
+  const resetEpochSec = Number(res.headers.get('x-ratelimit-reset'));
+  if (Number.isFinite(limit) && limit > 0 && Number.isFinite(remaining) && remaining >= 0) {
+    lastRateLimitSnapshot = {
+      limit,
+      remaining,
+      resetEpochSec: Number.isFinite(resetEpochSec) ? resetEpochSec : 0,
+      updatedAtMs: Date.now(),
+    };
+  }
+}
+
+function resolveAdaptiveRetryDelayMs(res: Response, fallbackDelayMs: number): number {
+  const retryAfterRaw = res.headers.get('retry-after')?.trim();
+  if (!retryAfterRaw) return fallbackDelayMs;
+  const seconds = Number(retryAfterRaw);
+  if (Number.isFinite(seconds) && seconds > 0) {
+    return Math.min(4_000, Math.max(fallbackDelayMs, Math.round(seconds * 1000)));
+  }
+  return fallbackDelayMs;
 }
 
 export function subscribeBackendTransportState(listener: TransportListener): () => void {
@@ -35,6 +71,7 @@ function setBackendTransportState(next: BackendTransportState): void {
 export function resetBackendTransportStateForTests(): void {
   currentTransportState = 'ready';
   staticSpaHostDetected = false;
+  lastRateLimitSnapshot = null;
 }
 
 /**
@@ -166,6 +203,7 @@ export async function gatewayFetch(
         const res = await fetchFn(url, reqInit);
         lastResponse = res;
         lastError = null;
+        captureRateLimitHeaders(res);
         const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
 
         // 1. Healthy expected response -> mark ready and return immediately
@@ -216,7 +254,7 @@ export async function gatewayFetch(
         }
 
         if (attempt < retryDelays.length) {
-          const baseDelay = retryDelays[attempt];
+          const baseDelay = resolveAdaptiveRetryDelayMs(res, retryDelays[attempt]);
           const remaining =
             typeof options.timeoutMs === 'number'
               ? options.timeoutMs - (Date.now() - startedAt)

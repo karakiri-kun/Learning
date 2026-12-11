@@ -70,7 +70,7 @@ test('detectPendingLearnerUpdates stays silent for fresh learners and notifies r
   };
 
   const returning = detectPendingLearnerUpdates({
-    seenRevisions: { rust: 4, ieee754: 2, probability: 1 },
+    seenRevisions: { ...getCurrentSeenCourseRevisions(), probability: 1 },
     hasStoredSeenRevisions: true,
     probabilityProgress: {
       ...emptyProb,
@@ -89,7 +89,7 @@ test('detectPendingLearnerUpdates stays silent for fresh learners and notifies r
 
   // Returning Signals & Systems v1 learner receives v2 update notice
   const returningSignals = detectPendingLearnerUpdates({
-    seenRevisions: { rust: 4, ieee754: 2, probability: 4, 'signals-systems': 1 },
+    seenRevisions: { ...getCurrentSeenCourseRevisions(), 'signals-systems': 1 },
     hasStoredSeenRevisions: true,
     probabilityProgress: emptyProb,
     signalsProgress: {

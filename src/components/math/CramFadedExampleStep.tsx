@@ -1,15 +1,15 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { RefreshCw, RotateCcw } from 'lucide-react';
 import type { GuidedStageLessonSpec } from '../../data/courses/probability/cramLessonsData';
 import {
+  createInitialConceptBkt,
+  isConceptMastered,
   loadCramBktStore,
   recordBktAttemptInStore,
   saveCramBktStore,
+  type CramBktStore,
 } from '../../utils/math/cramBktMastery';
-import {
-  buildProceduralFadedExample,
-  type ProceduralFadedExample,
-} from '../../utils/math/proceduralCourseAdapter';
+import { buildProceduralFadedExample } from '../../utils/math/proceduralCourseAdapter';
 import { evaluateMathExpression } from '../../utils/math/safeMathEvaluator';
 import { MathInlineText } from './MathInlineText';
 
@@ -24,35 +24,56 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
   baseExample,
   onAttempted,
 }: CramFadedExampleStepProps) {
-  const [variationIdx, setVariationIdx] = useState(0);
-  const [procExample, setProcExample] = useState<ProceduralFadedExample | null>(null);
+  const [bktStore, setBktStore] = useState<CramBktStore>(() => loadCramBktStore());
+  const [generationBkt, setGenerationBkt] = useState<CramBktStore>(() => loadCramBktStore());
+  const [sessionSeed, setSessionSeed] = useState<number>(() => (Date.now() % 9000) + 19);
+  const [variationIdx, setVariationIdx] = useState(1);
+  const [useOriginal, setUseOriginal] = useState(false);
   const [fadedInput, setFadedInput] = useState('');
   const [fadedResult, setFadedResult] = useState<{ passed: boolean; msg: string } | null>(null);
   const [solvedCount, setSolvedCount] = useState(0);
 
   useEffect(() => {
-    setVariationIdx(0);
-    setProcExample(null);
+    const fresh = loadCramBktStore();
+    setBktStore(fresh);
+    setGenerationBkt(fresh);
+    setSessionSeed((s) => ((s * 29 + 19) % 9000) + 13);
+    setVariationIdx(1);
+    setUseOriginal(false);
     setFadedInput('');
     setFadedResult(null);
     setSolvedCount(0);
   }, [stageId]);
 
+  const procExample = useMemo(() => {
+    if (useOriginal) return null;
+    return buildProceduralFadedExample(stageId, variationIdx - 1, {
+      sessionSeed,
+      bktStore: generationBkt,
+    });
+  }, [generationBkt, sessionSeed, stageId, useOriginal, variationIdx]);
+
   const active = procExample ?? baseExample;
+  const activeBktRec = procExample
+    ? bktStore.byConceptId[procExample.conceptId] ??
+      createInitialConceptBkt(procExample.conceptId, procExample.stageId)
+    : null;
+  const bktMasteryPct = activeBktRec ? Math.round(activeBktRec.pMastery * 100) : null;
+  const mastered = activeBktRec ? isConceptMastered(activeBktRec) : false;
 
   const handleFreshVariation = () => {
-    const nextIdx = variationIdx + 1;
-    const generated = buildProceduralFadedExample(stageId, nextIdx - 1);
-    if (!generated) return;
-    setProcExample(generated);
-    setVariationIdx(nextIdx);
+    setGenerationBkt(bktStore);
+    if (useOriginal) {
+      setUseOriginal(false);
+    } else {
+      setVariationIdx((v) => v + 1);
+    }
     setFadedInput('');
     setFadedResult(null);
   };
 
   const handleResetBase = () => {
-    setProcExample(null);
-    setVariationIdx(0);
+    setUseOriginal(true);
     setFadedInput('');
     setFadedResult(null);
   };
@@ -73,13 +94,14 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
     if (passed) setSolvedCount((c) => c + 1);
 
     if (procExample) {
-      const nextBkt = recordBktAttemptInStore(loadCramBktStore(), {
+      const nextBkt = recordBktAttemptInStore(bktStore, {
         conceptId: procExample.conceptId,
         stageId: procExample.stageId,
         isCorrect: passed,
         isNumericInput: true,
       });
       saveCramBktStore(nextBkt);
+      setBktStore(nextBkt);
     }
 
     setFadedResult({
@@ -94,10 +116,25 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
     <div data-testid="cram-faded-step-card" className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="space-y-1 min-w-0">
-          <div className="text-xs font-mono uppercase tracking-wider text-emerald-300">
-            {procExample
-              ? `Faded Worked Example · Fresh Variation #${variationIdx}`
-              : 'Faded Worked Example — We Do, Then You Finish'}
+          <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
+            <span className="uppercase tracking-wider text-emerald-300">
+              {procExample
+                ? `Guided Calc · Fresh Variation #${variationIdx}`
+                : 'Guided Calc · Original Anchor'}
+            </span>
+            {procExample && bktMasteryPct !== null && (
+              <>
+                <span aria-hidden="true" className="text-white/20">·</span>
+                <span
+                  data-testid="cram-faded-bkt-readout"
+                  className={`tabular-nums ${mastered ? 'text-emerald-300 font-semibold' : 'text-[var(--text-secondary)]'}`}
+                >
+                  BKT {mastered ? '✓ ' : ''}{bktMasteryPct}%
+                </span>
+                <span aria-hidden="true" className="text-white/20">·</span>
+                <span className="text-[var(--text-muted)] tabular-nums">#{procExample.seed % 10000}</span>
+              </>
+            )}
           </div>
           <h4 className="text-base font-semibold text-[var(--text-primary)]">{active.title}</h4>
         </div>
@@ -126,7 +163,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
             className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-200 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <RefreshCw className="w-3 h-3" aria-hidden="true" />
-            <span>Fresh Guided Example</span>
+            <span>{procExample ? 'Another Example' : 'Fresh Guided Example'}</span>
           </button>
         </div>
       </div>

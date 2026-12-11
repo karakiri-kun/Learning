@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,17 +6,27 @@ import {
   Eye,
   Flame,
   Lightbulb,
-  ShieldAlert,
-  Sparkles,
+  RefreshCw,
+  RotateCcw,
   XCircle,
 } from 'lucide-react';
 import type { GuidedStageLessonSpec } from '../../data/courses/probability/cramLessonsData';
 import type { ProbabilityCramStage } from '../../data/courses/probability/cramData';
-import { FullscreenFocusButton } from '../navigation/FullscreenFocusButton';
 import { CRAM_INTENSE_DRILLS } from '../../data/math/cramIntenseDrills';
+import {
+  loadCramBktStore,
+  recordBktAttemptInStore,
+  saveCramBktStore,
+  type CramBktStore,
+} from '../../utils/math/cramBktMastery';
+import {
+  buildDynamicStagePredictCheck,
+  getBktOrderedStageConcepts,
+} from '../../utils/math/dynamicTeachingEngine';
+import { FullscreenFocusButton } from '../navigation/FullscreenFocusButton';
 import { CramFadedExampleStep } from './CramFadedExampleStep';
+import { CramFormulaDecoderStep } from './CramFormulaDecoderStep';
 import { CramIntenseDrillPanel } from './CramIntenseDrillPanel';
-import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
 import { MathVisualizerWidget } from './MathVisualizerWidget';
 
@@ -50,20 +60,80 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
   const [stepIdx, setStepIdx] = useState(0);
   const [activeVisualizerKind, setActiveVisualizerKind] = useState(lesson.visualizerKind);
   const [predictChoice, setPredictChoice] = useState<string | null>(null);
-  const [activeTokenIdx, setActiveTokenIdx] = useState(0);
+  const [hasCompletedPredict, setHasCompletedPredict] = useState(false);
+  const [useClassicPredict, setUseClassicPredict] = useState(false);
+  const [predictSeed, setPredictSeed] = useState(() => (Date.now() % 9000) + 19);
+  const [liveBktStore, setLiveBktStore] = useState<CramBktStore>(() => loadCramBktStore());
+  const [predictGenBkt, setPredictGenBkt] = useState<CramBktStore>(() => loadCramBktStore());
   const [hasAttemptedFaded, setHasAttemptedFaded] = useState(false);
   const [drillMastered, setDrillMastered] = useState(false);
 
   const stageDrillCards = CRAM_INTENSE_DRILLS[lesson.stageId] ?? [];
 
   useEffect(() => {
+    const freshBkt = loadCramBktStore();
     setActiveVisualizerKind(lesson.visualizerKind);
+    setPredictChoice(null);
+    setHasCompletedPredict(false);
+    setUseClassicPredict(false);
+    setPredictSeed((s) => ((s * 29 + 13) % 9000) + 17);
+    setLiveBktStore(freshBkt);
+    setPredictGenBkt(freshBkt);
     setHasAttemptedFaded(false);
     setDrillMastered(false);
   }, [lesson.stageId, lesson.visualizerKind]);
 
-  const activeToken = lesson.decoderTokens[activeTokenIdx] ?? lesson.decoderTokens[0];
-  const hasAttemptedPredict = predictChoice !== null;
+  useEffect(() => {
+    setLiveBktStore(loadCramBktStore());
+  }, [stepIdx, drillMastered]);
+
+  const dynamicPredict = useMemo(
+    () =>
+      useClassicPredict
+        ? null
+        : buildDynamicStagePredictCheck({
+            stageId: lesson.stageId,
+            seed: predictSeed,
+            bktStore: predictGenBkt,
+          }),
+    [lesson.stageId, predictGenBkt, predictSeed, useClassicPredict]
+  );
+
+  const activePredictPrompt = dynamicPredict ? dynamicPredict.prompt : lesson.predictPrompt;
+  const activePredictChoices = dynamicPredict ? dynamicPredict.choices : lesson.predictChoices;
+  const activeCorrectPredictId = dynamicPredict ? dynamicPredict.correctChoiceId : lesson.correctPredictId;
+  const activeRevealText = dynamicPredict ? dynamicPredict.revealText : lesson.intuitionReveal;
+
+  const handleChoosePredict = (choiceId: string) => {
+    if (predictChoice !== null) return;
+    setPredictChoice(choiceId);
+    setHasCompletedPredict(true);
+    if (dynamicPredict) {
+      const nextBkt = recordBktAttemptInStore(liveBktStore, {
+        conceptId: dynamicPredict.conceptId,
+        stageId: dynamicPredict.stageId,
+        isCorrect: choiceId === dynamicPredict.correctChoiceId,
+        isNumericInput: false,
+      });
+      saveCramBktStore(nextBkt);
+      setLiveBktStore(nextBkt);
+    }
+  };
+
+  const handleRerollPredict = () => {
+    setPredictGenBkt(liveBktStore);
+    setUseClassicPredict(false);
+    setPredictChoice(null);
+    setPredictSeed((s) => s + 1);
+  };
+
+  const stageBktOrdered = useMemo(
+    () => getBktOrderedStageConcepts(lesson.stageId, liveBktStore),
+    [lesson.stageId, liveBktStore]
+  );
+  const weakestConcept = stageBktOrdered.find((c) => !c.mastered) ?? null;
+
+  const hasAttemptedPredict = hasCompletedPredict || predictChoice !== null;
   const hasClearedDrill = stageDrillCards.length === 0 || drillMastered;
   const canCompleteLesson = hasAttemptedPredict && hasAttemptedFaded && hasClearedDrill;
 
@@ -113,7 +183,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
         </div>
       </div>
 
-      {/* Step 1: Visual Intuition + Predict Before You Calculate */}
+      {/* Step 1: Visual Intuition + Dynamic Predict Before You Calculate */}
       {stepIdx === 0 && (
         <div className="space-y-4 min-w-0">
           <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4 min-w-0 overflow-hidden">
@@ -173,22 +243,51 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
           </div>
 
           <div className="rounded-xl bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-3">
-            <div className="text-xs font-mono uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-              <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Predict Before You Calculate</span>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="text-xs font-mono uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  Predict Before You Calculate
+                  {dynamicPredict ? ` · ${dynamicPredict.conceptTitle}` : ' · Classic Anchor'}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  data-testid="guided-predict-classic-btn"
+                  onClick={() => {
+                    setUseClassicPredict((v) => !v);
+                    setPredictChoice(null);
+                  }}
+                  className="px-2 py-1 rounded text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                  <span>{useClassicPredict ? 'Live Mode' : 'Classic'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="guided-predict-reroll-btn"
+                  onClick={handleRerollPredict}
+                  className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-200 inline-flex items-center gap-1 transition-colors"
+                >
+                  <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                  <span>Fresh Check</span>
+                </button>
+              </div>
             </div>
-            <p className="text-[15px] text-[var(--text-primary)] leading-relaxed">
-              <MathInlineText text={lesson.predictPrompt} />
+            <p data-testid="guided-predict-prompt" className="text-[15px] text-[var(--text-primary)] leading-relaxed">
+              <MathInlineText text={activePredictPrompt} />
             </p>
             <div className="space-y-2">
-              {lesson.predictChoices.map((c) => {
+              {activePredictChoices.map((c) => {
                 const isChosen = predictChoice === c.id;
-                const isCorrect = c.id === lesson.correctPredictId;
+                const isCorrect = c.id === activeCorrectPredictId;
                 return (
                   <button
                     key={c.id}
                     type="button"
-                    onClick={() => setPredictChoice(c.id)}
+                    disabled={predictChoice !== null}
+                    onClick={() => handleChoosePredict(c.id)}
                     className={`w-full text-left px-3.5 py-2.5 rounded-md border text-[13px] transition-colors ${
                       predictChoice
                         ? isCorrect
@@ -207,13 +306,13 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
             </div>
             {predictChoice && (
               <div className="animate-pop p-3.5 rounded-lg bg-white/[0.05] text-[13px] text-[var(--text-secondary)] leading-relaxed flex items-start gap-2">
-                {predictChoice === lesson.correctPredictId ? (
+                {predictChoice === activeCorrectPredictId ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 ) : (
                   <XCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
                 )}
                 <span>
-                  <MathInlineText text={lesson.intuitionReveal} />
+                  <MathInlineText text={activeRevealText} />
                 </span>
               </div>
             )}
@@ -221,61 +320,8 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
         </div>
       )}
 
-      {/* Step 2: Interactive Formula Decoder */}
-      {stepIdx === 1 && (
-        <div className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-4">
-          <div className="space-y-1">
-            <div className="text-xs font-mono uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Interactive Formula Decoder — Click Any Symbol</span>
-            </div>
-            <p className="text-xs text-[var(--text-muted)]">
-              Tap each symbol below to inspect its plain-English role and #1 exam trap.
-            </p>
-          </div>
-
-          <div className="px-4 py-3 rounded-lg bg-[var(--surface-panel)] text-base overflow-x-auto">
-            <MathFormula formulaId={lesson.formulaId} expression={lesson.formulaFallback} displayMode />
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {lesson.decoderTokens.map((tok, idx) => (
-              <button
-                key={tok.symbol}
-                type="button"
-                onClick={() => setActiveTokenIdx(idx)}
-                className={`px-3 py-1.5 rounded-md font-mono text-xs border transition-all ${
-                  activeTokenIdx === idx
-                    ? 'bg-white/[0.12] border-[var(--course-accent)] text-white'
-                    : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.07]'
-                }`}
-              >
-                {tok.symbol}
-              </button>
-            ))}
-          </div>
-
-          {activeToken && (
-            <div key={activeToken.symbol} className="animate-pop rounded-lg bg-[var(--surface-panel)] p-4 space-y-2.5">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/[0.08] text-white">
-                  {activeToken.symbol}
-                </span>
-                <span className="text-sm font-semibold text-[var(--text-primary)]">{activeToken.label}</span>
-              </div>
-              <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed">
-                <MathInlineText text={activeToken.meaning} />
-              </p>
-              <div className="p-2.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>
-                  <strong>Exam Trap:</strong> <MathInlineText text={activeToken.examTrap} />
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      {/* Step 2: Interactive Formula Decoder + Live Multi-Concept Plug-In */}
+      {stepIdx === 1 && <CramFormulaDecoderStep lesson={lesson} />}
 
       {/* Step 3: Faded Worked Example (with Fresh Procedural Variations) */}
       {stepIdx === 2 && (
@@ -303,6 +349,16 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
           <p className="text-[14.5px] text-[var(--text-secondary)] leading-relaxed">
             <MathInlineText text={stage.mentalModel} />
           </p>
+          {stageBktOrdered.length > 0 && (
+            <p
+              data-testid="stage-takeaway-bkt-summary"
+              className="text-xs font-mono text-sky-200/90 bg-white/[0.03] border border-[var(--border-subtle)] rounded-md px-3 py-2"
+            >
+              {weakestConcept
+                ? `Live Focus: ${weakestConcept.family.title} is your lowest Stage ${stage.stageNumber} concept (${weakestConcept.masteryPct}% BKT) — lock it above 90% in the drill above.`
+                : `Stage ${stage.stageNumber} Exam Ready: All ${stageBktOrdered.length} core concepts are ≥ 90% BKT mastery.`}
+            </p>
+          )}
           {!canCompleteLesson && (
             <div
               data-testid="cram-guided-gate-warning"

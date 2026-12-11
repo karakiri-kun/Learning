@@ -50,6 +50,7 @@ import {
   hasMiniTaskVerifier,
   verifyMiniTask,
 } from '../src/utils/taskVerifier.ts';
+import { IEEE754_MODULES } from '../src/data/courses/ieee754/index.ts';
 import { PROBABILITY_MODULES } from '../src/data/courses/probability/index.ts';
 import { SIGNALS_MODULES } from '../src/data/courses/signals/index.ts';
 import { auditMathCurriculumSolvability } from '../src/utils/math/mathAnswerVerifier.ts';
@@ -219,6 +220,11 @@ const mathCurriculumIssues = [
   ...auditMathCurriculumSolvability({
     courseId: 'signals-systems',
     modules: SIGNALS_MODULES,
+    formulaLatexOverrideIds,
+  }),
+  ...auditMathCurriculumSolvability({
+    courseId: 'ieee754',
+    modules: IEEE754_MODULES,
     formulaLatexOverrideIds,
   }),
 ].map((message) => ({

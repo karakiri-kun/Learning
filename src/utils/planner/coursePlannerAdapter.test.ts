@@ -221,8 +221,8 @@ test('Standalone IEEE 754 and coming-soon courses generate course-scoped units a
   });
 
   assert.ok(ieeeUnits.length >= 8);
-  assert.ok(ieeeUnits.every((u) => u.courseId === 'ieee754'));
-  assert.match(ieeeUnits[0].title, /^IEEE 754 Lesson 1:/);
+  assert.ok(ieeeUnits.every((u) => u.courseId === 'ieee754' && Boolean(u.moduleId)));
+  assert.equal(ieeeUnits[0].moduleId, 'ieee-m1');
 
   const laUnits = buildCourseStudyUnits({
     courseId: 'linear-algebra',

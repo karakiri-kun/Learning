@@ -71,6 +71,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
   const [numericInput, setNumericInput] = useState('');
   const [numericParseError, setNumericParseError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<CramDrillAnswerFeedback | null>(null);
+  const [lastBugByConceptId, setLastBugByConceptId] = useState<Record<string, string>>({});
 
   useEffect(() => {
     const freshBkt = loadCramBktStore();
@@ -154,6 +155,12 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
     });
     setCalibration(getStageCalibrationSummaryFromStore(nextCalStore, courseId, stageId));
     setLastConceptId(activeFamily.conceptId);
+    setLastBugByConceptId((prev) => {
+      const next = { ...prev };
+      if (!args.isCorrect && args.diagnosticBug) next[activeFamily.conceptId] = args.diagnosticBug;
+      else if (args.isCorrect) delete next[activeFamily.conceptId];
+      return next;
+    });
 
     setFeedback({
       isCorrect: args.isCorrect,
@@ -314,6 +321,8 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
           family={activeFamily}
           reason={step.reason === 'struggle-remediation' ? 'struggle-remediation' : 'first-intro'}
           pMasteryPct={Math.round(activeRecord.pMastery * 100)}
+          bktRecord={activeRecord}
+          recentMisconception={lastBugByConceptId[activeFamily.conceptId] ?? null}
           onReadyToDrill={handleFinishBrief}
         />
       ) : activeFamily && activeRecord && activeProblem ? (

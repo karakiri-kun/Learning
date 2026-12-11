@@ -3,14 +3,17 @@
  * Activated when `AI_PROVIDER=ollama` (or `AI_PROVIDER=openai-compatible`) in environment variables.
  */
 
-export function isServerLocalAiEnabled(): boolean {
-  const provider = (process.env.AI_PROVIDER ?? '').trim().toLowerCase();
+export function isServerLocalAiEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const provider = (env.AI_PROVIDER ?? '').trim().toLowerCase();
   return provider === 'ollama' || provider === 'local' || provider === 'openai-compatible';
 }
 
-export function resolveServerLocalAiConfig(): { baseUrl: string; model: string } {
-  const baseUrl = (process.env.AI_BASE_URL ?? 'http://127.0.0.1:11434/v1').trim().replace(/\/+$/, '');
-  const model = (process.env.AI_MODEL_LOCAL ?? process.env.AI_MODEL_FAST ?? 'phi4').trim();
+export function resolveServerLocalAiConfig(env: NodeJS.ProcessEnv = process.env): {
+  baseUrl: string;
+  model: string;
+} {
+  const baseUrl = (env.AI_BASE_URL ?? 'http://127.0.0.1:11434/v1').trim().replace(/\/+$/, '');
+  const model = (env.AI_MODEL_LOCAL ?? env.AI_MODEL_FAST ?? 'phi4').trim();
   return { baseUrl, model };
 }
 

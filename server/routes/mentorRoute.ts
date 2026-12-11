@@ -31,6 +31,14 @@ import {
   type ModelAttempt,
   type ModelCircuitBreaker,
 } from '../ai/routing.ts';
+import { recordProceduralSynthesis } from '../ai/telemetry.ts';
+import {
+  buildDeterministicMathMentorFallback,
+  buildDynamicMathMentorSystemInstruction,
+  DYNAMIC_DEEP_REASONING_RE,
+  resolveMentorCourseContext,
+} from './mentorCourseHelper.ts';
+import type { MathCourseId } from '../../shared/procedural.ts';
 import type { RustExecVerifier } from '../ai/rustCandidateVerifier.ts';
 import type { GoogleGenAI } from '@google/genai';
 import type { CurriculumRules } from '../../shared/types.ts';
@@ -227,16 +235,10 @@ export function createMentorRouter({
 
     const { signal: upstreamSignal, isClosed, sendEvent, endStream } = createSseSession(res);
 
-    const isMathCourseQuery = /^\[Course:\s*(Probability|Signals)/i.test(message.trim());
+    const resolvedCourse = resolveMentorCourseContext(req.body?.courseId, message);
+    const isMathCourseQuery = resolvedCourse.isMathCourse;
     const systemInstruction = isMathCourseQuery
-      ? [
-          'You are a concise, Socratic STEM exam coach for Probability & Stochastics and Signals & Systems.',
-          'RULES:',
-          '1. NEVER spoil the final numeric answer unless the student already solved it or explicitly asks to see the full solution.',
-          '2. Use clean inline LaTeX ($...$) for formulas. Explain intuition in 2-4 crisp sentences, highlight the #1 exam trap, and ask 1 short guiding check question.',
-          '3. If the student asks for a 3-question Socratic micro-recap, ask ONLY Question 1 first, wait for their reply, then grade and move to Question 2, then Question 3.',
-          '4. Reply in the same language the student uses (English or Bahasa Indonesia).',
-        ].join('\n')
+      ? buildDynamicMathMentorSystemInstruction(resolvedCourse.courseId as MathCourseId)
       : buildMentorSystemInstruction(rules);
     const mathHistoryBlock =
       isMathCourseQuery && history.length > 0
@@ -248,6 +250,17 @@ export function createMentorRouter({
     const userPrompt = isMathCourseQuery
       ? mathHistoryBlock
       : buildMentorUserPrompt({ message, snapshot, code, history });
+
+    const buildCourseFallback = () => {
+      if (isMathCourseQuery) {
+        recordProceduralSynthesis('mentorFallback');
+        return buildDeterministicMathMentorFallback(
+          resolvedCourse.courseId as MathCourseId,
+          message
+        );
+      }
+      return buildDeterministicMentorFallback(snapshot, message);
+    };
 
     // Optional $0 server-side local LLM provider (AI_PROVIDER=ollama)
     if (isServerLocalAiEnabled()) {
@@ -272,7 +285,7 @@ export function createMentorRouter({
     }
 
     if (!ai) {
-      const fallback = buildDeterministicMentorFallback(snapshot, message);
+      const fallback = buildCourseFallback();
       sendEvent({
         type: 'done',
         response: fallback,
@@ -283,9 +296,7 @@ export function createMentorRouter({
     }
     const { fast, reasoning } = resolveGeminiModels();
     const needsDeepReasoning =
-      /\b(audit|diagnos|why|overflow|cast|unicode|surrogate|precedence|short[- ]circuit|edge[- ]case|trap|bug|error|E\d{4}|ieee|subnormal|mantissa|significand|qnan|snan|to_bits|from_bits|cohort|declet|bayes|joint|marginal|clt|markov|lmmse|mmse|convolution|laplace|fourier|z-transform|roc|nyquist|bode|pole|derivation|proof|recap)\b/i.test(
-        message
-      ) || snapshot.latestRunSummary?.status === 'error';
+      DYNAMIC_DEEP_REASONING_RE.test(message) || snapshot.latestRunSummary?.status === 'error';
     const preferredAttempts: ModelAttempt[] = needsDeepReasoning
       ? [
           { model: reasoning, useThinking: true },
@@ -359,8 +370,8 @@ export function createMentorRouter({
       return;
     }
 
-    // All upstream model attempts failed: degrade gracefully to deterministic progress-aware mentor fallback
-    const fallback = buildDeterministicMentorFallback(snapshot, message);
+    // All upstream model attempts failed: degrade gracefully to deterministic course-aware mentor fallback
+    const fallback = buildCourseFallback();
     sendEvent({
       type: 'reset',
     });

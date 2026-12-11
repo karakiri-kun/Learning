@@ -54,7 +54,11 @@ export type MathVisualizerKind =
   | 'la-vector-geometry'
   | 'la-matrix-dynamics'
   | 'la-ls-regularization'
-  | 'la-cls-kkt';
+  | 'la-cls-kkt'
+  | 'ieee754-bits'
+  | 'ieee754-subnormal'
+  | 'ieee754-special'
+  | 'ieee754-rounding';
 
 export interface MathFormulaItem {
   id: string;

@@ -171,7 +171,12 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
       isNumericInput: isNumeric,
     });
     saveCramBktStore(nextBkt);
-    if (courseId === 'probability' || courseId === 'linear-algebra' || courseId === 'signals-systems') {
+    if (
+      courseId === 'probability' ||
+      courseId === 'linear-algebra' ||
+      courseId === 'signals-systems' ||
+      courseId === 'ieee754'
+    ) {
       recordCramDrillOutcome({
         courseId, stageId: item.proceduralMeta.stageId, cardId: item.proceduralMeta.conceptId,
         conceptLabel: item.kind === 'trap' ? item.trap.title : item.problem.title,
@@ -436,59 +441,29 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
           </div>
 
           {currentItem.kind === 'problem' && currentItem.problem.derivationSteps.length > 0 && (
-            <div
-              data-testid="cram-mock-derivation"
-              className="pt-2 border-t border-white/10 space-y-1.5 text-[var(--text-secondary)]"
-            >
+            <div data-testid="cram-mock-derivation" className="pt-2 border-t border-white/10 space-y-1.5 text-[var(--text-secondary)]">
               <div className="text-[11px] font-mono text-[var(--text-muted)]">Worked Derivation</div>
               <ol className="list-decimal pl-4 space-y-1">
                 {currentItem.problem.derivationSteps.map((step, idx) => (
-                  <li key={idx}>
-                    <MathInlineText text={step} />
-                  </li>
+                  <li key={idx}><MathInlineText text={step} /></li>
                 ))}
               </ol>
-              <p className="pt-1 text-emerald-300 font-medium">
-                Key takeaway: <MathInlineText text={currentItem.problem.takeaway} />
-              </p>
+              <p className="pt-1 text-emerald-300 font-medium">Key takeaway: <MathInlineText text={currentItem.problem.takeaway} /></p>
             </div>
           )}
         </div>
       )}
-
-      {/* Action Footer */}
       <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            data-testid="cram-mock-prev-btn"
-            disabled={currentIndex === 0}
-            onClick={() => navigateToIndex(currentIndex - 1)}
-            className="px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed rounded-[4px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Prev</span>
+          <button type="button" data-testid="cram-mock-prev-btn" disabled={currentIndex === 0} onClick={() => navigateToIndex(currentIndex - 1)} className="px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed rounded-[4px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors">
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /><span>Prev</span>
           </button>
-          <button
-            type="button"
-            data-testid="cram-mock-submit-btn"
-            disabled={isChoiceItem ? !selectedChoiceId : !inputDraft.trim()}
-            onClick={handleSubmitAnswer}
-            style={{ backgroundColor: 'var(--course-accent)' }}
-            className="px-4 py-2 text-xs font-semibold text-[#0B0D11] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed rounded-[4px] whitespace-nowrap shrink-0 transition-all"
-          >
+          <button type="button" data-testid="cram-mock-submit-btn" disabled={isChoiceItem ? !selectedChoiceId : !inputDraft.trim()} onClick={handleSubmitAnswer} style={{ backgroundColor: 'var(--course-accent)' }} className="px-4 py-2 text-xs font-semibold text-[#0B0D11] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed rounded-[4px] whitespace-nowrap shrink-0 transition-all">
             {isAnswered ? 'Re-Check Answer' : 'Submit Answer'}
           </button>
         </div>
-
-        <button
-          type="button"
-          data-testid="cram-mock-next-btn"
-          onClick={handleNextOrFinish}
-          className="px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.11] rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-        >
-          <span>{currentIndex < items.length - 1 ? 'Next Question' : 'View Breakdown'}</span>
-          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+        <button type="button" data-testid="cram-mock-next-btn" onClick={handleNextOrFinish} className="px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.11] rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors">
+          <span>{currentIndex < items.length - 1 ? 'Next Question' : 'View Breakdown'}</span><ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>
     </div>

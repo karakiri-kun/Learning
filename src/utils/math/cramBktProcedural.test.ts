@@ -19,7 +19,7 @@ import {
   getStageConceptFamilies,
 } from './cramGenerators/index.ts';
 
-const ALL_15_STAGES = [
+const ALL_20_STAGES = [
   'cram-s1',
   'cram-s2',
   'cram-s3',
@@ -35,6 +35,11 @@ const ALL_15_STAGES = [
   'sns-cram-s3',
   'sns-cram-s4',
   'sns-cram-s5',
+  'ieee-cram-s1',
+  'ieee-cram-s2',
+  'ieee-cram-s3',
+  'ieee-cram-s4',
+  'ieee-cram-s5',
 ] as const;
 
 test('BKT posterior updates reward numeric proofs more than MC and penalize misses', () => {
@@ -135,9 +140,9 @@ test('BKT escalates through Tiers 1 -> 2 -> 3 to mastery and enforces interleavi
   assert.equal(stats.allMastered, false);
 });
 
-test('All 15 Cram stages have complete procedural concept families with valid course links', () => {
+test('All 20 Cram stages have complete procedural concept families with valid course links', () => {
   const validItemIds = new Set<string>();
-  for (const courseId of ['probability', 'linear-algebra', 'signals-systems'] as const) {
+  for (const courseId of ['probability', 'linear-algebra', 'signals-systems', 'ieee754'] as const) {
     const spec = getMathCourseSpec(courseId);
     for (const mod of spec.modules) {
       for (const p of mod.problems) validItemIds.add(p.id);
@@ -146,7 +151,7 @@ test('All 15 Cram stages have complete procedural concept families with valid co
   }
 
   const seenConceptIds = new Set<string>();
-  for (const stageId of ALL_15_STAGES) {
+  for (const stageId of ALL_20_STAGES) {
     const families = getStageConceptFamilies(stageId);
     assert.ok(
       families.length >= 2,
@@ -183,14 +188,16 @@ test('On-site procedural engine generates clean, non-NaN, genuinely varying prob
         assert.equal(prob.conceptId, fam.conceptId);
         assert.equal(prob.tier, tier);
         assert.ok(prob.prompt.length > 15, `${fam.conceptId} T${tier} prompt too short`);
+        const isIeee = fam.courseId === 'ieee754';
+        const hasLeak = (s: string) => s.includes('undefined') || (!isIeee && s.includes('NaN'));
         assert.ok(
-          !prob.prompt.includes('NaN') && !prob.prompt.includes('undefined'),
+          !hasLeak(prob.prompt),
           `${fam.conceptId} T${tier} seed=${seed} leaked NaN/undefined in prompt: ${prob.prompt}`
         );
         assert.ok(prob.stepByStepSolution.length >= 2, `${fam.conceptId} missing stepByStepSolution`);
         for (const step of prob.stepByStepSolution) {
           assert.ok(
-            !step.includes('NaN') && !step.includes('undefined'),
+            !hasLeak(step),
             `${fam.conceptId} leaked NaN/undefined in solution: ${step}`
           );
         }
@@ -209,7 +216,7 @@ test('On-site procedural engine generates clean, non-NaN, genuinely varying prob
           );
           for (const c of prob.choices) {
             assert.ok(
-              !c.label.includes('NaN') && !c.label.includes('undefined'),
+              !hasLeak(c.label),
               `${fam.conceptId} choice leaked NaN/undefined: ${c.label}`
             );
           }

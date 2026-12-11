@@ -1,6 +1,11 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { BookOpen, RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
+import {
+  createInitialConceptBkt,
+  type ConceptBktRecord,
+} from '../../utils/math/cramBktMastery';
 import type { ProceduralConceptFamily } from '../../utils/math/cramGenerators';
+import { buildDynamicConceptBrief } from '../../utils/math/dynamicTeachingEngine';
 import { MathInlineText } from './MathInlineText';
 
 interface MathLabProceduralBarProps {
@@ -11,6 +16,7 @@ interface MathLabProceduralBarProps {
   readonly activeSeed: number | null;
   readonly bktMasteryPct: number;
   readonly isMastered: boolean;
+  readonly bktRecord?: ConceptBktRecord;
   readonly onGenerateVariation: () => void;
   readonly onResetToAnchor: () => void;
 }
@@ -23,10 +29,39 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
   activeSeed,
   bktMasteryPct,
   isMastered,
+  bktRecord,
   onGenerateVariation,
   onResetToAnchor,
 }: MathLabProceduralBarProps) {
   const [showBrief, setShowBrief] = useState(false);
+  const [exampleNonce, setExampleNonce] = useState(() => (Date.now() % 9000) + 37);
+
+  useEffect(() => {
+    setExampleNonce((n) => ((n * 23 + 7) % 9000) + 19);
+  }, [family.conceptId]);
+
+  const effectiveRecord = useMemo<ConceptBktRecord>(
+    () =>
+      bktRecord ?? {
+        ...createInitialConceptBkt(family.conceptId, family.stageId),
+        pMastery: Math.max(0.05, Math.min(0.99, bktMasteryPct / 100)),
+      },
+    [bktMasteryPct, bktRecord, family.conceptId, family.stageId]
+  );
+
+  const brief = useMemo(
+    () =>
+      showBrief
+        ? buildDynamicConceptBrief({
+            family,
+            bktRecord: effectiveRecord,
+            reason: 'review',
+            seed: exampleNonce,
+            avoidSeed: activeSeed,
+          })
+        : null,
+    [activeSeed, effectiveRecord, exampleNonce, family, showBrief]
+  );
 
   return (
     <div
@@ -100,20 +135,58 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
         </div>
       </div>
 
-      {showBrief && (
+      {showBrief && brief && (
         <div
           data-testid="lab-inline-concept-brief"
-          className="pt-2.5 border-t border-[var(--border-subtle)] space-y-1.5 text-xs leading-relaxed"
+          className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5 text-xs leading-relaxed"
         >
-          <p className="text-[var(--text-primary)]">
-            <MathInlineText text={family.lesson.plainEnglish} />
+          <p className="text-sky-200/95">
+            <strong className="font-semibold text-sky-300">{brief.statusLabel}: </strong>
+            <MathInlineText text={brief.adaptiveCoachNote} />
           </p>
-          <div className="font-mono text-sky-200">
-            <MathInlineText text={family.lesson.formula} />
+          <div className="font-mono text-white bg-black/25 rounded px-2.5 py-1.5 overflow-x-auto">
+            <MathInlineText text={brief.formula} />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+            {brief.symbolGlossary.map((item) => (
+              <div key={item.symbol} className="pl-2 border-l border-white/[0.14] min-w-0">
+                <span className="font-mono font-semibold text-emerald-200">{item.symbol}</span>
+                <span className="text-[var(--text-muted)]"> — </span>
+                <span className="text-[var(--text-secondary)]">
+                  <MathInlineText text={item.meaning} />
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="rounded-md bg-[var(--surface-elevated)] border border-[var(--border-subtle)] p-2.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-300">
+                Live Parallel Example (Different Numbers)
+              </span>
+              <button
+                type="button"
+                data-testid="lab-brief-fresh-example-btn"
+                onClick={() => setExampleNonce((n) => n + 1)}
+                className="text-[11px] font-medium text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1 transition-colors"
+              >
+                <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                <span>New Example</span>
+              </button>
+            </div>
+            <p data-testid="lab-brief-example-prompt" className="text-[var(--text-primary)]">
+              <MathInlineText text={brief.liveExample.prompt} />
+            </p>
+            <div className="text-[var(--text-secondary)]">
+              <MathInlineText text={brief.liveExample.steps[0] ?? brief.liveExample.why} />
+              {' · '}
+              <span className="font-mono text-emerald-300">
+                Result: <MathInlineText text={brief.liveExample.canonicalAnswer} />
+              </span>
+            </div>
           </div>
           <p className="text-amber-200/90">
             <strong className="font-semibold">Trap: </strong>
-            <MathInlineText text={family.lesson.examTrap} />
+            <MathInlineText text={brief.trapSpotlight.examTrap} />
           </p>
         </div>
       )}

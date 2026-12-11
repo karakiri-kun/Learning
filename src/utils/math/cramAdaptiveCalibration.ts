@@ -51,6 +51,7 @@ export function createEmptyCramCalibrationStore(): CramCalibrationStore {
       probability: {},
       'linear-algebra': {},
       'signals-systems': {},
+      ieee754: {},
     },
   };
 }
@@ -58,6 +59,7 @@ export function createEmptyCramCalibrationStore(): CramCalibrationStore {
 export function inferCourseIdFromStageId(stageId: string): SurgicalDrillCourseId {
   if (stageId.startsWith('la-')) return 'linear-algebra';
   if (stageId.startsWith('sns-')) return 'signals-systems';
+  if (stageId.startsWith('ieee-')) return 'ieee754';
   return 'probability';
 }
 
@@ -91,6 +93,7 @@ export function loadCramCalibrationStore(): CramCalibrationStore {
         probability: parsed.byCourse.probability ?? {},
         'linear-algebra': parsed.byCourse['linear-algebra'] ?? {},
         'signals-systems': parsed.byCourse['signals-systems'] ?? {},
+        ieee754: parsed.byCourse.ieee754 ?? {},
       },
     };
   } catch {

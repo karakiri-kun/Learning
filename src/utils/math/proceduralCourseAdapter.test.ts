@@ -155,6 +155,30 @@ test('Step 3 Faded Worked Example adapter generates distinct numeric examples fo
       );
     }
   }
+
+  // Verify sessionSeed varies numbers across visits and BKT prioritizes lowest mastery concept
+  const s1a = buildProceduralFadedExample('cram-s1', 0, { sessionSeed: 101 });
+  const s1b = buildProceduralFadedExample('cram-s1', 0, { sessionSeed: 509 });
+  assert.ok(s1a && s1b);
+  assert.notEqual(s1a.scenario, s1b.scenario, 'Different sessionSeeds should yield fresh Guided Calc numbers');
+
+  let bkt = emptyStore();
+  const s2Fams = ALL_PROCEDURAL_CONCEPT_FAMILIES.filter((f) => f.stageId === 'cram-s2');
+  const weakest = s2Fams[s2Fams.length - 1];
+  for (const fam of s2Fams) {
+    if (fam.conceptId !== weakest.conceptId) {
+      for (let i = 0; i < 6; i++) {
+        bkt = recordBktAttemptInStore(bkt, { conceptId: fam.conceptId, stageId: fam.stageId, isCorrect: true, isNumericInput: true });
+      }
+    } else {
+      for (let i = 0; i < 4; i++) {
+        bkt = recordBktAttemptInStore(bkt, { conceptId: fam.conceptId, stageId: fam.stageId, isCorrect: false, isNumericInput: true });
+      }
+    }
+  }
+  const targeted = buildProceduralFadedExample('cram-s2', 0, { sessionSeed: 41, bktStore: bkt });
+  assert.ok(targeted);
+  assert.equal(targeted.conceptId, weakest.conceptId, 'Guided Calc should land on the stage concept with lowest live BKT mastery');
 });
 
 test('Procedural Mock Exam builder prioritizes lowest BKT mastery and round-trips through sessionStorage identically', () => {

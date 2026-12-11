@@ -56,6 +56,7 @@ export const LessonPane = memo(function LessonPane() {
     onClearErrorCounts,
     onLoadMiniTask,
     onLoadLessonStarter,
+    onLoadPracticeCode,
     onPrefetchCode,
     onNextLesson,
     onStartLessonMasteryPredict,
@@ -325,6 +326,7 @@ export const LessonPane = memo(function LessonPane() {
                 nextBestAction={nextBestAction}
                 onExecuteNextBestAction={onExecuteNextBestAction}
                 onLoadStarterClick={handleLoadStarterClick}
+                onLoadPracticeCode={onLoadPracticeCode}
                 onLoadTaskClick={handleLoadTaskClick}
                 onPrefetchCode={onPrefetchCode}
                 onSyntaxHintRevealed={onSyntaxHintRevealed}

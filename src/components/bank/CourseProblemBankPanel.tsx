@@ -43,7 +43,7 @@ const MODALITY_LABELS: Record<UnifiedProblemModality, string> = {
 
 const MODALITY_OPTIONS_BY_COURSE: Record<ActiveBankCourseId, readonly UnifiedProblemModality[]> = {
   rust: ['guided-task', 'predict-rustc', 'coding-drill', 'camp-diagnostic'],
-  ieee754: ['guided-task', 'predict-rustc', 'coding-drill', 'camp-diagnostic'],
+  ieee754: ['math-problem', 'exam-trap'],
   probability: ['math-problem', 'exam-trap'],
   'signals-systems': ['math-problem', 'exam-trap'],
   'linear-algebra': ['math-problem', 'exam-trap'],

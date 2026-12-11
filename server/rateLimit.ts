@@ -9,6 +9,9 @@ interface SlidingCounterBucket {
 export interface RateLimitDecision {
   allowed: boolean;
   retryAfterSec?: number;
+  limit?: number;
+  remaining?: number;
+  resetEpochSec?: number;
 }
 
 /**
@@ -44,14 +47,17 @@ export class InMemorySlidingWindowStore implements RateLimitStore {
   }
 
   consume(key: string, nowMs: number, windowMs: number, maxRequests: number): RateLimitDecision {
-    const currentWindowStart = Math.floor(nowMs / windowMs) * windowMs;
+    const safeWindowMs = Math.max(50, windowMs);
+    const safeMaxRequests = Math.max(1, Math.floor(maxRequests));
+    const currentWindowStart = Math.floor(nowMs / safeWindowMs) * safeWindowMs;
     const elapsedInWindow = nowMs - currentWindowStart;
+    const resetEpochSec = Math.ceil((currentWindowStart + safeWindowMs) / 1000);
 
     let bucket = this.buckets.get(key);
     if (!bucket) {
       bucket = { windowStart: currentWindowStart, prevCount: 0, currCount: 0 };
     } else if (bucket.windowStart !== currentWindowStart) {
-      const windowsPassed = Math.floor((currentWindowStart - bucket.windowStart) / windowMs);
+      const windowsPassed = Math.floor((currentWindowStart - bucket.windowStart) / safeWindowMs);
       bucket = {
         windowStart: currentWindowStart,
         prevCount: windowsPassed === 1 ? bucket.currCount : 0,
@@ -59,29 +65,35 @@ export class InMemorySlidingWindowStore implements RateLimitStore {
       };
     }
 
-    const prevWeight = Math.max(0, (windowMs - elapsedInWindow) / windowMs);
+    const prevWeight = Math.max(0, (safeWindowMs - elapsedInWindow) / safeWindowMs);
     const effectiveCount = bucket.currCount + bucket.prevCount * prevWeight;
 
-    if (effectiveCount >= maxRequests) {
+    if (effectiveCount >= safeMaxRequests) {
       // Refresh LRU order on rejected requests too so blocked IPs cannot be evicted early
       if (this.buckets.has(key)) {
         this.buckets.delete(key);
         this.buckets.set(key, bucket);
       }
-      let waitMs = windowMs - elapsedInWindow;
-      if (bucket.currCount < maxRequests && bucket.prevCount > 0) {
+      let waitMs = safeWindowMs - elapsedInWindow;
+      if (bucket.currCount < safeMaxRequests && bucket.prevCount > 0) {
         // Earliest time when weighted previous-window contribution drops below threshold
-        const allowedPrevWeight = (maxRequests - bucket.currCount) / bucket.prevCount;
-        const neededElapsed = windowMs * (1 - allowedPrevWeight);
+        const allowedPrevWeight = (safeMaxRequests - bucket.currCount) / bucket.prevCount;
+        const neededElapsed = safeWindowMs * (1 - allowedPrevWeight);
         waitMs = Math.max(0, neededElapsed - elapsedInWindow);
       }
       return {
         allowed: false,
         retryAfterSec: Math.max(1, Math.ceil(waitMs / 1000)),
+        limit: safeMaxRequests,
+        remaining: 0,
+        resetEpochSec,
       };
     }
 
     bucket.currCount += 1;
+    const nextEffective = bucket.currCount + bucket.prevCount * prevWeight;
+    const remaining = Math.max(0, Math.floor(safeMaxRequests - nextEffective));
+
     // Refresh LRU order and enforce hard bucket cap to block IP-spray memory exhaustion
     if (this.buckets.has(key)) {
       this.buckets.delete(key);
@@ -92,30 +104,54 @@ export class InMemorySlidingWindowStore implements RateLimitStore {
       if (oldestKey === undefined) break;
       this.buckets.delete(oldestKey);
     }
-    return { allowed: true };
+    return {
+      allowed: true,
+      limit: safeMaxRequests,
+      remaining,
+      resetEpochSec,
+    };
   }
 }
 
 /**
  * O(1)-time, O(1)-memory per-IP sliding-window counter rate limiter (zero external dependencies).
- * Accepts an optional external `RateLimitStore` (e.g. Redis/Upstash) for multi-instance deployments.
+ * Accepts static limits OR live dynamic resolvers (`() => number`) so quotas scale automatically
+ * under circuit-breaker or concurrency pressure, and emits standard `X-RateLimit-*` headers.
  */
 export function createRateLimiter(options: {
-  windowMs: number;
-  maxRequests: number;
+  windowMs: number | (() => number);
+  maxRequests: number | (() => number);
   message: string;
   maxBuckets?: number;
   store?: RateLimitStore;
 }) {
-  const { windowMs, maxRequests, message, maxBuckets = 2000 } = options;
-  const store = options.store ?? new InMemorySlidingWindowStore(windowMs, maxBuckets);
+  const { message, maxBuckets = 2000 } = options;
+  const resolveWindowMs =
+    typeof options.windowMs === 'function' ? options.windowMs : () => options.windowMs as number;
+  const resolveMaxRequests =
+    typeof options.maxRequests === 'function'
+      ? options.maxRequests
+      : () => options.maxRequests as number;
+  const initialWindowMs = Math.max(50, resolveWindowMs());
+  const store = options.store ?? new InMemorySlidingWindowStore(initialWindowMs, maxBuckets);
 
   return (req: Request, res: Response, next: NextFunction): void => {
     // Rely on Express's req.ip (respects `app.set('trust proxy', 1)`) instead of raw spoofable X-Forwarded-For
     const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-    const result = store.consume(ip, Date.now(), windowMs, maxRequests);
+    const liveWindowMs = Math.max(50, resolveWindowMs());
+    const liveMaxRequests = Math.max(1, Math.floor(resolveMaxRequests()));
+    const result = store.consume(ip, Date.now(), liveWindowMs, liveMaxRequests);
 
     const finalize = (decision: RateLimitDecision) => {
+      if (typeof decision.limit === 'number') {
+        res.setHeader('X-RateLimit-Limit', String(decision.limit));
+      }
+      if (typeof decision.remaining === 'number') {
+        res.setHeader('X-RateLimit-Remaining', String(decision.remaining));
+      }
+      if (typeof decision.resetEpochSec === 'number') {
+        res.setHeader('X-RateLimit-Reset', String(decision.resetEpochSec));
+      }
       if (!decision.allowed) {
         res.setHeader('Retry-After', String(decision.retryAfterSec ?? 1));
         res.status(429).json({ error: message });

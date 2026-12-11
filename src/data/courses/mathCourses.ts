@@ -2,13 +2,15 @@ import type { CourseId, MathCourseSpec, MathModuleSpec } from '../../types/cours
 import { PROBABILITY_COURSE_SPEC } from './probability/index.ts';
 import { SIGNALS_COURSE_SPEC } from './signals/index.ts';
 import { LINALG_COURSE_SPEC } from './linalg/index.ts';
+import { IEEE754_COURSE_SPEC } from './ieee754/index.ts';
 
-export type MathCourseId = 'probability' | 'signals-systems' | 'linear-algebra';
+export type MathCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
 
 export const MATH_COURSE_IDS: readonly MathCourseId[] = [
   'probability',
   'signals-systems',
   'linear-algebra',
+  'ieee754',
 ] as const;
 
 export interface MathCourseRegistryEntry {
@@ -45,12 +47,21 @@ export const MATH_COURSE_REGISTRY: Record<MathCourseId, MathCourseRegistryEntry>
     midpointModuleNumber: 5,
     spec: LINALG_COURSE_SPEC,
   },
+  ieee754: {
+    id: 'ieee754',
+    idPrefix: 'ieee',
+    probCodePrefix: 'FP',
+    trapCodePrefix: 'FT',
+    midpointModuleNumber: 2,
+    spec: IEEE754_COURSE_SPEC,
+  },
 };
 
 export const MATH_COURSES_BY_ID: Record<MathCourseId, MathCourseSpec> = {
   probability: MATH_COURSE_REGISTRY.probability.spec,
   'signals-systems': MATH_COURSE_REGISTRY['signals-systems'].spec,
   'linear-algebra': MATH_COURSE_REGISTRY['linear-algebra'].spec,
+  ieee754: MATH_COURSE_REGISTRY.ieee754.spec,
 };
 
 export function getMathCourseRegistryEntry(courseId: MathCourseId): MathCourseRegistryEntry {
@@ -69,7 +80,8 @@ export function isMathCourseId(courseId: string): courseId is MathCourseId {
   return (
     courseId === 'probability' ||
     courseId === 'signals-systems' ||
-    courseId === 'linear-algebra'
+    courseId === 'linear-algebra' ||
+    courseId === 'ieee754'
   );
 }
 

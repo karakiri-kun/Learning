@@ -1,12 +1,21 @@
-import { memo } from 'react';
+import { memo, useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  Cpu,
   Download,
   RefreshCw,
+  Sparkles,
   Trash2,
   XCircle,
 } from 'lucide-react';
+import type { CourseId } from '../../types/course';
+import {
+  fetchBackendCapabilities,
+  probeDynamicProblemBank,
+  type BackendCapabilitiesFetchResult,
+  type DynamicProblemPreviewResponse,
+} from '../../utils/governance/backendCapabilitiesClient';
 import type { GovernanceHealthReport } from '../../utils/governance/runtimeIntegrityAudit';
 
 interface GovernanceHealthTabProps {
@@ -24,6 +33,36 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
   onClearCaches,
   onExportBundle,
 }: GovernanceHealthTabProps) {
+  const [backendCaps, setBackendCaps] = useState<BackendCapabilitiesFetchResult | null>(null);
+  const [probeCourseId, setProbeCourseId] = useState<CourseId>('ieee754');
+  const [probeSample, setProbeSample] = useState<DynamicProblemPreviewResponse | null>(null);
+  const [probing, setProbing] = useState(false);
+
+  const loadCapabilities = useCallback(async () => {
+    const result = await fetchBackendCapabilities();
+    setBackendCaps(result);
+  }, []);
+
+  useEffect(() => {
+    void loadCapabilities();
+  }, [loadCapabilities]);
+
+  const handleRerunAll = () => {
+    onRerunAudit();
+    void loadCapabilities();
+  };
+
+  const handleProbeDynamicBank = async () => {
+    setProbing(true);
+    try {
+      const nextSeed = probeSample?.courseId === probeCourseId ? probeSample.nextSeed : undefined;
+      const sample = await probeDynamicProblemBank(probeCourseId, nextSeed);
+      setProbeSample(sample);
+    } finally {
+      setProbing(false);
+    }
+  };
+
   if (!report) {
     return (
       <div className="py-10 text-center text-xs text-[var(--text-muted)]">
@@ -38,6 +77,9 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
       : report.overallStatus === 'warn'
         ? 'text-amber-200 border-amber-500/30 bg-amber-500/10'
         : 'text-rose-200 border-rose-500/30 bg-rose-500/10';
+
+  const liveCaps = backendCaps?.status === 'live' ? backendCaps.data : null;
+  const firstSample = probeSample?.items[0] ?? null;
 
   return (
     <div className="space-y-4" data-testid="governance-health-tab">
@@ -61,7 +103,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
           <button
             type="button"
             data-testid="governance-rerun-audit-btn"
-            onClick={onRerunAudit}
+            onClick={handleRerunAll}
             className="px-2.5 py-1.5 rounded-md bg-[#1F2430] hover:bg-[#282F3E] border border-[#313847] text-xs font-medium text-[#E5E7EB] flex items-center gap-1.5 transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -92,6 +134,125 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
           {lastMaintenanceMessage}
         </div>
       )}
+
+      {/* Dynamic Backend & Infrastructure Capabilities */}
+      <div
+        className="rounded-lg bg-[#141820] border border-[#242934] p-3.5 space-y-3"
+        data-testid="governance-backend-runtime-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Cpu className="w-4 h-4 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
+            <h4 className="text-xs font-semibold text-[#F3F4F6]">
+              Dynamic Backend & Infrastructure
+            </h4>
+          </div>
+          <span className="text-[11px] font-mono text-[#9CA3AF]">
+            {backendCaps === null
+              ? 'Probing runtime…'
+              : liveCaps
+                ? `Load: ${liveCaps.load.level} (${Math.round(liveCaps.load.multiplier * 100)}%) · ${liveCaps.totalProceduralFamilies} procedural families`
+                : 'Static Edge Hosting (Client-Side Procedural Mode)'}
+          </span>
+        </div>
+
+        {liveCaps && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+              <div className="p-2.5 rounded bg-[#0F131A] border border-[#232833]">
+                <p className="text-[11px] font-mono uppercase text-[var(--text-muted)]">AI Runtime</p>
+                <p className="mt-1 font-semibold text-[#F3F4F6]">{liveCaps.ai.provider}</p>
+                <p className="text-[11px] text-[#9CA3AF]">
+                  Procedural fallback: {liveCaps.ai.proceduralFallbackEnabled ? 'enabled' : 'disabled'}
+                </p>
+              </div>
+              <div className="p-2.5 rounded bg-[#0F131A] border border-[#232833]">
+                <p className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+                  Compiler Circuit
+                </p>
+                <p className="mt-1 font-semibold text-[#F3F4F6]">
+                  {liveCaps.compiler.backend} ({liveCaps.compiler.edition})
+                </p>
+                <p className="text-[11px] text-[#9CA3AF]">
+                  State: {liveCaps.compiler.circuitState} · Active: {liveCaps.compiler.activeJobs}
+                </p>
+              </div>
+              <div className="p-2.5 rounded bg-[#0F131A] border border-[#232833]">
+                <p className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+                  Adaptive Budgets / min
+                </p>
+                <p className="mt-1 font-mono text-[11px] text-[#E5E7EB]">
+                  exec {liveCaps.rateLimits.rustExecute?.effectiveMax ?? '-'} · tutor{' '}
+                  {liveCaps.rateLimits.tutor?.effectiveMax ?? '-'} · dyn{' '}
+                  {liveCaps.rateLimits.dynamicBank?.effectiveMax ?? '-'}
+                </p>
+                <p className="text-[11px] text-[#9CA3AF]">
+                  Window: {Math.round((liveCaps.rateLimits.tutor?.windowMs ?? 60_000) / 1000)}s
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-1 border-t border-[#222733] flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <label htmlFor="gov-dynamic-probe-course" className="text-[11px] text-[#9CA3AF]">
+                  Live Dynamic Bank Probe:
+                </label>
+                <select
+                  id="gov-dynamic-probe-course"
+                  value={probeCourseId}
+                  onChange={(e) => {
+                    setProbeCourseId(e.target.value as CourseId);
+                    setProbeSample(null);
+                  }}
+                  className="px-2 py-1 rounded bg-[#0E1117] border border-[#2B313E] text-xs text-[#F3F4F6]"
+                >
+                  {liveCaps.courses
+                    .filter((c) => c.supportsDynamicApi)
+                    .map((c) => (
+                      <option key={c.courseId} value={c.courseId}>
+                        {c.shortTitle} ({c.proceduralFamilyCount} families)
+                      </option>
+                    ))}
+                </select>
+              </div>
+              <button
+                type="button"
+                data-testid="governance-probe-dynamic-btn"
+                disabled={probing}
+                onClick={() => void handleProbeDynamicBank()}
+                className="px-2.5 py-1.5 rounded-md bg-[#1F2430] hover:bg-[#282F3E] border border-[#313847] text-xs font-medium text-[#E5E7EB] flex items-center gap-1.5 transition-colors disabled:opacity-50"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[var(--course-accent)]" aria-hidden="true" />
+                {probing ? 'Synthesizing…' : 'Generate Live Sample'}
+              </button>
+            </div>
+
+            {firstSample && (
+              <div
+                data-testid="governance-dynamic-probe-result"
+                className="p-2.5 rounded bg-[#0E1117] border border-[#2A3140] text-xs space-y-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold text-[#F3F4F6]">{firstSample.title}</span>
+                  <span className="text-[11px] font-mono text-[#9CA3AF]">
+                    seed #{probeSample?.seed} · {firstSample.modality}
+                  </span>
+                </div>
+                {(firstSample.prompt || firstSample.scenario) && (
+                  <p className="text-[11px] text-[#CBD1DC]">
+                    {firstSample.prompt ?? firstSample.scenario}
+                  </p>
+                )}
+                {(firstSample.code || firstSample.starterCode) && (
+                  <pre className="mt-1 p-2 rounded bg-[#090C11] text-[11px] font-mono text-[#D1D5DB] overflow-x-auto">
+                    {firstSample.code ?? firstSample.starterCode}
+                  </pre>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {/* Individual Checks */}
       <div className="space-y-2">

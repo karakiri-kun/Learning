@@ -30,6 +30,16 @@ import {
   LINALG_GUIDED_STAGE_LESSONS,
 } from './linalg/cramLessonsData.ts';
 import { LINALG_MODULES } from './linalg/index.ts';
+import {
+  IEEE754_CRAM_STAGES,
+  IEEE754_DECISION_TREE,
+  IEEE754_DECISION_TREE_ROOT_ID,
+} from './ieee754/cramData.ts';
+import {
+  IEEE754_BLITZ_ITEMS,
+  IEEE754_GUIDED_STAGE_LESSONS,
+} from './ieee754/cramLessonsData.ts';
+import { IEEE754_MODULES } from './ieee754/index.ts';
 
 export const PROBABILITY_CRAM_PACK: MathCramPack = {
   courseId: 'probability',
@@ -263,16 +273,95 @@ export const LINEAR_ALGEBRA_CRAM_PACK: MathCramPack = {
   },
 };
 
+export const IEEE754_CRAM_PACK: MathCramPack = {
+  courseId: 'ieee754',
+  shortLabel: 'IEEE 754',
+  courseCodeLabel: 'IEEE Std 754-2019 (Floating-Point Math)',
+  accentColor: '#38BDF8',
+  storagePrefix: 'rbw_ieee',
+  planTitle: 'IEEE Std 754-2019 in One Day',
+  courseRangeLabel: 'IEEE Std 754-2019 (M1–M4)',
+  subtitle: '5 focused stages from exponent bias & hex decoding to subnormals, rounding, NaN & mock exam.',
+  fastTrackBannerCopy:
+    'Switch to High-Yield Fast Track (core anchors only) so you still reach Subnormals, ULP, Rounding/NaN, and the Mock Exam on time.',
+  mockSetupCopy: {
+    recognitionScope: 'exponent regime, ULP spacing, subnormal, and rounding-rule recognition under exam pressure.',
+    quickBlitzStages: 'Stratified across all 4 stages (Representation & Bias, binary32/64, Subnormals & ULP, Rounding & NaN).',
+    fullSimTitle: 'Full M1–M4 Simulation',
+  },
+  finderTitle: 'IEEE 754 Regime Finder & 60s Blitz',
+  finderDescription:
+    'Walk the 2-step exponent-field tree to classify any floating-point regime, or drill speed with the 60s Blitz.',
+  blitzTitle: '60s IEEE 754 Concept Blitz',
+  blitzDescription:
+    'Read a disguised 1-sentence IEEE 754 exam prompt (no clause labels) and pick the right mathematical rule before the clock runs out.',
+  stageShortNames: {
+    1: 'Bias & Bits',
+    2: 'binary32/64',
+    3: 'Subnormals & ULP',
+    4: 'Rounding & NaN',
+    5: 'Mock Exam',
+  },
+  modules: IEEE754_MODULES,
+  stages: IEEE754_CRAM_STAGES,
+  guidedLessons: IEEE754_GUIDED_STAGE_LESSONS,
+  decisionTreeRootId: IEEE754_DECISION_TREE_ROOT_ID,
+  decisionTree: IEEE754_DECISION_TREE,
+  blitzItems: IEEE754_BLITZ_ITEMS,
+  breakTakeaways: {
+    2: {
+      headline: 'Stages 1 & 2 Complete — Brain Consolidation Break',
+      takeaway:
+        'You just locked in exponent bias, hidden leading 1, binary32/64 hex decoding, dyadic exactness, and the 2^p integer ceiling. Take a short break before Subnormals & ULP.',
+      nextLabel: 'Continue to Stage 3',
+    },
+    4: {
+      headline: 'Stages 3 & 4 Complete — Pre-Exam Reset',
+      takeaway:
+        'ULP spacing, machine epsilon, subnormal e_min = 1 − B, roundTiesToEven, signed zero, ±∞, NaN, and decimal64 are loaded. Rest briefly before the Timed Mock Exam.',
+      nextLabel: 'Continue to Stage 5: Mock Exam',
+    },
+  },
+  feynmanPrompts: {
+    1: {
+      question: 'In 1 short sentence, why is the binary32 exponent bias 127 instead of 128?',
+      keywords: ['reserve', '0', '255', 'symmetric', '-126', '127', 'subnormal', 'nan'],
+      modelAnswer:
+        'Reserving E = 0 (zero/subnormals) and E = 255 (±∞/NaN) with bias 127 yields a nearly symmetric normal exponent range [−126, +127].',
+    },
+    2: {
+      question: 'In 1 short sentence, why can 0.375 be stored exactly in binary32 while 0.1 cannot?',
+      keywords: ['power', '2', 'denominator', '5', 'repeat', 'dyadic', 'infinite'],
+      modelAnswer:
+        '0.375 = 3/8 has a pure power-of-2 denominator (2³), whereas 0.1 = 1/10 contains prime factor 5 and repeats infinitely in base 2.',
+    },
+    3: {
+      question: 'In 1 short sentence, why do binary32 subnormals use exponent −126 instead of −127?',
+      keywords: ['smooth', 'continuous', 'gap', 'ulp', 'normal', 'hidden', '2^-126', 'gradual'],
+      modelAnswer:
+        'Fixing subnormal exponent at e_min = −126 without a hidden 1 makes subnormal spacing match the smallest normal 2^(−126) continuously with zero gap.',
+    },
+    4: {
+      question: 'In 1 short sentence, how does roundTiesToEven break exact half-ULP ties and why?',
+      keywords: ['lsb', '0', 'even', 'bias', 'drift', 'statist', 'half'],
+      modelAnswer:
+        'It rounds exact midpoints to the representable neighbor with LSB = 0 (even), preventing systematic upward drift over many operations.',
+    },
+  },
+};
+
 export const MATH_CRAM_PACK_LIST: readonly MathCramPack[] = [
   PROBABILITY_CRAM_PACK,
   SIGNALS_CRAM_PACK,
   LINEAR_ALGEBRA_CRAM_PACK,
+  IEEE754_CRAM_PACK,
 ];
 
 const CRAM_PACK_BY_ID: Readonly<Record<MathCramCourseId, MathCramPack>> = {
   probability: PROBABILITY_CRAM_PACK,
   'signals-systems': SIGNALS_CRAM_PACK,
   'linear-algebra': LINEAR_ALGEBRA_CRAM_PACK,
+  ieee754: IEEE754_CRAM_PACK,
 };
 
 export function hasMathCramPack(courseId: string): courseId is MathCramCourseId {

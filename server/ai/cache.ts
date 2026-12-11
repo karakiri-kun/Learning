@@ -58,3 +58,15 @@ export function setCachedCheckCode(key: string, value: TutorResponse): void {
   checkCodeCache.set(key, value);
 }
 
+export function getTutorCacheStats(): {
+  explain: { size: number; capacity: number };
+  quirk: { size: number; capacity: number };
+  checkCode: { size: number; capacity: number };
+} {
+  return {
+    explain: { size: explainCache.size, capacity: MAX_EXPLAIN_CACHE },
+    quirk: { size: quirkCache.size, capacity: MAX_QUIRK_CACHE },
+    checkCode: { size: checkCodeCache.size, capacity: MAX_CHECK_CACHE },
+  };
+}
+

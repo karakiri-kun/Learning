@@ -27,6 +27,12 @@ import {
   validateScratchStarterTemplate,
   type RustExecVerifier,
 } from '../ai/rustCandidateVerifier.ts';
+import { recordProceduralSynthesis } from '../ai/telemetry.ts';
+import { resolveDynamicRuntimePolicy } from '../runtimeConfig.ts';
+import {
+  buildDynamicProceduralRustDrill,
+  buildDynamicProceduralRustPredict,
+} from './proceduralFallbackHelper.ts';
 import {
   createRequestAbortSignal,
   requireGeminiClient,
@@ -109,6 +115,36 @@ export function createTutorDrillRouter({
       weakErrorCodes,
     } = parsedCtx;
 
+    const preferProcedural = req.body?.preferProcedural === true || req.body?.source === 'procedural';
+    const rawSeed = req.body?.seed;
+    const policy = resolveDynamicRuntimePolicy();
+
+    if (preferProcedural) {
+      if (mode === 'scratch-challenge' || mode === 'fix-bug') {
+        recordProceduralSynthesis('drill');
+        res.json(
+          buildDynamicProceduralRustDrill({
+            mode,
+            drillConfig,
+            previousDrillTitles,
+            rawSeed,
+          })
+        );
+        return;
+      }
+      if (mode === 'predict-quiz') {
+        recordProceduralSynthesis('predict');
+        res.json(
+          buildDynamicProceduralRustPredict({
+            drillConfig,
+            previousDrillTitles,
+            rawSeed,
+          })
+        );
+        return;
+      }
+    }
+
     const hasGemini = Boolean(aiClient ?? getGeminiClient());
     const useCuratedMicroSkillBank =
       Boolean(drillConfig.microSkillId) &&
@@ -118,7 +154,33 @@ export function createTutorDrillRouter({
       (!hasGemini || useCuratedMicroSkillBank) &&
       (mode === 'scratch-challenge' || mode === 'fix-bug')
     ) {
+      if (!useCuratedMicroSkillBank && policy.proceduralFallbackEnabled && previousDrillTitles.length > 0) {
+        recordProceduralSynthesis('drill');
+        res.json(
+          buildDynamicProceduralRustDrill({
+            mode,
+            drillConfig,
+            previousDrillTitles,
+            rawSeed,
+            fallback: true,
+          })
+        );
+        return;
+      }
       res.json(buildSignedCuratedDrillFallback(mode, drillConfig, previousDrillTitles));
+      return;
+    }
+
+    if (!hasGemini && mode === 'predict-quiz' && policy.proceduralFallbackEnabled) {
+      recordProceduralSynthesis('predict');
+      res.json(
+        buildDynamicProceduralRustPredict({
+          drillConfig,
+          previousDrillTitles,
+          rawSeed,
+          fallback: true,
+        })
+      );
       return;
     }
 
@@ -334,7 +396,32 @@ export function createTutorDrillRouter({
     } catch (err) {
       if (!res.writableEnded && !requestSignal.aborted) {
         if (mode === 'scratch-challenge' || mode === 'fix-bug') {
+          if (policy.proceduralFallbackEnabled && previousDrillTitles.length > 0) {
+            recordProceduralSynthesis('drill');
+            res.json(
+              buildDynamicProceduralRustDrill({
+                mode,
+                drillConfig,
+                previousDrillTitles,
+                rawSeed,
+                fallback: true,
+              })
+            );
+            return;
+          }
           res.json(buildSignedCuratedDrillFallback(mode, drillConfig, previousDrillTitles));
+          return;
+        }
+        if (mode === 'predict-quiz' && policy.proceduralFallbackEnabled) {
+          recordProceduralSynthesis('predict');
+          res.json(
+            buildDynamicProceduralRustPredict({
+              drillConfig,
+              previousDrillTitles,
+              rawSeed,
+              fallback: true,
+            })
+          );
           return;
         }
         res.status(502).json({

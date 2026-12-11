@@ -16,6 +16,9 @@ import {
 import type { RustExecVerifier } from '../ai/rustCandidateVerifier.ts';
 import { generateCampChallenge, gradeCampExplanation } from '../ai/campGenerator.ts';
 import { resolveTrustedCampExplainRubric } from '../ai/harnessSigner.ts';
+import { recordProceduralSynthesis } from '../ai/telemetry.ts';
+import { resolveDynamicRuntimePolicy } from '../runtimeConfig.ts';
+import { buildDynamicProceduralCampChallenge } from './proceduralFallbackHelper.ts';
 import {
   asyncHandler,
   createRequestAbortSignal,
@@ -82,6 +85,40 @@ export function createCampRouter({
       maxLength: 100,
       sliceFromEnd: true,
     });
+    const preferProcedural = req.body?.preferProcedural === true || req.body?.source === 'procedural';
+    const rawSeed = req.body?.seed;
+
+    if (preferProcedural) {
+      recordProceduralSynthesis('camp');
+      const challenge = buildDynamicProceduralCampChallenge({
+        format,
+        depth,
+        lessonIds: effectiveLessons,
+        skillFocus,
+        difficulty,
+        nuanceId,
+        rawSeed,
+      });
+      res.json({ challenge, dynamicProcedural: true });
+      return;
+    }
+
+    const policy = resolveDynamicRuntimePolicy();
+    const hasConfiguredAi = Boolean(aiClient ?? process.env.GEMINI_API_KEY?.trim());
+    if (!hasConfiguredAi && policy.proceduralFallbackEnabled) {
+      recordProceduralSynthesis('camp');
+      const challenge = buildDynamicProceduralCampChallenge({
+        format,
+        depth,
+        lessonIds: effectiveLessons,
+        skillFocus,
+        difficulty,
+        nuanceId,
+        rawSeed,
+      });
+      res.json({ challenge, dynamicProcedural: true, fallback: true });
+      return;
+    }
 
     const ai = requireGeminiClient(res, aiClient, 'live AI challenge synthesis');
     if (!ai) return;
@@ -110,6 +147,20 @@ export function createCampRouter({
       }
     } catch (err) {
       if (!res.writableEnded && !abortSignal.aborted) {
+        if (policy.proceduralFallbackEnabled) {
+          recordProceduralSynthesis('camp');
+          const challenge = buildDynamicProceduralCampChallenge({
+            format,
+            depth,
+            lessonIds: effectiveLessons,
+            skillFocus,
+            difficulty,
+            nuanceId,
+            rawSeed,
+          });
+          res.json({ challenge, dynamicProcedural: true, fallback: true });
+          return;
+        }
         res.status(502).json({
           error: `Could not synthesize compiler-verified camp round: ${formatGeminiError(err)}`,
         });

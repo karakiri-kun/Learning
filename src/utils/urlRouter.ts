@@ -1,5 +1,6 @@
 import {
   getCourseById,
+  IEEE754_MODULE_IDS,
   isValidCourseId,
   LINALG_MODULE_IDS,
   PROBABILITY_MODULE_IDS,
@@ -27,10 +28,12 @@ const VALID_CRAM_SUB_TABS = new Set<string>(['spine', 'tree', 'mock']);
 const VALID_PROB_MODULES = new Set<string>(PROBABILITY_MODULE_IDS);
 const VALID_SIGNALS_MODULES = new Set<string>(SIGNALS_MODULE_IDS);
 const VALID_LINALG_MODULES = new Set<string>(LINALG_MODULE_IDS);
+const VALID_IEEE_MODULES = new Set<string>(IEEE754_MODULE_IDS);
 
 function isValidMathModuleForCourse(courseId: CourseId, moduleId: string): boolean {
   if (courseId === 'signals-systems') return VALID_SIGNALS_MODULES.has(moduleId);
   if (courseId === 'linear-algebra') return VALID_LINALG_MODULES.has(moduleId);
+  if (courseId === 'ieee754') return VALID_IEEE_MODULES.has(moduleId);
   if (courseId === 'probability') return VALID_PROB_MODULES.has(moduleId);
   return false;
 }

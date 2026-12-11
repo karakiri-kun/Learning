@@ -222,7 +222,7 @@ test('mathAnswerVerifier accepts canonical answers, equivalent forms, and reject
   assert.equal(verifyMathProblemAnswer(markovWireless, '(5/6)*(1 - 0.7^3)').passed, true);
 });
 
-test('Multi-course catalog & standalone IEEE 754 course unlock Lesson 11 immediately without Rust prerequisites', () => {
+test('Multi-course catalog configures IEEE 754 as a pure math course while preserving Rust lesson gates', () => {
   assert.equal(COURSE_CATALOG.length, 5);
   assert.equal(isValidCourseId('rust'), true);
   assert.equal(isValidCourseId('ieee754'), true);
@@ -233,17 +233,17 @@ test('Multi-course catalog & standalone IEEE 754 course unlock Lesson 11 immedia
   assert.equal(getCourseById('probability').labMode, 'math');
   assert.equal(getCourseById('signals-systems').labMode, 'math');
   assert.equal(getCourseById('signals-systems').status, 'active');
-  assert.equal(getCourseById('ieee754').labMode, 'rustc');
+  assert.equal(getCourseById('ieee754').labMode, 'math');
   assert.equal(getCourseById('linear-algebra').labMode, 'math');
   assert.equal(getCourseById('linear-algebra').status, 'active');
-  assert.equal(getLessonsForCodeCourse('ieee754').length, IEEE_STANDALONE_LESSON_IDS.length);
+  assert.equal(getLessonsForCodeCourse('rust').length, 14);
   assert.equal(IEEE_STANDALONE_LESSONS[0].id, 11);
   assert.equal(getCourseDisplayLessonNumber(11, 'ieee754'), 1);
   assert.equal(getCourseDisplayLessonNumber(14, 'ieee754'), 4);
   assert.equal(getCourseDisplayLessonNumber(11, 'rust'), 11);
 
   const freshGates = evaluateCodeCourseGates({
-    activeCourseId: 'ieee754',
+    activeCourseId: 'rust',
     completedTaskIds: [],
     staleTaskIds: [],
     masteryStats: DEFAULT_MASTERY_STATS,
@@ -253,11 +253,6 @@ test('Multi-course catalog & standalone IEEE 754 course unlock Lesson 11 immedia
   // In full Rust course, Lesson 11 is strictly locked until Lessons 1..10 are verified
   assert.equal(freshGates.fullGateSnapshot.byLessonId[11]?.isUnlocked, false);
   assert.equal(freshGates.fullGateSnapshot.byLessonId[1]?.isUnlocked, true);
-
-  // In standalone IEEE 754 course, Lesson 11 (displayed as Lesson 1/4) is unlocked immediately!
-  assert.equal(freshGates.ieeeGateSnapshot.byLessonId[11]?.isUnlocked, true);
-  assert.equal(freshGates.ieeeGateSnapshot.byLessonId[12]?.isUnlocked, false);
-  assert.deepEqual(freshGates.activeGateSnapshot.unlockedLessonIds, [11]);
 });
 
 test('Probability and Signals & Systems problems never leak expected numeric answers in placeholders', () => {

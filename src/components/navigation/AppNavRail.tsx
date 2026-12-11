@@ -184,9 +184,11 @@ export const AppNavRail = memo(function AppNavRail({
                     ? 'signals-systems'
                     : activeCourseId === 'linear-algebra'
                       ? 'linear-algebra'
-                      : probVisible
-                        ? 'probability'
-                        : 'signals-systems',
+                      : activeCourseId === 'ieee754'
+                        ? 'ieee754'
+                        : probVisible
+                          ? 'probability'
+                          : 'signals-systems',
                   { mathTab: 'cram' }
                 )
               }
@@ -195,7 +197,9 @@ export const AppNavRail = memo(function AppNavRail({
                   ? 'Signals & Systems 1-Day Cram'
                   : activeCourseId === 'linear-algebra'
                     ? 'Linear Algebra 1-Day Cram'
-                    : 'Probability 1-Day Cram'
+                    : activeCourseId === 'ieee754'
+                      ? 'IEEE 754 1-Day Cram'
+                      : 'Probability 1-Day Cram'
               }
               className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 transition-colors ${
                 collapsed ? 'justify-center px-0' : ''
@@ -226,9 +230,7 @@ export const AppNavRail = memo(function AppNavRail({
                 activeCourseId === course.id &&
                 !(
                   isCramActive &&
-                  (course.id === 'probability' ||
-                    course.id === 'signals-systems' ||
-                    course.id === 'linear-algebra')
+                  course.labMode === 'math'
                 );
               return (
                 <button

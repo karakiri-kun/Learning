@@ -25,18 +25,17 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     title: 'IEEE Std 754-2019',
     shortTitle: 'IEEE 754',
     courseCode: 'IEEE-754',
-    labMode: 'rustc',
+    labMode: 'math',
     status: 'active',
     accentColor: '#38BDF8',
-    tagline: 'Standalone floating-point standard: 4 levels, binary32/64 bits, subnormals, NaN & decimals.',
-    sourceReference: 'IEEE Std 754-2019 Clause 3 (§3.1–§3.7)',
-    codeLessonIds: [11, 12, 13, 14],
+    tagline: 'Pure mathematical concepts: sign, exponent bias, binary32/64 encoding, subnormals, ULP, rounding & NaN.',
+    sourceReference: 'IEEE Std 754-2019 Clauses 3, 4 & 6',
     crossCourseBridge: {
       targetCourseId: 'rust',
       targetCourseTitle: 'Rust Language',
       label: 'Rust Bitwise Bridge',
       description:
-        'Practicing bit masks and `.to_bits()` in Rust? Switch to the Rust Language course anytime — your verified IEEE 754 progress stays synced.',
+        'Want hands-on compiler practice with bit masks and `.to_bits()` in Rust? Switch to the Rust Language course anytime.',
     },
   },
   {
@@ -406,23 +405,72 @@ export const LINALG_TOTAL_ITEMS = LINALG_PLANNER_MODULES.reduce(
   0
 );
 
+export const IEEE754_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
+  {
+    id: 'ieee-m1',
+    number: 1,
+    weekLabel: 'Clause 3.2–3.4',
+    shortTitle: 'Representation & Bias',
+    title: 'Floating-Point Representation, Sign, Bias & Normalization',
+    problemIds: ['ieee-m1-p1', 'ieee-m1-p2', 'ieee-m1-p3'],
+    trapIds: ['ieee-m1-t1', 'ieee-m1-t2'],
+  },
+  {
+    id: 'ieee-m2',
+    number: 2,
+    weekLabel: 'Clause 3.4–3.6',
+    shortTitle: 'binary32 & binary64',
+    title: 'binary32 & binary64 Encoding, Precision & Hex Decoding',
+    problemIds: ['ieee-m2-p1', 'ieee-m2-p2', 'ieee-m2-p3'],
+    trapIds: ['ieee-m2-t1', 'ieee-m2-t2'],
+  },
+  {
+    id: 'ieee-m3',
+    number: 3,
+    weekLabel: 'Clause 3.3–3.4',
+    shortTitle: 'Subnormals & ULP',
+    title: 'Subnormals, Gradual Underflow, ULP & Machine Epsilon',
+    problemIds: ['ieee-m3-p1', 'ieee-m3-p2', 'ieee-m3-p3'],
+    trapIds: ['ieee-m3-t1', 'ieee-m3-t2'],
+  },
+  {
+    id: 'ieee-m4',
+    number: 4,
+    weekLabel: 'Clause 3.5, 4.3, 6',
+    shortTitle: 'Rounding, NaN & Decimals',
+    title: 'Rounding Modes, Special Values (±∞, NaN, −0) & Decimal Formats',
+    problemIds: ['ieee-m4-p1', 'ieee-m4-p2', 'ieee-m4-p3'],
+    trapIds: ['ieee-m4-t1', 'ieee-m4-t2'],
+  },
+];
+
+export const IEEE754_MODULE_IDS: readonly string[] = IEEE754_PLANNER_MODULES.map((m) => m.id);
+
+export const IEEE754_TOTAL_ITEMS = IEEE754_PLANNER_MODULES.reduce(
+  (sum, m) => sum + m.problemIds.length + m.trapIds.length,
+  0
+);
+
+export type MathCatalogCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
+
 const MATH_PLANNER_MODULES_BY_COURSE: Record<
-  'probability' | 'signals-systems' | 'linear-algebra',
+  MathCatalogCourseId,
   readonly MathPlannerModuleMeta[]
 > = {
   probability: PROBABILITY_PLANNER_MODULES,
   'signals-systems': SIGNALS_PLANNER_MODULES,
   'linear-algebra': LINALG_PLANNER_MODULES,
+  ieee754: IEEE754_PLANNER_MODULES,
 };
 
 export function getMathPlannerModules(
-  courseId: 'probability' | 'signals-systems' | 'linear-algebra'
+  courseId: MathCatalogCourseId
 ): readonly MathPlannerModuleMeta[] {
   return MATH_PLANNER_MODULES_BY_COURSE[courseId];
 }
 
 export function getMathPlannerModuleById(
-  courseId: 'probability' | 'signals-systems' | 'linear-algebra',
+  courseId: MathCatalogCourseId,
   moduleId: string
 ): MathPlannerModuleMeta {
   const modules = getMathPlannerModules(courseId);
@@ -441,17 +489,22 @@ export const LINALG_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
   LINALG_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
 );
 
+export const IEEE754_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
+  IEEE754_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
+);
+
 const MATH_CURATED_ITEM_ID_SET_BY_COURSE: Record<
-  'probability' | 'signals-systems' | 'linear-algebra',
+  MathCatalogCourseId,
   ReadonlySet<string>
 > = {
   probability: PROBABILITY_CURATED_ITEM_ID_SET,
   'signals-systems': SIGNALS_CURATED_ITEM_ID_SET,
   'linear-algebra': LINALG_CURATED_ITEM_ID_SET,
+  ieee754: IEEE754_CURATED_ITEM_ID_SET,
 };
 
 export function getMathCuratedItemIdSet(
-  courseId: 'probability' | 'signals-systems' | 'linear-algebra'
+  courseId: MathCatalogCourseId
 ): ReadonlySet<string> {
   return MATH_CURATED_ITEM_ID_SET_BY_COURSE[courseId];
 }

@@ -87,6 +87,27 @@ export function getPlaygroundSemaphoreCounts(): { active: number; queued: number
   };
 }
 
+export function getPlaygroundHealthSnapshot(now = Date.now()): {
+  circuitState: 'healthy' | 'cooling-down';
+  cooldownRemainingMs: number;
+  consecutiveFailures: number;
+  activeJobs: number;
+  queuedJobs: number;
+  execCacheSize: number;
+  execCacheCapacity: number;
+} {
+  const coolingDown = isPlaygroundCoolingDown(now);
+  return {
+    circuitState: coolingDown ? 'cooling-down' : 'healthy',
+    cooldownRemainingMs: coolingDown ? Math.max(0, playgroundCooldownUntil - now) : 0,
+    consecutiveFailures: playgroundConsecutiveFailures,
+    activeJobs: playgroundSemaphore.getActiveCount(),
+    queuedJobs: playgroundSemaphore.getQueuedCount(),
+    execCacheSize: execCache.size,
+    execCacheCapacity: MAX_EXEC_CACHE,
+  };
+}
+
 export function clearExecCacheForTests(): void {
   execCache.clear();
   resetPlaygroundCircuitForTests();

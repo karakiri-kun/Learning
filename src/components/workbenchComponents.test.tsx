@@ -378,6 +378,37 @@ test('normalizeCourseScopedLessonCopy, resolveNextMenuItemIndex, isPureMathTable
   );
   assert.match(problemLabHtml, /var\(--course-accent\)/);
   assert.match(problemLabHtml, /data-testid="math-verify-btn"/);
+  assert.match(problemLabHtml, /Fresh Problem Variation #1/);
+  assert.match(problemLabHtml, /data-testid="lab-reset-anchor-btn"/);
+
+  const firstSignalsTrap = firstSignalsMod.traps[0];
+  const trapLabHtml = renderToStaticMarkup(
+    React.createElement(MathProblemLab, {
+      module: firstSignalsMod,
+      activeItem: { kind: 'trap', trap: firstSignalsTrap },
+      isSolved: false,
+      hasNextItem: true,
+      onMarkProblemPassed: noop,
+      onMarkTrapPassed: noop,
+      onRecordAttempt: noop,
+      onNextItem: noop,
+    })
+  );
+  assert.match(trapLabHtml, /Fresh Trap Variation #1/);
+  assert.match(trapLabHtml, /data-testid="lab-reset-anchor-btn"/);
+
+  const { CramFadedExampleStep } = await import('./math/CramFadedExampleStep');
+  const { PROBABILITY_CRAM_PACK } = await import('../data/courses/mathCramPacks');
+  const fadedHtml = renderToStaticMarkup(
+    React.createElement(CramFadedExampleStep, {
+      stageId: 'cram-s1',
+      baseExample: PROBABILITY_CRAM_PACK.guidedLessons['cram-s1'].fadedExample,
+      onAttempted: noop,
+    })
+  );
+  assert.match(fadedHtml, /Guided Calc · Fresh Variation #1/);
+  assert.match(fadedHtml, /data-testid="cram-faded-bkt-readout"/);
+  assert.match(fadedHtml, /data-testid="cram-faded-reset-btn"/);
 });
 
 test('Modularity & Redundancy: domainValidators, WorkspacePaneTabBar, MobileWorkspaceTablist, and GuideConductorBarShell', async () => {

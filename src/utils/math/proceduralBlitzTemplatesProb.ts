@@ -9,7 +9,7 @@ import type { SeededRng } from './cramGenerators/types.ts';
 
 export interface BlitzTemplateSpec {
   readonly idPrefix: string;
-  readonly courseId: 'probability' | 'linear-algebra' | 'signals-systems';
+  readonly courseId: 'probability' | 'linear-algebra' | 'signals-systems' | 'ieee754';
   readonly conceptId: string;
   readonly stageId: string;
   readonly correctModel: string;

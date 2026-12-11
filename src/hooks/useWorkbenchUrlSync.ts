@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import {
   getCourseById,
   getMathPlannerModuleById,
-  IEEE_STANDALONE_LESSON_IDS,
+  IEEE754_MODULE_IDS,
   LINALG_MODULE_IDS,
   SIGNALS_MODULE_IDS,
 } from '../data/courseCatalog';
@@ -25,6 +25,7 @@ interface UseWorkbenchUrlSyncParams {
   activeProbabilityModuleId: string;
   activeSignalsModuleId?: string;
   activeLinalgModuleId?: string;
+  activeIeee754ModuleId?: string;
   unlockedLessonIds: readonly number[];
   hasPendingUpgrade?: boolean;
   onSelectCourse: (courseId: CourseId) => void;
@@ -32,6 +33,7 @@ interface UseWorkbenchUrlSyncParams {
   onSelectProbabilityModule: (moduleId: string) => void;
   onSelectSignalsModule?: (moduleId: string) => void;
   onSelectLinalgModule?: (moduleId: string) => void;
+  onSelectIeee754Module?: (moduleId: string) => void;
   onPaneTabChange: (tab: LeftPaneTab) => void;
 }
 
@@ -51,6 +53,7 @@ export function useWorkbenchUrlSync({
   activeProbabilityModuleId,
   activeSignalsModuleId = SIGNALS_MODULE_IDS[0] ?? 'sns-m1',
   activeLinalgModuleId = LINALG_MODULE_IDS[0] ?? 'la-m1',
+  activeIeee754ModuleId = IEEE754_MODULE_IDS[0] ?? 'ieee-m1',
   unlockedLessonIds,
   hasPendingUpgrade = false,
   onSelectCourse,
@@ -58,9 +61,11 @@ export function useWorkbenchUrlSync({
   onSelectProbabilityModule,
   onSelectSignalsModule,
   onSelectLinalgModule,
+  onSelectIeee754Module,
   onPaneTabChange,
 }: UseWorkbenchUrlSyncParams) {
   const hasHydratedUrlRef = useRef(false);
+  const pendingHydrateCourseIdRef = useRef<CourseId | null>(null);
   const pendingPopstateUrlRef = useRef<string | null>(null);
   const pendingDeepLinkLessonIdRef = useRef<number | null>(null);
   const callbacksRef = useRef({
@@ -69,6 +74,7 @@ export function useWorkbenchUrlSync({
     activeProbabilityModuleId,
     activeSignalsModuleId,
     activeLinalgModuleId,
+    activeIeee754ModuleId,
     leftPaneTab,
     unlockedLessonIds,
     hasPendingUpgrade,
@@ -77,6 +83,7 @@ export function useWorkbenchUrlSync({
     onSelectProbabilityModule,
     onSelectSignalsModule,
     onSelectLinalgModule,
+    onSelectIeee754Module,
     onPaneTabChange,
   });
   callbacksRef.current = {
@@ -85,6 +92,7 @@ export function useWorkbenchUrlSync({
     activeProbabilityModuleId,
     activeSignalsModuleId,
     activeLinalgModuleId,
+    activeIeee754ModuleId,
     leftPaneTab,
     unlockedLessonIds,
     hasPendingUpgrade,
@@ -93,6 +101,7 @@ export function useWorkbenchUrlSync({
     onSelectProbabilityModule,
     onSelectSignalsModule,
     onSelectLinalgModule,
+    onSelectIeee754Module,
     onPaneTabChange,
   };
 
@@ -110,6 +119,9 @@ export function useWorkbenchUrlSync({
       }
       const cb = callbacksRef.current;
       if (parsed.courseId) {
+        if (!isPopstate && parsed.courseId !== cb.activeCourseId) {
+          pendingHydrateCourseIdRef.current = parsed.courseId;
+        }
         cb.onSelectCourse(parsed.courseId);
       }
       if (parsed.moduleId) {
@@ -117,18 +129,17 @@ export function useWorkbenchUrlSync({
           cb.onSelectSignalsModule?.(parsed.moduleId);
         } else if (parsed.courseId === 'linear-algebra' || LINALG_MODULE_IDS.includes(parsed.moduleId)) {
           cb.onSelectLinalgModule?.(parsed.moduleId);
+        } else if (parsed.courseId === 'ieee754' || IEEE754_MODULE_IDS.includes(parsed.moduleId)) {
+          cb.onSelectIeee754Module?.(parsed.moduleId);
         } else {
           cb.onSelectProbabilityModule(parsed.moduleId);
         }
       }
       if (parsed.lessonId) {
-        const isIeeeEntryDeepLink =
-          parsed.courseId === 'ieee754' && parsed.lessonId === IEEE_STANDALONE_LESSON_IDS[0];
-        if (cb.unlockedLessonIds.includes(parsed.lessonId) || isIeeeEntryDeepLink) {
+        if (cb.unlockedLessonIds.includes(parsed.lessonId)) {
           pendingDeepLinkLessonIdRef.current = null;
           cb.onSelectLesson(parsed.lessonId);
         } else if (!isPopstate) {
-          // Hold deep-linked lesson ID so cloud hydration can fulfill it once progress loads
           pendingDeepLinkLessonIdRef.current = parsed.lessonId;
         }
       }
@@ -146,7 +157,6 @@ export function useWorkbenchUrlSync({
 
     const handlePopstate = () => {
       applyRouteFromLocation(true);
-      // If a Strict Lock-In guard rejected the popstate tab/course change, re-align the URL
       window.setTimeout(() => {
         if (pendingPopstateUrlRef.current !== null) {
           pendingPopstateUrlRef.current = null;
@@ -156,7 +166,9 @@ export function useWorkbenchUrlSync({
               ? cb.activeSignalsModuleId
               : cb.activeCourseId === 'linear-algebra'
                 ? cb.activeLinalgModuleId
-                : cb.activeProbabilityModuleId;
+                : cb.activeCourseId === 'ieee754'
+                  ? cb.activeIeee754ModuleId
+                  : cb.activeProbabilityModuleId;
           const currentUrl = buildWorkbenchUrl({
             courseId: cb.activeCourseId,
             lessonId: cb.activeLessonId,
@@ -183,6 +195,10 @@ export function useWorkbenchUrlSync({
   // Push / replace URL & update document.title whenever active workbench route changes
   useEffect(() => {
     if (typeof window === 'undefined' || !hasHydratedUrlRef.current) return;
+    if (pendingHydrateCourseIdRef.current !== null) {
+      if (activeCourseId !== pendingHydrateCourseIdRef.current) return;
+      pendingHydrateCourseIdRef.current = null;
+    }
     if (isHomeView) {
       if (window.location.pathname !== '/' && window.location.pathname !== '') {
         syncBrowserUrl('/', 'push');
@@ -198,7 +214,9 @@ export function useWorkbenchUrlSync({
         ? activeSignalsModuleId
         : activeCourseId === 'linear-algebra'
           ? activeLinalgModuleId
-          : activeProbabilityModuleId;
+          : activeCourseId === 'ieee754'
+            ? activeIeee754ModuleId
+            : activeProbabilityModuleId;
     const currentParsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
 
     const nextUrl = buildWorkbenchUrl({
@@ -212,14 +230,12 @@ export function useWorkbenchUrlSync({
     });
 
     if (pendingPopstateUrlRef.current !== null) {
-      // Suppress pushing a duplicate history entry while React commits a popstate transition
       pendingPopstateUrlRef.current = null;
     } else {
       const isRootPath = window.location.pathname === '/' || window.location.pathname === '';
       syncBrowserUrl(nextUrl, isRootPath ? 'replace' : 'push');
     }
 
-    // Do not clobber an active focus timer countdown ([MM:SS Focus] ...) in document.title
     if (/^\[\d{2}:\d{2}/.test(document.title)) {
       return;
     }
@@ -243,7 +259,9 @@ export function useWorkbenchUrlSync({
           ? 'signals-systems'
           : activeCourseId === 'linear-algebra'
             ? 'linear-algebra'
-            : 'probability';
+            : activeCourseId === 'ieee754'
+              ? 'ieee754'
+              : 'probability';
       const activeMod = getMathPlannerModuleById(mathCourseId, activeMathModuleId);
       document.title = buildWorkbenchDocumentTitle({
         courseId: activeCourseId,
@@ -262,5 +280,6 @@ export function useWorkbenchUrlSync({
     activeProbabilityModuleId,
     activeSignalsModuleId,
     activeLinalgModuleId,
+    activeIeee754ModuleId,
   ]);
 }

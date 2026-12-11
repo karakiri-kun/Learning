@@ -1,5 +1,5 @@
-import { memo } from 'react';
-import { BookOpen, ChevronDown, ChevronUp, Flame } from 'lucide-react';
+import { memo, useMemo, useState } from 'react';
+import { BookOpen, ChevronDown, ChevronUp, Flame, RefreshCw } from 'lucide-react';
 import {
   createInitialConceptBkt,
   isConceptMastered,
@@ -7,6 +7,10 @@ import {
   type StageBktStats,
 } from '../../utils/math/cramBktMastery';
 import type { ProceduralConceptFamily } from '../../utils/math/cramGenerators';
+import {
+  buildDynamicConceptBrief,
+  getBktOrderedStageConcepts,
+} from '../../utils/math/dynamicTeachingEngine';
 import { MathInlineText } from './MathInlineText';
 
 interface CramBktStageHeaderProps {
@@ -36,6 +40,21 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
   onSelectConceptBrief,
   onDrillConcept,
 }: CramBktStageHeaderProps) {
+  const [playbookNonce, setPlaybookNonce] = useState(() => (Date.now() % 9000) + 41);
+
+  const playbookEntries = useMemo(() => {
+    if (!showAllConceptsGuide) return [];
+    return getBktOrderedStageConcepts(stageId, bktStore).map((entry, idx) => ({
+      ...entry,
+      brief: buildDynamicConceptBrief({
+        family: entry.family,
+        bktRecord: entry.record,
+        reason: 'review',
+        seed: playbookNonce + idx * 13,
+      }),
+    }));
+  }, [bktStore, playbookNonce, showAllConceptsGuide, stageId]);
+
   return (
     <>
       <div className="space-y-3 pb-3 border-b border-[var(--border-subtle)]">
@@ -148,23 +167,43 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
           data-testid="cram-all-concepts-playbook"
           className="rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-subtle)] p-4 space-y-3"
         >
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-xs font-mono uppercase tracking-wider text-sky-300">
-              Stage {stageNumber} Complete Concept Playbook ({families.length} Topics)
+              Stage {stageNumber} Live Concept Playbook ({families.length} Topics · Weakest BKT First)
             </span>
-            <button
-              type="button"
-              onClick={onToggleAllConceptsGuide}
-              className="text-xs text-[var(--text-muted)] hover:text-white"
-            >
-              Close
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                data-testid="playbook-refresh-examples-btn"
+                onClick={() => setPlaybookNonce((n) => n + 1)}
+                className="text-xs font-medium text-emerald-300 hover:text-emerald-200 inline-flex items-center gap-1 transition-colors"
+              >
+                <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                <span>Refresh Examples</span>
+              </button>
+              <button
+                type="button"
+                onClick={onToggleAllConceptsGuide}
+                className="text-xs text-[var(--text-muted)] hover:text-white"
+              >
+                Close
+              </button>
+            </div>
           </div>
           <div className="space-y-3 divide-y divide-[var(--border-subtle)]">
-            {families.map((fam) => (
+            {playbookEntries.map(({ family: fam, masteryPct, mastered, brief }) => (
               <div key={fam.conceptId} className="pt-3 first:pt-0 space-y-1.5">
                 <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                  <span className="text-sm font-semibold text-white">{fam.title}</span>
+                  <div className="flex items-baseline gap-2 flex-wrap">
+                    <span className="text-sm font-semibold text-white">{fam.title}</span>
+                    <span
+                      className={`font-mono text-[11px] tabular-nums ${
+                        mastered ? 'text-emerald-300' : 'text-amber-300'
+                      }`}
+                    >
+                      {brief.statusLabel} · {masteryPct}% BKT
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => onDrillConcept(fam.conceptId)}
@@ -174,14 +213,21 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
                   </button>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                  <MathInlineText text={fam.lesson.plainEnglish} />
+                  <MathInlineText text={brief.plainEnglish} />
                 </p>
                 <div className="text-xs font-mono text-sky-200">
-                  <MathInlineText text={fam.lesson.formula} />
+                  <MathInlineText text={brief.formula} />
                 </div>
-                <p className="text-xs text-[var(--text-muted)]">
-                  <strong className="text-emerald-300 font-medium">Example: </strong>
-                  <MathInlineText text={fam.lesson.workedExample} />
+                <p
+                  data-testid={`playbook-live-example-${fam.conceptId}`}
+                  className="text-xs text-[var(--text-muted)] leading-relaxed"
+                >
+                  <strong className="text-emerald-300 font-medium">Live Example: </strong>
+                  <MathInlineText text={brief.liveExample.prompt} />
+                  {' → '}
+                  <span className="font-mono text-emerald-200">
+                    <MathInlineText text={brief.liveExample.canonicalAnswer} />
+                  </span>
                 </p>
               </div>
             ))}

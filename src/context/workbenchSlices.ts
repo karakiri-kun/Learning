@@ -160,6 +160,7 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   onToggleTaskComplete: s.progress.toggleTaskComplete,
   onLoadMiniTask: s.actions.handleLoadMiniTask,
   onLoadLessonStarter: s.handlers.handleLoadLessonStarter,
+  onLoadPracticeCode: s.actions.handleLoadPracticeCode,
   onPrefetchCode: s.handlers.handlePrefetchCode,
   onNextLesson: s.nav.handleNextLesson,
   onVerifyLessonMastery: s.nav.handleVerifyLessonMastery,

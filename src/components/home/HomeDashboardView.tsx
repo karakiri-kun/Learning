@@ -12,6 +12,10 @@ import {
 } from 'lucide-react';
 import {
   COURSE_CATALOG,
+  IEEE754_CURATED_ITEM_ID_SET,
+  IEEE754_TOTAL_ITEMS,
+  LINALG_CURATED_ITEM_ID_SET,
+  LINALG_TOTAL_ITEMS,
   PROBABILITY_CURATED_ITEM_ID_SET,
   PROBABILITY_TOTAL_ITEMS,
   SIGNALS_CURATED_ITEM_ID_SET,
@@ -67,7 +71,8 @@ export const HomeDashboardView = memo(function HomeDashboardView({
 }: HomeDashboardViewProps) {
   const planner = usePlannerTopBarState();
   const gov = useGovernanceState();
-  const { activeCourseId, markMathProblemPassed, markMathTrapPassed } = useCourseHubState();
+  const { activeCourseId, linalgProgress, ieee754Progress, markMathProblemPassed, markMathTrapPassed } =
+    useCourseHubState();
 
   const visibleCourseIds = useMemo(
     () =>
@@ -94,6 +99,8 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         deck: fsrsDeck,
         probabilityProgress,
         signalsProgress,
+        linalgProgress,
+        ieee754Progress,
         mockHistory: loadMockExamHistory(),
         limit: 5,
       })
@@ -113,7 +120,13 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   );
   const heroCramPack = useMemo(() => getMathCramPack(heroCramCourse), [heroCramCourse]);
   const heroCramProgress =
-    heroCramCourse === 'signals-systems' ? signalsProgress : probabilityProgress;
+    heroCramCourse === 'signals-systems'
+      ? signalsProgress
+      : heroCramCourse === 'linear-algebra'
+        ? linalgProgress
+        : heroCramCourse === 'ieee754'
+          ? ieee754Progress
+          : probabilityProgress;
   const probReadiness = useMemo(
     () =>
       computeProbabilityCramReadiness(heroCramProgress, heroCramPack.stages, heroCramPack.modules, {
@@ -123,12 +136,14 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   );
 
   const courseCards = useMemo(() => {
-    const probDone =
-      probabilityProgress.completedProblemIds.filter((id) => PROBABILITY_CURATED_ITEM_ID_SET.has(id)).length +
-      probabilityProgress.passedTrapIds.filter((id) => PROBABILITY_CURATED_ITEM_ID_SET.has(id)).length;
-    const snsDone =
-      signalsProgress.completedProblemIds.filter((id) => SIGNALS_CURATED_ITEM_ID_SET.has(id)).length +
-      signalsProgress.passedTrapIds.filter((id) => SIGNALS_CURATED_ITEM_ID_SET.has(id)).length;
+    const countDone = (prog: MathCourseProgress, idSet: ReadonlySet<string>) =>
+      prog.completedProblemIds.filter((id) => idSet.has(id)).length +
+      prog.passedTrapIds.filter((id) => idSet.has(id)).length;
+    const probDone = countDone(probabilityProgress, PROBABILITY_CURATED_ITEM_ID_SET);
+    const snsDone = countDone(signalsProgress, SIGNALS_CURATED_ITEM_ID_SET);
+    const laDone = countDone(linalgProgress, LINALG_CURATED_ITEM_ID_SET);
+    const ieeeDone = countDone(ieee754Progress, IEEE754_CURATED_ITEM_ID_SET);
+    void ieeeCompletedCount;
 
     return COURSE_CATALOG.filter(
       (c) => c.status === 'active' && isCourseVisibleInSwitcher(c.id, gov.config, gov.isMaintainer)
@@ -142,19 +157,21 @@ export const HomeDashboardView = memo(function HomeDashboardView({
       } else if (course.id === 'signals-systems') {
         done = snsDone;
         total = SIGNALS_TOTAL_ITEMS;
+      } else if (course.id === 'linear-algebra') {
+        done = laDone;
+        total = LINALG_TOTAL_ITEMS;
+      } else if (course.id === 'ieee754') {
+        done = ieeeDone;
+        total = IEEE754_TOTAL_ITEMS;
       } else if (course.id === 'rust') {
         done = rustCompletedCount;
-        total = course.codeLessonIds?.length ?? 10;
-        unitLabel = 'lessons';
-      } else if (course.id === 'ieee754') {
-        done = ieeeCompletedCount;
-        total = course.codeLessonIds?.length ?? 4;
+        total = course.codeLessonIds?.length ?? 14;
         unitLabel = 'lessons';
       }
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       return { course, done, total, unitLabel, pct };
     });
-  }, [gov.config, gov.isMaintainer, ieeeCompletedCount, probabilityProgress, rustCompletedCount, signalsProgress]);
+  }, [gov.config, gov.isMaintainer, ieee754Progress, ieeeCompletedCount, linalgProgress, probabilityProgress, rustCompletedCount, signalsProgress]);
 
   return (
     <main

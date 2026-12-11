@@ -10,6 +10,9 @@ const LazySignalsVisualizerBundle = lazy(
 const LazyLinearAlgebraVisualizerBundle = lazy(
   () => import('../visualizers/LinearAlgebraVisualizerBundle')
 );
+const LazyIeee754VisualizerBundle = lazy(
+  () => import('../visualizers/Ieee754VisualizerBundle')
+);
 
 interface MathVisualizerWidgetProps {
   kind: MathVisualizerKind;
@@ -25,7 +28,7 @@ function VisualizerFallback() {
 }
 
 /**
- * Thin React.lazy router splitting Probability, Signals, and Linear Algebra
+ * Thin React.lazy router splitting Probability, Signals, Linear Algebra, and IEEE 754
  * visualizers into independent course chunks so MathWorkbenchWorkspace stays lean.
  */
 export const MathVisualizerWidget = memo(function MathVisualizerWidget({
@@ -34,12 +37,15 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
 }: MathVisualizerWidgetProps) {
   const isSignals = kind.startsWith('sns-');
   const isLinalg = kind.startsWith('la-');
+  const isIeee = kind.startsWith('ieee754-');
   return (
     <Suspense fallback={<VisualizerFallback />}>
       {isSignals ? (
         <LazySignalsVisualizerBundle kind={kind} activeProblem={activeProblem} />
       ) : isLinalg ? (
         <LazyLinearAlgebraVisualizerBundle kind={kind} activeProblem={activeProblem} />
+      ) : isIeee ? (
+        <LazyIeee754VisualizerBundle kind={kind} activeProblem={activeProblem} />
       ) : (
         <LazyProbabilityVisualizerBundle kind={kind} activeProblem={activeProblem} />
       )}

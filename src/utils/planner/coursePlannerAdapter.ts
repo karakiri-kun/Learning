@@ -1,7 +1,7 @@
 import {
   getCourseById,
   getMathPlannerModules,
-  IEEE_STANDALONE_LESSON_IDS,
+  type MathCatalogCourseId,
 } from '../../data/courseCatalog.ts';
 import { getMathCourseRegistryEntry } from '../../data/courses/mathCourses.ts';
 import { PROBABILITY_CRAM_STAGES } from '../../data/courses/probability/cramData.ts';
@@ -37,13 +37,15 @@ export function getCourseBlocks(
 }
 
 function resolveMathProgressForCourse(
-  courseId: 'probability' | 'signals-systems' | 'linear-algebra',
+  courseId: MathCatalogCourseId,
   probabilityProgress?: MathCourseProgress | null,
   signalsProgress?: MathCourseProgress | null,
-  linalgProgress?: MathCourseProgress | null
+  linalgProgress?: MathCourseProgress | null,
+  ieee754Progress?: MathCourseProgress | null
 ): MathCourseProgress | null | undefined {
   if (courseId === 'signals-systems') return signalsProgress;
   if (courseId === 'linear-algebra') return linalgProgress;
+  if (courseId === 'ieee754') return ieee754Progress;
   return probabilityProgress;
 }
 
@@ -65,6 +67,7 @@ export function buildCourseStudyUnits(params: {
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
   linalgProgress?: MathCourseProgress | null;
+  ieee754Progress?: MathCourseProgress | null;
   cramMode?: boolean;
 }): UnscheduledStudyUnit[] {
   const {
@@ -77,6 +80,7 @@ export function buildCourseStudyUnits(params: {
     probabilityProgress,
     signalsProgress,
     linalgProgress,
+    ieee754Progress,
     cramMode = false,
   } = params;
   const clampedBlock = Math.max(15, Math.min(90, focusBlockMinutes));
@@ -89,45 +93,6 @@ export function buildCourseStudyUnits(params: {
       staleTaskIds,
       focusBlockMinutes: clampedBlock,
     }).map((unit) => ({ ...unit, courseId: 'rust' }));
-  }
-
-  if (courseId === 'ieee754') {
-    const ieeeLessons = rustLessons.filter((l) => IEEE_STANDALONE_LESSON_IDS.includes(l.id));
-    return buildRemainingCurriculumUnits({
-      lessons: ieeeLessons,
-      completedLessons,
-      completedTaskIds,
-      staleTaskIds,
-      focusBlockMinutes: clampedBlock,
-    }).map((unit) => {
-      const displayIdx = Math.max(1, IEEE_STANDALONE_LESSON_IDS.indexOf(unit.lessonId) + 1);
-      const nextIdx = Math.min(IEEE_STANDALONE_LESSON_IDS.length, displayIdx + 1);
-      const lesson = ieeeLessons.find((l) => l.id === unit.lessonId);
-      const shortLabel = lesson?.shortLabel ?? `Lesson ${displayIdx}`;
-      if (unit.kind === 'lesson-tasks') {
-        return {
-          ...unit,
-          courseId: 'ieee754',
-          title: `IEEE 754 Lesson ${displayIdx}: ${shortLabel}`,
-        };
-      }
-      if (unit.kind === 'mastery-gate') {
-        return {
-          ...unit,
-          courseId: 'ieee754',
-          title: `IEEE 754 Lesson ${displayIdx} Mastery Gate`,
-          subtitle: `Predict proof + coding drill to unlock IEEE 754 Lesson ${nextIdx}`,
-        };
-      }
-      if (unit.kind === 'synthesis-sprint') {
-        return {
-          ...unit,
-          courseId: 'ieee754',
-          title: `IEEE 754 Lessons 1–${displayIdx} Synthesis Sprint`,
-        };
-      }
-      return { ...unit, courseId: 'ieee754' };
-    });
   }
 
   if (courseId === 'probability' && cramMode) {
@@ -160,13 +125,15 @@ export function buildCourseStudyUnits(params: {
   if (
     courseId === 'probability' ||
     courseId === 'signals-systems' ||
-    courseId === 'linear-algebra'
+    courseId === 'linear-algebra' ||
+    courseId === 'ieee754'
   ) {
     const mathProgress = resolveMathProgressForCourse(
       courseId,
       probabilityProgress,
       signalsProgress,
-      linalgProgress
+      linalgProgress,
+      ieee754Progress
     );
     const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
     const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
@@ -261,14 +228,21 @@ export function buildCourseStudyUnits(params: {
 export function isNonRustStudyBlockVerified(
   block: Pick<ScheduledStudyBlock, 'courseId' | 'moduleId' | 'kind' | 'lessonId' | 'taskIds' | 'status'>,
   probabilityProgress?: MathCourseProgress | null,
-  signalsProgress?: MathCourseProgress | null
+  signalsProgress?: MathCourseProgress | null,
+  linalgProgress?: MathCourseProgress | null,
+  ieee754Progress?: MathCourseProgress | null
 ): boolean | null {
   const courseId = normalizeBlockCourseId(block);
-  if (courseId === 'rust' || courseId === 'ieee754') {
+  if (courseId === 'rust') {
     return null; // delegate to rustc verifier
   }
 
-  if (courseId === 'probability' || courseId === 'signals-systems') {
+  if (
+    courseId === 'probability' ||
+    courseId === 'signals-systems' ||
+    courseId === 'linear-algebra' ||
+    courseId === 'ieee754'
+  ) {
     if (block.kind === 'spaced-review') {
       return block.status === 'completed';
     }
@@ -279,7 +253,9 @@ export function isNonRustStudyBlockVerified(
     const mathProgress = resolveMathProgressForCourse(
       courseId,
       probabilityProgress,
-      signalsProgress
+      signalsProgress,
+      linalgProgress,
+      ieee754Progress
     );
     const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
     const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
@@ -295,22 +271,26 @@ export function isNonRustStudyBlockVerified(
     return targetProblems.length > 0 && targetProblems.every((id) => completedProblems.has(id));
   }
 
-  // Self-paced coming-soon study blocks are manually checkable
   return block.status === 'completed';
 }
 
 export function buildNonRustLiveBlockSubtitle(
   block: ScheduledStudyBlock,
   probabilityProgress?: MathCourseProgress | null,
-  signalsProgress?: MathCourseProgress | null
+  signalsProgress?: MathCourseProgress | null,
+  linalgProgress?: MathCourseProgress | null,
+  ieee754Progress?: MathCourseProgress | null
 ): string | null {
   const courseId = normalizeBlockCourseId(block);
-  if (courseId === 'rust' || courseId === 'ieee754') {
+  if (courseId === 'rust') {
     return null;
   }
 
   if (
-    (courseId !== 'probability' && courseId !== 'signals-systems') ||
+    (courseId !== 'probability' &&
+      courseId !== 'signals-systems' &&
+      courseId !== 'linear-algebra' &&
+      courseId !== 'ieee754') ||
     block.kind === 'spaced-review'
   ) {
     return block.subtitle;
@@ -325,7 +305,9 @@ export function buildNonRustLiveBlockSubtitle(
   const mathProgress = resolveMathProgressForCourse(
     courseId,
     probabilityProgress,
-    signalsProgress
+    signalsProgress,
+    linalgProgress,
+    ieee754Progress
   );
   const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
   const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
@@ -355,6 +337,8 @@ export function getCoursePlannerSummary(params: {
   activeLessonLabel: string;
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
+  linalgProgress?: MathCourseProgress | null;
+  ieee754Progress?: MathCourseProgress | null;
 }): CoursePlannerSummary {
   const {
     courseId,
@@ -362,15 +346,24 @@ export function getCoursePlannerSummary(params: {
     activeLessonLabel,
     probabilityProgress,
     signalsProgress,
+    linalgProgress,
+    ieee754Progress,
   } = params;
   const course = getCourseById(courseId);
 
-  if (courseId === 'probability' || courseId === 'signals-systems') {
+  if (
+    courseId === 'probability' ||
+    courseId === 'signals-systems' ||
+    courseId === 'linear-algebra' ||
+    courseId === 'ieee754'
+  ) {
     const modules = getMathPlannerModules(courseId);
     const mathProgress = resolveMathProgressForCourse(
       courseId,
       probabilityProgress,
-      signalsProgress
+      signalsProgress,
+      linalgProgress,
+      ieee754Progress
     );
     const activeMod =
       modules.find((m) => m.id === mathProgress?.activeModuleId) ?? modules[0];
@@ -383,34 +376,6 @@ export function getCoursePlannerSummary(params: {
       scheduleSummaryLine: `${course.title} (${course.courseCode}) · ${modules.length} exam modules into daily study blocks`,
       onboardingQuestion: `How do you want to schedule your ${modules.length} ${course.title} modules?`,
       autopilotCoverageBullet: `all ${modules.length} exam modules, trap checks, synthesis & spaced reviews`,
-    };
-  }
-
-  if (courseId === 'ieee754') {
-    const displayIdx = Math.max(1, IEEE_STANDALONE_LESSON_IDS.indexOf(activeLessonId) + 1);
-    return {
-      courseId,
-      courseTitle: course.title,
-      courseCode: course.courseCode,
-      accentColor: course.accentColor,
-      activeUnitLabel: `IEEE 754 Lesson ${displayIdx}: ${activeLessonLabel}`,
-      scheduleSummaryLine: `${course.title} · Lesson ${displayIdx}/4 (${activeLessonLabel}) · Schedule 4 standalone lessons`,
-      onboardingQuestion: 'How do you want to schedule your 4 IEEE 754 lessons?',
-      autopilotCoverageBullet: 'all 4 IEEE 754 lessons + 1d/3d/7d spaced reviews',
-    };
-  }
-
-  if (courseId === 'linear-algebra') {
-    const topicCount = course.plannedTopics?.length ?? 4;
-    return {
-      courseId,
-      courseTitle: course.title,
-      courseCode: course.courseCode,
-      accentColor: course.accentColor,
-      activeUnitLabel: `${course.shortTitle} Focus Session`,
-      scheduleSummaryLine: `${course.title} (${course.courseCode}) · ${topicCount} planned syllabus sprints`,
-      onboardingQuestion: `How do you want to schedule your ${course.title} study blocks?`,
-      autopilotCoverageBullet: `${topicCount} structured syllabus focus blocks`,
     };
   }
 
@@ -429,15 +394,19 @@ export function getCoursePlannerSummary(params: {
 export function isSelfCheckableStudyBlock(
   block: Pick<ScheduledStudyBlock, 'courseId' | 'kind'>
 ): boolean {
-  const courseId = normalizeBlockCourseId(block);
-  return block.kind === 'spaced-review' || courseId === 'linear-algebra';
+  return block.kind === 'spaced-review';
 }
 
 export function getUnverifiedBlockNotice(
   block: Pick<ScheduledStudyBlock, 'courseId' | 'kind' | 'lessonId'>
 ): string {
   const courseId = normalizeBlockCourseId(block);
-  if (courseId === 'probability' || courseId === 'signals-systems') {
+  if (
+    courseId === 'probability' ||
+    courseId === 'signals-systems' ||
+    courseId === 'linear-algebra' ||
+    courseId === 'ieee754'
+  ) {
     return block.kind === 'mastery-gate'
       ? `Clear all Exam-Trap Rapid Checks for Module ${block.lessonId} to verify and check off this block.`
       : `Solve and verify all Guided & Case-Study problems for Module ${block.lessonId} to check off this block.`;

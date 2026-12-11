@@ -13,6 +13,7 @@ import {
 interface Ieee754BitLabProps {
   initialFormat?: FloatFormat;
   initialPresetId?: string;
+  hideCodeSnippet?: boolean;
 }
 
 function classBadgeTone(c: FloatClassification): string {
@@ -32,6 +33,7 @@ function classBadgeTone(c: FloatClassification): string {
 export const Ieee754BitLab = memo(function Ieee754BitLab({
   initialFormat = 'f32',
   initialPresetId = 'point-one',
+  hideCodeSnippet = false,
 }: Ieee754BitLabProps) {
   const initialPreset =
     IEEE754_PRESETS.find((p) => p.id === initialPresetId) ?? IEEE754_PRESETS[0];
@@ -145,7 +147,13 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
                   : 'text-[var(--text-muted)] hover:text-white'
               }`}
             >
-              {fmt === 'f32' ? 'binary32 (f32)' : 'binary64 (f64)'}
+              {hideCodeSnippet
+                ? fmt === 'f32'
+                  ? 'binary32 (32-bit)'
+                  : 'binary64 (64-bit)'
+                : fmt === 'f32'
+                  ? 'binary32 (f32)'
+                  : 'binary64 (f64)'}
             </button>
           ))}
         </div>
@@ -261,18 +269,20 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
         {decoded.formulaDisplay}
       </div>
 
-      {/* Copyable Rust Snippet */}
-      <div className="flex items-center justify-between gap-2 rounded-lg bg-black/40 border border-[var(--border-subtle)] px-3 py-2">
-        <code className="text-[11px] font-mono text-emerald-300 truncate">{decoded.rustSnippet}</code>
-        <button
-          type="button"
-          onClick={handleCopyRust}
-          className="px-2 py-1 rounded text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 shrink-0"
-        >
-          {copied ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3" />}
-          <span>{copied ? 'Copied' : 'Copy'}</span>
-        </button>
-      </div>
+      {/* Copyable Rust Snippet (shown only inside Rust Code Lab, hidden in pure Math IEEE 754 course) */}
+      {!hideCodeSnippet && (
+        <div className="flex items-center justify-between gap-2 rounded-lg bg-black/40 border border-[var(--border-subtle)] px-3 py-2">
+          <code className="text-[11px] font-mono text-emerald-300 truncate">{decoded.rustSnippet}</code>
+          <button
+            type="button"
+            onClick={handleCopyRust}
+            className="px-2 py-1 rounded text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 shrink-0"
+          >
+            {copied ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3" />}
+            <span>{copied ? 'Copied' : 'Copy'}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 });

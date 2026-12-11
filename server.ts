@@ -23,12 +23,24 @@ import {
   startAiTelemetryLogger,
 } from './server/ai/telemetry.ts';
 import { getCoalescedInFlightCounts } from './server/ai/coalesce.ts';
+import { getTutorCacheStats } from './server/ai/cache.ts';
+import { modelCircuitBreaker } from './server/ai/routing.ts';
+import { getPlaygroundHealthSnapshot } from './server/rustPlayground.ts';
+import {
+  buildRuntimeCapabilitiesSnapshot,
+  evaluateAdaptiveLoad,
+  resolveActiveAiProvider,
+  resolveDynamicRateBudget,
+  resolveDynamicRuntimePolicy,
+  type AdaptiveInfrastructureSignals,
+} from './server/runtimeConfig.ts';
 import { createRustRouter } from './server/routes/rustRoutes.ts';
 import { createTutorStreamRouter } from './server/routes/tutorStreamRoute.ts';
 import { createTutorDrillRouter } from './server/routes/tutorDrillRoute.ts';
 import { createMentorRouter } from './server/routes/mentorRoute.ts';
 import { createCampRouter } from './server/routes/campRoute.ts';
 import { createProblemBankRouter } from './server/routes/problemBankRoute.ts';
+import { createRuntimeRouter } from './server/routes/runtimeRoute.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -54,15 +66,35 @@ function resolveServerPort(): number {
 }
 
 const PORT = resolveServerPort();
-const MAX_CODE_LENGTH = 32_768;
 const SERVER_STARTED_AT_MS = Date.now();
 const SERVER_STARTED_AT = new Date(SERVER_STARTED_AT_MS).toISOString();
+
+function collectLiveInfrastructureSignals(): {
+  signals: AdaptiveInfrastructureSignals;
+  playgroundCooldownRemainingMs: number;
+} {
+  const inFlight = getCoalescedInFlightCounts();
+  const playground = getPlaygroundHealthSnapshot();
+  const aiCircuit = modelCircuitBreaker.getSnapshot();
+  return {
+    signals: {
+      activeSseStreams: getActiveSseSessionCount(),
+      inFlightCoalescedTotal: inFlight.tutor + inFlight.stream,
+      playgroundCoolingDown: playground.circuitState === 'cooling-down',
+      playgroundActive: playground.activeJobs,
+      playgroundQueued: playground.queuedJobs,
+      aiCircuit,
+    },
+    playgroundCooldownRemainingMs: playground.cooldownRemainingMs,
+  };
+}
 
 async function createServer() {
   const app = express();
   const isProd = process.env.NODE_ENV === 'production';
   const bindConfig = resolveServerHost();
   const bindCheck = assertSafeServerBindConfig(bindConfig);
+  const initialPolicy = resolveDynamicRuntimePolicy();
 
   // Accurately trust multi-hop reverse proxies (Cloud Run -> Nginx -> Express) unless local rustc is enabled
   app.set('trust proxy', resolveTrustProxySetting(bindConfig));
@@ -78,27 +110,43 @@ async function createServer() {
   // Same-origin guard on all mutating /api/* routes
   app.use('/api', createSameOriginApiGuard(isProd));
 
-  // Sliding-window rate limiters protecting Rust Playground & Gemini quota
+  // Adaptive sliding-window rate limiters dynamically scaling to live circuit/concurrency load
   const rustExecuteLimiter = createRateLimiter({
-    windowMs: 60_000,
-    maxRequests: 45,
+    windowMs: () => resolveDynamicRuntimePolicy().rateLimitWindowMs,
+    maxRequests: () =>
+      resolveDynamicRateBudget('rustExecute', collectLiveInfrastructureSignals().signals).effectiveMax,
     message: 'Too many compiler runs in one minute. Please pause a few seconds and try again.',
   });
   const rustWarmLimiter = createRateLimiter({
-    windowMs: 60_000,
-    maxRequests: 30,
+    windowMs: () => resolveDynamicRuntimePolicy().rateLimitWindowMs,
+    maxRequests: () =>
+      resolveDynamicRateBudget('rustWarm', collectLiveInfrastructureSignals().signals).effectiveMax,
     message: 'Warm-up rate limit reached.',
   });
   const tutorLimiter = createRateLimiter({
-    windowMs: 60_000,
-    maxRequests: 30,
+    windowMs: () => resolveDynamicRuntimePolicy().rateLimitWindowMs,
+    maxRequests: () =>
+      resolveDynamicRateBudget('tutor', collectLiveInfrastructureSignals().signals).effectiveMax,
     message: 'Too many AI Coach requests in one minute. Please pause briefly and retry.',
+  });
+  const dynamicBankLimiter = createRateLimiter({
+    windowMs: () => resolveDynamicRuntimePolicy().rateLimitWindowMs,
+    maxRequests: () =>
+      resolveDynamicRateBudget('dynamicBank', collectLiveInfrastructureSignals().signals).effectiveMax,
+    message: 'Too many dynamic problem generation requests in one minute. Please pause briefly.',
   });
 
   // Track frontend readiness so Port 3000 binds instantaneously while Vite initializes in dev
   let isFrontendReady = isProd;
 
   app.get('/api/health', (_req, res) => {
+    const { signals, playgroundCooldownRemainingMs } = collectLiveInfrastructureSignals();
+    const load = evaluateAdaptiveLoad(signals);
+    const caps = buildRuntimeCapabilitiesSnapshot({
+      startedAtMs: SERVER_STARTED_AT_MS,
+      signals,
+      playgroundCooldownRemainingMs,
+    });
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
@@ -108,7 +156,13 @@ async function createServer() {
       uptimeMs: Math.max(0, Date.now() - SERVER_STARTED_AT_MS),
       rustEdition: resolveRustEdition(),
       executionBackend: isLocalRustcEnabled() ? 'local-rustc' : 'rust-playground',
-      activeSseStreams: getActiveSseSessionCount(),
+      activeSseStreams: signals.activeSseStreams,
+      aiProvider: resolveActiveAiProvider(),
+      loadLevel: load.level,
+      playgroundCircuit: signals.playgroundCoolingDown ? 'cooling-down' : 'healthy',
+      aiDegradedModels: signals.aiCircuit.degradedModels,
+      coursesCount: caps.courses.length,
+      proceduralFamiliesCount: caps.totalProceduralFamilies,
     });
   });
 
@@ -125,41 +179,57 @@ async function createServer() {
       });
       return;
     }
+    const { signals } = collectLiveInfrastructureSignals();
     res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
       ready: isFrontendReady,
       executionBackend: isLocalRustcEnabled() ? 'local-rustc' : 'rust-playground',
-      activeSseStreams: getActiveSseSessionCount(),
+      aiProvider: resolveActiveAiProvider(),
+      activeSseStreams: signals.activeSseStreams,
+      load: evaluateAdaptiveLoad(signals),
+      circuits: {
+        ai: signals.aiCircuit,
+        playground: getPlaygroundHealthSnapshot(),
+      },
+      caches: {
+        tutor: getTutorCacheStats(),
+      },
       ai: getAiTelemetryReport(),
       inFlight: getCoalescedInFlightCounts(),
     });
   });
 
   // Mount modular API routers
-  app.use(createProblemBankRouter());
+  app.use(
+    createRuntimeRouter({
+      startedAtMs: SERVER_STARTED_AT_MS,
+      getSignals: collectLiveInfrastructureSignals,
+    })
+  );
+  app.use(createProblemBankRouter({ dynamicBankLimiter }));
   app.use(
     createRustRouter({
-      maxCodeLength: MAX_CODE_LENGTH,
+      maxCodeLength: initialPolicy.maxCodeLength,
       executeLimiter: rustExecuteLimiter,
       warmLimiter: rustWarmLimiter,
     })
   );
   app.use(
     createTutorStreamRouter({
-      maxCodeLength: MAX_CODE_LENGTH,
+      maxCodeLength: initialPolicy.maxCodeLength,
       tutorLimiter,
     })
   );
   app.use(
     createTutorDrillRouter({
-      maxCodeLength: MAX_CODE_LENGTH,
+      maxCodeLength: initialPolicy.maxCodeLength,
       tutorLimiter,
     })
   );
   app.use(
     createMentorRouter({
-      maxCodeLength: MAX_CODE_LENGTH,
+      maxCodeLength: initialPolicy.maxCodeLength,
       tutorLimiter,
     })
   );

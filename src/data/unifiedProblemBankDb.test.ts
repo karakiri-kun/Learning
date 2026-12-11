@@ -23,13 +23,14 @@ test('Unified Problem Bank partitions dedicated curated banks and normalizes IEE
   assert.equal(summary.rust.curatedCount, 260);
   assert.equal(summary.rust.totalCount, 260);
 
-  // IEEE 754 standalone bank only contains Lessons 11..14 re-indexed as L1..L4 with normalized KC 1.x..4.x
-  assert.equal(summary.ieee754.curatedCount, 64);
+  // IEEE 754 pure-math bank contains 12 worked math problems + 8 exam traps = 20 curated items across ieee-m1..ieee-m4
+  assert.equal(summary.ieee754.curatedCount, 20);
+  assert.equal(summary.ieee754.byModality['math-problem'], 12);
+  assert.equal(summary.ieee754.byModality['exam-trap'], 8);
   const ieeeItems = queryUnifiedProblemBank({ courseId: 'ieee754' });
   assert.ok(ieeeItems.every((r) => r.courseId === 'ieee754'));
-  assert.ok(ieeeItems.every((r) => (r.lessonId ?? 0) >= 11 && (r.lessonId ?? 0) <= 14));
+  assert.ok(ieeeItems.every((r) => r.moduleId?.startsWith('ieee-m')));
   assert.ok(ieeeItems.every((r) => r.unitNumber >= 1 && r.unitNumber <= 4));
-  assert.ok(ieeeItems.every((r) => !/\bKC 1[1-4]\./.test(r.microSkillCode)));
 
   // Probability dedicated bank contains all 36 math problems + 26 exam traps = 62 curated items
   assert.equal(summary.probability.curatedCount, 62);
@@ -122,14 +123,16 @@ test('Custom Probability problems build, edit in place, verify, and stay isolate
   assert.equal(queryUnifiedProblemBank({ courseId: 'ieee754', source: 'custom' }, mergedEdited).length, 0);
 });
 
-test('Custom Rust and IEEE 754 coding drills isolate strictly by courseId and honor deletion tombstones', () => {
-  const ieeeDrill = buildCustomCodeDrillRecord(
+test('Custom Rust drills and IEEE 754 math problems isolate strictly by courseId and honor deletion tombstones', () => {
+  const ieeeProb = buildCustomMathProblemRecord(
     {
       courseId: 'ieee754',
-      lessonId: 12,
-      title: 'Unpack Negative Zero Sign Bit',
-      prompt: 'Extract the sign bit of -0.0_f32 and print it.',
-      starterCode: 'fn main() {\n    let bits = (-0.0_f32).to_bits();\n    println!("{}", bits >> 31);\n}',
+      moduleId: 'ieee-m2',
+      title: 'Biased Exponent for 0.125 in binary32',
+      prompt: 'Find the unsigned stored exponent E for 0.125 = 2^-3 in binary32 (bias 127).',
+      expectedValue: 124,
+      scale: 'plain',
+      canonicalDisplay: '124',
     },
     1_700_000_010_000
   );
@@ -144,26 +147,27 @@ test('Custom Rust and IEEE 754 coding drills isolate strictly by courseId and ho
     1_700_000_020_000
   );
 
-  const records = [ieeeDrill.cloudRecord, rustDrill.cloudRecord];
-  // Strict isolation: IEEE 754 custom drill NEVER leaks into Rust bank, and Rust drill NEVER leaks into IEEE 754
+  const records = [ieeeProb.cloudRecord, rustDrill.cloudRecord];
+  // Strict isolation: IEEE 754 custom problem NEVER leaks into Rust bank, and Rust drill NEVER leaks into IEEE 754
   const rustCustom = queryUnifiedProblemBank({ courseId: 'rust', source: 'custom' }, records);
   const ieeeCustom = queryUnifiedProblemBank({ courseId: 'ieee754', source: 'custom' }, records);
   assert.equal(rustCustom.length, 1);
   assert.equal(rustCustom[0].id, rustDrill.drill.id);
+  assert.ok(extractCustomCodeDrill(rustDrill.cloudRecord));
   assert.equal(ieeeCustom.length, 1);
-  assert.equal(ieeeCustom[0].id, ieeeDrill.drill.id);
-  assert.equal(ieeeCustom[0].unitLabel, 'L2');
-  assert.ok(extractCustomCodeDrill(ieeeDrill.cloudRecord));
+  assert.equal(ieeeCustom[0].id, ieeeProb.problem.id);
+  assert.equal(ieeeCustom[0].moduleId, 'ieee-m2');
+  assert.ok(extractCustomMathProblem(ieeeProb.cloudRecord));
 
   // O(1) lookup helper finds both curated and custom items
-  assert.ok(getUnifiedBankRecordById('ieee754', ieeeDrill.drill.id, records));
-  assert.equal(getUnifiedBankRecordById('rust', ieeeDrill.drill.id, records), null);
+  assert.ok(getUnifiedBankRecordById('ieee754', ieeeProb.problem.id, records));
+  assert.equal(getUnifiedBankRecordById('rust', ieeeProb.problem.id, records), null);
 
   // Tombstone prevents deleted item from resurrecting during cloud hydration
   const afterDelete = mergeCloudCustomProblemRecords(
     [rustDrill.cloudRecord],
-    [ieeeDrill.cloudRecord, rustDrill.cloudRecord],
-    [ieeeDrill.drill.id]
+    [ieeeProb.cloudRecord, rustDrill.cloudRecord],
+    [ieeeProb.problem.id]
   );
   assert.equal(afterDelete.length, 1);
   assert.equal(afterDelete[0].problemId, rustDrill.drill.id);

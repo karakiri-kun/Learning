@@ -1,7 +1,6 @@
 import type { CourseId, MathProblem } from '../types/course.ts';
 import type { PredictQuestion } from '../types/workbench.ts';
 import type { CloudCustomProblemRecord } from '../utils/cloudSyncMerge.ts';
-import { IEEE_STANDALONE_LESSON_IDS } from './courseCatalog.ts';
 import { getMathCourseSpec } from './courses/mathCourses.ts';
 import {
   getMathCourseRegistryEntry,
@@ -86,13 +85,6 @@ export interface CourseProblemBankSummary {
   byModality: Partial<Record<UnifiedProblemModality, number>>;
 }
 
-const IEEE_LESSON_SET = new Set<number>(IEEE_STANDALONE_LESSON_IDS);
-
-function normalizeIeeeKcCode(rawCode: string, lessonId: number): string {
-  const displayUnit = Math.max(1, lessonId - 10);
-  return rawCode.replace(new RegExp(`\\bKC\\s*${lessonId}\\.`, 'i'), `KC ${displayUnit}.`);
-}
-
 function buildRustBankRecords(): readonly UnifiedProblemRecord[] {
   return PROBLEM_BANK_RECORDS.map((rec) => ({
     id: rec.id,
@@ -112,37 +104,6 @@ function buildRustBankRecords(): readonly UnifiedProblemRecord[] {
     solvedDrillKey: rec.solvedDrillKey,
     legacySolvedDrillKey: rec.legacySolvedDrillKey,
   }));
-}
-
-function buildIeeeBankRecords(): readonly UnifiedProblemRecord[] {
-  return PROBLEM_BANK_RECORDS.filter((rec) => IEEE_LESSON_SET.has(rec.primaryLessonId)).map(
-    (rec) => {
-      const displayUnit = rec.primaryLessonId - 10;
-      const kcCode = normalizeIeeeKcCode(rec.microSkillCode, rec.primaryLessonId);
-      const cleanTitle = rec.title.replace(
-        new RegExp(`^KC\\s*${rec.primaryLessonId}\\.(\\d+)`, 'i'),
-        `KC ${displayUnit}.$1`
-      );
-      return {
-        id: rec.id,
-        courseId: 'ieee754',
-        unitId: `lesson-${rec.primaryLessonId}`,
-        unitNumber: displayUnit,
-        unitLabel: `L${displayUnit}`,
-        lessonId: rec.primaryLessonId,
-        microSkillId: rec.microSkillId,
-        microSkillCode: kcCode,
-        modality: rec.modality,
-        subMode: rec.subMode,
-        difficulty: rec.difficulty,
-        title: cleanTitle,
-        specRef: rec.specRef,
-        source: 'curated',
-        solvedDrillKey: rec.solvedDrillKey,
-        legacySolvedDrillKey: rec.legacySolvedDrillKey,
-      };
-    }
-  );
 }
 
 function buildMathCourseBankRecords(
@@ -204,7 +165,7 @@ export const CURATED_BANK_BY_COURSE: Readonly<
   Record<ActiveBankCourseId, readonly UnifiedProblemRecord[]>
 > = {
   rust: buildRustBankRecords(),
-  ieee754: buildIeeeBankRecords(),
+  ieee754: buildMathCourseBankRecords('ieee754'),
   probability: buildMathCourseBankRecords('probability'),
   'signals-systems': buildMathCourseBankRecords('signals-systems'),
   'linear-algebra': buildMathCourseBankRecords('linear-algebra'),
@@ -242,7 +203,7 @@ export function resolveCustomRecordCourseId(rec: CloudCustomProblemRecord): Acti
     }
   }
   if (rec.modality === 'math-problem' || rec.modality === 'exam-trap') return 'probability';
-  return IEEE_LESSON_SET.has(rec.lessonId) ? 'ieee754' : 'rust';
+  return 'rust';
 }
 
 function toUnifiedCustomRecord(rec: CloudCustomProblemRecord): UnifiedProblemRecord {
@@ -250,7 +211,8 @@ function toUnifiedCustomRecord(rec: CloudCustomProblemRecord): UnifiedProblemRec
   if (
     courseId === 'probability' ||
     courseId === 'signals-systems' ||
-    courseId === 'linear-algebra'
+    courseId === 'linear-algebra' ||
+    courseId === 'ieee754'
   ) {
     const courseModules = getMathCourseSpec(courseId).modules;
     const mod =
@@ -278,8 +240,7 @@ function toUnifiedCustomRecord(rec: CloudCustomProblemRecord): UnifiedProblemRec
   }
 
   const lessonId = Math.min(14, Math.max(1, rec.lessonId));
-  const isIeee = courseId === 'ieee754';
-  const unitNumber = isIeee ? Math.max(1, lessonId - 10) : lessonId;
+  const unitNumber = lessonId;
   return {
     id: rec.problemId,
     courseId,
@@ -293,7 +254,7 @@ function toUnifiedCustomRecord(rec: CloudCustomProblemRecord): UnifiedProblemRec
     subMode: 'custom-bank',
     difficulty: rec.difficulty,
     title: rec.title,
-    specRef: isIeee ? 'IEEE 754-2019' : `Lesson ${lessonId}`,
+    specRef: `Lesson ${lessonId}`,
     source: 'custom',
     customCodeDrill: extractCustomCodeDrill(rec) ?? undefined,
     customPredictQuestion: extractCustomPredictQuestion(rec) ?? undefined,

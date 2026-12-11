@@ -8,6 +8,7 @@ import type { FsrsDeck } from '../../types/fsrs.ts';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
 import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
 import { LINALG_MODULES } from '../../data/courses/linalg/index.ts';
+import { IEEE754_MODULES } from '../../data/courses/ieee754/index.ts';
 import { getCardRetrievability } from '../fsrs/fsrsEngine.ts';
 import { makeFsrsCardKey } from '../fsrs/fsrsGradeMapper.ts';
 import { loadMockExamHistory, type MockExamRunRecord } from './mockExamHistory.ts';
@@ -18,7 +19,7 @@ import {
   type CramCalibrationStore,
 } from '../math/cramAdaptiveCalibration.ts';
 
-export type SurgicalDrillCourseId = 'probability' | 'signals-systems' | 'linear-algebra';
+export type SurgicalDrillCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
 
 export type SurgicalDrillItem =
   | {
@@ -59,6 +60,7 @@ export function buildSurgicalDrillSet(params: {
   probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   linalgProgress?: MathCourseProgress;
+  ieee754Progress?: MathCourseProgress;
   mockHistory?: readonly MockExamRunRecord[];
   cramCalibration?: CramCalibrationStore;
   courseFilter?: SurgicalDrillCourseId | 'all';
@@ -70,6 +72,7 @@ export function buildSurgicalDrillSet(params: {
     probabilityProgress,
     signalsProgress,
     linalgProgress,
+    ieee754Progress,
     mockHistory = [],
     cramCalibration = loadCramCalibrationStore(),
     courseFilter = 'all',
@@ -200,6 +203,7 @@ export function buildSurgicalDrillSet(params: {
   collectCourse('probability', PROBABILITY_MODULES, probabilityProgress);
   collectCourse('signals-systems', SIGNALS_MODULES, signalsProgress);
   collectCourse('linear-algebra', LINALG_MODULES, linalgProgress);
+  collectCourse('ieee754', IEEE754_MODULES, ieee754Progress);
 
   candidates.sort((a, b) => b.score - a.score);
   return candidates.slice(0, limit);
@@ -241,6 +245,7 @@ export function buildItemWeaknessScoreMap(params: {
     probabilityProgress: courseId === 'probability' ? progress : undefined,
     signalsProgress: courseId === 'signals-systems' ? progress : undefined,
     linalgProgress: courseId === 'linear-algebra' ? progress : undefined,
+    ieee754Progress: courseId === 'ieee754' ? progress : undefined,
     mockHistory: mockHistory ?? loadMockExamHistory(),
     cramCalibration: cramCalibration ?? loadCramCalibrationStore(),
     courseFilter: courseId,

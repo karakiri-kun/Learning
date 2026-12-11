@@ -123,7 +123,7 @@ export function useWorkbenchCoordinatorActions({
       const currentModId =
         courseId === 'signals-systems'
           ? (signalsProgress?.activeModuleId ?? '')
-          : courseId === 'linear-algebra'
+          : courseId === 'linear-algebra' || courseId === 'ieee754'
             ? ''
             : probabilityProgress.activeModuleId;
       if (
@@ -153,7 +153,8 @@ export function useWorkbenchCoordinatorActions({
       if (
         targetCourseId === 'probability' ||
         targetCourseId === 'signals-systems' ||
-        targetCourseId === 'linear-algebra'
+        targetCourseId === 'linear-algebra' ||
+        targetCourseId === 'ieee754'
       ) {
         const mathProgress =
           targetCourseId === 'signals-systems' ? signalsProgress : probabilityProgress;
@@ -270,7 +271,12 @@ export function useWorkbenchCoordinatorActions({
         signalsProgress,
       });
       let resolvedLessonId = activeLesson.id;
-      if (activeCourseId === 'probability' || activeCourseId === 'signals-systems') {
+      if (
+        activeCourseId === 'probability' ||
+        activeCourseId === 'signals-systems' ||
+        activeCourseId === 'linear-algebra' ||
+        activeCourseId === 'ieee754'
+      ) {
         const mathProgress =
           activeCourseId === 'signals-systems' ? signalsProgress : probabilityProgress;
         const modules = getMathPlannerModules(activeCourseId);

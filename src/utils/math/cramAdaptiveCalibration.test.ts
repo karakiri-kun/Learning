@@ -5,6 +5,7 @@ import { CRAM_DRILL_VARIANTS } from '../../data/math/cramDrillVariants';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index';
 import { LINALG_MODULES } from '../../data/courses/linalg/index';
 import { SIGNALS_MODULES } from '../../data/courses/signals/index';
+import { IEEE754_MODULES } from '../../data/courses/ieee754/index';
 import {
   advanceDrillQueue,
   buildNextDrillRound,
@@ -164,6 +165,12 @@ test('every card across all 15 Cram Stages has a distinct Transfer Variant linke
     ),
     'signals-systems': new Set(
       SIGNALS_MODULES.flatMap((m) => [
+        ...m.problems.map((p) => p.id),
+        ...m.traps.map((t) => t.id),
+      ])
+    ),
+    ieee754: new Set(
+      IEEE754_MODULES.flatMap((m) => [
         ...m.problems.map((p) => p.id),
         ...m.traps.map((t) => t.id),
       ])

@@ -61,10 +61,13 @@ export type ProceduralCramMockExamItem = CramMockExamItem & {
   readonly proceduralMeta?: ProceduralMockMeta;
 };
 
-function inferCourseFromModuleId(moduleId: string): 'probability' | 'linear-algebra' | 'signals-systems' | null {
+function inferCourseFromModuleId(
+  moduleId: string
+): 'probability' | 'linear-algebra' | 'signals-systems' | 'ieee754' | null {
   if (moduleId.startsWith('prob-')) return 'probability';
   if (moduleId.startsWith('la-')) return 'linear-algebra';
   if (moduleId.startsWith('sns-')) return 'signals-systems';
+  if (moduleId.startsWith('ieee-')) return 'ieee754';
   return null;
 }
 
@@ -263,19 +266,33 @@ export function convertGeneratedToMathTrap(
 /**
  * Generates a fresh Step-3 Faded Worked Example ("We Do, Then You Finish")
  * for any of the 15 Cram stages using numeric-capable procedural families.
+ * Prioritizes the learner's lowest live BKT concept when `bktStore` is given
+ * and varies numbers cleanly across sessions via `sessionSeed`.
  */
 export function buildProceduralFadedExample(
   stageId: string,
-  variationIndex: number
+  variationIndex: number,
+  options?: { readonly sessionSeed?: number; readonly bktStore?: CramBktStore }
 ): ProceduralFadedExample | null {
   const stageFamilies = getStageConceptFamilies(stageId);
   if (stageFamilies.length === 0) return null;
 
+  const store = options?.bktStore;
+  const orderedFamilies = store
+    ? [...stageFamilies].sort((a, b) => {
+        const ma = store.byConceptId[a.conceptId]?.pMastery ?? 0.25;
+        const mb = store.byConceptId[b.conceptId]?.pMastery ?? 0.25;
+        return ma - mb;
+      })
+    : stageFamilies;
+
+  const seedSalt = options?.sessionSeed ? (Math.abs(options.sessionSeed) % 997) : 0;
+
   // Filter to families whose Tier 3 generates a numeric answer (every single stage has >= 2!)
   const numericCandidates: Array<{ family: ProceduralConceptFamily; seed: number; prob: GeneratedDrillProblem }> = [];
-  for (let i = 0; i < stageFamilies.length; i++) {
-    const fam = stageFamilies[i];
-    const seed = deriveVariationSeed(fam.conceptId, variationIndex + 1, 79 + i * 13);
+  for (let i = 0; i < orderedFamilies.length; i++) {
+    const fam = orderedFamilies[i];
+    const seed = deriveVariationSeed(fam.conceptId, variationIndex + 1 + seedSalt, 79 + i * 13);
     const prob = fam.generate(seed, 3);
     if (prob.inputMode === 'numeric' && typeof prob.expectedNumeric === 'number') {
       numericCandidates.push({ family: fam, seed, prob });

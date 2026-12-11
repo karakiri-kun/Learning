@@ -200,6 +200,7 @@ function WorkbenchShell() {
     signalsProgress,
     selectSignalsModule,
     linalgProgress,
+    ieee754Progress,
     selectMathModule,
   } = useCourseHubState();
   const gov = useGovernanceState();
@@ -233,6 +234,10 @@ function WorkbenchShell() {
     (moduleId: string) => selectMathModule('linear-algebra', moduleId),
     [selectMathModule]
   );
+  const handleSelectIeeeModule = useCallback(
+    (moduleId: string) => selectMathModule('ieee754', moduleId),
+    [selectMathModule]
+  );
 
   useWorkbenchUrlSync({
     isHomeView,
@@ -243,6 +248,7 @@ function WorkbenchShell() {
     activeProbabilityModuleId: probabilityProgress.activeModuleId,
     activeSignalsModuleId: signalsProgress.activeModuleId,
     activeLinalgModuleId: linalgProgress.activeModuleId,
+    activeIeee754ModuleId: ieee754Progress.activeModuleId,
     unlockedLessonIds: gateSnapshot.unlockedLessonIds,
     hasPendingUpgrade: pendingUpgradeCount > 0,
     onSelectCourse: selectCourse,
@@ -250,6 +256,7 @@ function WorkbenchShell() {
     onSelectProbabilityModule: selectProbabilityModule,
     onSelectSignalsModule: selectSignalsModule,
     onSelectLinalgModule: handleSelectLinalgModule,
+    onSelectIeee754Module: handleSelectIeeeModule,
     onPaneTabChange,
   });
 
@@ -257,13 +264,9 @@ function WorkbenchShell() {
     (courseId: CourseId, options?: { mathTab?: RoutableMathTab }) => {
       setIsHomeView(false);
       setIsInFocusedSession(false);
-      setShowCodeCourseLobby(courseId === 'rust' || courseId === 'ieee754');
+      setShowCodeCourseLobby(courseId === 'rust');
       onGuardedSelectCourse(courseId);
-      if (options?.mathTab) {
-        setRequestedMathTab({ tab: options.mathTab, seq: Date.now() });
-      } else {
-        setRequestedMathTab(null);
-      }
+      setRequestedMathTab(options?.mathTab ? { tab: options.mathTab, seq: Date.now() } : null);
     },
     [onGuardedSelectCourse]
   );
@@ -277,7 +280,8 @@ function WorkbenchShell() {
       if (
         (item.courseId === 'probability' ||
           item.courseId === 'signals-systems' ||
-          item.courseId === 'linear-algebra') &&
+          item.courseId === 'linear-algebra' ||
+          item.courseId === 'ieee754') &&
         item.moduleId
       ) {
         setRequestedMathTab({ tab: 'today', seq: Date.now() });
@@ -314,7 +318,9 @@ function WorkbenchShell() {
       ? ('signals-systems' as const)
       : activeCourseId === 'linear-algebra'
         ? ('linear-algebra' as const)
-        : ('probability' as const);
+        : activeCourseId === 'ieee754'
+          ? ('ieee754' as const)
+          : ('probability' as const);
   const handleSelectActiveMathModule = useCallback(
     (moduleId: string) => onGuardedSelectMathModule(activeMathCourseId, moduleId),
     [activeMathCourseId, onGuardedSelectMathModule]
@@ -358,10 +364,7 @@ function WorkbenchShell() {
         <AppNavRail
           isHomeView={isHomeView}
           isCramActive={
-            (activeCourseId === 'probability' ||
-              activeCourseId === 'signals-systems' ||
-              activeCourseId === 'linear-algebra') &&
-            activeMathTab === 'cram'
+            activeCourse.labMode === 'math' && activeMathTab === 'cram'
           }
           activeCourseId={activeCourseId}
           onGoHome={() => {
@@ -484,14 +487,7 @@ function WorkbenchShell() {
 
 export function App() {
   return (
-    <CourseHubProvider>
-      <WorkbenchProvider>
-        <GovernanceProvider>
-          <WorkbenchShell />
-        </GovernanceProvider>
-      </WorkbenchProvider>
-    </CourseHubProvider>
+    <CourseHubProvider><WorkbenchProvider><GovernanceProvider><WorkbenchShell /></GovernanceProvider></WorkbenchProvider></CourseHubProvider>
   );
 }
-
 export default App;
