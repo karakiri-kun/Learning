@@ -1,32 +1,24 @@
 import { memo, useEffect, useState } from 'react';
 import {
-  Bell,
-  CalendarClock,
   Code2,
   Cpu,
   Database,
   Download,
-  Flame,
   Home,
-  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
   Shield,
   Sigma,
   SlidersHorizontal,
   Sparkles,
-  User,
   Waves,
 } from 'lucide-react';
-import { COURSE_CATALOG } from '../../data/courseCatalog';
+import {
+  COURSE_CATALOG,
+} from '../../data/courseCatalog';
 import { isCourseVisibleInSwitcher } from '../../utils/governance/governancePolicy';
 import type { CourseId } from '../../types/course';
 import { useGovernanceState } from '../../context/governanceContext';
-import {
-  useCloudAccountState,
-  usePlannerTopBarState,
-} from '../../context/WorkbenchContext';
-import { formatSecondsClock } from '../../utils/studyPlannerEngine';
 import { usePwaInstallUpdate } from '../../hooks/usePwaInstallUpdate';
 import { AudioMuteToggleButton } from './AudioMuteToggleButton';
 
@@ -44,10 +36,10 @@ interface AppNavRailProps {
   isHomeView: boolean;
   isCramActive?: boolean;
   activeCourseId: CourseId;
+  rustCompletedCount?: number;
+  rustTotalCount?: number;
   onGoHome: () => void;
   onSelectCourse: (courseId: CourseId, options?: { mathTab?: 'today' | 'cram' | 'bank' }) => void;
-  onOpenPlanner: () => void;
-  onOpenProblemBank: () => void;
   onOpenPreferences: () => void;
 }
 
@@ -57,8 +49,6 @@ export const AppNavRail = memo(function AppNavRail({
   activeCourseId,
   onGoHome,
   onSelectCourse,
-  onOpenPlanner,
-  onOpenProblemBank,
   onOpenPreferences,
 }: AppNavRailProps) {
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -70,8 +60,6 @@ export const AppNavRail = memo(function AppNavRail({
     }
   });
 
-  const planner = usePlannerTopBarState();
-  const account = useCloudAccountState();
   const gov = useGovernanceState();
   const pwa = usePwaInstallUpdate();
 
@@ -105,17 +93,14 @@ export const AppNavRail = memo(function AppNavRail({
   const activeCourses = COURSE_CATALOG.filter(
     (c) => c.status === 'active' && isCourseVisibleInSwitcher(c.id, gov.config, gov.isMaintainer)
   );
-  const probVisible = isCourseVisibleInSwitcher('probability', gov.config, gov.isMaintainer);
-  const snsVisible = isCourseVisibleInSwitcher('signals-systems', gov.config, gov.isMaintainer);
-  const canShowCramShortcut = probVisible || snsVisible;
-  const timerActive = planner.timer.phase !== 'idle';
+  void isCramActive;
 
   return (
     <aside
       aria-label="Primary app navigation"
       data-testid="app-nav-rail"
       className={`hidden md:flex flex-col h-full shrink-0 bg-[var(--surface-panel)] border-r border-[var(--border-subtle)] transition-[width] duration-150 select-none ${
-        collapsed ? 'w-[56px]' : 'w-[220px]'
+        collapsed ? 'w-[58px]' : 'w-[216px]'
       }`}
     >
       {/* Brand + Collapse Toggle */}
@@ -152,86 +137,54 @@ export const AppNavRail = memo(function AppNavRail({
         </button>
       </div>
 
-      {/* Main Nav Links */}
-      <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-3 space-y-4">
-        <div className="space-y-0.5">
-          <button
-            type="button"
-            data-testid="nav-rail-home"
-            onClick={onGoHome}
-            title="Home"
-            aria-current={isHomeView ? 'page' : undefined}
-            className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 transition-colors ${
-              collapsed ? 'justify-center px-0' : ''
-            } ${
-              isHomeView
-                ? 'bg-white/[0.1] text-white'
-                : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05]'
-            }`}
-          >
-            <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
-            {!collapsed && <span className="truncate">Home</span>}
-          </button>
-
-          {canShowCramShortcut && (
-            <button
-              type="button"
-              data-testid="nav-rail-cram"
-              aria-current={isCramActive && !isHomeView ? 'page' : undefined}
-              onClick={() =>
-                onSelectCourse(
-                  activeCourseId === 'signals-systems' && snsVisible
-                    ? 'signals-systems'
-                    : activeCourseId === 'linear-algebra'
-                      ? 'linear-algebra'
-                      : activeCourseId === 'ieee754'
-                        ? 'ieee754'
-                        : probVisible
-                          ? 'probability'
-                          : 'signals-systems',
-                  { mathTab: 'cram' }
-                )
-              }
-              title={
-                activeCourseId === 'signals-systems'
-                  ? 'Signals & Systems 1-Day Cram'
-                  : activeCourseId === 'linear-algebra'
-                    ? 'Linear Algebra 1-Day Cram'
-                    : activeCourseId === 'ieee754'
-                      ? 'IEEE 754 1-Day Cram'
-                      : 'Probability 1-Day Cram'
-              }
-              className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 transition-colors ${
-                collapsed ? 'justify-center px-0' : ''
-              } ${
-                isCramActive && !isHomeView
-                  ? 'bg-emerald-500/20 text-emerald-100'
-                  : 'text-emerald-300/90 hover:text-emerald-200 hover:bg-emerald-500/[0.1]'
-              }`}
-            >
-              <Flame className="w-4 h-4 shrink-0 text-emerald-400" aria-hidden="true" />
-              {!collapsed && <span className="truncate">1-Day Cram</span>}
-            </button>
-          )}
-        </div>
-
-        {/* Courses */}
+      {/* Main Navigation Compartments */}
+      <nav className="flex-1 min-h-0 overflow-y-auto px-2 py-3.5 space-y-5">
         <div className="space-y-1">
           {!collapsed && (
-            <div className="px-2.5 text-[10.5px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="px-2.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              Workspace
+            </div>
+          )}
+          <div className="space-y-0.5">
+            <button
+              type="button"
+              data-testid="nav-rail-home"
+              onClick={onGoHome}
+              title="Home"
+              aria-current={isHomeView ? 'page' : undefined}
+              className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 transition-colors relative ${
+                collapsed ? 'justify-center px-0' : ''
+              } ${
+                isHomeView
+                  ? 'bg-white/[0.1] text-white'
+                  : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05]'
+              }`}
+            >
+              {isHomeView && !collapsed && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r"
+                  style={{ backgroundColor: 'var(--course-accent)' }}
+                />
+              )}
+              <Home className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {!collapsed && <span className="truncate">Home</span>}
+            </button>
+          </div>
+        </div>
+
+        {/* Courses Track List */}
+        <div className="space-y-1.5">
+          {!collapsed && (
+            <div className="px-2.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
               Courses
             </div>
           )}
           <div className="space-y-0.5">
             {activeCourses.map((course) => {
               const Icon = COURSE_ICONS[course.id];
-              const isSelected =
-                !isHomeView &&
-                activeCourseId === course.id &&
-                !(
-                  isCramActive &&
-                  course.labMode === 'math'
-                );
+              const isSelected = !isHomeView && activeCourseId === course.id;
+
               return (
                 <button
                   key={course.id}
@@ -240,14 +193,21 @@ export const AppNavRail = memo(function AppNavRail({
                   onClick={() => onSelectCourse(course.id)}
                   title={course.title}
                   aria-current={isSelected ? 'page' : undefined}
-                  className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 transition-colors ${
+                  className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 transition-colors relative ${
                     collapsed ? 'justify-center px-0' : ''
                   } ${
                     isSelected
-                      ? 'bg-white/[0.1] text-white'
+                      ? 'bg-white/[0.09] text-white'
                       : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
+                  {isSelected && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] rounded-r"
+                      style={{ backgroundColor: course.accentColor }}
+                    />
+                  )}
                   <Icon
                     className="w-4 h-4 shrink-0"
                     style={{ color: course.accentColor }}
@@ -259,182 +219,70 @@ export const AppNavRail = memo(function AppNavRail({
             })}
           </div>
         </div>
-
-        {/* Utilities */}
-        <div className="space-y-1">
-          {!collapsed && (
-            <div className="px-2.5 text-[10.5px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
-              Tools
-            </div>
-          )}
-          <div className="space-y-0.5">
-            <button
-              type="button"
-              data-testid="nav-rail-planner"
-              onClick={onOpenPlanner}
-              title="Study Plan"
-              className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05] transition-colors ${
-                collapsed ? 'justify-center px-0' : ''
-              }`}
-            >
-              <CalendarClock
-                className={`w-4 h-4 shrink-0 ${timerActive ? 'text-amber-400' : ''}`}
-                aria-hidden="true"
-              />
-              {!collapsed && (
-                <span className="flex-1 text-left truncate">
-                  {timerActive
-                    ? `Plan · ${formatSecondsClock(planner.timer.remainingSeconds)}`
-                    : 'Study Plan'}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              data-testid="nav-rail-bank"
-              onClick={onOpenProblemBank}
-              title="Problem Bank"
-              className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05] transition-colors ${
-                collapsed ? 'justify-center px-0' : ''
-              }`}
-            >
-              <Database className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {!collapsed && <span className="truncate">Problem Bank</span>}
-            </button>
-
-            <button
-              type="button"
-              data-testid="nav-rail-preferences"
-              onClick={onOpenPreferences}
-              title="Preferences"
-              className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05] transition-colors ${
-                collapsed ? 'justify-center px-0' : ''
-              }`}
-            >
-              <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {!collapsed && <span className="truncate">Preferences</span>}
-            </button>
-
-            <button
-              type="button"
-              data-testid="nav-rail-notifications"
-              onClick={onOpenPlanner}
-              title={planner.unreadCount > 0 ? `${planner.unreadCount} unread notifications` : 'Alerts & notifications'}
-              className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05] transition-colors ${
-                collapsed ? 'justify-center px-0' : ''
-              }`}
-            >
-              <Bell className="w-4 h-4 shrink-0" aria-hidden="true" />
-              {!collapsed && (
-                <span className="flex-1 text-left truncate flex items-center justify-between">
-                  <span>Alerts</span>
-                  {planner.unreadCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-mono">
-                      {planner.unreadCount}
-                    </span>
-                  )}
-                </span>
-              )}
-            </button>
-
-            <AudioMuteToggleButton variant="rail" collapsed={collapsed} />
-
-            {pwa.canInstall && (
-              <button
-                type="button"
-                data-testid="nav-rail-install-pwa"
-                onClick={() => void pwa.promptInstall()}
-                title="Install Mastery Workbench as an offline app"
-                className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/[0.1] transition-colors ${
-                  collapsed ? 'justify-center px-0' : ''
-                }`}
-              >
-                <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
-                {!collapsed && <span className="truncate">Install App</span>}
-              </button>
-            )}
-
-            <button
-              type="button"
-              data-testid="nav-rail-whats-new"
-              onClick={() => gov.openConsole('releases')}
-              title={`What's new (v${gov.appVersion})`}
-              className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05] transition-colors ${
-                collapsed ? 'justify-center px-0' : ''
-              }`}
-            >
-              <Sparkles className="w-4 h-4 shrink-0 text-emerald-400" aria-hidden="true" />
-              {!collapsed && <span className="truncate">What&apos;s new</span>}
-            </button>
-
-            {gov.isMaintainer && (
-              <button
-                type="button"
-                data-testid="nav-rail-maintainer"
-                onClick={() => gov.openConsole('health')}
-                title="Maintainer Console"
-                className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05] transition-colors ${
-                  collapsed ? 'justify-center px-0' : ''
-                }`}
-              >
-                <Shield className="w-4 h-4 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                {!collapsed && <span className="truncate">Maintainer</span>}
-              </button>
-            )}
-          </div>
-        </div>
       </nav>
 
-      {/* Bottom Account Footer */}
-      <div className="p-2 border-t border-[var(--border-subtle)] shrink-0">
-        {account.user ? (
-          <div className={`flex items-center gap-2 px-1.5 py-1 ${collapsed ? 'justify-center' : 'justify-between'}`}>
-            <div className="flex items-center gap-2 min-w-0">
-              {account.user.photoUrl ? (
-                <img
-                  src={account.user.photoUrl}
-                  alt=""
-                  referrerPolicy="no-referrer"
-                  className="w-6 h-6 rounded-full object-cover shrink-0"
-                />
-              ) : (
-                <span className="w-6 h-6 rounded-full bg-white/[0.1] text-xs font-semibold flex items-center justify-center shrink-0">
-                  {(account.user.displayName || account.user.email || 'U').charAt(0).toUpperCase()}
-                </span>
-              )}
-              {!collapsed && (
-                <span className="text-xs text-[var(--text-secondary)] truncate">
-                  {account.user.displayName || account.user.email}
-                </span>
-              )}
-            </div>
-            {!collapsed && (
-              <button
-                type="button"
-                onClick={() => void account.signOut()}
-                title="Sign out"
-                aria-label="Sign out"
-                className="p-1 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]"
-              >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-        ) : (
+      {/* Compact Utility Footer */}
+      <div className="p-2 border-t border-[var(--border-subtle)] bg-[var(--surface-canvas)]/35 shrink-0 space-y-1">
+        <AudioMuteToggleButton variant="rail" collapsed={collapsed} />
+
+        {pwa.canInstall && (
           <button
             type="button"
-            onClick={() => void account.signIn()}
-            disabled={account.isBusy}
-            title="Sign in with Google to sync progress"
-            className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] flex items-center gap-2 transition-colors ${
+            data-testid="nav-rail-install-pwa"
+            onClick={() => void pwa.promptInstall()}
+            title="Install Mastery Workbench as an offline app"
+            className={`w-full min-h-8 px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-2.5 text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/[0.1] transition-colors ${
               collapsed ? 'justify-center px-0' : ''
             }`}
           >
-            <User className="w-4 h-4 shrink-0" aria-hidden="true" />
-            {!collapsed && <span>{account.isBusy ? 'Signing in…' : 'Sign in'}</span>}
+            <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            {!collapsed && <span className="truncate">Install App</span>}
           </button>
         )}
+
+        <div className={`flex items-center gap-1 ${collapsed ? 'flex-col' : 'justify-between'}`}>
+          <button
+            type="button"
+            data-testid="nav-rail-whats-new"
+            onClick={() => gov.openConsole('releases')}
+            title={`What's new (v${gov.appVersion})`}
+            aria-label={`What's new (v${gov.appVersion})`}
+            className={`min-h-8 px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-2 text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] transition-colors ${
+              collapsed ? 'w-full justify-center px-0' : 'flex-1 min-w-0'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+            {!collapsed && <span className="truncate">v{gov.appVersion}</span>}
+          </button>
+
+          <button
+            type="button"
+            data-testid="nav-rail-preferences"
+            onClick={onOpenPreferences}
+            title="Preferences"
+            aria-label="Preferences"
+            className={`min-h-8 p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center justify-center transition-colors ${
+              collapsed ? 'w-full' : ''
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+
+          {gov.isMaintainer && (
+            <button
+              type="button"
+              data-testid="nav-rail-maintainer"
+              onClick={() => gov.openConsole('health')}
+              title="Maintainer Console"
+              aria-label="Maintainer Console"
+              className={`min-h-8 p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center justify-center transition-colors ${
+                collapsed ? 'w-full' : ''
+              }`}
+            >
+              <Shield className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
     </aside>
   );

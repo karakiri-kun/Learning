@@ -1,4 +1,12 @@
 import type { PredictOutcomeCategory } from '../../types/workbench.ts';
+import {
+  createSaltedSeededRng as createSeededRng,
+  floatToIeee32Parts as floatToIeee32Hex,
+  pickWithRng as pick,
+  pickIntWithRng as pickInt,
+} from '../seededPrimitives.ts';
+
+export { createSeededRng, floatToIeee32Hex, pick, pickInt };
 
 export interface ProceduralRustTrace {
   readonly title: string;
@@ -9,46 +17,6 @@ export interface ProceduralRustTrace {
   readonly traceSteps: readonly string[];
   readonly trapSpotlight: string;
   readonly takeaway: string;
-}
-
-export function createSeededRng(seed: number): () => number {
-  let state = (Math.trunc(seed) ^ 0x9e3779b9) >>> 0;
-  if (state === 0) state = 0x6d2b79f5;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-export function pick<T>(rng: () => number, items: readonly T[]): T {
-  return items[Math.floor(rng() * items.length) % items.length];
-}
-
-export function pickInt(rng: () => number, min: number, max: number): number {
-  return min + Math.floor(rng() * (max - min + 1));
-}
-
-export function floatToIeee32Hex(val: number): {
-  hex: string;
-  sign: number;
-  expBits: number;
-  fracHex: string;
-} {
-  const buf = new ArrayBuffer(4);
-  const view = new DataView(buf);
-  view.setFloat32(0, val, false);
-  const bits = view.getUint32(0, false);
-  const sign = (bits >>> 31) & 1;
-  const expBits = (bits >>> 23) & 0xff;
-  const frac = bits & 0x7fffff;
-  return {
-    hex: `0x${bits.toString(16).toUpperCase().padStart(8, '0')}`,
-    sign,
-    expBits,
-    fracHex: `0x${frac.toString(16).toUpperCase().padStart(6, '0')}`,
-  };
 }
 
 /**

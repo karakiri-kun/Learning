@@ -38,12 +38,12 @@ export function WorkspacePaneTabBar<T extends string>({
   const orderedIds = tabs.map((item) => item.id);
 
   return (
-    <div className="h-10 px-3 @[440px]:px-4 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] flex items-center justify-between gap-2 shrink-0 min-w-0">
+    <div className="h-11 px-4 @[440px]:px-6 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)]/55 flex items-center justify-between gap-3 shrink-0 min-w-0">
       <div
         role="tablist"
         aria-label={ariaLabel}
         onKeyDown={(e) => handleTablistKeyDown(e, orderedIds, activeTab, onSelectTab)}
-        className="flex items-center gap-2.5 @[480px]:gap-3.5 h-full min-w-0 overflow-x-auto"
+        className="flex items-center gap-4 @[480px]:gap-6 h-full min-w-0 overflow-x-auto"
       >
         {tabs.map(({ id, label, testId, guideTarget, Icon }) => {
           const isSelected = activeTab === id;

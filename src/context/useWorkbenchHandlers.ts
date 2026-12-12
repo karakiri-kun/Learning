@@ -40,8 +40,7 @@ export interface UseWorkbenchHandlersParams {
   applyImportedProgress: (backup: WorkbenchProgressBackup) => void;
   applyImportedCourseState: (imported: {
     activeCourseId?: WorkbenchProgressBackup['activeCourseId'];
-    probabilityProgress?: NonNullable<WorkbenchProgressBackup['mathProgress']>['probability'];
-    signalsProgress?: NonNullable<WorkbenchProgressBackup['mathProgress']>['signals'];
+    mathProgress?: WorkbenchProgressBackup['mathProgress'];
   }) => void;
   restorePlannerFromBackup: (backup: WorkbenchProgressBackup) => void;
   resetAllStoredProgress: () => void;
@@ -241,8 +240,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       if (backup.activeCourseId || backup.mathProgress) {
         applyImportedCourseState({
           activeCourseId: backup.activeCourseId,
-          probabilityProgress: backup.mathProgress?.probability,
-          signalsProgress: backup.mathProgress?.signals,
+          mathProgress: backup.mathProgress,
         });
       }
       restorePlannerFromBackup(backup);

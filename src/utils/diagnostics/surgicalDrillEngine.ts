@@ -1,4 +1,5 @@
 import type {
+  MathCourseId,
   MathCourseProgress,
   MathModuleSpec,
   MathProblem,
@@ -19,7 +20,7 @@ import {
   type CramCalibrationStore,
 } from '../math/cramAdaptiveCalibration.ts';
 
-export type SurgicalDrillCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
+export type SurgicalDrillCourseId = MathCourseId;
 
 export type SurgicalDrillItem =
   | {

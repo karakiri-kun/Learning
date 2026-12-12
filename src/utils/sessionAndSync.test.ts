@@ -722,3 +722,164 @@ test('cloudSyncMerge merges nested mastery maps monotonically and prevents zombi
   // Cleared miss on cloud (lastPracticedAt=5000) must NOT be resurrected by stale local miss (lastMissedAt=1000)
   assert.equal(merged.masteryStats.missedQuestionIds.includes('q-cleared'), false);
 });
+
+test('seededPrimitives & 4-course unification handle ieee754 and linear-algebra across sync, planner, and view-model', async () => {
+  const {
+    createMulberry32,
+    deriveLcgSeed,
+    roundTo,
+    floatToIeee32Parts,
+  } = await import('./seededPrimitives.ts');
+  const { MATH_COURSE_IDS } = await import('../data/courses/mathCourses.ts');
+  const {
+    sanitizeMathProgressBundle,
+    mergeMathProgressBundles,
+  } = await import('./math/mathProgressMerge.ts');
+  const { buildPerCourseProgressDocs } = await import('./cloudSyncLocalStore.ts');
+  const {
+    buildCourseStudyUnits,
+    getCoursePlannerSummary,
+    isNonRustStudyBlockVerified,
+  } = await import('./planner/coursePlannerAdapter.ts');
+  const { selectCourseProgressViewModel } = await import('../hooks/progress/courseLessonScope.ts');
+  const { DEFAULT_MASTERY_STATS } = await import('./masteryEngine.ts');
+
+  assert.deepEqual([...MATH_COURSE_IDS], [
+    'probability',
+    'signals-systems',
+    'linear-algebra',
+    'ieee754',
+  ]);
+
+  // Seeded PRNG determinism + IEEE 754 binary32 bit extraction
+  const rngA = createMulberry32(deriveLcgSeed(42, 7));
+  const rngB = createMulberry32(deriveLcgSeed(42, 7));
+  assert.equal(roundTo(rngA(), 6), roundTo(rngB(), 6));
+
+  const minusTwoParts = floatToIeee32Parts(-2);
+  assert.equal(minusTwoParts.sign, 1);
+  assert.equal(minusTwoParts.expBits, 128);
+  assert.equal(minusTwoParts.frac, 0);
+  assert.equal(minusTwoParts.hex, '0xC0000000');
+
+  // 4-course sanitize & merge
+  const sanitized = sanitizeMathProgressBundle({
+    'linear-algebra': {
+      activeModuleId: 'la-m1',
+      completedProblemIds: ['la-m1-p1'],
+      passedTrapIds: [],
+      attemptsByItemId: { 'la-m1-p1': 1 },
+    },
+    ieee754: {
+      activeModuleId: 'ieee-m1',
+      completedProblemIds: ['ieee-m1-p1'],
+      passedTrapIds: ['ieee-m1-t1'],
+      attemptsByItemId: {},
+    },
+  });
+  assert.ok(sanitized);
+  assert.equal(sanitized['linear-algebra']?.activeModuleId, 'la-m1');
+  assert.deepEqual(sanitized.ieee754?.passedTrapIds, ['ieee-m1-t1']);
+
+  const mergedBundle = mergeMathProgressBundles(sanitized, {
+    ...sanitizeMathProgressBundle(undefined),
+    'linear-algebra': {
+      activeModuleId: 'la-m2',
+      completedProblemIds: ['la-m2-p1'],
+      passedTrapIds: ['la-m1-t1'],
+      attemptsByItemId: { 'la-m2-p1': 2 },
+    },
+  });
+  assert.ok(mergedBundle);
+  assert.deepEqual(mergedBundle['linear-algebra']?.completedProblemIds.slice().sort(), [
+    'la-m1-p1',
+    'la-m2-p1',
+  ]);
+  assert.deepEqual(mergedBundle['linear-algebra']?.passedTrapIds, ['la-m1-t1']);
+
+  // Cloud per-course docs include ieee754 & linear-algebra
+  const perCourseDocs = buildPerCourseProgressDocs({
+    activeLessonId: 1,
+    completedTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    mathProgressByCourse: {
+      probability: mergedBundle.probability,
+      'signals-systems': mergedBundle.signals,
+      'linear-algebra': mergedBundle['linear-algebra'],
+      ieee754: mergedBundle.ieee754,
+    },
+  });
+  assert.equal(perCourseDocs.length, 3); // rust + linear-algebra + ieee754
+  assert.deepEqual(
+    perCourseDocs.find((d) => d.courseId === 'ieee754')?.completedItemIds,
+    ['ieee-m1-p1']
+  );
+  assert.deepEqual(
+    perCourseDocs.find((d) => d.courseId === 'linear-algebra')?.completedItemIds.slice().sort(),
+    ['la-m1-p1', 'la-m2-p1']
+  );
+
+  // Planner adapter builds & verifies ieee754 and linear-algebra units cleanly
+  const laUnits = buildCourseStudyUnits({
+    courseId: 'linear-algebra',
+    focusBlockMinutes: 30,
+    rustLessons: DEFAULT_LESSONS,
+    completedLessons: [],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    mathProgressByCourse: { 'linear-algebra': mergedBundle['linear-algebra'] },
+  });
+  assert.ok(laUnits.length > 0);
+  const ieeeSummary = getCoursePlannerSummary({
+    courseId: 'ieee754',
+    activeLessonId: 1,
+    activeLessonLabel: 'Binary32',
+    mathProgressByCourse: { ieee754: mergedBundle.ieee754 },
+  });
+  assert.equal(ieeeSummary.courseId, 'ieee754');
+  assert.match(ieeeSummary.activeUnitLabel, /^Module 1/);
+  assert.equal(
+    isNonRustStudyBlockVerified(
+      {
+        courseId: 'ieee754',
+        moduleId: 'ieee-m1',
+        kind: 'mastery-gate',
+        lessonId: 1,
+        taskIds: ['ieee-m1-t1'],
+        status: 'scheduled',
+      },
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { ieee754: mergedBundle.ieee754 }
+    ),
+    true
+  );
+
+  // View model reports verified count for linear-algebra and pure-math ieee754
+  const laVm = selectCourseProgressViewModel({
+    activeCourseId: 'linear-algebra',
+    activeCourseLabMode: 'math',
+    activeCourseCode: 'EE-ALIN',
+    completedCount: 0,
+    totalLessons: 14,
+    rustCompletedCount: 0,
+    ieeeCompletedCount: 0,
+    probCuratedIndex: new Set(),
+    probTotal: 70,
+    probabilityProgress: { completedProblemIds: [], passedTrapIds: [] },
+    snsCuratedIndex: new Set(),
+    snsTotal: 55,
+    signalsProgress: { completedProblemIds: [], passedTrapIds: [] },
+    linalgCuratedIndex: new Set(['la-m1-p1', 'la-m1-t1', 'la-m2-p1']),
+    linalgTotal: 40,
+    linalgProgress: mergedBundle['linear-algebra'],
+    ieeeMathCuratedIndex: new Set(['ieee-m1-p1', 'ieee-m1-t1']),
+    ieeeMathTotal: 20,
+    ieeeMathProgress: mergedBundle.ieee754,
+  });
+  assert.equal(laVm.progressText, '3/40 verified');
+  assert.deepEqual(laVm.progressByCourse['linear-algebra'], { done: 3, total: 40 });
+  assert.deepEqual(laVm.progressByCourse.ieee754, { done: 2, total: 20 });
+});

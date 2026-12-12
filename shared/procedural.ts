@@ -54,6 +54,8 @@ export {
   WORKBENCH_SCHEMA_VERSION,
 } from '../src/utils/governance/releaseManifest.ts';
 
+export { deriveLcgSeed } from '../src/utils/seededPrimitives.ts';
+
 export type {
   CourseCatalogEntry,
   CourseId,

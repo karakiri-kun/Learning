@@ -1,6 +1,10 @@
 import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
-import type { CourseId, MathCourseProgress } from '../types/course';
+import type { CourseId } from '../types/course';
 import type { MasteryStats, PlannerState } from '../types/workbench';
+import {
+  sanitizeMathCourseProgress as sanitizeMathProgressCore,
+  type CloudMathProgressBundle,
+} from './math/mathProgressMerge';
 import type { WorkbenchProgressBackup } from './progressBackup';
 
 /**
@@ -42,33 +46,8 @@ export function sanitizeEditorSplitPct(
 export function sanitizeMathCourseProgress(
   raw: unknown,
   defaultModuleId: string
-): MathCourseProgress | null {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const obj = raw as Record<string, unknown>;
-  const activeModuleId =
-    typeof obj.activeModuleId === 'string' && obj.activeModuleId.trim().length > 0
-      ? obj.activeModuleId.trim()
-      : defaultModuleId;
-  const completedProblemIds = Array.isArray(obj.completedProblemIds)
-    ? [...new Set(obj.completedProblemIds.filter((id): id is string => typeof id === 'string'))]
-    : [];
-  const passedTrapIds = Array.isArray(obj.passedTrapIds)
-    ? [...new Set(obj.passedTrapIds.filter((id): id is string => typeof id === 'string'))]
-    : [];
-  const attemptsByItemId: Record<string, number> = {};
-  if (obj.attemptsByItemId && typeof obj.attemptsByItemId === 'object') {
-    for (const [key, val] of Object.entries(obj.attemptsByItemId as Record<string, unknown>)) {
-      if (typeof val === 'number' && Number.isFinite(val) && val >= 0) {
-        attemptsByItemId[key] = Math.floor(val);
-      }
-    }
-  }
-  return {
-    activeModuleId,
-    completedProblemIds,
-    passedTrapIds,
-    attemptsByItemId,
-  };
+) {
+  return sanitizeMathProgressCore(raw, undefined, defaultModuleId) ?? null;
 }
 
 export function buildPlannerRestoreBackupPayload(params: {
@@ -78,7 +57,7 @@ export function buildPlannerRestoreBackupPayload(params: {
   completedTaskIds: string[];
   staleTaskIds: string[];
   masteryStats: MasteryStats;
-  mathProgress?: { probability?: MathCourseProgress; signals?: MathCourseProgress };
+  mathProgress?: CloudMathProgressBundle;
   plannerState: PlannerState;
 }): WorkbenchProgressBackup {
   return {

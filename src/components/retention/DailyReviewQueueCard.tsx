@@ -34,9 +34,11 @@ export const DailyReviewQueueCard = memo(function DailyReviewQueueCard({
   );
   const topItem = summary.queue[0];
 
+  const hasTracked = summary.totalTracked > 0;
+
   return (
     <section
-      aria-label="Today's Retention Queue"
+      aria-label="Spaced Review"
       data-testid="fsrs-retention-queue-card"
       className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4"
     >
@@ -49,16 +51,18 @@ export const DailyReviewQueueCard = memo(function DailyReviewQueueCard({
           <div className="space-y-0.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                Today&apos;s Retention Queue
+                Spaced Review
               </h2>
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider bg-violet-500/15 text-violet-300 border border-violet-500/25">
-                FSRS-6
-              </span>
+              {hasTracked && (
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider bg-violet-500/15 text-violet-300 border border-violet-500/25">
+                  FSRS-6
+                </span>
+              )}
               {summary.totalDue > 0 ? (
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 tabular-nums">
                   {summary.totalDue} due now
                 </span>
-              ) : summary.totalTracked > 0 ? (
+              ) : hasTracked ? (
                 <span className="px-2 py-0.5 rounded-full text-[11px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 inline-flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" aria-hidden="true" />
                   All caught up
@@ -66,48 +70,50 @@ export const DailyReviewQueueCard = memo(function DailyReviewQueueCard({
               ) : null}
             </div>
             <p className="text-xs text-[var(--text-muted)] font-mono tabular-nums">
-              {summary.totalTracked > 0
+              {hasTracked
                 ? `${summary.totalTracked} tracked memories · ${summary.avgRetrievabilityPct}% avg recall`
-                : 'Solve any problem, trap, or micro-skill to activate adaptive spaced repetition.'}
+                : 'Reviews appear here automatically after you solve problems so concepts stay fresh.'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">
-          {onOpenSurgicalDrill && (
-            <button
-              type="button"
-              data-testid="fsrs-open-surgical-drill-btn"
-              onClick={onOpenSurgicalDrill}
-              className="px-3 py-2 rounded-lg text-xs font-semibold text-rose-200 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-            >
-              <Crosshair className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
-              <span>5Q Surgical Drill</span>
-            </button>
-          )}
-          {onOpenCalibrationCrib && (
-            <button
-              type="button"
-              data-testid="fsrs-open-calibration-crib-btn"
-              onClick={() => onOpenCalibrationCrib('calibration')}
-              className="px-3 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-            >
-              <FileText className="w-3.5 h-3.5 text-violet-300" aria-hidden="true" />
-              <span>Calibration &amp; Crib Sheet</span>
-            </button>
-          )}
-          {topItem && (
-            <button
-              type="button"
-              data-testid="fsrs-launch-top-btn"
-              onClick={() => onLaunchReviewItem(topItem)}
-              className="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-violet-600 hover:bg-violet-500 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-            >
-              <span>{topItem.isDue ? 'Review Most Fading' : 'Practice Next Up'}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
+        {hasTracked && (
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {onOpenSurgicalDrill && (
+              <button
+                type="button"
+                data-testid="fsrs-open-surgical-drill-btn"
+                onClick={onOpenSurgicalDrill}
+                className="px-3 py-2 rounded-lg text-xs font-semibold text-rose-200 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              >
+                <Crosshair className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
+                <span>5Q Quick Review</span>
+              </button>
+            )}
+            {onOpenCalibrationCrib && (
+              <button
+                type="button"
+                data-testid="fsrs-open-calibration-crib-btn"
+                onClick={() => onOpenCalibrationCrib('calibration')}
+                className="px-3 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              >
+                <FileText className="w-3.5 h-3.5 text-violet-300" aria-hidden="true" />
+                <span>Memory &amp; Weak Spots</span>
+              </button>
+            )}
+            {topItem && (
+              <button
+                type="button"
+                data-testid="fsrs-launch-top-btn"
+                onClick={() => onLaunchReviewItem(topItem)}
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-violet-600 hover:bg-violet-500 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              >
+                <span>{topItem.isDue ? 'Review Most Fading' : 'Practice Next Up'}</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Per-Course Memory Health Pills */}

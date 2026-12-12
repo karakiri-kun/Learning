@@ -1,15 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
-import {
-  getCourseById,
-  IEEE754_MODULE_IDS,
-  isValidCourseId,
-  LINALG_MODULE_IDS,
-  PROBABILITY_MODULE_IDS,
-  SIGNALS_MODULE_IDS,
-} from '../data/courseCatalog';
+import { getCourseById, isValidCourseId } from '../data/courseCatalog';
+import { MATH_COURSE_IDS } from '../data/courses/mathCourses';
 import type {
   CourseId,
   MathConfidenceRating,
+  MathCourseId,
   MathCourseProgress,
   MathCramMilestoneField,
   MathMasteryTier,
@@ -17,8 +12,14 @@ import type {
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
 import { deriveMathFsrsRating } from '../utils/fsrs/fsrsGradeMapper';
 import { recordFsrsReviewEvent } from '../utils/fsrs/fsrsRuntime';
+import {
+  MATH_PROGRESS_SPEC_BY_COURSE,
+  mergeMathCourseProgress,
+  parseMathCourseProgressOrFallback,
+  type CloudMathProgressBundle,
+} from '../utils/math/mathProgressMerge';
 
-export type ActiveMathCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
+export type ActiveMathCourseId = MathCourseId;
 
 export interface MathLaunchIntent {
   courseId: ActiveMathCourseId;
@@ -30,156 +31,29 @@ export interface MathLaunchIntent {
 
 export const COURSE_HUB_STORAGE_KEYS = {
   activeCourseId: 'rbw.activeCourseId.v1',
-  probabilityProgress: 'rbw.courseProgress.probability.v1',
-  signalsProgress: 'rbw.courseProgress.signals.v1',
-  linalgProgress: 'rbw.courseProgress.linalg.v1',
-  ieee754Progress: 'rbw.courseProgress.ieee754.v1',
+  probabilityProgress: MATH_PROGRESS_SPEC_BY_COURSE.probability.storageKey,
+  signalsProgress: MATH_PROGRESS_SPEC_BY_COURSE['signals-systems'].storageKey,
+  linalgProgress: MATH_PROGRESS_SPEC_BY_COURSE['linear-algebra'].storageKey,
+  ieee754Progress: MATH_PROGRESS_SPEC_BY_COURSE.ieee754.storageKey,
 } as const;
 
-export const DEFAULT_PROBABILITY_PROGRESS: MathCourseProgress = {
-  activeModuleId: PROBABILITY_MODULE_IDS[0] ?? 'prob-m1',
-  completedProblemIds: [],
-  passedTrapIds: [],
-  attemptsByItemId: {},
-};
-
-export const DEFAULT_SIGNALS_PROGRESS: MathCourseProgress = {
-  activeModuleId: SIGNALS_MODULE_IDS[0] ?? 'sns-m1',
-  completedProblemIds: [],
-  passedTrapIds: [],
-  attemptsByItemId: {},
-};
-
-export const DEFAULT_LINALG_PROGRESS: MathCourseProgress = {
-  activeModuleId: LINALG_MODULE_IDS[0] ?? 'la-m1',
-  completedProblemIds: [],
-  passedTrapIds: [],
-  attemptsByItemId: {},
-};
-
-export const DEFAULT_IEEE754_PROGRESS: MathCourseProgress = {
-  activeModuleId: IEEE754_MODULE_IDS[0] ?? 'ieee-m1',
-  completedProblemIds: [],
-  passedTrapIds: [],
-  attemptsByItemId: {},
-};
-
-const VALID_PROBABILITY_MODULE_IDS = new Set<string>(PROBABILITY_MODULE_IDS);
-const VALID_SIGNALS_MODULE_IDS = new Set<string>(SIGNALS_MODULE_IDS);
-const VALID_LINALG_MODULE_IDS = new Set<string>(LINALG_MODULE_IDS);
-const VALID_IEEE754_MODULE_IDS = new Set<string>(IEEE754_MODULE_IDS);
+export const DEFAULT_PROBABILITY_PROGRESS =
+  MATH_PROGRESS_SPEC_BY_COURSE.probability.defaultProgress;
+export const DEFAULT_SIGNALS_PROGRESS =
+  MATH_PROGRESS_SPEC_BY_COURSE['signals-systems'].defaultProgress;
+export const DEFAULT_LINALG_PROGRESS =
+  MATH_PROGRESS_SPEC_BY_COURSE['linear-algebra'].defaultProgress;
+export const DEFAULT_IEEE754_PROGRESS =
+  MATH_PROGRESS_SPEC_BY_COURSE.ieee754.defaultProgress;
 
 function parseStoredCourseId(raw: unknown): CourseId {
   return isValidCourseId(raw) ? raw : 'rust';
 }
 
-function parseMathProgressForCourse(
-  raw: unknown,
-  validModuleIds: ReadonlySet<string>,
-  fallback: MathCourseProgress
-): MathCourseProgress {
-  if (!raw || typeof raw !== 'object') return fallback;
-  const obj = raw as Record<string, unknown>;
-  const activeModuleId =
-    typeof obj.activeModuleId === 'string' && validModuleIds.has(obj.activeModuleId)
-      ? obj.activeModuleId
-      : fallback.activeModuleId;
-
-  const completedProblemIds = Array.isArray(obj.completedProblemIds)
-    ? [...new Set(obj.completedProblemIds.filter((v): v is string => typeof v === 'string'))]
-    : [];
-
-  const passedTrapIds = Array.isArray(obj.passedTrapIds)
-    ? [...new Set(obj.passedTrapIds.filter((v): v is string => typeof v === 'string'))]
-    : [];
-
-  const attemptsByItemId: Record<string, number> = {};
-  if (obj.attemptsByItemId && typeof obj.attemptsByItemId === 'object') {
-    for (const [k, v] of Object.entries(obj.attemptsByItemId as Record<string, unknown>)) {
-      if (typeof v === 'number' && Number.isFinite(v) && v >= 0) {
-        attemptsByItemId[k] = Math.floor(v);
-      }
-    }
-  }
-
-  const masteryTierByItemId: Record<string, MathMasteryTier> = {};
-  if (obj.masteryTierByItemId && typeof obj.masteryTierByItemId === 'object') {
-    for (const [k, v] of Object.entries(obj.masteryTierByItemId as Record<string, unknown>)) {
-      if (v === 'assisted' || v === 'verified') masteryTierByItemId[k] = v;
-    }
-  }
-
-  const confidenceByItemId: Record<string, MathConfidenceRating> = {};
-  if (obj.confidenceByItemId && typeof obj.confidenceByItemId === 'object') {
-    for (const [k, v] of Object.entries(obj.confidenceByItemId as Record<string, unknown>)) {
-      if (v === 'guessed' || v === 'shaky' || v === 'solid') confidenceByItemId[k] = v;
-    }
-  }
-
-  const parseIdList = (rawList: unknown): string[] =>
-    Array.isArray(rawList) ? [...new Set(rawList.filter((v): v is string => typeof v === 'string'))] : [];
-  const completedGuidedStageIds = parseIdList(obj.completedGuidedStageIds);
-  const clearedRecallStageIds = parseIdList(obj.clearedRecallStageIds);
-  const pulsedStageIds = parseIdList(obj.pulsedStageIds);
-
-  return {
-    activeModuleId,
-    completedProblemIds,
-    passedTrapIds,
-    attemptsByItemId,
-    ...(Object.keys(masteryTierByItemId).length > 0 ? { masteryTierByItemId } : {}),
-    ...(Object.keys(confidenceByItemId).length > 0 ? { confidenceByItemId } : {}),
-    ...(completedGuidedStageIds.length > 0 ? { completedGuidedStageIds } : {}),
-    ...(clearedRecallStageIds.length > 0 ? { clearedRecallStageIds } : {}),
-    ...(pulsedStageIds.length > 0 ? { pulsedStageIds } : {}),
-  };
-}
-
-const parseStoredProbabilityProgress = (raw: unknown) =>
-  parseMathProgressForCourse(raw, VALID_PROBABILITY_MODULE_IDS, DEFAULT_PROBABILITY_PROGRESS);
-const parseStoredSignalsProgress = (raw: unknown) =>
-  parseMathProgressForCourse(raw, VALID_SIGNALS_MODULE_IDS, DEFAULT_SIGNALS_PROGRESS);
-const parseStoredLinalgProgress = (raw: unknown) =>
-  parseMathProgressForCourse(raw, VALID_LINALG_MODULE_IDS, DEFAULT_LINALG_PROGRESS);
-const parseStoredIeee754Progress = (raw: unknown) =>
-  parseMathProgressForCourse(raw, VALID_IEEE754_MODULE_IDS, DEFAULT_IEEE754_PROGRESS);
-
-function mergeMathProgressState(
-  prev: MathCourseProgress,
-  clean: MathCourseProgress
-): MathCourseProgress {
-  const attemptsByItemId: Record<string, number> = { ...prev.attemptsByItemId };
-  for (const [k, v] of Object.entries(clean.attemptsByItemId)) {
-    attemptsByItemId[k] = Math.max(attemptsByItemId[k] ?? 0, v);
-  }
-  const masteryTierByItemId: Record<string, MathMasteryTier> = {
-    ...(prev.masteryTierByItemId ?? {}),
-  };
-  for (const [k, v] of Object.entries(clean.masteryTierByItemId ?? {})) {
-    if (masteryTierByItemId[k] !== 'verified' || v === 'verified') {
-      masteryTierByItemId[k] = v;
-    }
-  }
-  const confidenceByItemId: Record<string, MathConfidenceRating> = {
-    ...(prev.confidenceByItemId ?? {}),
-    ...(clean.confidenceByItemId ?? {}),
-  };
-  const unionIds = (a?: string[], b?: string[]): string[] => [...new Set([...(a ?? []), ...(b ?? [])])];
-  const completedGuidedStageIds = unionIds(prev.completedGuidedStageIds, clean.completedGuidedStageIds);
-  const clearedRecallStageIds = unionIds(prev.clearedRecallStageIds, clean.clearedRecallStageIds);
-  const pulsedStageIds = unionIds(prev.pulsedStageIds, clean.pulsedStageIds);
-  return {
-    activeModuleId: clean.activeModuleId || prev.activeModuleId,
-    completedProblemIds: [...new Set([...prev.completedProblemIds, ...clean.completedProblemIds])],
-    passedTrapIds: [...new Set([...prev.passedTrapIds, ...clean.passedTrapIds])],
-    attemptsByItemId,
-    ...(Object.keys(masteryTierByItemId).length > 0 ? { masteryTierByItemId } : {}),
-    ...(Object.keys(confidenceByItemId).length > 0 ? { confidenceByItemId } : {}),
-    ...(completedGuidedStageIds.length > 0 ? { completedGuidedStageIds } : {}),
-    ...(clearedRecallStageIds.length > 0 ? { clearedRecallStageIds } : {}),
-    ...(pulsedStageIds.length > 0 ? { pulsedStageIds } : {}),
-  };
-}
+const parseProb = (raw: unknown) => parseMathCourseProgressOrFallback(raw, 'probability');
+const parseSignals = (raw: unknown) => parseMathCourseProgressOrFallback(raw, 'signals-systems');
+const parseLinalg = (raw: unknown) => parseMathCourseProgressOrFallback(raw, 'linear-algebra');
+const parseIeee = (raw: unknown) => parseMathCourseProgressOrFallback(raw, 'ieee754');
 
 export function useCourseHub() {
   const [activeCourseId, setActiveCourseId] = useDebouncedLocalStorage<CourseId>(
@@ -192,27 +66,34 @@ export function useCourseHub() {
     useDebouncedLocalStorage<MathCourseProgress>(
       COURSE_HUB_STORAGE_KEYS.probabilityProgress,
       DEFAULT_PROBABILITY_PROGRESS,
-      { delayMs: 120, parse: parseStoredProbabilityProgress }
+      { delayMs: 120, parse: parseProb }
     );
 
   const [signalsProgress, setSignalsProgress] =
     useDebouncedLocalStorage<MathCourseProgress>(
       COURSE_HUB_STORAGE_KEYS.signalsProgress,
       DEFAULT_SIGNALS_PROGRESS,
-      { delayMs: 120, parse: parseStoredSignalsProgress }
+      { delayMs: 120, parse: parseSignals }
     );
 
-  const [linalgProgress, setLinalgProgress] = useDebouncedLocalStorage<MathCourseProgress>(
-    COURSE_HUB_STORAGE_KEYS.linalgProgress, DEFAULT_LINALG_PROGRESS, { delayMs: 120, parse: parseStoredLinalgProgress }
-  );
-  const [ieee754Progress, setIeee754Progress] = useDebouncedLocalStorage<MathCourseProgress>(
-    COURSE_HUB_STORAGE_KEYS.ieee754Progress, DEFAULT_IEEE754_PROGRESS, { delayMs: 120, parse: parseStoredIeee754Progress }
-  );
+  const [linalgProgress, setLinalgProgress] =
+    useDebouncedLocalStorage<MathCourseProgress>(
+      COURSE_HUB_STORAGE_KEYS.linalgProgress,
+      DEFAULT_LINALG_PROGRESS,
+      { delayMs: 120, parse: parseLinalg }
+    );
+
+  const [ieee754Progress, setIeee754Progress] =
+    useDebouncedLocalStorage<MathCourseProgress>(
+      COURSE_HUB_STORAGE_KEYS.ieee754Progress,
+      DEFAULT_IEEE754_PROGRESS,
+      { delayMs: 120, parse: parseIeee }
+    );
 
   const [mathLaunchIntent, setMathLaunchIntent] = useState<MathLaunchIntent | null>(null);
   const activeCourse = useMemo(() => getCourseById(activeCourseId), [activeCourseId]);
 
-  const mathProgressByCourse = useMemo<Record<ActiveMathCourseId, MathCourseProgress>>(
+  const mathProgressByCourse = useMemo<Record<MathCourseId, MathCourseProgress>>(
     () => ({
       probability: probabilityProgress,
       'signals-systems': signalsProgress,
@@ -220,6 +101,17 @@ export function useCourseHub() {
       ieee754: ieee754Progress,
     }),
     [probabilityProgress, signalsProgress, linalgProgress, ieee754Progress]
+  );
+
+  const settersByCourse = useMemo(
+    () =>
+      ({
+        probability: setProbabilityProgress,
+        'signals-systems': setSignalsProgress,
+        'linear-algebra': setLinalgProgress,
+        ieee754: setIeee754Progress,
+      }) as const,
+    [setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]
   );
 
   const selectCourse = useCallback(
@@ -232,12 +124,9 @@ export function useCourseHub() {
 
   const updateMathCourse = useCallback(
     (courseId: ActiveMathCourseId, updater: (prev: MathCourseProgress) => MathCourseProgress) => {
-      if (courseId === 'signals-systems') setSignalsProgress(updater);
-      else if (courseId === 'linear-algebra') setLinalgProgress(updater);
-      else if (courseId === 'ieee754') setIeee754Progress(updater);
-      else setProbabilityProgress(updater);
+      settersByCourse[courseId](updater);
     },
-    [setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]
+    [settersByCourse]
   );
 
   const selectMathModule = useCallback(
@@ -397,47 +286,66 @@ export function useCourseHub() {
     [recordMathAttempt]
   );
 
-  const applyMergedCloudCourseState = useCallback(
-    (merged: {
-      activeCourseId?: CourseId;
-      probabilityProgress?: MathCourseProgress;
-      signalsProgress?: MathCourseProgress;
-      linalgProgress?: MathCourseProgress;
-      ieee754Progress?: MathCourseProgress;
-    }) => {
-      if (merged.probabilityProgress) setProbabilityProgress((p) => mergeMathProgressState(p, parseStoredProbabilityProgress(merged.probabilityProgress)));
-      if (merged.signalsProgress) setSignalsProgress((p) => mergeMathProgressState(p, parseStoredSignalsProgress(merged.signalsProgress)));
-      if (merged.linalgProgress) setLinalgProgress((p) => mergeMathProgressState(p, parseStoredLinalgProgress(merged.linalgProgress)));
-      if (merged.ieee754Progress) setIeee754Progress((p) => mergeMathProgressState(p, parseStoredIeee754Progress(merged.ieee754Progress)));
-      if (merged.activeCourseId && isValidCourseId(merged.activeCourseId)) setActiveCourseId((prev) => prev || merged.activeCourseId!);
+  const syncCoursesFromBundle = useCallback(
+    (
+      payload: {
+        activeCourseId?: CourseId;
+        mathProgress?: CloudMathProgressBundle;
+        probabilityProgress?: MathCourseProgress;
+        signalsProgress?: MathCourseProgress;
+        linalgProgress?: MathCourseProgress;
+        ieee754Progress?: MathCourseProgress;
+      },
+      mode: 'merge' | 'replace'
+    ) => {
+      const incomingByCourse: Partial<Record<MathCourseId, MathCourseProgress | undefined>> = {
+        probability: payload.mathProgress?.probability ?? payload.probabilityProgress,
+        'signals-systems': payload.mathProgress?.signals ?? payload.signalsProgress,
+        'linear-algebra': payload.mathProgress?.['linear-algebra'] ?? payload.linalgProgress,
+        ieee754: payload.mathProgress?.ieee754 ?? payload.ieee754Progress,
+      };
+      for (const courseId of MATH_COURSE_IDS) {
+        const incoming = incomingByCourse[courseId];
+        if (!incoming) continue;
+        const spec = MATH_PROGRESS_SPEC_BY_COURSE[courseId];
+        const parsed = parseMathCourseProgressOrFallback(incoming, courseId);
+        if (mode === 'replace') {
+          settersByCourse[courseId](parsed);
+        } else {
+          settersByCourse[courseId](
+            (prev) =>
+              mergeMathCourseProgress(prev, parsed, spec.validModuleSet, spec.defaultModuleId) ??
+              parsed
+          );
+        }
+      }
+      if (payload.activeCourseId && isValidCourseId(payload.activeCourseId)) {
+        setActiveCourseId(
+          mode === 'replace' ? payload.activeCourseId : (prev) => prev || payload.activeCourseId!
+        );
+      }
     },
-    [setActiveCourseId, setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]
+    [setActiveCourseId, settersByCourse]
+  );
+
+  const applyMergedCloudCourseState = useCallback(
+    (merged: Parameters<typeof syncCoursesFromBundle>[0]) =>
+      syncCoursesFromBundle(merged, 'merge'),
+    [syncCoursesFromBundle]
   );
 
   const applyImportedCourseState = useCallback(
-    (imported: {
-      activeCourseId?: CourseId;
-      probabilityProgress?: MathCourseProgress;
-      signalsProgress?: MathCourseProgress;
-      linalgProgress?: MathCourseProgress;
-      ieee754Progress?: MathCourseProgress;
-    }) => {
-      if (imported.probabilityProgress) setProbabilityProgress(parseStoredProbabilityProgress(imported.probabilityProgress));
-      if (imported.signalsProgress) setSignalsProgress(parseStoredSignalsProgress(imported.signalsProgress));
-      if (imported.linalgProgress) setLinalgProgress(parseStoredLinalgProgress(imported.linalgProgress));
-      if (imported.ieee754Progress) setIeee754Progress(parseStoredIeee754Progress(imported.ieee754Progress));
-      if (imported.activeCourseId && isValidCourseId(imported.activeCourseId)) setActiveCourseId(imported.activeCourseId);
-    },
-    [setActiveCourseId, setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]
+    (imported: Parameters<typeof syncCoursesFromBundle>[0]) =>
+      syncCoursesFromBundle(imported, 'replace'),
+    [syncCoursesFromBundle]
   );
 
   const resetMathProgress = useCallback(() => {
-    setProbabilityProgress(DEFAULT_PROBABILITY_PROGRESS);
-    setSignalsProgress(DEFAULT_SIGNALS_PROGRESS);
-    setLinalgProgress(DEFAULT_LINALG_PROGRESS);
-    setIeee754Progress(DEFAULT_IEEE754_PROGRESS);
+    for (const courseId of MATH_COURSE_IDS) {
+      settersByCourse[courseId](MATH_PROGRESS_SPEC_BY_COURSE[courseId].defaultProgress);
+    }
     setMathLaunchIntent(null);
-  }, [setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]);
+  }, [settersByCourse]);
 
   return {
     activeCourseId,

@@ -1,4 +1,4 @@
-import type { CourseCatalogEntry, CourseId } from '../types/course.ts';
+import type { CourseCatalogEntry, CourseId, MathCourseId } from '../types/course.ts';
 
 export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
   {
@@ -9,7 +9,8 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     labMode: 'rustc',
     status: 'active',
     accentColor: '#E05A2B',
-    tagline: 'Core types, expressions, casts, bit operations, and compiler-verified drills.',
+    tagline:
+      'Learn core Rust syntax, data types, safe type conversions, and how computers store numbers by writing real compiler-checked code.',
     sourceReference: 'Rust Reference Ch. 8 & 10',
     codeLessonIds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14],
     crossCourseBridge: {
@@ -17,7 +18,7 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
       targetCourseTitle: 'IEEE Std 754-2019',
       label: 'Standalone IEEE 754 Course',
       description:
-        'Want floating-point standards without Rust prerequisites? Jump straight into IEEE Std 754-2019 Lesson 1.',
+        'Want floating-point standards without Rust prerequisites? Jump straight into IEEE Std 754-2019.',
     },
   },
   {
@@ -28,7 +29,8 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     labMode: 'math',
     status: 'active',
     accentColor: '#38BDF8',
-    tagline: 'Pure mathematical concepts: sign, exponent bias, binary32/64 encoding, subnormals, ULP, rounding & NaN.',
+    tagline:
+      'Understand how computers store decimal and binary numbers in memory, why rounding errors like 0.1 + 0.2 happen, and how Infinity and NaN work.',
     sourceReference: 'IEEE Std 754-2019 Clauses 3, 4 & 6',
     crossCourseBridge: {
       targetCourseId: 'rust',
@@ -46,7 +48,8 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     labMode: 'math',
     status: 'active',
     accentColor: '#10B981',
-    tagline: 'Axioms, Bayes, RVs, bivariate integrals, derived RVs, random vectors, LLN/CLT & Markov chains.',
+    tagline:
+      'Build clear intuition for chance, conditional events, common distributions, averages over large samples, and step-by-step random processes.',
     sourceReference: 'Yates & Goodman 3rd Ed. · Weeks 1–14',
   },
   {
@@ -58,7 +61,7 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     status: 'active',
     accentColor: '#A78BFA',
     tagline:
-      'Vectors, norms & correlation, incidence/Toeplitz matrices, Leslie/SIRD dynamics, Least Squares, regularization & KKT.',
+      'Work with vectors, distances, matrices, systems of equations, and best-fit data models used across engineering and machine learning.',
     sourceReference: 'Boyd & Vandenberghe VMLS · Aljabar Linear Lanjut (Ch. 1–16)',
   },
   {
@@ -69,7 +72,8 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     labMode: 'math',
     status: 'active',
     accentColor: '#F59E0B',
-    tagline: 'LTI systems, operator algebra, poles, Z/Laplace transforms, ADC sampling, convolution, Fourier & DFT/FFT.',
+    tagline:
+      'Explore how signals change over time and frequency, how digital sampling works, and how filters transform real-world audio and sensor data.',
     sourceReference: 'Haykin & Van Veen · MIT 6.003 · Lectures 01–11',
   },
 ];
@@ -451,7 +455,7 @@ export const IEEE754_TOTAL_ITEMS = IEEE754_PLANNER_MODULES.reduce(
   0
 );
 
-export type MathCatalogCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
+export type MathCatalogCourseId = MathCourseId;
 
 const MATH_PLANNER_MODULES_BY_COURSE: Record<
   MathCatalogCourseId,

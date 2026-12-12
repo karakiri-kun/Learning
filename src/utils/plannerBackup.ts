@@ -1,8 +1,5 @@
-import {
-  isValidCourseId,
-  PROBABILITY_CURATED_ITEM_ID_SET,
-  SIGNALS_CURATED_ITEM_ID_SET,
-} from '../data/courseCatalog.ts';
+import { getMathCuratedItemIdSet, isValidCourseId } from '../data/courseCatalog.ts';
+import { MATH_COURSE_IDS } from '../data/courses/mathCourses.ts';
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
 import { buildCourseStudyUnits } from './planner/coursePlannerAdapter.ts';
@@ -16,7 +13,7 @@ import {
   rebalanceOverdueBlocks,
   toLocalDateKey,
 } from './studyPlannerEngine.ts';
-import type { CourseId, MathCourseProgress } from '../types/course.ts';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course.ts';
 import type {
   EnforcementMode,
   MasteryStats,
@@ -52,14 +49,8 @@ const VALID_PACE_PRESETS = new Set<StudyPacePreset>(['steady', 'accelerated', 'i
 const VALID_BLOCK_KINDS = new Set<StudyBlockKind>(['lesson-tasks', 'mastery-gate', 'spaced-review', 'synthesis-sprint']);
 const VALID_BLOCK_STATUS = new Set<StudyBlockStatus>(['scheduled', 'in-progress', 'completed', 'missed']);
 const VALID_SKILLS = new Set<PlannerSkillFocus>([
-  'mutability-shadowing',
-  'numeric-overflow-casts',
-  'unicode-scalars',
-  'tuple-shape-unit',
-  'array-types-bounds',
-  'operators-precedence-logic',
-  'ieee754-formats-bits',
-  'compound-nesting',
+  'mutability-shadowing', 'numeric-overflow-casts', 'unicode-scalars', 'tuple-shape-unit',
+  'array-types-bounds', 'operators-precedence-logic', 'ieee754-formats-bits', 'compound-nesting',
 ]);
 
 const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -67,7 +58,7 @@ const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MODULE_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 
 function isValidPlannerTaskId(id: string): boolean {
-  return VALID_TASK_IDS.has(id) || PROBABILITY_CURATED_ITEM_ID_SET.has(id) || SIGNALS_CURATED_ITEM_ID_SET.has(id);
+  return VALID_TASK_IDS.has(id) || MATH_COURSE_IDS.some((cid) => getMathCuratedItemIdSet(cid).has(id));
 }
 
 function clampInt(raw: unknown, min: number, max: number, fallback: number): number {
@@ -281,6 +272,7 @@ export function reconcilePlannerAfterProgressImport(params: {
   importedPlannerState?: PlannerBackupSnapshot;
   currentPlannerState: PlannerState;
   activeCourseId?: CourseId;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>;
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
   completedLessons: number[];
@@ -325,6 +317,12 @@ export function reconcilePlannerAfterProgressImport(params: {
   let rollingBlocks: ScheduledStudyBlock[] = source.blocks;
   let effectiveDailyMinutes = source.config.dailyMinutes;
 
+  const resolvedMathByCourse: Partial<Record<MathCourseId, MathCourseProgress | null>> = {
+    probability: params.mathProgressByCourse?.probability ?? params.probabilityProgress,
+    'signals-systems': params.mathProgressByCourse?.['signals-systems'] ?? params.signalsProgress,
+    ...(params.mathProgressByCourse ?? {}),
+  };
+
   for (const courseId of coursesToReconcile) {
     const customUnits = buildCourseStudyUnits({
       courseId,
@@ -333,6 +331,7 @@ export function reconcilePlannerAfterProgressImport(params: {
       completedLessons: params.completedLessons,
       completedTaskIds: params.completedTaskIds,
       staleTaskIds: params.staleTaskIds,
+      mathProgressByCourse: resolvedMathByCourse,
       probabilityProgress: params.probabilityProgress,
       signalsProgress: params.signalsProgress,
       cramMode: source.config.dailyMinutes >= 480,
@@ -348,6 +347,7 @@ export function reconcilePlannerAfterProgressImport(params: {
       existingCompletedBlocks: rollingBlocks,
       courseId,
       customUnits,
+      mathProgressByCourse: resolvedMathByCourse,
       probabilityProgress: params.probabilityProgress,
       signalsProgress: params.signalsProgress,
     });

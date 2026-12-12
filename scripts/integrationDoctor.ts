@@ -114,7 +114,7 @@ export function auditModularLineCeilings(repoRoot: string): string[] {
     ...collectSourceFiles(path.join(repoRoot, 'src')),
     ...collectSourceFiles(path.join(repoRoot, 'server')),
     ...collectSourceFiles(path.join(repoRoot, 'shared')),
-    ...collectSourceFiles(path.join(repoRoot, 'scripts')),
+    ...collectSourceFiles(path.join(repoRoot, 'scripts'), { includeMjs: true }),
   ];
 
   for (const fullPath of allProductionFiles) {

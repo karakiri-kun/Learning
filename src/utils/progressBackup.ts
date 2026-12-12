@@ -27,9 +27,12 @@ import {
   type PlannerBackupSnapshot,
 } from './plannerBackup.ts';
 import { isValidCourseId } from '../data/courseCatalog.ts';
-import { sanitizeMathProgressBundle } from './cloudSyncMerge.ts';
+import {
+  sanitizeMathProgressBundle,
+  type CloudMathProgressBundle,
+} from './cloudSyncMerge.ts';
 import { sanitizeUntrustedRuleText, validateCurriculumImport } from './specGuard.ts';
-import type { CourseId, MathCourseProgress } from '../types/course.ts';
+import type { CourseId } from '../types/course.ts';
 import type {
   CurriculumRules,
   CurriculumUpgradeReport,
@@ -61,9 +64,9 @@ export interface WorkbenchProgressBackup {
   rules?: CurriculumRules;
   mentorHistory?: MentorMessage[];
   aiPredictQuestions?: PredictQuestion[];
-  /** Optional active course and math-course progress (Probability, Signals & Systems). */
+  /** Optional active course and math-course progress across all math tracks. */
   activeCourseId?: CourseId;
-  mathProgress?: { probability?: MathCourseProgress; signals?: MathCourseProgress };
+  mathProgress?: CloudMathProgressBundle;
   /** Optional portable Study Planner snapshot (schedule, session logs, notification rules). */
   plannerState?: PlannerBackupSnapshot;
   /** Populated transiently when importing an older backup triggers curriculum migration/upgrade notes. */

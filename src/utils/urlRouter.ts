@@ -9,7 +9,7 @@ import {
 import type { CourseId } from '../types/course.ts';
 
 export type RoutableCodeTab = 'lesson' | 'courses' | 'mastery' | 'quirk';
-export type RoutableMathTab = 'today' | 'cram' | 'roadmap' | 'bank' | 'reference';
+export type RoutableMathTab = 'home' | 'today' | 'cram' | 'roadmap' | 'bank' | 'reference';
 export type RoutableCramSubTab = 'spine' | 'tree' | 'mock';
 
 export interface WorkbenchUrlRoute {
@@ -23,7 +23,7 @@ export interface WorkbenchUrlRoute {
 }
 
 const VALID_CODE_TABS = new Set<string>(['lesson', 'courses', 'mastery', 'quirk']);
-const VALID_MATH_TABS = new Set<string>(['today', 'cram', 'roadmap', 'bank', 'reference']);
+const VALID_MATH_TABS = new Set<string>(['home', 'today', 'cram', 'roadmap', 'bank', 'reference']);
 const VALID_CRAM_SUB_TABS = new Set<string>(['spine', 'tree', 'mock']);
 const VALID_PROB_MODULES = new Set<string>(PROBABILITY_MODULE_IDS);
 const VALID_SIGNALS_MODULES = new Set<string>(SIGNALS_MODULE_IDS);
@@ -45,7 +45,7 @@ function isValidMathModuleForCourse(courseId: CourseId, moduleId: string): boole
  *   /course/:courseId/lesson/:lessonId
  *   /course/:courseId/module/:moduleId
  *   ?tab=lesson|courses|mastery|quirk (code courses)
- *   ?tab=today|cram|roadmap|bank|reference (math courses)
+ *   ?tab=home|today|cram|roadmap|bank|reference (math courses)
  */
 export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRoute {
   const cleanPath = pathname.replace(/\/+$/, '') || '/';

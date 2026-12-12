@@ -1,27 +1,28 @@
 import { lazy, memo, Suspense, useEffect } from 'react';
-import { Calculator, MessageSquare, Sigma, X } from 'lucide-react';
+import { Calculator, MessageSquare, X } from 'lucide-react';
 import type { MathCourseId } from '../../data/courses/mathCourses';
 import type { MathCourseSpec } from '../../types/course';
 import {
   CourseGuideInlineChat,
   type CourseGuideQuickPrompt,
 } from '../guide/CourseGuideInlineChat';
-import { MathFormulaReferenceView } from './MathFormulaReferenceView';
 
 const LazyMathScratchEngine = lazy(() =>
   import('./scratch/MathScratchEngine').then((mod) => ({ default: mod.MathScratchEngine }))
 );
 
-export type CramToolDrawer = 'none' | 'calculator' | 'formulas' | 'guide';
+export type CramToolDrawer = 'none' | 'calculator' | 'guide';
 
 interface MathCramToolDrawersProps {
   courseId: MathCourseId;
   courseSpec: MathCourseSpec;
+  activeModuleId?: string;
   activeItemId?: string;
   activeDrawer: CramToolDrawer;
   noHintsMode?: boolean;
   aiCoachEnabled?: boolean;
   isFocusSession?: boolean;
+  contextStatusText?: string;
   onChangeDrawer: (drawer: CramToolDrawer) => void;
   onUseScratchpadResult: (text: string) => void;
   courseContextPrefix: string;
@@ -38,6 +39,7 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
   noHintsMode = false,
   aiCoachEnabled = true,
   isFocusSession = false,
+  contextStatusText,
   onChangeDrawer,
   onUseScratchpadResult,
   courseContextPrefix,
@@ -47,7 +49,7 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
 }: MathCramToolDrawersProps) {
   useEffect(() => {
     if (
-      (noHintsMode && (activeDrawer === 'formulas' || activeDrawer === 'guide')) ||
+      (noHintsMode && activeDrawer === 'guide') ||
       (!aiCoachEnabled && activeDrawer === 'guide')
     ) {
       onChangeDrawer('none');
@@ -91,96 +93,71 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
         </div>
       )}
 
-      {/* Compact Focus Utility Bar */}
+      {/* Docked Workbench Status & Tool Strip */}
       <div
         data-testid="cram-focus-utility-bar"
-        className="h-10 px-4 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] flex items-center justify-between gap-3 shrink-0"
+        className="h-11 px-4 sm:px-6 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)]/85 flex items-center justify-between gap-3 shrink-0"
       >
-        <span className="text-[11.5px] font-mono text-[var(--text-muted)] hidden sm:inline">
-          {noHintsMode
-            ? 'No-Hints Exam · Calculator only'
-            : isFocusSession
-              ? 'Session Tools'
-              : ''}
-        </span>
+        <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] min-w-0 truncate">
+          <span className="truncate">
+            {noHintsMode
+              ? 'No-Hints Exam · Scratchpad only'
+              : isFocusSession
+                ? contextStatusText || 'Focus Session Tools'
+                : contextStatusText || 'Study Tools'}
+          </span>
+        </div>
         <div className="flex items-center gap-1.5 ml-auto">
           <button
             type="button"
             data-testid="cram-tool-calculator-btn"
             aria-pressed={activeDrawer === 'calculator'}
             onClick={() => toggle('calculator')}
-            className={`min-h-8 px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+            className={`h-7 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
               activeDrawer === 'calculator'
-                ? 'bg-white/[0.12] text-white'
-                : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
+                ? 'bg-white/[0.12] border-[var(--border-strong)] text-white'
+                : 'border-[var(--border-subtle)] bg-[var(--surface-canvas)]/55 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <Calculator className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
             <span>Scratchpad</span>
           </button>
-          {!noHintsMode && (
-            <>
-              <button
-                type="button"
-                data-testid="cram-tool-formulas-btn"
-                aria-pressed={activeDrawer === 'formulas'}
-                onClick={() => toggle('formulas')}
-                className={`min-h-8 px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
-                  activeDrawer === 'formulas'
-                    ? 'bg-white/[0.12] text-white'
-                    : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
-                }`}
-              >
-                <Sigma className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                <span>Formulas</span>
-              </button>
-              {aiCoachEnabled && (
-                <button
-                  type="button"
-                  data-testid="cram-tool-guide-btn"
-                  aria-pressed={activeDrawer === 'guide'}
-                  onClick={() => toggle('guide')}
-                  className={`min-h-8 px-2.5 py-1 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
-                    activeDrawer === 'guide'
-                      ? 'bg-white/[0.12] text-white'
-                      : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
-                  }`}
-                >
-                  <MessageSquare className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                  <span>AI Guide</span>
-                </button>
-              )}
-            </>
+          {!noHintsMode && aiCoachEnabled && (
+            <button
+              type="button"
+              data-testid="cram-tool-guide-btn"
+              aria-pressed={activeDrawer === 'guide'}
+              onClick={() => toggle('guide')}
+              className={`h-7 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                activeDrawer === 'guide'
+                  ? 'bg-white/[0.12] border-[var(--border-strong)] text-white'
+                  : 'border-[var(--border-subtle)] bg-[var(--surface-canvas)]/55 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
+              }`}
+            >
+              <MessageSquare className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+              <span>AI Guide</span>
+            </button>
           )}
         </div>
       </div>
 
-      {/* Slide-Over Drawer for Formulas or AI Guide */}
-      {!noHintsMode && (activeDrawer === 'formulas' || activeDrawer === 'guide') && (
+      {/* Slide-Over Drawer for AI Guide */}
+      {!noHintsMode && activeDrawer === 'guide' && (
         <div
           className="fixed inset-0 z-40 flex justify-end bg-black/50 backdrop-blur-[1px]"
           onClick={() => onChangeDrawer('none')}
         >
           <aside
             role="dialog"
-            aria-label={activeDrawer === 'formulas' ? 'Formula Sheet' : 'AI Guide'}
-            data-testid={`cram-drawer-${activeDrawer}`}
+            aria-label="AI Guide"
+            data-testid="cram-drawer-guide"
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-lg h-full bg-[var(--surface-panel)] border-l border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden"
           >
-            <div className="h-11 px-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
+            <div className="h-12 px-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
-                {activeDrawer === 'formulas' ? (
-                  <>
-                    <Sigma className="w-4 h-4" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                    <span>{courseSpec.title} Formula Sheet</span>
-                  </>
-                ) : (
-                  <>
-                    <MessageSquare className="w-4 h-4" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                    <span>AI Guide</span>
-                  </>
-                )}
+                <MessageSquare className="w-4 h-4" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+                <span>AI Guide</span>
               </div>
               <button
                 type="button"
@@ -191,19 +168,15 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
-            <div className="flex-1 min-h-0 overflow-y-auto p-4">
-              {activeDrawer === 'formulas' ? (
-                <MathFormulaReferenceView course={courseSpec} />
-              ) : (
-                <CourseGuideInlineChat
-                  courseTitle={courseSpec.title}
-                  courseContextPrefix={courseContextPrefix}
-                  quickPrompts={quickPrompts}
-                  placeholder={chatPlaceholder}
-                  prefillRequest={guidePrefillRequest}
-                  onClose={() => onChangeDrawer('none')}
-                />
-              )}
+            <div className="flex-1 min-h-0 overflow-y-auto p-6">
+              <CourseGuideInlineChat
+                courseTitle={courseSpec.title}
+                courseContextPrefix={courseContextPrefix}
+                quickPrompts={quickPrompts}
+                placeholder={chatPlaceholder}
+                prefillRequest={guidePrefillRequest}
+                onClose={() => onChangeDrawer('none')}
+              />
             </div>
           </aside>
         </div>

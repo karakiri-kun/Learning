@@ -64,6 +64,15 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
     moduleId: 'sns-m5',
     mathTab: 'reference',
   });
+  assert.deepEqual(parseWorkbenchUrl('/course/ieee754/module/ieee-m1', '?tab=home'), {
+    courseId: 'ieee754',
+    moduleId: 'ieee-m1',
+    mathTab: 'home',
+  });
+  assert.equal(
+    buildWorkbenchUrl({ courseId: 'ieee754', moduleId: 'ieee-m1', mathTab: 'home' }),
+    '/course/ieee754/module/ieee-m1?tab=home'
+  );
 
   // Invalid or cross-course segments are ignored cleanly
   assert.deepEqual(parseWorkbenchUrl('/course/unknown/lesson/999', '?tab=bogus'), {});

@@ -17,6 +17,10 @@ import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import { useCloudSync } from '../hooks/useCloudSync';
 import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import { buildPlannerRestoreBackupPayload } from '../utils/domainValidators';
+import {
+  toCloudMathProgressBundle,
+  type CloudMathProgressBundle,
+} from '../utils/math/mathProgressMerge';
 import type { RustRuntimeInfo } from '../types/workbench';
 import { useWorkbenchLayout } from './useWorkbenchLayout';
 import { useWorkbenchHandlers } from './useWorkbenchHandlers';
@@ -33,8 +37,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     activeCourseId,
     activeCourse,
     selectCourse,
-    probabilityProgress,
-    signalsProgress,
+    mathProgressByCourse,
     selectMathModule,
     launchMathModuleItem,
     applyMergedCloudCourseState,
@@ -75,8 +78,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
 
   const planner = useStudyPlanner({
     activeCourseId,
-    probabilityProgress,
-    signalsProgress,
+    mathProgressByCourse,
     completedLessons,
     completedTaskIds,
     staleTaskIds,
@@ -89,22 +91,14 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       merged: Parameters<typeof progress.applyMergedCloudState>[0] & {
         activeCourseId?: typeof activeCourseId;
         plannerState?: Partial<typeof planner.state>;
-        mathProgress?: {
-          probability?: typeof probabilityProgress;
-          signals?: typeof signalsProgress;
-        };
+        mathProgress?: CloudMathProgressBundle;
       }
     ) => {
       progress.applyMergedCloudState(merged);
-      if (
-        merged.mathProgress?.probability ||
-        merged.mathProgress?.signals ||
-        merged.activeCourseId
-      ) {
+      if (merged.mathProgress || merged.activeCourseId) {
         applyMergedCloudCourseState({
           activeCourseId: merged.activeCourseId,
-          probabilityProgress: merged.mathProgress?.probability,
-          signalsProgress: merged.mathProgress?.signals,
+          mathProgress: merged.mathProgress,
         });
       }
       if (merged.plannerState && merged.plannerState.isConfigured) {
@@ -117,8 +111,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
             staleTaskIds: merged.staleTaskIds,
             masteryStats: merged.masteryStats,
             mathProgress: {
-              probability: merged.mathProgress?.probability ?? probabilityProgress ?? undefined,
-              signals: merged.mathProgress?.signals ?? signalsProgress ?? undefined,
+              ...toCloudMathProgressBundle(mathProgressByCourse),
+              ...(merged.mathProgress ?? {}),
             },
             plannerState: merged.plannerState as typeof planner.state,
           })
@@ -128,10 +122,9 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     [
       activeCourseId,
       applyMergedCloudCourseState,
-      probabilityProgress,
+      mathProgressByCourse,
       progress.applyMergedCloudState,
       planner.restorePlannerFromBackup,
-      signalsProgress,
     ]
   );
 
@@ -144,8 +137,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     masteryStats,
     campFrontier: progress.campFrontier,
     plannerState: planner.state,
-    probabilityProgress,
-    signalsProgress,
+    mathProgressByCourse,
     aiPredictQuestions: progress.aiPredictQuestions,
     onApplyMergedCloudState: handleApplyMergedCloudState,
   });
@@ -330,8 +322,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const actions = useWorkbenchCoordinatorActions({
     activeCourseId,
     activeCourseLabMode: activeCourse.labMode,
-    probabilityProgress,
-    signalsProgress,
+    mathProgressByCourse,
     selectCourse,
     selectMathModule,
     launchMathModuleItem,

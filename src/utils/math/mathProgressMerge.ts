@@ -1,12 +1,95 @@
 import type {
   MathConfidenceRating,
+  MathCourseId,
   MathCourseProgress,
   MathMasteryTier,
 } from '../../types/course.ts';
-import { PROBABILITY_MODULE_IDS, SIGNALS_MODULE_IDS } from '../../data/courseCatalog.ts';
+import {
+  IEEE754_MODULE_IDS,
+  LINALG_MODULE_IDS,
+  PROBABILITY_MODULE_IDS,
+  SIGNALS_MODULE_IDS,
+} from '../../data/courseCatalog.ts';
+
+export type MathProgressBundleKey =
+  | 'probability'
+  | 'signals'
+  | 'linear-algebra'
+  | 'ieee754';
+
+export type CloudMathProgressBundle = Partial<
+  Record<MathProgressBundleKey, MathCourseProgress>
+>;
 
 export const VALID_PROB_MODULE_SET = new Set<string>(PROBABILITY_MODULE_IDS);
 export const VALID_SIGNALS_MODULE_SET = new Set<string>(SIGNALS_MODULE_IDS);
+export const VALID_LINALG_MODULE_SET = new Set<string>(LINALG_MODULE_IDS);
+export const VALID_IEEE754_MODULE_SET = new Set<string>(IEEE754_MODULE_IDS);
+
+export interface MathCourseProgressSpec {
+  readonly courseId: MathCourseId;
+  readonly bundleKey: MathProgressBundleKey;
+  readonly aliasBundleKeys?: readonly string[];
+  readonly storageKey: string;
+  readonly moduleIds: readonly string[];
+  readonly validModuleSet: ReadonlySet<string>;
+  readonly defaultModuleId: string;
+  readonly defaultProgress: MathCourseProgress;
+}
+
+const makeDefaultProgress = (activeModuleId: string): MathCourseProgress => ({
+  activeModuleId,
+  completedProblemIds: [],
+  passedTrapIds: [],
+  attemptsByItemId: {},
+});
+
+export const MATH_COURSE_PROGRESS_SPECS: readonly MathCourseProgressSpec[] = [
+  {
+    courseId: 'probability',
+    bundleKey: 'probability',
+    storageKey: 'rbw.courseProgress.probability.v1',
+    moduleIds: PROBABILITY_MODULE_IDS,
+    validModuleSet: VALID_PROB_MODULE_SET,
+    defaultModuleId: PROBABILITY_MODULE_IDS[0] ?? 'prob-m1',
+    defaultProgress: makeDefaultProgress(PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'),
+  },
+  {
+    courseId: 'signals-systems',
+    bundleKey: 'signals',
+    aliasBundleKeys: ['signals-systems'],
+    storageKey: 'rbw.courseProgress.signals.v1',
+    moduleIds: SIGNALS_MODULE_IDS,
+    validModuleSet: VALID_SIGNALS_MODULE_SET,
+    defaultModuleId: SIGNALS_MODULE_IDS[0] ?? 'sns-m1',
+    defaultProgress: makeDefaultProgress(SIGNALS_MODULE_IDS[0] ?? 'sns-m1'),
+  },
+  {
+    courseId: 'linear-algebra',
+    bundleKey: 'linear-algebra',
+    storageKey: 'rbw.courseProgress.linalg.v1',
+    moduleIds: LINALG_MODULE_IDS,
+    validModuleSet: VALID_LINALG_MODULE_SET,
+    defaultModuleId: LINALG_MODULE_IDS[0] ?? 'la-m1',
+    defaultProgress: makeDefaultProgress(LINALG_MODULE_IDS[0] ?? 'la-m1'),
+  },
+  {
+    courseId: 'ieee754',
+    bundleKey: 'ieee754',
+    storageKey: 'rbw.courseProgress.ieee754.v1',
+    moduleIds: IEEE754_MODULE_IDS,
+    validModuleSet: VALID_IEEE754_MODULE_SET,
+    defaultModuleId: IEEE754_MODULE_IDS[0] ?? 'ieee-m1',
+    defaultProgress: makeDefaultProgress(IEEE754_MODULE_IDS[0] ?? 'ieee-m1'),
+  },
+] as const;
+
+export const MATH_PROGRESS_SPEC_BY_COURSE: Readonly<Record<MathCourseId, MathCourseProgressSpec>> = {
+  probability: MATH_COURSE_PROGRESS_SPECS[0],
+  'signals-systems': MATH_COURSE_PROGRESS_SPECS[1],
+  'linear-algebra': MATH_COURSE_PROGRESS_SPECS[2],
+  ieee754: MATH_COURSE_PROGRESS_SPECS[3],
+};
 
 const VALID_TIERS = new Set<MathMasteryTier>(['assisted', 'verified']);
 const VALID_CONFIDENCE = new Set<MathConfidenceRating>(['guessed', 'shaky', 'solid']);
@@ -48,14 +131,15 @@ function sanitizeConfidenceMap(raw: unknown): Record<string, MathConfidenceRatin
 
 export function sanitizeMathCourseProgress(
   raw: unknown,
-  validModuleSet: ReadonlySet<string> = VALID_PROB_MODULE_SET,
+  validModuleSet?: ReadonlySet<string>,
   defaultModuleId: string = PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
 ): MathCourseProgress | undefined {
-  if (!raw || typeof raw !== 'object') return undefined;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;
+  const rawModuleId = typeof obj.activeModuleId === 'string' ? obj.activeModuleId.trim() : '';
   const activeModuleId =
-    typeof obj.activeModuleId === 'string' && validModuleSet.has(obj.activeModuleId)
-      ? obj.activeModuleId
+    rawModuleId.length > 0 && (!validModuleSet || validModuleSet.has(rawModuleId))
+      ? rawModuleId
       : defaultModuleId;
 
   const completedProblemIds = sanitizeStringList(obj.completedProblemIds, 128, 250);
@@ -89,30 +173,64 @@ export function sanitizeMathCourseProgress(
   };
 }
 
+export function parseMathCourseProgressOrFallback(
+  raw: unknown,
+  courseId: MathCourseId
+): MathCourseProgress {
+  const spec = MATH_PROGRESS_SPEC_BY_COURSE[courseId];
+  return (
+    sanitizeMathCourseProgress(raw, spec.validModuleSet, spec.defaultModuleId) ??
+    spec.defaultProgress
+  );
+}
+
 export function sanitizeMathProgressBundle(
   raw: unknown
-): { probability?: MathCourseProgress; signals?: MathCourseProgress } | undefined {
+): CloudMathProgressBundle | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const obj = raw as Record<string, unknown>;
-  const probability = sanitizeMathCourseProgress(
-    obj.probability,
-    VALID_PROB_MODULE_SET,
-    PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
-  );
-  const signals = sanitizeMathCourseProgress(
-    obj.signals ?? obj['signals-systems'],
-    VALID_SIGNALS_MODULE_SET,
-    SIGNALS_MODULE_IDS[0] ?? 'sns-m1'
-  );
-  return probability || signals
-    ? { ...(probability ? { probability } : {}), ...(signals ? { signals } : {}) }
-    : undefined;
+  const bundle: CloudMathProgressBundle = {};
+  let hasAny = false;
+
+  for (const spec of MATH_COURSE_PROGRESS_SPECS) {
+    let rawCourse = obj[spec.bundleKey];
+    if (rawCourse === undefined && spec.aliasBundleKeys) {
+      for (const aliasKey of spec.aliasBundleKeys) {
+        if (obj[aliasKey] !== undefined) {
+          rawCourse = obj[aliasKey];
+          break;
+        }
+      }
+    }
+    const clean = sanitizeMathCourseProgress(rawCourse, spec.validModuleSet, spec.defaultModuleId);
+    if (clean) {
+      bundle[spec.bundleKey] = clean;
+      hasAny = true;
+    }
+  }
+
+  return hasAny ? bundle : undefined;
+}
+
+export function toCloudMathProgressBundle(
+  byCourse: Partial<Record<MathCourseId, MathCourseProgress | undefined>>
+): CloudMathProgressBundle | undefined {
+  const bundle: CloudMathProgressBundle = {};
+  let hasAny = false;
+  for (const spec of MATH_COURSE_PROGRESS_SPECS) {
+    const progress = byCourse[spec.courseId];
+    if (progress) {
+      bundle[spec.bundleKey] = progress;
+      hasAny = true;
+    }
+  }
+  return hasAny ? bundle : undefined;
 }
 
 export function mergeMathCourseProgress(
   local?: MathCourseProgress,
   cloud?: MathCourseProgress,
-  validModuleSet: ReadonlySet<string> = VALID_PROB_MODULE_SET,
+  validModuleSet?: ReadonlySet<string>,
   defaultModuleId: string = PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
 ): MathCourseProgress | undefined {
   const cleanLocal = sanitizeMathCourseProgress(local, validModuleSet, defaultModuleId);
@@ -165,4 +283,27 @@ export function mergeMathCourseProgress(
     validModuleSet,
     defaultModuleId
   );
+}
+
+export function mergeMathProgressBundles(
+  local?: CloudMathProgressBundle,
+  cloud?: CloudMathProgressBundle
+): CloudMathProgressBundle | undefined {
+  const mergedBundle: CloudMathProgressBundle = {};
+  let hasAny = false;
+
+  for (const spec of MATH_COURSE_PROGRESS_SPECS) {
+    const merged = mergeMathCourseProgress(
+      local?.[spec.bundleKey],
+      cloud?.[spec.bundleKey],
+      spec.validModuleSet,
+      spec.defaultModuleId
+    );
+    if (merged) {
+      mergedBundle[spec.bundleKey] = merged;
+      hasAny = true;
+    }
+  }
+
+  return hasAny ? mergedBundle : undefined;
 }

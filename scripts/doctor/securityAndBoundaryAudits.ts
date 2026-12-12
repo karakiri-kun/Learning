@@ -35,15 +35,20 @@ export function collectTestFiles(dir: string): string[] {
   return results;
 }
 
-export function collectSourceFiles(dir: string): string[] {
+export function collectSourceFiles(
+  dir: string,
+  options: { includeMjs?: boolean } = {}
+): string[] {
   const results: string[] = [];
   if (!fs.existsSync(dir)) return results;
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      results.push(...collectSourceFiles(full));
+      results.push(...collectSourceFiles(full, options));
     } else if (
-      (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) &&
+      (entry.name.endsWith('.ts') ||
+        entry.name.endsWith('.tsx') ||
+        (options.includeMjs && entry.name.endsWith('.mjs'))) &&
       !entry.name.endsWith('.test.ts') &&
       !entry.name.endsWith('.test.tsx')
     ) {

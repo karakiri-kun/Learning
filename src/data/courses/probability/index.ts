@@ -10,7 +10,7 @@ export const PROBABILITY_COURSE_SPEC: MathCourseSpec = {
   courseCode: 'ENCE605020',
   textbook: 'R. D. Yates & D. J. Goodman, Probability and Stochastic Processes (3rd ed.)',
   examFocusNote:
-    'Complete 10-module ENCE605020 exam track synthesized from Weeks 1–14 (Axioms, Bayes, Discrete & Continuous RVs, Bivariate Integrals, Covariance, Derived RVs & Tower, Random Vectors & MMSE, LLN & CLT, and Markov Chains).',
+    'Build clear intuition for chance, conditional probability, random distributions, large-sample averages, and step-by-step random processes through guided problems.',
   modules: [
     ...PROBABILITY_MODULES_1_TO_3,
     ...PROBABILITY_MODULES_4_TO_6,

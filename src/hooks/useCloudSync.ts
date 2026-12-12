@@ -6,28 +6,26 @@ import {
   mergeCloudAttemptRecords,
   mergeCloudCustomPredictQuestions,
   mergeCloudCustomProblemRecords,
-  sanitizeCloudId,
   type CloudCodeDraftRecord,
-  type CloudCustomProblemRecord,
-  type CloudProblemAttemptInput,
-  type CloudProblemAttemptRecord,
   type CloudUserInfo,
   type CloudWorkbenchPayload,
 } from '../utils/cloudSyncMerge';
 import {
   buildPerCourseProgressDocs,
-  readDeletedCustomProblemIds,
-  readStoredCustomProblems,
-  readStoredRecentAttempts,
   writeDeletedCustomProblemIds,
   writeStoredCustomProblems,
   writeStoredRecentAttempts,
 } from '../utils/cloudSyncLocalStore';
-import type { CourseId, MathCourseProgress } from '../types/course';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course';
 import type { MasteryStats, PlannerState, PredictQuestion } from '../types/workbench';
 import type { CampFrontierProgress } from '../utils/masteryEngine';
+import {
+  toCloudMathProgressBundle,
+  type CloudMathProgressBundle,
+} from '../utils/math/mathProgressMerge';
 import { loadFsrsDeckFromStorage } from '../utils/fsrs/fsrsStorage';
-import { recordFsrsFromAttempt, replaceFsrsDeck } from '../utils/fsrs/fsrsRuntime';
+import { replaceFsrsDeck } from '../utils/fsrs/fsrsRuntime';
+import { useCloudItemActions } from './useCloudItemActions';
 
 const CLOUD_ENABLED_HINT_KEY = 'rbw_cloud_sync_enabled_v1';
 const CLOUD_SAVE_DEBOUNCE_MS = 2500;
@@ -43,7 +41,8 @@ export interface UseCloudSyncParams {
   masteryStats: MasteryStats;
   campFrontier: CampFrontierProgress;
   plannerState: PlannerState;
-  probabilityProgress: MathCourseProgress;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
+  probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   aiPredictQuestions: PredictQuestion[];
   onApplyMergedCloudState: (merged: {
@@ -55,10 +54,23 @@ export interface UseCloudSyncParams {
     masteryStats: MasteryStats;
     campFrontier?: CampFrontierProgress;
     plannerState?: Partial<PlannerState>;
-    mathProgress?: { probability?: MathCourseProgress; signals?: MathCourseProgress };
+    mathProgress?: CloudMathProgressBundle;
     mergedAiPredictQuestions: PredictQuestion[];
     restoredCodeDrafts?: CloudCodeDraftRecord[];
   }) => void;
+}
+
+function resolveMathByCourse(params: {
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
+  probabilityProgress?: MathCourseProgress;
+  signalsProgress?: MathCourseProgress;
+}): Partial<Record<MathCourseId, MathCourseProgress | undefined>> {
+  return {
+    probability: params.mathProgressByCourse?.probability ?? params.probabilityProgress,
+    'signals-systems': params.mathProgressByCourse?.['signals-systems'] ?? params.signalsProgress,
+    'linear-algebra': params.mathProgressByCourse?.['linear-algebra'],
+    ieee754: params.mathProgressByCourse?.ieee754,
+  };
 }
 
 export function useCloudSync(params: UseCloudSyncParams) {
@@ -71,10 +83,10 @@ export function useCloudSync(params: UseCloudSyncParams) {
     masteryStats,
     campFrontier,
     plannerState,
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
     aiPredictQuestions,
-    onApplyMergedCloudState,
   } = params;
 
   const [user, setUser] = useState<CloudUserInfo | null>(null);
@@ -84,23 +96,32 @@ export function useCloudSync(params: UseCloudSyncParams) {
     'idle' | 'hydrating' | 'hydrated' | 'failed'
   >('idle');
   const hasHydratedCloud = hydrationStatus === 'hydrated';
-  const [customProblems, setCustomProblems] = useState<CloudCustomProblemRecord[]>(
-    readStoredCustomProblems
-  );
-  const [deletedCustomIds, setDeletedCustomIds] = useState<string[]>(readDeletedCustomProblemIds);
-  const [recentAttempts, setRecentAttempts] = useState<CloudProblemAttemptRecord[]>(
-    readStoredRecentAttempts
-  );
+
+  const loadCloudSync = useCallback(() => cloudSyncLoader.load(), []);
+  const {
+    customProblems,
+    setCustomProblems,
+    deletedCustomIds,
+    setDeletedCustomIds,
+    recentAttempts,
+    setRecentAttempts,
+    customProblemsRef,
+    deletedCustomIdsRef,
+    recentAttemptsRef,
+    syncedCustomProblemIdsRef,
+    saveCustomProblem,
+    deleteCustomProblem,
+    recordCloudAttempt,
+    saveCloudCodeDraft,
+  } = useCloudItemActions({
+    user,
+    hasHydratedCloud,
+    aiPredictQuestions,
+    loadCloudSync,
+  });
 
   const lastSavedHashRef = useRef<string>('');
   const inFlightHydrationRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
-  const syncedCustomProblemIdsRef = useRef<Set<string>>(new Set());
-  const customProblemsRef = useRef(customProblems);
-  customProblemsRef.current = customProblems;
-  const deletedCustomIdsRef = useRef(deletedCustomIds);
-  deletedCustomIdsRef.current = deletedCustomIds;
-  const recentAttemptsRef = useRef(recentAttempts);
-  recentAttemptsRef.current = recentAttempts;
   const paramsRef = useRef(params);
   paramsRef.current = params;
 
@@ -122,6 +143,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
         ]);
 
         const cur = paramsRef.current;
+        const resolvedMath = resolveMathByCourse(cur);
         const localPayload: CloudWorkbenchPayload = {
           schemaVersion: CLOUD_SCHEMA_VERSION,
           activeCourseId: cur.activeCourseId,
@@ -133,10 +155,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
           masteryStats: cur.masteryStats,
           campFrontier: cur.campFrontier,
           plannerState: cur.plannerState.isConfigured ? cur.plannerState : undefined,
-          mathProgress: {
-            probability: cur.probabilityProgress,
-            ...(cur.signalsProgress ? { signals: cur.signalsProgress } : {}),
-          },
+          mathProgress: toCloudMathProgressBundle(resolvedMath),
           fsrsDeck: loadFsrsDeckFromStorage(),
         };
 
@@ -213,7 +232,15 @@ export function useCloudSync(params: UseCloudSyncParams) {
 
     inFlightHydrationRef.current = { uid: signedInUser.uid, promise: runHydration };
     return runHydration;
-  }, []);
+  }, [
+    customProblemsRef,
+    deletedCustomIdsRef,
+    recentAttemptsRef,
+    setCustomProblems,
+    setDeletedCustomIds,
+    setRecentAttempts,
+    syncedCustomProblemIdsRef,
+  ]);
 
   useEffect(() => {
     let shouldReconnect = false;
@@ -297,6 +324,17 @@ export function useCloudSync(params: UseCloudSyncParams) {
   useEffect(() => {
     if (!user || !hasHydratedCloud) return;
 
+    const resolvedMath = resolveMathByCourse({
+      mathProgressByCourse,
+      probabilityProgress,
+      signalsProgress,
+    });
+    const cleanMathByCourse = Object.fromEntries(
+      Object.entries(resolvedMath).filter((entry): entry is [MathCourseId, MathCourseProgress] =>
+        Boolean(entry[1])
+      )
+    ) as Partial<Record<MathCourseId, MathCourseProgress>>;
+
     const payload: CloudWorkbenchPayload = {
       schemaVersion: CLOUD_SCHEMA_VERSION,
       activeCourseId,
@@ -308,10 +346,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
       masteryStats,
       campFrontier,
       plannerState: syncablePlannerState,
-      mathProgress: {
-        probability: probabilityProgress,
-        ...(signalsProgress ? { signals: signalsProgress } : {}),
-      },
+      mathProgress: toCloudMathProgressBundle(cleanMathByCourse),
       fsrsDeck: loadFsrsDeckFromStorage(),
     };
     const nextHash = JSON.stringify(payload);
@@ -325,8 +360,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
             activeLessonId,
             completedTaskIds,
             masteryStats,
-            probabilityProgress,
-            signalsProgress,
+            mathProgressByCourse: cleanMathByCourse,
           });
           await Promise.all(
             courseDocs.map((docRec) => mod.saveCourseProgressToCloud(user.uid, docRec))
@@ -355,129 +389,10 @@ export function useCloudSync(params: UseCloudSyncParams) {
     plannerState.blocks,
     plannerState.config,
     plannerState.sessionLogs,
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
   ]);
-
-  // Persist newly verified AI Predict questions into Firestore `customProblems`
-  useEffect(() => {
-    if (!user || !hasHydratedCloud || aiPredictQuestions.length === 0) return;
-
-    const tombstoneSet = new Set(deletedCustomIds);
-    const unsynced = aiPredictQuestions.filter((q) => {
-      const pid = sanitizeCloudId(q.id, 'ai-pred');
-      return !syncedCustomProblemIdsRef.current.has(pid) && !tombstoneSet.has(pid);
-    });
-    if (unsynced.length === 0) return;
-
-    void cloudSyncLoader.load().then((mod) => {
-      for (const q of unsynced.slice(0, 5)) {
-        const problemId = sanitizeCloudId(q.id, 'ai-pred');
-        const lessonId = Math.max(...(q.lessons.length > 0 ? q.lessons : [1]));
-        const inferredCourseId: CourseId = lessonId >= 11 ? 'ieee754' : 'rust';
-        syncedCustomProblemIdsRef.current.add(problemId);
-        void mod
-          .saveVerifiedCustomProblemToCloud(user.uid, {
-            problemId,
-            courseId: inferredCourseId,
-            unitId: `lesson-${lessonId}`,
-            modality: 'predict-rustc',
-            lessonId,
-            microSkillId: q.microSkillId ?? 'kc-l1-1',
-            title: q.title,
-            difficulty: q.difficulty === 'edge-case' ? 'edge-case' : 'foundation',
-            payload: q as unknown as Record<string, unknown>,
-            updatedAtMs: Date.now(),
-          })
-          .catch(() => {
-            syncedCustomProblemIdsRef.current.delete(problemId);
-          });
-      }
-    });
-  }, [user, hasHydratedCloud, aiPredictQuestions, deletedCustomIds]);
-
-  const saveCustomProblem = useCallback(
-    (record: CloudCustomProblemRecord) => {
-      const cleanId = sanitizeCloudId(record.problemId, 'custom-prob');
-      const normalized: CloudCustomProblemRecord = {
-        ...record,
-        problemId: cleanId,
-        updatedAtMs: Date.now(),
-      };
-      setDeletedCustomIds((prev) => {
-        if (!prev.includes(cleanId)) return prev;
-        const next = prev.filter((id) => id !== cleanId);
-        writeDeletedCustomProblemIds(next);
-        return next;
-      });
-      setCustomProblems((prev) => {
-        const next = [normalized, ...prev.filter((item) => item.problemId !== cleanId)].slice(0, 80);
-        writeStoredCustomProblems(next);
-        return next;
-      });
-      if (!user) return;
-      syncedCustomProblemIdsRef.current.add(cleanId);
-      void cloudSyncLoader.load().then((mod) =>
-        mod.saveVerifiedCustomProblemToCloud(user.uid, normalized).catch(() => {
-          syncedCustomProblemIdsRef.current.delete(cleanId);
-        })
-      );
-    },
-    [user]
-  );
-
-  const deleteCustomProblem = useCallback(
-    (problemId: string) => {
-      const cleanId = sanitizeCloudId(problemId, 'custom-prob');
-      setCustomProblems((prev) => {
-        const next = prev.filter((item) => item.problemId !== cleanId && item.problemId !== problemId);
-        writeStoredCustomProblems(next);
-        return next;
-      });
-      setDeletedCustomIds((prev) => {
-        const next = [...new Set([cleanId, ...prev])].slice(0, 120);
-        writeDeletedCustomProblemIds(next);
-        return next;
-      });
-      syncedCustomProblemIdsRef.current.delete(cleanId);
-      if (!user) return;
-      void cloudSyncLoader.load().then((mod) =>
-        mod.deleteVerifiedCustomProblemFromCloud(user.uid, cleanId).catch(() => {})
-      );
-    },
-    [user]
-  );
-
-  const recordCloudAttempt = useCallback(
-    (attempt: CloudProblemAttemptInput) => {
-      const localRecord: CloudProblemAttemptRecord = {
-        ...attempt,
-        id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        createdAtMs: Date.now(),
-      };
-      setRecentAttempts((prev) => {
-        const next = [localRecord, ...prev].slice(0, 80);
-        writeStoredRecentAttempts(next);
-        return next;
-      });
-      recordFsrsFromAttempt(attempt);
-      if (!user) return;
-      void cloudSyncLoader.load().then((mod) =>
-        mod.logAttemptToCloud(user.uid, attempt).catch(() => {})
-      );
-    },
-    [user]
-  );
-
-  const saveCloudCodeDraft = useCallback(
-    (draft: CloudCodeDraftRecord) => {
-      if (!user) return;
-      void cloudSyncLoader.load().then((mod) =>
-        mod.saveCodeDraftToCloud(user.uid, draft).catch(() => {})
-      );
-    },
-    [user]
-  );
 
   return useMemo(
     () => ({

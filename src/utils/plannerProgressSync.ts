@@ -1,6 +1,7 @@
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
+import { isMathCourseId } from '../data/courses/mathCourses.ts';
 import { getMicroSkillById } from '../data/microSkillGraph.ts';
-import type { MathCourseProgress } from '../types/course.ts';
+import type { MathCourseId, MathCourseProgress } from '../types/course.ts';
 import type {
   CurriculumGateSnapshot,
   LessonMasteryGateStatus,
@@ -19,8 +20,11 @@ export interface StudyBlockVerificationContext {
   completedTaskIds: readonly string[];
   staleTaskIds?: readonly string[];
   gateSnapshot?: CurriculumGateSnapshot | null;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>;
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
+  linalgProgress?: MathCourseProgress | null;
+  ieee754Progress?: MathCourseProgress | null;
   nowMs?: number;
 }
 
@@ -38,7 +42,10 @@ export function isStudyBlockVerifiedByProgress(
   const nonRustVerified = isNonRustStudyBlockVerified(
     block,
     ctx.probabilityProgress,
-    ctx.signalsProgress
+    ctx.signalsProgress,
+    ctx.linalgProgress,
+    ctx.ieee754Progress,
+    ctx.mathProgressByCourse
   );
   if (nonRustVerified !== null) {
     return nonRustVerified;
@@ -101,7 +108,10 @@ export function buildLiveStudyBlockSubtitle(
   const nonRustSubtitle = buildNonRustLiveBlockSubtitle(
     block,
     ctx.probabilityProgress,
-    ctx.signalsProgress
+    ctx.signalsProgress,
+    ctx.linalgProgress,
+    ctx.ieee754Progress,
+    ctx.mathProgressByCourse
   );
   if (nonRustSubtitle !== null) {
     return nonRustSubtitle;
@@ -205,7 +215,7 @@ export function reconcileBlocksWithCurriculumProgress(
 
     const verified = isStudyBlockVerifiedByProgress(blk, ctx);
     const liveSubtitle =
-      ctx.gateSnapshot || courseKey === 'probability' || courseKey === 'signals-systems'
+      ctx.gateSnapshot || isMathCourseId(courseKey)
         ? buildLiveStudyBlockSubtitle(blk, ctx)
         : blk.subtitle;
 

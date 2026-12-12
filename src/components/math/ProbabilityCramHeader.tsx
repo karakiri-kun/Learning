@@ -117,97 +117,99 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
     : null;
 
   return (
-    <header className="space-y-4">
-      <div className="space-y-1">
-        <div className="text-xs font-mono text-[var(--text-muted)] flex items-center justify-between gap-2 flex-wrap">
-          <div>
-            <span className="font-medium" style={{ color: 'var(--course-accent)' }}>
-              1-Day Exam Plan
-            </span>
-            <span aria-hidden="true" className="mx-1.5 opacity-50">·</span>
-            <span>{courseRangeLabel}</span>
-          </div>
-          {hasConfiguredDay && (
-            <div className="flex items-center gap-2 flex-wrap">
-              {onStartAdHocBreak && (
-                <div className="inline-flex items-center gap-1">
-                  <button
-                    type="button"
-                    data-testid="cram-adhoc-break-btn"
-                    onClick={() => setShowBreakPicker((v) => !v)}
-                    title="Take a mid-stage recovery break (pauses stage clock)"
-                    className="text-[11px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.11] text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 transition-colors"
-                  >
-                    <Coffee className="w-3 h-3 text-emerald-300" aria-hidden="true" />
-                    <span>Break</span>
-                  </button>
-                  {showBreakPicker && (
-                    <div className="inline-flex items-center gap-0.5 rounded bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-0.5">
-                      {([5, 10, 15] as const).map((m) => (
-                        <button
-                          key={m}
-                          type="button"
-                          data-testid={`cram-adhoc-break-${m}m`}
-                          onClick={() => {
-                            setShowBreakPicker(false);
-                            onStartAdHocBreak(m);
-                          }}
-                          className="px-1.5 py-0.5 rounded text-[10px] font-mono text-emerald-200 hover:bg-emerald-500/20"
-                        >
-                          {m}m
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-              {onToggleFlowMode && (
+    <header className="rounded-xl bg-[var(--surface-panel)]/75 border border-[var(--border-subtle)] overflow-hidden">
+      <div className="px-5 sm:px-6 py-2.5 border-b border-[var(--border-subtle)] bg-white/[0.02] text-xs font-mono text-[var(--text-muted)] flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <span className="font-semibold" style={{ color: 'var(--course-accent)' }}>
+            1-Day Exam Plan
+          </span>
+          <span aria-hidden="true" className="mx-1.5 opacity-50">·</span>
+          <span>{courseRangeLabel}</span>
+        </div>
+        {hasConfiguredDay && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {onStartAdHocBreak && (
+              <div className="inline-flex items-center gap-1">
                 <button
                   type="button"
-                  data-testid="cram-flow-mode-btn"
-                  aria-pressed={flowModeEnabled}
-                  onClick={onToggleFlowMode}
-                  title={
-                    flowModeEnabled
-                      ? 'Flow Mode ON: skipping automatic Stage 2 & 4 breaks (click to re-enable)'
-                      : 'Enable Flow Mode to skip automatic Stage 2 & 4 breaks'
-                  }
-                  className={`text-[11px] px-2 py-0.5 rounded border inline-flex items-center gap-1 transition-colors ${
-                    flowModeEnabled
-                      ? 'bg-violet-500/20 border-violet-400/50 text-violet-200'
-                      : 'bg-white/[0.04] border-transparent text-[var(--text-muted)] hover:text-white'
-                  }`}
+                  data-testid="cram-adhoc-break-btn"
+                  onClick={() => setShowBreakPicker((v) => !v)}
+                  title="Take a mid-stage recovery break (pauses stage clock)"
+                  className="text-[11px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.11] text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 transition-colors"
                 >
-                  <Flame className="w-3 h-3" aria-hidden="true" />
-                  <span>{flowModeEnabled ? 'Flow: No Breaks' : 'Flow'}</span>
+                  <Coffee className="w-3 h-3 text-emerald-300" aria-hidden="true" />
+                  <span>Break</span>
                 </button>
-              )}
+                {showBreakPicker && (
+                  <div className="inline-flex items-center gap-0.5 rounded bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-0.5">
+                    {([5, 10, 15] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        data-testid={`cram-adhoc-break-${m}m`}
+                        onClick={() => {
+                          setShowBreakPicker(false);
+                          onStartAdHocBreak(m);
+                        }}
+                        className="px-1.5 py-0.5 rounded text-[10px] font-mono text-emerald-200 hover:bg-emerald-500/20"
+                      >
+                        {m}m
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {onToggleFlowMode && (
               <button
                 type="button"
-                data-testid="cram-change-pace-btn"
-                onClick={onToggleKickoffEditor}
-                className="text-[11px] text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
+                data-testid="cram-flow-mode-btn"
+                aria-pressed={flowModeEnabled}
+                onClick={onToggleFlowMode}
+                title={
+                  flowModeEnabled
+                    ? 'Flow Mode ON: skipping automatic Stage 2 & 4 breaks (click to re-enable)'
+                    : 'Enable Flow Mode to skip automatic Stage 2 & 4 breaks'
+                }
+                className={`text-[11px] px-2 py-0.5 rounded border inline-flex items-center gap-1 transition-colors ${
+                  flowModeEnabled
+                    ? 'bg-violet-500/20 border-violet-400/50 text-violet-200'
+                    : 'bg-white/[0.04] border-transparent text-[var(--text-muted)] hover:text-white'
+                }`}
               >
-                <Clock className="w-3 h-3" aria-hidden="true" />
-                <span>
-                  {PACE_MODE_META[paceMode].label}
-                  {targetFinishClock ? ` · Finish ${targetFinishClock}` : ''}
-                </span>
+                <Flame className="w-3 h-3" aria-hidden="true" />
+                <span>{flowModeEnabled ? 'Flow: No Breaks' : 'Flow'}</span>
               </button>
-            </div>
-          )}
-        </div>
-        <h2 className="text-2xl font-semibold text-[var(--text-primary)] tracking-tight">
-          {planTitle}
-        </h2>
-        <p className="text-[13.5px] text-[var(--text-secondary)]">
-          {subtitle}
-        </p>
+            )}
+            <button
+              type="button"
+              data-testid="cram-change-pace-btn"
+              onClick={onToggleKickoffEditor}
+              className="text-[11px] text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
+            >
+              <Clock className="w-3 h-3" aria-hidden="true" />
+              <span>
+                {PACE_MODE_META[paceMode].label}
+                {targetFinishClock ? ` · Finish ${targetFinishClock}` : ''}
+              </span>
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* 5-Segment Stage Milestone Bar + Live Pacing Pill */}
-      <div className="space-y-2" aria-label="1-Day plan stages">
-        <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
+      <div className="p-5 sm:p-6 space-y-5">
+        <div className="space-y-1">
+          <h2 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] tracking-tight">
+            {planTitle}
+          </h2>
+          <p className="text-sm text-[var(--text-secondary)]">
+            {subtitle}
+          </p>
+        </div>
+
+        {/* 5-Segment Stage Milestone Bar + Live Pacing Pill */}
+        <div className="space-y-2.5 pt-1 border-t border-[var(--border-subtle)]" aria-label="1-Day plan stages">
+          <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono pt-2">
           <span className="text-[var(--text-primary)] font-medium">
             Stage {currentStageNumber} of 5
             <span className="text-[var(--text-muted)] font-normal"> · {currentStageShortName}</span>
@@ -396,6 +398,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
           </div>
         </div>
       )}
+      </div>
     </header>
   );
 });

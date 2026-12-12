@@ -1,15 +1,11 @@
-import type { CourseId, MathCourseProgress } from '../types/course.ts';
+import type { CourseId } from '../types/course.ts';
 import type { FsrsDeck } from '../types/fsrs.ts';
 import type {
   MasteryStats,
   PlannerState,
   PredictQuestion,
 } from '../types/workbench.ts';
-import {
-  isValidCourseId,
-  PROBABILITY_MODULE_IDS,
-  SIGNALS_MODULE_IDS,
-} from '../data/courseCatalog.ts';
+import { isValidCourseId } from '../data/courseCatalog.ts';
 import type { CampFrontierProgress } from './masteryEngine.ts';
 import { sanitizeMasteryStats } from './masteryEngine.ts';
 import {
@@ -20,23 +16,16 @@ import {
   mergeTaskMasteryMaps,
 } from './cloudSyncMasteryMerge.ts';
 import {
-  mergeMathCourseProgress,
-  sanitizeMathCourseProgress,
+  mergeMathProgressBundles,
   sanitizeMathProgressBundle,
-  VALID_PROB_MODULE_SET,
-  VALID_SIGNALS_MODULE_SET,
+  type CloudMathProgressBundle,
 } from './math/mathProgressMerge.ts';
 import { mergeFsrsDecks, sanitizeFsrsDeck } from './fsrs/fsrsStorage.ts';
 
-export { sanitizeMathProgressBundle };
+export { sanitizeMathProgressBundle, type CloudMathProgressBundle };
 
 export const CLOUD_SCHEMA_VERSION = 1;
 const VALID_ID_RE = /[^a-zA-Z0-9_-]/g;
-
-export interface CloudMathProgressBundle {
-  probability?: MathCourseProgress;
-  signals?: MathCourseProgress;
-}
 
 export interface CloudUserInfo {
   uid: string;
@@ -201,21 +190,9 @@ export function sanitizeWorkbenchCloudPayload(
   if (payload.plannerState) {
     sanitized.plannerState = stripUndefinedDeep(payload.plannerState);
   }
-  const cleanProb = sanitizeMathCourseProgress(
-    payload.mathProgress?.probability,
-    VALID_PROB_MODULE_SET,
-    PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
-  );
-  const cleanSignals = sanitizeMathCourseProgress(
-    payload.mathProgress?.signals,
-    VALID_SIGNALS_MODULE_SET,
-    SIGNALS_MODULE_IDS[0] ?? 'sns-m1'
-  );
-  if (cleanProb || cleanSignals) {
-    sanitized.mathProgress = {
-      ...(cleanProb ? { probability: cleanProb } : {}),
-      ...(cleanSignals ? { signals: cleanSignals } : {}),
-    };
+  const cleanMathProgress = sanitizeMathProgressBundle(payload.mathProgress);
+  if (cleanMathProgress) {
+    sanitized.mathProgress = cleanMathProgress;
   }
   const cleanFsrsDeck = sanitizeFsrsDeck(payload.fsrsDeck);
   if (Object.keys(cleanFsrsDeck).length > 0) {
@@ -290,18 +267,7 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     byMicroSkill: mergeSkillMasteryMaps(cStats.byMicroSkill, lStats.byMicroSkill),
   });
 
-  const mergedProb = mergeMathCourseProgress(
-    local.mathProgress?.probability,
-    cloud.mathProgress?.probability,
-    VALID_PROB_MODULE_SET,
-    PROBABILITY_MODULE_IDS[0] ?? 'prob-m1'
-  );
-  const mergedSignals = mergeMathCourseProgress(
-    local.mathProgress?.signals,
-    cloud.mathProgress?.signals,
-    VALID_SIGNALS_MODULE_SET,
-    SIGNALS_MODULE_IDS[0] ?? 'sns-m1'
-  );
+  const mergedMath = mergeMathProgressBundles(local.mathProgress, cloud.mathProgress);
 
   const deletedCustomProblemIds = [
     ...new Set([
@@ -321,13 +287,7 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     masteryStats: mergedStats,
     campFrontier: mergeCampFrontierProgress(cloud.campFrontier, local.campFrontier),
     plannerState: mergePlannerStates(cloud.plannerState, local.plannerState),
-    mathProgress:
-      mergedProb || mergedSignals
-        ? {
-            ...(mergedProb ? { probability: mergedProb } : {}),
-            ...(mergedSignals ? { signals: mergedSignals } : {}),
-          }
-        : undefined,
+    ...(mergedMath ? { mathProgress: mergedMath } : {}),
     fsrsDeck: mergeFsrsDecks(local.fsrsDeck, cloud.fsrsDeck),
   });
 }

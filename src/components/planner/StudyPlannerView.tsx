@@ -29,7 +29,7 @@ export const StudyPlannerView = memo(function StudyPlannerView({
 }: {
   inDrawer?: boolean;
 } = {}) {
-  const { activeCourseId, probabilityProgress, signalsProgress } = useCourseHubState();
+  const { activeCourseId, mathProgressByCourse } = useCourseHubState();
   const planner = usePlannerState();
   const gcal = useGoogleCalendarSlice();
   const { state, blocks, metrics, activeLessonId, activeLessonLabel, browserPermission } = planner;
@@ -65,10 +65,9 @@ export const StudyPlannerView = memo(function StudyPlannerView({
         courseId: activeCourseId,
         activeLessonId,
         activeLessonLabel,
-        probabilityProgress,
-        signalsProgress,
+        mathProgressByCourse,
       }),
-    [activeCourseId, activeLessonId, activeLessonLabel, probabilityProgress, signalsProgress]
+    [activeCourseId, activeLessonId, activeLessonLabel, mathProgressByCourse]
   );
 
   const hasOtherCourseBlocks = useMemo(

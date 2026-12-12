@@ -2,6 +2,7 @@ import {
   ALL_PROCEDURAL_CONCEPT_FAMILIES,
   buildRustTraceForLesson,
   COURSE_CATALOG,
+  deriveLcgSeed,
   generateProceduralRustDrill,
   generateProceduralRustPredictQuestion,
   getUnifiedBankSummaryByCourse,
@@ -28,8 +29,7 @@ const TIER_TO_NUMERIC: Readonly<Record<ProceduralTier, CramDifficultyTier>> = {
 };
 
 export function deriveItemSeed(baseSeed: number, index: number): number {
-  const mixed = ((baseSeed * 1664525 + (index + 1) * 1013904223) >>> 0) % 999_983;
-  return mixed + 1;
+  return deriveLcgSeed(baseSeed, index + 1);
 }
 
 export function buildMultiCourseStats() {

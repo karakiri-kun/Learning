@@ -26,6 +26,7 @@ function downloadJsonFile(payload: string, filename: string): void {
 
 interface CurriculumRulesModalProps {
   isOpen: boolean;
+  isMaintainer?: boolean;
   rules: CurriculumRules;
   progressSummary: {
     completedLessons: number;
@@ -50,6 +51,7 @@ interface CurriculumRulesModalProps {
 
 export function CurriculumRulesModal({
   isOpen,
+  isMaintainer = false,
   rules,
   progressSummary,
   plannerSummary,
@@ -60,7 +62,9 @@ export function CurriculumRulesModal({
   onSave,
   onClose,
 }: CurriculumRulesModalProps) {
-  const [activeTab, setActiveTab] = useState<'rules' | 'notes' | 'json' | 'progress' | 'local-ai'>('rules');
+  const [activeTab, setActiveTab] = useState<'rules' | 'notes' | 'json' | 'progress' | 'local-ai'>(
+    isMaintainer ? 'rules' : 'progress'
+  );
   const [allowedText, setAllowedText] = useState('');
   const [forbiddenText, setForbiddenText] = useState('');
   const [lessonNotes, setLessonNotes] = useState<Record<number, string>>({});
@@ -83,7 +87,13 @@ export function CurriculumRulesModal({
     setStatusMsg(null);
     setCopied(false);
     setConfirmResetProgress(false);
-  }, [isOpen, rules]);
+    setActiveTab((prev) => {
+      if (!isMaintainer && (prev === 'rules' || prev === 'notes' || prev === 'json')) {
+        return 'progress';
+      }
+      return prev;
+    });
+  }, [isMaintainer, isOpen, rules]);
 
   if (!isOpen) return null;
 
@@ -260,13 +270,24 @@ export function CurriculumRulesModal({
     setStatusMsg('All saved progress, editor buffers, and Q&A history have been reset.');
   };
 
-  const tabs: Array<{ id: 'rules' | 'notes' | 'json' | 'progress' | 'local-ai'; label: string }> = [
-    { id: 'local-ai', label: 'Local AI ($0)' },
-    { id: 'rules', label: 'Syntax Rules' },
-    { id: 'notes', label: 'Lesson Notes' },
-    { id: 'json', label: 'JSON Export / Import' },
-    { id: 'progress', label: 'Progress & Data' },
-  ];
+  const tabs: Array<{ id: 'rules' | 'notes' | 'json' | 'progress' | 'local-ai'; label: string }> =
+    isMaintainer
+      ? [
+          { id: 'progress', label: 'Progress & Backup' },
+          { id: 'local-ai', label: 'Local AI ($0)' },
+          { id: 'rules', label: 'Syntax Rules' },
+          { id: 'notes', label: 'Lesson Notes' },
+          { id: 'json', label: 'JSON Export / Import' },
+        ]
+      : [
+          { id: 'progress', label: 'Progress & Backup' },
+          { id: 'local-ai', label: 'Local AI ($0)' },
+        ];
+
+  const effectiveTab =
+    !isMaintainer && (activeTab === 'rules' || activeTab === 'notes' || activeTab === 'json')
+      ? 'progress'
+      : activeTab;
 
   return (
     <div
@@ -284,17 +305,19 @@ export function CurriculumRulesModal({
         <div className="px-5 py-4 border-b border-[#252932] flex items-center justify-between gap-4 shrink-0">
           <div>
             <h2 id="curriculum-modal-title" className="text-base font-semibold text-[#F3F4F6]">
-              Edit Curriculum Rules
+              {isMaintainer ? 'Preferences & Curriculum Rules' : 'Preferences'}
             </h2>
             <p className="text-xs text-[#9CA3AF] mt-0.5">
-              Changes are saved to localStorage and injected into every AI Coding Coach prompt.
+              {isMaintainer
+                ? 'Manage progress backups, local AI settings, or maintainer curriculum overrides.'
+                : 'Back up or restore your saved progress and adjust local AI settings.'}
             </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close Edit Curriculum Rules modal"
+            aria-label={isMaintainer ? 'Close Preferences & Curriculum Rules modal' : 'Close Preferences modal'}
             className="min-h-9 min-w-9 inline-flex items-center justify-center p-1.5 text-[#98A1B3] hover:text-white hover:bg-[#242832] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <X className="w-4 h-4" />
@@ -305,7 +328,7 @@ export function CurriculumRulesModal({
         <div className="px-5 pt-3 pb-2 border-b border-[#24272E] flex items-center justify-between gap-3 flex-wrap shrink-0">
           <div
             role="tablist"
-            aria-label="Curriculum rules sections"
+            aria-label="Preferences sections"
             className="flex items-center gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] max-w-full overflow-x-auto"
           >
             {tabs.map((tab) => (
@@ -313,10 +336,10 @@ export function CurriculumRulesModal({
                 key={tab.id}
                 type="button"
                 role="tab"
-                aria-selected={activeTab === tab.id}
+                aria-selected={effectiveTab === tab.id}
                 onClick={() => switchToTab(tab.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 ${
-                  activeTab === tab.id
+                  effectiveTab === tab.id
                     ? 'bg-[#262932] text-white'
                     : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
                 }`}
@@ -326,7 +349,7 @@ export function CurriculumRulesModal({
             ))}
           </div>
 
-          {activeTab !== 'progress' && activeTab !== 'local-ai' && (
+          {isMaintainer && effectiveTab !== 'progress' && effectiveTab !== 'local-ai' && (
             <button
               type="button"
               onClick={handleResetDefaults}
@@ -358,9 +381,9 @@ export function CurriculumRulesModal({
             </div>
           )}
 
-          {activeTab === 'local-ai' ? (
+          {effectiveTab === 'local-ai' ? (
             <LocalAiSettingsTab />
-          ) : activeTab === 'progress' ? (
+          ) : effectiveTab === 'progress' ? (
             <ProgressBackupTab
               progressSummary={progressSummary}
               plannerSummary={plannerSummary}
@@ -377,7 +400,7 @@ export function CurriculumRulesModal({
             />
           ) : (
             <RulesEditorTabs
-              activeTab={activeTab}
+              activeTab={effectiveTab}
               allowedText={allowedText}
               setAllowedText={setAllowedText}
               forbiddenText={forbiddenText}
@@ -396,7 +419,7 @@ export function CurriculumRulesModal({
 
         {/* Footer */}
         <div className="px-5 py-3.5 border-t border-[#252932] bg-[#14161A] flex items-center justify-end gap-2.5 shrink-0">
-          {activeTab === 'progress' || activeTab === 'local-ai' ? (
+          {effectiveTab === 'progress' || effectiveTab === 'local-ai' ? (
             <button
               type="button"
               onClick={onClose}

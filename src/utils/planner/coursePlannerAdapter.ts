@@ -5,7 +5,7 @@ import {
 } from '../../data/courseCatalog.ts';
 import { getMathCourseRegistryEntry } from '../../data/courses/mathCourses.ts';
 import { PROBABILITY_CRAM_STAGES } from '../../data/courses/probability/cramData.ts';
-import type { CourseId, MathCourseProgress } from '../../types/course.ts';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { LessonSpec, ScheduledStudyBlock } from '../../types/workbench.ts';
 import {
   buildRemainingCurriculumUnits,
@@ -41,8 +41,10 @@ function resolveMathProgressForCourse(
   probabilityProgress?: MathCourseProgress | null,
   signalsProgress?: MathCourseProgress | null,
   linalgProgress?: MathCourseProgress | null,
-  ieee754Progress?: MathCourseProgress | null
+  ieee754Progress?: MathCourseProgress | null,
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>
 ): MathCourseProgress | null | undefined {
+  if (mathProgressByCourse?.[courseId]) return mathProgressByCourse[courseId];
   if (courseId === 'signals-systems') return signalsProgress;
   if (courseId === 'linear-algebra') return linalgProgress;
   if (courseId === 'ieee754') return ieee754Progress;
@@ -52,7 +54,7 @@ function resolveMathProgressForCourse(
 /**
  * Generates course-specific unscheduled study units for any course in the workbench:
  * - `rust`: all 14 Rust Language lessons (tasks, mastery gates, synthesis checkpoints)
- * - `ieee754`: standalone IEEE Std 754-2019 Lessons 1–4 (internal IDs 11–14, 1-based titles)
+ * - `ieee754`: 4 IEEE Std 754-2019 modules (worked problems + exam-trap checks)
  * - `probability`: 10 ENCE605020 exam modules (guided/case-study problems + exam-trap checks)
  * - `signals-systems`: 11 EE-SNS lecture modules (worked problems + exam-trap checks)
  * - `linear-algebra`: 10 EE-ALIN VMLS modules (worked problems + exam-trap checks)
@@ -64,6 +66,7 @@ export function buildCourseStudyUnits(params: {
   completedLessons: readonly number[];
   completedTaskIds: readonly string[];
   staleTaskIds: readonly string[];
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>;
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
   linalgProgress?: MathCourseProgress | null;
@@ -77,6 +80,7 @@ export function buildCourseStudyUnits(params: {
     completedLessons,
     completedTaskIds,
     staleTaskIds,
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
     linalgProgress,
@@ -133,7 +137,8 @@ export function buildCourseStudyUnits(params: {
       probabilityProgress,
       signalsProgress,
       linalgProgress,
-      ieee754Progress
+      ieee754Progress,
+      mathProgressByCourse
     );
     const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
     const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
@@ -230,7 +235,8 @@ export function isNonRustStudyBlockVerified(
   probabilityProgress?: MathCourseProgress | null,
   signalsProgress?: MathCourseProgress | null,
   linalgProgress?: MathCourseProgress | null,
-  ieee754Progress?: MathCourseProgress | null
+  ieee754Progress?: MathCourseProgress | null,
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>
 ): boolean | null {
   const courseId = normalizeBlockCourseId(block);
   if (courseId === 'rust') {
@@ -255,7 +261,8 @@ export function isNonRustStudyBlockVerified(
       probabilityProgress,
       signalsProgress,
       linalgProgress,
-      ieee754Progress
+      ieee754Progress,
+      mathProgressByCourse
     );
     const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
     const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
@@ -279,7 +286,8 @@ export function buildNonRustLiveBlockSubtitle(
   probabilityProgress?: MathCourseProgress | null,
   signalsProgress?: MathCourseProgress | null,
   linalgProgress?: MathCourseProgress | null,
-  ieee754Progress?: MathCourseProgress | null
+  ieee754Progress?: MathCourseProgress | null,
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>
 ): string | null {
   const courseId = normalizeBlockCourseId(block);
   if (courseId === 'rust') {
@@ -307,7 +315,8 @@ export function buildNonRustLiveBlockSubtitle(
     probabilityProgress,
     signalsProgress,
     linalgProgress,
-    ieee754Progress
+    ieee754Progress,
+    mathProgressByCourse
   );
   const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
   const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
@@ -335,6 +344,7 @@ export function getCoursePlannerSummary(params: {
   courseId: CourseId;
   activeLessonId: number;
   activeLessonLabel: string;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>;
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
   linalgProgress?: MathCourseProgress | null;
@@ -344,6 +354,7 @@ export function getCoursePlannerSummary(params: {
     courseId,
     activeLessonId,
     activeLessonLabel,
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
     linalgProgress,
@@ -363,7 +374,8 @@ export function getCoursePlannerSummary(params: {
       probabilityProgress,
       signalsProgress,
       linalgProgress,
-      ieee754Progress
+      ieee754Progress,
+      mathProgressByCourse
     );
     const activeMod =
       modules.find((m) => m.id === mathProgress?.activeModuleId) ?? modules[0];

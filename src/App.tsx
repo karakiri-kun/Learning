@@ -2,10 +2,7 @@ import { lazy, memo, Suspense, useCallback, useEffect, useState, type CSSPropert
 import { TopBar } from './components/TopBar';
 import { AppNavRail } from './components/navigation/AppNavRail';
 import { PwaUpdateBanner } from './components/navigation/PwaUpdateBanner';
-import { CourseLobbyCard } from './components/courses/CourseLobbyCard';
-import { HomeSkeleton, WorkspaceSkeleton } from './components/ui/WorkspaceSkeleton';
-import { getCourseDisplayLessonNumber } from './hooks/progress/courseLessonScope';
-import { PaneErrorBoundary } from './components/PaneErrorBoundary';
+import { WorkbenchMainStage } from './components/navigation/WorkbenchMainStage';
 import { MaintenanceBanner } from './components/governance/MaintenanceBanner';
 import { AppPlannerDrawer } from './components/planner/AppPlannerDrawer';
 import { NotificationToastStack } from './components/planner/NotificationToastStack';
@@ -20,22 +17,12 @@ import {
   useShellState,
   useWorkbenchUrlRouteSlice,
 } from './context/WorkbenchContext';
+import { getCourseById } from './data/courseCatalog';
+import { isMathCourseId } from './data/courses/mathCourses';
 import { useWorkbenchUrlSync } from './hooks/useWorkbenchUrlSync';
 import type { CourseId } from './types/course';
 import type { FsrsReviewQueueItem } from './types/fsrs';
 import { parseWorkbenchUrl, type RoutableMathTab } from './utils/urlRouter';
-
-const HomeDashboardView = lazy(() =>
-  import('./components/home/HomeDashboardView').then((m) => ({
-    default: m.HomeDashboardView,
-  }))
-);
-
-const CodeLabWorkspace = lazy(() =>
-  import('./components/code/CodeLabWorkspace').then((m) => ({
-    default: m.CodeLabWorkspace,
-  }))
-);
 
 const loadCurriculumRulesModal = () =>
   import('./components/CurriculumRulesModal').then((m) => ({
@@ -48,24 +35,16 @@ const GovernanceConsoleModal = lazy(() =>
     default: m.GovernanceConsoleModal,
   }))
 );
-const MathWorkbenchWorkspace = lazy(() =>
-  import('./components/math/MathWorkbenchWorkspace').then((m) => ({
-    default: m.MathWorkbenchWorkspace,
-  }))
-);
-const ComingSoonCourseView = lazy(() =>
-  import('./components/courses/ComingSoonCourseView').then((m) => ({
-    default: m.ComingSoonCourseView,
-  }))
-);
 
 const ConnectedRulesModal = memo(function ConnectedRulesModal() {
   const modal = useRulesModalState();
+  const gov = useGovernanceState();
   if (!modal.isOpen) return null;
   return (
     <Suspense fallback={null}>
       <CurriculumRulesModal
         isOpen={modal.isOpen}
+        isMaintainer={gov.isMaintainer}
         rules={modal.rules}
         progressSummary={modal.progressSummary}
         plannerSummary={{
@@ -214,8 +193,11 @@ function WorkbenchShell() {
     seq: number;
   } | null>(null);
   const [activeMathTab, setActiveMathTab] = useState<RoutableMathTab>(() => {
-    if (typeof window === 'undefined') return 'today';
-    return parseWorkbenchUrl(window.location.pathname, window.location.search).mathTab ?? 'today';
+    if (typeof window === 'undefined') return 'home';
+    const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+    if (parsed.mathTab) return parsed.mathTab;
+    if (parsed.itemId || parsed.moduleId) return 'today';
+    return 'home';
   });
   const [isInFocusedSession, setIsInFocusedSession] = useState(false);
   const [showCodeCourseLobby, setShowCodeCourseLobby] = useState(false);
@@ -266,10 +248,26 @@ function WorkbenchShell() {
       setIsInFocusedSession(false);
       setShowCodeCourseLobby(courseId === 'rust');
       onGuardedSelectCourse(courseId);
-      setRequestedMathTab(options?.mathTab ? { tab: options.mathTab, seq: Date.now() } : null);
+      setRequestedMathTab(
+        options?.mathTab
+          ? { tab: options.mathTab, seq: Date.now() }
+          : courseId === 'rust'
+            ? null
+            : { tab: 'home', seq: Date.now() }
+      );
     },
     [onGuardedSelectCourse]
   );
+
+  const handleOpenActiveCourseHome = useCallback(() => {
+    setIsHomeView(false);
+    setIsInFocusedSession(false);
+    if (activeCourse.labMode === 'rustc') {
+      setShowCodeCourseLobby(true);
+    } else {
+      setRequestedMathTab({ tab: 'home', seq: Date.now() });
+    }
+  }, [activeCourse.labMode]);
 
   const handleLaunchFsrsReviewItem = useCallback(
     (item: FsrsReviewQueueItem) => {
@@ -277,13 +275,7 @@ function WorkbenchShell() {
       setIsInFocusedSession(false);
       setShowCodeCourseLobby(false);
       onGuardedSelectCourse(item.courseId);
-      if (
-        (item.courseId === 'probability' ||
-          item.courseId === 'signals-systems' ||
-          item.courseId === 'linear-algebra' ||
-          item.courseId === 'ieee754') &&
-        item.moduleId
-      ) {
+      if (isMathCourseId(item.courseId) && item.moduleId) {
         setRequestedMathTab({ tab: 'today', seq: Date.now() });
         launchMathModuleItem({
           courseId: item.courseId,
@@ -299,28 +291,32 @@ function WorkbenchShell() {
     [launchMathModuleItem, onGuardedSelectCourse, onPaneTabChange, onSelectLesson]
   );
 
-  const handleOpenProblemBankFromNav = useCallback(() => {
-    setIsHomeView(false);
-    if (activeCourse.labMode === 'math') {
-      setRequestedMathTab({ tab: 'bank', seq: Date.now() });
-    } else {
-      onPaneTabChange('mastery');
-    }
-  }, [activeCourse.labMode, onPaneTabChange]);
-
   const handlePrefetchRulesModal = useCallback(() => {
     void loadCurriculumRulesModal();
   }, []);
 
   const isCodeLab = activeCourse.labMode === 'rustc';
-  const activeMathCourseId =
-    activeCourseId === 'signals-systems'
-      ? ('signals-systems' as const)
-      : activeCourseId === 'linear-algebra'
-        ? ('linear-algebra' as const)
-        : activeCourseId === 'ieee754'
-          ? ('ieee754' as const)
-          : ('probability' as const);
+  const activeMathCourseId = isMathCourseId(activeCourseId) ? activeCourseId : ('probability' as const);
+  const codeTabLabelMap: Record<typeof paneTab, string> = {
+    lesson: 'Lesson',
+    courses: 'Roadmap',
+    mastery: 'Mastery',
+    quirk: 'Ref',
+    plan: 'Study Plan',
+  };
+  const formattedCodeTab = codeTabLabelMap[paneTab];
+  const activeContextLabel = isCodeLab
+    ? showCodeCourseLobby
+      ? 'Course Home'
+      : `Lesson ${lesson.id} · ${formattedCodeTab}`
+    : activeMathTab === 'home'
+      ? 'Course Home'
+      : activeMathTab === 'cram'
+        ? '1-Day Cram'
+        : activeMathTab === 'bank'
+          ? 'All Problems'
+          : 'Topics';
+  const canOpenCourseHome = isCodeLab ? !showCodeCourseLobby : activeMathTab !== 'home';
   const handleSelectActiveMathModule = useCallback(
     (moduleId: string) => onGuardedSelectMathModule(activeMathCourseId, moduleId),
     [activeMathCourseId, onGuardedSelectMathModule]
@@ -367,13 +363,13 @@ function WorkbenchShell() {
             activeCourse.labMode === 'math' && activeMathTab === 'cram'
           }
           activeCourseId={activeCourseId}
+          rustCompletedCount={rustCompletedLessonsCount}
+          rustTotalCount={getCourseById('rust').codeLessonIds?.length ?? totalLessons}
           onGoHome={() => {
             setIsInFocusedSession(false);
             setIsHomeView(true);
           }}
           onSelectCourse={handleOpenCourseFromNav}
-          onOpenPlanner={openPlannerDrawer}
-          onOpenProblemBank={handleOpenProblemBankFromNav}
           onOpenPreferences={handleOpenRulesModal}
         />
       )}
@@ -381,6 +377,9 @@ function WorkbenchShell() {
       <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         {!isInFocusedSession && (
           <TopBar
+            isHomeView={isHomeView}
+            activeContextLabel={activeContextLabel}
+            canOpenCourseHome={canOpenCourseHome}
             totalLessons={totalLessons}
             completedCount={completedLessonsCount}
             rustCompletedCount={rustCompletedLessonsCount}
@@ -390,6 +389,8 @@ function WorkbenchShell() {
               setIsInFocusedSession(false);
               setIsHomeView(true);
             }}
+            onSelectCourse={(courseId) => handleOpenCourseFromNav(courseId)}
+            onOpenCourseHome={handleOpenActiveCourseHome}
             onOpenUpgradeChecklist={onOpenUpgradeChecklist}
             onOpenRulesModal={handleOpenRulesModal}
             onPrefetchRulesModal={handlePrefetchRulesModal}
@@ -408,72 +409,47 @@ function WorkbenchShell() {
           />
         )}
 
-        {isHomeView ? (
-          <PaneErrorBoundary paneName="Home Dashboard">
-            <Suspense fallback={<HomeSkeleton />}>
-              <HomeDashboardView
-                probabilityProgress={probabilityProgress}
-                signalsProgress={signalsProgress}
-                rustCompletedCount={rustCompletedLessonsCount}
-                ieeeCompletedCount={ieeeCompletedLessonsCount}
-                onOpenCourse={handleOpenCourseFromNav}
-                onOpenPlanner={openPlannerDrawer}
-                onLaunchReviewItem={handleLaunchFsrsReviewItem}
-              />
-            </Suspense>
-          </PaneErrorBoundary>
-        ) : isCodeLab && showCodeCourseLobby ? (
-          <CourseLobbyCard
-            course={activeCourse}
-            completedLessonsCount={
-              activeCourseId === 'ieee754' ? ieeeCompletedLessonsCount : rustCompletedLessonsCount
-            }
-            totalLessonsCount={activeCourse.codeLessonIds?.length ?? totalLessons}
-            activeLessonNumber={getCourseDisplayLessonNumber(lesson.id, activeCourseId)}
-            activeLessonTitle={lesson.title}
-            activeLessonSummary={lesson.summary}
-            onEnterCodeLab={() => setShowCodeCourseLobby(false)}
-            onBrowseRoadmap={() => {
-              onPaneTabChange('courses');
-              setShowCodeCourseLobby(false);
-            }}
-          />
-        ) : isCodeLab ? (
-          <PaneErrorBoundary paneName="Code Lab Workspace">
-            <Suspense fallback={<WorkspaceSkeleton />}>
-              <CodeLabWorkspace />
-            </Suspense>
-          </PaneErrorBoundary>
-        ) : (
-          <PaneErrorBoundary paneName={activeCourse.shortTitle}>
-            <Suspense fallback={<WorkspaceSkeleton />}>
-              {activeCourse.labMode === 'math' ? (
-                <MathWorkbenchWorkspace
-                  key={activeMathCourseId}
-                  courseId={activeMathCourseId}
-                  progress={mathProgressByCourse[activeMathCourseId]}
-                  launchIntent={
-                    mathLaunchIntent?.courseId === activeMathCourseId ? mathLaunchIntent : null
-                  }
-                  requestedMathTab={requestedMathTab}
-                  onConsumeRequestedMathTab={() => setRequestedMathTab(null)}
-                  onActiveMathTabChange={setActiveMathTab}
-                  onFocusedSessionChange={setIsInFocusedSession}
-                  onConsumeLaunchIntent={clearMathLaunchIntent}
-                  isDesktop={isDesktop}
-                  onSelectModule={handleSelectActiveMathModule}
-                  onMarkProblemPassed={handleMarkActiveMathProblemPassed}
-                  onMarkTrapPassed={handleMarkActiveMathTrapPassed}
-                  onSetConfidence={handleSetActiveMathConfidence}
-                  onMarkCramMilestone={handleMarkActiveMathCramMilestone}
-                  onRecordAttempt={handleRecordActiveMathAttempt}
-                />
-              ) : (
-                <ComingSoonCourseView course={activeCourse} onSwitchCourse={(id) => handleOpenCourseFromNav(id)} />
-              )}
-            </Suspense>
-          </PaneErrorBoundary>
-        )}
+        <WorkbenchMainStage
+          isHomeView={isHomeView}
+          isCodeLab={isCodeLab}
+          showCodeCourseLobby={showCodeCourseLobby}
+          activeCourseId={activeCourseId}
+          activeCourse={activeCourse}
+          activeMathCourseId={activeMathCourseId}
+          mathProgressByCourse={mathProgressByCourse}
+          mathLaunchIntent={mathLaunchIntent}
+          requestedMathTab={requestedMathTab}
+          isDesktop={isDesktop}
+          totalLessons={totalLessons}
+          rustCompletedLessonsCount={rustCompletedLessonsCount}
+          lesson={lesson}
+          onOpenCourseFromNav={handleOpenCourseFromNav}
+          onOpenPlanner={openPlannerDrawer}
+          onLaunchFsrsReviewItem={handleLaunchFsrsReviewItem}
+          onEnterCodeLab={() => setShowCodeCourseLobby(false)}
+          onBrowseRoadmap={() => {
+            onPaneTabChange('courses');
+            setShowCodeCourseLobby(false);
+          }}
+          onOpenCodeMastery={() => {
+            onPaneTabChange('mastery');
+            setShowCodeCourseLobby(false);
+          }}
+          onOpenCodeReference={() => {
+            onPaneTabChange('quirk');
+            setShowCodeCourseLobby(false);
+          }}
+          onConsumeRequestedMathTab={() => setRequestedMathTab(null)}
+          onActiveMathTabChange={setActiveMathTab}
+          onFocusedSessionChange={setIsInFocusedSession}
+          onConsumeLaunchIntent={clearMathLaunchIntent}
+          onSelectActiveMathModule={handleSelectActiveMathModule}
+          onMarkActiveMathProblemPassed={handleMarkActiveMathProblemPassed}
+          onMarkActiveMathTrapPassed={handleMarkActiveMathTrapPassed}
+          onSetActiveMathConfidence={handleSetActiveMathConfidence}
+          onMarkActiveMathCramMilestone={handleMarkActiveMathCramMilestone}
+          onRecordActiveMathAttempt={handleRecordActiveMathAttempt}
+        />
       </div>
 
       <AppPlannerDrawer />

@@ -8,7 +8,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
     title: 'Floating-Point Representation, Sign, Bias & Normalization',
     shortTitle: 'Representation & Bias',
     summary:
-      'IEEE Std 754-2019 represents finite real numbers in radix β = 2 or 10 via (−1)^s × significand × β^e, storing exponents with an unsigned bias B = 2^(w−1) − 1 and an implicit leading 1 bit for normal numbers.',
+      'See how floating-point numbers split into sign, exponent, and fraction parts, and how an exponent offset lets computers store both huge and tiny values.',
     textbookRef: 'IEEE Std 754-2019 §3.2–§3.4 (Levels of Specification & Formats)',
     bilingualTerms: [
       { en: 'Significand / Mantissa', id: 'Signifikan / Mantisa' },
@@ -213,7 +213,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
     title: 'binary32 & binary64 Encoding, Precision & Hex Decoding',
     shortTitle: 'binary32 & binary64',
     summary:
-      'Translate between decimal numbers, binary scientific notation, and 32-bit/64-bit hexadecimal IEEE 754 bit patterns, and understand exact integer ceilings and why 0.1₁₀ repeats infinitely in base 2.',
+      'Decode real 32-bit and 64-bit computer numbers from hex, see when integers lose exact precision, and learn why 0.1 cannot be written finitely in base 2.',
     textbookRef: 'IEEE Std 754-2019 §3.4 & §3.6 (Interchange Format Parameters)',
     bilingualTerms: [
       { en: 'Exact Integer Limit', id: 'Batas Bilangan Bulat Eksak' },
@@ -414,7 +414,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
     title: 'Subnormals, Gradual Underflow, ULP & Machine Epsilon',
     shortTitle: 'Subnormals & ULP',
     summary:
-      'Analyze floating-point spacing (ULP), machine epsilon ε = 2^(1−p), subnormal numbers (E = 0, f ≠ 0) that preserve x − y = 0 ⟺ x = y, and catastrophic cancellation when subtracting nearly equal values.',
+      'Explore the spacing between neighboring floats, how tiny subnormal numbers fill the gap near zero, and why precision shrinks as numbers grow.',
     textbookRef: 'IEEE Std 754-2019 §3.3 & §3.4 (Subnormal Numbers & Spacing)',
     bilingualTerms: [
       { en: 'Subnormal / Denormal', id: 'Bilangan Subnormal' },
@@ -617,7 +617,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
     title: 'Rounding Modes, Special Values (±∞, NaN, −0) & Decimal Formats',
     shortTitle: 'Rounding, NaN & Decimals',
     summary:
-      'Master roundTiesToEven tie-breaking (eliminating statistical drift), signed zero branch cuts, ±∞ arithmetic, quiet vs. signaling NaN comparison laws, and why IEEE 754 decimal64 encodes base-10 financials exactly.',
+      'Learn how computers round midpoint ties fairly, why addition order can change results, and when special values like -0, Infinity, and NaN appear.',
     textbookRef: 'IEEE Std 754-2019 §3.5, §4.3, §6.2–§6.3 (Rounding, NaN & Signed Zero)',
     bilingualTerms: [
       { en: 'Round Ties to Even', id: 'Pembulatan Seri ke Genap' },
@@ -811,6 +811,6 @@ export const IEEE754_COURSE_SPEC: MathCourseSpec = {
   courseCode: 'IEEE-754',
   textbook: 'IEEE Std 754-2019 Clause 3, 4 & 6 · Floating-Point Arithmetic Standard',
   examFocusNote:
-    'Pure mathematical mastery of binary & decimal floating-point formats: exponent bias, hidden bits, ULP & machine epsilon, gradual underflow, roundTiesToEven, signed zero, ±∞, and NaN laws.',
+    'Understand how computers store binary and decimal numbers in memory, why rounding surprises like 0.1 + 0.2 happen, and how Infinity, -0, and NaN behave.',
   modules: IEEE754_MODULES,
 };

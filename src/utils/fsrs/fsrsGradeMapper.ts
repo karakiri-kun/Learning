@@ -1,6 +1,8 @@
+import { MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
 import type {
   CourseId,
   MathConfidenceRating,
+  MathCourseId,
   MathCourseProgress,
   MathMasteryTier,
 } from '../../types/course.ts';
@@ -57,6 +59,7 @@ export function deriveCodeFsrsRating(params: {
 export function backfillFsrsDeckFromProgress(
   existingDeck: FsrsDeck,
   params: {
+    mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
     probability?: MathCourseProgress;
     signals?: MathCourseProgress;
     masteryStats?: MasteryStats;
@@ -106,8 +109,15 @@ export function backfillFsrsDeckFromProgress(
     });
   };
 
-  seedMathCourse('probability', params.probability);
-  seedMathCourse('signals-systems', params.signals);
+  const resolvedByCourse: Partial<Record<MathCourseId, MathCourseProgress | undefined>> = {
+    probability: params.mathProgressByCourse?.probability ?? params.probability,
+    'signals-systems': params.mathProgressByCourse?.['signals-systems'] ?? params.signals,
+    'linear-algebra': params.mathProgressByCourse?.['linear-algebra'],
+    ieee754: params.mathProgressByCourse?.ieee754,
+  };
+  for (const courseId of MATH_COURSE_IDS) {
+    seedMathCourse(courseId, resolvedByCourse[courseId]);
+  }
 
   // Seed Rust / IEEE atomic micro-skills (42 KCs)
   const byMicro = params.masteryStats?.byMicroSkill;

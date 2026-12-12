@@ -18,17 +18,14 @@ import {
   syncBrowserUrl,
   type RoutableCramSubTab,
 } from '../../utils/urlRouter';
-import { ProbabilityBreakInterstitial, type BreakFinishOutcome } from './ProbabilityBreakInterstitial';
+import { type BreakFinishOutcome } from './ProbabilityBreakInterstitial';
 import { playTactileCue } from '../../utils/audioChime';
 import { recordFsrsReviewEvent } from '../../utils/fsrs/fsrsRuntime';
 import { ProbabilityCramDecisionTree } from './ProbabilityCramDecisionTree';
 import { ProbabilityCramHeader } from './ProbabilityCramHeader';
-import { ProbabilityCramKickoffCard } from './ProbabilityCramKickoffCard';
 import { ProbabilityCramMockExam, type MockAttemptMeta } from './ProbabilityCramMockExam';
-import { ProbabilityCramSpineView } from './ProbabilityCramSpineView';
-import { ProbabilityGuidedStageLesson } from './ProbabilityGuidedStageLesson';
-import { ProbabilityIntradayRecallGate } from './ProbabilityIntradayRecallGate';
-import { ProbabilityStagePulseCard, type StagePulseRating } from './ProbabilityStagePulseCard';
+import { ProbabilityCramSpineTab } from './ProbabilityCramSpineTab';
+import { type StagePulseRating } from './ProbabilityStagePulseCard';
 
 type CramSubView = RoutableCramSubTab;
 
@@ -310,8 +307,8 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
   };
 
   return (
-    <div data-testid="probability-cram-studio" className="max-w-3xl mx-auto space-y-6">
-      {/* Tier 1: Borderless Orientation Header + 5-Segment Stage Bar + Live Pacing Pill */}
+    <div data-testid="probability-cram-studio" className="max-w-4xl mx-auto space-y-6">
+      {/* Tier 1: Framed Cram Orientation Panel + 5-Segment Stage Bar + Live Pacing */}
       {!hideStudioChrome && (
         <ProbabilityCramHeader
           subView={subView} planTitle={pack.planTitle}
@@ -334,85 +331,49 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
         />
       )}
 
-      {/* Active Brain Consolidation / Ad-Hoc Recovery Break */}
-      {subView === 'spine' && activeBreak !== null && (
-        <ProbabilityBreakInterstitial
-          afterStageNumber={activeBreak.afterStageNumber}
-          durationMinutes={activeBreak.durationMinutes}
-          isAdHoc={activeBreak.isAdHoc}
-          takeaways={pack.breakTakeaways}
+      {subView === 'spine' && (
+        <ProbabilityCramSpineTab
+          pack={pack}
+          progress={progress}
+          readiness={readiness}
+          schedule={schedule}
+          pacing={pacing}
+          stageBudgetMinutes={stageBudgetMinutes}
+          hasConfiguredDay={hasConfiguredDay}
+          showKickoffEditor={showKickoffEditor}
+          activeItemId={activeItemId}
+          activeBreak={activeBreak}
+          pendingRecallGate={pendingRecallGate}
+          pendingRecallItem={pendingRecallItem}
+          activeGuidedStageId={activeGuidedStageId}
+          defaultBreakMin={defaultBreakMin}
+          completedProblemSet={completedProblemSet}
+          passedTrapSet={passedTrapSet}
+          completedGuidedStageSet={completedGuidedStageSet}
+          pulsedStageIds={pulsedStageIds}
+          firstGlobalUnsolvedTrap={firstGlobalUnsolvedTrap}
+          timerPhase={plannerState.timer.phase}
+          timerIsRunning={plannerState.timer.isRunning}
+          timerActiveTitle={plannerState.timer.activeBlockTitle}
+          timerRemainingSeconds={plannerState.timer.remainingSeconds}
           onFinishBreak={handleFinishBreak}
-        />
-      )}
-
-      {/* 60-Second Intraday Cold Recall Warmup (Before Stage 3 & Stage 4) */}
-      {subView === 'spine' && activeBreak === null && pendingRecallGate && pendingRecallItem && (
-        <ProbabilityIntradayRecallGate
-          courseId={pack.courseId}
-          targetStageNumber={pendingRecallGate.stageNumber}
-          modules={pack.modules}
-          recallItem={pendingRecallItem}
-          onMarkProblemPassed={onMarkProblemPassed}
-          onBack={() => setPendingRecallGate(null)}
-          onCompleteWarmup={() => {
-            const proceed = pendingRecallGate.onProceed;
-            markRecallStageCleared(pendingRecallGate.stageId);
+          onClearPendingRecall={() => setPendingRecallGate(null)}
+          onCompleteRecallWarmup={(stageId, proceed) => {
+            markRecallStageCleared(stageId);
             setPendingRecallGate(null);
             proceed();
           }}
-        />
-      )}
-
-      {/* Active Guided Stage Lesson (Full-Focus Session) */}
-      {subView === 'spine' && activeBreak === null && !pendingRecallGate && activeGuidedStageId && pack.guidedLessons[activeGuidedStageId] && (() => {
-        const stSummary = readiness.stages.find((s) => s.stage.id === activeGuidedStageId);
-        if (!stSummary) return null;
-        const nextA =
-          stSummary.stage.anchors.find((a) =>
-            a.kind === 'trap' ? !passedTrapSet.has(a.itemId) : !completedProblemSet.has(a.itemId)
-          ) ??
-          stSummary.stage.anchors[0] ??
-          null;
-        const nextTId =
-          stSummary.stage.examTrapIds.find((id) => !passedTrapSet.has(id)) ??
-          stSummary.stage.examTrapIds[0];
-        return (
-          <ProbabilityGuidedStageLesson
-            stage={stSummary.stage}
-            lesson={pack.guidedLessons[activeGuidedStageId]}
-            pacingLabel={hasConfiguredDay ? pacing.label : undefined}
-            firstAnchor={nextA}
-            firstTrap={nextTId ? { moduleId: nextTId.replace(/-t\d+$/, ''), trapId: nextTId } : null}
-            onCompleteLesson={() => markGuidedStageComplete(activeGuidedStageId)}
-            onBack={() => setActiveGuidedStageId(null)}
-            onLaunchAnchor={(m, id, k) => {
-              markGuidedStageComplete(activeGuidedStageId);
-              setActiveGuidedStageId(null);
-              handleLaunchItem(m, id, k);
-            }}
-            onLaunchTrap={(m, t) => {
-              markGuidedStageComplete(activeGuidedStageId);
-              setActiveGuidedStageId(null);
-              onSelectTrap(m, t);
-            }}
-            onLaunchMock={() => {
-              markGuidedStageComplete(activeGuidedStageId);
-              setActiveGuidedStageId(null);
-              setSubView('mock');
-            }}
-          />
-        );
-      })()}
-
-      {/* 10-Second Day Kickoff (first launch or when editing pace) */}
-      {subView === 'spine' && activeBreak === null && !pendingRecallGate && !activeGuidedStageId && (!hasConfiguredDay || showKickoffEditor) && (
-        <ProbabilityCramKickoffCard
-          initialPaceMode={schedule.paceMode}
-          initialTargetFinishMs={schedule.targetFinishMs}
-          pack={pack}
-          progress={progress}
-          onResetPlan={hasConfiguredDay ? () => { resetSchedule(); setShowKickoffEditor(false); } : undefined}
-          onConfirm={(paceMode, customFinishMs, placements, passedItems) => {
+          onCompleteGuidedStage={markGuidedStageComplete}
+          onCloseGuidedStage={() => setActiveGuidedStageId(null)}
+          onLaunchItem={handleLaunchItem}
+          onSelectTrap={onSelectTrap}
+          onOpenMock={() => setSubView('mock')}
+          onOpenTree={() => setSubView('tree')}
+          onResetSchedule={() => {
+            resetSchedule();
+            setShowKickoffEditor(false);
+          }}
+          onConfirmKickoff={(paceMode, customFinishMs, placements, passedItems) => {
             startDayPlan(paceMode, customFinishMs, placements);
             for (const st of pack.stages) {
               const pl = placements?.[st.stageNumber];
@@ -424,49 +385,16 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
             }
             setShowKickoffEditor(false);
           }}
-          onCancel={hasConfiguredDay ? () => setShowKickoffEditor(false) : undefined}
-        />
-      )}
-
-      {/* End-of-Stage Pulse + 1-Sentence Feynman Check (Stages 1-4 upon 100% completion) */}
-      {subView === 'spine' && activeBreak === null && !pendingRecallGate && !activeGuidedStageId && hasConfiguredDay && !showKickoffEditor && (() => {
-          const completedNeedingPulse = readiness.stages.find(
-            (s) => s.stage.stageNumber <= 4 && s.completedPct === 100 && !pulsedStageIds.includes(`stage-${s.stage.stageNumber}`)
-          );
-          if (!completedNeedingPulse) return null;
-          const stNum = completedNeedingPulse.stage.stageNumber;
-          const spentMin = (schedule.stageElapsedMs[stNum] ?? 0) / 60_000;
-          const hasShaky = completedNeedingPulse.stage.anchors.some(
-            (a) => progress.confidenceByItemId?.[a.itemId] === 'shaky' || progress.confidenceByItemId?.[a.itemId] === 'guessed'
-          );
-          const isRushedStage = hasShaky && spentMin < (stageBudgetMinutes[stNum] ?? 60) * 0.25;
-          return (
-            <ProbabilityStagePulseCard
-              stageNumber={stNum}
-              stageTitle={completedNeedingPulse.stage.title}
-              feynmanPrompt={pack.feynmanPrompts[stNum]}
-              isRushedStage={isRushedStage}
-              onRecordPulse={handleRecordStagePulse}
-              onAskCoach={(prompt) => onAskCoach?.(prompt)}
-            />
-          );
-        })()}
-
-      {/* Spotlight Hero Card + Calm Roadmap */}
-      {subView === 'spine' && activeBreak === null && !pendingRecallGate && !activeGuidedStageId && hasConfiguredDay && !showKickoffEditor && (
-        <ProbabilityCramSpineView
-          readiness={readiness} activeItemId={activeItemId}
-          completedProblemSet={completedProblemSet} passedTrapSet={passedTrapSet}
-          masteryTierByItemId={progress.masteryTierByItemId} completedGuidedStageSet={completedGuidedStageSet}
-          guidedLessons={pack.guidedLessons} finderTitle={pack.finderTitle}
-          stageBudgetMinutes={stageBudgetMinutes} fastTrackEnabled={schedule.fastTrackEnabled}
-          timerPhase={plannerState.timer.phase} timerIsRunning={plannerState.timer.isRunning}
-          timerActiveTitle={plannerState.timer.activeBlockTitle} timerRemainingSeconds={plannerState.timer.remainingSeconds}
-          firstGlobalUnsolvedTrap={firstGlobalUnsolvedTrap}
-          onStartGuidedLesson={handleStartGuidedLesson} onLaunchItem={handleLaunchItem}
+          onCloseKickoffEditor={() => setShowKickoffEditor(false)}
+          onRecordPulse={handleRecordStagePulse}
+          onAskCoach={onAskCoach}
+          onStartGuidedLesson={handleStartGuidedLesson}
           onStartStageTimer={handleStartStageTimer}
-          onTriggerBreak={(afterStage) => { pauseStageClock(); setActiveBreak({ afterStageNumber: afterStage, durationMinutes: defaultBreakMin }); }}
-          onOpenMock={() => setSubView('mock')} onOpenTree={() => setSubView('tree')}
+          onTriggerBreak={(afterStage) => {
+            pauseStageClock();
+            setActiveBreak({ afterStageNumber: afterStage, durationMinutes: defaultBreakMin });
+          }}
+          onMarkProblemPassed={onMarkProblemPassed}
         />
       )}
 

@@ -117,6 +117,8 @@ export interface UseGovernanceRuntimeOptions {
   cloudUser: CloudUserInfo | null;
   probabilityProgress: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
+  linalgProgress?: MathCourseProgress;
+  ieee754Progress?: MathCourseProgress;
   plannerState: Pick<PlannerState, 'blocks'>;
   rustCompletedCount: number;
   ieeeCompletedCount?: number;
@@ -130,6 +132,8 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
     cloudUser,
     probabilityProgress,
     signalsProgress,
+    linalgProgress,
+    ieee754Progress,
     plannerState,
     rustCompletedCount,
     ieeeCompletedCount = 0,
@@ -188,14 +192,13 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
   // Initialize seen revisions silently for brand-new learners so they never see stale update banners
   useEffect(() => {
     if (seenState.hasStored) return;
+    const mathTracks = [probabilityProgress, signalsProgress, linalgProgress, ieee754Progress];
     const hasPriorMath =
-      probabilityProgress.completedProblemIds.length > 0 ||
-      probabilityProgress.passedTrapIds.length > 0 ||
-      (signalsProgress?.completedProblemIds.length ?? 0) > 0 ||
-      (signalsProgress?.passedTrapIds.length ?? 0) > 0 ||
-      plannerState.blocks.some(
-        (b) => b.courseId === 'probability' || b.courseId === 'signals-systems'
-      );
+      mathTracks.some(
+        (prog) =>
+          (prog?.completedProblemIds.length ?? 0) > 0 || (prog?.passedTrapIds.length ?? 0) > 0
+      ) ||
+      plannerState.blocks.some((b) => Boolean(b.courseId && b.courseId !== 'rust'));
     if (!hasPriorMath && rustCompletedCount === 0 && ieeeCompletedCount === 0) {
       const current = getCurrentSeenCourseRevisions();
       writeSeenRevisionsToStorage(current);
@@ -203,10 +206,10 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
     }
   }, [
     seenState.hasStored,
-    probabilityProgress.completedProblemIds.length,
-    probabilityProgress.passedTrapIds.length,
-    signalsProgress?.completedProblemIds.length,
-    signalsProgress?.passedTrapIds.length,
+    probabilityProgress,
+    signalsProgress,
+    linalgProgress,
+    ieee754Progress,
     plannerState.blocks,
     rustCompletedCount,
     ieeeCompletedCount,
@@ -219,6 +222,8 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
         hasStoredSeenRevisions: seenState.hasStored,
         probabilityProgress,
         signalsProgress,
+        linalgProgress,
+        ieee754Progress,
         plannerState,
         rustCompletedCount,
         ieeeCompletedCount,
@@ -227,6 +232,8 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
       seenState,
       probabilityProgress,
       signalsProgress,
+      linalgProgress,
+      ieee754Progress,
       plannerState,
       rustCompletedCount,
       ieeeCompletedCount,

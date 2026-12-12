@@ -208,8 +208,8 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
             },
             {
               key: 'customBankAuthoringEnabled' as const,
-              label: 'Custom Bank Authoring',
-              desc: 'Allow learners to author and save custom problems.',
+              label: 'Custom Bank Authoring (Maintainers)',
+              desc: 'Allow signed-in maintainers to add or edit custom problems.',
             },
             {
               key: 'cloudSyncEnabled' as const,

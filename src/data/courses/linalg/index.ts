@@ -16,6 +16,6 @@ export const LINALG_COURSE_SPEC: MathCourseSpec = {
   textbook:
     'Stephen Boyd & Lieven Vandenberghe, Introduction to Applied Linear Algebra: Vectors, Matrices, and Least Squares (VMLS) · Aljabar Linear Lanjut',
   examFocusNote:
-    'Master dimension checks, inner products & correlation, incidence/Dirichlet/Toeplitz matrices, Leslie/SIRD dynamics, normal equations & QR, regularization stacking √λ, and KKT / Least Norm.',
+    'Work comfortably with vectors, angles, matrices, linear systems, and best-fit data models through step-by-step practice and visual intuition.',
   modules: LINALG_MODULES,
 };

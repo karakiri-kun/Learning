@@ -9,14 +9,10 @@ import {
   createSeededRng,
   type ProceduralConceptFamily,
 } from './types.ts';
+import { floatToIeee32Parts } from '../../seededPrimitives.ts';
 import { IEEE754_GENERATORS_ADVANCED } from './ieee754GeneratorsAdvanced.ts';
 
-function toHex32(val: number): string {
-  const buf = new ArrayBuffer(4);
-  const view = new DataView(buf);
-  view.setFloat32(0, val, false);
-  return '0x' + view.getUint32(0, false).toString(16).toUpperCase().padStart(8, '0');
-}
+const toHex32 = (val: number): string => floatToIeee32Parts(val).hex;
 
 const IEEE754_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
   // Stage 1: Representation, Sign, Bias & Normalization

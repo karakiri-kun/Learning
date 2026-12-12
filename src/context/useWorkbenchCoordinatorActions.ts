@@ -1,9 +1,11 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { getCourseById, getMathPlannerModules } from '../data/courseCatalog';
+import { isMathCourseId } from '../data/courses/mathCourses';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
 import type { LeftPaneTab } from '../components/LessonPane';
-import type { CourseId, CourseLabMode, MathCourseProgress } from '../types/course';
+import type { CourseId, CourseLabMode, MathCourseId, MathCourseProgress } from '../types/course';
 import type { ActiveMathCourseId, MathLaunchIntent } from '../hooks/useCourseHub';
+import { toCloudMathProgressBundle } from '../utils/math/mathProgressMerge';
 import {
   getCoursePlannerSummary,
   normalizeBlockCourseId,
@@ -25,8 +27,7 @@ import type {
 export interface UseWorkbenchCoordinatorActionsParams {
   activeCourseId: CourseId;
   activeCourseLabMode: CourseLabMode;
-  probabilityProgress: MathCourseProgress;
-  signalsProgress?: MathCourseProgress;
+  mathProgressByCourse: Record<MathCourseId, MathCourseProgress>;
   selectCourse: (courseId: CourseId) => void;
   selectMathModule: (courseId: ActiveMathCourseId, moduleId: string) => void;
   launchMathModuleItem: (intent: Omit<MathLaunchIntent, 'seq'>) => void;
@@ -45,8 +46,7 @@ export interface UseWorkbenchCoordinatorActionsParams {
 export function useWorkbenchCoordinatorActions({
   activeCourseId,
   activeCourseLabMode,
-  probabilityProgress,
-  signalsProgress,
+  mathProgressByCourse,
   selectCourse,
   selectMathModule,
   launchMathModuleItem,
@@ -120,12 +120,7 @@ export function useWorkbenchCoordinatorActions({
 
   const handleGuardedSelectMathModule = useCallback(
     (courseId: ActiveMathCourseId, moduleId: string) => {
-      const currentModId =
-        courseId === 'signals-systems'
-          ? (signalsProgress?.activeModuleId ?? '')
-          : courseId === 'linear-algebra' || courseId === 'ieee754'
-            ? ''
-            : probabilityProgress.activeModuleId;
+      const currentModId = mathProgressByCourse[courseId]?.activeModuleId ?? '';
       if (
         !planner.checkStrictLockIn({
           type: 'select-module',
@@ -138,7 +133,7 @@ export function useWorkbenchCoordinatorActions({
       }
       selectMathModule(courseId, moduleId);
     },
-    [planner, probabilityProgress.activeModuleId, selectMathModule, signalsProgress?.activeModuleId]
+    [mathProgressByCourse, planner, selectMathModule]
   );
 
   const handleLaunchPlannedBlock = useCallback(
@@ -150,14 +145,8 @@ export function useWorkbenchCoordinatorActions({
         selectCourse(targetCourseId);
       }
 
-      if (
-        targetCourseId === 'probability' ||
-        targetCourseId === 'signals-systems' ||
-        targetCourseId === 'linear-algebra' ||
-        targetCourseId === 'ieee754'
-      ) {
-        const mathProgress =
-          targetCourseId === 'signals-systems' ? signalsProgress : probabilityProgress;
+      if (isMathCourseId(targetCourseId)) {
+        const mathProgress = mathProgressByCourse[targetCourseId];
         const modules = getMathPlannerModules(targetCourseId);
         const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
         const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
@@ -250,13 +239,12 @@ export function useWorkbenchCoordinatorActions({
       editorSession,
       launchMathModuleItem,
       masteryStats.missedQuestionIds,
+      mathProgressByCourse,
       nav,
       planner,
-      probabilityProgress,
       progress.gateSnapshot.maxUnlockedLessonId,
       progress.gateSnapshot.unlockedLessonIds,
       selectCourse,
-      signalsProgress,
       staleTaskIds,
     ]
   );
@@ -267,18 +255,11 @@ export function useWorkbenchCoordinatorActions({
         courseId: activeCourseId,
         activeLessonId: activeLesson.id,
         activeLessonLabel: activeLesson.shortLabel,
-        probabilityProgress,
-        signalsProgress,
+        mathProgressByCourse,
       });
       let resolvedLessonId = activeLesson.id;
-      if (
-        activeCourseId === 'probability' ||
-        activeCourseId === 'signals-systems' ||
-        activeCourseId === 'linear-algebra' ||
-        activeCourseId === 'ieee754'
-      ) {
-        const mathProgress =
-          activeCourseId === 'signals-systems' ? signalsProgress : probabilityProgress;
+      if (isMathCourseId(activeCourseId)) {
+        const mathProgress = mathProgressByCourse[activeCourseId];
         const modules = getMathPlannerModules(activeCourseId);
         const activeMod =
           modules.find((m) => m.id === mathProgress?.activeModuleId) ?? modules[0];
@@ -297,9 +278,8 @@ export function useWorkbenchCoordinatorActions({
       activeLesson.id,
       activeLesson.shortLabel,
       closePlannerDrawer,
+      mathProgressByCourse,
       planner,
-      probabilityProgress,
-      signalsProgress,
     ]
   );
 
@@ -435,20 +415,16 @@ export function useWorkbenchCoordinatorActions({
     return {
       ...base,
       activeCourseId,
-      mathProgress: {
-        probability: probabilityProgress,
-        ...(signalsProgress ? { signals: signalsProgress } : {}),
-      },
+      mathProgress: toCloudMathProgressBundle(mathProgressByCourse),
       ...(mentor.messages.length > 0 ? { mentorHistory: mentor.messages } : {}),
       ...(plannerSnapshot ? { plannerState: plannerSnapshot } : {}),
     };
   }, [
     activeCourseId,
     exportProgress,
+    mathProgressByCourse,
     mentor.messages,
     planner.state,
-    probabilityProgress,
-    signalsProgress,
   ]);
 
   return {

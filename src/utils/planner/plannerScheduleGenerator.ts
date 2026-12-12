@@ -1,4 +1,4 @@
-import type { CourseId, MathCourseProgress } from '../../types/course.ts';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { FsrsDeck } from '../../types/fsrs.ts';
 import { buildFsrsPlannerReviewBlocks } from '../fsrs/fsrsPlannerBridge.ts';
 import { loadFsrsDeckFromStorage } from '../fsrs/fsrsStorage.ts';
@@ -172,6 +172,7 @@ export function generateAdaptiveStudyPlan(params: {
   existingCompletedBlocks?: readonly ScheduledStudyBlock[];
   courseId?: CourseId;
   customUnits?: readonly UnscheduledStudyUnit[];
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>;
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
   fsrsDeck?: FsrsDeck;
@@ -188,6 +189,7 @@ export function generateAdaptiveStudyPlan(params: {
     existingCompletedBlocks = [],
     courseId = 'rust',
     customUnits,
+    mathProgressByCourse,
     probabilityProgress = null,
     signalsProgress = null,
     fsrsDeck,
@@ -236,6 +238,7 @@ export function generateAdaptiveStudyPlan(params: {
         completedLessons,
         completedTaskIds,
         staleTaskIds,
+        mathProgressByCourse,
         probabilityProgress,
         signalsProgress,
       })
@@ -294,7 +297,7 @@ export function generateAdaptiveStudyPlan(params: {
     wallOffsetMinutesOnDate += unit.durationMinutes + config.breakMinutes;
   }
 
-  const isCodeCourse = courseId === 'rust' || courseId === 'ieee754';
+  const isCodeCourse = courseId === 'rust';
   if (config.includeSpacedReviews) {
     const activeDeck = fsrsDeck ?? loadFsrsDeckFromStorage();
     const fsrsReviewSpecs = buildFsrsPlannerReviewBlocks({

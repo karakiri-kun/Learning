@@ -1,7 +1,7 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { getCourseById } from '../../data/courseCatalog';
 import { DEFAULT_LESSONS } from '../../data/curriculum';
-import type { CourseId, MathCourseProgress } from '../../types/course';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course';
 import { createPlannerNotification } from '../../utils/notificationEngine';
 import {
   buildCourseStudyUnits,
@@ -27,6 +27,7 @@ import type { PushNotificationParams } from './usePlannerNotifications';
 
 interface UsePlannerScheduleParams {
   activeCourseId: CourseId;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>;
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
   completedLessons: number[];
@@ -42,6 +43,7 @@ interface UsePlannerScheduleParams {
 
 export function usePlannerSchedule({
   activeCourseId,
+  mathProgressByCourse,
   probabilityProgress = null,
   signalsProgress = null,
   completedLessons,
@@ -65,6 +67,7 @@ export function usePlannerSchedule({
         completedLessons,
         completedTaskIds,
         staleTaskIds,
+        mathProgressByCourse,
         probabilityProgress,
         signalsProgress,
         cramMode: nextConfig.dailyMinutes >= 480,
@@ -81,6 +84,7 @@ export function usePlannerSchedule({
         existingCompletedBlocks: stateRef.current.blocks,
         courseId: activeCourseId,
         customUnits: courseUnits,
+        mathProgressByCourse,
         probabilityProgress,
         signalsProgress,
       });
@@ -114,7 +118,7 @@ export function usePlannerSchedule({
       }));
       deliverChannels(notification, stateRef.current.notificationPrefs);
     },
-    [activeCourseId, completedLessons, completedTaskIds, staleTaskIds, masteryStats, probabilityProgress, signalsProgress, stateRef, setState, deliverChannels]
+    [activeCourseId, completedLessons, completedTaskIds, staleTaskIds, masteryStats, mathProgressByCourse, probabilityProgress, signalsProgress, stateRef, setState, deliverChannels]
   );
 
   const applyMaxVelocityAutopilot = useCallback(() => {
@@ -164,6 +168,7 @@ export function usePlannerSchedule({
           completedTaskIds,
           staleTaskIds,
           gateSnapshot,
+          mathProgressByCourse,
           probabilityProgress,
           signalsProgress,
         });
@@ -191,7 +196,7 @@ export function usePlannerSchedule({
         ),
       }));
     },
-    [completedLessons, completedTaskIds, gateSnapshot, probabilityProgress, signalsProgress, pushNotification, setState, staleTaskIds, stateRef]
+    [completedLessons, completedTaskIds, gateSnapshot, mathProgressByCourse, probabilityProgress, signalsProgress, pushNotification, setState, staleTaskIds, stateRef]
   );
 
   const exportScheduleFile = useCallback(

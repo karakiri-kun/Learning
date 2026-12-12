@@ -2,12 +2,11 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Code2, Crosshair, Database, Flame, Timer } from 'lucide-react';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
 import { getMicroSkillsForLesson } from '../data/microSkillGraph';
-import { getUnifiedBankSummaryByCourse, type ActiveBankCourseId } from '../data/unifiedProblemBankDb';
 import { getCourseDisplayLessonNumber, selectCourseScopedMasteryTotals } from '../hooks/progress/courseLessonScope';
 import { computeSkillMasteryScore, NON_AUTO_SKILL_KEYS } from '../utils/masteryEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { useCourseHubState } from '../context/courseHubContext';
-import { useMasteryPaneState, useProblemBankCloudState } from '../context/WorkbenchContext';
+import { useMasteryPaneState } from '../context/WorkbenchContext';
 import { CodeCourseBankTab } from './bank/CodeCourseBankTab';
 import { DrillLabTab } from './mastery/DrillLabTab';
 import { MasteryPrescriptionCard } from './mastery/MasteryPrescriptionCard';
@@ -22,7 +21,6 @@ export type MasteryTab = (typeof MASTERY_TABS)[number];
 
 export const MasteryView = memo(function MasteryView() {
   const { activeCourseId, activeCourse } = useCourseHubState();
-  const { customProblems } = useProblemBankCloudState();
   const {
     activeLesson, lessons, masteryStats: stats, aiPredictQuestions,
     drillConfig, onDrillConfigChange, onRunDrill, navigationRequest, gateSnapshot,
@@ -139,13 +137,8 @@ export const MasteryView = memo(function MasteryView() {
   );
   const lessonKcs = useMemo(() => getMicroSkillsForLesson(activeLesson.id), [activeLesson.id]);
 
-  const bankCourseId: Extract<ActiveBankCourseId, 'rust' | 'ieee754'> =
-    activeCourseId === 'ieee754' ? 'ieee754' : 'rust';
+  const bankCourseId = 'rust' as const;
   const displayLessonNumber = getCourseDisplayLessonNumber(activeLesson.id, activeCourseId);
-  const bankSummary = useMemo(
-    () => getUnifiedBankSummaryByCourse(customProblems)[bankCourseId],
-    [bankCourseId, customProblems]
-  );
 
   const stepsDoneCount = activeGate?.verifiedTaskCount ?? 0;
   const stepsReqCount = activeGate?.totalTaskCount ?? 3;
@@ -179,19 +172,9 @@ export const MasteryView = memo(function MasteryView() {
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2 flex-wrap">
-          <h1 className="text-base font-semibold text-[var(--text-primary)] tracking-tight leading-snug">
-            Lesson {displayLessonNumber} Mastery
-          </h1>
-          <button
-            type="button"
-            data-testid="mastery-bank-count-btn"
-            onClick={() => setSubTab('bank')}
-            className="min-h-8 text-xs font-mono text-[var(--text-muted)] hover:text-white tabular-nums transition-colors"
-          >
-            {bankSummary.totalCount} {activeCourse.shortTitle} bank items
-          </button>
-        </div>
+        <h1 className="text-base font-semibold text-[var(--text-primary)] tracking-tight leading-snug">
+          Lesson {displayLessonNumber} Practice
+        </h1>
 
         <MasteryPrescriptionCard
           activeCourseId={activeCourseId}
@@ -227,7 +210,7 @@ export const MasteryView = memo(function MasteryView() {
               { id: 'focused', Icon: Code2, label: `Drills (${drillDoneCount}/${drillReqCount})` },
               { id: 'camp', Icon: Flame, label: 'Camp' },
               { id: 'sprint', Icon: Timer, label: 'Sprint' },
-              { id: 'bank', Icon: Database, label: 'Bank' },
+              { id: 'bank', Icon: Database, label: 'All Drills' },
             ] as const
           ).map(({ id, Icon, label }) => (
             <button

@@ -1,5 +1,5 @@
-import { IEEE_STANDALONE_LESSON_IDS } from '../data/courseCatalog';
-import type { MathCourseProgress } from '../types/course';
+import { getDefaultMathModuleId } from '../data/courses/mathCourses';
+import type { MathCourseId, MathCourseProgress } from '../types/course';
 import type { MasteryStats } from '../types/workbench';
 import {
   CLOUD_SCHEMA_VERSION,
@@ -8,12 +8,11 @@ import {
   type CloudCustomProblemRecord,
   type CloudProblemAttemptRecord,
 } from './cloudSyncMerge';
+import { MATH_COURSE_PROGRESS_SPECS } from './math/mathProgressMerge';
 
 const CUSTOM_PROBLEMS_KEY = 'rbw_custom_problem_bank_v1';
 const DELETED_CUSTOM_IDS_KEY = 'rbw_deleted_custom_problem_ids_v1';
 const RECENT_ATTEMPTS_KEY = 'rbw_recent_attempts_v1';
-
-const IEEE_LESSON_SET = new Set<number>(IEEE_STANDALONE_LESSON_IDS);
 
 export function readStoredCustomProblems(): CloudCustomProblemRecord[] {
   if (typeof window === 'undefined') return [];
@@ -101,58 +100,54 @@ export function writeStoredRecentAttempts(attempts: readonly CloudProblemAttempt
 }
 
 /**
- * Builds normalized per-course Firestore progress documents for Rust, IEEE 754, Probability, and Signals & Systems.
+ * Builds normalized per-course Firestore progress documents for Rust and all 4 pure-math courses.
  */
 export function buildPerCourseProgressDocs(params: {
   activeLessonId: number;
   completedTaskIds: readonly string[];
   masteryStats: MasteryStats;
-  probabilityProgress: MathCourseProgress;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
+  probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
 }): CloudCourseProgressRecord[] {
-  const { activeLessonId, completedTaskIds, masteryStats, probabilityProgress, signalsProgress } =
-    params;
-  const ieeeTaskIds = completedTaskIds.filter((id) => /^l1[1-4]-/.test(id));
-  const rustTaskIds = completedTaskIds.filter((id) => !/^l1[1-4]-/.test(id));
+  const {
+    activeLessonId,
+    completedTaskIds,
+    masteryStats,
+    mathProgressByCourse,
+    probabilityProgress,
+    signalsProgress,
+  } = params;
   const solvedDrills = masteryStats.solvedDrillIds ?? [];
   const passedQuestions = masteryStats.passedQuestionIds ?? [];
+
+  const resolvedByCourse: Partial<Record<MathCourseId, MathCourseProgress | undefined>> = {
+    probability: mathProgressByCourse?.probability ?? probabilityProgress,
+    'signals-systems': mathProgressByCourse?.['signals-systems'] ?? signalsProgress,
+    'linear-algebra': mathProgressByCourse?.['linear-algebra'],
+    ieee754: mathProgressByCourse?.ieee754,
+  };
 
   const docs: CloudCourseProgressRecord[] = [
     {
       courseId: 'rust',
       schemaVersion: CLOUD_SCHEMA_VERSION,
-      activeUnitId: `lesson-${IEEE_LESSON_SET.has(activeLessonId) ? 1 : activeLessonId}`,
-      completedItemIds: [...new Set([...rustTaskIds, ...passedQuestions])].slice(
-        0,
-        250
-      ),
+      activeUnitId: `lesson-${activeLessonId}`,
+      completedItemIds: [...new Set([...completedTaskIds, ...passedQuestions])].slice(0, 250),
       passedSecondaryIds: solvedDrills.slice(0, 250),
-    },
-    {
-      courseId: 'ieee754',
-      schemaVersion: CLOUD_SCHEMA_VERSION,
-      activeUnitId: `lesson-${IEEE_LESSON_SET.has(activeLessonId) ? activeLessonId : 11}`,
-      completedItemIds: [...new Set(ieeeTaskIds)].slice(0, 250),
-      passedSecondaryIds: solvedDrills.filter((id) => /l1[1-4]|ieee/i.test(id)).slice(0, 250),
-    },
-    {
-      courseId: 'probability',
-      schemaVersion: CLOUD_SCHEMA_VERSION,
-      activeUnitId: probabilityProgress.activeModuleId || 'prob-m1',
-      completedItemIds: [...new Set(probabilityProgress.completedProblemIds)].slice(0, 250),
-      passedSecondaryIds: [...new Set(probabilityProgress.passedTrapIds)].slice(0, 250),
-      attemptsByItemId: probabilityProgress.attemptsByItemId,
     },
   ];
 
-  if (signalsProgress) {
+  for (const spec of MATH_COURSE_PROGRESS_SPECS) {
+    const progress = resolvedByCourse[spec.courseId];
+    if (!progress) continue;
     docs.push({
-      courseId: 'signals-systems',
+      courseId: spec.courseId,
       schemaVersion: CLOUD_SCHEMA_VERSION,
-      activeUnitId: signalsProgress.activeModuleId || 'sns-m1',
-      completedItemIds: [...new Set(signalsProgress.completedProblemIds)].slice(0, 250),
-      passedSecondaryIds: [...new Set(signalsProgress.passedTrapIds)].slice(0, 250),
-      attemptsByItemId: signalsProgress.attemptsByItemId,
+      activeUnitId: progress.activeModuleId || getDefaultMathModuleId(spec.courseId),
+      completedItemIds: [...new Set(progress.completedProblemIds)].slice(0, 250),
+      passedSecondaryIds: [...new Set(progress.passedTrapIds)].slice(0, 250),
+      attemptsByItemId: progress.attemptsByItemId,
     });
   }
 

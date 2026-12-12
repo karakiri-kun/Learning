@@ -6,7 +6,7 @@ import type {
   DistributionBlitzItem,
   GuidedStageLessonSpec,
 } from '../data/courses/probability/cramLessonsData';
-import type { MathModuleSpec } from './course';
+import type { MathCourseId, MathModuleSpec } from './course';
 
 export interface CramBreakTakeaway {
   readonly headline: string;
@@ -26,7 +26,7 @@ export interface CramMockSetupCopy {
   readonly fullSimTitle: string;
 }
 
-export type MathCramCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
+export type MathCramCourseId = MathCourseId;
 
 export interface MathCramPack {
   readonly courseId: MathCramCourseId;

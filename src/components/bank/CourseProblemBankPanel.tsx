@@ -37,8 +37,8 @@ const MODALITY_LABELS: Record<UnifiedProblemModality, string> = {
   'predict-rustc': 'Predict',
   'coding-drill': 'Coding Drill',
   'camp-diagnostic': 'Camp Check',
-  'math-problem': 'Math Problem',
-  'exam-trap': 'Exam Trap',
+  'math-problem': 'Problem',
+  'exam-trap': 'Concept Check',
 };
 
 const MODALITY_OPTIONS_BY_COURSE: Record<ActiveBankCourseId, readonly UnifiedProblemModality[]> = {
@@ -62,7 +62,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
   activeRecordId,
 }: CourseProblemBankPanelProps) {
   const [search, setSearch] = useState('');
-  const [modalityFilter, setModalityFilter] = useState<UnifiedProblemModality | 'all'>('all');
+  const [modalityFilter, setModalityFilter] = useState<UnifiedProblemModality | 'case-study' | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'unsolved' | 'verified' | 'custom'>('all');
 
   const allCourseItems = useMemo(
@@ -82,16 +82,24 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
     const base = queryUnifiedProblemBank(
       {
         courseId,
-        modality: modalityFilter === 'all' ? undefined : modalityFilter,
+        modality:
+          modalityFilter === 'all' || modalityFilter === 'case-study'
+            ? undefined
+            : modalityFilter,
         source: statusFilter === 'custom' ? 'custom' : undefined,
         search,
       },
       customProblems
     );
 
-    if (statusFilter === 'unsolved') return base.filter((r) => !isSolved(r));
-    if (statusFilter === 'verified') return base.filter((r) => isSolved(r));
-    return base;
+    const bySubMode =
+      modalityFilter === 'case-study'
+        ? base.filter((r) => r.subMode === 'case-study')
+        : base;
+
+    if (statusFilter === 'unsolved') return bySubMode.filter((r) => !isSolved(r));
+    if (statusFilter === 'verified') return bySubMode.filter((r) => isSolved(r));
+    return bySubMode;
   }, [courseId, customProblems, isSolved, modalityFilter, search, statusFilter]);
 
   const verifiedCount = useMemo(
@@ -104,6 +112,10 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
   );
 
   const modalityOptions = MODALITY_OPTIONS_BY_COURSE[courseId];
+  const hasCaseStudies = useMemo(
+    () => allCourseItems.some((r) => r.subMode === 'case-study'),
+    [allCourseItems]
+  );
 
   return (
     <section
@@ -120,10 +132,11 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
               style={{ color: 'var(--course-accent)' }}
               aria-hidden="true"
             />
-            <span>{courseTitle} Problem Bank</span>
+            <span>Browse &amp; Filter Problems</span>
           </div>
           <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
-            {allCourseItems.length} total · {verifiedCount} verified
+            Search across all topics in {courseTitle}
+            {verifiedCount > 0 ? ` · ${verifiedCount} of ${allCourseItems.length} solved` : ` · ${allCourseItems.length} problems`}
             {customCount > 0 ? ` · ${customCount} personal` : ''}
           </div>
         </div>
@@ -188,6 +201,20 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
                 {MODALITY_LABELS[mod]}
               </button>
             ))}
+            {hasCaseStudies && (
+              <button
+                type="button"
+                data-testid="bank-filter-case-study"
+                onClick={() => setModalityFilter('case-study')}
+                className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
+                  modalityFilter === 'case-study'
+                    ? 'bg-white/[0.1] text-white'
+                    : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
+                }`}
+              >
+                Case Studies
+              </button>
+            )}
           </div>
 
           <select
@@ -199,9 +226,11 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
             className="px-2 py-1 rounded bg-[#111318] border border-white/[0.09] text-[11px] text-[#CBD1DC] focus:outline-none"
           >
             <option value="all">All Status</option>
-            <option value="unsolved">Unsolved</option>
-            <option value="verified">Verified</option>
-            <option value="custom">Personal ({customCount})</option>
+            <option value="unsolved">Not yet solved</option>
+            <option value="verified">Solved</option>
+            {(onOpenAddCustom || customCount > 0) && (
+              <option value="custom">Personal ({customCount})</option>
+            )}
           </select>
         </div>
       </div>

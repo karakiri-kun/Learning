@@ -1,9 +1,10 @@
-export type CourseId =
-  | 'rust'
-  | 'ieee754'
+export type MathCourseId =
   | 'probability'
+  | 'signals-systems'
   | 'linear-algebra'
-  | 'signals-systems';
+  | 'ieee754';
+
+export type CourseId = 'rust' | MathCourseId;
 
 export type CourseLabMode = 'rustc' | 'math' | 'coming-soon';
 

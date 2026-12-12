@@ -27,8 +27,10 @@ test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 14-lesson
   const appVisibleText = appHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
   assert.match(appVisibleText, /Mastery Workbench/);
-  assert.match(appHtml, /data-testid="course-switcher-btn"/);
-  assert.match(appVisibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}\\s+verified`));
+  assert.match(appHtml, /data-testid="nav-rail-course-rust"/);
+  assert.match(appHtml, /data-testid="nav-rail-course-ieee754"/);
+  assert.doesNotMatch(appVisibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}`));
+  assert.doesNotMatch(appHtml, /data-testid="topbar-course-progress"/);
 
   // CodeLabWorkspace is lazy-loaded in App so Math routes skip CodeMirror; verify its SSR directly
   const workspaceHtml = renderToStaticMarkup(
@@ -170,9 +172,10 @@ test('CurriculumRulesModal and QuirkQAView render cleanly with live curriculum m
     rules: DEFAULT_CURRICULUM_RULES,
   };
 
-  const modalHtml = renderToStaticMarkup(
+  const casualModalHtml = renderToStaticMarkup(
     React.createElement(CurriculumRulesModal, {
       isOpen: true,
+      isMaintainer: false,
       rules: DEFAULT_CURRICULUM_RULES,
       progressSummary: {
         completedLessons: 1,
@@ -188,9 +191,33 @@ test('CurriculumRulesModal and QuirkQAView render cleanly with live curriculum m
       onClose: noop,
     })
   );
-  assert.match(modalHtml, /Edit Curriculum Rules/);
-  assert.match(modalHtml, /Syntax Rules/);
-  assert.match(modalHtml, /Progress &amp; Data/);
+  assert.match(casualModalHtml, />Preferences</);
+  assert.match(casualModalHtml, /Progress &amp; Backup/);
+  assert.doesNotMatch(casualModalHtml, /Syntax Rules/);
+  assert.doesNotMatch(casualModalHtml, /Edit Curriculum Rules/);
+
+  const maintainerModalHtml = renderToStaticMarkup(
+    React.createElement(CurriculumRulesModal, {
+      isOpen: true,
+      isMaintainer: true,
+      rules: DEFAULT_CURRICULUM_RULES,
+      progressSummary: {
+        completedLessons: 1,
+        totalLessons: TOTAL_LESSONS,
+        completedTasks: 1,
+        totalTasks: TOTAL_MINI_TASKS,
+        savedQuirks: 0,
+      },
+      onExportProgress: () => dummyBackup,
+      onImportProgress: noop,
+      onResetAllProgress: noop,
+      onSave: noop,
+      onClose: noop,
+    })
+  );
+  assert.match(maintainerModalHtml, /Preferences &amp; Curriculum Rules/);
+  assert.match(maintainerModalHtml, /Syntax Rules/);
+  assert.match(maintainerModalHtml, /Progress &amp; Backup/);
 
   const quirkHtml = renderToStaticMarkup(
     React.createElement(WorkbenchProvider, null, React.createElement(QuirkQAView))
@@ -543,5 +570,88 @@ test('Modularity & Redundancy: domainValidators, WorkspacePaneTabBar, MobileWork
   assert.equal(notifyCount, 1);
   assert.equal(getLessonSlice(), firstSnap);
 });
+
+test('Course Home Shells, Contextual Formulas, and Casual Read-Only Bank render cleanly without duplicate navigation', async () => {
+  const { MathCourseHomeView } = await import('./math/MathCourseHomeView');
+  const { MathContextualFormulasCard } = await import('./math/MathContextualFormulasCard');
+  const { CourseProblemBankPanel } = await import('./bank/CourseProblemBankPanel');
+  const { CourseLobbyCard } = await import('./courses/CourseLobbyCard');
+  const { getCourseById } = await import('../data/courseCatalog');
+  const { getMathCourseSpec } = await import('../data/courses/mathCourses');
+
+  const ieeeCourse = getCourseById('ieee754');
+  const ieeeSpec = getMathCourseSpec('ieee754');
+  const mathHomeHtml = renderToStaticMarkup(
+    React.createElement(MathCourseHomeView, {
+      course: ieeeSpec,
+      catalogEntry: ieeeCourse,
+      activeModule: ieeeSpec.modules[0],
+      progress: {
+        activeModuleId: ieeeSpec.modules[0].id,
+        completedProblemIds: [],
+        passedTrapIds: [],
+        attemptsByItemId: {},
+      },
+      onOpenTab: noop,
+      onContinueNextItem: noop,
+    })
+  );
+  assert.match(mathHomeHtml, /data-testid="math-course-home-view"/);
+  assert.match(mathHomeHtml, /data-testid="math-course-home-continue-btn"/);
+  assert.match(mathHomeHtml, /data-testid="math-course-home-cram-btn"/);
+  assert.doesNotMatch(mathHomeHtml, /Modules &amp; Syllabus/);
+  assert.doesNotMatch(mathHomeHtml, /0\/20 verified/);
+  assert.doesNotMatch(mathHomeHtml, /Formula Sheet/);
+  assert.doesNotMatch(mathHomeHtml, /math-course-home-module-/);
+
+  const formulasCardHtml = renderToStaticMarkup(
+    React.createElement(MathContextualFormulasCard, {
+      moduleNumber: 1,
+      formulas: ieeeSpec.modules[0].formulas,
+      collapsible: true,
+      defaultExpanded: true,
+    })
+  );
+  assert.match(formulasCardHtml, /Key Formulas for Topic 1 &amp; When to Use Them/);
+  assert.match(formulasCardHtml, /When to use:/);
+  assert.match(formulasCardHtml, /katex/);
+
+  const casualBankHtml = renderToStaticMarkup(
+    React.createElement(CourseProblemBankPanel, {
+      courseId: 'ieee754',
+      courseTitle: ieeeCourse.title,
+      customProblems: [],
+      recentAttempts: [],
+      isSolved: () => false,
+      onSelectRecord: noop,
+    })
+  );
+  assert.doesNotMatch(casualBankHtml, /data-testid="bank-add-custom-btn"/);
+  assert.doesNotMatch(casualBankHtml, /Personal \(0\)/);
+
+  const rustCourse = getCourseById('rust');
+  const rustHomeHtml = renderToStaticMarkup(
+    React.createElement(CourseLobbyCard, {
+      course: rustCourse,
+      completedLessonsCount: 0,
+      totalLessonsCount: 14,
+      activeLessonNumber: 1,
+      activeLessonTitle: 'First Steps in Rust',
+      activeLessonSummary: 'Bindings, booleans, and shadowing.',
+      onEnterCodeLab: noop,
+      onBrowseRoadmap: noop,
+      onOpenMastery: noop,
+      onOpenReference: noop,
+      onOpenPlanner: noop,
+    })
+  );
+  assert.match(rustHomeHtml, /data-testid="course-lobby-view"/);
+  assert.match(rustHomeHtml, /data-testid="course-lobby-continue-btn"/);
+  assert.doesNotMatch(rustHomeHtml, /Syllabus &amp; Roadmap/);
+  assert.doesNotMatch(rustHomeHtml, /Mastery Drills/);
+  assert.doesNotMatch(rustHomeHtml, /0\/14/);
+  assert.doesNotMatch(rustHomeHtml, /rust-course-home-lesson-/);
+});
+
 
 

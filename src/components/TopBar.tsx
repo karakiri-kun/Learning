@@ -1,26 +1,24 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo } from 'react';
 import {
   CalendarClock,
   Home,
   Lock,
-  LogOut,
   Pause,
   Play,
-  Shield,
   ShieldAlert,
   SlidersHorizontal,
-  Sparkles,
   Timer,
-  User,
 } from 'lucide-react';
 import {
-  useCloudAccountState,
   usePlannerTopBarState,
   useShellState,
 } from '../context/WorkbenchContext';
 import { useCourseHubState } from '../context/courseHubContext';
-import { useGovernanceState } from '../context/governanceContext';
 import {
+  IEEE754_CURATED_ITEM_ID_SET,
+  IEEE754_TOTAL_ITEMS,
+  LINALG_CURATED_ITEM_ID_SET,
+  LINALG_TOTAL_ITEMS,
   PROBABILITY_CURATED_ITEM_ID_SET,
   PROBABILITY_TOTAL_ITEMS,
   SIGNALS_CURATED_ITEM_ID_SET,
@@ -29,177 +27,26 @@ import {
 import { selectCourseProgressViewModel } from '../hooks/progress/courseLessonScope';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
 import { AudioMuteToggleButton } from './navigation/AudioMuteToggleButton';
-import { handleMenuKeyDown } from '../utils/tablistKeyboard';
+import { TopBarAccountControl } from './navigation/TopBarAccountControl';
 import { CourseSwitcher } from './CourseSwitcher';
 import { NotificationCenterPopover } from './planner/NotificationCenterPopover';
 
 interface TopBarProps {
+  isHomeView?: boolean;
+  activeContextLabel?: string;
+  canOpenCourseHome?: boolean;
   totalLessons: number;
   completedCount: number;
   rustCompletedCount?: number;
   ieeeCompletedCount?: number;
   pendingUpgradeCount?: number;
   onGoHome?: () => void;
+  onSelectCourse?: (courseId: import('../types/course').CourseId) => void;
+  onOpenCourseHome?: () => void;
   onOpenUpgradeChecklist?: () => void;
   onOpenRulesModal: () => void;
   onPrefetchRulesModal?: () => void;
 }
-
-const TopBarAccountControl = memo(function TopBarAccountControl() {
-  const { user, isBusy, authError, signIn, signOut } = useCloudAccountState();
-  const { appVersion, isMaintainer, openConsole } = useGovernanceState();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMenuOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [menuOpen]);
-
-  if (!user) {
-    return (
-      <button
-        type="button"
-        data-testid="topbar-account-signin"
-        onClick={() => void signIn()}
-        disabled={isBusy}
-        title={authError ?? 'Sign in with Google to save progress across devices'}
-        aria-label="Sign in with Google"
-        className="min-h-8 sm:min-h-9 px-2.5 sm:px-3 py-1 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
-      >
-        <User className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-        <span className="hidden sm:inline">{isBusy ? 'Signing in…' : 'Sign in'}</span>
-      </button>
-    );
-  }
-
-  const initial = (user.displayName || user.email || 'U').trim().charAt(0).toUpperCase();
-
-  return (
-    <div ref={menuRef} className="relative shrink-0">
-      <button
-        ref={triggerRef}
-        type="button"
-        data-testid="topbar-account-menu"
-        onClick={() => setMenuOpen((v) => !v)}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown' && !menuOpen) {
-            e.preventDefault();
-            setMenuOpen(true);
-            requestAnimationFrame(() => {
-              menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus();
-            });
-          }
-        }}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        aria-label="Account menu"
-        title={user.displayName || user.email}
-        className="min-h-8 sm:min-h-9 px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
-      >
-        {user.photoUrl ? (
-          <img
-            src={user.photoUrl}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="w-4 h-4 rounded-full object-cover shrink-0"
-          />
-        ) : (
-          <span
-            className="w-4 h-4 rounded-full text-white text-xs font-semibold flex items-center justify-center shrink-0"
-            style={{ backgroundColor: 'color-mix(in srgb, var(--course-accent) 45%, var(--surface-panel))' }}
-          >
-            {initial}
-          </span>
-        )}
-        <span className="hidden lg:inline max-w-[110px] truncate">
-          {user.displayName || user.email}
-        </span>
-      </button>
-
-      {menuOpen && (
-        <div
-          role="menu"
-          onKeyDown={(e) => handleMenuKeyDown(e, () => setMenuOpen(false), triggerRef.current)}
-          className="absolute right-0 top-full mt-1.5 w-56 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-strong)] shadow-xl p-2 z-50"
-        >
-          <div className="px-2 py-1.5 border-b border-[var(--border-subtle)] mb-1">
-            <p className="text-xs font-medium text-[var(--text-primary)] truncate">
-              {user.displayName || 'Signed in'}
-            </p>
-            <p className="text-xs text-[var(--text-muted)] truncate">{user.email}</p>
-          </div>
-          {authError && (
-            <p className="px-2 py-1 text-xs text-amber-300">{authError}</p>
-          )}
-          <button
-            type="button"
-            role="menuitem"
-            data-testid="account-menu-whats-new"
-            onClick={() => {
-              setMenuOpen(false);
-              openConsole('releases');
-            }}
-            className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-            <span>What&apos;s new (v{appVersion})</span>
-          </button>
-          {isMaintainer && (
-            <button
-              type="button"
-              role="menuitem"
-              data-testid="account-menu-maintainer-console"
-              onClick={() => {
-                setMenuOpen(false);
-                openConsole('health');
-              }}
-              className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
-            >
-              <Shield
-                className="w-3.5 h-3.5"
-                style={{ color: 'var(--course-accent)' }}
-                aria-hidden="true"
-              />
-              <span>Maintainer Console</span>
-            </button>
-          )}
-          <div className="my-1 border-t border-[var(--border-subtle)]" />
-          <button
-            type="button"
-            role="menuitem"
-            disabled={isBusy}
-            onClick={() => {
-              setMenuOpen(false);
-              void signOut();
-            }}
-            className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-            <span>Sign out</span>
-          </button>
-        </div>
-      )}
-    </div>
-  );
-});
 
 const TopBarPlannerControls = memo(function TopBarPlannerControls() {
   const {
@@ -231,7 +78,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
                 }
               : undefined
           }
-          className={`min-h-9 flex items-center gap-1.5 pl-2.5 pr-1 py-0.5 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
+          className={`h-8 flex items-center gap-1.5 pl-2.5 pr-1 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
             timer.phase === 'break'
               ? 'bg-sky-500/10 border-sky-500/35 text-sky-200'
               : 'text-[var(--text-primary)]'
@@ -241,7 +88,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
             type="button"
             onClick={onOpenPlanTab}
             title="Click to view active timer in Study Plan"
-            className="min-h-8 flex items-center gap-1.5 hover:text-white transition-colors"
+            className="h-7 flex items-center gap-1.5 hover:text-white transition-colors"
           >
             {enforcementMode === 'strict' && timer.phase === 'focus' && timer.isRunning ? (
               <Lock
@@ -258,7 +105,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
             )}
             <span>{formatSecondsClock(timer.remainingSeconds)}</span>
             {timer.activeBlockTitle && (
-              <span className="hidden lg:inline text-xs font-sans text-[var(--text-secondary)] max-w-[160px] truncate">
+              <span className="hidden xl:inline text-xs font-sans text-[var(--text-secondary)] max-w-[160px] truncate">
                 · {timer.activeBlockTitle}
               </span>
             )}
@@ -267,7 +114,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
             type="button"
             onClick={timer.isRunning ? onPauseTimer : onResumeTimer}
             aria-label={timer.isRunning ? 'Pause focus timer' : 'Resume focus timer'}
-            className="min-h-8 min-w-8 p-1.5 inline-flex items-center justify-center rounded hover:bg-white/10 text-[var(--text-primary)]"
+            className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/10 text-[var(--text-primary)]"
           >
             {timer.isRunning ? (
               <Pause className="w-3 h-3" aria-hidden="true" />
@@ -284,14 +131,14 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
         onClick={onOpenPlanTab}
         title="Open centralized Study Plan, Calendar & Focus Timer"
         aria-label="Open Study Plan"
-        className="min-h-9 px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+        className="h-8 px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-[var(--border-subtle)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
         <CalendarClock
           className="w-3.5 h-3.5 shrink-0"
           style={{ color: 'var(--course-accent)' }}
           aria-hidden="true"
         />
-        <span className="hidden md:inline">Study Plan</span>
+        <span className="hidden sm:inline">Study Plan</span>
       </button>
 
       <NotificationCenterPopover
@@ -310,25 +157,36 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
 });
 
 export const TopBar = memo(function TopBar({
+  isHomeView = false,
+  activeContextLabel,
+  canOpenCourseHome = false,
   totalLessons,
   completedCount,
   rustCompletedCount = completedCount,
   ieeeCompletedCount = 0,
   pendingUpgradeCount = 0,
   onGoHome,
+  onSelectCourse,
+  onOpenCourseHome,
   onOpenUpgradeChecklist,
   onOpenRulesModal,
   onPrefetchRulesModal,
 }: TopBarProps) {
-  const { activeCourseId, activeCourse, probabilityProgress, signalsProgress } =
-    useCourseHubState();
+  const {
+    activeCourseId,
+    activeCourse,
+    probabilityProgress,
+    signalsProgress,
+    linalgProgress,
+    ieee754Progress,
+  } = useCourseHubState();
   const { onGuardedSelectCourse } = useShellState();
 
   const isCodeLab = activeCourse.labMode === 'rustc';
   const showUpgradeCheck =
     isCodeLab && pendingUpgradeCount > 0 && completedCount > 0 && onOpenUpgradeChecklist;
 
-  const { progressText, progressByCourse } = selectCourseProgressViewModel({
+  const { progressByCourse } = selectCourseProgressViewModel({
     activeCourseId,
     activeCourseLabMode: activeCourse.labMode,
     activeCourseCode: activeCourse.courseCode,
@@ -342,12 +200,21 @@ export const TopBar = memo(function TopBar({
     snsCuratedIndex: SIGNALS_CURATED_ITEM_ID_SET,
     snsTotal: SIGNALS_TOTAL_ITEMS,
     signalsProgress,
+    linalgCuratedIndex: LINALG_CURATED_ITEM_ID_SET,
+    linalgTotal: LINALG_TOTAL_ITEMS,
+    linalgProgress,
+    ieeeMathCuratedIndex: IEEE754_CURATED_ITEM_ID_SET,
+    ieeeMathTotal: IEEE754_TOTAL_ITEMS,
+    ieeeMathProgress: ieee754Progress,
   });
 
   return (
-    <header className="h-10 sm:h-12 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)] px-2 sm:px-4 lg:px-5 flex md:hidden items-center justify-between gap-1.5 sm:gap-4 relative z-30">
-      {/* Zone 1: Home + Brand Wordmark + Course Switcher */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 whitespace-nowrap shrink-0 min-w-0">
+    <header
+      data-testid="app-top-shell"
+      className="h-12 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 relative z-30"
+    >
+      {/* Left Context Compartment: Mobile Home + Course Breadcrumb */}
+      <div className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 min-w-0">
         {onGoHome && (
           <button
             type="button"
@@ -355,44 +222,101 @@ export const TopBar = memo(function TopBar({
             onClick={onGoHome}
             aria-label="Home"
             title="Home"
-            className="min-h-8 min-w-8 p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center justify-center shrink-0 transition-colors"
+            className={`md:hidden h-8 px-2 rounded-md inline-flex items-center gap-1.5 shrink-0 text-xs font-medium transition-colors ${
+              isHomeView
+                ? 'bg-white/[0.08] text-white'
+                : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]'
+            }`}
           >
-            <Home className="w-4 h-4" aria-hidden="true" />
+            <Home className="w-3.5 h-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Home</span>
           </button>
         )}
-        <div className="flex items-center gap-1.5 sm:gap-2 whitespace-nowrap shrink-0">
-          <span
-            aria-hidden="true"
-            className="w-2 h-2 rounded-[2px] inline-block shrink-0"
-            style={{ backgroundColor: activeCourse.accentColor }}
-          />
-          <span className="font-[var(--font-display)] text-[13.5px] sm:text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
-            <span className="hidden lg:inline">Mastery Workbench</span>
-            <span className="hidden min-[410px]:inline lg:hidden">Workbench</span>
+
+        {onGoHome && (
+          <span aria-hidden="true" className="md:hidden text-white/20 select-none">
+            /
           </span>
+        )}
+
+        {isHomeView && (
+          <div className="hidden md:flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <span>Home</span>
+          </div>
+        )}
+
+        {/* Mobile-only Course Switcher (desktop uses the left navigation rail exclusively) */}
+        <div className="md:hidden">
+          <CourseSwitcher
+            activeCourseId={activeCourseId}
+            progressByCourse={progressByCourse}
+            onSelectCourse={(targetCourseId) => {
+              if (onSelectCourse) {
+                onSelectCourse(targetCourseId);
+              } else {
+                onGuardedSelectCourse(targetCourseId);
+              }
+            }}
+          />
         </div>
 
-        <span aria-hidden="true" className="hidden min-[410px]:inline text-white/20 select-none">
-          /
-        </span>
-
-        <CourseSwitcher
-          activeCourseId={activeCourseId}
-          progressByCourse={progressByCourse}
-          onSelectCourse={onGuardedSelectCourse}
-        />
+        {/* Desktop breadcrumb: static course label -> Course Home -> active tab/lesson */}
+        {!isHomeView && (
+          <div className="hidden md:flex items-center gap-2 min-w-0 text-xs">
+            {canOpenCourseHome && onOpenCourseHome ? (
+              <button
+                type="button"
+                data-testid="topbar-course-home-btn"
+                onClick={onOpenCourseHome}
+                className="font-medium text-[var(--text-primary)] hover:text-white inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+              >
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-[2px] inline-block shrink-0"
+                  style={{ backgroundColor: activeCourse.accentColor }}
+                />
+                <span>{activeCourse.shortTitle}</span>
+              </button>
+            ) : (
+              <span className="font-medium text-[var(--text-primary)] inline-flex items-center gap-2 whitespace-nowrap shrink-0">
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-[2px] inline-block shrink-0"
+                  style={{ backgroundColor: activeCourse.accentColor }}
+                />
+                <span>{activeCourse.shortTitle}</span>
+              </span>
+            )}
+            <span aria-hidden="true" className="text-white/20 select-none">
+              /
+            </span>
+            {canOpenCourseHome && onOpenCourseHome ? (
+              <>
+                <button
+                  type="button"
+                  onClick={onOpenCourseHome}
+                  className="text-[var(--text-secondary)] hover:text-white transition-colors whitespace-nowrap shrink-0"
+                >
+                  Course Home
+                </button>
+                <span aria-hidden="true" className="text-white/20 select-none">
+                  /
+                </span>
+                <span className="font-mono text-[var(--text-muted)] truncate max-w-[240px]">
+                  {activeContextLabel}
+                </span>
+              </>
+            ) : (
+              <span className="font-mono text-[var(--text-muted)] whitespace-nowrap">
+                Course Home
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Zone 2 & 3: Quiet Progress, Study Plan, Alerts, Rules & Account */}
-      <div className="flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
-        <span
-          data-testid="topbar-course-progress"
-          className="hidden sm:inline text-xs text-[var(--text-muted)] whitespace-nowrap shrink-0 tabular-nums mr-1"
-          aria-label={`Progress: ${progressText}`}
-        >
-          {progressText}
-        </span>
-
+      {/* Right Global Utility Compartment */}
+      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
         {showUpgradeCheck && (
           <button
             type="button"
@@ -400,7 +324,7 @@ export const TopBar = memo(function TopBar({
             onClick={onOpenUpgradeChecklist}
             title="View pending curriculum v4 updates & mastery gates"
             aria-label={`${pendingUpgradeCount} curriculum v4 checks require verification`}
-            className="min-h-8 sm:min-h-9 px-2 sm:px-2.5 py-1 text-xs font-medium text-amber-300 hover:bg-amber-500/15 rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors"
+            className="h-8 px-2.5 text-xs font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors"
           >
             <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
@@ -410,22 +334,22 @@ export const TopBar = memo(function TopBar({
         )}
 
         <TopBarPlannerControls />
-        <AudioMuteToggleButton variant="topbar" />
 
-        {isCodeLab && (
+        {/* Mobile-only Sound & Preferences (desktop holds a single instance in the sidebar footer) */}
+        <div className="md:hidden flex items-center gap-1">
+          <AudioMuteToggleButton variant="topbar" />
           <button
             type="button"
             onClick={onOpenRulesModal}
             onPointerEnter={() => onPrefetchRulesModal?.()}
             onFocus={() => onPrefetchRulesModal?.()}
             aria-label="Preferences"
-            title="Preferences & study rules"
-            className="min-h-8 sm:min-h-9 px-2 sm:px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+            title="Preferences"
+            className="h-8 px-2 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Preferences</span>
           </button>
-        )}
+        </div>
 
         <span aria-hidden="true" className="hidden sm:inline-block w-px h-4 bg-white/[0.08] mx-0.5" />
 

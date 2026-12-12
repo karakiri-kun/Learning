@@ -12,6 +12,8 @@
  *   places previously missed concepts at the front of the queue.
  */
 
+import { stepLcg32 } from '../seededPrimitives.ts';
+
 export interface CramDrillChoice {
   readonly id: string;
   readonly label: string;
@@ -211,7 +213,7 @@ export function buildNextDrillRound(
   const copy = [...cards];
   let seed = (nextRound * 2654435761) >>> 0;
   for (let i = copy.length - 1; i > 0; i--) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    seed = stepLcg32(seed);
     const j = seed % (i + 1);
     const tmp = copy[i];
     copy[i] = copy[j];

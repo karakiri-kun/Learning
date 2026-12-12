@@ -1,5 +1,17 @@
 import { memo, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { ArrowRight, CheckCircle2, ChevronDown, ChevronRight, Compass, Database, Flame, HelpCircle, Layers, Sigma } from 'lucide-react';
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Compass,
+  Database,
+  Flame,
+  HelpCircle,
+  Home,
+} from 'lucide-react';
+import { getCourseById } from '../../data/courseCatalog';
 import type { MathCourseProgress, MathCourseSpec, MathModuleSpec } from '../../types/course';
 import {
   buildWorkbenchUrl,
@@ -8,28 +20,48 @@ import {
   type RoutableMathTab,
 } from '../../utils/urlRouter';
 import type { ActiveMathLabItem } from './MathProblemLab';
-import { MathFormula } from './MathFormula';
-import { MathFormulaReferenceView } from './MathFormulaReferenceView';
+import { MathContextualFormulasCard } from './MathContextualFormulasCard';
+import { MathCourseHomeView } from './MathCourseHomeView';
 import { MathInlineText } from './MathInlineText';
+import { MathSyllabusRail } from './MathSyllabusRail';
 import {
   WorkspacePaneTabBar,
   type WorkspaceTabItem,
 } from '../navigation/WorkspacePaneTabBar';
 
-type MathPaneTab = RoutableMathTab;
+type MathPaneTab = 'home' | 'today' | 'cram' | 'bank';
 
-const BASE_MATH_TAB_ITEMS: readonly WorkspaceTabItem<MathPaneTab>[] = [
-  { id: 'today', label: 'Today', testId: 'math-tab-today', Icon: Compass },
-  { id: 'roadmap', label: 'Roadmap', testId: 'math-tab-roadmap', Icon: Layers },
-  { id: 'bank', label: 'Bank', testId: 'math-tab-bank', Icon: Database },
-  { id: 'reference', label: 'Formulas', testId: 'math-tab-reference', Icon: Sigma },
-];
+function normalizeIncomingMathTab(raw?: RoutableMathTab | null): MathPaneTab {
+  if (raw === 'home' || raw === 'cram' || raw === 'bank') return raw;
+  return 'today';
+}
+
+const HOME_TAB_ITEM: WorkspaceTabItem<MathPaneTab> = {
+  id: 'home',
+  label: 'Course Home',
+  testId: 'math-tab-home',
+  Icon: Home,
+};
+
+const MODULES_TAB_ITEM: WorkspaceTabItem<MathPaneTab> = {
+  id: 'today',
+  label: 'Topics',
+  testId: 'math-tab-today',
+  Icon: Compass,
+};
 
 const CRAM_TAB_ITEM: WorkspaceTabItem<MathPaneTab> = {
   id: 'cram',
   label: '1-Day Cram',
   testId: 'math-tab-cram',
   Icon: Flame,
+};
+
+const BANK_TAB_ITEM: WorkspaceTabItem<MathPaneTab> = {
+  id: 'bank',
+  label: 'All Problems',
+  testId: 'math-tab-bank',
+  Icon: Database,
 };
 
 interface MathCoursePaneProps {
@@ -40,9 +72,9 @@ interface MathCoursePaneProps {
   bankContent?: ReactNode;
   cramContent?: ReactNode;
   hideTabBar?: boolean;
-  requestedTab?: { tab: MathPaneTab; seq: number } | null;
+  requestedTab?: { tab: RoutableMathTab; seq: number } | null;
   onConsumeRequestedTab?: () => void;
-  onActiveTabChange?: (tab: MathPaneTab) => void;
+  onActiveTabChange?: (tab: RoutableMathTab) => void;
   onSelectModule: (moduleId: string) => void;
   onSelectProblem: (moduleId: string, problemId: string) => void;
   onSelectTrap: (moduleId: string, trapId: string) => void;
@@ -64,12 +96,15 @@ export const MathCoursePane = memo(function MathCoursePane({
   onSelectTrap,
 }: MathCoursePaneProps) {
   const [tab, setTabState] = useState<MathPaneTab>(() => {
-    if (typeof window === 'undefined') return 'today';
+    if (typeof window === 'undefined') return 'home';
     const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
-    return parsed.mathTab ?? 'today';
+    if (parsed.courseId === course.courseId) {
+      if (parsed.mathTab) return normalizeIncomingMathTab(parsed.mathTab);
+      if (parsed.itemId || parsed.moduleId) return 'today';
+    }
+    return 'home';
   });
-  const [roadmapFilter, setRoadmapFilter] = useState<'all' | 'case-studies'>('all');
-  const [showKeyTerms, setShowKeyTerms] = useState(false);
+  const [termsExpanded, setTermsExpanded] = useState(false);
 
   const setTab = useCallback(
     (nextTab: MathPaneTab, nextModuleId?: string) => {
@@ -89,7 +124,13 @@ export const MathCoursePane = memo(function MathCoursePane({
     const handlePopstate = () => {
       const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
       if (parsed.courseId === course.courseId) {
-        setTabState(parsed.mathTab ?? 'today');
+        setTabState(
+          parsed.mathTab
+            ? normalizeIncomingMathTab(parsed.mathTab)
+            : parsed.moduleId
+              ? 'today'
+              : 'home'
+        );
       }
     };
     window.addEventListener('popstate', handlePopstate);
@@ -99,15 +140,17 @@ export const MathCoursePane = memo(function MathCoursePane({
   const tabItems = useMemo(
     () =>
       cramContent
-        ? [BASE_MATH_TAB_ITEMS[0], CRAM_TAB_ITEM, ...BASE_MATH_TAB_ITEMS.slice(1)]
-        : BASE_MATH_TAB_ITEMS,
+        ? [HOME_TAB_ITEM, MODULES_TAB_ITEM, CRAM_TAB_ITEM, BANK_TAB_ITEM]
+        : [HOME_TAB_ITEM, MODULES_TAB_ITEM, BANK_TAB_ITEM],
     [cramContent]
   );
-  const effectiveTab: MathPaneTab = tab === 'cram' && !cramContent ? 'today' : tab;
+  const effectiveTab: MathPaneTab = tab === 'cram' && !cramContent ? 'home' : tab;
+  const catalogEntry = useMemo(() => getCourseById(course.courseId), [course.courseId]);
 
   useEffect(() => {
     if (requestedTab) {
-      const targetTab = requestedTab.tab === 'cram' && !cramContent ? 'today' : requestedTab.tab;
+      const normalized = normalizeIncomingMathTab(requestedTab.tab);
+      const targetTab = normalized === 'cram' && !cramContent ? 'today' : normalized;
       setTab(targetTab);
       onConsumeRequestedTab?.();
     }
@@ -121,11 +164,16 @@ export const MathCoursePane = memo(function MathCoursePane({
   const passedTrapSet = useMemo(() => new Set(progress.passedTrapIds), [progress.passedTrapIds]);
   const activeKey = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
 
+  const problemsDoneCount = activeModule.problems.filter((p) => completedProblemSet.has(p.id)).length;
+  const trapsDoneCount = activeModule.traps.filter((t) => passedTrapSet.has(t.id)).length;
+  const nextProb = activeModule.problems.find((p) => !completedProblemSet.has(p.id));
+  const nextTrap = !nextProb ? activeModule.traps.find((t) => !passedTrapSet.has(t.id)) : undefined;
+
   return (
     <section
       aria-label={`${course.title} Course Navigation`}
       data-testid="math-course-pane"
-      className="@container h-full flex flex-col bg-[var(--surface-panel)] min-w-0 overflow-hidden"
+      className="@container h-full flex flex-col bg-[var(--surface-canvas)] min-w-0 overflow-hidden"
     >
       {!hideTabBar && (
         <WorkspacePaneTabBar
@@ -133,367 +181,293 @@ export const MathCoursePane = memo(function MathCoursePane({
           tabs={tabItems}
           activeTab={effectiveTab}
           onSelectTab={setTab}
-          rightSlot={
-            !cramContent ? (
-              <span className="hidden sm:inline text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap pr-1">
-                {course.courseCode}
-              </span>
-            ) : undefined
-          }
         />
       )}
 
-      {/* Scrollable Body */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-5">
-        {cramContent && (
-          <div className={effectiveTab === 'cram' ? undefined : 'hidden'}>
-            {cramContent}
-          </div>
-        )}
+      {/* 1-Day Cram stays mounted across tabs */}
+      {cramContent && (
+        <div
+          className={
+            effectiveTab === 'cram'
+              ? 'flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 lg:px-10 py-6 sm:py-8'
+              : 'hidden'
+          }
+        >
+          {cramContent}
+        </div>
+      )}
 
-        {effectiveTab === 'today' && (
-          <div className="max-w-2xl mx-auto space-y-6">
-            <header className="space-y-2">
-              <div className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
-                <span className="font-medium" style={{ color: 'var(--course-accent)' }}>
-                  Module {activeModule.number}/{course.modules.length}
-                </span>
-                <span aria-hidden="true" className="text-[var(--text-muted)] opacity-50">·</span>
-                <span>{activeModule.weekLabel}</span>
-                <span aria-hidden="true" className="text-[var(--text-muted)] opacity-50">·</span>
-                <span>{activeModule.textbookRef}</span>
-              </div>
-              <h1 className="text-[21px] sm:text-[22px] font-semibold text-[var(--text-primary)] tracking-tight leading-snug">
-                {activeModule.title}
-              </h1>
-              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                <MathInlineText text={activeModule.summary} />
-              </p>
-              {(() => {
-                const nextProb = activeModule.problems.find((p) => !completedProblemSet.has(p.id));
-                const nextTrap = !nextProb ? activeModule.traps.find((t) => !passedTrapSet.has(t.id)) : undefined;
-                if (!nextProb && !nextTrap) return null;
-                return (
+      {/* Course Home Shell */}
+      {effectiveTab === 'home' && (
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 lg:px-10 py-6 sm:py-8">
+          <MathCourseHomeView
+            course={course}
+            catalogEntry={catalogEntry}
+            activeModule={activeModule}
+            progress={progress}
+            onOpenTab={(nextTab) => {
+              setTab(normalizeIncomingMathTab(nextTab));
+            }}
+            onContinueNextItem={(modId, itemKind, itemId) =>
+              itemKind === 'trap' ? onSelectTrap(modId, itemId) : onSelectProblem(modId, itemId)
+            }
+          />
+        </div>
+      )}
+
+      {/* Modules View: Structured 2-Pane Split Compartment (Left Syllabus Outline | Right Active Module Stage) */}
+      {effectiveTab === 'today' && (
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+          <MathSyllabusRail
+            course={course}
+            activeModule={activeModule}
+            completedProblemSet={completedProblemSet}
+            passedTrapSet={passedTrapSet}
+            onSelectModule={onSelectModule}
+          />
+
+          <div className="flex-1 min-w-0 min-h-0 overflow-y-auto px-5 sm:px-8 lg:px-10 py-6 sm:py-8">
+            <div className="max-w-4xl mx-auto space-y-6">
+              {/* Compartment 1: Module Brief Header Panel */}
+              <header className="rounded-xl bg-[var(--surface-panel)]/75 border border-[var(--border-subtle)] overflow-hidden">
+                <div className="px-5 sm:px-6 py-2.5 border-b border-[var(--border-subtle)] bg-white/[0.02] flex items-center justify-between gap-3 flex-wrap text-xs font-mono">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className="font-semibold" style={{ color: 'var(--course-accent)' }}>
+                      Topic {activeModule.number} of {course.modules.length}
+                    </span>
+                    <span aria-hidden="true" className="text-white/25">·</span>
+                    <span className="text-[var(--text-secondary)]">{activeModule.weekLabel}</span>
+                    {activeModule.textbookRef && (
+                      <>
+                        <span aria-hidden="true" className="hidden sm:inline text-white/25">·</span>
+                        <span className="hidden sm:inline text-[var(--text-muted)] truncate">
+                          {activeModule.textbookRef}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-[var(--text-muted)] tabular-nums shrink-0">
+                    {problemsDoneCount + trapsDoneCount > 0
+                      ? `${problemsDoneCount + trapsDoneCount} of ${activeModule.problems.length + activeModule.traps.length} done`
+                      : `${activeModule.problems.length} problems · ${activeModule.traps.length} checks`}
+                  </span>
+                </div>
+
+                <div className="p-5 sm:p-6 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+                  <div className="space-y-2.5 min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] tracking-tight leading-snug">
+                      {activeModule.title}
+                    </h1>
+                    <p className="text-sm leading-[1.65] text-[var(--text-secondary)] max-w-2xl">
+                      <MathInlineText text={activeModule.summary} />
+                    </p>
+                  </div>
+
+                  {(nextProb || nextTrap) && (
+                    <button
+                      type="button"
+                      data-testid="math-module-continue-btn"
+                      onClick={() =>
+                        nextProb
+                          ? onSelectProblem(activeModule.id, nextProb.id)
+                          : onSelectTrap(activeModule.id, nextTrap!.id)
+                      }
+                      style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
+                      className="tactile-primary px-4 py-2.5 rounded-lg text-xs sm:text-[13px] font-semibold hover:brightness-110 inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-all"
+                    >
+                      <span>
+                        {nextProb
+                          ? problemsDoneCount === 0
+                            ? `Start Problem ${nextProb.stepNumber}`
+                            : `Continue: Problem ${nextProb.stepNumber}`
+                          : 'Try Concept Check'}
+                      </span>
+                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </header>
+
+              {/* Guided Problems & Case Studies Frame */}
+              <section className="rounded-xl bg-[var(--surface-panel)]/75 border border-[var(--border-subtle)] overflow-hidden">
+                <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-white/[0.02] flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                  <span>Practice Problems &amp; Case Studies</span>
+                  {problemsDoneCount > 0 && (
+                    <span className="tabular-nums">
+                      {problemsDoneCount}/{activeModule.problems.length}
+                    </span>
+                  )}
+                </div>
+
+                <div className="divide-y divide-[var(--border-subtle)]">
+                  {activeModule.problems.map((problem) => {
+                    const isCurrent = activeKey === problem.id;
+                    const isDone = completedProblemSet.has(problem.id);
+                    return (
+                      <button
+                        key={problem.id}
+                        type="button"
+                        data-testid={`select-math-problem-${problem.id}`}
+                        onClick={() => onSelectProblem(activeModule.id, problem.id)}
+                        style={
+                          isCurrent
+                            ? {
+                                backgroundColor: 'color-mix(in srgb, var(--course-accent) 9%, var(--surface-panel))',
+                              }
+                            : undefined
+                        }
+                        className={`group w-full text-left px-5 py-4 transition-colors flex items-center justify-between gap-4 relative ${
+                          isCurrent
+                            ? 'text-[var(--text-primary)]'
+                            : 'text-[var(--text-secondary)] hover:bg-white/[0.03] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        {isCurrent && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r"
+                            style={{ backgroundColor: 'var(--course-accent)' }}
+                          />
+                        )}
+                        <div className="min-w-0 space-y-1">
+                          <div className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-2">
+                            <span style={{ color: 'var(--course-accent)' }}>
+                              {String(problem.stepNumber).padStart(2, '0')}
+                            </span>
+                            <span aria-hidden="true" className="opacity-35">·</span>
+                            <span className="truncate">
+                              {problem.category === 'case-study'
+                                ? `Case Study · ${problem.caseStudyTitle}`
+                                : 'Worked Problem'}
+                            </span>
+                          </div>
+                          <div className="text-sm font-medium text-[var(--text-primary)] leading-snug">
+                            {problem.title}
+                          </div>
+                        </div>
+
+                        {isDone ? (
+                          <CheckCircle2
+                            className="w-4 h-4 text-emerald-400 shrink-0"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <ArrowRight
+                            className={`w-4 h-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                              isCurrent ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Quick Concept Checks Frame */}
+              <section className="rounded-xl bg-[var(--surface-panel)]/75 border border-[var(--border-subtle)] overflow-hidden">
+                <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-white/[0.02] flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                  <span>Quick Concept Checks</span>
+                  {trapsDoneCount > 0 && (
+                    <span className="tabular-nums">
+                      {trapsDoneCount}/{activeModule.traps.length}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[var(--border-subtle)]">
+                  {activeModule.traps.map((trap) => {
+                    const isCurrent = activeKey === trap.id;
+                    const isDone = passedTrapSet.has(trap.id);
+                    return (
+                      <button
+                        key={trap.id}
+                        type="button"
+                        data-testid={`select-math-trap-${trap.id}`}
+                        onClick={() => onSelectTrap(activeModule.id, trap.id)}
+                        className={`group w-full text-left px-4 py-4 transition-colors flex items-center justify-between gap-3 ${
+                          isCurrent
+                            ? 'bg-amber-500/[0.08] text-[var(--text-primary)]'
+                            : 'text-[var(--text-secondary)] hover:bg-white/[0.03] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <HelpCircle className="w-4 h-4 text-amber-400/90 shrink-0" aria-hidden="true" />
+                          <span className="text-[13px] font-medium leading-snug line-clamp-2">
+                            {trap.title}
+                          </span>
+                        </div>
+                        {isDone ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:translate-x-0.5 shrink-0 transition-transform" aria-hidden="true" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Contextual Formulas for This Module (inline with when-to-use context) */}
+              <MathContextualFormulasCard
+                moduleNumber={activeModule.number}
+                formulas={activeModule.formulas}
+                collapsible
+                defaultExpanded={false}
+                testId="math-module-formulas"
+              />
+
+              {/* Collapsible Key Vocabulary */}
+              {activeModule.bilingualTerms.length > 0 && (
+                <section className="rounded-xl bg-[var(--surface-panel)]/70 border border-[var(--border-subtle)] overflow-hidden">
                   <button
                     type="button"
-                    data-testid="math-module-continue-btn"
-                    onClick={() => nextProb ? onSelectProblem(activeModule.id, nextProb.id) : onSelectTrap(activeModule.id, nextTrap!.id)}
-                    style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
-                    className="mt-1 px-4 py-2 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5 transition-all"
+                    onClick={() => setTermsExpanded((prev) => !prev)}
+                    aria-expanded={termsExpanded}
+                    className="w-full px-5 py-3 bg-white/[0.02] hover:bg-white/[0.04] flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                   >
-                    <span>{nextProb ? `Continue Module ${activeModule.number}: Problem ${nextProb.stepNumber}` : `Continue Module ${activeModule.number}: Exam Trap`}</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Key Exam Terms (EN / ID)</span>
+                    </span>
+                    <span className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                      <span>{activeModule.bilingualTerms.length}</span>
+                      {termsExpanded ? (
+                        <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                    </span>
                   </button>
-                );
-              })()}
-            </header>
 
-            {/* Collapsible Bilingual Exam Vocabulary */}
-            {activeModule.bilingualTerms.length > 0 && (
-              <div className="border-y border-[var(--border-subtle)]">
-                <button
-                  type="button"
-                  onClick={() => setShowKeyTerms((prev) => !prev)}
-                  aria-expanded={showKeyTerms}
-                  className="w-full py-2.5 flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
-                >
-                  <span className="flex items-center gap-1.5 font-medium">
-                    {showKeyTerms ? (
-                      <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                    ) : (
-                      <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-                    )}
-                    <span>Key Exam Terms (EN / ID)</span>
-                  </span>
-                  <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
-                    {activeModule.bilingualTerms.length} terms
-                  </span>
-                </button>
-                {showKeyTerms && (
-                  <div className="pb-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
-                    {activeModule.bilingualTerms.map((term) => (
-                      <div key={term.en} className="flex items-baseline justify-between gap-2 py-0.5">
-                        <span className="text-[var(--text-primary)] font-medium">{term.en}</span>
-                        <span className="text-[var(--text-muted)] text-[11.5px] text-right">{term.id}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Guided & Case Study Problems (Clean Hairline Rows) */}
-            <section className="space-y-2">
-              <div className="flex items-center justify-between text-[11.5px] font-mono text-[var(--text-muted)]">
-                <span>Guided Problems &amp; Case Studies</span>
-                <span className="tabular-nums">
-                  {activeModule.problems.filter((p) => completedProblemSet.has(p.id)).length}/
-                  {activeModule.problems.length}
-                </span>
-              </div>
-
-              <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-                {activeModule.problems.map((problem) => {
-                  const isCurrent = activeKey === problem.id;
-                  const isDone = completedProblemSet.has(problem.id);
-                  return (
-                    <button
-                      key={problem.id}
-                      type="button"
-                      data-testid={`select-math-problem-${problem.id}`}
-                      onClick={() => onSelectProblem(activeModule.id, problem.id)}
-                      className={`w-full text-left py-3 px-3 transition-colors flex items-start justify-between gap-3 ${
-                        isCurrent
-                          ? 'bg-white/[0.06] text-[var(--text-primary)]'
-                          : 'text-[var(--text-secondary)] hover:bg-white/[0.03] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1.5">
-                          <span style={{ color: 'var(--course-accent)' }}>
-                            {String(problem.stepNumber).padStart(2, '0')}.
-                          </span>
-                          <span className="truncate">
-                            {problem.category === 'case-study'
-                              ? `Case Study · ${problem.caseStudyTitle}`
-                              : 'Worked Problem'}
+                  {termsExpanded && (
+                    <div className="border-t border-[var(--border-subtle)] grid grid-cols-1 sm:grid-cols-2 gap-x-8 px-5 py-3 text-xs">
+                      {activeModule.bilingualTerms.map((term) => (
+                        <div
+                          key={term.en}
+                          className="flex items-baseline justify-between gap-3 py-1.5 border-b border-white/[0.04] last:border-b-0"
+                        >
+                          <span className="text-[var(--text-primary)] font-medium">{term.en}</span>
+                          <span className="text-[var(--text-muted)] text-[11.5px] text-right">
+                            {term.id}
                           </span>
                         </div>
-                        <div className="text-[13px] font-medium text-[var(--text-primary)] mt-0.5 leading-snug">
-                          {problem.title}
-                        </div>
-                      </div>
-                      {isDone ? (
-                        <CheckCircle2
-                          className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <ArrowRight
-                          className={`w-4 h-4 shrink-0 mt-0.5 transition-colors ${
-                            isCurrent ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'
-                          }`}
-                          aria-hidden="true"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Exam-Trap Rapid Checks (Clean Hairline Rows) */}
-            <section className="space-y-2">
-              <div className="flex items-center justify-between text-[11.5px] font-mono text-[var(--text-muted)]">
-                <span>Exam-Trap Rapid Checks</span>
-                <span className="tabular-nums">
-                  {activeModule.traps.filter((t) => passedTrapSet.has(t.id)).length}/
-                  {activeModule.traps.length}
-                </span>
-              </div>
-
-              <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-                {activeModule.traps.map((trap) => {
-                  const isCurrent = activeKey === trap.id;
-                  const isDone = passedTrapSet.has(trap.id);
-                  return (
-                    <button
-                      key={trap.id}
-                      type="button"
-                      data-testid={`select-math-trap-${trap.id}`}
-                      onClick={() => onSelectTrap(activeModule.id, trap.id)}
-                      className={`w-full text-left py-2.5 px-3 transition-colors flex items-center justify-between gap-3 ${
-                        isCurrent
-                          ? 'bg-amber-500/[0.09] text-[var(--text-primary)]'
-                          : 'text-[var(--text-secondary)] hover:bg-white/[0.03] hover:text-[var(--text-primary)]'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <HelpCircle className="w-3.5 h-3.5 text-amber-400/90 shrink-0" aria-hidden="true" />
-                        <span className="text-xs font-medium truncate">{trap.title}</span>
-                      </div>
-                      {isDone ? (
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* Compact KaTeX Key Formula Preview + Cheat Sheet Link */}
-            <div className="rounded-md bg-white/[0.025] border border-[var(--border-subtle)] overflow-hidden">
-              {activeModule.formulas[0] && (
-                <div className="px-3.5 py-2.5 border-b border-[var(--border-subtle)] space-y-1">
-                  <div className="text-[11px] font-mono text-[var(--text-muted)]">
-                    Key Formula · {activeModule.formulas[0].label}
-                  </div>
-                  <div className="text-[13px] text-[var(--text-primary)]">
-                    <MathFormula
-                      formulaId={activeModule.formulas[0].id}
-                      expression={activeModule.formulas[0].expression}
-                    />
-                  </div>
-                </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
               )}
-              <button
-                type="button"
-                data-testid="open-formula-sheet-btn"
-                onClick={() => setTab('reference')}
-                className="w-full py-2.5 px-3.5 hover:bg-white/[0.04] flex items-center justify-between gap-3 text-xs transition-colors"
-              >
-                <span className="flex items-center gap-2 text-[var(--text-secondary)]">
-                  <Sigma
-                    className="w-3.5 h-3.5 shrink-0"
-                    style={{ color: 'var(--course-accent)' }}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    Module Key Formulas ({activeModule.formulas.length})
-                  </span>
-                </span>
-                <span
-                  className="font-medium inline-flex items-center gap-1"
-                  style={{ color: 'var(--course-accent)' }}
-                >
-                  <span>Open cheat sheet</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </span>
-              </button>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {effectiveTab === 'roadmap' && (
-          <div className="max-w-3xl mx-auto space-y-4">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div>
-                <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                  {course.modules.length}-Module Exam Roadmap ({course.courseCode})
-                </h2>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">{course.examFocusNote}</p>
-              </div>
-              <div className="flex items-center gap-0.5 p-0.5 rounded bg-white/[0.04] border border-[var(--border-subtle)]">
-                <button
-                  type="button"
-                  onClick={() => setRoadmapFilter('all')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
-                    roadmapFilter === 'all'
-                      ? 'bg-white/[0.1] text-[var(--text-primary)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  All Modules
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRoadmapFilter('case-studies')}
-                  className={`px-2.5 py-1 rounded text-[11px] font-medium transition-colors ${
-                    roadmapFilter === 'case-studies'
-                      ? 'bg-white/[0.1] text-[var(--text-primary)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  Case Studies
-                </button>
-              </div>
-            </div>
-
-            {roadmapFilter === 'all' ? (
-              <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-                {course.modules.map((mod) => {
-                  const modProblemsDone = mod.problems.filter((p) =>
-                    completedProblemSet.has(p.id)
-                  ).length;
-                  const modTrapsDone = mod.traps.filter((t) => passedTrapSet.has(t.id)).length;
-                  const modComplete =
-                    modProblemsDone === mod.problems.length && modTrapsDone === mod.traps.length;
-                  const isCurrent = mod.id === activeModule.id;
-
-                  return (
-                    <button
-                      key={mod.id}
-                      type="button"
-                      data-testid={`math-module-card-${mod.id}`}
-                      onClick={() => {
-                        onSelectModule(mod.id);
-                        setTab('today', mod.id);
-                      }}
-                      className={`w-full text-left py-3.5 px-3 transition-colors ${
-                        isCurrent
-                          ? 'bg-white/[0.06]'
-                          : modComplete
-                            ? 'bg-emerald-500/[0.04] hover:bg-emerald-500/[0.07]'
-                            : 'hover:bg-white/[0.03]'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                        <span style={{ color: 'var(--course-accent)' }}>
-                          {String(mod.number).padStart(2, '0')}. {mod.weekLabel} · {mod.textbookRef}
-                        </span>
-                        <span className="text-[var(--text-muted)] tabular-nums whitespace-nowrap shrink-0">
-                          {modProblemsDone}/{mod.problems.length} prob · {modTrapsDone}/
-                          {mod.traps.length} traps
-                        </span>
-                      </div>
-                      <div className="text-[13.5px] font-semibold text-[var(--text-primary)] mt-1">
-                        {mod.title}
-                      </div>
-                      <p className="text-xs text-[var(--text-muted)] mt-0.5 line-clamp-2">{mod.summary}</p>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
-                {course.modules
-                  .flatMap((m) =>
-                    m.problems
-                      .filter((p) => p.category === 'case-study')
-                      .map((p) => ({ module: m, problem: p }))
-                  )
-                  .map(({ module: mod, problem }) => (
-                    <button
-                      key={problem.id}
-                      type="button"
-                      onClick={() => {
-                        onSelectProblem(mod.id, problem.id);
-                      }}
-                      className="w-full text-left py-3 px-2.5 hover:bg-white/[0.025] transition-colors flex items-center justify-between gap-3"
-                    >
-                      <div>
-                        <div className="text-[11px] font-mono text-sky-300">
-                          {problem.caseStudyTitle} · {mod.weekLabel}
-                        </div>
-                        <div className="text-[13px] font-medium text-[var(--text-primary)] mt-0.5">
-                          {problem.title}
-                        </div>
-                      </div>
-                      {completedProblemSet.has(problem.id) ? (
-                        <CheckCircle2
-                          className="w-4 h-4 text-emerald-400 shrink-0"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <ArrowRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
-                      )}
-                    </button>
-                  ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {effectiveTab === 'bank' && (
-          <div className="max-w-3xl mx-auto">
-            {bankContent}
-          </div>
-        )}
-
-        {effectiveTab === 'reference' && <MathFormulaReferenceView course={course} />}
-      </div>
+      {effectiveTab === 'bank' && (
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 lg:px-10 py-6 sm:py-8">
+          <div className="max-w-5xl mx-auto">{bankContent}</div>
+        </div>
+      )}
     </section>
   );
 });

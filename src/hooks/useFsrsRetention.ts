@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { CourseId, MathCourseProgress } from '../types/course';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course';
 import type { FsrsDeck, FsrsDeckSummary } from '../types/fsrs';
 import type { MasteryStats } from '../types/mastery';
 import { backfillFsrsDeckFromProgress } from '../utils/fsrs/fsrsGradeMapper';
@@ -8,6 +8,7 @@ import { replaceFsrsDeck, subscribeFsrsDeck } from '../utils/fsrs/fsrsRuntime';
 import { loadFsrsDeckFromStorage } from '../utils/fsrs/fsrsStorage';
 
 export function useFsrsRetention(params: {
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   masteryStats?: MasteryStats;
@@ -18,6 +19,7 @@ export function useFsrsRetention(params: {
   summary: FsrsDeckSummary;
 } {
   const {
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
     masteryStats,
@@ -42,6 +44,7 @@ export function useFsrsRetention(params: {
     const backfilled = backfillFsrsDeckFromProgress(
       current,
       {
+        mathProgressByCourse,
         probability: probabilityProgress,
         signals: signalsProgress,
         masteryStats,
@@ -51,7 +54,7 @@ export function useFsrsRetention(params: {
     if (backfilled !== current) {
       replaceFsrsDeck(backfilled);
     }
-  }, [probabilityProgress, signalsProgress, masteryStats]);
+  }, [mathProgressByCourse, probabilityProgress, signalsProgress, masteryStats]);
 
   // Refresh retrievability every 5 minutes while dashboard is open
   useEffect(() => {

@@ -18,8 +18,7 @@ import type {
   MathProblem,
 } from '../../types/course';
 import { PaneErrorBoundary } from '../PaneErrorBoundary';
-import { CourseProblemBankPanel } from '../bank/CourseProblemBankPanel';
-import { CustomMathProblemForm } from '../bank/CustomMathProblemForm';
+import { MathBankSection } from './MathBankSection';
 import { MathCoursePane } from './MathCoursePane';
 import { MathCramToolDrawers, type CramToolDrawer } from './MathCramToolDrawers';
 import { MathProblemLab, type ActiveMathLabItem } from './MathProblemLab';
@@ -82,7 +81,8 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const { isPaneExpanded, onToggleExpandPane } = useLeftPaneExpandState();
   const gov = useGovernanceState();
   const aiCoachEnabled = gov.config.featureFlags.aiCoachEnabled;
-  const customAuthoringEnabled = gov.config.featureFlags.customBankAuthoringEnabled;
+  const customAuthoringEnabled =
+    gov.isMaintainer && gov.config.featureFlags.customBankAuthoringEnabled;
 
   const {
     isCloudSignedIn,
@@ -111,7 +111,15 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     const firstUnsolved = activeModule.problems.find((p) => !progress.completedProblemIds.includes(p.id));
     return firstUnsolved?.id ?? activeModule.problems[0]?.id ?? '';
   });
-  const [activeCourseTab, setActiveCourseTab] = useState<RoutableMathTab>('today');
+  const [activeCourseTab, setActiveCourseTab] = useState<RoutableMathTab>(() => {
+    if (typeof window === 'undefined') return 'home';
+    const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+    if (parsed.courseId === courseId) {
+      if (parsed.mathTab) return parsed.mathTab;
+      if (parsed.itemId || parsed.moduleId) return 'today';
+    }
+    return 'home';
+  });
   const [cramFocusView, setCramFocusView] = useState<'studio' | 'lab'>(() => {
     if (typeof window === 'undefined') return 'studio';
     return parseWorkbenchUrl(window.location.pathname, window.location.search).itemId ? 'lab' : 'studio';
@@ -125,8 +133,6 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const [isGuidedLessonActive, setIsGuidedLessonActive] = useState(false);
   const [isMockExamActive, setIsMockExamActive] = useState(false);
   const [isBlitzActive, setIsBlitzActive] = useState(false);
-  const [isAddCustomOpen, setIsAddCustomOpen] = useState(false);
-  const [editingCustomProblem, setEditingCustomProblem] = useState<MathProblem | null>(null);
   const [scratchpadPaste, setScratchpadPaste] = useState<{ text: string; seq: number } | null>(null);
   const lastSyncedModuleIdRef = useRef<string>(activeModule.id);
   const itemOpenedAtRef = useRef<number>(Date.now());
@@ -259,7 +265,14 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
       onRecordAttempt(itemId);
       const targetMod = meta?.moduleId ? getMathModuleById(courseId, meta.moduleId) : activeModule;
       const isTrap = meta?.kind ? meta.kind === 'trap' : activeItem.kind === 'trap' && activeItem.trap.id === itemId;
-      const prefix = isSignals ? 'sns' : 'prob';
+      const prefix =
+        courseId === 'signals-systems'
+          ? 'sns'
+          : courseId === 'linear-algebra'
+            ? 'la'
+            : courseId === 'ieee754'
+              ? 'ieee'
+              : 'prob';
       const itemOrdinal = isTrap
         ? Math.max(1, targetMod.traps.findIndex((t) => t.id === itemId) + 1)
         : Math.max(1, targetMod.problems.findIndex((p) => p.id === itemId) + 1);
@@ -278,7 +291,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         ...(meta?.errorCode ? { errorCode: meta.errorCode } : {}),
       });
     },
-    [activeItem, activeModule, courseId, isSignals, onRecordAttempt, recordCloudAttempt]
+    [activeItem, activeModule, courseId, onRecordAttempt, recordCloudAttempt]
   );
 
   const isBankRecordSolved = useCallback(
@@ -344,11 +357,15 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const { reentryPrompt, dismissReentry } = useSessionFocusGuard({
     isActive: isInFocusedSession, onTabHidden: handleSessionTabHidden, onResume: handleSessionResume,
   });
-  const backLabel = activeCourseTab === 'cram' ? '1-Day Cram' : activeCourseTab === 'bank' ? 'Problem Bank' : `Module ${activeModule.number}`;
+  const backLabel = activeCourseTab === 'cram' ? '1-Day Cram' : activeCourseTab === 'bank' ? 'All Problems' : `Topic ${activeModule.number}`;
   const progressLabel = `${Math.max(1, currentIdx + 1)}/${orderedItems.length}`;
   const chatPlaceholder = isSignals
-    ? `Ask AI Guide about Module ${activeModule.number} (${activeModule.weekLabel}), poles/ROC, convolution, Fourier, or exam traps...`
-    : `Ask AI Guide about Module ${activeModule.number} (${activeModule.weekLabel}), Bayes' theorem, integrals, or exam traps...`;
+    ? `Ask AI Guide about Topic ${activeModule.number} (${activeModule.weekLabel}), poles, convolution, or Fourier...`
+    : courseId === 'linear-algebra'
+      ? `Ask AI Guide about Topic ${activeModule.number} (${activeModule.weekLabel}), vectors, matrices, or least squares...`
+      : courseId === 'ieee754'
+        ? `Ask AI Guide about Topic ${activeModule.number} (${activeModule.weekLabel}), exponent bias, subnormals, rounding, or NaN...`
+        : `Ask AI Guide about Topic ${activeModule.number} (${activeModule.weekLabel}), probability rules, distributions, or integrals...`;
   const handleCourseTabChange = useCallback((nextTab: RoutableMathTab) => {
     setActiveCourseTab((prev) => {
       if (prev !== nextTab) setCramFocusView('studio');
@@ -399,40 +416,21 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                     />
                   }
                 bankContent={
-                  <div className="space-y-4">
-                    {customAuthoringEnabled && isAddCustomOpen && (
-                      <CustomMathProblemForm
-                        key={editingCustomProblem?.id ?? `new-${courseId}-problem`}
-                        courseId={courseId}
-                        defaultModuleId={activeModule.id}
-                        isCloudSignedIn={isCloudSignedIn}
-                        initialProblem={editingCustomProblem}
-                        onSave={(problem, cloudRecord) => {
-                          saveCustomProblem(cloudRecord);
-                          setIsAddCustomOpen(false);
-                          setEditingCustomProblem(null);
-                          handleSelectProblem(problem.moduleId, problem.id);
-                        }}
-                        onCancel={() => { setIsAddCustomOpen(false); setEditingCustomProblem(null); }}
-                      />
-                    )}
-                    <CourseProblemBankPanel
-                      courseId={courseId}
-                      courseTitle={courseCatalogEntry.shortTitle}
-                      customProblems={customProblems}
-                      recentAttempts={recentAttempts.filter((a) => a.courseId === courseId)}
-                      isSolved={isBankRecordSolved}
-                      onSelectRecord={handleSelectBankRecord}
-                      onEditCustom={(rec) => {
-                        if (!rec.customMathProblem) return;
-                        setEditingCustomProblem(rec.customMathProblem);
-                        setIsAddCustomOpen(true);
-                      }}
-                      onDeleteCustom={deleteCustomProblem}
-                      onOpenAddCustom={customAuthoringEnabled ? () => { setEditingCustomProblem(null); setIsAddCustomOpen((v) => !v); } : undefined}
-                      activeRecordId={activeItemId}
-                    />
-                  </div>
+                  <MathBankSection
+                    courseId={courseId}
+                    courseTitle={courseCatalogEntry.shortTitle}
+                    defaultModuleId={activeModule.id}
+                    customAuthoringEnabled={customAuthoringEnabled}
+                    isCloudSignedIn={isCloudSignedIn}
+                    customProblems={customProblems}
+                    recentAttempts={recentAttempts.filter((a) => a.courseId === courseId)}
+                    activeRecordId={activeItemId}
+                    isSolved={isBankRecordSolved}
+                    onSelectRecord={handleSelectBankRecord}
+                    onSaveCustomProblem={saveCustomProblem}
+                    onDeleteCustomProblem={deleteCustomProblem}
+                    onSelectProblem={handleSelectProblem}
+                  />
                 }
                 onSelectModule={handleSelectModule}
                 onSelectProblem={handleSelectProblem}
@@ -473,11 +471,13 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
       <MathCramToolDrawers
         courseId={courseId}
         courseSpec={courseSpec}
+        activeModuleId={activeModule.id}
         activeItemId={activeItemId}
         activeDrawer={cramDrawer}
         noHintsMode={isMockExamActive || isBlitzActive}
         aiCoachEnabled={aiCoachEnabled}
         isFocusSession={isInFocusedSession}
+        contextStatusText={`Topic ${activeModule.number} of ${courseSpec.modules.length} · ${activeModule.shortTitle}`}
         onChangeDrawer={setCramDrawer}
         onUseScratchpadResult={(text) => setScratchpadPaste({ text, seq: Date.now() })}
         courseContextPrefix={buildMathMentorContext({

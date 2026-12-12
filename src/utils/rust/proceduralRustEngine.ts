@@ -6,14 +6,15 @@ import type {
   PredictQuestion,
   TutorResponse,
 } from '../../types/workbench.ts';
+import { deriveLcgSeed } from '../seededPrimitives.ts';
 import {
-  buildProceduralRustPredict,
   buildRustTraceForLesson,
   createSeededRng,
   pick,
   pickInt,
   type ProceduralRustTrace,
-} from './proceduralRustTemplates.ts';
+} from './proceduralRustTraces.ts';
+import { buildProceduralRustPredict } from './proceduralRustPredict.ts';
 
 export type { ProceduralRustTrace };
 
@@ -83,7 +84,7 @@ export function buildDynamicRustConceptBrief(params: {
   return {
     lessonId: lesson.id,
     seed,
-    nextSeed: ((seed * 1664525 + 1013904223) >>> 0) % 99991 + 1,
+    nextSeed: deriveLcgSeed(seed, 1, 99991),
     masteryTier,
     masteryPct,
     coachNote,

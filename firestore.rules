@@ -142,7 +142,7 @@ service cloud.firestore {
     function isValidMathProgressMap(m) {
       return m is map
         && m.keys().size() <= 8
-        && m.keys().hasOnly(['probability', 'signals', 'linear-algebra']);
+        && m.keys().hasOnly(['probability', 'signals', 'linear-algebra', 'ieee754']);
     }
 
     function isValidFsrsDeckMap(m) {

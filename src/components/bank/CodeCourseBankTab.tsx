@@ -10,12 +10,13 @@ import {
   useMasteryPaneState,
   useProblemBankCloudState,
 } from '../../context/WorkbenchContext';
+import { useGovernanceState } from '../../context/governanceContext';
 import { CourseProblemBankPanel } from './CourseProblemBankPanel';
 import { CustomCodeProblemForm } from './CustomCodeProblemForm';
 import type { MasteryTab } from '../MasteryView';
 
 interface CodeCourseBankTabProps {
-  courseId: Extract<ActiveBankCourseId, 'rust' | 'ieee754'>;
+  courseId: Extract<ActiveBankCourseId, 'rust'>;
   courseTitle: string;
   onSwitchSubTab: (tab: MasteryTab) => void;
   onOpenPredictQuestion: (questionId: string, lessonId: number) => void;
@@ -44,6 +45,10 @@ export const CodeCourseBankTab = memo(function CodeCourseBankTab({
     onLoadPracticeCode,
     gateSnapshot,
   } = useMasteryPaneState();
+
+  const gov = useGovernanceState();
+  const customAuthoringEnabled =
+    gov.isMaintainer && gov.config.featureFlags.customBankAuthoringEnabled;
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingDrill, setEditingDrill] = useState<CustomCodeDrillPayload | null>(null);
@@ -132,7 +137,7 @@ export const CodeCourseBankTab = memo(function CodeCourseBankTab({
 
   return (
     <div className="space-y-4">
-      {isFormOpen && (
+      {customAuthoringEnabled && isFormOpen && (
         <CustomCodeProblemForm
           key={editingDrill?.id ?? 'new-code-drill'}
           courseId={courseId}
@@ -161,12 +166,16 @@ export const CodeCourseBankTab = memo(function CodeCourseBankTab({
         recentAttempts={scopedAttempts}
         isSolved={isBankRecordSolved}
         onSelectRecord={handleSelectBankRecord}
-        onEditCustom={handleEditCustom}
-        onDeleteCustom={deleteCustomProblem}
-        onOpenAddCustom={() => {
-          setEditingDrill(null);
-          setIsFormOpen((v) => !v);
-        }}
+        onEditCustom={customAuthoringEnabled ? handleEditCustom : undefined}
+        onDeleteCustom={customAuthoringEnabled ? deleteCustomProblem : undefined}
+        onOpenAddCustom={
+          customAuthoringEnabled
+            ? () => {
+                setEditingDrill(null);
+                setIsFormOpen((v) => !v);
+              }
+            : undefined
+        }
       />
     </div>
   );

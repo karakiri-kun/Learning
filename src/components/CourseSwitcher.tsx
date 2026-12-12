@@ -13,6 +13,7 @@ export interface CourseProgressSummaryMap {
   rust: { done: number; total: number };
   ieee754: { done: number; total: number };
   probability: { done: number; total: number };
+  'linear-algebra'?: { done: number; total: number };
   'signals-systems': { done: number; total: number };
 }
 
@@ -66,10 +67,13 @@ export const CourseSwitcher = memo(function CourseSwitcher({
       return `${progressByCourse.rust.done}/${progressByCourse.rust.total} lessons`;
     }
     if (id === 'ieee754') {
-      return `${progressByCourse.ieee754.done}/${progressByCourse.ieee754.total} lessons`;
+      return `${progressByCourse.ieee754.done}/${progressByCourse.ieee754.total} items`;
     }
     if (id === 'probability') {
       return `${progressByCourse.probability.done}/${progressByCourse.probability.total} items`;
+    }
+    if (id === 'linear-algebra' && progressByCourse['linear-algebra']) {
+      return `${progressByCourse['linear-algebra'].done}/${progressByCourse['linear-algebra'].total} items`;
     }
     if (id === 'signals-systems') {
       return `${progressByCourse['signals-systems'].done}/${progressByCourse['signals-systems'].total} items`;

@@ -10,7 +10,7 @@ import {
 import { DEFAULT_MASTERY_STATS } from '../utils/masteryEngine';
 import { reconcilePlannerAfterProgressImport } from '../utils/plannerBackup';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
-import type { CourseId, MathCourseProgress } from '../types/course';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course';
 import type { CurriculumGateSnapshot, MasteryStats, PlannerState } from '../types/workbench';
 import { loadStoredPlannerState } from './planner/plannerStorage';
 import { useFocusTimer } from './planner/useFocusTimer';
@@ -24,6 +24,7 @@ export type { GoogleCalendarSyncMeta };
 
 export interface UseStudyPlannerParams {
   activeCourseId?: CourseId;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress | null>>;
   probabilityProgress?: MathCourseProgress | null;
   signalsProgress?: MathCourseProgress | null;
   completedLessons: number[];
@@ -35,6 +36,7 @@ export interface UseStudyPlannerParams {
 
 export function useStudyPlanner({
   activeCourseId = 'rust',
+  mathProgressByCourse,
   probabilityProgress = null,
   signalsProgress = null,
   completedLessons,
@@ -53,6 +55,7 @@ export function useStudyPlanner({
   const strictLockIn = useStrictLockIn({ stateRef, pushNotification: notifications.pushNotification });
   const schedule = usePlannerSchedule({
     activeCourseId,
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
     completedLessons,
@@ -84,10 +87,11 @@ export function useStudyPlanner({
         completedTaskIds,
         staleTaskIds,
         gateSnapshot,
+        mathProgressByCourse,
         probabilityProgress,
         signalsProgress,
       }),
-    [state.blocks, completedLessons, completedTaskIds, staleTaskIds, gateSnapshot, probabilityProgress, signalsProgress]
+    [state.blocks, completedLessons, completedTaskIds, staleTaskIds, gateSnapshot, mathProgressByCourse, probabilityProgress, signalsProgress]
   );
 
   useEffect(() => {
@@ -110,6 +114,13 @@ export function useStudyPlanner({
         importedPlannerState: backup.plannerState,
         currentPlannerState: stateRef.current,
         activeCourseId: backup.activeCourseId ?? activeCourseId,
+        mathProgressByCourse: {
+          ...mathProgressByCourse,
+          ...(backup.mathProgress?.probability ? { probability: backup.mathProgress.probability } : {}),
+          ...(backup.mathProgress?.signals ? { 'signals-systems': backup.mathProgress.signals } : {}),
+          ...(backup.mathProgress?.['linear-algebra'] ? { 'linear-algebra': backup.mathProgress['linear-algebra'] } : {}),
+          ...(backup.mathProgress?.ieee754 ? { ieee754: backup.mathProgress.ieee754 } : {}),
+        },
         probabilityProgress: backup.mathProgress?.probability ?? probabilityProgress,
         signalsProgress: backup.mathProgress?.signals ?? signalsProgress,
         completedLessons: backup.completedLessons,
@@ -121,7 +132,7 @@ export function useStudyPlanner({
       notifications.clearToasts();
       strictLockIn.dismissLockInViolation();
     },
-    [activeCourseId, notifications, probabilityProgress, signalsProgress, strictLockIn]
+    [activeCourseId, mathProgressByCourse, notifications, probabilityProgress, signalsProgress, strictLockIn]
   );
 
   return useMemo(

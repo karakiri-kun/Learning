@@ -1,6 +1,7 @@
 import { randomInt } from 'node:crypto';
 import {
   buildRustTraceForLesson,
+  deriveLcgSeed,
   generateProceduralRustDrill,
   generateProceduralRustPredictQuestion,
 } from '../../shared/procedural.ts';
@@ -49,7 +50,7 @@ export function buildDynamicProceduralRustDrill(params: {
 
   for (let attempt = 1; attempt <= 6; attempt++) {
     if (!prevSet.has(chosen.title.trim().toLowerCase())) break;
-    seed = ((seed * 1664525 + attempt * 1013904223) >>> 0) % 999_983 + 1;
+    seed = deriveLcgSeed(seed, attempt);
     chosen = generateProceduralRustDrill({
       lessonId: lessonIds[(seed + attempt) % lessonIds.length],
       mode,
@@ -92,7 +93,7 @@ export function buildDynamicProceduralRustPredict(params: {
 
   for (let attempt = 1; attempt <= 6; attempt++) {
     if (!prevSet.has(question.title.trim().toLowerCase())) break;
-    seed = ((seed * 1664525 + attempt * 1013904223) >>> 0) % 999_983 + 1;
+    seed = deriveLcgSeed(seed, attempt);
     question = generateProceduralRustPredictQuestion({
       lessonId: lessonIds[(seed + attempt) % lessonIds.length],
       seed,

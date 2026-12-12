@@ -15,7 +15,7 @@ export const SIGNALS_COURSE_SPEC: MathCourseSpec = {
   courseCode: 'EE-SNS',
   textbook: 'S. Haykin & B. Van Veen, Signals and Systems; MIT 6.003 Lecture Notes',
   examFocusNote:
-    'Complete 11-module Signals & Systems engineering track synthesized from Lectures 01–11 (Signal Operations, System Classification, Discrete-Time Delay Operator ℛ, Feedback & Poles, Z-Transform & ROC, ADC Sampling & Quantization, Laplace Transform, Convolution, Fourier Series & RC Filtering, Continuous Fourier Transform, and DTFT/DFT/FFT).',
+    'Learn how signals behave in time and frequency, how analog audio becomes digital samples, and how filters shape real-world engineering systems.',
   modules: [
     ...SIGNALS_MODULES_1_TO_3,
     ...SIGNALS_MODULES_4_TO_6,

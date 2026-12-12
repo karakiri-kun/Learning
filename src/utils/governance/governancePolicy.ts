@@ -50,7 +50,7 @@ export const DEFAULT_GOVERNANCE_CONFIG: GovernanceRuntimeConfig = {
   },
   featureFlags: {
     aiCoachEnabled: true,
-    customBankAuthoringEnabled: true,
+    customBankAuthoringEnabled: false,
     cloudSyncEnabled: true,
     readOnlyMaintenanceMode: false,
   },
@@ -136,7 +136,7 @@ export function sanitizeGovernanceRuntimeConfig(raw: unknown): GovernanceRuntime
     customBankAuthoringEnabled:
       typeof rawFlags.customBankAuthoringEnabled === 'boolean'
         ? rawFlags.customBankAuthoringEnabled
-        : true,
+        : false,
     cloudSyncEnabled:
       typeof rawFlags.cloudSyncEnabled === 'boolean' ? rawFlags.cloudSyncEnabled : true,
     readOnlyMaintenanceMode:

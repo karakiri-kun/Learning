@@ -1,3 +1,5 @@
+import { floatToIeee32Parts } from '../seededPrimitives.ts';
+
 export type FloatFormat = 'f32' | 'f64';
 
 export type FloatClassification =
@@ -57,12 +59,11 @@ export function getBitAt(bits: bigint, bitIndex: number): 0 | 1 {
 }
 
 export function encodeFloatToBits(value: number, format: FloatFormat): bigint {
+  if (format === 'f32') {
+    return BigInt(floatToIeee32Parts(value).bits);
+  }
   const buf = new ArrayBuffer(8);
   const view = new DataView(buf);
-  if (format === 'f32') {
-    view.setFloat32(0, value, false);
-    return BigInt(view.getUint32(0, false));
-  }
   view.setFloat64(0, value, false);
   return view.getBigUint64(0, false);
 }

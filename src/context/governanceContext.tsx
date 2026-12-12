@@ -52,7 +52,12 @@ export function GovernanceProvider({ children }: { children: ReactNode }) {
   const { customProblems } = useProblemBankCloudState();
   const { rustCompletedLessonsCount, ieeeCompletedLessonsCount, staleTaskCount } = useShellState();
   const { blocks: plannerBlocks } = usePlannerBlocksForGovernance();
-  const { probabilityProgress, signalsProgress } = useCourseHubState();
+  const {
+    probabilityProgress,
+    signalsProgress,
+    linalgProgress,
+    ieee754Progress,
+  } = useCourseHubState();
 
   const tombstoneCount = useMemo(() => readDeletedCustomProblemIds().length, [customProblems]);
   const plannerSliceForGov = useMemo(() => ({ blocks: plannerBlocks }), [plannerBlocks]);
@@ -61,6 +66,8 @@ export function GovernanceProvider({ children }: { children: ReactNode }) {
     cloudUser: user,
     probabilityProgress,
     signalsProgress,
+    linalgProgress,
+    ieee754Progress,
     plannerState: plannerSliceForGov,
     rustCompletedCount: rustCompletedLessonsCount,
     ieeeCompletedCount: ieeeCompletedLessonsCount,

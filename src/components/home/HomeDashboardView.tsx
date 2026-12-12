@@ -13,23 +13,23 @@ import {
 import {
   COURSE_CATALOG,
   IEEE754_CURATED_ITEM_ID_SET,
+  IEEE754_PLANNER_MODULES,
   IEEE754_TOTAL_ITEMS,
   LINALG_CURATED_ITEM_ID_SET,
+  LINALG_PLANNER_MODULES,
   LINALG_TOTAL_ITEMS,
   PROBABILITY_CURATED_ITEM_ID_SET,
+  PROBABILITY_PLANNER_MODULES,
   PROBABILITY_TOTAL_ITEMS,
   SIGNALS_CURATED_ITEM_ID_SET,
+  SIGNALS_PLANNER_MODULES,
   SIGNALS_TOTAL_ITEMS,
+  getCourseById,
 } from '../../data/courseCatalog';
 import type { CourseId, MathCourseProgress } from '../../types/course';
 import type { FsrsReviewQueueItem } from '../../types/fsrs';
 import { computeProbabilityCramReadiness } from '../../utils/math/probabilityCramEngine';
-import {
-  getMathCramPack,
-  hasMathCramPack,
-  MATH_CRAM_PACK_LIST,
-} from '../../data/courses/mathCramPacks';
-import type { MathCramCourseId } from '../../types/mathCramPack';
+import { getMathCramPack, hasMathCramPack } from '../../data/courses/mathCramPacks';
 import { isCourseVisibleInSwitcher } from '../../utils/governance/governancePolicy';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useGovernanceState } from '../../context/governanceContext';
@@ -43,10 +43,7 @@ import { DailyReviewQueueCard } from '../retention/DailyReviewQueueCard';
 import { SurgicalDrillModal } from '../retention/SurgicalDrillModal';
 
 interface HomeDashboardViewProps {
-  probabilityProgress: MathCourseProgress;
-  signalsProgress: MathCourseProgress;
   rustCompletedCount: number;
-  ieeeCompletedCount: number;
   onOpenCourse: (courseId: CourseId, options?: { mathTab?: 'today' | 'cram' }) => void;
   onOpenPlanner: () => void;
   onLaunchReviewItem?: (item: FsrsReviewQueueItem) => void;
@@ -60,19 +57,47 @@ const COURSE_ICONS: Record<CourseId, typeof Flame> = {
   'linear-algebra': BookOpen,
 };
 
+const MATH_COURSE_CARD_META = {
+  probability: {
+    idSet: PROBABILITY_CURATED_ITEM_ID_SET,
+    total: PROBABILITY_TOTAL_ITEMS,
+    topicsCount: PROBABILITY_PLANNER_MODULES.length,
+  },
+  'signals-systems': {
+    idSet: SIGNALS_CURATED_ITEM_ID_SET,
+    total: SIGNALS_TOTAL_ITEMS,
+    topicsCount: SIGNALS_PLANNER_MODULES.length,
+  },
+  'linear-algebra': {
+    idSet: LINALG_CURATED_ITEM_ID_SET,
+    total: LINALG_TOTAL_ITEMS,
+    topicsCount: LINALG_PLANNER_MODULES.length,
+  },
+  ieee754: {
+    idSet: IEEE754_CURATED_ITEM_ID_SET,
+    total: IEEE754_TOTAL_ITEMS,
+    topicsCount: IEEE754_PLANNER_MODULES.length,
+  },
+} as const;
+
 export const HomeDashboardView = memo(function HomeDashboardView({
-  probabilityProgress,
-  signalsProgress,
   rustCompletedCount,
-  ieeeCompletedCount,
   onOpenCourse,
   onOpenPlanner,
   onLaunchReviewItem,
 }: HomeDashboardViewProps) {
   const planner = usePlannerTopBarState();
   const gov = useGovernanceState();
-  const { activeCourseId, linalgProgress, ieee754Progress, markMathProblemPassed, markMathTrapPassed } =
-    useCourseHubState();
+  const {
+    activeCourseId,
+    mathProgressByCourse,
+    probabilityProgress,
+    signalsProgress,
+    linalgProgress,
+    ieee754Progress,
+    markMathProblemPassed,
+    markMathTrapPassed,
+  } = useCourseHubState();
 
   const visibleCourseIds = useMemo(
     () =>
@@ -85,8 +110,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   );
 
   const { deck: fsrsDeck, summary: fsrsSummary } = useFsrsRetention({
-    probabilityProgress,
-    signalsProgress,
+    mathProgressByCourse,
     visibleCourseIds,
     maxQueueItems: 5,
   });
@@ -115,178 +139,313 @@ export const HomeDashboardView = memo(function HomeDashboardView({
     }
   };
 
-  const [heroCramCourse, setHeroCramCourse] = useState<MathCramCourseId>(() =>
-    hasMathCramPack(activeCourseId) ? activeCourseId : MATH_CRAM_PACK_LIST[0].courseId
-  );
-  const heroCramPack = useMemo(() => getMathCramPack(heroCramCourse), [heroCramCourse]);
-  const heroCramProgress =
-    heroCramCourse === 'signals-systems'
-      ? signalsProgress
-      : heroCramCourse === 'linear-algebra'
-        ? linalgProgress
-        : heroCramCourse === 'ieee754'
-          ? ieee754Progress
-          : probabilityProgress;
-  const probReadiness = useMemo(
-    () =>
-      computeProbabilityCramReadiness(heroCramProgress, heroCramPack.stages, heroCramPack.modules, {
-        courseId: heroCramPack.courseId,
-      }),
-    [heroCramPack.courseId, heroCramPack.modules, heroCramPack.stages, heroCramProgress]
-  );
-
   const courseCards = useMemo(() => {
     const countDone = (prog: MathCourseProgress, idSet: ReadonlySet<string>) =>
       prog.completedProblemIds.filter((id) => idSet.has(id)).length +
       prog.passedTrapIds.filter((id) => idSet.has(id)).length;
-    const probDone = countDone(probabilityProgress, PROBABILITY_CURATED_ITEM_ID_SET);
-    const snsDone = countDone(signalsProgress, SIGNALS_CURATED_ITEM_ID_SET);
-    const laDone = countDone(linalgProgress, LINALG_CURATED_ITEM_ID_SET);
-    const ieeeDone = countDone(ieee754Progress, IEEE754_CURATED_ITEM_ID_SET);
-    void ieeeCompletedCount;
 
     return COURSE_CATALOG.filter(
       (c) => c.status === 'active' && isCourseVisibleInSwitcher(c.id, gov.config, gov.isMaintainer)
     ).map((course) => {
       let done = 0;
       let total = 1;
-      let unitLabel = 'items';
-      if (course.id === 'probability') {
-        done = probDone;
-        total = PROBABILITY_TOTAL_ITEMS;
-      } else if (course.id === 'signals-systems') {
-        done = snsDone;
-        total = SIGNALS_TOTAL_ITEMS;
-      } else if (course.id === 'linear-algebra') {
-        done = laDone;
-        total = LINALG_TOTAL_ITEMS;
-      } else if (course.id === 'ieee754') {
-        done = ieeeDone;
-        total = IEEE754_TOTAL_ITEMS;
-      } else if (course.id === 'rust') {
+      let structureLabel = '';
+      if (course.id === 'rust') {
         done = rustCompletedCount;
         total = course.codeLessonIds?.length ?? 14;
-        unitLabel = 'lessons';
+        structureLabel = `${total} lessons`;
+      } else {
+        const meta = MATH_COURSE_CARD_META[course.id];
+        done = countDone(mathProgressByCourse[course.id], meta.idSet);
+        total = meta.total;
+        structureLabel = `${meta.topicsCount} topics`;
       }
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-      return { course, done, total, unitLabel, pct };
+      return { course, done, total, structureLabel, pct };
     });
-  }, [gov.config, gov.isMaintainer, ieee754Progress, ieeeCompletedCount, linalgProgress, probabilityProgress, rustCompletedCount, signalsProgress]);
+  }, [gov.config, gov.isMaintainer, mathProgressByCourse, rustCompletedCount]);
+
+  const totalDoneAcrossCourses = useMemo(
+    () => courseCards.reduce((sum, c) => sum + c.done, 0),
+    [courseCards]
+  );
+
+  const heroCourse = useMemo(() => {
+    const candidate = visibleCourseIds.has(activeCourseId)
+      ? getCourseById(activeCourseId)
+      : courseCards[0]?.course ?? getCourseById('rust');
+    const card = courseCards.find((c) => c.course.id === candidate.id);
+    const cram = hasMathCramPack(candidate.id)
+      ? (() => {
+          const pack = getMathCramPack(candidate.id);
+          const readiness = computeProbabilityCramReadiness(
+            mathProgressByCourse[candidate.id],
+            pack.stages,
+            pack.modules,
+            { courseId: pack.courseId }
+          );
+          return { pack, readiness };
+        })()
+      : null;
+    return {
+      course: candidate,
+      done: card?.done ?? 0,
+      total: card?.total ?? 1,
+      pct: card?.pct ?? 0,
+      structureLabel: card?.structureLabel ?? '',
+      cram,
+    };
+  }, [activeCourseId, courseCards, mathProgressByCourse, visibleCourseIds]);
+
+  const HeroIcon = COURSE_ICONS[heroCourse.course.id];
 
   return (
     <main
       data-testid="home-dashboard-view"
       className="flex-1 min-h-0 overflow-y-auto bg-[var(--surface-canvas)]"
     >
-      <div className="max-w-4xl mx-auto px-5 sm:px-8 py-8 sm:py-10 space-y-8">
-        {/* Welcome Header */}
-        <header className="space-y-1.5">
-          <p className="text-xs font-mono text-[var(--text-muted)] uppercase tracking-wider">
-            Mastery Workbench
-          </p>
-          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
-            Pick up where you left off
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Choose a focused study session below — tools stay out of the way until you need them.
-          </p>
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
+        {/* Welcome Context Panel */}
+        <header className="rounded-xl bg-[var(--surface-panel)]/55 border border-[var(--border-subtle)] px-6 py-5">
+          <div className="space-y-1">
+            <p className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider">
+              Home
+            </p>
+            <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+              {totalDoneAcrossCourses > 0 ? 'Pick up where you left off' : 'Ready to learn?'}
+            </h1>
+            <p className="text-sm text-[var(--text-secondary)] max-w-2xl leading-relaxed">
+              Choose any course below to start a guided topic, or open your study plan to pace your week.
+            </p>
+          </div>
         </header>
 
-        {/* Hero Priority Card: Probability 1-Day Cram */}
-        <section
-          aria-label="Primary study focus"
-          className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-strong)] p-5 sm:p-6 space-y-5 shadow-lg"
-        >
-          <div className="flex items-start justify-between gap-4 flex-wrap">
-            <div className="space-y-1.5 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <div
-                  className="inline-flex items-center gap-1.5 text-xs font-mono"
-                  style={{ color: heroCramPack.accentColor }}
-                >
-                  <Flame className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Priority · {heroCramPack.courseCodeLabel}</span>
-                </div>
-                <div className="inline-flex items-center rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[10px] font-mono">
-                  {MATH_CRAM_PACK_LIST.map((p) => {
-                    const active = heroCramCourse === p.courseId;
-                    return (
-                      <button
-                        key={p.courseId}
-                        type="button"
-                        onClick={() => setHeroCramCourse(p.courseId)}
-                        style={
-                          active
-                            ? {
-                                backgroundColor: `color-mix(in srgb, ${p.accentColor} 22%, transparent)`,
-                                color: p.accentColor,
-                              }
-                            : undefined
-                        }
-                        className={`px-2 py-0.5 rounded ${
-                          active ? 'font-semibold' : 'text-[var(--text-muted)] hover:text-white'
-                        }`}
-                      >
-                        {p.shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
+        {/* Top Row: Active Course Focus + Today's Study Plan */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <section
+            aria-label="Current course focus"
+            className="lg:col-span-8 rounded-xl bg-[var(--surface-panel)]/85 border border-[var(--border-subtle)] overflow-hidden flex flex-col justify-between"
+          >
+            <div className="px-6 py-3 border-b border-[var(--border-subtle)] bg-white/[0.02] flex items-center justify-between gap-3 flex-wrap">
+              <div
+                className="inline-flex items-center gap-1.5 text-xs font-mono font-medium"
+                style={{ color: heroCourse.course.accentColor }}
+              >
+                <HeroIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>
+                  {heroCourse.done > 0 ? 'Current Course' : 'Recommended Start'} · {heroCourse.course.courseCode}
+                </span>
               </div>
-              <h2 className="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tracking-tight">
-                1-Day Exam Cram Studio
-              </h2>
-              <p className="text-xs sm:text-sm text-[var(--text-secondary)] max-w-xl">
-                {probReadiness.nextTarget
-                  ? `Next up in Stage ${probReadiness.nextTarget.stageNumber}: ${probReadiness.nextTarget.label}`
-                  : 'All 5 cram stages verified — run a timed No-Hints Mock Exam to lock in readiness.'}
-              </p>
+              <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                {heroCourse.done > 0
+                  ? `${heroCourse.done} of ${heroCourse.total} completed`
+                  : heroCourse.structureLabel}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="p-6 flex flex-col justify-between gap-6 flex-1">
+              <div className="space-y-2 min-w-0">
+                <h2 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
+                  {heroCourse.course.title}
+                </h2>
+                <p className="text-sm text-[var(--text-secondary)] max-w-xl leading-relaxed">
+                  {heroCourse.done > 0 && heroCourse.cram?.readiness.nextTarget
+                    ? `Up next in 1-Day Cram: ${heroCourse.cram.readiness.nextTarget.label}`
+                    : heroCourse.course.tagline}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <button
+                  type="button"
+                  data-testid="home-hero-open-active"
+                  onClick={() => onOpenCourse(heroCourse.course.id)}
+                  style={{ backgroundColor: heroCourse.course.accentColor, color: '#0B0D11' }}
+                  className="px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:brightness-110 inline-flex items-center gap-2 whitespace-nowrap transition-all"
+                >
+                  <span>
+                    {heroCourse.done > 0
+                      ? `Continue ${heroCourse.course.shortTitle}`
+                      : `Start ${heroCourse.course.shortTitle}`}
+                  </span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+
+                {heroCourse.cram && (
+                  <button
+                    type="button"
+                    data-testid="home-hero-continue-cram"
+                    onClick={() => onOpenCourse(heroCourse.course.id, { mathTab: 'cram' })}
+                    className="px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    <Flame className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                    <span>1-Day Exam Cram</span>
+                  </button>
+                )}
+              </div>
+
+              {heroCourse.done > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] tabular-nums">
+                    <span>Course progress</span>
+                    <span className="text-[var(--text-primary)] font-medium">{heroCourse.pct}%</span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label={`${heroCourse.course.shortTitle} course progress`}
+                    aria-valuenow={heroCourse.pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    className="h-2 rounded-full bg-white/[0.07] overflow-hidden"
+                  >
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${heroCourse.pct}%`,
+                        backgroundColor: heroCourse.course.accentColor,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* Today's Study Plan Compartment */}
+          <section
+            aria-label="Today's study plan"
+            className="lg:col-span-4 rounded-xl bg-[var(--surface-panel)]/75 border border-[var(--border-subtle)] overflow-hidden flex flex-col justify-between"
+          >
+            <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-white/[0.02] flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <CalendarClock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>Study Plan</span>
+            </div>
+
+            <div className="p-5 flex-1 flex flex-col justify-between gap-5">
+              {planner.isConfigured || planner.todayTotalBlocks > 0 || planner.todayFocusedMinutes > 0 ? (
+                <div className="text-xs text-[var(--text-muted)] font-mono tabular-nums space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span>Focused today</span>
+                    <span className="text-[var(--text-primary)]">
+                      {planner.todayFocusedMinutes}m
+                      {planner.isConfigured ? ` / ${planner.dailyMinutes}m` : ''}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Sessions done</span>
+                    <span className="text-[var(--text-primary)]">
+                      {planner.todayCompletedCount}/{planner.todayTotalBlocks}
+                    </span>
+                  </div>
+                  {planner.nextTodayBlock && (
+                    <div className="text-[var(--text-secondary)] truncate pt-1 border-t border-[var(--border-subtle)]">
+                      Next: {planner.nextTodayBlock.title}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                  Set a daily study goal to schedule short practice sessions across your courses.
+                </p>
+              )}
+
               <button
                 type="button"
-                data-testid="home-hero-continue-cram"
-                onClick={() => onOpenCourse(heroCramCourse, { mathTab: 'cram' })}
-                style={{ backgroundColor: heroCramPack.accentColor, color: '#0B0D11' }}
-                className="px-4 py-2.5 rounded-lg text-xs sm:text-sm font-semibold hover:brightness-110 inline-flex items-center gap-1.5 whitespace-nowrap transition-all"
+                data-testid="home-open-planner-btn"
+                onClick={onOpenPlanner}
+                className="w-full justify-center px-4 py-2.5 rounded-lg text-xs font-medium text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.11] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
-                <span>Continue 1-Day Cram</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                <Timer className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                <span>{planner.isConfigured ? 'Open Study Plan' : 'Set Up Study Plan'}</span>
               </button>
             </div>
+          </section>
+        </div>
+
+        {/* Course Tracks Matrix Compartment */}
+        <section
+          aria-label="Your courses"
+          className="rounded-xl bg-[var(--surface-panel)]/55 border border-[var(--border-subtle)] overflow-hidden"
+        >
+          <div className="px-6 py-3 border-b border-[var(--border-subtle)] bg-white/[0.02] flex items-center justify-between">
+            <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              Courses
+            </h2>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-muted)] tabular-nums">
-              <span>
-                Anchors {probReadiness.totalAnchorsDone}/{probReadiness.totalAnchors} · Exam Traps{' '}
-                {probReadiness.totalTrapsDone}/{probReadiness.totalTraps}
-              </span>
-              <span className="text-[var(--text-primary)] font-medium">
-                {probReadiness.overallReadinessPct}% ready
-              </span>
-            </div>
-            <div
-              role="progressbar"
-              aria-label={`${heroCramPack.courseCodeLabel} 1-day cram readiness`}
-              aria-valuenow={probReadiness.overallReadinessPct}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              className="h-2 rounded-full bg-white/[0.07] overflow-hidden"
-            >
-              <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: `${probReadiness.overallReadinessPct}%`,
-                  backgroundColor: heroCramPack.accentColor,
-                }}
-              />
-            </div>
+          <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {courseCards.map(({ course, done, total, structureLabel, pct }) => {
+              const Icon = COURSE_ICONS[course.id];
+              return (
+                <button
+                  key={course.id}
+                  type="button"
+                  data-testid={`home-course-card-${course.id}`}
+                  onClick={() => onOpenCourse(course.id)}
+                  className="group text-left rounded-xl bg-[var(--surface-canvas)]/70 hover:bg-[var(--surface-elevated)]/80 border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-5 space-y-4 transition-all flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                          style={{
+                            backgroundColor: `color-mix(in srgb, ${course.accentColor} 16%, transparent)`,
+                            color: course.accentColor,
+                          }}
+                        >
+                          <Icon className="w-4 h-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-[11px] font-mono text-[var(--text-muted)]">
+                            {course.courseCode}
+                          </div>
+                          <div className="text-[15px] font-semibold text-[var(--text-primary)] truncate">
+                            {course.title}
+                          </div>
+                        </div>
+                      </div>
+                      <ArrowRight
+                        className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 shrink-0 transition-all"
+                        aria-hidden="true"
+                      />
+                    </div>
+
+                    <p className="text-xs text-[var(--text-secondary)] line-clamp-2 leading-relaxed">
+                      {course.tagline}
+                    </p>
+                  </div>
+
+                  {done > 0 ? (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                        <span>
+                          {done} of {total} completed
+                        </span>
+                        <span>{pct}%</span>
+                      </div>
+                      <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{ width: `${pct}%`, backgroundColor: course.accentColor }}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] pt-1 border-t border-[var(--border-subtle)]/70">
+                      <span>{structureLabel}</span>
+                      <span className="text-[var(--text-secondary)] group-hover:text-[var(--text-primary)]">
+                        Open course
+                      </span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        {/* FSRS-6 Adaptive Retention Queue */}
+        {/* Adaptive Retention Queue */}
         <DailyReviewQueueCard
           summary={fsrsSummary}
           onOpenSurgicalDrill={openSurgicalDrill}
@@ -325,121 +484,6 @@ export const HomeDashboardView = memo(function HomeDashboardView({
             }
           }}
         />
-
-        {/* Course Cards Grid */}
-        <section aria-label="Your courses" className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">Courses</h2>
-            <span className="text-xs font-mono text-[var(--text-muted)]">
-              {courseCards.length} active tracks
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {courseCards.map(({ course, done, total, unitLabel, pct }) => {
-              const Icon = COURSE_ICONS[course.id];
-              return (
-                <button
-                  key={course.id}
-                  type="button"
-                  data-testid={`home-course-card-${course.id}`}
-                  onClick={() => onOpenCourse(course.id)}
-                  className="group text-left rounded-xl bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-4 sm:p-5 space-y-3.5 transition-all"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span
-                        className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                        style={{
-                          backgroundColor: `color-mix(in srgb, ${course.accentColor} 16%, transparent)`,
-                          color: course.accentColor,
-                        }}
-                      >
-                        <Icon className="w-4 h-4" aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-[11px] font-mono text-[var(--text-muted)]">
-                          {course.courseCode}
-                        </div>
-                        <div className="text-sm font-semibold text-[var(--text-primary)] truncate">
-                          {course.title}
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRight
-                      className="w-4 h-4 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 shrink-0 transition-all"
-                      aria-hidden="true"
-                    />
-                  </div>
-
-                  <p className="text-xs text-[var(--text-muted)] line-clamp-2 leading-relaxed">
-                    {course.tagline}
-                  </p>
-
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                      <span>
-                        {done}/{total} {unitLabel} verified
-                      </span>
-                      <span>{pct}%</span>
-                    </div>
-                    <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{ width: `${pct}%`, backgroundColor: course.accentColor }}
-                      />
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Today's Study Plan Card */}
-        <section
-          aria-label="Today's study plan"
-          className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 sm:p-5 flex items-center justify-between gap-4 flex-wrap"
-        >
-          <div className="flex items-start gap-3 min-w-0">
-            <span className="w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center shrink-0 text-[var(--text-secondary)]">
-              <CalendarClock className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <div className="space-y-0.5 min-w-0">
-              <div className="text-sm font-semibold text-[var(--text-primary)]">
-                Today&apos;s Study Plan
-              </div>
-              <div className="text-xs text-[var(--text-muted)] font-mono tabular-nums flex items-center gap-2 flex-wrap">
-                <span>
-                  Focused: {planner.todayFocusedMinutes}m
-                  {planner.isConfigured ? ` / ${planner.dailyMinutes}m` : ''}
-                </span>
-                <span aria-hidden="true" className="opacity-40">·</span>
-                <span>
-                  Blocks: {planner.todayCompletedCount}/{planner.todayTotalBlocks}
-                </span>
-                {planner.nextTodayBlock && (
-                  <>
-                    <span aria-hidden="true" className="opacity-40">·</span>
-                    <span className="text-[var(--text-secondary)] truncate max-w-[260px]">
-                      Next: {planner.nextTodayBlock.title}
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            data-testid="home-open-planner-btn"
-            onClick={onOpenPlanner}
-            className="px-3.5 py-2 rounded-lg text-xs font-medium text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.11] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-          >
-            <Timer className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-            <span>Open Study Plan</span>
-          </button>
-        </section>
       </div>
     </main>
   );

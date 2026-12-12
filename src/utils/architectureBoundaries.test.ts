@@ -348,7 +348,16 @@ test('auditStarterCodeNotPreSolved & auditOfflineProgressionSolvability verify a
 });
 
 test('scripts/e2e-workbench.mjs positive data-testid selectors stay 100% synchronized with src/ components', () => {
-  const e2eSource = fs.readFileSync(path.join(REPO_ROOT, 'scripts/e2e-workbench.mjs'), 'utf8');
+  const e2eFiles = [path.join(REPO_ROOT, 'scripts/e2e-workbench.mjs')];
+  const e2eDir = path.join(REPO_ROOT, 'scripts/e2e');
+  if (fs.existsSync(e2eDir)) {
+    for (const name of fs.readdirSync(e2eDir)) {
+      if (name.endsWith('.mjs')) {
+        e2eFiles.push(path.join(e2eDir, name));
+      }
+    }
+  }
+  const e2eSource = e2eFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
   const srcFiles = collectTsFiles(path.join(REPO_ROOT, 'src'));
   const combinedSrc = srcFiles.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 
@@ -363,7 +372,7 @@ test('scripts/e2e-workbench.mjs positive data-testid selectors stay 100% synchro
     if (combinedSrc.includes(id)) continue;
     // Check dynamic template-literal prefixes (e.g. `drill-micro-skill-${kc.id}`, `load-task-${task.id}`, `planner-subtab-${id}`, `course-card-${id}`, `course-option-${id}`)
     const templatePrefix = id.replace(
-      /-(?:kc-l\d+-\d+|l\d+-t\d+|\d+|today|calendar|setup|camp|focused|predict|sprint|bank|rust|ieee754|probability|signals-systems)$/,
+      /-(?:kc-l\d+-\d+|l\d+-t\d+|\d+|today|calendar|setup|camp|focused|predict|sprint|bank|rust|ieee754|probability|signals-systems|linear-algebra)$/,
       '-${'
     );
     if (combinedSrc.includes(templatePrefix)) continue;

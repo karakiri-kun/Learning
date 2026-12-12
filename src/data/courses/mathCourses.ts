@@ -1,10 +1,10 @@
-import type { CourseId, MathCourseSpec, MathModuleSpec } from '../../types/course.ts';
+import type { CourseId, MathCourseId, MathCourseSpec, MathModuleSpec } from '../../types/course.ts';
 import { PROBABILITY_COURSE_SPEC } from './probability/index.ts';
 import { SIGNALS_COURSE_SPEC } from './signals/index.ts';
 import { LINALG_COURSE_SPEC } from './linalg/index.ts';
 import { IEEE754_COURSE_SPEC } from './ieee754/index.ts';
 
-export type MathCourseId = 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
+export type { MathCourseId };
 
 export const MATH_COURSE_IDS: readonly MathCourseId[] = [
   'probability',
