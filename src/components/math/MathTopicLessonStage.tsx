@@ -17,6 +17,10 @@ import {
 } from './lessonMissions';
 import { MathFoundationsStage, type FoundationsChapterId } from './MathFoundationsStage';
 import {
+  getFoundationChaptersForModule,
+  isMissionBackedFoundationChapter,
+} from './foundationLabRegistry';
+import {
   getModuleInitialPresetId,
   resolveModuleWorkedPreset,
   stripDirectionalVisualCue,
@@ -75,6 +79,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
         coreIdea: intuition.coreIdea,
         isIeee,
         doneCount,
+        foundationChapters: getFoundationChaptersForModule(module.id),
       }),
     [doneCount, intuition.coreIdea, isIeee, module.id, module.number, module.shortTitle, module.title]
   );
@@ -151,14 +156,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     isBayes && !labMission.complete ? bayesMissions[labMission.idx] ?? null : null;
   const totalLabMissions = isIeee ? ieeeMissions.length : isBayes ? bayesMissions.length : 0;
 
-  const isMissionBackedFoundation =
-    chapterId === 'found-bits' ||
-    chapterId === 'found-fractions' ||
-    chapterId === 'found-hex' ||
-    chapterId === 'found-prob-chance' ||
-    chapterId === 'found-prob-combine' ||
-    chapterId === 'found-la-combine' ||
-    chapterId === 'found-sns-shift';
+  const isMissionBackedFoundation = isMissionBackedFoundationChapter(chapterId);
   const hasPendingMissions =
     (isMissionBackedFoundation && !completedChapters.has(chapterId)) ||
     (chapterId === 'lab' && totalLabMissions > 0 && !labMission.complete);

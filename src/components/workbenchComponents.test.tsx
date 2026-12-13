@@ -1085,6 +1085,48 @@ test('Check [12] Course & Foundation Invariants pass cleanly (bit/fraction expon
   assert.deepEqual(issues, [], `Expected 0 invariant issues, got:\n${issues.join('\n')}`);
 });
 
+test('Phase 3: FOUNDATION_LAB_REGISTRY drives chapter order, mission flags, and single-hook MathFoundationsStage SSR cleanly', async () => {
+  const {
+    FOUNDATION_LAB_REGISTRY,
+    getFoundationChaptersForModule,
+    isMissionBackedFoundationChapter,
+  } = await import('./math/foundationLabRegistry.tsx');
+  const { MathFoundationsStage } = await import('./math/MathFoundationsStage.tsx');
+
+  assert.equal(FOUNDATION_LAB_REGISTRY.length, 7);
+  assert.deepEqual(
+    getFoundationChaptersForModule('ieee-m1').map((c) => c.id),
+    ['found-bits', 'found-fractions', 'found-hex']
+  );
+  assert.deepEqual(
+    getFoundationChaptersForModule('prob-m1').map((c) => c.id),
+    ['found-prob-chance', 'found-prob-combine', 'found-primer']
+  );
+  assert.deepEqual(
+    getFoundationChaptersForModule('la-m1').map((c) => c.id),
+    ['found-primer', 'found-la-combine']
+  );
+  assert.deepEqual(
+    getFoundationChaptersForModule('sns-m1').map((c) => c.id),
+    ['found-primer', 'found-sns-shift']
+  );
+
+  assert.equal(isMissionBackedFoundationChapter('found-primer'), false);
+  assert.equal(isMissionBackedFoundationChapter('lab'), false);
+
+  for (const entry of FOUNDATION_LAB_REGISTRY) {
+    assert.equal(isMissionBackedFoundationChapter(entry.id), true);
+    const html = renderToStaticMarkup(
+      React.createElement(MathFoundationsStage, {
+        moduleId: entry.moduleId,
+        chapterId: entry.id,
+        onChapterComplete: noop,
+      })
+    );
+    assert.ok(html.length > 100, `Expected non-empty SSR render for foundation lab "${entry.id}"`);
+  }
+});
+
 
 
 

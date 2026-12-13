@@ -1,17 +1,8 @@
 import { getNonIeeeTopic1FoundationChapters } from './courseFoundationLabs';
 
-export type LessonChapterId =
-  | 'found-bits'
-  | 'found-fractions'
-  | 'found-hex'
-  | 'found-prob-chance'
-  | 'found-prob-combine'
-  | 'found-la-combine'
-  | 'found-sns-shift'
-  | 'found-primer'
-  | 'lab'
-  | 'formula'
-  | 'example';
+export type FoundationsChapterId = `found-${string}`;
+
+export type LessonChapterId = FoundationsChapterId | 'lab' | 'formula' | 'example';
 
 export interface LessonChapterSpec {
   readonly id: LessonChapterId;
@@ -297,12 +288,94 @@ export function resolveLessonChapterPlan(params: {
   coreIdea: string;
   isIeee: boolean;
   doneCount: number;
+  foundationChapters?: readonly LessonChapterSpec[];
 }): LessonChapterPlan {
-  const { moduleId, moduleNumber, moduleTitle, moduleShortTitle, coreIdea, isIeee, doneCount } =
-    params;
+  const {
+    moduleId,
+    moduleNumber,
+    moduleTitle,
+    coreIdea,
+    isIeee,
+    doneCount,
+    foundationChapters: providedFoundations,
+  } = params;
+
+  const buildIeeeTail = (): LessonChapterSpec[] => [
+    {
+      id: 'lab',
+      label: 'Floating-Point Lab',
+      shortLabel: 'Float Lab',
+      headline: 'Packing Huge and Tiny Numbers Into One Row',
+      subtitle:
+        'Put all three ideas together into IEEE 754 floating-point: a sign bit (+/−), a biased exponent (power-of-2 scale), and a fraction / significand (mantissa).',
+      nextCtaLabel: 'Continue',
+    },
+    {
+      id: 'formula',
+      label: 'Formula & Pieces',
+      shortLabel: 'Formula',
+      headline: 'Putting It Into One Formula',
+      subtitle:
+        'Every switch you just moved has a matching symbol below. Tap any symbol to see its role.',
+      nextCtaLabel: 'Continue',
+    },
+    {
+      id: 'example',
+      label: 'Worked Example',
+      shortLabel: 'Example',
+      headline: 'Try One Together',
+      subtitle:
+        'Predict the result of one full example, then reveal how each piece fits together.',
+      nextCtaLabel: null,
+    },
+  ];
+
+  const buildStandardTail = (withFoundations: boolean): LessonChapterSpec[] => {
+    const labLabel = isIeee ? 'Float Lab' : 'Interactive Lab';
+    return [
+      {
+        id: 'lab',
+        label: labLabel,
+        shortLabel: labLabel,
+        headline: moduleTitle,
+        subtitle: coreIdea,
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'formula',
+        label: 'Formula & Symbols',
+        shortLabel: 'Formula',
+        headline: 'Putting It Into One Formula',
+        subtitle: withFoundations
+          ? 'Every slider and visual you just explored translates cleanly into these symbols. Tap any piece to inspect it.'
+          : 'See how the moving pieces from the lab fit into the exact mathematical relationship.',
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'example',
+        label: 'Worked Example',
+        shortLabel: 'Example',
+        headline: 'Try One Together',
+        subtitle: withFoundations
+          ? 'Predict the result of one clean example, then reveal the step-by-step breakdown.'
+          : 'Walk through one complete calculation step by step so the pattern feels natural.',
+        nextCtaLabel: null,
+      },
+    ];
+  };
+
+  if (providedFoundations && providedFoundations.length > 0) {
+    const tail = moduleId === 'ieee-m1' ? buildIeeeTail() : buildStandardTail(true);
+    const chapters: LessonChapterSpec[] = [...providedFoundations, ...tail];
+    return {
+      chapters,
+      defaultChapterId: doneCount > 0 ? 'lab' : providedFoundations[0].id,
+      hasFoundations: true,
+    };
+  }
 
   if (moduleId === 'ieee-m1') {
-    const chapters: LessonChapterSpec[] = [
+    const ieeeFoundations: LessonChapterSpec[] = [
       {
         id: 'found-bits',
         label: 'Bits & Binary',
@@ -330,36 +403,9 @@ export function resolveLessonChapterPlan(params: {
           'Long rows of 0s and 1s blur together. Grouping every 4 bits (a nibble) into one hexadecimal (base-16) symbol (0–9, A–F) makes them effortless to scan.',
         nextCtaLabel: 'Continue',
       },
-      {
-        id: 'lab',
-        label: 'Floating-Point Lab',
-        shortLabel: 'Float Lab',
-        headline: 'Packing Huge and Tiny Numbers Into One Row',
-        subtitle:
-          'Put all three ideas together into IEEE 754 floating-point: a sign bit (+/−), a biased exponent (power-of-2 scale), and a fraction / significand (mantissa).',
-        nextCtaLabel: 'Continue',
-      },
-      {
-        id: 'formula',
-        label: 'Formula & Pieces',
-        shortLabel: 'Formula',
-        headline: `Putting It Into One Formula`,
-        subtitle:
-          'Every switch you just moved has a matching symbol below. Tap any symbol to see its role.',
-        nextCtaLabel: 'Continue',
-      },
-      {
-        id: 'example',
-        label: 'Worked Example',
-        shortLabel: 'Example',
-        headline: `Try One Together`,
-        subtitle:
-          'Predict the result of one full example, then reveal how each piece fits together.',
-        nextCtaLabel: null,
-      },
     ];
     return {
-      chapters,
+      chapters: [...ieeeFoundations, ...buildIeeeTail()],
       defaultChapterId: doneCount > 0 ? 'lab' : 'found-bits',
       hasFoundations: true,
     };
@@ -369,73 +415,15 @@ export function resolveLessonChapterPlan(params: {
     moduleNumber === 1 ? getNonIeeeTopic1FoundationChapters(moduleId) : null;
 
   if (nonIeeeFoundations && nonIeeeFoundations.length > 0) {
-    const chapters: LessonChapterSpec[] = [
-      ...nonIeeeFoundations,
-      {
-        id: 'lab',
-        label: 'Interactive Lab',
-        shortLabel: 'Interactive Lab',
-        headline: moduleTitle,
-        subtitle: coreIdea,
-        nextCtaLabel: 'Continue',
-      },
-      {
-        id: 'formula',
-        label: 'Formula & Symbols',
-        shortLabel: 'Formula',
-        headline: 'Putting It Into One Formula',
-        subtitle:
-          'Every slider and visual you just explored translates cleanly into these symbols. Tap any piece to inspect it.',
-        nextCtaLabel: 'Continue',
-      },
-      {
-        id: 'example',
-        label: 'Worked Example',
-        shortLabel: 'Example',
-        headline: 'Try One Together',
-        subtitle:
-          'Predict the result of one clean example, then reveal the step-by-step breakdown.',
-        nextCtaLabel: null,
-      },
-    ];
     return {
-      chapters,
+      chapters: [...nonIeeeFoundations, ...buildStandardTail(true)],
       defaultChapterId: doneCount > 0 ? 'lab' : nonIeeeFoundations[0].id,
       hasFoundations: true,
     };
   }
 
-  const labLabel = isIeee ? 'Float Lab' : 'Interactive Lab';
-  const chapters: LessonChapterSpec[] = [
-    {
-      id: 'lab',
-      label: labLabel,
-      shortLabel: labLabel,
-      headline: moduleTitle,
-      subtitle: coreIdea,
-      nextCtaLabel: 'Continue',
-    },
-    {
-      id: 'formula',
-      label: 'Formula & Symbols',
-      shortLabel: 'Formula',
-      headline: `Putting It Into One Formula`,
-      subtitle:
-        'See how the moving pieces from the lab fit into the exact mathematical relationship.',
-      nextCtaLabel: 'Continue',
-    },
-    {
-      id: 'example',
-      label: 'Worked Example',
-      shortLabel: 'Example',
-      headline: `Try One Together`,
-      subtitle:
-        'Walk through one complete calculation step by step so the pattern feels natural.',
-      nextCtaLabel: null,
-    },
-  ];
   return {
-    chapters,
+    chapters: buildStandardTail(false),
     defaultChapterId: 'lab',
     hasFoundations: false,
   };

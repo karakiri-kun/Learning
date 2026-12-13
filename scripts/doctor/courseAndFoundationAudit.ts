@@ -11,28 +11,15 @@ import { MATH_TOPIC_INTUITION_BY_MODULE } from '../../src/data/courses/mathTopic
 import { COURSE_RELEASE_MANIFEST } from '../../src/utils/governance/releaseManifest.ts';
 import { getLocalizedCourseText } from '../../src/utils/i18n.ts';
 import {
-  BINARY_FOUNDATION_MISSIONS,
-  FRACTION_FOUNDATION_MISSIONS,
-  HEX_FOUNDATION_MISSIONS,
   decodeBinaryFraction,
   decodeHexByte,
   decodeUint8Binary,
   type FoundationMission,
 } from '../../src/utils/math/foundationsEngine.ts';
 import {
-  LA_COMBINE_MISSIONS,
-  PROB_CHANCE_MISSIONS,
-  PROB_COMBINE_MISSIONS,
-  SNS_SHIFT_MISSIONS,
-} from '../../src/utils/math/courseFoundationLabs.ts';
-import {
-  generateEndlessBinaryMission,
-  generateEndlessFractionMission,
-  generateEndlessHexMission,
-  generateEndlessLaCombineMission,
-  generateEndlessProbChanceMission,
-  generateEndlessSnsShiftMission,
-} from '../../src/utils/math/endlessFoundationTargets.ts';
+  FOUNDATION_LAB_REGISTRY,
+  FOUNDATION_PRIMER_REGISTRY,
+} from '../../src/components/math/foundationLabRegistry.tsx';
 
 const RAW_BOLD_PATTERN = /\*\*[^*\n]+\*\*/;
 
@@ -150,53 +137,56 @@ function auditCuratedMissionList<T>(
 }
 
 function auditFoundationMissions(issues: string[]): void {
-  auditCuratedMissionList('BINARY_FOUNDATION_MISSIONS', BINARY_FOUNDATION_MISSIONS, 0, issues);
-  auditCuratedMissionList('FRACTION_FOUNDATION_MISSIONS', FRACTION_FOUNDATION_MISSIONS, 0, issues);
-  auditCuratedMissionList('HEX_FOUNDATION_MISSIONS', HEX_FOUNDATION_MISSIONS, 0, issues);
-  auditCuratedMissionList('PROB_CHANCE_MISSIONS', PROB_CHANCE_MISSIONS, 3, issues);
-  auditCuratedMissionList(
-    'PROB_COMBINE_MISSIONS',
-    PROB_COMBINE_MISSIONS,
-    { filterMode: 'overview' as const, overlapCount: 3 },
-    issues
-  );
-  auditCuratedMissionList('LA_COMBINE_MISSIONS', LA_COMBINE_MISSIONS, { a: 1, b: 0 }, issues);
-  auditCuratedMissionList(
-    'SNS_SHIFT_MISSIONS',
-    SNS_SHIFT_MISSIONS,
-    { shift: 0, reversed: false },
-    issues
-  );
+  const seenIds = new Set<string>();
+  for (const entry of FOUNDATION_LAB_REGISTRY) {
+    if (seenIds.has(entry.id)) {
+      issues.push(`FOUNDATION_LAB_REGISTRY has duplicate id "${entry.id}".`);
+    }
+    seenIds.add(entry.id);
+    if (entry.chapterSpec.id !== entry.id) {
+      issues.push(
+        `FOUNDATION_LAB_REGISTRY["${entry.id}"] chapterSpec.id="${entry.chapterSpec.id}" does not match entry.id.`
+      );
+    }
+    checkPlainTextNoBold(`FOUNDATION_LAB_REGISTRY[${entry.id}].headline`, entry.chapterSpec.headline, issues);
+    checkPlainTextNoBold(`FOUNDATION_LAB_REGISTRY[${entry.id}].subtitle`, entry.chapterSpec.subtitle, issues);
+    checkPlainTextNoBold(`FOUNDATION_LAB_REGISTRY[${entry.id}].completeText`, entry.completeText, issues);
 
-  const endlessChecks: Array<{
-    name: string;
-    run: (seed: number) => {
-      prompt: string;
-      ahaText: string;
-      revealValue: unknown;
-      check: (v: never) => boolean;
-    };
-  }> = [
-    { name: 'generateEndlessBinaryMission', run: generateEndlessBinaryMission },
-    { name: 'generateEndlessFractionMission', run: generateEndlessFractionMission },
-    { name: 'generateEndlessHexMission', run: generateEndlessHexMission },
-    { name: 'generateEndlessProbChanceMission', run: generateEndlessProbChanceMission },
-    { name: 'generateEndlessLaCombineMission', run: generateEndlessLaCombineMission },
-    { name: 'generateEndlessSnsShiftMission', run: generateEndlessSnsShiftMission },
-  ];
+    auditCuratedMissionList(
+      `FOUNDATION_LAB_REGISTRY[${entry.id}]`,
+      entry.missions,
+      entry.initialValue,
+      issues
+    );
 
-  for (const gen of endlessChecks) {
-    for (let seed = 1; seed <= 30; seed += 1) {
-      const m = gen.run(seed);
-      if (!m.prompt.trim() || !m.ahaText.trim()) {
-        issues.push(`${gen.name}(${seed}) returned empty prompt or ahaText.`);
-      }
-      checkPlainTextNoBold(`${gen.name}(${seed}).prompt`, m.prompt, issues);
-      checkPlainTextNoBold(`${gen.name}(${seed}).ahaText`, m.ahaText, issues);
-      if (!m.check(m.revealValue as never)) {
-        issues.push(`${gen.name}(${seed}) revealValue fails its own check().`);
+    if (entry.generateEndless) {
+      for (let seed = 1; seed <= 30; seed += 1) {
+        const m = entry.generateEndless(seed);
+        if (!m.prompt.trim() || !m.ahaText.trim()) {
+          issues.push(`FOUNDATION_LAB_REGISTRY[${entry.id}].generateEndless(${seed}) returned empty prompt or ahaText.`);
+        }
+        checkPlainTextNoBold(
+          `FOUNDATION_LAB_REGISTRY[${entry.id}].generateEndless(${seed}).prompt`,
+          m.prompt,
+          issues
+        );
+        checkPlainTextNoBold(
+          `FOUNDATION_LAB_REGISTRY[${entry.id}].generateEndless(${seed}).ahaText`,
+          m.ahaText,
+          issues
+        );
+        if (!m.check(m.revealValue)) {
+          issues.push(
+            `FOUNDATION_LAB_REGISTRY[${entry.id}].generateEndless(${seed}) revealValue fails its own check().`
+          );
+        }
       }
     }
+  }
+
+  for (const primer of FOUNDATION_PRIMER_REGISTRY) {
+    checkPlainTextNoBold(`FOUNDATION_PRIMER_REGISTRY[${primer.moduleId}].headline`, primer.chapterSpec.headline, issues);
+    checkPlainTextNoBold(`FOUNDATION_PRIMER_REGISTRY[${primer.moduleId}].subtitle`, primer.chapterSpec.subtitle, issues);
   }
 }
 
