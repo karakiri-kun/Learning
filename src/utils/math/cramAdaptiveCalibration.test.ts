@@ -123,7 +123,51 @@ test('every procedural concept family across all 4 math courses links to a real 
     assert.ok(tier3.prompt.trim().length > 0, `Empty tier 3 prompt for ${family.conceptId}`);
   }
   assert.ok(
-    ALL_PROCEDURAL_CONCEPT_FAMILIES.length >= 52,
-    `Expected >= 52 procedural concept families, got ${ALL_PROCEDURAL_CONCEPT_FAMILIES.length}`
+    ALL_PROCEDURAL_CONCEPT_FAMILIES.length >= 59,
+    `Expected >= 59 procedural concept families, got ${ALL_PROCEDURAL_CONCEPT_FAMILIES.length}`
   );
+});
+
+test('all 35 math modules across all 4 courses have direct same-module procedural coverage, BKT Feynman targeting, and Endless Foundation targets', async () => {
+  const { getModuleConceptFamilies } = await import('./cramGenerators/index.ts');
+  const { buildAdaptiveFeynmanPrompt } = await import('./dynamicTeachingEngine.ts');
+  const {
+    generateEndlessBinaryMission,
+    generateEndlessFractionMission,
+    generateEndlessHexMission,
+    generateEndlessLaCombineMission,
+    generateEndlessProbChanceMission,
+    generateEndlessSnsShiftMission,
+  } = await import('./endlessFoundationTargets.ts');
+
+  const allModules = [
+    ...PROBABILITY_MODULES,
+    ...LINALG_MODULES,
+    ...SIGNALS_MODULES,
+    ...IEEE754_MODULES,
+  ];
+  assert.equal(allModules.length, 35);
+  for (const mod of allModules) {
+    const fams = getModuleConceptFamilies(mod.id);
+    assert.ok(fams.length >= 1, `Module ${mod.id} has 0 same-module procedural concept families`);
+  }
+
+  const feynman = buildAdaptiveFeynmanPrompt('sns-cram-s1');
+  assert.ok(feynman, 'Expected adaptive Feynman prompt for sns-cram-s1');
+  assert.ok(feynman.keywords.length >= 3, 'Expected >= 3 extracted Feynman keywords');
+  assert.ok(feynman.question.includes(feynman.conceptTitle));
+
+  for (const gen of [
+    generateEndlessBinaryMission,
+    generateEndlessFractionMission,
+    generateEndlessHexMission,
+    generateEndlessProbChanceMission,
+    generateEndlessLaCombineMission,
+    generateEndlessSnsShiftMission,
+  ]) {
+    const m1 = gen(1);
+    const m2 = gen(2);
+    assert.equal(m1.check(m1.revealValue as never), true, 'Endless target revealValue must satisfy check()');
+    assert.equal(m2.check(m2.revealValue as never), true, 'Endless target seed 2 revealValue must satisfy check()');
+  }
 });

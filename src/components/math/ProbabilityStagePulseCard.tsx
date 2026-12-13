@@ -1,8 +1,9 @@
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Loader2, MessageSquare, Mic, MicOff, Sparkles } from 'lucide-react';
 
 import { useVoiceDictation } from '../../hooks/useVoiceDictation';
 import type { CramFeynmanPrompt } from '../../types/mathCramPack';
+import { buildAdaptiveFeynmanPrompt } from '../../utils/math/dynamicTeachingEngine';
 import {
   gradeFeynmanExplanation,
   type FeynmanGradeResult,
@@ -44,6 +45,7 @@ const FEYNMAN_PROMPTS: Record<number, FeynmanPromptSpec> = {
 };
 
 interface ProbabilityStagePulseCardProps {
+  stageId?: string;
   stageNumber: number;
   stageTitle: string;
   feynmanPrompt?: CramFeynmanPrompt;
@@ -53,6 +55,7 @@ interface ProbabilityStagePulseCardProps {
 }
 
 export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard({
+  stageId,
   stageNumber,
   stageTitle,
   feynmanPrompt,
@@ -66,7 +69,15 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
   const [isCheckingFeynman, setIsCheckingFeynman] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  const feynman = feynmanPrompt ?? FEYNMAN_PROMPTS[stageNumber];
+  const adaptiveFeynman = useMemo(
+    () => (stageId ? buildAdaptiveFeynmanPrompt(stageId) : null),
+    [stageId]
+  );
+  const [useStageOverviewPrompt, setUseStageOverviewPrompt] = useState(false);
+
+  const baseFeynman = feynmanPrompt ?? FEYNMAN_PROMPTS[stageNumber];
+  const isTargetingWeakConcept = Boolean(adaptiveFeynman && !useStageOverviewPrompt);
+  const feynman = isTargetingWeakConcept && adaptiveFeynman ? adaptiveFeynman : baseFeynman;
 
   const handleFinalTranscript = useCallback((chunk: string) => {
     setFeynmanText((prev) => (prev.trim() ? `${prev.trim()} ${chunk}` : chunk));
@@ -194,6 +205,31 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
 
       {feynman && (
         <form onSubmit={handleCheckFeynman} className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
+          {adaptiveFeynman && (
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span
+                data-testid="feynman-bkt-target-badge"
+                className="text-[11px] font-mono text-sky-300"
+              >
+                {isTargetingWeakConcept
+                  ? `BKT Focus · ${adaptiveFeynman.conceptTitle} (${adaptiveFeynman.masteryPct}%)`
+                  : `Stage ${stageNumber} Overview Prompt`}
+              </span>
+              {baseFeynman && (
+                <button
+                  type="button"
+                  data-testid="feynman-toggle-mode-btn"
+                  onClick={() => {
+                    setUseStageOverviewPrompt((v) => !v);
+                    setFeynmanFeedback(null);
+                  }}
+                  className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white transition-colors"
+                >
+                  {isTargetingWeakConcept ? 'Switch to Stage Overview' : 'Target Weakest Concept'}
+                </button>
+              )}
+            </div>
+          )}
           <label className="block text-xs font-medium text-[var(--text-primary)]">
             Optional 1-Sentence Feynman Check:{' '}
             <span className="font-normal text-[var(--text-secondary)]">{feynman.question}</span>

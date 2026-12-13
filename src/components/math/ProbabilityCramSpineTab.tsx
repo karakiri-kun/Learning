@@ -206,6 +206,7 @@ export const ProbabilityCramSpineTab = memo(function ProbabilityCramSpineTab(
     const isRushedStage = hasShaky && spentMin < (stageBudgetMinutes[stNum] ?? 60) * 0.25;
     pulseCard = (
       <ProbabilityStagePulseCard
+        stageId={completedNeedingPulse.stage.id}
         stageNumber={stNum}
         stageTitle={completedNeedingPulse.stage.title}
         feynmanPrompt={pack.feynmanPrompts[stNum]}

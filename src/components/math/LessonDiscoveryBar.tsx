@@ -11,9 +11,13 @@ interface LessonDiscoveryBarProps {
   ahaText: string | null;
   completeText: string;
   fallbackPrompt?: string | null;
+  endlessMode?: boolean;
+  endlessStreak?: number;
+  canStartEndless?: boolean;
   onReveal: () => void;
   onAdvance: () => void;
   onReplay: () => void;
+  onStartEndless?: () => void;
 }
 
 /**
@@ -29,9 +33,13 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
   ahaText,
   completeText,
   fallbackPrompt,
+  endlessMode = false,
+  endlessStreak = 0,
+  canStartEndless = false,
   onReveal,
   onAdvance,
   onReplay,
+  onStartEndless,
 }: LessonDiscoveryBarProps) {
   if (totalMissions === 0) {
     if (!fallbackPrompt) return null;
@@ -59,14 +67,27 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
           <Check className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
           <span>{completeText}</span>
         </div>
-        <button
-          type="button"
-          onClick={onReplay}
-          className="text-xs font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
-        >
-          <RotateCcw className="w-3 h-3" aria-hidden="true" />
-          <span>Replay</span>
-        </button>
+        <div className="flex items-center gap-3">
+          {canStartEndless && onStartEndless && (
+            <button
+              type="button"
+              data-testid="lesson-endless-target-btn"
+              onClick={onStartEndless}
+              className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-mono font-semibold text-emerald-100 inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Sparkles className="w-3 h-3" aria-hidden="true" />
+              <span>Endless Targets</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onReplay}
+            className="text-xs font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
+          >
+            <RotateCcw className="w-3 h-3" aria-hidden="true" />
+            <span>Replay</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -89,7 +110,13 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
           onClick={onAdvance}
           className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-semibold text-emerald-100 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
         >
-          <span>{missionIdx + 1 < totalMissions ? 'Next discovery' : 'Done'}</span>
+          <span>
+            {endlessMode
+              ? 'Next target'
+              : missionIdx + 1 < totalMissions
+                ? 'Next discovery'
+                : 'Done'}
+          </span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>
@@ -115,20 +142,29 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
-        <div className="flex items-center gap-1.5" aria-hidden="true">
-          {Array.from({ length: totalMissions }).map((_, i) => (
-            <span
-              key={i}
-              className={`h-1.5 rounded-full transition-all ${
-                i < missionIdx
-                  ? 'w-3 bg-emerald-400'
-                  : i === missionIdx
-                    ? 'w-5 bg-white'
-                    : 'w-1.5 bg-white/20'
-              }`}
-            />
-          ))}
-        </div>
+        {endlessMode ? (
+          <span
+            data-testid="lesson-endless-streak"
+            className="text-[11px] font-mono text-emerald-300"
+          >
+            Endless · {endlessStreak} solved
+          </span>
+        ) : (
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            {Array.from({ length: totalMissions }).map((_, i) => (
+              <span
+                key={i}
+                className={`h-1.5 rounded-full transition-all ${
+                  i < missionIdx
+                    ? 'w-3 bg-emerald-400'
+                    : i === missionIdx
+                      ? 'w-5 bg-white'
+                      : 'w-1.5 bg-white/20'
+                }`}
+              />
+            ))}
+          </div>
+        )}
         <button
           type="button"
           data-testid="lesson-mission-reveal-btn"

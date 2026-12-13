@@ -17,6 +17,14 @@ import {
   type FoundationMissionController,
 } from '../../hooks/useFoundationMission';
 import {
+  generateEndlessBinaryMission,
+  generateEndlessFractionMission,
+  generateEndlessHexMission,
+  generateEndlessLaCombineMission,
+  generateEndlessProbChanceMission,
+  generateEndlessSnsShiftMission,
+} from '../../utils/math/endlessFoundationTargets';
+import {
   LaCombineLab,
   ProbChanceLab,
   ProbCombineLab,
@@ -64,9 +72,13 @@ function renderDiscoveryBar<T>(
       prompt={ctrl.prompt}
       ahaText={ctrl.ahaText}
       completeText={completeText}
+      endlessMode={ctrl.endlessMode}
+      endlessStreak={ctrl.endlessStreak}
+      canStartEndless={ctrl.canStartEndless}
       onReveal={ctrl.onReveal}
       onAdvance={ctrl.onAdvance}
       onReplay={ctrl.onReplay}
+      onStartEndless={ctrl.onStartEndless}
     />
   );
 }
@@ -86,24 +98,28 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
     initialValue: 0,
     missions: BINARY_FOUNDATION_MISSIONS,
     onAllComplete: () => onChapterComplete('found-bits'),
+    generateEndlessMission: generateEndlessBinaryMission,
   });
   const fraction = useFoundationMission({
     resetKey: moduleId,
     initialValue: 0,
     missions: FRACTION_FOUNDATION_MISSIONS,
     onAllComplete: () => onChapterComplete('found-fractions'),
+    generateEndlessMission: generateEndlessFractionMission,
   });
   const hex = useFoundationMission({
     resetKey: moduleId,
     initialValue: 0,
     missions: HEX_FOUNDATION_MISSIONS,
     onAllComplete: () => onChapterComplete('found-hex'),
+    generateEndlessMission: generateEndlessHexMission,
   });
   const chance = useFoundationMission({
     resetKey: moduleId,
     initialValue: 3,
     missions: PROB_CHANCE_MISSIONS,
     onAllComplete: () => onChapterComplete('found-prob-chance'),
+    generateEndlessMission: generateEndlessProbChanceMission,
   });
   const combine = useFoundationMission({
     resetKey: moduleId,
@@ -116,12 +132,14 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
     initialValue: INITIAL_LA,
     missions: LA_COMBINE_MISSIONS,
     onAllComplete: () => onChapterComplete('found-la-combine'),
+    generateEndlessMission: generateEndlessLaCombineMission,
   });
   const sns = useFoundationMission({
     resetKey: moduleId,
     initialValue: INITIAL_SNS,
     missions: SNS_SHIFT_MISSIONS,
     onAllComplete: () => onChapterComplete('found-sns-shift'),
+    generateEndlessMission: generateEndlessSnsShiftMission,
   });
 
   if (chapterId === 'found-primer') {

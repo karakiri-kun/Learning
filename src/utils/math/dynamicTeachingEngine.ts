@@ -266,3 +266,53 @@ export function getBktOrderedStageConcepts(
     })
     .sort((a, b) => a.record.pMastery - b.record.pMastery);
 }
+
+const FEYNMAN_STOPWORDS = new Set([
+  'that', 'this', 'with', 'from', 'your', 'into', 'when', 'then', 'than', 'have',
+  'will', 'must', 'only', 'just', 'always', 'never', 'each', 'every', 'both',
+  'before', 'after', 'first', 'second', 'where', 'what', 'which', 'about', 'using',
+  'gives', 'find', 'check', 'make', 'sure', 'trap', 'avoid', 'exam', 'instead',
+]);
+
+export interface AdaptiveFeynmanPrompt {
+  readonly conceptId: string;
+  readonly conceptTitle: string;
+  readonly masteryPct: number;
+  readonly hasRecordedWeakness: boolean;
+  readonly question: string;
+  readonly keywords: readonly string[];
+  readonly modelAnswer: string;
+}
+
+/**
+ * Builds a Feynman 1-sentence intuition prompt targeting the learner's
+ * lowest-BKT concept in the given Cram stage, anchored to its plain-English
+ * explanation and #1 exam trap.
+ */
+export function buildAdaptiveFeynmanPrompt(
+  stageId: string,
+  bktStore?: CramBktStore
+): AdaptiveFeynmanPrompt | null {
+  const ordered = getBktOrderedStageConcepts(stageId, bktStore);
+  if (ordered.length === 0) return null;
+  const target = ordered.find((c) => !c.mastered) ?? ordered[0];
+  const { family, record, masteryPct, mastered } = target;
+
+  const rawText = `${family.title} ${family.lesson.plainEnglish} ${family.lesson.examTrap}`;
+  const tokens = rawText
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !FEYNMAN_STOPWORDS.has(w));
+  const keywords = Array.from(new Set(tokens)).slice(0, 10);
+
+  return {
+    conceptId: family.conceptId,
+    conceptTitle: family.title,
+    masteryPct,
+    hasRecordedWeakness: !mastered && record.attempts > 0,
+    question: `In 1 short sentence, explain ${family.title} and the #1 exam trap to avoid:`,
+    keywords,
+    modelAnswer: `${family.lesson.plainEnglish} Exam trap: ${family.lesson.examTrap}`,
+  };
+}

@@ -9,7 +9,9 @@ import { LINALG_GENERATORS_C } from './linalgGeneratorsC.ts';
 import { SIGNALS_GENERATORS_A } from './signalsGeneratorsA.ts';
 import { SIGNALS_GENERATORS_B } from './signalsGeneratorsB.ts';
 import { SIGNALS_GENERATORS_C } from './signalsGeneratorsC.ts';
+import { SIGNALS_GENERATORS_D } from './signalsGeneratorsD.ts';
 import { IEEE754_GENERATORS } from './ieee754Generators.ts';
+import { EXTRA_PROB_LA_GENERATORS } from './extraProbLaGenerators.ts';
 import type { ProceduralConceptFamily } from './types.ts';
 
 export type {
@@ -32,7 +34,9 @@ export const ALL_PROCEDURAL_CONCEPT_FAMILIES: readonly ProceduralConceptFamily[]
   ...SIGNALS_GENERATORS_A,
   ...SIGNALS_GENERATORS_B,
   ...SIGNALS_GENERATORS_C,
+  ...SIGNALS_GENERATORS_D,
   ...IEEE754_GENERATORS,
+  ...EXTRA_PROB_LA_GENERATORS,
 ];
 
 const BY_STAGE_MAP = new Map<string, readonly ProceduralConceptFamily[]>();
@@ -50,4 +54,9 @@ export function getStageConceptFamilies(stageId: string): readonly ProceduralCon
 
 export function getConceptFamilyById(conceptId: string): ProceduralConceptFamily | undefined {
   return BY_CONCEPT_ID_MAP.get(conceptId);
+}
+
+export function getModuleConceptFamilies(moduleId: string): readonly ProceduralConceptFamily[] {
+  const prefix = `${moduleId}-`;
+  return ALL_PROCEDURAL_CONCEPT_FAMILIES.filter((f) => f.relatedItemId.startsWith(prefix));
 }

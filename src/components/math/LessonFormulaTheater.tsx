@@ -1,7 +1,9 @@
-import { memo, useState } from 'react';
-import { ChevronDown, ChevronUp, Eye, Play } from 'lucide-react';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, Eye, Play, RefreshCw, Sparkles } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import type { MathTopicIntuition } from '../../data/courses/mathTopicIntuitionData';
+import { getModuleConceptFamilies } from '../../utils/math/cramGenerators';
+import { buildDynamicConceptBrief } from '../../utils/math/dynamicTeachingEngine';
 import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
 
@@ -29,6 +31,26 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
   const [activeVarIdx, setActiveVarIdx] = useState(0);
   const [showExtraFormulas, setShowExtraFormulas] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [exampleSeed, setExampleSeed] = useState(17);
+  const [familyIdx, setFamilyIdx] = useState(0);
+  const [useClassicExample, setUseClassicExample] = useState(false);
+
+  useEffect(() => {
+    setRevealed(false);
+    setFamilyIdx(0);
+    setUseClassicExample(false);
+    setExampleSeed((s) => ((s * 29 + 7) % 9000) + 17);
+  }, [module.id]);
+
+  const moduleFamilies = useMemo(() => getModuleConceptFamilies(module.id), [module.id]);
+  const activeFamily = moduleFamilies[familyIdx % Math.max(1, moduleFamilies.length)] ?? null;
+  const dynamicBrief = useMemo(
+    () =>
+      mode === 'example' && !useClassicExample && activeFamily
+        ? buildDynamicConceptBrief({ family: activeFamily, seed: exampleSeed })
+        : null,
+    [mode, useClassicExample, activeFamily, exampleSeed]
+  );
 
   const primaryFormula = module.formulas[0];
   const extraFormulas = module.formulas.slice(1);
@@ -151,39 +173,105 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
     );
   }
 
+  const handleFreshNumbers = () => {
+    setUseClassicExample(false);
+    setRevealed(false);
+    setExampleSeed((s) => s + 1);
+    if (moduleFamilies.length > 1) {
+      setFamilyIdx((i) => (i + 1) % moduleFamilies.length);
+    }
+  };
+
   return (
     <div
       data-testid="lesson-worked-case"
       className="w-full rounded-2xl bg-[#0D1119] border border-white/[0.08] p-4 sm:p-6 space-y-4"
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="text-xs font-mono text-[var(--text-muted)]">
-          Worked example · {module.shortTitle}
+        <div className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1.5">
+          {dynamicBrief && (
+            <Sparkles
+              className="w-3.5 h-3.5"
+              style={{ color: 'var(--course-accent)' }}
+              aria-hidden="true"
+            />
+          )}
+          <span>
+            {dynamicBrief
+              ? `Live worked example · ${activeFamily?.shortTag ?? module.shortTitle}`
+              : `Worked example · ${module.shortTitle}`}
+          </span>
         </div>
 
-        {canLoadInLab && onLoadExampleInLab && (
-          <button
-            type="button"
-            data-testid="lesson-load-worked-preset-btn"
-            onClick={onLoadExampleInLab}
-            className="px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
-          >
-            <Play className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{loadInLabLabel}</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2 flex-wrap">
+          {moduleFamilies.length > 0 && (
+            <>
+              <button
+                type="button"
+                data-testid="lesson-fresh-numbers-btn"
+                onClick={handleFreshNumbers}
+                className="px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Fresh Numbers</span>
+              </button>
+              <button
+                type="button"
+                data-testid="lesson-classic-example-btn"
+                onClick={() => {
+                  setUseClassicExample((v) => !v);
+                  setRevealed(false);
+                }}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-mono text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] transition-colors"
+              >
+                {useClassicExample ? 'Live Mode' : 'Classic'}
+              </button>
+            </>
+          )}
+          {canLoadInLab && onLoadExampleInLab && (
+            <button
+              type="button"
+              data-testid="lesson-load-worked-preset-btn"
+              onClick={onLoadExampleInLab}
+              className="px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Play className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{loadInLabLabel}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="text-base sm:text-lg font-mono text-[var(--text-primary)] leading-relaxed">
-        <MathInlineText text={intuition.workedRecipe.example} />
+        <MathInlineText
+          text={dynamicBrief ? dynamicBrief.liveExample.prompt : intuition.workedRecipe.example}
+        />
       </div>
 
       {revealed ? (
         <div
           data-testid="lesson-example-result"
-          className="rounded-xl bg-emerald-500/[0.08] border border-emerald-400/30 p-4 text-sm sm:text-base font-mono font-semibold text-emerald-200"
+          className="rounded-xl bg-emerald-500/[0.08] border border-emerald-400/30 p-4 space-y-2.5"
         >
-          ⇒ <MathInlineText text={intuition.workedRecipe.result} />
+          {dynamicBrief && dynamicBrief.liveExample.steps.length > 0 && (
+            <ol className="space-y-1.5 text-xs sm:text-sm text-[var(--text-secondary)] list-decimal list-inside">
+              {dynamicBrief.liveExample.steps.map((step, idx) => (
+                <li key={idx}>
+                  <MathInlineText text={step} />
+                </li>
+              ))}
+            </ol>
+          )}
+          <div className="text-sm sm:text-base font-mono font-semibold text-emerald-200">
+            ⇒{' '}
+            <MathInlineText
+              text={
+                dynamicBrief
+                  ? dynamicBrief.liveExample.canonicalAnswer
+                  : intuition.workedRecipe.result
+              }
+            />
+          </div>
         </div>
       ) : (
         <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-white/[0.07]">
