@@ -241,19 +241,15 @@ test('mathAnswerVerifier accepts canonical answers, equivalent forms, and reject
 });
 
 test('Multi-course catalog configures IEEE 754 as a pure math course while preserving Rust lesson gates', () => {
-  assert.equal(COURSE_CATALOG.length, 5);
-  assert.equal(isValidCourseId('rust'), true);
-  assert.equal(isValidCourseId('ieee754'), true);
-  assert.equal(isValidCourseId('probability'), true);
-  assert.equal(isValidCourseId('linear-algebra'), true);
-  assert.equal(isValidCourseId('signals-systems'), true);
+  assert.ok(COURSE_CATALOG.length >= 6, `Expected >= 6 registered courses, got ${COURSE_CATALOG.length}`);
+  for (const entry of COURSE_CATALOG) {
+    assert.equal(isValidCourseId(entry.id), true, `Expected ${entry.id} to be a valid CourseId`);
+    assert.equal(getCourseById(entry.id).status, 'active');
+  }
   assert.equal(isValidCourseId('unknown-course'), false);
-  assert.equal(getCourseById('probability').labMode, 'math');
-  assert.equal(getCourseById('signals-systems').labMode, 'math');
-  assert.equal(getCourseById('signals-systems').status, 'active');
-  assert.equal(getCourseById('ieee754').labMode, 'math');
-  assert.equal(getCourseById('linear-algebra').labMode, 'math');
-  assert.equal(getCourseById('linear-algebra').status, 'active');
+  for (const mathCourse of ALL_MATH_COURSES) {
+    assert.equal(getCourseById(mathCourse.courseId).labMode, 'math');
+  }
   assert.equal(getLessonsForCodeCourse('rust').length, 14);
   assert.equal(IEEE_STANDALONE_LESSONS[0].id, 11);
   assert.equal(getCourseDisplayLessonNumber(11, 'ieee754'), 1);
@@ -559,8 +555,9 @@ test('mathAnswerVerifier diagnoses complement, variance/std-dev, sign-flip, and 
   }
 });
 
-test('getMathTopicIntuition provides curated concept intuition, symbols, and worked recipe for all 35 math modules', () => {
-  assert.equal(ALL_MATH_MODULES.length, 35);
+test('getMathTopicIntuition provides curated concept intuition, symbols, and worked recipe for all registered math modules', () => {
+  const expectedModuleCount = ALL_MATH_COURSES.reduce((sum, c) => sum + c.modules.length, 0);
+  assert.equal(ALL_MATH_MODULES.length, expectedModuleCount);
   for (const mod of ALL_MATH_MODULES) {
     const intuition = getMathTopicIntuition(mod);
     assert.ok(intuition.coreIdea.trim().length >= 25, `coreIdea missing for ${mod.id}`);

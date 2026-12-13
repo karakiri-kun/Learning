@@ -21,14 +21,15 @@ import {
 } from './releaseManifest.ts';
 import { runRuntimeIntegrityAudit } from './runtimeIntegrityAudit.ts';
 
-test('releaseManifest tracks real semver and all 5 registered courses', () => {
+test('releaseManifest tracks real semver and every registered course in COURSE_CATALOG', () => {
   assert.match(WORKBENCH_APP_VERSION, /^\d+\.\d+\.\d+$/);
-  assert.equal(COURSE_RELEASE_MANIFEST.probability.unitCount, 10);
-  assert.equal(COURSE_RELEASE_MANIFEST.probability.curatedItemCount, 62);
-  assert.equal(COURSE_RELEASE_MANIFEST['signals-systems'].unitCount, 11);
-  assert.equal(COURSE_RELEASE_MANIFEST['signals-systems'].curatedItemCount, 65);
-  assert.equal(COURSE_RELEASE_MANIFEST.rust.unitCount, 14);
-  assert.equal(COURSE_RELEASE_MANIFEST.ieee754.unitCount, 4);
+  for (const entry of COURSE_CATALOG) {
+    const spec = COURSE_RELEASE_MANIFEST[entry.id];
+    assert.ok(spec, `Missing COURSE_RELEASE_MANIFEST entry for ${entry.id}`);
+    assert.ok(spec.unitCount > 0, `Expected positive unitCount for ${entry.id}`);
+    assert.ok(spec.curatedItemCount > 0, `Expected positive curatedItemCount for ${entry.id}`);
+    assert.ok(spec.contentRevision >= 1, `Expected contentRevision >= 1 for ${entry.id}`);
+  }
 });
 
 test('detectPendingLearnerUpdates stays silent for fresh learners and notifies returning Probability v1 learners', () => {

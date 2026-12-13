@@ -305,4 +305,59 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
       };
     },
   },
+  {
+    conceptId: 'ieee-s5-bias-exp-synthesis',
+    stageId: 'ieee-cram-s5',
+    courseId: 'ieee754',
+    relatedItemId: 'ieee-m4-p1',
+    title: 'Cross-Clause Format Exponent & Precision Synthesis',
+    shortTag: 'Format Synthesis',
+    lesson: {
+      plainEnglish:
+        'For any IEEE 754 binary format with w exponent bits, bias = 2^(w−1) − 1, max normal exponent = bias, and stored biased field E = e + bias.',
+      formula: String.raw`\text{bias} = 2^{w-1} - 1,\qquad E = e + \text{bias}`,
+      symbolGlossary: [
+        { symbol: 'w', meaning: 'Exponent field width (binary16: 5, binary32: 8, binary64: 11)' },
+        { symbol: 'E', meaning: 'Stored unsigned exponent field (1 ≤ E ≤ 2^w − 2 for normals)' },
+      ],
+      workedExample: 'binary32 (w=8, bias=127) with unbiased e = 5 → stored E = 132.',
+      examTrap: 'Never use 2^(w−1) as the bias — always subtract 1 (15, 127, 1023).',
+    },
+    generate: (seed, tier) => {
+      const rng = createSeededRng(seed * 41 + tier * 17);
+      const formats = [
+        { name: 'binary16', w: 5, bias: 15, eMin: -10, eMax: 12 },
+        { name: 'binary32', w: 8, bias: 127, eMin: -20, eMax: 30 },
+        { name: 'binary64', w: 11, bias: 1023, eMin: -25, eMax: 35 },
+      ];
+      const fmt = rng.pick(formats);
+      const rawE = rng.int(fmt.eMin, fmt.eMax);
+      const e = Math.abs(rawE) <= 1 ? (rawE >= 0 ? 3 : -3) : rawE;
+      const storedE = e + fmt.bias;
+      const prompt = `In IEEE 754 ${fmt.name} (w = ${fmt.w} exponent bits, bias = ${fmt.bias}), what unsigned stored exponent field E represents an unbiased normal exponent e = ${e}?`;
+      const steps = [
+        `Bias for ${fmt.name} is 2^(${fmt.w} − 1) − 1 = ${fmt.bias}.`,
+        `Stored exponent E = e + bias = ${e} + ${fmt.bias} = ${storedE}.`,
+      ];
+      if (tier === 1 || tier === 2) {
+        const { choices, correctChoiceId } = buildShuffledChoices(rng, [
+          { label: `${storedE}`, isCorrect: true },
+          { label: `${storedE + 1}`, isCorrect: false, diagnosticBug: 'Used bias = 2^(w−1) instead of 2^(w−1) − 1.' },
+          { label: `${fmt.bias - e}`, isCorrect: false, diagnosticBug: 'Subtracted e from the bias instead of computing E = e + bias.' },
+          { label: `${storedE - 1}`, isCorrect: false, diagnosticBug: 'Off by 1 in bias calculation.' },
+        ]);
+        return {
+          seed, conceptId: 'ieee-s5-bias-exp-synthesis', stageId: 'ieee-cram-s5', tier, inputMode: 'choice',
+          tag: 'Format Synthesis', prompt, choices, correctChoiceId, canonicalAnswer: `${storedE}`,
+          stepByStepSolution: steps, why: `Stored exponent E = e + bias = ${storedE}.`,
+        };
+      }
+      return {
+        seed, conceptId: 'ieee-s5-bias-exp-synthesis', stageId: 'ieee-cram-s5', tier, inputMode: 'numeric',
+        tag: 'Format Synthesis', prompt, expectedNumeric: storedE, tolerance: 0.01,
+        numericPlaceholder: `e.g. ${storedE}`, canonicalAnswer: `${storedE}`,
+        stepByStepSolution: steps, why: `Stored exponent E = e + bias = ${storedE}.`,
+      };
+    },
+  },
 ];

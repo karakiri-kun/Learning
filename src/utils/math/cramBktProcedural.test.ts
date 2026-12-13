@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getMathCourseSpec } from '../../data/courses/mathCourses.ts';
+import { getMathCourseSpec, MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
+import { MATH_CRAM_PACK_LIST } from '../../data/courses/mathCramPacks.ts';
 import {
   BKT_MASTERY_THRESHOLD,
   computeNextBktMastery,
@@ -19,28 +20,7 @@ import {
   getStageConceptFamilies,
 } from './cramGenerators/index.ts';
 
-const ALL_20_STAGES = [
-  'cram-s1',
-  'cram-s2',
-  'cram-s3',
-  'cram-s4',
-  'cram-s5',
-  'la-cram-s1',
-  'la-cram-s2',
-  'la-cram-s3',
-  'la-cram-s4',
-  'la-cram-s5',
-  'sns-cram-s1',
-  'sns-cram-s2',
-  'sns-cram-s3',
-  'sns-cram-s4',
-  'sns-cram-s5',
-  'ieee-cram-s1',
-  'ieee-cram-s2',
-  'ieee-cram-s3',
-  'ieee-cram-s4',
-  'ieee-cram-s5',
-] as const;
+const ALL_CRAM_STAGES = MATH_CRAM_PACK_LIST.flatMap((pack) => pack.stages.map((s) => s.id));
 
 test('BKT posterior updates reward numeric proofs more than MC and penalize misses', () => {
   const afterMcCorrect = computeNextBktMastery(0.25, true, false);
@@ -140,9 +120,9 @@ test('BKT escalates through Tiers 1 -> 2 -> 3 to mastery and enforces interleavi
   assert.equal(stats.allMastered, false);
 });
 
-test('All 20 Cram stages have complete procedural concept families with valid course links', () => {
+test('All registered Cram stages have complete procedural concept families with valid course links', () => {
   const validItemIds = new Set<string>();
-  for (const courseId of ['probability', 'linear-algebra', 'signals-systems', 'ieee754'] as const) {
+  for (const courseId of MATH_COURSE_IDS) {
     const spec = getMathCourseSpec(courseId);
     for (const mod of spec.modules) {
       for (const p of mod.problems) validItemIds.add(p.id);
@@ -151,7 +131,7 @@ test('All 20 Cram stages have complete procedural concept families with valid co
   }
 
   const seenConceptIds = new Set<string>();
-  for (const stageId of ALL_20_STAGES) {
+  for (const stageId of ALL_CRAM_STAGES) {
     const families = getStageConceptFamilies(stageId);
     assert.ok(
       families.length >= 2,

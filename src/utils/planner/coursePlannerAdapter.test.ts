@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
-import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
-import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
-import { PROBABILITY_PLANNER_MODULES, SIGNALS_PLANNER_MODULES } from '../../data/courseCatalog.ts';
+import { MATH_COURSES_BY_ID, MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
+import { getMathPlannerModules } from '../../data/courseCatalog.ts';
 import { DEFAULT_MASTERY_STATS } from '../masteryEngine.ts';
 import { buildDefaultStudyPlanConfig } from './plannerDateAndDefaults.ts';
 import { generateAdaptiveStudyPlan } from './plannerScheduleGenerator.ts';
@@ -15,24 +14,19 @@ import {
   isSelfCheckableStudyBlock,
 } from './coursePlannerAdapter.ts';
 
-test('PROBABILITY_PLANNER_MODULES and SIGNALS_PLANNER_MODULES stay 100% synced with curricula', () => {
-  assert.equal(PROBABILITY_PLANNER_MODULES.length, PROBABILITY_MODULES.length);
-  PROBABILITY_PLANNER_MODULES.forEach((meta, idx) => {
-    const full = PROBABILITY_MODULES[idx];
-    assert.equal(meta.id, full.id);
-    assert.equal(meta.number, full.number);
-    assert.deepEqual([...meta.problemIds], full.problems.map((p) => p.id));
-    assert.deepEqual([...meta.trapIds], full.traps.map((t) => t.id));
-  });
-
-  assert.equal(SIGNALS_PLANNER_MODULES.length, SIGNALS_MODULES.length);
-  SIGNALS_PLANNER_MODULES.forEach((meta, idx) => {
-    const full = SIGNALS_MODULES[idx];
-    assert.equal(meta.id, full.id);
-    assert.equal(meta.number, full.number);
-    assert.deepEqual([...meta.problemIds], full.problems.map((p) => p.id));
-    assert.deepEqual([...meta.trapIds], full.traps.map((t) => t.id));
-  });
+test('planner modules stay 100% synced with curricula across all registered math courses', () => {
+  for (const courseId of MATH_COURSE_IDS) {
+    const plannerModules = getMathPlannerModules(courseId);
+    const fullModules = MATH_COURSES_BY_ID[courseId].modules;
+    assert.equal(plannerModules.length, fullModules.length, `${courseId} planner module count mismatch`);
+    plannerModules.forEach((meta, idx) => {
+      const full = fullModules[idx];
+      assert.equal(meta.id, full.id);
+      assert.equal(meta.number, full.number);
+      assert.deepEqual([...meta.problemIds], full.problems.map((p) => p.id));
+      assert.deepEqual([...meta.trapIds], full.traps.map((t) => t.id));
+    });
+  }
 });
 
 test('Probability course generates 10-module exam units and verifies monotonically', () => {

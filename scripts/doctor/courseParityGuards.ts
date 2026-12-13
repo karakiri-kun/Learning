@@ -1,0 +1,236 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { COURSE_CATALOG } from '../../src/data/courseCatalog.ts';
+import {
+  ALL_MATH_MODULES,
+  getMathCourseSpec,
+  MATH_COURSE_IDS,
+} from '../../src/data/courses/mathCourses.ts';
+import { MATH_CRAM_PACK_LIST } from '../../src/data/courses/mathCramPacks.ts';
+import { MATH_TOPIC_INTUITION_BY_MODULE } from '../../src/data/courses/mathTopicIntuitionData.ts';
+import {
+  renderTopicSpecimenSvg,
+  resolveTopicSpecimenKey,
+} from '../../src/components/math/topicSpecimenSvgs.tsx';
+import {
+  ALL_PROCEDURAL_CONCEPT_FAMILIES,
+  getModuleConceptFamilies,
+  getStageConceptFamilies,
+} from '../../src/utils/math/cramGenerators/index.ts';
+import { getProceduralFamiliesForLabItem } from '../../src/utils/math/proceduralCourseAdapter.ts';
+import { buildProceduralBlitzDeck } from '../../src/utils/math/proceduralBlitzGenerator.ts';
+import { buildPerCourseProgressDocs } from '../../src/utils/cloudSyncLocalStore.ts';
+import { backfillFsrsDeckFromProgress } from '../../src/utils/fsrs/fsrsGradeMapper.ts';
+import { computeCalibrationMatrix } from '../../src/utils/fsrs/fsrsCalibration.ts';
+import { buildPersonalizedCribSheet } from '../../src/utils/fsrs/fsrsCribSheet.ts';
+import { buildCourseStudyUnits } from '../../src/utils/planner/coursePlannerAdapter.ts';
+import { DEFAULT_MASTERY_STATS } from '../../src/utils/masteryEngine.ts';
+import { resolveBentoColumnSpans } from '../../src/utils/ui/adaptiveShellState.ts';
+import type { MathCourseProgress } from '../../src/types/course.ts';
+
+function verifyZeroOrphanRows(spans: readonly number[], label: string, issues: string[]): void {
+  let rowSum = 0;
+  for (const span of spans) {
+    if (span !== 2 && span !== 3 && span !== 6) {
+      issues.push(`${label}: invalid bento span ${span} (expected 2, 3, or 6).`);
+      return;
+    }
+    rowSum += span;
+    if (rowSum === 6) {
+      rowSum = 0;
+    } else if (rowSum > 6) {
+      issues.push(`${label}: bento row overflowed 6 columns (${spans.join(',')}).`);
+      return;
+    }
+  }
+  if (rowSum !== 0) {
+    issues.push(`${label}: bento grid leaves an orphan row summing to ${rowSum}/6 (${spans.join(',')}).`);
+  }
+}
+
+function auditTopicSpecimenUniqueness(issues: string[]): void {
+  const defaultProbPdfSvg = renderToStaticMarkup(renderTopicSpecimenSvg('continuous-curves'));
+
+  for (const courseId of MATH_COURSE_IDS) {
+    const spec = getMathCourseSpec(courseId);
+    const seenKeys = new Map<string, string>();
+    const seenSvgs = new Map<string, string>();
+    for (const mod of spec.modules) {
+      const key = resolveTopicSpecimenKey(mod.visualizerKind, mod.id);
+      if (seenKeys.has(key)) {
+        issues.push(
+          `Topic specimen key collision in "${courseId}": "${key}" shared by ${seenKeys.get(key)} and ${mod.id}.`
+        );
+      } else {
+        seenKeys.set(key, mod.id);
+      }
+
+      const svg = renderToStaticMarkup(renderTopicSpecimenSvg(mod.visualizerKind, mod.id));
+      if (seenSvgs.has(svg)) {
+        issues.push(
+          `Duplicate rendered topic SVG banner in "${courseId}": ${seenSvgs.get(svg)} and ${mod.id} render identical markup.`
+        );
+      } else {
+        seenSvgs.set(svg, mod.id);
+      }
+
+      if (courseId !== 'probability' && svg === defaultProbPdfSvg) {
+        issues.push(
+          `Topic "${mod.id}" in "${courseId}" silently fell back to ProbabilityPdfSvg.`
+        );
+      }
+    }
+  }
+}
+
+function auditProceduralAndBlitzCoverage(issues: string[]): void {
+  const familyCourseById = new Map(
+    ALL_PROCEDURAL_CONCEPT_FAMILIES.map((f) => [f.conceptId, f.courseId] as const)
+  );
+
+  for (const mod of ALL_MATH_MODULES) {
+    if (getModuleConceptFamilies(mod.id).length < 1) {
+      issues.push(`Module "${mod.id}" has 0 same-module procedural concept families.`);
+    }
+    if (getProceduralFamiliesForLabItem(mod.id, mod.problems[0]?.id).length < 1) {
+      issues.push(`getProceduralFamiliesForLabItem("${mod.id}") returned 0 families.`);
+    }
+    if (!MATH_TOPIC_INTUITION_BY_MODULE[mod.id]) {
+      issues.push(`Module "${mod.id}" is missing a curated entry in MATH_TOPIC_INTUITION_BY_MODULE.`);
+    }
+  }
+
+  for (const pack of MATH_CRAM_PACK_LIST) {
+    for (const stage of pack.stages) {
+      const stageFams = getStageConceptFamilies(stage.id);
+      if (stageFams.length < 2) {
+        issues.push(
+          `Cram stage "${stage.id}" (${pack.courseId}) has only ${stageFams.length} procedural concept families (expected >= 2).`
+        );
+      }
+    }
+  }
+
+  for (const courseId of MATH_COURSE_IDS) {
+    const deck = buildProceduralBlitzDeck({ courseId, seed: 42, count: 6 });
+    if (deck.length < 6) {
+      issues.push(`buildProceduralBlitzDeck("${courseId}") returned only ${deck.length} cards (expected 6).`);
+    }
+    for (const card of deck) {
+      const owner = familyCourseById.get(card.conceptId);
+      if (owner !== courseId) {
+        issues.push(
+          `Quick-ID Blitz for "${courseId}" fell back to concept "${card.conceptId}" owned by "${owner ?? 'unknown'}".`
+        );
+        break;
+      }
+    }
+  }
+}
+
+function auditRoundTripSyncFsrsPlannerParity(issues: string[]): void {
+  const nowMs = Date.now();
+  for (const courseId of MATH_COURSE_IDS) {
+    const spec = getMathCourseSpec(courseId);
+    const firstMod = spec.modules[0];
+    const firstProbId = firstMod?.problems[0]?.id;
+    if (!firstMod || !firstProbId) {
+      issues.push(`Course "${courseId}" has no first module or problem.`);
+      continue;
+    }
+
+    const syntheticProgress: MathCourseProgress = {
+      activeModuleId: firstMod.id,
+      completedProblemIds: [firstProbId],
+      passedTrapIds: [],
+      attemptsByItemId: { [firstProbId]: 2 },
+      masteryTierByItemId: { [firstProbId]: 'assisted' },
+      confidenceByItemId: { [firstProbId]: 'solid' },
+    };
+    const mathProgressByCourse = { [courseId]: syntheticProgress };
+
+    const docs = buildPerCourseProgressDocs({
+      activeLessonId: 1,
+      completedTaskIds: [],
+      masteryStats: DEFAULT_MASTERY_STATS,
+      mathProgressByCourse,
+    });
+    if (!docs.some((d) => d.courseId === courseId && d.completedItemIds.includes(firstProbId))) {
+      issues.push(`buildPerCourseProgressDocs silently dropped course "${courseId}".`);
+    }
+
+    const deck = backfillFsrsDeckFromProgress({}, { mathProgressByCourse }, nowMs);
+    if (!deck[`${courseId}:${firstProbId}`]) {
+      issues.push(`backfillFsrsDeckFromProgress silently skipped course "${courseId}".`);
+    }
+
+    const cal = computeCalibrationMatrix({ deck, mathProgressByCourse, nowMs });
+    if (!cal.illusionItems.some((item) => item.courseId === courseId)) {
+      issues.push(`computeCalibrationMatrix silently skipped course "${courseId}".`);
+    }
+
+    const crib = buildPersonalizedCribSheet({ deck, mathProgressByCourse, courseFilter: courseId, nowMs });
+    if (!crib.sections.some((sec) => sec.courseId === courseId)) {
+      issues.push(`buildPersonalizedCribSheet silently skipped course "${courseId}".`);
+    }
+
+    const stdUnits = buildCourseStudyUnits({
+      courseId,
+      focusBlockMinutes: 30,
+      rustLessons: [],
+      completedLessons: [],
+      completedTaskIds: [],
+      staleTaskIds: [],
+      mathProgressByCourse,
+      cramMode: false,
+    });
+    const cramUnits = buildCourseStudyUnits({
+      courseId,
+      focusBlockMinutes: 30,
+      rustLessons: [],
+      completedLessons: [],
+      completedTaskIds: [],
+      staleTaskIds: [],
+      mathProgressByCourse,
+      cramMode: true,
+    });
+    if (stdUnits.length === 0 || !stdUnits.every((u) => u.courseId === courseId)) {
+      issues.push(`buildCourseStudyUnits(cramMode=false) failed parity for "${courseId}".`);
+    }
+    if (cramUnits.length === 0 || !cramUnits.every((u) => u.courseId === courseId)) {
+      issues.push(`buildCourseStudyUnits(cramMode=true) failed parity for "${courseId}".`);
+    }
+  }
+}
+
+function auditHomeBentoSymmetry(repoRoot: string, issues: string[]): void {
+  const bentoPath = path.join(repoRoot, 'src', 'components', 'home', 'HomeCourseBentoGrid.tsx');
+  if (fs.existsSync(bentoPath)) {
+    const src = fs.readFileSync(bentoPath, 'utf8');
+    if (src.includes('isFiveCardBento') || src.includes('courses.length === 5')) {
+      issues.push('HomeCourseBentoGrid.tsx must use resolveBentoColumnSpans instead of hardcoded 5-card branches.');
+    }
+    if (!src.includes('resolveBentoColumnSpans')) {
+      issues.push('HomeCourseBentoGrid.tsx must call resolveBentoColumnSpans for zero-orphan symmetry.');
+    }
+  }
+  const activeCount = COURSE_CATALOG.length;
+  verifyZeroOrphanRows(resolveBentoColumnSpans(activeCount), `Home bento (${activeCount} courses)`, issues);
+  if (activeCount > 1) {
+    verifyZeroOrphanRows(
+      resolveBentoColumnSpans(activeCount - 1),
+      `Home bento returning (${activeCount - 1} courses)`,
+      issues
+    );
+  }
+}
+
+export function auditCourseParityGuards(repoRoot: string): string[] {
+  const issues: string[] = [];
+  auditTopicSpecimenUniqueness(issues);
+  auditProceduralAndBlitzCoverage(issues);
+  auditRoundTripSyncFsrsPlannerParity(issues);
+  auditHomeBentoSymmetry(repoRoot, issues);
+  return issues;
+}

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import type { MathCourseProgress, MathProblem } from '../../types/course.ts';
+import type { MathCourseId, MathCourseProgress, MathProblem } from '../../types/course.ts';
+import { MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
 import {
   MATH_CRAM_PACK_LIST,
   PROBABILITY_CRAM_PACK,
@@ -43,7 +44,7 @@ function getCanonicalAnswer(problem: MathProblem): string {
   return '';
 }
 
-test('buildProceduralDiagnosticProbes generates verifiable procedural probes across all 3 math courses and rotates on re-roll', () => {
+test('buildProceduralDiagnosticProbes generates verifiable procedural probes across all registered math courses and rotates on re-roll', () => {
   for (const pack of MATH_CRAM_PACK_LIST) {
     const probesA = buildProceduralDiagnosticProbes(pack, makeEmptyProgress(), 101, makeEmptyBktStore());
     const probesB = buildProceduralDiagnosticProbes(pack, makeEmptyProgress(), 202, makeEmptyBktStore());
@@ -94,11 +95,10 @@ test('buildProceduralDiagnosticProbes preserves autoVerified status for already 
   assert.ok(probes[1].proceduralMeta, 'Live Stage 2 probe should be procedural');
 });
 
-test('buildProceduralBlitzDeck generates valid decks with verbatim cueWords, valid BKT conceptIds, and seed variety across all 3 courses', () => {
+test('buildProceduralBlitzDeck generates valid decks with verbatim cueWords, valid BKT conceptIds, and seed variety across all registered math courses', () => {
   const knownConceptIds = new Set(ALL_PROCEDURAL_CONCEPT_FAMILIES.map((f) => f.conceptId));
-  const courses = ['probability', 'linear-algebra', 'signals-systems'] as const;
 
-  for (const courseId of courses) {
+  for (const courseId of MATH_COURSE_IDS) {
     const deckA = buildProceduralBlitzDeck({ courseId, seed: 42, count: 10, bktStore: makeEmptyBktStore() });
     const deckB = buildProceduralBlitzDeck({ courseId, seed: 999, count: 10, bktStore: makeEmptyBktStore() });
 
@@ -139,15 +139,15 @@ test('buildProceduralBlitzDeck prioritizes lowest live BKT mastery concepts earl
   assert.equal(deck[0].conceptId, 'prob-s1-bayes-funnel', 'Lowest-BKT concept must surface first in procedural Blitz');
 });
 
-test('buildProceduralSurgicalVariant generates verifiable problem and trap variations across all 3 math courses', () => {
-  const courses = ['probability', 'linear-algebra', 'signals-systems'] as const;
+test('buildProceduralSurgicalVariant generates verifiable problem and trap variations across all registered math courses', () => {
+  const mathProgressByCourse = Object.fromEntries(
+    MATH_COURSE_IDS.map((cid) => [cid, makeEmptyProgress()])
+  ) as Record<MathCourseId, MathCourseProgress>;
 
-  for (const courseId of courses) {
+  for (const courseId of MATH_COURSE_IDS) {
     const items = buildSurgicalDrillSet({
       deck: sanitizeFsrsDeck({}),
-      probabilityProgress: makeEmptyProgress(),
-      signalsProgress: makeEmptyProgress(),
-      linalgProgress: makeEmptyProgress(),
+      mathProgressByCourse,
       courseFilter: courseId,
       limit: 6,
     });
@@ -182,7 +182,7 @@ test('buildProceduralSurgicalVariant generates verifiable problem and trap varia
   }
 });
 
-test('buildProceduralRecallProblem generates verifiable cold-recall variations across all 3 math courses', () => {
+test('buildProceduralRecallProblem generates verifiable cold-recall variations across all registered math courses', () => {
   for (const pack of MATH_CRAM_PACK_LIST) {
     const firstProblem = pack.modules.flatMap((m) => m.problems)[0];
     assert.ok(firstProblem, `${pack.courseId} must have at least one problem`);

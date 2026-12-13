@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ALL_PROCEDURAL_CONCEPT_FAMILIES } from './cramGenerators/index';
-import { PROBABILITY_MODULES } from '../../data/courses/probability/index';
-import { LINALG_MODULES } from '../../data/courses/linalg/index';
-import { SIGNALS_MODULES } from '../../data/courses/signals/index';
-import { IEEE754_MODULES } from '../../data/courses/ieee754/index';
-import { MICROPROCESSOR_MODULES } from '../../data/courses/microprocessor/index';
+import {
+  ALL_MATH_MODULES,
+  MATH_COURSES_BY_ID,
+  MATH_COURSE_IDS,
+} from '../../data/courses/mathCourses';
 import {
   applyDrillOutcomeToStore,
   createEmptyCramCalibrationStore,
@@ -83,39 +83,18 @@ test('drill calibration store persists misses, weights Surgical Drills & Mock Ex
   assert.deepEqual(clearedSummary.priorWeakCardIds, ['ps1-d1']);
 });
 
-test('every procedural concept family across all 4 math courses links to a real course item ID and generates distinct tiers', () => {
-  const validIdsByCourse = {
-    probability: new Set(
-      PROBABILITY_MODULES.flatMap((m) => [
-        ...m.problems.map((p) => p.id),
-        ...m.traps.map((t) => t.id),
-      ])
-    ),
-    'linear-algebra': new Set(
-      LINALG_MODULES.flatMap((m) => [
-        ...m.problems.map((p) => p.id),
-        ...m.traps.map((t) => t.id),
-      ])
-    ),
-    'signals-systems': new Set(
-      SIGNALS_MODULES.flatMap((m) => [
-        ...m.problems.map((p) => p.id),
-        ...m.traps.map((t) => t.id),
-      ])
-    ),
-    ieee754: new Set(
-      IEEE754_MODULES.flatMap((m) => [
-        ...m.problems.map((p) => p.id),
-        ...m.traps.map((t) => t.id),
-      ])
-    ),
-    microprocessor: new Set(
-      MICROPROCESSOR_MODULES.flatMap((m) => [
-        ...m.problems.map((p) => p.id),
-        ...m.traps.map((t) => t.id),
-      ])
-    ),
-  };
+test('every procedural concept family across all registered math courses links to a real course item ID and generates distinct tiers', () => {
+  const validIdsByCourse = Object.fromEntries(
+    MATH_COURSE_IDS.map((courseId) => [
+      courseId,
+      new Set(
+        MATH_COURSES_BY_ID[courseId].modules.flatMap((m) => [
+          ...m.problems.map((p) => p.id),
+          ...m.traps.map((t) => t.id),
+        ])
+      ),
+    ])
+  );
 
   for (const family of ALL_PROCEDURAL_CONCEPT_FAMILIES) {
     const courseId = inferCourseIdFromStageId(family.stageId);
@@ -135,7 +114,7 @@ test('every procedural concept family across all 4 math courses links to a real 
   );
 });
 
-test('all 35 math modules across all 4 courses have direct same-module procedural coverage, BKT Feynman targeting, and Endless Foundation targets', async () => {
+test('every registered math module has direct same-module procedural coverage, BKT Feynman targeting, and Endless Foundation targets', async () => {
   const { getModuleConceptFamilies } = await import('./cramGenerators/index.ts');
   const { buildAdaptiveFeynmanPrompt } = await import('./dynamicTeachingEngine.ts');
   const {
@@ -147,14 +126,12 @@ test('all 35 math modules across all 4 courses have direct same-module procedura
     generateEndlessSnsShiftMission,
   } = await import('./endlessFoundationTargets.ts');
 
-  const allModules = [
-    ...PROBABILITY_MODULES,
-    ...LINALG_MODULES,
-    ...SIGNALS_MODULES,
-    ...IEEE754_MODULES,
-  ];
-  assert.equal(allModules.length, 35);
-  for (const mod of allModules) {
+  const expectedModuleCount = MATH_COURSE_IDS.reduce(
+    (sum, courseId) => sum + MATH_COURSES_BY_ID[courseId].modules.length,
+    0
+  );
+  assert.equal(ALL_MATH_MODULES.length, expectedModuleCount);
+  for (const mod of ALL_MATH_MODULES) {
     const fams = getModuleConceptFamilies(mod.id);
     assert.ok(fams.length >= 1, `Module ${mod.id} has 0 same-module procedural concept families`);
   }

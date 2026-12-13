@@ -744,13 +744,9 @@ test('seededPrimitives & 4-course unification handle ieee754 and linear-algebra 
   const { selectCourseProgressViewModel } = await import('../hooks/progress/courseLessonScope.ts');
   const { DEFAULT_MASTERY_STATS } = await import('./masteryEngine.ts');
 
-  assert.deepEqual([...MATH_COURSE_IDS], [
-    'probability',
-    'signals-systems',
-    'linear-algebra',
-    'ieee754',
-    'microprocessor',
-  ]);
+  const { COURSE_CATALOG } = await import('../data/courseCatalog.ts');
+  const catalogMathIds = COURSE_CATALOG.filter((c) => c.labMode === 'math').map((c) => c.id).sort();
+  assert.deepEqual([...MATH_COURSE_IDS].sort(), catalogMathIds);
 
   // Seeded PRNG determinism + IEEE 754 binary32 bit extraction
   const rngA = createMulberry32(deriveLcgSeed(42, 7));

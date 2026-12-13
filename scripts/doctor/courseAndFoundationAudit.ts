@@ -20,6 +20,7 @@ import {
   FOUNDATION_LAB_REGISTRY,
   FOUNDATION_PRIMER_REGISTRY,
 } from '../../src/components/math/foundationLabRegistry.tsx';
+import { auditCourseParityGuards } from './courseParityGuards.ts';
 
 const RAW_BOLD_PATTERN = /\*\*[^*\n]+\*\*/;
 
@@ -319,5 +320,6 @@ export function auditCourseAndFoundationInvariants(repoRoot: string): string[] {
   auditFoundationMissions(issues);
   auditCourseRegistryAndParity(repoRoot, issues);
   auditPlainTextMarkupLeaks(issues);
+  issues.push(...auditCourseParityGuards(repoRoot));
   return issues;
 }

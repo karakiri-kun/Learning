@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { GUIDED_STAGE_LESSONS } from '../../data/courses/probability/cramLessonsData.ts';
+import { MATH_CRAM_PACK_LIST } from '../../data/courses/mathCramPacks.ts';
 import {
   createInitialConceptBkt,
   type CramBktStore,
@@ -17,23 +18,7 @@ import { CramConceptBriefCard } from '../../components/math/CramConceptBriefCard
 import { CramFormulaDecoderStep } from '../../components/math/CramFormulaDecoderStep.tsx';
 import { MathLabProceduralBar } from '../../components/math/MathLabProceduralBar.tsx';
 
-const ALL_STAGE_IDS = [
-  'cram-s1',
-  'cram-s2',
-  'cram-s3',
-  'cram-s4',
-  'cram-s5',
-  'la-cram-s1',
-  'la-cram-s2',
-  'la-cram-s3',
-  'la-cram-s4',
-  'la-cram-s5',
-  'sns-cram-s1',
-  'sns-cram-s2',
-  'sns-cram-s3',
-  'sns-cram-s4',
-  'sns-cram-s5',
-] as const;
+const ALL_STAGE_IDS = MATH_CRAM_PACK_LIST.flatMap((pack) => pack.stages.map((s) => s.id));
 
 test('buildDynamicConceptBrief covers all 4 BKT modes and respects recentMisconception + avoidSeed', () => {
   const family = getStageConceptFamilies('cram-s1')[0];
@@ -101,8 +86,8 @@ test('buildDynamicConceptBrief covers all 4 BKT modes and respects recentMisconc
   assert.notEqual(nonColliding.liveExample.seed, introBrief.liveExample.seed);
 });
 
-test('buildDynamicConceptBrief generates varied worked examples across all 3 math courses', () => {
-  const sampleStages = ['cram-s2', 'la-cram-s2', 'sns-cram-s2'] as const;
+test('buildDynamicConceptBrief generates varied worked examples across all registered math courses', () => {
+  const sampleStages = MATH_CRAM_PACK_LIST.map((pack) => pack.stages[1]?.id ?? pack.stages[0].id);
   for (const stageId of sampleStages) {
     const families = getStageConceptFamilies(stageId);
     assert.ok(families.length >= 2, `${stageId} should have concept families`);
@@ -123,7 +108,7 @@ test('buildDynamicConceptBrief generates varied worked examples across all 3 mat
   }
 });
 
-test('buildDynamicStagePredictCheck produces valid varied checks across all 15 Cram stages', () => {
+test('buildDynamicStagePredictCheck produces valid varied checks across all registered Cram stages', () => {
   const emptyStore: CramBktStore = { version: 1, byConceptId: {} };
   for (const stageId of ALL_STAGE_IDS) {
     const prompts = new Set<string>();

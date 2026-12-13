@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MATH_COURSES_BY_ID } from '../../data/courses/mathCourses.ts';
+import { MATH_CRAM_PACK_LIST } from '../../data/courses/mathCramPacks.ts';
 import type { CourseId, MathModuleSpec } from '../../types/course.ts';
 import { recordBktAttemptInStore, type CramBktStore } from './cramBktMastery.ts';
 import { ALL_PROCEDURAL_CONCEPT_FAMILIES } from './cramGenerators/index.ts';
@@ -19,32 +20,18 @@ import {
 import { loadPersistedMockSession, savePersistedMockSession } from './probabilityMockStorage.ts';
 
 const PROBABILITY_MODULES = MATH_COURSES_BY_ID.probability.modules;
-const LINEAR_ALGEBRA_MODULES = MATH_COURSES_BY_ID['linear-algebra'].modules;
-const SIGNALS_MODULES = MATH_COURSES_BY_ID['signals-systems'].modules;
 
 const COURSE_SUITES: ReadonlyArray<{
   courseId: CourseId;
   modules: readonly MathModuleSpec[];
   stageIds: readonly string[];
-}> = [
-  {
-    courseId: 'probability',
-    modules: PROBABILITY_MODULES,
-    stageIds: ['cram-s1', 'cram-s2', 'cram-s3', 'cram-s4', 'cram-s5'],
-  },
-  {
-    courseId: 'linear-algebra',
-    modules: LINEAR_ALGEBRA_MODULES,
-    stageIds: ['la-cram-s1', 'la-cram-s2', 'la-cram-s3', 'la-cram-s4', 'la-cram-s5'],
-  },
-  {
-    courseId: 'signals-systems',
-    modules: SIGNALS_MODULES,
-    stageIds: ['sns-cram-s1', 'sns-cram-s2', 'sns-cram-s3', 'sns-cram-s4', 'sns-cram-s5'],
-  },
-];
+}> = MATH_CRAM_PACK_LIST.map((pack) => ({
+  courseId: pack.courseId,
+  modules: pack.modules,
+  stageIds: pack.stages.map((s) => s.id),
+}));
 
-test('Practice Lab adapter generates verifiable, distinct variations for every module across all 3 math courses', () => {
+test('Practice Lab adapter generates verifiable, distinct variations for every module across all registered math courses', () => {
   const store = emptyStore();
   for (const { courseId, modules } of COURSE_SUITES) {
     for (const mod of modules) {
@@ -99,7 +86,7 @@ test('Practice Lab adapter generates verifiable, distinct variations for every m
   }
 });
 
-test('Exam Trap Blitz adapter generates valid multi-choice traps with unique labels across all 3 math courses', () => {
+test('Exam Trap Blitz adapter generates valid multi-choice traps with unique labels across all registered math courses', () => {
   const store = emptyStore();
   for (const { courseId, modules } of COURSE_SUITES) {
     for (const mod of modules) {
@@ -135,7 +122,7 @@ test('Exam Trap Blitz adapter generates valid multi-choice traps with unique lab
   }
 });
 
-test('Step 3 Faded Worked Example adapter generates distinct numeric examples for all 15 Cram stages', () => {
+test('Step 3 Faded Worked Example adapter generates distinct numeric examples for all registered Cram stages', () => {
   for (const { courseId, stageIds } of COURSE_SUITES) {
     for (const stageId of stageIds) {
       const scenarios = new Set<string>();
