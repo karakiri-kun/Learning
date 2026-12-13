@@ -15,6 +15,7 @@ export interface MathAttemptLike {
   errorCode?: string;
 }
 import { getCramScheduleStorageKey } from '../../data/courses/mathCramPacks.ts';
+import { getUiLanguage } from '../i18n.ts';
 import { computeRetrievability } from '../fsrs/fsrsEngine.ts';
 import { loadFsrsDeckFromStorage } from '../fsrs/fsrsStorage.ts';
 
@@ -146,6 +147,10 @@ export function buildMathMentorContext({
     .slice(0, 3);
   if (weakestFsrs.length > 0) {
     parts.push(`FSRS-Weak: ${weakestFsrs.map((w) => `${w.id}(${w.rPct}%)`).join(', ')}`);
+  }
+
+  if (getUiLanguage() === 'id') {
+    parts.push('Language: Respond in clear Bahasa Indonesia (keep math/LaTeX notation standard)');
   }
 
   return sanitizeSegment(parts.join(' | '), 720);

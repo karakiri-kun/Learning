@@ -1002,6 +1002,60 @@ test('Every topic across Rust, IEEE 754, Probability, Linear Algebra, and Signal
   assert.match(probPrimerHtml, /data-testid="prob-foundations-primer"/);
 });
 
+test('i18n EN/ID dictionary has 100% key parity, localizes courses/AI prompts, and LanguageToggleButton SSR-renders cleanly', async () => {
+  const { EN_TRANSLATIONS, ID_TRANSLATIONS } = await import('../utils/i18nTranslations.ts');
+  const {
+    getAiLanguageDirective,
+    getLocalizedCourseText,
+    getUiLanguage,
+    setUiLanguage,
+    toggleUiLanguage,
+    translate,
+  } = await import('../utils/i18n.ts');
+  const { LanguageToggleButton } = await import('./navigation/LanguageToggleButton.tsx');
+  const { COURSE_CATALOG } = await import('../data/courseCatalog.ts');
+
+  const enKeys = Object.keys(EN_TRANSLATIONS) as Array<keyof typeof EN_TRANSLATIONS>;
+  const idKeys = Object.keys(ID_TRANSLATIONS);
+  assert.equal(idKeys.length, enKeys.length, 'EN and ID dictionaries must have identical key count');
+  for (const key of enKeys) {
+    assert.ok(
+      typeof ID_TRANSLATIONS[key] === 'string' && ID_TRANSLATIONS[key].trim().length > 0,
+      `Missing Indonesian translation for key "${key}"`
+    );
+  }
+
+  setUiLanguage('en');
+  assert.equal(getUiLanguage(), 'en');
+  assert.equal(translate('nav.studyPlan', 'en'), 'Study Plan');
+  assert.equal(translate('home.dueCount', 'id', { count: 4 }), '4 perlu diulas');
+  assert.equal(getAiLanguageDirective('en'), '');
+  assert.match(getAiLanguageDirective('id'), /Bahasa Indonesia/);
+
+  assert.equal(toggleUiLanguage(), 'id');
+  assert.equal(getUiLanguage(), 'id');
+  for (const course of COURSE_CATALOG) {
+    const localized = getLocalizedCourseText(course, 'id');
+    assert.ok(localized.title.trim().length > 0);
+    assert.ok(localized.shortTitle.trim().length > 0);
+  }
+
+  const topbarHtml = renderToStaticMarkup(
+    React.createElement(LanguageToggleButton, { variant: 'topbar' })
+  );
+  assert.match(topbarHtml, /data-testid="topbar-language-toggle"/);
+
+  const segmentedHtml = renderToStaticMarkup(
+    React.createElement(LanguageToggleButton, { variant: 'segmented' })
+  );
+  assert.match(segmentedHtml, /Bahasa Indonesia/);
+  assert.match(segmentedHtml, /English/);
+
+  setUiLanguage('en');
+  assert.equal(getUiLanguage(), 'en');
+});
+
+
 
 
 

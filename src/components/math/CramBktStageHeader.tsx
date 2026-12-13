@@ -11,6 +11,7 @@ import {
   buildDynamicConceptBrief,
   getBktOrderedStageConcepts,
 } from '../../utils/math/dynamicTeachingEngine';
+import { useLanguage } from '../../hooks/useLanguage';
 import { MathInlineText } from './MathInlineText';
 
 interface CramBktStageHeaderProps {
@@ -40,6 +41,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
   onSelectConceptBrief,
   onDrillConcept,
 }: CramBktStageHeaderProps) {
+  const { t, pick } = useLanguage();
   const [playbookNonce, setPlaybookNonce] = useState(() => (Date.now() % 9000) + 41);
 
   const playbookEntries = useMemo(() => {
@@ -61,25 +63,28 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
         <div className="flex items-baseline justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
             <Flame className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-            <span>Stage {stageNumber} Teach-First Adaptive Engine</span>
+            <span>{pick(`Stage ${stageNumber} Teach-First Adaptive Engine`, `Mesin Adaptif Tahap ${stageNumber}`)}</span>
           </div>
           <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-[var(--text-secondary)] flex-wrap">
             <span className="text-emerald-300 font-semibold">
-              Mastered {stats.masteredConcepts}/{stats.totalConcepts}
+              {pick('Mastered', 'Dikuasai')} {stats.masteredConcepts}/{stats.totalConcepts}
             </span>
             <span aria-hidden="true" className="text-white/20">·</span>
-            <span>Mastery {stats.avgMasteryPct}%</span>
+            <span>{t('math.mastery')} {stats.avgMasteryPct}%</span>
             <span aria-hidden="true" className="text-white/20">·</span>
             <span>
               {stats.totalVariationsAttempted}{' '}
-              {stats.totalVariationsAttempted === 1 ? 'variation' : 'variations'} solved
+              {pick(stats.totalVariationsAttempted === 1 ? 'variation solved' : 'variations solved', 'variasi selesai')}
             </span>
           </div>
         </div>
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            Every concept is taught in plain English first, then drilled with on-site procedural variations that escalate to cold numeric proofs until Bayesian mastery hits 90%.
+            {pick(
+              'Every concept is taught in plain English first, then drilled with on-site procedural variations that escalate to cold numeric proofs until Bayesian mastery hits 90%.',
+              'Setiap konsep dijelaskan secara ringkas terlebih dulu, lalu dilatih dengan variasi angka baru yang meningkat hingga penguasaan mencapai 90%.'
+            )}
           </p>
           <button
             type="button"
@@ -89,7 +94,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
             className="text-xs font-medium text-sky-300 hover:text-sky-200 inline-flex items-center gap-1 shrink-0 transition-colors"
           >
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Study All {families.length} Concepts First</span>
+            <span>{pick(`Study All ${families.length} Concepts First`, `Pelajari Semua ${families.length} Konsep Dulu`)}</span>
             {showAllConceptsGuide ? (
               <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
             ) : (

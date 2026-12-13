@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { DEFAULT_CURRICULUM_RULES } from '../data/curriculum';
+import { useLanguage } from '../hooks/useLanguage';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { LanguageToggleButton } from './navigation/LanguageToggleButton';
 import { validateCurriculumImport } from '../utils/specGuard';
 import {
   validateProgressBackup,
@@ -62,6 +64,7 @@ export function CurriculumRulesModal({
   onSave,
   onClose,
 }: CurriculumRulesModalProps) {
+  const { t, pick } = useLanguage();
   const [activeTab, setActiveTab] = useState<'rules' | 'notes' | 'json' | 'progress' | 'local-ai'>(
     isMaintainer ? 'rules' : 'progress'
   );
@@ -273,15 +276,15 @@ export function CurriculumRulesModal({
   const tabs: Array<{ id: 'rules' | 'notes' | 'json' | 'progress' | 'local-ai'; label: string }> =
     isMaintainer
       ? [
-          { id: 'progress', label: 'Progress & Backup' },
-          { id: 'local-ai', label: 'Local AI' },
-          { id: 'rules', label: 'Syntax Rules' },
-          { id: 'notes', label: 'Lesson Notes' },
-          { id: 'json', label: 'JSON Export / Import' },
+          { id: 'progress', label: t('prefs.tab.progress') },
+          { id: 'local-ai', label: t('prefs.tab.localAi') },
+          { id: 'rules', label: t('prefs.tab.syntaxRules') },
+          { id: 'notes', label: t('prefs.tab.lessonNotes') },
+          { id: 'json', label: pick('JSON Export / Import', 'Ekspor / Impor JSON') },
         ]
       : [
-          { id: 'progress', label: 'Progress & Backup' },
-          { id: 'local-ai', label: 'Local AI' },
+          { id: 'progress', label: t('prefs.tab.progress') },
+          { id: 'local-ai', label: t('prefs.tab.localAi') },
         ];
 
   const effectiveTab =
@@ -305,12 +308,18 @@ export function CurriculumRulesModal({
         <div className="px-5 py-4 border-b border-[#252932] flex items-center justify-between gap-4 shrink-0">
           <div>
             <h2 id="curriculum-modal-title" className="text-base font-semibold text-[#F3F4F6]">
-              {isMaintainer ? 'Preferences & Curriculum Rules' : 'Preferences'}
+              {isMaintainer ? t('prefs.maintainerTitle') : t('prefs.title')}
             </h2>
             <p className="text-xs text-[#9CA3AF] mt-0.5">
               {isMaintainer
-                ? 'Manage progress backups, local AI settings, or maintainer curriculum overrides.'
-                : 'Back up or restore your saved progress and adjust local AI settings.'}
+                ? pick(
+                    'Manage language, progress backups, local AI settings, or maintainer curriculum overrides.',
+                    'Atur bahasa, cadangan progres, pengaturan AI lokal, atau aturan kurikulum.'
+                  )
+                : pick(
+                    'Switch language, back up or restore your saved progress, and adjust local AI settings.',
+                    'Ganti bahasa, cadangkan atau pulihkan progres belajarmu, dan atur AI lokal.'
+                  )}
             </p>
           </div>
 
@@ -363,6 +372,19 @@ export function CurriculumRulesModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
+          {/* Global Language Switcher Card */}
+          <div className="p-3.5 rounded-md bg-[#111318] border border-[#24272E] flex items-center justify-between gap-3 flex-wrap">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-[#F3F4F6]">
+                {t('prefs.languageSection')}
+              </div>
+              <p className="text-[11.5px] text-[#9CA3AF] mt-0.5">
+                {t('prefs.languageHelp')}
+              </p>
+            </div>
+            <LanguageToggleButton variant="segmented" />
+          </div>
+
           {errorMsg && (
             <div
               role="alert"

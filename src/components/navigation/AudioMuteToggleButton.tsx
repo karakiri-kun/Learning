@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { useAudioMute } from '../../hooks/useAudioMute.ts';
+import { useLanguage } from '../../hooks/useLanguage.ts';
 
 interface AudioMuteToggleButtonProps {
   variant: 'rail' | 'topbar';
@@ -12,10 +13,9 @@ export const AudioMuteToggleButton = memo(function AudioMuteToggleButton({
   collapsed = false,
 }: AudioMuteToggleButtonProps) {
   const { isMuted, toggleMute } = useAudioMute();
-  const label = isMuted ? 'Sound Off' : 'Sound On';
-  const title = isMuted
-    ? 'Unmute sound & haptic cues (currently muted)'
-    : 'Mute all sound & haptic cues';
+  const { t } = useLanguage();
+  const label = isMuted ? t('nav.soundOff') : t('nav.soundOn');
+  const title = isMuted ? t('nav.unmuteTitle') : t('nav.muteTitle');
 
   if (variant === 'topbar') {
     return (

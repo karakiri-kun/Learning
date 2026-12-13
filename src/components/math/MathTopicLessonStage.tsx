@@ -22,6 +22,7 @@ import {
   stripDirectionalVisualCue,
   type IeeeFieldRole,
 } from './mathLessonFlow';
+import { useLanguage } from '../../hooks/useLanguage';
 import { MathInlineText } from './MathInlineText';
 import { MathVisualizerWidget } from './MathVisualizerWidget';
 
@@ -197,6 +198,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     }
   };
 
+  const { pick } = useLanguage();
   const effectiveSpotlight =
     spotlightRole ?? (activeIeeeMission && !labMission.solved ? activeIeeeMission.highlightRole : null);
 
@@ -222,17 +224,17 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
             className="px-2 sm:px-2.5 py-1.5 -ml-1 rounded-lg text-xs font-sans font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.07] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Topics</span>
+            <span>{pick('Topics', 'Topik')}</span>
           </button>
           <span className="text-[var(--text-muted)] truncate">
-            Topic {module.number}
+            {pick('Topic', 'Topik')} {module.number}
           </span>
         </div>
 
         {showJumpChrome && (
           <div className="flex items-center gap-4 shrink-0">
             <span className="hidden sm:inline text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-              {doneCount}/{totalCount} solved
+              {doneCount}/{totalCount} {pick('solved', 'selesai')}
             </span>
             {nextChapter && (
               <button
@@ -241,7 +243,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                 onClick={onStartPractice}
                 className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors whitespace-nowrap"
               >
-                Practice problems
+                {pick('Practice problems', 'Latihan soal')}
               </button>
             )}
           </div>
@@ -396,7 +398,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                   className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Back</span>
+                  <span>{pick('Back', 'Kembali')}</span>
                 </button>
               )}
             </div>
@@ -409,7 +411,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                   onClick={() => setChapterId(nextChapter.id)}
                   className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
-                  <span>Skip to {nextChapter.shortLabel}</span>
+                  <span>{pick(`Skip to ${nextChapter.shortLabel}`, `Lewati ke ${nextChapter.shortLabel}`)}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               ) : (
@@ -423,7 +425,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                   }}
                   className="tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
                 >
-                  <span>{activeChapter.nextCtaLabel ?? 'Continue'}</span>
+                  <span>{pick(activeChapter.nextCtaLabel ?? 'Continue', 'Lanjut')}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
                 </button>
               )

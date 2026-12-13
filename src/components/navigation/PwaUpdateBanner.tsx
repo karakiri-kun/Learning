@@ -1,9 +1,11 @@
 import { memo } from 'react';
 import { RefreshCw, WifiOff } from 'lucide-react';
+import { useLanguage } from '../../hooks/useLanguage';
 import { usePwaInstallUpdate } from '../../hooks/usePwaInstallUpdate';
 
 export const PwaUpdateBanner = memo(function PwaUpdateBanner() {
   const { updateAvailable, isOffline, applyUpdate } = usePwaInstallUpdate();
+  const { t, pick } = useLanguage();
 
   if (!updateAvailable && !isOffline) return null;
 
@@ -15,13 +17,13 @@ export const PwaUpdateBanner = memo(function PwaUpdateBanner() {
       {isOffline && (
         <span className="inline-flex items-center gap-1.5 text-amber-300 font-mono">
           <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Offline Ready</span>
+          <span>{pick('Offline Ready', 'Siap Offline')}</span>
         </span>
       )}
       {updateAvailable && (
         <>
           <span className="text-[var(--text-primary)] font-medium">
-            Update ready
+            {t('pwa.updateAvailable')}
           </span>
           <button
             type="button"
@@ -30,7 +32,7 @@ export const PwaUpdateBanner = memo(function PwaUpdateBanner() {
             className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-semibold inline-flex items-center gap-1 transition-colors"
           >
             <RefreshCw className="w-3 h-3" aria-hidden="true" />
-            <span>Reload</span>
+            <span>{t('pwa.reload')}</span>
           </button>
         </>
       )}

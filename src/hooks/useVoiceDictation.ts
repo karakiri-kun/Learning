@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { getUiLanguage, subscribeUiLanguage } from '../utils/i18n.ts';
 
 export type DictationLang = 'en-US' | 'id-ID';
 
@@ -92,14 +93,23 @@ export interface UseVoiceDictationResult {
  * live interim transcript, and silent degradation on unsupported browsers / SSR.
  */
 export function useVoiceDictation({
-  initialLang = 'en-US',
+  initialLang,
   onFinalTranscript,
 }: UseVoiceDictationOptions): UseVoiceDictationResult {
   const [isSupported] = useState<boolean>(() => getSpeechRecognitionCtor() !== null);
   const [isListening, setIsListening] = useState(false);
-  const [lang, setLangState] = useState<DictationLang>(initialLang);
+  const [lang, setLangState] = useState<DictationLang>(
+    () => initialLang ?? (getUiLanguage() === 'id' ? 'id-ID' : 'en-US')
+  );
   const [interimTranscript, setInterimTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialLang) return;
+    return subscribeUiLanguage(() => {
+      setLangState(getUiLanguage() === 'id' ? 'id-ID' : 'en-US');
+    });
+  }, [initialLang]);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const onFinalRef = useRef(onFinalTranscript);

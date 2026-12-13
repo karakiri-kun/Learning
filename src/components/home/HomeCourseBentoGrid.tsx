@@ -2,6 +2,8 @@ import { memo, type ComponentType, type CSSProperties } from 'react';
 import { ArrowRight, CheckCircle2, Timer } from 'lucide-react';
 import type { CourseId } from '../../types/course';
 import type { FsrsDeckSummary } from '../../types/fsrs';
+import { useLanguage } from '../../hooks/useLanguage';
+import { getLocalizedCourseText } from '../../utils/i18n';
 import type { HomeCourseSummary } from './HomeActiveFocusRow';
 import { CourseSpecimenArt } from './CourseSpecimenArt';
 
@@ -31,6 +33,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   onOpenPlanner,
 }: HomeCourseBentoGridProps) {
   const isFiveCardBento = courses.length === 5;
+  const { lang, t } = useLanguage();
 
   return (
     <section aria-label="Courses" className="space-y-4">
@@ -54,7 +57,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
               className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
             >
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-              <span>Reviews · Caught up</span>
+              <span>{t('home.reviewsCaughtUp')}</span>
             </button>
           )}
 
@@ -66,7 +69,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
               className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
             >
               <Timer className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Set daily goal</span>
+              <span>{t('home.setDailyGoal')}</span>
             </button>
           )}
         </div>
@@ -105,7 +108,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                 />
                 {dueCount > 0 && (
                   <span className="absolute top-2 right-2.5 text-[11px] font-mono font-semibold text-amber-300 tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                    {dueCount} due
+                    {t('home.dueCount', { count: dueCount })}
                   </span>
                 )}
               </div>
@@ -124,7 +127,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                           isFiveCardBento ? 'text-[15px]' : 'text-[14px]'
                         } font-semibold text-[var(--text-primary)] truncate`}
                       >
-                        {course.title}
+                        {getLocalizedCourseText(course, lang).title}
                       </span>
                     </div>
                     {isComplete ? (

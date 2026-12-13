@@ -2,6 +2,7 @@ import type { MathAnswerSpec, MathModuleSpec, MathProblem } from '../../types/co
 import { loadLocalAiConfig, requestLocalLlmJson } from '../ai/localLlmClient.ts';
 import { gatewayFetch } from '../apiGateway.ts';
 import { getPrimaryFormulaIdForProblem } from './mathExpressionLatex.ts';
+import { getAiLanguageDirective } from '../i18n.ts';
 import { evaluateMathExpression, formatEvalNumber } from './safeMathEvaluator.ts';
 
 export type SocraticStepVerdict = 'on-track' | 'nudge' | 'misconception';
@@ -191,7 +192,7 @@ export async function checkMathStepSocratically(params: {
       '2. Validate their current step: point out any sign, bound, denominator, or assumption error.',
       '3. Reply in the student’s language (English or Bahasa Indonesia).',
       '4. Respond ONLY with valid JSON: {"verdict":"on-track"|"nudge"|"misconception","feedback":"max 2 concise sentences","nextQuestion":"1 short guiding question"}.',
-    ].join('\n');
+    ].join('\n') + getAiLanguageDirective();
 
     const userPrompt = [
       `Module: ${module.title}`,

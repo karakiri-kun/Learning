@@ -6,6 +6,7 @@ import {
 } from '../../utils/math/cramBktMastery';
 import type { ProceduralConceptFamily } from '../../utils/math/cramGenerators';
 import { buildDynamicConceptBrief } from '../../utils/math/dynamicTeachingEngine';
+import { useLanguage } from '../../hooks/useLanguage';
 import { MathInlineText } from './MathInlineText';
 
 interface MathLabProceduralBarProps {
@@ -33,6 +34,7 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
   onGenerateVariation,
   onResetToAnchor,
 }: MathLabProceduralBarProps) {
+  const { t, pick } = useLanguage();
   const [showBrief, setShowBrief] = useState(false);
   const [exampleNonce, setExampleNonce] = useState(() => (Date.now() % 9000) + 37);
 
@@ -78,8 +80,11 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
             <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
               {isProceduralActive
-                ? `Fresh ${kind === 'trap' ? 'Trap' : 'Problem'} Variation #${variationCount}`
-                : `${family.shortTag} · Live Variation Engine`}
+                ? pick(
+                    `New Numbers #${variationCount}`,
+                    `Angka Baru #${variationCount}`
+                  )
+                : `${family.shortTag} · ${pick('Live Variation Engine', 'Mesin Variasi Langsung')}`}
             </span>
           </span>
           <span aria-hidden="true" className="text-white/20">·</span>
@@ -89,7 +94,7 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
               isMastered ? 'text-emerald-300 font-semibold' : 'text-[var(--text-secondary)]'
             }`}
           >
-            Mastery {isMastered ? '✓ ' : ''}{bktMasteryPct}%
+            {t('math.mastery')} {isMastered ? '✓ ' : ''}{bktMasteryPct}%
           </span>
           {isProceduralActive && activeSeed !== null && (
             <>
@@ -108,7 +113,7 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
             className="px-2 py-1 rounded text-xs font-medium text-sky-300 hover:text-sky-200 hover:bg-white/[0.05] inline-flex items-center gap-1 transition-colors"
           >
             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{showBrief ? 'Hide Formula Guide' : 'Formula Guide'}</span>
+            <span>{showBrief ? pick('Hide Formula Guide', 'Tutup Panduan Rumus') : pick('Formula Guide', 'Panduan Rumus')}</span>
           </button>
 
           {isProceduralActive && (
@@ -119,7 +124,7 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
               className="px-2 py-1 rounded text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
-              <span>Original</span>
+              <span>{t('math.original')}</span>
             </button>
           )}
 
@@ -130,7 +135,7 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
             className="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-200 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <RefreshCw className="w-3 h-3" aria-hidden="true" />
-            <span>{isProceduralActive ? 'Another Variation' : 'Fresh Variation'}</span>
+            <span>{t('math.newNumbers')}</span>
           </button>
         </div>
       </div>

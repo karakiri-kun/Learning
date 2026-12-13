@@ -12,6 +12,7 @@ import {
 import { getRankedLessonQuirks } from '../data/rustQuirks';
 import { getCourseDisplayLessonNumber } from '../hooks/progress/courseLessonScope';
 import { useCourseHubState } from '../context/courseHubContext';
+import { useLanguage } from '../hooks/useLanguage';
 import { useQuirkPaneState, useQuirkStream } from '../context/WorkbenchContext';
 import { isContextDependentQuirk } from '../utils/specGuard';
 import { cleanStreamingPreview } from '../utils/sseParser';
@@ -22,6 +23,7 @@ import type { QuirkQAItem } from '../types/workbench';
 
 export const QuirkQAView = memo(function QuirkQAView() {
   const { activeCourseId } = useCourseHubState();
+  const { t } = useLanguage();
   const {
     lesson,
     errorCountsByLesson,
@@ -151,7 +153,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
         <div className="w-full max-w-3xl mx-auto space-y-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-xs font-semibold text-[#F5F7FA] flex items-center gap-1.5 whitespace-nowrap">
-              <span>{isIeeeCourse ? 'IEEE 754 Spec Q&A' : 'Rust Spec Q&A'}</span>
+              <span>{isIeeeCourse ? t('rust.ieeeSpecQaTitle') : t('rust.specQaTitle')}</span>
               <span aria-hidden="true" className="text-[#525866]">
                 ·
               </span>

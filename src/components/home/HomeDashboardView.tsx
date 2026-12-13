@@ -32,6 +32,8 @@ import { useCourseHubState } from '../../context/courseHubContext';
 import { useGovernanceState } from '../../context/governanceContext';
 import { usePlannerTopBarState } from '../../context/WorkbenchContext';
 import { useFsrsRetention } from '../../hooks/useFsrsRetention';
+import { useLanguage } from '../../hooks/useLanguage';
+import { getLocalizedCourseText } from '../../utils/i18n';
 import { loadMockExamHistory } from '../../utils/diagnostics/mockExamHistory';
 import { buildSurgicalDrillSet, type SurgicalDrillItem } from '../../utils/diagnostics/surgicalDrillEngine';
 import { recordFsrsReviewEvent } from '../../utils/fsrs/fsrsRuntime';
@@ -99,6 +101,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
 }: HomeDashboardViewProps) {
   const planner = usePlannerTopBarState();
   const gov = useGovernanceState();
+  const { lang, t, pick } = useLanguage();
   const {
     activeCourseId,
     mathProgressByCourse,
@@ -168,13 +171,13 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           done,
           total,
           pct,
-          nextLabel: `Lesson ${rustActiveLessonNumber} · ${rustActiveLessonTitle}`,
+          nextLabel: `${pick('Lesson', 'Bab')} ${rustActiveLessonNumber} · ${rustActiveLessonTitle}`,
           ctaLabel:
             done >= total
-              ? 'Review Rust'
+              ? pick('Review Rust', 'Ulas Rust')
               : done > 0
-                ? `Continue Lesson ${rustActiveLessonNumber}`
-                : `Start Lesson ${rustActiveLessonNumber}`,
+                ? pick(`Continue Lesson ${rustActiveLessonNumber}`, `Lanjut Bab ${rustActiveLessonNumber}`)
+                : pick(`Start Lesson ${rustActiveLessonNumber}`, `Mulai Bab ${rustActiveLessonNumber}`),
           hasCram: false,
         };
       }
@@ -186,28 +189,31 @@ export const HomeDashboardView = memo(function HomeDashboardView({
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       const activeMod =
         meta.modules.find((m) => m.id === prog.activeModuleId) ?? meta.modules[0];
+      const localized = getLocalizedCourseText(course, lang);
 
       return {
         course,
         done,
         total,
         pct,
-        nextLabel: activeMod ? `Topic ${activeMod.number} · ${activeMod.shortTitle}` : course.title,
+        nextLabel: activeMod ? `${pick('Topic', 'Topik')} ${activeMod.number} · ${activeMod.shortTitle}` : localized.title,
         ctaLabel:
           done >= total
-            ? `Review ${course.shortTitle}`
+            ? pick(`Review ${localized.shortTitle}`, `Ulas ${localized.shortTitle}`)
             : done > 0 && activeMod
-              ? `Continue Topic ${activeMod.number}`
+              ? pick(`Continue Topic ${activeMod.number}`, `Lanjut Topik ${activeMod.number}`)
               : activeMod
-                ? `Start Topic ${activeMod.number}`
-                : `Open ${course.shortTitle}`,
+                ? pick(`Start Topic ${activeMod.number}`, `Mulai Topik ${activeMod.number}`)
+                : pick(`Open ${localized.shortTitle}`, `Buka ${localized.shortTitle}`),
         hasCram: hasMathCramPack(course.id),
       };
     });
   }, [
     gov.config,
     gov.isMaintainer,
+    lang,
     mathProgressByCourse,
+    pick,
     rustActiveLessonNumber,
     rustActiveLessonTitle,
     rustCompletedCount,
@@ -345,7 +351,11 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         {/* Courses Bento (5 courses = 2+3 flush grid) or Specimen Shelf (4 remaining courses = 4-col row) */}
         <HomeCourseBentoGrid
           mode={layout.mode}
-          heading={layout.coursesHeading}
+          heading={
+            layout.mode === 'onboarding'
+              ? t('home.coursesHeadingOnboarding')
+              : t('home.coursesHeadingReturning')
+          }
           courses={gridCourses}
           courseIcons={COURSE_ICONS}
           fsrsSummary={fsrsSummary}

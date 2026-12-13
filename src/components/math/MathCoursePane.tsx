@@ -12,6 +12,8 @@ import {
   resolveCourseLayoutState,
   resolveTopicPrimaryAction,
 } from '../../utils/ui/adaptiveShellState';
+import { useLanguage } from '../../hooks/useLanguage';
+import { getLocalizedCourseText } from '../../utils/i18n';
 import type { ActiveMathLabItem } from './MathProblemLab';
 import { CourseTopicHeroCard } from './CourseTopicHeroCard';
 import { CourseTopicsBentoGrid, type CourseTopicCardData } from './CourseTopicsBentoGrid';
@@ -58,6 +60,13 @@ export const MathCoursePane = memo(function MathCoursePane({
   onSelectProblem,
   onSelectTrap,
 }: MathCoursePaneProps) {
+  const { lang, pick } = useLanguage();
+  const localizedCourse = getLocalizedCourseText({
+    id: course.courseId,
+    title: course.title,
+    shortTitle: course.title,
+    subtitle: '',
+  }, lang);
   const [tab, setTabState] = useState<MathPaneTab>(() => {
     if (typeof window === 'undefined') return 'today';
     const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
@@ -275,10 +284,10 @@ export const MathCoursePane = memo(function MathCoursePane({
             className="text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to Topics</span>
+            <span>{pick('Back to Topics', 'Kembali ke Topik')}</span>
           </button>
           <span className="text-xs font-mono text-[var(--text-muted)]">
-            {effectiveTab === 'cram' ? '1-Day Cram' : 'Practice Bank'}
+            {effectiveTab === 'cram' ? pick('1-Day Cram', 'Kebut 1 Hari') : pick('Practice Bank', 'Bank Latihan')}
           </span>
         </div>
       )}
@@ -306,7 +315,7 @@ export const MathCoursePane = memo(function MathCoursePane({
               focusTopic && (
                 <CourseTopicHeroCard
                   mode={courseLayout.mode}
-                  courseTitle={course.title}
+                  courseTitle={localizedCourse.title}
                   totalTopicCount={course.modules.length}
                   focusModule={focusMod}
                   done={focusTopic.done}

@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Code2, Crosshair, Database, Flame, Timer } f
 import { SKILL_FOCUS_META } from '../data/masteryBank';
 import { getMicroSkillsForLesson } from '../data/microSkillGraph';
 import { getCourseDisplayLessonNumber, selectCourseScopedMasteryTotals } from '../hooks/progress/courseLessonScope';
+import { useLanguage } from '../hooks/useLanguage';
 import { computeSkillMasteryScore, NON_AUTO_SKILL_KEYS } from '../utils/masteryEngine';
 import { handleTablistKeyDown } from '../utils/tablistKeyboard';
 import { useCourseHubState } from '../context/courseHubContext';
@@ -21,6 +22,7 @@ export type MasteryTab = (typeof MASTERY_TABS)[number];
 
 export const MasteryView = memo(function MasteryView() {
   const { activeCourseId, activeCourse } = useCourseHubState();
+  const { t, pick } = useLanguage();
   const {
     activeLesson, lessons, masteryStats: stats, aiPredictQuestions,
     drillConfig, onDrillConfigChange, onRunDrill, navigationRequest, gateSnapshot,
@@ -173,7 +175,7 @@ export const MasteryView = memo(function MasteryView() {
     <div className="space-y-4">
       <div className="space-y-3">
         <h1 className="text-base font-semibold text-[var(--text-primary)] tracking-tight leading-snug">
-          Lesson {displayLessonNumber} Practice
+          {pick(`Lesson ${displayLessonNumber} Practice`, `Latihan Bab ${displayLessonNumber}`)}
         </h1>
 
         <MasteryPrescriptionCard
@@ -206,11 +208,11 @@ export const MasteryView = memo(function MasteryView() {
         >
           {(
             [
-              { id: 'predict', Icon: Crosshair, label: `Predict (${predictDoneCount}/${predictReqCount})` },
-              { id: 'focused', Icon: Code2, label: `Code Drills (${drillDoneCount}/${drillReqCount})` },
-              { id: 'camp', Icon: Flame, label: 'Examiner Camp' },
-              { id: 'sprint', Icon: Timer, label: 'Timed Exam' },
-              { id: 'bank', Icon: Database, label: 'Problem Bank' },
+              { id: 'predict', Icon: Crosshair, label: `${pick('Predict', 'Prediksi')} (${predictDoneCount}/${predictReqCount})` },
+              { id: 'focused', Icon: Code2, label: `${t('rust.mastery.codeDrills')} (${drillDoneCount}/${drillReqCount})` },
+              { id: 'camp', Icon: Flame, label: t('rust.mastery.examinerCamp') },
+              { id: 'sprint', Icon: Timer, label: t('rust.mastery.timedExam') },
+              { id: 'bank', Icon: Database, label: t('rust.mastery.problemBank') },
             ] as const
           ).map(({ id, Icon, label }) => (
             <button

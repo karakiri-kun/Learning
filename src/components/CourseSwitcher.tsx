@@ -7,6 +7,8 @@ import {
   isCourseVisibleInSwitcher,
   resolveEffectiveCourseStatus,
 } from '../utils/governance/governancePolicy';
+import { useLanguage } from '../hooks/useLanguage';
+import { getLocalizedCourseText } from '../utils/i18n';
 import { handleMenuKeyDown } from '../utils/tablistKeyboard';
 
 export interface CourseProgressSummaryMap {
@@ -33,6 +35,8 @@ export const CourseSwitcher = memo(function CourseSwitcher({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const activeCourse = getCourseById(activeCourseId);
+  const { lang, t } = useLanguage();
+  const activeLocalized = getLocalizedCourseText(activeCourse, lang);
   const { config: governanceConfig, isMaintainer } = useGovernanceState();
 
   const visibleCourses = COURSE_CATALOG.filter((c) =>
@@ -76,7 +80,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
         data-testid="course-switcher-btn"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`Switch course (current: ${activeCourse.title})`}
+        aria-label={t('nav.switchCourse', { title: activeLocalized.title })}
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' && !open) {
@@ -94,7 +98,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
           className="w-2 h-2 rounded-[2px] shrink-0"
           style={{ backgroundColor: activeCourse.accentColor }}
         />
-        <span className="max-w-[140px] sm:max-w-[180px] truncate">{activeCourse.shortTitle}</span>
+        <span className="max-w-[140px] sm:max-w-[180px] truncate">{activeLocalized.shortTitle}</span>
         <ChevronDown
           className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
@@ -106,7 +110,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
           ref={menuRef}
           role="menu"
           data-testid="course-switcher-menu"
-          aria-label="Available courses"
+          aria-label={t('nav.availableCourses')}
           onKeyDown={(e) => handleMenuKeyDown(e, () => setOpen(false), triggerRef.current)}
           className="absolute left-0 top-full mt-1.5 w-64 sm:w-72 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-strong)] shadow-2xl p-1.5 z-50"
         >
@@ -137,7 +141,9 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                       className="w-2 h-2 rounded-[2px] shrink-0"
                       style={{ backgroundColor: course.accentColor }}
                     />
-                    <span className="text-xs font-medium truncate">{course.title}</span>
+                    <span className="text-xs font-medium truncate">
+                      {getLocalizedCourseText(course, lang).title}
+                    </span>
                     {lifecycle.visibility === 'maintenance' && (
                       <span className="text-[11px] font-mono text-amber-300 shrink-0">
                         Maintenance
@@ -186,10 +192,12 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                         className="w-1.5 h-1.5 rounded-[2px] opacity-60 shrink-0"
                         style={{ backgroundColor: course.accentColor }}
                       />
-                      <span className="text-xs font-medium truncate">{course.title}</span>
+                      <span className="text-xs font-medium truncate">
+                        {getLocalizedCourseText(course, lang).title}
+                      </span>
                     </div>
                     <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
-                      Coming soon
+                      {t('nav.comingSoon')}
                     </span>
                   </button>
                 );

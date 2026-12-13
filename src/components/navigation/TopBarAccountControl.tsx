@@ -2,11 +2,13 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { LogOut, Shield, Sparkles, User } from 'lucide-react';
 import { useCloudAccountState } from '../../context/WorkbenchContext';
 import { useGovernanceState } from '../../context/governanceContext';
+import { useLanguage } from '../../hooks/useLanguage';
 import { handleMenuKeyDown } from '../../utils/tablistKeyboard';
 
 export const TopBarAccountControl = memo(function TopBarAccountControl() {
   const { user, isBusy, authError, signIn, signOut } = useCloudAccountState();
   const { appVersion, isMaintainer, openConsole } = useGovernanceState();
+  const { t, pick } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -39,12 +41,12 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
         data-testid="topbar-account-signin"
         onClick={() => void signIn()}
         disabled={isBusy}
-        title={authError ?? 'Sign in with Google to save progress across devices'}
-        aria-label="Sign in with Google"
+        title={authError ?? t('nav.signInTooltip')}
+        aria-label={t('nav.signInWithGoogle')}
         className="h-8 px-2.5 sm:px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
         <User className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-        <span className="hidden sm:inline">{isBusy ? 'Signing in…' : 'Sign in'}</span>
+        <span className="hidden sm:inline">{isBusy ? t('nav.signingIn') : t('nav.signIn')}</span>
       </button>
     );
   }
@@ -69,7 +71,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
         }}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
-        aria-label="Account menu"
+        aria-label={t('nav.accountMenu')}
         title={user.displayName || user.email}
         className="h-8 px-2.5 text-xs font-medium text-[var(--text-primary)] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
@@ -101,7 +103,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
         >
           <div className="px-2 py-1.5 border-b border-[var(--border-subtle)] mb-1">
             <p className="text-xs font-medium text-[var(--text-primary)] truncate">
-              {user.displayName || 'Signed in'}
+              {user.displayName || t('nav.signedIn')}
             </p>
             <p className="text-xs text-[var(--text-muted)] truncate">{user.email}</p>
           </div>
@@ -117,7 +119,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
             className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-            <span>What&apos;s new (v{appVersion})</span>
+            <span>{t('nav.whatsNew', { version: appVersion })}</span>
           </button>
           {isMaintainer && (
             <button
@@ -135,7 +137,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
                 style={{ color: 'var(--course-accent)' }}
                 aria-hidden="true"
               />
-              <span>Maintainer Console</span>
+              <span>{pick('Maintainer Console', 'Konsol Pengelola')}</span>
             </button>
           )}
           <div className="my-1 border-t border-[var(--border-subtle)]" />
@@ -150,7 +152,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
             className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
           >
             <LogOut className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-            <span>Sign out</span>
+            <span>{t('nav.signOut')}</span>
           </button>
         </div>
       )}

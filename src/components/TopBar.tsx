@@ -28,7 +28,9 @@ import { selectCourseProgressViewModel } from '../hooks/progress/courseLessonSco
 import { usePwaInstallUpdate } from '../hooks/usePwaInstallUpdate';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
 import { resolveTopBarAdaptiveState } from '../utils/ui/adaptiveShellState';
+import { useLanguage } from '../hooks/useLanguage';
 import { AudioMuteToggleButton } from './navigation/AudioMuteToggleButton';
+import { LanguageToggleButton } from './navigation/LanguageToggleButton';
 import { TopBarAccountControl } from './navigation/TopBarAccountControl';
 import { CourseSwitcher } from './CourseSwitcher';
 import { NotificationCenterPopover } from './planner/NotificationCenterPopover';
@@ -69,6 +71,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
     onTriggerAction,
   } = usePlannerTopBarState();
 
+  const { t } = useLanguage();
   const barState = resolveTopBarAdaptiveState({
     isHomeView,
     timerActive: timer.phase !== 'idle',
@@ -99,8 +102,8 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
             type="button"
             data-testid="topbar-open-plan-btn"
             onClick={onOpenPlanTab}
-            title="Click to view active timer in Study Plan"
-            aria-label="Open Study Plan (focus timer active)"
+            title={t('nav.openActiveTimerTitle')}
+            aria-label={t('nav.openActiveTimerTitle')}
             className="h-7 flex items-center gap-1.5 hover:text-white transition-colors"
           >
             {enforcementMode === 'strict' && timer.phase === 'focus' && timer.isRunning ? (
@@ -126,7 +129,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
           <button
             type="button"
             onClick={timer.isRunning ? onPauseTimer : onResumeTimer}
-            aria-label={timer.isRunning ? 'Pause focus timer' : 'Resume focus timer'}
+            aria-label={timer.isRunning ? t('nav.pauseFocusTimer') : t('nav.resumeFocusTimer')}
             className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/10 text-[var(--text-primary)]"
           >
             {timer.isRunning ? (
@@ -143,8 +146,8 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
           type="button"
           data-testid="topbar-open-plan-btn"
           onClick={onOpenPlanTab}
-          title="Open Study Plan & Focus Timer"
-          aria-label="Open Study Plan"
+          title={t('nav.openStudyPlanTitle')}
+          aria-label={t('nav.openStudyPlan')}
           className="h-8 px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-[var(--border-subtle)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
         >
           <CalendarClock
@@ -152,7 +155,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
             style={{ color: 'var(--course-accent)' }}
             aria-hidden="true"
           />
-          <span className="hidden sm:inline">Study Plan</span>
+          <span className="hidden sm:inline">{t('nav.studyPlan')}</span>
         </button>
       )}
 
@@ -197,6 +200,7 @@ export const TopBar = memo(function TopBar({
   } = useCourseHubState();
   const { onGuardedSelectCourse } = useShellState();
   const pwa = usePwaInstallUpdate();
+  const { t } = useLanguage();
 
   const isCodeLab = activeCourse.labMode === 'rustc';
   const showUpgradeCheck =
@@ -235,8 +239,8 @@ export const TopBar = memo(function TopBar({
           type="button"
           data-testid="topbar-home-btn"
           onClick={onGoHome}
-          aria-label="Mastery Workbench Home"
-          title="Home"
+          aria-label={`${t('brand.name')} ${t('nav.home')}`}
+          title={t('nav.home')}
           className="h-8 px-1.5 rounded-md inline-flex items-center gap-2 shrink-0 text-xs font-semibold text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
         >
           <span className="w-5 h-5 rounded-[5px] bg-white/[0.08] border border-[var(--course-accent)] flex items-center justify-center text-[10px] font-mono font-bold text-[var(--course-accent)] shrink-0">
@@ -286,13 +290,13 @@ export const TopBar = memo(function TopBar({
             type="button"
             data-testid="topbar-upgrade-indicator"
             onClick={onOpenUpgradeChecklist}
-            title="View updated curriculum steps requiring verification"
-            aria-label={`${pendingUpgradeCount} updated steps require verification`}
+            title={t('nav.updatedStepsTitle')}
+            aria-label={`${pendingUpgradeCount} ${pendingUpgradeCount === 1 ? t('nav.updatedStep') : t('nav.updatedSteps')}`}
             className="h-8 px-2.5 text-xs font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors"
           >
             <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
-              {pendingUpgradeCount} updated {pendingUpgradeCount === 1 ? 'step' : 'steps'}
+              {pendingUpgradeCount} {pendingUpgradeCount === 1 ? t('nav.updatedStep') : t('nav.updatedSteps')}
             </span>
           </button>
         )}
@@ -304,14 +308,16 @@ export const TopBar = memo(function TopBar({
             type="button"
             data-testid="topbar-install-pwa"
             onClick={() => void pwa.promptInstall()}
-            title="Install Mastery Workbench as an offline app"
-            aria-label="Install app"
+            title={t('nav.installTitle')}
+            aria-label={t('nav.installApp')}
             className="h-8 px-2 rounded-md text-xs font-medium text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/[0.1] inline-flex items-center gap-1.5 shrink-0 transition-colors"
           >
             <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden lg:inline">Install</span>
+            <span className="hidden lg:inline">{t('nav.install')}</span>
           </button>
         )}
+
+        <LanguageToggleButton variant="topbar" />
 
         <AudioMuteToggleButton variant="topbar" />
 
@@ -321,8 +327,8 @@ export const TopBar = memo(function TopBar({
           onClick={onOpenRulesModal}
           onPointerEnter={() => onPrefetchRulesModal?.()}
           onFocus={() => onPrefetchRulesModal?.()}
-          aria-label="Preferences"
-          title="Preferences"
+          aria-label={t('nav.preferences')}
+          title={t('nav.preferences')}
           className="h-8 px-2 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />

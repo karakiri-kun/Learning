@@ -5,6 +5,7 @@ import {
   streamLocalLlmChat,
   type LocalChatMessage,
 } from '../utils/ai/localLlmClient';
+import { getAiLanguageDirective } from '../utils/i18n';
 import { gatewayFetch } from '../utils/apiGateway';
 import { consumeSseStream, createRafTextFlusher } from '../utils/sseParser';
 import {
@@ -182,12 +183,12 @@ export function useMasteryMentor({
       const tryLocalLlmStream = async (): Promise<boolean> => {
         const aiCfg = loadLocalAiConfig();
         if (aiCfg.mode !== 'local' && aiCfg.mode !== 'auto') return false;
-        setStatusText(`Connecting to local ${aiCfg.model} ($0)...`);
+        setStatusText(`Connecting to local ${aiCfg.model}...`);
         const systemPrompt = [
           'You are a concise, Socratic STEM & Rust mastery coach.',
           'Never spoil the final numeric answer unprompted; explain intuition in 2-4 crisp sentences using inline LaTeX ($...$) for math, highlight the #1 exam trap, and ask 1 short guiding question.',
           'If asked for a 3-question recap, ask ONE question at a time and wait for the student’s reply. Reply in the student’s language (English or Bahasa Indonesia).',
-        ].join('\n');
+        ].join('\n') + getAiLanguageDirective();
         const localMessages: LocalChatMessage[] = [
           { role: 'system', content: systemPrompt },
           ...priorHistory.slice(-6).map((m) => ({

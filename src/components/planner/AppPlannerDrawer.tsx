@@ -1,7 +1,9 @@
 import { lazy, memo, Suspense } from 'react';
 import { CalendarClock, X } from 'lucide-react';
 import { useCourseHubState } from '../../context/courseHubContext';
+import { useLanguage } from '../../hooks/useLanguage';
 import { useModalFocusTrap } from '../../hooks/useModalFocusTrap';
+import { getLocalizedCourseText } from '../../utils/i18n';
 import { DrawerSkeleton } from '../ui/WorkspaceSkeleton';
 
 const StudyPlannerView = lazy(() =>
@@ -15,6 +17,8 @@ const StudyPlannerView = lazy(() =>
  */
 export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
   const { isPlannerDrawerOpen, closePlannerDrawer, activeCourse } = useCourseHubState();
+  const { lang, pick } = useLanguage();
+  const localizedCourse = getLocalizedCourseText(activeCourse, lang);
   const drawerRef = useModalFocusTrap<HTMLElement>(
     isPlannerDrawerOpen,
     closePlannerDrawer,
@@ -36,7 +40,7 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Study Plan and Focus Timer"
+        aria-label={pick('Study Plan and Focus Timer', 'Rencana Belajar dan Timer Fokus')}
         data-testid="app-planner-drawer"
         className="w-full max-w-[660px] h-full bg-[var(--surface-panel)] border-l border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
       >
@@ -48,20 +52,20 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
               aria-hidden="true"
             />
             <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
-              Study Plan &amp; Focus Timer
+              {pick('Study Plan & Focus Timer', 'Rencana Belajar & Timer Fokus')}
             </span>
             <span aria-hidden="true" className="text-[var(--text-muted)]">
               ·
             </span>
             <span className="text-xs font-mono text-[var(--text-muted)] truncate">
-              {activeCourse.shortTitle}
+              {localizedCourse.shortTitle}
             </span>
           </div>
           <button
             type="button"
             data-testid="close-app-planner-drawer-btn"
             onClick={closePlannerDrawer}
-            aria-label="Close Study Plan"
+            aria-label={pick('Close Study Plan', 'Tutup Rencana Belajar')}
             className="min-h-9 min-w-9 p-2 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />

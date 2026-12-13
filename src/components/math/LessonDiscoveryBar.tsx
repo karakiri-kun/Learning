@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { ArrowRight, Check, RotateCcw, Sparkles, Wand2 } from 'lucide-react';
+import { useLanguage } from '../../hooks/useLanguage';
 import { MathInlineText } from './MathInlineText';
 
 interface LessonDiscoveryBarProps {
@@ -41,6 +42,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
   onReplay,
   onStartEndless,
 }: LessonDiscoveryBarProps) {
+  const { pick } = useLanguage();
   if (totalMissions === 0) {
     if (!fallbackPrompt) return null;
     return (
@@ -76,7 +78,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
               className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-mono font-semibold text-emerald-100 inline-flex items-center gap-1.5 transition-colors"
             >
               <Sparkles className="w-3 h-3" aria-hidden="true" />
-              <span>Endless Targets</span>
+              <span>{pick('Endless Targets', 'Target Tanpa Batas')}</span>
             </button>
           )}
           <button
@@ -85,7 +87,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
             className="text-xs font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
-            <span>Replay</span>
+            <span>{pick('Replay', 'Ulangi')}</span>
           </button>
         </div>
       </div>
@@ -116,10 +118,10 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
         >
           <span>
             {endlessMode
-              ? 'Next target'
+              ? pick('Next target', 'Target berikutnya')
               : missionIdx + 1 < totalMissions
-                ? 'Next discovery'
-                : 'Done'}
+                ? pick('Next discovery', 'Eksplorasi berikutnya')
+                : pick('Done', 'Selesai')}
           </span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -151,7 +153,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
             data-testid="lesson-endless-streak"
             className="text-[11px] font-mono text-emerald-300"
           >
-            Endless · {endlessStreak} solved
+            {pick(`Endless · ${endlessStreak} solved`, `Tanpa Batas · ${endlessStreak} selesai`)}
           </span>
         ) : (
           <div className="flex items-center gap-1.5" aria-hidden="true">
@@ -176,7 +178,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
           className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
         >
           <Wand2 className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Show me</span>
+          <span>{pick('Show me', 'Tunjukkan')}</span>
         </button>
       </div>
     </div>

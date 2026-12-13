@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { CheckCircle2, Coffee, Lock, Pause, Play, Square, Timer } from 'lucide-react';
+import { useLanguage } from '../../hooks/useLanguage';
 import { formatSecondsClock } from '../../utils/studyPlannerEngine';
 import type {
   FocusTimerState,
@@ -42,6 +43,7 @@ export function FocusTimerCard({
   onRequestAbandonBlock,
   onStartBreak,
 }: FocusTimerCardProps) {
+  const { pick } = useLanguage();
   const [selectedQuickMinutes, setSelectedQuickMinutes] = useState<number>(
     config.focusBlockMinutes
   );
@@ -68,18 +70,18 @@ export function FocusTimerCard({
           />
           <span className="font-semibold text-[#ECEEF2]">
             {timer.phase === 'focus'
-              ? 'Active Focus Session'
+              ? pick('Active Focus Session', 'Sesi Fokus Aktif')
               : timer.phase === 'break'
-                ? 'Consolidation Break'
-                : 'Focus Timer'}
+                ? pick('Consolidation Break', 'Istirahat Konsolidasi')
+                : pick('Focus Timer', 'Timer Fokus')}
           </span>
           <span aria-hidden="true">·</span>
           <span className="capitalize">
             {config.enforcementMode === 'strict'
-              ? 'Strict Lock-In'
+              ? pick('Strict Lock-In', 'Mode Kunci Ketat')
               : config.enforcementMode === 'firm'
-                ? 'Firm Accountability'
-                : 'Guided Pace'}
+                ? pick('Firm Accountability', 'Disiplin Sedang')
+                : pick('Guided Pace', 'Tempo Terarah')}
           </span>
         </div>
 
@@ -131,11 +133,11 @@ export function FocusTimerCard({
               </div>
               <button type="button" data-testid="start-focus-timer-btn" onClick={() => (firstToday ? onLaunchBlock(firstToday) : onStartQuickSprint(selectedQuickMinutes))} style={primaryBtnStyle} className={primaryBtnCls}>
                 <Play className="w-3.5 h-3.5 fill-current" style={deemphasizePrimaryCta ? { color: 'var(--course-accent)' } : undefined} aria-hidden="true" />
-                <span>{firstToday ? `Start Today’s Block (${firstToday.durationMinutes}m)` : `Start ${selectedQuickMinutes}m Focus Block`}</span>
+                <span>{firstToday ? pick(`Start Today’s Block (${firstToday.durationMinutes}m)`, `Mulai Blok Hari Ini (${firstToday.durationMinutes}m)`) : pick(`Start ${selectedQuickMinutes}m Focus Block`, `Mulai Blok Fokus ${selectedQuickMinutes}m`)}</span>
               </button>
               {firstToday && (
                 <button type="button" onClick={() => onStartQuickSprint(selectedQuickMinutes)} className="min-h-8 px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] rounded-md whitespace-nowrap shrink-0 transition-colors">
-                  Quick {selectedQuickMinutes}m
+                  {pick(`Quick ${selectedQuickMinutes}m`, `Cepat ${selectedQuickMinutes}m`)}
                 </button>
               )}
             </div>
@@ -150,7 +152,7 @@ export function FocusTimerCard({
                 className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-white/[0.07] hover:bg-white/[0.12] rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
               >
                 <Pause className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Pause</span>
+                <span>{pick('Pause', 'Jeda')}</span>
               </button>
             ) : (
               <button
@@ -163,7 +165,7 @@ export function FocusTimerCard({
                 className="px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all"
               >
                 <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
-                <span>Resume</span>
+                <span>{pick('Resume', 'Lanjutkan')}</span>
               </button>
             )}
 
@@ -174,7 +176,7 @@ export function FocusTimerCard({
               className="px-3 py-1.5 text-xs font-medium text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 rounded flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
               <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{timer.phase === 'break' ? 'End Break' : 'Finish & Log'}</span>
+              <span>{timer.phase === 'break' ? pick('End Break', 'Akhiri Istirahat') : pick('Finish & Log', 'Selesai & Catat')}</span>
             </button>
 
             {timer.phase === 'focus' && (
@@ -185,7 +187,7 @@ export function FocusTimerCard({
                 className="px-2.5 py-1.5 text-xs font-medium text-[#9CA3AF] hover:text-rose-300 hover:bg-rose-500/10 rounded flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
               >
                 <Square className="w-3 h-3" aria-hidden="true" />
-                <span>End Early</span>
+                <span>{pick('End Early', 'Akhiri Lebih Awal')}</span>
               </button>
             )}
           </div>
@@ -216,7 +218,7 @@ export function FocusTimerCard({
             className="text-xs text-[#9CA3AF] hover:text-white flex items-center gap-1 whitespace-nowrap shrink-0"
           >
             <Coffee className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Start {config.breakMinutes}m Break</span>
+            <span>{pick(`Start ${config.breakMinutes}m Break`, `Mulai Istirahat ${config.breakMinutes}m`)}</span>
           </button>
         </div>
       )}

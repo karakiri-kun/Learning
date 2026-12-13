@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { useMemo } from 'react';
 import {
   BookMarked,
   ChevronLeft,
@@ -8,6 +9,7 @@ import {
   Lock,
   Target,
 } from 'lucide-react';
+import { useLanguage } from '../../hooks/useLanguage';
 import type { LessonSpec } from '../../types/workbench';
 import type { LeftPaneTab } from '../LessonPane';
 import {
@@ -63,13 +65,30 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
   isPaneExpanded,
   onToggleExpandPane,
 }: LessonPaneWorkspaceBarProps) {
+  const { t, pick } = useLanguage();
   const activeTab: PrimaryPaneTab =
     paneTab === 'plan' ? 'lesson' : (paneTab as PrimaryPaneTab);
 
+  const tabItems = useMemo<readonly WorkspaceTabItem<PrimaryPaneTab>[]>(
+    () => [
+      { id: 'lesson', label: t('rust.tab.lesson'), testId: 'left-tab-lesson', Icon: Code2 },
+      { id: 'courses', label: pick('Roadmap', 'Peta Belajar'), testId: 'left-tab-courses', Icon: Layers },
+      {
+        id: 'mastery',
+        label: t('rust.tab.mastery'),
+        testId: 'left-tab-mastery',
+        guideTarget: 'mastery-tab',
+        Icon: Target,
+      },
+      { id: 'quirk', label: pick('Reference', 'Referensi'), testId: 'left-tab-quirk', Icon: BookMarked },
+    ],
+    [pick, t]
+  );
+
   return (
     <WorkspacePaneTabBar
-      ariaLabel="Workspace views"
-      tabs={TAB_ITEMS}
+      ariaLabel={pick('Workspace views', 'Tampilan ruang kerja')}
+      tabs={tabItems}
       activeTab={activeTab}
       onSelectTab={onPaneTabChange}
       isPaneExpanded={isPaneExpanded}

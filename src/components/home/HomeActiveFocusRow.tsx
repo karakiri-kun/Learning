@@ -8,6 +8,8 @@ import {
   Timer,
 } from 'lucide-react';
 import type { CourseCatalogEntry, CourseId } from '../../types/course';
+import { useLanguage } from '../../hooks/useLanguage';
+import { getLocalizedCourseText } from '../../utils/i18n';
 import { formatSecondsClock } from '../../utils/studyPlannerEngine';
 import { CourseSpecimenArt } from './CourseSpecimenArt';
 
@@ -62,13 +64,18 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
   onLaunchActiveCourseReview,
   onOpenPlanner,
 }: HomeActiveFocusRowProps) {
+  const { lang, t, pick } = useLanguage();
   if (!showContinueHero && !showTodayCard) return null;
+  const activeLocalized = getLocalizedCourseText(activeFocus.course, lang);
+  const nextLocalized = nextIncompleteCourse
+    ? getLocalizedCourseText(nextIncompleteCourse.course, lang)
+    : null;
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
       {showContinueHero && (
         <section
-          aria-label="Current course focus"
+          aria-label={t('home.currentCourseFocus')}
           className={`${
             showTodayCard ? 'lg:col-span-8' : 'lg:col-span-12'
           } group rounded-xl bg-[var(--surface-panel)]/85 border border-[var(--border-subtle)] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center`}
@@ -81,12 +88,12 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
                   style={{ color: activeFocus.course.accentColor }}
                 >
                   <ActiveIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{activeFocus.course.title}</span>
+                  <span>{activeLocalized.title}</span>
                 </span>
                 {activeCourseCompleted ? (
                   <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400">
                     <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Completed</span>
+                    <span>{t('home.completed')}</span>
                   </span>
                 ) : (
                   <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
@@ -97,7 +104,7 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
 
               <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-primary)] leading-snug">
                 {activeCourseCompleted
-                  ? `${activeFocus.course.title} complete`
+                  ? t('home.courseComplete', { title: activeLocalized.title })
                   : activeFocus.nextLabel}
               </h1>
             </div>
@@ -144,7 +151,7 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
                   className="px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
                   <Flame className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                  <span>1-Day Cram</span>
+                  <span>{t('home.oneDayCram')}</span>
                 </button>
               )}
 
@@ -155,7 +162,7 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
                   className="px-3 py-2 rounded-lg text-xs sm:text-[13px] font-medium text-amber-300 hover:text-amber-200 bg-white/[0.04] hover:bg-white/[0.08] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors tabular-nums"
                 >
                   <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Review ({activeCourseDueCount})</span>
+                  <span>{pick(`Review (${activeCourseDueCount})`, `Ulas (${activeCourseDueCount})`)}</span>
                 </button>
               )}
 
@@ -165,7 +172,7 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
                   onClick={() => onOpenCourse(nextIncompleteCourse.course.id)}
                   className="px-3.5 py-2 rounded-lg text-xs sm:text-[13px] font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
-                  <span>Start {nextIncompleteCourse.course.shortTitle}</span>
+                  <span>{pick(`Start ${nextLocalized?.shortTitle ?? ''}`, `Mulai ${nextLocalized?.shortTitle ?? ''}`)}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               )}
@@ -184,7 +191,7 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
 
       {showTodayCard && (
         <section
-          aria-label="Study Plan"
+          aria-label={t('nav.studyPlan')}
           className={`${
             showContinueHero ? 'lg:col-span-4' : 'lg:col-span-12'
           } rounded-xl bg-[var(--surface-panel)]/75 border border-[var(--border-subtle)] p-5 flex flex-col justify-between gap-4`}
@@ -193,7 +200,7 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
             <div className="flex items-center justify-between gap-2 text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-2">
                 <CalendarClock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                <span>Today</span>
+                <span>{pick('Today', 'Hari Ini')}</span>
               </span>
               {timerActive && (
                 <span className="text-[var(--course-accent)] tabular-nums">
@@ -204,14 +211,14 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
 
             <div className="text-xs font-mono tabular-nums space-y-2 text-[var(--text-muted)]">
               <div className="flex items-center justify-between">
-                <span>Focused</span>
+                <span>{pick('Focused', 'Fokus')}</span>
                 <span className="text-[var(--text-primary)]">
                   {todayFocusedMinutes}m
                   {isPlannerConfigured ? ` / ${dailyMinutes}m` : ''}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span>Sessions</span>
+                <span>{pick('Sessions', 'Sesi')}</span>
                 <span className="text-[var(--text-primary)]">
                   {todayCompletedCount}/{todayTotalBlocks}
                 </span>
@@ -231,7 +238,7 @@ export const HomeActiveFocusRow = memo(function HomeActiveFocusRow({
             className="w-full justify-center px-3.5 py-2 rounded-lg text-xs font-medium text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.11] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <Timer className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-            <span>{timerActive ? 'View Active Session' : 'Open Study Plan'}</span>
+            <span>{timerActive ? pick('View Active Session', 'Lihat Sesi Aktif') : t('nav.openStudyPlan')}</span>
           </button>
         </section>
       )}
