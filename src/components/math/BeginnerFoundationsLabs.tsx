@@ -28,10 +28,10 @@ export const ProbChanceLab = memo(function ProbChanceLab({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-white/[0.08]">
         <div className="space-y-0.5">
           <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-semibold">
-            Bag of 10 Marbles · Pick 1 Blindfolded
+            Bag of 10 Marbles (Sample Space) · Pick 1 Blindfolded
           </div>
           <p className="text-xs sm:text-[13px] text-[var(--text-secondary)]">
-            {s.zoneLabel} · Opposite (not green):{' '}
+            {s.zoneLabel} · <strong className="text-[var(--text-primary)]">Complement</strong> (not green, 1 − P(A)):{' '}
             <strong className="font-mono text-[var(--text-primary)] tabular-nums">
               {s.notCount}/{s.total} = {s.notDecimalText} ({s.notPct}%)
             </strong>
@@ -157,16 +157,16 @@ export const ProbCombineLab = memo(function ProbCombineLab({
           </div>
           <p className="text-xs sm:text-[13px] text-[var(--text-secondary)]">
             {filterMode === 'and'
-              ? `Only the ${s.overlapCount} green days are Rainy AND Windy at the same time (written Rain ∩ Wind — arch ∩ = AND/overlap).`
+              ? `Only the ${s.overlapCount} green days are Rainy AND Windy at once — called the intersection (Rain ∩ Wind, arch ∩ = AND).`
               : filterMode === 'or'
-                ? `${s.rainCount} Rainy + ${s.windCount} Windy − ${s.overlapCount} overlap = ${s.eitherCount} days (written Rain ∪ Wind — cup ∪ = OR/either).`
-                : `${s.overlapCount} green days are both Rainy and Windy. Switch between Both (AND ∩) and Either (OR ∪) below.`}
+                ? `${s.rainCount} Rainy + ${s.windCount} Windy − ${s.overlapCount} overlap = ${s.eitherCount} days — called the union (Rain ∪ Wind, cup ∪ = OR) via Inclusion–Exclusion.`
+                : `${s.overlapCount} green days are both Rainy and Windy. Switch between Intersection (AND ∩) and Union (OR ∪) below.`}
           </p>
         </div>
 
         <div className="sm:text-right shrink-0">
           <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
-            {filterMode === 'and' ? 'Both · AND (∩)' : 'Either · OR (∪)'}
+            {filterMode === 'and' ? 'Intersection · AND (∩)' : 'Union · OR (∪)'}
           </div>
           <div
             data-testid="prob-combine-readout"
@@ -348,13 +348,13 @@ export const LaCombineLab = memo(function LaCombineLab({ a, b, onChange }: LaCom
             + {s.b} × [−1, 2] = [{s.vx}, {s.vy}]
           </div>
           <div className="pt-1 border-t border-white/[0.08] text-sm font-bold text-white">
-            Landing spot: [{s.x}, {s.y}]
+            Linear combination: [{s.x}, {s.y}]
           </div>
         </div>
 
         <label className="block space-y-1">
           <div className="flex justify-between text-xs font-mono text-sky-300">
-            <span>Blue move × a</span>
+            <span>Scalar a × vector u</span>
             <span className="tabular-nums">a = {s.a}</span>
           </div>
           <input
@@ -370,7 +370,7 @@ export const LaCombineLab = memo(function LaCombineLab({ a, b, onChange }: LaCom
 
         <label className="block space-y-1">
           <div className="flex justify-between text-xs font-mono text-emerald-300">
-            <span>Green move × b</span>
+            <span>Scalar b × vector v</span>
             <span className="tabular-nums">b = {s.b}</span>
           </div>
           <input
@@ -445,7 +445,7 @@ export const SnsShiftLab = memo(function SnsShiftLab({ shift, reversed, onChange
 
         <label className="block space-y-1">
           <div className="flex justify-between text-xs font-mono text-[var(--text-secondary)]">
-            <span>Earlier ← Shift → Later</span>
+            <span>Advance ← Time Shift → Delay</span>
             <span className="tabular-nums text-sky-300">{s.shift >= 0 ? `+${s.shift}s` : `${s.shift}s`}</span>
           </div>
           <input

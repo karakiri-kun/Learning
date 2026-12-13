@@ -177,14 +177,14 @@ export function getBayesMissionsForModule(moduleId: string): readonly BayesDisco
       id: 'bayes-rare',
       prompt: 'Slide "How common is it?" down to 1% (rare condition) and check the positive pool.',
       revealState: { prevalence: 1, sensitivity: 95, falsePos: 5 },
-      ahaText: 'At 1% prevalence, healthy people outnumber sick people 99-to-1, so false alarms swamp real catches.',
+      ahaText: 'At 1% prevalence (prior / base rate), false positives swamp true positives 99-to-1 — this is called the base-rate fallacy.',
       check: (s) => s.prevalencePct <= 1.5,
     },
     {
       id: 'bayes-common',
       prompt: 'Now raise prevalence to 30% or higher and watch the posterior bar flip.',
       revealState: { prevalence: 35, sensitivity: 95, falsePos: 5 },
-      ahaText: 'Same test accuracy — totally different odds! Once the condition is common, real catches dominate.',
+      ahaText: 'Same test accuracy — totally different updated odds (called the posterior probability P(Condition | Positive)) once the prior is high!',
       check: (s) => s.prevalencePct >= 30,
     },
   ];

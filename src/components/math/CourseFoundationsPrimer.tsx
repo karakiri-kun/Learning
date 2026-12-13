@@ -53,8 +53,8 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
           <div className="sm:text-right shrink-0">
             <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
               {conditioned
-                ? 'Chance of A, given B · P(A | B)  (| means "given")'
-                : 'Chance of Both · P(A ∩ B)  (∩ = AND)'}
+                ? 'Conditional Probability · P(A | B)  (| = "given")'
+                : 'Joint Probability · P(A ∩ B)  (∩ = AND)'}
             </div>
             <div
               data-testid="prob-primer-readout"
@@ -151,7 +151,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
           >
             <Check className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
             <span>
-              That is what &ldquo;given B&rdquo; means: the bottom number shrinks from 100 down to {bCount}, so those same {abCount} green tiles jump from {pctUncond}% to {pctCond}%!
+              That is called <strong className="text-white">conditional probability</strong> P(A | B): shrinking the sample space from 100 down to {bCount} makes those same {abCount} green tiles jump from {pctUncond}% to {pctCond}%!
             </span>
           </div>
         ) : (
@@ -227,12 +227,17 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
           </svg>
 
           <div className="space-y-4">
-            <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-3.5 font-mono text-sm text-sky-200 tabular-nums">
-              {scale} × [{vx}, {vy}] = <strong className="text-white">[{sx}, {sy}]</strong>
+            <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-3.5 space-y-1">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-sky-300/90">
+                Vector &amp; Scalar Multiplication
+              </div>
+              <div className="font-mono text-sm text-sky-200 tabular-nums">
+                {scale} × [{vx}, {vy}] = <strong className="text-white">[{sx}, {sy}]</strong>
+              </div>
             </div>
             <label className="block space-y-1">
               <div className="flex justify-between text-xs font-mono text-[var(--text-secondary)]">
-                <span>Right / Left (x)</span>
+                <span>Horizontal component (x)</span>
                 <span className="tabular-nums text-white">{vx}</span>
               </div>
               <input
@@ -250,7 +255,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
             </label>
             <label className="block space-y-1">
               <div className="flex justify-between text-xs font-mono text-[var(--text-secondary)]">
-                <span>Up / Down (y)</span>
+                <span>Vertical component (y)</span>
                 <span className="tabular-nums text-white">{vy}</span>
               </div>
               <input
@@ -362,8 +367,8 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
 
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
             {isDiscrete
-              ? 'Discrete x[n] (square brackets [n] = whole-number step index) keeps only the green dots measured at clock ticks — like frames in a movie or samples in an MP3.'
-              : 'Continuous x(t) (round parentheses (t) = smooth real-number time) has a value at every instant — like sound pressure moving through the air.'}
+              ? 'Capturing a smooth wave at regular clock ticks is called sampling, creating a discrete-time (DT) signal x[n] (square brackets [n] = whole-number step index) — like frames in a movie or samples in an MP3.'
+              : 'A smooth wave with a value at every instant is called a continuous-time (CT) signal x(t) (round parentheses (t) = real-number time) — like sound pressure moving through the air.'}
           </p>
         </div>
       </div>

@@ -47,14 +47,14 @@ export const PROB_CHANCE_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'prob-chance-half',
     prompt: 'Tap marbles until 5 of the 10 are green to make a 50/50 chance.',
-    ahaText: '5 out of 10 = 0.5 = 50%. Every probability is just winning outcomes divided by total outcomes.',
+    ahaText: '5 out of 10 = 0.5 = 50%. Probability is favorable outcomes (an event) divided by all possible outcomes (the sample space).',
     revealValue: 5,
     check: (count) => count === 5,
   },
   {
     id: 'prob-chance-certain',
     prompt: 'Now set all 10 marbles green (or 0 green) to see the two limits of probability.',
-    ahaText: 'Every chance lives between 0 (impossible) and 1 (certain) — and the chance of NOT happening is always 1 minus it.',
+    ahaText: 'Every probability lives between 0 (impossible) and 1 (certain) — and the chance of NOT happening (1 − P) is called the complement.',
     revealValue: 10,
     check: (count) => count === 0 || count === 10,
   },
@@ -115,14 +115,14 @@ export const PROB_COMBINE_MISSIONS: readonly FoundationMission<WeatherMissionSta
   {
     id: 'prob-combine-and',
     prompt: 'Tap "Both (AND)" to highlight only the days that are Rainy AND Windy at once.',
-    ahaText: 'AND (written A ∩ B) keeps only the overlap — days that belong to both groups at the same time.',
+    ahaText: 'AND (written A ∩ B) is called the intersection — it keeps only the overlap that belongs to both events at once.',
     revealValue: { filterMode: 'and', overlapCount: 3 },
     check: (s) => s.filterMode === 'and',
   },
   {
     id: 'prob-combine-or',
     prompt: 'Now tap "Either (OR)" and notice why we subtract the green overlap once.',
-    ahaText: 'OR (written A ∪ B) counts Rainy + Windy minus the overlap — otherwise those green days would be counted twice!',
+    ahaText: 'OR (written A ∪ B) is called the union: Rainy + Windy minus the overlap (Inclusion–Exclusion) so overlap days are never counted twice!',
     revealValue: { filterMode: 'or', overlapCount: 3 },
     check: (s) => s.filterMode === 'or',
   },
@@ -219,14 +219,14 @@ export const SNS_SHIFT_MISSIONS: readonly FoundationMission<{ shift: number; rev
   {
     id: 'sns-delay-right',
     prompt: 'Slide the wave 2 seconds later (to the right) and watch the formula write t − 2.',
-    ahaText: 'Subtracting 2 from t delays the wave — because the peak waits until t = 2 for (t − 2) to reach zero!',
+    ahaText: 'Subtracting 2 from t is called a time delay (a time shift right) — the peak waits until t = 2 for (t − 2) to reach zero!',
     revealValue: { shift: 2, reversed: false },
     check: ({ shift, reversed }) => shift === 2 && !reversed,
   },
   {
     id: 'sns-flip-time',
     prompt: 'Toggle "Reverse Time" to mirror the pulse across t = 0.',
-    ahaText: 'Replacing t with −t plays the recording backward — flipping everything from right to left across zero.',
+    ahaText: 'Replacing t with −t is called time reversal — playing the recording backward by mirroring across t = 0.',
     revealValue: { shift: 2, reversed: true },
     check: ({ reversed }) => reversed,
   },
@@ -259,7 +259,7 @@ export function getNonIeeeTopic1FoundationChapters(moduleId: string): LessonChap
         shortLabel: 'Conditioning',
         headline: 'When a New Clue Rules Out Possibilities',
         subtitle:
-          'Now imagine 100 equally likely tiles. Learning that Clue B happened simply crosses out every tile outside B — and your odds change immediately.',
+          'Now imagine 100 equally likely tiles. Learning Clue B happened crosses out tiles outside B — updating odds this way is called conditional probability P(A | B).',
         nextCtaLabel: 'Continue',
       },
     ];
@@ -273,7 +273,7 @@ export function getNonIeeeTopic1FoundationChapters(moduleId: string): LessonChap
         shortLabel: 'Vectors',
         headline: 'Numbers That Point Somewhere',
         subtitle:
-          'Two numbers [x, y] are just walking directions: how far right and how far up. Stretch or flip them by multiplying by one number.',
+          'An ordered list [x, y] with direction is called a vector (with components x, y). Multiplying by a plain number (a scalar) stretches or flips it.',
         nextCtaLabel: 'Continue',
       },
       {
@@ -282,7 +282,7 @@ export function getNonIeeeTopic1FoundationChapters(moduleId: string): LessonChap
         shortLabel: 'Combining',
         headline: 'Reaching Any Spot by Stacking Two Moves',
         subtitle:
-          'Put a second arrow at the tip of the first. By scaling just two directions, you can reach anywhere on the map.',
+          'Scaling two vectors and placing them tip-to-tail (vector addition) is called a linear combination — all spots you can reach form their span.',
         nextCtaLabel: 'Continue',
       },
     ];
@@ -296,7 +296,7 @@ export function getNonIeeeTopic1FoundationChapters(moduleId: string): LessonChap
         shortLabel: 'Signals',
         headline: 'Smooth Waves and Digital Snapshots',
         subtitle:
-          'A signal is just a measurement changing over time — smooth in the real world, or captured as evenly spaced snapshots inside a computer.',
+          'A smooth real-world wave x(t) is a continuous-time (CT) signal; evenly spaced snapshots x[n] inside a computer form a discrete-time (DT) signal.',
         nextCtaLabel: 'Continue',
       },
       {
@@ -305,7 +305,7 @@ export function getNonIeeeTopic1FoundationChapters(moduleId: string): LessonChap
         shortLabel: 'Time Shift',
         headline: 'Sliding and Flipping a Signal in Time',
         subtitle:
-          'Move a pulse later or earlier and play it backward. Notice how delaying a wave to the right writes a minus sign inside the formula.',
+          'Sliding a pulse earlier/later is a time shift, and mirroring across zero is time reversal. Notice how delaying right writes a minus sign inside x(t − t₀).',
         nextCtaLabel: 'Continue',
       },
     ];
