@@ -70,7 +70,7 @@ test('GuidedConceptBriefing SSR renders dynamic live Rust trace and Fresh Exampl
 
 test('procedural Rust L3 and L5 generators comply with FORBIDDEN_CONCEPT_RULES (no &c, no .iter(), no ::<T>)', async () => {
   const { detectForbiddenRustConcepts } = await import('../specGuard.ts');
-  for (const lessonId of [3, 5]) {
+  for (const lessonId of [3, 5, 7, 8, 11, 12, 13, 14]) {
     const drill = generateProceduralRustDrill({ lessonId, mode: 'fix-bug', seed: 77 });
     const predict = generateProceduralRustPredictQuestion({ lessonId, seed: 77 });
     const brief = buildDynamicRustConceptBrief({ lesson: DEFAULT_LESSONS[lessonId - 1], seed: 77 });
@@ -90,4 +90,57 @@ test('procedural Rust L3 and L5 generators comply with FORBIDDEN_CONCEPT_RULES (
       `L${lessonId} live trace violated forbidden rules`
     );
   }
+});
+
+test('Phase 3: L7/L8/L11-L14 dedicated drills, KC branching, Sprint procedural slots, interpolated Quick Cards & ranked Quirks', async () => {
+  const { buildSprintDeck } = await import('../mastery/sprintEngine.ts');
+  const { MASTERY_PREDICT_BANK } = await import('../../data/masteryBank.ts');
+  const { getQuickErrorCard } = await import('../../data/rustcQuickCards.ts');
+  const { getRankedLessonQuirks } = await import('../../data/rustQuirks.ts');
+
+  // L8 & L12 drills must be lesson-specific (never generic (a + b) * c)
+  const l8 = generateProceduralRustDrill({ lessonId: 8, mode: 'fix-bug', seed: 51 });
+  const l12 = generateProceduralRustDrill({ lessonId: 12, mode: 'fix-bug', seed: 51 });
+  const l13 = generateProceduralRustDrill({ lessonId: 13, mode: 'fix-bug', seed: 51 });
+  assert.match(l8.title, /Short-Circuit/);
+  assert.match(l12.title, /binary32/);
+  assert.match(l13.title, /NaN/);
+
+  // KC branching produces distinct L7 drills for kc-l7-1 vs kc-l7-3
+  const l7Kc1 = generateProceduralRustDrill({ lessonId: 7, mode: 'fix-bug', microSkillId: 'kc-l7-1', seed: 99 });
+  const l7Kc3 = generateProceduralRustDrill({ lessonId: 7, mode: 'fix-bug', microSkillId: 'kc-l7-3', seed: 99 });
+  assert.notEqual(l7Kc1.title, l7Kc3.title);
+
+  // L14 Predict varies across seeds/KCs
+  const l14a = generateProceduralRustPredictQuestion({ lessonId: 14, microSkillId: 'kc-l14-1', seed: 11 });
+  const l14b = generateProceduralRustPredictQuestion({ lessonId: 14, microSkillId: 'kc-l14-3', seed: 11 });
+  assert.notEqual(l14a.code, l14b.code);
+
+  // Sprint deck injects procedural slots when requested
+  const deck = buildSprintDeck(MASTERY_PREDICT_BANK, {
+    lessonIds: [1, 2, 3],
+    count: 6,
+    proceduralSlots: 2,
+    seed: 1234,
+  });
+  assert.equal(deck.length, 6);
+  assert.ok(deck.filter((q) => q.id.startsWith('proc-rust-')).length >= 2);
+
+  // Quick Error Card interpolates live variable/types from stderr
+  const e0308 = getQuickErrorCard(
+    [{ severity: 'error', code: 'E0308', line: 2, message: 'mismatched types: expected `u16`, found `u8`' }],
+    ''
+  );
+  assert.ok(e0308 && e0308.headline.includes('`u16`') && e0308.headline.includes('`u8`'));
+
+  const e0384 = getQuickErrorCard(
+    [{ severity: 'error', code: 'E0384', line: 3, message: 'cannot assign twice to immutable variable `score`' }],
+    ''
+  );
+  assert.ok(e0384 && e0384.headline.includes('`score`'));
+
+  // Ranked Quirks promote top compiler error prompts to the front
+  const ranked = getRankedLessonQuirks(1, { E0384: 4, E0308: 1 });
+  assert.match(ranked[0], /E0384/);
+  assert.match(ranked[1], /E0308/);
 });

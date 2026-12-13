@@ -9,7 +9,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
-import { LESSON_QUIRK_PROMPTS } from '../data/rustQuirks';
+import { getRankedLessonQuirks } from '../data/rustQuirks';
 import { getCourseDisplayLessonNumber } from '../hooks/progress/courseLessonScope';
 import { useCourseHubState } from '../context/courseHubContext';
 import { useQuirkPaneState, useQuirkStream } from '../context/WorkbenchContext';
@@ -24,6 +24,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
   const { activeCourseId } = useCourseHubState();
   const {
     lesson,
+    errorCountsByLesson,
     isQuirkLoading,
     pendingQuirkQuestion,
     quirkError,
@@ -49,7 +50,10 @@ export const QuirkQAView = memo(function QuirkQAView() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
 
-  const starterQuirks = LESSON_QUIRK_PROMPTS[lesson.id] ?? LESSON_QUIRK_PROMPTS[1];
+  const starterQuirks = useMemo(
+    () => getRankedLessonQuirks(lesson.id, errorCountsByLesson?.[lesson.id]),
+    [lesson.id, errorCountsByLesson]
+  );
   const hasOtherLessonHistory = (allQuirkHistory?.length ?? 0) > quirkHistory.length;
   const visibleHistory =
     historyScope === 'all' && allQuirkHistory ? allQuirkHistory : quirkHistory;

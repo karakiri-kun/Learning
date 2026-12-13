@@ -15,6 +15,10 @@ import {
   type ProceduralRustTrace,
 } from './proceduralRustTraces.ts';
 import { buildProceduralRustPredict } from './proceduralRustPredict.ts';
+import {
+  extractKcOrdinal,
+  generateAdvancedProceduralRustDrill,
+} from './proceduralRustDrillsAdvanced.ts';
 
 export type { ProceduralRustTrace };
 
@@ -121,14 +125,31 @@ export function generateProceduralRustDrill(params: {
   seed: number;
   microSkillId?: string;
 }): TutorResponse {
-  const { lessonId, mode, seed } = params;
+  const { lessonId, mode, seed, microSkillId } = params;
   const rng = createSeededRng(seed * 48271 + lessonId * 131 + (mode === 'fix-bug' ? 17 : 3));
   const tag = `#${(Math.abs(seed) % 899) + 100}`;
+  const kcOrdinal = extractKcOrdinal(microSkillId);
 
   if (lessonId === 1) {
     const start = pickInt(rng, 5, 18);
     const delta = pickInt(rng, 3, 11);
     const target = start + delta;
+    if (kcOrdinal === 2) {
+      return {
+        mode,
+        title: `Procedural ${mode === 'fix-bug' ? 'Fix-the-Bug' : 'Drill'} ${tag}: Shadowing (${start} → ${target})`,
+        explanation: `Shadow an immutable binding \`total = ${start}\` with a second \`let total = total + ${delta};\` so it compiles without \`mut\` and prints \`${target}\`.`,
+        specCitations: ['§8.1'],
+        requirements: [`Use \`let total = total + ${delta};\` shadowing`, `Print \`${target}\``],
+        hints: ['Shadowing introduces a new immutable `let total = ...` binding instead of mutating.'],
+        starterCode:
+          mode === 'fix-bug'
+            ? `fn main() {\n    let total: i32 = ${start};\n    total = total + ${delta};\n    println!("{}", total);\n}`
+            : `fn main() {\n    let total: i32 = ${start};\n    // TODO: shadow total with total + ${delta} and print ${target}\n}`,
+        verificationHarness: { expectedStdout: String(target) },
+        compilerVerified: true,
+      };
+    }
     if (mode === 'fix-bug') {
       return {
         mode,
@@ -317,23 +338,12 @@ export function generateProceduralRustDrill(params: {
     };
   }
 
-  // General fallback for Lessons 7, 8, 11–14: parameterized precedence/logic/float-bits drill
-  const a = pickInt(rng, 3, 9);
-  const b = pickInt(rng, 2, 6);
-  const c = pickInt(rng, 2, 5);
-  const expected = (a + b) * c;
-  return {
+  // Dedicated lesson-specific procedural drills for L7, L8, and Track III IEEE 754 (L11–L14)
+  return generateAdvancedProceduralRustDrill({
+    lessonId,
     mode,
-    title: `Procedural ${mode === 'fix-bug' ? 'Fix-the-Bug' : 'Drill'} ${tag}: Expression Evaluation (${a}, ${b}, ${c})`,
-    explanation: `Ensure \`(${a} + ${b}) * ${c}\` evaluates with addition first and prints \`${expected}\`.`,
-    specCitations: ['§8.2.3'],
-    requirements: [`Parenthesize addition before multiplication`, `Print \`${expected}\``],
-    hints: [`Write \`let res = (${a} + ${b}) * ${c};\`.`],
-    starterCode:
-      mode === 'fix-bug'
-        ? `fn main() {\n    let res = ${a} + ${b} * ${c};\n    println!("{}", res);\n}`
-        : `fn main() {\n    // TODO: compute (${a} + ${b}) * ${c} and print ${expected}\n}`,
-    verificationHarness: { expectedStdout: String(expected) },
-    compilerVerified: true,
-  };
+    tag,
+    rng,
+    kcOrdinal,
+  });
 }

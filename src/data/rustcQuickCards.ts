@@ -9,6 +9,7 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
   if (!firstError && !stderr.trim()) return null;
 
   const code = firstError?.code ?? '';
+  const rawText = `${firstError?.message ?? ''}\n${stderr}`;
   const msg = (firstError?.message ?? stderr).toLowerCase();
 
   if (code === 'E0604' || msg.includes('only `u8` can be cast as `char`') || msg.includes('only u8 can be cast as char')) {
@@ -51,36 +52,54 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
   }
 
   if (code === 'E0308' || msg.includes('mismatched types')) {
+    const typeMatch = rawText.match(/expected `([^`]+)`,\s*found `([^`]+)`/i);
+    const expectedTy = typeMatch?.[1];
+    const foundTy = typeMatch?.[2];
     return {
       code: 'E0308',
-      headline: 'Type Mismatch — rustc expected a different type',
+      headline:
+        expectedTy && foundTy
+          ? `Type Mismatch — expected \`${expectedTy}\`, found \`${foundTy}\``
+          : 'Type Mismatch — rustc expected a different type',
       plainEnglish:
         'Rust never silently converts between types (like 1 into bool, "R" into char, or u8 into u16). The value on the right side must match the exact type expected on the left.',
       specRef: '§10.1.1 / §10.1.2 / §10.1.3 / §10.1.6 / §8.2.15',
       quickCheck:
-        'Compare the type label (after `:`) with the literal or variable value you assigned to it, or use an explicit `as` cast (§8.2.15) to align numeric widths.',
+        expectedTy && foundTy
+          ? `Convert or change your \`${foundTy}\` value to match \`${expectedTy}\` (or use an explicit \`as ${expectedTy}\` cast if both are numeric).`
+          : 'Compare the type label (after `:`) with the literal or variable value you assigned to it, or use an explicit `as` cast (§8.2.15) to align numeric widths.',
     };
   }
 
   if (code === 'E0384' || msg.includes('cannot assign twice to immutable variable')) {
+    const varMatch = rawText.match(/immutable variable `([^`]+)`/i);
+    const varName = varMatch?.[1];
     return {
       code: 'E0384',
-      headline: 'Locked Variable — missing `mut` keyword',
+      headline: varName
+        ? `Locked Variable \`${varName}\` — missing \`mut\` keyword`
+        : 'Locked Variable — missing `mut` keyword',
       plainEnglish:
         'In Rust, every `let` variable is locked (immutable) by default so values cannot change accidentally. To reassign it on a later line, you must unlock it with `let mut`.',
       specRef: 'Beginner Scaffolding · let mut',
-      quickCheck: 'Find the `let` declaration for that variable and change `let name` to `let mut name`.',
+      quickCheck: varName
+        ? `Find \`let ${varName}\` and change it to \`let mut ${varName}\` (or shadow it with a new \`let ${varName} = ...\`).`
+        : 'Find the `let` declaration for that variable and change `let name` to `let mut name`.',
     };
   }
 
   if (code === 'E0425' || msg.includes('cannot find value')) {
+    const varMatch = rawText.match(/cannot find value `([^`]+)`/i);
+    const varName = varMatch?.[1];
     return {
       code: 'E0425',
-      headline: 'Unknown Variable Name',
+      headline: varName ? `Unknown Variable \`${varName}\`` : 'Unknown Variable Name',
       plainEnglish:
         'rustc could not find a variable with that exact spelling in `fn main()`. Variable names are case-sensitive and must be declared with `let` before they are used.',
       specRef: 'Beginner Scaffolding · let bindings',
-      quickCheck: 'Check for typos, underscores, or whether the `let` line is still commented out with `//`.',
+      quickCheck: varName
+        ? `Check the exact spelling of \`${varName}\` and confirm its \`let ${varName} = ...;\` line is declared above and not commented out.`
+        : 'Check for typos, underscores, or whether the `let` line is still commented out with `//`.',
     };
   }
 
@@ -107,13 +126,22 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
   }
 
   if (code === 'E0609' || msg.includes('no field')) {
+    const fieldMatch = rawText.match(/no field `([^`]+)` on type `([^`]+)`/i);
+    const field = fieldMatch?.[1];
+    const targetTy = fieldMatch?.[2];
     return {
       code: 'E0609',
-      headline: 'Tuple Field Index Does Not Exist',
+      headline:
+        field && targetTy
+          ? `No Field \`.${field}\` on \`${targetTy}\``
+          : 'Tuple Field Index Does Not Exist',
       plainEnglish:
         'Tuple slots are zero-based (`.0`, `.1`, `.2`). Asking for `.3` on a 3-element tuple fails at compile time because a tuple\'s length is fixed.',
       specRef: '§10.1.6 Tuple types',
-      quickCheck: 'Count your tuple slots starting from `.0` and check the field number.',
+      quickCheck:
+        field && targetTy
+          ? `Check that \`${targetTy}\` is actually a tuple (1-tuples need a trailing comma \`(x,)\`) and that slot \`.${field}\` is in range.`
+          : 'Count your tuple slots starting from `.0` and check the field number.',
     };
   }
 
@@ -129,9 +157,13 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
   }
 
   if (code === 'E0369' || msg.includes('cannot add') || msg.includes('no implementation for')) {
+    const opMatch = rawText.match(/no implementation for `([^`]+)`/i);
+    const opExpr = opMatch?.[1];
     return {
       code: 'E0369',
-      headline: 'Operator Cannot Mix Those Types',
+      headline: opExpr
+        ? `Operator Cannot Run \`${opExpr}\``
+        : 'Operator Cannot Mix Those Types',
       plainEnglish:
         'Math and comparison operators (`+`, `-`, `*`, `/`, `==`, `<`) require both sides to have the exact same type—for example, `u16 + u16` or `u16 < u16` works, but mixing `u8` and `u16` or `i32` and `f64` does not.',
       specRef: '§10.1.2 Numeric types & §8.2.15',

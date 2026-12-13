@@ -74,3 +74,35 @@ export const LESSON_QUIRK_PROMPTS: Record<number, string[]> = {
     'What is a decimal cohort in IEEE 754 §3.5 and why do binary floats not have them?',
   ],
 };
+
+const ERROR_CODE_QUIRK_PROMPTS: Record<string, string> = {
+  E0384: 'Why did rustc throw E0384 on my variable instead of letting me reassign it without `mut`?',
+  E0308: 'Why did rustc reject my types with E0308 instead of converting them automatically?',
+  E0425: 'Why did rustc report E0425 (cannot find value) in my scope?',
+  E0609: 'Why did rustc report E0609 (no field) on my tuple or 1-tuple?',
+  E0369: 'Why did rustc block my operator with E0369 across different numeric types?',
+  E0604: 'Why does E0604 allow only `u8` to be cast directly `as char`?',
+  E0054: 'Why does E0054 forbid casting an integer directly `as bool`?',
+  OVERFLOW: 'Why did rustc reject my integer literal as overflowing its bit width?',
+  BOUNDS: 'Why does Rust stop out-of-bounds array indexing instead of reading garbage memory?',
+};
+
+/**
+ * Surfaces up to 2 telemetry-driven starter prompts derived from the learner's
+ * most frequent recent compiler error codes in this lesson, ahead of the curated lesson quirks.
+ */
+export function getRankedLessonQuirks(
+  lessonId: number,
+  errorCounts?: Record<string, number>
+): readonly string[] {
+  const base = LESSON_QUIRK_PROMPTS[lessonId] ?? LESSON_QUIRK_PROMPTS[1];
+  if (!errorCounts) return base;
+  const topErrorPrompts = Object.entries(errorCounts)
+    .filter(([code, count]) => count > 0 && Boolean(ERROR_CODE_QUIRK_PROMPTS[code]))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 2)
+    .map(([code]) => ERROR_CODE_QUIRK_PROMPTS[code]);
+
+  if (topErrorPrompts.length === 0) return base;
+  return [...topErrorPrompts, ...base.filter((p) => !topErrorPrompts.includes(p))];
+}

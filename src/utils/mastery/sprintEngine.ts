@@ -9,6 +9,7 @@ import {
   shuffleWithRng,
   type PredictFilterOptions,
 } from './predictFilters.ts';
+import { generateProceduralRustPredictQuestion } from '../rust/proceduralRustEngine.ts';
 
 /**
  * Builds a balanced Timed Mastery Sprint deck:
@@ -18,26 +19,68 @@ import {
  */
 export function buildSprintDeck(
   questions: readonly PredictQuestion[],
-  options: PredictFilterOptions & { count: number; seed?: number }
+  options: PredictFilterOptions & {
+    count: number;
+    seed?: number;
+    seenIds?: readonly string[];
+    proceduralSlots?: number;
+  }
 ): PredictQuestion[] {
-  const { count, missedIds = [], seed = Date.now(), ...filterOpts } = options;
-  const targetCount = Math.max(1, Math.min(questions.length, Math.floor(count)));
+  const {
+    count,
+    missedIds = [],
+    seenIds = [],
+    proceduralSlots = 0,
+    seed = Date.now(),
+    ...filterOpts
+  } = options;
+  const targetCount = Math.max(1, Math.min(Math.max(questions.length, count), Math.floor(count)));
   const rng = createSeededRng(seed);
   const missedSet = new Set(missedIds);
+  const seenSet = new Set(seenIds);
 
   const deck: PredictQuestion[] = [];
   const pickedIds = new Set<string>();
+
+  // Inject fresh procedural Rust Predict variations so repeat Sprints test transfer, not memorization
+  const scopeLessons =
+    filterOpts.lessonIds && filterOpts.lessonIds.length > 0
+      ? filterOpts.lessonIds
+      : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+  const procTarget = Math.min(
+    Math.max(0, Math.floor(proceduralSlots)),
+    Math.max(0, targetCount - 1)
+  );
+  if (procTarget > 0 && !filterOpts.missedOnly) {
+    const shuffledLessons = shuffleWithRng(scopeLessons, rng);
+    for (let i = 0; i < procTarget; i += 1) {
+      const lessonId = shuffledLessons[i % shuffledLessons.length] ?? 1;
+      const procQ = generateProceduralRustPredictQuestion({
+        lessonId,
+        seed: Math.abs(Math.trunc(seed)) + i * 97 + lessonId * 13,
+      });
+      if (!pickedIds.has(procQ.id)) {
+        pickedIds.add(procQ.id);
+        deck.push(procQ);
+      }
+    }
+  }
+
   const pushPool = (pool: readonly PredictQuestion[]) => {
     if (deck.length >= targetCount) return;
     const missedInPool = shuffleWithRng(
       pool.filter((q) => missedSet.has(q.id)),
       rng
     );
-    const freshInPool = shuffleWithRng(
-      pool.filter((q) => !missedSet.has(q.id)),
+    const unseenInPool = shuffleWithRng(
+      pool.filter((q) => !missedSet.has(q.id) && !seenSet.has(q.id)),
       rng
     );
-    for (const q of [...missedInPool, ...freshInPool]) {
+    const seenFallback = shuffleWithRng(
+      pool.filter((q) => !missedSet.has(q.id) && seenSet.has(q.id)),
+      rng
+    );
+    for (const q of [...missedInPool, ...unseenInPool, ...seenFallback]) {
       if (deck.length >= targetCount) break;
       if (!pickedIds.has(q.id)) {
         pickedIds.add(q.id);

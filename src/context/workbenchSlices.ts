@@ -211,6 +211,7 @@ const selectMasteryPaneState = (s: WorkbenchRootState) => ({
 
 const selectQuirkPaneState = (s: WorkbenchRootState) => ({
   lesson: s.progress.activeLesson,
+  errorCountsByLesson: s.progress.errorCountsByLesson,
   isQuirkLoading: s.coach.isQuirkLoading,
   pendingQuirkQuestion: s.coach.pendingQuirkQuestion,
   quirkError: s.coach.quirkError,

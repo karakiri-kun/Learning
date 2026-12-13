@@ -230,6 +230,8 @@ export function useSprintSession({
       difficulty: sprintDifficulty,
       skillFocus: sprintSkill,
       missedIds: prioritizeMissed ? stats.missedQuestionIds : [],
+      seenIds: stats.seenQuestionIds ?? [],
+      proceduralSlots: Math.max(1, Math.floor(preset.count / 3)),
       count: preset.count,
       seed: Date.now(),
     });
@@ -253,6 +255,7 @@ export function useSprintSession({
     sprintPresetId,
     sprintSkill,
     stats.missedQuestionIds,
+    stats.seenQuestionIds,
   ]);
 
   const handleSubmitSprintRound = useCallback(() => {

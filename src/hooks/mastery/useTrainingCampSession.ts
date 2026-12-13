@@ -31,6 +31,10 @@ import {
   useCampInteractiveAnswers,
   useCampKeyboardShortcuts,
 } from './useCampInteractiveAnswers';
+import {
+  buildProceduralCampCodingFallback,
+  buildProceduralCampInteractiveFallback,
+} from '../../utils/mastery/camp/proceduralCampFallback';
 import type {
   ActiveDrillContext,
   DrillConfig,
@@ -165,6 +169,13 @@ export function useTrainingCampSession({
 
       if (isInteractiveCampKind(roundPlan.kind)) {
         const curatedFallback = roundPlan.fallbackChallenge!;
+        const proceduralFallback = usedIds.includes(curatedFallback.id)
+          ? buildProceduralCampInteractiveFallback({
+              roundPlan,
+              seed: Date.now() + roundPlan.roundNumber * 31,
+            })
+          : null;
+        const effectiveFallback = proceduralFallback ?? curatedFallback;
         setIsGeneratingRound(true);
         const controller = new AbortController();
         abortControllerRef.current = controller;
@@ -172,7 +183,7 @@ export function useTrainingCampSession({
 
         try {
           const challenge = await fetchCampRoundChallengeWithFallback({
-            roundPlan,
+            roundPlan: { ...roundPlan, fallbackChallenge: effectiveFallback },
             frontierDepth: frontier.frontierDepth,
             usedIds,
             usedTitles,
@@ -182,7 +193,7 @@ export function useTrainingCampSession({
           setActiveChallenge(challenge);
         } catch {
           window.clearTimeout(timeoutId);
-          setActiveChallenge(curatedFallback);
+          setActiveChallenge(effectiveFallback);
         } finally {
           setIsGeneratingRound(false);
         }
@@ -194,14 +205,21 @@ export function useTrainingCampSession({
       const drillMode =
         roundPlan.kind === 'bug-surgery' ? 'fix-bug' : 'scratch-challenge';
       const nextCfg: DrillConfig = roundPlan.drillConfig;
-      const instantCuratedDrill = pickFallbackCodingDrill({
+      const curatedDrill = pickFallbackCodingDrill({
         mode: drillMode,
         nuanceId: roundPlan.nuanceId,
         skillFocus: roundPlan.nuance.skillFocus,
         microSkillId: nextCfg.microSkillId,
         usedTitles,
       });
-      setFallbackCodingDrill(instantCuratedDrill);
+      const instantFallbackDrill = usedTitles.includes(curatedDrill.title)
+        ? buildProceduralCampCodingFallback({
+            roundPlan,
+            mode: drillMode,
+            seed: Date.now() + roundPlan.roundNumber * 43,
+          })
+        : curatedDrill;
+      setFallbackCodingDrill(instantFallbackDrill);
       onDrillConfigChange(nextCfg);
       setCodingRoundArmed(true);
       onRunDrill(drillMode, nextCfg);

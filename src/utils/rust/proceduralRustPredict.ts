@@ -96,7 +96,9 @@ export function buildProceduralRustPredict(
   switch (lessonId) {
     case 1: {
       const n = pickInt(rng, 3, 17);
-      if (seed % 2 === 1) {
+      const kcOrd = preferredMicroSkillId?.match(/-(\d)$/)?.[1];
+      const useMutability = kcOrd === '1' || kcOrd === '3' ? true : kcOrd === '2' ? false : seed % 2 === 1;
+      if (useMutability) {
         return assemble({
           title: `Procedural L1: Binding Mutability (${n})`,
           specRefs: ['§8.1', '§10.1'],
@@ -174,7 +176,9 @@ export function buildProceduralRustPredict(
     }
     case 4: {
       const n = pickInt(rng, 7, 29);
-      if (seed % 2 === 1) {
+      const kcOrd = preferredMicroSkillId?.match(/-(\d)$/)?.[1];
+      const useMissingComma = kcOrd === '1' ? true : kcOrd === '2' || kcOrd === '3' ? false : seed % 2 === 1;
+      if (useMissingComma) {
         return assemble({
           title: `Procedural L4: Missing 1-Tuple Comma (${n})`,
           specRefs: ['§10.2.1'],
@@ -382,11 +386,40 @@ export function buildProceduralRustPredict(
         fallbackKc: 'kc-l13-2',
       });
     }
-    default:
+    default: {
+      const kcOrd = preferredMicroSkillId?.match(/-(\d)$/)?.[1];
+      if (kcOrd === '3' || (!kcOrd && seed % 3 === 2)) {
+        const num = pickInt(rng, 2, 9);
+        return assemble({
+          title: `Procedural L14: Signed Infinity (${num}.0 / 0.0)`,
+          specRefs: ['IEEE 754 §6.1'],
+          code: `fn main() {\n    let inf = ${num}.0_f32 / 0.0_f32;\n    println!("{} {}", inf.is_infinite(), inf > 0.0);\n}`,
+          prompt: 'What does dividing a positive float by 0.0 produce in IEEE 754?',
+          correct: { label: 'Compiles and prints true true', category: 'compiles' },
+          distractors: [
+            { label: 'Runtime panic: attempt to divide by zero', category: 'runtime-panic' },
+            { label: 'Compiles and prints false false', category: 'compiles' },
+            { label: 'Compile error: division by zero float literal', category: 'compile-error' },
+          ],
+          explanation: `Unlike integer division (which panics), IEEE 754 float division \`${num}.0 / 0.0\` produces \`+inf\`, so \`is_infinite()\` and \`inf > 0.0\` are both \`true\`.`,
+          propertyTakeaway: 'IEEE 754 floating-point division by `0.0` yields `±inf` rather than panicking.',
+          fallbackKc: 'kc-l14-3',
+        });
+      }
+      const dyadic = pick(rng, [
+        { a: '0.125', b: '0.25', sum: '0.375' },
+        { a: '0.25', b: '0.5', sum: '0.75' },
+        { a: '0.5', b: '0.125', sum: '0.625' },
+      ] as const);
+      const dec = pick(rng, [
+        { a: '0.1', b: '0.2', sum: '0.3' },
+        { a: '0.1', b: '0.7', sum: '0.8' },
+        { a: '0.2', b: '0.4', sum: '0.6' },
+      ] as const);
       return assemble({
-        title: 'Procedural L14: Binary Fraction Exactness (0.1 vs 0.125)',
+        title: `Procedural L14: Binary Fraction Exactness (${dec.a}+${dec.b} vs ${dyadic.a}+${dyadic.b})`,
         specRefs: ['IEEE 754 §3.5'],
-        code: `fn main() {\n    let a = (0.1_f64 + 0.2_f64) == 0.3_f64;\n    let b = (0.125_f64 + 0.25_f64) == 0.375_f64;\n    println!("{} {}", a, b);\n}`,
+        code: `fn main() {\n    let a = (${dec.a}_f64 + ${dec.b}_f64) == ${dec.sum}_f64;\n    let b = (${dyadic.a}_f64 + ${dyadic.b}_f64) == ${dyadic.sum}_f64;\n    println!("{} {}", a, b);\n}`,
         prompt: 'Which comparison is exact in binary64?',
         correct: { label: 'Compiles and prints false true', category: 'compiles' },
         distractors: [
@@ -394,9 +427,10 @@ export function buildProceduralRustPredict(
           { label: 'Compiles and prints false false', category: 'compiles' },
           { label: 'Compiles and prints true false', category: 'compiles' },
         ],
-        explanation: '0.1 and 0.2 repeat infinitely in base 2 so `a` is `false`, whereas 0.125 = 1/8 and 0.25 = 1/4 are exact dyadic fractions so `b` is `true`.',
-        propertyTakeaway: 'Dyadic fractions (k / 2^m) are exact in binary floating-point; tenths like 0.1 are not.',
+        explanation: `${dec.a} and ${dec.b} repeat infinitely in base 2 so \`a\` is \`false\`, whereas ${dyadic.a} and ${dyadic.b} are exact dyadic fractions (k / 2^m) so \`b\` is \`true\`.`,
+        propertyTakeaway: 'Dyadic fractions (k / 2^m) are exact in binary floating-point; decimal tenths like 0.1 are not.',
         fallbackKc: 'kc-l14-1',
       });
+    }
   }
 }
