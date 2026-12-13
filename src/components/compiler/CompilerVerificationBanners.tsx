@@ -8,6 +8,8 @@ import {
   Square,
 } from 'lucide-react';
 import { InlineFormattedText } from '../InlineFormattedText';
+import { useCourseHubState } from '../../context/courseHubContext';
+import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
 import type {
   ActiveDrillContext,
   RustExecuteResult,
@@ -52,6 +54,8 @@ export function CompilerVerificationBanners({
 }: CompilerVerificationBannersProps) {
   if (executeResult.error) return null;
 
+  const { activeCourseId } = useCourseHubState();
+  const displayLessonNumber = lessonId ? getCourseDisplayLessonNumber(lessonId, activeCourseId) : undefined;
   return (
     <>
       {/* Guided Mini-Task Specification Verification Banner + Itemized Checklist */}
@@ -104,7 +108,7 @@ export function CompilerVerificationBanners({
                 className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 <span>
-                  {lessonId ? `Verify Lesson ${lessonId} Mastery` : 'Verify Mastery'}
+                  {displayLessonNumber ? `Verify Lesson ${displayLessonNumber} Mastery` : 'Verify Mastery'}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>

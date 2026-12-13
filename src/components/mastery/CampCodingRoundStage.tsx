@@ -91,7 +91,7 @@ export function CampCodingRoundStage({
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 font-medium text-orange-300">
             <Terminal className="h-3.5 w-3.5" />
-            Loaded in middle Rust editor — press{' '}
+            Loaded in Editor — press{' '}
             <kbd className="rounded bg-zinc-800 px-1 py-0.5 font-mono text-[11px]">
               Run with rustc
             </kbd>{' '}

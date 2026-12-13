@@ -116,46 +116,31 @@ export function FocusTimerCard({
           </div>
         </div>
 
-        {timer.phase === 'idle' ? (
-          <div className="flex items-center gap-2 flex-wrap">
-            <div
-              role="group"
-              aria-label="Quick sprint duration"
-              className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded border border-white/[0.07]"
-            >
-              {QUICK_SPRINT_OPTIONS.map((mins) => (
-                <button
-                  key={mins}
-                  type="button"
-                  onClick={() => setSelectedQuickMinutes(mins)}
-                  className={`px-2 py-1 text-xs font-mono tabular-nums rounded-[3px] whitespace-nowrap shrink-0 transition-colors ${
-                    selectedQuickMinutes === mins ? 'bg-white/[0.11] text-white' : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
-                  }`}
-                >
-                  {mins}m
+        {timer.phase === 'idle' ? (() => {
+          const firstToday = todayBlocks.find((b) => b.status !== 'completed');
+          const primaryBtnStyle = deemphasizePrimaryCta ? undefined : { backgroundColor: 'color-mix(in srgb, var(--course-accent) 82%, #0B0D11)' };
+          const primaryBtnCls = `min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--course-accent)] ${deemphasizePrimaryCta ? 'text-[#ECEEF2] bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.12]' : 'text-white hover:brightness-110 active:brightness-95'}`;
+          return (
+            <div className="flex items-center gap-2 flex-wrap">
+              <div role="group" aria-label="Quick focus duration" className="flex items-center gap-0.5 bg-white/[0.04] p-0.5 rounded border border-white/[0.07]">
+                {QUICK_SPRINT_OPTIONS.map((mins) => (
+                  <button key={mins} type="button" onClick={() => setSelectedQuickMinutes(mins)} className={`px-2 py-1 text-xs font-mono tabular-nums rounded-[3px] whitespace-nowrap shrink-0 transition-colors ${selectedQuickMinutes === mins ? 'bg-white/[0.11] text-white' : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'}`}>
+                    {mins}m
+                  </button>
+                ))}
+              </div>
+              <button type="button" data-testid="start-focus-timer-btn" onClick={() => (firstToday ? onLaunchBlock(firstToday) : onStartQuickSprint(selectedQuickMinutes))} style={primaryBtnStyle} className={primaryBtnCls}>
+                <Play className="w-3.5 h-3.5 fill-current" style={deemphasizePrimaryCta ? { color: 'var(--course-accent)' } : undefined} aria-hidden="true" />
+                <span>{firstToday ? `Start Today’s Block (${firstToday.durationMinutes}m)` : `Start ${selectedQuickMinutes}m Focus Block`}</span>
+              </button>
+              {firstToday && (
+                <button type="button" onClick={() => onStartQuickSprint(selectedQuickMinutes)} className="min-h-8 px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.08] rounded-md whitespace-nowrap shrink-0 transition-colors">
+                  Quick {selectedQuickMinutes}m
                 </button>
-              ))}
+              )}
             </div>
-            <button
-              type="button"
-              data-testid="start-focus-timer-btn"
-              onClick={() => {
-                const firstToday = todayBlocks.find((b) => b.status !== 'completed');
-                if (firstToday) onLaunchBlock(firstToday);
-                else onStartQuickSprint(selectedQuickMinutes);
-              }}
-              style={deemphasizePrimaryCta ? undefined : { backgroundColor: 'color-mix(in srgb, var(--course-accent) 82%, #0B0D11)' }}
-              className={`min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--course-accent)] ${
-                deemphasizePrimaryCta
-                  ? 'text-[#ECEEF2] bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.12]'
-                  : 'text-white hover:brightness-110 active:brightness-95'
-              }`}
-            >
-              <Play className="w-3.5 h-3.5 fill-current" style={deemphasizePrimaryCta ? { color: 'var(--course-accent)' } : undefined} aria-hidden="true" />
-              <span>Start Focus Block</span>
-            </button>
-          </div>
-        ) : (
+          );
+        })() : (
           <div className="flex items-center gap-2 flex-wrap">
             {timer.isRunning ? (
               <button

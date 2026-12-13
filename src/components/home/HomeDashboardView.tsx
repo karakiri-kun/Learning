@@ -327,7 +327,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           activeCourseCompleted={layout.activeCourseCompleted}
           activeFocus={activeFocus}
           ActiveIcon={ActiveIcon}
-          activeCourseDueCount={activeCourseDueCount}
+          activeCourseDueCount={layout.reviewPlacement === 'priority-top' ? 0 : activeCourseDueCount}
           nextIncompleteCourse={nextIncompleteCourse}
           timerActive={timerActive}
           timerRemainingSeconds={planner.timer.remainingSeconds}

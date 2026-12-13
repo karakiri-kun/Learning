@@ -137,7 +137,7 @@ export function ScheduleModeBanner({
         </div>
         <p className="text-[11.5px] text-[#9BA3B0]">
           {config.dailyMinutes}m/day · {config.studyDays.length}d/wk ·{' '}
-          {config.focusBlockMinutes}m sprints ·{' '}
+          {config.focusBlockMinutes}m focus blocks ·{' '}
           {config.enforcementMode === 'strict' ? 'Strict Lock-In' : enforcementLabel}
         </p>
       </div>

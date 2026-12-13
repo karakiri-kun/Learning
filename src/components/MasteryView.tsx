@@ -207,10 +207,10 @@ export const MasteryView = memo(function MasteryView() {
           {(
             [
               { id: 'predict', Icon: Crosshair, label: `Predict (${predictDoneCount}/${predictReqCount})` },
-              { id: 'focused', Icon: Code2, label: `Drills (${drillDoneCount}/${drillReqCount})` },
-              { id: 'camp', Icon: Flame, label: 'Camp' },
-              { id: 'sprint', Icon: Timer, label: 'Sprint' },
-              { id: 'bank', Icon: Database, label: 'All Drills' },
+              { id: 'focused', Icon: Code2, label: `Code Drills (${drillDoneCount}/${drillReqCount})` },
+              { id: 'camp', Icon: Flame, label: 'Examiner Camp' },
+              { id: 'sprint', Icon: Timer, label: 'Timed Exam' },
+              { id: 'bank', Icon: Database, label: 'Problem Bank' },
             ] as const
           ).map(({ id, Icon, label }) => (
             <button

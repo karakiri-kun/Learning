@@ -85,6 +85,7 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
   const { streamingText, tutorStatusText } = useTutorStream();
   const liveStreamBody = useMemo(() => (isActive && streamingText ? cleanStreamingPreview(streamingText) : ''), [isActive, streamingText]);
   const [showFocusConfig, setShowFocusConfig] = useState<boolean>(false);
+  const [drillSource, setDrillSource] = useState<'instant' | 'ai'>('instant');
   const [revealedHints, setRevealedHints] = useState<number>(0);
   const [justLoadedDrill, setJustLoadedDrill] = useState<boolean>(false);
   const [localProceduralDrill, setLocalProceduralDrill] = useState<TutorResponse | null>(null);
@@ -331,7 +332,6 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
                       targetMisconception: `${kc.code} · ${kc.shortLabel} (${kc.specRef}): ${kc.invariant}`,
                     };
                     onDrillConfigChange(next);
-                    handleDrillTrigger('fix-bug', next);
                   }}
                   className={`px-2 py-1 text-[11px] font-mono rounded-[4px] border transition-colors ${
                     selected
@@ -366,29 +366,28 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
           />
         )}
 
-        <div className="space-y-1.5 pt-1">
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between gap-2 text-[11px]">
+            <span className="text-[#9CA3AF]">Generator</span>
+            <div className="inline-flex rounded-[4px] bg-[#131518] border border-[#262B35] p-0.5 font-mono">
+              <button type="button" data-testid="drill-source-instant" onClick={() => setDrillSource('instant')} className={`px-2 py-0.5 rounded-[3px] transition-colors ${drillSource === 'instant' ? 'bg-white/[0.14] text-white font-semibold' : 'text-[#9CA3AF] hover:text-white'}`}>Instant (0ms)</button>
+              <button type="button" data-testid="drill-source-ai" onClick={() => setDrillSource('ai')} className={`px-2 py-0.5 rounded-[3px] transition-colors ${drillSource === 'ai' ? 'bg-white/[0.14] text-white font-semibold' : 'text-[#9CA3AF] hover:text-white'}`}>AI Custom</button>
+            </div>
+          </div>
           <div className="grid grid-cols-1 @sm:grid-cols-2 gap-1.5">
-            <button type="button" data-testid="rust-instant-procedural-drill-btn" onClick={() => handleInstantProceduralDrill('scratch-challenge')} className="tactile-primary w-full px-3 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
-              <PenTool className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span>Instant Procedural Drill</span>
+            <button type="button" data-testid={drillSource === 'instant' ? 'rust-instant-procedural-drill-btn' : 'start-prescribed-drill-btn'} disabled={drillSource === 'ai' && isTutorLoading} onPointerEnter={drillSource === 'ai' ? () => schedulePrefetch('scratch-challenge') : undefined} onPointerLeave={drillSource === 'ai' ? cancelScheduledPrefetch : undefined} onClick={() => (drillSource === 'instant' ? handleInstantProceduralDrill('scratch-challenge') : handleDrillTrigger('scratch-challenge'))} className="tactile-primary w-full px-3 py-2 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 disabled:opacity-50 rounded-[4px] flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+              {drillSource === 'ai' && isTutorLoading && tutorLoadingMode === 'scratch-challenge' ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <PenTool className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />}
+              <span>Write from Scratch</span>
             </button>
-            <button type="button" data-testid="rust-instant-fixbug-btn" onClick={() => handleInstantProceduralDrill('fix-bug')} className="tactile-surface w-full px-3 py-2 text-xs font-semibold text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 rounded-[4px] flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
-              <Bug className="w-3.5 h-3.5 shrink-0" aria-hidden="true" /><span>Instant Fix-the-Bug</span>
+            <button type="button" data-testid="rust-instant-fixbug-btn" disabled={drillSource === 'ai' && isTutorLoading} onPointerEnter={drillSource === 'ai' ? () => schedulePrefetch('fix-bug') : undefined} onPointerLeave={drillSource === 'ai' ? cancelScheduledPrefetch : undefined} onClick={() => (drillSource === 'instant' ? handleInstantProceduralDrill('fix-bug') : handleDrillTrigger('fix-bug'))} className="tactile-surface w-full px-3 py-2 text-xs font-semibold text-[#F3F4F6] bg-[#222630] hover:bg-[#2C313F] disabled:opacity-50 border border-[#343A48] rounded-[4px] flex items-center justify-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+              {drillSource === 'ai' && isTutorLoading && tutorLoadingMode === 'fix-bug' ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Bug className="w-3.5 h-3.5 text-emerald-300 shrink-0" aria-hidden="true" />}
+              <span>Fix the Bug</span>
             </button>
           </div>
-          <button type="button" data-testid="start-prescribed-drill-btn" disabled={isTutorLoading} onPointerEnter={() => schedulePrefetch('scratch-challenge')} onPointerLeave={cancelScheduledPrefetch} onFocus={() => schedulePrefetch('scratch-challenge')} onBlur={cancelScheduledPrefetch} onClick={() => handleDrillTrigger('scratch-challenge')} className="tactile-surface w-full px-3.5 py-2 text-xs font-medium text-[#F3F4F6] bg-[#222630] hover:bg-[#2C313F] disabled:opacity-50 border border-[#343A48] rounded-[4px] flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
-            <span className="flex items-center gap-2"><Sparkles className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" /><span>{activeDrill ? `AI Prescribed ${prescribedSkillMeta.shortLabel} Challenge` : `AI Prescribed ${prescribedSkillMeta.shortLabel} Drill`}</span></span>
-            {isTutorLoading && tutorLoadingMode === 'scratch-challenge' && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+          <button type="button" data-testid="check-code-btn" disabled={isTutorLoading} onClick={() => handleDrillTrigger('check-code')} className="tactile-surface w-full px-3 py-2 text-xs font-medium text-[#F3F4F6] bg-[#14171D] hover:bg-[#1E222B] disabled:opacity-50 border border-[#2C313E] rounded-[4px] flex items-center justify-between gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
+            <span className="flex items-center gap-1.5 truncate"><ClipboardCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" /><span className="truncate">Check My Code &amp; Give Feedback</span></span>
+            {isTutorLoading && tutorLoadingMode === 'check-code' && <Loader2 className="w-3.5 h-3.5 text-emerald-400 animate-spin shrink-0" />}
           </button>
-          <div className="grid grid-cols-1 @sm:grid-cols-2 gap-1.5">
-            <button type="button" disabled={isTutorLoading} onPointerEnter={() => schedulePrefetch('fix-bug')} onPointerLeave={cancelScheduledPrefetch} onFocus={() => schedulePrefetch('fix-bug')} onBlur={cancelScheduledPrefetch} onClick={() => handleDrillTrigger('fix-bug')} className="tactile-surface w-full px-3 py-2 text-xs font-medium text-[#F3F4F6] bg-[#222630] hover:bg-[#2C313F] disabled:opacity-50 border border-[#343A48] rounded-[4px] flex items-center justify-between gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
-              <span className="flex items-center gap-1.5 truncate"><Bug className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0" aria-hidden="true" /><span className="truncate">AI Fix-the-Bug ({prescribedSkillMeta.shortLabel})</span></span>
-              {isTutorLoading && tutorLoadingMode === 'fix-bug' && <Loader2 className="w-3.5 h-3.5 text-[var(--course-accent)] animate-spin shrink-0" />}
-            </button>
-            <button type="button" data-testid="check-code-btn" disabled={isTutorLoading} onClick={() => handleDrillTrigger('check-code')} className="tactile-surface w-full px-3 py-2 text-xs font-medium text-[#F3F4F6] bg-[#14171D] hover:bg-[#1E222B] disabled:opacity-50 border border-[#2C313E] rounded-[4px] flex items-center justify-between gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]">
-              <span className="flex items-center gap-1.5 truncate"><ClipboardCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" /><span className="truncate">Check My Code &amp; Give Feedback</span></span>
-              {isTutorLoading && tutorLoadingMode === 'check-code' && <Loader2 className="w-3.5 h-3.5 text-emerald-400 animate-spin shrink-0" />}
-            </button>
-          </div>
         </div>
       </div>
 

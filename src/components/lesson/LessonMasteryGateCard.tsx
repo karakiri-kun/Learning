@@ -396,17 +396,18 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
             ) : (
               <button
                 type="button"
-                disabled
                 data-testid="next-lesson-locked-cta"
-                aria-label={`Locked: ${displayNextLessonLabel}. Complete ${remainingCount} remaining mastery gate checks first.`}
-                className="w-full px-3.5 py-2 text-xs font-medium text-[var(--text-muted)] bg-white/[0.025] border border-[var(--border-subtle)] rounded-md flex items-center justify-between gap-2 cursor-not-allowed"
+                onClick={() => setIsExpanded((v) => !v)}
+                aria-expanded={isExpanded}
+                aria-label={`Locked: ${displayNextLessonLabel}. Click to inspect ${remainingCount} remaining mastery gate checks.`}
+                className="w-full px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.03] hover:bg-white/[0.06] border border-[var(--border-subtle)] rounded-md flex items-center justify-between gap-2 transition-colors"
               >
                 <span className="flex items-center gap-2 min-w-0 truncate">
                   <Lock className="w-3.5 h-3.5 text-amber-400/80 shrink-0" aria-hidden="true" />
                   <span className="truncate">Locked · {displayNextLessonLabel}</span>
                 </span>
-                <span className="font-mono tabular-nums text-xs text-[var(--text-muted)] whitespace-nowrap shrink-0">
-                  {remainingCount} {remainingCount === 1 ? 'check' : 'checks'} left
+                <span className="font-mono tabular-nums text-xs text-amber-300/90 whitespace-nowrap shrink-0">
+                  {remainingCount} {remainingCount === 1 ? 'check' : 'checks'} left · Inspect
                 </span>
               </button>
             )}

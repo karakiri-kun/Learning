@@ -40,9 +40,11 @@ const ConnectedCodeLabConductor = memo(function ConnectedCodeLabConductor() {
 
 const ConnectedRustEditorPane = memo(function ConnectedRustEditorPane() {
   const editor = useEditorPaneState();
+  const { taskVerification } = useCoachOutputState();
   const { directive, leftPaneTab } = useActiveGuideState();
   const deemphasizeRunCta =
     leftPaneTab === 'plan' ||
+    taskVerification?.status === 'pass' ||
     (directive.tone === 'welcome' && directive.primaryAction.kind !== 'run-code');
   return <RustEditorPane {...editor} deemphasizeRunCta={deemphasizeRunCta} />;
 });

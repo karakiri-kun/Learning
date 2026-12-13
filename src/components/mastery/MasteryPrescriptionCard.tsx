@@ -120,81 +120,48 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
 
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <button
-            type="button"
-            data-testid="mastery-prescribed-predict-btn"
-            onClick={onStartPredict}
-            style={
-              needsPredictFirst
-                ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }
-                : undefined
-            }
-            className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
-              needsPredictFirst
-                ? 'tactile-primary text-white hover:brightness-110'
-                : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] border-[var(--border-strong)]'
-            }`}
-          >
-            Start Predict
-          </button>
-          <button
-            type="button"
-            data-testid="mastery-prescribed-drill-btn"
-            onClick={() => onProveSkillInDrill(primarySkill, primaryKc?.id)}
-            style={
-              !needsPredictFirst && !needsSynthesisAction
-                ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }
-                : undefined
-            }
-            className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
-              !needsPredictFirst && !needsSynthesisAction
-                ? 'tactile-primary text-white hover:brightness-110'
-                : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] border-[var(--border-strong)]'
-            }`}
-          >
-            Start Drill
-          </button>
-          {activeGate?.requiresSynthesis && !activeGate.synthesisPassed && (
-            <>
-              {!activeGate.synthesisSprintPassed && (
-                <button
-                  type="button"
-                  data-testid="mastery-prescribed-synth-exam-btn"
-                  onClick={onOpenSynthSprint}
-                  style={
-                    needsSynthesisAction
-                      ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }
-                      : undefined
-                  }
-                  className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
-                    needsSynthesisAction
-                      ? 'tactile-primary text-white hover:brightness-110'
-                      : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] border-[var(--border-strong)]'
-                  }`}
-                >
-                  Exam L1–{displayLessonNumber}
-                </button>
-              )}
-              {activeGate.synthesisCombinedDrillCount < 1 && (
-                <button
-                  type="button"
-                  data-testid="mastery-prescribed-synth-drill-btn"
-                  onClick={onLaunchSynthDrill}
-                  style={
-                    needsSynthesisAction && activeGate.synthesisSprintPassed
-                      ? { backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }
-                      : undefined
-                  }
-                  className={`min-h-8 px-3 py-1.5 text-xs font-semibold rounded-[4px] border transition-all whitespace-nowrap ${
-                    needsSynthesisAction && activeGate.synthesisSprintPassed
-                      ? 'tactile-primary text-white hover:brightness-110'
-                      : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] border-[var(--border-strong)]'
-                  }`}
-                >
-                  Synthesize L1–{displayLessonNumber}
-                </button>
-              )}
-            </>
+          {needsPredictFirst ? (
+            <button
+              type="button"
+              data-testid="mastery-prescribed-predict-btn"
+              onClick={onStartPredict}
+              style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
+              className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
+            >
+              Recommended: Start Predict →
+            </button>
+          ) : needsSynthesisAction && activeGate?.requiresSynthesis && !activeGate.synthesisPassed ? (
+            !activeGate.synthesisSprintPassed ? (
+              <button
+                type="button"
+                data-testid="mastery-prescribed-synth-exam-btn"
+                onClick={onOpenSynthSprint}
+                style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
+                className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
+              >
+                Recommended: Timed Exam L1–{displayLessonNumber} →
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="mastery-prescribed-synth-drill-btn"
+                onClick={onLaunchSynthDrill}
+                style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
+                className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
+              >
+                Recommended: Mixed Review Drill L1–{displayLessonNumber} →
+              </button>
+            )
+          ) : (
+            <button
+              type="button"
+              data-testid="mastery-prescribed-drill-btn"
+              onClick={() => onProveSkillInDrill(primarySkill, primaryKc?.id)}
+              style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
+              className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
+            >
+              Recommended: Start Code Drill →
+            </button>
           )}
         </div>
 

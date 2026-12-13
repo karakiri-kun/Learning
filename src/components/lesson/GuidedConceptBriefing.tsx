@@ -219,7 +219,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                     ) : (
                       <Play className="w-3 h-3" aria-hidden="true" />
                     )}
-                    <span>{loadedTraceFlash ? 'Loaded' : 'Run in Editor'}</span>
+                    <span>{loadedTraceFlash ? 'Loaded' : 'Load into Editor'}</span>
                   </button>
                 </div>
               </div>

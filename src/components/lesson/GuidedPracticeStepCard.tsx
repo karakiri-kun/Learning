@@ -152,9 +152,9 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
                 {isStale
                   ? 'Reload Updated Step'
                   : isDone
-                    ? 'Practice Fresh'
+                    ? 'Retry Step'
                     : isLoaded
-                      ? 'Ready'
+                      ? 'Reset Step'
                       : 'Load'}
               </span>
               {!isLoaded && (
@@ -200,18 +200,6 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
                 <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
               )}
             </button>
-
-            {showContinueToPredictCta && (
-              <button
-                type="button"
-                onClick={onContinueToPredict}
-                style={{ backgroundColor: accentColor }}
-                className="tactile-primary min-h-8 px-3 py-1.5 text-xs font-semibold text-white rounded-md inline-flex items-center gap-1.5 hover:brightness-110 transition-all"
-              >
-                <span>Continue to Predict Output</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            )}
           </div>
 
           {hintStage >= 1 && (
