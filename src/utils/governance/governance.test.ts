@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { COURSE_CATALOG } from '../../data/courseCatalog.ts';
 import { buildDefaultPlannerState } from '../studyPlannerEngine.ts';
 import {
   DEFAULT_GOVERNANCE_CONFIG,
@@ -175,7 +176,7 @@ test('runRuntimeIntegrityAudit passes 100% on live curriculum and warns on overs
   const cramCheck = healthyReport.checks.find((c) => c.id === 'math-cram-packs-integrity');
   assert.ok(cramCheck, 'math-cram-packs-integrity check should be present');
   assert.equal(cramCheck.status, 'pass');
-  assert.equal(healthyReport.courseMatrix.length, 5);
+  assert.equal(healthyReport.courseMatrix.length, COURSE_CATALOG.length);
 
   // Version & runtime write-pause enforcement
   assert.equal(isAppVersionBelowRecommended('2.7.0', '2.7.0'), false);

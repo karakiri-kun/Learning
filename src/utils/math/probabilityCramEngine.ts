@@ -5,6 +5,7 @@
  * - Cross-module No-Hints Mock Exam builder & post-exam weakness breakdown
  */
 
+import { resolveMathCourseIdForModule } from '../../data/courses/mathCourses.ts';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
 import type { CourseId, MathCourseProgress, MathModuleSpec, MathProblem, MathTrapCheck } from '../../types/course.ts';
 import type { FsrsDeck } from '../../types/fsrs.ts';
@@ -177,7 +178,8 @@ export function computeProbabilityCramReadiness(
 ): ProbabilityCramReadiness {
   const fastTrackEnabled = Boolean(options?.fastTrackEnabled);
   const firstId = courseModules[0]?.id ?? '';
-  const resolvedCourseId: SurgicalDrillCourseId = options?.courseId ?? (firstId.startsWith('sns-') ? 'signals-systems' : firstId.startsWith('la-') ? 'linear-algebra' : firstId.startsWith('ieee-') ? 'ieee754' : 'probability');
+  const resolvedCourseId: SurgicalDrillCourseId =
+    options?.courseId ?? resolveMathCourseIdForModule(firstId);
   const mockMissedIds = options?.mockMissedIds ?? getRecentMockMissedIds(resolvedCourseId);
   const completedProblems = new Set(progress.completedProblemIds);
   const passedTraps = new Set(progress.passedTrapIds);
@@ -357,7 +359,8 @@ export function buildProbabilityMockExam(params: {
 }): CramMockExamItem[] {
   const { size, seed = 42, progress, modules = PROBABILITY_MODULES } = params;
   const firstModId = modules[0]?.id ?? '';
-  const resolvedCourseId: SurgicalDrillCourseId = params.courseId ?? (firstModId.startsWith('sns-') ? 'signals-systems' : firstModId.startsWith('la-') ? 'linear-algebra' : firstModId.startsWith('ieee-') ? 'ieee754' : 'probability');
+  const resolvedCourseId: SurgicalDrillCourseId =
+    params.courseId ?? resolveMathCourseIdForModule(firstModId);
   const weaknessMap = buildItemWeaknessScoreMap({ courseId: resolvedCourseId, progress, deck: params.fsrsDeck, mockHistory: params.mockHistory });
   const solvedProbs = new Set(progress?.completedProblemIds ?? []);
   const passedTraps = new Set(progress?.passedTrapIds ?? []);

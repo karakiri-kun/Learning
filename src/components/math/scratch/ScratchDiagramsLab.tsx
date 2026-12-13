@@ -27,11 +27,19 @@ interface ScratchDiagramsLabProps {
   onUseResult?: (formatted: string) => void;
 }
 
+const DIAGRAM_FAMILY_BY_COURSE: Record<MathCourseId, 'signals' | 'probability'> = {
+  probability: 'probability',
+  'signals-systems': 'signals',
+  'linear-algebra': 'probability',
+  ieee754: 'probability',
+  microprocessor: 'signals',
+};
+
 export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
   courseId = 'probability',
   onUseResult,
 }: ScratchDiagramsLabProps) {
-  const isSignals = courseId === 'signals-systems';
+  const isSignals = DIAGRAM_FAMILY_BY_COURSE[courseId] === 'signals';
   const [mode, setMode] = useState<DiagramMode>('primary');
   const [branchCount, setBranchCount] = useState<2 | 3>(2);
   const [branches, setBranches] = useState<BayesTreeBranchInput[]>(DEFAULT_2_BRANCHES);

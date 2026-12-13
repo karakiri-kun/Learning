@@ -6,6 +6,8 @@
  * future migrations operate on a single declarative manifest.
  */
 
+import { MATH_COURSE_PROGRESS_SPECS } from './math/mathProgressMerge.ts';
+
 export type StorageBackend = 'localStorage' | 'sessionStorage';
 export type StorageCategory = 'progress' | 'preference' | 'cache' | 'governance';
 
@@ -32,12 +34,16 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: 'rbw.mockHistory.v1', backend: 'localStorage', category: 'progress', owner: 'mockExamHistory' },
   { key: 'rbw_focus_drift_log_v1', backend: 'localStorage', category: 'progress', owner: 'metacognitiveDiagnostics' },
 
-  // Course hub & math progress
+  // Course hub & math progress (auto-derived from MATH_COURSE_PROGRESS_SPECS)
   { key: 'rbw.activeCourseId.v1', backend: 'localStorage', category: 'progress', owner: 'useCourseHub' },
-  { key: 'rbw.courseProgress.probability.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
-  { key: 'rbw.courseProgress.signals.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
-  { key: 'rbw.courseProgress.linalg.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
-  { key: 'rbw.courseProgress.ieee754.v1', backend: 'localStorage', category: 'progress', owner: 'mathProgressMerge' },
+  ...MATH_COURSE_PROGRESS_SPECS.map(
+    (spec): StorageKeyDescriptor => ({
+      key: spec.storageKey,
+      backend: 'localStorage',
+      category: 'progress',
+      owner: 'mathProgressMerge',
+    })
+  ),
 
   // Preferences & UI state
   { key: 'rbw_cloud_sync_enabled_v1', backend: 'localStorage', category: 'preference', owner: 'useCloudSync' },

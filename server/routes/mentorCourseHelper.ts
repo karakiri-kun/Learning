@@ -58,7 +58,8 @@ export function resolveMentorCourseContext(
         (course.id === 'ieee754' && /\bieee\s*754\b/i.test(tag)) ||
         (course.id === 'linear-algebra' && /\b(linear|vmls|alin)\b/i.test(tag)) ||
         (course.id === 'signals-systems' && /\b(signal|sns)\b/i.test(tag)) ||
-        (course.id === 'probability' && /\b(prob|stochastic)\b/i.test(tag))
+        (course.id === 'probability' && /\b(prob|stochastic)\b/i.test(tag)) ||
+        (course.id === 'microprocessor' && /\b(microprocessor|mikroprosesor|el3012|esp32|freertos)\b/i.test(tag))
       ) {
         return {
           courseId: course.id,
@@ -84,20 +85,26 @@ export function resolveMentorCourseContext(
  * from the live math course curriculum spec (supports Probability, Signals & Systems,
  * Linear Algebra VMLS, and pure-math IEEE Std 754-2019).
  */
+const COURSE_MENTOR_SYSTEM_RULE: Record<MathCourseId, string> = {
+  ieee754:
+    '5. PURE MATHEMATICAL CONCEPTS ONLY: Teach IEEE Std 754-2019 strictly through mathematical notation (bit layouts, radix-2 exponents, bias, ULP, subnormals, ties-to-even, ±∞, NaN, decimal cohorts) — NEVER write Rust or programming code snippets.',
+  'linear-algebra':
+    '5. Ground notation in Boyd & Vandenberghe VMLS (inner products, norms, Gram-Schmidt QR, least squares, Tikhonov regularization, CLS/KKT systems).',
+  'signals-systems':
+    '5. Emphasize domain intuition (time vs frequency vs s/z-plane ROC, causality/stability, Nyquist aliasing, and asymptotic Bode slopes).',
+  probability:
+    '5. Emphasize recognizing the underlying random experiment / distribution family first, checking independence vs disjointness, and verifying support bounds.',
+  microprocessor:
+    '5. Ground explanations in EL3012 hardware & embedded engineering (ATmega328 DDRx/PORTx/PINx, ESP32 3.3 V / 40 mA GPIO limits, BJT + flyback diodes, 12-bit ADC Q = E_FSR/2^M, 80 MHz timer prescalers, UART 8N1 10-bit frames, Bilinear Transform, Extended FSMs, and FreeRTOS RMS/vTaskDelayUntil/Mutex).',
+};
+
 export function buildDynamicMathMentorSystemInstruction(courseId: MathCourseId): string {
   const spec = getMathCourseSpec(courseId);
   const moduleIndex = spec.modules
     .map((m) => `- ${m.weekLabel}: ${m.title} (${m.textbookRef})`)
     .join('\n');
 
-  const courseSpecificRule =
-    courseId === 'ieee754'
-      ? '5. PURE MATHEMATICAL CONCEPTS ONLY: Teach IEEE Std 754-2019 strictly through mathematical notation (bit layouts, radix-2 exponents, bias, ULP, subnormals, ties-to-even, ±∞, NaN, decimal cohorts) — NEVER write Rust or programming code snippets.'
-      : courseId === 'linear-algebra'
-        ? '5. Ground notation in Boyd & Vandenberghe VMLS (inner products, norms, Gram-Schmidt QR, least squares, Tikhonov regularization, CLS/KKT systems).'
-        : courseId === 'signals-systems'
-          ? '5. Emphasize domain intuition (time vs frequency vs s/z-plane ROC, causality/stability, Nyquist aliasing, and asymptotic Bode slopes).'
-          : '5. Emphasize recognizing the underlying random experiment / distribution family first, checking independence vs disjointness, and verifying support bounds.';
+  const courseSpecificRule = COURSE_MENTOR_SYSTEM_RULE[courseId];
 
   return [
     `You are a concise, Socratic STEM exam coach for ${spec.title} (${spec.courseCode}).`,

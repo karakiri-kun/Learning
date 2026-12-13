@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { isMathCourseId } from '../../data/courses/mathCourses';
 import { PROBABILITY_MODULES } from '../../data/courses/probability';
 import type { CourseId, MathCourseProgress, MathMasteryTier, MathModuleSpec } from '../../types/course';
 import { recordCompletedMockExam } from '../../utils/diagnostics/mockExamHistory';
@@ -130,7 +131,13 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
     const finalItems: ProceduralCramMockExamItem[] =
       generated.length > 0
         ? generated
-        : buildProbabilityMockExam({ size, seed: seed % 100_000, progress, modules: resolvedModules });
+        : buildProbabilityMockExam({
+            size,
+            seed: seed % 100_000,
+            progress,
+            modules: resolvedModules,
+            courseId: isMathCourseId(courseId) ? courseId : undefined,
+          });
     setExamMode(mode);
     setExamSize(size);
     setItems(finalItems);
@@ -171,12 +178,7 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
       isNumericInput: isNumeric,
     });
     saveCramBktStore(nextBkt);
-    if (
-      courseId === 'probability' ||
-      courseId === 'linear-algebra' ||
-      courseId === 'signals-systems' ||
-      courseId === 'ieee754'
-    ) {
+    if (isMathCourseId(courseId)) {
       recordCramDrillOutcome({
         courseId, stageId: item.proceduralMeta.stageId, cardId: item.proceduralMeta.conceptId,
         conceptLabel: item.kind === 'trap' ? item.trap.title : item.problem.title,

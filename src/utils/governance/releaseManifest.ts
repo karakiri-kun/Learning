@@ -1,5 +1,8 @@
 import {
+  CATALOG_MATH_COURSE_IDS,
   COURSE_CATALOG,
+  getCourseById,
+  getMathPlannerModules,
   IEEE754_PLANNER_MODULES,
   IEEE754_TOTAL_ITEMS,
   LINALG_PLANNER_MODULES,
@@ -13,7 +16,7 @@ import {
 } from '../../data/courseCatalog.ts';
 import { CURRICULUM_VERSION, CURRICULUM_VERSION_LABEL } from '../../data/curriculumManifest.ts';
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
-import type { CourseId, MathCourseProgress } from '../../types/course.ts';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
 export const WORKBENCH_APP_VERSION = '2.10.0';
@@ -335,7 +338,8 @@ export function sanitizeSeenCourseRevisions(raw: unknown): SeenCourseRevisions {
 export interface PendingUpdateDetectionInput {
   seenRevisions: SeenCourseRevisions;
   hasStoredSeenRevisions: boolean;
-  probabilityProgress: MathCourseProgress;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
+  probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   linalgProgress?: MathCourseProgress;
   ieee754Progress?: MathCourseProgress;
@@ -354,37 +358,28 @@ export function detectPendingLearnerUpdates(
 ): PendingCourseUpdateNotice[] {
   const notices: PendingCourseUpdateNotice[] = [];
 
-  const mathTracks: readonly {
-    courseId: 'probability' | 'signals-systems' | 'linear-algebra' | 'ieee754';
-    progress?: MathCourseProgress;
-    expectedModules: number;
-    label: string;
-  }[] = [
-    {
-      courseId: 'probability',
-      progress: input.probabilityProgress,
-      expectedModules: PROBABILITY_PLANNER_MODULES.length,
-      label: 'Probability',
-    },
-    {
-      courseId: 'signals-systems',
-      progress: input.signalsProgress,
-      expectedModules: SIGNALS_PLANNER_MODULES.length,
-      label: 'Signals & Systems',
-    },
-    {
-      courseId: 'linear-algebra',
-      progress: input.linalgProgress,
-      expectedModules: LINALG_PLANNER_MODULES.length,
-      label: 'Linear Algebra',
-    },
-    {
-      courseId: 'ieee754',
-      progress: input.ieee754Progress,
-      expectedModules: IEEE754_PLANNER_MODULES.length,
-      label: 'IEEE 754',
-    },
-  ];
+  const resolvedProgress: Partial<Record<MathCourseId, MathCourseProgress>> = {
+    ...input.mathProgressByCourse,
+    ...(input.probabilityProgress && !input.mathProgressByCourse?.probability
+      ? { probability: input.probabilityProgress }
+      : {}),
+    ...(input.signalsProgress && !input.mathProgressByCourse?.['signals-systems']
+      ? { 'signals-systems': input.signalsProgress }
+      : {}),
+    ...(input.linalgProgress && !input.mathProgressByCourse?.['linear-algebra']
+      ? { 'linear-algebra': input.linalgProgress }
+      : {}),
+    ...(input.ieee754Progress && !input.mathProgressByCourse?.ieee754
+      ? { ieee754: input.ieee754Progress }
+      : {}),
+  };
+
+  const mathTracks = CATALOG_MATH_COURSE_IDS.map((courseId) => ({
+    courseId,
+    progress: resolvedProgress[courseId],
+    expectedModules: getMathPlannerModules(courseId).length,
+    label: getCourseById(courseId).shortTitle,
+  }));
 
   for (const track of mathTracks) {
     const spec = COURSE_RELEASE_MANIFEST[track.courseId];

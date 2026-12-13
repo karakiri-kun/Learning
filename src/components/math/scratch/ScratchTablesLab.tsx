@@ -64,19 +64,23 @@ const DEFAULT_MATRIX: Record<GridSize, string[][]> = {
   ],
 };
 
+const TABLE_LAB_KIND_BY_COURSE: Record<MathCourseId, 'signals' | TableLabMode> = {
+  probability: 'pmf',
+  'signals-systems': 'signals',
+  'linear-algebra': 'matrix',
+  ieee754: 'matrix',
+  microprocessor: 'matrix',
+};
+
 export const ScratchTablesLab = memo(function ScratchTablesLab({
   courseId = 'probability',
   onUseResult,
 }: ScratchTablesLabProps) {
-  if (courseId === 'signals-systems') {
+  const target = TABLE_LAB_KIND_BY_COURSE[courseId];
+  if (target === 'signals') {
     return <SignalsTablesLab onUseResult={onUseResult} />;
   }
-  return (
-    <ProbabilityTablesLab
-      initialMode={courseId === 'linear-algebra' ? 'matrix' : 'pmf'}
-      onUseResult={onUseResult}
-    />
-  );
+  return <ProbabilityTablesLab initialMode={target} onUseResult={onUseResult} />;
 });
 
 const ProbabilityTablesLab = memo(function ProbabilityTablesLab({

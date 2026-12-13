@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CourseId, MathCourseProgress } from '../types/course';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course';
 import type { PlannerState } from '../types/workbench';
 import type { CloudCustomProblemRecord, CloudUserInfo } from '../utils/cloudSyncMerge';
 import { setActiveGovernanceFeatureFlags } from '../utils/governance/governanceFlagRuntime';
@@ -116,7 +116,8 @@ function isLocalhostPreview(): boolean {
 
 export interface UseGovernanceRuntimeOptions {
   cloudUser: CloudUserInfo | null;
-  probabilityProgress: MathCourseProgress;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
+  probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   linalgProgress?: MathCourseProgress;
   ieee754Progress?: MathCourseProgress;
@@ -131,6 +132,7 @@ export interface UseGovernanceRuntimeOptions {
 export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
   const {
     cloudUser,
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
     linalgProgress,
@@ -193,7 +195,13 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
   // Initialize seen revisions silently for brand-new learners so they never see stale update banners
   useEffect(() => {
     if (seenState.hasStored) return;
-    const mathTracks = [probabilityProgress, signalsProgress, linalgProgress, ieee754Progress];
+    const mathTracks = [
+      ...Object.values(mathProgressByCourse ?? {}),
+      probabilityProgress,
+      signalsProgress,
+      linalgProgress,
+      ieee754Progress,
+    ];
     const hasPriorMath =
       mathTracks.some(
         (prog) =>
@@ -207,6 +215,7 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
     }
   }, [
     seenState.hasStored,
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
     linalgProgress,
@@ -221,6 +230,7 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
       detectPendingLearnerUpdates({
         seenRevisions: seenState.revisions,
         hasStoredSeenRevisions: seenState.hasStored,
+        mathProgressByCourse,
         probabilityProgress,
         signalsProgress,
         linalgProgress,
@@ -231,6 +241,7 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
       }),
     [
       seenState,
+      mathProgressByCourse,
       probabilityProgress,
       signalsProgress,
       linalgProgress,

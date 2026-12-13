@@ -1,3 +1,4 @@
+import { getCourseById } from '../../data/courseCatalog.ts';
 import type { CourseId } from '../../types/course.ts';
 import type {
   FsrsCourseHealthSummary,
@@ -34,14 +35,7 @@ function resolveCardMeta(courseId: CourseId, itemId: string): ResolvedItemMeta {
   if (courseId !== 'rust') {
     return {
       title: itemId,
-      subtitle:
-        courseId === 'probability'
-          ? 'Probability Custom'
-          : courseId === 'signals-systems'
-            ? 'Signals Custom'
-            : courseId === 'linear-algebra'
-              ? 'Linear Algebra Review'
-              : 'IEEE 754 Review',
+      subtitle: `${getCourseById(courseId).shortTitle} Review`,
     };
   }
   return {

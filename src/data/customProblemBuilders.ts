@@ -1,4 +1,5 @@
 import {
+  getMathCourseRegistryEntry,
   getMathCourseSpec,
   resolveMathCourseIdForModule,
   type MathCourseId,
@@ -127,7 +128,7 @@ export function buildCustomMathProblemRecord(
     input.courseId ?? resolveMathCourseIdForModule(input.moduleId);
   const courseModules = getMathCourseSpec(courseId).modules;
   const mod = courseModules.find((m) => m.id === input.moduleId) ?? courseModules[0];
-  const prefix = courseId === 'signals-systems' ? 'sns' : 'prob';
+  const prefix = getMathCourseRegistryEntry(courseId).idPrefix;
   const title = input.title.trim().slice(0, 140);
   const prompt = input.prompt.trim().slice(0, 1200);
   if (title.length < 3) {
@@ -140,7 +141,7 @@ export function buildCustomMathProblemRecord(
     throw new Error('Expected numeric answer must be a finite number.');
   }
 
-  const scale = input.scale ?? (courseId === 'signals-systems' ? 'plain' : 'probability');
+  const scale = input.scale ?? (courseId === 'probability' ? 'probability' : 'plain');
   const defaultTol = scale === 'percent' ? 0.1 : scale === 'probability' ? 0.005 : 0.01;
   const tolerance =
     typeof input.tolerance === 'number' && Number.isFinite(input.tolerance) && input.tolerance >= 0

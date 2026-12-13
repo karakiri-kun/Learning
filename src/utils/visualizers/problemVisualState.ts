@@ -1,3 +1,4 @@
+import { resolveMathCourseIdForModule } from '../../data/courses/mathCourses.ts';
 import type { MathProblem, MathCourseId } from '../../types/course.ts';
 import type { MathVerificationResult } from '../math/mathAnswerVerifier.ts';
 import { evaluateMathExpression } from '../math/safeMathEvaluator.ts';
@@ -210,10 +211,14 @@ export interface LiveVisualBridgeSummary {
 }
 
 export function deriveCourseFromProblemId(problem?: MathProblem): MathCourseId {
+  if (problem?.moduleId) {
+    return resolveMathCourseIdForModule(problem.moduleId);
+  }
   const id = problem?.id ?? '';
   if (id.startsWith('ieee-')) return 'ieee754';
   if (id.startsWith('la-')) return 'linear-algebra';
   if (id.startsWith('sns-')) return 'signals-systems';
+  if (id.startsWith('mp-')) return 'microprocessor';
   return 'probability';
 }
 
@@ -275,6 +280,16 @@ export function buildGeneralVisualBridgeSummary(
         statusTone: 'probing',
         headline: `Live value = ${Number(v.toPrecision(6))}`,
         subline: 'Match signs, orthogonal angles, or projection lengths against the diagram.',
+      };
+    }
+    if (courseId === 'microprocessor') {
+      const hexHint = Number.isInteger(v) && v >= 0 && v <= 0xffff ? ` (0x${v.toString(16).toUpperCase()})` : '';
+      return {
+        courseId,
+        candidate,
+        statusTone: 'probing',
+        headline: `Live value = ${Number(v.toPrecision(6))}${hexHint}`,
+        subline: 'Check units (Ω, mA, mV, ms, ticks) and bit weights against the hardware lab above.',
       };
     }
     return {

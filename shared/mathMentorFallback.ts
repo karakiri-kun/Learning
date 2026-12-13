@@ -20,23 +20,35 @@ export interface SharedMathMentorFallback {
   readonly followUps: string[];
 }
 
-export function inferMathMentorCourseId(userMessage: string): MathCourseId | null {
-  if (/\[Course:\s*Signals/i.test(userMessage)) return 'signals-systems';
-  if (/\[Course:\s*Linear\s*Algebra/i.test(userMessage)) return 'linear-algebra';
-  if (/\[Course:\s*IEEE\s*754/i.test(userMessage)) return 'ieee754';
-  if (/\[Course:\s*Probability/i.test(userMessage)) return 'probability';
+const COURSE_MENTOR_KEYWORDS: Record<MathCourseId, RegExp> = {
+  'signals-systems': /\b(laplace|z-transform|nyquist|bode|convolution|dtft|dft|fft|fourier|bibo|roc)\b/i,
+  'linear-algebra': /\b(vmls|least squares|normal equations|tikhonov|pareto|kkt|least norm|leslie|sird|dirichlet|toeplitz|jacobian)\b/i,
+  ieee754: /\b(ieee\s*754|binary32|binary64|subnormal|denormal|significand|ulp|ties-to-even|quiet nan|signaling nan)\b/i,
+  probability: /\b(bayes|binomial|poisson|erlang|gaussian|lmmse|markov|clt|tower property)\b/i,
+  microprocessor: /\b(el3012|esp32|atmega328|ddrc|portc|pinc|gpio|bjt|flyback|h-bridge|prescaler|uart|8n1|spi|i2c|bilinear|freertos|vtaskdelayuntil|mutex|hyperperiod)\b/i,
+};
 
-  if (/\b(laplace|z-transform|nyquist|bode|convolution|dtft|dft|fft|fourier|bibo|roc)\b/i.test(userMessage)) {
-    return 'signals-systems';
+export function inferMathMentorCourseId(userMessage: string): MathCourseId | null {
+  const tagMatch = userMessage.match(/\[Course:\s*([^\]]+)\]/i);
+  if (tagMatch) {
+    const tag = tagMatch[1].trim().toLowerCase();
+    for (const course of COURSE_CATALOG) {
+      if (course.labMode !== 'math') continue;
+      if (
+        tag.includes(course.id.toLowerCase()) ||
+        tag.includes(course.shortTitle.toLowerCase()) ||
+        tag.includes(course.title.toLowerCase()) ||
+        tag.includes(course.courseCode.toLowerCase())
+      ) {
+        return course.id as MathCourseId;
+      }
+    }
   }
-  if (/\b(vmls|least squares|normal equations|tikhonov|pareto|kkt|least norm|leslie|sird|dirichlet|toeplitz|jacobian)\b/i.test(userMessage)) {
-    return 'linear-algebra';
-  }
-  if (/\b(ieee\s*754|binary32|binary64|subnormal|denormal|significand|ulp|ties-to-even|quiet nan|signaling nan)\b/i.test(userMessage)) {
-    return 'ieee754';
-  }
-  if (/\b(bayes|binomial|poisson|erlang|gaussian|lmmse|markov|clt|tower property)\b/i.test(userMessage)) {
-    return 'probability';
+
+  for (const course of COURSE_CATALOG) {
+    if (course.labMode !== 'math') continue;
+    const id = course.id as MathCourseId;
+    if (COURSE_MENTOR_KEYWORDS[id].test(userMessage)) return id;
   }
   return null;
 }

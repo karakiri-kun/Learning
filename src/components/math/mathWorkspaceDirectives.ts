@@ -1,5 +1,9 @@
 import type { MathCourseSpec, MathModuleSpec, MathCourseProgress, MathProblem } from '../../types/course';
-import { getMathModuleById, type MathCourseId } from '../../data/courses/mathCourses';
+import {
+  getMathCourseRegistryEntry,
+  getMathModuleById,
+  type MathCourseId,
+} from '../../data/courses/mathCourses';
 import { getMathCramPack, hasMathCramPack } from '../../data/courses/mathCramPacks';
 import { PROBABILITY_CRAM_STAGES } from '../../data/courses/probability/cramData';
 import type { MathCramPack } from '../../types/mathCramPack';
@@ -192,6 +196,14 @@ export function computeModuleLessonSummary(
   return { doneCount, totalCount, nextProblem, nextTrap, nextPracticeLabel };
 }
 
+const MATH_CHAT_PLACEHOLDER_TOPIC_HINT: Record<MathCourseId, string> = {
+  probability: 'probability rules, or Bayes',
+  'signals-systems': 'waves, convolution, or Fourier',
+  'linear-algebra': 'vectors, matrices, or least squares',
+  ieee754: 'exponent bias, subnormals, or rounding',
+  microprocessor: 'GPIO registers, ADC/timers, UART, or FreeRTOS',
+};
+
 export function buildMathChatPlaceholder(
   courseId: MathCourseId,
   activeModule: MathModuleSpec,
@@ -200,16 +212,7 @@ export function buildMathChatPlaceholder(
   if (options?.isLessonView) {
     return 'Ask anything about this step…';
   }
-  if (courseId === 'signals-systems') {
-    return `Ask about Topic ${activeModule.number}, waves, convolution, or Fourier…`;
-  }
-  if (courseId === 'linear-algebra') {
-    return `Ask about Topic ${activeModule.number}, vectors, matrices, or least squares…`;
-  }
-  if (courseId === 'ieee754') {
-    return `Ask about Topic ${activeModule.number}, exponent bias, subnormals, or rounding…`;
-  }
-  return `Ask about Topic ${activeModule.number}, probability rules, or Bayes…`;
+  return `Ask about Topic ${activeModule.number}, ${MATH_CHAT_PLACEHOLDER_TOPIC_HINT[courseId]}…`;
 }
 
 export function buildMathAttemptTelemetryPayload(params: {
@@ -222,14 +225,7 @@ export function buildMathAttemptTelemetryPayload(params: {
   errorCode?: string;
 }) {
   const { courseId, targetMod, itemId, isTrap, passed, durationMs, errorCode } = params;
-  const prefix =
-    courseId === 'signals-systems'
-      ? 'sns'
-      : courseId === 'linear-algebra'
-        ? 'la'
-        : courseId === 'ieee754'
-          ? 'ieee'
-          : 'prob';
+  const prefix = getMathCourseRegistryEntry(courseId).idPrefix;
   const itemOrdinal = isTrap
     ? Math.max(1, targetMod.traps.findIndex((t) => t.id === itemId) + 1)
     : Math.max(1, targetMod.problems.findIndex((p) => p.id === itemId) + 1);

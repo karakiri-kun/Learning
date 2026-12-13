@@ -232,6 +232,54 @@ export const MICROPROCESSOR_GUIDED_STAGE_LESSONS: Readonly<Record<string, Guided
       explanation: '0.30 + 0.20 = 0.50, well below the 2-task RM bound of 0.828.',
     },
   },
+  'mp-cram-s5': {
+    stageId: 'mp-cram-s5',
+    stageNumber: 5,
+    title: 'Cross-Module EL3012 UTS + UAS Synthesis',
+    visualizerKind: 'mp-gpio-register',
+    intuitionPrimer: {
+      coreIdea:
+        'When an EL3012 exam mixes hardware sizing (DDR/PORT, BJT/flyback, ADC/DAC), timing/serial (80 MHz prescaler, UART 8N1), and real-time software (Bilinear DSP, Extended FSM, FreeRTOS), identify the subsystem layer first so you pick the exact formula immediately.',
+      quickLegend: [
+        { symbol: 'Hardware I/O', meaning: 'DDRx/PORTx, (V_GPIO − V_F)/I_LED, I_C > 40 mA → BJT + flyback' },
+        { symbol: 'Timing & Bus', meaning: 'f_tick = 80 MHz / P, UART 8N1 = 10 bits/byte, SPI = 3 + N pins' },
+        { symbol: 'Real-Time SW', meaning: 'Bilinear b₀ = α/(1+α), Extended FSM, U = Σ C_i/T_i, Mutex' },
+      ],
+      sandboxGuide:
+        'Verify register bitmasks, ADC/timer values, or FreeRTOS utilization before starting the Timed Mock Exam.',
+    },
+    predictPrompt:
+      'An ESP32 controls 4 SPI sensors and streams 200 bytes/sec over 9600 bps 8N1 UART. How many GPIO pins does the SPI bus need (excluding power/GND)?',
+    predictChoices: [
+      { id: '7-pins', label: '7 GPIO pins (MOSI, MISO, SCK + 4 dedicated CS lines)' },
+      { id: '2-pins', label: '2 GPIO pins (SDA and SCL)' },
+      { id: '4-pins', label: '4 GPIO pins (1 per sensor only)' },
+    ],
+    correctPredictId: '7-pins',
+    intuitionReveal:
+      'SPI shares 3 bus lines (MOSI, MISO, SCK) across all slaves plus 1 active-low Chip Select (CS) pin per slave: 3 + 4 = 7 GPIO pins.',
+    formulaId: 'mp-m6-f3',
+    formulaFallback: 'SPI: 3 + N_slaves  |  I²C: 2 (SDA/SCL)  |  UART: 2 (TX/RX)',
+    decoderTokens: [
+      {
+        symbol: '3 + N_slaves',
+        label: 'SPI Pin Count',
+        meaning: 'Shared MOSI, MISO, SCK plus 1 CS pin per slave device.',
+        examTrap: 'Do not confuse SPI (3 + N wires, fastest full-duplex) with I²C (2 wires, addressed).',
+      },
+    ],
+    fadedExample: {
+      title: '12 V H-Bridge Motor at 60% PWM Duty Cycle',
+      scenario: 'A 12 V DC motor is driven via H-Bridge PWM with D = 60%.',
+      givenSteps: ['D = 60% = 0.60', 'V_avg = D · V_supply = 0.60 × 12'],
+      fadedPrompt: 'Compute average motor voltage V_avg (in V):',
+      placeholder: 'e.g. 7.2',
+      expected: 7.2,
+      tolerance: 0.05,
+      canonicalAnswer: '7.2 V',
+      explanation: '0.60 × 12 V = 7.2 V average across the motor terminals.',
+    },
+  },
 };
 
 export const MICROPROCESSOR_BLITZ_ITEMS: readonly DistributionBlitzItem[] = [

@@ -1,31 +1,22 @@
 import {
   COURSE_CATALOG,
-  IEEE754_PLANNER_MODULES,
-  IEEE754_TOTAL_ITEMS,
+  getCourseById,
+  getMathCourseTotalItems,
+  getMathPlannerModules,
   IEEE_STANDALONE_LESSON_IDS,
-  LINALG_PLANNER_MODULES,
-  LINALG_TOTAL_ITEMS,
-  PROBABILITY_PLANNER_MODULES,
-  PROBABILITY_TOTAL_ITEMS,
-  SIGNALS_PLANNER_MODULES,
-  SIGNALS_TOTAL_ITEMS,
 } from '../../data/courseCatalog.ts';
+import { MATH_CRAM_PACK_LIST } from '../../data/courses/mathCramPacks.ts';
 import {
-  IEEE754_CRAM_PACK,
-  LINEAR_ALGEBRA_CRAM_PACK,
-  PROBABILITY_CRAM_PACK,
-  SIGNALS_CRAM_PACK,
-} from '../../data/courses/mathCramPacks.ts';
-import { IEEE754_MODULES } from '../../data/courses/ieee754/index.ts';
-import { LINALG_MODULES } from '../../data/courses/linalg/index.ts';
-import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
-import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
+  ALL_MATH_MODULES,
+  getMathCourseSpec,
+  MATH_COURSE_IDS,
+} from '../../data/courses/mathCourses.ts';
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import { buildProbabilityMockExam } from '../math/probabilityCramEngine.ts';
 import {
   CURATED_BANK_BY_COURSE,
   getUnifiedBankSummaryByCourse,
-  type ActiveBankCourseId,
+  isActiveBankCourseId,
 } from '../../data/unifiedProblemBankDb.ts';
 import type { CourseId } from '../../types/course.ts';
 import type { CloudCustomProblemRecord } from '../cloudSyncMerge.ts';
@@ -144,13 +135,7 @@ export function buildCourseReadinessMatrix(
   return COURSE_CATALOG.map((course) => {
     const manifest = COURSE_RELEASE_MANIFEST[course.id];
     const effective = resolveEffectiveCourseStatus(course, governanceConfig);
-    const activeBank =
-      course.id === 'rust' ||
-      course.id === 'ieee754' ||
-      course.id === 'probability' ||
-      course.id === 'signals-systems'
-        ? bankSummary[course.id]
-        : null;
+    const activeBank = isActiveBankCourseId(course.id) ? bankSummary[course.id] : null;
     return {
       courseId: course.id,
       title: course.title,
@@ -177,34 +162,14 @@ export function runRuntimeIntegrityAudit(
   const checks: GovernanceHealthCheck[] = [];
   const customProblems = input.customProblems ?? [];
 
-  // 1. Math Curricula (Probability + Signals & Systems) <-> Study Planner Catalog Parity
+  // 1. All Math Curricula <-> Study Planner Catalog Parity
   const mathSyncIssues: string[] = [];
-  const mathParityTracks = [
-    {
-      label: 'Probability',
-      planner: PROBABILITY_PLANNER_MODULES,
-      curriculum: PROBABILITY_MODULES,
-      declaredTotal: PROBABILITY_TOTAL_ITEMS,
-    },
-    {
-      label: 'Signals & Systems',
-      planner: SIGNALS_PLANNER_MODULES,
-      curriculum: SIGNALS_MODULES,
-      declaredTotal: SIGNALS_TOTAL_ITEMS,
-    },
-    {
-      label: 'Linear Algebra',
-      planner: LINALG_PLANNER_MODULES,
-      curriculum: LINALG_MODULES,
-      declaredTotal: LINALG_TOTAL_ITEMS,
-    },
-    {
-      label: 'IEEE 754',
-      planner: IEEE754_PLANNER_MODULES,
-      curriculum: IEEE754_MODULES,
-      declaredTotal: IEEE754_TOTAL_ITEMS,
-    },
-  ] as const;
+  const mathParityTracks = MATH_COURSE_IDS.map((courseId) => ({
+    label: getCourseById(courseId).shortTitle,
+    planner: getMathPlannerModules(courseId),
+    curriculum: getMathCourseSpec(courseId).modules,
+    declaredTotal: getMathCourseTotalItems(courseId),
+  }));
 
   let totalMathModulesCount = 0;
   let totalMathCuratedItems = 0;
@@ -256,13 +221,7 @@ export function runRuntimeIntegrityAudit(
 
   // 2. Partitioned Problem Bank Isolation & Uniqueness
   const bankIssues: string[] = [];
-  const activeCourses: readonly ActiveBankCourseId[] = [
-    'rust',
-    'ieee754',
-    'probability',
-    'signals-systems',
-    'linear-algebra',
-  ];
+  const activeCourses = COURSE_CATALOG.map((c) => c.id).filter(isActiveBankCourseId);
   for (const courseId of activeCourses) {
     const records = CURATED_BANK_BY_COURSE[courseId];
     const seen = new Set<string>();
@@ -292,7 +251,7 @@ export function runRuntimeIntegrityAudit(
   const katexIssues: string[] = [];
   let totalFormulas = 0;
   let totalMathProblems = 0;
-  for (const mod of [...PROBABILITY_MODULES, ...SIGNALS_MODULES, ...LINALG_MODULES, ...IEEE754_MODULES]) {
+  for (const mod of ALL_MATH_MODULES) {
     for (const formula of mod.formulas) {
       totalFormulas += 1;
       if (!formulaOverrideSet.has(formula.id)) {
@@ -371,9 +330,9 @@ export function runRuntimeIntegrityAudit(
     details: storageDetails,
   });
 
-  // 6. Math 1-Day Cram Packs integrity (Probability + Signals & Systems)
+  // 6. All Math 1-Day Cram Packs integrity
   const cramDetails: string[] = [];
-  for (const pack of [PROBABILITY_CRAM_PACK, SIGNALS_CRAM_PACK, LINEAR_ALGEBRA_CRAM_PACK, IEEE754_CRAM_PACK]) {
+  for (const pack of MATH_CRAM_PACK_LIST) {
     const modById = new Map(pack.modules.map((m) => [m.id, m]));
     if (pack.stages.length !== 5) {
       cramDetails.push(`${pack.courseId}: expected 5 cram stages, found ${pack.stages.length}.`);
@@ -423,13 +382,22 @@ export function runRuntimeIntegrityAudit(
       cramDetails.push(`${pack.courseId}: mock pool size mismatch (6Q=${mock6.length}, 10Q=${mock10.length}).`);
     }
   }
+  const totalCramStages = MATH_CRAM_PACK_LIST.reduce((sum, p) => sum + p.stages.length, 0);
+  const totalGuidedLessons = MATH_CRAM_PACK_LIST.reduce(
+    (sum, p) => sum + Object.keys(p.guidedLessons).length,
+    0
+  );
+  const totalTreeNodes = MATH_CRAM_PACK_LIST.reduce(
+    (sum, p) => sum + Object.keys(p.decisionTree).length,
+    0
+  );
   checks.push({
     id: 'math-cram-packs-integrity',
     label: '1-Day Cram Packs (All Math Courses)',
     status: cramDetails.length === 0 ? 'pass' : 'fail',
     summary:
       cramDetails.length === 0
-        ? `4 cram packs verified (20 stages, 20 guided lessons, ${Object.keys(PROBABILITY_CRAM_PACK.decisionTree).length + Object.keys(SIGNALS_CRAM_PACK.decisionTree).length + Object.keys(LINEAR_ALGEBRA_CRAM_PACK.decisionTree).length + Object.keys(IEEE754_CRAM_PACK.decisionTree).length} tree nodes, 6Q/10Q mock pools).`
+        ? `${MATH_CRAM_PACK_LIST.length} cram packs verified (${totalCramStages} stages, ${totalGuidedLessons} guided lessons, ${totalTreeNodes} tree nodes, 6Q/10Q mock pools).`
         : `${cramDetails.length} cram pack integrity issue(s) detected.`,
     details: cramDetails,
   });

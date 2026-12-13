@@ -85,16 +85,32 @@ const SIGNALS_CONFIG: CourseCalcConfig = {
   ],
 };
 
+const MICROPROCESSOR_CONFIG: CourseCalcConfig = {
+  placeholder: 'Try:\nmask = 2^2 + 2^5\nQ_mV = 3300 / 2^12\nT_uart = (1000 * 10) / 9600',
+  snippets: [
+    { label: 'GPIO Mask', code: '2^4 + 2^5 + 2^6' },
+    { label: 'LED R (Ω)', code: '(3.0 - 2.0) / 0.01' },
+    { label: '12b ADC mV', code: '3300 / 2^12' },
+    { label: 'Timer 80M', code: '(80e6 / 80) * 0.025' },
+    { label: 'UART 8N1', code: '(1000 * 10) / 9600' },
+  ],
+  domainKeys: [
+    { label: '2^k', insert: '2^', ariaLabel: 'Power of two bit weight' },
+    { label: '2^12', insert: '4096', ariaLabel: '12-bit ADC levels' },
+    { label: '80e6', insert: '80e6', ariaLabel: '80 MHz ESP32 APB clock' },
+    { label: '3300', insert: '3300', ariaLabel: '3.3 V in millivolts' },
+    { label: '9600', insert: '9600', ariaLabel: '9600 bps UART baud rate' },
+  ],
+};
+
+const COURSE_CALC_CONFIG_BY_ID: Record<MathCourseId, CourseCalcConfig> = {
+  probability: PROB_CONFIG,
+  'signals-systems': SIGNALS_CONFIG,
+  'linear-algebra': LINALG_CONFIG,
+  ieee754: IEEE_CONFIG,
+  microprocessor: MICROPROCESSOR_CONFIG,
+};
+
 export function getCourseCalcConfig(courseId: MathCourseId): CourseCalcConfig {
-  switch (courseId) {
-    case 'ieee754':
-      return IEEE_CONFIG;
-    case 'linear-algebra':
-      return LINALG_CONFIG;
-    case 'signals-systems':
-      return SIGNALS_CONFIG;
-    case 'probability':
-    default:
-      return PROB_CONFIG;
-  }
+  return COURSE_CALC_CONFIG_BY_ID[courseId];
 }

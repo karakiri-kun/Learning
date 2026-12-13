@@ -57,6 +57,42 @@ const LINALG_LATEX_CHIPS = [
   { label: '√λ', snippet: '$\\sqrt{\\lambda}$' },
 ] as const;
 
+const IEEE_LATEX_CHIPS = [
+  { label: 'Float', snippet: '$(-1)^s (1 + f) \\cdot 2^{E - B}$' },
+  { label: 'Bias', snippet: '$B = 2^{w-1} - 1$' },
+  { label: 'ULP', snippet: '$\\operatorname{ulp}(x) = 2^{e - t}$' },
+  { label: 'Subnormal', snippet: '$x = (-1)^s \\cdot f \\cdot 2^{1 - B}$' },
+] as const;
+
+const MP_LATEX_CHIPS = [
+  { label: 'R_LED', snippet: '$R = \\frac{V_{\\text{GPIO}} - V_F}{I_{\\text{LED}}}$' },
+  { label: 'ADC Q', snippet: '$Q = \\frac{E_{\\text{FSR}}}{2^M}$' },
+  { label: 'Timer', snippet: '$N_{\\text{alarm}} = \\frac{f_{\\text{APB}}}{P} \\cdot T$' },
+  { label: 'UART', snippet: '$T_{\\text{tx}} = \\frac{N \\cdot 10}{\\text{Baud}}$' },
+  { label: 'RMS U', snippet: '$U = \\sum \\frac{C_i}{T_i}$' },
+] as const;
+
+const CHIPS_BY_COURSE: Record<MathCourseId, ReadonlyArray<{ readonly label: string; readonly snippet: string }>> = {
+  probability: PROB_LATEX_CHIPS,
+  'signals-systems': SIGNALS_LATEX_CHIPS,
+  'linear-algebra': LINALG_LATEX_CHIPS,
+  ieee754: IEEE_LATEX_CHIPS,
+  microprocessor: MP_LATEX_CHIPS,
+};
+
+const PLACEHOLDER_BY_COURSE: Record<MathCourseId, string> = {
+  probability:
+    'Write derivation steps in plain text or LaTeX:\n$P(A \\mid B) = \\frac{P(B \\mid A)P(A)}{P(B)}$\n$\\int_0^1 2x\\,dx = 1$',
+  'signals-systems':
+    'Write derivation steps in plain text or LaTeX:\n$H(s) = \\frac{1}{s+2}$\nROC: $\\text{Re}(s) > -2$',
+  'linear-algebra':
+    'Write derivation steps in plain text or LaTeX:\n$\\hat{x} = (A^T A)^{-1} A^T b$\n$\\|Ax - b\\|_2^2 + \\lambda\\|x\\|_2^2$',
+  ieee754:
+    'Write derivation steps in plain text or LaTeX:\n$E = e + 127$\n$x = (-1)^s (1 + f) \\cdot 2^{E-127}$',
+  microprocessor:
+    'Write derivation steps in plain text or LaTeX:\n$R = \\frac{3.0 - 2.0}{0.01} = 100\\,\\Omega$\n$N_{\\text{alarm}} = \\frac{80\\text{ MHz}}{80} \\cdot 25\\text{ ms}$',
+};
+
 interface ScratchLatexNotepadProps {
   courseId?: MathCourseId;
   notesText: string;
@@ -72,12 +108,7 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
 }: ScratchLatexNotepadProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [sentLineIdx, setSentLineIdx] = useState<number | null>(null);
-  const chips =
-    courseId === 'signals-systems'
-      ? SIGNALS_LATEX_CHIPS
-      : courseId === 'linear-algebra'
-        ? LINALG_LATEX_CHIPS
-        : PROB_LATEX_CHIPS;
+  const chips = CHIPS_BY_COURSE[courseId];
 
   const insertSnippet = (snippet: string) => {
     const el = textareaRef.current;
@@ -133,11 +164,7 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
           value={notesText}
           onChange={(e) => onChangeNotes(e.target.value)}
           spellCheck={false}
-          placeholder={
-            courseId === 'signals-systems'
-              ? 'Write derivation steps in plain text or LaTeX:\n$H(s) = \\frac{1}{s+2}$\nROC: $\\text{Re}(s) > -2$'
-              : 'Write derivation steps in plain text or LaTeX:\n$P(A \\mid B) = \\frac{P(B \\mid A)P(A)}{P(B)}$\n$\\int_0^1 2x\\,dx = 1$'
-          }
+          placeholder={PLACEHOLDER_BY_COURSE[courseId]}
           className="flex-1 w-full resize-none bg-transparent p-3 text-xs font-mono leading-5 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70 focus:outline-none overflow-y-auto"
         />
       </div>
