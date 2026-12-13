@@ -62,10 +62,9 @@ test('GuidedConceptBriefing SSR renders dynamic live Rust trace and Fresh Exampl
       onOpenFullGlossary: () => {},
     })
   );
-  assert.match(html, /data-testid="rust-brief-live-example"/);
-  assert.match(html, /data-testid="rust-brief-fresh-example-btn"/);
-  assert.match(html, /Fresh Example/);
-  assert.match(html, /Dynamic Concept Brief/);
+  assert.match(html, /data-testid="rust-brief-idea-pane"/);
+  assert.match(html, /Plain-English Mental Model/);
+  assert.match(html, /data-testid="rust-brief-tab-trace"/);
 });
 
 test('procedural Rust L3 and L5 generators comply with FORBIDDEN_CONCEPT_RULES (no &c, no .iter(), no ::<T>)', async () => {
@@ -138,6 +137,24 @@ test('Phase 3: L7/L8/L11-L14 dedicated drills, KC branching, Sprint procedural s
     ''
   );
   assert.ok(e0384 && e0384.headline.includes('`score`'));
+
+  const e0308Char = getQuickErrorCard(
+    [{ severity: 'error', code: 'E0308', line: 2, message: 'mismatched types: expected `char`, found `&str`' }],
+    ''
+  );
+  assert.ok(e0308Char && /single quotes/i.test(e0308Char.headline));
+
+  const e0369Xor = getQuickErrorCard(
+    [{ severity: 'error', code: 'E0369', line: 2, message: 'no implementation for `f64 ^ f64`' }],
+    ''
+  );
+  assert.ok(e0369Xor && /XOR/i.test(e0369Xor.headline));
+
+  const e0369Shift = getQuickErrorCard(
+    [{ severity: 'error', code: 'E0369', line: 2, message: 'no implementation for `f32 >> {integer}`' }],
+    ''
+  );
+  assert.ok(e0369Shift && /\.to_bits\(\)/i.test(e0369Shift.quickCheck));
 
   // Ranked Quirks promote top compiler error prompts to the front
   const ranked = getRankedLessonQuirks(1, { E0384: 4, E0308: 1 });

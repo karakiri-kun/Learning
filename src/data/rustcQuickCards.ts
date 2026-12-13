@@ -17,7 +17,7 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
       code: 'E0604',
       headline: 'Invalid `as char` Cast — only `u8` can be cast directly to `char`',
       plainEnglish:
-        'In Rust Reference §8.2.15, every `u8` (`0..=255`) is guaranteed to be a valid Unicode scalar value, so `u8 as char` is always safe. Wider integers (`u16`, `u32`, `i32`) could hold forbidden surrogate code points (`0xD800..=0xDFFF`) or values above `0x10FFFF`, so `rustc` rejects casting them directly `as char`.',
+        'Every 1-byte `u8` (`0..=255`) maps to a real character, so `u8 as char` is always safe. Wider integers (`u16`, `u32`, `i32`) can hold numbers that do not map to any valid Unicode character (such as reserved surrogate gaps `0xD800..=0xDFFF` or values above `0x10FFFF`), so `rustc` rejects casting them directly `as char`.',
       specRef: '§8.2.15 Type cast expressions & §10.1.3',
       quickCheck:
         'Cast an in-range ASCII/Latin-1 value to `u8` first — for example, `(code as u8) as char` — or store the byte in a `u8` variable before casting `as char`.',
@@ -32,7 +32,7 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
       code: 'E0054',
       headline: 'Forbidden `as bool` Cast — compare with `!= 0` instead',
       plainEnglish:
-        'Rust allows casting a `bool` to an integer (`true as u8` -> `1`, `false as u8` -> `0`), but forbids casting any numeric or character type `as bool`. Requiring an explicit comparison prevents C-style truthiness bugs.',
+        'Rust allows casting a `bool` to an integer (`true as u8` -> `1`, `false as u8` -> `0`), but forbids casting any numeric or character type `as bool`. Requiring an explicit comparison prevents accidental bugs where numbers like `0` or `1` silently act like `false` or `true`.',
       specRef: '§8.2.15 Type cast expressions & §10.1.1',
       quickCheck:
         'Replace `value as bool` with an explicit comparison such as `value != 0` or `value == 1`.',
@@ -55,6 +55,17 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
     const typeMatch = rawText.match(/expected `([^`]+)`,\s*found `([^`]+)`/i);
     const expectedTy = typeMatch?.[1];
     const foundTy = typeMatch?.[2];
+    if (expectedTy === 'char' && foundTy === '&str') {
+      return {
+        code: 'E0308',
+        headline: 'Double Quotes Make a String, Not a `char` — Use Single Quotes',
+        plainEnglish:
+          'In Rust, double quotes like `"R"` create a text string (`&str`), whereas a single character (`char`) MUST use single quotes like `\'R\'`.',
+        specRef: '§10.1.3 Textual types & §8.2.1 Character literals',
+        quickCheck:
+          'Replace double quotes (`"R"`) with single quotes (`\'R\'`) around your single character.',
+      };
+    }
     return {
       code: 'E0308',
       headline:
@@ -83,7 +94,7 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
         'In Rust, every `let` variable is locked (immutable) by default so values cannot change accidentally. To reassign it on a later line, you must unlock it with `let mut`.',
       specRef: 'Beginner Scaffolding · let mut',
       quickCheck: varName
-        ? `Find \`let ${varName}\` and change it to \`let mut ${varName}\` (or shadow it with a new \`let ${varName} = ...\`).`
+        ? `Find \`let ${varName}\` and change it to \`let mut ${varName}\` (or shadow it with a brand-new \`let ${varName} = ...\` instead of editing the locked one).`
         : 'Find the `let` declaration for that variable and change `let name` to `let mut name`.',
     };
   }
@@ -119,7 +130,7 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
       code: code || 'BOUNDS',
       headline: 'Array Index Out of Bounds',
       plainEnglish:
-        'Array positions start at 0, so a 3-item array `[T; 3]` only has indices 0, 1, and 2. Accessing index 3 or higher is stopped at compile time (constant index) or panics safely at runtime.',
+        'Array positions start at 0, so a 3-item array `[T; 3]` only has indices 0, 1, and 2. Accessing index 3 or higher is stopped at compile time (constant index) or panics (immediately halts safely with an error instead of reading garbage memory).',
       specRef: '§10.1.7 Array types',
       quickCheck: 'Verify your index is at least 0 and strictly less than the array length `N`.',
     };
@@ -159,6 +170,28 @@ export function getQuickErrorCard(diagnostics: RustcDiagnostic[], stderr: string
   if (code === 'E0369' || msg.includes('cannot add') || msg.includes('no implementation for')) {
     const opMatch = rawText.match(/no implementation for `([^`]+)`/i);
     const opExpr = opMatch?.[1];
+    if (opExpr && /\^/.test(opExpr) && /f32|f64|\{float\}/.test(opExpr)) {
+      return {
+        code: 'E0369',
+        headline: '`^` Is Bitwise XOR, Not Exponentiation — Floats Do Not Support `^`',
+        plainEnglish:
+          'In Rust, `^` is bitwise XOR (only for integers and `bool`), NOT power/exponentiation. Floating-point types (`f32`, `f64`) do not support `^`.',
+        specRef: '§8.2.7 Arithmetic & logical binary operators',
+        quickCheck:
+          'Multiply directly (for example, `x * x` instead of `x ^ 2.0`), or use `.powi(2)` / `.powf(2.0)` for powers.',
+      };
+    }
+    if (opExpr && /(<<|>>)/.test(opExpr) && /f32|f64|\{float\}/.test(opExpr)) {
+      return {
+        code: 'E0369',
+        headline: 'Bit Shifts (`<<`, `>>`) Only Work on Integers, Not Floats',
+        plainEnglish:
+          'You cannot shift bits directly on an `f32` or `f64`. Convert the float to its raw integer bit pattern first with `.to_bits()` (`u32` or `u64`).',
+        specRef: '§8.2.7 Bit shift operators & IEEE 754 bit inspection',
+        quickCheck:
+          'Call `.to_bits()` on the float first — for example, `(num.to_bits() >> 31)` to extract the sign bit.',
+      };
+    }
     return {
       code: 'E0369',
       headline: opExpr

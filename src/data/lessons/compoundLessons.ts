@@ -243,7 +243,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
     referenceNotes: [
       '§10.1.7: An array type [T; N] is a fixed-size sequence of N elements of type T.',
       '§10.1.7: The length N must be a compile-time constant expression of type usize.',
-      '§10.1.7: All elements are stored contiguously in memory; total size is N * size_of::<T>().',
+      '§10.1.7: All elements are stored contiguously in memory; total size is N × (size of one T) — e.g., [i16; 4] takes 4 × 2 = 8 bytes.',
       '§10.1.7: Every element in an array must share the exact same type T (homogeneous, unlike tuples).',
       '§10.1.7: Bounds checking — constant out-of-bounds indexing is denied by rustc at compile time; dynamic out-of-bounds indexing panics at runtime.',
     ],

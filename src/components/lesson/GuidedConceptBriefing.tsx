@@ -54,7 +54,6 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
   onOpenFullGlossary,
 }: GuidedConceptBriefingProps) {
   const [isCollapsed, setIsCollapsed] = useState<boolean>(defaultCollapsed);
-  const [stage, setStage] = useState<BriefStage>('trace');
   const [selectedPieceIndex, setSelectedPieceIndex] = useState<number>(0);
   const [exampleSeed, setExampleSeed] = useState<number>(() => lesson.id * 37 + 11);
   const [loadedTraceFlash, setLoadedTraceFlash] = useState<boolean>(false);
@@ -62,6 +61,10 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
   const dynamicBrief = useMemo(
     () => buildDynamicRustConceptBrief({ lesson, stats: masteryStats, seed: exampleSeed }),
     [lesson, masteryStats, exampleSeed]
+  );
+
+  const [stage, setStage] = useState<BriefStage>(() =>
+    dynamicBrief.masteryTier === 'foundations' ? 'idea' : 'trace'
   );
 
   const safePieceIndex =
@@ -296,10 +299,10 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                 </p>
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] pt-1">
-                <span className="inline-flex items-center gap-1.5 truncate">
-                  <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                  <span className="truncate">{dynamicBrief.coachNote}</span>
+              <div className="flex items-start justify-between gap-2 text-xs text-[var(--text-muted)] pt-1">
+                <span className="inline-flex items-start gap-1.5 min-w-0">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+                  <span className="leading-relaxed">{dynamicBrief.coachNote}</span>
                 </span>
                 <button
                   type="button"

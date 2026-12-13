@@ -159,23 +159,24 @@ export function buildRustTraceForLesson(lessonId: number, seed: number): Procedu
       };
     }
     case 7: {
-      const a = pickInt(rng, 2, 6);
-      const b = pickInt(rng, 3, 7);
-      const c = pickInt(rng, 2, 5);
-      const res = a + b * c;
+      const low = pickInt(rng, 10, 18);
+      const val = low + pickInt(rng, 2, 6);
+      const high = val + pickInt(rng, 2, 6);
+      const t1b = pickInt(rng, 2, 5);
+      const t2b = t1b + pickInt(rng, 1, 4);
       return {
-        title: `Operator precedence & integer division (${a} + ${b} * ${c})`,
-        code: `fn main() {\n    let p = ${a} + ${b} * ${c};\n    let q = -${b * 2 + 1} / 2;\n    println!("p={} q={}", p, q);\n}`,
+        title: `Same-type comparisons & tuple ordering (${low} < ${val} && ${val} < ${high})`,
+        code: `fn main() {\n    let in_range = ${low} < ${val} && ${val} < ${high};\n    let tuple_lt = (1, ${t1b}) < (1, ${t2b});\n    println!("range={} tuple={}", in_range, tuple_lt);\n}`,
         expectedVerdict: 'compiles',
         verdictLabel: 'Compiles & prints',
-        stdoutOrError: `p=${res} q=${-b}`,
+        stdoutOrError: 'range=true tuple=true',
         traceSteps: [
-          `\`*\` binds tighter than \`+\`: ${b} * ${c} = ${b * c}, then + ${a} = ${res}.`,
-          `Signed integer division truncates toward ZERO (not −∞): -${b * 2 + 1} / 2 = ${-b}.`,
-          `Prints \`p=${res} q=${-b}\`.`,
+          `Rust forbids chaining \`${low} < ${val} < ${high}\` because \`${low} < ${val}\` produces a \`bool\`; join with \`&&\` instead.`,
+          `Tuple comparison \`(1, ${t1b}) < (1, ${t2b})\` compares slot 0 first (1 == 1, tie), then compares slot 1 (${t1b} < ${t2b} → \`true\`).`,
+          `Prints \`range=true tuple=true\`.`,
         ],
-        trapSpotlight: `Unlike Python's \`//\` floor division, Rust's \`/\` truncates toward zero: \`-7 / 2 == -3\`, not \`-4\`.`,
-        takeaway: 'Rust integer division truncates toward zero, and `*`/`/`/`%` bind tighter than `+`/`-`.',
+        trapSpotlight: `Writing \`${low} < ${val} < ${high}\` or comparing \`u8\` with \`u16\` directly without casting is a compile error!`,
+        takeaway: 'Split chained comparisons with `&&`, keep both sides the same type, and remember tuples compare left-to-right.',
       };
     }
     case 8: {
@@ -276,36 +277,35 @@ export function buildRustTraceForLesson(lessonId: number, seed: number): Procedu
     case 13: {
       const subBits = pickInt(rng, 1, 7);
       return {
-        title: `Subnormal vs NaN bit patterns (raw bits = ${subBits})`,
-        code: `fn main() {\n    let sub = f32::from_bits(${subBits});\n    let nan = f32::NAN;\n    println!("subnormal={} nan_eq={}", sub.is_subnormal(), nan == nan);\n}`,
+        title: `Subnormals (E = 0, raw bits = ${subBits}) & Signed Zero (-0.0 == +0.0)`,
+        code: `fn main() {\n    let sub = f32::from_bits(${subBits});\n    let same_val = -0.0_f32 == 0.0_f32;\n    let same_bits = (-0.0_f32).to_bits() == (0.0_f32).to_bits();\n    println!("sub={} val_eq={} bits_eq={}", sub > 0.0, same_val, same_bits);\n}`,
         expectedVerdict: 'compiles',
         verdictLabel: 'Compiles & prints',
-        stdoutOrError: 'subnormal=true nan_eq=false',
+        stdoutOrError: 'sub=true val_eq=true bits_eq=false',
         traceSteps: [
-          `Raw bit pattern ${subBits} has E = 0 and nonzero fraction T = ${subBits} → subnormal!`,
-          `Subnormals drop the hidden 1 (using \`0.T × 2^-126\`) for gradual underflow.`,
-          `IEEE 754 mandates \`NaN == NaN\` is ALWAYS \`false\` — use \`.is_nan()\`.`,
+          `Raw bit pattern ${subBits} has E = 0 and nonzero fraction T = ${subBits} → subnormal (drops the hidden 1, using \`0.T × 2^-126\`).`,
+          `IEEE 754 defines \`-0.0 == +0.0\` as \`true\` numerically, even though \`-0.0\` has sign bit 1 (\`0x80000000\`).`,
+          `Comparing \`.to_bits()\` reveals the different sign bits (\`bits_eq=false\`).`,
         ],
-        trapSpotlight: `Checking \`x == f32::NAN\` ALWAYS returns \`false\`, even when \`x\` IS NaN!`,
-        takeaway: 'E = 0 with T ≠ 0 is subnormal; E = 255 with T ≠ 0 is NaN, and `NaN != NaN`.',
+        trapSpotlight: `\`-0.0 == 0.0\` is \`true\`, but \`1.0 / -0.0\` produces \`-inf\` while \`1.0 / 0.0\` produces \`+inf\`!`,
+        takeaway: 'E = 0 with T ≠ 0 gives gradual-underflow subnormals; E = 0 with T = 0 gives signed zeros (+0.0 and -0.0).',
       };
     }
     default: {
-      const tenths = pickInt(rng, 1, 4);
-      const scaled = tenths * 10;
+      const big = pickInt(rng, 2, 9);
       return {
-        title: `Why binary float ${tenths / 10} + 0.2 drifts vs integer decimal cents`,
-        code: `fn main() {\n    let bin_eq = (0.1_f64 + 0.2_f64) == 0.3_f64;\n    let cents: i64 = ${scaled} + 20;\n    println!("bin_eq={} cents={}", bin_eq, cents);\n}`,
+        title: `Infinities (E = 255, T = 0) & NaN (NaN != NaN)`,
+        code: `fn main() {\n    let inf = ${big}.0_f32 / 0.0_f32;\n    let nan = inf - inf;\n    println!("inf={} nan_eq_self={}", inf, nan == nan);\n}`,
         expectedVerdict: 'compiles',
         verdictLabel: 'Compiles & prints',
-        stdoutOrError: `bin_eq=false cents=${scaled + 20}`,
+        stdoutOrError: 'inf=inf nan_eq_self=false',
         traceSteps: [
-          `0.1 = 1/10 has factor 5 in the denominator, so it repeats forever in base 2.`,
-          `Rounding 0.1 and 0.2 in binary64 yields 0.30000000000000004 ≠ 0.3.`,
-          `Exact base-10 scaled integers (cents = ${scaled + 20}) or IEEE decimal64 avoid binary rounding drift.`,
+          `Dividing a positive finite float (${big}.0) by 0.0 produces \`+inf\` (all-1 exponent E = 255, fraction T = 0).`,
+          `Subtracting \`inf - inf\` is indeterminate and yields quiet NaN (E = 255, nonzero fraction T ≠ 0).`,
+          `IEEE 754 mandates \`NaN == NaN\` is ALWAYS \`false\` — check NaN with \`x != x\` or \`.is_nan()\`.`,
         ],
-        trapSpotlight: `Never compare financial binary floats with \`==\`; store integer minor units or decimal formats.`,
-        takeaway: 'Only fractions whose reduced denominator is a power of 2 are exact in binary32/binary64.',
+        trapSpotlight: `Writing \`if x == f32::NAN\` ALWAYS evaluates to \`false\`, even when \`x\` IS NaN!`,
+        takeaway: 'All-1 exponent E = 255 encodes ±∞ when fraction T = 0 and NaN when T ≠ 0 (and NaN never equals itself).',
       };
     }
   }

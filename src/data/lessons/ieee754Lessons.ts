@@ -45,7 +45,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
         code: '16_777_216.0_f32 == 16_777_217.0_f32  // true!',
         label: 'The 2^p + 1 Significand Precision Cliff (§3.3)',
         meaning:
-          'At 2^24 = 16_777_216, a binary32 normal number has e = 24 and quantum step b^q = 2^(24 - 23) = 2. Because 2^24 + 1 requires p = 25 bits, roundTiesToEven rounds 16_777_217.0_f32 back to 16_777_216.0_f32.',
+          'At 2^24 = 16_777_216, a binary32 normal number has e = 24 and ULP (Unit in the Last Place — gap to the next float) = 2^(24 - 23) = 2. Because 2^24 + 1 sits halfway between two floats, roundTiesToEven (halfway ties round to the neighbor whose last bit is 0/even) rounds 16_777_217.0_f32 back to 16_777_216.0_f32.',
       },
     ],
     howToCode: [
@@ -228,7 +228,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
         code: 'f32::from_bits((s << 31) | (e << 23) | t)',
         label: 'Reconstructing a Normal Float (1 <= E <= 254, d0 = 1)',
         meaning:
-          'Packs (S, E, T) back into a 32-bit float where (-1)^S * 2^(E - 127) * (1 + 2^-23 * T). The leading bit d0 = 1 is implicit!',
+          'Packs (S, E, T) back into a 32-bit float where (-1)^S * 2^(E - 127) * (1 + 2^-23 * T). Syntax tip: dot (val.to_bits()) calls a helper on an existing value, while double-colon (f32::from_bits(...)) calls a constructor belonging to the f32 type itself.',
       },
     ],
     howToCode: [
@@ -578,7 +578,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
         code: 'Decimal §3.5: bias = emax + p - 2 · cohort members = p - n + 1 · 10-bit declet = 3 digits',
         label: 'Decimal Interchange Cohorts & Declets (§3.5, Tables 3.3–3.7)',
         meaning:
-          'Unlike binary formats (where every value has one canonical representation), decimal formats use unnormalized integer significands 0 <= c < 10^p, so 1.00, 1.0, and 1 form a cohort of p - n + 1 representations, and 10-bit declets pack 1000 canonical 3-digit values + 24 non-canonical patterns.',
+          'Unlike binary formats (where every value has one canonical representation), decimal formats use unnormalized integer significands 0 <= c < 10^p, so 1.00, 1.0, and 1 form a cohort of p - n + 1 representations. Each 10-bit declet holds 2^10 = 1024 bit patterns: 1000 encode 3 decimal digits (000–999), leaving 24 redundant extras (1024 − 1000 = 24).',
       },
     ],
     howToCode: [

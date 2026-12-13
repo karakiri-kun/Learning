@@ -39,13 +39,13 @@ export const SCALAR_LESSONS: LessonSpec[] = [
         code: 'let status: u8 = 1;  let status: bool = true;',
         label: 'Shadowing (Re-declaring with let)',
         meaning:
-          'Writing a fresh let with the same name creates a brand-new binding that hides ("shadows") the old one—even with a different type, unlike let mut.',
+          'Writing a fresh let with the same name creates a brand-new binding that hides ("shadows") the old one—even changing type (here u8 is a 0..=255 whole number, covered in Lesson 2).',
       },
       {
         code: '!light_on  ·  println!("{:?}", is_ready);',
-        label: 'Unary NOT (!) & Printing',
+        label: 'Unary NOT (!) & Printing Macro (println!)',
         meaning:
-          '! flips a bool (!true is false, !false is true). println!("{:?}", value) displays values in the Compiler Output panel.',
+          '! before a bool flips it (!true is false). The ! at the end of println! means it is a macro (code generator) rather than a normal function; {} prints cleanly while {:?} prints a debug view.',
       },
     ],
     howToCode: [
@@ -203,9 +203,9 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       },
       {
         code: 'usize / isize',
-        label: 'Pointer-Sized Integers',
+        label: 'Pointer-Sized Integers (CPU Address Width)',
         meaning:
-          'Matches your computer architecture (64 bits on modern 64-bit machines). Rust specifically requires usize when picking an item index in an array.',
+          'Matches your CPU memory-address width (64 bits on modern 64-bit computers). Rust specifically requires usize when picking an item index in an array.',
       },
       {
         code: '42u8  ·  1_000_000',
@@ -237,7 +237,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       {
         term: 'Signed Integer (i8–i128, isize)',
         plainEnglish:
-          'Whole numbers that can be negative, zero, or positive (stored using standard two\'s complement binary encoding).',
+          'Whole numbers that can be negative, zero, or positive—stored using two\'s complement (the standard binary odometer trick where -1 is all 1 bits, like 1111_1111 for i8).',
         example: 'let celsius: i16 = -15;',
       },
       {
