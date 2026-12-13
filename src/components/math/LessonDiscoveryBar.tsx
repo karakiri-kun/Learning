@@ -108,7 +108,11 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
           type="button"
           data-testid="lesson-mission-next-btn"
           onClick={onAdvance}
-          className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-semibold text-emerald-100 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+          style={{
+            backgroundColor: 'var(--course-accent)',
+            color: 'var(--course-accent-fg)',
+          }}
+          className="tactile-primary px-3.5 py-1.5 rounded-lg hover:brightness-110 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all"
         >
           <span>
             {endlessMode

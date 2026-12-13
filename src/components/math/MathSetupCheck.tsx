@@ -89,24 +89,27 @@ export const MathSetupCheck = memo(function MathSetupCheck({
     return { targetFormula: target, options: rotated };
   }, [module.formulas, problem.id]);
 
-  if (!targetFormula || options.length < 2) return null;
+  const hasFormulaCheck = Boolean(targetFormula && options.length >= 2);
   if (hideTriggers && !open && !stepCheckOpen) return null;
+  if (!hasFormulaCheck && !stepCheckOpen && hideTriggers) return null;
 
-  const isCorrect = selectedId === targetFormula.id;
+  const isCorrect = targetFormula ? selectedId === targetFormula.id : false;
 
   return (
     <div data-testid="math-setup-check" className="space-y-2.5">
       {!hideTriggers && (
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            type="button"
-            data-testid="math-setup-check-toggle"
-            onClick={() => setInternalOpen((v) => !v)}
-            className="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
-          >
-            <Compass className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-            <span>{open ? 'Hide Setup Check' : 'Check My Setup (Which Formula Applies?)'}</span>
-          </button>
+          {hasFormulaCheck && (
+            <button
+              type="button"
+              data-testid="math-setup-check-toggle"
+              onClick={() => setInternalOpen((v) => !v)}
+              className="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Compass className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+              <span>{open ? 'Hide Setup Check' : 'Check My Setup (Which Formula Applies?)'}</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -122,7 +125,7 @@ export const MathSetupCheck = memo(function MathSetupCheck({
 
       <MathSocraticStepCheck module={module} problem={problem} isOpen={stepCheckOpen} />
 
-      {open && (
+      {open && hasFormulaCheck && targetFormula && (
         <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 space-y-3">
           <div className="text-xs font-medium text-[var(--text-primary)]">
             Before computing, pick the primary model / formula for this prompt:

@@ -476,7 +476,11 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         aiCoachEnabled={aiCoachEnabled}
         isFocusSession={isInFocusedSession}
         onChangeDrawer={setCramDrawer}
-        onUseScratchpadResult={(text) => setScratchpadPaste({ text, seq: Date.now() })}
+        onUseScratchpadResult={
+          showSolve || isMockExamActive
+            ? (text) => setScratchpadPaste({ text, seq: Date.now() })
+            : undefined
+        }
         courseContextPrefix={buildMathMentorContext({
           courseId, courseSpec, activeModule, activeItem, progress, recentAttempts, isCramMode: isCramTabActive,
         })}

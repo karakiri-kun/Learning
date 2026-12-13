@@ -72,11 +72,15 @@ export function MathProblemFeedbackBanner({
               type="button"
               data-testid="math-next-item-btn"
               onClick={onNextItem}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--course-accent)',
+                color: 'var(--course-accent-fg)',
+              }}
+              className="tactile-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md hover:brightness-110 text-xs font-semibold whitespace-nowrap transition-all"
             >
               <span>Next</span>
               <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">N</kbd>
-              <ArrowRight className="w-3 h-3" aria-hidden="true" />
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
           {verification.passed && !hasNextItem && onBack && (
@@ -84,9 +88,13 @@ export function MathProblemFeedbackBanner({
               type="button"
               data-testid="math-complete-back-btn"
               onClick={onBack}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap"
+              style={{
+                backgroundColor: 'var(--course-accent)',
+                color: 'var(--course-accent-fg)',
+              }}
+              className="tactile-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md hover:brightness-110 text-xs font-semibold whitespace-nowrap transition-all"
             >
-              <ArrowLeft className="w-3 h-3" aria-hidden="true" />
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Done · Back to {backLabel ?? 'Overview'}</span>
             </button>
           )}

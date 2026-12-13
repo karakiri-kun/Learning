@@ -23,7 +23,7 @@ interface MathCramToolDrawersProps {
   aiCoachEnabled?: boolean;
   isFocusSession?: boolean;
   onChangeDrawer: (drawer: CramToolDrawer) => void;
-  onUseScratchpadResult: (text: string) => void;
+  onUseScratchpadResult?: (text: string) => void;
   courseContextPrefix: string;
   quickPrompts: readonly CourseGuideQuickPrompt[];
   chatPlaceholder: string;

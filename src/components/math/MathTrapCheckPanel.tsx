@@ -74,37 +74,47 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
       </div>
 
       <div className="flex items-center gap-2.5 flex-wrap">
-        <button
-          type="button"
-          data-testid="check-trap-btn"
-          disabled={!selectedChoiceId}
-          onClick={onCheckTrap}
-          style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
-          className="min-h-9 px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all"
-        >
-          <span>Check Reasoning</span>
-          <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">↵</kbd>
-        </button>
-        {trapChecked && onFreshVariation && (
+        {!(trapChecked && selectedChoiceId === trap.correctChoiceId) ? (
           <button
             type="button"
-            data-testid="trap-next-variation-btn"
-            onClick={onFreshVariation}
-            className="min-h-9 px-3.5 py-2 rounded-md bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-xs font-medium text-emerald-200 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            data-testid="check-trap-btn"
+            disabled={!selectedChoiceId}
+            onClick={onCheckTrap}
+            style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
+            className="min-h-9 px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all"
           >
-            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Fresh Trap Variation</span>
+            <span>Check Reasoning</span>
+            <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">↵</kbd>
           </button>
+        ) : (
+          <span
+            data-testid="check-trap-verified-badge"
+            className="min-h-9 px-3 py-2 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-xs font-medium text-emerald-300 inline-flex items-center gap-1.5 whitespace-nowrap"
+          >
+            Verified ✓
+          </span>
         )}
         {trapChecked && selectedChoiceId === trap.correctChoiceId && hasNextItem && (
           <button
             type="button"
             onClick={onNextItem}
-            className="min-h-9 px-3.5 py-2 rounded-md bg-[var(--surface-interactive)] hover:bg-white/[0.1] border border-[var(--border-strong)] text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 whitespace-nowrap"
+            style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
+            className="tactile-primary min-h-9 px-4 py-2 rounded-md hover:brightness-110 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all"
           >
             <span>Next Item</span>
-            <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-white/[0.08] text-[10px] font-mono text-[var(--text-muted)]">N</kbd>
-            <ArrowRight className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+            <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">N</kbd>
+            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
+        {trapChecked && onFreshVariation && (
+          <button
+            type="button"
+            data-testid="trap-next-variation-btn"
+            onClick={onFreshVariation}
+            className="min-h-9 px-3.5 py-2 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Fresh Trap Variation</span>
           </button>
         )}
       </div>

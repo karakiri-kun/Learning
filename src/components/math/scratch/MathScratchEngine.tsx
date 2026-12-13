@@ -103,12 +103,14 @@ export const MathScratchEngine = memo(function MathScratchEngine({
               </button>
             </div>
           )}
-          {(activeTab === 'calc' ? calcText.trim() : notesText.trim()) && (
+          {((activeTab === 'calc' && calcText.trim()) ||
+            (activeTab === 'notepad' && notesText.trim())) && (
             <button
               type="button"
+              data-testid="scratch-clear-active-btn"
               onClick={() => (activeTab === 'calc' ? setCalcText('') : setNotesText(''))}
-              title="Clear active tab"
-              aria-label="Clear scratch sheet"
+              title={activeTab === 'calc' ? 'Clear calculator' : 'Clear notes'}
+              aria-label={activeTab === 'calc' ? 'Clear calculator' : 'Clear notes'}
               className="p-1 rounded text-[var(--text-muted)] hover:text-rose-300 hover:bg-white/[0.06]"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />

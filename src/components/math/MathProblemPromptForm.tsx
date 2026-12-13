@@ -7,6 +7,7 @@ interface MathProblemPromptFormProps {
   problem: MathProblem;
   answerText: string;
   selectedChoiceId: string | null;
+  isVerified?: boolean;
   onChangeAnswerText: (value: string) => void;
   onSelectChoice: (choiceId: string) => void;
   onSubmit: () => void;
@@ -16,6 +17,7 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
   problem,
   answerText,
   selectedChoiceId,
+  isVerified = false,
   onChangeAnswerText,
   onSelectChoice,
   onSubmit,
@@ -87,14 +89,22 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
               <button
                 type="submit"
                 data-testid="math-verify-btn"
-                disabled={!selectedChoiceId}
-                style={{
-                  backgroundColor: 'var(--course-accent)',
-                  color: 'var(--course-accent-fg)',
-                }}
-                className="tactile-primary px-5 py-2.5 rounded-lg hover:brightness-110 disabled:opacity-45 text-xs font-semibold whitespace-nowrap transition-all"
+                disabled={!selectedChoiceId || isVerified}
+                style={
+                  isVerified
+                    ? undefined
+                    : {
+                        backgroundColor: 'var(--course-accent)',
+                        color: 'var(--course-accent-fg)',
+                      }
+                }
+                className={
+                  isVerified
+                    ? 'px-4 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium whitespace-nowrap'
+                    : 'tactile-primary px-5 py-2.5 rounded-lg hover:brightness-110 disabled:opacity-45 text-xs font-semibold whitespace-nowrap transition-all'
+                }
               >
-                Verify Answer
+                {isVerified ? 'Verified ✓' : 'Verify Answer'}
               </button>
             </div>
           </div>
@@ -112,13 +122,22 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
             <button
               type="submit"
               data-testid="math-verify-btn"
-              style={{
-                backgroundColor: 'var(--course-accent)',
-                color: 'var(--course-accent-fg)',
-              }}
-              className="tactile-primary px-5 py-2.5 rounded-lg hover:brightness-110 text-xs font-semibold whitespace-nowrap shrink-0 transition-all"
+              disabled={!answerText.trim() || isVerified}
+              style={
+                isVerified
+                  ? undefined
+                  : {
+                      backgroundColor: 'var(--course-accent)',
+                      color: 'var(--course-accent-fg)',
+                    }
+              }
+              className={
+                isVerified
+                  ? 'px-4 py-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-medium whitespace-nowrap shrink-0'
+                  : 'tactile-primary px-5 py-2.5 rounded-lg hover:brightness-110 disabled:opacity-45 text-xs font-semibold whitespace-nowrap shrink-0 transition-all'
+              }
             >
-              Verify Answer
+              {isVerified ? 'Verified ✓' : 'Verify Answer'}
             </button>
           </div>
         )}

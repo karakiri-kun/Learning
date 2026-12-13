@@ -206,6 +206,7 @@ export const MathProblemLab = memo(function MathProblemLab({
                     lab.setSelectedChoiceId(id);
                     lab.setVerification(null);
                   }}
+                  isVerified={Boolean(lab.verification?.passed)}
                   onSubmit={lab.handleCheckProblem}
                 />
 
@@ -259,7 +260,7 @@ export const MathProblemLab = memo(function MathProblemLab({
                     lab.setRevealedSteps(1);
                   }}
                   onRevealAllSteps={lab.handleRevealAllSteps}
-                  hasProceduralVariation={Boolean(lab.activeFamily)}
+                  hasProceduralVariation={Boolean(lab.activeFamily) && !lab.verification}
                   onGenerateVariation={lab.handleGenerateVariation}
                 />
 

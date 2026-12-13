@@ -1,8 +1,24 @@
+import { encodeFloatToBits, type DecodedIeee754, type FloatFormat } from './ieee754Bits.ts';
+
 /**
  * Pure parameter extractors that sync active procedural or curated MathProblem
  * statements directly into interactive visualizers (Binomial/Poisson, Least Squares,
  * Pole-Zero Bode, and IEEE 754 BitLab).
  */
+
+export function convertDecodedIeeeFormatBits(
+  decoded: DecodedIeee754,
+  nextFormat: FloatFormat,
+  fallbackBits: bigint
+): bigint {
+  const cls = decoded.classification;
+  if (cls === 'qNaN' || cls === 'sNaN') return encodeFloatToBits(Number.NaN, nextFormat);
+  if (cls === '+Infinity') return encodeFloatToBits(Number.POSITIVE_INFINITY, nextFormat);
+  if (cls === '-Infinity') return encodeFloatToBits(Number.NEGATIVE_INFINITY, nextFormat);
+  if (cls === '-0.0') return encodeFloatToBits(-0, nextFormat);
+  const parsedVal = Number(decoded.decimalDisplay);
+  return Number.isFinite(parsedVal) ? encodeFloatToBits(parsedVal, nextFormat) : fallbackBits;
+}
 
 export function extractBinomialPoissonParams(statement?: string): {
   n?: number;

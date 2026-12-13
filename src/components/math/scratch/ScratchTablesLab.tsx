@@ -108,14 +108,18 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
 
   const changePmfSize = (next: GridSize) => {
     setPmfSize(next);
-    setXStrs(DEFAULT_PMF[next].x);
-    setYStrs(DEFAULT_PMF[next].y);
-    setPmfCells(DEFAULT_PMF[next].cells.map((r) => [...r]));
+    setXStrs((prev) => DEFAULT_PMF[next].x.map((def, i) => prev[i] ?? def));
+    setYStrs((prev) => DEFAULT_PMF[next].y.map((def, i) => prev[i] ?? def));
+    setPmfCells((prev) =>
+      DEFAULT_PMF[next].cells.map((row, r) => row.map((def, c) => prev[r]?.[c] ?? def))
+    );
   };
 
   const changeMatSize = (next: GridSize) => {
     setMatSize(next);
-    setMatCells(DEFAULT_MATRIX[next].map((r) => [...r]));
+    setMatCells((prev) =>
+      DEFAULT_MATRIX[next].map((row, r) => row.map((def, c) => prev[r]?.[c] ?? def))
+    );
   };
 
   const pmfAnalysis = useMemo(() => {

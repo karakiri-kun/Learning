@@ -41,7 +41,10 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
 
   const switchBranchCount = (next: 2 | 3) => {
     setBranchCount(next);
-    setBranches(next === 2 ? DEFAULT_2_BRANCHES.map((b) => ({ ...b })) : DEFAULT_3_BRANCHES.map((b) => ({ ...b })));
+    setBranches((prev) => {
+      const defaults = next === 2 ? DEFAULT_2_BRANCHES : DEFAULT_3_BRANCHES;
+      return defaults.map((def, i) => (prev[i] ? { ...prev[i] } : { ...def }));
+    });
   };
 
   const sendVal = (key: string, val: number | null) => {

@@ -18,7 +18,10 @@ import {
   parseLiveAnswerCandidate,
 } from '../../utils/visualizers/problemVisualState';
 import { getIeeeBitCellClass } from '../math/mathLessonFlow';
-import { extractIeee754TargetBits } from '../../utils/visualizers/problemParamSync';
+import {
+  convertDecodedIeeeFormatBits,
+  extractIeee754TargetBits,
+} from '../../utils/visualizers/problemParamSync';
 
 export type IeeeBitRole = 'sign' | 'exp' | 'frac';
 
@@ -118,7 +121,8 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
     if (next === format) return;
     lastRoleRef.current = null;
     setFormat(next);
-    setBits(next === 'f32' ? initialPreset.bits32 : initialPreset.bits64);
+    const fallback = next === 'f32' ? initialPreset.bits32 : initialPreset.bits64;
+    setBits(convertDecodedIeeeFormatBits(decoded, next, fallback));
   };
 
   const stepExponent = (delta: number) => {

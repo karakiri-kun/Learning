@@ -8,6 +8,7 @@ import {
 } from '../../utils/math/courseFoundationLabs';
 import {
   BINARY_FOUNDATION_MISSIONS,
+  decodeBinaryFraction,
   FRACTION_FOUNDATION_MISSIONS,
   HEX_FOUNDATION_MISSIONS,
   type LessonChapterId,
@@ -227,14 +228,18 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
   }
 
   if (chapterId === 'found-fractions') {
-    const targetVal = fraction.missionIdx === 0 && !fraction.allComplete ? 0.75 : 0.1;
-    const targetLabel = fraction.missionIdx === 0 && !fraction.allComplete ? 'Goal' : 'Target';
+    const targetVal =
+      fraction.endlessMode && fraction.activeRevealValue !== null
+        ? decodeBinaryFraction(fraction.activeRevealValue).value
+        : fraction.missionIdx === 0 && !fraction.allComplete
+          ? 0.75
+          : 0.1;
     return (
       <div className="rounded-2xl bg-[#0D1119] border border-white/[0.08] p-3.5 sm:p-5 space-y-4">
         <FractionFoundationsLab
           mask={fraction.value}
           targetValue={targetVal}
-          targetLabel={targetLabel}
+          targetLabel="Target"
           onChangeMask={fraction.onChange}
         />
         {renderDiscoveryBar(

@@ -828,7 +828,7 @@ test('Every topic across Rust, IEEE 754, Probability, Linear Algebra, and Signal
   assert.match(ieeeBitsHtml, /data-testid="binary-foundations-lab"/);
   assert.match(ieeeBitsHtml, /data-testid="lesson-mission-prompt"/);
   assert.match(ieeeBitsHtml, /data-testid="lesson-next-chapter-btn"/);
-  assert.match(ieeeBitsHtml, />Continue</);
+  assert.match(ieeeBitsHtml, />Skip to Fractions</);
   assert.doesNotMatch(ieeeBitsHtml, /data-testid="lesson-start-practice-btn"/);
   assert.doesNotMatch(ieeeBitsHtml, /data-testid="lesson-quiet-practice-link"/);
   assert.doesNotMatch(ieeeBitsHtml, /data-testid="lesson-chapter-found-hex"/);
@@ -864,7 +864,7 @@ test('Every topic across Rust, IEEE 754, Probability, Linear Algebra, and Signal
     })
   );
   assert.match(ieeeFracHtml, /data-testid="fraction-foundations-lab"/);
-  assert.match(ieeeFracHtml, />Continue</);
+  assert.match(ieeeFracHtml, /Skip to /);
 
   const ieeeHexHtml = renderToStaticMarkup(
     React.createElement(MathTopicLessonStage, {
@@ -878,7 +878,7 @@ test('Every topic across Rust, IEEE 754, Probability, Linear Algebra, and Signal
     })
   );
   assert.match(ieeeHexHtml, /data-testid="hex-foundations-lab"/);
-  assert.match(ieeeHexHtml, />Continue</);
+  assert.match(ieeeHexHtml, /Skip to /);
 
   // Chapter 4 (32-Bit Float Stage)
   const ieeeLabHtml = renderToStaticMarkup(
@@ -893,7 +893,7 @@ test('Every topic across Rust, IEEE 754, Probability, Linear Algebra, and Signal
     })
   );
   assert.match(ieeeLabHtml, /data-testid="hero-ieee754-stage"/);
-  assert.match(ieeeLabHtml, />Continue</);
+  assert.match(ieeeLabHtml, /Skip to /);
   assert.doesNotMatch(ieeeLabHtml, /data-testid="lesson-start-practice-btn"/);
 
   // Chapter 5 (Formula Theater)
@@ -910,6 +910,7 @@ test('Every topic across Rust, IEEE 754, Probability, Linear Algebra, and Signal
   );
   assert.match(ieeeFormulaHtml, /data-testid="lesson-formula-theater"/);
   assert.match(ieeeFormulaHtml, /data-testid="lesson-active-variable"/);
+  assert.match(ieeeFormulaHtml, />Continue</);
   assert.doesNotMatch(ieeeFormulaHtml, /data-testid="lesson-start-practice-btn"/);
 
   // Chapter 6 (Worked Example -> earned practice CTA appears here!)
@@ -970,7 +971,7 @@ test('Every topic across Rust, IEEE 754, Probability, Linear Algebra, and Signal
     })
   );
   assert.match(probChanceHtml, /data-testid="prob-chance-lab"/);
-  assert.match(probChanceHtml, />Continue</);
+  assert.match(probChanceHtml, /Skip to /);
   assert.doesNotMatch(probChanceHtml, /Before Bayes/);
   assert.doesNotMatch(probChanceHtml, /data-testid="lesson-start-practice-btn"/);
 

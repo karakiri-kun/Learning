@@ -15,6 +15,7 @@ export interface FoundationMissionController<T> {
   totalMissions: number;
   prompt: string | null;
   ahaText: string | null;
+  activeRevealValue: T | null;
   endlessMode: boolean;
   endlessStreak: number;
   canStartEndless: boolean;
@@ -125,6 +126,7 @@ export function useFoundationMission<T>(params: {
     totalMissions: missions.length,
     prompt: active?.prompt ?? null,
     ahaText: active?.ahaText ?? null,
+    activeRevealValue: active?.revealValue ?? null,
     endlessMode,
     endlessStreak,
     canStartEndless: Boolean(generateEndlessMission),
