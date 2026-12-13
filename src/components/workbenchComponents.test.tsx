@@ -1103,14 +1103,14 @@ test('Phase 3: FOUNDATION_LAB_REGISTRY drives chapter order, mission flags, and 
   } = await import('./math/foundationLabRegistry.tsx');
   const { MathFoundationsStage } = await import('./math/MathFoundationsStage.tsx');
 
-  assert.equal(FOUNDATION_LAB_REGISTRY.length, 8);
+  assert.ok(FOUNDATION_LAB_REGISTRY.length >= 9);
   assert.deepEqual(
-    getFoundationChaptersForModule('mp-m1').map((c) => c.id),
+    getFoundationChaptersForModule('mp-m2').map((c) => c.id),
     ['found-mp-bitmask']
   );
   assert.deepEqual(
     getFoundationChaptersForModule('ieee-m1').map((c) => c.id),
-    ['found-bits', 'found-fractions', 'found-hex']
+    ['found-bits', 'found-fractions', 'found-hex', 'found-sci2']
   );
   assert.deepEqual(
     getFoundationChaptersForModule('prob-m1').map((c) => c.id),

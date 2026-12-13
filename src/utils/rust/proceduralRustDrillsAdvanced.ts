@@ -43,41 +43,38 @@ export function generateAdvancedProceduralRustDrill(params: {
       };
     }
     if (kcOrdinal === 2) {
-      const num = pickInt(rng, 17, 39);
-      const den = pickInt(rng, 3, 6);
-      const q = Math.trunc(num / den);
-      const r = num % den;
+      const a = pickInt(rng, 10, 25);
+      const b = a + pickInt(rng, 2, 8);
       return {
         mode,
-        title: `Procedural ${mode === 'fix-bug' ? 'Fix-the-Bug' : 'Drill'} ${tag}: Integer Quotient & Remainder (${num} / ${den})`,
-        explanation: `Compute integer quotient \`${num} / ${den}\` (${q}) and remainder \`${num} % ${den}\` (${r}), printing \`${q} ${r}\`.`,
-        specCitations: ['§8.2.3'],
-        requirements: [`Use \`/\` and \`%\` on \`i32\``, `Print \`${q} ${r}\``],
-        hints: [`Integer division truncates toward zero: \`${num} / ${den} == ${q}\` and \`${num} % ${den} == ${r}\`.`],
+        title: `Procedural ${mode === 'fix-bug' ? 'Fix-the-Bug' : 'Drill'} ${tag}: Equality & Inequality (${a} vs ${b})`,
+        explanation: `Compare \`a = ${a}\` and \`b = ${b}\` using \`!=\` and \`<=\`, printing \`true true\`.`,
+        specCitations: ['§8.2.5'],
+        requirements: [`Use \`!=\` and \`<=\` on matching \`i32\` operands`, `Print \`true true\``],
+        hints: [`Check \`a != b\` and \`a <= b\` — both evaluate to \`true\` when ${a} < ${b}.`],
         starterCode:
           mode === 'fix-bug'
-            ? `fn main() {\n    let q = ${num} % ${den};\n    let r = ${num} / ${den};\n    println!("{} {}", q, r);\n}`
-            : `fn main() {\n    // TODO: print integer quotient and remainder of ${num} divided by ${den} ("${q} ${r}")\n}`,
-        verificationHarness: { expectedStdout: `${q} ${r}` },
+            ? `fn main() {\n    let a: i32 = ${a};\n    let b: i32 = ${b};\n    println!("{} {}", a == b, a > b);\n}`
+            : `fn main() {\n    let a: i32 = ${a};\n    let b: i32 = ${b};\n    // TODO: print (a != b) and (a <= b) as "true true"\n}`,
+        verificationHarness: { expectedStdout: 'true true' },
         compilerVerified: true,
       };
     }
-    const a = pickInt(rng, 3, 9);
-    const b = pickInt(rng, 2, 6);
-    const c = pickInt(rng, 2, 5);
-    const expected = (a + b) * c;
+    const first = pickInt(rng, 2, 9);
+    const lo = pickInt(rng, 1, 6);
+    const hi = lo + pickInt(rng, 2, 7);
     return {
       mode,
-      title: `Procedural ${mode === 'fix-bug' ? 'Fix-the-Bug' : 'Drill'} ${tag}: Operator Precedence (${a}, ${b}, ${c})`,
-      explanation: `Ensure \`(${a} + ${b}) * ${c}\` evaluates addition before multiplication and prints \`${expected}\`.`,
-      specCitations: ['§8.2.3'],
-      requirements: [`Parenthesize addition before multiplication`, `Print \`${expected}\``],
-      hints: [`Write \`let res = (${a} + ${b}) * ${c};\`.`],
+      title: `Procedural ${mode === 'fix-bug' ? 'Fix-the-Bug' : 'Drill'} ${tag}: Lexicographical Tuple Comparison`,
+      explanation: `Compare tuples \`(${first}, ${lo})\` and \`(${first}, ${hi})\` lexicographically so the expression prints \`true\`.`,
+      specCitations: ['§8.2.5'],
+      requirements: [`Compare two tuples element-by-element using \`<\``, `Print \`true\``],
+      hints: [`When the first elements tie (${first} == ${first}), Rust compares the second elements (${lo} < ${hi}).`],
       starterCode:
         mode === 'fix-bug'
-          ? `fn main() {\n    let res = ${a} + ${b} * ${c};\n    println!("{}", res);\n}`
-          : `fn main() {\n    // TODO: compute (${a} + ${b}) * ${c} and print ${expected}\n}`,
-      verificationHarness: { expectedStdout: String(expected) },
+          ? `fn main() {\n    let p = (${first}, ${lo});\n    let q = (${first}, ${hi});\n    println!("{}", p > q);\n}`
+          : `fn main() {\n    let p = (${first}, ${lo});\n    let q = (${first}, ${hi});\n    // TODO: compare p and q with < and print true\n}`,
+      verificationHarness: { expectedStdout: 'true' },
       compilerVerified: true,
     };
   }

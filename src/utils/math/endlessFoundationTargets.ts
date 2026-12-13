@@ -1,5 +1,10 @@
 import { createSeededRng } from '../seededPrimitives.ts';
-import { decodeBinaryFraction, decodeHexByte, decodeUint8Binary } from './foundationsEngine.ts';
+import {
+  decodeBinaryFraction,
+  decodeHexByte,
+  decodeUint8Binary,
+  type BinarySciMissionState,
+} from './foundationsEngine.ts';
 import type { FoundationMissionSpec } from '../../hooks/useFoundationMission.ts';
 
 /**
@@ -87,5 +92,22 @@ export function generateEndlessSnsShiftMission(
     ahaText: `Matched shift = ${shift > 0 ? `+${shift}` : shift} with Reverse Time ${reversed ? 'ON' : 'OFF'}.`,
     revealValue: { shift, reversed },
     check: ({ shift: s, reversed: r }) => s === shift && r === reversed,
+  };
+}
+
+export function generateEndlessSci2Mission(
+  seed: number
+): FoundationMissionSpec<BinarySciMissionState> {
+  const rng = createSeededRng(seed * 67 + 23);
+  const exp = rng.pick([-3, -2, -1, 1, 2, 3]);
+  const fracMask = rng.int(1, 7);
+  const frac = ((fracMask >> 2) & 1) * 0.5 + ((fracMask >> 1) & 1) * 0.25 + (fracMask & 1) * 0.125;
+  const sig = 1 + frac;
+  const val = Number((sig * Math.pow(2, exp)).toFixed(6));
+  return {
+    prompt: `Endless Target: Build ${val} = ${sig} × 2^(${exp >= 0 ? `+${exp}` : exp}) using the hidden 1, fraction switches, and exponent e.`,
+    ahaText: `${val} = ${sig} × 2^(${exp >= 0 ? `+${exp}` : exp}) with stored biased exponent E = ${exp + 127}.`,
+    revealValue: { fracMask, exp },
+    check: (v) => v.fracMask === fracMask && v.exp === exp,
   };
 }

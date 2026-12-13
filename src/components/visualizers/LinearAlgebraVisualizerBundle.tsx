@@ -304,11 +304,13 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
 
 export const LinearAlgebraVisualizerBundle = memo(function LinearAlgebraVisualizerBundle({
   kind,
+  moduleId,
   activeProblem,
   draftAnswerText,
   onSendToAnswer,
 }: {
   kind: MathVisualizerKind;
+  moduleId?: string;
   activeProblem?: MathProblem;
   draftAnswerText?: string;
   onSendToAnswer?: (value: string) => void;
@@ -325,6 +327,7 @@ export const LinearAlgebraVisualizerBundle = memo(function LinearAlgebraVisualiz
     case 'la-matrix-dynamics':
       return (
         <MatrixDynamicsLab
+          moduleId={moduleId}
           activeProblem={activeProblem}
           draftAnswerText={draftAnswerText}
           onSendToAnswer={onSendToAnswer}

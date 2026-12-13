@@ -13,8 +13,14 @@ import { AnimatedConvolutionLab } from './AnimatedConvolutionLab';
 import { AsymptoticBodeLab } from './AsymptoticBodeLab';
 import { DraggablePoleZeroBode } from './DraggablePoleZeroBode';
 
-const FourierAndBodeLab = memo(function FourierAndBodeLab() {
-  const [subMode, setSubMode] = useState<'bode' | 'harmonics'>('bode');
+const FourierAndBodeLab = memo(function FourierAndBodeLab({
+  activeProblem,
+}: {
+  activeProblem?: import('../../types/course').MathProblem;
+}) {
+  const isBodeProblem =
+    activeProblem != null && /bode|db|decade|asymptot|corner|cutoff/i.test(`${activeProblem.title} ${activeProblem.prompt}`);
+  const [subMode, setSubMode] = useState<'bode' | 'harmonics'>(isBodeProblem ? 'bode' : 'harmonics');
   return (
     <div className="space-y-2.5">
       <div className="inline-flex rounded-md bg-white/[0.04] border border-white/[0.08] p-0.5 text-[11px] font-mono">
@@ -65,7 +71,7 @@ export const SignalsVisualizerBundle = memo(function SignalsVisualizerBundle({
     case 'sns-laplace-conv':
       return <AnimatedConvolutionLab />;
     case 'sns-fourier-filter':
-      return <FourierAndBodeLab />;
+      return <FourierAndBodeLab key={activeProblem?.id ?? 'default'} activeProblem={activeProblem} />;
     case 'sns-ctft-sinc':
       return <CtftSincVisualizer />;
     case 'sns-dft-fft':

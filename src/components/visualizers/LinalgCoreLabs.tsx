@@ -200,10 +200,13 @@ export const VectorGeometryLab = memo(function VectorGeometryLab({
 });
 
 export const MatrixDynamicsLab = memo(function MatrixDynamicsLab({
+  moduleId,
   activeProblem,
   onSendToAnswer,
-}: LinalgLabProps = {}) {
-  const [tab, setTab] = useState<'sird' | 'transform'>('sird');
+}: LinalgLabProps & { moduleId?: string } = {}) {
+  const effectiveModuleId = moduleId ?? activeProblem?.moduleId;
+  const defaultTab: 'sird' | 'transform' = effectiveModuleId === 'la-m6' ? 'sird' : 'transform';
+  const [tab, setTab] = useState<'sird' | 'transform'>(defaultTab);
   const [a11, setA11] = useState(1);
   const [a12, setA12] = useState(0.5);
   const [a21, setA21] = useState(0);

@@ -23,6 +23,7 @@ const LazyMicroprocessorVisualizerBundle = lazy(
 
 interface MathVisualizerWidgetProps {
   kind: MathVisualizerKind;
+  moduleId?: string;
   initialPresetId?: string;
   activeProblem?: MathProblem;
   draftAnswerText?: string;
@@ -49,6 +50,7 @@ function VisualizerFallback() {
  */
 export const MathVisualizerWidget = memo(function MathVisualizerWidget({
   kind,
+  moduleId,
   initialPresetId,
   activeProblem,
   draftAnswerText = '',
@@ -78,6 +80,7 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
         ) : isLinalg ? (
           <LazyLinearAlgebraVisualizerBundle
             kind={kind}
+            moduleId={moduleId}
             activeProblem={activeProblem}
             draftAnswerText={draftAnswerText}
             onSendToAnswer={onSendToAnswer}
@@ -96,6 +99,7 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
         ) : isMicroprocessor ? (
           <LazyMicroprocessorVisualizerBundle
             kind={kind}
+            moduleId={moduleId}
             activeProblem={activeProblem}
             draftAnswerText={draftAnswerText}
             onSendToAnswer={onSendToAnswer}

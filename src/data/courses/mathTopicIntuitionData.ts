@@ -119,15 +119,15 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'prob-m4': {
     coreIdea:
-      'For continuous variables, individual points have zero probability — probability equals area under the PDF curve f(x), given by F(b) − F(a). Exponential models memoryless wait times; Gaussian probabilities fold into the standard Q(z) tail.',
+      'For continuous variables, individual points have zero probability — probability equals area under the PDF curve f(x), given by F(b) − F(a). Exponential models memoryless wait times; Gaussian probabilities standardize via z = (x − μ)/σ into left-tail Φ(z) = P(Z ≤ z) and right-tail Q(z) = 1 − Φ(z).',
     variables: [
       { symbol: 'f_X(x)', meaning: 'lowercase f(x) = Probability Density Function (PDF, curve height); uppercase F(x) = Cumulative Distribution Function (CDF, shaded area to the left)' },
       { symbol: 'Exp(λ)', meaning: 'mean wait 1/λ; memoryless survival P(T > t) = e^(−λt)' },
-      { symbol: 'Q(z)', meaning: 'P(Z > z) tail probability; z = (x − μ)/σ counts how many std devs σ (not variance σ²!) x sits from μ' },
+      { symbol: 'Φ(z) & Q(z)', meaning: 'Φ(z) = P(Z ≤ z) left area and Q(z) = P(Z > z) = 1 − Φ(z) right tail, where z = (x − μ)/σ' },
     ],
     workedRecipe: {
       example: 'Normal with μ = 10, σ = 2 → find P(X > 13): z = (13 − 10) / 2 = 1.5',
-      result: 'P(X > 13) = Q(1.5) ≈ 0.0668',
+      result: 'P(X > 13) = 1 − Φ(1.5) = Q(1.5) ≈ 0.0668',
     },
     visualPrompt:
       'Drag bounds or switch between Exponential and Gaussian curves below to watch shaded probability area update live.',
@@ -286,18 +286,18 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'la-m5': {
     coreIdea:
-      'Every linear map f: R^n → R^m is completely encoded by a matrix A whose columns are simply f(e₁), ..., f(e_n). Solving Ax = b finds unique coordinates x when columns are independent; QR factorization decomposes A = QR cleanly.',
+      'Every linear map f: R^n → R^m is completely encoded by a matrix A whose j-th column is f(e_j). The same matrix-vector machinery models price elasticity, local nonlinear Jacobians Df(z), batch regression Y = Xβ, and redox chemical balancing [R −P]x = 0.',
     variables: [
-      { symbol: 'A[:, j]', meaning: 'j-th column equals output f(e_j) on unit vector j' },
-      { symbol: 'Q^T Q = I', meaning: 'orthonormal columns preserve lengths and solve via x = R⁻¹Q^T b' },
-      { symbol: '2n³/3', meaning: 'triangular solve/factorization cost scaling' },
+      { symbol: 'A[:, j] = f(e_j)', meaning: 'j-th column is the output on unit basis vector e_j' },
+      { symbol: 'Df(z)', meaning: 'Jacobian matrix of partial derivatives ∂f_i/∂x_j at z' },
+      { symbol: '[R −P]x = 0', meaning: 'stoichiometric atom-conservation nullspace equation' },
     ],
     workedRecipe: {
-      example: 'Upper-triangular R = [[2, 4], [0, 3]] with RHS = (10, 6)',
-      result: 'Back-substitution: x₂ = 6/3 = 2, then 2x₁ + 4(2) = 10 ⇒ x₁ = 1',
+      example: 'Map f(x) = (2x₁ − x₂, x₁ + 3x₂): evaluate on e₁ = (1, 0) and e₂ = (0, 1)',
+      result: 'Columns are f(e₁) = (2, 1) and f(e₂) = (−1, 3) ⇒ A = [[2, −1], [1, 3]]',
     },
     visualPrompt:
-      'Step through the matrix transform and iteration lab below to watch basis vectors map step-by-step.',
+      'Drag the 2×2 matrix entries in the transform lab below to watch unit basis vectors e₁ and e₂ map to the columns of A.',
   },
   'la-m6': {
     coreIdea:

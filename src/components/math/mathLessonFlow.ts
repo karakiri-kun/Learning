@@ -59,7 +59,7 @@ export function getModuleInitialPresetId(moduleId: string): string {
     case 'ieee-m2':
       return 'point-one';
     case 'ieee-m3':
-      return 'min-sub';
+      return 'min-norm';
     case 'ieee-m4':
       return 'qnan';
     default:

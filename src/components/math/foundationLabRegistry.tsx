@@ -11,6 +11,8 @@ import {
   decodeBinaryFraction,
   FRACTION_FOUNDATION_MISSIONS,
   HEX_FOUNDATION_MISSIONS,
+  SCI2_FOUNDATION_MISSIONS,
+  type BinarySciMissionState,
   type FoundationMission,
   type FoundationsChapterId,
   type LessonChapterSpec,
@@ -21,6 +23,7 @@ import {
   generateEndlessHexMission,
   generateEndlessLaCombineMission,
   generateEndlessProbChanceMission,
+  generateEndlessSci2Mission,
   generateEndlessSnsShiftMission,
 } from '../../utils/math/endlessFoundationTargets.ts';
 import type {
@@ -34,6 +37,7 @@ import {
   SnsShiftLab,
 } from './BeginnerFoundationsLabs.tsx';
 import { BinaryFoundationsLab } from './BinaryFoundationsLab.tsx';
+import { BinarySciFoundationsLab } from './BinarySciFoundationsLab.tsx';
 import { FractionFoundationsLab } from './FractionFoundationsLab.tsx';
 import { HexFoundationsLab } from './HexFoundationsLab.tsx';
 
@@ -133,6 +137,10 @@ function SnsShiftLabView({ ctrl }: FoundationLabComponentProps<{ shift: number; 
   return <SnsShiftLab shift={ctrl.value.shift} reversed={ctrl.value.reversed} onChange={ctrl.onChange} />;
 }
 
+function BinarySciLabView({ ctrl }: FoundationLabComponentProps<BinarySciMissionState>) {
+  return <BinarySciFoundationsLab value={ctrl.value} onChange={ctrl.onChange} />;
+}
+
 /**
  * Single declarative registry for all mission-backed ground-zero Foundation labs.
  * Adding a new interactive foundation lab for any course takes 1 entry here:
@@ -199,6 +207,26 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
     completeText:
       'You can now read binary and hexadecimal — where each 4-bit nibble is 1 hex digit and 2 hex digits make 1 byte. Continue whenever you are ready.',
     Component: HexLabView,
+  }),
+  defineFoundationLab<BinarySciMissionState>({
+    id: 'found-sci2',
+    moduleId: 'ieee-m1',
+    order: 4,
+    chapterSpec: {
+      id: 'found-sci2',
+      label: 'Scientific Notation & Bias',
+      shortLabel: 'Sci-2 & Bias',
+      headline: 'Writing Huge & Tiny Binary Numbers (1.xxx × 2^e)',
+      subtitle:
+        'Before packing 32 bits together, see the two clever tricks behind floating-point: hiding the leading "1." and shifting exponents by +127 (bias) so negative powers stay positive.',
+      nextCtaLabel: 'Continue',
+    },
+    initialValue: { fracMask: 0, exp: 0 },
+    missions: SCI2_FOUNDATION_MISSIONS,
+    generateEndless: generateEndlessSci2Mission,
+    completeText:
+      'Now you know all three ingredients: Sign (+/−), Biased Exponent (E = e + 127), and Hidden-1 Fraction (1 + f). Ready to assemble a real 32-bit float!',
+    Component: BinarySciLabView,
   }),
   defineFoundationLab<number>({
     id: 'found-prob-chance',
@@ -281,7 +309,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
   }),
   defineFoundationLab<number>({
     id: 'found-mp-bitmask',
-    moduleId: 'mp-m1',
+    moduleId: 'mp-m2',
     order: 1,
     chapterSpec: {
       id: 'found-mp-bitmask',
@@ -289,21 +317,21 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Registers',
       headline: 'How Hardware Pins Map to Register Bits',
       subtitle:
-        'Inside a microcontroller, every GPIO pin k is controlled by bit k (weight 2^k) inside an 8-bit or 32-bit hardware register. Flip the switches to build register bitmasks.',
+        'Each GPIO pin k corresponds to bit position k (weight 2^k) inside an 8-bit register. Flip switches below to see how C expressions like (1 << k) set individual pins.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 0,
     missions: [
       {
         id: 'mp-mask-pin2-pin5',
-        prompt: 'Turn ON bit 2 (4) and bit 5 (32) to build the ESP32 mask (1 << 2) | (1 << 5) = 36.',
-        ahaText: '4 + 32 = 36 (0x24)! Setting specific bits with (1 << k) is called bitmasking — it lets firmware control pins without disturbing neighbors.',
+        prompt: 'Turn ON bit 2 (value 4) and bit 5 (value 32) — in C this is written (1 << 2) | (1 << 5) = 36.',
+        ahaText: '4 + 32 = 36 (0x24)! Writing (1 << k) shifts a single 1 into bit k, and bitwise OR (|) combines pins without disturbing neighbors.',
         revealValue: 36,
         check: (v) => v === 36,
       },
       {
         id: 'mp-mask-ddrc-uts',
-        prompt: 'Now turn ON bits 4, 5, and 6 (16 + 32 + 64 = 112) to match UTS 2024 Q1 DDRC (PC4–PC6 outputs).',
+        prompt: 'Now turn ON bits 4, 5, and 6 (16 + 32 + 64 = 112) to set pins PC4–PC6 as Outputs in DDRC.',
         ahaText: '0b01110000 = 112 (0x70)! In ATmega328 DDRx, 1 configures an Output pin and 0 configures an Input pin.',
         revealValue: 112,
         check: (v) => v === 112,

@@ -13,6 +13,8 @@ import type { IeeeFieldRole } from './mathLessonFlow';
 interface HeroIeee754StageProps {
   bits: bigint;
   spotlightRole: IeeeFieldRole | null;
+  /** Optional progressive disclosure for ieee-m1: 0=Sign only, 1=Sign+Exp, 2/'full'=all 3 chambers */
+  progressiveStage?: 0 | 1 | 2 | 'full';
   onChangeBits: (nextBits: bigint, touchedRole: IeeeFieldRole | null) => void;
   onSelectSpotlight: (role: IeeeFieldRole | null) => void;
 }
@@ -39,11 +41,16 @@ function classificationTone(c: FloatClassification): string {
 export const HeroIeee754Stage = memo(function HeroIeee754Stage({
   bits,
   spotlightRole,
+  progressiveStage = 'full',
   onChangeBits,
   onSelectSpotlight,
 }: HeroIeee754StageProps) {
   const [showLowBits, setShowLowBits] = useState(false);
   const [showPresets, setShowPresets] = useState(false);
+
+  const expUnlocked = progressiveStage === 'full' || progressiveStage >= 1;
+  const fracUnlocked = progressiveStage === 'full' || progressiveStage >= 2;
+  const showAdvancedMeta = progressiveStage === 'full';
 
   const decoded: DecodedIeee754 = useMemo(() => decodeIeee754Bits(bits, 'f32'), [bits]);
   const chamber = useMemo(() => formatIeeeHeroBreakdown(decoded), [decoded]);
@@ -83,30 +90,36 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
         <div className="space-y-2 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <span
-              className={`px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold border ${classificationTone(
-                decoded.classification
-              )}`}
-            >
-              {decoded.classification}
-            </span>
+            {showAdvancedMeta && (
+              <span
+                className={`px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold border ${classificationTone(
+                  decoded.classification
+                )}`}
+              >
+                {decoded.classification}
+              </span>
+            )}
             <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-              IEEE 754 single precision (binary32) · {decoded.hex}
+              {showAdvancedMeta
+                ? `IEEE 754 single precision (binary32) · ${decoded.hex}`
+                : 'IEEE 754 binary32 · Guided 3-Chamber Build'}
             </span>
-            <button
-              type="button"
-              data-testid="hero-ieee-presets-toggle"
-              aria-expanded={showPresets}
-              onClick={() => setShowPresets((v) => !v)}
-              className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 ml-1 transition-colors"
-            >
-              <span>Presets</span>
-              {showPresets ? (
-                <ChevronUp className="w-3 h-3" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="w-3 h-3" aria-hidden="true" />
-              )}
-            </button>
+            {showAdvancedMeta && (
+              <button
+                type="button"
+                data-testid="hero-ieee-presets-toggle"
+                aria-expanded={showPresets}
+                onClick={() => setShowPresets((v) => !v)}
+                className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 ml-1 transition-colors"
+              >
+                <span>Presets</span>
+                {showPresets ? (
+                  <ChevronUp className="w-3 h-3" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                )}
+              </button>
+            )}
           </div>
 
           <div
@@ -220,11 +233,11 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
         </div>
 
         {/* Chamber 2: Exponent (8 bits with 128..1 place values) */}
-        <div className={`${chamberFrame('exp')} flex flex-col justify-between gap-2.5`}>
+        <div className={`${chamberFrame('exp')} flex flex-col justify-between gap-2.5 ${!expUnlocked ? 'opacity-45 pointer-events-none select-none' : ''}`}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <div className="text-[10.5px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
-                Biased Exponent (E) · 8 bits
+                Biased Exponent (E) · 8 bits {!expUnlocked && '· Unlocks in Step 2'}
               </div>
               <div
                 className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums"
@@ -308,11 +321,11 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
         </div>
 
         {/* Chamber 3: Fraction (Top 8 weighted bits + expandable 15 low-precision bits) */}
-        <div className={`${chamberFrame('frac')} flex flex-col justify-between gap-2.5`}>
+        <div className={`${chamberFrame('frac')} flex flex-col justify-between gap-2.5 ${!fracUnlocked ? 'opacity-45 pointer-events-none select-none' : ''}`}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
-                Fraction / Significand (Mantissa) · 23 bits
+                Fraction (1 + f) · 23 bits {!fracUnlocked && '· Unlocks in Step 3'}
               </div>
               <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                 {chamber.leadingBitLabel === 'special'
@@ -325,12 +338,14 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
               </div>
             </div>
 
-            <span
-              title="ULP (Unit in the Last Place) = gap to the very next representable float"
-              className="text-[10.5px] font-mono text-[var(--text-muted)] tabular-nums"
-            >
-              Step (ULP) {decoded.ulpDisplay.split(' ')[0]}
-            </span>
+            {showAdvancedMeta && (
+              <span
+                title="ULP (Unit in the Last Place) = gap to the very next representable float"
+                className="text-[10.5px] font-mono text-[var(--text-muted)] tabular-nums"
+              >
+                Step (ULP) {decoded.ulpDisplay.split(' ')[0]}
+              </span>
+            )}
           </div>
 
           <div className="grid grid-cols-8 gap-1.5">
@@ -359,42 +374,44 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
             ))}
           </div>
 
-          <div className="space-y-2">
-            <button
-              type="button"
-              onClick={() => setShowLowBits((v) => !v)}
-              className="text-[10.5px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
-            >
-              <span>
-                15 finer bits ({chamber.lowFracNonZeroCount} set)
-              </span>
-              {lowBitsExpanded ? (
-                <ChevronUp className="w-3 h-3" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="w-3 h-3" aria-hidden="true" />
-              )}
-            </button>
+          {showAdvancedMeta && (
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowLowBits((v) => !v)}
+                className="text-[10.5px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
+              >
+                <span>
+                  15 finer bits ({chamber.lowFracNonZeroCount} set)
+                </span>
+                {lowBitsExpanded ? (
+                  <ChevronUp className="w-3 h-3" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                )}
+              </button>
 
-            {lowBitsExpanded && (
-              <div className="flex flex-wrap gap-1">
-                {chamber.lowFracBits.map((bit) => (
-                  <button
-                    key={bit.bitIndex}
-                    type="button"
-                    title={`Bit ${bit.bitIndex} (${bit.weightLabel})`}
-                    onClick={() => onChangeBits(toggleBitAt(bits, bit.bitIndex), 'frac')}
-                    className={`w-5 h-6 rounded text-[10px] font-mono font-bold border transition-colors ${
-                      bit.value === 1
-                        ? 'bg-sky-500/30 border-sky-400/75 text-sky-100'
-                        : 'bg-sky-500/[0.06] border-sky-500/20 text-sky-300/65 hover:bg-sky-500/18'
-                    }`}
-                  >
-                    {bit.value}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+              {lowBitsExpanded && (
+                <div className="flex flex-wrap gap-1">
+                  {chamber.lowFracBits.map((bit) => (
+                    <button
+                      key={bit.bitIndex}
+                      type="button"
+                      title={`Bit ${bit.bitIndex} (${bit.weightLabel})`}
+                      onClick={() => onChangeBits(toggleBitAt(bits, bit.bitIndex), 'frac')}
+                      className={`w-5 h-6 rounded text-[10px] font-mono font-bold border transition-colors ${
+                        bit.value === 1
+                          ? 'bg-sky-500/30 border-sky-400/75 text-sky-100'
+                          : 'bg-sky-500/[0.06] border-sky-500/20 text-sky-300/65 hover:bg-sky-500/18'
+                      }`}
+                    >
+                      {bit.value}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -277,6 +277,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                 <LazyRustBitwiseLab
                   key={`rust-bit-${lesson.id}`}
                   initialMode={lesson.id === 6 ? 'cast' : 'bitwise'}
+                  castOnly={lesson.id === 6}
                 />
               )}
             </Suspense>

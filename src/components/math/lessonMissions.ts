@@ -242,11 +242,13 @@ export function formatIeeeHeroBreakdown(decoded: DecodedIeee754): IeeeHeroChambe
     const fracVal = Number(decoded.fractionBits) / Math.pow(2, decoded.fracBitCount);
     const total = leading + fracVal;
     significandLabel =
-      lowFracNonZeroCount === 0
-        ? Number.isInteger(total)
-          ? `${total}.0`
-          : String(Number(total.toFixed(6)))
-        : total.toFixed(5);
+      total > 0 && total < 1e-4
+        ? total.toExponential(2)
+        : lowFracNonZeroCount === 0
+          ? Number.isInteger(total)
+            ? `${total}.0`
+            : String(Number(total.toFixed(6)))
+          : total.toFixed(5);
   }
 
   return {

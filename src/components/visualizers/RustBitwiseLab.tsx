@@ -80,10 +80,11 @@ function BitRow({
 
 export const RustBitwiseLab = memo(function RustBitwiseLab({
   initialMode = 'bitwise',
-}: RustBitwiseLabProps) {
-  const [mode, setMode] = useState<'bitwise' | 'cast'>(initialMode);
+  castOnly = false,
+}: RustBitwiseLabProps & { castOnly?: boolean }) {
+  const [mode, setMode] = useState<'bitwise' | 'cast'>(castOnly ? 'cast' : initialMode);
   const [regA, setRegA] = useState(0xa5); // 1010_0101 (165u8 / -91i8)
-  const [op, setOp] = useState<BitwiseOpKind>('shr-arith');
+  const [op, setOp] = useState<BitwiseOpKind>('and');
   const [shiftAmt, setShiftAmt] = useState(2);
   const [maskB, setMaskB] = useState(0x0f);
   const [u16Input, setU16Input] = useState(0x12a5);
@@ -109,10 +110,11 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
           </span>
         </div>
 
-        <div className="flex items-center gap-1 rounded-lg bg-black/30 p-0.5 border border-[var(--border-subtle)]">
-          <button
-            type="button"
-            onClick={() => setMode('bitwise')}
+        {!castOnly && (
+          <div className="flex items-center gap-1 rounded-lg bg-black/30 p-0.5 border border-[var(--border-subtle)]">
+            <button
+              type="button"
+              onClick={() => setMode('bitwise')}
             className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors ${
               mode === 'bitwise'
                 ? 'bg-emerald-500/25 text-emerald-200 font-semibold'
@@ -133,6 +135,7 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
             as-Cast Lab
           </button>
         </div>
+        )}
       </div>
 
       <p className="text-[11px] text-[var(--text-muted)]">

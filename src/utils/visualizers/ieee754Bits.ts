@@ -45,6 +45,7 @@ export const IEEE754_PRESETS: readonly FloatPreset[] = [
   { id: 'point-one', label: '0.1', bits32: 0x3dcc_cccdn, bits64: 0x3fb9_9999_9999_999an, note: 'Repeating binary fraction (rounding error!)' },
   { id: 'neg-zero', label: '-0.0', bits32: 0x8000_0000n, bits64: 0x8000_0000_0000_0000n, note: 'Signed zero (-0.0 == +0.0 is true!)' },
   { id: 'min-sub', label: 'Min Subnormal', bits32: 0x0000_0001n, bits64: 0x0000_0000_0000_0001n, note: 'Smallest positive float (E = 0, T = 1)' },
+  { id: 'min-norm', label: 'Min Normal', bits32: 0x0080_0000n, bits64: 0x0010_0000_0000_0000n, note: 'Smallest positive normal float (E = 1, f = 0)' },
   { id: 'max-norm', label: 'Max Normal', bits32: 0x7f7f_ffffn, bits64: 0x7fef_ffff_ffff_ffffn, note: 'Largest finite value before overflow' },
   { id: 'pos-inf', label: '+Inf', bits32: 0x7f80_0000n, bits64: 0x7ff0_0000_0000_0000n, note: 'All exponent bits 1, fraction 0' },
   { id: 'qnan', label: 'qNaN', bits32: 0x7fc0_0000n, bits64: 0x7ff8_0000_0000_0000n, note: 'Quiet NaN (MSB of fraction = 1)' },

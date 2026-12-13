@@ -262,9 +262,44 @@ export const HEX_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'hex-make-4c',
     prompt: 'Set the left group to 4 and the right group to C (12) to spell 0x4C.',
-    ahaText: '4C is 2 hex digits = 8 bits = 1 byte (2 nibbles). Next up, a 32-bit float (4 bytes) simply lines up 8 hex digits side by side — like 0x40C00000!',
+    ahaText: '4C is 2 hex digits = 8 bits = 1 byte (2 nibbles). Next up, we combine binary fractions with powers of 2 so one row of bits can hold both huge and tiny numbers!',
     revealValue: 0x4c,
     check: (v) => v === 0x4c,
+  },
+];
+
+export interface BinarySciMissionState {
+  readonly fracMask: number;
+  readonly exp: number;
+}
+
+export const SCI2_FOUNDATION_MISSIONS: readonly {
+  readonly id: string;
+  readonly prompt: string;
+  readonly ahaText: string;
+  readonly revealValue: BinarySciMissionState;
+  readonly check: (value: BinarySciMissionState) => boolean;
+}[] = [
+  {
+    id: 'sci2-scale-4',
+    prompt: 'Step the exponent e up to +2 to scale 1.0 by 2² = 4.',
+    ahaText: 'In base-2 scientific notation, every +1 on the exponent doubles the value — and notice E = e + 127 moves from 127 to 129.',
+    revealValue: { fracMask: 0, exp: 2 },
+    check: (v) => v.exp === 2 && v.fracMask === 0,
+  },
+  {
+    id: 'sci2-make-6',
+    prompt: 'Now turn ON the +½ bit while e = +2 so 1.5 × 2² = 6.0.',
+    ahaText: 'Every normal binary number starts with 1., so IEEE 754 hides that leading 1 (implicit 1) and only stores the fraction bits after the dot!',
+    revealValue: { fracMask: 4, exp: 2 },
+    check: (v) => v.exp === 2 && v.fracMask === 4,
+  },
+  {
+    id: 'sci2-neg-exp',
+    prompt: 'Step e down to −2 (keeping +½ ON) to build 1.5 × 2⁻² = 0.375 — watch E = e + 127 stay positive!',
+    ahaText: 'With bias 127, negative exponent e = −2 becomes unsigned E = 125 (still inside 0–255!). Now you have every piece needed for IEEE 754.',
+    revealValue: { fracMask: 4, exp: -2 },
+    check: (v) => v.exp === -2 && v.fracMask === 4,
   },
 ];
 
@@ -307,7 +342,7 @@ export function resolveLessonChapterPlan(params: {
       shortLabel: 'Float Lab',
       headline: 'Packing Huge and Tiny Numbers Into One Row',
       subtitle:
-        'Put all three ideas together into IEEE 754 floating-point: a sign bit (+/−), a biased exponent (power-of-2 scale), and a fraction / significand (mantissa).',
+        'Now assemble sign (+/−), biased exponent (E = e + 127), and hidden-1 fraction into one 32-bit IEEE 754 row — one chamber at a time.',
       nextCtaLabel: 'Continue',
     },
     {

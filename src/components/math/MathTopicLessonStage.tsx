@@ -318,12 +318,18 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                 <HeroIeee754Stage
                   bits={ieeeBits}
                   spotlightRole={effectiveSpotlight}
+                  progressiveStage={
+                    module.id === 'ieee-m1' && !labMission.complete
+                      ? (Math.min(2, labMission.idx) as 0 | 1 | 2)
+                      : 'full'
+                  }
                   onChangeBits={handleIeeeBitsChange}
                   onSelectSpotlight={setSpotlightRole}
                 />
               ) : (
                 <MathVisualizerWidget
                   kind={module.visualizerKind}
+                  moduleId={module.id}
                   bayesStateRequest={isBayes ? bayesRequest : null}
                   onBayesStateChange={isBayes ? handleBayesStateChange : undefined}
                 />
