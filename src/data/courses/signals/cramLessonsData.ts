@@ -71,8 +71,8 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
         'Think of an echo chamber or microphone feedback loop: every beat, the system multiplies the previous echo by a number p (called a "pole"). If |p| is less than 1 (say 0.8), each echo gets quieter until it fades away — safe and stable! If |p| is greater than 1 (even −1.2), each echo gets louder and explodes into deafening screeching!',
       quickLegend: [
         { symbol: 'Pole ×', meaning: 'system’s built-in echo multiplier p (decays if |p| < 1, blows up if |p| > 1)' },
-        { symbol: 'Unit circle |z|=1', meaning: 'the safety fence — all poles inside means echoes fade away' },
-        { symbol: 'ROC', meaning: 'valid zone of z values where the transform formula actually converges' },
+        { symbol: 'Unit circle |z|=1', meaning: 'the BIBO stability safety fence — all poles inside means echoes fade away' },
+        { symbol: 'ROC', meaning: 'Region of Convergence — valid zone of z values where the transform formula converges' },
       ],
       sandboxGuide:
         'Drag the pole × inside vs. outside the dashed safety circle below and watch the system’s response switch from dying out to exploding.',
@@ -121,7 +121,7 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     ],
     intuitionPrimer: {
       coreIdea:
-        'Turning smooth real-world sound into digital snapshots is like filming a spinning wagon wheel: if your camera takes snapshots too slowly, the wheel appears to spin backward! Nyquist’s rule says you MUST take more than 2 snapshots per cycle of the fastest wiggle — otherwise high pitches disguise themselves as fake low pitches (aliasing).',
+        'Turning smooth real-world sound into digital snapshots is like filming a spinning wagon wheel: if your camera takes snapshots too slowly, the wheel appears to spin backward! The minimum threshold 2·f_max is called the Nyquist rate — sampling below it causes high pitches to disguise themselves as fake low pitches (aliasing).',
       quickLegend: [
         { symbol: 'f_s (sample rate)', meaning: 'how many digital snapshots you capture per second' },
         { symbol: 'Aliasing', meaning: 'high frequency masquerading as a fake slow wave when sampled too slowly' },
@@ -226,14 +226,14 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     ],
     intuitionPrimer: {
       coreIdea:
-        'Every Signals exam question gives away its exact tool in the first sentence: check whether time is smooth (t → Laplace / Fourier) or stepped snapshots (n → Z-Transform / DFT), and whether the signal repeats forever (Fourier Series) or happens once (Fourier Transform). For stability, just ask: does the safety boundary sit inside the valid zone?',
+        'Every Signals exam question gives away its exact tool in the first sentence: check whether time is continuous-time (CT, smooth t → Laplace / Fourier) or discrete-time (DT, stepped snapshots n → Z-Transform / DFT), and whether the signal repeats forever (Fourier Series) or happens once (Fourier Transform). For BIBO stability, just ask: does the safety boundary sit inside the Region of Convergence (ROC)?',
       quickLegend: [
-        { symbol: 'Smooth time t', meaning: 'safety boundary is left half-plane (Re(s) < 0)' },
-        { symbol: 'Stepped time n', meaning: 'safety boundary is inside the unit circle (|z| = 1)' },
-        { symbol: 'Ring ROC', meaning: 'two-sided signal — stable whenever the ring encloses |z| = 1' },
+        { symbol: 'Continuous-time t', meaning: 'CT safety boundary is left half-plane (Re(s) < 0)' },
+        { symbol: 'Discrete-time n', meaning: 'DT safety boundary is inside the unit circle (|z| = 1)' },
+        { symbol: 'Ring ROC', meaning: 'two-sided Region of Convergence — BIBO stable whenever the ring encloses |z| = 1' },
       ],
       sandboxGuide:
-        'Inspect the Z-Plane safety circle below to see how poles determine stability, or switch to Bode Rolloff to check how fast an RC filter silences high frequencies.',
+        'Inspect the Z-Plane safety circle below to see how poles determine BIBO stability, or switch to Bode Rolloff to check the high-frequency roll-off slope of an RC filter.',
     },
     predictPrompt:
       'On the final exam, a prompt gives an annular ROC 0.5 < |z| < 2 for X(z). What does that immediately tell you about x[n]?',

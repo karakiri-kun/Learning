@@ -116,7 +116,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
             Log-Frequency Asymptotic Bode Sketcher
           </span>
           <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/15 text-amber-200 border border-amber-500/30">
-            HF Slope: {analysis.highFreqSlopeDbPerDec >= 0 ? '+' : ''}
+            Roll-Off: {analysis.highFreqSlopeDbPerDec >= 0 ? '+' : ''}
             {analysis.highFreqSlopeDbPerDec} dB/dec
           </span>
         </div>
@@ -135,7 +135,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
       </div>
 
       <p className="text-[11px] text-[#9CA3AF]">
-        Each real pole bends the dashed asymptote down −20 dB/dec (phase −90°); each real zero bends up +20 dB/dec (+90°); underdamped 2nd-order poles (ζ &lt; 0.71) create a resonant peak near ω_n.
+        On a Bode plot, ω_p and ω_z are corner (break) frequencies (cutoff at −3 dB): each real pole bends the roll-off down −20 dB/dec (−90° phase), each real zero bends up +20 dB/dec (+90°), and underdamped 2nd-order poles (ζ &lt; 0.71) create a resonant peak near ω_n.
       </p>
 
       {/* Live Readout Badges */}

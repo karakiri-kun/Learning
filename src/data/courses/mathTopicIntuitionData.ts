@@ -85,15 +85,15 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       result: 'P(Defect | +) = (0.90 × 0.10) / (0.90 × 0.10 + 0.05 × 0.90) = 0.09 / (0.09 + 0.045) = 0.09 / 0.135 = 2/3',
     },
     visualPrompt:
-      'Adjust the prior and likelihood sliders below to watch posterior probability shift as the green overlap shrinks.',
+      'Adjust the prior and likelihood sliders below to watch posterior probability shift as the green overlap (the intersection P(A ∩ B), i.e., true positives) shrinks.',
   },
   'prob-m2': {
     coreIdea:
       'Counting decides numerator/denominator sizes: permutations count ordered lists while combinations count unordered subsets. A discrete random variable maps each outcome to a numeric score x with probability jumps in its CDF F(x).',
     variables: [
       { symbol: 'C(n, k)', meaning: 'n! / (k!(n−k)!), ways to pick k items when order does not matter' },
-      { symbol: 'P_X(x)', meaning: 'PMF jump height at value x' },
-      { symbol: 'E[X]', meaning: 'probability-weighted average ∑ x · P_X(x)' },
+      { symbol: 'P_X(x)', meaning: 'Probability Mass Function (PMF): jump height at value x (CDF F(x) = Cumulative Distribution Function)' },
+      { symbol: 'E[X]', meaning: 'expected value (probability-weighted average ∑ x · P_X(x))' },
     ],
     workedRecipe: {
       example: 'Choose 2 servers from 5 (order ignored): C(5, 2) = (5 × 4) / 2',
@@ -121,7 +121,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     coreIdea:
       'For continuous variables, individual points have zero probability — probability equals area under the PDF curve f(x), given by F(b) − F(a). Exponential models memoryless wait times; Gaussian probabilities fold into the standard Q(z) tail.',
     variables: [
-      { symbol: 'f_X(x)', meaning: 'lowercase f(x) = curve height (density); uppercase F(x) = shaded area to the left (integrates to 1)' },
+      { symbol: 'f_X(x)', meaning: 'lowercase f(x) = Probability Density Function (PDF, curve height); uppercase F(x) = Cumulative Distribution Function (CDF, shaded area to the left)' },
       { symbol: 'Exp(λ)', meaning: 'mean wait 1/λ; memoryless survival P(T > t) = e^(−λt)' },
       { symbol: 'Q(z)', meaning: 'P(Z > z) tail probability; z = (x − μ)/σ counts how many std devs σ (not variance σ²!) x sits from μ' },
     ],
@@ -228,7 +228,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     coreIdea:
       'A vector packs related measurements into an ordered list so scaling and adding operate entry-by-entry. The inner product a^T b multiplies matching components and sums them — powering weighted sums, cash-flow NPV, and flop counts (~2n ops).',
     variables: [
-      { symbol: 'αx + βy', meaning: 'entry-wise weighted combination of two vectors' },
+      { symbol: 'αx + βy', meaning: 'linear combination (entry-wise weighted sum of two vectors)' },
       { symbol: 'a^T b', meaning: 'inner product ∑ a_i b_i (~2n flops: n multiplies + n adds)' },
       { symbol: 'nnz(x)', meaning: 'count of nonzero entries in sparse vector x' },
     ],

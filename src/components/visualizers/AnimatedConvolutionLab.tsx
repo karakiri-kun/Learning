@@ -150,8 +150,8 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
       {/* Plain-English τ vs t / k vs n bridge */}
       <p className="text-[11px] text-[#9CA3AF]">
         {domain === 'ct'
-          ? 'τ = fixed timeline axis; drag t below to slide the flipped amber filter h(t−τ) across input x(τ) — green overlap area becomes output y(t).'
-          : 'k = fixed sample index; drag n below to slide the flipped amber filter h[n−k] across input x[k] — summed overlap becomes output y[n].'}
+          ? 'τ = fixed timeline axis; drag t below to slide the time-reversed amber impulse response h(t−τ) across input x(τ) — the green overlap integral is called convolution y(t) = (x * h)(t).'
+          : 'k = fixed sample index; drag n below to slide the time-reversed amber impulse response h[n−k] across input x[k] — the summed overlap is called discrete convolution y[n] = (x * h)[n].'}
       </p>
 
       {/* Scrubber Slider */}

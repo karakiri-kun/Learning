@@ -65,9 +65,9 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
       coreIdea:
         'Imagine a rare disease that only 1 in 100 people actually have. Even a very accurate test makes occasional mistakes on healthy people. Because there are 99 times more healthy people than sick people, those rare false alarms easily outnumber the real cases — so getting a positive test often still means you are healthy!',
       quickLegend: [
-        { symbol: 'P(Sick | +)', meaning: 'chance you are sick, GIVEN a positive test ("|" means "given")' },
-        { symbol: 'D vs. ¬D', meaning: 'D = has the condition; ¬D (or Dᶜ) = healthy ("not D")' },
-        { symbol: 'Prior', meaning: 'starting rarity before taking any test' },
+        { symbol: 'P(Sick | +)', meaning: 'posterior probability: chance you are sick GIVEN a positive test ("|" = "given"; P(+ | Sick) is the likelihood)' },
+        { symbol: 'D vs. ¬D', meaning: 'D = has the condition; ¬D (or Dᶜ) = complement ("not D", healthy)' },
+        { symbol: 'Prior', meaning: 'starting rarity P(D) before taking any test' },
       ],
       sandboxGuide:
         'Click "Rare Disease (1%)" below. Start with 1,000 people on the left, then look at the bar on the right: once you keep ONLY positive tests, ~50 false alarms swamp the ~10 real cases.',
@@ -213,9 +213,9 @@ export const GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLessonSpec
       coreIdea:
         'When you add two random quantities together (like two stocks in a portfolio), their combined swing depends on whether they move in sync. If they rise and fall together, swings amplify each other; if one rises when the other drops, they cancel out and calm the total down! Watch out: zero linear tilt (correlation = 0) only means no straight-line pattern — a U-shaped curve can still link them 100%.',
       quickLegend: [
-        { symbol: 'ρ (rho)', meaning: 'how strongly two numbers tilt together (−1 opposite, 0 flat, +1 in sync)' },
-        { symbol: 'σ (sigma)', meaning: 'typical spread ("swing size") around the average' },
-        { symbol: 'Var = σ²', meaning: 'squared spread — variances add cleanly, standard deviations do not' },
+        { symbol: 'ρ (rho)', meaning: 'correlation coefficient: how strongly two numbers tilt together (−1 opposite, 0 flat, +1 in sync)' },
+        { symbol: 'σ (sigma)', meaning: 'standard deviation: typical spread ("swing size") around the average' },
+        { symbol: 'Var = σ²', meaning: 'variance (squared spread) — variances add cleanly, standard deviations do not' },
       ],
       sandboxGuide:
         'Drag Correlation ρ from −0.9 to +0.9 below: watch the dot cloud tilt on the left while the green total bell curve stretches wider (more risk) or pinches narrower (cancellations) on the right.',

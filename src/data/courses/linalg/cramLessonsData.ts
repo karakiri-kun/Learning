@@ -16,7 +16,7 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     visualizerKind: 'la-vector-geometry',
     intuitionPrimer: {
       coreIdea:
-        'A vector is just an arrow (or a list of numbers). Two arrows at 90° have zero dot product — they point sideways from each other. But "correlation" asks a slightly different question: after subtracting each list’s own average, do their ups and downs move together or opposite? That is why two 90° arrows can actually have −100% correlation!',
+        'A vector is just an arrow (or a list of numbers). Two arrows at 90° are called orthogonal — their dot product (inner product) is zero because they point sideways from each other. Correlation asks a slightly different question: after subtracting each list’s own average, do their ups and downs move together or opposite? That is why two orthogonal arrows can actually have −100% correlation!',
       quickLegend: [
         { symbol: 'aᵀb', meaning: 'dot product — multiply matching entries and add them up (0 = 90°)' },
         { symbol: 'ã (de-meaned)', meaning: 'subtract the average from every entry so the list centers at 0' },
@@ -118,9 +118,9 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
       coreIdea:
         'When you have more noisy data points than line knobs (e.g., 5 scattered dots and 1 straight line), no line can hit every single dot. Least Squares picks the single best-fit line that makes the total squared vertical miss (the red error bars) as small as possible — which geometrically means dropping a 90° shadow straight onto the space of possible predictions.',
       quickLegend: [
-        { symbol: 'Residual r', meaning: 'vertical miss between each real data dot and your fitted line' },
-        { symbol: 'Aᵀr = 0', meaning: '90° shadow rule — at the best fit, errors cannot lean along any feature' },
-        { symbol: 'λ (ridge penalty)', meaning: 'brake pedal that keeps line weights small so noisy dots cannot pull it wild' },
+        { symbol: 'Residual r', meaning: 'vertical miss r = Ax̂ − b between each real data dot and your fitted line' },
+        { symbol: 'Aᵀr = 0', meaning: 'orthogonal projection / Normal Equations — at the best fit, errors cannot lean along any feature' },
+        { symbol: 'λ (ridge penalty)', meaning: 'Tikhonov (ridge) regularization brake pedal keeping weights small so noise cannot pull the fit wild' },
       ],
       sandboxGuide:
         'Drag the penalty slider λ below from 0.01 to 50: watch the purple line flatten out as you trade a little extra error (red bars) for simpler, smaller weights.',
@@ -168,11 +168,11 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     ],
     intuitionPrimer: {
       coreIdea:
-        'Real engineering always balances competing goals — like fitting data accurately while keeping controls smooth, or obeying a strict budget/rule you cannot break. A soft trade-off adds a penalty knob λ (producing a smooth trade-off curve), while a hard rule forces your answer to sit right on a boundary line where the smallest error circle just kisses that line.',
+        'Real engineering always balances competing goals — like fitting data accurately while keeping controls smooth, or obeying a strict budget/rule you cannot break. A soft trade-off adds a penalty knob λ (Tikhonov regularization, tracing a Pareto curve), while a hard linear equality constraint Cx = d (Constrained Least Squares, CLS) forces your answer onto the boundary line where the smallest error circle kisses it.',
       quickLegend: [
         { symbol: 'Pareto curve', meaning: 'best possible trade-off menu between lower error and simpler weights' },
         { symbol: '√λ stacking', meaning: 'multiply the 2nd goal by √λ so squaring its error restores weight λ' },
-        { symbol: 'KKT point', meaning: 'exact spot where the error circle touches the hard constraint line' },
+        { symbol: 'KKT point', meaning: 'Constrained Least Squares (CLS) optimum solved via Lagrange multipliers z where error circle kisses Cx = d' },
       ],
       sandboxGuide:
         'Slide λ below to move the amber dot along the green trade-off curve, then switch to "CLS & KKT Tangency" to see the error circle kiss the hard amber constraint line.',

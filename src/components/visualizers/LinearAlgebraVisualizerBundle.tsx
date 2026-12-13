@@ -150,7 +150,7 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
 
       <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1 text-[11.5px] font-mono tabular-nums text-[#98A1B3]">
         <div className="text-[#8B92A0]">
-          Variables: θ = (intercept {current.intercept.toFixed(2)}, slope {current.slope.toFixed(2)}) · J₁ = sum of squared red misses · J₂ = ‖θ‖²
+          Variables: θ = (intercept {current.intercept.toFixed(2)}, slope {current.slope.toFixed(2)}) · J₁ = sum of squared residuals ‖Aθ − y‖² · J₂ = ‖θ‖²
         </div>
         <div className="text-[#D1D7E2]">
           <span className="text-sky-300 font-semibold">Objective:</span> J₁ + λ·J₂ = {current.j1DataResidual.toFixed(2)} + ({lambda.toFixed(2)})({current.j2ParamNormSq.toFixed(2)}) ={' '}
@@ -258,7 +258,7 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
             <text x={sx(b1) + 7} y={sy(b2) - 5} fill="#38BDF8" fontSize="10.5" fontFamily="monospace" fontWeight="bold">b</text>
             <text x={sx(sol.x1) + 7} y={sy(sol.x2) - 5} fill="#34D399" fontSize="10.5" fontFamily="monospace" fontWeight="bold">x̂</text>
             <text x="12" y="226" fill="#E5E7EB" fontSize="9.5" fontFamily="monospace">
-              x̂=({sol.x1.toFixed(2)}, {sol.x2.toFixed(2)}) · Multiplier z={sol.z.toFixed(2)} · ‖x̂−b‖²={sol.distSq.toFixed(2)}
+              x̂=({sol.x1.toFixed(2)}, {sol.x2.toFixed(2)}) · Lagrange z={sol.z.toFixed(2)} · ‖x̂−b‖²={sol.distSq.toFixed(2)}
             </text>
           </svg>
         </div>
@@ -282,7 +282,7 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
 
           <div className="space-y-2 pt-2 border-t border-white/[0.07]">
             <div className="text-[10.5px] uppercase tracking-wider text-amber-300 font-semibold">
-              Hard line c₁x₁ + c₂x₂ = d
+              Linear equality constraint c₁x₁ + c₂x₂ = d
             </div>
             {[
               { label: 'c₁', val: c1, set: setC1, min: -4, max: 4 },

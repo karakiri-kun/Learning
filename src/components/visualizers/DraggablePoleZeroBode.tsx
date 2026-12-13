@@ -232,8 +232,8 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
 
       <p className="text-[11px] text-[#9CA3AF]">
         {domain === 'z'
-          ? 'Drag × poles: radius r controls decay/growth (rⁿ); angle θ sets oscillation frequency. BIBO stable iff the green unit circle |z| = 1 lies inside the shaded ROC.'
-          : 'Drag × poles: horizontal σ₀ = Re(s) controls exponential decay (left of jω decays, right explodes); height ω₀ sets oscillation speed. Stable iff jω-axis lies inside the shaded ROC.'}
+          ? 'Drag × poles: radius r controls decay/growth (rⁿ); angle θ sets oscillation frequency. BIBO stable iff the green unit circle |z| = 1 lies inside the shaded Region of Convergence (ROC).'
+          : 'Drag × poles: attenuation σ₀ = Re(s) controls exponential decay (left of jω decays, right explodes); oscillation frequency ω₀ = Im(s) sets spin speed. BIBO stable iff the jω-axis lies inside the shaded Region of Convergence (ROC).'}
       </p>
 
       {/* 3-Panel Coupled Grid */}

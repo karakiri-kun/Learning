@@ -140,7 +140,7 @@ export const VectorGeometryLab = memo(function VectorGeometryLab({
             <text x={Math.min(242, toSvgX(ax) + 8)} y={Math.max(22, toSvgY(ay) - 5)} fill="#C4B5FD" fontSize="11" fontFamily="monospace" fontWeight="bold">a</text>
             <text x={Math.min(242, toSvgX(bx) + 8)} y={Math.max(22, toSvgY(by) - 5)} fill="#67E8F9" fontSize="11" fontFamily="monospace" fontWeight="bold">b</text>
             <text x="14" y="229" fill="#98A1B3" fontSize="9.5" fontFamily="monospace">
-              ‖a‖={m.normA.toFixed(2)}  ·  ‖b‖={m.normB.toFixed(2)}  ·  Yellow = shadow of b on a
+              Euclidean norm ‖a‖={m.normA.toFixed(2)} · Yellow = orthogonal projection
             </text>
           </svg>
         </div>
@@ -173,7 +173,7 @@ export const VectorGeometryLab = memo(function VectorGeometryLab({
                 <strong className="text-violet-300">{m.dot.toFixed(2)}</strong>
               </div>
               <div className="text-amber-300">
-                Shadow proj_a(b) = (aᵀb / ‖a‖²)·a = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)})
+                Orthogonal projection proj_a(b) = (aᵀb / ‖a‖²)·a = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)})
               </div>
               <div className="text-cyan-200/90">
                 Centered: ã=({m.deMeanedA[0].toFixed(2)}, {m.deMeanedA[1].toFixed(2)}), b̃=({m.deMeanedB[0].toFixed(2)}, {m.deMeanedB[1].toFixed(2)}) ⇒ ρ = {m.correlationRho.toFixed(2)}
@@ -273,7 +273,7 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab({
         <div className="text-xs font-mono tabular-nums text-[#D1D7E2]">
           {tab === 'transform' ? (
             <span>
-              det(A) = <strong className={Math.abs(det) < 0.01 ? 'text-rose-300' : 'text-violet-300'}>{det.toFixed(2)}</strong> · Matrix size ‖A‖_F = <strong className="text-cyan-300">{frob.toFixed(2)}</strong>
+              det(A) = <strong className={Math.abs(det) < 0.01 ? 'text-rose-300' : 'text-violet-300'}>{det.toFixed(2)}</strong> · Frobenius norm ‖A‖_F = <strong className="text-cyan-300">{frob.toFixed(2)}</strong>
             </span>
           ) : (
             <span className="text-emerald-300">Mass Conserved · Sum = 100%</span>
