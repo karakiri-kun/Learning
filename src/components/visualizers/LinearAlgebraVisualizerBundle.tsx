@@ -1,14 +1,25 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import type { MathProblem, MathVisualizerKind } from '../../types/course';
 import {
   SAMPLE_LS_POINTS,
   solveCls2dKkt,
   solveTikhonovLine,
 } from '../../utils/visualizers/linalgVisualizerMath';
+import { extractRegularizationLambda } from '../../utils/visualizers/problemParamSync';
 import { MatrixDynamicsLab, VectorGeometryLab } from './LinalgCoreLabs';
 
-const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLab() {
+const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLab({
+  activeProblem,
+}: {
+  activeProblem?: MathProblem;
+}) {
   const [logLambda, setLogLambda] = useState(-0.3);
+  useEffect(() => {
+    const lam = extractRegularizationLambda(activeProblem?.prompt);
+    if (lam !== null) {
+      setLogLambda(Math.max(-2, Math.min(2, Math.round(Math.log10(lam) * 10) / 10)));
+    }
+  }, [activeProblem?.id, activeProblem?.prompt]);
   const lambda = Math.pow(10, logLambda);
 
   const unreg = useMemo(() => solveTikhonovLine(SAMPLE_LS_POINTS, 0), []);
@@ -301,7 +312,7 @@ export const LinearAlgebraVisualizerBundle = memo(function LinearAlgebraVisualiz
         />
       );
     case 'la-ls-regularization':
-      return <LeastSquaresRegularizationLab />;
+      return <LeastSquaresRegularizationLab activeProblem={activeProblem} />;
     case 'la-cls-kkt':
       return <ClsKktGeometryLab />;
     default:

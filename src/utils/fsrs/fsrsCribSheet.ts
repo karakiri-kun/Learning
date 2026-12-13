@@ -108,13 +108,63 @@ export function buildPersonalizedCribSheet(params: {
 
       if (weakItems.length > 0) {
         weakItems.sort((a, b) => a.retrievabilityPct - b.retrievabilityPct || b.difficulty - a.difficulty);
+        const weakIdSet = new Set(weakItems.map((w) => w.itemId));
+        const weakCorpus = [
+          ...weakItems.map((w) => w.title),
+          ...mod.problems
+            .filter((p) => weakIdSet.has(p.id))
+            .map((p) => `${p.title} ${p.prompt}`),
+          ...mod.traps
+            .filter((t) => weakIdSet.has(t.id))
+            .map((t) => `${t.title} ${t.examRule}`),
+        ]
+          .join(' ')
+          .toLowerCase();
+        const weakTokens = new Set(
+          weakCorpus
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/)
+            .filter((w) => w.length >= 4)
+        );
+        const scoreText = (text: string): number => {
+          const words = text
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, ' ')
+            .split(/\s+/);
+          let hits = 0;
+          for (const w of words) {
+            if (w.length >= 4 && weakTokens.has(w)) hits += 1;
+          }
+          return hits;
+        };
+
+        const rankedFormulas = [...mod.formulas]
+          .map((f, idx) => ({
+            f,
+            idx,
+            score: scoreText(`${f.label} ${f.expression} ${f.condition ?? ''} ${f.note ?? ''}`),
+          }))
+          .sort((a, b) => b.score - a.score || a.idx - b.idx)
+          .slice(0, 6)
+          .map((x) => x.f);
+
+        const rankedTraps = [...mod.traps]
+          .map((t, idx) => ({
+            t,
+            idx,
+            score: (weakIdSet.has(t.id) ? 100 : 0) + scoreText(`${t.title} ${t.examRule}`),
+          }))
+          .sort((a, b) => b.score - a.score || a.idx - b.idx)
+          .slice(0, 3)
+          .map((x) => ({ title: x.t.title, examRule: x.t.examRule }));
+
         sections.push({
           courseId,
           courseLabel,
           moduleId: mod.id,
           moduleLabel: `M${mod.number}: ${mod.shortTitle}`,
-          formulas: mod.formulas.slice(0, 6),
-          trapRules: mod.traps.slice(0, 3).map((t) => ({ title: t.title, examRule: t.examRule })),
+          formulas: rankedFormulas,
+          trapRules: rankedTraps,
           weakItems,
         });
       }

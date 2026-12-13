@@ -50,16 +50,16 @@ export function computeIntervalDays(
 }
 
 /**
- * Tightens desired retention automatically when an exam date is approaching.
+ * Smoothly tightens desired retention as an exam date approaches (no sudden step cliffs):
+ * continuous exponential ramp from 0.90 (far away) up to 0.96 (exam day).
  */
 export function computeExamAwareRetention(daysUntilExam?: number | null): number {
   if (daysUntilExam == null || !Number.isFinite(daysUntilExam) || daysUntilExam < 0) {
     return 0.9;
   }
-  if (daysUntilExam <= 2) return 0.96;
-  if (daysUntilExam <= 7) return 0.94;
-  if (daysUntilExam <= 14) return 0.92;
-  return 0.9;
+  if (daysUntilExam >= 30) return 0.9;
+  const smooth = 0.9 + 0.06 * Math.exp(-daysUntilExam / 8);
+  return Math.round(clamp(smooth, 0.9, 0.96) * 1000) / 1000;
 }
 
 function initialDifficulty(rating: FsrsRating, w = FSRS6_DEFAULT_WEIGHTS): number {

@@ -250,15 +250,18 @@ export interface SequentialTopicLockStatus {
  * - Topic i unlocks once every preceding topic 0..i-1 is complete (or if legacy progress exists on topic i).
  */
 export function resolveSequentialTopicLocks(
-  topics: ReadonlyArray<SequentialTopicProgressInput>
+  topics: ReadonlyArray<SequentialTopicProgressInput>,
+  options?: { testedOutModuleIds?: ReadonlySet<string> }
 ): Map<string, SequentialTopicLockStatus> {
   const result = new Map<string, SequentialTopicLockStatus>();
+  const testedOut = options?.testedOutModuleIds;
   let allPriorComplete = true;
 
   for (let i = 0; i < topics.length; i += 1) {
     const topic = topics[i];
     const hasExistingProgress = topic.done > 0;
-    const isUnlocked = i === 0 || allPriorComplete || hasExistingProgress;
+    const isTestedOut = Boolean(testedOut?.has(topic.id));
+    const isUnlocked = i === 0 || allPriorComplete || hasExistingProgress || isTestedOut;
     const prevNumber = i > 0 ? topics[i - 1].number : null;
 
     result.set(topic.id, {
@@ -267,7 +270,7 @@ export function resolveSequentialTopicLocks(
       unlockAfterNumber: isUnlocked ? null : prevNumber,
     });
 
-    if (!topic.isComplete) {
+    if (!topic.isComplete && !isTestedOut) {
       allPriorComplete = false;
     }
   }
@@ -283,7 +286,8 @@ export function computeMathCourseTopicLocks(
     traps: ReadonlyArray<{ id: string }>;
   }>,
   completedProblemIds: ReadonlyArray<string> | ReadonlySet<string>,
-  passedTrapIds: ReadonlyArray<string> | ReadonlySet<string>
+  passedTrapIds: ReadonlyArray<string> | ReadonlySet<string>,
+  options?: { testedOutModuleIds?: ReadonlySet<string> }
 ): Map<string, SequentialTopicLockStatus> {
   const completedSet =
     completedProblemIds instanceof Set
@@ -305,7 +309,8 @@ export function computeMathCourseTopicLocks(
         total,
         isComplete: total > 0 && done >= total,
       };
-    })
+    }),
+    options
   );
 }
 

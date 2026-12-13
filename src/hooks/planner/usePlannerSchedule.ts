@@ -73,6 +73,15 @@ export function usePlannerSchedule({
         cramMode: nextConfig.dailyMinutes >= 480,
       });
 
+      const liveVelocity =
+        stateRef.current.sessionLogs.length >= 2
+          ? computePlannerMetrics({
+              blocks: stateRef.current.blocks,
+              sessionLogs: stateRef.current.sessionLogs,
+              todayKey: today,
+            }).velocityMultiplier
+          : undefined;
+
       const { blocks, effectiveDailyMinutes } = generateAdaptiveStudyPlan({
         config: nextConfig,
         lessons: DEFAULT_LESSONS,
@@ -87,6 +96,7 @@ export function usePlannerSchedule({
         mathProgressByCourse,
         probabilityProgress,
         signalsProgress,
+        velocityMultiplier: liveVelocity,
       });
 
       const resolvedConfig: StudyPlanConfig = { ...nextConfig, dailyMinutes: effectiveDailyMinutes };

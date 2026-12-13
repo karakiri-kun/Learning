@@ -143,8 +143,13 @@ export const EXTRA_PROB_LA_GENERATORS: readonly ProceduralConceptFamily[] = [
           why: `Row 1 · x_0 = ${a11}(${x1}) + ${a12}(${x2}) = ${next1}.`,
         };
       }
-      const colWrong = roundTo(a11 * x1 + a21 * x2, 2);
-      const swapWrong = roundTo(a11 * x2 + a12 * x1, 2);
+      let colWrong = roundTo(a11 * x1 + a21 * x2, 2);
+      if (colWrong === next1) colWrong = roundTo(next1 + Math.max(2, x2 * 0.2), 2);
+      let swapWrong = roundTo(a11 * x2 + a12 * x1, 2);
+      if (swapWrong === next1 || swapWrong === colWrong) {
+        swapWrong = roundTo(Math.max(1, next1 - Math.max(2, x1 * 0.15)), 2);
+        if (swapWrong === next1 || swapWrong === colWrong) swapWrong = roundTo(next1 + 7, 2);
+      }
       const { choices, correctChoiceId } = buildShuffledChoices(rng, [
         { label: `${next1}`, isCorrect: true },
         {

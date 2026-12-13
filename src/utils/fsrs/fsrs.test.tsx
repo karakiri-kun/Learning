@@ -27,9 +27,12 @@ test('FSRS-6 core math satisfies R(S,S)=0.9, expands on Good/Easy, contracts on 
 
   // Exam-date retention tightening
   assert.equal(computeExamAwareRetention(null), 0.9);
-  assert.equal(computeExamAwareRetention(10), 0.92);
-  assert.equal(computeExamAwareRetention(5), 0.94);
-  assert.equal(computeExamAwareRetention(1), 0.96);
+  assert.equal(computeExamAwareRetention(0), 0.96);
+  const r1 = computeExamAwareRetention(1);
+  const r5 = computeExamAwareRetention(5);
+  const r10 = computeExamAwareRetention(10);
+  const r30 = computeExamAwareRetention(30);
+  assert.ok(r1 > r5 && r5 > r10 && r10 > r30 && r30 === 0.9, `Expected smooth monotonic decay: ${r1} > ${r5} > ${r10} > ${r30}`);
 
   const t0 = 1_700_000_000_000;
   const firstGood = scheduleFsrsCard(undefined, 3, t0, 0.9);
@@ -326,4 +329,66 @@ test('Phase 3: Calibration Matrix flags Illusion of Competence and Personalized 
   );
   assert.match(modalHtml, /Illusion of Competence/);
   assert.match(modalHtml, /Personalized Crib Sheet/);
+});
+
+test('Phase 4: Planner velocity scaling, adaptive BKT pGuess, diagnostic test-out bypass & visualizer param sync', async () => {
+  const { generateAdaptiveStudyPlan } = await import('../planner/plannerScheduleGenerator.ts');
+  const { buildDefaultStudyPlanConfig } = await import('../planner/plannerDateAndDefaults.ts');
+  const { DEFAULT_LESSONS } = await import('../../data/curriculum.ts');
+  const { computeNextBktMastery } = await import('../math/cramBktMastery.ts');
+  const { resolveSequentialTopicLocks } = await import('../ui/adaptiveShellState.ts');
+  const {
+    extractBinomialPoissonParams,
+    extractIeee754TargetBits,
+    extractPoleParam,
+    extractRegularizationLambda,
+  } = await import('../visualizers/problemParamSync.ts');
+
+  // 1. Velocity scaling shrinks block durations for fast learners (1.4x) vs baseline (1.0x)
+  const cfg = buildDefaultStudyPlanConfig();
+  const baseArgs = {
+    config: cfg,
+    lessons: DEFAULT_LESSONS.slice(0, 2),
+    completedLessons: [] as number[],
+    completedTaskIds: [] as string[],
+    staleTaskIds: [] as string[],
+    masteryStats: {
+      totalAnswered: 0,
+      totalCorrect: 0,
+      missedQuestionIds: [],
+      bySkill: {},
+      bestSprintPct: null,
+      sprintsCompleted: 0,
+    },
+    todayKey: '2026-12-13',
+  };
+  const baseline = generateAdaptiveStudyPlan({ ...baseArgs, velocityMultiplier: 1.0 });
+  const fast = generateAdaptiveStudyPlan({ ...baseArgs, velocityMultiplier: 1.4 });
+  const baseMins = baseline.blocks.reduce((s, b) => s + b.durationMinutes, 0);
+  const fastMins = fast.blocks.reduce((s, b) => s + b.durationMinutes, 0);
+  assert.ok(fastMins < baseMins, `Expected 1.4x velocity to reduce total planned minutes (${fastMins} < ${baseMins})`);
+
+  // 2. Adaptive BKT pGuess = 1 / numChoices: 4-choice pass yields higher mastery gain than 2-choice pass
+  const pAfter2Choice = computeNextBktMastery(0.4, true, false, undefined, 2);
+  const pAfter4Choice = computeNextBktMastery(0.4, true, false, undefined, 4);
+  assert.ok(pAfter4Choice > pAfter2Choice, `Expected 4-choice pass (${pAfter4Choice}) > 2-choice pass (${pAfter2Choice})`);
+
+  // 3. Diagnostic test-out bypass unlocks tested-out topic and its successor
+  const locks = resolveSequentialTopicLocks(
+    [
+      { id: 'm1', number: 1, done: 0, total: 5, isComplete: false },
+      { id: 'm2', number: 2, done: 0, total: 5, isComplete: false },
+      { id: 'm3', number: 3, done: 0, total: 5, isComplete: false },
+    ],
+    { testedOutModuleIds: new Set(['m1']) }
+  );
+  assert.equal(locks.get('m2')?.isUnlocked, true);
+  assert.equal(locks.get('m3')?.isUnlocked, false);
+
+  // 4. Visualizer parameter sync extractors
+  assert.deepEqual(extractBinomialPoissonParams('Given n = 40 and p = 0.05'), { n: 40, lambda: 2 });
+  assert.equal(extractRegularizationLambda('Use ridge penalty λ = 5.0'), 5);
+  assert.deepEqual(extractPoleParam('Closed-loop pole p_cl = 0.65', 'z'), { radius: 0.65 });
+  assert.deepEqual(extractPoleParam('System has a pole at s = -1.5', 's'), { sigma0: -1.5 });
+  assert.equal(extractIeee754TargetBits('Decode 0x40C00000 in binary32')?.hexBits, 0x40c00000n);
 });

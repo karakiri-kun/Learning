@@ -130,10 +130,15 @@ export function computeNextBktMastery(
   currentP: number,
   isCorrect: boolean,
   isNumericInput: boolean,
-  params: BktParams = DEFAULT_BKT_PARAMS
+  params: BktParams = DEFAULT_BKT_PARAMS,
+  numChoices?: number
 ): number {
   const p = Math.min(0.99, Math.max(0.05, currentP));
-  const pG = isNumericInput ? params.pGuessNumeric : params.pGuessChoice;
+  const adaptiveChoiceGuess =
+    typeof numChoices === 'number' && Number.isFinite(numChoices) && numChoices >= 2
+      ? Math.min(0.5, Math.max(0.1, 1 / Math.round(numChoices)))
+      : params.pGuessChoice;
+  const pG = isNumericInput ? params.pGuessNumeric : adaptiveChoiceGuess;
   const pS = params.pSlip;
 
   let pGivenObs: number;
@@ -181,6 +186,7 @@ export function recordBktAttemptInStore(
     stageId: string;
     isCorrect: boolean;
     isNumericInput: boolean;
+    numChoices?: number;
     nowMs?: number;
   },
   params: BktParams = DEFAULT_BKT_PARAMS
@@ -193,7 +199,8 @@ export function recordBktAttemptInStore(
     prev.pMastery,
     args.isCorrect,
     args.isNumericInput,
-    params
+    params,
+    args.numChoices
   );
   const nextConsecutiveMisses = args.isCorrect ? 0 : prev.consecutiveMisses + 1;
 

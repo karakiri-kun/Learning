@@ -111,6 +111,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
         stageId: dynamicPredict.stageId,
         isCorrect: choiceId === dynamicPredict.correctChoiceId,
         isNumericInput: false,
+        numChoices: dynamicPredict.choices.length,
       });
       saveCramBktStore(nextBkt);
       setLiveBktStore(nextBkt);

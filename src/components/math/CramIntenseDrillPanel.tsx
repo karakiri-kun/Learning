@@ -133,6 +133,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
       stageId,
       isCorrect: args.isCorrect,
       isNumericInput: args.isNumericInput,
+      numChoices: activeProblem.choices?.length,
     });
     saveCramBktStore(nextBkt);
     setBktStore(nextBkt);

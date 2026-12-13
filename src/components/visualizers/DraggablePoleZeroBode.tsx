@@ -1,13 +1,16 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Move } from 'lucide-react';
+import type { MathProblem } from '../../types/course';
 import {
   evaluateSPlaneSystem,
   evaluateZPlaneSystem,
   type BodePoint,
 } from '../../utils/visualizers/signalsDspMath';
+import { extractPoleParam } from '../../utils/visualizers/problemParamSync';
 
 interface DraggablePoleZeroBodeProps {
   domain: 'z' | 's';
+  activeProblem?: MathProblem;
 }
 
 const PLANE_SIZE = 160;
@@ -34,6 +37,7 @@ function buildBodePolyline(
 
 export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
   domain,
+  activeProblem,
 }: DraggablePoleZeroBodeProps) {
   // z-plane state
   const [radius, setRadius] = useState(0.84);
@@ -47,6 +51,13 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
   const [omega0, setOmega0] = useState(3.2);
   const [rocMode, setRocMode] = useState<'causal' | 'anticausal' | 'strip'>('causal');
   const [secondSigma, setSecondSigma] = useState(0.8);
+
+  useEffect(() => {
+    const parsed = extractPoleParam(activeProblem?.prompt, domain);
+    if (!parsed) return;
+    if (domain === 'z' && parsed.radius !== undefined) setRadius(parsed.radius);
+    if (domain === 's' && parsed.sigma0 !== undefined) setSigma0(parsed.sigma0);
+  }, [activeProblem?.id, activeProblem?.prompt, domain]);
 
   const [bodeView, setBodeView] = useState<'mag' | 'phase'>('mag');
   const [isDragging, setIsDragging] = useState(false);

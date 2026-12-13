@@ -194,7 +194,8 @@ export const SIGNALS_GENERATORS_D: readonly ProceduralConceptFamily[] = [
     generate(seed, tier) {
       const rng = createSeededRng(seed);
       const x0 = rng.int(1, 5);
-      const x1 = rng.int(2, 6);
+      let x1 = rng.int(2, 6);
+      if (x1 === x0) x1 += 1;
       const x2 = rng.int(1, 4);
       const h0 = rng.int(1, 4);
       let h1 = rng.int(2, 6);
@@ -223,7 +224,11 @@ export const SIGNALS_GENERATORS_D: readonly ProceduralConceptFamily[] = [
         };
       }
       const corrWrong = x0 * h0 + x1 * h1;
-      const singleWrong = x1 * h1;
+      let singleWrong = x1 * h1;
+      if (singleWrong === y1 || singleWrong === corrWrong) {
+        singleWrong = y1 + x0 + h0;
+        if (singleWrong === corrWrong) singleWrong += 1;
+      }
       const { choices, correctChoiceId } = buildShuffledChoices(rng, [
         { label: `y[1] = ${y1}`, isCorrect: true },
         {
@@ -277,8 +282,8 @@ export const SIGNALS_GENERATORS_D: readonly ProceduralConceptFamily[] = [
     generate(seed, tier) {
       const rng = createSeededRng(seed);
       const t0 = rng.int(1, 5);
-      const pos = rng.pick([4, 6, 8, 10, 12]);
-      const neg = rng.pick([-4, -2, 0, 2, 4]);
+      const pos = rng.pick([6, 8, 10, 12]);
+      const neg = rng.pick([-4, -2, 2, 4]);
       const askOdd = rng.next() > 0.5;
       const ans = askOdd ? (pos - neg) / 2 : (pos + neg) / 2;
       const partName = askOdd ? 'odd part x_o' : 'even part x_e';
@@ -306,7 +311,11 @@ export const SIGNALS_GENERATORS_D: readonly ProceduralConceptFamily[] = [
         };
       }
       const noDiv2 = askOdd ? pos - neg : pos + neg;
-      const otherPart = askOdd ? (pos + neg) / 2 : (pos - neg) / 2;
+      let otherPart = askOdd ? (pos + neg) / 2 : (pos - neg) / 2;
+      if (otherPart === noDiv2 || otherPart === ans) {
+        otherPart = ans + 2;
+        if (otherPart === noDiv2) otherPart += 2;
+      }
       const { choices, correctChoiceId } = buildShuffledChoices(rng, [
         { label: `${ans}`, isCorrect: true },
         {
@@ -387,8 +396,12 @@ export const SIGNALS_GENERATORS_D: readonly ProceduralConceptFamily[] = [
           why: `|${f0} − ${k}·${fs}| = ${delta} Hz.`,
         };
       }
-      const wrongSub = Math.abs(f0 - fs / 2);
       const wrongRaw = f0 - (k - 1) * fs;
+      let wrongSub = Math.abs(f0 - fs / 2);
+      if (wrongSub === delta || wrongSub === wrongRaw) {
+        wrongSub = fs / 2 - delta / 2;
+        if (wrongSub === delta || wrongSub === wrongRaw) wrongSub += 50;
+      }
       const { choices, correctChoiceId } = buildShuffledChoices(rng, [
         { label: `${delta} Hz`, isCorrect: true },
         {

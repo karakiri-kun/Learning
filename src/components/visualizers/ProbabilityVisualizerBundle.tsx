@@ -1,6 +1,7 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { MathProblem, MathVisualizerKind } from '../../types/course';
 import { binomialPmf, poissonPmf } from '../../utils/math/safeMathEvaluator';
+import { extractBinomialPoissonParams } from '../../utils/visualizers/problemParamSync';
 import { ContinuousCurvesVisualizer } from '../math/MathContinuousVisualizer';
 import {
   DerivedTowerVisualizer,
@@ -12,9 +13,16 @@ import { MarkovPowersVisualizer } from '../math/MathMarkovVisualizer';
 import { BayesAreaVisualizer } from './BayesAreaVisualizer';
 import { CorrelationEllipseVisualizer } from './CorrelationEllipseVisualizer';
 
-function BinomialPoissonVisualizer() {
+function BinomialPoissonVisualizer({ activeProblem }: { activeProblem?: MathProblem }) {
   const [n, setN] = useState(50);
   const [lambda, setLambda] = useState(2.4);
+
+  useEffect(() => {
+    const parsed = extractBinomialPoissonParams(activeProblem?.prompt);
+    if (!parsed) return;
+    if (parsed.n !== undefined) setN(parsed.n);
+    if (parsed.lambda !== undefined) setLambda(parsed.lambda);
+  }, [activeProblem?.id, activeProblem?.prompt]);
   const p = Math.min(0.95, lambda / n);
   const varBinom = lambda * (1 - p);
   const varRatio = 1 - p;
@@ -361,7 +369,7 @@ export const ProbabilityVisualizerBundle = memo(function ProbabilityVisualizerBu
     case 'discrete-cdf-steps':
       return <DiscreteCdfVisualizer />;
     case 'binomial-poisson':
-      return <BinomialPoissonVisualizer />;
+      return <BinomialPoissonVisualizer activeProblem={activeProblem} />;
     case 'continuous-curves':
       return <ContinuousCurvesVisualizer activeProblem={activeProblem} />;
     case 'bivariate-support':

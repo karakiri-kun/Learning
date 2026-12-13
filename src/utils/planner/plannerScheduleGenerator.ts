@@ -177,6 +177,8 @@ export function generateAdaptiveStudyPlan(params: {
   signalsProgress?: MathCourseProgress | null;
   fsrsDeck?: FsrsDeck;
   nowMs?: number;
+  /** Optional observed learner velocity (e.g. 1.25 = 25% faster than baseline) used to scale block durations. */
+  velocityMultiplier?: number;
 }): { blocks: ScheduledStudyBlock[]; effectiveDailyMinutes: number } {
   const {
     config,
@@ -194,10 +196,11 @@ export function generateAdaptiveStudyPlan(params: {
     signalsProgress = null,
     fsrsDeck,
     nowMs,
+    velocityMultiplier,
   } = params;
 
   const studyDays = config.studyDays.length > 0 ? config.studyDays : [1, 2, 3, 4, 5];
-  const units =
+  const rawUnits =
     customUnits ??
     buildRemainingCurriculumUnits({
       lessons,
@@ -206,6 +209,22 @@ export function generateAdaptiveStudyPlan(params: {
       staleTaskIds,
       focusBlockMinutes: config.focusBlockMinutes,
     });
+  const clampedVelocity =
+    typeof velocityMultiplier === 'number' &&
+    Number.isFinite(velocityMultiplier) &&
+    velocityMultiplier > 0
+      ? Math.max(0.65, Math.min(1.5, velocityMultiplier))
+      : 1;
+  const units =
+    clampedVelocity === 1
+      ? rawUnits
+      : rawUnits.map((u) => ({
+          ...u,
+          durationMinutes: Math.max(
+            10,
+            Math.round(u.durationMinutes / clampedVelocity / 5) * 5
+          ),
+        }));
 
   const totalCurriculumMinutes = units.reduce((sum, u) => sum + u.durationMinutes, 0);
   let effectiveDailyMinutes = Math.max(

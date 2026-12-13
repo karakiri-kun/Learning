@@ -57,11 +57,11 @@ export const SignalsVisualizerBundle = memo(function SignalsVisualizerBundle({
     case 'sns-signal-ops':
       return <SignalOpsVisualizer activeProblem={activeProblem} />;
     case 'sns-pole-zero':
-      return <DraggablePoleZeroBode domain="z" />;
+      return <DraggablePoleZeroBode domain="z" activeProblem={activeProblem} />;
     case 'sns-adc-sampling':
       return <AdcSamplingVisualizer activeProblem={activeProblem} />;
     case 'sns-laplace-splane':
-      return <DraggablePoleZeroBode domain="s" />;
+      return <DraggablePoleZeroBode domain="s" activeProblem={activeProblem} />;
     case 'sns-laplace-conv':
       return <AnimatedConvolutionLab />;
     case 'sns-fourier-filter':

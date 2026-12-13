@@ -18,6 +18,7 @@ import {
   parseLiveAnswerCandidate,
 } from '../../utils/visualizers/problemVisualState';
 import { getIeeeBitCellClass } from '../math/mathLessonFlow';
+import { extractIeee754TargetBits } from '../../utils/visualizers/problemParamSync';
 
 export type IeeeBitRole = 'sign' | 'exp' | 'frac';
 
@@ -72,14 +73,23 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
   const lastRoleRef = useRef<IeeeBitRole | null>(null);
   const lastSeqRef = useRef<number>(-1);
 
-  // Sync lab bits smoothly whenever switching problems
+  // Sync lab bits smoothly whenever switching problems (including procedural hex/float targets)
   useEffect(() => {
     if (!activeProblem) return;
     lastRoleRef.current = null;
     setFormat(profile.setupFormat);
+    const extracted = extractIeee754TargetBits(activeProblem.prompt);
+    if (extracted?.hexBits !== undefined && profile.setupFormat === 'f32') {
+      setBits(extracted.hexBits);
+      return;
+    }
+    if (extracted?.floatValue !== undefined) {
+      setBits(encodeFloatToBits(extracted.floatValue, profile.setupFormat));
+      return;
+    }
     const preset = IEEE754_PRESETS.find((p) => p.id === profile.exploratoryPresetId) ?? initialPreset;
     setBits(profile.setupFormat === 'f32' ? preset.bits32 : preset.bits64);
-  }, [activeProblem?.id]);
+  }, [activeProblem?.id, activeProblem?.prompt]);
 
   // Honor external preset requests (e.g. clicking "Load 6.0" in lesson guide)
   useEffect(() => {
