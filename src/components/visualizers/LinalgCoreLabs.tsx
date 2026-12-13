@@ -7,20 +7,26 @@ import {
 } from '../../utils/visualizers/linalgVisualizerMath';
 
 export interface LinalgLabProps {
+  moduleId?: string;
   activeProblem?: MathProblem;
   draftAnswerText?: string;
   onSendToAnswer?: (value: string) => void;
 }
 
 export const VectorGeometryLab = memo(function VectorGeometryLab({
+  moduleId,
   activeProblem,
   onSendToAnswer,
-}: LinalgLabProps = {}) {
+}: LinalgLabProps) {
+  const effectiveModuleId = moduleId ?? activeProblem?.moduleId;
+  const isIntroVectorModule = effectiveModuleId === 'la-m1' || effectiveModuleId === 'la-m2';
   const [ax, setAx] = useState(3);
   const [ay, setAy] = useState(1);
   const [bx, setBx] = useState(1);
   const [by, setBy] = useState(3);
   const [showMore, setShowMore] = useState(false);
+  const [unlockAdvanced, setUnlockAdvanced] = useState(!isIntroVectorModule);
+  const showAdvancedMetrics = !isIntroVectorModule || unlockAdvanced;
 
   useEffect(() => {
     if (!activeProblem) return;
@@ -42,12 +48,25 @@ export const VectorGeometryLab = memo(function VectorGeometryLab({
   return (
     <div className="space-y-3.5" data-testid="la-vis-vector">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-[#D1D7E2]">
+        <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-[#D1D7E2] flex-wrap">
           <span>Dot aᵀb = <strong className="text-violet-300">{m.dot.toFixed(2)}</strong></span>
-          <span className="text-white/20" aria-hidden="true">·</span>
-          <span>Angle = <strong className="text-cyan-300">{m.angleDeg.toFixed(1)}°</strong></span>
-          <span className="text-white/20" aria-hidden="true">·</span>
-          <span>Corr ρ = <strong className="text-amber-300">{m.correlationRho.toFixed(2)}</strong></span>
+          {showAdvancedMetrics ? (
+            <>
+              <span className="text-white/20" aria-hidden="true">·</span>
+              <span>Angle = <strong className="text-cyan-300">{m.angleDeg.toFixed(1)}°</strong></span>
+              <span className="text-white/20" aria-hidden="true">·</span>
+              <span>Corr ρ = <strong className="text-amber-300">{m.correlationRho.toFixed(2)}</strong></span>
+            </>
+          ) : (
+            <button
+              type="button"
+              data-testid="la-vec-unlock-advanced"
+              onClick={() => setUnlockAdvanced(true)}
+              className="text-[10.5px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[#98A1B3] hover:text-white transition-colors"
+            >
+              + Angle &amp; Projection (Topic 3+)
+            </button>
+          )}
         </div>
 
         <button
@@ -113,34 +132,39 @@ export const VectorGeometryLab = memo(function VectorGeometryLab({
             ))}
             <line x1="18" y1="116" x2="242" y2="116" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
             <line x1="130" y1="16" x2="130" y2="212" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-            {/* Residual drop */}
-            <line
-              x1={toSvgX(bx)}
-              y1={toSvgY(by)}
-              x2={toSvgX(m.projX)}
-              y2={toSvgY(m.projY)}
-              stroke="#FBBF24"
-              strokeDasharray="3 3"
-              strokeWidth="1.6"
-            />
-            {/* Projection shadow */}
-            <line
-              x1={toSvgX(0)}
-              y1={toSvgY(0)}
-              x2={toSvgX(m.projX)}
-              y2={toSvgY(m.projY)}
-              stroke="#FBBF24"
-              strokeWidth="4"
-              strokeOpacity="0.72"
-            />
-            <circle cx={toSvgX(m.projX)} cy={toSvgY(m.projY)} r="3.2" fill="#FBBF24" />
+            {/* Residual drop & projection shadow (unlocked for Topic 3+) */}
+            {showAdvancedMetrics && (
+              <>
+                <line
+                  x1={toSvgX(bx)}
+                  y1={toSvgY(by)}
+                  x2={toSvgX(m.projX)}
+                  y2={toSvgY(m.projY)}
+                  stroke="#FBBF24"
+                  strokeDasharray="3 3"
+                  strokeWidth="1.6"
+                />
+                <line
+                  x1={toSvgX(0)}
+                  y1={toSvgY(0)}
+                  x2={toSvgX(m.projX)}
+                  y2={toSvgY(m.projY)}
+                  stroke="#FBBF24"
+                  strokeWidth="4"
+                  strokeOpacity="0.72"
+                />
+                <circle cx={toSvgX(m.projX)} cy={toSvgY(m.projY)} r="3.2" fill="#FBBF24" />
+              </>
+            )}
             {/* Vector a & b with crisp arrowheads */}
             <line x1={toSvgX(0)} y1={toSvgY(0)} x2={toSvgX(ax)} y2={toSvgY(ay)} stroke="#A78BFA" strokeWidth="2.5" markerEnd="url(#vec-arrow-a)" />
             <line x1={toSvgX(0)} y1={toSvgY(0)} x2={toSvgX(bx)} y2={toSvgY(by)} stroke="#22D3EE" strokeWidth="2.5" markerEnd="url(#vec-arrow-b)" />
             <text x={Math.min(242, toSvgX(ax) + 8)} y={Math.max(22, toSvgY(ay) - 5)} fill="#C4B5FD" fontSize="11" fontFamily="monospace" fontWeight="bold">a</text>
             <text x={Math.min(242, toSvgX(bx) + 8)} y={Math.max(22, toSvgY(by) - 5)} fill="#67E8F9" fontSize="11" fontFamily="monospace" fontWeight="bold">b</text>
             <text x="14" y="229" fill="#98A1B3" fontSize="9.5" fontFamily="monospace">
-              Euclidean norm ‖a‖={m.normA.toFixed(2)} · Yellow = orthogonal projection
+              {showAdvancedMetrics
+                ? `Euclidean norm ‖a‖=${m.normA.toFixed(2)} · Yellow = orthogonal projection`
+                : `a = (${ax.toFixed(1)}, ${ay.toFixed(1)}) · b = (${bx.toFixed(1)}, ${by.toFixed(1)}) · aᵀb = ${m.dot.toFixed(2)}`}
             </text>
           </svg>
         </div>
@@ -203,7 +227,7 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab({
   moduleId,
   activeProblem,
   onSendToAnswer,
-}: LinalgLabProps & { moduleId?: string } = {}) {
+}: LinalgLabProps) {
   const effectiveModuleId = moduleId ?? activeProblem?.moduleId;
   const defaultTab: 'sird' | 'transform' = effectiveModuleId === 'la-m6' ? 'sird' : 'transform';
   const [tab, setTab] = useState<'sird' | 'transform'>(defaultTab);

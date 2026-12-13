@@ -2,7 +2,13 @@ import { getNonIeeeTopic1FoundationChapters } from './courseFoundationLabs';
 
 export type FoundationsChapterId = `found-${string}`;
 
-export type LessonChapterId = FoundationsChapterId | 'lab' | 'formula' | 'example';
+export type LessonChapterId =
+  | FoundationsChapterId
+  | 'prereq-recall'
+  | 'bridge'
+  | 'lab'
+  | 'formula'
+  | 'example';
 
 export interface LessonChapterSpec {
   readonly id: LessonChapterId;
@@ -324,6 +330,7 @@ export function resolveLessonChapterPlan(params: {
   isIeee: boolean;
   doneCount: number;
   foundationChapters?: readonly LessonChapterSpec[];
+  bridgeChapters?: readonly LessonChapterSpec[];
 }): LessonChapterPlan {
   const {
     moduleId,
@@ -333,6 +340,7 @@ export function resolveLessonChapterPlan(params: {
     isIeee,
     doneCount,
     foundationChapters: providedFoundations,
+    bridgeChapters: providedBridges,
   } = params;
 
   const buildIeeeTail = (): LessonChapterSpec[] => [
@@ -401,7 +409,8 @@ export function resolveLessonChapterPlan(params: {
 
   if (providedFoundations && providedFoundations.length > 0) {
     const tail = moduleId === 'ieee-m1' ? buildIeeeTail() : buildStandardTail(true);
-    const chapters: LessonChapterSpec[] = [...providedFoundations, ...tail];
+    const bridges = providedBridges ?? [];
+    const chapters: LessonChapterSpec[] = [...providedFoundations, ...bridges, ...tail];
     return {
       chapters,
       defaultChapterId: doneCount > 0 ? 'lab' : providedFoundations[0].id,
@@ -453,6 +462,14 @@ export function resolveLessonChapterPlan(params: {
     return {
       chapters: [...nonIeeeFoundations, ...buildStandardTail(true)],
       defaultChapterId: doneCount > 0 ? 'lab' : nonIeeeFoundations[0].id,
+      hasFoundations: true,
+    };
+  }
+
+  if (providedBridges && providedBridges.length > 0) {
+    return {
+      chapters: [...providedBridges, ...buildStandardTail(true)],
+      defaultChapterId: doneCount > 0 ? 'lab' : providedBridges[0].id,
       hasFoundations: true,
     };
   }

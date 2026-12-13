@@ -73,6 +73,7 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
         {isSignals ? (
           <LazySignalsVisualizerBundle
             kind={kind}
+            moduleId={moduleId}
             activeProblem={activeProblem}
             draftAnswerText={draftAnswerText}
             onSendToAnswer={onSendToAnswer}

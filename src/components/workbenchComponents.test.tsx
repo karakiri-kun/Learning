@@ -1320,6 +1320,48 @@ test('Phase 2: Microprocessor sync, FSRS backfill/calibration/crib, procedural l
   }
 });
 
+test('Phase 2: Module 2+ bridge chapters, LAB_MISSION_REGISTRY, and progressive visualizer disclosure work cleanly', async () => {
+  const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine.ts');
+  const { MODULE_BRIDGE_REGISTRY, getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry.ts');
+  const { MathModuleBridgeCard } = await import('./math/MathModuleBridgeCard.tsx');
+  const { LAB_MISSION_REGISTRY, getGuidedLabMissionsForModule } = await import('./math/labMissionRegistry.ts');
+  const { VectorGeometryLab } = await import('./visualizers/LinalgCoreLabs.tsx');
+  const { DraggablePoleZeroBode } = await import('./visualizers/DraggablePoleZeroBode.tsx');
+
+  assert.ok(MODULE_BRIDGE_REGISTRY.length >= 7);
+  for (const spec of MODULE_BRIDGE_REGISTRY) {
+    const plan = resolveLessonChapterPlan({
+      moduleId: spec.moduleId,
+      moduleNumber: 2,
+      moduleTitle: spec.headline,
+      moduleShortTitle: spec.shortLabel,
+      coreIdea: spec.subtitle,
+      isIeee: spec.moduleId.startsWith('ieee-'),
+      doneCount: 0,
+      bridgeChapters: getModuleBridgeChapters(spec.moduleId),
+    });
+    assert.equal(plan.chapters[0].id, spec.chapterId);
+    assert.equal(plan.defaultChapterId, spec.chapterId);
+    const html = renderToStaticMarkup(
+      React.createElement(MathModuleBridgeCard, { spec, onComplete: () => {} })
+    );
+    assert.ok(html.includes(`module-bridge-${spec.moduleId}`));
+  }
+
+  assert.ok(LAB_MISSION_REGISTRY.length >= 10);
+  assert.ok(getGuidedLabMissionsForModule('la-m1').length >= 1);
+  assert.ok(getGuidedLabMissionsForModule('sns-m3').length >= 1);
+  assert.ok(getGuidedLabMissionsForModule('mp-m1').length >= 1);
+
+  const laM1Html = renderToStaticMarkup(React.createElement(VectorGeometryLab, { moduleId: 'la-m1' }));
+  assert.ok(laM1Html.includes('la-vec-unlock-advanced'), 'la-m1 should gate Angle & Projection behind progressive toggle');
+
+  const snsM3Html = renderToStaticMarkup(
+    React.createElement(DraggablePoleZeroBode, { domain: 'z', moduleId: 'sns-m3' })
+  );
+  assert.ok(snsM3Html.includes('zplane-unlock-full'), 'sns-m3 should gate ROC & Bode behind progressive toggle');
+});
+
 
 
 

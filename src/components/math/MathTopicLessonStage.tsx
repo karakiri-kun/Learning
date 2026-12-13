@@ -28,7 +28,10 @@ import {
 } from './mathLessonFlow';
 import { useLanguage } from '../../hooks/useLanguage';
 import { MathInlineText } from './MathInlineText';
+import { MathModuleBridgeCard } from './MathModuleBridgeCard';
 import { MathVisualizerWidget } from './MathVisualizerWidget';
+import { getGuidedLabMissionsForModule } from './labMissionRegistry';
+import { getModuleBridgeChapters, getModuleBridgeSpec } from './moduleBridgeRegistry';
 
 interface MissionProgress {
   idx: number;
@@ -80,6 +83,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
         isIeee,
         doneCount,
         foundationChapters: getFoundationChaptersForModule(module.id),
+        bridgeChapters: getModuleBridgeChapters(module.id),
       }),
     [doneCount, intuition.coreIdea, isIeee, module.id, module.number, module.shortTitle, module.title]
   );
@@ -98,6 +102,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const workedPreset = resolveModuleWorkedPreset(module.id);
   const ieeeMissions = useMemo(() => getIeeeMissionsForModule(module.id), [module.id]);
   const bayesMissions = useMemo(() => getBayesMissionsForModule(module.id), [module.id]);
+  const guidedLabMissions = useMemo(() => getGuidedLabMissionsForModule(module.id), [module.id]);
 
   const [chapterId, setChapterId] = useState<LessonChapterId>(resolvedInitialChapter);
   const [completedChapters, setCompletedChapters] = useState<ReadonlySet<LessonChapterId>>(
@@ -154,7 +159,17 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     isIeee && !labMission.complete ? ieeeMissions[labMission.idx] ?? null : null;
   const activeBayesMission =
     isBayes && !labMission.complete ? bayesMissions[labMission.idx] ?? null : null;
-  const totalLabMissions = isIeee ? ieeeMissions.length : isBayes ? bayesMissions.length : 0;
+  const activeGuidedMission =
+    !isIeee && !isBayes && !labMission.complete ? guidedLabMissions[labMission.idx] ?? null : null;
+  const totalLabMissions = isIeee
+    ? ieeeMissions.length
+    : isBayes
+      ? bayesMissions.length
+      : guidedLabMissions.length;
+  const activeBridgeSpec =
+    chapterId === 'bridge' || chapterId === 'prereq-recall'
+      ? getModuleBridgeSpec(module.id, chapterId)
+      : null;
 
   const isMissionBackedFoundation = isMissionBackedFoundationChapter(chapterId);
   const hasPendingMissions =
@@ -312,6 +327,13 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
             />
           )}
 
+          {activeBridgeSpec && (
+            <MathModuleBridgeCard
+              spec={activeBridgeSpec}
+              onComplete={() => markChapterDone(chapterId)}
+            />
+          )}
+
           {chapterId === 'lab' && (
             <div className="rounded-2xl bg-[#0D1119] border border-white/[0.08] p-3.5 sm:p-5 space-y-4">
               {isIeee ? (
@@ -340,8 +362,18 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                 missionIdx={labMission.idx}
                 missionSolved={labMission.solved}
                 allComplete={labMission.complete}
-                prompt={activeIeeeMission?.prompt ?? activeBayesMission?.prompt ?? null}
-                ahaText={activeIeeeMission?.ahaText ?? activeBayesMission?.ahaText ?? null}
+                prompt={
+                  activeIeeeMission?.prompt ??
+                  activeBayesMission?.prompt ??
+                  activeGuidedMission?.prompt ??
+                  null
+                }
+                ahaText={
+                  activeIeeeMission?.ahaText ??
+                  activeBayesMission?.ahaText ??
+                  activeGuidedMission?.ahaText ??
+                  null
+                }
                 completeText="You saw how every piece moves. Continue whenever you are ready."
                 fallbackPrompt={stripDirectionalVisualCue(intuition.visualPrompt)}
                 onReveal={() => {
@@ -351,6 +383,8 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                     setLabMission((m) => ({ ...m, solved: true }));
                   } else if (activeBayesMission) {
                     setBayesRequest({ ...activeBayesMission.revealState, seq: Date.now() });
+                    setLabMission((m) => ({ ...m, solved: true }));
+                  } else if (activeGuidedMission) {
                     setLabMission((m) => ({ ...m, solved: true }));
                   }
                 }}

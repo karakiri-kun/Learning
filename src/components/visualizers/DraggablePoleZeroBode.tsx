@@ -10,6 +10,7 @@ import { extractPoleParam } from '../../utils/visualizers/problemParamSync';
 
 interface DraggablePoleZeroBodeProps {
   domain: 'z' | 's';
+  moduleId?: string;
   activeProblem?: MathProblem;
 }
 
@@ -37,8 +38,13 @@ function buildBodePolyline(
 
 export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
   domain,
+  moduleId,
   activeProblem,
 }: DraggablePoleZeroBodeProps) {
+  const effectiveMod = moduleId ?? activeProblem?.moduleId;
+  const isIntroPoleMod = domain === 'z' && effectiveMod === 'sns-m3';
+  const [unlockFull, setUnlockFull] = useState(!isIntroPoleMod);
+  const showRocAndBode = !isIntroPoleMod || unlockFull;
   // z-plane state
   const [radius, setRadius] = useState(0.84);
   const [angleDeg, setAngleDeg] = useState(48);
@@ -189,22 +195,28 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
             <>
               <button type="button" onClick={() => { setRadius(0.92); setAngleDeg(55); setZRocMode('causal'); }} className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200">Resonant</button>
               <button type="button" onClick={() => { setRadius(0.55); setAngleDeg(25); setZRocMode('causal'); }} className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200">Damped</button>
-              <button type="button" onClick={() => { setRadius(0.6); setOuterRadius(1.35); setZRocMode('annular'); }} className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200">Annulus</button>
-              <div className="inline-flex rounded bg-white/[0.04] border border-white/[0.08] p-0.5">
-                {(['causal', 'anticausal', 'annular'] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    data-testid={`zplane-roc-${m}`}
-                    onClick={() => setZRocMode(m)}
-                    className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono ${
-                      zRocMode === m ? 'bg-violet-500/25 text-violet-200 font-semibold' : 'text-gray-400 hover:text-white'
-                    }`}
-                  >
-                    {m === 'causal' ? 'Causal (n≥0)' : m === 'anticausal' ? 'Anti-causal (n≤0)' : '2-Sided Ring'}
-                  </button>
-                ))}
-              </div>
+              {showRocAndBode ? (
+                <>
+                  <button type="button" onClick={() => { setRadius(0.6); setOuterRadius(1.35); setZRocMode('annular'); }} className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200">Annulus</button>
+                  <div className="inline-flex rounded bg-white/[0.04] border border-white/[0.08] p-0.5">
+                    {(['causal', 'anticausal', 'annular'] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        data-testid={`zplane-roc-${m}`}
+                        onClick={() => setZRocMode(m)}
+                        className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono ${
+                          zRocMode === m ? 'bg-violet-500/25 text-violet-200 font-semibold' : 'text-gray-400 hover:text-white'
+                        }`}
+                      >
+                        {m === 'causal' ? 'Causal (n≥0)' : m === 'anticausal' ? 'Anti-causal (n≤0)' : '2-Sided Ring'}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <button type="button" data-testid="zplane-unlock-full" onClick={() => setUnlockFull(true)} className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-300">+ ROC &amp; Bode (Topics 5–9)</button>
+              )}
             </>
           ) : (
             <>
@@ -392,7 +404,8 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
           </svg>
         </div>
 
-        {/* Panel 3: Coupled Live Bode Plot */}
+        {/* Panel 3: Coupled Live Bode Plot (gated for sns-m3) */}
+        {showRocAndBode && (
         <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
           <div className="flex items-center justify-between text-[10px] font-mono text-gray-400">
             <span>{bodeView === 'mag' ? 'Bode |H| (dB)' : 'Phase ∠H (deg)'}</span>
@@ -420,14 +433,10 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
               strokeWidth={2}
               points={buildBodePolyline(bode, 180, 120, maxOmega, bodeView)}
             />
-            <text x={18} y={116} fill="#6b7280" fontSize={8} fontFamily="monospace">
-              ω=0
-            </text>
-            <text x={152} y={116} fill="#6b7280" fontSize={8} fontFamily="monospace">
-              {domain === 'z' ? 'ω=π' : 'ω=8'}
-            </text>
+            <text x={18} y={116} fill="#6b7280" fontSize={8} fontFamily="monospace">ω=0</text>
+            <text x={152} y={116} fill="#6b7280" fontSize={8} fontFamily="monospace">{domain === 'z' ? 'ω=π' : 'ω=8'}</text>
           </svg>
-        </div>
+        </div>)}
       </div>
 
       {/* Fine-tune Controls */}

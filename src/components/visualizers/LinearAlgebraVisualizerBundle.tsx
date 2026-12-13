@@ -9,18 +9,25 @@ import { extractRegularizationLambda } from '../../utils/visualizers/problemPara
 import { MatrixDynamicsLab, VectorGeometryLab } from './LinalgCoreLabs';
 
 const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLab({
+  moduleId,
   activeProblem,
 }: {
+  moduleId?: string;
   activeProblem?: MathProblem;
 }) {
-  const [logLambda, setLogLambda] = useState(-0.3);
+  const effectiveModuleId = moduleId ?? activeProblem?.moduleId;
+  const isOlsOnlyModule = effectiveModuleId === 'la-m7' || effectiveModuleId === 'la-m8';
+  const [showRidge, setShowRidge] = useState(!isOlsOnlyModule);
+  const [logLambda, setLogLambda] = useState(isOlsOnlyModule ? -2 : -0.3);
+  const ridgeActive = !isOlsOnlyModule || showRidge;
   useEffect(() => {
     const lam = extractRegularizationLambda(activeProblem?.prompt);
     if (lam !== null) {
+      setShowRidge(true);
       setLogLambda(Math.max(-2, Math.min(2, Math.round(Math.log10(lam) * 10) / 10)));
     }
   }, [activeProblem?.id, activeProblem?.prompt]);
-  const lambda = Math.pow(10, logLambda);
+  const lambda = ridgeActive ? Math.pow(10, logLambda) : 0;
 
   const unreg = useMemo(() => solveTikhonovLine(SAMPLE_LS_POINTS, 0), []);
   const current = useMemo(() => solveTikhonovLine(SAMPLE_LS_POINTS, lambda), [lambda]);
@@ -46,54 +53,73 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-0.5 max-w-xl">
           <div className="text-sm font-semibold text-[#F5F7FA]">
-            Least Squares (Aᵀr = 0) &amp; Tikhonov Pareto Trade-Off
+            {ridgeActive ? 'Least Squares (Aᵀr = 0) & Tikhonov Pareto Trade-Off' : 'Ordinary Least Squares Fit (Aᵀr = 0)'}
           </div>
           <p className="text-xs text-[#98A1B3]">
-            Red vertical bars = prediction residuals <span className="font-mono">r = y − Aθ</span>. Sweeping{' '}
-            <span className="font-mono text-amber-300">λ</span> slides the amber dot along the Pareto frontier: larger λ shrinks ‖θ‖² (flatter purple line) at the cost of higher data residual J₁.
+            Red vertical bars = prediction residuals <span className="font-mono">r = y − Aθ</span>.
+            {ridgeActive ? (
+              <>
+                {' '}Sweeping <span className="font-mono text-amber-300">λ</span> slides the amber dot along the Pareto frontier: larger λ shrinks ‖θ‖² at the cost of higher residual J₁.
+              </>
+            ) : (
+              ' OLS picks the line minimizing the sum of squared vertical residuals J₁ = ‖Aθ − y‖².'
+            )}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
-          {[
-            { label: 'No Penalty (OLS, λ=0.01)', val: -2 },
-            { label: 'Balanced (λ=1)', val: 0 },
-            { label: 'Shrink (λ=50)', val: 1.7 },
-          ].map((preset) => (
-            <button
-              key={preset.label}
-              type="button"
-              onClick={() => setLogLambda(preset.val)}
-              className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
-                Math.abs(logLambda - preset.val) < 0.08
-                  ? 'bg-violet-500/25 text-violet-200 border border-violet-400/45'
-                  : 'bg-white/[0.04] text-[#D1D7E2] border border-white/[0.08] hover:bg-white/[0.09]'
-              }`}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
+        {ridgeActive ? (
+          <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
+            {[
+              { label: 'No Penalty (OLS, λ=0.01)', val: -2 },
+              { label: 'Balanced (λ=1)', val: 0 },
+              { label: 'Shrink (λ=50)', val: 1.7 },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => setLogLambda(preset.val)}
+                className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
+                  Math.abs(logLambda - preset.val) < 0.08
+                    ? 'bg-violet-500/25 text-violet-200 border border-violet-400/45'
+                    : 'bg-white/[0.04] text-[#D1D7E2] border border-white/[0.08] hover:bg-white/[0.09]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <button
+            type="button"
+            data-testid="la-ls-unlock-ridge"
+            onClick={() => setShowRidge(true)}
+            className="px-2.5 py-1 rounded-md text-[11px] font-mono bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[#98A1B3] hover:text-white transition-colors"
+          >
+            + Preview Ridge λ (Topic 9)
+          </button>
+        )}
       </div>
 
-      <label className="block space-y-1.5 text-xs font-mono text-[#D1D7E2]">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span>
-            Ridge penalty λ <span className="text-[#8B92A0]">(stacked block √λ·I = {Math.sqrt(lambda).toFixed(2)}·I)</span>
-          </span>
-          <span className="text-amber-300 font-semibold tabular-nums">λ = {lambda.toFixed(2)}</span>
-        </div>
-        <input
-          type="range"
-          min={-2}
-          max={2}
-          step={0.1}
-          value={logLambda}
-          onChange={(e) => setLogLambda(Number(e.target.value))}
-          className="w-full accent-violet-400"
-        />
-      </label>
+      {ridgeActive && (
+        <label className="block space-y-1.5 text-xs font-mono text-[#D1D7E2]">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span>
+              Ridge penalty λ <span className="text-[#8B92A0]">(stacked block √λ·I = {Math.sqrt(lambda).toFixed(2)}·I)</span>
+            </span>
+            <span className="text-amber-300 font-semibold tabular-nums">λ = {lambda.toFixed(2)}</span>
+          </div>
+          <input
+            type="range"
+            min={-2}
+            max={2}
+            step={0.1}
+            value={logLambda}
+            onChange={(e) => setLogLambda(Number(e.target.value))}
+            className="w-full accent-violet-400"
+          />
+        </label>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 min-w-0">
+      <div className={`grid grid-cols-1 ${ridgeActive ? 'md:grid-cols-2' : ''} gap-4 min-w-0`}>
         <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
           <svg viewBox="0 0 264 184" className="w-full h-52" role="img" aria-label="Regularized linear regression fit with vertical error residuals">
             {[-2, -1, 0, 1, 2].map((xv) => (
@@ -117,7 +143,8 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
           </svg>
         </div>
 
-        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
+        {ridgeActive && (
+          <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
           <svg viewBox="0 0 264 184" className="w-full h-52" role="img" aria-label="Tikhonov regularization Pareto frontier trading data residual J1 against parameter norm J2">
             {[0, 0.5, 1].map((frac) => (
               <g key={frac}>
@@ -146,6 +173,7 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
             </text>
           </svg>
         </div>
+        )}
       </div>
 
       <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1 text-[11.5px] font-mono tabular-nums text-[#98A1B3]">
@@ -319,6 +347,7 @@ export const LinearAlgebraVisualizerBundle = memo(function LinearAlgebraVisualiz
     case 'la-vector-geometry':
       return (
         <VectorGeometryLab
+          moduleId={moduleId}
           activeProblem={activeProblem}
           draftAnswerText={draftAnswerText}
           onSendToAnswer={onSendToAnswer}
@@ -334,7 +363,7 @@ export const LinearAlgebraVisualizerBundle = memo(function LinearAlgebraVisualiz
         />
       );
     case 'la-ls-regularization':
-      return <LeastSquaresRegularizationLab activeProblem={activeProblem} />;
+      return <LeastSquaresRegularizationLab moduleId={moduleId} activeProblem={activeProblem} />;
     case 'la-cls-kkt':
       return <ClsKktGeometryLab />;
     default:

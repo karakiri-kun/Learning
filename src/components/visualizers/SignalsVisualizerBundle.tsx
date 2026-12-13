@@ -52,9 +52,11 @@ const FourierAndBodeLab = memo(function FourierAndBodeLab({
 
 export const SignalsVisualizerBundle = memo(function SignalsVisualizerBundle({
   kind,
+  moduleId,
   activeProblem,
 }: {
   kind: MathVisualizerKind;
+  moduleId?: string;
   activeProblem?: import('../../types/course').MathProblem;
   draftAnswerText?: string;
   onSendToAnswer?: (value: string) => void;
@@ -63,11 +65,11 @@ export const SignalsVisualizerBundle = memo(function SignalsVisualizerBundle({
     case 'sns-signal-ops':
       return <SignalOpsVisualizer activeProblem={activeProblem} />;
     case 'sns-pole-zero':
-      return <DraggablePoleZeroBode domain="z" activeProblem={activeProblem} />;
+      return <DraggablePoleZeroBode domain="z" moduleId={moduleId} activeProblem={activeProblem} />;
     case 'sns-adc-sampling':
       return <AdcSamplingVisualizer activeProblem={activeProblem} />;
     case 'sns-laplace-splane':
-      return <DraggablePoleZeroBode domain="s" activeProblem={activeProblem} />;
+      return <DraggablePoleZeroBode domain="s" moduleId={moduleId} activeProblem={activeProblem} />;
     case 'sns-laplace-conv':
       return <AnimatedConvolutionLab />;
     case 'sns-fourier-filter':
