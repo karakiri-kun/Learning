@@ -39,8 +39,8 @@ export function generateEndlessHexMission(seed: number): FoundationMissionSpec<n
   const target = rng.int(0x11, 0xfe);
   const decoded = decodeHexByte(target);
   return {
-    prompt: `Endless Target: Set the high and low nibbles to spell ${decoded.hexCode} (decimal ${target}).`,
-    ahaText: `${decoded.hexCode} = high nibble ${decoded.high.hexChar} (${decoded.high.value}) + low nibble ${decoded.low.hexChar} (${decoded.low.value}).`,
+    prompt: `Endless Target: Set the left (×16) and right (×1) 4-bit groups to spell ${decoded.hexCode} (decimal ${target}).`,
+    ahaText: `${decoded.hexCode} = ${decoded.high.hexChar} (${decoded.high.value}) × 16 + ${decoded.low.hexChar} (${decoded.low.value}) × 1 = ${target}.`,
     revealValue: target,
     check: (v) => v === target,
   };
@@ -64,14 +64,14 @@ export function generateEndlessLaCombineMission(
   const rng = createSeededRng(seed * 61 + 13);
   const a = rng.pick([-2, -1, 1, 2, 3]);
   const b = rng.pick([-2, -1, 1, 2, 3]);
-  // Base vectors in LaCombineLab are u = (2, 1) and v = (1, 2) -> target = a*u + b*v
-  const tx = 2 * a + b;
+  // Base vectors in LaCombineLab are u = [2, 1] and v = [-1, 2] -> target = a*u + b*v
+  const tx = 2 * a - b;
   const ty = a + 2 * b;
   return {
-    prompt: `Endless Target: Adjust scalars a and b to land on (${tx}, ${ty}) using a·[2, 1] + b·[1, 2].`,
-    ahaText: `a = ${a}, b = ${b} lands squarely on (${tx}, ${ty}) — every 2D target is a unique linear combination of independent basis vectors.`,
+    prompt: `Endless Target: Adjust a and b to land on [${tx}, ${ty}] using a·[2, 1] + b·[−1, 2].`,
+    ahaText: `a = ${a}, b = ${b} lands squarely on [${tx}, ${ty}] by stacking your two scaled arrows tip-to-tail.`,
     revealValue: { a, b },
-    check: ({ a: ca, b: cb }) => 2 * ca + cb === tx && ca + 2 * cb === ty,
+    check: ({ a: ca, b: cb }) => 2 * ca - cb === tx && ca + 2 * cb === ty,
   };
 }
 

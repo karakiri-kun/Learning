@@ -197,7 +197,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
             <div className="text-[10.5px] font-mono uppercase tracking-wider text-rose-300 font-semibold">
               Sign
             </div>
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">1 bit</div>
+            <div className="text-[11px] font-mono text-[var(--text-muted)]">1 bit (0=+, 1=−)</div>
           </div>
 
           <button
@@ -226,12 +226,15 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
               <div className="text-[10.5px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
                 Exponent · 8 bits
               </div>
-              <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+              <div
+                className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums"
+                title="Stored E is shifted by +127 so E = 127 means 2⁰ = 1"
+              >
                 {decoded.exponentRaw === 255
-                  ? 'All 1s (special)'
+                  ? 'All 1s (∞ or NaN)'
                   : decoded.exponentRaw === 0
-                    ? 'E = 0 → fixed e = −126'
-                    : `e = ${decoded.exponentRaw} − 127 = ${decoded.unbiasedExponent >= 0 ? `+${decoded.unbiasedExponent}` : decoded.unbiasedExponent}`}
+                    ? 'E = 0 (subnormal) → fixed e = −126'
+                    : `e = ${decoded.exponentRaw} − 127 = ${decoded.unbiasedExponent >= 0 ? `+${decoded.unbiasedExponent}` : decoded.unbiasedExponent} (bias 127)`}
               </div>
             </div>
 
@@ -314,16 +317,19 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
               <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                 {chamber.leadingBitLabel === 'special'
                   ? decoded.fractionBits === 0n
-                    ? 'Zero payload → ±∞'
-                    : 'Nonzero payload → NaN'
+                    ? 'All fraction bits 0 → ±∞'
+                    : 'Nonzero fraction bits → NaN'
                   : chamber.leadingBitLabel === '0'
-                    ? `No hidden 1 → 0 + f = ${chamber.significandLabel}`
-                    : `Hidden 1 + f = ${chamber.significandLabel}`}
+                    ? `No leading 1 → 0 + f = ${chamber.significandLabel}`
+                    : `1.0 + fraction = ${chamber.significandLabel}`}
               </div>
             </div>
 
-            <span className="text-[10.5px] font-mono text-[var(--text-muted)] tabular-nums">
-              ULP {decoded.ulpDisplay.split(' ')[0]}
+            <span
+              title="ULP (Unit in the Last Place) = gap to the very next representable float"
+              className="text-[10.5px] font-mono text-[var(--text-muted)] tabular-nums"
+            >
+              Step (ULP) {decoded.ulpDisplay.split(' ')[0]}
             </span>
           </div>
 

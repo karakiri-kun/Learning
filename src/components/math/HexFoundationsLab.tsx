@@ -52,12 +52,25 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
             )}
           </div>
           <p className="text-xs sm:text-[13px] text-[var(--text-secondary)]">
-            <span className="font-mono text-amber-200">{breakdown.high.value}</span> × 16 +{' '}
-            <span className="font-mono text-sky-200">{breakdown.low.value}</span> × 1 ={' '}
+            <span className="font-mono text-amber-200">
+              {breakdown.high.hexChar !== String(breakdown.high.value)
+                ? `${breakdown.high.hexChar} (${breakdown.high.value})`
+                : breakdown.high.value}
+            </span>{' '}
+            × 16<sup className="text-[10px]">1</sup> +{' '}
+            <span className="font-mono text-sky-200">
+              {breakdown.low.hexChar !== String(breakdown.low.value)
+                ? `${breakdown.low.hexChar} (${breakdown.low.value})`
+                : breakdown.low.value}
+            </span>{' '}
+            × 16<sup className="text-[10px]">0</sup> ={' '}
             <strong className="font-mono text-[var(--text-primary)] tabular-nums">
               {breakdown.byteValue}
             </strong>{' '}
             in decimal
+          </p>
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Just like decimal uses ×10 and ×1, base-16 uses ×16 (16¹) and ×1 (16⁰) because each 4-bit group holds 16 values (0–15).
           </p>
         </div>
 
@@ -67,11 +80,15 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
           </div>
           <div
             data-testid="hex-found-code"
+            title="0x is a prefix meaning base-16 (not part of the number)"
             className="text-2xl sm:text-3xl font-mono font-bold tracking-wider leading-none mt-0.5 tabular-nums"
           >
             <span className="text-[var(--text-muted)] text-xl mr-0.5">0x</span>
             <span className="text-amber-300">{breakdown.high.hexChar}</span>
             <span className="text-sky-300">{breakdown.low.hexChar}</span>
+          </div>
+          <div className="text-[10px] font-mono text-[var(--text-muted)] mt-1">
+            0x = base-16 label
           </div>
         </div>
       </div>

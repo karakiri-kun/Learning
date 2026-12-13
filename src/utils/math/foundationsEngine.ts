@@ -241,7 +241,7 @@ export const FRACTION_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] 
   {
     id: 'frac-chase-01',
     prompt: 'Now try to land as close to 0.10 as possible (hint: turn on ¹⁄₁₆ and ¹⁄₃₂).',
-    ahaText: '¹⁄₁₆ + ¹⁄₃₂ = 0.09375 — still 0.00625 shy of 0.10! Because 10 has a factor of 5, 0.1 repeats forever in binary.',
+    ahaText: '¹⁄₁₆ + ¹⁄₃₂ = 0.09375 — still 0.00625 shy of 0.10! Just like 1/3 repeats forever in base 10 (0.333…), 1/10 repeats forever in base 2 because 5 never divides a power of 2.',
     revealValue: 0b000110, // 1/16 + 1/32 = 0.09375
     check: (mask) => {
       const v = decodeBinaryFraction(mask).value;
@@ -268,7 +268,7 @@ export const HEX_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'hex-make-4c',
     prompt: 'Set the left group to 4 and the right group to C (12) to spell 0x4C.',
-    ahaText: 'Now 0x40C00000 is no longer a mystery — it is just eight tidy 4-bit chunks packed side by side!',
+    ahaText: '4C is 2 hex digits = 8 bits (2 × 4). Next up, a 32-bit float simply lines up 8 hex digits side by side (8 × 4 = 32 bits) — like 0x40C00000!',
     revealValue: 0x4c,
     check: (v) => v === 0x4c,
   },

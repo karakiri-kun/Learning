@@ -65,6 +65,7 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
           <div className="flex items-baseline gap-3 flex-wrap">
             <span
               data-testid="fraction-found-binary"
+              title="Subscript ₂ means base-2 (binary)"
               className="text-xl sm:text-2xl font-mono font-semibold text-sky-200 tabular-nums"
             >
               {breakdown.binaryString}
@@ -76,6 +77,9 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
                 : '= 0 (flip a fraction switch below)'}
             </span>
           </div>
+          <p className="text-[11px] text-[var(--text-muted)]">
+            Subscript <span className="font-mono">₂</span> = base-2 (binary) · Negative powers of 2 mean dividing by 2 (2⁻¹ = ½, 2⁻² = ¼).
+          </p>
         </div>
 
         <div className="sm:text-right shrink-0">
@@ -172,8 +176,11 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
                   : 'bg-white/[0.025] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:border-white/[0.16]'
               }`}
             >
-              <span className="text-xs sm:text-sm font-mono font-bold text-sky-200">
+              <span className="text-xs sm:text-sm font-mono font-bold text-sky-200 leading-none">
                 {bit.label}
+              </span>
+              <span className="text-[9.5px] font-mono text-[var(--text-muted)]/80 leading-none">
+                2<sup>−{bit.index + 1}</sup>
               </span>
               <span
                 className={`text-lg sm:text-xl font-mono font-bold tabular-nums leading-tight ${

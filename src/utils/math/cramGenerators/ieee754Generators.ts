@@ -224,10 +224,19 @@ const IEEE754_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
       const e = Math.floor(Math.log2(absV));
       const E = 127 + e;
       const frac = absV / Math.pow(2, e) - 1;
+      const top16Hex = hex.slice(2, 6);
+      const top16Nibbles = top16Hex
+        .split('')
+        .map((ch) => parseInt(ch, 16).toString(2).padStart(4, '0'));
+      const top16Bits = top16Nibbles.join('');
+      const sBit = top16Bits[0];
+      const expBits = top16Bits.slice(1, 9);
+      const fracBits = top16Bits.slice(9, 16);
       const prompt = `Decode the IEEE 754 binary32 hexadecimal pattern ${hex} into its exact decimal value.`;
       const steps = [
-        `Sign bit s = ${val < 0 ? 1 : 0} (${val < 0 ? 'negative' : 'positive'}).`,
-        `Stored exponent E = ${E} ⇒ unbiased e = ${E} − 127 = ${e}.`,
+        `Expand top 4 hex digits 0x${top16Hex} into 4-bit groups: ${top16Nibbles.join(' ')}₂.`,
+        `Slice 1 | 8 | 23 bits → s = ${sBit} (${val < 0 ? 'negative' : 'positive'}), E = ${expBits}₂ = ${E}, f = 0.${fracBits}…₂.`,
+        `Unbiased exponent e = E − 127 = ${E} − 127 = ${e}.`,
         `Trailing fraction f = ${frac} ⇒ significand 1 + f = ${1 + frac}.`,
         `Value = ${val < 0 ? '−' : '+'}(${1 + frac}) × 2^${e} = ${val}.`,
       ];

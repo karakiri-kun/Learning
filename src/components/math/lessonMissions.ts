@@ -96,7 +96,7 @@ export function getIeeeMissionsForModule(moduleId: string): readonly IeeeDiscove
           prompt: 'Push Exponent E up to 129 (e = +2) so 2^(E−127) scales by 4×.',
           highlightRole: 'exp',
           revealBits32: 0x4080_0000n, // +4.0
-          ahaText: 'Storing E = e + 127 lets hardware represent negative and positive exponents with unsigned bits.',
+          ahaText: 'Storing E = e + 127 lets hardware store negative and positive exponents using ordinary 0–255 bits (where 127 means 0).',
           check: (d) => d.exponentRaw === 129,
         },
         {
@@ -112,7 +112,7 @@ export function getIeeeMissionsForModule(moduleId: string): readonly IeeeDiscove
       return [
         {
           id: 'm2-exact-half',
-          prompt: 'Turn on only the +½ bit (with E = 127) to build an exact dyadic fraction 1.5.',
+          prompt: 'Turn on only the +½ bit (with E = 127) to build an exact power-of-2 fraction (dyadic): 1.5.',
           highlightRole: 'frac',
           revealBits32: 0x3fc0_0000n, // 1.5
           ahaText: 'Fractions with power-of-2 denominators terminate cleanly in binary with zero rounding error.',
@@ -142,7 +142,7 @@ export function getIeeeMissionsForModule(moduleId: string): readonly IeeeDiscove
           prompt: 'Step Exponent E up to 128 (e = +1) and compare the ULP spacing.',
           highlightRole: 'exp',
           revealBits32: 0x4000_0000n, // 2.0
-          ahaText: 'Every +1 step in exponent doubles both the value and the gap ulp(x) = 2^(e−23) to the next float.',
+          ahaText: 'Every +1 step in exponent doubles both the value and the step gap ulp(x) = 2^(e−23) (23 stored fraction bits) to the next float.',
           check: (d) => d.exponentRaw >= 128 && d.classification === 'Normal',
         },
       ];
