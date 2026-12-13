@@ -1055,6 +1055,36 @@ test('i18n EN/ID dictionary has 100% key parity, localizes courses/AI prompts, a
   assert.equal(getUiLanguage(), 'en');
 });
 
+test('Check [12] Course & Foundation Invariants pass cleanly (bit/fraction exponents, mission solvability, catalog parity, zero raw markdown leaks)', async () => {
+  const { auditCourseAndFoundationInvariants } = await import(
+    '../../scripts/doctor/courseAndFoundationAudit.ts'
+  );
+  const { decodeUint8Binary, decodeBinaryFraction } = await import(
+    '../utils/math/foundationsEngine.ts'
+  );
+
+  const uint8 = decodeUint8Binary(170);
+  assert.deepEqual(
+    uint8.bits.map((b) => b.exponent),
+    [7, 6, 5, 4, 3, 2, 1, 0]
+  );
+  for (const bit of uint8.bits) {
+    assert.equal(2 ** bit.exponent, bit.weight);
+  }
+
+  const frac = decodeBinaryFraction(0b110000);
+  assert.deepEqual(
+    frac.bits.map((b) => b.exponent),
+    [-1, -2, -3, -4, -5, -6]
+  );
+  for (const bit of frac.bits) {
+    assert.ok(Math.abs(2 ** bit.exponent - bit.decimalValue) < 1e-12);
+  }
+
+  const issues = auditCourseAndFoundationInvariants(process.cwd());
+  assert.deepEqual(issues, [], `Expected 0 invariant issues, got:\n${issues.join('\n')}`);
+});
+
 
 
 

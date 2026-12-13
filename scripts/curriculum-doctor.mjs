@@ -36,6 +36,7 @@ import {
   syncReadmeFactsBlock,
 } from './integrationDoctor.ts';
 import { auditGitHygiene } from './doctor/gitHygieneAudit.ts';
+import { auditCourseAndFoundationInvariants } from './doctor/courseAndFoundationAudit.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
 import { filterPredictQuestions } from '../src/utils/mastery/predictFilters.ts';
@@ -274,6 +275,12 @@ const gitHygieneIssues = auditGitHygiene(REPO_ROOT).map((message) => ({
   message,
 }));
 
+const courseFoundationIssues = auditCourseAndFoundationInvariants(REPO_ROOT).map((message) => ({
+  severity: 'error',
+  area: 'course-foundation-invariants',
+  message,
+}));
+
 const allIssues = [
   ...microSkillBankIssues,
   ...matrixIssues,
@@ -287,6 +294,7 @@ const allIssues = [
   ...readmeFreshnessIssues,
   ...governanceContractIssues,
   ...gitHygieneIssues,
+  ...courseFoundationIssues,
 ];
 
 console.log('==============================================================');
@@ -336,6 +344,9 @@ console.log(
 );
 console.log(
   `  [11] Git Hygiene Guard        : ${gitHygieneIssues.length === 0 ? 'PASS (repo exists, no stale uncommitted work)' : `FAIL (${gitHygieneIssues.length} issues)`}`
+);
+console.log(
+  `  [12] Course & Foundation Guard: ${courseFoundationIssues.length === 0 ? 'PASS (bit/frac exponents, missions, catalog parity & 0 raw **bold**)' : `FAIL (${courseFoundationIssues.length} issues)`}`
 );
 console.log('==============================================================');
 
