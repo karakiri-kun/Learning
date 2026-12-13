@@ -162,7 +162,7 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
             <div className="flex items-baseline justify-between gap-2 flex-wrap">
               <span className="text-sm font-semibold text-white">{activeConceptEntry.family.title}</span>
               <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-                {liveBrief.statusLabel} · BKT {liveBrief.masteryPct}% · #{liveBrief.liveExample.seed % 10000}
+                {liveBrief.statusLabel} · Mastery {liveBrief.masteryPct}%
               </span>
             </div>
 

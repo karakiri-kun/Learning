@@ -153,7 +153,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
             className="px-2.5 py-1.5 -ml-1 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to 5-Stage Spine</span>
+            <span>Back to 1-Day Plan</span>
           </button>
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
@@ -368,8 +368,8 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
               className="text-xs font-mono text-sky-200/90 bg-white/[0.03] border border-[var(--border-subtle)] rounded-md px-3 py-2"
             >
               {weakestConcept
-                ? `Live Focus: ${weakestConcept.family.title} is your lowest Stage ${stage.stageNumber} concept (${weakestConcept.masteryPct}% BKT) — lock it above 90% in the drill above.`
-                : `Stage ${stage.stageNumber} Exam Ready: All ${stageBktOrdered.length} core concepts are ≥ 90% BKT mastery.`}
+                ? `Live Focus: ${weakestConcept.family.title} is your lowest Stage ${stage.stageNumber} concept (${weakestConcept.masteryPct}% mastery) — lock it above 90% in the drill above.`
+                : `Stage ${stage.stageNumber} Exam Ready: All ${stageBktOrdered.length} core concepts are ≥ 90% mastery.`}
             </p>
           )}
           {!canCompleteLesson && (
@@ -393,7 +393,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                 )}
                 {!hasClearedDrill && (
                   <span className="px-2.5 py-1 rounded bg-white/[0.06] text-amber-100 font-medium">
-                    Hit 90% BKT mastery on all stage concepts above ↑
+                    Hit 90% mastery on all stage concepts above ↑
                   </span>
                 )}
               </div>

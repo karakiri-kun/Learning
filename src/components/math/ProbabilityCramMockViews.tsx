@@ -50,7 +50,7 @@ export const ProbabilityCramMockSetup = memo(function ProbabilityCramMockSetup({
                   : 'text-[var(--text-muted)] hover:text-white'
               }`}
             >
-              Fresh Procedural
+              New Numbers
             </button>
             <button
               type="button"
@@ -63,13 +63,13 @@ export const ProbabilityCramMockSetup = memo(function ProbabilityCramMockSetup({
                   : 'text-[var(--text-muted)] hover:text-white'
               }`}
             >
-              Classic Curated
+              Original
             </button>
           </div>
         </div>
         <p className="text-xs text-[var(--text-muted)] leading-relaxed">
           {mode === 'procedural'
-            ? 'Generates brand-new numbers and stories on-site every run, weighted toward your lowest BKT mastery concepts. Chapter titles stay hidden until submitted.'
+            ? 'Generates brand-new numbers and stories on-site every run, weighted toward your lowest-mastery concepts. Chapter titles stay hidden until submitted.'
             : `Chapter titles, table captions, and module numbers are hidden while you solve so you train ${copy.recognitionScope} Passed items count toward your course progress.`}
         </p>
       </div>
@@ -172,7 +172,7 @@ export const ProbabilityCramMockSummary = memo(function ProbabilityCramMockSumma
               className="px-3 py-2 text-xs font-semibold text-rose-200 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               <Crosshair className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
-              <span>5Q Surgical Drill</span>
+              <span>5-Question Weak-Spot Drill</span>
             </button>
           )}
           <button

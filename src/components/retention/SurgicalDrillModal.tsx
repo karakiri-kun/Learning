@@ -208,7 +208,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="5Q Surgical Remediation Sprint"
+      aria-label="5-Question Weak-Spot Drill"
       data-testid="surgical-drill-modal"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
       onClick={onClose}
@@ -222,7 +222,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
           <div className="flex items-center gap-2 min-w-0">
             <Crosshair className="w-4 h-4 text-rose-300 shrink-0" aria-hidden="true" />
             <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate">
-              Surgical Remediation Sprint
+              5-Question Weak-Spot Drill
             </h2>
             <span className="text-[11px] font-mono text-rose-300/90 whitespace-nowrap">
               · No Hints · Cold Verify
@@ -326,13 +326,13 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
                 <div className="flex items-center gap-2 font-mono text-emerald-300">
                   <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>
-                    {proceduralBuilt ? `Fresh Variation #${variationIndex}` : 'Original Anchor'}
+                    {proceduralBuilt ? `New Numbers #${variationIndex}` : 'Original'}
                   </span>
                   {activeBktRec && (
                     <>
                       <span aria-hidden="true" className="text-white/20">·</span>
                       <span data-testid="surgical-bkt-readout" className="text-[var(--text-secondary)] tabular-nums">
-                        BKT {Math.round(activeBktRec.pMastery * 100)}%
+                        Mastery {Math.round(activeBktRec.pMastery * 100)}%
                       </span>
                     </>
                   )}

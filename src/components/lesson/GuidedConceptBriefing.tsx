@@ -192,7 +192,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
               <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
                 <div className="min-w-0">
                   <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--course-accent)]">
-                    Live Trace · Seed #{dynamicBrief.seed}
+                    Live Trace Example
                   </div>
                   <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
                     {renderInlineCode(dynamicBrief.workedTrace.title)}

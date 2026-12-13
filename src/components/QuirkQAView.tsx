@@ -151,7 +151,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
         <div className="w-full max-w-3xl mx-auto space-y-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-xs font-semibold text-[#F5F7FA] flex items-center gap-1.5 whitespace-nowrap">
-              <span>{isIeeeCourse ? 'IEEE 754 Spec Chat' : 'Quirk & Spec Chat'}</span>
+              <span>{isIeeeCourse ? 'IEEE 754 Spec Q&A' : 'Rust Spec Q&A'}</span>
               <span aria-hidden="true" className="text-[#525866]">
                 ·
               </span>

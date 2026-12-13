@@ -110,7 +110,7 @@ test('Phase 2: buildSurgicalDrillSet ranks Illusion of Competence > Mock Miss > 
       onClose: () => {},
     })
   );
-  assert.match(modalHtml, /Surgical Remediation Sprint/);
+  assert.match(modalHtml, /5-Question Weak-Spot Drill/);
   assert.match(modalHtml, /No Hints/);
   assert.match(modalHtml, /Illusion of Competence/);
 });
@@ -139,6 +139,6 @@ test('Phase 3: buildPrintableCribSheetHtml renders real KaTeX markup and Diagnos
       onLaunchSurgicalDrill: () => {},
     })
   );
-  assert.match(hubHtml, /5Q Surgical Drill/);
+  assert.match(hubHtml, /5-Question Weak-Spot Drill/);
   assert.match(hubHtml, /Why You Lose Points/);
 });

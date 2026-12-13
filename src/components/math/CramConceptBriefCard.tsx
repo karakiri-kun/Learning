@@ -69,7 +69,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
           <span>{brief.statusLabel} · Live Concept Brief</span>
         </div>
         <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
-          BKT {brief.masteryPct}% · #{brief.liveExample.seed % 10000}
+          Mastery {brief.masteryPct}%
         </span>
       </div>
 

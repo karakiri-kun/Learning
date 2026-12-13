@@ -212,7 +212,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                 className="text-[11px] font-mono text-sky-300"
               >
                 {isTargetingWeakConcept
-                  ? `BKT Focus · ${adaptiveFeynman.conceptTitle} (${adaptiveFeynman.masteryPct}%)`
+                  ? `Weakest Concept · ${adaptiveFeynman.conceptTitle} (${adaptiveFeynman.masteryPct}%)`
                   : `Stage ${stageNumber} Overview Prompt`}
               </span>
               {baseFeynman && (
@@ -331,7 +331,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                 </span>
                 <div className="pl-5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
                   {feynmanFeedback.source === 'local-ai'
-                    ? 'Local AI ($0)'
+                    ? 'Local AI'
                     : feynmanFeedback.source === 'cloud-ai'
                       ? 'Cloud AI'
                       : 'Instant Check'}

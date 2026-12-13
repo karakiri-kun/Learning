@@ -138,7 +138,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                 className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-200 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 inline-flex items-center gap-1.5"
               >
                 <Crosshair className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
-                <span>5Q Surgical Drill</span>
+                <span>5-Question Weak-Spot Drill</span>
               </button>
             )}
             <button
@@ -286,7 +286,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                     <span className="font-mono text-sm">{calibration.counts['known-weak']}</span>
                   </div>
                   <p className="text-[11px] text-amber-200/75">
-                    Accurately flagged as Guessed/Shaky — queued automatically by FSRS-6.
+                    Accurately flagged as Guessed/Shaky — queued automatically by Smart Review.
                   </p>
                 </div>
 

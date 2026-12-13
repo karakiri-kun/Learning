@@ -286,13 +286,13 @@ export const TopBar = memo(function TopBar({
             type="button"
             data-testid="topbar-upgrade-indicator"
             onClick={onOpenUpgradeChecklist}
-            title="View pending curriculum v4 updates & mastery gates"
-            aria-label={`${pendingUpgradeCount} curriculum v4 checks require verification`}
+            title="View updated curriculum steps requiring verification"
+            aria-label={`${pendingUpgradeCount} updated steps require verification`}
             className="h-8 px-2.5 text-xs font-medium text-amber-300 bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 rounded-md whitespace-nowrap shrink-0 flex items-center gap-1 transition-colors"
           >
             <ShieldAlert className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>
-              {pendingUpgradeCount} v4 {pendingUpgradeCount === 1 ? 'check' : 'checks'}
+              {pendingUpgradeCount} updated {pendingUpgradeCount === 1 ? 'step' : 'steps'}
             </span>
           </button>
         )}

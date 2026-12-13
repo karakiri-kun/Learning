@@ -42,9 +42,9 @@ interface CramIntenseDrillPanelProps {
 }
 
 const TIER_LABELS: Record<1 | 2 | 3, string> = {
-  1: 'Tier 1 · Intuition',
-  2: 'Tier 2 · Applied Variation',
-  3: 'Tier 3 · Cold Numeric Proof',
+  1: 'Level 1 · Concept',
+  2: 'Level 2 · Applied',
+  3: 'Level 3 · Exam-Style (No Choices)',
 };
 
 export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
@@ -305,7 +305,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="text-xs leading-relaxed">
               <div className="font-semibold text-emerald-200">
-                Stage {stageNumber} Mastery Unlocked ({stats.masteredConcepts}/{stats.totalConcepts} concepts ≥ 90% BKT)
+                Stage {stageNumber} Mastery Unlocked ({stats.masteredConcepts}/{stats.totalConcepts} concepts ≥ 90%)
               </div>
               <div className="text-[var(--text-secondary)]">
                 You can move on now — or keep generating endless Tier-3 cold variations below.

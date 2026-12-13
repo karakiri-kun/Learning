@@ -68,7 +68,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
               Mastered {stats.masteredConcepts}/{stats.totalConcepts}
             </span>
             <span aria-hidden="true" className="text-white/20">·</span>
-            <span>BKT {stats.avgMasteryPct}%</span>
+            <span>Mastery {stats.avgMasteryPct}%</span>
             <span aria-hidden="true" className="text-white/20">·</span>
             <span>
               {stats.totalVariationsAttempted}{' '}
@@ -169,7 +169,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-xs font-mono uppercase tracking-wider text-sky-300">
-              Stage {stageNumber} Live Concept Playbook ({families.length} Topics · Weakest BKT First)
+              Stage {stageNumber} Live Concept Playbook ({families.length} Topics · Needs Practice First)
             </span>
             <div className="flex items-center gap-3">
               <button
@@ -201,7 +201,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
                         mastered ? 'text-emerald-300' : 'text-amber-300'
                       }`}
                     >
-                      {brief.statusLabel} · {masteryPct}% BKT
+                      {brief.statusLabel} · {masteryPct}% Mastery
                     </span>
                   </div>
                   <button

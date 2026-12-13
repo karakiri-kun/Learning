@@ -141,7 +141,7 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
               className="px-3 py-2.5 rounded-lg text-xs font-medium text-[var(--text-primary)] bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <Crosshair className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
-              <span>5Q Quick Review</span>
+              <span>5-Question Weak-Spot Drill</span>
             </button>
             <button
               type="button"

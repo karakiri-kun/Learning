@@ -50,14 +50,14 @@ export const CramDrillFeedbackCard = memo(function CramDrillFeedbackCard({
             <span className="font-semibold">
               {feedback.isCorrect
                 ? feedback.newlyMasteredConcept
-                  ? `${conceptShortTag} mastered (≥ 90% BKT)!`
+                  ? `${conceptShortTag} mastered (≥ 90%)!`
                   : feedback.escalatedTier
                     ? 'Spot on — difficulty escalated to the next tier!'
                     : 'Spot on!'
-                : 'Not quite — BKT recalibrated & a fresh variation is queued!'}
+                : 'Not quite — mastery recalibrated & a fresh variation is queued!'}
             </span>
             <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
-              BKT {feedback.prevMasteryPct}% → {feedback.nextMasteryPct}%
+              Mastery {feedback.prevMasteryPct}% → {feedback.nextMasteryPct}%
             </span>
           </div>
 

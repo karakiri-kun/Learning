@@ -77,7 +77,7 @@ export const DailyReviewQueueCard = memo(function DailyReviewQueueCard({
               className="px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               <Crosshair className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
-              <span>5Q Quick Review</span>
+              <span>5-Question Weak-Spot Drill</span>
             </button>
           )}
         </div>
@@ -128,7 +128,7 @@ export const DailyReviewQueueCard = memo(function DailyReviewQueueCard({
               className="px-3 py-2 rounded-lg text-xs font-semibold text-rose-200 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               <Crosshair className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
-              <span>5Q Quick Review</span>
+              <span>5-Question Weak-Spot Drill</span>
             </button>
           )}
           {onOpenCalibrationCrib && (

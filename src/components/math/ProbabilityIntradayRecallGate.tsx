@@ -32,7 +32,7 @@ interface ProbabilityIntradayRecallGateProps {
 }
 
 const REASON_COPY: Record<'assisted' | 'guessed' | 'recall' | 'fsrs-fading', string> = {
-  'fsrs-fading': 'Selected by FSRS-6 same-day forgetting curve — your most-fading earlier memory right now.',
+  'fsrs-fading': 'Selected by Smart Review — your most-fading earlier memory right now.',
   assisted: 'Queued because you used hints earlier — prove you can solve it cold.',
   guessed: 'Queued because you marked this Guessed/Shaky — lock it into memory.',
   recall: 'Intraday delayed retrieval — pulling an earlier pattern cold strengthens exam recall.',
@@ -160,7 +160,7 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
         <div className="flex items-center gap-2">
           {typeof recallItem.retrievabilityPct === 'number' && (
             <span className="px-2 py-1 rounded-md text-[11px] font-mono tabular-nums bg-violet-500/15 text-violet-300 border border-violet-500/30">
-              FSRS-6 · {recallItem.retrievabilityPct}% recall
+              Smart Review · {recallItem.retrievabilityPct}% recall
             </span>
           )}
           <span

@@ -120,7 +120,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
             <span className="uppercase tracking-wider text-emerald-300">
               {procExample
                 ? `Guided Calc · Fresh Variation #${variationIdx}`
-                : 'Guided Calc · Original Anchor'}
+                : 'Guided Calc · Original'}
             </span>
             {procExample && bktMasteryPct !== null && (
               <>
@@ -129,7 +129,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
                   data-testid="cram-faded-bkt-readout"
                   className={`tabular-nums ${mastered ? 'text-emerald-300 font-semibold' : 'text-[var(--text-secondary)]'}`}
                 >
-                  BKT {mastered ? '✓ ' : ''}{bktMasteryPct}%
+                  Mastery {mastered ? '✓ ' : ''}{bktMasteryPct}%
                 </span>
                 <span aria-hidden="true" className="text-white/20">·</span>
                 <span className="text-[var(--text-muted)] tabular-nums">#{procExample.seed % 10000}</span>

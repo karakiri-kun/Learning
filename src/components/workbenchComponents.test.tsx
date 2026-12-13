@@ -223,7 +223,7 @@ test('CurriculumRulesModal and QuirkQAView render cleanly with live curriculum m
   const quirkHtml = renderToStaticMarkup(
     React.createElement(WorkbenchProvider, null, React.createElement(QuirkQAView))
   );
-  assert.match(quirkHtml, /Quirk &amp; Spec Chat/);
+  assert.match(quirkHtml, /Rust Spec Q&amp;A/);
   assert.match(quirkHtml, /IEEE 754-2019/);
   assert.match(quirkHtml, new RegExp(DEFAULT_LESSONS[0].sections[0].replace('.', '\\.')));
 });

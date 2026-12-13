@@ -163,7 +163,7 @@ export const LessonPane = memo(function LessonPane() {
           [
             { id: 'reference', label: 'Spec Ref', testId: 'left-tab-reference', Icon: BookOpen },
             { id: 'glossary', label: 'Glossary', testId: 'left-tab-glossary', Icon: BookMarked },
-            { id: 'quirk', label: 'Q&A Archive', testId: 'left-tab-quirk-archive', Icon: MessageSquare },
+            { id: 'quirk', label: 'Spec Q&A', testId: 'left-tab-quirk-archive', Icon: MessageSquare },
           ] as const
         ).map(({ id, label, testId, Icon }) => (
           <button

@@ -92,7 +92,7 @@ export function CampLobbyView({
           </div>
           <div className="rounded border border-zinc-800/80 bg-zinc-900/60 px-2.5 py-2">
             <div className="text-[11px] uppercase tracking-wider text-zinc-400">
-              Frontier Depth
+              Difficulty Level
             </div>
             <div className="mt-0.5 font-mono text-sm font-bold text-orange-300">
               Depth {frontier.frontierDepth}
@@ -133,7 +133,7 @@ export function CampLobbyView({
       <div className="rounded-lg border border-zinc-800/80 bg-zinc-900/40 p-3">
         <div className="flex items-center justify-between">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
-            Reference Nuance Proof Ledger (Ch. 8 & 10 · IEEE 754 §3)
+            Rust Rules Checklist (Ch. 8 & 10 · IEEE 754 §3)
           </span>
           <span className="font-mono text-[11px] text-zinc-400">
             Active Recall & Synthesis Required

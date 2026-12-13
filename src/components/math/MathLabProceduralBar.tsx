@@ -89,7 +89,7 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
               isMastered ? 'text-emerald-300 font-semibold' : 'text-[var(--text-secondary)]'
             }`}
           >
-            BKT {isMastered ? '✓ ' : ''}{bktMasteryPct}%
+            Mastery {isMastered ? '✓ ' : ''}{bktMasteryPct}%
           </span>
           {isProceduralActive && activeSeed !== null && (
             <>
@@ -119,7 +119,7 @@ export const MathLabProceduralBar = memo(function MathLabProceduralBar({
               className="px-2 py-1 rounded text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
-              <span>Original Anchor</span>
+              <span>Original</span>
             </button>
           )}
 

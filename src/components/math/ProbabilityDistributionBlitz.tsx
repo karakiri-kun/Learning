@@ -197,7 +197,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
                     : 'text-[var(--text-muted)] hover:text-white'
                 }`}
               >
-                Fresh Procedural
+                New Numbers
               </button>
               <button
                 type="button"
@@ -210,7 +210,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
                     : 'text-[var(--text-muted)] hover:text-white'
                 }`}
               >
-                Classic Curated
+                Original
               </button>
             </div>
           </div>
@@ -219,7 +219,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
           </h3>
           <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
             {mode === 'procedural'
-              ? 'Generates freshly parameterized exam prompts on-site every run, weighted toward your lowest BKT concepts. Cue words light up inside each prompt after you pick.'
+              ? 'Generates freshly parameterized exam prompts on-site every run, weighted toward your lowest-mastery concepts. Cue words light up inside each prompt after you pick.'
               : description}
           </p>
         </div>
@@ -255,7 +255,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
             className="px-3.5 py-2 rounded-md text-xs font-medium text-white bg-white/[0.08] hover:bg-white/[0.14] inline-flex items-center gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{mode === 'procedural' ? 'Fresh Procedural Run' : 'Play Again'}</span>
+            <span>{mode === 'procedural' ? 'New Numbers Run' : 'Play Again'}</span>
           </button>
         </div>
 

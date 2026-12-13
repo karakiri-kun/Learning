@@ -274,14 +274,14 @@ export function CurriculumRulesModal({
     isMaintainer
       ? [
           { id: 'progress', label: 'Progress & Backup' },
-          { id: 'local-ai', label: 'Local AI ($0)' },
+          { id: 'local-ai', label: 'Local AI' },
           { id: 'rules', label: 'Syntax Rules' },
           { id: 'notes', label: 'Lesson Notes' },
           { id: 'json', label: 'JSON Export / Import' },
         ]
       : [
           { id: 'progress', label: 'Progress & Backup' },
-          { id: 'local-ai', label: 'Local AI ($0)' },
+          { id: 'local-ai', label: 'Local AI' },
         ];
 
   const effectiveTab =
