@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import {
   CalendarClock,
-  Home,
+  Download,
   Lock,
   Pause,
   Play,
@@ -25,7 +25,9 @@ import {
   SIGNALS_TOTAL_ITEMS,
 } from '../data/courseCatalog';
 import { selectCourseProgressViewModel } from '../hooks/progress/courseLessonScope';
+import { usePwaInstallUpdate } from '../hooks/usePwaInstallUpdate';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
+import { resolveTopBarAdaptiveState } from '../utils/ui/adaptiveShellState';
 import { AudioMuteToggleButton } from './navigation/AudioMuteToggleButton';
 import { TopBarAccountControl } from './navigation/TopBarAccountControl';
 import { CourseSwitcher } from './CourseSwitcher';
@@ -34,7 +36,6 @@ import { NotificationCenterPopover } from './planner/NotificationCenterPopover';
 interface TopBarProps {
   isHomeView?: boolean;
   activeContextLabel?: string;
-  canOpenCourseHome?: boolean;
   totalLessons: number;
   completedCount: number;
   rustCompletedCount?: number;
@@ -42,13 +43,16 @@ interface TopBarProps {
   pendingUpgradeCount?: number;
   onGoHome?: () => void;
   onSelectCourse?: (courseId: import('../types/course').CourseId) => void;
-  onOpenCourseHome?: () => void;
   onOpenUpgradeChecklist?: () => void;
   onOpenRulesModal: () => void;
   onPrefetchRulesModal?: () => void;
 }
 
-const TopBarPlannerControls = memo(function TopBarPlannerControls() {
+const TopBarPlannerControls = memo(function TopBarPlannerControls({
+  isHomeView,
+}: {
+  isHomeView: boolean;
+}) {
   const {
     timer,
     enforcementMode,
@@ -65,9 +69,16 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
     onTriggerAction,
   } = usePlannerTopBarState();
 
+  const barState = resolveTopBarAdaptiveState({
+    isHomeView,
+    timerActive: timer.phase !== 'idle',
+    notificationCount: notifications.length,
+    unreadCount,
+  });
+
   return (
     <>
-      {timer.phase !== 'idle' && (
+      {barState.showLiveTimerPill && (
         <div
           data-testid="topbar-live-timer"
           style={
@@ -86,8 +97,10 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
         >
           <button
             type="button"
+            data-testid="topbar-open-plan-btn"
             onClick={onOpenPlanTab}
             title="Click to view active timer in Study Plan"
+            aria-label="Open Study Plan (focus timer active)"
             className="h-7 flex items-center gap-1.5 hover:text-white transition-colors"
           >
             {enforcementMode === 'strict' && timer.phase === 'focus' && timer.isRunning ? (
@@ -125,33 +138,37 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
         </div>
       )}
 
-      <button
-        type="button"
-        data-testid="topbar-open-plan-btn"
-        onClick={onOpenPlanTab}
-        title="Open centralized Study Plan, Calendar & Focus Timer"
-        aria-label="Open Study Plan"
-        className="h-8 px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-[var(--border-subtle)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
-      >
-        <CalendarClock
-          className="w-3.5 h-3.5 shrink-0"
-          style={{ color: 'var(--course-accent)' }}
-          aria-hidden="true"
-        />
-        <span className="hidden sm:inline">Study Plan</span>
-      </button>
+      {barState.showStaticStudyPlanButton && (
+        <button
+          type="button"
+          data-testid="topbar-open-plan-btn"
+          onClick={onOpenPlanTab}
+          title="Open Study Plan & Focus Timer"
+          aria-label="Open Study Plan"
+          className="h-8 px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-[var(--border-subtle)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+        >
+          <CalendarClock
+            className="w-3.5 h-3.5 shrink-0"
+            style={{ color: 'var(--course-accent)' }}
+            aria-hidden="true"
+          />
+          <span className="hidden sm:inline">Study Plan</span>
+        </button>
+      )}
 
-      <NotificationCenterPopover
-        notifications={notifications}
-        unreadCount={unreadCount}
-        prefs={notificationPrefs}
-        onMarkRead={onMarkRead}
-        onMarkAllRead={onMarkAllRead}
-        onClearAll={onClearAll}
-        onToggleMute1h={onToggleMute1h}
-        onTriggerAction={(action) => onTriggerAction(action)}
-        onOpenPlannerSettings={onOpenPlanTab}
-      />
+      {barState.showNotificationBell && (
+        <NotificationCenterPopover
+          notifications={notifications}
+          unreadCount={unreadCount}
+          prefs={notificationPrefs}
+          onMarkRead={onMarkRead}
+          onMarkAllRead={onMarkAllRead}
+          onClearAll={onClearAll}
+          onToggleMute1h={onToggleMute1h}
+          onTriggerAction={(action) => onTriggerAction(action)}
+          onOpenPlannerSettings={onOpenPlanTab}
+        />
+      )}
     </>
   );
 });
@@ -159,7 +176,6 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls() {
 export const TopBar = memo(function TopBar({
   isHomeView = false,
   activeContextLabel,
-  canOpenCourseHome = false,
   totalLessons,
   completedCount,
   rustCompletedCount = completedCount,
@@ -167,7 +183,6 @@ export const TopBar = memo(function TopBar({
   pendingUpgradeCount = 0,
   onGoHome,
   onSelectCourse,
-  onOpenCourseHome,
   onOpenUpgradeChecklist,
   onOpenRulesModal,
   onPrefetchRulesModal,
@@ -181,6 +196,7 @@ export const TopBar = memo(function TopBar({
     ieee754Progress,
   } = useCourseHubState();
   const { onGuardedSelectCourse } = useShellState();
+  const pwa = usePwaInstallUpdate();
 
   const isCodeLab = activeCourse.labMode === 'rustc';
   const showUpgradeCheck =
@@ -213,110 +229,58 @@ export const TopBar = memo(function TopBar({
       data-testid="app-top-shell"
       className="h-12 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 relative z-30"
     >
-      {/* Left Context Compartment: Mobile Home + Course Breadcrumb */}
+      {/* Left Navigation: Brand Home + Course Switcher Breadcrumb */}
       <div className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 min-w-0">
-        {onGoHome && (
-          <button
-            type="button"
-            data-testid="topbar-home-btn"
-            onClick={onGoHome}
-            aria-label="Home"
-            title="Home"
-            className={`md:hidden h-8 px-2 rounded-md inline-flex items-center gap-1.5 shrink-0 text-xs font-medium transition-colors ${
-              isHomeView
-                ? 'bg-white/[0.08] text-white'
-                : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]'
-            }`}
-          >
-            <Home className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Home</span>
-          </button>
-        )}
-
-        {onGoHome && (
-          <span aria-hidden="true" className="md:hidden text-white/20 select-none">
-            /
+        <button
+          type="button"
+          data-testid="topbar-home-btn"
+          onClick={onGoHome}
+          aria-label="Mastery Workbench Home"
+          title="Home"
+          className="h-8 px-1.5 rounded-md inline-flex items-center gap-2 shrink-0 text-xs font-semibold text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+        >
+          <span className="w-5 h-5 rounded-[5px] bg-white/[0.08] border border-[var(--course-accent)] flex items-center justify-center text-[10px] font-mono font-bold text-[var(--course-accent)] shrink-0">
+            M
           </span>
-        )}
+          <span className={isHomeView ? 'inline' : 'hidden sm:inline'}>
+            Mastery Workbench
+          </span>
+        </button>
 
-        {isHomeView && (
-          <div className="hidden md:flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
-            <span>Home</span>
-          </div>
-        )}
-
-        {/* Mobile-only Course Switcher (desktop uses the left navigation rail exclusively) */}
-        <div className="md:hidden">
-          <CourseSwitcher
-            activeCourseId={activeCourseId}
-            progressByCourse={progressByCourse}
-            onSelectCourse={(targetCourseId) => {
-              if (onSelectCourse) {
-                onSelectCourse(targetCourseId);
-              } else {
-                onGuardedSelectCourse(targetCourseId);
-              }
-            }}
-          />
-        </div>
-
-        {/* Desktop breadcrumb: static course label -> Course Home -> active tab/lesson */}
         {!isHomeView && (
-          <div className="hidden md:flex items-center gap-2 min-w-0 text-xs">
-            {canOpenCourseHome && onOpenCourseHome ? (
-              <button
-                type="button"
-                data-testid="topbar-course-home-btn"
-                onClick={onOpenCourseHome}
-                className="font-medium text-[var(--text-primary)] hover:text-white inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
-              >
-                <span
-                  aria-hidden="true"
-                  className="w-2 h-2 rounded-[2px] inline-block shrink-0"
-                  style={{ backgroundColor: activeCourse.accentColor }}
-                />
-                <span>{activeCourse.shortTitle}</span>
-              </button>
-            ) : (
-              <span className="font-medium text-[var(--text-primary)] inline-flex items-center gap-2 whitespace-nowrap shrink-0">
-                <span
-                  aria-hidden="true"
-                  className="w-2 h-2 rounded-[2px] inline-block shrink-0"
-                  style={{ backgroundColor: activeCourse.accentColor }}
-                />
-                <span>{activeCourse.shortTitle}</span>
-              </span>
-            )}
+          <>
             <span aria-hidden="true" className="text-white/20 select-none">
               /
             </span>
-            {canOpenCourseHome && onOpenCourseHome ? (
+
+            <CourseSwitcher
+              activeCourseId={activeCourseId}
+              progressByCourse={progressByCourse}
+              onSelectCourse={(targetCourseId) => {
+                if (onSelectCourse) {
+                  onSelectCourse(targetCourseId);
+                } else {
+                  onGuardedSelectCourse(targetCourseId);
+                }
+              }}
+            />
+
+            {activeContextLabel && (
               <>
-                <button
-                  type="button"
-                  onClick={onOpenCourseHome}
-                  className="text-[var(--text-secondary)] hover:text-white transition-colors whitespace-nowrap shrink-0"
-                >
-                  Course Home
-                </button>
-                <span aria-hidden="true" className="text-white/20 select-none">
+                <span aria-hidden="true" className="hidden md:inline text-white/20 select-none">
                   /
                 </span>
-                <span className="font-mono text-[var(--text-muted)] truncate max-w-[240px]">
+                <span className="hidden md:inline font-mono text-xs text-[var(--text-muted)] truncate max-w-[220px]">
                   {activeContextLabel}
                 </span>
               </>
-            ) : (
-              <span className="font-mono text-[var(--text-muted)] whitespace-nowrap">
-                Course Home
-              </span>
             )}
-          </div>
+          </>
         )}
       </div>
 
       {/* Right Global Utility Compartment */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0">
+      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0">
         {showUpgradeCheck && (
           <button
             type="button"
@@ -333,23 +297,36 @@ export const TopBar = memo(function TopBar({
           </button>
         )}
 
-        <TopBarPlannerControls />
+        <TopBarPlannerControls isHomeView={isHomeView} />
 
-        {/* Mobile-only Sound & Preferences (desktop holds a single instance in the sidebar footer) */}
-        <div className="md:hidden flex items-center gap-1">
-          <AudioMuteToggleButton variant="topbar" />
+        {pwa.canInstall && (
           <button
             type="button"
-            onClick={onOpenRulesModal}
-            onPointerEnter={() => onPrefetchRulesModal?.()}
-            onFocus={() => onPrefetchRulesModal?.()}
-            aria-label="Preferences"
-            title="Preferences"
-            className="h-8 px-2 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+            data-testid="topbar-install-pwa"
+            onClick={() => void pwa.promptInstall()}
+            title="Install Mastery Workbench as an offline app"
+            aria-label="Install app"
+            className="h-8 px-2 rounded-md text-xs font-medium text-emerald-300 hover:text-emerald-200 hover:bg-emerald-500/[0.1] inline-flex items-center gap-1.5 shrink-0 transition-colors"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+            <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="hidden lg:inline">Install</span>
           </button>
-        </div>
+        )}
+
+        <AudioMuteToggleButton variant="topbar" />
+
+        <button
+          type="button"
+          data-testid="topbar-preferences-btn"
+          onClick={onOpenRulesModal}
+          onPointerEnter={() => onPrefetchRulesModal?.()}
+          onFocus={() => onPrefetchRulesModal?.()}
+          aria-label="Preferences"
+          title="Preferences"
+          className="h-8 px-2 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+        </button>
 
         <span aria-hidden="true" className="hidden sm:inline-block w-px h-4 bg-white/[0.08] mx-0.5" />
 

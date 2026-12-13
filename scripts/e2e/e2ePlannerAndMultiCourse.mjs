@@ -172,8 +172,15 @@ export async function runPlannerAndMultiCourseE2eFlows() {
     document.querySelector('[data-testid="close-app-planner-drawer-btn"]')?.click();
     await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'));
 
-    document.querySelector('[data-testid="nav-rail-course-ieee754"]')?.click();
-    const ieeeContinue = await waitFor(() => document.querySelector('[data-testid="math-course-home-continue-btn"]'));
+    const switchCourse = async (optionSelector) => {
+      const switcher = await waitFor(() => document.querySelector('[data-testid="course-switcher-btn"]'));
+      switcher?.click();
+      const option = await waitFor(() => document.querySelector(optionSelector));
+      option?.click();
+    };
+
+    await switchCourse('[data-testid="course-option-ieee754"]');
+    const ieeeContinue = await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]'));
     ieeeContinue?.click();
 
     const sawIeeeMathCourse = Boolean(await waitFor(() =>
@@ -181,9 +188,8 @@ export async function runPlannerAndMultiCourseE2eFlows() {
       document.querySelector('.katex')
     ));
     document.querySelector('[data-testid="math-lab-back-to-cram"]')?.click();
-    const laNav = await waitFor(() => document.querySelector('[data-testid="nav-rail-course-linear-algebra"]'));
-    laNav?.click();
-    const linalgContinue = await waitFor(() => document.querySelector('[data-testid="math-course-home-continue-btn"]'));
+    await switchCourse('[data-testid="course-option-linear-algebra"]');
+    const linalgContinue = await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]'));
     linalgContinue?.click();
 
     const sawLinearAlgebraLab = Boolean(await waitFor(() =>
@@ -191,9 +197,8 @@ export async function runPlannerAndMultiCourseE2eFlows() {
       document.querySelector('.katex')
     ));
     document.querySelector('[data-testid="math-lab-back-to-cram"]')?.click();
-    const probNav = await waitFor(() => document.querySelector('[data-testid="nav-rail-course-probability"]'));
-    probNav?.click();
-    const probContinue = await waitFor(() => document.querySelector('[data-testid="math-course-home-continue-btn"]'));
+    await switchCourse('[data-testid="course-option-probability"]');
+    const probContinue = await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]'));
     probContinue?.click();
 
     const sawProbabilityLab = Boolean(await waitFor(() =>

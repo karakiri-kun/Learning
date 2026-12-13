@@ -78,6 +78,11 @@ const RESERVED_IDENTIFIERS = new Set([
   'geomcdf',
   'erlang_cdf',
   'erlangcdf',
+  'bias',
+  'exp2',
+  'ulp',
+  'ulp32',
+  'ulp64',
   'conj',
   're',
   'real',
@@ -86,11 +91,20 @@ const RESERVED_IDENTIFIERS = new Set([
   'arg',
 ]);
 
+function formatIeeeSecondaryDisplay(val: number): string | undefined {
+  if (!Number.isInteger(val) || val < 0 || val > 0xffffffff) return undefined;
+  const hex = `0x${val.toString(16).toUpperCase()}`;
+  if (val <= 0xffff) {
+    return `${hex} · 0b${val.toString(2)}`;
+  }
+  return hex;
+}
+
 function looksComplex(expr: string): boolean {
   if (/[∠<]/.test(expr)) return true;
   if (/\btwiddle\s*\(/i.test(expr)) return true;
   const stripped = expr.replace(
-    /\b(pi|sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|ceil|phi|phi_inv|invphi|norminv|binom|binomial|binom_cdf|binomcdf|poisson|poisson_cdf|poissoncdf|geometric|geom_cdf|geomcdf|factorial|sinc|sinc_norm|cabs|carg|conj|real|imag|re|im|arg|exp|ln|log|sqrt|abs|deg|rad|db|db2mag|mag|phase_deg|alias|twiddle)\b/gi,
+    /\b(pi|sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|ceil|phi|phi_inv|invphi|norminv|binom|binomial|binom_cdf|binomcdf|poisson|poisson_cdf|poissoncdf|geometric|geom_cdf|geomcdf|factorial|sinc|sinc_norm|cabs|carg|conj|real|imag|re|im|arg|exp|exp2|ln|log|sqrt|abs|deg|rad|db|db2mag|mag|phase_deg|alias|twiddle|bias|ulp|ulp32|ulp64)\b/gi,
     ' '
   );
   return /(?:^|[^a-zA-Z])[ij](?![a-zA-Z])|(?:\d|\))[ij](?![a-zA-Z])/.test(stripped);
@@ -132,17 +146,19 @@ function substituteBindings(
 }
 
 /**
- * Evaluates a Soulver-style multi-line math sheet supporting:
+ * Evaluates a multi-line math sheet supporting:
  *  - Variable assignments (`p = 0.25`, `lam = 4`, `z = 3 + 4j`)
  *  - `ans` (previous result) and `$1`, `$2`, ... (1-based line references)
  *  - `#` or `//` comments and blank lines
- *  - Real (including `binom_cdf`, `poisson_cdf`, `geom_cdf`) and Complex math
+ *  - Real (including `binom_cdf`, `poisson_cdf`, `geom_cdf`, `0x..`, `0b..`, `bias`, `ulp`) and Complex math
  */
 export function evaluateScratchSheet(
   text: string,
-  options?: { isProbability?: boolean }
+  options?: { isProbability?: boolean; courseId?: string }
 ): ScratchCalcLineResult[] {
-  const isProbability = options?.isProbability ?? true;
+  const courseId = options?.courseId;
+  const isProbability = courseId ? courseId === 'probability' : (options?.isProbability ?? true);
+  const isIeee = courseId === 'ieee754';
   const rawLines = text.split(/\r?\n/);
   const vars = new Map<string, BoundValue>();
   const lineValues = new Map<number, BoundValue>();
@@ -150,7 +166,6 @@ export function evaluateScratchSheet(
 
   return rawLines.map((raw, idx) => {
     const lineNumber = idx + 1;
-    // Strip inline # or // comments
     const withoutComment = raw.replace(/(?:\/\/|#).*$/, '').trim();
     if (!raw.trim()) {
       return { lineNumber, raw, status: 'empty' };
@@ -159,7 +174,6 @@ export function evaluateScratchSheet(
       return { lineNumber, raw, status: 'comment' };
     }
 
-    // Check for `varName = expression` assignment (avoid matching `==` or `<=`)
     let varName: string | undefined;
     let exprPart = withoutComment;
     const assignMatch = withoutComment.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*=(?!=)\s*(.+)$/);
@@ -214,8 +228,9 @@ export function evaluateScratchSheet(
     lineValues.set(lineNumber, bound);
     lastVal = bound;
 
-    const secondaryDisplay =
-      isProbability && rRes.value >= 0 && rRes.value <= 1
+    const secondaryDisplay = isIeee
+      ? formatIeeeSecondaryDisplay(rRes.value)
+      : isProbability && rRes.value >= 0 && rRes.value <= 1
         ? `${formatEvalNumber(rRes.value * 100)}%`
         : undefined;
 

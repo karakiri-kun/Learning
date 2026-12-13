@@ -235,7 +235,34 @@ export function evaluateComplexExpression(input: string): ComplexEvalOutcome {
     if (polarErr) return { ok: false, error: polarErr };
   }
 
-  // Support top-level polar shorthand: `r ∠ angle` or `r < angle`
+  // Support top-level single polar shorthand (e.g. `2*sqrt(2)∠135°` or `5∠2pi`) before inline expansion
+  const singlePolarMatch = trimmed.match(/^(.+?)\s*(?:∠|<)\s*(.+)$/);
+  if (
+    singlePolarMatch &&
+    !/[∠<]/.test(singlePolarMatch[2]) &&
+    !/[+\-*/()]/.test(trimmed.replace(/\([^()]*\)/g, ''))
+  ) {
+    return evalPolarPair(singlePolarMatch[1], singlePolarMatch[2]);
+  }
+
+  // Expand bare inline polar literals such as `5∠45° + 3∠-30°` or `2 * 5∠45°`
+  if (/[∠<]/.test(trimmed)) {
+    let barePolarErr: string | null = null;
+    trimmed = trimmed.replace(
+      /(\d+(?:\.\d+)?)\s*(?:∠|<)\s*([+-]?\d+(?:\.\d+)?(?:\s*(?:°|deg|rad|pi|π))?)/gi,
+      (_m, mag: string, ang: string) => {
+        const res = evalPolarPair(mag, ang);
+        if (!res.ok) {
+          barePolarErr = res.error;
+          return '0';
+        }
+        return `((${res.re})+(${res.im})*j)`;
+      }
+    );
+    if (barePolarErr) return { ok: false, error: barePolarErr };
+  }
+
+  // Support single complex-expression polar shorthand fallback (`2*sqrt(2)∠135°`, `5∠2pi`)
   const polarMatch = trimmed.match(/^(.+?)\s*(?:∠|<)\s*(.+)$/);
   if (polarMatch && !/[∠<]/.test(polarMatch[2])) {
     return evalPolarPair(polarMatch[1], polarMatch[2]);

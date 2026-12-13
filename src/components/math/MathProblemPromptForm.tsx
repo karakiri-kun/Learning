@@ -1,0 +1,132 @@
+import { memo } from 'react';
+import type { MathProblem } from '../../types/course';
+import { MathInlineText } from './MathInlineText';
+import { MathProblemGivenData } from './MathProblemGivenData';
+
+interface MathProblemPromptFormProps {
+  problem: MathProblem;
+  answerText: string;
+  selectedChoiceId: string | null;
+  onChangeAnswerText: (value: string) => void;
+  onSelectChoice: (choiceId: string) => void;
+  onSubmit: () => void;
+}
+
+export const MathProblemPromptForm = memo(function MathProblemPromptForm({
+  problem,
+  answerText,
+  selectedChoiceId,
+  onChangeAnswerText,
+  onSelectChoice,
+  onSubmit,
+}: MathProblemPromptFormProps) {
+  return (
+    <>
+      <div className="space-y-3">
+        {problem.caseStudyTitle && (
+          <div className="text-xs font-mono text-sky-300">
+            Case Study · {problem.caseStudyTitle}
+          </div>
+        )}
+        <h2 className="text-xl sm:text-[24px] font-semibold text-[var(--text-primary)] tracking-tight leading-snug text-balance">
+          {problem.title}
+        </h2>
+        <p
+          data-testid="math-problem-prompt"
+          className="text-[15px] leading-[1.7] text-[var(--text-secondary)]"
+        >
+          <MathInlineText text={problem.prompt} />
+        </p>
+      </div>
+
+      <MathProblemGivenData problem={problem} />
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit();
+        }}
+        className="pt-4 border-t border-[var(--border-subtle)] space-y-3.5"
+      >
+        <label
+          htmlFor="math-answer-input"
+          className="text-xs font-semibold text-[var(--text-primary)] block"
+        >
+          {problem.inputLabel}
+        </label>
+
+        {problem.answerSpec.kind === 'choice' ? (
+          <div className="space-y-2">
+            {problem.answerSpec.choices.map((choice) => {
+              const isSelected = selectedChoiceId === choice.id;
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  onClick={() => onSelectChoice(choice.id)}
+                  style={
+                    isSelected
+                      ? {
+                          borderColor: 'var(--course-accent)',
+                          backgroundColor:
+                            'color-mix(in srgb, var(--course-accent) 14%, transparent)',
+                        }
+                      : undefined
+                  }
+                  className={`w-full text-left px-4 py-2.5 rounded-lg border text-xs transition-colors ${
+                    isSelected
+                      ? 'text-[var(--text-primary)]'
+                      : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-white/25 hover:bg-white/[0.03]'
+                  }`}
+                >
+                  <MathInlineText text={choice.label} />
+                </button>
+              );
+            })}
+            <div className="pt-1">
+              <button
+                type="submit"
+                data-testid="math-verify-btn"
+                disabled={!selectedChoiceId}
+                style={{
+                  backgroundColor: 'var(--course-accent)',
+                  color: 'var(--course-accent-fg)',
+                }}
+                className="tactile-primary px-5 py-2.5 rounded-lg hover:brightness-110 disabled:opacity-45 text-xs font-semibold whitespace-nowrap transition-all"
+              >
+                Verify Answer
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <input
+              id="math-answer-input"
+              data-testid="math-answer-input"
+              type="text"
+              value={answerText}
+              onChange={(e) => onChangeAnswerText(e.target.value)}
+              placeholder={problem.inputPlaceholder}
+              className="flex-1 min-w-0 px-3.5 py-2.5 rounded-lg bg-[var(--surface-panel)]/70 border border-[var(--border-strong)] text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)] transition-colors"
+            />
+            <button
+              type="submit"
+              data-testid="math-verify-btn"
+              style={{
+                backgroundColor: 'var(--course-accent)',
+                color: 'var(--course-accent-fg)',
+              }}
+              className="tactile-primary px-5 py-2.5 rounded-lg hover:brightness-110 text-xs font-semibold whitespace-nowrap shrink-0 transition-all"
+            >
+              Verify Answer
+            </button>
+          </div>
+        )}
+
+        {problem.unitHint && (
+          <p className="text-xs text-[var(--text-muted)]">{problem.unitHint}</p>
+        )}
+      </form>
+    </>
+  );
+});

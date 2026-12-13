@@ -1,26 +1,66 @@
-import { memo, useMemo, useState } from 'react';
-
-type BayesPreset = {
-  id: 'rare' | 'spam' | 'high';
-  label: string;
-  prevalence: number;
-  sensitivity: number;
-  falsePos: number;
-};
-
-const BAYES_PRESETS: readonly BayesPreset[] = [
-  { id: 'rare', label: 'Rare Disease (1%)', prevalence: 1, sensitivity: 95, falsePos: 5 },
-  { id: 'spam', label: 'Spam Filter (20%)', prevalence: 20, sensitivity: 92, falsePos: 4 },
-  { id: 'high', label: 'High Risk (40%)', prevalence: 40, sensitivity: 90, falsePos: 10 },
-];
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUpRight, ChevronDown, ChevronUp } from 'lucide-react';
+import type { MathProblem } from '../../types/course';
+import { parseLiveAnswerCandidate } from '../../utils/visualizers/problemVisualState';
+import { BAYES_PRESETS, type BayesLiveState } from '../math/lessonMissions';
 
 type DotKind = 'tp' | 'fn' | 'fp' | 'tn';
 
-export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
+interface BayesAreaVisualizerProps {
+  activeProblem?: MathProblem;
+  draftAnswerText?: string;
+  externalStateRequest?: {
+    prevalence: number;
+    sensitivity: number;
+    falsePos: number;
+    seq: number;
+  } | null;
+  onStateChange?: (state: BayesLiveState) => void;
+  onSendToAnswer?: (value: string) => void;
+}
+
+export const BayesAreaVisualizer = memo(function BayesAreaVisualizer({
+  activeProblem,
+  draftAnswerText = '',
+  externalStateRequest = null,
+  onStateChange,
+  onSendToAnswer,
+}: BayesAreaVisualizerProps = {}) {
   const [viewMode, setViewMode] = useState<'grid' | 'square'>('grid');
-  const [prevalencePct, setPrevalencePct] = useState(2);
+  const [prevalencePct, setPrevalencePct] = useState(10);
   const [sensitivityPct, setSensitivityPct] = useState(95);
-  const [falsePosPct, setFalsePosPct] = useState(8);
+  const [falsePosPct, setFalsePosPct] = useState(5);
+  const [showMore, setShowMore] = useState(false);
+  const lastSeqRef = useRef<number>(-1);
+
+  useEffect(() => {
+    if (!activeProblem) return;
+    const hay = `${activeProblem.title} ${activeProblem.prompt}`.toLowerCase();
+    if (/spam|email|filter|phish/.test(hay)) {
+      setPrevalencePct(20); setSensitivityPct(92); setFalsePosPct(4);
+    } else if (/40%|high|chip|factory/.test(hay)) {
+      setPrevalencePct(40); setSensitivityPct(90); setFalsePosPct(10);
+    } else {
+      setPrevalencePct(1); setSensitivityPct(95); setFalsePosPct(5);
+    }
+  }, [activeProblem?.id]);
+
+  useEffect(() => {
+    if (!externalStateRequest || externalStateRequest.seq === lastSeqRef.current) return;
+    lastSeqRef.current = externalStateRequest.seq;
+    setPrevalencePct(externalStateRequest.prevalence);
+    setSensitivityPct(externalStateRequest.sensitivity);
+    setFalsePosPct(externalStateRequest.falsePos);
+  }, [externalStateRequest]);
+
+  const draftCandidate = useMemo(() => parseLiveAnswerCandidate(draftAnswerText), [draftAnswerText]);
+  const guessPct = useMemo(() => {
+    if (!draftCandidate.ok || draftCandidate.value === null) return null;
+    const v = draftCandidate.value;
+    if (v >= 0 && v <= 1) return v * 100;
+    if (v > 1 && v <= 100) return v;
+    return null;
+  }, [draftCandidate]);
 
   const pD = prevalencePct / 100;
   const pPosGivenD = sensitivityPct / 100;
@@ -39,6 +79,10 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
   const fpCount = Math.round(fp * 1000);
   const tnCount = Math.max(0, 1000 - tpCount - fnCount - fpCount);
   const totalPosCount = tpCount + fpCount;
+
+  useEffect(() => {
+    onStateChange?.({ prevalencePct, sensitivityPct, falsePosPct, posterior, tpCount, fpCount });
+  }, [falsePosPct, fpCount, onStateChange, posterior, prevalencePct, sensitivityPct, tpCount]);
 
   // 200-dot grid (20 columns x 10 rows; each dot = 5 people)
   const dots = useMemo<DotKind[]>(() => {
@@ -75,24 +119,55 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
 
   return (
     <div data-testid="bayes-area-visualizer" className="space-y-4">
-      {/* Header + Controls Row */}
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="space-y-0.5">
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span className="text-sm font-semibold text-[#F5F7FA]">
-              Why Positive Tests Can Fool You
-            </span>
-            <span className="text-[11px] font-mono text-[#7E8799]">
-              (2D Bayes Area Square &amp; 1,000-Person Funnel)
-            </span>
-          </div>
-          <p className="text-xs text-[#98A1B3]">
-            Start with 1,000 people: compare <span className="text-emerald-300">sick people caught by the test</span>{' '}
-            against <span className="text-amber-300">healthy people falsely flagged</span>.
-          </p>
+      {/* Calm Header + On-Demand Disclosure */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-baseline gap-2 flex-wrap">
+          <span className="text-sm font-semibold text-[#F5F7FA]">
+            Why Positive Tests Can Fool You
+          </span>
+          <span className="text-[11px] font-mono text-[#7E8799]">
+            (2D Bayes Area Square)
+          </span>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          aria-expanded={showMore}
+          onClick={() => setShowMore((v) => !v)}
+          className="text-[11px] text-[#98A1B3] hover:text-white inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+        >
+          <span>{showMore ? 'Less details' : 'Scenarios & formula'}</span>
+          {showMore ? (
+            <ChevronUp className="w-3 h-3" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="w-3 h-3" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {showMore && (
+        <div className="flex items-center justify-between gap-2 flex-wrap pt-1">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {BAYES_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  setPrevalencePct(preset.prevalence);
+                  setSensitivityPct(preset.sensitivity);
+                  setFalsePosPct(preset.falsePos);
+                }}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-mono whitespace-nowrap shrink-0 transition-colors ${
+                  activePresetId === preset.id
+                    ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
+                    : 'bg-white/[0.04] text-[#D1D7E2] border border-white/[0.07] hover:bg-white/[0.09]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
           <div className="inline-flex rounded-lg bg-white/[0.04] border border-white/[0.08] p-0.5 text-[11px]">
             <button
               type="button"
@@ -114,30 +189,7 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
             </button>
           </div>
         </div>
-      </div>
-
-      {/* Scenario Presets */}
-      <div className="flex items-center gap-1.5 flex-wrap">
-        <span className="text-[11px] text-[#98A1B3] mr-1">Scenarios:</span>
-        {BAYES_PRESETS.map((preset) => (
-          <button
-            key={preset.id}
-            type="button"
-            onClick={() => {
-              setPrevalencePct(preset.prevalence);
-              setSensitivityPct(preset.sensitivity);
-              setFalsePosPct(preset.falsePos);
-            }}
-            className={`px-2.5 py-1 rounded-md text-[11px] font-mono whitespace-nowrap shrink-0 transition-colors ${
-              activePresetId === preset.id
-                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40'
-                : 'bg-white/[0.04] text-[#D1D7E2] border border-white/[0.07] hover:bg-white/[0.09]'
-            }`}
-          >
-            {preset.label}
-          </button>
-        ))}
-      </div>
+      )}
 
       {/* 3 Beginner-First Sliders (Plain English + quiet exam notation) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pb-3 border-b border-white/[0.06] text-xs">
@@ -200,7 +252,7 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
       {/* Main Two-Stage Visual Canvas */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch min-w-0">
         {/* Stage 1: Full Population (1,000-Person Icon Grid OR Annotated 2D Unit Square) */}
-        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3.5 flex flex-col justify-between space-y-2.5">
+        <div className="min-w-0 rounded-lg bg-[#0B0E14]/90 p-3 flex flex-col justify-between space-y-2.5">
           <div className="flex items-center justify-between gap-x-2 gap-y-0.5 flex-wrap text-[11px] font-mono">
             <span className="text-[#F5F7FA] font-semibold">
               {viewMode === 'grid' ? 'Step 1 · 1,000 People' : 'Step 1 · Unit Square'}
@@ -313,9 +365,9 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
               <span className="text-amber-300 font-semibold">{fpCount}</span> are healthy false alarms.
             </p>
 
-            {/* Proportional Split Bar of Flagged Positive Pool */}
+            {/* Proportional Split Bar of Flagged Positive Pool with Live Guess Needle */}
             <div className="space-y-1.5">
-              <div className="h-9 w-full rounded-lg overflow-hidden flex border border-white/[0.1] bg-[#0B0E14]">
+              <div className="h-9 w-full rounded-lg overflow-hidden flex border border-white/[0.1] bg-[#0B0E14] relative">
                 <div
                   className="h-full bg-emerald-500/80 flex items-center justify-center text-[11px] font-mono font-bold text-emerald-950 transition-all duration-150 overflow-hidden whitespace-nowrap"
                   style={{ width: `${tpBarPct}%` }}
@@ -328,6 +380,13 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
                 >
                   {fpBarPct >= 22 ? `${fpBarPct.toFixed(0)}% False` : ''}
                 </div>
+                {guessPct !== null && (
+                  <div
+                    title={`Your typed guess: ${guessPct.toFixed(1)}%`}
+                    className="absolute top-0 bottom-0 w-0.5 bg-sky-300 shadow-[0_0_6px_rgba(56,189,248,0.9)] transition-all duration-150"
+                    style={{ left: `${Math.max(1, Math.min(99, guessPct))}%` }}
+                  />
+                )}
               </div>
               <div className="flex justify-between gap-2 flex-wrap text-[11px] font-mono tabular-nums">
                 <span className="text-emerald-300">{tpCount} real ({(tp * 100).toFixed(2)}%)</span>
@@ -338,8 +397,20 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
 
           {/* Dominant Posterior Anchor */}
           <div className="pt-3 border-t border-white/[0.08] space-y-1">
-            <div className="text-xs text-emerald-300 font-medium">
-              Chance you are actually sick if you test positive
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-xs text-emerald-300 font-medium">
+                Chance you are actually sick if you test positive
+              </div>
+              {onSendToAnswer && activeProblem?.answerSpec.kind === 'numeric' && (
+                <button
+                  type="button"
+                  onClick={() => onSendToAnswer(posterior.toFixed(4))}
+                  className="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-[11px] font-mono text-emerald-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                >
+                  <span>Use {posterior.toFixed(3)}</span>
+                  <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                </button>
+              )}
             </div>
             <div className="flex items-baseline gap-x-2.5 gap-y-0.5 flex-wrap">
               <span className="text-3xl font-bold font-mono tabular-nums text-[#F5F7FA]">
@@ -354,68 +425,71 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer() {
             </div>
           </div>
 
-          {/* Plain-English Takeaway */}
-          <p className="text-xs text-[#98A1B3] leading-relaxed pt-2 border-t border-white/[0.06]">
-            {posterior < 0.5 ? (
-              <>
-                <span className="text-amber-300 font-medium">Why it feels backwards:</span> there are so many healthy
-                people ({1000 - Math.round(pD * 1000)}) that even a {falsePosPct.toFixed(1)}% mistake rate creates{' '}
-                <span className="text-[#F5F7FA] font-medium">{fpCount}</span> false alarms — outnumbering the{' '}
-                <span className="text-emerald-300 font-medium">{tpCount}</span> real cases.
-              </>
-            ) : (
-              <>
-                <span className="text-emerald-300 font-medium">Common condition flips the odds:</span> because{' '}
-                {prevalencePct.toFixed(0)}% of people have it, real catches ({tpCount}) now outweigh false alarms (
-                {fpCount}).
-              </>
-            )}
-          </p>
+          {showMore && (
+            <p className="text-xs text-[#98A1B3] leading-relaxed pt-2 border-t border-white/[0.06]">
+              {posterior < 0.5 ? (
+                <>
+                  <span className="text-amber-300 font-medium">Why it feels backwards:</span> there are so many healthy
+                  people ({1000 - Math.round(pD * 1000)}) that even a {falsePosPct.toFixed(1)}% mistake rate creates{' '}
+                  <span className="text-[#F5F7FA] font-medium">{fpCount}</span> false alarms — outnumbering the{' '}
+                  <span className="text-emerald-300 font-medium">{tpCount}</span> real cases.
+                </>
+              ) : (
+                <>
+                  <span className="text-emerald-300 font-medium">Common condition flips the odds:</span> because{' '}
+                  {prevalencePct.toFixed(0)}% of people have it, real catches ({tpCount}) now outweigh false alarms (
+                  {fpCount}).
+                </>
+              )}
+            </p>
+          )}
         </div>
       </div>
 
-      {/* Explicit Variable Definitions + Live Formula Substitution */}
-      <div
-        data-testid="bayes-formula-breakdown"
-        className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3.5 space-y-2.5 text-xs min-w-0"
-      >
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="font-semibold text-[#F5F7FA]">
-            Formula &amp; Variable Definitions (Live Numbers)
-          </span>
-          <span className="text-[11px] font-mono text-[#8B92A0]">
-            D = sick · ¬D = healthy · + = positive test · | = &ldquo;given&rdquo;
-          </span>
-        </div>
+      {/* Explicit Variable Definitions + Live Formula Substitution (shown on request) */}
+      {showMore && (
+        <div
+          data-testid="bayes-formula-breakdown"
+          className="pt-3 border-t border-white/[0.08] space-y-2 text-xs min-w-0"
+        >
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <span className="font-semibold text-[#F5F7FA]">
+              Formula &amp; Variable Definitions (Live Numbers)
+            </span>
+            <span className="text-[11px] font-mono text-[#8B92A0]">
+              D = sick · ¬D = healthy · + = positive test · | = &ldquo;given&rdquo;
+            </span>
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 font-mono text-[11.5px] tabular-nums">
-          <div className="text-[#D1D7E2]">
-            <span className="text-emerald-300 font-semibold">TP</span> (True Pos, sick &amp; +) ={' '}
-            <span className="text-[#98A1B3]">P(D)·P(+|D)</span> = {prevalencePct.toFixed(1)}% × {sensitivityPct}% ={' '}
-            <strong className="text-emerald-300">{(tp * 100).toFixed(2)}%</strong>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 font-mono text-[11.5px] tabular-nums">
+            <div className="text-[#D1D7E2]">
+              <span className="text-emerald-300 font-semibold">TP</span> (True Pos, sick &amp; +) ={' '}
+              <span className="text-[#98A1B3]">P(D)·P(+|D)</span> = {prevalencePct.toFixed(1)}% × {sensitivityPct}% ={' '}
+              <strong className="text-emerald-300">{(tp * 100).toFixed(2)}%</strong>
+            </div>
+            <div className="text-[#D1D7E2]">
+              <span className="text-amber-300 font-semibold">FP</span> (False Pos, healthy &amp; +) ={' '}
+              <span className="text-[#98A1B3]">P(¬D)·P(+|¬D)</span> = {(100 - prevalencePct).toFixed(1)}% ×{' '}
+              {falsePosPct.toFixed(1)}% = <strong className="text-amber-300">{(fp * 100).toFixed(2)}%</strong>
+            </div>
+            <div className="text-[#98A1B3]">
+              <span className="text-[#D1D7E2]">FN</span> (False Neg, sick &amp; −) = P(D)·(1−P(+|D)) ={' '}
+              {(fn * 100).toFixed(2)}%
+            </div>
+            <div className="text-[#98A1B3]">
+              <span className="text-[#D1D7E2]">TN</span> (True Neg, healthy &amp; −) = P(¬D)·(1−P(+|¬D)) ={' '}
+              {(tn * 100).toFixed(2)}%
+            </div>
           </div>
-          <div className="text-[#D1D7E2]">
-            <span className="text-amber-300 font-semibold">FP</span> (False Pos, healthy &amp; +) ={' '}
-            <span className="text-[#98A1B3]">P(¬D)·P(+|¬D)</span> = {(100 - prevalencePct).toFixed(1)}% ×{' '}
-            {falsePosPct.toFixed(1)}% = <strong className="text-amber-300">{(fp * 100).toFixed(2)}%</strong>
-          </div>
-          <div className="text-[#98A1B3]">
-            <span className="text-[#D1D7E2]">FN</span> (False Neg, sick &amp; −) = P(D)·(1−P(+|D)) ={' '}
-            {(fn * 100).toFixed(2)}%
-          </div>
-          <div className="text-[#98A1B3]">
-            <span className="text-[#D1D7E2]">TN</span> (True Neg, healthy &amp; −) = P(¬D)·(1−P(+|¬D)) ={' '}
-            {(tn * 100).toFixed(2)}%
-          </div>
-        </div>
 
-        <div className="pt-2 border-t border-white/[0.07] font-mono text-[11.5px] leading-relaxed text-[#D1D7E2] tabular-nums">
-          <span className="text-sky-300 font-semibold">Bayes&apos; Rule:</span>{' '}
-          P(D | +) = TP ÷ (TP + FP) = {(tp * 100).toFixed(2)}% ÷ ({(tp * 100).toFixed(2)}% + {(fp * 100).toFixed(2)}%) ={' '}
-          {(tp * 100).toFixed(2)}% ÷ {(pPos * 100).toFixed(2)}% ={' '}
-          <strong className="text-emerald-300">{(posterior * 100).toFixed(1)}%</strong>
+          <div className="pt-2 border-t border-white/[0.07] font-mono text-[11.5px] leading-relaxed text-[#D1D7E2] tabular-nums">
+            <span className="text-sky-300 font-semibold">Bayes&apos; Rule:</span>{' '}
+            P(D | +) = TP ÷ (TP + FP) = {(tp * 100).toFixed(2)}% ÷ ({(tp * 100).toFixed(2)}% + {(fp * 100).toFixed(2)}%) ={' '}
+            {(tp * 100).toFixed(2)}% ÷ {(pPos * 100).toFixed(2)}% ={' '}
+            <strong className="text-emerald-300">{(posterior * 100).toFixed(1)}%</strong>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 });

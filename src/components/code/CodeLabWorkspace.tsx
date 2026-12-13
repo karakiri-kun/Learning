@@ -1,5 +1,5 @@
 import { memo, useEffect, useState, type CSSProperties } from 'react';
-import { BookOpen, ChevronDown, ChevronUp, Code2, Terminal } from 'lucide-react';
+import { ArrowLeft, BookOpen, ChevronDown, ChevronUp, Code2, Terminal } from 'lucide-react';
 import { LessonPane } from '../LessonPane';
 import { RustEditorPane } from '../RustEditorPane';
 import { CoachOutputPane } from '../CoachOutputPane';
@@ -47,11 +47,18 @@ const ConnectedRustEditorPane = memo(function ConnectedRustEditorPane() {
   return <RustEditorPane {...editor} deemphasizeRunCta={deemphasizeRunCta} />;
 });
 
+interface CodeLabWorkspaceProps {
+  onBackToLessons?: () => void;
+}
+
 /**
  * Isolated Code-Lab workspace for Rust and IEEE 754 tracks.
  * Never mounts when the learner switches to a Math or Coming-Soon track.
  */
-export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
+export const CodeLabWorkspace = memo(function CodeLabWorkspace({
+  onBackToLessons,
+}: CodeLabWorkspaceProps = {}) {
+  const { lesson } = useLessonPaneState();
   const {
     isDesktop,
     mobilePane,
@@ -87,6 +94,23 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace() {
 
   return (
     <>
+      {onBackToLessons && (
+        <div className="h-10 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)]/70 flex items-center justify-between gap-3 shrink-0">
+          <button
+            type="button"
+            data-testid="rust-back-to-lessons-btn"
+            onClick={onBackToLessons}
+            className="text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Back to Lessons</span>
+          </button>
+          <span className="text-xs font-mono text-[var(--text-muted)] truncate">
+            Lesson {lesson.id} · {lesson.shortLabel}
+          </span>
+        </div>
+      )}
+
       <ConnectedCodeLabConductor />
 
       <MobileWorkspaceTablist

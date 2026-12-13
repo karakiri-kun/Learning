@@ -1,6 +1,5 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useState, type CSSProperties } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { TopBar } from './components/TopBar';
-import { AppNavRail } from './components/navigation/AppNavRail';
 import { PwaUpdateBanner } from './components/navigation/PwaUpdateBanner';
 import { WorkbenchMainStage } from './components/navigation/WorkbenchMainStage';
 import { MaintenanceBanner } from './components/governance/MaintenanceBanner';
@@ -17,7 +16,6 @@ import {
   useShellState,
   useWorkbenchUrlRouteSlice,
 } from './context/WorkbenchContext';
-import { getCourseById } from './data/courseCatalog';
 import { isMathCourseId } from './data/courses/mathCourses';
 import { useWorkbenchUrlSync } from './hooks/useWorkbenchUrlSync';
 import type { CourseId } from './types/course';
@@ -188,25 +186,41 @@ function WorkbenchShell() {
     const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
     return !parsed.courseId;
   });
+  const [isRustLobby, setIsRustLobby] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
+    return parsed.courseId === 'rust' && !parsed.lessonId;
+  });
   const [requestedMathTab, setRequestedMathTab] = useState<{
     tab: RoutableMathTab;
     seq: number;
   } | null>(null);
   const [activeMathTab, setActiveMathTab] = useState<RoutableMathTab>(() => {
-    if (typeof window === 'undefined') return 'home';
+    if (typeof window === 'undefined') return 'today';
     const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
-    if (parsed.mathTab) return parsed.mathTab;
-    if (parsed.itemId || parsed.moduleId) return 'today';
-    return 'home';
+    if (parsed.mathTab && parsed.mathTab !== 'home') return parsed.mathTab;
+    return 'today';
   });
   const [isInFocusedSession, setIsInFocusedSession] = useState(false);
-  const [showCodeCourseLobby, setShowCodeCourseLobby] = useState(false);
+  const lastRustLessonRef = useRef<{ id: number; title: string }>({
+    id: activeCourseId === 'rust' ? lesson.id : 1,
+    title:
+      activeCourseId === 'rust'
+        ? lesson.title
+        : 'First Steps in Rust, Bindings & Booleans',
+  });
+  if (activeCourseId === 'rust') {
+    lastRustLessonRef.current = { id: lesson.id, title: lesson.title };
+  }
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onPopstate = () => {
       const parsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
       setIsHomeView(!parsed.courseId);
+      if (parsed.courseId === 'rust') {
+        setIsRustLobby(!parsed.lessonId);
+      }
     };
     window.addEventListener('popstate', onPopstate);
     return () => window.removeEventListener('popstate', onPopstate);
@@ -223,6 +237,7 @@ function WorkbenchShell() {
 
   useWorkbenchUrlSync({
     isHomeView,
+    isRustLobby,
     activeCourseId,
     activeLessonId: lesson.id,
     activeLessonTitle: lesson.title,
@@ -246,34 +261,37 @@ function WorkbenchShell() {
     (courseId: CourseId, options?: { mathTab?: RoutableMathTab }) => {
       setIsHomeView(false);
       setIsInFocusedSession(false);
-      setShowCodeCourseLobby(courseId === 'rust');
+      setIsRustLobby(courseId === 'rust');
       onGuardedSelectCourse(courseId);
       setRequestedMathTab(
         options?.mathTab
           ? { tab: options.mathTab, seq: Date.now() }
           : courseId === 'rust'
             ? null
-            : { tab: 'home', seq: Date.now() }
+            : { tab: 'today', seq: Date.now() }
       );
     },
     [onGuardedSelectCourse]
   );
 
-  const handleOpenActiveCourseHome = useCallback(() => {
-    setIsHomeView(false);
-    setIsInFocusedSession(false);
-    if (activeCourse.labMode === 'rustc') {
-      setShowCodeCourseLobby(true);
-    } else {
-      setRequestedMathTab({ tab: 'home', seq: Date.now() });
-    }
-  }, [activeCourse.labMode]);
+  const handleLaunchRustLesson = useCallback(
+    (lessonId: number, targetTab: 'lesson' | 'mastery' | 'quirk' = 'lesson') => {
+      onSelectLesson(lessonId);
+      onPaneTabChange(targetTab);
+      setIsRustLobby(false);
+    },
+    [onPaneTabChange, onSelectLesson]
+  );
+
+  const handleBackToRustLobby = useCallback(() => {
+    setIsRustLobby(true);
+  }, []);
 
   const handleLaunchFsrsReviewItem = useCallback(
     (item: FsrsReviewQueueItem) => {
       setIsHomeView(false);
       setIsInFocusedSession(false);
-      setShowCodeCourseLobby(false);
+      setIsRustLobby(false);
       onGuardedSelectCourse(item.courseId);
       if (isMathCourseId(item.courseId) && item.moduleId) {
         setRequestedMathTab({ tab: 'today', seq: Date.now() });
@@ -306,17 +324,16 @@ function WorkbenchShell() {
   };
   const formattedCodeTab = codeTabLabelMap[paneTab];
   const activeContextLabel = isCodeLab
-    ? showCodeCourseLobby
-      ? 'Course Home'
-      : `Lesson ${lesson.id} · ${formattedCodeTab}`
-    : activeMathTab === 'home'
-      ? 'Course Home'
-      : activeMathTab === 'cram'
-        ? '1-Day Cram'
-        : activeMathTab === 'bank'
-          ? 'All Problems'
-          : 'Topics';
-  const canOpenCourseHome = isCodeLab ? !showCodeCourseLobby : activeMathTab !== 'home';
+    ? isRustLobby
+      ? 'Lessons'
+      : paneTab === 'lesson'
+        ? `Lesson ${lesson.id}`
+        : `Lesson ${lesson.id} · ${formattedCodeTab}`
+    : activeMathTab === 'cram'
+      ? '1-Day Cram'
+      : activeMathTab === 'bank'
+        ? 'All Problems'
+        : 'Topics';
   const handleSelectActiveMathModule = useCallback(
     (moduleId: string) => onGuardedSelectMathModule(activeMathCourseId, moduleId),
     [activeMathCourseId, onGuardedSelectMathModule]
@@ -354,32 +371,13 @@ function WorkbenchShell() {
           '--course-accent-fg': activeCourseId === 'rust' ? '#FFFFFF' : '#0B0D11',
         } as CSSProperties
       }
-      className="fixed inset-0 flex flex-row overflow-hidden bg-[var(--surface-canvas)] text-[var(--text-primary)]"
+      className="fixed inset-0 flex flex-col overflow-hidden bg-[var(--surface-canvas)] text-[var(--text-primary)]"
     >
-      {!isInFocusedSession && (
-        <AppNavRail
-          isHomeView={isHomeView}
-          isCramActive={
-            activeCourse.labMode === 'math' && activeMathTab === 'cram'
-          }
-          activeCourseId={activeCourseId}
-          rustCompletedCount={rustCompletedLessonsCount}
-          rustTotalCount={getCourseById('rust').codeLessonIds?.length ?? totalLessons}
-          onGoHome={() => {
-            setIsInFocusedSession(false);
-            setIsHomeView(true);
-          }}
-          onSelectCourse={handleOpenCourseFromNav}
-          onOpenPreferences={handleOpenRulesModal}
-        />
-      )}
-
       <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         {!isInFocusedSession && (
           <TopBar
             isHomeView={isHomeView}
             activeContextLabel={activeContextLabel}
-            canOpenCourseHome={canOpenCourseHome}
             totalLessons={totalLessons}
             completedCount={completedLessonsCount}
             rustCompletedCount={rustCompletedLessonsCount}
@@ -390,7 +388,6 @@ function WorkbenchShell() {
               setIsHomeView(true);
             }}
             onSelectCourse={(courseId) => handleOpenCourseFromNav(courseId)}
-            onOpenCourseHome={handleOpenActiveCourseHome}
             onOpenUpgradeChecklist={onOpenUpgradeChecklist}
             onOpenRulesModal={handleOpenRulesModal}
             onPrefetchRulesModal={handlePrefetchRulesModal}
@@ -412,7 +409,7 @@ function WorkbenchShell() {
         <WorkbenchMainStage
           isHomeView={isHomeView}
           isCodeLab={isCodeLab}
-          showCodeCourseLobby={showCodeCourseLobby}
+          isRustLobby={isRustLobby}
           activeCourseId={activeCourseId}
           activeCourse={activeCourse}
           activeMathCourseId={activeMathCourseId}
@@ -420,25 +417,14 @@ function WorkbenchShell() {
           mathLaunchIntent={mathLaunchIntent}
           requestedMathTab={requestedMathTab}
           isDesktop={isDesktop}
-          totalLessons={totalLessons}
           rustCompletedLessonsCount={rustCompletedLessonsCount}
-          lesson={lesson}
+          rustActiveLessonNumber={lastRustLessonRef.current.id}
+          rustActiveLessonTitle={lastRustLessonRef.current.title}
           onOpenCourseFromNav={handleOpenCourseFromNav}
+          onLaunchRustLesson={handleLaunchRustLesson}
+          onBackToRustLobby={handleBackToRustLobby}
           onOpenPlanner={openPlannerDrawer}
           onLaunchFsrsReviewItem={handleLaunchFsrsReviewItem}
-          onEnterCodeLab={() => setShowCodeCourseLobby(false)}
-          onBrowseRoadmap={() => {
-            onPaneTabChange('courses');
-            setShowCodeCourseLobby(false);
-          }}
-          onOpenCodeMastery={() => {
-            onPaneTabChange('mastery');
-            setShowCodeCourseLobby(false);
-          }}
-          onOpenCodeReference={() => {
-            onPaneTabChange('quirk');
-            setShowCodeCourseLobby(false);
-          }}
           onConsumeRequestedMathTab={() => setRequestedMathTab(null)}
           onActiveMathTabChange={setActiveMathTab}
           onFocusedSessionChange={setIsInFocusedSession}

@@ -27,8 +27,9 @@ test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 14-lesson
   const appVisibleText = appHtml.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
   assert.match(appVisibleText, /Mastery Workbench/);
-  assert.match(appHtml, /data-testid="nav-rail-course-rust"/);
-  assert.match(appHtml, /data-testid="nav-rail-course-ieee754"/);
+  assert.match(appHtml, /data-testid="topbar-home-btn"/);
+  assert.match(appHtml, /data-testid="course-switcher-btn"/);
+  assert.doesNotMatch(appHtml, /data-testid="app-nav-rail"/);
   assert.doesNotMatch(appVisibleText, new RegExp(`0\\s*/\\s*${TOTAL_LESSONS}`));
   assert.doesNotMatch(appHtml, /data-testid="topbar-course-progress"/);
 
@@ -405,8 +406,19 @@ test('normalizeCourseScopedLessonCopy, resolveNextMenuItemIndex, isPureMathTable
   );
   assert.match(problemLabHtml, /var\(--course-accent\)/);
   assert.match(problemLabHtml, /data-testid="math-verify-btn"/);
-  assert.match(problemLabHtml, /Fresh Problem Variation #1/);
-  assert.match(problemLabHtml, /data-testid="lab-reset-anchor-btn"/);
+  assert.match(problemLabHtml, /data-testid="math-problem-aid-bar"/);
+  assert.match(problemLabHtml, /data-testid="lab-fresh-variation-btn"/);
+  assert.match(problemLabHtml, /data-testid="toggle-math-visualizer-btn"/);
+  assert.doesNotMatch(problemLabHtml, /Fresh Problem Variation #1/);
+  assert.match(problemLabHtml, /data-testid="math-visualizer-panel"/);
+  assert.match(problemLabHtml, /data-testid="left-lens-concept-tab"/);
+  assert.doesNotMatch(problemLabHtml, /data-testid="lab-reset-anchor-btn"/);
+
+  const { MathTopicPrimerCard } = await import('./math/MathTopicPrimerCard');
+  const primerHtml = renderToStaticMarkup(
+    React.createElement(MathTopicPrimerCard, { module: firstSignalsMod, defaultOpen: true })
+  );
+  assert.match(primerHtml, /data-testid="math-topic-primer-card"/);
 
   const firstSignalsTrap = firstSignalsMod.traps[0];
   const trapLabHtml = renderToStaticMarkup(
@@ -421,8 +433,10 @@ test('normalizeCourseScopedLessonCopy, resolveNextMenuItemIndex, isPureMathTable
       onNextItem: noop,
     })
   );
-  assert.match(trapLabHtml, /Fresh Trap Variation #1/);
-  assert.match(trapLabHtml, /data-testid="lab-reset-anchor-btn"/);
+  assert.match(trapLabHtml, /Concept Check/);
+  assert.match(trapLabHtml, /data-testid="check-trap-btn"/);
+  assert.doesNotMatch(trapLabHtml, /Fresh Trap Variation #1/);
+  assert.doesNotMatch(trapLabHtml, /data-testid="lab-reset-anchor-btn"/);
 
   const { CramFadedExampleStep } = await import('./math/CramFadedExampleStep');
   const { PROBABILITY_CRAM_PACK } = await import('../data/courses/mathCramPacks');
@@ -571,38 +585,53 @@ test('Modularity & Redundancy: domainValidators, WorkspacePaneTabBar, MobileWork
   assert.equal(getLessonSlice(), firstSnap);
 });
 
-test('Course Home Shells, Contextual Formulas, and Casual Read-Only Bank render cleanly without duplicate navigation', async () => {
-  const { MathCourseHomeView } = await import('./math/MathCourseHomeView');
+test('MathCoursePane lands directly on Topics without Course Home lobby, Contextual Formulas render inline, and Casual Bank is read-only', async () => {
+  const { MathCoursePane } = await import('./math/MathCoursePane');
+  const { MathCramToolDrawers } = await import('./math/MathCramToolDrawers');
   const { MathContextualFormulasCard } = await import('./math/MathContextualFormulasCard');
   const { CourseProblemBankPanel } = await import('./bank/CourseProblemBankPanel');
-  const { CourseLobbyCard } = await import('./courses/CourseLobbyCard');
   const { getCourseById } = await import('../data/courseCatalog');
   const { getMathCourseSpec } = await import('../data/courses/mathCourses');
 
   const ieeeCourse = getCourseById('ieee754');
   const ieeeSpec = getMathCourseSpec('ieee754');
-  const mathHomeHtml = renderToStaticMarkup(
-    React.createElement(MathCourseHomeView, {
+  const mathPaneHtml = renderToStaticMarkup(
+    React.createElement(MathCoursePane, {
       course: ieeeSpec,
-      catalogEntry: ieeeCourse,
       activeModule: ieeeSpec.modules[0],
+      activeItem: { kind: 'problem', problem: ieeeSpec.modules[0].problems[0] },
       progress: {
         activeModuleId: ieeeSpec.modules[0].id,
         completedProblemIds: [],
         passedTrapIds: [],
         attemptsByItemId: {},
       },
-      onOpenTab: noop,
-      onContinueNextItem: noop,
+      onSelectModule: noop,
+      onSelectProblem: noop,
+      onSelectTrap: noop,
     })
   );
-  assert.match(mathHomeHtml, /data-testid="math-course-home-view"/);
-  assert.match(mathHomeHtml, /data-testid="math-course-home-continue-btn"/);
-  assert.match(mathHomeHtml, /data-testid="math-course-home-cram-btn"/);
-  assert.doesNotMatch(mathHomeHtml, /Modules &amp; Syllabus/);
-  assert.doesNotMatch(mathHomeHtml, /0\/20 verified/);
-  assert.doesNotMatch(mathHomeHtml, /Formula Sheet/);
-  assert.doesNotMatch(mathHomeHtml, /math-course-home-module-/);
+  assert.match(mathPaneHtml, /data-testid="math-course-pane"/);
+  assert.match(mathPaneHtml, /data-testid="math-module-continue-btn"/);
+  assert.doesNotMatch(mathPaneHtml, /data-testid="math-tab-home"/);
+  assert.doesNotMatch(mathPaneHtml, /Course Home/);
+  assert.doesNotMatch(mathPaneHtml, /IEEE-754 · 4 Topics/);
+  assert.doesNotMatch(mathPaneHtml, /0\/20 verified/);
+
+  const drawersHtml = renderToStaticMarkup(
+    React.createElement(MathCramToolDrawers, {
+      courseId: 'ieee754',
+      courseSpec: ieeeSpec,
+      activeDrawer: 'none',
+      onChangeDrawer: noop,
+      onUseScratchpadResult: noop,
+      courseContextPrefix: '',
+      quickPrompts: [],
+      chatPlaceholder: 'Ask...',
+    })
+  );
+  assert.doesNotMatch(drawersHtml, /Topic 1 of 4/);
+  assert.doesNotMatch(drawersHtml, /Study Tools/);
 
   const formulasCardHtml = renderToStaticMarkup(
     React.createElement(MathContextualFormulasCard, {
@@ -628,30 +657,350 @@ test('Course Home Shells, Contextual Formulas, and Casual Read-Only Bank render 
   );
   assert.doesNotMatch(casualBankHtml, /data-testid="bank-add-custom-btn"/);
   assert.doesNotMatch(casualBankHtml, /Personal \(0\)/);
+});
 
-  const rustCourse = getCourseById('rust');
-  const rustHomeHtml = renderToStaticMarkup(
-    React.createElement(CourseLobbyCard, {
-      course: rustCourse,
-      completedLessonsCount: 0,
-      totalLessonsCount: 14,
-      activeLessonNumber: 1,
-      activeLessonTitle: 'First Steps in Rust',
-      activeLessonSummary: 'Bindings, booleans, and shadowing.',
-      onEnterCodeLab: noop,
-      onBrowseRoadmap: noop,
-      onOpenMastery: noop,
-      onOpenReference: noop,
-      onOpenPlanner: noop,
+test('Every topic across Rust, IEEE 754, Probability, Linear Algebra, and Signals renders a unique visual specimen', async () => {
+  const { getMathCourseSpec } = await import('../data/courses/mathCourses');
+  const { resolveTopicSpecimenKey } = await import('./math/topicSpecimenSvgs');
+  const { resolveRustLessonSpecimenKey } = await import('./code/rustLessonSpecimenSvgs');
+  const { RustCourseLobbyView } = await import('./code/RustCourseLobbyView');
+
+  for (const courseId of ['ieee754', 'probability', 'linear-algebra', 'signals-systems'] as const) {
+    const spec = getMathCourseSpec(courseId);
+    const seen = new Map<string, string>();
+    for (const mod of spec.modules) {
+      const key = resolveTopicSpecimenKey(mod.visualizerKind, mod.id);
+      assert.ok(
+        !seen.has(key),
+        `Duplicate topic visual "${key}" in ${courseId}: ${seen.get(key)} and ${mod.id}`
+      );
+      seen.set(key, mod.id);
+    }
+  }
+
+  const rustSeen = new Set<string>();
+  for (const lesson of DEFAULT_LESSONS) {
+    const key = resolveRustLessonSpecimenKey(lesson.id);
+    assert.ok(!rustSeen.has(key), `Duplicate Rust visual "${key}" for lesson ${lesson.id}`);
+    rustSeen.add(key);
+  }
+  assert.equal(rustSeen.size, DEFAULT_LESSONS.length);
+
+  const rustLobbyHtml = renderToStaticMarkup(
+    React.createElement(
+      CourseHubProvider,
+      null,
+      React.createElement(
+        WorkbenchProvider,
+        null,
+        React.createElement(RustCourseLobbyView, { onLaunchLesson: () => {} })
+      )
+    )
+  );
+  assert.match(rustLobbyHtml, /data-testid="rust-course-lobby"/);
+  assert.match(rustLobbyHtml, /Choose a lesson/);
+  assert.match(rustLobbyHtml, /data-testid="rust-lesson-continue-btn"/);
+  assert.match(rustLobbyHtml, /U\+03B1/);
+  assert.match(rustLobbyHtml, />B1</);
+  assert.doesNotMatch(rustLobbyHtml, />F9</);
+
+  const { MathCoursePane } = await import('./math/MathCoursePane');
+  const probSpec = getMathCourseSpec('probability');
+  const probHtml = renderToStaticMarkup(
+    React.createElement(MathCoursePane, {
+      course: probSpec,
+      activeModule: probSpec.modules[0],
+      activeItem: { kind: 'problem', problem: probSpec.modules[0].problems[0] },
+      progress: {
+        activeModuleId: probSpec.modules[0].id,
+        completedProblemIds: [],
+        passedTrapIds: [],
+        attemptsByItemId: {},
+      },
+      onSelectModule: noop,
+      onSelectProblem: noop,
+      onSelectTrap: noop,
     })
   );
-  assert.match(rustHomeHtml, /data-testid="course-lobby-view"/);
-  assert.match(rustHomeHtml, /data-testid="course-lobby-continue-btn"/);
-  assert.doesNotMatch(rustHomeHtml, /Syllabus &amp; Roadmap/);
-  assert.doesNotMatch(rustHomeHtml, /Mastery Drills/);
-  assert.doesNotMatch(rustHomeHtml, /0\/14/);
-  assert.doesNotMatch(rustHomeHtml, /rust-course-home-lesson-/);
+  assert.match(probHtml, /Unlock after Topic 1/);
+  assert.match(probHtml, /Lesson \+ \d+ steps/);
+  assert.match(probHtml, /disabled=""/);
+
+  const { MathTopicLessonStage } = await import('./math/MathTopicLessonStage');
+  const { computeModuleLessonSummary } = await import('./math/mathWorkspaceDirectives');
+  const {
+    formatIeeeHeroBreakdown,
+    getBayesMissionsForModule,
+    getIeeeMissionsForModule,
+  } = await import('./math/lessonMissions');
+  const { stripDirectionalVisualCue } = await import('./math/mathLessonFlow');
+  const { decodeIeee754Bits, IEEE754_PRESETS } = await import('../utils/visualizers/ieee754Bits');
+
+  assert.equal(
+    stripDirectionalVisualCue('Lower sampling rate f_s below 2 f_max in the ADC sampler below to watch.'),
+    'Lower sampling rate f_s below 2 f_max in the ADC sampler to watch.'
+  );
+
+  const m1Missions = getIeeeMissionsForModule('ieee-m1');
+  assert.equal(m1Missions.length, 3);
+  assert.equal(m1Missions[0].check(decodeIeee754Bits(0xbf80_0000n, 'f32')), true);
+  assert.equal(m1Missions[1].check(decodeIeee754Bits(0x4080_0000n, 'f32')), true);
+  assert.equal(m1Missions[2].check(decodeIeee754Bits(0x40c0_0000n, 'f32')), true);
+
+  const bayesMissions = getBayesMissionsForModule('prob-m1');
+  assert.equal(bayesMissions.length, 2);
+  assert.equal(
+    bayesMissions[0].check({ prevalencePct: 1, sensitivityPct: 95, falsePosPct: 5, posterior: 0.16, tpCount: 10, fpCount: 50 }),
+    true
+  );
+
+  const sixPreset = IEEE754_PRESETS.find((p) => p.id === 'six')!;
+  const sixChambers = formatIeeeHeroBreakdown(decodeIeee754Bits(sixPreset.bits32, 'f32'));
+  assert.equal(sixChambers.signSymbol, '+');
+  assert.equal(sixChambers.expBits.length, 8);
+  assert.equal(sixChambers.topFracBits[0].weightLabel, '½');
+  assert.equal(sixChambers.topFracBits[0].value, 1);
+  assert.equal(sixChambers.significandLabel, '1.5');
+
+  const {
+    BINARY_FOUNDATION_MISSIONS,
+    FRACTION_FOUNDATION_MISSIONS,
+    HEX_FOUNDATION_MISSIONS,
+    decodeBinaryFraction,
+    decodeHexByte,
+    decodeUint8Binary,
+    resolveLessonChapterPlan,
+    stepUint8,
+    toggleFractionBit,
+    toggleUint8Bit,
+  } = await import('../utils/math/foundationsEngine');
+
+  const b13 = decodeUint8Binary(13);
+  assert.equal(b13.groupedBinary, '0000 1101');
+  assert.deepEqual(b13.activeWeights, [8, 4, 1]);
+  assert.equal(toggleUint8Bit(5, 3), 13);
+  assert.equal(stepUint8(7, 1), 8);
+  assert.equal(BINARY_FOUNDATION_MISSIONS[0].check(5), true);
+  assert.equal(BINARY_FOUNDATION_MISSIONS[1].check(13), true);
+  assert.equal(BINARY_FOUNDATION_MISSIONS[2].check(8), true);
+
+  const f075 = decodeBinaryFraction(toggleFractionBit(toggleFractionBit(0, 1), 2));
+  assert.equal(f075.value, 0.75);
+  assert.equal(FRACTION_FOUNDATION_MISSIONS[0].check(f075.mask), true);
+  assert.equal(FRACTION_FOUNDATION_MISSIONS[1].check(0b000110), true);
+
+  const hex4c = decodeHexByte(0x4c);
+  assert.equal(hex4c.hexCode, '0x4C');
+  assert.equal(hex4c.high.hexChar, '4');
+  assert.equal(hex4c.low.hexChar, 'C');
+  assert.equal(HEX_FOUNDATION_MISSIONS[0].check(0x0a), true);
+  assert.equal(HEX_FOUNDATION_MISSIONS[1].check(0x0f), true);
+  assert.equal(HEX_FOUNDATION_MISSIONS[2].check(0x4c), true);
+
+  const ieeeSpec = getMathCourseSpec('ieee754');
+  const ieeeSummary = computeModuleLessonSummary(ieeeSpec.modules[0], [], []);
+  assert.equal(ieeeSummary.nextPracticeLabel, 'Start Problem 1');
+
+  const ieeePlanFresh = resolveLessonChapterPlan({
+    moduleId: ieeeSpec.modules[0].id,
+    moduleNumber: 1,
+    moduleTitle: ieeeSpec.modules[0].title,
+    moduleShortTitle: ieeeSpec.modules[0].shortTitle,
+    coreIdea: ieeeSpec.modules[0].summary,
+    isIeee: true,
+    doneCount: 0,
+  });
+  assert.equal(ieeePlanFresh.defaultChapterId, 'found-bits');
+  assert.equal(ieeePlanFresh.chapters.length, 6);
+
+  // Fresh IEEE Topic 1 opens on ground-zero Bits & Binary with zero premature jargon, zero chapter choices, and no Practice link
+  const ieeeBitsHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: ieeeSpec.modules[0],
+      doneCount: 0,
+      totalCount: ieeeSummary.totalCount,
+      nextPracticeLabel: ieeeSummary.nextPracticeLabel,
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(ieeeBitsHtml, /data-testid="math-topic-lesson-stage"/);
+  assert.match(ieeeBitsHtml, /data-testid="binary-foundations-lab"/);
+  assert.match(ieeeBitsHtml, /data-testid="lesson-mission-prompt"/);
+  assert.match(ieeeBitsHtml, /data-testid="lesson-next-chapter-btn"/);
+  assert.match(ieeeBitsHtml, />Continue</);
+  assert.doesNotMatch(ieeeBitsHtml, /data-testid="lesson-start-practice-btn"/);
+  assert.doesNotMatch(ieeeBitsHtml, /data-testid="lesson-quiet-practice-link"/);
+  assert.doesNotMatch(ieeeBitsHtml, /data-testid="lesson-chapter-found-hex"/);
+  assert.doesNotMatch(ieeeBitsHtml, /Before 32-bit|First:/);
+  assert.doesNotMatch(ieeeBitsHtml, /data-testid="hero-ieee754-stage"/);
+  assert.doesNotMatch(ieeeBitsHtml, /id="math-answer-input"/);
+
+  // Returning learner (doneCount > 0) gets chapter jump rail & Practice link
+  const ieeeReturningHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: ieeeSpec.modules[0],
+      doneCount: 2,
+      totalCount: 5,
+      nextPracticeLabel: 'Continue Problem 3',
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(ieeeReturningHtml, /data-testid="hero-ieee754-stage"/);
+  assert.match(ieeeReturningHtml, /data-testid="lesson-chapter-found-bits"/);
+  assert.match(ieeeReturningHtml, /data-testid="lesson-quiet-practice-link"/);
+
+  // Chapter 2 (Binary Fractions) & Chapter 3 (Hexadecimal)
+  const ieeeFracHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: ieeeSpec.modules[0],
+      doneCount: 0,
+      totalCount: 5,
+      nextPracticeLabel: 'Start Problem 1',
+      initialChapter: 'found-fractions',
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(ieeeFracHtml, /data-testid="fraction-foundations-lab"/);
+  assert.match(ieeeFracHtml, />Continue</);
+
+  const ieeeHexHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: ieeeSpec.modules[0],
+      doneCount: 0,
+      totalCount: 5,
+      nextPracticeLabel: 'Start Problem 1',
+      initialChapter: 'found-hex',
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(ieeeHexHtml, /data-testid="hex-foundations-lab"/);
+  assert.match(ieeeHexHtml, />Continue</);
+
+  // Chapter 4 (32-Bit Float Stage)
+  const ieeeLabHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: ieeeSpec.modules[0],
+      doneCount: 0,
+      totalCount: 5,
+      nextPracticeLabel: 'Start Problem 1',
+      initialChapter: 'lab',
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(ieeeLabHtml, /data-testid="hero-ieee754-stage"/);
+  assert.match(ieeeLabHtml, />Continue</);
+  assert.doesNotMatch(ieeeLabHtml, /data-testid="lesson-start-practice-btn"/);
+
+  // Chapter 5 (Formula Theater)
+  const ieeeFormulaHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: ieeeSpec.modules[0],
+      doneCount: 0,
+      totalCount: 5,
+      nextPracticeLabel: 'Start Problem 1',
+      initialChapter: 'formula',
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(ieeeFormulaHtml, /data-testid="lesson-formula-theater"/);
+  assert.match(ieeeFormulaHtml, /data-testid="lesson-active-variable"/);
+  assert.doesNotMatch(ieeeFormulaHtml, /data-testid="lesson-start-practice-btn"/);
+
+  // Chapter 6 (Worked Example -> earned practice CTA appears here!)
+  const ieeeExampleHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: ieeeSpec.modules[0],
+      doneCount: 0,
+      totalCount: 5,
+      nextPracticeLabel: 'Start Problem 1',
+      initialChapter: 'example',
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(ieeeExampleHtml, /data-testid="lesson-worked-case"/);
+  assert.match(ieeeExampleHtml, /data-testid="lesson-reveal-example-btn"/);
+  assert.match(ieeeExampleHtml, /data-testid="lesson-load-worked-preset-btn"/);
+  assert.match(ieeeExampleHtml, /data-testid="lesson-start-practice-btn"/);
+
+  // Ground-zero foundation engines for Probability, Linear Algebra, and Signals
+  const {
+    LA_COMBINE_MISSIONS,
+    PROB_CHANCE_MISSIONS,
+    PROB_COMBINE_MISSIONS,
+    SNS_SHIFT_MISSIONS,
+    computeMarbleChance,
+    computeVectorCombination,
+    computeWeatherOverlap,
+    describeTimeTransform,
+  } = await import('../utils/math/courseFoundationLabs');
+  const { buildMathGuideQuickPrompts } = await import('./math/mathWorkspaceDirectives');
+
+  assert.equal(computeMarbleChance(5, 10).pct, 50);
+  assert.equal(PROB_CHANCE_MISSIONS[0].check(5), true);
+  assert.equal(computeWeatherOverlap(3).eitherCount, 11);
+  assert.equal(PROB_COMBINE_MISSIONS[0].check({ filterMode: 'and', overlapCount: 3 }), true);
+  assert.equal(computeVectorCombination(2, 1).hitTarget, true);
+  assert.equal(LA_COMBINE_MISSIONS[0].check({ a: 2, b: 1 }), true);
+  assert.equal(describeTimeTransform(2, false).formulaText, 'x(t − 2)');
+  assert.equal(SNS_SHIFT_MISSIONS[0].check({ shift: 2, reversed: false }), true);
+
+  const lessonPrompts = buildMathGuideQuickPrompts(
+    probSpec.modules[0],
+    { kind: 'problem', problem: probSpec.modules[0].problems[0] },
+    { isLessonView: true }
+  );
+  assert.equal(lessonPrompts[0].label, 'Explain this simply');
+
+  // Probability Topic 1 opens from true ground-zero (Marbles Chance -> AND vs OR -> 100-Tile Conditioning)
+  const probChanceHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: probSpec.modules[0],
+      doneCount: 0,
+      totalCount: 5,
+      nextPracticeLabel: 'Start Problem 1',
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(probChanceHtml, /data-testid="prob-chance-lab"/);
+  assert.match(probChanceHtml, />Continue</);
+  assert.doesNotMatch(probChanceHtml, /Before Bayes/);
+  assert.doesNotMatch(probChanceHtml, /data-testid="lesson-start-practice-btn"/);
+
+  const probCombineHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: probSpec.modules[0],
+      doneCount: 0,
+      totalCount: 5,
+      nextPracticeLabel: 'Start Problem 1',
+      initialChapter: 'found-prob-combine',
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(probCombineHtml, /data-testid="prob-combine-lab"/);
+
+  const probPrimerHtml = renderToStaticMarkup(
+    React.createElement(MathTopicLessonStage, {
+      module: probSpec.modules[0],
+      doneCount: 0,
+      totalCount: 5,
+      nextPracticeLabel: 'Start Problem 1',
+      initialChapter: 'found-primer',
+      onBackToTopics: noop,
+      onStartPractice: noop,
+    })
+  );
+  assert.match(probPrimerHtml, /data-testid="prob-foundations-primer"/);
 });
+
 
 
 

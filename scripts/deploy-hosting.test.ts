@@ -115,10 +115,56 @@ test('resolveDeployAuth supports raw and base64 FIREBASE_SERVICE_ACCOUNT_JSON en
   }
 });
 
-test('.firebase auth cache stays strictly git-ignored and excluded from Firebase Hosting uploads', () => {
+test('resolveDeployAuth discovers persisted service account JSON in .aistudio/artifacts matching .firebaserc', () => {
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'deploy-hosting-artifact-'));
+  const repoRoot = path.join(tmpRoot, 'repo');
+  const homeDir = path.join(tmpRoot, 'home');
+  const mediaDir = path.join(repoRoot, '.aistudio', 'artifacts', 'brain', 'sess-1', 'media');
+  fs.mkdirSync(mediaDir, { recursive: true });
+  fs.mkdirSync(homeDir, { recursive: true });
+
+  try {
+    fs.writeFileSync(
+      path.join(repoRoot, '.firebaserc'),
+      JSON.stringify({ projects: { default: 'target-project-123' } }),
+      'utf8'
+    );
+    const otherSaPath = path.join(mediaDir, 'other.json');
+    const matchingSaPath = path.join(mediaDir, 'matching.json');
+    fs.writeFileSync(
+      otherSaPath,
+      JSON.stringify({
+        type: 'service_account',
+        project_id: 'other-project-999',
+        client_email: 'other@other-project-999.iam.gserviceaccount.com',
+        private_key: '-----BEGIN PRIVATE KEY-----\nOTHER\n-----END PRIVATE KEY-----\n',
+      }),
+      'utf8'
+    );
+    fs.writeFileSync(
+      matchingSaPath,
+      JSON.stringify({
+        type: 'service_account',
+        project_id: 'target-project-123',
+        client_email: 'deployer@target-project-123.iam.gserviceaccount.com',
+        private_key: '-----BEGIN PRIVATE KEY-----\nTARGET\n-----END PRIVATE KEY-----\n',
+      }),
+      'utf8'
+    );
+
+    const auth = resolveDeployAuth({ repoRoot, homeDir, env: {} });
+    assert.equal(auth.mode, 'service-account-artifact');
+    assert.equal(auth.envPatch.GOOGLE_APPLICATION_CREDENTIALS, matchingSaPath);
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+});
+
+test('.firebase and .aistudio stay strictly git-ignored and excluded from Firebase Hosting uploads', () => {
   const repoRoot = process.cwd();
   const gitignore = fs.readFileSync(path.join(repoRoot, '.gitignore'), 'utf8');
   assert.match(gitignore, /^\.firebase\/$/m);
+  assert.match(gitignore, /^\.aistudio\/$/m);
 
   const firebaseJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'firebase.json'), 'utf8'));
   assert.ok(Array.isArray(firebaseJson.hosting?.ignore));

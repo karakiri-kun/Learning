@@ -79,6 +79,30 @@ function tokenize(raw: string): Token[] | { error: string } {
       continue;
     }
 
+    if (raw[i] === '0' && i + 1 < raw.length && (raw[i + 1] === 'x' || raw[i + 1] === 'X')) {
+      const start = i + 2;
+      i = start;
+      while (i < raw.length && /[0-9a-fA-F_]/.test(raw[i])) i++;
+      const digits = raw.slice(start, i).replace(/_/g, '');
+      if (!digits) return { error: 'Invalid hexadecimal literal "0x".' };
+      const parsed = Number.parseInt(digits, 16);
+      if (!Number.isFinite(parsed)) return { error: `Invalid hexadecimal literal "0x${digits}".` };
+      tokens.push({ kind: 'number', value: parsed });
+      continue;
+    }
+
+    if (raw[i] === '0' && i + 1 < raw.length && (raw[i + 1] === 'b' || raw[i + 1] === 'B')) {
+      const start = i + 2;
+      i = start;
+      while (i < raw.length && /[01_]/.test(raw[i])) i++;
+      const digits = raw.slice(start, i).replace(/_/g, '');
+      if (!digits) return { error: 'Invalid binary literal "0b".' };
+      const parsed = Number.parseInt(digits, 2);
+      if (!Number.isFinite(parsed)) return { error: `Invalid binary literal "0b${digits}".` };
+      tokens.push({ kind: 'number', value: parsed });
+      continue;
+    }
+
     if (/[0-9.]/.test(ch)) {
       const start = i;
       let sawDot = ch === '.';
@@ -153,6 +177,19 @@ function callFunction(rawName: string, args: number[]): number | { error: string
     case 'sqrt': return requireArgs(1) ?? Math.sqrt(args[0]);
     case 'abs': return requireArgs(1) ?? Math.abs(args[0]);
     case 'exp': return requireArgs(1) ?? Math.exp(args[0]);
+    case 'exp2': return requireArgs(1) ?? Math.pow(2, args[0]);
+    case 'bias': {
+      const err = requireArgs(1);
+      if (err) return err;
+      return Math.pow(2, args[0] - 1) - 1;
+    }
+    case 'ulp': {
+      if (args.length === 1) return Math.pow(2, args[0] - 23);
+      if (args.length === 2) return Math.pow(2, args[0] - args[1]);
+      return { error: 'ulp(e) or ulp(e, t) expects 1 or 2 arguments.' };
+    }
+    case 'ulp32': return requireArgs(1) ?? Math.pow(2, args[0] - 23);
+    case 'ulp64': return requireArgs(1) ?? Math.pow(2, args[0] - 52);
     case 'ln':
     case 'log': return requireArgs(1) ?? Math.log(args[0]);
     case 'log10': return requireArgs(1) ?? Math.log10(args[0]);

@@ -1,11 +1,8 @@
 import { lazy, memo, Suspense } from 'react';
-import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
 import { PaneErrorBoundary } from '../PaneErrorBoundary';
-import { CourseLobbyCard } from '../courses/CourseLobbyCard';
 import { HomeSkeleton, WorkspaceSkeleton } from '../ui/WorkspaceSkeleton';
 import type { CourseCatalogEntry, CourseId, MathConfidenceRating, MathCourseId, MathCourseProgress, MathCramMilestoneField, MathMasteryTier } from '../../types/course';
 import type { FsrsReviewQueueItem } from '../../types/fsrs';
-import type { LessonSpec } from '../../types/workbench';
 import type { LeftPaneTab } from '../LessonPane';
 import type { MathLaunchIntent } from '../../hooks/useCourseHub';
 import type { RoutableMathTab } from '../../utils/urlRouter';
@@ -18,6 +15,11 @@ const HomeDashboardView = lazy(() =>
 const CodeLabWorkspace = lazy(() =>
   import('../code/CodeLabWorkspace').then((m) => ({
     default: m.CodeLabWorkspace,
+  }))
+);
+const RustCourseLobbyView = lazy(() =>
+  import('../code/RustCourseLobbyView').then((m) => ({
+    default: m.RustCourseLobbyView,
   }))
 );
 const MathWorkbenchWorkspace = lazy(() =>
@@ -34,7 +36,7 @@ const ComingSoonCourseView = lazy(() =>
 interface WorkbenchMainStageProps {
   isHomeView: boolean;
   isCodeLab: boolean;
-  showCodeCourseLobby: boolean;
+  isRustLobby: boolean;
   activeCourseId: CourseId;
   activeCourse: CourseCatalogEntry;
   activeMathCourseId: MathCourseId;
@@ -42,16 +44,14 @@ interface WorkbenchMainStageProps {
   mathLaunchIntent: MathLaunchIntent | null;
   requestedMathTab: { tab: RoutableMathTab; seq: number } | null;
   isDesktop: boolean;
-  totalLessons: number;
   rustCompletedLessonsCount: number;
-  lesson: LessonSpec;
+  rustActiveLessonNumber: number;
+  rustActiveLessonTitle: string;
   onOpenCourseFromNav: (courseId: CourseId, options?: { mathTab?: RoutableMathTab }) => void;
+  onLaunchRustLesson: (lessonId: number, targetTab?: 'lesson' | 'mastery' | 'quirk') => void;
+  onBackToRustLobby: () => void;
   onOpenPlanner: () => void;
   onLaunchFsrsReviewItem: (item: FsrsReviewQueueItem) => void;
-  onEnterCodeLab: () => void;
-  onBrowseRoadmap: () => void;
-  onOpenCodeMastery?: () => void;
-  onOpenCodeReference?: () => void;
   onConsumeRequestedMathTab: () => void;
   onActiveMathTabChange: (tab: RoutableMathTab) => void;
   onFocusedSessionChange: (active: boolean) => void;
@@ -70,24 +70,21 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
   const {
     isHomeView,
     isCodeLab,
-    showCodeCourseLobby,
-    activeCourseId,
+    isRustLobby,
     activeCourse,
     activeMathCourseId,
     mathProgressByCourse,
     mathLaunchIntent,
     requestedMathTab,
     isDesktop,
-    totalLessons,
     rustCompletedLessonsCount,
-    lesson,
+    rustActiveLessonNumber,
+    rustActiveLessonTitle,
     onOpenCourseFromNav,
+    onLaunchRustLesson,
+    onBackToRustLobby,
     onOpenPlanner,
     onLaunchFsrsReviewItem,
-    onEnterCodeLab,
-    onBrowseRoadmap,
-    onOpenCodeMastery,
-    onOpenCodeReference,
     onConsumeRequestedMathTab,
     onActiveMathTabChange,
     onFocusedSessionChange,
@@ -106,6 +103,8 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
         <Suspense fallback={<HomeSkeleton />}>
           <HomeDashboardView
             rustCompletedCount={rustCompletedLessonsCount}
+            rustActiveLessonNumber={rustActiveLessonNumber}
+            rustActiveLessonTitle={rustActiveLessonTitle}
             onOpenCourse={onOpenCourseFromNav}
             onOpenPlanner={onOpenPlanner}
             onLaunchReviewItem={onLaunchFsrsReviewItem}
@@ -115,29 +114,20 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
     );
   }
 
-  if (isCodeLab && showCodeCourseLobby) {
-    return (
-      <CourseLobbyCard
-        course={activeCourse}
-        completedLessonsCount={rustCompletedLessonsCount}
-        totalLessonsCount={activeCourse.codeLessonIds?.length ?? totalLessons}
-        activeLessonNumber={getCourseDisplayLessonNumber(lesson.id, activeCourseId)}
-        activeLessonTitle={lesson.title}
-        activeLessonSummary={lesson.summary}
-        onEnterCodeLab={onEnterCodeLab}
-        onBrowseRoadmap={onBrowseRoadmap}
-        onOpenMastery={onOpenCodeMastery}
-        onOpenReference={onOpenCodeReference}
-        onOpenPlanner={onOpenPlanner}
-      />
-    );
-  }
-
   if (isCodeLab) {
+    if (isRustLobby) {
+      return (
+        <PaneErrorBoundary paneName="Rust Lessons">
+          <Suspense fallback={<WorkspaceSkeleton />}>
+            <RustCourseLobbyView onLaunchLesson={onLaunchRustLesson} />
+          </Suspense>
+        </PaneErrorBoundary>
+      );
+    }
     return (
       <PaneErrorBoundary paneName="Code Lab Workspace">
         <Suspense fallback={<WorkspaceSkeleton />}>
-          <CodeLabWorkspace />
+          <CodeLabWorkspace onBackToLessons={onBackToRustLobby} />
         </Suspense>
       </PaneErrorBoundary>
     );

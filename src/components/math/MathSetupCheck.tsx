@@ -9,6 +9,9 @@ import { SOCRATIC_STEP_DRAFT_EVENT } from './scratch/ScratchLatexNotepad';
 interface MathSetupCheckProps {
   module: MathModuleSpec;
   problem: MathProblem;
+  open?: boolean;
+  stepCheckOpen?: boolean;
+  hideTriggers?: boolean;
 }
 
 const FALLBACK_DISTRACTORS = [
@@ -18,6 +21,17 @@ const FALLBACK_DISTRACTORS = [
   { id: 'dist-markov', label: 'Markov Stationary Balance (πP = π)' },
 ] as const;
 
+export function hasSetupCheckOptions(
+  module: MathModuleSpec,
+  problem: MathProblem
+): boolean {
+  const primaryId = getPrimaryFormulaIdForProblem(problem.id);
+  const target =
+    (primaryId ? module.formulas.find((f) => f.id === primaryId) : undefined) ??
+    module.formulas[0];
+  return Boolean(target);
+}
+
 /**
  * Optional "Check My Setup" micro-step: lets learners verify which model/formula applies
  * BEFORE plugging numbers into the calculator or answer box.
@@ -25,21 +39,27 @@ const FALLBACK_DISTRACTORS = [
 export const MathSetupCheck = memo(function MathSetupCheck({
   module,
   problem,
+  open: controlledOpen,
+  stepCheckOpen: controlledStepCheckOpen,
+  hideTriggers = false,
 }: MathSetupCheckProps) {
-  const [open, setOpen] = useState(false);
-  const [stepCheckOpen, setStepCheckOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const [internalStepCheckOpen, setInternalStepCheckOpen] = useState(false);
+
+  const open = controlledOpen ?? internalOpen;
+  const stepCheckOpen = controlledStepCheckOpen ?? internalStepCheckOpen;
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onScratchDraft = () => setStepCheckOpen(true);
+    if (typeof window === 'undefined' || hideTriggers) return;
+    const onScratchDraft = () => setInternalStepCheckOpen(true);
     window.addEventListener(SOCRATIC_STEP_DRAFT_EVENT, onScratchDraft);
     return () => window.removeEventListener(SOCRATIC_STEP_DRAFT_EVENT, onScratchDraft);
-  }, []);
+  }, [hideTriggers]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   useEffect(() => {
-    setOpen(false);
-    setStepCheckOpen(false);
+    setInternalOpen(false);
+    setInternalStepCheckOpen(false);
     setSelectedId(null);
   }, [problem.id]);
 
@@ -62,7 +82,6 @@ export const MathSetupCheck = memo(function MathSetupCheck({
         pool.push({ id: d.id, label: d.label });
       }
     }
-    // Deterministic rotation based on problem.id so the right choice isn't always first
     let hash = 0;
     for (let i = 0; i < problem.id.length; i++) hash = (hash * 31 + problem.id.charCodeAt(i)) % 97;
     const shift = pool.length > 0 ? hash % pool.length : 0;
@@ -71,37 +90,40 @@ export const MathSetupCheck = memo(function MathSetupCheck({
   }, [module.formulas, problem.id]);
 
   if (!targetFormula || options.length < 2) return null;
+  if (hideTriggers && !open && !stepCheckOpen) return null;
 
   const isCorrect = selectedId === targetFormula.id;
 
   return (
     <div data-testid="math-setup-check" className="space-y-2.5">
-      <div className="flex items-center gap-2 flex-wrap">
-        <button
-          type="button"
-          data-testid="math-setup-check-toggle"
-          onClick={() => setOpen((v) => !v)}
-          className="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
-        >
-          <Compass className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-          <span>{open ? 'Hide Setup Check' : 'Check My Setup (Which Formula Applies?)'}</span>
-        </button>
+      {!hideTriggers && (
+        <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            data-testid="math-setup-check-toggle"
+            onClick={() => setInternalOpen((v) => !v)}
+            className="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Compass className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+            <span>{open ? 'Hide Setup Check' : 'Check My Setup (Which Formula Applies?)'}</span>
+          </button>
 
-        <button
-          type="button"
-          data-testid="math-socratic-step-toggle"
-          onClick={() => setStepCheckOpen((v) => !v)}
-          className="px-3 py-1.5 rounded-md bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/30 text-xs font-medium text-violet-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-violet-300" aria-hidden="true" />
-          <span>{stepCheckOpen ? 'Hide Step Check' : 'Check My Step (Socratic)'}</span>
-        </button>
-      </div>
+          <button
+            type="button"
+            data-testid="math-socratic-step-toggle"
+            onClick={() => setInternalStepCheckOpen((v) => !v)}
+            className="px-3 py-1.5 rounded-md bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/30 text-xs font-medium text-violet-200 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-violet-300" aria-hidden="true" />
+            <span>{stepCheckOpen ? 'Hide Step Check' : 'Check My Step (Socratic)'}</span>
+          </button>
+        </div>
+      )}
 
       <MathSocraticStepCheck module={module} problem={problem} isOpen={stepCheckOpen} />
 
       {open && (
-        <div className="rounded-xl bg-[var(--surface-elevated)] p-4 space-y-3">
+        <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 space-y-3">
           <div className="text-xs font-medium text-[var(--text-primary)]">
             Before computing, pick the primary model / formula for this prompt:
           </div>
@@ -143,7 +165,7 @@ export const MathSetupCheck = memo(function MathSetupCheck({
                   <strong className="text-[var(--text-primary)]">{targetFormula.label}</strong>
                 </span>
               </div>
-              <div className="px-3 py-2 rounded-lg bg-[var(--surface-panel)] text-xs overflow-x-auto">
+              <div className="px-3 py-2 rounded-lg bg-[var(--surface-canvas)] text-xs overflow-x-auto">
                 <MathFormula formulaId={targetFormula.id} expression={targetFormula.expression} />
               </div>
             </div>

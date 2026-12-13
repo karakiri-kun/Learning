@@ -1,10 +1,12 @@
-import type { MathCourseSpec, MathModuleSpec, MathCourseProgress } from '../../types/course';
+import type { MathCourseSpec, MathModuleSpec, MathCourseProgress, MathProblem } from '../../types/course';
+import { getMathModuleById, type MathCourseId } from '../../data/courses/mathCourses';
 import { getMathCramPack, hasMathCramPack } from '../../data/courses/mathCramPacks';
 import { PROBABILITY_CRAM_STAGES } from '../../data/courses/probability/cramData';
 import type { MathCramPack } from '../../types/mathCramPack';
 import { computeProbabilityCramReadiness } from '../../utils/math/probabilityCramEngine';
 import type { CourseGuideQuickPrompt } from '../guide/CourseGuideInlineChat';
 import type { ActiveMathLabItem } from './MathProblemLab';
+import type { RoutableMathTab } from '../../utils/urlRouter';
 
 export interface MathConductorDirective {
   text: string;
@@ -129,8 +131,25 @@ export function buildMathNextDirective(params: {
 
 export function buildMathGuideQuickPrompts(
   activeModule: MathModuleSpec,
-  activeItem: ActiveMathLabItem
+  activeItem: ActiveMathLabItem,
+  options?: { isLessonView?: boolean }
 ): CourseGuideQuickPrompt[] {
+  if (options?.isLessonView) {
+    return [
+      {
+        label: 'Explain this simply',
+        prompt: `Explain Topic ${activeModule.number} (${activeModule.shortTitle}) in plain everyday language for a complete beginner with zero prior background.`,
+      },
+      {
+        label: 'Give me an analogy',
+        prompt: `Give me a concrete, everyday real-world analogy for ${activeModule.shortTitle} so the core idea clicks intuitively.`,
+      },
+      {
+        label: 'Why does this matter?',
+        prompt: `Where is ${activeModule.shortTitle} actually used in real life or engineering, and why do we care about it?`,
+      },
+    ];
+  }
   return [
     {
       label: `Walk me through Module ${activeModule.number}`,
@@ -148,4 +167,138 @@ export function buildMathGuideQuickPrompts(
       prompt: `Summarize the must-memorize formulas and domain conditions for ${activeModule.weekLabel}: ${activeModule.title}.`,
     },
   ];
+}
+
+export function computeModuleLessonSummary(
+  mod: MathModuleSpec,
+  completedProblemIds: string[],
+  passedTrapIds: string[]
+) {
+  const doneCount =
+    mod.problems.filter((p) => completedProblemIds.includes(p.id)).length +
+    mod.traps.filter((t) => passedTrapIds.includes(t.id)).length;
+  const totalCount = mod.problems.length + mod.traps.length;
+  const nextProblem = mod.problems.find((p) => !completedProblemIds.includes(p.id));
+  const nextTrap = !nextProblem
+    ? mod.traps.find((t) => !passedTrapIds.includes(t.id))
+    : undefined;
+  const nextPracticeLabel = nextProblem
+    ? doneCount === 0
+      ? `Start Problem ${nextProblem.stepNumber}`
+      : `Continue Problem ${nextProblem.stepNumber}`
+    : nextTrap
+      ? 'Start Concept Check'
+      : 'Practice Problem 1';
+  return { doneCount, totalCount, nextProblem, nextTrap, nextPracticeLabel };
+}
+
+export function buildMathChatPlaceholder(
+  courseId: MathCourseId,
+  activeModule: MathModuleSpec,
+  options?: { isLessonView?: boolean }
+): string {
+  if (options?.isLessonView) {
+    return 'Ask anything about this step…';
+  }
+  if (courseId === 'signals-systems') {
+    return `Ask about Topic ${activeModule.number}, waves, convolution, or Fourier…`;
+  }
+  if (courseId === 'linear-algebra') {
+    return `Ask about Topic ${activeModule.number}, vectors, matrices, or least squares…`;
+  }
+  if (courseId === 'ieee754') {
+    return `Ask about Topic ${activeModule.number}, exponent bias, subnormals, or rounding…`;
+  }
+  return `Ask about Topic ${activeModule.number}, probability rules, or Bayes…`;
+}
+
+export function buildMathAttemptTelemetryPayload(params: {
+  courseId: MathCourseId;
+  targetMod: MathModuleSpec;
+  itemId: string;
+  isTrap: boolean;
+  passed: boolean;
+  durationMs: number;
+  errorCode?: string;
+}) {
+  const { courseId, targetMod, itemId, isTrap, passed, durationMs, errorCode } = params;
+  const prefix =
+    courseId === 'signals-systems'
+      ? 'sns'
+      : courseId === 'linear-algebra'
+        ? 'la'
+        : courseId === 'ieee754'
+          ? 'ieee'
+          : 'prob';
+  const itemOrdinal = isTrap
+    ? Math.max(1, targetMod.traps.findIndex((t) => t.id === itemId) + 1)
+    : Math.max(1, targetMod.problems.findIndex((p) => p.id === itemId) + 1);
+  return {
+    courseId,
+    unitId: targetMod.id,
+    problemId: itemId,
+    microSkillId: isTrap
+      ? `${prefix}-m${targetMod.number}-trap${itemOrdinal}`
+      : `${prefix}-m${targetMod.number}-kc${itemOrdinal}`,
+    modality: isTrap ? ('exam-trap' as const) : ('math-problem' as const),
+    lessonId: targetMod.number,
+    passed,
+    durationMs,
+    ...(errorCode ? { errorCode } : {}),
+  };
+}
+
+export function resolveInitialMathWorkspaceState(params: {
+  courseId: MathCourseId;
+  activeModule: MathModuleSpec;
+  completedProblemIds: string[];
+  parsedUrl: { courseId?: string; itemId?: string; mathTab?: string; view?: string };
+}) {
+  const { courseId, activeModule, completedProblemIds, parsedUrl } = params;
+  const firstUnsolved = activeModule.problems.find((p) => !completedProblemIds.includes(p.id));
+  const initialItemId = parsedUrl.itemId || firstUnsolved?.id || activeModule.problems[0]?.id || '';
+  const initialTab: RoutableMathTab =
+    parsedUrl.courseId === courseId &&
+    (parsedUrl.mathTab === 'today' || parsedUrl.mathTab === 'cram' || parsedUrl.mathTab === 'bank')
+      ? parsedUrl.mathTab
+      : 'today';
+  const initialFocusView: 'studio' | 'lesson' | 'lab' = parsedUrl.itemId
+    ? 'lab'
+    : parsedUrl.view === 'lesson'
+      ? 'lesson'
+      : 'studio';
+  return { initialItemId, initialTab, initialFocusView };
+}
+
+export function resolveLaunchIntentTarget(params: {
+  courseId: MathCourseId;
+  launchIntent: { moduleId: string; itemId?: string; itemKind?: string };
+  completedProblemIds: string[];
+  passedTrapIds: string[];
+}): string {
+  const { courseId, launchIntent, completedProblemIds, passedTrapIds } = params;
+  if (launchIntent.itemId) return launchIntent.itemId;
+  const targetMod = getMathModuleById(courseId, launchIntent.moduleId);
+  if (launchIntent.itemKind === 'trap') {
+    const firstTrap = targetMod.traps.find((t) => !passedTrapIds.includes(t.id));
+    return firstTrap?.id ?? targetMod.traps[0]?.id ?? targetMod.problems[0]?.id ?? '';
+  }
+  const firstProb = targetMod.problems.find((p) => !completedProblemIds.includes(p.id));
+  return firstProb?.id ?? targetMod.problems[0]?.id ?? '';
+}
+
+export function resolveActiveMathItem(
+  activeModule: MathModuleSpec,
+  customMathProblems: MathProblem[],
+  selectedItemId: string
+): ActiveMathLabItem {
+  const matchedCustom = customMathProblems.find(
+    (p) => p.id === selectedItemId && p.moduleId === activeModule.id
+  );
+  if (matchedCustom) return { kind: 'problem', problem: matchedCustom };
+  const matchedProblem = activeModule.problems.find((p) => p.id === selectedItemId);
+  if (matchedProblem) return { kind: 'problem', problem: matchedProblem };
+  const matchedTrap = activeModule.traps.find((t) => t.id === selectedItemId);
+  if (matchedTrap) return { kind: 'trap', trap: matchedTrap };
+  return { kind: 'problem', problem: activeModule.problems[0] };
 }

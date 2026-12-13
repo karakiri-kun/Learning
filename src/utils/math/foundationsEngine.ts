@@ -1,0 +1,439 @@
+import { getNonIeeeTopic1FoundationChapters } from './courseFoundationLabs';
+
+export type LessonChapterId =
+  | 'found-bits'
+  | 'found-fractions'
+  | 'found-hex'
+  | 'found-prob-chance'
+  | 'found-prob-combine'
+  | 'found-la-combine'
+  | 'found-sns-shift'
+  | 'found-primer'
+  | 'lab'
+  | 'formula'
+  | 'example';
+
+export interface LessonChapterSpec {
+  readonly id: LessonChapterId;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly headline: string;
+  readonly subtitle: string;
+  readonly nextCtaLabel: string | null;
+}
+
+export interface BinarySwitchBit {
+  readonly index: number; // 7 (128) down to 0 (1)
+  readonly weight: number;
+  readonly value: 0 | 1;
+}
+
+export interface BinaryBreakdown {
+  readonly value: number;
+  readonly bits: readonly BinarySwitchBit[];
+  readonly binaryString: string;
+  readonly groupedBinary: string;
+  readonly activeWeights: readonly number[];
+  readonly decimalPlaces: readonly { readonly place: number; readonly digit: number }[];
+}
+
+export interface FractionSwitchBit {
+  readonly index: number; // 1 (1/2) .. 6 (1/64)
+  readonly denominator: number;
+  readonly label: string;
+  readonly decimalValue: number;
+  readonly value: 0 | 1;
+}
+
+export interface FractionBreakdown {
+  readonly mask: number; // 6-bit mask: bit 5 = 1/2, bit 0 = 1/64
+  readonly bits: readonly FractionSwitchBit[];
+  readonly value: number;
+  readonly binaryString: string;
+  readonly activeTerms: readonly string[];
+  readonly pctWidth: number;
+}
+
+export interface HexNibbleView {
+  readonly value: number; // 0..15
+  readonly hexChar: string;
+  readonly bits: readonly { readonly weight: number; readonly bitIndex: number; readonly value: 0 | 1 }[];
+}
+
+export interface HexByteBreakdown {
+  readonly byteValue: number; // 0..255
+  readonly hexCode: string; // e.g. 0x4C
+  readonly high: HexNibbleView;
+  readonly low: HexNibbleView;
+}
+
+export interface FoundationMission<TState> {
+  readonly id: string;
+  readonly prompt: string;
+  readonly ahaText: string;
+  readonly revealValue: TState;
+  readonly check: (state: TState) => boolean;
+}
+
+const FRAC_LABELS = ['½', '¼', '⅛', '¹⁄₁₆', '¹⁄₃₂', '¹⁄₆₄'] as const;
+
+export const HEX_DIGITS = [
+  '0',
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  'A',
+  'B',
+  'C',
+  'D',
+  'E',
+  'F',
+] as const;
+
+export function decodeUint8Binary(raw: number): BinaryBreakdown {
+  const value = ((Math.trunc(raw) % 256) + 256) % 256;
+  const bits: BinarySwitchBit[] = [];
+  const activeWeights: number[] = [];
+
+  for (let i = 7; i >= 0; i -= 1) {
+    const weight = 1 << i;
+    const bitVal: 0 | 1 = (value & weight) !== 0 ? 1 : 0;
+    bits.push({ index: i, weight, value: bitVal });
+    if (bitVal === 1) activeWeights.push(weight);
+  }
+
+  const binaryString = bits.map((b) => String(b.value)).join('');
+  const groupedBinary = `${binaryString.slice(0, 4)} ${binaryString.slice(4)}`;
+
+  const hundreds = Math.floor(value / 100);
+  const tens = Math.floor((value % 100) / 10);
+  const ones = value % 10;
+
+  return {
+    value,
+    bits,
+    binaryString,
+    groupedBinary,
+    activeWeights,
+    decimalPlaces: [
+      { place: 100, digit: hundreds },
+      { place: 10, digit: tens },
+      { place: 1, digit: ones },
+    ],
+  };
+}
+
+export function toggleUint8Bit(value: number, bitIndex: number): number {
+  const clamped = ((Math.trunc(value) % 256) + 256) % 256;
+  return clamped ^ (1 << bitIndex);
+}
+
+export function stepUint8(value: number, delta: number): number {
+  return (((Math.trunc(value) + delta) % 256) + 256) % 256;
+}
+
+export function decodeBinaryFraction(rawMask: number): FractionBreakdown {
+  const mask = ((Math.trunc(rawMask) % 64) + 64) % 64;
+  const bits: FractionSwitchBit[] = [];
+  const activeTerms: string[] = [];
+  let sum = 0;
+
+  for (let offset = 0; offset < 6; offset += 1) {
+    const shift = 5 - offset;
+    const denominator = 1 << (offset + 1);
+    const decimalValue = 1 / denominator;
+    const bitVal: 0 | 1 = (mask & (1 << shift)) !== 0 ? 1 : 0;
+    const label = FRAC_LABELS[offset];
+    bits.push({
+      index: offset + 1,
+      denominator,
+      label,
+      decimalValue,
+      value: bitVal,
+    });
+    if (bitVal === 1) {
+      sum += decimalValue;
+      activeTerms.push(label);
+    }
+  }
+
+  const binaryString = `0.${bits.map((b) => String(b.value)).join('')}`;
+  return {
+    mask,
+    bits,
+    value: sum,
+    binaryString,
+    activeTerms,
+    pctWidth: Math.min(100, Math.max(0, sum * 100)),
+  };
+}
+
+export function toggleFractionBit(mask: number, oneBasedIndex: number): number {
+  const shift = 6 - oneBasedIndex;
+  if (shift < 0 || shift > 5) return mask;
+  return (mask & 0x3f) ^ (1 << shift);
+}
+
+function buildNibbleView(nibbleVal: number, baseBitIndex: number): HexNibbleView {
+  const v = nibbleVal & 0xf;
+  const bits = [3, 2, 1, 0].map((pos) => ({
+    weight: 1 << pos,
+    bitIndex: baseBitIndex + pos,
+    value: ((v >> pos) & 1) as 0 | 1,
+  }));
+  return {
+    value: v,
+    hexChar: HEX_DIGITS[v],
+    bits,
+  };
+}
+
+export function decodeHexByte(raw: number): HexByteBreakdown {
+  const byteValue = ((Math.trunc(raw) % 256) + 256) % 256;
+  const highVal = (byteValue >> 4) & 0xf;
+  const lowVal = byteValue & 0xf;
+  return {
+    byteValue,
+    hexCode: `0x${HEX_DIGITS[highVal]}${HEX_DIGITS[lowVal]}`,
+    high: buildNibbleView(highVal, 4),
+    low: buildNibbleView(lowVal, 0),
+  };
+}
+
+export const BINARY_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
+  {
+    id: 'bits-make-5',
+    prompt: 'Flip the switches to make 5 (try lighting 4 and 1).',
+    ahaText: '4 + 1 = 5 — in binary that is 0000 0101. Every bit is just an ON/OFF switch for a power of 2.',
+    revealValue: 5,
+    check: (v) => v === 5,
+  },
+  {
+    id: 'bits-make-13',
+    prompt: 'Now build 13 using the switches.',
+    ahaText: '8 + 4 + 1 = 13! Any whole number from 0 to 255 has one unique combination of these 8 switches.',
+    revealValue: 13,
+    check: (v) => v === 13,
+  },
+  {
+    id: 'bits-carry-8',
+    prompt: 'Set the switches to 7 (4+2+1), then tap +1 to reach 8 and watch binary carry over.',
+    ahaText: 'Just like 9 → 10 in decimal, 0111 + 1 rolls every 1 back to 0 and lights the next column (8)!',
+    revealValue: 8,
+    check: (v) => v === 8,
+  },
+];
+
+export const FRACTION_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
+  {
+    id: 'frac-make-075',
+    prompt: 'Turn on the ½ and ¼ switches to build 0.75 exactly.',
+    ahaText: '½ + ¼ = 0.75 (0.11 in binary) — fractions built from halves, quarters, and eighths land with zero error.',
+    revealValue: 0b110000, // 0.5 + 0.25 = 0.75
+    check: (mask) => Math.abs(decodeBinaryFraction(mask).value - 0.75) < 1e-9,
+  },
+  {
+    id: 'frac-chase-01',
+    prompt: 'Now try to land as close to 0.10 as possible (hint: turn on ¹⁄₁₆ and ¹⁄₃₂).',
+    ahaText: '¹⁄₁₆ + ¹⁄₃₂ = 0.09375 — still 0.00625 shy of 0.10! Because 10 has a factor of 5, 0.1 repeats forever in binary.',
+    revealValue: 0b000110, // 1/16 + 1/32 = 0.09375
+    check: (mask) => {
+      const v = decodeBinaryFraction(mask).value;
+      return Math.abs(v - 0.1) <= 0.01 && v > 0;
+    },
+  },
+];
+
+export const HEX_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
+  {
+    id: 'hex-make-a',
+    prompt: 'Set the right 4-bit group to 10 (8 + 2) and see what Hex digit replaces 10.',
+    ahaText: 'Past 9, Hex switches to letters: A = 10, B = 11, C = 12, D = 13, E = 14, F = 15 — so 4 bits always fit in 1 character.',
+    revealValue: 0x0a,
+    check: (v) => (v & 0xf) === 10,
+  },
+  {
+    id: 'hex-make-f',
+    prompt: 'Turn all 4 right-side switches ON (8 + 4 + 2 + 1 = 15).',
+    ahaText: '1111 in binary = 15 in decimal = F in Hex — the largest value 4 bits can hold.',
+    revealValue: 0x0f,
+    check: (v) => (v & 0xf) === 15,
+  },
+  {
+    id: 'hex-make-4c',
+    prompt: 'Set the left group to 4 and the right group to C (12) to spell 0x4C.',
+    ahaText: 'Now 0x40C00000 is no longer a mystery — it is just eight tidy 4-bit chunks packed side by side!',
+    revealValue: 0x4c,
+    check: (v) => v === 0x4c,
+  },
+];
+
+export interface LessonChapterPlan {
+  readonly chapters: readonly LessonChapterSpec[];
+  readonly defaultChapterId: LessonChapterId;
+  readonly hasFoundations: boolean;
+}
+
+/**
+ * Builds the calm, unrushed chapter sequence for a math topic lesson.
+ * Topic 1 of IEEE 754 starts from true ground-zero (Decimal vs Binary -> Binary Fractions -> Hex)
+ * before introducing 32-bit floating-point; Topic 1 of other math courses starts with a
+ * zero-prerequisite visual primer before the course visualizer.
+ */
+export function resolveLessonChapterPlan(params: {
+  moduleId: string;
+  moduleNumber: number;
+  moduleTitle: string;
+  moduleShortTitle: string;
+  coreIdea: string;
+  isIeee: boolean;
+  doneCount: number;
+}): LessonChapterPlan {
+  const { moduleId, moduleNumber, moduleTitle, moduleShortTitle, coreIdea, isIeee, doneCount } =
+    params;
+
+  if (moduleId === 'ieee-m1') {
+    const chapters: LessonChapterSpec[] = [
+      {
+        id: 'found-bits',
+        label: 'Bits & Binary',
+        shortLabel: 'Bits & Binary',
+        headline: 'How Computers Count With Switches',
+        subtitle:
+          'Everyday numbers use columns of 10. Inside a computer, every wire is simply ON or OFF, so each column doubles instead.',
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'found-fractions',
+        label: 'Binary Fractions',
+        shortLabel: 'Fractions',
+        headline: 'Counting Between Zero and One',
+        subtitle:
+          'Moving right of the dot splits each column in half: ½, ¼, ⅛, and so on. Flip the switches below to build fractions piece by piece.',
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'found-hex',
+        label: 'Hexadecimal',
+        shortLabel: 'Hexadecimal',
+        headline: 'A Shorter Way to Read Long Rows of Bits',
+        subtitle:
+          'Long rows of 0s and 1s blur together. Grouping every four switches into one symbol (0–9, then A–F) makes them effortless to scan.',
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'lab',
+        label: 'Floating-Point Lab',
+        shortLabel: 'Float Lab',
+        headline: 'Packing Huge and Tiny Numbers Into One Row',
+        subtitle:
+          'Put all three ideas together: one switch for plus or minus, a group that scales by powers of 2, and a fraction that fine-tunes the value.',
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'formula',
+        label: 'Formula & Pieces',
+        shortLabel: 'Formula',
+        headline: `Putting It Into One Formula`,
+        subtitle:
+          'Every switch you just moved has a matching symbol below. Tap any symbol to see its role.',
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'example',
+        label: 'Worked Example',
+        shortLabel: 'Example',
+        headline: `Try One Together`,
+        subtitle:
+          'Predict the result of one full example, then reveal how each piece fits together.',
+        nextCtaLabel: null,
+      },
+    ];
+    return {
+      chapters,
+      defaultChapterId: doneCount > 0 ? 'lab' : 'found-bits',
+      hasFoundations: true,
+    };
+  }
+
+  const nonIeeeFoundations =
+    moduleNumber === 1 ? getNonIeeeTopic1FoundationChapters(moduleId) : null;
+
+  if (nonIeeeFoundations && nonIeeeFoundations.length > 0) {
+    const chapters: LessonChapterSpec[] = [
+      ...nonIeeeFoundations,
+      {
+        id: 'lab',
+        label: 'Interactive Lab',
+        shortLabel: 'Interactive Lab',
+        headline: moduleTitle,
+        subtitle: coreIdea,
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'formula',
+        label: 'Formula & Symbols',
+        shortLabel: 'Formula',
+        headline: 'Putting It Into One Formula',
+        subtitle:
+          'Every slider and visual you just explored translates cleanly into these symbols. Tap any piece to inspect it.',
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'example',
+        label: 'Worked Example',
+        shortLabel: 'Example',
+        headline: 'Try One Together',
+        subtitle:
+          'Predict the result of one clean example, then reveal the step-by-step breakdown.',
+        nextCtaLabel: null,
+      },
+    ];
+    return {
+      chapters,
+      defaultChapterId: doneCount > 0 ? 'lab' : nonIeeeFoundations[0].id,
+      hasFoundations: true,
+    };
+  }
+
+  const labLabel = isIeee ? 'Float Lab' : 'Interactive Lab';
+  const chapters: LessonChapterSpec[] = [
+    {
+      id: 'lab',
+      label: labLabel,
+      shortLabel: labLabel,
+      headline: moduleTitle,
+      subtitle: coreIdea,
+      nextCtaLabel: 'Continue',
+    },
+    {
+      id: 'formula',
+      label: 'Formula & Symbols',
+      shortLabel: 'Formula',
+      headline: `Putting It Into One Formula`,
+      subtitle:
+        'See how the moving pieces from the lab fit into the exact mathematical relationship.',
+      nextCtaLabel: 'Continue',
+    },
+    {
+      id: 'example',
+      label: 'Worked Example',
+      shortLabel: 'Example',
+      headline: `Try One Together`,
+      subtitle:
+        'Walk through one complete calculation step by step so the pattern feels natural.',
+      nextCtaLabel: null,
+    },
+  ];
+  return {
+    chapters,
+    defaultChapterId: 'lab',
+    hasFoundations: false,
+  };
+}

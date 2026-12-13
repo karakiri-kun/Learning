@@ -1,14 +1,36 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, ChevronDown, ChevronUp } from 'lucide-react';
+import type { MathProblem } from '../../types/course';
 import {
   computeVectorGeometry,
   simulateSirdDynamics,
 } from '../../utils/visualizers/linalgVisualizerMath';
 
-export const VectorGeometryLab = memo(function VectorGeometryLab() {
+export interface LinalgLabProps {
+  activeProblem?: MathProblem;
+  draftAnswerText?: string;
+  onSendToAnswer?: (value: string) => void;
+}
+
+export const VectorGeometryLab = memo(function VectorGeometryLab({
+  activeProblem,
+  onSendToAnswer,
+}: LinalgLabProps = {}) {
   const [ax, setAx] = useState(3);
   const [ay, setAy] = useState(1);
   const [bx, setBx] = useState(1);
   const [by, setBy] = useState(3);
+  const [showMore, setShowMore] = useState(false);
+
+  useEffect(() => {
+    if (!activeProblem) return;
+    const hay = `${activeProblem.title} ${activeProblem.prompt}`.toLowerCase();
+    if (/orthog|perpendicular|angle|90/.test(hay)) {
+      setAx(1); setAy(0); setBx(0); setBy(1);
+    } else {
+      setAx(3); setAy(1); setBx(1); setBy(3);
+    }
+  }, [activeProblem?.id]);
 
   const m = useMemo(() => computeVectorGeometry(ax, ay, bx, by), [ax, ay, bx, by]);
   const toSvgX = (x: number) => 130 + x * 24;
@@ -18,19 +40,8 @@ export const VectorGeometryLab = memo(function VectorGeometryLab() {
   const isDefault = ax === 3 && ay === 1 && bx === 1 && by === 3;
 
   return (
-    <div className="space-y-4" data-testid="la-vis-vector">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-0.5 max-w-xl">
-          <div className="text-sm font-semibold text-[#F5F7FA]">
-            Two Arrows: Angle, Shadow &amp; Correlation
-          </div>
-          <p className="text-xs text-[#98A1B3]">
-            Drop a straight 90° line from the tip of arrow <span className="text-cyan-300 font-mono">b</span> onto arrow{' '}
-            <span className="text-violet-300 font-mono">a</span>: the thick amber bar is its shadow (<span className="font-mono text-amber-300">proj</span>). Correlation <span className="font-mono text-amber-300">ρ</span> compares their up-and-down pattern AFTER subtracting each arrow&apos;s average.
-          </p>
-        </div>
-
-        {/* Clean unboxed tabular metadata strip */}
+    <div className="space-y-3.5" data-testid="la-vis-vector">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3 text-xs font-mono tabular-nums text-[#D1D7E2]">
           <span>Dot aᵀb = <strong className="text-violet-300">{m.dot.toFixed(2)}</strong></span>
           <span className="text-white/20" aria-hidden="true">·</span>
@@ -38,36 +49,51 @@ export const VectorGeometryLab = memo(function VectorGeometryLab() {
           <span className="text-white/20" aria-hidden="true">·</span>
           <span>Corr ρ = <strong className="text-amber-300">{m.correlationRho.toFixed(2)}</strong></span>
         </div>
+
+        <button
+          type="button"
+          aria-expanded={showMore}
+          onClick={() => setShowMore((v) => !v)}
+          className="text-[11px] text-[#98A1B3] hover:text-white inline-flex items-center gap-1 whitespace-nowrap transition-colors"
+        >
+          <span>{showMore ? 'Less details' : 'Presets & formulas'}</span>
+          {showMore ? (
+            <ChevronUp className="w-3 h-3" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="w-3 h-3" aria-hidden="true" />
+          )}
+        </button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-        <span className="text-[#98A1B3] mr-1">Presets:</span>
-        <button
-          type="button"
-          onClick={() => { setAx(1); setAy(0); setBx(0); setBy(1); }}
-          className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
-            isOrthoTrap
-              ? 'bg-amber-500/20 text-amber-200 border border-amber-400/45'
-              : 'bg-white/[0.04] text-[#D1D7E2] border border-white/[0.08] hover:bg-white/[0.09]'
-          }`}
-        >
-          Orthogonal Trap: (1,0) vs (0,1) → aᵀb=0 yet ρ=−1
-        </button>
-        <button
-          type="button"
-          onClick={() => { setAx(3); setAy(1); setBx(1); setBy(3); }}
-          className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
-            isDefault
-              ? 'bg-violet-500/20 text-violet-200 border border-violet-400/45'
-              : 'bg-white/[0.04] text-[#D1D7E2] border border-white/[0.08] hover:bg-white/[0.09]'
-          }`}
-        >
-          Default: a=(3,1), b=(1,3)
-        </button>
-      </div>
+      {showMore && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+          <button
+            type="button"
+            onClick={() => { setAx(1); setAy(0); setBx(0); setBy(1); }}
+            className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
+              isOrthoTrap
+                ? 'bg-amber-500/20 text-amber-200 border border-amber-400/45'
+                : 'bg-white/[0.04] text-[#D1D7E2] border border-white/[0.08] hover:bg-white/[0.09]'
+            }`}
+          >
+            Orthogonal Trap: (1,0) vs (0,1)
+          </button>
+          <button
+            type="button"
+            onClick={() => { setAx(3); setAy(1); setBx(1); setBy(3); }}
+            className={`px-2.5 py-1 rounded-md whitespace-nowrap shrink-0 transition-colors ${
+              isDefault
+                ? 'bg-violet-500/20 text-violet-200 border border-violet-400/45'
+                : 'bg-white/[0.04] text-[#D1D7E2] border border-white/[0.08] hover:bg-white/[0.09]'
+            }`}
+          >
+            Default: a=(3,1), b=(1,3)
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-5 items-center min-w-0">
-        <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
+        <div className="min-w-0 rounded-lg bg-[#0B0E14]/90 p-2">
           <svg viewBox="0 0 260 236" className="w-full h-56" role="img" aria-label="2D vector geometry plane showing vectors a, b, and orthogonal projection">
             <defs>
               <marker id="vec-arrow-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
@@ -140,25 +166,43 @@ export const VectorGeometryLab = memo(function VectorGeometryLab() {
               <span className="w-10 shrink-0 text-right text-[#F5F7FA] tabular-nums">{ctrl.val.toFixed(1)}</span>
             </label>
           ))}
-          <div className="pt-3 border-t border-white/[0.08] text-[11.5px] space-y-1.5">
-            <div className="text-[#D1D7E2]">
-              Dot: aᵀb = ({ax.toFixed(1)})({bx.toFixed(1)}) + ({ay.toFixed(1)})({by.toFixed(1)}) ={' '}
-              <strong className="text-violet-300">{m.dot.toFixed(2)}</strong>
+          {showMore && (
+            <div className="pt-3 border-t border-white/[0.08] text-[11.5px] space-y-1.5">
+              <div className="text-[#D1D7E2]">
+                Dot: aᵀb = ({ax.toFixed(1)})({bx.toFixed(1)}) + ({ay.toFixed(1)})({by.toFixed(1)}) ={' '}
+                <strong className="text-violet-300">{m.dot.toFixed(2)}</strong>
+              </div>
+              <div className="text-amber-300">
+                Shadow proj_a(b) = (aᵀb / ‖a‖²)·a = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)})
+              </div>
+              <div className="text-cyan-200/90">
+                Centered: ã=({m.deMeanedA[0].toFixed(2)}, {m.deMeanedA[1].toFixed(2)}), b̃=({m.deMeanedB[0].toFixed(2)}, {m.deMeanedB[1].toFixed(2)}) ⇒ ρ = {m.correlationRho.toFixed(2)}
+              </div>
             </div>
-            <div className="text-amber-300">
-              Shadow proj_a(b) = (aᵀb / ‖a‖²)·a = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)})
+          )}
+
+          {onSendToAnswer && activeProblem?.answerSpec.kind === 'numeric' && (
+            <div className="pt-2 border-t border-white/[0.08]">
+              <button
+                type="button"
+                onClick={() => onSendToAnswer(String(Number(m.dot.toFixed(2))))}
+                className="px-2.5 py-1 rounded bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/35 text-[11px] font-mono text-violet-200 inline-flex items-center gap-1 transition-colors"
+              >
+                <span>Use aᵀb = {m.dot.toFixed(2)}</span>
+                <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+              </button>
             </div>
-            <div className="text-cyan-200/90">
-              Centered: ã=({m.deMeanedA[0].toFixed(2)}, {m.deMeanedA[1].toFixed(2)}), b̃=({m.deMeanedB[0].toFixed(2)}, {m.deMeanedB[1].toFixed(2)}) ⇒ ρ = {m.correlationRho.toFixed(2)}
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
   );
 });
 
-export const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
+export const MatrixDynamicsLab = memo(function MatrixDynamicsLab({
+  activeProblem,
+  onSendToAnswer,
+}: LinalgLabProps = {}) {
   const [tab, setTab] = useState<'sird' | 'transform'>('sird');
   const [a11, setA11] = useState(1);
   const [a12, setA12] = useState(0.5);
@@ -168,6 +212,16 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
   const [beta, setBeta] = useState(0.08);
   const [gamma, setGamma] = useState(0.1);
   const [mu, setMu] = useState(0.01);
+
+  useEffect(() => {
+    if (!activeProblem) return;
+    const hay = `${activeProblem.title} ${activeProblem.prompt}`.toLowerCase();
+    if (/det|transform|inverse|rotation|orthogonal matrix|rank|gram/.test(hay)) {
+      setTab('transform');
+    } else if (/epidemic|sird|markov|dynamic|population|state/.test(hay)) {
+      setTab('sird');
+    }
+  }, [activeProblem?.id]);
 
   const sird = useMemo(() => simulateSirdDynamics({ beta, gamma, mu, steps: 40 }), [beta, gamma, mu]);
   const det = a11 * a22 - a12 * a21;
@@ -229,7 +283,7 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
 
       {tab === 'transform' ? (
         <div className="grid grid-cols-1 md:grid-cols-[1.05fr_1fr] gap-5 items-center min-w-0">
-          <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2">
+          <div className="min-w-0 rounded-lg bg-[#0B0E14]/90 p-2">
             <svg viewBox="0 0 260 236" className="w-full h-56" role="img" aria-label="2D linear transformation parallelogram showing basis vectors and determinant area">
               <defs>
                 <marker id="mat-e1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
@@ -280,11 +334,21 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab() {
                 <span className="w-10 text-right text-[#F5F7FA] tabular-nums">{c.val.toFixed(1)}</span>
               </label>
             ))}
+            {onSendToAnswer && activeProblem?.answerSpec.kind === 'numeric' && (
+              <button
+                type="button"
+                onClick={() => onSendToAnswer(String(Number(det.toFixed(2))))}
+                className="px-2 py-1 rounded bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/35 text-[11px] font-mono text-violet-200 inline-flex items-center gap-1 transition-colors"
+              >
+                <span>Use det(A) = {det.toFixed(2)}</span>
+                <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-[1.15fr_1fr] gap-5 items-center min-w-0">
-          <div className="min-w-0 rounded-lg bg-[#0B0E14] border border-white/[0.07] p-2.5">
+          <div className="min-w-0 rounded-lg bg-[#0B0E14]/90 p-2.5">
             <svg viewBox="0 0 340 186" className="w-full h-48" role="img" aria-label="SIRD epidemic linear dynamical system trajectories over 40 days">
               {[0, 0.5, 1].map((v) => (
                 <g key={v}>

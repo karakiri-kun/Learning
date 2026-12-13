@@ -64,15 +64,12 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
   return (
     <div
       data-testid="animated-convolution-lab"
-      className="rounded-xl bg-[#10131C] border border-white/[0.08] p-4 space-y-3"
+      className="space-y-3"
     >
       <div>
         <span className="text-xs font-semibold text-[#ECEEF2]">
-          Interactive Flip & Slide Convolution Lab ({domain === 'ct' ? 'Continuous y(t) = ∫ x(τ)h(t−τ) dτ' : 'Discrete y[n] = Σ x[k]h[n−k]'})
+          Interactive Flip &amp; Slide Convolution Lab ({domain === 'ct' ? 'Continuous y(t) = ∫ x(τ)h(t−τ) dτ' : 'Discrete y[n] = Σ x[k]h[n−k]'})
         </span>
-        <p className="text-[11px] text-[#9CA3AF]">
-          Flip h backwards, slide it right by {domain === 'ct' ? 't' : 'n'}, multiply overlapping heights (shaded emerald), and sum/integrate that area to plot one point of the output on the right.
-        </p>
       </div>
 
       {/* Controls Bar */}

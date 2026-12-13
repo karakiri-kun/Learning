@@ -70,7 +70,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'E = e + B',
         inputLabel: 'Stored unsigned exponent E',
-        inputPlaceholder: 'e.g. 125',
+        inputPlaceholder: 'e.g. 129',
         answerSpec: {
           kind: 'numeric',
           expected: 125,
@@ -109,7 +109,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'x = (−1)^s · (1 + f) · 2^(E − B)',
         inputLabel: 'Exact decimal value x',
-        inputPlaceholder: 'e.g. -13',
+        inputPlaceholder: 'e.g. -6.5',
         answerSpec: {
           kind: 'numeric',
           expected: -13,
@@ -150,7 +150,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'x_max = (2 − 2^(−t)) · 2^(2^(w−1) − 1)',
         inputLabel: 'Maximum finite binary16 value',
-        inputPlaceholder: 'e.g. 65504',
+        inputPlaceholder: 'e.g. 32768',
         answerSpec: {
           kind: 'numeric',
           expected: 65504,
@@ -275,7 +275,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'x = (−1)^s · (1 + f) · 2^(E − 127)',
         inputLabel: 'Exact decimal value',
-        inputPlaceholder: 'e.g. -10.5',
+        inputPlaceholder: 'e.g. -6.25',
         answerSpec: {
           kind: 'numeric',
           expected: -10.5,
@@ -314,7 +314,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'First missing integer = 2^p + 1',
         inputLabel: 'Smallest unrepresentable integer',
-        inputPlaceholder: 'e.g. 16777217',
+        inputPlaceholder: 'e.g. 8388608',
         answerSpec: {
           kind: 'numeric',
           expected: 16777217,
@@ -476,7 +476,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'ulp(x) = 2^(e − t)',
         inputLabel: 'Exact ULP spacing ulp(2^25)',
-        inputPlaceholder: 'e.g. 4',
+        inputPlaceholder: 'e.g. 2 or 8',
         answerSpec: {
           kind: 'numeric',
           expected: 4,
@@ -514,7 +514,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'x = (0 + f) · 2^(1 − B)',
         inputLabel: 'Exponent k in 2^k',
-        inputPlaceholder: 'e.g. -127',
+        inputPlaceholder: 'e.g. -130',
         answerSpec: {
           kind: 'numeric',
           expected: -127,
@@ -554,7 +554,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'x_min,sub = 2^(e_min − t)',
         inputLabel: 'Exponent k in 2^k',
-        inputPlaceholder: 'e.g. -1074',
+        inputPlaceholder: 'e.g. -1024',
         answerSpec: {
           kind: 'numeric',
           expected: -1074,
@@ -679,7 +679,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'roundTiesToEven breaks exact ties toward LSB = 0',
         inputLabel: 'Rounded binary32 integer value',
-        inputPlaceholder: 'e.g. 16777216',
+        inputPlaceholder: 'e.g. 33554432',
         answerSpec: {
           kind: 'numeric',
           expected: 16777216,
@@ -748,7 +748,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         formulaHint: 'decimal32 → 7,  decimal64 → 16,  decimal128 → 34',
         inputLabel: 'Decimal64 significant digits p',
-        inputPlaceholder: 'e.g. 16',
+        inputPlaceholder: 'e.g. 7 or 34',
         answerSpec: {
           kind: 'numeric',
           expected: 16,

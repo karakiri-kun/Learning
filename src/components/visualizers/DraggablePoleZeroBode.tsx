@@ -151,7 +151,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
   return (
     <div
       data-testid={domain === 'z' ? 'draggable-zplane-bode' : 'draggable-splane-bode'}
-      className="rounded-xl bg-[#10131C] border border-white/[0.08] p-4 space-y-3"
+      className="space-y-3"
     >
       {/* Header + Presets */}
       <div className="flex items-center justify-between gap-2 flex-wrap">

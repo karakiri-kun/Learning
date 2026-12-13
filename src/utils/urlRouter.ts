@@ -19,6 +19,7 @@ export interface WorkbenchUrlRoute {
   tab?: RoutableCodeTab;
   mathTab?: RoutableMathTab;
   cramSub?: RoutableCramSubTab;
+  view?: 'lesson';
   itemId?: string;
 }
 
@@ -104,6 +105,10 @@ export function parseWorkbenchUrl(pathname: string, search = ''): WorkbenchUrlRo
     if (rawSub && route.mathTab === 'cram' && VALID_CRAM_SUB_TABS.has(rawSub)) {
       route.cramSub = rawSub as RoutableCramSubTab;
     }
+    const rawView = params.get('view');
+    if (rawView === 'lesson') {
+      route.view = 'lesson';
+    }
     const rawItem = params.get('item');
     if (rawItem && /^[a-z0-9_-]{3,80}$/i.test(rawItem)) {
       route.itemId = rawItem;
@@ -123,9 +128,10 @@ export function buildWorkbenchUrl(params: {
   tab?: string;
   mathTab?: RoutableMathTab;
   cramSub?: RoutableCramSubTab;
+  view?: 'lesson';
   itemId?: string;
 }): string {
-  const { courseId, lessonId, moduleId, tab, mathTab, cramSub, itemId } = params;
+  const { courseId, lessonId, moduleId, tab, mathTab, cramSub, view, itemId } = params;
   const course = getCourseById(courseId);
 
   let pathname = `/course/${courseId}`;
@@ -153,6 +159,8 @@ export function buildWorkbenchUrl(params: {
     }
     if (itemId && /^[a-z0-9_-]{3,80}$/i.test(itemId)) {
       query.set('item', itemId);
+    } else if (view === 'lesson') {
+      query.set('view', 'lesson');
     }
   }
 

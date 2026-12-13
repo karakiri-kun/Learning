@@ -268,7 +268,7 @@ export function runRustCoreE2eFlows() {
       }
       return null;
     };
-    document.querySelector('[data-testid="nav-rail-preferences"]')?.click();
+    document.querySelector('[data-testid="topbar-preferences-btn"]')?.click();
     const dialog = await waitFor(() => document.querySelector('[role="dialog"]'));
     const progressTab = await waitFor(() =>
       Array.from(document.querySelectorAll('[role="dialog"] [role="tab"], [role="dialog"] button')).find((el) => /Progress & Backup/i.test(el.textContent || ''))

@@ -10,8 +10,23 @@ interface MathProgressiveScaffoldProps {
   problem: MathProblem;
   forceRevealAll?: boolean;
   resetNonce?: number;
+  stage?: 0 | 1 | 2 | 3;
+  revealedSteps?: number;
+  hideControls?: boolean;
   onAssistanceUsed?: () => void;
   onRevealAllClicked?: () => void;
+}
+
+export function computeNextScaffoldHintLabel(
+  stage: 0 | 1 | 2 | 3,
+  revealedSteps: number,
+  totalSteps: number
+): string | null {
+  const shown = stage < 2 ? 0 : stage === 2 ? Math.min(1, totalSteps) : revealedSteps;
+  const allRevealed = totalSteps === 0 || shown >= totalSteps;
+  if (stage === 0) return 'Hint 1/3';
+  if (stage === 1) return 'Hint 2/3';
+  return !allRevealed ? `Reveal Step ${shown + 1}/${totalSteps}` : null;
 }
 
 /**
@@ -25,26 +40,32 @@ export const MathProgressiveScaffold = memo(function MathProgressiveScaffold({
   problem,
   forceRevealAll = false,
   resetNonce = 0,
+  stage: controlledStage,
+  revealedSteps: controlledRevealedSteps,
+  hideControls = false,
   onAssistanceUsed,
   onRevealAllClicked,
 }: MathProgressiveScaffoldProps) {
   // scaffoldStage: 0 = hidden, 1 = strategy cue, 2 = formula & setup (step 1), 3 = step-by-step derivation
-  const [stage, setStage] = useState<0 | 1 | 2 | 3>(0);
-  const [revealedSteps, setRevealedSteps] = useState<number>(1);
+  const [internalStage, setInternalStage] = useState<0 | 1 | 2 | 3>(0);
+  const [internalRevealedSteps, setInternalRevealedSteps] = useState<number>(1);
   const [hintClicks, setHintClicks] = useState<number>(0);
 
+  const stage = controlledStage ?? internalStage;
+  const revealedSteps = controlledRevealedSteps ?? internalRevealedSteps;
+
   useEffect(() => {
-    setStage(0);
-    setRevealedSteps(1);
+    setInternalStage(0);
+    setInternalRevealedSteps(1);
     setHintClicks(0);
   }, [problem.id, resetNonce]);
 
   useEffect(() => {
-    if (forceRevealAll) {
-      setStage(3);
-      setRevealedSteps(problem.derivationSteps.length);
+    if (forceRevealAll && controlledStage === undefined) {
+      setInternalStage(3);
+      setInternalRevealedSteps(problem.derivationSteps.length);
     }
-  }, [forceRevealAll, problem.derivationSteps.length]);
+  }, [controlledStage, forceRevealAll, problem.derivationSteps.length]);
 
   const matchedFormulaId = getPrimaryFormulaIdForProblem(problem.id);
   const matchedFormula =
@@ -59,24 +80,23 @@ export const MathProgressiveScaffold = memo(function MathProgressiveScaffold({
     const nextClicks = hintClicks + 1;
     setHintClicks(nextClicks);
     if (stage === 0) {
-      setStage(1);
+      setInternalStage(1);
       return;
     }
     if (stage === 1) {
-      setStage(2);
-      setRevealedSteps(Math.min(1, totalSteps));
+      setInternalStage(2);
+      setInternalRevealedSteps(Math.min(1, totalSteps));
       if (nextClicks > 2) onAssistanceUsed?.();
       return;
     }
-    // Entering Stage 3 (step-by-step derivation) or >2 hints marks this solve as assisted
     onAssistanceUsed?.();
     if (stage === 2 && totalSteps > 1) {
-      setStage(3);
-      setRevealedSteps(Math.min(2, totalSteps));
+      setInternalStage(3);
+      setInternalRevealedSteps(Math.min(2, totalSteps));
       return;
     }
     if (stage === 3 && revealedSteps < totalSteps) {
-      setRevealedSteps((prev) => Math.min(totalSteps, prev + 1));
+      setInternalRevealedSteps((prev) => Math.min(totalSteps, prev + 1));
     }
   };
 
@@ -89,57 +109,64 @@ export const MathProgressiveScaffold = memo(function MathProgressiveScaffold({
           ? `Reveal Step ${shownStepsCount + 1} / ${totalSteps}`
           : null;
 
-  return (
-    <div data-testid="math-progressive-scaffold" className="space-y-3 pt-2 border-t border-[var(--border-subtle)]">
-      <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="flex items-center gap-2 flex-wrap">
-          {nextButtonLabel && (
-            <button
-              type="button"
-              data-testid="math-scaffold-advance-btn"
-              onClick={handleAdvance}
-              className="px-3 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Lightbulb className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-              <span>{nextButtonLabel}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
-            </button>
-          )}
+  if (hideControls && stage === 0) return null;
 
-          {stage > 0 && (
+  return (
+    <div
+      data-testid="math-progressive-scaffold"
+      className={hideControls ? 'space-y-3' : 'space-y-3 pt-2 border-t border-[var(--border-subtle)]'}
+    >
+      {!hideControls && (
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
+            {nextButtonLabel && (
+              <button
+                type="button"
+                data-testid="math-scaffold-advance-btn"
+                onClick={handleAdvance}
+                className="px-3 py-1.5 rounded-md bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Lightbulb className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+                <span>{nextButtonLabel}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+              </button>
+            )}
+
+            {stage > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setInternalStage(0);
+                  setInternalRevealedSteps(1);
+                }}
+                className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] px-2 py-1 rounded-md"
+              >
+                Hide Hints
+              </button>
+            )}
+          </div>
+
+          {!allStepsRevealed && (
             <button
               type="button"
+              data-testid="toggle-worked-solution-btn"
               onClick={() => {
-                setStage(0);
-                setRevealedSteps(1);
+                onAssistanceUsed?.();
+                onRevealAllClicked?.();
+                setInternalStage(3);
+                setInternalRevealedSteps(totalSteps);
               }}
-              className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] px-2 py-1 rounded-md"
+              className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1"
             >
-              Hide Hints
+              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Reveal All Steps</span>
             </button>
           )}
         </div>
-
-        {!allStepsRevealed && (
-          <button
-            type="button"
-            data-testid="toggle-worked-solution-btn"
-            onClick={() => {
-              onAssistanceUsed?.();
-              onRevealAllClicked?.();
-              setStage(3);
-              setRevealedSteps(totalSteps);
-            }}
-            className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1"
-          >
-            <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Reveal All Steps</span>
-          </button>
-        )}
-      </div>
+      )}
 
       {stage >= 1 && (
-        <div className="rounded-xl bg-[var(--surface-elevated)] p-4 space-y-3.5">
+        <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 space-y-3.5">
           {/* Stage 1: Strategy / Model Cue (zero numeric spoilers) */}
           <div data-testid="math-scaffold-stage-1" className="space-y-1">
             <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300 flex items-center gap-1.5">

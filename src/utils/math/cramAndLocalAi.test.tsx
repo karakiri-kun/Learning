@@ -781,6 +781,11 @@ test('Math Scratch Engine Phase 1: multi-line variables, ans, $1 refs, CDFs, com
   assert.equal(sigLines[1].status, 'ok');
   assert.match(sigLines[1].displayValue ?? '', /6\s*\+\s*8j/);
 
+  const ieeeLines = evaluateScratchSheet('bias(8) - 2', { courseId: 'ieee754' });
+  assert.equal(ieeeLines[0].status, 'ok');
+  assert.equal(ieeeLines[0].displayValue, '125');
+  assert.equal(ieeeLines[0].secondaryDisplay, '0x7D · 0b1111101');
+
   assert.equal(makeScratchKey('probability', 'prob-m1-p1'), 'probability:prob-m1-p1');
   assert.equal(makeScratchKey('probability', null), 'probability:__global__');
   assert.equal(loadScratchDoc('probability', 'prob-m1-p1').calcText, '');
@@ -795,7 +800,18 @@ test('Math Scratch Engine Phase 1: multi-line variables, ans, $1 refs, CDFs, com
   assert.match(html, /math-scratchpad/);
   assert.match(html, /math-scratchpad-input/);
   assert.match(html, /scratch-scope-problem/);
+  assert.match(html, /scratch-calc-keypad/);
   assert.match(html, /Use in Answer/);
+
+  const ieeeHtml = renderToStaticMarkup(
+    React.createElement(MathScratchEngine, {
+      courseId: 'ieee754',
+      activeItemId: 'ieee-m1-p1',
+      onUseResult: () => {},
+    })
+  );
+  assert.match(ieeeHtml, /\+ Bias B/);
+  assert.doesNotMatch(ieeeHtml, /Phasor Sum/);
 });
 
 test('Math Scratch Engine Phase 2: ScratchLatexNotepad normalizes bare LaTeX, renders live KaTeX preview, and respects noHintsMode', async () => {

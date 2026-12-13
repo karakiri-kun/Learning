@@ -5,6 +5,8 @@ import type {
   FsrsDeckSummary,
   FsrsReviewQueueItem,
 } from '../../types/fsrs.ts';
+import { IEEE754_MODULES } from '../../data/courses/ieee754/index.ts';
+import { LINALG_MODULES } from '../../data/courses/linalg/index.ts';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
 import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
 import { formatFsrsStatusLabel, getCardRetrievability, MS_PER_DAY } from './fsrsEngine.ts';
@@ -23,7 +25,7 @@ function getMathItemIndex(): Map<string, ResolvedItemMeta> {
   if (cachedMathIndex) return cachedMathIndex;
   const map = new Map<string, ResolvedItemMeta>();
   const indexCourse = (
-    courseId: 'probability' | 'signals-systems',
+    courseId: Exclude<CourseId, 'rust'>,
     modules: typeof PROBABILITY_MODULES
   ) => {
     for (const mod of modules) {
@@ -45,18 +47,16 @@ function getMathItemIndex(): Map<string, ResolvedItemMeta> {
   };
   indexCourse('probability', PROBABILITY_MODULES);
   indexCourse('signals-systems', SIGNALS_MODULES);
+  indexCourse('linear-algebra', LINALG_MODULES);
+  indexCourse('ieee754', IEEE754_MODULES);
   cachedMathIndex = map;
   return map;
 }
 
 function resolveCardMeta(courseId: CourseId, itemId: string): ResolvedItemMeta {
-  if (courseId === 'probability' || courseId === 'signals-systems') {
+  if (courseId !== 'rust') {
     const found = getMathItemIndex().get(`${courseId}:${itemId}`);
     if (found) return found;
-    return {
-      title: itemId,
-      subtitle: courseId === 'probability' ? 'Probability Custom' : 'Signals Custom',
-    };
   }
   const kcMatch = /^kc-l(\d+)-(\d+)$/i.exec(itemId);
   if (kcMatch) {
@@ -68,9 +68,22 @@ function resolveCardMeta(courseId: CourseId, itemId: string): ResolvedItemMeta {
       lessonId,
     };
   }
+  if (courseId !== 'rust') {
+    return {
+      title: itemId,
+      subtitle:
+        courseId === 'probability'
+          ? 'Probability Custom'
+          : courseId === 'signals-systems'
+            ? 'Signals Custom'
+            : courseId === 'linear-algebra'
+              ? 'Linear Algebra Review'
+              : 'IEEE 754 Review',
+    };
+  }
   return {
     title: itemId,
-    subtitle: courseId === 'ieee754' ? 'IEEE 754 Review' : 'Rust Review',
+    subtitle: 'Rust Review',
   };
 }
 

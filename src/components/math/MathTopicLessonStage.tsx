@@ -1,0 +1,426 @@
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import type { MathModuleSpec } from '../../types/course';
+import {
+  resolveLessonChapterPlan,
+  type LessonChapterId,
+} from '../../utils/math/foundationsEngine';
+import { getMathTopicIntuition } from '../../utils/math/mathTopicIntuition';
+import { decodeIeee754Bits, IEEE754_PRESETS } from '../../utils/visualizers/ieee754Bits';
+import { HeroIeee754Stage } from './HeroIeee754Stage';
+import { LessonDiscoveryBar } from './LessonDiscoveryBar';
+import { LessonFormulaTheater } from './LessonFormulaTheater';
+import {
+  getBayesMissionsForModule,
+  getIeeeMissionsForModule,
+  type BayesLiveState,
+} from './lessonMissions';
+import { MathFoundationsStage, type FoundationsChapterId } from './MathFoundationsStage';
+import {
+  getModuleInitialPresetId,
+  resolveModuleWorkedPreset,
+  stripDirectionalVisualCue,
+  type IeeeFieldRole,
+} from './mathLessonFlow';
+import { MathInlineText } from './MathInlineText';
+import { MathVisualizerWidget } from './MathVisualizerWidget';
+
+interface MissionProgress {
+  idx: number;
+  solved: boolean;
+  complete: boolean;
+}
+
+const INITIAL_MISSION: MissionProgress = { idx: 0, solved: false, complete: false };
+
+interface MathTopicLessonStageProps {
+  module: MathModuleSpec;
+  doneCount: number;
+  totalCount: number;
+  nextPracticeLabel: string;
+  initialChapter?: LessonChapterId;
+  onBackToTopics: () => void;
+  onStartPractice: () => void;
+}
+
+/**
+ * Unrushed, ground-zero interactive Topic Lesson canvas:
+ * - Topic 1 of IEEE 754 walks through Decimal vs Binary -> Binary Fractions -> Hexadecimal
+ *   before introducing the 3-chamber 32-bit float stage.
+ * - Topic 1 of Probability / Linear Algebra / Signals opens with a tactile zero-prereq primer.
+ * - Primary CTA advances through learning chapters and only transitions to "Start Problem 1"
+ *   once the learner reaches the final stage.
+ */
+export const MathTopicLessonStage = memo(function MathTopicLessonStage({
+  module,
+  doneCount,
+  totalCount,
+  nextPracticeLabel,
+  initialChapter,
+  onBackToTopics,
+  onStartPractice,
+}: MathTopicLessonStageProps) {
+  const isIeee = module.visualizerKind.startsWith('ieee754-');
+  const isBayes = module.id === 'prob-m1';
+  const intuition = getMathTopicIntuition(module);
+
+  const chapterPlan = useMemo(
+    () =>
+      resolveLessonChapterPlan({
+        moduleId: module.id,
+        moduleNumber: module.number,
+        moduleTitle: module.title,
+        moduleShortTitle: module.shortTitle,
+        coreIdea: intuition.coreIdea,
+        isIeee,
+        doneCount,
+      }),
+    [doneCount, intuition.coreIdea, isIeee, module.id, module.number, module.shortTitle, module.title]
+  );
+
+  const resolvedInitialChapter: LessonChapterId =
+    initialChapter && chapterPlan.chapters.some((c) => c.id === initialChapter)
+      ? initialChapter
+      : chapterPlan.defaultChapterId;
+
+  const initialBits32 = useMemo(() => {
+    const presetId = getModuleInitialPresetId(module.id);
+    const preset = IEEE754_PRESETS.find((p) => p.id === presetId) ?? IEEE754_PRESETS[0];
+    return preset.bits32;
+  }, [module.id]);
+
+  const workedPreset = resolveModuleWorkedPreset(module.id);
+  const ieeeMissions = useMemo(() => getIeeeMissionsForModule(module.id), [module.id]);
+  const bayesMissions = useMemo(() => getBayesMissionsForModule(module.id), [module.id]);
+
+  const [chapterId, setChapterId] = useState<LessonChapterId>(resolvedInitialChapter);
+  const [completedChapters, setCompletedChapters] = useState<ReadonlySet<LessonChapterId>>(
+    () => new Set()
+  );
+  const [ieeeBits, setIeeeBits] = useState<bigint>(initialBits32);
+  const [spotlightRole, setSpotlightRole] = useState<IeeeFieldRole | null>(null);
+  const [labMission, setLabMission] = useState<MissionProgress>(INITIAL_MISSION);
+  const [bayesRequest, setBayesRequest] = useState<{
+    prevalence: number;
+    sensitivity: number;
+    falsePos: number;
+    seq: number;
+  } | null>(null);
+
+  useEffect(() => {
+    setChapterId(resolvedInitialChapter);
+    setCompletedChapters(new Set());
+    setIeeeBits(initialBits32);
+    setSpotlightRole(null);
+    setLabMission(INITIAL_MISSION);
+    setBayesRequest(null);
+  }, [initialBits32, module.id, resolvedInitialChapter]);
+
+  const markChapterDone = useCallback((id: LessonChapterId) => {
+    setCompletedChapters((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
+
+  const activeChapterIdx = Math.max(
+    0,
+    chapterPlan.chapters.findIndex((c) => c.id === chapterId)
+  );
+  const activeChapter = chapterPlan.chapters[activeChapterIdx] ?? chapterPlan.chapters[0];
+  const prevChapter = activeChapterIdx > 0 ? chapterPlan.chapters[activeChapterIdx - 1] : null;
+  const nextChapter =
+    activeChapterIdx < chapterPlan.chapters.length - 1
+      ? chapterPlan.chapters[activeChapterIdx + 1]
+      : null;
+
+  const goToChapter = useCallback(
+    (target: LessonChapterId) => {
+      markChapterDone(chapterId);
+      setChapterId(target);
+    },
+    [chapterId, markChapterDone]
+  );
+
+  const activeIeeeMission =
+    isIeee && !labMission.complete ? ieeeMissions[labMission.idx] ?? null : null;
+  const activeBayesMission =
+    isBayes && !labMission.complete ? bayesMissions[labMission.idx] ?? null : null;
+  const totalLabMissions = isIeee ? ieeeMissions.length : isBayes ? bayesMissions.length : 0;
+
+  const handleIeeeBitsChange = useCallback(
+    (nextBits: bigint, _touchedRole: IeeeFieldRole | null) => {
+      setIeeeBits(nextBits);
+      if (!activeIeeeMission || labMission.solved) return;
+      if (activeIeeeMission.check(decodeIeee754Bits(nextBits, 'f32'))) {
+        setLabMission((m) => ({ ...m, solved: true }));
+      }
+    },
+    [activeIeeeMission, labMission.solved]
+  );
+
+  const handleBayesStateChange = useCallback(
+    (state: BayesLiveState) => {
+      if (!activeBayesMission || labMission.solved) return;
+      if (activeBayesMission.check(state)) {
+        setLabMission((m) => ({ ...m, solved: true }));
+      }
+    },
+    [activeBayesMission, labMission.solved]
+  );
+
+  const handleLoadWorkedInLab = () => {
+    if (isIeee && workedPreset) {
+      const target = IEEE754_PRESETS.find((p) => p.id === workedPreset.presetId);
+      if (target) {
+        setIeeeBits(target.bits32);
+        setSpotlightRole(null);
+      }
+      setChapterId('lab');
+    } else if (isBayes) {
+      setBayesRequest({ prevalence: 10, sensitivity: 90, falsePos: 5, seq: Date.now() });
+      setChapterId('lab');
+    }
+  };
+
+  const effectiveSpotlight =
+    spotlightRole ?? (activeIeeeMission && !labMission.solved ? activeIeeeMission.highlightRole : null);
+
+  const isFoundationsChapter = chapterId.startsWith('found-');
+
+  const progressPct = Math.round(((activeChapterIdx + 1) / Math.max(1, chapterPlan.chapters.length)) * 100);
+  const showJumpChrome = doneCount > 0;
+
+  return (
+    <section
+      aria-label={`Lesson for Topic ${module.number}: ${module.shortTitle}`}
+      data-testid="math-topic-lesson-stage"
+      data-lesson-chapter={chapterId}
+      className="h-full flex flex-col bg-[var(--surface-canvas)] min-h-0 overflow-hidden"
+    >
+      {/* Minimal Header: Calm Back Navigation Only (No Paranoia Escape Links for First-Timers) */}
+      <header className="h-11 px-3 sm:px-8 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)]/95 flex items-center justify-between gap-3 shrink-0">
+        <div className="flex items-center gap-2 min-w-0 text-xs font-mono">
+          <button
+            type="button"
+            data-testid="lesson-back-to-topics-btn"
+            onClick={onBackToTopics}
+            className="px-2 sm:px-2.5 py-1.5 -ml-1 rounded-lg text-xs font-sans font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.07] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Topics</span>
+          </button>
+          <span className="text-[var(--text-muted)] truncate">
+            Topic {module.number}
+          </span>
+        </div>
+
+        {showJumpChrome && (
+          <div className="flex items-center gap-4 shrink-0">
+            <span className="hidden sm:inline text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+              {doneCount}/{totalCount} solved
+            </span>
+            {nextChapter && (
+              <button
+                type="button"
+                data-testid="lesson-quiet-practice-link"
+                onClick={onStartPractice}
+                className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors whitespace-nowrap"
+              >
+                Practice problems
+              </button>
+            )}
+          </div>
+        )}
+      </header>
+
+      {/* Whisper-Thin Progress Hairline (Zero Numbers, Zero Future Jargon) */}
+      <div className="h-[2px] w-full bg-white/[0.05] shrink-0" aria-hidden="true">
+        <div
+          className="h-full transition-all duration-300"
+          style={{ width: `${progressPct}%`, backgroundColor: 'var(--course-accent)' }}
+        />
+      </div>
+
+      {/* Spacious Single-Focus Interactive Canvas */}
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 py-3.5 sm:py-5 flex flex-col">
+        <div className="max-w-[1060px] w-full mx-auto my-auto space-y-3.5 sm:space-y-4">
+          {/* Chapter Jump Rail Shown Only for Returning Learners */}
+          {showJumpChrome && (
+            <nav
+              aria-label="Lesson chapters"
+              role="tablist"
+              className="flex items-center gap-1 overflow-x-auto pb-1.5 border-b border-white/[0.07]"
+            >
+              {chapterPlan.chapters.map((ch) => {
+                const isSelected = ch.id === chapterId;
+                const isDone = completedChapters.has(ch.id);
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    data-testid={`lesson-chapter-${ch.id}`}
+                    onClick={() => goToChapter(ch.id)}
+                    className={`px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                      isSelected
+                        ? 'bg-white/[0.1] text-[var(--text-primary)] font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.04]'
+                    }`}
+                  >
+                    {isDone && !isSelected && (
+                      <Check className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
+                    )}
+                    <span>{ch.shortLabel}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+
+          {/* Editorial Title + One Calm Guiding Idea */}
+          <div className="space-y-1 max-w-3xl">
+            <h1 className="text-xl sm:text-[26px] font-semibold text-[var(--text-primary)] tracking-tight leading-tight text-balance">
+              {activeChapter.headline}
+            </h1>
+            <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+              <MathInlineText text={activeChapter.subtitle} />
+            </p>
+          </div>
+
+          {/* Active Chapter Stage */}
+          {isFoundationsChapter && (
+            <MathFoundationsStage
+              moduleId={module.id}
+              chapterId={chapterId as FoundationsChapterId}
+              onChapterComplete={markChapterDone}
+            />
+          )}
+
+          {chapterId === 'lab' && (
+            <div className="rounded-2xl bg-[#0D1119] border border-white/[0.08] p-3.5 sm:p-5 space-y-4">
+              {isIeee ? (
+                <HeroIeee754Stage
+                  bits={ieeeBits}
+                  spotlightRole={effectiveSpotlight}
+                  onChangeBits={handleIeeeBitsChange}
+                  onSelectSpotlight={setSpotlightRole}
+                />
+              ) : (
+                <MathVisualizerWidget
+                  kind={module.visualizerKind}
+                  bayesStateRequest={isBayes ? bayesRequest : null}
+                  onBayesStateChange={isBayes ? handleBayesStateChange : undefined}
+                />
+              )}
+
+              <LessonDiscoveryBar
+                totalMissions={totalLabMissions}
+                missionIdx={labMission.idx}
+                missionSolved={labMission.solved}
+                allComplete={labMission.complete}
+                prompt={activeIeeeMission?.prompt ?? activeBayesMission?.prompt ?? null}
+                ahaText={activeIeeeMission?.ahaText ?? activeBayesMission?.ahaText ?? null}
+                completeText="You saw how every piece moves. Continue whenever you are ready."
+                fallbackPrompt={stripDirectionalVisualCue(intuition.visualPrompt)}
+                onReveal={() => {
+                  if (activeIeeeMission) {
+                    setSpotlightRole(activeIeeeMission.highlightRole);
+                    setIeeeBits(activeIeeeMission.revealBits32);
+                    setLabMission((m) => ({ ...m, solved: true }));
+                  } else if (activeBayesMission) {
+                    setBayesRequest({ ...activeBayesMission.revealState, seq: Date.now() });
+                    setLabMission((m) => ({ ...m, solved: true }));
+                  }
+                }}
+                onAdvance={() => {
+                  const nextIdx = labMission.idx + 1;
+                  if (nextIdx >= totalLabMissions) {
+                    setLabMission({ idx: labMission.idx, solved: false, complete: true });
+                    setSpotlightRole(null);
+                    markChapterDone('lab');
+                  } else {
+                    setLabMission({ idx: nextIdx, solved: false, complete: false });
+                    if (isIeee && ieeeMissions[nextIdx]) {
+                      setSpotlightRole(ieeeMissions[nextIdx].highlightRole);
+                    }
+                  }
+                }}
+                onReplay={() => {
+                  setLabMission(INITIAL_MISSION);
+                  setSpotlightRole(null);
+                  if (isIeee) setIeeeBits(initialBits32);
+                  if (isBayes) {
+                    setBayesRequest({ prevalence: 10, sensitivity: 95, falsePos: 5, seq: Date.now() });
+                  }
+                }}
+              />
+            </div>
+          )}
+
+          {(chapterId === 'formula' || chapterId === 'example') && (
+            <LessonFormulaTheater
+              key={`${module.id}-${chapterId}`}
+              module={module}
+              intuition={intuition}
+              mode={chapterId}
+              canLoadInLab={Boolean((isIeee && workedPreset) || isBayes)}
+              loadInLabLabel={isIeee && workedPreset ? 'Open in Bit Stage' : 'Load 10% case in Lab'}
+              onLoadExampleInLab={handleLoadWorkedInLab}
+            />
+          )}
+
+          {/* Unrushed Bottom Navigation: Advance Learning First, Practice Only When Ready */}
+          <div className="flex items-center justify-between gap-4 flex-wrap pt-0.5 pb-1">
+            <div>
+              {prevChapter && (
+                <button
+                  type="button"
+                  data-testid="lesson-prev-chapter-btn"
+                  onClick={() => setChapterId(prevChapter.id)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Back</span>
+                </button>
+              )}
+            </div>
+
+            {nextChapter ? (
+              <button
+                type="button"
+                data-testid="lesson-next-chapter-btn"
+                onClick={() => goToChapter(nextChapter.id)}
+                style={{
+                  backgroundColor: 'var(--course-accent)',
+                  color: 'var(--course-accent-fg)',
+                }}
+                className="tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
+              >
+                <span>{activeChapter.nextCtaLabel ?? 'Continue'}</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="lesson-start-practice-btn"
+                onClick={onStartPractice}
+                style={{
+                  backgroundColor: 'var(--course-accent)',
+                  color: 'var(--course-accent-fg)',
+                }}
+                className="tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
+              >
+                <span>{nextPracticeLabel}</span>
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+});

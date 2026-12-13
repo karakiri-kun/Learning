@@ -18,6 +18,7 @@ import type { LeftPaneTab } from '../components/LessonPane';
 
 interface UseWorkbenchUrlSyncParams {
   isHomeView?: boolean;
+  isRustLobby?: boolean;
   activeCourseId: CourseId;
   activeLessonId: number;
   activeLessonTitle: string;
@@ -46,6 +47,7 @@ interface UseWorkbenchUrlSyncParams {
  */
 export function useWorkbenchUrlSync({
   isHomeView = false,
+  isRustLobby = false,
   activeCourseId,
   activeLessonId,
   activeLessonTitle,
@@ -161,6 +163,7 @@ export function useWorkbenchUrlSync({
         if (pendingPopstateUrlRef.current !== null) {
           pendingPopstateUrlRef.current = null;
           const cb = callbacksRef.current;
+          const parsedPop = parseWorkbenchUrl(window.location.pathname, window.location.search);
           const activeMathMod =
             cb.activeCourseId === 'signals-systems'
               ? cb.activeSignalsModuleId
@@ -174,6 +177,10 @@ export function useWorkbenchUrlSync({
             lessonId: cb.activeLessonId,
             moduleId: activeMathMod,
             tab: cb.leftPaneTab,
+            mathTab: parsedPop.courseId === cb.activeCourseId ? parsedPop.mathTab : undefined,
+            cramSub: parsedPop.courseId === cb.activeCourseId ? parsedPop.cramSub : undefined,
+            view: parsedPop.courseId === cb.activeCourseId ? parsedPop.view : undefined,
+            itemId: parsedPop.courseId === cb.activeCourseId ? parsedPop.itemId : undefined,
           });
           syncBrowserUrl(currentUrl, 'replace');
         }
@@ -221,11 +228,12 @@ export function useWorkbenchUrlSync({
 
     const nextUrl = buildWorkbenchUrl({
       courseId: activeCourseId,
-      lessonId: activeLessonId,
+      lessonId: isRustLobby && activeCourseId === 'rust' ? undefined : activeLessonId,
       moduleId: activeMathModuleId,
-      tab: leftPaneTab,
+      tab: isRustLobby && activeCourseId === 'rust' ? undefined : leftPaneTab,
       mathTab: currentParsed.courseId === activeCourseId ? currentParsed.mathTab : undefined,
       cramSub: currentParsed.courseId === activeCourseId ? currentParsed.cramSub : undefined,
+      view: currentParsed.courseId === activeCourseId ? currentParsed.view : undefined,
       itemId: currentParsed.courseId === activeCourseId ? currentParsed.itemId : undefined,
     });
 
@@ -241,7 +249,9 @@ export function useWorkbenchUrlSync({
     }
 
     const course = getCourseById(activeCourseId);
-    if (
+    if (isRustLobby && activeCourseId === 'rust') {
+      document.title = 'Rust Language | Mastery Workbench';
+    } else if (
       activeCourseId === 'rust' &&
       activeLessonId === 1 &&
       (leftPaneTab === 'lesson' || leftPaneTab === 'plan')
@@ -273,6 +283,7 @@ export function useWorkbenchUrlSync({
     }
   }, [
     isHomeView,
+    isRustLobby,
     activeCourseId,
     activeLessonId,
     activeLessonTitle,

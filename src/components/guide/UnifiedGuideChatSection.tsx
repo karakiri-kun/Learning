@@ -31,6 +31,8 @@ export interface UnifiedGuideChatSectionProps {
   placeholder?: string;
   sectionTestId?: string;
   compact?: boolean;
+  hideHeader?: boolean;
+  fillHeight?: boolean;
   prefillRequest?: { text: string; seq: number; autoSend?: boolean } | null;
   onClose?: () => void;
 }
@@ -48,6 +50,8 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
   placeholder,
   sectionTestId = 'unified-guide-chat-section',
   compact = false,
+  hideHeader = false,
+  fillHeight = false,
   prefillRequest = null,
   onClose,
 }: UnifiedGuideChatSectionProps) {
@@ -168,50 +172,75 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
       data-testid={sectionTestId}
       data-guide-target="mentor-btn"
       className={
-        compact
-          ? 'bg-[var(--surface-panel)] overflow-hidden'
-          : 'rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] overflow-hidden'
+        fillHeight
+          ? 'h-full flex flex-col bg-[var(--surface-panel)] overflow-hidden'
+          : compact
+            ? 'bg-[var(--surface-panel)] overflow-hidden'
+            : 'rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] overflow-hidden'
       }
     >
-      {/* Header */}
-      <div className="px-3.5 py-2 bg-[var(--surface-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <MessageSquare
-            className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0"
-            aria-hidden="true"
-          />
-          <h2 className="text-xs font-semibold text-[var(--text-primary)] truncate">
-            {courseTitle ? `Talk with Your Guide · ${courseTitle}` : 'Talk with Your Guide'}
-          </h2>
+      {/* Header (omitted when rendered inside a parent drawer/rail that already owns the header) */}
+      {!hideHeader && (
+        <div className="px-3.5 py-2 bg-[var(--surface-elevated)] border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <MessageSquare
+              className="w-3.5 h-3.5 text-[var(--course-accent)] shrink-0"
+              aria-hidden="true"
+            />
+            <h2 className="text-xs font-semibold text-[var(--text-primary)] truncate">
+              {courseTitle ? `Talk with Your Guide · ${courseTitle}` : 'Talk with Your Guide'}
+            </h2>
+          </div>
+          <div className="flex items-center gap-1 shrink-0">
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={onClearHistory}
+                aria-label="Clear guide conversation"
+                title="Clear conversation history"
+                className="px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-[4px] inline-flex items-center gap-1 transition-colors"
+              >
+                <Trash2 className="w-3 h-3" aria-hidden="true" />
+                <span>Clear</span>
+              </button>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close Guide chat"
+                title="Minimize Guide chat"
+                className="p-1 text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-[4px] transition-colors"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-1 shrink-0">
-          {messages.length > 0 && (
+      )}
+
+      <div
+        className={
+          fillHeight
+            ? 'flex-1 min-h-0 flex flex-col p-3 gap-2.5'
+            : compact
+              ? 'p-3 space-y-2.5'
+              : 'p-3.5 space-y-3'
+        }
+      >
+        {hideHeader && messages.length > 0 && (
+          <div className="flex justify-end shrink-0 -mb-1">
             <button
               type="button"
               onClick={onClearHistory}
               aria-label="Clear guide conversation"
-              title="Clear conversation history"
-              className="px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-[4px] inline-flex items-center gap-1 transition-colors"
+              className="px-2 py-0.5 text-[11px] text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded inline-flex items-center gap-1 transition-colors"
             >
               <Trash2 className="w-3 h-3" aria-hidden="true" />
-              <span>Clear</span>
+              <span>Clear chat</span>
             </button>
-          )}
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close Guide chat"
-              title="Minimize Guide chat"
-              className="p-1 text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-[4px] transition-colors"
-            >
-              <X className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className={compact ? 'p-3 space-y-2.5' : 'p-3.5 space-y-3'}>
+          </div>
+        )}
         {/* Proactive Mastery Signal Nudge (code-lab tracks) */}
         {!courseContextPrefix && nudge && messages.length === 0 && (
           <div className="p-2.5 rounded-[4px] bg-[var(--surface-interactive)] border border-[var(--border-strong)] flex items-center justify-between gap-2.5">
@@ -282,8 +311,15 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
         </div>
 
         {/* Conversation Transcript */}
-        {messages.length > 0 && (
-          <div ref={transcriptRef} className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+        {messages.length > 0 ? (
+          <div
+            ref={transcriptRef}
+            className={
+              fillHeight
+                ? 'flex-1 min-h-0 space-y-2.5 overflow-y-auto pr-1'
+                : 'space-y-2.5 max-h-[380px] overflow-y-auto pr-1'
+            }
+          >
             {messages.map((msg) =>
               msg.role === 'user' ? (
                 <div key={msg.id} className="flex justify-end min-w-0">
@@ -357,7 +393,13 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
               )
             )}
           </div>
-        )}
+        ) : fillHeight ? (
+          <div className="flex-1 min-h-0 flex items-end pb-1">
+            <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+              Ask anything about what is on your screen — the lesson stays live beside you.
+            </p>
+          </div>
+        ) : null}
 
         {/* Live Streaming Response */}
         {isLoading && (
@@ -412,7 +454,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
         )}
 
         {/* Always-Present Message Composer */}
-        <div className="flex items-end gap-2 pt-1">
+        <div className="flex items-end gap-2 pt-1 shrink-0">
           <textarea
             id="unified-guide-composer-input"
             ref={inputRef}

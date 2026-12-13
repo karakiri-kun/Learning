@@ -87,11 +87,11 @@ export const LessonGuideTab = memo(function LessonGuideTab({
   const [hintStageByTaskId, setHintStageByTaskId] = useState<Record<string, 0 | 1 | 2>>({});
   const isIeeeBitLesson = lesson.id >= 11 && lesson.id <= 14;
   const isRustBitLesson = lesson.id === 6 || lesson.id === 9 || lesson.id === 10;
-  const [showBitLab, setShowBitLab] = useState<boolean>(isIeeeBitLesson || isRustBitLesson);
+  const [showBitLab, setShowBitLab] = useState<boolean>(true);
 
   useEffect(() => {
-    setShowBitLab(isIeeeBitLesson || isRustBitLesson);
-  }, [isIeeeBitLesson, isRustBitLesson, lesson.id]);
+    setShowBitLab(true);
+  }, [lesson.id]);
 
   useEffect(() => {
     if (activeTaskId && lesson.miniTasks.some((t) => t.id === activeTaskId)) {
@@ -264,7 +264,13 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                 <LazyIeee754BitLab
                   key={`ieee-${lesson.id}`}
                   initialPresetId={
-                    lesson.id === 13 ? 'min-sub' : lesson.id === 14 ? 'qnan' : 'point-one'
+                    lesson.id === 11
+                      ? 'six'
+                      : lesson.id === 13
+                        ? 'min-sub'
+                        : lesson.id === 14
+                          ? 'qnan'
+                          : 'point-one'
                   }
                 />
               ) : (

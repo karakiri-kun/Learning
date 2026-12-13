@@ -86,6 +86,69 @@ export function parseServiceAccountJson(rawValue) {
   return null;
 }
 
+export function readDefaultFirebaseProjectId(repoRoot) {
+  try {
+    const rcPath = path.join(repoRoot, '.firebaserc');
+    if (!fs.existsSync(rcPath)) return null;
+    const rc = JSON.parse(fs.readFileSync(rcPath, 'utf8'));
+    const projectId = rc?.projects?.default;
+    return typeof projectId === 'string' && projectId.trim().length > 0 ? projectId.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function findPersistedArtifactServiceAccount(repoRoot, maxDepth = 8) {
+  const artifactsRoot = path.join(repoRoot, '.aistudio', 'artifacts');
+  if (!fs.existsSync(artifactsRoot)) return null;
+
+  const expectedProjectId = readDefaultFirebaseProjectId(repoRoot);
+  let bestMatch = null;
+
+  function visit(dir, depth) {
+    if (depth > maxDepth) return;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+
+    for (const entry of entries) {
+      if (entry.isSymbolicLink()) continue;
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        visit(fullPath, depth + 1);
+        continue;
+      }
+      if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+
+      try {
+        const stat = fs.statSync(fullPath);
+        if (stat.size === 0 || stat.size > 32768) continue;
+        const normalized = parseServiceAccountJson(fs.readFileSync(fullPath, 'utf8'));
+        if (!normalized) continue;
+
+        const parsed = JSON.parse(normalized);
+        const matchesProject = Boolean(expectedProjectId && parsed?.project_id === expectedProjectId);
+        const rank = matchesProject ? 2 : expectedProjectId ? 1 : 2;
+        if (
+          !bestMatch ||
+          rank > bestMatch.rank ||
+          (rank === bestMatch.rank && stat.mtimeMs > bestMatch.mtimeMs)
+        ) {
+          bestMatch = { filePath: fullPath, rank, mtimeMs: stat.mtimeMs };
+        }
+      } catch {
+        // Ignore unreadable or non-JSON files
+      }
+    }
+  }
+
+  visit(artifactsRoot, 0);
+  return bestMatch?.filePath ?? null;
+}
+
 export function isValidServiceAccountFile(filePath) {
   try {
     if (!filePath || !fs.existsSync(filePath)) return false;
@@ -185,6 +248,14 @@ export function resolveDeployAuth(options = {}) {
     return {
       mode: 'service-account-file',
       envPatch: { GOOGLE_APPLICATION_CREDENTIALS: paths.workspaceServiceAccount },
+    };
+  }
+
+  const persistedArtifactSa = findPersistedArtifactServiceAccount(paths.repoRoot);
+  if (persistedArtifactSa) {
+    return {
+      mode: 'service-account-artifact',
+      envPatch: { GOOGLE_APPLICATION_CREDENTIALS: persistedArtifactSa },
     };
   }
 

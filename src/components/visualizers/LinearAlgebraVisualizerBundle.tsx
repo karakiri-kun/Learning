@@ -274,15 +274,32 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
 
 export const LinearAlgebraVisualizerBundle = memo(function LinearAlgebraVisualizerBundle({
   kind,
+  activeProblem,
+  draftAnswerText,
+  onSendToAnswer,
 }: {
   kind: MathVisualizerKind;
   activeProblem?: MathProblem;
+  draftAnswerText?: string;
+  onSendToAnswer?: (value: string) => void;
 }) {
   switch (kind) {
     case 'la-vector-geometry':
-      return <VectorGeometryLab />;
+      return (
+        <VectorGeometryLab
+          activeProblem={activeProblem}
+          draftAnswerText={draftAnswerText}
+          onSendToAnswer={onSendToAnswer}
+        />
+      );
     case 'la-matrix-dynamics':
-      return <MatrixDynamicsLab />;
+      return (
+        <MatrixDynamicsLab
+          activeProblem={activeProblem}
+          draftAnswerText={draftAnswerText}
+          onSendToAnswer={onSendToAnswer}
+        />
+      );
     case 'la-ls-regularization':
       return <LeastSquaresRegularizationLab />;
     case 'la-cls-kkt':

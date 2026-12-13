@@ -50,6 +50,8 @@ export const SignalsVisualizerBundle = memo(function SignalsVisualizerBundle({
 }: {
   kind: MathVisualizerKind;
   activeProblem?: import('../../types/course').MathProblem;
+  draftAnswerText?: string;
+  onSendToAnswer?: (value: string) => void;
 }) {
   switch (kind) {
     case 'sns-signal-ops':

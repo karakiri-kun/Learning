@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   BookOpen,
   Check,
   ChevronDown,
@@ -11,6 +12,8 @@ import {
 } from 'lucide-react';
 import { buildDynamicRustConceptBrief } from '../../utils/rust/proceduralRustEngine';
 import type { LessonSpec, MasteryStats } from '../../types/workbench';
+
+type BriefStage = 'trace' | 'idea' | 'syntax';
 
 function renderInlineCode(text: string) {
   const parts = text.split(/(`[^`]+`)/g);
@@ -37,9 +40,8 @@ interface GuidedConceptBriefingProps {
 }
 
 /**
- * Dynamic, mastery-calibrated Concept Briefing delivered at the start of a Rust lesson.
- * Pairs the core mental model and interactive syntax decoder with a freshly parameterized,
- * runnable Rust trace example that updates on every "Fresh Example" click.
+ * Stateful 3-stage Rust Concept Briefing: displays one focused lens at a time
+ * (1. Live Trace -> 2. Mental Model -> 3. Syntax Decoder) instead of stacking 5 blocks.
  */
 export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
   lesson,
@@ -52,8 +54,8 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
   onOpenFullGlossary,
 }: GuidedConceptBriefingProps) {
   const [isCollapsed, setIsCollapsed] = useState<boolean>(defaultCollapsed);
+  const [stage, setStage] = useState<BriefStage>('trace');
   const [selectedPieceIndex, setSelectedPieceIndex] = useState<number>(0);
-  const [showTermsAndMentalModel, setShowTermsAndMentalModel] = useState<boolean>(false);
   const [exampleSeed, setExampleSeed] = useState<number>(() => lesson.id * 37 + 11);
   const [loadedTraceFlash, setLoadedTraceFlash] = useState<boolean>(false);
 
@@ -100,7 +102,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
               <span aria-hidden="true" className="text-white/20">
                 ·
               </span>
-              <span className="text-[var(--text-muted)]">Live Trace &amp; Syntax Decoder</span>
+              <span className="text-[var(--text-muted)]">Live Trace &amp; Syntax</span>
             </div>
             {isCollapsed && (
               <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">{lesson.everydayAnalogy}</p>
@@ -142,220 +144,245 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
 
       {!isCollapsed && (
         <div className="px-4 py-3.5 border-t border-[var(--border-subtle)] space-y-3.5">
-          {/* Mastery-Calibrated Adaptive Coach Note */}
-          <div className="p-2.5 rounded-md bg-white/[0.03] border border-[var(--border-subtle)] flex items-start gap-2">
-            <Sparkles
-              className="w-3.5 h-3.5 mt-0.5 shrink-0"
-              style={{ color: 'var(--course-accent)' }}
-              aria-hidden="true"
-            />
-            <div className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              <span className="font-semibold text-[var(--text-primary)]">
-                Adaptive Focus ({dynamicBrief.masteryPct}% track mastery):{' '}
-              </span>
-              {dynamicBrief.coachNote}
-            </div>
-          </div>
-
-          {/* Conversational Plain-English Analogy */}
-          <div className="space-y-1">
-            <h2 id="plain-idea-heading" className="text-xs font-semibold text-[var(--text-primary)]">
-              Here’s the core mental model in plain English:
-            </h2>
-            <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-              {lesson.everydayAnalogy}
-            </p>
-          </div>
-
-          {/* Live Parameterized Rust Trace Example (0ms procedural) */}
+          {/* Clean 3-State Switcher: One Focus Lens at a Time */}
           <div
-            data-testid="rust-brief-live-example"
-            className="rounded-md bg-[var(--surface-code)] border border-[var(--border-strong)] overflow-hidden"
+            role="tablist"
+            aria-label="Lesson briefing states"
+            className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]"
           >
-            <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
-              <div className="min-w-0">
-                <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--course-accent)]">
-                  Live Worked Trace · Procedural Seed #{dynamicBrief.seed}
-                </div>
-                <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                  {renderInlineCode(dynamicBrief.workedTrace.title)}
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  data-testid="rust-brief-fresh-example-btn"
-                  onClick={() => setExampleSeed(dynamicBrief.nextSeed)}
-                  className="min-h-7 px-2 py-1 text-[11px] font-medium rounded-[4px] border border-[var(--border-strong)] bg-white/[0.04] hover:bg-white/[0.09] text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors"
-                >
-                  <RefreshCw className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
-                  <span>Fresh Example</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="rust-brief-load-trace-btn"
-                  onClick={handleLoadLiveTrace}
-                  className="min-h-7 px-2 py-1 text-[11px] font-medium rounded-[4px] border border-[var(--border-strong)] bg-white/[0.04] hover:bg-white/[0.09] text-emerald-300 inline-flex items-center gap-1 transition-colors"
-                >
-                  {loadedTraceFlash ? (
-                    <Check className="w-3 h-3" aria-hidden="true" />
-                  ) : (
-                    <Play className="w-3 h-3" aria-hidden="true" />
-                  )}
-                  <span>{loadedTraceFlash ? 'Loaded' : 'Run in Editor'}</span>
-                </button>
-              </div>
+            <div className="flex items-center gap-3">
+              {(
+                [
+                  { id: 'trace', label: 'Live Trace' },
+                  { id: 'idea', label: 'Mental Model' },
+                  { id: 'syntax', label: 'Syntax' },
+                ] as const
+              ).map((tab) => {
+                const isSelected = stage === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    data-testid={`rust-brief-tab-${tab.id}`}
+                    onClick={() => setStage(tab.id)}
+                    style={isSelected ? { color: 'var(--course-accent)' } : undefined}
+                    className={`text-xs transition-colors whitespace-nowrap ${
+                      isSelected
+                        ? 'font-semibold'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
-
-            <div className="p-3 space-y-2.5">
-              <pre className="text-xs font-mono text-[#E6EDF3] overflow-x-auto leading-relaxed">
-                <code>{dynamicBrief.workedTrace.code}</code>
-              </pre>
-
-              <div className="flex items-center gap-2 text-xs font-mono px-2.5 py-1.5 rounded bg-black/30 border border-white/10">
-                <span
-                  className={
-                    dynamicBrief.workedTrace.expectedVerdict === 'compiles'
-                      ? 'text-emerald-400 font-semibold shrink-0'
-                      : 'text-amber-300 font-semibold shrink-0'
-                  }
-                >
-                  {dynamicBrief.workedTrace.verdictLabel}:
-                </span>
-                <span className="text-[var(--text-primary)] truncate">
-                  {dynamicBrief.workedTrace.stdoutOrError}
-                </span>
-              </div>
-
-              <ol className="space-y-1 text-xs text-[var(--text-secondary)] list-decimal pl-4">
-                {dynamicBrief.workedTrace.traceSteps.map((step) => (
-                  <li key={step} className="leading-relaxed">
-                    {renderInlineCode(step)}
-                  </li>
-                ))}
-              </ol>
-
-              <p className="text-xs text-amber-200/90 leading-relaxed pt-1 border-t border-white/10">
-                <span className="font-semibold text-amber-300">Compiler trap: </span>
-                {renderInlineCode(dynamicBrief.workedTrace.trapSpotlight)}
-              </p>
-            </div>
+            <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+              {dynamicBrief.masteryPct}% track
+            </span>
           </div>
 
-          {/* Compact Interactive Syntax Decoder */}
-          {lesson.syntaxBreakdown.length > 0 && (
-            <div className="space-y-2 pt-2.5 border-t border-[var(--border-subtle)]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
-                  {lesson.syntaxBreakdownTitle} — click any piece to decode it:
-                </span>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {lesson.syntaxBreakdown.map((piece, idx) => {
-                  const isSelected = idx === safePieceIndex;
-                  return (
-                    <button
-                      key={piece.code}
-                      type="button"
-                      aria-expanded={isSelected}
-                      onClick={() => setSelectedPieceIndex(idx)}
-                      style={
-                        isSelected
-                          ? { borderColor: 'color-mix(in srgb, var(--course-accent) 70%, transparent)' }
-                          : undefined
-                      }
-                      className={`min-h-8 px-2.5 py-1.5 rounded-[4px] border text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
-                        isSelected
-                          ? 'bg-[var(--surface-interactive)] text-white'
-                          : 'bg-[var(--surface-code)] border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-white/25'
-                      }`}
-                    >
-                      <code className="font-mono text-xs text-sky-300 break-all">
-                        {piece.code}
-                      </code>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {activePiece && (
-                <div className="p-2.5 rounded-[4px] bg-[var(--surface-code)] border border-[var(--border-strong)] space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <code className="font-mono text-xs text-sky-300">{activePiece.code}</code>
-                    <span
-                      className="text-xs font-mono"
-                      style={{ color: 'var(--course-accent)' }}
-                    >
-                      {activePiece.label}
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{activePiece.meaning}</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* On-Demand Key Terms & How rustc Thinks Drawer */}
-          <div className="pt-2 border-t border-[var(--border-subtle)]">
-            <button
-              type="button"
-              aria-expanded={showTermsAndMentalModel}
-              onClick={() => setShowTermsAndMentalModel((prev) => !prev)}
-              className="w-full min-h-8 flex items-center justify-between gap-2 text-xs font-medium text-[var(--text-secondary)] hover:text-white transition-colors py-1"
+          {stage === 'trace' && (
+            <div
+              data-testid="rust-brief-live-example"
+              className="rounded-md bg-[var(--surface-code)] border border-[var(--border-strong)] overflow-hidden"
             >
-              <span className="flex items-center gap-1.5">
-                <BookOpen
-                  className="w-3.5 h-3.5"
-                  style={{ color: 'var(--course-accent)' }}
-                  aria-hidden="true"
-                />
-                <span>
-                  Unpack {lesson.glossaryTerms.length} Key Terms &amp; How rustc Thinks
-                </span>
-              </span>
-              {showTermsAndMentalModel ? (
-                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-            </button>
-
-            {showTermsAndMentalModel && (
-              <div className="mt-2.5 space-y-3 pt-2.5 border-t border-[var(--border-subtle)]">
-                <div className="p-2.5 rounded-[4px] bg-[var(--surface-code)] border border-[var(--border-strong)] space-y-1">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-                    <Cpu
-                      className="w-3.5 h-3.5"
-                      style={{ color: 'var(--course-accent)' }}
-                      aria-hidden="true"
-                    />
-                    <span>Think Like rustc</span>
+              <div className="px-3 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap">
+                <div className="min-w-0">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--course-accent)]">
+                    Live Trace · Seed #{dynamicBrief.seed}
                   </div>
-                  <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {lesson.compilerMentalModel}
-                  </p>
+                  <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                    {renderInlineCode(dynamicBrief.workedTrace.title)}
+                  </div>
                 </div>
-
-                <div className="space-y-2">
-                  {lesson.glossaryTerms.map((item) => (
-                    <div key={item.term} className="text-xs leading-relaxed">
-                      <span className="font-semibold text-[var(--text-primary)]">{item.term}: </span>
-                      <span className="text-[var(--text-secondary)]">{item.plainEnglish}</span>
-                    </div>
-                  ))}
+                <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={onOpenFullGlossary}
-                    style={{ color: 'var(--course-accent)' }}
-                    className="text-xs font-medium hover:brightness-125 transition-colors pt-1 inline-block"
+                    data-testid="rust-brief-fresh-example-btn"
+                    onClick={() => setExampleSeed(dynamicBrief.nextSeed)}
+                    className="min-h-7 px-2 py-1 text-[11px] font-medium rounded-[4px] border border-[var(--border-strong)] bg-white/[0.04] hover:bg-white/[0.09] text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors"
                   >
-                    Open Full Beginner Glossary →
+                    <RefreshCw className="w-3 h-3 text-[var(--course-accent)]" aria-hidden="true" />
+                    <span>Fresh Example</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="rust-brief-load-trace-btn"
+                    onClick={handleLoadLiveTrace}
+                    className="min-h-7 px-2 py-1 text-[11px] font-medium rounded-[4px] border border-[var(--border-strong)] bg-white/[0.04] hover:bg-white/[0.09] text-emerald-300 inline-flex items-center gap-1 transition-colors"
+                  >
+                    {loadedTraceFlash ? (
+                      <Check className="w-3 h-3" aria-hidden="true" />
+                    ) : (
+                      <Play className="w-3 h-3" aria-hidden="true" />
+                    )}
+                    <span>{loadedTraceFlash ? 'Loaded' : 'Run in Editor'}</span>
                   </button>
                 </div>
               </div>
-            )}
-          </div>
+
+              <div className="p-3 space-y-2.5">
+                <pre className="text-xs font-mono text-[#E6EDF3] overflow-x-auto leading-relaxed">
+                  <code>{dynamicBrief.workedTrace.code}</code>
+                </pre>
+
+                <div className="flex items-center gap-2 text-xs font-mono px-2.5 py-1.5 rounded bg-black/30 border border-white/10">
+                  <span
+                    className={
+                      dynamicBrief.workedTrace.expectedVerdict === 'compiles'
+                        ? 'text-emerald-400 font-semibold shrink-0'
+                        : 'text-amber-300 font-semibold shrink-0'
+                    }
+                  >
+                    {dynamicBrief.workedTrace.verdictLabel}:
+                  </span>
+                  <span className="text-[var(--text-primary)] truncate">
+                    {dynamicBrief.workedTrace.stdoutOrError}
+                  </span>
+                </div>
+
+                <ol className="space-y-1 text-xs text-[var(--text-secondary)] list-decimal pl-4">
+                  {dynamicBrief.workedTrace.traceSteps.map((step) => (
+                    <li key={step} className="leading-relaxed">
+                      {renderInlineCode(step)}
+                    </li>
+                  ))}
+                </ol>
+
+                <div className="pt-1 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap">
+                  <p className="text-xs text-amber-200/90 leading-relaxed">
+                    <span className="font-semibold text-amber-300">Watch out: </span>
+                    {renderInlineCode(dynamicBrief.workedTrace.trapSpotlight)}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setStage('idea')}
+                    className="text-xs font-medium text-[var(--course-accent)] hover:brightness-125 inline-flex items-center gap-1 shrink-0"
+                    style={{ color: 'var(--course-accent)' }}
+                  >
+                    <span>Why it works</span>
+                    <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {stage === 'idea' && (
+            <div data-testid="rust-brief-idea-pane" className="space-y-3">
+              <div className="space-y-1">
+                <h2 id="plain-idea-heading" className="text-xs font-semibold text-[var(--text-primary)]">
+                  Plain-English Mental Model
+                </h2>
+                <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                  {lesson.everydayAnalogy}
+                </p>
+              </div>
+
+              <div className="rounded-md bg-white/[0.03] border border-[var(--border-subtle)] p-2.5 space-y-1">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
+                  <Cpu
+                    className="w-3.5 h-3.5"
+                    style={{ color: 'var(--course-accent)' }}
+                    aria-hidden="true"
+                  />
+                  <span>How rustc Thinks</span>
+                </div>
+                <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                  {lesson.compilerMentalModel}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)] pt-1">
+                <span className="inline-flex items-center gap-1.5 truncate">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
+                  <span className="truncate">{dynamicBrief.coachNote}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStage('syntax')}
+                  className="font-medium hover:brightness-125 inline-flex items-center gap-1 shrink-0"
+                  style={{ color: 'var(--course-accent)' }}
+                >
+                  <span>Syntax</span>
+                  <ArrowRight className="w-3 h-3" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {stage === 'syntax' && (
+            <div data-testid="rust-brief-syntax-pane" className="space-y-3">
+              {lesson.syntaxBreakdown.length > 0 && (
+                <div className="space-y-2">
+                  <span className="text-xs font-semibold text-[var(--text-primary)] block">
+                    {lesson.syntaxBreakdownTitle} — pick one token to decode:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {lesson.syntaxBreakdown.map((piece, idx) => {
+                      const isSelected = idx === safePieceIndex;
+                      return (
+                        <button
+                          key={piece.code}
+                          type="button"
+                          aria-expanded={isSelected}
+                          onClick={() => setSelectedPieceIndex(idx)}
+                          style={
+                            isSelected
+                              ? { borderColor: 'color-mix(in srgb, var(--course-accent) 70%, transparent)' }
+                              : undefined
+                          }
+                          className={`min-h-8 px-2.5 py-1.5 rounded-[4px] border text-left transition-colors ${
+                            isSelected
+                              ? 'bg-[var(--surface-interactive)] text-white'
+                              : 'bg-[var(--surface-code)] border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-white/25'
+                          }`}
+                        >
+                          <code className="font-mono text-xs text-sky-300 break-all">
+                            {piece.code}
+                          </code>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {activePiece && (
+                    <div className="p-2.5 rounded-[4px] bg-[var(--surface-code)] border border-[var(--border-strong)] space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <code className="font-mono text-xs text-sky-300">{activePiece.code}</code>
+                        <span className="text-xs font-mono" style={{ color: 'var(--course-accent)' }}>
+                          {activePiece.label}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
+                        {activePiece.meaning}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[var(--border-subtle)] text-xs">
+                <button
+                  type="button"
+                  onClick={onOpenFullGlossary}
+                  style={{ color: 'var(--course-accent)' }}
+                  className="font-medium hover:brightness-125 transition-colors"
+                >
+                  Open {lesson.glossaryTerms.length} Glossary Terms →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStage('trace')}
+                  className="text-[var(--text-muted)] hover:text-white transition-colors"
+                >
+                  Back to Live Trace
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>

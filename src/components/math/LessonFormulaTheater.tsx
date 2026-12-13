@@ -1,0 +1,206 @@
+import { memo, useState } from 'react';
+import { ChevronDown, ChevronUp, Eye, Play } from 'lucide-react';
+import type { MathModuleSpec } from '../../types/course';
+import type { MathTopicIntuition } from '../../data/courses/mathTopicIntuitionData';
+import { MathFormula } from './MathFormula';
+import { MathInlineText } from './MathInlineText';
+
+interface LessonFormulaTheaterProps {
+  module: MathModuleSpec;
+  intuition: MathTopicIntuition;
+  mode: 'formula' | 'example';
+  canLoadInLab?: boolean;
+  loadInLabLabel?: string;
+  onLoadExampleInLab?: () => void;
+}
+
+/**
+ * Focused, spacious in-place lens for Formula & Symbols OR Worked Example.
+ * Keeps each view uncluttered by showing only the requested mental model cleanly centered.
+ */
+export const LessonFormulaTheater = memo(function LessonFormulaTheater({
+  module,
+  intuition,
+  mode,
+  canLoadInLab = false,
+  loadInLabLabel = 'Try in Lab',
+  onLoadExampleInLab,
+}: LessonFormulaTheaterProps) {
+  const [activeVarIdx, setActiveVarIdx] = useState(0);
+  const [showExtraFormulas, setShowExtraFormulas] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+
+  const primaryFormula = module.formulas[0];
+  const extraFormulas = module.formulas.slice(1);
+  const safeVarIdx = activeVarIdx < intuition.variables.length ? activeVarIdx : 0;
+  const activeVar = intuition.variables[safeVarIdx];
+
+  if (mode === 'formula') {
+    return (
+      <div
+        data-testid="lesson-formula-theater"
+        className="w-full rounded-2xl bg-[#0D1119] border border-white/[0.08] p-4 sm:p-6 space-y-5"
+      >
+        <div className="space-y-2 text-center max-w-2xl mx-auto">
+          <div className="text-xs font-mono text-[var(--text-muted)]">
+            {primaryFormula ? primaryFormula.label : module.shortTitle}
+          </div>
+          {primaryFormula && (
+            <div className="py-2 text-lg sm:text-2xl text-[var(--text-primary)] overflow-x-auto flex justify-center">
+              <MathFormula
+                formulaId={primaryFormula.id}
+                expression={primaryFormula.expression}
+                displayMode
+              />
+            </div>
+          )}
+        </div>
+
+        {intuition.variables.length > 0 && (
+          <div className="space-y-3 pt-4 border-t border-white/[0.08] max-w-2xl mx-auto">
+            <div
+              className="flex flex-wrap justify-center gap-2.5"
+              role="tablist"
+              aria-label="Inspect formula symbols"
+            >
+              {intuition.variables.map((v, idx) => {
+                const isSelected = idx === safeVarIdx;
+                return (
+                  <button
+                    key={v.symbol}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    data-testid={`lesson-symbol-tab-${idx}`}
+                    onClick={() => setActiveVarIdx(idx)}
+                    style={
+                      isSelected
+                        ? {
+                            borderColor: 'var(--course-accent)',
+                            color: 'var(--course-accent)',
+                            backgroundColor:
+                              'color-mix(in srgb, var(--course-accent) 14%, transparent)',
+                          }
+                        : undefined
+                    }
+                    className={`px-4 py-2 rounded-xl border font-mono text-sm font-semibold transition-all ${
+                      isSelected
+                        ? ''
+                        : 'border-white/[0.09] bg-white/[0.02] text-[var(--text-secondary)] hover:text-white hover:border-white/25'
+                    }`}
+                  >
+                    {v.symbol}
+                  </button>
+                );
+              })}
+            </div>
+
+            {activeVar && (
+              <p
+                data-testid="lesson-active-variable"
+                className="text-center text-sm sm:text-[15px] text-[var(--text-secondary)] leading-relaxed max-w-xl mx-auto pt-1"
+              >
+                <strong className="font-mono text-[var(--text-primary)] mr-1.5">
+                  {activeVar.symbol}
+                </strong>
+                — <MathInlineText text={activeVar.meaning} />
+              </p>
+            )}
+          </div>
+        )}
+
+        {extraFormulas.length > 0 && (
+          <div className="pt-4 border-t border-white/[0.07]">
+            <button
+              type="button"
+              onClick={() => setShowExtraFormulas((v) => !v)}
+              className="text-xs font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+            >
+              <span>
+                {showExtraFormulas
+                  ? 'Hide supporting formulas'
+                  : `Show ${extraFormulas.length} supporting formulas`}
+              </span>
+              {showExtraFormulas ? (
+                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+            </button>
+
+            {showExtraFormulas && (
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {extraFormulas.map((f) => (
+                  <div
+                    key={f.id}
+                    className="rounded-xl border border-white/[0.07] bg-black/25 p-3.5 space-y-1.5"
+                  >
+                    <div className="text-xs font-medium text-[var(--text-secondary)]">
+                      {f.label}
+                    </div>
+                    <div className="text-xs text-[var(--text-primary)] overflow-x-auto">
+                      <MathFormula formulaId={f.id} expression={f.expression} displayMode />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-testid="lesson-worked-case"
+      className="w-full rounded-2xl bg-[#0D1119] border border-white/[0.08] p-4 sm:p-6 space-y-4"
+    >
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="text-xs font-mono text-[var(--text-muted)]">
+          Worked example · {module.shortTitle}
+        </div>
+
+        {canLoadInLab && onLoadExampleInLab && (
+          <button
+            type="button"
+            data-testid="lesson-load-worked-preset-btn"
+            onClick={onLoadExampleInLab}
+            className="px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Play className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{loadInLabLabel}</span>
+          </button>
+        )}
+      </div>
+
+      <div className="text-base sm:text-lg font-mono text-[var(--text-primary)] leading-relaxed">
+        <MathInlineText text={intuition.workedRecipe.example} />
+      </div>
+
+      {revealed ? (
+        <div
+          data-testid="lesson-example-result"
+          className="rounded-xl bg-emerald-500/[0.08] border border-emerald-400/30 p-4 text-sm sm:text-base font-mono font-semibold text-emerald-200"
+        >
+          ⇒ <MathInlineText text={intuition.workedRecipe.result} />
+        </div>
+      ) : (
+        <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-white/[0.07]">
+          <p className="text-xs sm:text-sm text-[var(--text-muted)]">
+            Work out the next line in your head, then check your intuition.
+          </p>
+          <button
+            type="button"
+            data-testid="lesson-reveal-example-btn"
+            onClick={() => setRevealed(true)}
+            className="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/[0.07] hover:bg-white/[0.14] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+          >
+            <Eye className="w-4 h-4" aria-hidden="true" />
+            <span>Reveal Result</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+});

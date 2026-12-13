@@ -21,6 +21,11 @@ import {
   SIGNALS_MODULES,
 } from '../../data/courses/signals/index.ts';
 import {
+  ALL_MATH_COURSES,
+  ALL_MATH_MODULES,
+} from '../../data/courses/mathCourses.ts';
+import { getMathTopicIntuition } from './mathTopicIntuition.ts';
+import {
   evaluateCodeCourseGates,
   getCourseDisplayLessonNumber,
   getLessonsForCodeCourse,
@@ -84,6 +89,13 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
   approx('cabs(3, 4)', 5, 1e-9);
   approx('carg(1, 1)', Math.PI / 4, 1e-6);
   approx('sinc_norm(0.5)', Math.sin(0.5 * Math.PI) / (0.5 * Math.PI), 1e-6);
+  approx('0x7D', 125, 1e-9);
+  approx('0b01111101', 125, 1e-9);
+  approx('0x7F - 2', 125, 1e-9);
+  approx('bias(8)', 127, 1e-9);
+  approx('bias(5)', 15, 1e-9);
+  approx('exp2(-2)', 0.25, 1e-9);
+  approx('ulp(0)', Math.pow(2, -23), 1e-12);
 
   // Complex / phasor evaluator (rectangular, polar, Euler)
   const rect = evaluateComplexExpression('-2 + 2j');
@@ -105,12 +117,18 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
     assert.ok(Math.abs(polarImplicitPi.re - 5) < 1e-6);
     assert.ok(Math.abs(polarImplicitPi.im) < 1e-6);
   }
-  // Compound polar arithmetic `(5∠0°) + (3∠90°)` = 5 + 3j
+  // Compound polar arithmetic (both parenthesized and bare inline `5∠0° + 3∠90°`) = 5 + 3j
   const compoundPolar = evaluateComplexExpression('(5∠0°) + (3∠90°)');
   assert.equal(compoundPolar.ok, true);
   if (compoundPolar.ok) {
     assert.ok(Math.abs(compoundPolar.re - 5) < 1e-6);
     assert.ok(Math.abs(compoundPolar.im - 3) < 1e-6);
+  }
+  const inlinePolar = evaluateComplexExpression('5∠0° + 3∠90°');
+  assert.equal(inlinePolar.ok, true);
+  if (inlinePolar.ok) {
+    assert.ok(Math.abs(inlinePolar.re - 5) < 1e-6);
+    assert.ok(Math.abs(inlinePolar.im - 3) < 1e-6);
   }
   // Large-parameter Poisson PMF evaluates in log-space without Infinity/Infinity NaN overflow
   const largePoisson = evaluateMathExpression('poisson(200, 200)');
@@ -255,11 +273,14 @@ test('Multi-course catalog configures IEEE 754 as a pure math course while prese
   assert.equal(freshGates.fullGateSnapshot.byLessonId[1]?.isUnlocked, true);
 });
 
-test('Probability and Signals & Systems problems never leak expected numeric answers in placeholders', () => {
-  const tokenPattern = /\b\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?\b/g;
+test('All math course problems never leak expected numeric answers in placeholders', () => {
+  const tokenPattern = /-?\b\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?\b/g;
   const exampleExprPattern = /(?:like|e\.g\.)\s+([A-Za-z0-9_.*^/+\-()]+)/gi;
 
-  for (const problem of [...ALL_PROBABILITY_PROBLEMS, ...ALL_SIGNALS_PROBLEMS]) {
+  const allMathProblems = ALL_MATH_COURSES.flatMap((course) =>
+    course.modules.flatMap((mod) => mod.problems)
+  );
+  for (const problem of allMathProblems) {
     if (problem.answerSpec.kind !== 'numeric') continue;
     const { expected, tolerance } = problem.answerSpec;
     const fieldsToInspect = [
@@ -535,6 +556,21 @@ test('mathAnswerVerifier diagnoses complement, variance/std-dev, sign-flip, and 
     const signFlip = verifyMathProblemAnswer(stdDevProb, String(-stdDevProb.answerSpec.expected));
     assert.equal(signFlip.passed, false);
     assert.match(signFlip.feedback, /Sign mismatch/i);
+  }
+});
+
+test('getMathTopicIntuition provides curated concept intuition, symbols, and worked recipe for all 35 math modules', () => {
+  assert.equal(ALL_MATH_MODULES.length, 35);
+  for (const mod of ALL_MATH_MODULES) {
+    const intuition = getMathTopicIntuition(mod);
+    assert.ok(intuition.coreIdea.trim().length >= 25, `coreIdea missing for ${mod.id}`);
+    assert.ok(intuition.variables.length >= 2, `variables missing for ${mod.id}`);
+    for (const v of intuition.variables) {
+      assert.ok(v.symbol.trim().length > 0 && v.meaning.trim().length > 0);
+    }
+    assert.ok(intuition.workedRecipe.example.trim().length > 0, `worked example missing for ${mod.id}`);
+    assert.ok(intuition.workedRecipe.result.trim().length > 0, `worked result missing for ${mod.id}`);
+    assert.ok(intuition.visualPrompt.trim().length > 0, `visualPrompt missing for ${mod.id}`);
   }
 });
 

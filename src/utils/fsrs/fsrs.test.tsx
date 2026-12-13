@@ -140,9 +140,19 @@ test('fsrsStorage sanitizes invalid cards, merges deterministically by latest ti
       onLaunchReviewItem: () => {},
     })
   );
-  assert.match(html, /FSRS-6/);
-  assert.match(html, /1 due now/);
-  assert.match(html, /Review Most Fading/);
+  assert.match(html, /Due for Review/);
+  assert.match(html, /1 due/);
+  assert.match(html, /Review Now/);
+  assert.doesNotMatch(html, /FSRS-6/);
+
+  const compactHtml = renderToStaticMarkup(
+    React.createElement(DailyReviewQueueCard, {
+      summary: { ...summary, totalDue: 0 },
+      compact: true,
+      onLaunchReviewItem: () => {},
+    })
+  );
+  assert.match(compactHtml, /Reviews caught up/);
 });
 
 test('Phase 2: FSRS planner bridge boosts target retention near exam date and Cram Intraday Recall picks lowest R(t)', async () => {

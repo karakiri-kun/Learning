@@ -335,13 +335,29 @@ function BivariateSupportVisualizer() {
 export const ProbabilityVisualizerBundle = memo(function ProbabilityVisualizerBundle({
   kind,
   activeProblem,
+  draftAnswerText,
+  bayesStateRequest,
+  onBayesStateChange,
+  onSendToAnswer,
 }: {
   kind: MathVisualizerKind;
   activeProblem?: MathProblem;
+  draftAnswerText?: string;
+  bayesStateRequest?: { prevalence: number; sensitivity: number; falsePos: number; seq: number } | null;
+  onBayesStateChange?: (state: import('../math/lessonMissions').BayesLiveState) => void;
+  onSendToAnswer?: (value: string) => void;
 }) {
   switch (kind) {
     case 'bayes-tree':
-      return <BayesAreaVisualizer />;
+      return (
+        <BayesAreaVisualizer
+          activeProblem={activeProblem}
+          draftAnswerText={draftAnswerText}
+          externalStateRequest={bayesStateRequest}
+          onStateChange={onBayesStateChange}
+          onSendToAnswer={onSendToAnswer}
+        />
+      );
     case 'discrete-cdf-steps':
       return <DiscreteCdfVisualizer />;
     case 'binomial-poisson':
