@@ -11,10 +11,15 @@
 
 import type {
   CourseId,
+  MathCourseId,
   MathModuleSpec,
   MathProblem,
   MathTrapCheck,
 } from '../../types/course.ts';
+import {
+  ALL_MATH_MODULES,
+  resolveMathCourseIdForModule,
+} from '../../data/courses/mathCourses.ts';
 import {
   createInitialConceptBkt,
   deriveVariationSeed,
@@ -61,14 +66,11 @@ export type ProceduralCramMockExamItem = CramMockExamItem & {
   readonly proceduralMeta?: ProceduralMockMeta;
 };
 
-function inferCourseFromModuleId(
-  moduleId: string
-): 'probability' | 'linear-algebra' | 'signals-systems' | 'ieee754' | null {
-  if (moduleId.startsWith('prob-')) return 'probability';
-  if (moduleId.startsWith('la-')) return 'linear-algebra';
-  if (moduleId.startsWith('sns-')) return 'signals-systems';
-  if (moduleId.startsWith('ieee-')) return 'ieee754';
-  return null;
+const VALID_MATH_MODULE_IDS: ReadonlySet<string> = new Set(ALL_MATH_MODULES.map((m) => m.id));
+
+function inferCourseFromModuleId(moduleId: string): MathCourseId | null {
+  if (!VALID_MATH_MODULE_IDS.has(moduleId)) return null;
+  return resolveMathCourseIdForModule(moduleId);
 }
 
 function extractModulePrefix(itemId: string): string {

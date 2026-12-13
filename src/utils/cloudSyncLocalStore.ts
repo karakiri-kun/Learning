@@ -122,10 +122,9 @@ export function buildPerCourseProgressDocs(params: {
   const passedQuestions = masteryStats.passedQuestionIds ?? [];
 
   const resolvedByCourse: Partial<Record<MathCourseId, MathCourseProgress | undefined>> = {
+    ...mathProgressByCourse,
     probability: mathProgressByCourse?.probability ?? probabilityProgress,
     'signals-systems': mathProgressByCourse?.['signals-systems'] ?? signalsProgress,
-    'linear-algebra': mathProgressByCourse?.['linear-algebra'],
-    ieee754: mathProgressByCourse?.ieee754,
   };
 
   const docs: CloudCourseProgressRecord[] = [

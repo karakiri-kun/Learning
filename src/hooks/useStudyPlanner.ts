@@ -10,6 +10,7 @@ import {
 import { DEFAULT_MASTERY_STATS } from '../utils/masteryEngine';
 import { reconcilePlannerAfterProgressImport } from '../utils/plannerBackup';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
+import { extractMathProgressByCourseFromBundle } from '../utils/math/mathProgressMerge';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course';
 import type { CurriculumGateSnapshot, MasteryStats, PlannerState } from '../types/workbench';
 import { loadStoredPlannerState } from './planner/plannerStorage';
@@ -116,10 +117,7 @@ export function useStudyPlanner({
         activeCourseId: backup.activeCourseId ?? activeCourseId,
         mathProgressByCourse: {
           ...mathProgressByCourse,
-          ...(backup.mathProgress?.probability ? { probability: backup.mathProgress.probability } : {}),
-          ...(backup.mathProgress?.signals ? { 'signals-systems': backup.mathProgress.signals } : {}),
-          ...(backup.mathProgress?.['linear-algebra'] ? { 'linear-algebra': backup.mathProgress['linear-algebra'] } : {}),
-          ...(backup.mathProgress?.ieee754 ? { ieee754: backup.mathProgress.ieee754 } : {}),
+          ...extractMathProgressByCourseFromBundle(backup.mathProgress),
         },
         probabilityProgress: backup.mathProgress?.probability ?? probabilityProgress,
         signalsProgress: backup.mathProgress?.signals ?? signalsProgress,

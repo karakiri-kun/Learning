@@ -16,6 +16,49 @@ function lcm(a: number, b: number): number {
 }
 
 export const MICROPROCESSOR_GENERATORS: readonly ProceduralConceptFamily[] = [
+  // Stage 1: mp-m1 & mp-m2 (2 families)
+  {
+    conceptId: 'mp-m1-addr-space',
+    stageId: 'mp-cram-s1',
+    courseId: 'microprocessor',
+    relatedItemId: 'mp-m1-p1',
+    title: 'Addressable Memory Space (KiB)',
+    shortTag: 'Address Space',
+    lesson: {
+      plainEnglish: 'A k-bit byte-addressable bus reaches 2^k unique bytes; divide by 2^10 (1024) to get KiB.',
+      formula: 'N_addr = 2^k bytes = 2^(k − 10) KiB',
+      symbolGlossary: [
+        { symbol: 'k', meaning: 'Number of address bus lines (bits)' },
+        { symbol: '1 KiB', meaning: '1024 bytes = 2^10 bytes' },
+      ],
+      workedExample: 'k = 14 bits → 2^(14 − 10) = 2^4 = 16 KiB.',
+      examTrap: 'Divide by 1024 (2^10), not 1000, when converting bytes to KiB.',
+    },
+    generate: (seed, tier) => {
+      const rng = createSeededRng(seed * 29 + tier * 7);
+      const k = rng.pick([12, 13, 14, 15, 16]);
+      const expected = 2 ** (k - 10);
+      return {
+        seed,
+        conceptId: 'mp-m1-addr-space',
+        stageId: 'mp-cram-s1',
+        tier,
+        inputMode: 'numeric',
+        tag: 'Address Space',
+        prompt: `A byte-addressable microcontroller has a ${k}-bit address bus. How many kibibytes (KiB, 1 KiB = 1024 bytes) can it directly address?`,
+        expectedNumeric: expected,
+        tolerance: 0.01,
+        numericPlaceholder: 'e.g. 16',
+        numericUnit: 'KiB',
+        canonicalAnswer: `${expected} KiB`,
+        stepByStepSolution: [
+          `Total bytes = 2^${k} = ${2 ** k}`,
+          `Divide by 1024 (2^10): 2^(${k} − 10) = 2^${k - 10} = ${expected} KiB`,
+        ],
+        why: 'Each added address bit doubles the directly addressable memory space.',
+      };
+    },
+  },
   {
     conceptId: 'mp-m2-bitmask',
     stageId: 'mp-cram-s1',
@@ -60,6 +103,7 @@ export const MICROPROCESSOR_GENERATORS: readonly ProceduralConceptFamily[] = [
       };
     },
   },
+  // Stage 2: mp-m3 & mp-m4 (2 families)
   {
     conceptId: 'mp-m3-led-relay',
     stageId: 'mp-cram-s2',
@@ -149,8 +193,53 @@ export const MICROPROCESSOR_GENERATORS: readonly ProceduralConceptFamily[] = [
       };
     },
   },
+  // Stage 3: mp-m5 & mp-m6 (2 families)
   {
-    conceptId: 'mp-m5-timer-uart',
+    conceptId: 'mp-m5-timer-prescaler',
+    stageId: 'mp-cram-s3',
+    courseId: 'microprocessor',
+    relatedItemId: 'mp-m5-p1',
+    title: 'ESP32 80 MHz Timer Alarm Ticks',
+    shortTag: 'Timer Prescaler',
+    lesson: {
+      plainEnglish: 'Divide ESP32’s 80 MHz APB clock by prescaler P to get f_tick, then multiply by target period T.',
+      formula: 'f_tick = f_APB / P,   N_alarm = f_tick · T',
+      symbolGlossary: [
+        { symbol: 'P', meaning: 'Prescaler divisor (P = 80 gives 1 MHz = 1 µs/tick)' },
+        { symbol: 'N_alarm', meaning: 'Compare-match tick count that fires the timer ISR' },
+      ],
+      workedExample: 'P = 80 (1 MHz), T = 25 ms → N_alarm = 25,000 ticks.',
+      examTrap: 'Always divide f_APB by P before multiplying by T!',
+    },
+    generate: (seed, tier) => {
+      const rng = createSeededRng(seed * 59 + tier * 5);
+      const prescaler = rng.pick([40, 80, 160, 800]);
+      const periodMs = rng.pick([5, 10, 20, 25, 50]);
+      const fTick = 80_000_000 / prescaler;
+      const expected = Math.round((fTick * periodMs) / 1000);
+      return {
+        seed,
+        conceptId: 'mp-m5-timer-prescaler',
+        stageId: 'mp-cram-s3',
+        tier,
+        inputMode: 'numeric',
+        tag: 'Timer Prescaler',
+        prompt: `An ESP32 80 MHz APB timer uses prescaler P = ${prescaler}. What alarm tick count N_alarm triggers an interrupt every T = ${periodMs} ms?`,
+        expectedNumeric: expected,
+        tolerance: 1,
+        numericPlaceholder: 'e.g. 25000',
+        numericUnit: 'ticks',
+        canonicalAnswer: `${expected} ticks`,
+        stepByStepSolution: [
+          `f_tick = 80,000,000 / ${prescaler} = ${fTick.toLocaleString()} Hz`,
+          `N_alarm = ${fTick.toLocaleString()} × (${periodMs} / 1000) = ${expected} ticks`,
+        ],
+        why: 'The prescaler slows the 80 MHz clock down to f_tick before the hardware counter accumulates T seconds.',
+      };
+    },
+  },
+  {
+    conceptId: 'mp-m6-uart-frame',
     stageId: 'mp-cram-s3',
     courseId: 'microprocessor',
     relatedItemId: 'mp-m6-p1',
@@ -173,7 +262,7 @@ export const MICROPROCESSOR_GENERATORS: readonly ProceduralConceptFamily[] = [
       const expected = roundTo((bytes * 10) / baud, 4);
       return {
         seed,
-        conceptId: 'mp-m5-timer-uart',
+        conceptId: 'mp-m6-uart-frame',
         stageId: 'mp-cram-s3',
         tier,
         inputMode: 'numeric',
@@ -189,6 +278,50 @@ export const MICROPROCESSOR_GENERATORS: readonly ProceduralConceptFamily[] = [
           `T_tx = ${bytes * 10} / ${baud} = ${expected.toFixed(4)} s`,
         ],
         why: '8N1 transmits 10 bits per byte (1 start + 8 data + 1 stop).',
+      };
+    },
+  },
+  // Stage 4: mp-m7 & mp-m8 (2 families)
+  {
+    conceptId: 'mp-m7-bilinear-lpf',
+    stageId: 'mp-cram-s4',
+    courseId: 'microprocessor',
+    relatedItemId: 'mp-m7-p1',
+    title: 'Bilinear 1st-Order LPF Gain b₀',
+    shortTag: 'Bilinear LPF',
+    lesson: {
+      plainEnglish: 'Compute α = ω_c T_s / 2, then the bilinear feedforward coefficient is b₀ = α / (1 + α).',
+      formula: 'α = (ω_c T_s) / 2,   b_0 = α / (1 + α)',
+      symbolGlossary: [
+        { symbol: 'ω_c', meaning: 'Analog cutoff frequency in rad/s' },
+        { symbol: 'T_s', meaning: 'Sampling period 1 / f_s in seconds' },
+      ],
+      workedExample: 'ω_c = 100 rad/s, T_s = 0.01 s → α = 0.5 → b₀ = 0.5 / 1.5 = 0.333.',
+      examTrap: 'Do not stop at α — divide α by (1 + α) to obtain b₀!',
+    },
+    generate: (seed, tier) => {
+      const rng = createSeededRng(seed * 67 + tier * 13);
+      const wc = rng.pick([40, 80, 100, 200]);
+      const ts = rng.pick([0.005, 0.01, 0.02]);
+      const alpha = (wc * ts) / 2;
+      const expected = roundTo(alpha / (1 + alpha), 4);
+      return {
+        seed,
+        conceptId: 'mp-m7-bilinear-lpf',
+        stageId: 'mp-cram-s4',
+        tier,
+        inputMode: 'numeric',
+        tag: 'Bilinear LPF',
+        prompt: `Discretize H(s) = ω_c/(s + ω_c) with ω_c = ${wc} rad/s at T_s = ${ts} s via the Bilinear Transform. Compute b_0 = α / (1 + α) where α = ω_c T_s / 2 (rounded to 3 decimal places).`,
+        expectedNumeric: expected,
+        tolerance: 0.005,
+        numericPlaceholder: 'e.g. 0.333',
+        canonicalAnswer: `${expected.toFixed(3)}`,
+        stepByStepSolution: [
+          `α = (${wc} × ${ts}) / 2 = ${alpha.toFixed(4)}`,
+          `b_0 = ${alpha.toFixed(4)} / (1 + ${alpha.toFixed(4)}) = ${expected.toFixed(4)}`,
+        ],
+        why: 'Substituting s = (2/T_s)(1−z⁻¹)/(1+z⁻¹) into ω_c/(s+ω_c) produces b₀ = α/(1+α).',
       };
     },
   },
@@ -235,6 +368,91 @@ export const MICROPROCESSOR_GENERATORS: readonly ProceduralConceptFamily[] = [
           `U = U₁ + U₂ = ${expected.toFixed(4)} (Hyperperiod LCM = ${hyper} ms)`,
         ],
         why: 'Total utilization U sums each periodic task’s fraction of CPU time C_i / T_i.',
+      };
+    },
+  },
+  // Stage 5 Mixed Mock Exam Synthesis (2 families)
+  {
+    conceptId: 'mp-m3-hbridge-pwm',
+    stageId: 'mp-cram-s5',
+    courseId: 'microprocessor',
+    relatedItemId: 'mp-m3-p3',
+    title: 'H-Bridge PWM Average Voltage',
+    shortTag: 'H-Bridge PWM',
+    lesson: {
+      plainEnglish: 'An H-Bridge driven by PWM at duty cycle D delivers average motor voltage V_avg = D · V_supply.',
+      formula: 'V_avg = D · V_supply',
+      symbolGlossary: [
+        { symbol: 'D', meaning: 'Duty cycle T_ON / T (as a fraction 0..1)' },
+        { symbol: 'V_supply', meaning: 'Motor rail supply voltage (e.g. 12 V)' },
+      ],
+      workedExample: '12 V motor at 75% duty cycle → V_avg = 0.75 × 12 = 9.0 V.',
+      examTrap: 'Convert percentage duty cycle (e.g. 60%) to decimal (0.60) before multiplying.',
+    },
+    generate: (seed, tier) => {
+      const rng = createSeededRng(seed * 73 + tier * 19);
+      const vSupply = rng.pick([6, 12, 24]);
+      const dutyPct = rng.pick([25, 40, 60, 75, 80]);
+      const expected = roundTo((dutyPct / 100) * vSupply, 2);
+      return {
+        seed,
+        conceptId: 'mp-m3-hbridge-pwm',
+        stageId: 'mp-cram-s5',
+        tier,
+        inputMode: 'numeric',
+        tag: 'H-Bridge PWM',
+        prompt: `A ${vSupply} V DC motor is driven by an H-Bridge with PWM duty cycle ${dutyPct}%. Neglecting transistor drop, compute the average voltage V_avg across the motor (in V).`,
+        expectedNumeric: expected,
+        tolerance: 0.05,
+        numericPlaceholder: 'e.g. 9',
+        numericUnit: 'V',
+        canonicalAnswer: `${expected} V`,
+        stepByStepSolution: [
+          `Duty cycle D = ${dutyPct}% = ${(dutyPct / 100).toFixed(2)}`,
+          `V_avg = ${(dutyPct / 100).toFixed(2)} × ${vSupply} V = ${expected} V`,
+        ],
+        why: 'PWM switches rapidly between 0 V and V_supply so the motor sees the time-averaged voltage D · V_supply.',
+      };
+    },
+  },
+  {
+    conceptId: 'mp-m4-flash-comp',
+    stageId: 'mp-cram-s5',
+    courseId: 'microprocessor',
+    relatedItemId: 'mp-m4-p2',
+    title: 'Flash ADC Comparator Count',
+    shortTag: 'Flash ADC',
+    lesson: {
+      plainEnglish: 'An M-bit Flash ADC compares V_in against all 2^M − 1 thresholds simultaneously in 1 clock cycle.',
+      formula: 'N_comp = 2^M − 1',
+      symbolGlossary: [
+        { symbol: 'M', meaning: 'Flash ADC resolution in bits' },
+        { symbol: 'N_comp', meaning: 'Number of analog comparators required' },
+      ],
+      workedExample: '5-bit Flash ADC → 2^5 − 1 = 31 comparators.',
+      examTrap: 'Do not answer 2^M — 2^M levels are separated by 2^M − 1 thresholds.',
+    },
+    generate: (seed, tier) => {
+      const rng = createSeededRng(seed * 79 + tier * 23);
+      const bits = rng.pick([3, 4, 5, 6, 8]);
+      const expected = 2 ** bits - 1;
+      return {
+        seed,
+        conceptId: 'mp-m4-flash-comp',
+        stageId: 'mp-cram-s5',
+        tier,
+        inputMode: 'numeric',
+        tag: 'Flash ADC',
+        prompt: `How many analog comparators are required inside a ${bits}-bit Flash ADC?`,
+        expectedNumeric: expected,
+        tolerance: 0.01,
+        numericPlaceholder: 'e.g. 31',
+        canonicalAnswer: `${expected} comparators`,
+        stepByStepSolution: [
+          `2^${bits} = ${2 ** bits} quantization levels`,
+          `N_comp = 2^${bits} − 1 = ${expected} comparators`,
+        ],
+        why: 'Every extra bit doubles the comparator count, which is why MCUs use SAR ADCs for 10–12 bits.',
       };
     },
   },

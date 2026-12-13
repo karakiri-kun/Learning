@@ -320,3 +320,24 @@ export function mergeMathProgressBundles(
 
   return hasAny ? mergedBundle : undefined;
 }
+
+export function extractMathProgressByCourseFromBundle(
+  bundle?: CloudMathProgressBundle
+): Partial<Record<MathCourseId, MathCourseProgress>> {
+  const out: Partial<Record<MathCourseId, MathCourseProgress>> = {};
+  if (!bundle) return out;
+  const rawMap = bundle as Record<string, MathCourseProgress | undefined>;
+  for (const spec of MATH_COURSE_PROGRESS_SPECS) {
+    let found = bundle[spec.bundleKey];
+    if (!found && spec.aliasBundleKeys) {
+      for (const alias of spec.aliasBundleKeys) {
+        if (rawMap[alias]) {
+          found = rawMap[alias];
+          break;
+        }
+      }
+    }
+    if (found) out[spec.courseId] = found;
+  }
+  return out;
+}

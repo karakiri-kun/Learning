@@ -1257,6 +1257,69 @@ test('EL3012 Microprocessor Systems course renders all 3 visualizers, foundation
   }
 });
 
+test('Phase 2: Microprocessor sync, FSRS backfill/calibration/crib, procedural lab variations & Quick-ID Blitz work with zero Probability fallback', async () => {
+  const { buildPerCourseProgressDocs } = await import('../utils/cloudSyncLocalStore.ts');
+  const { backfillFsrsDeckFromProgress } = await import('../utils/fsrs/fsrsGradeMapper.ts');
+  const { computeCalibrationMatrix } = await import('../utils/fsrs/fsrsCalibration.ts');
+  const { buildPersonalizedCribSheet } = await import('../utils/fsrs/fsrsCribSheet.ts');
+  const { getProceduralFamiliesForLabItem } = await import('../utils/math/proceduralCourseAdapter.ts');
+  const { buildProceduralBlitzDeck } = await import('../utils/math/proceduralBlitzGenerator.ts');
+  const { getMathCourseSpec } = await import('../data/courses/mathCourses.ts');
+
+  const mpProgress = {
+    activeModuleId: 'mp-m2',
+    completedProblemIds: ['mp-m2-p1'],
+    passedTrapIds: [],
+    attemptsByItemId: { 'mp-m2-p1': 2 },
+    masteryTierByItemId: { 'mp-m2-p1': 'assisted' as const },
+    confidenceByItemId: { 'mp-m2-p1': 'solid' as const },
+  };
+  const mathProgressByCourse = { microprocessor: mpProgress };
+
+  const docs = buildPerCourseProgressDocs({
+    activeLessonId: 1,
+    completedTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    mathProgressByCourse,
+  });
+  assert.ok(
+    docs.some((d) => d.courseId === 'microprocessor' && d.completedItemIds.includes('mp-m2-p1')),
+    'buildPerCourseProgressDocs must include microprocessor'
+  );
+
+  const deck = backfillFsrsDeckFromProgress({}, { mathProgressByCourse }, Date.now());
+  assert.ok(deck['microprocessor:mp-m2-p1'], 'FSRS backfill must seed microprocessor items');
+
+  const cal = computeCalibrationMatrix({ deck, mathProgressByCourse });
+  assert.ok(
+    cal.illusionItems.some((item) => item.courseId === 'microprocessor'),
+    'Calibration Matrix must detect microprocessor Illusion of Competence'
+  );
+
+  const crib = buildPersonalizedCribSheet({ deck, mathProgressByCourse, courseFilter: 'microprocessor' });
+  assert.ok(
+    crib.sections.some((s) => s.courseId === 'microprocessor'),
+    'Personalized Crib Sheet must include microprocessor weak sections'
+  );
+
+  for (const mod of getMathCourseSpec('microprocessor').modules) {
+    const fams = getProceduralFamiliesForLabItem(mod.id, mod.problems[0]?.id);
+    assert.ok(fams.length >= 1, `Expected procedural lab family for ${mod.id}`);
+  }
+
+  const blitz = buildProceduralBlitzDeck({ courseId: 'microprocessor', seed: 42, count: 6 });
+  assert.equal(blitz.length, 6);
+  for (const card of blitz) {
+    assert.ok(card.conceptId.startsWith('mp-'), `Blitz card fell back to non-MP concept: ${card.conceptId}`);
+    for (const cue of card.cueWords) {
+      assert.ok(
+        card.prompt.toLowerCase().includes(cue.toLowerCase()),
+        `Cue "${cue}" missing from prompt: ${card.prompt}`
+      );
+    }
+  }
+});
+
 
 
 

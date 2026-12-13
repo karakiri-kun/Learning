@@ -110,10 +110,9 @@ export function backfillFsrsDeckFromProgress(
   };
 
   const resolvedByCourse: Partial<Record<MathCourseId, MathCourseProgress | undefined>> = {
+    ...params.mathProgressByCourse,
     probability: params.mathProgressByCourse?.probability ?? params.probability,
     'signals-systems': params.mathProgressByCourse?.['signals-systems'] ?? params.signals,
-    'linear-algebra': params.mathProgressByCourse?.['linear-algebra'],
-    ieee754: params.mathProgressByCourse?.ieee754,
   };
   for (const courseId of MATH_COURSE_IDS) {
     seedMathCourse(courseId, resolvedByCourse[courseId]);

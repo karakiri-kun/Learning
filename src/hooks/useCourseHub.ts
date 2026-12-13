@@ -13,6 +13,7 @@ import { useDebouncedLocalStorage } from './useDebouncedStorage';
 import { deriveMathFsrsRating } from '../utils/fsrs/fsrsGradeMapper';
 import { recordFsrsReviewEvent } from '../utils/fsrs/fsrsRuntime';
 import {
+  MATH_COURSE_PROGRESS_SPECS,
   MATH_PROGRESS_SPEC_BY_COURSE,
   mergeMathCourseProgress,
   parseMathCourseProgressOrFallback,
@@ -272,12 +273,26 @@ export function useCourseHub() {
       },
       mode: 'merge' | 'replace'
     ) => {
-      const incomingByCourse: Partial<Record<MathCourseId, MathCourseProgress | undefined>> = {
-        probability: payload.mathProgress?.probability ?? payload.probabilityProgress,
-        'signals-systems': payload.mathProgress?.signals ?? payload.signalsProgress,
-        'linear-algebra': payload.mathProgress?.['linear-algebra'] ?? payload.linalgProgress,
-        ieee754: payload.mathProgress?.ieee754 ?? payload.ieee754Progress,
+      const legacyByCourse: Partial<Record<MathCourseId, MathCourseProgress | undefined>> = {
+        probability: payload.probabilityProgress,
+        'signals-systems': payload.signalsProgress,
+        'linear-algebra': payload.linalgProgress,
+        ieee754: payload.ieee754Progress,
       };
+      const incomingByCourse: Partial<Record<MathCourseId, MathCourseProgress | undefined>> = {};
+      const bundleMap = payload.mathProgress as Record<string, MathCourseProgress | undefined> | undefined;
+      for (const spec of MATH_COURSE_PROGRESS_SPECS) {
+        let fromBundle = payload.mathProgress?.[spec.bundleKey];
+        if (!fromBundle && spec.aliasBundleKeys && bundleMap) {
+          for (const alias of spec.aliasBundleKeys) {
+            if (bundleMap[alias]) {
+              fromBundle = bundleMap[alias];
+              break;
+            }
+          }
+        }
+        incomingByCourse[spec.courseId] = fromBundle ?? legacyByCourse[spec.courseId];
+      }
       const touched: MathCourseId[] = [];
       setMathProgressByCourse((prevMap) => {
         const nextMap = { ...prevMap };

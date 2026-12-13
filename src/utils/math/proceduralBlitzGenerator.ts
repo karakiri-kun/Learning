@@ -15,7 +15,8 @@
  *    Bayesian mastery and prioritize weaker concepts earlier in the deck.
  */
 
-import type { CourseId } from '../../types/course.ts';
+import type { CourseId, MathCourseId } from '../../types/course.ts';
+import { isMathCourseId } from '../../data/courses/mathCourses.ts';
 import type { DistributionBlitzItem } from '../../data/courses/probability/cramLessonsData.ts';
 import {
   createInitialConceptBkt,
@@ -32,6 +33,7 @@ import {
   SIGNALS_BLITZ_TEMPLATES,
 } from './proceduralBlitzTemplatesLinalgSignals.ts';
 import { IEEE754_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesIeee.ts';
+import { MICROPROCESSOR_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesMicroprocessor.ts';
 
 export type ProceduralBlitzItem = DistributionBlitzItem & {
   readonly conceptId: string;
@@ -59,13 +61,12 @@ function buildShuffledModelChoices(
   return all;
 }
 
-const TEMPLATES_BY_COURSE: Readonly<
-  Record<'probability' | 'linear-algebra' | 'signals-systems' | 'ieee754', readonly BlitzTemplateSpec[]>
-> = {
+const TEMPLATES_BY_COURSE: Readonly<Record<MathCourseId, readonly BlitzTemplateSpec[]>> = {
   probability: PROBABILITY_BLITZ_TEMPLATES,
   'linear-algebra': LINALG_BLITZ_TEMPLATES,
   'signals-systems': SIGNALS_BLITZ_TEMPLATES,
   ieee754: IEEE754_BLITZ_TEMPLATES,
+  microprocessor: MICROPROCESSOR_BLITZ_TEMPLATES,
 };
 
 /**
@@ -78,12 +79,7 @@ export function buildProceduralBlitzDeck(args: {
   count?: number;
   bktStore?: CramBktStore;
 }): ProceduralBlitzItem[] {
-  const courseKey =
-    args.courseId === 'linear-algebra' ||
-    args.courseId === 'signals-systems' ||
-    args.courseId === 'ieee754'
-      ? args.courseId
-      : 'probability';
+  const courseKey: MathCourseId = isMathCourseId(args.courseId) ? args.courseId : 'probability';
   const templates = TEMPLATES_BY_COURSE[courseKey];
   const targetCount = args.count ?? Math.max(12, templates.length);
   const store = args.bktStore ?? loadCramBktStore();

@@ -67,10 +67,19 @@ export function buildPersonalizedCribSheet(params: {
   } = params;
 
   const progressByCourse: Partial<Record<MathCourseId, MathCourseProgress>> = {
-    probability: mathProgressByCourse?.probability ?? probabilityProgress,
-    'signals-systems': mathProgressByCourse?.['signals-systems'] ?? signalsProgress,
-    'linear-algebra': mathProgressByCourse?.['linear-algebra'] ?? linalgProgress,
-    ieee754: mathProgressByCourse?.ieee754 ?? ieee754Progress,
+    ...mathProgressByCourse,
+    ...(probabilityProgress && !mathProgressByCourse?.probability
+      ? { probability: probabilityProgress }
+      : {}),
+    ...(signalsProgress && !mathProgressByCourse?.['signals-systems']
+      ? { 'signals-systems': signalsProgress }
+      : {}),
+    ...(linalgProgress && !mathProgressByCourse?.['linear-algebra']
+      ? { 'linear-algebra': linalgProgress }
+      : {}),
+    ...(ieee754Progress && !mathProgressByCourse?.ieee754
+      ? { ieee754: ieee754Progress }
+      : {}),
   };
 
   const sections: CribSheetModuleSection[] = [];
