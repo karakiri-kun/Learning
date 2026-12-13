@@ -13,6 +13,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { useActiveGuideState, useHasWorkbenchStore } from '../../context/activeGuideSlice';
+import { InlineFormattedText } from '../InlineFormattedText';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { buildCalmGuidePresentation } from '../../utils/guideCalmCopy';
 import { pingGuideTarget } from '../../utils/guideSpotlight';
@@ -157,7 +158,9 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
           <div className="space-y-0.5 min-w-0">
             <div className="text-[var(--text-muted)]">{calm.stageSummary}</div>
             {calm.detailText && (
-              <p className="text-[var(--text-secondary)] leading-relaxed">{calm.detailText}</p>
+              <p className="text-[var(--text-secondary)] leading-relaxed">
+                <InlineFormattedText text={calm.detailText} />
+              </p>
             )}
             {calm.blockSummary && (
               <p className="text-xs text-[var(--text-muted)]">

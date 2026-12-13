@@ -138,7 +138,7 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
       const startOdd = rng.int(0, 1) === 1;
       const idxLower = baseEvenIndex + (startOdd ? 1 : 0);
       const ulp = rng.pick([2, 4]);
-      const base = 16777216;
+      const base = Math.pow(2, 23) * ulp;
       const lower = base + idxLower * ulp;
       const upper = lower + ulp;
       const mid = lower + ulp / 2;

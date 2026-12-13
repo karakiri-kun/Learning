@@ -24,6 +24,7 @@ export interface LessonChapterSpec {
 
 export interface BinarySwitchBit {
   readonly index: number; // 7 (128) down to 0 (1)
+  readonly exponent: number; // 7 down to 0 (2^exponent === weight)
   readonly weight: number;
   readonly value: 0 | 1;
 }
@@ -39,6 +40,7 @@ export interface BinaryBreakdown {
 
 export interface FractionSwitchBit {
   readonly index: number; // 1 (1/2) .. 6 (1/64)
+  readonly exponent: number; // -1 .. -6 (2^exponent === decimalValue)
   readonly denominator: number;
   readonly label: string;
   readonly decimalValue: number;
@@ -104,7 +106,7 @@ export function decodeUint8Binary(raw: number): BinaryBreakdown {
   for (let i = 7; i >= 0; i -= 1) {
     const weight = 1 << i;
     const bitVal: 0 | 1 = (value & weight) !== 0 ? 1 : 0;
-    bits.push({ index: i, weight, value: bitVal });
+    bits.push({ index: i, exponent: i, weight, value: bitVal });
     if (bitVal === 1) activeWeights.push(weight);
   }
 
@@ -152,6 +154,7 @@ export function decodeBinaryFraction(rawMask: number): FractionBreakdown {
     const label = FRAC_LABELS[offset];
     bits.push({
       index: offset + 1,
+      exponent: -(offset + 1),
       denominator,
       label,
       decimalValue,

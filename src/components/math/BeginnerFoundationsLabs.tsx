@@ -273,14 +273,15 @@ export const ProbCombineLab = memo(function ProbCombineLab({
 interface LaCombineLabProps {
   a: number;
   b: number;
+  target?: { x: number; y: number };
   onChange: (next: { a: number; b: number }) => void;
 }
 
 /**
  * Ground-zero Linear Algebra Chapter 2: Stack two scaled arrows tip-to-tail to reach a star.
  */
-export const LaCombineLab = memo(function LaCombineLab({ a, b, onChange }: LaCombineLabProps) {
-  const s = computeVectorCombination(a, b);
+export const LaCombineLab = memo(function LaCombineLab({ a, b, target, onChange }: LaCombineLabProps) {
+  const s = computeVectorCombination(a, b, target);
   const cx = 130;
   const cy = 128;
   const unit = 20;

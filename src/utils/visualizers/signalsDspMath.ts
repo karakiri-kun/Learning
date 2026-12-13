@@ -142,15 +142,24 @@ export function evaluateSPlaneSystem(params: {
   const omegaN = Math.max(0.2, Math.hypot(sigma0, omega0));
   const zeta = omegaN > 0 ? -sigma0 / omegaN : null;
 
-  // Impulse response h(t) for t ∈ [0, 6]
+  // Impulse response h(t) for t ∈ [0, 6] respecting ROC causality
   const impulse: Array<{ t: number; h: number }> = [];
   for (let i = 0; i <= 72; i++) {
     const t = (i / 72) * 6;
-    const env = Math.exp(Math.max(-10, Math.min(3, sigma0 * t)));
-    const h =
-      omega0 < 0.15
-        ? t * env
-        : (env * Math.sin(omega0 * t)) / Math.max(0.4, omega0);
+    let h = 0;
+    if (rocMode === 'causal') {
+      const env = Math.exp(Math.max(-10, Math.min(3, sigma0 * t)));
+      h = omega0 < 0.15 ? t * env : (env * Math.sin(omega0 * t)) / Math.max(0.4, omega0);
+    } else if (rocMode === 'anticausal') {
+      // Anti-causal h(t) lives on t <= 0; display mirrored magnitude envelope at |t| = t
+      const env = Math.exp(Math.max(-10, Math.min(3, -sigma0 * t)));
+      h = omega0 < 0.15 ? -t * env : -(env * Math.sin(omega0 * t)) / Math.max(0.4, omega0);
+    } else {
+      // Two-sided strip sMin < Re(s) < sMax: causal decay from sMin + anti-causal mirror from sMax
+      const causalPart = Math.exp(Math.max(-10, Math.min(3, sMin * t)));
+      const antiPart = Math.exp(Math.max(-10, Math.min(3, -sMax * t)));
+      h = (causalPart - antiPart) * Math.cos(omega0 * t * 0.5);
+    }
     impulse.push({ t, h: Math.max(-4, Math.min(4, h)) });
   }
 

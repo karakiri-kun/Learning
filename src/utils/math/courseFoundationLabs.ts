@@ -142,7 +142,11 @@ export interface VectorCombineState {
   readonly hitTarget: boolean;
 }
 
-export function computeVectorCombination(rawA: number, rawB: number): VectorCombineState {
+export function computeVectorCombination(
+  rawA: number,
+  rawB: number,
+  targetOverride?: { x: number; y: number }
+): VectorCombineState {
   const a = Math.max(-2, Math.min(3, Math.trunc(rawA)));
   const b = Math.max(-2, Math.min(3, Math.trunc(rawB)));
   const ux = 2 * a;
@@ -151,8 +155,8 @@ export function computeVectorCombination(rawA: number, rawB: number): VectorComb
   const vy = 2 * b;
   const x = ux + vx;
   const y = uy + vy;
-  const targetX = 3;
-  const targetY = 4;
+  const targetX = targetOverride?.x ?? 3;
+  const targetY = targetOverride?.y ?? 4;
   return {
     a,
     b,

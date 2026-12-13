@@ -180,7 +180,7 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
                 {bit.label}
               </span>
               <span className="text-[9.5px] font-mono text-[var(--text-muted)]/80 leading-none">
-                2<sup>−{bit.index + 1}</sup>
+                2<sup>−{Math.abs(bit.exponent)}</sup>
               </span>
               <span
                 className={`text-lg sm:text-xl font-mono font-bold tabular-nums leading-tight ${

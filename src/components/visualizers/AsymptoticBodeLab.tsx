@@ -159,7 +159,11 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
         <div className="rounded-md bg-black/30 border border-white/[0.07] px-2.5 py-1.5">
           <div className="text-gray-400">Resonant Peak</div>
           <div className="text-amber-300 font-semibold">
-            {analysis.resonantPeakDb !== null ? `+${analysis.resonantPeakDb.toFixed(1)} dB` : 'None (ζ≥0.71)'}
+            {analysis.resonantPeakDb !== null
+              ? `+${analysis.resonantPeakDb.toFixed(1)} dB`
+              : !params.hasSecondOrder
+                ? 'N/A (1st-order)'
+                : 'None (ζ≥0.71)'}
           </div>
         </div>
       </div>

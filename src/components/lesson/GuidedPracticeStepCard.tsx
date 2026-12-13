@@ -206,7 +206,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
             <div className="p-3 rounded-md bg-[var(--surface-code)] border border-[var(--border-subtle)] space-y-2 text-xs leading-relaxed text-[var(--text-secondary)]">
               <div>
                 <span className="font-semibold text-sky-300">Conceptual nudge: </span>
-                {conceptualNudge}
+                <InlineFormattedText text={conceptualNudge} />
               </div>
 
               {hintStage === 1 ? (

@@ -13,6 +13,7 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
   const lastFrameRef = useRef<number | null>(null);
+  const dtPhaseRef = useRef<number>(2);
 
   useEffect(() => {
     if (!isPlaying) {
@@ -31,12 +32,9 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
           return next > 5.8 ? -0.8 : next;
         });
       } else {
-        setTShift((curr) => {
-          const next = curr + dtSec * 1.6 * speed;
-          const wrapped = next > 8 ? -1 : next;
-          setNShift(Math.round(wrapped));
-          return wrapped;
-        });
+        dtPhaseRef.current += dtSec * 1.6 * speed;
+        if (dtPhaseRef.current > 8) dtPhaseRef.current = -1;
+        setNShift(Math.round(dtPhaseRef.current));
       }
       rafId = window.requestAnimationFrame(tick);
     };
@@ -166,8 +164,12 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
           onChange={(e) => {
             setIsPlaying(false);
             const v = Number(e.target.value);
-            setTShift(v);
-            if (domain === 'dt') setNShift(v);
+            if (domain === 'ct') {
+              setTShift(v);
+            } else {
+              dtPhaseRef.current = v;
+              setNShift(v);
+            }
           }}
           className="flex-1 accent-emerald-400"
         />

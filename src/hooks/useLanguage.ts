@@ -10,8 +10,6 @@ import {
   type TranslationKey,
 } from '../utils/i18n.ts';
 
-const getServerLanguageSnapshot = (): AppLanguage => 'en';
-
 /**
  * Reactive global UI language state ('en' | 'id') synced across components and browser tabs.
  */
@@ -19,7 +17,7 @@ export function useLanguage() {
   const lang = useSyncExternalStore(
     subscribeUiLanguage,
     getUiLanguage,
-    getServerLanguageSnapshot
+    getUiLanguage
   );
 
   const t = useCallback(

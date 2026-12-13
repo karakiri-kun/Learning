@@ -188,9 +188,16 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
   }
 
   if (chapterId === 'found-la-combine') {
+    const laTarget =
+      la.endlessMode && la.activeRevealValue
+        ? {
+            x: 2 * la.activeRevealValue.a - la.activeRevealValue.b,
+            y: la.activeRevealValue.a + 2 * la.activeRevealValue.b,
+          }
+        : undefined;
     return (
       <div className="rounded-2xl bg-[#0D1119] border border-white/[0.08] p-3.5 sm:p-5 space-y-4">
-        <LaCombineLab a={la.value.a} b={la.value.b} onChange={la.onChange} />
+        <LaCombineLab a={la.value.a} b={la.value.b} target={laTarget} onChange={la.onChange} />
         {renderDiscoveryBar(
           la,
           'Scaling arrows by numbers (scalars) and stacking them tip-to-tail (vector addition) is called a linear combination.'

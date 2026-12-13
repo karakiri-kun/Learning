@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useActiveGuideState, useHasWorkbenchStore } from '../../context/activeGuideSlice';
 import { resolveGuideSurfaces, type GuideTone } from '../../utils/interactiveGuideEngine';
+import { InlineFormattedText } from '../InlineFormattedText';
 
 interface InlineGuideCueProps {
   surface: 'editor' | 'output';
@@ -122,7 +123,7 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
             {directive.headline}
           </p>
           <p className="text-[11.5px] text-[#B4BCCB] leading-snug mt-0.5 break-words">
-            {directive.detail}
+            <InlineFormattedText text={directive.detail} />
           </p>
         </div>
       </div>

@@ -69,8 +69,9 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
     cutPx = toPx(zCut);
     meanPx = toPx(0);
     meanLabel = 'μ = 0';
+    const cutY = baseY - (pdf(zCut) / peak) * topH;
     leftShade.push(`28,${baseY}`);
-    rightShade.push(`${cutPx.toFixed(1)},${baseY}`);
+    rightShade.push(`${cutPx.toFixed(1)},${baseY}`, `${cutPx.toFixed(1)},${cutY.toFixed(1)}`);
     for (let i = 0; i <= 100; i++) {
       const z = minZ + (i / 100) * (maxZ - minZ);
       const px = toPx(z);
@@ -79,7 +80,6 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
       if (z <= zCut) leftShade.push(`${px.toFixed(1)},${py.toFixed(1)}`);
       if (z >= zCut) rightShade.push(`${px.toFixed(1)},${py.toFixed(1)}`);
     }
-    const cutY = baseY - (pdf(zCut) / peak) * topH;
     leftShade.push(`${cutPx.toFixed(1)},${cutY.toFixed(1)}`, `${cutPx.toFixed(1)},${baseY}`);
     rightShade.push(`384,${baseY}`);
     const phiVal = standardNormalCdf(zCut);
@@ -120,8 +120,9 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
     const meanVal = effK / lambda;
     meanPx = toPx(Math.min(maxX, meanVal));
     meanLabel = `E[T]=${meanVal.toFixed(1)}`;
+    const cutY = baseY - (pdf(thresholdX) / peak) * topH;
     leftShade.push(`28,${baseY}`);
-    rightShade.push(`${cutPx.toFixed(1)},${baseY}`);
+    rightShade.push(`${cutPx.toFixed(1)},${baseY}`, `${cutPx.toFixed(1)},${cutY.toFixed(1)}`);
     for (let i = 0; i <= 100; i++) {
       const x = (i / 100) * maxX;
       const px = toPx(x);
@@ -130,7 +131,6 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
       if (x <= thresholdX) leftShade.push(`${px.toFixed(1)},${py.toFixed(1)}`);
       if (x >= thresholdX) rightShade.push(`${px.toFixed(1)},${py.toFixed(1)}`);
     }
-    const cutY = baseY - (pdf(thresholdX) / peak) * topH;
     leftShade.push(`${cutPx.toFixed(1)},${cutY.toFixed(1)}`, `${cutPx.toFixed(1)},${baseY}`);
     rightShade.push(`384,${baseY}`);
     const cdfVal = erlangCdf(thresholdX, effK, lambda);

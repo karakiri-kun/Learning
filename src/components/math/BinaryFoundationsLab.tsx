@@ -169,7 +169,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
                   {bit.weight}
                 </span>
                 <span className="text-[9.5px] font-mono text-[var(--text-muted)]/75 leading-none">
-                  2<sup>{7 - bit.index}</sup>
+                  2<sup>{bit.exponent}</sup>
                 </span>
                 <span
                   className={`text-lg sm:text-xl font-mono font-bold tabular-nums leading-tight ${

@@ -116,7 +116,9 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
               <span className="text-[var(--text-muted)]">Live Trace &amp; Syntax</span>
             </div>
             {isCollapsed && (
-              <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">{lesson.everydayAnalogy}</p>
+              <p className="text-xs text-[var(--text-muted)] truncate mt-0.5">
+                {renderInlineRichText(lesson.everydayAnalogy)}
+              </p>
             )}
           </div>
         </button>
