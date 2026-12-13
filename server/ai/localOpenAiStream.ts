@@ -3,6 +3,8 @@
  * Activated when `AI_PROVIDER=ollama` (or `AI_PROVIDER=openai-compatible`) in environment variables.
  */
 
+import { readOpenAiSseStream } from '../../shared/openAiStream.ts';
+
 export function isServerLocalAiEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   const provider = (env.AI_PROVIDER ?? '').trim().toLowerCase();
   return provider === 'ollama' || provider === 'local' || provider === 'openai-compatible';
@@ -46,39 +48,9 @@ export async function streamServerLocalCompletion(params: {
       return { succeeded: false, aborted: false, fullText: '' };
     }
 
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let fullText = '';
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() ?? '';
-
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith('data:')) continue;
-        const payload = trimmed.slice(5).trim();
-        if (!payload || payload === '[DONE]') continue;
-        try {
-          const parsed = JSON.parse(payload) as {
-            choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>;
-          };
-          const delta = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? '';
-          if (delta) {
-            fullText += delta;
-            params.onChunk(delta);
-          }
-        } catch {
-          // ignore partial SSE JSON frames
-        }
-      }
-    }
-
-    const clean = fullText.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    const clean = await readOpenAiSseStream(res.body, ({ delta }) => {
+      params.onChunk(delta);
+    });
     return { succeeded: clean.length > 0, aborted: false, fullText: clean };
   } catch (err) {
     if (err instanceof Error && err.name === 'AbortError') {

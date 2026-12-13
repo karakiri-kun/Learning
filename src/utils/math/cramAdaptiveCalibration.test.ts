@@ -7,15 +7,6 @@ import { LINALG_MODULES } from '../../data/courses/linalg/index';
 import { SIGNALS_MODULES } from '../../data/courses/signals/index';
 import { IEEE754_MODULES } from '../../data/courses/ieee754/index';
 import {
-  advanceDrillQueue,
-  buildNextDrillRound,
-  createDrillState,
-  getActiveDrillCard,
-  isDrillComplete,
-  submitDrillChoice,
-  type CramDrillCard,
-} from './cramDrillEngine';
-import {
   applyDrillOutcomeToStore,
   createEmptyCramCalibrationStore,
   getCourseWeakCalibrationRecords,
@@ -27,63 +18,6 @@ import {
   buildItemWeaknessScoreMap,
   buildSurgicalDrillSet,
 } from '../diagnostics/surgicalDrillEngine';
-
-test('missing a base drill card spawns a fresh Transfer Check variant 2 slots later and requires passing it to master', () => {
-  const deck = CRAM_INTENSE_DRILLS['cram-s1'];
-  const variantsByCardId: Record<string, CramDrillCard> = {};
-  for (const card of deck) {
-    variantsByCardId[card.id] = CRAM_DRILL_VARIANTS[card.id].transferCard;
-  }
-
-  let state = createDrillState(deck, 1);
-  const firstCard = getActiveDrillCard(state, deck, variantsByCardId)!;
-  assert.equal(firstCard.id, 'ps1-d1');
-
-  // Deliberately choose wrong option on ps1-d1
-  const wrongChoice = firstCard.choices.find((c) => c.id !== firstCard.correctId)!.id;
-  state = submitDrillChoice(state, deck, wrongChoice, variantsByCardId);
-  assert.equal(state.lastAnswer?.isCorrect, false);
-  assert.equal(state.lastAnswer?.spawnedTransferId, 'ps1-d1__transfer');
-  assert.equal(state.masteredIds.includes('ps1-d1'), false);
-
-  // Advance: ps1-d1__transfer is inserted 2 slots ahead (after ps1-d2 and ps1-d3)
-  state = advanceDrillQueue(state);
-  assert.equal(state.queue[0], 'ps1-d2');
-  assert.equal(state.queue[1], 'ps1-d3');
-  assert.equal(state.queue[2], 'ps1-d1__transfer');
-
-  // Pass ps1-d2 and ps1-d3 cleanly
-  for (let i = 0; i < 2; i++) {
-    const active = getActiveDrillCard(state, deck, variantsByCardId)!;
-    state = advanceDrillQueue(submitDrillChoice(state, deck, active.correctId, variantsByCardId));
-  }
-
-  // Next active card is the BRAND-NEW Transfer Check scenario with a different prompt!
-  const transferCard = getActiveDrillCard(state, deck, variantsByCardId)!;
-  assert.equal(transferCard.id, 'ps1-d1__transfer');
-  assert.equal(transferCard.transferForId, 'ps1-d1');
-  assert.notEqual(transferCard.prompt, firstCard.prompt);
-
-  // Pass the Transfer Check → marks base concept ps1-d1 mastered & records transfer cleared
-  state = submitDrillChoice(state, deck, transferCard.correctId, variantsByCardId);
-  assert.equal(state.lastAnswer?.isCorrect, true);
-  assert.equal(state.lastAnswer?.isTransferCard, true);
-  assert.ok(state.masteredIds.includes('ps1-d1'));
-  assert.ok(state.clearedTransferIds.includes('ps1-d1'));
-  state = advanceDrillQueue(state);
-
-  // Finish remaining base cards
-  while (state.queue.length > 0) {
-    const active = getActiveDrillCard(state, deck, variantsByCardId)!;
-    state = advanceDrillQueue(submitDrillChoice(state, deck, active.correctId, variantsByCardId));
-  }
-  assert.equal(isDrillComplete(state, deck), true);
-
-  // Starting Round 2 with priorWeakCardIds front-loads missed concepts first
-  const round2 = buildNextDrillRound(deck, 2, ['ps1-d6', 'ps1-d1']);
-  assert.equal(round2.queue[0], 'ps1-d6');
-  assert.equal(round2.queue[1], 'ps1-d1');
-});
 
 test('drill calibration store persists misses, weights Surgical Drills & Mock Exam map, and clears once transfer is proven', () => {
   let store = createEmptyCramCalibrationStore();

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { FOCUS_DRIFT_LOG_KEY } from '../utils/diagnostics/metacognitiveDiagnostics';
 
 export type FocusDriftReason = 'quick-break' | 'got-distracted' | 'looking-up-notes';
 
-const DRIFT_LOG_STORAGE_KEY = 'rbw_focus_drift_log_v1';
 const MIN_AWAY_SECONDS_FOR_PROMPT = 15;
 
 export interface SessionReentryPrompt {
@@ -12,14 +12,14 @@ export interface SessionReentryPrompt {
 function logFocusDriftEvent(awaySeconds: number, reason?: FocusDriftReason) {
   if (typeof window === 'undefined') return;
   try {
-    const raw = window.localStorage.getItem(DRIFT_LOG_STORAGE_KEY);
+    const raw = window.localStorage.getItem(FOCUS_DRIFT_LOG_KEY);
     const prev: unknown = raw ? JSON.parse(raw) : [];
     const list = Array.isArray(prev) ? prev : [];
     const next = [
       ...list.slice(-49),
       { at: Date.now(), awaySeconds, ...(reason ? { reason } : {}) },
     ];
-    window.localStorage.setItem(DRIFT_LOG_STORAGE_KEY, JSON.stringify(next));
+    window.localStorage.setItem(FOCUS_DRIFT_LOG_KEY, JSON.stringify(next));
   } catch {
     // ignore storage errors
   }

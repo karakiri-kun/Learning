@@ -12,20 +12,16 @@
 
 import type { SurgicalDrillCourseId } from '../diagnostics/surgicalDrillEngine.ts';
 import { recordFsrsReviewEvent } from '../fsrs/fsrsRuntime.ts';
+import {
+  loadCramBktStore,
+  saveCramBktStore,
+  type CramConceptCalibrationRecord,
+} from './cramBktMastery.ts';
 
+export type { CramConceptCalibrationRecord };
+
+/** Legacy key migrated automatically into `mw_cram_bkt_v1` (CramBktStore). */
 export const CRAM_CALIBRATION_STORAGE_KEY = 'mw_cram_calibration_v1';
-
-export interface CramConceptCalibrationRecord {
-  readonly cardId: string;
-  readonly stageId: string;
-  readonly conceptLabel: string;
-  readonly relatedItemId: string;
-  readonly missCount: number;
-  readonly passCount: number;
-  readonly transferCleared: boolean;
-  readonly needsRemediation: boolean;
-  readonly lastUpdatedAt: number;
-}
 
 export interface CramCalibrationStore {
   readonly version: 1;
@@ -77,6 +73,18 @@ function emitCalibrationUpdated(store: CramCalibrationStore): void {
 }
 
 export function loadCramCalibrationStore(): CramCalibrationStore {
+  const bkt = loadCramBktStore();
+  if (bkt.calibrationByCourse) {
+    return {
+      version: 1,
+      byCourse: {
+        probability: bkt.calibrationByCourse.probability ?? {},
+        'linear-algebra': bkt.calibrationByCourse['linear-algebra'] ?? {},
+        'signals-systems': bkt.calibrationByCourse['signals-systems'] ?? {},
+        ieee754: bkt.calibrationByCourse.ieee754 ?? {},
+      },
+    };
+  }
   if (typeof window === 'undefined' || !window.localStorage) {
     return createEmptyCramCalibrationStore();
   }
@@ -87,7 +95,7 @@ export function loadCramCalibrationStore(): CramCalibrationStore {
     if (parsed.version !== 1 || !parsed.byCourse) {
       return createEmptyCramCalibrationStore();
     }
-    return {
+    const migrated: CramCalibrationStore = {
       version: 1,
       byCourse: {
         probability: parsed.byCourse.probability ?? {},
@@ -96,18 +104,17 @@ export function loadCramCalibrationStore(): CramCalibrationStore {
         ieee754: parsed.byCourse.ieee754 ?? {},
       },
     };
+    saveCramBktStore({ ...bkt, calibrationByCourse: migrated.byCourse });
+    window.localStorage.removeItem(CRAM_CALIBRATION_STORAGE_KEY);
+    return migrated;
   } catch {
     return createEmptyCramCalibrationStore();
   }
 }
 
 export function saveCramCalibrationStore(store: CramCalibrationStore): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    window.localStorage.setItem(CRAM_CALIBRATION_STORAGE_KEY, JSON.stringify(store));
-  } catch {
-    // Ignore storage quota / private-browsing errors cleanly
-  }
+  const bkt = loadCramBktStore();
+  saveCramBktStore({ ...bkt, calibrationByCourse: store.byCourse });
 }
 
 export function applyDrillOutcomeToStore(

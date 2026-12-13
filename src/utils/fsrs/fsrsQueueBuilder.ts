@@ -5,12 +5,9 @@ import type {
   FsrsDeckSummary,
   FsrsReviewQueueItem,
 } from '../../types/fsrs.ts';
-import { IEEE754_MODULES } from '../../data/courses/ieee754/index.ts';
-import { LINALG_MODULES } from '../../data/courses/linalg/index.ts';
-import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
-import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
 import { formatFsrsStatusLabel, getCardRetrievability, MS_PER_DAY } from './fsrsEngine.ts';
 import { parseFsrsCardKey } from './fsrsGradeMapper.ts';
+import { getMathItemMetaIndex } from './mathItemHealth.ts';
 
 interface ResolvedItemMeta {
   title: string;
@@ -19,43 +16,9 @@ interface ResolvedItemMeta {
   lessonId?: number;
 }
 
-let cachedMathIndex: Map<string, ResolvedItemMeta> | null = null;
-
-function getMathItemIndex(): Map<string, ResolvedItemMeta> {
-  if (cachedMathIndex) return cachedMathIndex;
-  const map = new Map<string, ResolvedItemMeta>();
-  const indexCourse = (
-    courseId: Exclude<CourseId, 'rust'>,
-    modules: typeof PROBABILITY_MODULES
-  ) => {
-    for (const mod of modules) {
-      for (const prob of mod.problems) {
-        map.set(`${courseId}:${prob.id}`, {
-          title: prob.title,
-          subtitle: `M${mod.number} · ${mod.shortTitle}`,
-          moduleId: mod.id,
-        });
-      }
-      for (const trap of mod.traps) {
-        map.set(`${courseId}:${trap.id}`, {
-          title: trap.title,
-          subtitle: `M${mod.number} Trap · ${mod.shortTitle}`,
-          moduleId: mod.id,
-        });
-      }
-    }
-  };
-  indexCourse('probability', PROBABILITY_MODULES);
-  indexCourse('signals-systems', SIGNALS_MODULES);
-  indexCourse('linear-algebra', LINALG_MODULES);
-  indexCourse('ieee754', IEEE754_MODULES);
-  cachedMathIndex = map;
-  return map;
-}
-
 function resolveCardMeta(courseId: CourseId, itemId: string): ResolvedItemMeta {
   if (courseId !== 'rust') {
-    const found = getMathItemIndex().get(`${courseId}:${itemId}`);
+    const found = getMathItemMetaIndex().get(`${courseId}:${itemId}`);
     if (found) return found;
   }
   const kcMatch = /^kc-l(\d+)-(\d+)$/i.exec(itemId);

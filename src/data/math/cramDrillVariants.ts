@@ -11,7 +11,7 @@
  *     Surgical Drills, and Stage 5 No-Hints Mock Exams toward that weakness.
  */
 
-import type { CramDrillCard } from '../../utils/math/cramDrillEngine';
+import type { CramDrillCard } from '../../types/cramDrill';
 
 export interface CramDrillVariantSpec {
   readonly relatedItemId: string;

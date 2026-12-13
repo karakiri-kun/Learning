@@ -19,6 +19,7 @@ import {
 } from '../utils/governance/releaseManifest';
 import type { GovernanceHealthReport } from '../utils/governance/runtimeIntegrityAudit';
 import { createLazyModuleLoader } from '../utils/lazyClientModule';
+import { clearNonEssentialStorageCaches } from '../utils/storageRegistry';
 
 export type GovernanceConsoleTab = 'releases' | 'health' | 'controls';
 
@@ -379,24 +380,7 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
 
   const clearNonEssentialCaches = useCallback(() => {
     if (typeof window === 'undefined') return;
-    let cleared = 0;
-    try {
-      const keysToClear = [GOVERNANCE_CACHE_STORAGE_KEY];
-      for (let i = 0; i < window.localStorage.length; i += 1) {
-        const key = window.localStorage.key(i);
-        if (key && (key.includes('exec-cache') || key.includes('runtime-cache'))) {
-          keysToClear.push(key);
-        }
-      }
-      for (const k of new Set(keysToClear)) {
-        if (window.localStorage.getItem(k) !== null) {
-          window.localStorage.removeItem(k);
-          cleared += 1;
-        }
-      }
-    } catch {
-      // Ignore storage access errors
-    }
+    const cleared = clearNonEssentialStorageCaches();
     setLastMaintenanceMessage(
       cleared > 0
         ? `Cleared ${cleared} non-essential cache key(s). Learner progress was untouched.`

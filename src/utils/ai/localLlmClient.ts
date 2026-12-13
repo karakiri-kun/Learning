@@ -68,12 +68,9 @@ export function saveLocalAiConfig(next: LocalAiConfig): LocalAiConfig {
   return clean;
 }
 
-/** Strips `<think>...</think>` reasoning blocks emitted by DeepSeek-R1 / Qwen3 thinking models. */
-export function stripThinkingTags(raw: string): string {
-  const withoutComplete = raw.replace(/<think>[\s\S]*?<\/think>/gi, '');
-  const openIdx = withoutComplete.toLowerCase().indexOf('<think>');
-  return (openIdx >= 0 ? withoutComplete.slice(0, openIdx) : withoutComplete).trimStart();
-}
+import { readOpenAiSseStream, stripThinkingTags } from '../../../shared/openAiStream.ts';
+
+export { stripThinkingTags };
 
 export async function testLocalLlmConnection(
   baseUrl: string
@@ -175,39 +172,9 @@ export async function streamLocalLlmChat(params: {
       return { ok: false, error: `Local model returned HTTP ${res.status}` };
     }
 
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let rawAccumulated = '';
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split('\n');
-      buffer = lines.pop() ?? '';
-
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith('data:')) continue;
-        const payload = trimmed.slice(5).trim();
-        if (!payload || payload === '[DONE]') continue;
-        try {
-          const parsed = JSON.parse(payload) as {
-            choices?: Array<{ delta?: { content?: string }; message?: { content?: string } }>;
-          };
-          const delta = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content ?? '';
-          if (delta) {
-            rawAccumulated += delta;
-            onToken(stripThinkingTags(rawAccumulated));
-          }
-        } catch {
-          // ignore partial SSE JSON frames
-        }
-      }
-    }
-
-    const finalText = stripThinkingTags(rawAccumulated).trim();
+    const finalText = await readOpenAiSseStream(res.body, ({ visibleAccumulated }) => {
+      onToken(visibleAccumulated);
+    });
     if (!finalText) {
       return { ok: false, error: 'Local model returned an empty response.' };
     }

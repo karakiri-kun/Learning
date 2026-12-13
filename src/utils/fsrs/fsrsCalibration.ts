@@ -1,8 +1,7 @@
-import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
+import type { MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { FsrsDeck } from '../../types/fsrs.ts';
 import { getMathCourseSpec, MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
-import { getCardRetrievability } from './fsrsEngine.ts';
-import { makeFsrsCardKey } from './fsrsGradeMapper.ts';
+import { evaluateMathItemHealth, getMathItemMetaIndex } from './mathItemHealth.ts';
 
 export type CalibrationQuadrant =
   | 'illusion'
@@ -33,35 +32,6 @@ export interface CalibrationMatrixSummary {
   underconfidentItems: CalibrationItemRecord[];
 }
 
-function buildMathMetaMap(): Map<string, { title: string; subtitle: string; moduleId: string }> {
-  const map = new Map<string, { title: string; subtitle: string; moduleId: string }>();
-  for (const courseId of MATH_COURSE_IDS) {
-    const spec = getMathCourseSpec(courseId);
-    for (const mod of spec.modules) {
-      for (const p of mod.problems) {
-        map.set(`${courseId}:${p.id}`, {
-          title: p.title,
-          subtitle: `M${mod.number} · ${mod.shortTitle}`,
-          moduleId: mod.id,
-        });
-      }
-      for (const t of mod.traps) {
-        map.set(`${courseId}:${t.id}`, {
-          title: t.title,
-          subtitle: `M${mod.number} Trap · ${mod.shortTitle}`,
-          moduleId: mod.id,
-        });
-      }
-    }
-  }
-  return map;
-}
-
-/**
- * Cross-references self-rated confidence (`guessed`/`shaky`/`solid`) against objective
- * performance (FSRS lapses, retrievability, verified vs. assisted, attempts) to flag
- * Illusion of Competence vs. Underconfidence.
- */
 export function computeCalibrationMatrix(params: {
   deck: FsrsDeck;
   mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
@@ -80,7 +50,7 @@ export function computeCalibrationMatrix(params: {
     ieee754Progress,
     nowMs = Date.now(),
   } = params;
-  const metaMap = buildMathMetaMap();
+  const metaMap = getMathItemMetaIndex();
 
   const progressByCourse: Partial<Record<MathCourseId, MathCourseProgress>> = {
     probability: mathProgressByCourse?.probability ?? probabilityProgress,
@@ -106,21 +76,27 @@ export function computeCalibrationMatrix(params: {
     if (!progress?.confidenceByItemId) return;
     const courseTitle = getMathCourseSpec(courseId).title;
     for (const [itemId, confidence] of Object.entries(progress.confidenceByItemId)) {
-      const card = deck[makeFsrsCardKey(courseId as CourseId, itemId)];
-      const r = card ? getCardRetrievability(card, nowMs) : 0.9;
-      const retrievabilityPct = Math.round(r * 100);
-      const difficulty = card?.d ?? 5.0;
-      const lapses = card?.l ?? 0;
-      const tier = progress.masteryTierByItemId?.[itemId];
-      const attempts = progress.attemptsByItemId[itemId] ?? 1;
+      const h = evaluateMathItemHealth({
+        courseId,
+        itemId,
+        deck,
+        progress,
+        nowMs,
+        defaultRetrievabilityWhenMissing: 0.9,
+      });
+      const r = h.retrievability;
+      const retrievabilityPct = h.retrievabilityPct;
+      const difficulty = h.difficulty;
+      const lapses = h.lapses;
+      const tier = h.tier;
+      const attempts = Math.max(1, h.attempts);
       const meta = metaMap.get(`${courseId}:${itemId}`) ?? {
         title: itemId,
         subtitle: courseTitle,
         moduleId: progress.activeModuleId,
       };
 
-      const objectivelyWeak =
-        lapses > 0 || tier === 'assisted' || attempts >= 3 || r < 0.78 || difficulty > 7.2;
+      const objectivelyWeak = h.isObjectivelyWeak;
 
       let quadrant: CalibrationQuadrant;
       let reason: string;

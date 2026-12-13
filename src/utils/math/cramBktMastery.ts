@@ -53,9 +53,24 @@ export interface ConceptBktRecord {
   readonly lastPracticedAt: number;
 }
 
+export interface CramConceptCalibrationRecord {
+  readonly cardId: string;
+  readonly stageId: string;
+  readonly conceptLabel: string;
+  readonly relatedItemId: string;
+  readonly missCount: number;
+  readonly passCount: number;
+  readonly transferCleared: boolean;
+  readonly needsRemediation: boolean;
+  readonly lastUpdatedAt: number;
+}
+
 export interface CramBktStore {
   readonly version: 1;
   readonly byConceptId: Readonly<Record<string, ConceptBktRecord>>;
+  readonly calibrationByCourse?: Readonly<
+    Partial<Record<string, Readonly<Record<string, CramConceptCalibrationRecord>>>>
+  >;
 }
 
 export interface AdaptiveNextStep {
@@ -360,7 +375,11 @@ export function loadCramBktStore(): CramBktStore {
     if (!raw) return createEmptyBktStore();
     const parsed = JSON.parse(raw) as Partial<CramBktStore>;
     if (parsed.version !== 1 || !parsed.byConceptId) return createEmptyBktStore();
-    return { version: 1, byConceptId: parsed.byConceptId };
+    return {
+      version: 1,
+      byConceptId: parsed.byConceptId,
+      ...(parsed.calibrationByCourse ? { calibrationByCourse: parsed.calibrationByCourse } : {}),
+    };
   } catch {
     return createEmptyBktStore();
   }
@@ -403,7 +422,36 @@ export function sanitizeCramBktStore(raw: unknown): CramBktStore | undefined {
       lastPracticedAt: typeof r.lastPracticedAt === 'number' && Number.isFinite(r.lastPracticedAt) ? r.lastPracticedAt : 0,
     };
   }
-  return Object.keys(byConceptId).length > 0 ? { version: 1, byConceptId } : undefined;
+  const rawCal = obj.calibrationByCourse;
+  let calibrationByCourse: Record<string, Record<string, CramConceptCalibrationRecord>> | undefined;
+  if (rawCal && typeof rawCal === 'object' && !Array.isArray(rawCal)) {
+    const cleanCourses: Record<string, Record<string, CramConceptCalibrationRecord>> = {};
+    for (const [cid, cards] of Object.entries(rawCal as Record<string, unknown>)) {
+      if (!cards || typeof cards !== 'object' || Array.isArray(cards)) continue;
+      const cleanCards: Record<string, CramConceptCalibrationRecord> = {};
+      for (const [cardId, v] of Object.entries(cards as Record<string, unknown>)) {
+        if (!v || typeof v !== 'object') continue;
+        const c = v as Record<string, unknown>;
+        if (typeof c.cardId !== 'string' || typeof c.stageId !== 'string') continue;
+        cleanCards[cardId] = {
+          cardId: c.cardId,
+          stageId: c.stageId,
+          conceptLabel: typeof c.conceptLabel === 'string' ? c.conceptLabel : c.cardId,
+          relatedItemId: typeof c.relatedItemId === 'string' ? c.relatedItemId : '',
+          missCount: typeof c.missCount === 'number' && c.missCount >= 0 ? Math.trunc(c.missCount) : 0,
+          passCount: typeof c.passCount === 'number' && c.passCount >= 0 ? Math.trunc(c.passCount) : 0,
+          transferCleared: Boolean(c.transferCleared),
+          needsRemediation: Boolean(c.needsRemediation),
+          lastUpdatedAt: typeof c.lastUpdatedAt === 'number' && Number.isFinite(c.lastUpdatedAt) ? c.lastUpdatedAt : 0,
+        };
+      }
+      if (Object.keys(cleanCards).length > 0) cleanCourses[cid] = cleanCards;
+    }
+    if (Object.keys(cleanCourses).length > 0) calibrationByCourse = cleanCourses;
+  }
+  return Object.keys(byConceptId).length > 0 || calibrationByCourse
+    ? { version: 1, byConceptId, ...(calibrationByCourse ? { calibrationByCourse } : {}) }
+    : undefined;
 }
 
 export function mergeCramBktStores(
@@ -420,5 +468,24 @@ export function mergeCramBktStores(
       byConceptId[id] = loc;
     }
   }
-  return Object.keys(byConceptId).length > 0 ? { version: 1, byConceptId } : undefined;
+  const calibrationByCourse: Record<string, Record<string, CramConceptCalibrationRecord>> = {};
+  const allCourseIds = new Set([
+    ...Object.keys(cleanRemote?.calibrationByCourse ?? {}),
+    ...Object.keys(cleanLocal?.calibrationByCourse ?? {}),
+  ]);
+  for (const cid of allCourseIds) {
+    const mergedCards: Record<string, CramConceptCalibrationRecord> = {
+      ...(cleanRemote?.calibrationByCourse?.[cid] ?? {}),
+    };
+    for (const [cardId, loc] of Object.entries(cleanLocal?.calibrationByCourse?.[cid] ?? {})) {
+      const rem = mergedCards[cardId];
+      if (!rem || loc.lastUpdatedAt >= rem.lastUpdatedAt) mergedCards[cardId] = loc;
+    }
+    if (Object.keys(mergedCards).length > 0) calibrationByCourse[cid] = mergedCards;
+  }
+  return {
+    version: 1,
+    byConceptId,
+    ...(Object.keys(calibrationByCourse).length > 0 ? { calibrationByCourse } : {}),
+  };
 }

@@ -3,8 +3,7 @@ import type { MathCourseId, MathCourseProgress, MathFormulaItem, MathModuleSpec 
 import type { FsrsDeck } from '../../types/fsrs.ts';
 import { getMathCourseSpec, MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
 import { mathExpressionToLatex } from '../math/mathExpressionLatex.ts';
-import { getCardRetrievability } from './fsrsEngine.ts';
-import { makeFsrsCardKey } from './fsrsGradeMapper.ts';
+import { evaluateMathItemHealth } from './mathItemHealth.ts';
 
 export type CribSheetCourseFilter = 'all' | MathCourseId;
 
@@ -33,9 +32,6 @@ export interface PersonalizedCribSheet {
   totalTrapRules: number;
   sections: CribSheetModuleSection[];
 }
-
-const RETENTION_THRESHOLD = 0.85;
-const DIFFICULTY_THRESHOLD = 7.0;
 
 function escapeHtml(text: string): string {
   return text
@@ -86,32 +82,23 @@ export function buildPersonalizedCribSheet(params: {
     progress?: MathCourseProgress
   ) => {
     if (courseFilter !== 'all' && courseFilter !== courseId) return;
-    const tiers = progress?.masteryTierByItemId ?? {};
-    const conf = progress?.confidenceByItemId ?? {};
 
     for (const mod of modules) {
       const weakItems: CribSheetWeakItem[] = [];
       const checkItem = (itemId: string, title: string) => {
-        const card = deck[makeFsrsCardKey(courseId, itemId)];
-        const r = card ? getCardRetrievability(card, nowMs) : 1;
-        const d = card?.d ?? 5.0;
-        const isFading = Boolean(card && r < RETENTION_THRESHOLD);
-        const isHard = Boolean(card && d > DIFFICULTY_THRESHOLD);
-        const isAssisted = tiers[itemId] === 'assisted';
-        const isShaky = conf[itemId] === 'guessed' || conf[itemId] === 'shaky';
-
-        if (!isFading && !isHard && !isAssisted && !isShaky) return;
+        const h = evaluateMathItemHealth({ courseId, itemId, deck, progress, nowMs });
+        if (!h.isFading && !h.isHard && !h.isAssisted && !h.isShaky) return;
         const triggers: string[] = [];
-        if (isFading) triggers.push(`R=${Math.round(r * 100)}%`);
-        if (isHard) triggers.push(`D=${d.toFixed(1)}`);
-        if (isAssisted) triggers.push('Assisted');
-        if (isShaky) triggers.push(conf[itemId] === 'guessed' ? 'Guessed' : 'Shaky');
+        if (h.isFading) triggers.push(`R=${h.retrievabilityPct}%`);
+        if (h.isHard) triggers.push(`D=${h.difficulty.toFixed(1)}`);
+        if (h.isAssisted) triggers.push('Assisted');
+        if (h.isShaky) triggers.push(h.confidence === 'guessed' ? 'Guessed' : 'Shaky');
 
         weakItems.push({
           itemId,
           title,
-          retrievabilityPct: Math.round(r * 100),
-          difficulty: d,
+          retrievabilityPct: h.retrievabilityPct,
+          difficulty: h.difficulty,
           trigger: triggers.join(' · '),
         });
       };

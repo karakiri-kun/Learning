@@ -6,7 +6,7 @@
  * it introduces, and gives a concrete mental-math or trap explanation.
  */
 
-import type { CramDrillCard } from '../../utils/math/cramDrillEngine';
+import type { CramDrillCard } from '../../types/cramDrill';
 
 export const CRAM_INTENSE_DRILLS: Readonly<Record<string, readonly CramDrillCard[]>> = {
   // ═══════════════════════════════════════════════════════════════════════════

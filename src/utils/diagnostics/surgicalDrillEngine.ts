@@ -10,8 +10,8 @@ import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
 import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
 import { LINALG_MODULES } from '../../data/courses/linalg/index.ts';
 import { IEEE754_MODULES } from '../../data/courses/ieee754/index.ts';
-import { getCardRetrievability } from '../fsrs/fsrsEngine.ts';
 import { makeFsrsCardKey } from '../fsrs/fsrsGradeMapper.ts';
+import { evaluateMathItemHealth } from '../fsrs/mathItemHealth.ts';
 import { loadMockExamHistory, type MockExamRunRecord } from './mockExamHistory.ts';
 import { loadFsrsDeckFromStorage } from '../fsrs/fsrsStorage.ts';
 import {
@@ -95,9 +95,6 @@ export function buildSurgicalDrillSet(params: {
     progress?: MathCourseProgress
   ) => {
     if (courseFilter !== 'all' && courseFilter !== courseId) return;
-    const tiers = progress?.masteryTierByItemId ?? {};
-    const conf = progress?.confidenceByItemId ?? {};
-    const attempts = progress?.attemptsByItemId ?? {};
     const passedTraps = new Set(progress?.passedTrapIds ?? []);
     const completedProbs = new Set(progress?.completedProblemIds ?? []);
     const weakDrillItems = getWeakDrillItemIdsFromStore(cramCalibration, courseId);
@@ -107,22 +104,13 @@ export function buildSurgicalDrillSet(params: {
       isTrap: boolean
     ): { score: number; reasonBadge: string } => {
       const cardKey = makeFsrsCardKey(courseId, itemId);
-      const card = deck[cardKey];
-      const r = card ? getCardRetrievability(card, nowMs) : 1;
-      const d = card?.d ?? 5;
-      const lapses = card?.l ?? 0;
-      const tier = tiers[itemId];
-      const rating = conf[itemId];
-      const att = attempts[itemId] ?? 0;
+      const h = evaluateMathItemHealth({ courseId, itemId, deck, progress, nowMs });
       const isMockMiss = recentMockMissSet.has(cardKey);
 
       let score = 0;
       let reasonBadge = '';
 
-      const isIllusion =
-        rating === 'solid' &&
-        (lapses > 0 || tier === 'assisted' || att >= 3 || r < 0.78 || d > 7.2);
-      if (isIllusion) {
+      if (h.isIllusion) {
         score += 100;
         reasonBadge = 'Illusion of Competence';
       }
@@ -130,11 +118,11 @@ export function buildSurgicalDrillSet(params: {
         score += 80;
         if (!reasonBadge) reasonBadge = 'Mock Exam Miss';
       }
-      if (isTrap && (!passedTraps.has(itemId) || lapses > 0)) {
+      if (isTrap && (!passedTraps.has(itemId) || h.lapses > 0)) {
         score += 65;
         if (!reasonBadge) reasonBadge = passedTraps.has(itemId) ? 'Lapsed Trap' : 'Unverified Trap';
       }
-      if (tier === 'assisted') {
+      if (h.isAssisted) {
         score += 55;
         if (!reasonBadge) reasonBadge = 'Assisted — Verify Cold';
       }
@@ -143,17 +131,12 @@ export function buildSurgicalDrillSet(params: {
         score += 75 + Math.min(20, Math.max(0, drillWeakness.missCount - 1) * 10);
         if (!reasonBadge) reasonBadge = 'Drill Miss · Verify Cold';
       }
-      if (
-        (card && (r < 0.85 || d > 7.0 || card.due <= nowMs)) ||
-        rating === 'guessed' ||
-        rating === 'shaky'
-      ) {
-        score += 40 + Math.round((1 - r) * 20);
+      if (h.isFading || h.isHard || h.isDue || h.isShaky) {
+        score += 40 + Math.round((1 - h.retrievability) * 20);
         if (!reasonBadge) {
-          reasonBadge =
-            rating === 'guessed' || rating === 'shaky'
-              ? `Low Confidence (${rating})`
-              : `Fading · ${Math.round(r * 100)}% recall`;
+          reasonBadge = h.isShaky
+            ? `Low Confidence (${h.confidence})`
+            : `Fading · ${h.retrievabilityPct}% recall`;
         }
       }
 
