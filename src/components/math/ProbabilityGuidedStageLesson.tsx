@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import type { GuidedStageLessonSpec } from '../../data/courses/probability/cramLessonsData';
 import type { ProbabilityCramStage } from '../../data/courses/probability/cramData';
-import { CRAM_INTENSE_DRILLS } from '../../data/math/cramIntenseDrills';
 import {
   loadCramBktStore,
   recordBktAttemptInStore,
@@ -67,8 +66,6 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
   const [predictGenBkt, setPredictGenBkt] = useState<CramBktStore>(() => loadCramBktStore());
   const [hasAttemptedFaded, setHasAttemptedFaded] = useState(false);
   const [drillMastered, setDrillMastered] = useState(false);
-
-  const stageDrillCards = CRAM_INTENSE_DRILLS[lesson.stageId] ?? [];
 
   useEffect(() => {
     const freshBkt = loadCramBktStore();
@@ -134,7 +131,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
   const weakestConcept = stageBktOrdered.find((c) => !c.mastered) ?? null;
 
   const hasAttemptedPredict = hasCompletedPredict || predictChoice !== null;
-  const hasClearedDrill = stageDrillCards.length === 0 || drillMastered;
+  const hasClearedDrill = stageBktOrdered.length === 0 || drillMastered;
   const canCompleteLesson = hasAttemptedPredict && hasAttemptedFaded && hasClearedDrill;
 
   return (
@@ -337,7 +334,6 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
         <CramIntenseDrillPanel
           stageId={lesson.stageId}
           stageNumber={stage.stageNumber}
-          cards={stageDrillCards}
           onMasteredChange={setDrillMastered}
         />
 

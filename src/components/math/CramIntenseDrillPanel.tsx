@@ -26,7 +26,6 @@ import {
   recordCramDrillOutcome,
   type StageCalibrationSummary,
 } from '../../utils/math/cramAdaptiveCalibration';
-import type { CramDrillCard } from '../../types/cramDrill';
 import { evaluateMathExpression } from '../../utils/math/safeMathEvaluator';
 import { CramBktStageHeader } from './CramBktStageHeader';
 import { CramConceptBriefCard } from './CramConceptBriefCard';
@@ -39,7 +38,6 @@ import { MathInlineText } from './MathInlineText';
 interface CramIntenseDrillPanelProps {
   stageId: string;
   stageNumber: number;
-  cards?: readonly CramDrillCard[];
   onMasteredChange?: (mastered: boolean) => void;
 }
 

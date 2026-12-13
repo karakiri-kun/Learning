@@ -1,4 +1,5 @@
 import type { CourseId } from '../../types/course.ts';
+import { hasMathCramPack } from '../../data/courseCatalog.ts';
 import type { FsrsDeck, FsrsRating } from '../../types/fsrs.ts';
 import { scheduleFsrsCard } from './fsrsEngine.ts';
 import { deriveCodeFsrsRating, makeFsrsCardKey } from './fsrsGradeMapper.ts';
@@ -82,7 +83,7 @@ export function recordFsrsFromAttempt(attempt: {
 }): void {
   const courseId: CourseId =
     attempt.courseId ?? (attempt.lessonId >= 11 ? 'ieee754' : 'rust');
-  if (courseId === 'probability' || courseId === 'signals-systems') {
+  if (hasMathCramPack(courseId) && !attempt.microSkillId) {
     if (!attempt.passed && attempt.problemId) {
       recordFsrsReviewEvent({ courseId, itemId: attempt.problemId, rating: 1 });
     }

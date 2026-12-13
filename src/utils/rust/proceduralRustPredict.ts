@@ -151,20 +151,24 @@ export function buildProceduralRustPredict(
       });
     }
     case 3: {
-      const chosen = pick(rng, [{ ch: 'é', bytes: 2 }, { ch: '€', bytes: 3 }, { ch: '🦀', bytes: 4 }] as const);
+      const chosen = pick(rng, [
+        { ch: 'é', bytes: 2, codePoint: 233 },
+        { ch: '€', bytes: 3, codePoint: 8364 },
+        { ch: '🦀', bytes: 4, codePoint: 129408 },
+      ] as const);
       return assemble({
-        title: `Procedural L3: char Memory vs UTF-8 Width ('${chosen.ch}')`,
+        title: `Procedural L3: char Scalar Code Point & UTF-8 Width ('${chosen.ch}')`,
         specRefs: ['§10.1.2'],
-        code: `fn main() {\n    let c = '${chosen.ch}';\n    println!("{} {}", std::mem::size_of_val(&c), c.len_utf8());\n}`,
+        code: `fn main() {\n    let c: char = '${chosen.ch}';\n    println!("{} {}", c as u32, c.len_utf8());\n}`,
         prompt: 'Predict the two integers printed by this program.',
-        correct: { label: `Compiles and prints 4 ${chosen.bytes}`, category: 'compiles' },
+        correct: { label: `Compiles and prints ${chosen.codePoint} ${chosen.bytes}`, category: 'compiles' },
         distractors: [
           { label: `Compiles and prints ${chosen.bytes} ${chosen.bytes}`, category: 'compiles' },
-          { label: `Compiles and prints 1 ${chosen.bytes}`, category: 'compiles' },
+          { label: `Compiles and prints 4 ${chosen.bytes}`, category: 'compiles' },
           { label: 'Compile error: character literal too wide for char', category: 'compile-error' },
         ],
-        explanation: `Every \`char\` is 4 bytes in RAM, while '${chosen.ch}' encodes in ${chosen.bytes} UTF-8 bytes.`,
-        propertyTakeaway: 'Rust `char` is always a 4-byte Unicode scalar value; UTF-8 length varies from 1 to 4 bytes.',
+        explanation: `Every \`char\` is a 4-byte Unicode scalar value (\`c as u32\` = ${chosen.codePoint}), while '${chosen.ch}' encodes in ${chosen.bytes} UTF-8 bytes.`,
+        propertyTakeaway: 'Rust `char` is always a 4-byte Unicode scalar value (`u32` code point); UTF-8 length varies from 1 to 4 bytes.',
         fallbackKc: 'kc-l3-1',
       });
     }
@@ -207,10 +211,11 @@ export function buildProceduralRustPredict(
     case 5: {
       const v = pickInt(rng, 2, 8);
       const len = pickInt(rng, 3, 6);
+      const sumExpr = Array.from({ length: len }, (_, i) => `arr[${i}]`).join(' + ');
       return assemble({
         title: `Procedural L5: Array Repeat & Sum ([${v}; ${len}])`,
         specRefs: ['§10.2.2'],
-        code: `fn main() {\n    let arr: [i32; ${len}] = [${v}; ${len}];\n    let sum: i32 = arr.iter().sum();\n    println!("{}", sum);\n}`,
+        code: `fn main() {\n    let arr: [i32; ${len}] = [${v}; ${len}];\n    let sum: i32 = ${sumExpr};\n    println!("{}", sum);\n}`,
         prompt: 'What does this fixed-size array program print?',
         correct: { label: `Compiles and prints ${v * len}`, category: 'compiles' },
         distractors: [

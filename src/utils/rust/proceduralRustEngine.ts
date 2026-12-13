@@ -207,25 +207,25 @@ export function generateProceduralRustDrill(params: {
 
   if (lessonId === 3) {
     const entry = pick(rng, [
-      { ch: 'é', bytes: 2 },
-      { ch: '€', bytes: 3 },
-      { ch: '🦀', bytes: 4 },
+      { ch: 'é', bytes: 2, codePoint: 233 },
+      { ch: '€', bytes: 3, codePoint: 8364 },
+      { ch: '🦀', bytes: 4, codePoint: 129408 },
     ] as const);
     return {
       mode,
       title: `Procedural ${mode === 'fix-bug' ? 'Fix-the-Bug' : 'Drill'} ${tag}: Unicode Scalar '${entry.ch}'`,
-      explanation: `Work with \`char\` '${entry.ch}' and print its in-memory size (4) and UTF-8 byte length (${entry.bytes}): \`4 ${entry.bytes}\`.`,
+      explanation: `Work with \`char\` '${entry.ch}' and print its Unicode scalar value (${entry.codePoint}) and UTF-8 byte length (${entry.bytes}): \`${entry.codePoint} ${entry.bytes}\`.`,
       specCitations: ['§10.1.2'],
       requirements: [
         `Bind \`c: char = '${entry.ch}'\` (single quotes!)`,
-        `Print \`4 ${entry.bytes}\``,
+        `Print \`${entry.codePoint} ${entry.bytes}\``,
       ],
-      hints: ['Use `std::mem::size_of_val(&c)` and `c.len_utf8()`.'],
+      hints: ['Use `c as u32` for the Unicode scalar value and `c.len_utf8()` for UTF-8 byte length.'],
       starterCode:
         mode === 'fix-bug'
-          ? `fn main() {\n    let c: char = "${entry.ch}";\n    println!("{} {}", std::mem::size_of_val(&c), c.len_utf8());\n}`
-          : `fn main() {\n    let c: char = '${entry.ch}';\n    // TODO: print memory size and UTF-8 byte length ("4 ${entry.bytes}")\n}`,
-      verificationHarness: { expectedStdout: `4 ${entry.bytes}` },
+          ? `fn main() {\n    let c: char = "${entry.ch}";\n    println!("{} {}", c as u32, c.len_utf8());\n}`
+          : `fn main() {\n    let c: char = '${entry.ch}';\n    // TODO: print Unicode scalar value (c as u32) and UTF-8 byte length ("${entry.codePoint} ${entry.bytes}")\n}`,
+      verificationHarness: { expectedStdout: `${entry.codePoint} ${entry.bytes}` },
       compilerVerified: true,
     };
   }
@@ -258,6 +258,7 @@ export function generateProceduralRustDrill(params: {
     const n = pickInt(rng, 4, 6);
     const replace = v * 4;
     const expectedSum = v * (n - 1) + replace;
+    const sumExpr = Array.from({ length: n }, (_, i) => `arr[${i}]`).join(' + ');
     return {
       mode,
       title: `Procedural ${mode === 'fix-bug' ? 'Fix-the-Bug' : 'Drill'} ${tag}: Fixed Array [${v}; ${n}]`,
@@ -270,7 +271,7 @@ export function generateProceduralRustDrill(params: {
       hints: [`Remember valid indices are 0..${n - 1}; index ${n} is out of bounds.`],
       starterCode:
         mode === 'fix-bug'
-          ? `fn main() {\n    let mut arr = [${v}; ${n}];\n    arr[${n}] = ${replace};\n    let sum: i32 = arr.iter().sum();\n    println!("{}", sum);\n}`
+          ? `fn main() {\n    let mut arr = [${v}; ${n}];\n    arr[${n}] = ${replace};\n    let sum: i32 = ${sumExpr};\n    println!("{}", sum);\n}`
           : `fn main() {\n    let mut arr = [${v}; ${n}];\n    // TODO: set last element to ${replace} and print sum (${expectedSum})\n}`,
       verificationHarness: { expectedStdout: String(expectedSum) },
       compilerVerified: true,

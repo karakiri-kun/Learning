@@ -67,3 +67,27 @@ test('GuidedConceptBriefing SSR renders dynamic live Rust trace and Fresh Exampl
   assert.match(html, /Fresh Example/);
   assert.match(html, /Dynamic Concept Brief/);
 });
+
+test('procedural Rust L3 and L5 generators comply with FORBIDDEN_CONCEPT_RULES (no &c, no .iter(), no ::<T>)', async () => {
+  const { detectForbiddenRustConcepts } = await import('../specGuard.ts');
+  for (const lessonId of [3, 5]) {
+    const drill = generateProceduralRustDrill({ lessonId, mode: 'fix-bug', seed: 77 });
+    const predict = generateProceduralRustPredictQuestion({ lessonId, seed: 77 });
+    const brief = buildDynamicRustConceptBrief({ lesson: DEFAULT_LESSONS[lessonId - 1], seed: 77 });
+    assert.deepEqual(
+      detectForbiddenRustConcepts(drill.starterCode ?? ''),
+      [],
+      `L${lessonId} fix-bug starterCode violated forbidden rules`
+    );
+    assert.deepEqual(
+      detectForbiddenRustConcepts(predict.code),
+      [],
+      `L${lessonId} predict code violated forbidden rules`
+    );
+    assert.deepEqual(
+      detectForbiddenRustConcepts(brief.workedTrace.code),
+      [],
+      `L${lessonId} live trace violated forbidden rules`
+    );
+  }
+});

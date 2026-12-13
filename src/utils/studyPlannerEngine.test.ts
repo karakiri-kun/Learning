@@ -413,6 +413,33 @@ test('notificationEngine handles overnight quiet hours, mute gating, and dedupli
   assert.ok(firstPass.some((n) => n.action?.kind === 'rebalance-overdue'));
   assert.ok(firstPass.some((n) => n.action?.kind === 'start-next-block'));
 
+  // Course-aware focus window notification title for math courses
+  const probState = {
+    ...state,
+    emittedDedupeKeys: {},
+    blocks: [
+      {
+        ...state.blocks[1],
+        courseId: 'probability' as const,
+        title: 'Probability M1 Practice',
+      },
+    ],
+  };
+  const probMetrics = computePlannerMetrics({
+    blocks: probState.blocks,
+    sessionLogs: [],
+    todayKey: '2026-12-01',
+  });
+  const probNudges = evaluateScheduledNudges({
+    state: probState,
+    metrics: probMetrics,
+    now: new Date('2026-12-01T19:00:00'),
+  });
+  assert.ok(
+    probNudges.some((n) => n.title === 'Scheduled Probability focus window is open'),
+    'Expected course-aware focus window notification title for Probability'
+  );
+
   // Marking emitted keys suppresses duplicate notifications
   for (const n of firstPass) {
     if (n.dedupeKey) state.emittedDedupeKeys[n.dedupeKey] = Date.now();

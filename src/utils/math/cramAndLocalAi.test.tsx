@@ -1039,6 +1039,30 @@ test('Cram Phase 3 Time Banking, Dynamic Negotiation Bar, and Rushing Guardrail 
   assert.equal(budgets[1], 30);
   assert.ok(budgets[2] > 90, 'Unused Stage 1 minutes should expand Stage 2 budget');
 
+  // Live wall-clock compression: when nowMs advances toward targetFinishMs, remaining stages compress
+  const startMs = Date.parse('2026-12-13T08:00:00Z');
+  const finishMs = startMs + 6 * 3_600_000;
+  const earlyBudgets = computeDynamicStageBudgets({
+    baseStageMinutes: PACE_MODE_META.full.stageMinutes,
+    sessionStartMs: startMs,
+    targetFinishMs: finishMs,
+    nowMs: startMs + 60 * 60_000,
+    stageCompletedPctByNum: { 1: 100 },
+    stageElapsedMs: { 1: 60 * 60_000 },
+  });
+  const lateBudgets = computeDynamicStageBudgets({
+    baseStageMinutes: PACE_MODE_META.full.stageMinutes,
+    sessionStartMs: startMs,
+    targetFinishMs: finishMs,
+    nowMs: startMs + 4 * 3_600_000,
+    stageCompletedPctByNum: { 1: 100 },
+    stageElapsedMs: { 1: 60 * 60_000 },
+  });
+  assert.ok(
+    lateBudgets[2] < earlyBudgets[2],
+    `Expected live wall-clock compression to shrink remaining Stage 2 budget (${lateBudgets[2]} < ${earlyBudgets[2]})`
+  );
+
   const readiness = computeProbabilityCramReadiness({
     activeModuleId: 'prob-m1',
     completedProblemIds: [],

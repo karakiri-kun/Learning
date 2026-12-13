@@ -8,6 +8,7 @@ import type {
   PlannerNotification,
   PlannerState,
 } from '../types/workbench.ts';
+import { getCourseById } from '../data/courseCatalog.ts';
 
 function parseHhmmToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map(Number);
@@ -141,11 +142,14 @@ export function evaluateScheduledNudges(params: {
         const nextToday = state.blocks.find(
           (b) => b.date === todayKey && b.status !== 'completed'
         );
+        const courseLabel = nextToday?.courseId
+          ? getCourseById(nextToday.courseId).shortTitle
+          : 'Study';
         out.push(
           createPlannerNotification({
             category: 'schedule',
             severity: state.config.enforcementMode === 'strict' ? 'urgent' : 'warning',
-            title: 'Scheduled Rust focus window is open',
+            title: `Scheduled ${courseLabel} focus window is open`,
             message: nextToday
               ? `Next up: ${nextToday.title} (${nextToday.durationMinutes} min). Start now to keep your ${metrics.projectedFinishDate ?? 'target'} mastery date.`
               : `You have ${remainingToday} planned block(s) scheduled today.`,

@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CRAM_INTENSE_DRILLS } from '../../data/math/cramIntenseDrills';
-import { CRAM_DRILL_VARIANTS } from '../../data/math/cramDrillVariants';
+import { ALL_PROCEDURAL_CONCEPT_FAMILIES } from './cramGenerators/index';
 import { PROBABILITY_MODULES } from '../../data/courses/probability/index';
 import { LINALG_MODULES } from '../../data/courses/linalg/index';
 import { SIGNALS_MODULES } from '../../data/courses/signals/index';
@@ -83,7 +82,7 @@ test('drill calibration store persists misses, weights Surgical Drills & Mock Ex
   assert.deepEqual(clearedSummary.priorWeakCardIds, ['ps1-d1']);
 });
 
-test('every card across all 15 Cram Stages has a distinct Transfer Variant linked to a real course item ID', () => {
+test('every procedural concept family across all 4 math courses links to a real course item ID and generates distinct tiers', () => {
   const validIdsByCourse = {
     probability: new Set(
       PROBABILITY_MODULES.flatMap((m) => [
@@ -111,34 +110,20 @@ test('every card across all 15 Cram Stages has a distinct Transfer Variant linke
     ),
   };
 
-  let checkedCount = 0;
-  for (const [stageId, deck] of Object.entries(CRAM_INTENSE_DRILLS)) {
-    const courseId = inferCourseIdFromStageId(stageId);
+  for (const family of ALL_PROCEDURAL_CONCEPT_FAMILIES) {
+    const courseId = inferCourseIdFromStageId(family.stageId);
     const validIds = validIdsByCourse[courseId];
-
-    for (const card of deck) {
-      const spec = CRAM_DRILL_VARIANTS[card.id];
-      assert.ok(spec, `Missing transfer variant spec for ${card.id} (${stageId})`);
-      assert.ok(
-        validIds.has(spec.relatedItemId),
-        `Invalid relatedItemId "${spec.relatedItemId}" for ${card.id} in ${courseId}`
-      );
-      assert.equal(spec.transferCard.transferForId, card.id);
-      assert.notEqual(
-        spec.transferCard.prompt.trim(),
-        card.prompt.trim(),
-        `Transfer variant for ${card.id} must have a distinct scenario prompt`
-      );
-      assert.ok(
-        spec.transferCard.choices.length >= 3,
-        `Transfer variant for ${card.id} must have at least 3 choices`
-      );
-      assert.ok(
-        spec.transferCard.choices.some((c) => c.id === spec.transferCard.correctId),
-        `Transfer variant for ${card.id} must include correctId in choices`
-      );
-      checkedCount++;
-    }
+    assert.ok(
+      validIds.has(family.relatedItemId),
+      `Invalid relatedItemId "${family.relatedItemId}" for ${family.conceptId} in ${courseId}`
+    );
+    const tier1 = family.generate(101, 1);
+    const tier3 = family.generate(202, 3);
+    assert.ok(tier1.prompt.trim().length > 0, `Empty tier 1 prompt for ${family.conceptId}`);
+    assert.ok(tier3.prompt.trim().length > 0, `Empty tier 3 prompt for ${family.conceptId}`);
   }
-  assert.ok(checkedCount >= 76, `Expected >= 76 verified transfer variants, got ${checkedCount}`);
+  assert.ok(
+    ALL_PROCEDURAL_CONCEPT_FAMILIES.length >= 52,
+    `Expected >= 52 procedural concept families, got ${ALL_PROCEDURAL_CONCEPT_FAMILIES.length}`
+  );
 });

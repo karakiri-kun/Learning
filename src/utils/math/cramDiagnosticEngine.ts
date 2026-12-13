@@ -177,17 +177,19 @@ export function computeDynamicStageBudgets({
   const baseTotal = stageNums.reduce((sum, n) => sum + (baseStageMinutes[n] ?? 60), 0);
 
   let targetActiveTotal = baseTotal;
+  let useLiveRemainingWindow = false;
   if (
     typeof targetFinishMs === 'number' &&
     typeof sessionStartMs === 'number' &&
     targetFinishMs > sessionStartMs + 30 * 60_000
   ) {
-    const anchorStart =
-      typeof nowMs === 'number' && nowMs > sessionStartMs && nowMs < targetFinishMs
-        ? sessionStartMs
-        : sessionStartMs;
-    const wallMinutes = (targetFinishMs - anchorStart) / 60_000;
-    targetActiveTotal = Math.max(120, Math.min(720, Math.round(wallMinutes * 0.9)));
+    if (typeof nowMs === 'number' && nowMs > sessionStartMs && nowMs < targetFinishMs) {
+      // Live wall-clock compression: anchor remaining stages directly to (targetFinishMs - nowMs)
+      useLiveRemainingWindow = true;
+    } else {
+      const wallMinutes = (targetFinishMs - sessionStartMs) / 60_000;
+      targetActiveTotal = Math.max(120, Math.min(720, Math.round(wallMinutes * 0.9)));
+    }
   }
 
   // Completed stages lock to their actual elapsed minutes (freeing 100% of unused minutes into the Time Bank!)
@@ -206,10 +208,16 @@ export function computeDynamicStageBudgets({
     }
   }
 
-  const remainingActiveBudget = Math.max(
-    remainingStages.length * 10,
-    targetActiveTotal - spentOnCompleted
-  );
+  const remainingActiveBudget =
+    useLiveRemainingWindow && typeof targetFinishMs === 'number' && typeof nowMs === 'number'
+      ? Math.max(
+          remainingStages.length * 10,
+          Math.min(720, Math.round(((targetFinishMs - nowMs) / 60_000) * 0.9))
+        )
+      : Math.max(
+          remainingStages.length * 10,
+          targetActiveTotal - spentOnCompleted
+        );
 
   const weights: Record<number, number> = {};
   let weightSum = 0;

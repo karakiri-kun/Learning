@@ -81,22 +81,22 @@ export function buildRustTraceForLesson(lessonId: number, seed: number): Procedu
     }
     case 3: {
       const pairs = [
-        { ch: 'A', cp: 'U+0041', bytes: 1 },
-        { ch: 'é', cp: 'U+00E9', bytes: 2 },
-        { ch: 'π', cp: 'U+03C0', bytes: 2 },
-        { ch: '€', cp: 'U+20AC', bytes: 3 },
-        { ch: '🦀', cp: 'U+1F980', bytes: 4 },
+        { ch: 'A', cp: 'U+0041', codePoint: 65, bytes: 1 },
+        { ch: 'é', cp: 'U+00E9', codePoint: 233, bytes: 2 },
+        { ch: 'π', cp: 'U+03C0', codePoint: 960, bytes: 2 },
+        { ch: '€', cp: 'U+20AC', codePoint: 8364, bytes: 3 },
+        { ch: '🦀', cp: 'U+1F980', codePoint: 129408, bytes: 4 },
       ] as const;
       const item = pick(rng, pairs);
       return {
-        title: `4-byte \`char\` vs UTF-8 \`len_utf8()\` for '${item.ch}'`,
-        code: `fn main() {\n    let c: char = '${item.ch}';\n    println!("mem={} utf8={}", std::mem::size_of_val(&c), c.len_utf8());\n}`,
+        title: `4-byte \`char\` scalar vs UTF-8 \`len_utf8()\` for '${item.ch}'`,
+        code: `fn main() {\n    let c: char = '${item.ch}';\n    println!("u32={} utf8={}", c as u32, c.len_utf8());\n}`,
         expectedVerdict: 'compiles',
         verdictLabel: 'Compiles & prints',
-        stdoutOrError: `mem=4 utf8=${item.bytes}`,
+        stdoutOrError: `u32=${item.codePoint} utf8=${item.bytes}`,
         traceSteps: [
-          `'${item.ch}' is Unicode scalar ${item.cp}.`,
-          `In memory, EVERY Rust \`char\` occupies exactly 4 bytes (UTF-32 scalar).`,
+          `'${item.ch}' is Unicode scalar ${item.cp} (\`c as u32\` = ${item.codePoint}).`,
+          `In memory, EVERY Rust \`char\` occupies exactly 4 bytes (UTF-32 scalar, same width as \`u32\`).`,
           `When encoded in UTF-8 (inside \`&str\` / \`String\`), '${item.ch}' uses ${item.bytes} byte${item.bytes === 1 ? '' : 's'}.`,
         ],
         trapSpotlight: `Single quotes '${item.ch}' denote a \`char\`, whereas double quotes "${item.ch}" denote a \`&str\` slice.`,
