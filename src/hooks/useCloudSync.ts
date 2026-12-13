@@ -25,6 +25,7 @@ import {
 } from '../utils/math/mathProgressMerge';
 import { loadFsrsDeckFromStorage } from '../utils/fsrs/fsrsStorage';
 import { replaceFsrsDeck } from '../utils/fsrs/fsrsRuntime';
+import { loadCramBktStore, saveCramBktStore } from '../utils/math/cramBktMastery';
 import { useCloudItemActions } from './useCloudItemActions';
 
 const CLOUD_ENABLED_HINT_KEY = 'rbw_cloud_sync_enabled_v1';
@@ -157,12 +158,14 @@ export function useCloudSync(params: UseCloudSyncParams) {
           plannerState: cur.plannerState.isConfigured ? cur.plannerState : undefined,
           mathProgress: toCloudMathProgressBundle(resolvedMath),
           fsrsDeck: loadFsrsDeckFromStorage(),
+          cramBkt: loadCramBktStore(),
         };
 
         const merged = cloudState
           ? mergeCloudAndLocalWorkbenchState({ local: localPayload, cloud: cloudState })
           : localPayload;
         if (merged.fsrsDeck) replaceFsrsDeck(merged.fsrsDeck);
+        if (merged.cramBkt) saveCramBktStore(merged.cramBkt);
 
         const mergedTombstones = merged.deletedCustomProblemIds ?? [];
         setDeletedCustomIds(mergedTombstones);
@@ -348,6 +351,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
       plannerState: syncablePlannerState,
       mathProgress: toCloudMathProgressBundle(cleanMathByCourse),
       fsrsDeck: loadFsrsDeckFromStorage(),
+      cramBkt: loadCramBktStore(),
     };
     const nextHash = JSON.stringify(payload);
     if (nextHash === lastSavedHashRef.current) return;

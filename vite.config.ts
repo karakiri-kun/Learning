@@ -42,7 +42,8 @@ export default defineConfig(({command}) => {
       rollupOptions: {
         output: {
           // # EVOLVE-BLOCK-START: vite-chunk-topology
-          manualChunks(id) {
+          manualChunks(rawId) {
+            const id = rawId.replace(/\\/g, '/');
             if (id.includes('node_modules/@codemirror/view')) {
               return 'codemirror-view';
             }
@@ -117,6 +118,22 @@ export default defineConfig(({command}) => {
             if (id.includes('/src/utils/rust/')) {
               return 'rust-procedural';
             }
+            if (
+              id.includes('/src/utils/rustPreFlight') ||
+              id.includes('/src/utils/rustFormatter') ||
+              id.includes('/src/utils/rustLexer') ||
+              id.includes('/src/utils/rustLineMasker') ||
+              id.includes('/src/utils/preflight/')
+            ) {
+              return 'rust-toolchain';
+            }
+            if (
+              id.includes('/src/utils/mentor/') ||
+              id.includes('/src/utils/interactiveGuideEngine') ||
+              id.includes('/src/utils/guide')
+            ) {
+              return 'mentor-guide';
+            }
             if (id.includes('/src/data/courses/probability/')) {
               return 'math-probability-data';
             }
@@ -133,11 +150,29 @@ export default defineConfig(({command}) => {
             ) {
               return 'math-ieee754-data';
             }
+            if (
+              id.includes('/src/data/math/') ||
+              id.includes('/src/utils/math/cramGenerators/')
+            ) {
+              return 'math-cram-data';
+            }
+            if (
+              id.includes('/src/utils/fsrs/') ||
+              id.includes('/src/utils/diagnostics/')
+            ) {
+              return 'retention-engine';
+            }
+            if (id.includes('/src/utils/math/')) {
+              return 'math-engine';
+            }
             if (id.includes('/src/components/mastery/camp/')) {
               return 'mastery-camp-ui';
             }
-            if (id.includes('/src/components/mastery/')) {
-              return 'mastery-ui';
+            if (id.includes('/src/components/mastery/camp/')) {
+              return 'mastery-camp-ui';
+            }
+            if (id.includes('/src/context/') || id.includes('/src/hooks/')) {
+              return 'workbench-state';
             }
             if (
               id.includes('/src/components/planner/') ||

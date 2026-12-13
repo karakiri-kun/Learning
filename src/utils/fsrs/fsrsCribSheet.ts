@@ -1,13 +1,12 @@
 import katex from 'katex';
-import type { MathCourseProgress, MathFormulaItem, MathModuleSpec } from '../../types/course.ts';
+import type { MathCourseId, MathCourseProgress, MathFormulaItem, MathModuleSpec } from '../../types/course.ts';
 import type { FsrsDeck } from '../../types/fsrs.ts';
-import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
-import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
+import { getMathCourseSpec, MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
 import { mathExpressionToLatex } from '../math/mathExpressionLatex.ts';
 import { getCardRetrievability } from './fsrsEngine.ts';
 import { makeFsrsCardKey } from './fsrsGradeMapper.ts';
 
-export type CribSheetCourseFilter = 'all' | 'probability' | 'signals-systems';
+export type CribSheetCourseFilter = 'all' | MathCourseId;
 
 export interface CribSheetWeakItem {
   itemId: string;
@@ -18,7 +17,7 @@ export interface CribSheetWeakItem {
 }
 
 export interface CribSheetModuleSection {
-  courseId: 'probability' | 'signals-systems';
+  courseId: MathCourseId;
   courseLabel: string;
   moduleId: string;
   moduleLabel: string;
@@ -52,23 +51,36 @@ function escapeHtml(text: string): string {
  */
 export function buildPersonalizedCribSheet(params: {
   deck: FsrsDeck;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
+  linalgProgress?: MathCourseProgress;
+  ieee754Progress?: MathCourseProgress;
   courseFilter?: CribSheetCourseFilter;
   nowMs?: number;
 }): PersonalizedCribSheet {
   const {
     deck,
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
+    linalgProgress,
+    ieee754Progress,
     courseFilter = 'all',
     nowMs = Date.now(),
   } = params;
 
+  const progressByCourse: Partial<Record<MathCourseId, MathCourseProgress>> = {
+    probability: mathProgressByCourse?.probability ?? probabilityProgress,
+    'signals-systems': mathProgressByCourse?.['signals-systems'] ?? signalsProgress,
+    'linear-algebra': mathProgressByCourse?.['linear-algebra'] ?? linalgProgress,
+    ieee754: mathProgressByCourse?.ieee754 ?? ieee754Progress,
+  };
+
   const sections: CribSheetModuleSection[] = [];
 
   const collectCourse = (
-    courseId: 'probability' | 'signals-systems',
+    courseId: MathCourseId,
     courseLabel: string,
     modules: readonly MathModuleSpec[],
     progress?: MathCourseProgress
@@ -122,8 +134,15 @@ export function buildPersonalizedCribSheet(params: {
     }
   };
 
-  collectCourse('probability', 'Probability & Stochastics (ENCE605020)', PROBABILITY_MODULES, probabilityProgress);
-  collectCourse('signals-systems', 'Signals & Systems (EE-SNS)', SIGNALS_MODULES, signalsProgress);
+  for (const courseId of MATH_COURSE_IDS) {
+    const spec = getMathCourseSpec(courseId);
+    collectCourse(
+      courseId,
+      `${spec.title} (${spec.courseCode})`,
+      spec.modules,
+      progressByCourse[courseId]
+    );
+  }
 
   return {
     generatedAtIso: new Date(nowMs).toISOString(),

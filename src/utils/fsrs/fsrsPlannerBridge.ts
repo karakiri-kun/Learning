@@ -1,3 +1,4 @@
+import { getMathCourseRegistryEntry, isMathCourseId } from '../../data/courses/mathCourses.ts';
 import type { CourseId } from '../../types/course.ts';
 import type { FsrsDeck } from '../../types/fsrs.ts';
 import {
@@ -41,15 +42,10 @@ function inferLessonIdFromItemId(itemId: string, fallbackLessonId: number): numb
 }
 
 function inferModuleIdFromItemId(courseId: CourseId, itemId: string): string | undefined {
-  if (courseId === 'probability') {
-    const m = /^(prob-m\d+)/i.exec(itemId);
-    return m ? m[1] : undefined;
-  }
-  if (courseId === 'signals-systems') {
-    const m = /^(sns-m\d+)/i.exec(itemId);
-    return m ? m[1] : undefined;
-  }
-  return undefined;
+  if (!isMathCourseId(courseId)) return undefined;
+  const prefix = getMathCourseRegistryEntry(courseId).idPrefix;
+  const m = new RegExp(`^(${prefix}-m\\d+)`, 'i').exec(itemId);
+  return m ? m[1] : undefined;
 }
 
 /**

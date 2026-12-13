@@ -30,8 +30,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
   const resolvedCourseId: MathCourseId =
     courseId ?? resolveMathCourseIdForModule(initialProblem?.moduleId ?? defaultModuleId);
   const courseSpec = getMathCourseSpec(resolvedCourseId);
-  const isSignals = resolvedCourseId === 'signals-systems';
-  const courseLabel = isSignals ? 'Signals & Systems' : 'Probability';
+  const courseLabel = courseSpec.title;
   const isEditing = Boolean(initialProblem);
   const initialSpec =
     initialProblem?.answerSpec.kind === 'numeric' ? initialProblem.answerSpec : null;
@@ -43,7 +42,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
     initialSpec?.canonicalDisplay ?? (initialSpec ? String(initialSpec.expected) : '')
   );
   const [scale, setScale] = useState<'probability' | 'percent' | 'plain'>(
-    initialSpec?.scale ?? (isSignals ? 'plain' : 'probability')
+    initialSpec?.scale ?? (resolvedCourseId === 'probability' ? 'probability' : 'plain')
   );
   const [formulaHint, setFormulaHint] = useState(initialProblem?.formulaHint ?? '');
   const [error, setError] = useState<string | null>(null);

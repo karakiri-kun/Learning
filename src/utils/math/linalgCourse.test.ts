@@ -99,3 +99,137 @@ test('Linear Algebra visualizer math matches VMLS worked examples', () => {
   assert.ok(Math.abs(fit.slope - 2) < 1e-9 && Math.abs(fit.intercept - 1) < 1e-9);
   assert.ok(solveTikhonovLine(pts, 10).slope < fit.slope);
 });
+
+test('Phase 1 parity: FSRS Calibration, Crib Sheet, Planner Cram Mode, Mentor Fallback & Backup/Sync cover all 4 math courses', async () => {
+  const { computeCalibrationMatrix } = await import('../fsrs/fsrsCalibration.ts');
+  const { buildPersonalizedCribSheet } = await import('../fsrs/fsrsCribSheet.ts');
+  const { buildFsrsPlannerReviewBlocks } = await import('../fsrs/fsrsPlannerBridge.ts');
+  const { buildCourseStudyUnits } = await import('../planner/coursePlannerAdapter.ts');
+  const { buildMathCourseMentorFallback } = await import('../mentor/mathMentorFallback.ts');
+  const { validateProgressBackup } = await import('../progressBackup.ts');
+  const { mergeCloudAndLocalWorkbenchState, CLOUD_SCHEMA_VERSION } = await import('../cloudSyncMerge.ts');
+  const { DEFAULT_MASTERY_STATS } = await import('../masteryEngine.ts');
+
+  const now = Date.parse('2026-12-13T10:00:00Z');
+  const deck = {
+    'linear-algebra:la-m7-p1': { s: 1, d: 8.5, due: now - 1000, last: now - 86_400_000, r: 1, l: 1, st: 2 as const },
+    'ieee754:ieee-m2-p1': { s: 1, d: 8.0, due: now - 1000, last: now - 86_400_000, r: 1, l: 0, st: 2 as const },
+  };
+  const mathProgressByCourse = {
+    'linear-algebra': {
+      activeModuleId: 'la-m7',
+      completedProblemIds: ['la-m7-p1'],
+      passedTrapIds: [],
+      attemptsByItemId: { 'la-m7-p1': 2 },
+      masteryTierByItemId: { 'la-m7-p1': 'assisted' as const },
+      confidenceByItemId: { 'la-m7-p1': 'solid' as const },
+    },
+    ieee754: {
+      activeModuleId: 'ieee-m2',
+      completedProblemIds: ['ieee-m2-p1'],
+      passedTrapIds: [],
+      attemptsByItemId: { 'ieee-m2-p1': 1 },
+      masteryTierByItemId: { 'ieee-m2-p1': 'assisted' as const },
+      confidenceByItemId: { 'ieee-m2-p1': 'shaky' as const },
+    },
+  };
+
+  // 1. FSRS Calibration & Crib Sheet include linear-algebra and ieee754
+  const cal = computeCalibrationMatrix({ deck, mathProgressByCourse, nowMs: now });
+  assert.equal(cal.counts.illusion, 1);
+  assert.equal(cal.illusionItems[0].courseId, 'linear-algebra');
+  assert.equal(cal.counts['known-weak'], 1);
+
+  const cribLa = buildPersonalizedCribSheet({ deck, mathProgressByCourse, courseFilter: 'linear-algebra', nowMs: now });
+  assert.equal(cribLa.sections.length, 1);
+  assert.equal(cribLa.sections[0].courseId, 'linear-algebra');
+
+  const cribIeee = buildPersonalizedCribSheet({ deck, mathProgressByCourse, courseFilter: 'ieee754', nowMs: now });
+  assert.equal(cribIeee.sections.length, 1);
+  assert.equal(cribIeee.sections[0].courseId, 'ieee754');
+
+  // 2. FSRS Planner Bridge infers moduleId for la-m* and ieee-m*
+  const laBlocks = buildFsrsPlannerReviewBlocks({ courseId: 'linear-algebra', deck, todayKey: '2026-12-13', nowMs: now });
+  assert.equal(laBlocks[0]?.primaryModuleId, 'la-m7');
+  const ieeeBlocks = buildFsrsPlannerReviewBlocks({ courseId: 'ieee754', deck, todayKey: '2026-12-13', nowMs: now });
+  assert.equal(ieeeBlocks[0]?.primaryModuleId, 'ieee-m2');
+
+  // 3. Planner Cram Mode works for linear-algebra & ieee754 (not just probability)
+  const laCramUnits = buildCourseStudyUnits({
+    courseId: 'linear-algebra',
+    focusBlockMinutes: 45,
+    rustLessons: [],
+    completedLessons: [],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    mathProgressByCourse,
+    cramMode: true,
+  });
+  assert.equal(laCramUnits.length, 5);
+  assert.match(laCramUnits[0].title, /^1-Day Cram Stage 1:/);
+
+  // 4. Shared offline Math Mentor fallback supports Linear Algebra & IEEE 754
+  const laMentor = buildMathCourseMentorFallback('Explain KKT and Least Norm in Linear Algebra');
+  assert.ok(laMentor && laMentor.specCitations[0].includes('EE-ALIN'));
+  const ieeeMentor = buildMathCourseMentorFallback('How do IEEE 754 subnormal numbers work?');
+  assert.ok(ieeeMentor && ieeeMentor.specCitations[0].includes('IEEE'));
+
+  // 5. Backup & Cloud Sync preserve fsrsDeck and cramBkt
+  const cramBkt = {
+    version: 1 as const,
+    byConceptId: {
+      'la-m7-ls': {
+        conceptId: 'la-m7-ls',
+        stageId: 'la-cram-s3',
+        pMastery: 0.88,
+        attempts: 4,
+        correctCount: 3,
+        consecutiveMisses: 0,
+        streak: 2,
+        taught: true,
+        needsReTeach: false,
+        nextSeedCounter: 4,
+        lastPracticedAt: now,
+      },
+    },
+  };
+  const backupJson = JSON.stringify({
+    schema: 'rust-workbench-progress.v2',
+    exportedAt: new Date(now).toISOString(),
+    activeLessonId: 1,
+    completedLessons: [],
+    completedTaskIds: [],
+    codeByLesson: {},
+    quirkHistoryByLesson: {},
+    fsrsDeck: deck,
+    cramBkt,
+  });
+  const validated = validateProgressBackup(backupJson);
+  assert.equal(validated.ok, true);
+  if (validated.ok) {
+    assert.ok(validated.data.fsrsDeck?.['linear-algebra:la-m7-p1']);
+    assert.equal(validated.data.cramBkt?.byConceptId['la-m7-ls']?.pMastery, 0.88);
+  }
+
+  const merged = mergeCloudAndLocalWorkbenchState({
+    local: {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      activeLessonId: 1,
+      completedLessons: [],
+      completedTaskIds: [],
+      staleTaskIds: [],
+      masteryStats: DEFAULT_MASTERY_STATS,
+      fsrsDeck: deck,
+      cramBkt,
+    },
+    cloud: {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      activeLessonId: 1,
+      completedLessons: [],
+      completedTaskIds: [],
+      staleTaskIds: [],
+      masteryStats: DEFAULT_MASTERY_STATS,
+    },
+  });
+  assert.equal(merged.cramBkt?.byConceptId['la-m7-ls']?.attempts, 4);
+});

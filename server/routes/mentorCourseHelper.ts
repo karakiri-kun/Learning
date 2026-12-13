@@ -114,67 +114,17 @@ export function buildDynamicMathMentorSystemInstruction(courseId: MathCourseId):
   ].join('\n');
 }
 
-/**
- * Course-aware deterministic Socratic fallback when cloud/local AI is unavailable
- * for any mathematical course (`probability`, `signals-systems`, `linear-algebra`, `ieee754`).
- */
+import { buildDeterministicMathMentorFallback as buildSharedMathMentorFallback } from '../../shared/offlineFallbacks.ts';
 export function buildDeterministicMathMentorFallback(
   courseId: MathCourseId,
   message: string
 ): MentorFallbackPayload {
-  const spec = getMathCourseSpec(courseId);
-  const catalogEntry = COURSE_CATALOG.find((c) => c.id === courseId);
-  const queryLower = message.toLowerCase();
-  const tokens = queryLower
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w.length >= 3 && !['course', 'help', 'what', 'explain', 'how', 'the', 'and', 'for'].includes(w));
-
-  let bestMod = spec.modules[0];
-  let bestScore = -1;
-  for (const mod of spec.modules) {
-    const haystack = [
-      mod.weekLabel,
-      mod.title,
-      mod.shortTitle,
-      mod.summary,
-      ...mod.formulas.map((f) => `${f.label} ${f.expression} ${f.note ?? ''}`),
-      ...mod.traps.map((t) => `${t.title} ${t.statement}`),
-    ]
-      .join(' ')
-      .toLowerCase();
-    let score = 0;
-    for (const tok of tokens) {
-      if (haystack.includes(tok)) score += 1;
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      bestMod = mod;
-    }
-  }
-
-  const primaryFormula = bestMod.formulas[0];
-  const primaryTrap = bestMod.traps[0];
-
-  const proseParts = [
-    `**${bestMod.weekLabel} — ${bestMod.title}:** ${bestMod.summary}`,
-    primaryFormula
-      ? `**Key Rule (${primaryFormula.label}):** \`${primaryFormula.expression}\`${primaryFormula.note ? ` — ${primaryFormula.note}` : ''}`
-      : '',
-    primaryTrap
-      ? `**#1 Exam Trap (${primaryTrap.title}):** ${primaryTrap.explanation}`
-      : '',
-    `Before looking at the full derivation, which assumption or parameter in **${bestMod.title}** determines the formula you should pick first?`,
-  ].filter(Boolean);
-
+  const res = buildSharedMathMentorFallback(courseId, message);
   return {
-    title: `${catalogEntry?.shortTitle ?? spec.title} Coach (${bestMod.weekLabel})`,
-    content: proseParts.join('\n\n'),
-    citations: [bestMod.textbookRef],
-    actions: [],
-    followUps: [
-      `Walk me through ${bestMod.shortTitle} step-by-step`,
-      primaryTrap ? `Why is "${primaryTrap.title}" a trap?` : `Show a quick ${bestMod.shortTitle} check`,
-      `Give me a 3-question Socratic recap on ${bestMod.shortTitle}`,
-    ],
+    title: res.title,
+    content: res.content,
+    citations: res.citations,
+    actions: res.actions,
+    followUps: res.followUps,
   };
 }

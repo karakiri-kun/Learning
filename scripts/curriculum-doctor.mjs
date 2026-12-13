@@ -50,9 +50,7 @@ import {
   hasMiniTaskVerifier,
   verifyMiniTask,
 } from '../src/utils/taskVerifier.ts';
-import { IEEE754_MODULES } from '../src/data/courses/ieee754/index.ts';
-import { PROBABILITY_MODULES } from '../src/data/courses/probability/index.ts';
-import { SIGNALS_MODULES } from '../src/data/courses/signals/index.ts';
+import { getMathCourseSpec, MATH_COURSE_IDS } from '../src/data/courses/mathCourses.ts';
 import { auditMathCurriculumSolvability } from '../src/utils/math/mathAnswerVerifier.ts';
 import { getAllFormulaLatexOverrideIds } from '../src/utils/math/mathExpressionLatex.ts';
 
@@ -211,23 +209,13 @@ const matrixIssues = auditCurriculumIntegrity({
 
 const starterIssues = auditStarterCodeNotPreSolved(DEFAULT_LESSONS, verifyMiniTask);
 const formulaLatexOverrideIds = new Set(getAllFormulaLatexOverrideIds());
-const mathCurriculumIssues = [
-  ...auditMathCurriculumSolvability({
-    courseId: 'probability',
-    modules: PROBABILITY_MODULES,
+const mathCurriculumIssues = MATH_COURSE_IDS.flatMap((courseId) =>
+  auditMathCurriculumSolvability({
+    courseId,
+    modules: getMathCourseSpec(courseId).modules,
     formulaLatexOverrideIds,
-  }),
-  ...auditMathCurriculumSolvability({
-    courseId: 'signals-systems',
-    modules: SIGNALS_MODULES,
-    formulaLatexOverrideIds,
-  }),
-  ...auditMathCurriculumSolvability({
-    courseId: 'ieee754',
-    modules: IEEE754_MODULES,
-    formulaLatexOverrideIds,
-  }),
-].map((message) => ({
+  })
+).map((message) => ({
   severity: 'error',
   area: 'math-curriculum-solvability',
   message,

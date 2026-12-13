@@ -22,11 +22,11 @@ import {
   SIGNALS_PLANNER_MODULES,
   SIGNALS_TOTAL_ITEMS,
   getCourseById,
+  hasMathCramPack,
   type MathPlannerModuleMeta,
 } from '../../data/courseCatalog';
 import type { CourseId, MathCourseProgress } from '../../types/course';
 import type { FsrsReviewQueueItem } from '../../types/fsrs';
-import { hasMathCramPack } from '../../data/courses/mathCramPacks';
 import { isCourseVisibleInSwitcher } from '../../utils/governance/governancePolicy';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { useGovernanceState } from '../../context/governanceContext';
@@ -378,6 +378,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           isOpen={cribModalTab !== null}
           initialTab={cribModalTab ?? 'calibration'}
           deck={fsrsDeck}
+          mathProgressByCourse={mathProgressByCourse}
           probabilityProgress={probabilityProgress}
           signalsProgress={signalsProgress}
           onClose={() => setCribModalTab(null)}

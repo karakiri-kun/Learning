@@ -1,7 +1,6 @@
-import type { CourseId, MathCourseProgress } from '../../types/course.ts';
+import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { FsrsDeck } from '../../types/fsrs.ts';
-import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
-import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
+import { getMathCourseSpec, MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
 import { getCardRetrievability } from './fsrsEngine.ts';
 import { makeFsrsCardKey } from './fsrsGradeMapper.ts';
 
@@ -12,7 +11,7 @@ export type CalibrationQuadrant =
   | 'known-weak';
 
 export interface CalibrationItemRecord {
-  courseId: 'probability' | 'signals-systems';
+  courseId: MathCourseId;
   moduleId: string;
   itemId: string;
   title: string;
@@ -36,8 +35,9 @@ export interface CalibrationMatrixSummary {
 
 function buildMathMetaMap(): Map<string, { title: string; subtitle: string; moduleId: string }> {
   const map = new Map<string, { title: string; subtitle: string; moduleId: string }>();
-  const add = (courseId: string, mods: typeof PROBABILITY_MODULES) => {
-    for (const mod of mods) {
+  for (const courseId of MATH_COURSE_IDS) {
+    const spec = getMathCourseSpec(courseId);
+    for (const mod of spec.modules) {
       for (const p of mod.problems) {
         map.set(`${courseId}:${p.id}`, {
           title: p.title,
@@ -53,9 +53,7 @@ function buildMathMetaMap(): Map<string, { title: string; subtitle: string; modu
         });
       }
     }
-  };
-  add('probability', PROBABILITY_MODULES);
-  add('signals-systems', SIGNALS_MODULES);
+  }
   return map;
 }
 
@@ -66,12 +64,30 @@ function buildMathMetaMap(): Map<string, { title: string; subtitle: string; modu
  */
 export function computeCalibrationMatrix(params: {
   deck: FsrsDeck;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
+  linalgProgress?: MathCourseProgress;
+  ieee754Progress?: MathCourseProgress;
   nowMs?: number;
 }): CalibrationMatrixSummary {
-  const { deck, probabilityProgress, signalsProgress, nowMs = Date.now() } = params;
+  const {
+    deck,
+    mathProgressByCourse,
+    probabilityProgress,
+    signalsProgress,
+    linalgProgress,
+    ieee754Progress,
+    nowMs = Date.now(),
+  } = params;
   const metaMap = buildMathMetaMap();
+
+  const progressByCourse: Partial<Record<MathCourseId, MathCourseProgress>> = {
+    probability: mathProgressByCourse?.probability ?? probabilityProgress,
+    'signals-systems': mathProgressByCourse?.['signals-systems'] ?? signalsProgress,
+    'linear-algebra': mathProgressByCourse?.['linear-algebra'] ?? linalgProgress,
+    ieee754: mathProgressByCourse?.ieee754 ?? ieee754Progress,
+  };
 
   const counts: Record<CalibrationQuadrant, number> = {
     illusion: 0,
@@ -84,10 +100,11 @@ export function computeCalibrationMatrix(params: {
   const underconfidentItems: CalibrationItemRecord[] = [];
 
   const inspectCourse = (
-    courseId: 'probability' | 'signals-systems',
+    courseId: MathCourseId,
     progress?: MathCourseProgress
   ) => {
     if (!progress?.confidenceByItemId) return;
+    const courseTitle = getMathCourseSpec(courseId).title;
     for (const [itemId, confidence] of Object.entries(progress.confidenceByItemId)) {
       const card = deck[makeFsrsCardKey(courseId as CourseId, itemId)];
       const r = card ? getCardRetrievability(card, nowMs) : 0.9;
@@ -98,7 +115,7 @@ export function computeCalibrationMatrix(params: {
       const attempts = progress.attemptsByItemId[itemId] ?? 1;
       const meta = metaMap.get(`${courseId}:${itemId}`) ?? {
         title: itemId,
-        subtitle: courseId === 'probability' ? 'Probability' : 'Signals',
+        subtitle: courseTitle,
         moduleId: progress.activeModuleId,
       };
 
@@ -152,8 +169,9 @@ export function computeCalibrationMatrix(params: {
     }
   };
 
-  inspectCourse('probability', probabilityProgress);
-  inspectCourse('signals-systems', signalsProgress);
+  for (const courseId of MATH_COURSE_IDS) {
+    inspectCourse(courseId, progressByCourse[courseId]);
+  }
 
   illusionItems.sort((a, b) => a.retrievabilityPct - b.retrievabilityPct || b.lapses - a.lapses);
   knownWeakItems.sort((a, b) => a.retrievabilityPct - b.retrievabilityPct);

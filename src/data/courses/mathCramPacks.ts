@@ -1,3 +1,4 @@
+import { hasMathCramPack } from '../courseCatalog.ts';
 import type { MathCramCourseId, MathCramPack } from '../../types/mathCramPack.ts';
 import type { MathCourseId } from './mathCourses.ts';
 import {
@@ -364,9 +365,7 @@ const CRAM_PACK_BY_ID: Readonly<Record<MathCramCourseId, MathCramPack>> = {
   ieee754: IEEE754_CRAM_PACK,
 };
 
-export function hasMathCramPack(courseId: string): courseId is MathCramCourseId {
-  return courseId in CRAM_PACK_BY_ID;
-}
+export { hasMathCramPack };
 
 export function getMathCramPack(courseId: MathCourseId): MathCramPack {
   return hasMathCramPack(courseId) ? CRAM_PACK_BY_ID[courseId] : PROBABILITY_CRAM_PACK;

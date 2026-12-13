@@ -374,3 +374,51 @@ export function saveCramBktStore(store: CramBktStore): void {
     // Ignore storage quota errors
   }
 }
+
+export function sanitizeCramBktStore(raw: unknown): CramBktStore | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const obj = raw as Record<string, unknown>;
+  const rawMap = obj.byConceptId;
+  if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) return undefined;
+  const byConceptId: Record<string, ConceptBktRecord> = {};
+  for (const [key, val] of Object.entries(rawMap as Record<string, unknown>)) {
+    if (!key || key.length > 120 || !val || typeof val !== 'object') continue;
+    const r = val as Record<string, unknown>;
+    if (typeof r.conceptId !== 'string' || typeof r.stageId !== 'string') continue;
+    const pMastery =
+      typeof r.pMastery === 'number' && Number.isFinite(r.pMastery)
+        ? Math.max(0.05, Math.min(0.99, r.pMastery))
+        : DEFAULT_BKT_PARAMS.pInit;
+    byConceptId[key] = {
+      conceptId: r.conceptId,
+      stageId: r.stageId,
+      pMastery,
+      attempts: typeof r.attempts === 'number' && r.attempts >= 0 ? Math.trunc(r.attempts) : 0,
+      correctCount: typeof r.correctCount === 'number' && r.correctCount >= 0 ? Math.trunc(r.correctCount) : 0,
+      consecutiveMisses: typeof r.consecutiveMisses === 'number' && r.consecutiveMisses >= 0 ? Math.trunc(r.consecutiveMisses) : 0,
+      streak: typeof r.streak === 'number' && r.streak >= 0 ? Math.trunc(r.streak) : 0,
+      taught: Boolean(r.taught),
+      needsReTeach: Boolean(r.needsReTeach),
+      nextSeedCounter: typeof r.nextSeedCounter === 'number' && r.nextSeedCounter >= 0 ? Math.trunc(r.nextSeedCounter) : 0,
+      lastPracticedAt: typeof r.lastPracticedAt === 'number' && Number.isFinite(r.lastPracticedAt) ? r.lastPracticedAt : 0,
+    };
+  }
+  return Object.keys(byConceptId).length > 0 ? { version: 1, byConceptId } : undefined;
+}
+
+export function mergeCramBktStores(
+  local?: CramBktStore,
+  remote?: CramBktStore
+): CramBktStore | undefined {
+  const cleanLocal = sanitizeCramBktStore(local);
+  const cleanRemote = sanitizeCramBktStore(remote);
+  if (!cleanLocal && !cleanRemote) return undefined;
+  const byConceptId: Record<string, ConceptBktRecord> = { ...(cleanRemote?.byConceptId ?? {}) };
+  for (const [id, loc] of Object.entries(cleanLocal?.byConceptId ?? {})) {
+    const rem = byConceptId[id];
+    if (!rem || loc.attempts > rem.attempts || (loc.attempts === rem.attempts && loc.lastPracticedAt >= rem.lastPracticedAt)) {
+      byConceptId[id] = loc;
+    }
+  }
+  return Object.keys(byConceptId).length > 0 ? { version: 1, byConceptId } : undefined;
+}

@@ -3,6 +3,8 @@ import { DEFAULT_LESSONS } from '../data/curriculum';
 import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import { formatRustCode } from '../utils/rustFormatter';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
+import { replaceFsrsDeck } from '../utils/fsrs/fsrsRuntime';
+import { saveCramBktStore } from '../utils/math/cramBktMastery';
 import type {
   ActiveDrillContext,
   LessonSpec,
@@ -244,6 +246,8 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
         });
       }
       restorePlannerFromBackup(backup);
+      if (backup.fsrsDeck) replaceFsrsDeck(backup.fsrsDeck);
+      if (backup.cramBkt) saveCramBktStore(backup.cramBkt);
       clearTransientCoachState();
       setQuirkError(null);
       resetAllRunTracking();

@@ -11,6 +11,8 @@ import {
   normalizeBlockCourseId,
 } from '../utils/planner/coursePlannerAdapter';
 import { extractPlannerBackupSnapshot } from '../utils/plannerBackup';
+import { loadFsrsDeckFromStorage } from '../utils/fsrs/fsrsStorage';
+import { loadCramBktStore } from '../utils/math/cramBktMastery';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import type { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
 import type { useEditorSessionController } from '../hooks/useEditorSessionController';
@@ -412,12 +414,16 @@ export function useWorkbenchCoordinatorActions({
   const exportProgressWithMentor = useCallback((): WorkbenchProgressBackup => {
     const base = exportProgress();
     const plannerSnapshot = extractPlannerBackupSnapshot(planner.state);
+    const fsrsDeck = loadFsrsDeckFromStorage();
+    const cramBkt = loadCramBktStore();
     return {
       ...base,
       activeCourseId,
       mathProgress: toCloudMathProgressBundle(mathProgressByCourse),
       ...(mentor.messages.length > 0 ? { mentorHistory: mentor.messages } : {}),
       ...(plannerSnapshot ? { plannerState: plannerSnapshot } : {}),
+      ...(Object.keys(fsrsDeck).length > 0 ? { fsrsDeck } : {}),
+      ...(Object.keys(cramBkt.byConceptId).length > 0 ? { cramBkt } : {}),
     };
   }, [
     activeCourseId,

@@ -520,3 +520,18 @@ export function isValidCourseId(value: unknown): value is CourseId {
 export function getCourseById(id: CourseId): CourseCatalogEntry {
   return COURSE_BY_ID[id] ?? COURSE_CATALOG[0];
 }
+
+export const MATH_CRAM_COURSE_IDS: ReadonlySet<MathCatalogCourseId> = new Set([
+  'probability',
+  'signals-systems',
+  'linear-algebra',
+  'ieee754',
+]);
+
+/**
+ * Lightweight Cram availability check that avoids pulling all 4 heavy MathCramPacks
+ * into Home / navigation chunks.
+ */
+export function hasMathCramPack(courseId: string): courseId is MathCatalogCourseId {
+  return MATH_CRAM_COURSE_IDS.has(courseId as MathCatalogCourseId);
+}

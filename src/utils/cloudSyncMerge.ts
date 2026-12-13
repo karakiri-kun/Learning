@@ -21,6 +21,11 @@ import {
   type CloudMathProgressBundle,
 } from './math/mathProgressMerge.ts';
 import { mergeFsrsDecks, sanitizeFsrsDeck } from './fsrs/fsrsStorage.ts';
+import {
+  mergeCramBktStores,
+  sanitizeCramBktStore,
+  type CramBktStore,
+} from './math/cramBktMastery.ts';
 
 export { sanitizeMathProgressBundle, type CloudMathProgressBundle };
 
@@ -47,6 +52,7 @@ export interface CloudWorkbenchPayload {
   plannerState?: Partial<PlannerState>;
   mathProgress?: CloudMathProgressBundle;
   fsrsDeck?: FsrsDeck;
+  cramBkt?: CramBktStore;
 }
 
 export interface CloudCourseProgressRecord {
@@ -198,6 +204,10 @@ export function sanitizeWorkbenchCloudPayload(
   if (Object.keys(cleanFsrsDeck).length > 0) {
     sanitized.fsrsDeck = cleanFsrsDeck;
   }
+  const cleanCramBkt = sanitizeCramBktStore(payload.cramBkt);
+  if (cleanCramBkt) {
+    sanitized.cramBkt = cleanCramBkt;
+  }
   return sanitized;
 }
 
@@ -289,6 +299,7 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     plannerState: mergePlannerStates(cloud.plannerState, local.plannerState),
     ...(mergedMath ? { mathProgress: mergedMath } : {}),
     fsrsDeck: mergeFsrsDecks(local.fsrsDeck, cloud.fsrsDeck),
+    cramBkt: mergeCramBktStores(local.cramBkt, cloud.cramBkt),
   });
 }
 

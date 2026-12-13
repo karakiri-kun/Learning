@@ -185,6 +185,7 @@ export async function loadCloudWorkbenchState(
       plannerState: data.plannerState,
       mathProgress: data.mathProgress,
       fsrsDeck: data.fsrsDeck,
+      cramBkt: data.cramBkt,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.GET, path);

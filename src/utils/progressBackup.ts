@@ -32,7 +32,10 @@ import {
   type CloudMathProgressBundle,
 } from './cloudSyncMerge.ts';
 import { sanitizeUntrustedRuleText, validateCurriculumImport } from './specGuard.ts';
+import { sanitizeFsrsDeck } from './fsrs/fsrsStorage.ts';
+import { sanitizeCramBktStore, type CramBktStore } from './math/cramBktMastery.ts';
 import type { CourseId } from '../types/course.ts';
+import type { FsrsDeck } from '../types/fsrs.ts';
 import type {
   CurriculumRules,
   CurriculumUpgradeReport,
@@ -67,9 +70,9 @@ export interface WorkbenchProgressBackup {
   /** Optional active course and math-course progress across all math tracks. */
   activeCourseId?: CourseId;
   mathProgress?: CloudMathProgressBundle;
-  /** Optional portable Study Planner snapshot (schedule, session logs, notification rules). */
   plannerState?: PlannerBackupSnapshot;
-  /** Populated transiently when importing an older backup triggers curriculum migration/upgrade notes. */
+  fsrsDeck?: FsrsDeck;
+  cramBkt?: CramBktStore;
   upgradeReport?: CurriculumUpgradeReport;
 }
 
@@ -457,7 +460,8 @@ export function validateProgressBackup(rawJson: string):
   const plannerState = sanitizePlannerBackupSnapshot(obj.plannerState);
   const activeCourseId = isValidCourseId(obj.activeCourseId) ? obj.activeCourseId : undefined;
   const mathProgress = sanitizeMathProgressBundle(obj.mathProgress);
-
+  const cleanFsrsDeck = sanitizeFsrsDeck(obj.fsrsDeck);
+  const cramBkt = sanitizeCramBktStore(obj.cramBkt);
   const meta = buildBackupCurriculumMetadata(completedLessons, completedTaskIds);
 
   return {
@@ -486,6 +490,8 @@ export function validateProgressBackup(rawJson: string):
       ...(aiPredictQuestions ? { aiPredictQuestions } : {}),
       ...(mathProgress ? { mathProgress } : {}),
       ...(plannerState ? { plannerState } : {}),
+      ...(Object.keys(cleanFsrsDeck).length > 0 ? { fsrsDeck: cleanFsrsDeck } : {}),
+      ...(cramBkt ? { cramBkt } : {}),
       ...(migrationOutcome.upgradeReport ? { upgradeReport: migrationOutcome.upgradeReport } : {}),
     },
   };

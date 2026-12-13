@@ -11,7 +11,7 @@ import {
   Target,
   X,
 } from 'lucide-react';
-import type { MathCourseProgress } from '../../types/course';
+import type { MathCourseId, MathCourseProgress } from '../../types/course';
 import type { FsrsDeck, FsrsReviewQueueItem } from '../../types/fsrs';
 import { buildMetacognitiveDiagnostics } from '../../utils/diagnostics/metacognitiveDiagnostics';
 import { computeCalibrationMatrix, type CalibrationItemRecord } from '../../utils/fsrs/fsrsCalibration';
@@ -27,6 +27,7 @@ interface CalibrationCribModalProps {
   isOpen: boolean;
   initialTab?: 'calibration' | 'crib';
   deck: FsrsDeck;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   onClose: () => void;
@@ -38,6 +39,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
   isOpen,
   initialTab = 'calibration',
   deck,
+  mathProgressByCourse,
   probabilityProgress,
   signalsProgress,
   onClose,
@@ -60,21 +62,23 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
     () =>
       computeCalibrationMatrix({
         deck,
+        mathProgressByCourse,
         probabilityProgress,
         signalsProgress,
       }),
-    [deck, probabilityProgress, signalsProgress]
+    [deck, mathProgressByCourse, probabilityProgress, signalsProgress]
   );
 
   const cribSheet = useMemo(
     () =>
       buildPersonalizedCribSheet({
         deck,
+        mathProgressByCourse,
         probabilityProgress,
         signalsProgress,
         courseFilter,
       }),
-    [courseFilter, deck, probabilityProgress, signalsProgress]
+    [courseFilter, deck, mathProgressByCourse, probabilityProgress, signalsProgress]
   );
 
   if (!isOpen) return null;
@@ -191,7 +195,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
 
           {tab === 'crib' && (
             <div className="flex items-center gap-2 pb-2">
-              {(['all', 'probability', 'signals-systems'] as const).map((f) => (
+              {(['all', 'probability', 'signals-systems', 'linear-algebra', 'ieee754'] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
@@ -202,7 +206,15 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                       : 'text-[var(--text-muted)] hover:text-white bg-white/[0.04]'
                   }`}
                 >
-                  {f === 'all' ? 'All Math' : f === 'probability' ? 'Probability' : 'Signals'}
+                  {f === 'all'
+                    ? 'All Math'
+                    : f === 'probability'
+                      ? 'Probability'
+                      : f === 'signals-systems'
+                        ? 'Signals'
+                        : f === 'linear-algebra'
+                          ? 'LinAlg'
+                          : 'IEEE 754'}
                 </button>
               ))}
               <button
