@@ -189,17 +189,19 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
               onClick={() => { setUseOriginal((v) => !v); setResult(null); setAnswerText(''); setSelectedChoiceId(null); }}
               className="text-[var(--text-muted)] hover:text-white transition-colors"
             >
-              {useOriginal ? 'Fresh Variation' : 'Original'}
+              {useOriginal ? 'New Numbers' : 'Original'}
             </button>
-            <button
-              type="button"
-              data-testid="recall-fresh-variation-btn"
-              onClick={() => { setUseOriginal(false); setVariationIdx((v) => v + 1); setResult(null); setAnswerText(''); setSelectedChoiceId(null); }}
-              className="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-200 font-medium inline-flex items-center gap-1 transition-colors"
-            >
-              <RefreshCw className="w-3 h-3" aria-hidden="true" />
-              <span>Fresh Numbers</span>
-            </button>
+            {!useOriginal && (
+              <button
+                type="button"
+                data-testid="recall-fresh-variation-btn"
+                onClick={() => { setUseOriginal(false); setVariationIdx((v) => v + 1); setResult(null); setAnswerText(''); setSelectedChoiceId(null); }}
+                className="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-200 font-medium inline-flex items-center gap-1 transition-colors"
+              >
+                <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                <span>Reroll</span>
+              </button>
+            )}
           </div>
         </div>
         <h3 className="text-lg font-semibold text-[var(--text-primary)]">{problem.title}</h3>

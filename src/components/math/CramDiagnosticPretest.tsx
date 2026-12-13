@@ -220,12 +220,22 @@ export const CramDiagnosticPretest = memo(function CramDiagnosticPretest({
   return (
     <form data-testid="cram-diagnostic-pretest" onSubmit={handleSubmit} className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap text-xs">
-        <span className="font-mono uppercase tracking-wider text-sky-300 inline-flex items-center gap-1.5">
-          <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>
-            Diagnostic Probe {stepIdx + 1} / {activeProbes.length} · Stage {current.stageNumber}
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            type="button"
+            data-testid="cram-diagnostic-exit-btn"
+            onClick={onBack}
+            className="text-xs text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
+          >
+            <span>← Exit Diagnostic</span>
+          </button>
+          <span className="font-mono uppercase tracking-wider text-sky-300 inline-flex items-center gap-1.5">
+            <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>
+              Diagnostic Probe {stepIdx + 1} / {activeProbes.length} · Stage {current.stageNumber}
+            </span>
           </span>
-        </span>
+        </div>
         <div className="flex items-center gap-2">
           {allProbes.length > activeProbes.length && (
             <span className="text-[11px] text-emerald-300 inline-flex items-center gap-1">
@@ -294,23 +304,14 @@ export const CramDiagnosticPretest = memo(function CramDiagnosticPretest({
         >
           Not sure (Need Full Guided)
         </button>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onBack}
-            className="px-2.5 py-1.5 rounded-md text-xs text-[var(--text-muted)] hover:text-white"
-          >
-            Skip
-          </button>
-          <button
-            type="submit"
-            disabled={isChoice ? !selectedChoice : !answerText.trim()}
-            style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
-            className="px-4 py-1.5 rounded-md text-xs font-semibold hover:brightness-110 disabled:opacity-40"
-          >
-            Submit Probe →
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={isChoice ? !selectedChoice : !answerText.trim()}
+          style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
+          className="px-4 py-1.5 rounded-md text-xs font-semibold hover:brightness-110 disabled:opacity-40"
+        >
+          Submit Probe →
+        </button>
       </div>
     </form>
   );

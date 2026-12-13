@@ -32,6 +32,7 @@ import { MathVisualizerWidget } from './MathVisualizerWidget';
 interface ProbabilityGuidedStageLessonProps {
   stage: ProbabilityCramStage;
   lesson: GuidedStageLessonSpec;
+  initialStepIdx?: number;
   pacingLabel?: string;
   firstAnchor: { moduleId: string; itemId: string; kind: 'problem' | 'trap'; label: string } | null;
   firstTrap: { moduleId: string; trapId: string } | null;
@@ -47,6 +48,7 @@ const STEP_LABELS = ['1. Visual Intuition', '2. Formula Decoder', '3. Guided Cal
 export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStageLesson({
   stage,
   lesson,
+  initialStepIdx = 0,
   pacingLabel,
   firstAnchor,
   firstTrap,
@@ -56,7 +58,8 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
   onLaunchTrap,
   onLaunchMock,
 }: ProbabilityGuidedStageLessonProps) {
-  const [stepIdx, setStepIdx] = useState(0);
+  const [stepIdx, setStepIdx] = useState(initialStepIdx);
+  const [visitedDecoder, setVisitedDecoder] = useState(initialStepIdx >= 1);
   const [activeVisualizerKind, setActiveVisualizerKind] = useState(lesson.visualizerKind);
   const [predictChoice, setPredictChoice] = useState<string | null>(null);
   const [hasCompletedPredict, setHasCompletedPredict] = useState(false);
@@ -69,6 +72,8 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
 
   useEffect(() => {
     const freshBkt = loadCramBktStore();
+    setStepIdx(initialStepIdx);
+    setVisitedDecoder(initialStepIdx >= 1);
     setActiveVisualizerKind(lesson.visualizerKind);
     setPredictChoice(null);
     setHasCompletedPredict(false);
@@ -78,9 +83,10 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
     setPredictGenBkt(freshBkt);
     setHasAttemptedFaded(false);
     setDrillMastered(false);
-  }, [lesson.stageId, lesson.visualizerKind]);
+  }, [initialStepIdx, lesson.stageId, lesson.visualizerKind]);
 
   useEffect(() => {
+    if (stepIdx === 1) setVisitedDecoder(true);
     setLiveBktStore(loadCramBktStore());
   }, [stepIdx, drillMastered]);
 
@@ -162,22 +168,32 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
         </h3>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-          {STEP_LABELS.map((label, idx) => (
-            <button
-              key={label}
-              type="button"
-              onClick={() => setStepIdx(idx)}
-              className={`px-2.5 py-1.5 rounded-md text-xs font-medium text-left transition-colors ${
-                stepIdx === idx
-                  ? 'bg-white/[0.12] text-white'
-                  : idx < stepIdx
-                    ? 'bg-emerald-500/10 text-emerald-300'
-                    : 'bg-white/[0.03] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+          {STEP_LABELS.map((label, idx) => {
+            const isStepDone =
+              idx === 0
+                ? hasAttemptedPredict
+                : idx === 1
+                  ? visitedDecoder
+                  : idx === 2
+                    ? hasAttemptedFaded
+                    : hasClearedDrill;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => setStepIdx(idx)}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-medium text-left transition-colors ${
+                  stepIdx === idx
+                    ? 'bg-white/[0.12] text-white'
+                    : isStepDone
+                      ? 'bg-emerald-500/10 text-emerald-300'
+                      : 'bg-white/[0.03] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {isStepDone && stepIdx !== idx ? `✓ ${label}` : label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -412,7 +428,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                 type="button"
                 disabled={!canCompleteLesson}
                 onClick={() => { if (canCompleteLesson) onCompleteLesson?.(); onLaunchTrap(firstTrap.moduleId, firstTrap.trapId); }}
-                className="px-3.5 py-2 rounded-md text-xs font-medium text-amber-200 bg-amber-500/12 hover:bg-amber-500/20 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5"
+                className="px-3.5 py-2 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.10] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 transition-colors"
               >
                 <span>Blitz Stage {stage.stageNumber} Exam Trap</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

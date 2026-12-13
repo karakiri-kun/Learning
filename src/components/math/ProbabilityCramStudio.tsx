@@ -87,6 +87,7 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
   const scheduleStorageKey = getCramScheduleStorageKey(pack.courseId);
 
   const [activeGuidedStageId, setActiveGuidedStageId] = useState<string | null>(null);
+  const [activeGuidedStepIdx, setActiveGuidedStepIdx] = useState<number>(0);
   const completedGuidedStageIds = progress.completedGuidedStageIds ?? [];
   const clearedRecallStageIds = progress.clearedRecallStageIds ?? [];
   const pulsedStageIds = progress.pulsedStageIds ?? [];
@@ -245,7 +246,7 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
   }, [pack.modules, passedTrapSet]);
 
   const handleStartGuidedLesson = useCallback(
-    (stageId: string) => {
+    (stageId: string, initialStepIdx = 0) => {
       const stageSummary = readiness.stages.find((s) => s.stage.id === stageId);
       const stageNumber = stageSummary?.stage.stageNumber ?? 1;
       startStageClock(stageNumber);
@@ -257,10 +258,14 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
         setPendingRecallGate({
           stageId,
           stageNumber,
-          onProceed: () => setActiveGuidedStageId(stageId),
+          onProceed: () => {
+            setActiveGuidedStepIdx(initialStepIdx);
+            setActiveGuidedStageId(stageId);
+          },
         });
         return;
       }
+      setActiveGuidedStepIdx(initialStepIdx);
       setActiveGuidedStageId(stageId);
     },
     [clearedRecallStageIds, pack.stages, progress, readiness.stages, startStageClock]
@@ -338,9 +343,17 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
           onToggleKickoffEditor={() => setShowKickoffEditor((v) => !v)}
           onEnableFastTrack={enableFastTrack} onToggleFastTrack={() => toggleFastTrack()}
           onToggleFlowMode={() => toggleFlowMode()}
-          onStartAdHocBreak={(mins) => { pauseStageClock(); setActiveBreak({ afterStageNumber: currentStageNumber, durationMinutes: mins, isAdHoc: true }); }}
+          onStartAdHocBreak={(mins) => {
+            pauseStageClock();
+            if (plannerState.timer.isRunning) onPauseTimer();
+            setActiveBreak({ afterStageNumber: currentStageNumber, durationMinutes: mins, isAdHoc: true });
+          }}
           onExtendFinish={extendFinishTime} onRebalanceRemaining={rebalanceRemainingStages}
-          onPauseClock={pauseStageClock} onResumeClock={resumeStageClock}
+          onPauseClock={() => {
+            pauseStageClock();
+            if (plannerState.timer.isRunning) onPauseTimer();
+          }}
+          onResumeClock={resumeStageClock}
         />
       )}
 
@@ -359,6 +372,7 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
           pendingRecallGate={pendingRecallGate}
           pendingRecallItem={pendingRecallItem}
           activeGuidedStageId={activeGuidedStageId}
+          activeGuidedStepIdx={activeGuidedStepIdx}
           defaultBreakMin={defaultBreakMin}
           completedProblemSet={completedProblemSet}
           passedTrapSet={passedTrapSet}
@@ -405,6 +419,7 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
           onStartStageTimer={handleStartStageTimer}
           onTriggerBreak={(afterStage) => {
             pauseStageClock();
+            if (plannerState.timer.isRunning) onPauseTimer();
             setActiveBreak({ afterStageNumber: afterStage, durationMinutes: defaultBreakMin });
           }}
           onMarkProblemPassed={onMarkProblemPassed}

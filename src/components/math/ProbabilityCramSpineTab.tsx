@@ -26,6 +26,7 @@ interface ProbabilityCramSpineTabProps {
   pendingRecallGate: { stageId: string; stageNumber: number; onProceed: () => void } | null;
   pendingRecallItem: ReturnType<typeof pickIntradayRecallItem>;
   activeGuidedStageId: string | null;
+  activeGuidedStepIdx?: number;
   defaultBreakMin: number;
   completedProblemSet: ReadonlySet<string>;
   passedTrapSet: ReadonlySet<string>;
@@ -55,7 +56,7 @@ interface ProbabilityCramSpineTabProps {
   onCloseKickoffEditor: () => void;
   onRecordPulse: (stageNumber: number, rating: StagePulseRating) => void;
   onAskCoach?: (prompt: string) => void;
-  onStartGuidedLesson: (stageId: string) => void;
+  onStartGuidedLesson: (stageId: string, initialStepIdx?: number) => void;
   onStartStageTimer: (stageNumber: number, title: string, durationMinutes: number, firstModuleId: string) => void;
   onTriggerBreak: (afterStageNumber: number) => void;
   onMarkProblemPassed: (problemId: string, tier?: MathMasteryTier) => void;
@@ -78,6 +79,8 @@ export const ProbabilityCramSpineTab = memo(function ProbabilityCramSpineTab(
     pendingRecallGate,
     pendingRecallItem,
     activeGuidedStageId,
+    activeGuidedStepIdx = 0,
+    defaultBreakMin,
     completedProblemSet,
     passedTrapSet,
     completedGuidedStageSet,
@@ -149,6 +152,7 @@ export const ProbabilityCramSpineTab = memo(function ProbabilityCramSpineTab(
       <ProbabilityGuidedStageLesson
         stage={stSummary.stage}
         lesson={pack.guidedLessons[activeGuidedStageId]}
+        initialStepIdx={activeGuidedStepIdx}
         pacingLabel={hasConfiguredDay ? pacing.label : undefined}
         firstAnchor={nextA}
         firstTrap={nextTId ? { moduleId: nextTId.replace(/-t\d+$/, ''), trapId: nextTId } : null}
@@ -231,6 +235,7 @@ export const ProbabilityCramSpineTab = memo(function ProbabilityCramSpineTab(
         finderTitle={pack.finderTitle}
         stageBudgetMinutes={stageBudgetMinutes}
         fastTrackEnabled={schedule.fastTrackEnabled}
+        defaultBreakMin={defaultBreakMin}
         timerPhase={timerPhase}
         timerIsRunning={timerIsRunning}
         timerActiveTitle={timerActiveTitle}

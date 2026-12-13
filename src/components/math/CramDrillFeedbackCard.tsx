@@ -17,6 +17,7 @@ interface CramDrillFeedbackCardProps {
   readonly feedback: CramDrillAnswerFeedback;
   readonly conceptShortTag: string;
   readonly stepByStepSolution: readonly string[];
+  readonly stageMastered?: boolean;
   readonly onAnotherVariation: () => void;
   readonly onNextAdaptive: () => void;
 }
@@ -25,6 +26,7 @@ export const CramDrillFeedbackCard = memo(function CramDrillFeedbackCard({
   feedback,
   conceptShortTag,
   stepByStepSolution,
+  stageMastered = false,
   onAnotherVariation,
   onNextAdaptive,
 }: CramDrillFeedbackCardProps) {
@@ -89,10 +91,18 @@ export const CramDrillFeedbackCard = memo(function CramDrillFeedbackCard({
           type="button"
           data-testid="cram-drill-next-btn"
           onClick={onNextAdaptive}
-          style={{ backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }}
-          className="px-4 py-1.5 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5"
+          style={
+            stageMastered
+              ? undefined
+              : { backgroundColor: 'var(--course-accent)', color: 'var(--course-accent-fg)' }
+          }
+          className={
+            stageMastered
+              ? 'px-3.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.06] hover:bg-white/[0.11] inline-flex items-center gap-1.5 transition-colors'
+              : 'px-4 py-1.5 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5'
+          }
         >
-          <span>Next Adaptive Rep</span>
+          <span>{stageMastered ? 'Extra Practice (Optional)' : 'Next Adaptive Rep'}</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>

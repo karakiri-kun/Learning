@@ -96,7 +96,7 @@ export const ProbabilityCramKickoffCard = memo(function ProbabilityCramKickoffCa
           How much time do you have today?
         </h3>
         <p className="text-xs text-[var(--text-muted)]">
-          We’ll pace all 5 stages and trigger 15-minute consolidation breaks so you reach the Mock Exam on time.
+          We’ll pace all 5 stages and trigger {selectedPace === 'emergency' ? 5 : selectedPace === 'compressed' ? 10 : 15}-minute consolidation breaks so you reach the Mock Exam on time.
         </p>
       </div>
 

@@ -450,6 +450,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
               feedback={feedback}
               conceptShortTag={activeFamily.shortTag}
               stepByStepSolution={activeProblem.stepByStepSolution}
+              stageMastered={stats.allMastered}
               onAnotherVariation={() => handleSameConceptFreshVariation(activeFamily.conceptId)}
               onNextAdaptive={handleNextAdaptive}
             />

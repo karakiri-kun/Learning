@@ -33,12 +33,13 @@ interface ProbabilityCramSpineViewProps {
   finderTitle?: string;
   stageBudgetMinutes?: Readonly<Record<number, number>>;
   fastTrackEnabled?: boolean;
+  defaultBreakMin?: number;
   timerPhase: string;
   timerIsRunning: boolean;
   timerActiveTitle: string | null;
   timerRemainingSeconds: number;
   firstGlobalUnsolvedTrap: { moduleId: string; trapId: string } | null;
-  onStartGuidedLesson: (stageId: string) => void;
+  onStartGuidedLesson: (stageId: string, initialStepIdx?: number) => void;
   onLaunchItem: (moduleId: string, itemId: string, kind: 'problem' | 'trap') => void;
   onStartStageTimer: (stageNumber: number, title: string, durationMinutes: number, firstModuleId: string) => void;
   onTriggerBreak?: (afterStageNumber: number) => void;
@@ -57,6 +58,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
   finderTitle: finderTitleProp,
   stageBudgetMinutes,
   fastTrackEnabled = false,
+  defaultBreakMin = 15,
   timerPhase,
   timerIsRunning,
   timerActiveTitle,
@@ -307,7 +309,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
             </span>
             <button
               type="button"
-              onClick={() => onStartGuidedLesson(weakDrillRecords[0].stageId)}
+              onClick={() => onStartGuidedLesson(weakDrillRecords[0].stageId, 3)}
               className="text-amber-300 hover:text-amber-200 font-medium whitespace-nowrap shrink-0 transition-colors"
             >
               Re-drill Weak Spot →
@@ -348,7 +350,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
                 <div className="px-3 py-1.5 text-[11px] font-mono text-[var(--text-muted)] flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5">
                     <Coffee className="w-3.5 h-3.5 text-amber-400/75 shrink-0" aria-hidden="true" />
-                    <span>15 min break · Step away &amp; consolidate</span>
+                    <span>{defaultBreakMin} min break · Step away &amp; consolidate</span>
                   </span>
                   {onTriggerBreak && (
                     <button
