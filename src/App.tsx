@@ -172,12 +172,6 @@ function WorkbenchShell() {
     mathLaunchIntent,
     launchMathModuleItem,
     clearMathLaunchIntent,
-    probabilityProgress,
-    selectProbabilityModule,
-    signalsProgress,
-    selectSignalsModule,
-    linalgProgress,
-    ieee754Progress,
     selectMathModule,
   } = useCourseHubState();
   const gov = useGovernanceState();
@@ -226,15 +220,6 @@ function WorkbenchShell() {
     return () => window.removeEventListener('popstate', onPopstate);
   }, []);
 
-  const handleSelectLinalgModule = useCallback(
-    (moduleId: string) => selectMathModule('linear-algebra', moduleId),
-    [selectMathModule]
-  );
-  const handleSelectIeeeModule = useCallback(
-    (moduleId: string) => selectMathModule('ieee754', moduleId),
-    [selectMathModule]
-  );
-
   useWorkbenchUrlSync({
     isHomeView,
     isRustLobby,
@@ -242,18 +227,12 @@ function WorkbenchShell() {
     activeLessonId: lesson.id,
     activeLessonTitle: lesson.title,
     leftPaneTab: paneTab,
-    activeProbabilityModuleId: probabilityProgress.activeModuleId,
-    activeSignalsModuleId: signalsProgress.activeModuleId,
-    activeLinalgModuleId: linalgProgress.activeModuleId,
-    activeIeee754ModuleId: ieee754Progress.activeModuleId,
+    mathProgressByCourse,
     unlockedLessonIds: gateSnapshot.unlockedLessonIds,
     hasPendingUpgrade: pendingUpgradeCount > 0,
     onSelectCourse: selectCourse,
     onSelectLesson,
-    onSelectProbabilityModule: selectProbabilityModule,
-    onSelectSignalsModule: selectSignalsModule,
-    onSelectLinalgModule: handleSelectLinalgModule,
-    onSelectIeee754Module: handleSelectIeeeModule,
+    onSelectMathModule: selectMathModule,
     onPaneTabChange,
   });
 

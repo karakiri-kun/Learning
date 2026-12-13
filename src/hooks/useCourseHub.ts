@@ -252,40 +252,6 @@ export function useCourseHub() {
   }, []);
 
   // Backward-compatible bound aliases
-  const selectProbabilityModule = useCallback(
-    (moduleId: string) => selectMathModule('probability', moduleId),
-    [selectMathModule]
-  );
-  const markProbabilityProblemPassed = useCallback(
-    (problemId: string) => markMathProblemPassed('probability', problemId),
-    [markMathProblemPassed]
-  );
-  const markProbabilityTrapPassed = useCallback(
-    (trapId: string) => markMathTrapPassed('probability', trapId),
-    [markMathTrapPassed]
-  );
-  const recordProbabilityAttempt = useCallback(
-    (itemId: string) => recordMathAttempt('probability', itemId),
-    [recordMathAttempt]
-  );
-
-  const selectSignalsModule = useCallback(
-    (moduleId: string) => selectMathModule('signals-systems', moduleId),
-    [selectMathModule]
-  );
-  const markSignalsProblemPassed = useCallback(
-    (problemId: string) => markMathProblemPassed('signals-systems', problemId),
-    [markMathProblemPassed]
-  );
-  const markSignalsTrapPassed = useCallback(
-    (trapId: string) => markMathTrapPassed('signals-systems', trapId),
-    [markMathTrapPassed]
-  );
-  const recordSignalsAttempt = useCallback(
-    (itemId: string) => recordMathAttempt('signals-systems', itemId),
-    [recordMathAttempt]
-  );
-
   const syncCoursesFromBundle = useCallback(
     (
       payload: {
@@ -347,34 +313,50 @@ export function useCourseHub() {
     setMathLaunchIntent(null);
   }, [settersByCourse]);
 
-  return {
-    activeCourseId,
-    activeCourse,
-    selectCourse,
-    mathProgressByCourse,
-    selectMathModule,
-    markMathProblemPassed,
-    markMathTrapPassed,
-    setMathItemConfidence,
-    markMathCramMilestone,
-    recordMathAttempt,
-    mathLaunchIntent,
-    launchMathModuleItem,
-    clearMathLaunchIntent,
-    probabilityProgress,
-    selectProbabilityModule,
-    markProbabilityProblemPassed,
-    markProbabilityTrapPassed,
-    recordProbabilityAttempt,
-    signalsProgress,
-    selectSignalsModule,
-    markSignalsProblemPassed,
-    markSignalsTrapPassed,
-    recordSignalsAttempt,
-    linalgProgress,
-    ieee754Progress,
-    applyMergedCloudCourseState,
-    applyImportedCourseState,
-    resetMathProgress,
-  };
+  return useMemo(
+    () => ({
+      activeCourseId,
+      activeCourse,
+      selectCourse,
+      mathProgressByCourse,
+      selectMathModule,
+      markMathProblemPassed,
+      markMathTrapPassed,
+      setMathItemConfidence,
+      markMathCramMilestone,
+      recordMathAttempt,
+      mathLaunchIntent,
+      launchMathModuleItem,
+      clearMathLaunchIntent,
+      probabilityProgress,
+      signalsProgress,
+      linalgProgress,
+      ieee754Progress,
+      applyMergedCloudCourseState,
+      applyImportedCourseState,
+      resetMathProgress,
+    }),
+    [
+      activeCourseId,
+      activeCourse,
+      selectCourse,
+      mathProgressByCourse,
+      selectMathModule,
+      markMathProblemPassed,
+      markMathTrapPassed,
+      setMathItemConfidence,
+      markMathCramMilestone,
+      recordMathAttempt,
+      mathLaunchIntent,
+      launchMathModuleItem,
+      clearMathLaunchIntent,
+      probabilityProgress,
+      signalsProgress,
+      linalgProgress,
+      ieee754Progress,
+      applyMergedCloudCourseState,
+      applyImportedCourseState,
+      resetMathProgress,
+    ]
+  );
 }

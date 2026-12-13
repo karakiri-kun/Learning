@@ -22,9 +22,6 @@ import { createShallowSelectorSnapshot, type WorkbenchStore } from './workbenchS
 import {
   selectCloudAccountState,
   selectGoogleCalendarState,
-  selectLessonMasteryActionsSlice,
-  selectLessonNavigationSlice,
-  selectLessonTaskProgressSlice,
   selectPlannerOverlayState,
   selectPlannerState,
   selectPlannerTopBarState,
@@ -339,9 +336,6 @@ const selectMentorStream = (s: WorkbenchRootState) => ({
 
 export type ShellStateValue = ReturnType<typeof selectShellState>;
 export type LessonPaneStateValue = ReturnType<typeof selectLessonPaneState>;
-export type LessonNavigationSliceValue = ReturnType<typeof selectLessonNavigationSlice>;
-export type LessonTaskProgressSliceValue = ReturnType<typeof selectLessonTaskProgressSlice>;
-export type LessonMasteryActionsSliceValue = ReturnType<typeof selectLessonMasteryActionsSlice>;
 export type MasteryPaneStateValue = ReturnType<typeof selectMasteryPaneState>;
 export type QuirkPaneStateValue = ReturnType<typeof selectQuirkPaneState>;
 export type EditorPaneStateValue = ReturnType<typeof selectEditorPaneState>;
@@ -377,18 +371,6 @@ const createOptionalSliceHook = <S extends object>(
 
 export const useShellState = createRequiredSliceHook('useShellState', selectShellState);
 export const useLessonPaneState = createRequiredSliceHook('useLessonPaneState', selectLessonPaneState);
-export const useLessonNavigationSlice = createRequiredSliceHook(
-  'useLessonNavigationSlice',
-  selectLessonNavigationSlice
-);
-export const useLessonTaskProgressSlice = createRequiredSliceHook(
-  'useLessonTaskProgressSlice',
-  selectLessonTaskProgressSlice
-);
-export const useLessonMasteryActionsSlice = createRequiredSliceHook(
-  'useLessonMasteryActionsSlice',
-  selectLessonMasteryActionsSlice
-);
 export const useMasteryPaneState = createRequiredSliceHook('useMasteryPaneState', selectMasteryPaneState);
 export const useQuirkPaneState = createRequiredSliceHook('useQuirkPaneState', selectQuirkPaneState);
 export const useEditorPaneState = createRequiredSliceHook('useEditorPaneState', selectEditorPaneState);
@@ -398,10 +380,6 @@ export const useRulesModalState = createRequiredSliceHook('useRulesModalState', 
 export const useWorkbenchUrlRouteSlice = createRequiredSliceHook(
   'useWorkbenchUrlRouteSlice',
   selectWorkbenchUrlRouteSlice
-);
-export const useLeftPaneExpandState = createRequiredSliceHook(
-  'useLeftPaneExpandState',
-  selectLeftPaneExpandState
 );
 export const usePlannerBlocksForGovernance = createRequiredSliceHook(
   'usePlannerBlocksForGovernance',

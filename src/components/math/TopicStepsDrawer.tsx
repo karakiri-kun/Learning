@@ -1,6 +1,7 @@
-import { memo, useEffect } from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, HelpCircle, X } from 'lucide-react';
+import { memo } from 'react';
+import { ArrowRight, BookOpen, CheckCircle2, HelpCircle } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
+import { SlideOverDrawer } from '../ui/SlideOverDrawer';
 
 interface TopicStepsDrawerProps {
   isOpen: boolean;
@@ -25,48 +26,26 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
   onSelectTrap,
   onClose,
 }: TopicStepsDrawerProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-[1px]"
-      onClick={onClose}
+    <SlideOverDrawer
+      isOpen={isOpen}
+      ariaLabel={`Topic ${module.number} Steps`}
+      closeLabel="Close topic steps"
+      testId="topic-steps-drawer"
+      maxWidthClass="max-w-md"
+      onClose={onClose}
+      headerContent={
+        <>
+          <span style={{ color: 'var(--course-accent)' }} className="font-mono shrink-0">
+            Topic {module.number}
+          </span>
+          <span aria-hidden="true" className="text-white/20">
+            ·
+          </span>
+          <span className="truncate">{module.shortTitle}</span>
+        </>
+      }
     >
-      <aside
-        role="dialog"
-        aria-label={`Topic ${module.number} Steps`}
-        data-testid="topic-steps-drawer"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md h-full bg-[var(--surface-panel)] border-l border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden"
-      >
-        <div className="h-12 px-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 min-w-0 text-xs font-semibold text-[var(--text-primary)]">
-            <span style={{ color: 'var(--course-accent)' }} className="font-mono shrink-0">
-              Topic {module.number}
-            </span>
-            <span aria-hidden="true" className="text-white/20">
-              ·
-            </span>
-            <span className="truncate">{module.shortTitle}</span>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close topic steps"
-            className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.07] transition-colors shrink-0"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
           {onOpenLesson && (
@@ -204,7 +183,6 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
             </div>
           )}
         </div>
-      </aside>
-    </div>
+    </SlideOverDrawer>
   );
 });

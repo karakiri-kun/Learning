@@ -309,7 +309,7 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
     setIsUpgradeBannerMinimized,
   });
 
-  return {
+  return useMemo(() => ({
     activeLessonId, setActiveLessonId, activeLesson, scopedLessons,
     completedLessons: courseCompletedLessons,
     rustCompletedLessonsCount: verifiedCompletedLessons.length,
@@ -353,5 +353,14 @@ export function useWorkbenchProgress(activeCourseId: CourseId = 'rust') {
     isUpgradeBannerMinimized, setIsUpgradeBannerMinimized,
     toggleUpgradeBannerMinimized, dismissUpgradeReport, openWhatsNewReport,
     exportProgress, applyImportedProgress, applyMergedCloudState, resetAllStoredProgress,
-  };
+  }), [
+    activeLessonId, setActiveLessonId, activeLesson, scopedLessons,
+    courseCompletedLessons, verifiedCompletedLessons.length, ieeeCompletedLessonsCount,
+    gateSnapshot, activeLessonGateStatus, completedTaskIds, staleTaskIds,
+    buffers, telemetry, rules, setRules, rulesFingerprint, editorSplitPct, setEditorSplitPct,
+    toggleLessonComplete, toggleTaskComplete, markTaskAndLessonPassed,
+    upgradeReport, pendingUpgradeCount, isUpgradeBannerMinimized, setIsUpgradeBannerMinimized,
+    toggleUpgradeBannerMinimized, dismissUpgradeReport, openWhatsNewReport,
+    exportProgress, applyImportedProgress, applyMergedCloudState, resetAllStoredProgress,
+  ]);
 }

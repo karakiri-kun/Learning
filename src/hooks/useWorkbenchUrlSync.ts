@@ -2,10 +2,13 @@ import { useEffect, useRef } from 'react';
 import {
   getCourseById,
   getMathPlannerModuleById,
-  IEEE754_MODULE_IDS,
-  LINALG_MODULE_IDS,
-  SIGNALS_MODULE_IDS,
 } from '../data/courseCatalog';
+import {
+  getDefaultMathModuleId,
+  isMathCourseId,
+  resolveMathCourseIdForModule,
+  type MathCourseId,
+} from '../data/courses/mathCourses';
 import { getCourseDisplayLessonNumber } from './progress/courseLessonScope';
 import {
   buildWorkbenchDocumentTitle,
@@ -13,7 +16,7 @@ import {
   parseWorkbenchUrl,
   syncBrowserUrl,
 } from '../utils/urlRouter';
-import type { CourseId } from '../types/course';
+import type { CourseId, MathCourseProgress } from '../types/course';
 import type { LeftPaneTab } from '../components/LessonPane';
 
 interface UseWorkbenchUrlSyncParams {
@@ -23,19 +26,21 @@ interface UseWorkbenchUrlSyncParams {
   activeLessonId: number;
   activeLessonTitle: string;
   leftPaneTab: LeftPaneTab;
-  activeProbabilityModuleId: string;
-  activeSignalsModuleId?: string;
-  activeLinalgModuleId?: string;
-  activeIeee754ModuleId?: string;
+  mathProgressByCourse: Readonly<Record<MathCourseId, MathCourseProgress>>;
   unlockedLessonIds: readonly number[];
   hasPendingUpgrade?: boolean;
   onSelectCourse: (courseId: CourseId) => void;
   onSelectLesson: (lessonId: number) => void;
-  onSelectProbabilityModule: (moduleId: string) => void;
-  onSelectSignalsModule?: (moduleId: string) => void;
-  onSelectLinalgModule?: (moduleId: string) => void;
-  onSelectIeee754Module?: (moduleId: string) => void;
+  onSelectMathModule: (courseId: MathCourseId, moduleId: string) => void;
   onPaneTabChange: (tab: LeftPaneTab) => void;
+}
+
+function resolveActiveMathModuleId(
+  courseId: CourseId,
+  mathProgressByCourse: Readonly<Record<MathCourseId, MathCourseProgress>>
+): string {
+  const mathId: MathCourseId = isMathCourseId(courseId) ? courseId : 'probability';
+  return mathProgressByCourse[mathId]?.activeModuleId ?? getDefaultMathModuleId(mathId);
 }
 
 /**
@@ -52,18 +57,12 @@ export function useWorkbenchUrlSync({
   activeLessonId,
   activeLessonTitle,
   leftPaneTab,
-  activeProbabilityModuleId,
-  activeSignalsModuleId = SIGNALS_MODULE_IDS[0] ?? 'sns-m1',
-  activeLinalgModuleId = LINALG_MODULE_IDS[0] ?? 'la-m1',
-  activeIeee754ModuleId = IEEE754_MODULE_IDS[0] ?? 'ieee-m1',
+  mathProgressByCourse,
   unlockedLessonIds,
   hasPendingUpgrade = false,
   onSelectCourse,
   onSelectLesson,
-  onSelectProbabilityModule,
-  onSelectSignalsModule,
-  onSelectLinalgModule,
-  onSelectIeee754Module,
+  onSelectMathModule,
   onPaneTabChange,
 }: UseWorkbenchUrlSyncParams) {
   const hasHydratedUrlRef = useRef(false);
@@ -73,37 +72,25 @@ export function useWorkbenchUrlSync({
   const callbacksRef = useRef({
     activeCourseId,
     activeLessonId,
-    activeProbabilityModuleId,
-    activeSignalsModuleId,
-    activeLinalgModuleId,
-    activeIeee754ModuleId,
+    mathProgressByCourse,
     leftPaneTab,
     unlockedLessonIds,
     hasPendingUpgrade,
     onSelectCourse,
     onSelectLesson,
-    onSelectProbabilityModule,
-    onSelectSignalsModule,
-    onSelectLinalgModule,
-    onSelectIeee754Module,
+    onSelectMathModule,
     onPaneTabChange,
   });
   callbacksRef.current = {
     activeCourseId,
     activeLessonId,
-    activeProbabilityModuleId,
-    activeSignalsModuleId,
-    activeLinalgModuleId,
-    activeIeee754ModuleId,
+    mathProgressByCourse,
     leftPaneTab,
     unlockedLessonIds,
     hasPendingUpgrade,
     onSelectCourse,
     onSelectLesson,
-    onSelectProbabilityModule,
-    onSelectSignalsModule,
-    onSelectLinalgModule,
-    onSelectIeee754Module,
+    onSelectMathModule,
     onPaneTabChange,
   };
 
@@ -127,15 +114,11 @@ export function useWorkbenchUrlSync({
         cb.onSelectCourse(parsed.courseId);
       }
       if (parsed.moduleId) {
-        if (parsed.courseId === 'signals-systems' || SIGNALS_MODULE_IDS.includes(parsed.moduleId)) {
-          cb.onSelectSignalsModule?.(parsed.moduleId);
-        } else if (parsed.courseId === 'linear-algebra' || LINALG_MODULE_IDS.includes(parsed.moduleId)) {
-          cb.onSelectLinalgModule?.(parsed.moduleId);
-        } else if (parsed.courseId === 'ieee754' || IEEE754_MODULE_IDS.includes(parsed.moduleId)) {
-          cb.onSelectIeee754Module?.(parsed.moduleId);
-        } else {
-          cb.onSelectProbabilityModule(parsed.moduleId);
-        }
+        const targetMathCourse =
+          parsed.courseId && isMathCourseId(parsed.courseId)
+            ? parsed.courseId
+            : resolveMathCourseIdForModule(parsed.moduleId);
+        cb.onSelectMathModule(targetMathCourse, parsed.moduleId);
       }
       if (parsed.lessonId) {
         if (cb.unlockedLessonIds.includes(parsed.lessonId)) {
@@ -164,14 +147,10 @@ export function useWorkbenchUrlSync({
           pendingPopstateUrlRef.current = null;
           const cb = callbacksRef.current;
           const parsedPop = parseWorkbenchUrl(window.location.pathname, window.location.search);
-          const activeMathMod =
-            cb.activeCourseId === 'signals-systems'
-              ? cb.activeSignalsModuleId
-              : cb.activeCourseId === 'linear-algebra'
-                ? cb.activeLinalgModuleId
-                : cb.activeCourseId === 'ieee754'
-                  ? cb.activeIeee754ModuleId
-                  : cb.activeProbabilityModuleId;
+          const activeMathMod = resolveActiveMathModuleId(
+            cb.activeCourseId,
+            cb.mathProgressByCourse
+          );
           const currentUrl = buildWorkbenchUrl({
             courseId: cb.activeCourseId,
             lessonId: cb.activeLessonId,
@@ -199,6 +178,8 @@ export function useWorkbenchUrlSync({
     }
   }, [unlockedLessonIds]);
 
+  const activeMathModuleId = resolveActiveMathModuleId(activeCourseId, mathProgressByCourse);
+
   // Push / replace URL & update document.title whenever active workbench route changes
   useEffect(() => {
     if (typeof window === 'undefined' || !hasHydratedUrlRef.current) return;
@@ -216,14 +197,6 @@ export function useWorkbenchUrlSync({
       return;
     }
 
-    const activeMathModuleId =
-      activeCourseId === 'signals-systems'
-        ? activeSignalsModuleId
-        : activeCourseId === 'linear-algebra'
-          ? activeLinalgModuleId
-          : activeCourseId === 'ieee754'
-            ? activeIeee754ModuleId
-            : activeProbabilityModuleId;
     const currentParsed = parseWorkbenchUrl(window.location.pathname, window.location.search);
 
     const nextUrl = buildWorkbenchUrl({
@@ -263,16 +236,8 @@ export function useWorkbenchUrlSync({
         lessonTitle: activeLessonTitle,
         displayLessonNumber: getCourseDisplayLessonNumber(activeLessonId, activeCourseId),
       });
-    } else if (course.labMode === 'math') {
-      const mathCourseId =
-        activeCourseId === 'signals-systems'
-          ? 'signals-systems'
-          : activeCourseId === 'linear-algebra'
-            ? 'linear-algebra'
-            : activeCourseId === 'ieee754'
-              ? 'ieee754'
-              : 'probability';
-      const activeMod = getMathPlannerModuleById(mathCourseId, activeMathModuleId);
+    } else if (course.labMode === 'math' && isMathCourseId(activeCourseId)) {
+      const activeMod = getMathPlannerModuleById(activeCourseId, activeMathModuleId);
       document.title = buildWorkbenchDocumentTitle({
         courseId: activeCourseId,
         moduleNumber: activeMod.number,
@@ -288,9 +253,6 @@ export function useWorkbenchUrlSync({
     activeLessonId,
     activeLessonTitle,
     leftPaneTab,
-    activeProbabilityModuleId,
-    activeSignalsModuleId,
-    activeLinalgModuleId,
-    activeIeee754ModuleId,
+    activeMathModuleId,
   ]);
 }

@@ -21,6 +21,7 @@ import {
   type CribSheetCourseFilter,
 } from '../../utils/fsrs/fsrsCribSheet';
 import { MathInlineText } from '../math/MathInlineText';
+import { ModalDialog } from '../ui/ModalDialog';
 import { DiagnosticsInsightsStrip } from './DiagnosticsInsightsStrip';
 
 interface CalibrationCribModalProps {
@@ -110,18 +111,13 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Calibration Matrix and Personalized Exam Crib Sheet"
-      data-testid="fsrs-calibration-crib-modal"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
-      onClick={onClose}
+    <ModalDialog
+      isOpen={isOpen}
+      ariaLabel="Calibration Matrix and Personalized Exam Crib Sheet"
+      testId="fsrs-calibration-crib-modal"
+      maxWidthClass="max-w-3xl"
+      onClose={onClose}
     >
-      <div
-        className="w-full max-w-3xl max-h-[86vh] flex flex-col rounded-2xl bg-[var(--surface-panel)] border border-[var(--border-strong)] shadow-2xl overflow-hidden"
-        onClick={(e) => e.stopPropagation()}
-      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -405,7 +401,6 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </ModalDialog>
   );
 });

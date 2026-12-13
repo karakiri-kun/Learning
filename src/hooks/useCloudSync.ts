@@ -16,6 +16,7 @@ import {
   writeStoredCustomProblems,
   writeStoredRecentAttempts,
 } from '../utils/cloudSyncLocalStore';
+import { MATH_COURSE_IDS } from '../data/courses/mathCourses';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course';
 import type { MasteryStats, PlannerState, PredictQuestion } from '../types/workbench';
 import type { CampFrontierProgress } from '../utils/masteryEngine';
@@ -66,12 +67,13 @@ function resolveMathByCourse(params: {
   probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
 }): Partial<Record<MathCourseId, MathCourseProgress | undefined>> {
-  return {
-    probability: params.mathProgressByCourse?.probability ?? params.probabilityProgress,
-    'signals-systems': params.mathProgressByCourse?.['signals-systems'] ?? params.signalsProgress,
-    'linear-algebra': params.mathProgressByCourse?.['linear-algebra'],
-    ieee754: params.mathProgressByCourse?.ieee754,
-  };
+  const resolved: Partial<Record<MathCourseId, MathCourseProgress | undefined>> = {};
+  for (const courseId of MATH_COURSE_IDS) {
+    resolved[courseId] = params.mathProgressByCourse?.[courseId];
+  }
+  resolved.probability = resolved.probability ?? params.probabilityProgress;
+  resolved['signals-systems'] = resolved['signals-systems'] ?? params.signalsProgress;
+  return resolved;
 }
 
 export function useCloudSync(params: UseCloudSyncParams) {
