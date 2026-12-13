@@ -55,7 +55,7 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
         </div>
         <div className="flex flex-wrap gap-1.5 text-[11px] font-mono">
           {[
-            { label: 'OLS (λ=0.01)', val: -2 },
+            { label: 'No Penalty (OLS, λ=0.01)', val: -2 },
             { label: 'Balanced (λ=1)', val: 0 },
             { label: 'Shrink (λ=50)', val: 1.7 },
           ].map((preset) => (
@@ -258,25 +258,44 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
             <text x={sx(b1) + 7} y={sy(b2) - 5} fill="#38BDF8" fontSize="10.5" fontFamily="monospace" fontWeight="bold">b</text>
             <text x={sx(sol.x1) + 7} y={sy(sol.x2) - 5} fill="#34D399" fontSize="10.5" fontFamily="monospace" fontWeight="bold">x̂</text>
             <text x="12" y="226" fill="#E5E7EB" fontSize="9.5" fontFamily="monospace">
-              x̂=({sol.x1.toFixed(2)}, {sol.x2.toFixed(2)}) · z={sol.z.toFixed(2)} · ‖x̂−b‖²={sol.distSq.toFixed(2)}
+              x̂=({sol.x1.toFixed(2)}, {sol.x2.toFixed(2)}) · Multiplier z={sol.z.toFixed(2)} · ‖x̂−b‖²={sol.distSq.toFixed(2)}
             </text>
           </svg>
         </div>
 
         <div className="min-w-0 space-y-3 text-xs font-mono">
-          {[
-            { label: 'b₁', val: b1, set: setB1, min: -4, max: 4 },
-            { label: 'b₂', val: b2, set: setB2, min: -4, max: 4 },
-            { label: 'c₁', val: c1, set: setC1, min: -4, max: 4 },
-            { label: 'c₂', val: c2, set: setC2, min: -4, max: 4 },
-            { label: 'd', val: d, set: setD, min: -10, max: 10 },
-          ].map((c) => (
-            <label key={c.label} className="flex items-center gap-3 text-[#D1D7E2]">
-              <span className="w-7">{c.label}</span>
-              <input type="range" min={c.min} max={c.max} step={0.5} value={c.val} onChange={(e) => c.set(Number(e.target.value))} className="flex-1 accent-violet-400" />
-              <span className="w-10 text-right text-[#F5F7FA] tabular-nums">{c.val.toFixed(1)}</span>
-            </label>
-          ))}
+          <div className="space-y-2">
+            <div className="text-[10.5px] uppercase tracking-wider text-sky-300 font-semibold">
+              Target point b = (b₁, b₂)
+            </div>
+            {[
+              { label: 'b₁ (x)', val: b1, set: setB1, min: -4, max: 4 },
+              { label: 'b₂ (y)', val: b2, set: setB2, min: -4, max: 4 },
+            ].map((c) => (
+              <label key={c.label} className="flex items-center gap-3 text-[#D1D7E2]">
+                <span className="w-14 shrink-0">{c.label}</span>
+                <input type="range" min={c.min} max={c.max} step={0.5} value={c.val} onChange={(e) => c.set(Number(e.target.value))} className="flex-1 accent-sky-400" />
+                <span className="w-10 text-right text-[#F5F7FA] tabular-nums">{c.val.toFixed(1)}</span>
+              </label>
+            ))}
+          </div>
+
+          <div className="space-y-2 pt-2 border-t border-white/[0.07]">
+            <div className="text-[10.5px] uppercase tracking-wider text-amber-300 font-semibold">
+              Hard line c₁x₁ + c₂x₂ = d
+            </div>
+            {[
+              { label: 'c₁', val: c1, set: setC1, min: -4, max: 4 },
+              { label: 'c₂', val: c2, set: setC2, min: -4, max: 4 },
+              { label: 'd', val: d, set: setD, min: -10, max: 10 },
+            ].map((c) => (
+              <label key={c.label} className="flex items-center gap-3 text-[#D1D7E2]">
+                <span className="w-14 shrink-0">{c.label}</span>
+                <input type="range" min={c.min} max={c.max} step={0.5} value={c.val} onChange={(e) => c.set(Number(e.target.value))} className="flex-1 accent-amber-400" />
+                <span className="w-10 text-right text-[#F5F7FA] tabular-nums">{c.val.toFixed(1)}</span>
+              </label>
+            ))}
+          </div>
         </div>
       </div>
     </div>

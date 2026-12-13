@@ -157,10 +157,10 @@ export const ProbCombineLab = memo(function ProbCombineLab({
           </div>
           <p className="text-xs sm:text-[13px] text-[var(--text-secondary)]">
             {filterMode === 'and'
-              ? `Only the ${s.overlapCount} green days are Rainy AND Windy at the same time (written Rain ∩ Wind).`
+              ? `Only the ${s.overlapCount} green days are Rainy AND Windy at the same time (written Rain ∩ Wind — arch ∩ = AND/overlap).`
               : filterMode === 'or'
-                ? `${s.rainCount} Rainy + ${s.windCount} Windy − ${s.overlapCount} overlap = ${s.eitherCount} days (written Rain ∪ Wind).`
-                : `${s.overlapCount} green days are both Rainy and Windy. Switch between Both (AND) and Either (OR) below.`}
+                ? `${s.rainCount} Rainy + ${s.windCount} Windy − ${s.overlapCount} overlap = ${s.eitherCount} days (written Rain ∪ Wind — cup ∪ = OR/either).`
+                : `${s.overlapCount} green days are both Rainy and Windy. Switch between Both (AND ∩) and Either (OR ∪) below.`}
           </p>
         </div>
 

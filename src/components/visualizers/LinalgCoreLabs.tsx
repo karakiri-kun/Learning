@@ -140,20 +140,20 @@ export const VectorGeometryLab = memo(function VectorGeometryLab({
             <text x={Math.min(242, toSvgX(ax) + 8)} y={Math.max(22, toSvgY(ay) - 5)} fill="#C4B5FD" fontSize="11" fontFamily="monospace" fontWeight="bold">a</text>
             <text x={Math.min(242, toSvgX(bx) + 8)} y={Math.max(22, toSvgY(by) - 5)} fill="#67E8F9" fontSize="11" fontFamily="monospace" fontWeight="bold">b</text>
             <text x="14" y="229" fill="#98A1B3" fontSize="9.5" fontFamily="monospace">
-              ‖a‖={m.normA.toFixed(2)}  ·  ‖b‖={m.normB.toFixed(2)}  ·  ‖a−b‖={m.distAB.toFixed(2)}
+              ‖a‖={m.normA.toFixed(2)}  ·  ‖b‖={m.normB.toFixed(2)}  ·  Yellow = shadow of b on a
             </text>
           </svg>
         </div>
 
         <div className="min-w-0 space-y-3 text-xs font-mono">
           {[
-            { label: 'a₁', val: ax, set: setAx, color: 'accent-violet-400' },
-            { label: 'a₂', val: ay, set: setAy, color: 'accent-violet-400' },
-            { label: 'b₁', val: bx, set: setBx, color: 'accent-cyan-400' },
-            { label: 'b₂', val: by, set: setBy, color: 'accent-cyan-400' },
+            { label: 'a₁ (purple x)', val: ax, set: setAx, color: 'accent-violet-400' },
+            { label: 'a₂ (purple y)', val: ay, set: setAy, color: 'accent-violet-400' },
+            { label: 'b₁ (cyan x)', val: bx, set: setBx, color: 'accent-cyan-400' },
+            { label: 'b₂ (cyan y)', val: by, set: setBy, color: 'accent-cyan-400' },
           ].map((ctrl) => (
             <label key={ctrl.label} className="flex items-center gap-3 pr-1.5 text-[#D1D7E2]">
-              <span className="w-7 shrink-0">{ctrl.label}</span>
+              <span className="w-24 shrink-0 text-[11px]">{ctrl.label}</span>
               <input
                 type="range"
                 min={-4}
@@ -251,7 +251,7 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab({
                 tab === 'sird' ? 'bg-violet-500/25 text-violet-200 font-semibold' : 'text-[#98A1B3] hover:text-white'
               }`}
             >
-              SIRD Epidemic LDS (1ᵀA = 1ᵀ)
+              SIRD Epidemic Dynamical System (1ᵀA = 1ᵀ)
             </button>
             <button
               type="button"
@@ -273,7 +273,7 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab({
         <div className="text-xs font-mono tabular-nums text-[#D1D7E2]">
           {tab === 'transform' ? (
             <span>
-              det(A) = <strong className={Math.abs(det) < 0.01 ? 'text-rose-300' : 'text-violet-300'}>{det.toFixed(2)}</strong> · ‖A‖_F = <strong className="text-cyan-300">{frob.toFixed(2)}</strong>
+              det(A) = <strong className={Math.abs(det) < 0.01 ? 'text-rose-300' : 'text-violet-300'}>{det.toFixed(2)}</strong> · Matrix size ‖A‖_F = <strong className="text-cyan-300">{frob.toFixed(2)}</strong>
             </span>
           ) : (
             <span className="text-emerald-300">Mass Conserved · Sum = 100%</span>

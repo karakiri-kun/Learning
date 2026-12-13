@@ -316,17 +316,18 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 w-24 shrink-0 cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 w-36 shrink-0 cursor-pointer" title="Corner frequency where filter starts cutting high frequencies">
             <input
               type="checkbox"
               checked={params.hasRealPole}
               onChange={(e) => update('hasRealPole', e.target.checked)}
               className="accent-rose-400"
             />
-            <span>ωp={params.realPoleOmega}</span>
+            <span>Pole ωp={params.realPoleOmega} rad/s</span>
           </label>
           <input
             type="range"
+            aria-label="Real pole corner frequency omega p in rad/s"
             disabled={!params.hasRealPole}
             min={-0.5}
             max={2.7}
@@ -338,17 +339,18 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
         </div>
 
         <div className="flex items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 w-24 shrink-0 cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 w-36 shrink-0 cursor-pointer" title="Corner frequency where gain starts rising (+20 dB/dec)">
             <input
               type="checkbox"
               checked={params.hasRealZero}
               onChange={(e) => update('hasRealZero', e.target.checked)}
               className="accent-sky-400"
             />
-            <span>ωz={params.realZeroOmega}</span>
+            <span>Zero ωz={params.realZeroOmega} rad/s</span>
           </label>
           <input
             type="range"
+            aria-label="Real zero corner frequency omega z in rad/s"
             disabled={!params.hasRealZero}
             min={-0.5}
             max={2.7}
@@ -359,7 +361,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
           />
         </div>
 
-        <div className="flex items-center gap-2 sm:col-span-2 flex-wrap">
+        <div className="flex items-center gap-3 sm:col-span-2 flex-wrap">
           <label className="inline-flex items-center gap-1.5 cursor-pointer">
             <input
               type="checkbox"
@@ -367,30 +369,36 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
               onChange={(e) => update('hasSecondOrder', e.target.checked)}
               className="accent-violet-400"
             />
-            <span>2nd-Order (ωn={params.omegaN}, ζ={params.zeta.toFixed(2)})</span>
+            <span>2nd-Order Filter</span>
           </label>
           {params.hasSecondOrder && (
             <>
-              <input
-                type="range"
-                aria-label="Natural frequency omega n"
-                min={0}
-                max={2.5}
-                step={0.1}
-                value={Math.log10(params.omegaN)}
-                onChange={(e) => update('omegaN', Math.round(Math.pow(10, Number(e.target.value)) * 10) / 10)}
-                className="w-24 accent-violet-400"
-              />
-              <input
-                type="range"
-                aria-label="Damping ratio zeta"
-                min={0.08}
-                max={1.4}
-                step={0.02}
-                value={params.zeta}
-                onChange={(e) => update('zeta', Number(e.target.value))}
-                className="w-24 accent-emerald-400"
-              />
+              <label className="inline-flex items-center gap-1.5 text-violet-200">
+                <span>Resonance ωn={params.omegaN}</span>
+                <input
+                  type="range"
+                  aria-label="Natural frequency omega n"
+                  min={0}
+                  max={2.5}
+                  step={0.1}
+                  value={Math.log10(params.omegaN)}
+                  onChange={(e) => update('omegaN', Math.round(Math.pow(10, Number(e.target.value)) * 10) / 10)}
+                  className="w-20 accent-violet-400"
+                />
+              </label>
+              <label className="inline-flex items-center gap-1.5 text-emerald-200" title="Low damping ζ creates a sharp resonant peak; ζ ≥ 1 has no overshoot">
+                <span>Damping ζ={params.zeta.toFixed(2)}</span>
+                <input
+                  type="range"
+                  aria-label="Damping ratio zeta"
+                  min={0.08}
+                  max={1.4}
+                  step={0.02}
+                  value={params.zeta}
+                  onChange={(e) => update('zeta', Number(e.target.value))}
+                  className="w-20 accent-emerald-400"
+                />
+              </label>
             </>
           )}
         </div>

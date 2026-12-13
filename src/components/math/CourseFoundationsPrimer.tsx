@@ -52,7 +52,9 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
 
           <div className="sm:text-right shrink-0">
             <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
-              {conditioned ? 'Chance of A, given B · P(A | B)' : 'Chance of Both · P(A ∩ B)'}
+              {conditioned
+                ? 'Chance of A, given B · P(A | B)  (| means "given")'
+                : 'Chance of Both · P(A ∩ B)  (∩ = AND)'}
             </div>
             <div
               data-testid="prob-primer-readout"
@@ -360,8 +362,8 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
 
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
             {isDiscrete
-              ? 'Discrete x[n] keeps only the green dots measured at whole-number clock ticks — like frames in a movie or samples in an MP3.'
-              : 'Continuous x(t) has a smooth value at every instant of time — like sound pressure moving through the air.'}
+              ? 'Discrete x[n] (square brackets [n] = whole-number step index) keeps only the green dots measured at clock ticks — like frames in a movie or samples in an MP3.'
+              : 'Continuous x(t) (round parentheses (t) = smooth real-number time) has a value at every instant — like sound pressure moving through the air.'}
           </p>
         </div>
       </div>

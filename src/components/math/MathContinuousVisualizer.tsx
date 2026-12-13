@@ -5,13 +5,13 @@ import { erlangCdf, standardNormalCdf } from '../../utils/math/safeMathEvaluator
 type CurveMode = 'exponential' | 'erlang' | 'gaussian' | 'uniform';
 
 function inferCurveMode(problem?: MathProblem): CurveMode {
-  if (!problem) return 'erlang';
+  if (!problem) return 'exponential';
   const hay = `${problem.id} ${problem.title} ${problem.prompt}`.toLowerCase();
   if (/gaussian|normal|standardiz|phi\(|qfunc|\u03a6/.test(hay)) return 'gaussian';
   if (/uniform/.test(hay)) return 'uniform';
   if (/erlang|k-th|3rd|4th/.test(hay)) return 'erlang';
   if (/exponential|memoryless|hazard/.test(hay)) return 'exponential';
-  return 'erlang';
+  return 'exponential';
 }
 
 const MODE_INTUITION: Record<CurveMode, { title: string; guide: string }> = {
@@ -204,7 +204,7 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
           {mode === 'erlang' && (
             <label className="block space-y-1.5">
               <div className="flex justify-between font-mono tabular-nums">
-                <span className="text-[#D1D7E2]">Stages k</span>
+                <span className="text-[#D1D7E2]">Wait for k-th arrival</span>
                 <span className="text-emerald-300 font-semibold">k = {k}</span>
               </div>
               <input
@@ -220,7 +220,7 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
           )}
           <label className="block space-y-1.5">
             <div className="flex justify-between font-mono tabular-nums">
-              <span className="text-[#D1D7E2]">Arrival Rate λ</span>
+              <span className="text-[#D1D7E2]">Rate λ (per min)</span>
               <span className="text-emerald-300 font-semibold">
                 λ = {lambda.toFixed(1)} (E[T]={((mode === 'erlang' ? k : 1) / lambda).toFixed(1)})
               </span>
@@ -237,7 +237,7 @@ export function ContinuousCurvesVisualizer({ activeProblem }: { activeProblem?: 
           </label>
           <label className="block space-y-1.5">
             <div className="flex justify-between font-mono tabular-nums">
-              <span className="text-[#D1D7E2]">Cutoff x</span>
+              <span className="text-[#D1D7E2]">Time limit x (min)</span>
               <span className="text-sky-300 font-semibold">x = {thresholdX}</span>
             </div>
             <input

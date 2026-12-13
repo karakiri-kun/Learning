@@ -147,6 +147,13 @@ export const AnimatedConvolutionLab = memo(function AnimatedConvolutionLab() {
         </div>
       </div>
 
+      {/* Plain-English τ vs t / k vs n bridge */}
+      <p className="text-[11px] text-[#9CA3AF]">
+        {domain === 'ct'
+          ? 'τ = fixed timeline axis; drag t below to slide the flipped amber filter h(t−τ) across input x(τ) — green overlap area becomes output y(t).'
+          : 'k = fixed sample index; drag n below to slide the flipped amber filter h[n−k] across input x[k] — summed overlap becomes output y[n].'}
+      </p>
+
       {/* Scrubber Slider */}
       <div className="flex items-center gap-3 text-[11px] font-mono text-gray-300">
         <span>{domain === 'ct' ? `t = ${tShift.toFixed(2)}` : `n = ${nShift}`}</span>

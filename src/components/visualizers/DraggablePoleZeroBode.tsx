@@ -201,7 +201,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
                       zRocMode === m ? 'bg-violet-500/25 text-violet-200 font-semibold' : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    {m === 'causal' ? 'Causal' : m === 'anticausal' ? 'Anti' : 'Annular'}
+                    {m === 'causal' ? 'Causal (n≥0)' : m === 'anticausal' ? 'Anti-causal (n≤0)' : '2-Sided Ring'}
                   </button>
                 ))}
               </div>
@@ -221,7 +221,7 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
                       rocMode === m ? 'bg-violet-500/25 text-violet-200 font-semibold' : 'text-gray-400 hover:text-white'
                     }`}
                   >
-                    {m === 'causal' ? 'Causal' : m === 'anticausal' ? 'Anti' : 'Strip'}
+                    {m === 'causal' ? 'Causal (t≥0)' : m === 'anticausal' ? 'Anti-causal (t≤0)' : '2-Sided Strip'}
                   </button>
                 ))}
               </div>
@@ -243,7 +243,9 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
           <div className="flex items-center justify-between text-[10px] font-mono text-gray-400">
             <span>{domain === 'z' ? 'z-Plane (drag ×)' : 's-Plane (drag ×)'}</span>
             <span className="text-violet-300">
-              {domain === 'z' ? `r=${radius.toFixed(2)}, θ=${angleDeg}°` : `σ=${sigma0.toFixed(2)}, ω=${omega0.toFixed(1)}`}
+              {domain === 'z'
+                ? `decay r=${radius.toFixed(2)}, spin θ=${angleDeg}°`
+                : `decay σ=${sigma0.toFixed(2)}, spin ω=${omega0.toFixed(1)}`}
             </span>
           </div>
           <svg
@@ -357,6 +359,9 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
           </div>
           <svg viewBox="0 0 180 120" className="w-full h-36">
             <line x1={12} y1={60} x2={172} y2={60} stroke="rgba(255,255,255,0.18)" />
+            <text x={2} y={14} fill="#6b7280" fontSize={7.5} fontFamily="monospace">{domain === 'z' ? '+6' : '+4'}</text>
+            <text x={2} y={62} fill="#6b7280" fontSize={7.5} fontFamily="monospace">0</text>
+            <text x={2} y={108} fill="#6b7280" fontSize={7.5} fontFamily="monospace">{domain === 'z' ? '−6' : '−4'}</text>
             {domain === 'z'
               ? zAnalysis!.impulse.map((val, n) => {
                   const x = 16 + (n / 24) * 152;
