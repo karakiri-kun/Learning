@@ -30,13 +30,14 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
 }: LessonFormulaTheaterProps) {
   const [activeVarIdx, setActiveVarIdx] = useState(0);
   const [showExtraFormulas, setShowExtraFormulas] = useState(false);
-  const [revealed, setRevealed] = useState(false);
+  /** 0 = hidden, 1 = faded setup/steps shown, 2 = full answer revealed */
+  const [revealStage, setRevealStage] = useState<0 | 1 | 2>(0);
   const [exampleSeed, setExampleSeed] = useState(17);
   const [familyIdx, setFamilyIdx] = useState(0);
   const [useClassicExample, setUseClassicExample] = useState(false);
 
   useEffect(() => {
-    setRevealed(false);
+    setRevealStage(0);
     setFamilyIdx(0);
     setUseClassicExample(false);
     setExampleSeed((s) => ((s * 29 + 7) % 9000) + 17);
@@ -201,7 +202,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
 
   const handleFreshNumbers = () => {
     setUseClassicExample(false);
-    setRevealed(false);
+    setRevealStage(0);
     setExampleSeed((s) => s + 1);
     if (moduleFamilies.length > 1) {
       setFamilyIdx((i) => (i + 1) % moduleFamilies.length);
@@ -246,7 +247,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                 data-testid="lesson-classic-example-btn"
                 onClick={() => {
                   setUseClassicExample((v) => !v);
-                  setRevealed(false);
+                  setRevealStage(0);
                 }}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-mono text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] transition-colors"
               >
@@ -274,7 +275,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
         />
       </div>
 
-      {revealed ? (
+      {revealStage === 2 ? (
         <div
           data-testid="lesson-example-result"
           className="rounded-xl bg-emerald-500/[0.08] border border-emerald-400/30 p-4 space-y-2.5"
@@ -304,19 +305,57 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
             </p>
           )}
         </div>
+      ) : revealStage === 1 && dynamicBrief && dynamicBrief.liveExample.steps.length > 1 ? (
+        <div
+          data-testid="lesson-example-faded-steps"
+          className="rounded-xl bg-sky-500/[0.07] border border-sky-400/30 p-4 space-y-3"
+        >
+          <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
+            Step 1 of 2 · Setup &amp; Intermediate Steps
+          </div>
+          <ol className="space-y-1.5 text-xs sm:text-sm text-[var(--text-secondary)] list-decimal list-inside">
+            {dynamicBrief.liveExample.steps.slice(0, -1).map((step, idx) => (
+              <li key={idx}>
+                <MathInlineText text={step} />
+              </li>
+            ))}
+          </ol>
+          <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-sky-400/20">
+            <p className="text-xs text-[var(--text-muted)]">
+              Finish the final calculation in your head, then verify.
+            </p>
+            <button
+              type="button"
+              data-testid="lesson-reveal-final-btn"
+              onClick={() => setRevealStage(2)}
+              className="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-100 inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Eye className="w-4 h-4" aria-hidden="true" />
+              <span>Reveal Final Answer</span>
+            </button>
+          </div>
+        </div>
       ) : (
         <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-white/[0.07]">
           <p className="text-xs sm:text-sm text-[var(--text-muted)]">
-            Work out the next line in your head, then check your intuition.
+            Work out the setup in your head, then reveal the steps before the final answer.
           </p>
           <button
             type="button"
             data-testid="lesson-reveal-example-btn"
-            onClick={() => setRevealed(true)}
+            onClick={() =>
+              setRevealStage(
+                dynamicBrief && dynamicBrief.liveExample.steps.length > 1 ? 1 : 2
+              )
+            }
             className="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/[0.07] hover:bg-white/[0.14] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
           >
             <Eye className="w-4 h-4" aria-hidden="true" />
-            <span>Reveal Result</span>
+            <span>
+              {dynamicBrief && dynamicBrief.liveExample.steps.length > 1
+                ? 'Reveal Setup & Steps'
+                : 'Reveal Result'}
+            </span>
           </button>
         </div>
       )}

@@ -16,12 +16,14 @@ import { MathInlineText } from './MathInlineText';
 interface CramFadedExampleStepProps {
   readonly stageId: string;
   readonly baseExample: GuidedStageLessonSpec['fadedExample'];
+  readonly lockedConceptId?: string | null;
   readonly onAttempted: () => void;
 }
 
 export const CramFadedExampleStep = memo(function CramFadedExampleStep({
   stageId,
   baseExample,
+  lockedConceptId,
   onAttempted,
 }: CramFadedExampleStepProps) {
   const [bktStore, setBktStore] = useState<CramBktStore>(() => loadCramBktStore());
@@ -50,8 +52,9 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
     return buildProceduralFadedExample(stageId, variationIdx - 1, {
       sessionSeed,
       bktStore: generationBkt,
+      preferredConceptId: variationIdx === 1 ? lockedConceptId : null,
     });
-  }, [generationBkt, sessionSeed, stageId, useOriginal, variationIdx]);
+  }, [generationBkt, lockedConceptId, sessionSeed, stageId, useOriginal, variationIdx]);
 
   const active = procExample ?? baseExample;
   const activeBktRec = procExample

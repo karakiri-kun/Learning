@@ -26,6 +26,7 @@ import { FullscreenFocusButton } from '../navigation/FullscreenFocusButton';
 import { CramFadedExampleStep } from './CramFadedExampleStep';
 import { CramFormulaDecoderStep } from './CramFormulaDecoderStep';
 import { CramIntenseDrillPanel } from './CramIntenseDrillPanel';
+import { CramPredictConceptMicroCard } from './CramPredictConceptMicroCard';
 import { MathInlineText } from './MathInlineText';
 import { MathVisualizerWidget } from './MathVisualizerWidget';
 
@@ -289,6 +290,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                 </button>
               </div>
             </div>
+            <CramPredictConceptMicroCard conceptId={dynamicPredict?.conceptId} />
             <p data-testid="guided-predict-prompt" className="text-[15px] text-[var(--text-primary)] leading-relaxed">
               <MathInlineText text={activePredictPrompt} />
             </p>
@@ -337,11 +339,12 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
       {/* Step 2: Interactive Formula Decoder + Live Multi-Concept Plug-In */}
       {stepIdx === 1 && <CramFormulaDecoderStep lesson={lesson} />}
 
-      {/* Step 3: Faded Worked Example (with Fresh Procedural Variations) */}
+      {/* Step 3: Faded Worked Example (locked to Step 1 concept on initial visit) */}
       {stepIdx === 2 && (
         <CramFadedExampleStep
           stageId={lesson.stageId}
           baseExample={lesson.fadedExample}
+          lockedConceptId={dynamicPredict?.conceptId ?? null}
           onAttempted={() => setHasAttemptedFaded(true)}
         />
       )}

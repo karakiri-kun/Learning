@@ -27,6 +27,12 @@ import { buildPersonalizedCribSheet } from '../../src/utils/fsrs/fsrsCribSheet.t
 import { buildCourseStudyUnits } from '../../src/utils/planner/coursePlannerAdapter.ts';
 import { DEFAULT_MASTERY_STATS } from '../../src/utils/masteryEngine.ts';
 import { resolveBentoColumnSpans } from '../../src/utils/ui/adaptiveShellState.ts';
+import { MODULE_BRIDGE_REGISTRY } from '../../src/components/math/moduleBridgeRegistry.ts';
+import { LAB_MISSION_REGISTRY } from '../../src/components/math/labMissionRegistry.ts';
+import { getFoundationChaptersForModule } from '../../src/components/math/foundationLabRegistry.tsx';
+import { getModuleInitialPresetId } from '../../src/components/math/mathLessonFlow.ts';
+import { decodeIeee754Bits, IEEE754_PRESETS } from '../../src/utils/visualizers/ieee754Bits.ts';
+import { generateProceduralRustDrill } from '../../src/utils/rust/proceduralRustEngine.ts';
 import type { MathCourseProgress } from '../../src/types/course.ts';
 
 function verifyZeroOrphanRows(spans: readonly number[], label: string, issues: string[]): void {
@@ -226,11 +232,65 @@ function auditHomeBentoSymmetry(repoRoot: string, issues: string[]): void {
   }
 }
 
+function auditPedagogicalProgressionGuards(issues: string[]): void {
+  const validModuleIds = new Set(ALL_MATH_MODULES.map((m) => m.id));
+
+  for (const bridge of MODULE_BRIDGE_REGISTRY) {
+    if (!validModuleIds.has(bridge.moduleId)) {
+      issues.push(`MODULE_BRIDGE_REGISTRY entry "${bridge.label}" targets unknown moduleId "${bridge.moduleId}".`);
+    }
+    const choices = bridge.quickCheck.choices;
+    if (choices.length < 2 || new Set(choices).size !== choices.length) {
+      issues.push(`MODULE_BRIDGE_REGISTRY "${bridge.moduleId}" must have >= 2 unique quickCheck choices.`);
+    }
+    if (bridge.quickCheck.correctIndex < 0 || bridge.quickCheck.correctIndex >= choices.length) {
+      issues.push(`MODULE_BRIDGE_REGISTRY "${bridge.moduleId}" has out-of-bounds correctIndex.`);
+    }
+  }
+
+  for (const mission of LAB_MISSION_REGISTRY) {
+    if (!validModuleIds.has(mission.moduleId)) {
+      issues.push(`LAB_MISSION_REGISTRY entry "${mission.id}" targets unknown moduleId "${mission.moduleId}".`);
+    }
+  }
+
+  // IEEE 754 progression invariants
+  const ieeeM1FoundIds = getFoundationChaptersForModule('ieee-m1').map((c) => c.id);
+  if (!ieeeM1FoundIds.includes('found-sci2')) {
+    issues.push('ieee-m1 must include the "found-sci2" Scientific Notation & Bias bridge chapter before HeroIeee754Stage.');
+  }
+  const ieeeM3PresetId = getModuleInitialPresetId('ieee-m3');
+  const ieeeM3Preset = IEEE754_PRESETS.find((p) => p.id === ieeeM3PresetId);
+  if (ieeeM3Preset && decodeIeee754Bits(ieeeM3Preset.bits32, 'f32').classification === 'Subnormal') {
+    issues.push('ieee-m3 initial preset must not already be Subnormal (would pre-solve Mission 1 on load).');
+  }
+
+  // Intuition drift guard (la-m5 teaches Linear Maps/Jacobian/Redox, not QR back-substitution)
+  const laM5Core = MATH_TOPIC_INTUITION_BY_MODULE['la-m5']?.coreIdea ?? '';
+  if (/QR factorization|back-substitution/i.test(laM5Core)) {
+    issues.push('la-m5 intuition drifted into QR factorization (belongs in la-m7).');
+  }
+
+  // Rust L7 concept-ordering guard (L7 teaches comparisons, not / or % arithmetic division)
+  for (const kcOrdinal of [1, 2, 3] as const) {
+    const drill = generateProceduralRustDrill({
+      lessonId: 7,
+      microSkillId: `7.${kcOrdinal}`,
+      mode: 'fix-bug',
+      seed: 42 + kcOrdinal,
+    });
+    if (/\bQuotient\b|\bRemainder\b|%\s*\d/.test(`${drill.title} ${drill.starterCode}`)) {
+      issues.push(`Rust Lesson 7 procedural drill (${drill.title}) drifted into untaught / or % arithmetic.`);
+    }
+  }
+}
+
 export function auditCourseParityGuards(repoRoot: string): string[] {
   const issues: string[] = [];
   auditTopicSpecimenUniqueness(issues);
   auditProceduralAndBlitzCoverage(issues);
   auditRoundTripSyncFsrsPlannerParity(issues);
   auditHomeBentoSymmetry(repoRoot, issues);
+  auditPedagogicalProgressionGuards(issues);
   return issues;
 }

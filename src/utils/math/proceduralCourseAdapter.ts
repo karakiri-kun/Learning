@@ -274,19 +274,25 @@ export function convertGeneratedToMathTrap(
 export function buildProceduralFadedExample(
   stageId: string,
   variationIndex: number,
-  options?: { readonly sessionSeed?: number; readonly bktStore?: CramBktStore }
+  options?: {
+    readonly sessionSeed?: number;
+    readonly bktStore?: CramBktStore;
+    readonly preferredConceptId?: string | null;
+  }
 ): ProceduralFadedExample | null {
   const stageFamilies = getStageConceptFamilies(stageId);
   if (stageFamilies.length === 0) return null;
 
   const store = options?.bktStore;
-  const orderedFamilies = store
-    ? [...stageFamilies].sort((a, b) => {
-        const ma = store.byConceptId[a.conceptId]?.pMastery ?? 0.25;
-        const mb = store.byConceptId[b.conceptId]?.pMastery ?? 0.25;
-        return ma - mb;
-      })
-    : stageFamilies;
+  const preferredId = options?.preferredConceptId ?? null;
+  const orderedFamilies = [...stageFamilies].sort((a, b) => {
+    if (preferredId && a.conceptId === preferredId) return -1;
+    if (preferredId && b.conceptId === preferredId) return 1;
+    if (!store) return 0;
+    const ma = store.byConceptId[a.conceptId]?.pMastery ?? 0.25;
+    const mb = store.byConceptId[b.conceptId]?.pMastery ?? 0.25;
+    return ma - mb;
+  });
 
   const seedSalt = options?.sessionSeed ? (Math.abs(options.sessionSeed) % 997) : 0;
 

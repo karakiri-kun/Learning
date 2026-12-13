@@ -1413,13 +1413,32 @@ test('Signals Phase 3: s-plane Strip & z-plane Annular ROC, Log-Frequency Asympt
   assert.equal(rlcBode.highFreqSlopeDbPerDec, -40);
   assert.ok(rlcBode.resonantPeakDb !== null && rlcBode.resonantPeakDb > 6);
 
-  // 4) SignalsVisualizerBundle mounts AsymptoticBodeLab on sns-fourier-filter
+  // 4) SignalsVisualizerBundle defaults to Harmonics on sns-fourier-filter and opens AsymptoticBodeLab on Bode problems
   const bundleHtml = renderToStaticMarkup(
     React.createElement(SignalsVisualizerBundle, { kind: 'sns-fourier-filter' })
   );
-  assert.match(bundleHtml, /asymptotic-bode-lab/);
   assert.match(bundleHtml, /sns-m9-tab-bode/);
   assert.match(bundleHtml, /sns-m9-tab-harmonics/);
+  const bodeBundleHtml = renderToStaticMarkup(
+    React.createElement(SignalsVisualizerBundle, {
+      kind: 'sns-fourier-filter',
+      activeProblem: {
+        id: 'sns-m9-bode-test',
+        moduleId: 'sns-m9',
+        stepNumber: 1,
+        title: 'RC Bode Cutoff',
+        category: 'guided',
+        prompt: 'Find the Bode magnitude slope in dB/decade above the cutoff frequency.',
+        formulaHint: '20 log10 |H|',
+        inputLabel: 'Slope',
+        inputPlaceholder: '-20',
+        answerSpec: { kind: 'numeric', expected: -20, tolerance: 0.1, canonicalDisplay: '-20' },
+        derivationSteps: ['First-order pole rolls off at -20 dB/decade.'],
+        takeaway: '-20 dB/decade per pole.',
+      },
+    })
+  );
+  assert.match(bodeBundleHtml, /asymptotic-bode-lab/);
 });
 
 test('Signals Phase 4: Spectral-Replica ADC, Window/Zero-Pad DFT/FFT SSR, and FVT RHP / Folding / Parseval / AM / Direct Form I-II items', async () => {
