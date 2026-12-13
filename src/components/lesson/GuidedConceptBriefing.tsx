@@ -15,17 +15,25 @@ import type { LessonSpec, MasteryStats } from '../../types/workbench';
 
 type BriefStage = 'trace' | 'idea' | 'syntax';
 
-function renderInlineCode(text: string) {
-  const parts = text.split(/(`[^`]+`)/g);
-  return parts.map((part, idx) =>
-    part.startsWith('`') && part.endsWith('`') && part.length > 2 ? (
-      <code key={idx} className="px-1 py-0.5 rounded bg-white/[0.08] font-mono text-[11px] text-[#F5F7FA]">
-        {part.slice(1, -1)}
-      </code>
-    ) : (
-      <span key={idx}>{part}</span>
-    )
-  );
+function renderInlineRichText(text: string) {
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+      return (
+        <code key={idx} className="px-1 py-0.5 rounded bg-white/[0.08] font-mono text-[11px] text-[#F5F7FA]">
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return (
+        <strong key={idx} className="font-semibold text-[var(--text-primary)]">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
 }
 
 interface GuidedConceptBriefingProps {
@@ -198,7 +206,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                     Live Trace Example
                   </div>
                   <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                    {renderInlineCode(dynamicBrief.workedTrace.title)}
+                    {renderInlineRichText(dynamicBrief.workedTrace.title)}
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
@@ -250,7 +258,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                 <ol className="space-y-1 text-xs text-[var(--text-secondary)] list-decimal pl-4">
                   {dynamicBrief.workedTrace.traceSteps.map((step) => (
                     <li key={step} className="leading-relaxed">
-                      {renderInlineCode(step)}
+                      {renderInlineRichText(step)}
                     </li>
                   ))}
                 </ol>
@@ -258,7 +266,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                 <div className="pt-1 border-t border-white/10 flex items-center justify-between gap-2 flex-wrap">
                   <p className="text-xs text-amber-200/90 leading-relaxed">
                     <span className="font-semibold text-amber-300">Watch out: </span>
-                    {renderInlineCode(dynamicBrief.workedTrace.trapSpotlight)}
+                    {renderInlineRichText(dynamicBrief.workedTrace.trapSpotlight)}
                   </p>
                   <button
                     type="button"
@@ -281,7 +289,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                   Plain-English Mental Model
                 </h2>
                 <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                  {lesson.everydayAnalogy}
+                  {renderInlineRichText(lesson.everydayAnalogy)}
                 </p>
               </div>
 
@@ -295,14 +303,14 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                   <span>How rustc Thinks</span>
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                  {lesson.compilerMentalModel}
+                  {renderInlineRichText(lesson.compilerMentalModel)}
                 </p>
               </div>
 
               <div className="flex items-start justify-between gap-2 text-xs text-[var(--text-muted)] pt-1">
                 <span className="inline-flex items-start gap-1.5 min-w-0">
                   <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
-                  <span className="leading-relaxed">{dynamicBrief.coachNote}</span>
+                  <span className="leading-relaxed">{renderInlineRichText(dynamicBrief.coachNote)}</span>
                 </span>
                 <button
                   type="button"
@@ -360,7 +368,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
                         </span>
                       </div>
                       <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                        {activePiece.meaning}
+                        {renderInlineRichText(activePiece.meaning)}
                       </p>
                     </div>
                   )}

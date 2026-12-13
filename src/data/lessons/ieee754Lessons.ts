@@ -228,7 +228,7 @@ export const IEEE754_LESSONS: LessonSpec[] = [
         code: 'f32::from_bits((s << 31) | (e << 23) | t)',
         label: 'Reconstructing a Normal Float (1 <= E <= 254, d0 = 1)',
         meaning:
-          'Packs (S, E, T) back into a 32-bit float where (-1)^S * 2^(E - 127) * (1 + 2^-23 * T). Syntax tip: dot (val.to_bits()) calls a helper on an existing value, while double-colon (f32::from_bits(...)) calls a constructor belonging to the f32 type itself.',
+          'Packs (S, E, T) back into a 32-bit float where `(-1)^S * 2^(E - 127) * (1 + 2^-23 * T)`. In Rust, calling a dot helper on a value (`val.to_bits()`) is called a **method**, while calling a double-colon function on a type (`f32::from_bits(...)`) is called an **associated function**.',
       },
     ],
     howToCode: [

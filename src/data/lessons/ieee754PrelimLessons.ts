@@ -208,7 +208,7 @@ export const IEEE754_PRELIM_LESSONS: LessonSpec[] = [
     summary:
       'Practice the exact four bit-level tools you will use throughout IEEE 754—left shift (<<), right shift (>>), stencil mask (&), and field glue (|)—on simple 8-bit integers first, then discover why val.to_bits() shows raw float switches instead of truncating like `as u32`.',
     everydayAnalogy:
-      'Think of an integer\'s bits like a row of tiny numbered light switches packed into one control panel: `<<` and `>>` slide switch patterns left or right into position, `&` places a cardboard stencil over the panel so only your chosen switches show through, and `|` glues separate switch groups onto the same panel without erasing each other.',
+      'These bit-level tools (`<<`, `>>`, `&`, `|`) are called **bitwise operators**. Think of an integer\'s bits like a row of numbered light switches: `<<` and `>>` slide patterns left or right, `&` places a stencil pattern (called a **bitmask**) over the panel so only chosen switches show through, and `|` glues separate switch groups onto the same panel.',
     syntaxBreakdownTitle: 'Decode the 5 Bit-Inspection Tools Needed for IEEE 754',
     syntaxBreakdown: [
       {
@@ -239,7 +239,7 @@ export const IEEE754_PRELIM_LESSONS: LessonSpec[] = [
         code: '1.5_f32 as u32 == 1   vs   1.5_f32.to_bits() == 0x3fc0_0000',
         label: 'Math Cast (`as u32`) vs. Raw Bit X-Ray (`.to_bits()`)',
         meaning:
-          '`1.5_f32 as u32` throws away `.5` and gives the whole number `1`. `1.5_f32.to_bits()` does NO math conversion—it takes an X-ray of the exact 32 raw 0/1 switches stored in memory so you can inspect them with `>>` and `&`!',
+          '`1.5_f32 as u32` throws away `.5` and gives `1`. Calling `.to_bits()` with a dot on a value is called a **method** call: `1.5_f32.to_bits()` does NO math conversion—it takes an X-ray of the exact 32 raw 0/1 switches stored in memory so you can inspect them with `>>` and `&`!',
       },
     ],
     howToCode: [

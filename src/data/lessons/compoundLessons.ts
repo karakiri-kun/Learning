@@ -14,7 +14,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
     summary:
       'Group a fixed number of values of DIFFERENT types into one bundle—like pairing a score (u16), a letter grade (char), and a pass flag (bool) together.',
     everydayAnalogy:
-      'Think of a tuple like a bento lunchbox with fixed compartments: slot 0 holds a number, slot 1 holds a character, slot 2 holds a boolean. Once made, you cannot add or remove compartments.',
+      'Unlike single-value **scalar types** (`bool`, numbers, `char` from Lessons 1–3), a tuple groups multiple values into one bundle—this is called a **compound type**. Think of it like a bento lunchbox with fixed compartments: slot 0 holds a number, slot 1 a character, slot 2 a boolean.',
     syntaxBreakdownTitle: 'Decode Tuple Syntax',
     syntaxBreakdown: [
       {
@@ -27,13 +27,13 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
         code: 'record.0  ·  record.1',
         label: 'Dot Indexing (Starts at 0)',
         meaning:
-          'Reads a single slot by its position number. Rust counts from 0: .0 is the first item, .1 is the second.',
+          'Reads a single slot by its position number. Counting positions starting from `0` instead of `1` (`.0` is first, `.1` is second) is called **zero-based indexing**.',
       },
       {
         code: 'let (id, grade, ok) = record;',
         label: 'Destructuring (Unpacking)',
         meaning:
-          'Unpacks every slot of the tuple into separate named variables in one clean line.',
+          'Unpacking a tuple\'s slots into separate named variables in one `let` line is called **tuple destructuring**.',
       },
       {
         code: '()',
@@ -208,7 +208,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
         code: 'readings[0]',
         label: 'Bracket Indexing (usize)',
         meaning:
-          'Picks one slot by position (0 is first, 3 is fourth in a 4-item array). Any variable used inside [...] must have type usize.',
+          'Picks one slot by position using **zero-based indexing** (`0` is first, `3` is fourth in a 4-item array). Any variable used inside `[...]` must have type `usize`.',
       },
     ],
     howToCode: [
@@ -217,7 +217,7 @@ export const COMPOUND_LESSONS: LessonSpec[] = [
       'Read or update items with arr[0], arr[1], etc. (add let mut if you want to modify elements).',
     ],
     compilerMentalModel:
-      'In Rust, the length is part of the type: [i32; 3] and [i32; 4] are incompatible types! Rust also checks bounds: a constant out-of-bounds index like arr[4] on a 3-item array fails at compile time, while a dynamic out-of-bounds variable panics safely at runtime.',
+      'In Rust, the length is part of the type: `[i32; 3]` and `[i32; 4]` are incompatible types! Verifying that every index stays inside `0..length` is called **bounds checking**: a constant out-of-bounds index like `arr[4]` fails at compile time, while a bad runtime index triggers a safe **panic** (immediately halting instead of reading corrupt memory).',
     glossaryTerms: [
       {
         term: 'Homogeneous',

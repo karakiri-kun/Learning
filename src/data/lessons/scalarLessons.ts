@@ -27,19 +27,19 @@ export const SCALAR_LESSONS: LessonSpec[] = [
         code: 'let is_ready: bool = true;',
         label: 'Locked Variable (Immutable)',
         meaning:
-          'let creates a named value. : bool tells Rust the exact type. = true stores the value. The semicolon ; finishes the statement.',
+          'Locking a variable by default with `let` creates an **immutable binding**, and writing `: bool` to state its exact type is called a **type annotation**. `= true` stores the value, and `;` ends the statement.',
       },
       {
         code: 'let mut light_on: bool = false;',
         label: 'Changeable Variable (Mutable)',
         meaning:
-          'Adding mut unlocks the variable so you are allowed to assign a new bool value (same type!) to it on a later line.',
+          'Adding `mut` opts into **mutability** (a **mutable binding**), unlocking the variable so you can reassign a new `bool` value of the same type on a later line.',
       },
       {
         code: 'let status: u8 = 1;  let status: bool = true;',
         label: 'Shadowing (Re-declaring with let)',
         meaning:
-          'Writing a fresh let with the same name creates a brand-new binding that hides ("shadows") the old one—even changing type (here u8 is a 0..=255 whole number, covered in Lesson 2).',
+          'Re-declaring the same name with a fresh `let` is called **variable shadowing**—it creates a brand-new binding that hides the old one (even changing type; here `u8` is a 0..=255 whole number, covered in Lesson 2).',
       },
       {
         code: '!light_on  ·  println!("{:?}", is_ready);',
@@ -199,7 +199,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
         code: 'f32  vs  f64',
         label: 'Floating-Point (Decimals)',
         meaning:
-          'Types for numbers with a decimal point like 3.14 or -0.5. Rust defaults decimals to f64 (higher precision) unless you specify f32.',
+          'Types for numbers with a decimal point like `3.14` or `-0.5`. When you omit a **type annotation**, Rust automatically deduces the type (defaulting decimals to `f64` and integers to `i32`)—this is called **type inference**.',
       },
       {
         code: 'usize / isize',
@@ -226,7 +226,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
       'Both sides of +, -, *, or / must have the EXACT same numeric type—Rust never silently mixes u8 with u16 or i32 with f64.',
     ],
     compilerMentalModel:
-      'rustc never guesses or silently converts between number sizes. If a number is too big for its type, or if you add two mismatched types like u8 + u16, rustc flags it immediately so hidden math bugs cannot slip through.',
+      'rustc never guesses or silently converts between number sizes. When a number spills past its type\'s min/max range (called **integer overflow**), or if you mix mismatched types like `u8 + u16`, `rustc` flags it immediately so hidden math bugs cannot slip through.',
     glossaryTerms: [
       {
         term: 'Unsigned Integer (u8–u128, usize)',
@@ -375,7 +375,7 @@ export const SCALAR_LESSONS: LessonSpec[] = [
         code: "'\\u{1F980}'",
         label: 'Unicode Code Point Escape',
         meaning:
-          'Lets you write any valid Unicode character by its hex ID number. \\u{1F980} is the Rust crab emoji 🦀.',
+          'Lets you write any valid Unicode character by its hex ID number—each valid single-symbol ID that fits in a `char` is called a **Unicode scalar value** (`\\u{1F980}` is the Rust crab emoji 🦀).',
       },
       {
         code: '4 bytes (same as u32)',

@@ -14,7 +14,7 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
     summary:
       'Convert values explicitly between primitive types using the as keyword—aligning mismatched integer widths, truncating floats to integers, and converting between u8, char, u32, and bool.',
     everydayAnalogy:
-      'Think of an as cast like an official currency exchange booth: Rust refuses to mix different coin denominations automatically, so you step up to the as booth to convert a u8 coin into a u16 coin (or pour a decimal f64 cup into a whole-number i32 container).',
+      'Converting a value manually with `as` (instead of silent auto-conversion) is called **explicit type casting**. Think of it like an official currency exchange booth: Rust refuses to mix coin denominations automatically, so you step up to the `as` booth to convert a `u8` into a `u16` (or pour an `f64` into an `i32`).',
     syntaxBreakdownTitle: 'Decode Type Cast (as) Syntax',
     syntaxBreakdown: [
       {
@@ -392,19 +392,19 @@ export const OPERATOR_LESSONS: LessonSpec[] = [
         code: 'lhs && rhs',
         label: 'Short-Circuit Logical AND (§8.2.9)',
         meaning:
-          'Evaluates to true only when BOTH lhs and rhs are true. Lazy (short-circuiting): if lhs is false, Rust skips evaluating rhs completely.',
+          'Evaluates to `true` only when BOTH `lhs` and `rhs` are `true`. Skipping `rhs` completely as soon as `lhs` is `false` is called **short-circuit evaluation**.',
       },
       {
         code: 'lhs || rhs',
         label: 'Short-Circuit Logical OR (§8.2.9)',
         meaning:
-          'Evaluates to true when AT LEAST ONE of lhs or rhs is true. Lazy (short-circuiting): if lhs is true, Rust skips evaluating rhs completely.',
+          'Evaluates to `true` when AT LEAST ONE of `lhs` or `rhs` is `true`. Uses **short-circuit evaluation**: if `lhs` is `true`, Rust skips evaluating `rhs` completely.',
       },
       {
         code: 'a || b && !c',
         label: 'Logical Operator Precedence (§8.2.9)',
         meaning:
-          'Prefix ! runs first, then comparisons (<, ==), then &&, and finally ||. So a || b && !c is grouped as a || (b && (!c)). Use parentheses (...) to make intent crystal clear!',
+          'The priority order deciding which operator groups first (`!` → comparisons → `&&` → `||`) is called **operator precedence**. So `a || b && !c` groups as `a || (b && (!c))`—use parentheses `(...)` for clarity!',
       },
       {
         code: 'a ^ b  ·  a & b  ·  a | b',
