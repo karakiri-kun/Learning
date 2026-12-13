@@ -14,16 +14,6 @@ import {
   useShellState,
 } from '../context/WorkbenchContext';
 import { useCourseHubState } from '../context/courseHubContext';
-import {
-  IEEE754_CURATED_ITEM_ID_SET,
-  IEEE754_TOTAL_ITEMS,
-  LINALG_CURATED_ITEM_ID_SET,
-  LINALG_TOTAL_ITEMS,
-  PROBABILITY_CURATED_ITEM_ID_SET,
-  PROBABILITY_TOTAL_ITEMS,
-  SIGNALS_CURATED_ITEM_ID_SET,
-  SIGNALS_TOTAL_ITEMS,
-} from '../data/courseCatalog';
 import { selectCourseProgressViewModel } from '../hooks/progress/courseLessonScope';
 import { usePwaInstallUpdate } from '../hooks/usePwaInstallUpdate';
 import { formatSecondsClock } from '../utils/studyPlannerEngine';
@@ -190,14 +180,7 @@ export const TopBar = memo(function TopBar({
   onOpenRulesModal,
   onPrefetchRulesModal,
 }: TopBarProps) {
-  const {
-    activeCourseId,
-    activeCourse,
-    probabilityProgress,
-    signalsProgress,
-    linalgProgress,
-    ieee754Progress,
-  } = useCourseHubState();
+  const { activeCourseId, activeCourse, mathProgressByCourse } = useCourseHubState();
   const { onGuardedSelectCourse } = useShellState();
   const pwa = usePwaInstallUpdate();
   const { t } = useLanguage();
@@ -214,18 +197,7 @@ export const TopBar = memo(function TopBar({
     totalLessons,
     rustCompletedCount,
     ieeeCompletedCount,
-    probCuratedIndex: PROBABILITY_CURATED_ITEM_ID_SET,
-    probTotal: PROBABILITY_TOTAL_ITEMS,
-    probabilityProgress,
-    snsCuratedIndex: SIGNALS_CURATED_ITEM_ID_SET,
-    snsTotal: SIGNALS_TOTAL_ITEMS,
-    signalsProgress,
-    linalgCuratedIndex: LINALG_CURATED_ITEM_ID_SET,
-    linalgTotal: LINALG_TOTAL_ITEMS,
-    linalgProgress,
-    ieeeMathCuratedIndex: IEEE754_CURATED_ITEM_ID_SET,
-    ieeeMathTotal: IEEE754_TOTAL_ITEMS,
-    ieeeMathProgress: ieee754Progress,
+    mathProgressByCourse,
   });
 
   return (

@@ -1,17 +1,11 @@
 import type { CourseId, MathCourseId, MathCourseSpec, MathModuleSpec } from '../../types/course.ts';
+import { isCatalogMathCourseId } from '../courseCatalog.ts';
 import { PROBABILITY_COURSE_SPEC } from './probability/index.ts';
 import { SIGNALS_COURSE_SPEC } from './signals/index.ts';
 import { LINALG_COURSE_SPEC } from './linalg/index.ts';
 import { IEEE754_COURSE_SPEC } from './ieee754/index.ts';
 
 export type { MathCourseId };
-
-export const MATH_COURSE_IDS: readonly MathCourseId[] = [
-  'probability',
-  'signals-systems',
-  'linear-algebra',
-  'ieee754',
-] as const;
 
 export interface MathCourseRegistryEntry {
   id: MathCourseId;
@@ -57,6 +51,10 @@ export const MATH_COURSE_REGISTRY: Record<MathCourseId, MathCourseRegistryEntry>
   },
 };
 
+export const MATH_COURSE_IDS: readonly MathCourseId[] = Object.keys(
+  MATH_COURSE_REGISTRY
+) as MathCourseId[];
+
 export const MATH_COURSES_BY_ID: Record<MathCourseId, MathCourseSpec> = {
   probability: MATH_COURSE_REGISTRY.probability.spec,
   'signals-systems': MATH_COURSE_REGISTRY['signals-systems'].spec,
@@ -77,12 +75,7 @@ export const ALL_MATH_MODULES: readonly MathModuleSpec[] = ALL_MATH_COURSES.flat
 );
 
 export function isMathCourseId(courseId: string): courseId is MathCourseId {
-  return (
-    courseId === 'probability' ||
-    courseId === 'signals-systems' ||
-    courseId === 'linear-algebra' ||
-    courseId === 'ieee754'
-  );
+  return isCatalogMathCourseId(courseId);
 }
 
 export function getMathCourseSpec(courseId: MathCourseId): MathCourseSpec {

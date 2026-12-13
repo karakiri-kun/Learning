@@ -11,6 +11,7 @@ import {
   Target,
   X,
 } from 'lucide-react';
+import { CATALOG_MATH_COURSE_IDS, getCourseById } from '../../data/courseCatalog';
 import type { MathCourseId, MathCourseProgress } from '../../types/course';
 import type { FsrsDeck, FsrsReviewQueueItem } from '../../types/fsrs';
 import { buildMetacognitiveDiagnostics } from '../../utils/diagnostics/metacognitiveDiagnostics';
@@ -31,6 +32,8 @@ interface CalibrationCribModalProps {
   mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
+  linalgProgress?: MathCourseProgress;
+  ieee754Progress?: MathCourseProgress;
   onClose: () => void;
   onLaunchReviewItem: (item: FsrsReviewQueueItem) => void;
   onLaunchSurgicalDrill?: () => void;
@@ -43,6 +46,8 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
   mathProgressByCourse,
   probabilityProgress,
   signalsProgress,
+  linalgProgress,
+  ieee754Progress,
   onClose,
   onLaunchReviewItem,
   onLaunchSurgicalDrill,
@@ -54,6 +59,25 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
     if (isOpen) setTab(initialTab);
   }, [initialTab, isOpen]);
 
+  const resolvedProgressByCourse = useMemo<Partial<Record<MathCourseId, MathCourseProgress>>>(
+    () => ({
+      ...mathProgressByCourse,
+      ...(probabilityProgress && !mathProgressByCourse?.probability
+        ? { probability: probabilityProgress }
+        : {}),
+      ...(signalsProgress && !mathProgressByCourse?.['signals-systems']
+        ? { 'signals-systems': signalsProgress }
+        : {}),
+      ...(linalgProgress && !mathProgressByCourse?.['linear-algebra']
+        ? { 'linear-algebra': linalgProgress }
+        : {}),
+      ...(ieee754Progress && !mathProgressByCourse?.ieee754
+        ? { ieee754: ieee754Progress }
+        : {}),
+    }),
+    [mathProgressByCourse, probabilityProgress, signalsProgress, linalgProgress, ieee754Progress]
+  );
+
   const diagnosticsSnapshot = useMemo(
     () => (isOpen ? buildMetacognitiveDiagnostics() : null),
     [isOpen]
@@ -63,23 +87,19 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
     () =>
       computeCalibrationMatrix({
         deck,
-        mathProgressByCourse,
-        probabilityProgress,
-        signalsProgress,
+        mathProgressByCourse: resolvedProgressByCourse,
       }),
-    [deck, mathProgressByCourse, probabilityProgress, signalsProgress]
+    [deck, resolvedProgressByCourse]
   );
 
   const cribSheet = useMemo(
     () =>
       buildPersonalizedCribSheet({
         deck,
-        mathProgressByCourse,
-        probabilityProgress,
-        signalsProgress,
+        mathProgressByCourse: resolvedProgressByCourse,
         courseFilter,
       }),
-    [courseFilter, deck, mathProgressByCourse, probabilityProgress, signalsProgress]
+    [courseFilter, deck, resolvedProgressByCourse]
   );
 
   if (!isOpen) return null;
@@ -191,7 +211,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
 
           {tab === 'crib' && (
             <div className="flex items-center gap-2 pb-2">
-              {(['all', 'probability', 'signals-systems', 'linear-algebra', 'ieee754'] as const).map((f) => (
+              {(['all', ...CATALOG_MATH_COURSE_IDS] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
@@ -202,15 +222,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                       : 'text-[var(--text-muted)] hover:text-white bg-white/[0.04]'
                   }`}
                 >
-                  {f === 'all'
-                    ? 'All Math'
-                    : f === 'probability'
-                      ? 'Probability'
-                      : f === 'signals-systems'
-                        ? 'Signals'
-                        : f === 'linear-algebra'
-                          ? 'LinAlg'
-                          : 'IEEE 754'}
+                  {f === 'all' ? 'All Math' : getCourseById(f).shortTitle}
                 </button>
               ))}
               <button

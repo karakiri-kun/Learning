@@ -1,7 +1,13 @@
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
-import { IEEE_STANDALONE_LESSON_IDS } from '../../data/courseCatalog.ts';
+import {
+  CATALOG_MATH_COURSE_IDS,
+  getMathCourseTotalItems,
+  getMathCuratedItemIdSet,
+  IEEE_STANDALONE_LESSON_IDS,
+  isCatalogMathCourseId,
+} from '../../data/courseCatalog.ts';
 import { evaluateCurriculumGates } from '../../utils/masteryEngine.ts';
-import type { CourseId } from '../../types/course.ts';
+import type { CourseId, MathCourseId } from '../../types/course.ts';
 import type {
   CurriculumGateSnapshot,
   LessonSpec,
@@ -85,13 +91,7 @@ export function evaluateCodeCourseGates(params: {
 
 export interface CourseProgressViewModel {
   progressText: string;
-  progressByCourse: {
-    rust: { done: number; total: number };
-    ieee754: { done: number; total: number };
-    probability: { done: number; total: number };
-    'linear-algebra'?: { done: number; total: number };
-    'signals-systems': { done: number; total: number };
-  };
+  progressByCourse: Record<CourseId, { done: number; total: number }>;
 }
 
 interface MathProgressCountSlice {
@@ -121,12 +121,13 @@ export function selectCourseProgressViewModel(params: {
   totalLessons: number;
   rustCompletedCount: number;
   ieeeCompletedCount: number;
-  probCuratedIndex: { has(id: string): boolean };
-  probTotal: number;
-  probabilityProgress: MathProgressCountSlice;
-  snsCuratedIndex: { has(id: string): boolean };
-  snsTotal: number;
-  signalsProgress: MathProgressCountSlice;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathProgressCountSlice>>;
+  probCuratedIndex?: { has(id: string): boolean };
+  probTotal?: number;
+  probabilityProgress?: MathProgressCountSlice;
+  snsCuratedIndex?: { has(id: string): boolean };
+  snsTotal?: number;
+  signalsProgress?: MathProgressCountSlice;
   linalgCuratedIndex?: { has(id: string): boolean };
   linalgTotal?: number;
   linalgProgress?: MathProgressCountSlice;
@@ -134,44 +135,77 @@ export function selectCourseProgressViewModel(params: {
   ieeeMathTotal?: number;
   ieeeMathProgress?: MathProgressCountSlice;
 }): CourseProgressViewModel {
-  const prob = countMathProgress(params.probCuratedIndex, params.probabilityProgress);
-  const sns = countMathProgress(params.snsCuratedIndex, params.signalsProgress);
-  const linalg = countMathProgress(params.linalgCuratedIndex, params.linalgProgress);
-  const hasIeeeMath =
-    Boolean(params.ieeeMathCuratedIndex) &&
-    typeof params.ieeeMathTotal === 'number' &&
-    Boolean(params.ieeeMathProgress);
-  const ieeeMath = countMathProgress(params.ieeeMathCuratedIndex, params.ieeeMathProgress);
+  const legacyProgress: Partial<Record<MathCourseId, MathProgressCountSlice>> = {
+    probability: params.probabilityProgress,
+    'signals-systems': params.signalsProgress,
+    'linear-algebra': params.linalgProgress,
+    ieee754: params.ieeeMathProgress,
+  };
+  const overrideIndex: Partial<Record<MathCourseId, { has(id: string): boolean }>> = {
+    probability: params.probCuratedIndex,
+    'signals-systems': params.snsCuratedIndex,
+    'linear-algebra': params.linalgCuratedIndex,
+    ieee754: params.ieeeMathCuratedIndex,
+  };
+  const overrideTotal: Partial<Record<MathCourseId, number>> = {
+    probability: params.probTotal,
+    'signals-systems': params.snsTotal,
+    'linear-algebra': params.linalgTotal,
+    ieee754: params.ieeeMathTotal,
+  };
 
   const fmtMath = (done: number, total: number, personal: number) =>
     `${done}/${total} verified${personal > 0 ? ` (+${personal})` : ''}`;
 
-  const progressText =
-    params.activeCourseId === 'probability'
-      ? fmtMath(prob.curatedDone, params.probTotal, prob.personalDone)
-      : params.activeCourseId === 'signals-systems'
-        ? fmtMath(sns.curatedDone, params.snsTotal, sns.personalDone)
-        : params.activeCourseId === 'linear-algebra' && typeof params.linalgTotal === 'number'
-          ? fmtMath(linalg.curatedDone, params.linalgTotal, linalg.personalDone)
-          : params.activeCourseId === 'ieee754' && hasIeeeMath
-            ? fmtMath(ieeeMath.curatedDone, params.ieeeMathTotal!, ieeeMath.personalDone)
-            : params.activeCourseLabMode === 'coming-soon'
-              ? params.activeCourseCode
-              : `${params.completedCount}/${params.totalLessons} verified`;
+  const progressByCourse = {
+    rust: { done: params.rustCompletedCount, total: DEFAULT_LESSONS.length },
+  } as Record<CourseId, { done: number; total: number }>;
+
+  const countsByCourse = {} as Record<
+    MathCourseId,
+    { curatedDone: number; personalDone: number; total: number }
+  >;
+
+  for (const courseId of CATALOG_MATH_COURSE_IDS) {
+    const prog = params.mathProgressByCourse?.[courseId] ?? legacyProgress[courseId];
+    const index = overrideIndex[courseId] ?? getMathCuratedItemIdSet(courseId);
+    const total = overrideTotal[courseId] ?? getMathCourseTotalItems(courseId);
+    if (courseId === 'ieee754' && !prog) {
+      progressByCourse.ieee754 = {
+        done: params.ieeeCompletedCount,
+        total: IEEE_STANDALONE_LESSON_IDS.length,
+      };
+      countsByCourse.ieee754 = {
+        curatedDone: params.ieeeCompletedCount,
+        personalDone: 0,
+        total: IEEE_STANDALONE_LESSON_IDS.length,
+      };
+      continue;
+    }
+    const counted = countMathProgress(index, prog);
+    countsByCourse[courseId] = { ...counted, total };
+    progressByCourse[courseId] = { done: counted.curatedDone, total };
+  }
+
+  let progressText: string;
+  if (isCatalogMathCourseId(params.activeCourseId)) {
+    const activeMathProg =
+      params.mathProgressByCourse?.[params.activeCourseId] ?? legacyProgress[params.activeCourseId];
+    if (params.activeCourseId === 'ieee754' && !activeMathProg) {
+      progressText = `${params.completedCount}/${params.totalLessons} verified`;
+    } else {
+      const c = countsByCourse[params.activeCourseId];
+      progressText = fmtMath(c.curatedDone, c.total, c.personalDone);
+    }
+  } else if (params.activeCourseLabMode === 'coming-soon') {
+    progressText = params.activeCourseCode;
+  } else {
+    progressText = `${params.completedCount}/${params.totalLessons} verified`;
+  }
 
   return {
     progressText,
-    progressByCourse: {
-      rust: { done: params.rustCompletedCount, total: DEFAULT_LESSONS.length },
-      ieee754: hasIeeeMath
-        ? { done: ieeeMath.curatedDone, total: params.ieeeMathTotal! }
-        : { done: params.ieeeCompletedCount, total: IEEE_STANDALONE_LESSON_IDS.length },
-      probability: { done: prob.curatedDone, total: params.probTotal },
-      ...(typeof params.linalgTotal === 'number'
-        ? { 'linear-algebra': { done: linalg.curatedDone, total: params.linalgTotal } }
-        : {}),
-      'signals-systems': { done: sns.curatedDone, total: params.snsTotal },
-    },
+    progressByCourse,
   };
 }
 

@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { ArrowRight, Crosshair, RotateCcw } from 'lucide-react';
+import { isMathCourseId } from '../../data/courses/mathCourses';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { getMathCramPack, hasMathCramPack } from '../../data/courses/mathCramPacks';
 import type { MathProblem } from '../../types/course';
@@ -122,31 +123,18 @@ export const ProbabilityCramMockSummary = memo(function ProbabilityCramMockSumma
 }) {
   const {
     activeCourseId,
-    probabilityProgress,
-    signalsProgress,
-    linalgProgress,
-    ieee754Progress,
+    mathProgressByCourse,
     markMathProblemPassed,
     markMathTrapPassed,
   } = useCourseHubState();
   const [surgicalItems, setSurgicalItems] = useState<SurgicalDrillItem[] | null>(null);
 
   const openCourseSurgicalDrill = () => {
-    const courseFilter =
-      activeCourseId === 'signals-systems'
-        ? 'signals-systems'
-        : activeCourseId === 'linear-algebra'
-          ? 'linear-algebra'
-          : activeCourseId === 'ieee754'
-            ? 'ieee754'
-            : 'probability';
+    const courseFilter = isMathCourseId(activeCourseId) ? activeCourseId : 'probability';
     setSurgicalItems(
       buildSurgicalDrillSet({
         deck: loadFsrsDeckFromStorage(),
-        probabilityProgress,
-        signalsProgress,
-        linalgProgress,
-        ieee754Progress,
+        mathProgressByCourse,
         mockHistory: loadMockExamHistory(),
         courseFilter,
         limit: 5,

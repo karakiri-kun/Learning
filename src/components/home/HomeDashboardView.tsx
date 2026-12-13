@@ -9,21 +9,11 @@ import {
 } from 'lucide-react';
 import {
   COURSE_CATALOG,
-  IEEE754_CURATED_ITEM_ID_SET,
-  IEEE754_PLANNER_MODULES,
-  IEEE754_TOTAL_ITEMS,
-  LINALG_CURATED_ITEM_ID_SET,
-  LINALG_PLANNER_MODULES,
-  LINALG_TOTAL_ITEMS,
-  PROBABILITY_CURATED_ITEM_ID_SET,
-  PROBABILITY_PLANNER_MODULES,
-  PROBABILITY_TOTAL_ITEMS,
-  SIGNALS_CURATED_ITEM_ID_SET,
-  SIGNALS_PLANNER_MODULES,
-  SIGNALS_TOTAL_ITEMS,
   getCourseById,
+  getMathCourseTotalItems,
+  getMathCuratedItemIdSet,
+  getMathPlannerModules,
   hasMathCramPack,
-  type MathPlannerModuleMeta,
 } from '../../data/courseCatalog';
 import type { CourseId, MathCourseProgress } from '../../types/course';
 import type { FsrsReviewQueueItem } from '../../types/fsrs';
@@ -61,36 +51,6 @@ const COURSE_ICONS: Record<CourseId, typeof Flame> = {
   'linear-algebra': BookOpen,
 };
 
-const MATH_COURSE_CARD_META: Record<
-  Exclude<CourseId, 'rust'>,
-  {
-    idSet: ReadonlySet<string>;
-    total: number;
-    modules: readonly MathPlannerModuleMeta[];
-  }
-> = {
-  probability: {
-    idSet: PROBABILITY_CURATED_ITEM_ID_SET,
-    total: PROBABILITY_TOTAL_ITEMS,
-    modules: PROBABILITY_PLANNER_MODULES,
-  },
-  'signals-systems': {
-    idSet: SIGNALS_CURATED_ITEM_ID_SET,
-    total: SIGNALS_TOTAL_ITEMS,
-    modules: SIGNALS_PLANNER_MODULES,
-  },
-  'linear-algebra': {
-    idSet: LINALG_CURATED_ITEM_ID_SET,
-    total: LINALG_TOTAL_ITEMS,
-    modules: LINALG_PLANNER_MODULES,
-  },
-  ieee754: {
-    idSet: IEEE754_CURATED_ITEM_ID_SET,
-    total: IEEE754_TOTAL_ITEMS,
-    modules: IEEE754_PLANNER_MODULES,
-  },
-};
-
 export const HomeDashboardView = memo(function HomeDashboardView({
   rustCompletedCount,
   rustActiveLessonNumber = 1,
@@ -105,10 +65,6 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   const {
     activeCourseId,
     mathProgressByCourse,
-    probabilityProgress,
-    signalsProgress,
-    linalgProgress,
-    ieee754Progress,
     markMathProblemPassed,
     markMathTrapPassed,
   } = useCourseHubState();
@@ -136,10 +92,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
     setSurgicalItems(
       buildSurgicalDrillSet({
         deck: fsrsDeck,
-        probabilityProgress,
-        signalsProgress,
-        linalgProgress,
-        ieee754Progress,
+        mathProgressByCourse,
         mockHistory: loadMockExamHistory(),
         limit: 5,
       })
@@ -182,13 +135,14 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         };
       }
 
-      const meta = MATH_COURSE_CARD_META[course.id];
+      const idSet = getMathCuratedItemIdSet(course.id);
+      const modules = getMathPlannerModules(course.id);
       const prog = mathProgressByCourse[course.id];
-      const done = countDone(prog, meta.idSet);
-      const total = meta.total;
+      const done = countDone(prog, idSet);
+      const total = getMathCourseTotalItems(course.id);
       const pct = total > 0 ? Math.round((done / total) * 100) : 0;
       const activeMod =
-        meta.modules.find((m) => m.id === prog.activeModuleId) ?? meta.modules[0];
+        modules.find((m) => m.id === prog.activeModuleId) ?? modules[0];
       const localized = getLocalizedCourseText(course, lang);
 
       return {
@@ -389,8 +343,6 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           initialTab={cribModalTab ?? 'calibration'}
           deck={fsrsDeck}
           mathProgressByCourse={mathProgressByCourse}
-          probabilityProgress={probabilityProgress}
-          signalsProgress={signalsProgress}
           onClose={() => setCribModalTab(null)}
           onLaunchSurgicalDrill={openSurgicalDrill}
           onLaunchReviewItem={handleLaunchReview}

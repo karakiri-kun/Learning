@@ -147,12 +147,7 @@ export function buildCourseStudyUnits(params: {
     return cramUnits;
   }
 
-  if (
-    courseId === 'probability' ||
-    courseId === 'signals-systems' ||
-    courseId === 'linear-algebra' ||
-    courseId === 'ieee754'
-  ) {
+  if (isMathCourseId(courseId)) {
     const mathProgress = resolveMathProgressForCourse(
       courseId,
       probabilityProgress,
@@ -264,12 +259,7 @@ export function isNonRustStudyBlockVerified(
     return null; // delegate to rustc verifier
   }
 
-  if (
-    courseId === 'probability' ||
-    courseId === 'signals-systems' ||
-    courseId === 'linear-algebra' ||
-    courseId === 'ieee754'
-  ) {
+  if (isMathCourseId(courseId)) {
     if (block.kind === 'spaced-review') {
       return block.status === 'completed';
     }
@@ -315,13 +305,7 @@ export function buildNonRustLiveBlockSubtitle(
     return null;
   }
 
-  if (
-    (courseId !== 'probability' &&
-      courseId !== 'signals-systems' &&
-      courseId !== 'linear-algebra' &&
-      courseId !== 'ieee754') ||
-    block.kind === 'spaced-review'
-  ) {
+  if (!isMathCourseId(courseId) || block.kind === 'spaced-review') {
     return block.subtitle;
   }
 
@@ -383,12 +367,7 @@ export function getCoursePlannerSummary(params: {
   } = params;
   const course = getCourseById(courseId);
 
-  if (
-    courseId === 'probability' ||
-    courseId === 'signals-systems' ||
-    courseId === 'linear-algebra' ||
-    courseId === 'ieee754'
-  ) {
+  if (isMathCourseId(courseId)) {
     const modules = getMathPlannerModules(courseId);
     const mathProgress = resolveMathProgressForCourse(
       courseId,
@@ -434,12 +413,7 @@ export function getUnverifiedBlockNotice(
   block: Pick<ScheduledStudyBlock, 'courseId' | 'kind' | 'lessonId'>
 ): string {
   const courseId = normalizeBlockCourseId(block);
-  if (
-    courseId === 'probability' ||
-    courseId === 'signals-systems' ||
-    courseId === 'linear-algebra' ||
-    courseId === 'ieee754'
-  ) {
+  if (isMathCourseId(courseId)) {
     return block.kind === 'mastery-gate'
       ? `Clear all Exam-Trap Rapid Checks for Module ${block.lessonId} to verify and check off this block.`
       : `Solve and verify all Guided & Case-Study problems for Module ${block.lessonId} to check off this block.`;

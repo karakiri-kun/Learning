@@ -84,6 +84,16 @@ export const COURSE_BY_ID: Readonly<Record<CourseId, CourseCatalogEntry>> = Obje
 
 export const VALID_COURSE_IDS: ReadonlySet<string> = new Set(COURSE_CATALOG.map((c) => c.id));
 
+export const CATALOG_MATH_COURSE_IDS: readonly MathCourseId[] = COURSE_CATALOG.filter(
+  (c): c is CourseCatalogEntry & { id: MathCourseId } => c.labMode === 'math'
+).map((c) => c.id);
+
+const CATALOG_MATH_COURSE_ID_SET: ReadonlySet<string> = new Set(CATALOG_MATH_COURSE_IDS);
+
+export function isCatalogMathCourseId(courseId: string): courseId is MathCourseId {
+  return CATALOG_MATH_COURSE_ID_SET.has(courseId);
+}
+
 export const IEEE_STANDALONE_LESSON_IDS: readonly number[] = [11, 12, 13, 14];
 
 export interface MathPlannerModuleMeta {
@@ -511,6 +521,24 @@ export function getMathCuratedItemIdSet(
   courseId: MathCatalogCourseId
 ): ReadonlySet<string> {
   return MATH_CURATED_ITEM_ID_SET_BY_COURSE[courseId];
+}
+
+const MATH_MODULE_ID_SET_BY_COURSE: Record<
+  MathCatalogCourseId,
+  ReadonlySet<string>
+> = {
+  probability: new Set(PROBABILITY_MODULE_IDS),
+  'signals-systems': new Set(SIGNALS_MODULE_IDS),
+  'linear-algebra': new Set(LINALG_MODULE_IDS),
+  ieee754: new Set(IEEE754_MODULE_IDS),
+};
+
+export function getMathModuleIdSet(courseId: MathCatalogCourseId): ReadonlySet<string> {
+  return MATH_MODULE_ID_SET_BY_COURSE[courseId];
+}
+
+export function getMathCourseTotalItems(courseId: MathCatalogCourseId): number {
+  return MATH_CURATED_ITEM_ID_SET_BY_COURSE[courseId].size;
 }
 
 export function isValidCourseId(value: unknown): value is CourseId {

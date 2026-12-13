@@ -6,10 +6,7 @@ import type {
   MathTrapCheck,
 } from '../../types/course.ts';
 import type { FsrsDeck } from '../../types/fsrs.ts';
-import { PROBABILITY_MODULES } from '../../data/courses/probability/index.ts';
-import { SIGNALS_MODULES } from '../../data/courses/signals/index.ts';
-import { LINALG_MODULES } from '../../data/courses/linalg/index.ts';
-import { IEEE754_MODULES } from '../../data/courses/ieee754/index.ts';
+import { getMathCourseSpec, MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
 import { makeFsrsCardKey } from '../fsrs/fsrsGradeMapper.ts';
 import { evaluateMathItemHealth } from '../fsrs/mathItemHealth.ts';
 import { loadMockExamHistory, type MockExamRunRecord } from './mockExamHistory.ts';
@@ -58,6 +55,7 @@ export type SurgicalDrillItem =
  */
 export function buildSurgicalDrillSet(params: {
   deck: FsrsDeck;
+  mathProgressByCourse?: Partial<Record<MathCourseId, MathCourseProgress>>;
   probabilityProgress?: MathCourseProgress;
   signalsProgress?: MathCourseProgress;
   linalgProgress?: MathCourseProgress;
@@ -70,6 +68,7 @@ export function buildSurgicalDrillSet(params: {
 }): SurgicalDrillItem[] {
   const {
     deck,
+    mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
     linalgProgress,
@@ -80,6 +79,22 @@ export function buildSurgicalDrillSet(params: {
     limit = 5,
     nowMs = Date.now(),
   } = params;
+
+  const resolvedProgressByCourse: Partial<Record<MathCourseId, MathCourseProgress>> = {
+    ...mathProgressByCourse,
+    ...(probabilityProgress && !mathProgressByCourse?.probability
+      ? { probability: probabilityProgress }
+      : {}),
+    ...(signalsProgress && !mathProgressByCourse?.['signals-systems']
+      ? { 'signals-systems': signalsProgress }
+      : {}),
+    ...(linalgProgress && !mathProgressByCourse?.['linear-algebra']
+      ? { 'linear-algebra': linalgProgress }
+      : {}),
+    ...(ieee754Progress && !mathProgressByCourse?.ieee754
+      ? { ieee754: ieee754Progress }
+      : {}),
+  };
 
   const recentMockMissSet = new Set<string>();
   for (const run of mockHistory.slice(-5)) {
@@ -184,10 +199,13 @@ export function buildSurgicalDrillSet(params: {
     }
   };
 
-  collectCourse('probability', PROBABILITY_MODULES, probabilityProgress);
-  collectCourse('signals-systems', SIGNALS_MODULES, signalsProgress);
-  collectCourse('linear-algebra', LINALG_MODULES, linalgProgress);
-  collectCourse('ieee754', IEEE754_MODULES, ieee754Progress);
+  for (const courseId of MATH_COURSE_IDS) {
+    collectCourse(
+      courseId,
+      getMathCourseSpec(courseId).modules,
+      resolvedProgressByCourse[courseId]
+    );
+  }
 
   candidates.sort((a, b) => b.score - a.score);
   return candidates.slice(0, limit);
@@ -226,10 +244,7 @@ export function buildItemWeaknessScoreMap(params: {
   const { courseId, progress, deck, mockHistory, cramCalibration, nowMs } = params;
   const scored = buildSurgicalDrillSet({
     deck: deck ?? loadFsrsDeckFromStorage(),
-    probabilityProgress: courseId === 'probability' ? progress : undefined,
-    signalsProgress: courseId === 'signals-systems' ? progress : undefined,
-    linalgProgress: courseId === 'linear-algebra' ? progress : undefined,
-    ieee754Progress: courseId === 'ieee754' ? progress : undefined,
+    mathProgressByCourse: progress ? { [courseId]: progress } : undefined,
     mockHistory: mockHistory ?? loadMockExamHistory(),
     cramCalibration: cramCalibration ?? loadCramCalibrationStore(),
     courseFilter: courseId,

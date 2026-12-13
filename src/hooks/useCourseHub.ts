@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCourseById, isValidCourseId } from '../data/courseCatalog';
 import { MATH_COURSE_IDS } from '../data/courses/mathCourses';
 import type {
@@ -50,10 +50,23 @@ function parseStoredCourseId(raw: unknown): CourseId {
   return isValidCourseId(raw) ? raw : 'rust';
 }
 
-const parseProb = (raw: unknown) => parseMathCourseProgressOrFallback(raw, 'probability');
-const parseSignals = (raw: unknown) => parseMathCourseProgressOrFallback(raw, 'signals-systems');
-const parseLinalg = (raw: unknown) => parseMathCourseProgressOrFallback(raw, 'linear-algebra');
-const parseIeee = (raw: unknown) => parseMathCourseProgressOrFallback(raw, 'ieee754');
+function loadInitialMathProgressMap(): Record<MathCourseId, MathCourseProgress> {
+  const map = {} as Record<MathCourseId, MathCourseProgress>;
+  for (const courseId of MATH_COURSE_IDS) {
+    const spec = MATH_PROGRESS_SPEC_BY_COURSE[courseId];
+    if (typeof window === 'undefined') {
+      map[courseId] = spec.defaultProgress;
+      continue;
+    }
+    try {
+      const raw = window.localStorage.getItem(spec.storageKey);
+      map[courseId] = raw ? parseMathCourseProgressOrFallback(JSON.parse(raw), courseId) : spec.defaultProgress;
+    } catch {
+      map[courseId] = spec.defaultProgress;
+    }
+  }
+  return map;
+}
 
 export function useCourseHub() {
   const [activeCourseId, setActiveCourseId] = useDebouncedLocalStorage<CourseId>(
@@ -62,57 +75,45 @@ export function useCourseHub() {
     { delayMs: 80, parse: parseStoredCourseId }
   );
 
-  const [probabilityProgress, setProbabilityProgress] =
-    useDebouncedLocalStorage<MathCourseProgress>(
-      COURSE_HUB_STORAGE_KEYS.probabilityProgress,
-      DEFAULT_PROBABILITY_PROGRESS,
-      { delayMs: 120, parse: parseProb }
-    );
+  const [mathProgressByCourse, setMathProgressByCourse] = useState<
+    Record<MathCourseId, MathCourseProgress>
+  >(loadInitialMathProgressMap);
+  const dirtyCoursesRef = useRef<Set<MathCourseId>>(new Set());
+  const flushTimerRef = useRef<number | null>(null);
 
-  const [signalsProgress, setSignalsProgress] =
-    useDebouncedLocalStorage<MathCourseProgress>(
-      COURSE_HUB_STORAGE_KEYS.signalsProgress,
-      DEFAULT_SIGNALS_PROGRESS,
-      { delayMs: 120, parse: parseSignals }
-    );
+  const schedulePersistMathProgress = useCallback(
+    (nextMap: Record<MathCourseId, MathCourseProgress>, touched: readonly MathCourseId[]) => {
+      if (typeof window === 'undefined') return;
+      for (const cid of touched) dirtyCoursesRef.current.add(cid);
+      if (flushTimerRef.current !== null) {
+        window.clearTimeout(flushTimerRef.current);
+      }
+      flushTimerRef.current = window.setTimeout(() => {
+        flushTimerRef.current = null;
+        for (const cid of dirtyCoursesRef.current) {
+          const spec = MATH_PROGRESS_SPEC_BY_COURSE[cid];
+          try {
+            window.localStorage.setItem(spec.storageKey, JSON.stringify(nextMap[cid]));
+          } catch {
+            // ignore storage quota / private mode errors
+          }
+        }
+        dirtyCoursesRef.current.clear();
+      }, 120);
+    },
+    []
+  );
 
-  const [linalgProgress, setLinalgProgress] =
-    useDebouncedLocalStorage<MathCourseProgress>(
-      COURSE_HUB_STORAGE_KEYS.linalgProgress,
-      DEFAULT_LINALG_PROGRESS,
-      { delayMs: 120, parse: parseLinalg }
-    );
-
-  const [ieee754Progress, setIeee754Progress] =
-    useDebouncedLocalStorage<MathCourseProgress>(
-      COURSE_HUB_STORAGE_KEYS.ieee754Progress,
-      DEFAULT_IEEE754_PROGRESS,
-      { delayMs: 120, parse: parseIeee }
-    );
+  useEffect(() => {
+    return () => {
+      if (flushTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(flushTimerRef.current);
+      }
+    };
+  }, []);
 
   const [mathLaunchIntent, setMathLaunchIntent] = useState<MathLaunchIntent | null>(null);
   const activeCourse = useMemo(() => getCourseById(activeCourseId), [activeCourseId]);
-
-  const mathProgressByCourse = useMemo<Record<MathCourseId, MathCourseProgress>>(
-    () => ({
-      probability: probabilityProgress,
-      'signals-systems': signalsProgress,
-      'linear-algebra': linalgProgress,
-      ieee754: ieee754Progress,
-    }),
-    [probabilityProgress, signalsProgress, linalgProgress, ieee754Progress]
-  );
-
-  const settersByCourse = useMemo(
-    () =>
-      ({
-        probability: setProbabilityProgress,
-        'signals-systems': setSignalsProgress,
-        'linear-algebra': setLinalgProgress,
-        ieee754: setIeee754Progress,
-      }) as const,
-    [setProbabilityProgress, setSignalsProgress, setLinalgProgress, setIeee754Progress]
-  );
 
   const selectCourse = useCallback(
     (nextCourseId: CourseId) => {
@@ -124,9 +125,16 @@ export function useCourseHub() {
 
   const updateMathCourse = useCallback(
     (courseId: ActiveMathCourseId, updater: (prev: MathCourseProgress) => MathCourseProgress) => {
-      settersByCourse[courseId](updater);
+      setMathProgressByCourse((prevMap) => {
+        const prevCourse = prevMap[courseId];
+        const nextCourse = updater(prevCourse);
+        if (nextCourse === prevCourse) return prevMap;
+        const nextMap = { ...prevMap, [courseId]: nextCourse };
+        schedulePersistMathProgress(nextMap, [courseId]);
+        return nextMap;
+      });
     },
-    [settersByCourse]
+    [schedulePersistMathProgress]
   );
 
   const selectMathModule = useCallback(
@@ -270,28 +278,38 @@ export function useCourseHub() {
         'linear-algebra': payload.mathProgress?.['linear-algebra'] ?? payload.linalgProgress,
         ieee754: payload.mathProgress?.ieee754 ?? payload.ieee754Progress,
       };
-      for (const courseId of MATH_COURSE_IDS) {
-        const incoming = incomingByCourse[courseId];
-        if (!incoming) continue;
-        const spec = MATH_PROGRESS_SPEC_BY_COURSE[courseId];
-        const parsed = parseMathCourseProgressOrFallback(incoming, courseId);
-        if (mode === 'replace') {
-          settersByCourse[courseId](parsed);
-        } else {
-          settersByCourse[courseId](
-            (prev) =>
-              mergeMathCourseProgress(prev, parsed, spec.validModuleSet, spec.defaultModuleId) ??
-              parsed
-          );
+      const touched: MathCourseId[] = [];
+      setMathProgressByCourse((prevMap) => {
+        const nextMap = { ...prevMap };
+        for (const courseId of MATH_COURSE_IDS) {
+          const incoming = incomingByCourse[courseId];
+          if (!incoming) continue;
+          const spec = MATH_PROGRESS_SPEC_BY_COURSE[courseId];
+          const parsed = parseMathCourseProgressOrFallback(incoming, courseId);
+          nextMap[courseId] =
+            mode === 'replace'
+              ? parsed
+              : mergeMathCourseProgress(
+                  prevMap[courseId],
+                  parsed,
+                  spec.validModuleSet,
+                  spec.defaultModuleId
+                ) ?? parsed;
+          touched.push(courseId);
         }
-      }
+        if (touched.length > 0) {
+          schedulePersistMathProgress(nextMap, touched);
+          return nextMap;
+        }
+        return prevMap;
+      });
       if (payload.activeCourseId && isValidCourseId(payload.activeCourseId)) {
         setActiveCourseId(
           mode === 'replace' ? payload.activeCourseId : (prev) => prev || payload.activeCourseId!
         );
       }
     },
-    [setActiveCourseId, settersByCourse]
+    [schedulePersistMathProgress, setActiveCourseId]
   );
 
   const applyMergedCloudCourseState = useCallback(
@@ -307,11 +325,14 @@ export function useCourseHub() {
   );
 
   const resetMathProgress = useCallback(() => {
+    const nextMap = {} as Record<MathCourseId, MathCourseProgress>;
     for (const courseId of MATH_COURSE_IDS) {
-      settersByCourse[courseId](MATH_PROGRESS_SPEC_BY_COURSE[courseId].defaultProgress);
+      nextMap[courseId] = MATH_PROGRESS_SPEC_BY_COURSE[courseId].defaultProgress;
     }
+    setMathProgressByCourse(nextMap);
+    schedulePersistMathProgress(nextMap, MATH_COURSE_IDS);
     setMathLaunchIntent(null);
-  }, [settersByCourse]);
+  }, [schedulePersistMathProgress]);
 
   return useMemo(
     () => ({
@@ -328,10 +349,10 @@ export function useCourseHub() {
       mathLaunchIntent,
       launchMathModuleItem,
       clearMathLaunchIntent,
-      probabilityProgress,
-      signalsProgress,
-      linalgProgress,
-      ieee754Progress,
+      probabilityProgress: mathProgressByCourse.probability,
+      signalsProgress: mathProgressByCourse['signals-systems'],
+      linalgProgress: mathProgressByCourse['linear-algebra'],
+      ieee754Progress: mathProgressByCourse.ieee754,
       applyMergedCloudCourseState,
       applyImportedCourseState,
       resetMathProgress,
@@ -350,10 +371,6 @@ export function useCourseHub() {
       mathLaunchIntent,
       launchMathModuleItem,
       clearMathLaunchIntent,
-      probabilityProgress,
-      signalsProgress,
-      linalgProgress,
-      ieee754Progress,
       applyMergedCloudCourseState,
       applyImportedCourseState,
       resetMathProgress,

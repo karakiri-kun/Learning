@@ -1127,6 +1127,98 @@ test('Phase 3: FOUNDATION_LAB_REGISTRY drives chapter order, mission flags, and 
   }
 });
 
+test('Phase 4: Unified COURSE_CATALOG derivation and single-map mathProgressByCourse work across router, TopBar selector, surgical drill, and CalibrationCribModal', async () => {
+  const { COURSE_CATALOG, CATALOG_MATH_COURSE_IDS, isCatalogMathCourseId } = await import(
+    '../data/courseCatalog.ts'
+  );
+  const { isMathCourseId, MATH_COURSE_IDS } = await import('../data/courses/mathCourses.ts');
+  const { selectCourseProgressViewModel } = await import('../hooks/progress/courseLessonScope.ts');
+  const { parseWorkbenchUrl } = await import('../utils/urlRouter.ts');
+  const { buildSurgicalDrillSet } = await import('../utils/diagnostics/surgicalDrillEngine.ts');
+  const { CalibrationCribModal } = await import('./retention/CalibrationCribModal.tsx');
+
+  const expectedMathIds = COURSE_CATALOG.filter((c) => c.labMode === 'math').map((c) => c.id);
+  assert.deepEqual([...CATALOG_MATH_COURSE_IDS], expectedMathIds);
+  assert.deepEqual([...MATH_COURSE_IDS].sort(), [...expectedMathIds].sort());
+  assert.equal(isMathCourseId('rust'), false);
+  for (const id of expectedMathIds) {
+    assert.equal(isCatalogMathCourseId(id), true);
+    assert.equal(isMathCourseId(id), true);
+  }
+
+  assert.equal(parseWorkbenchUrl('/course/linear-algebra/module/la-m3').moduleId, 'la-m3');
+  assert.equal(parseWorkbenchUrl('/course/ieee754/module/ieee-m2').moduleId, 'ieee-m2');
+  assert.equal(parseWorkbenchUrl('/course/ieee754/module/la-m3').moduleId, undefined);
+
+  const mathProgressByCourse = {
+    probability: {
+      activeModuleId: 'prob-m1',
+      completedProblemIds: ['prob-m1-p1'],
+      passedTrapIds: [],
+      attemptsByItemId: {},
+      confidenceByItemId: {},
+    },
+    'signals-systems': {
+      activeModuleId: 'sns-m1',
+      completedProblemIds: [],
+      passedTrapIds: [],
+      attemptsByItemId: {},
+      confidenceByItemId: {},
+    },
+    'linear-algebra': {
+      activeModuleId: 'la-m1',
+      completedProblemIds: ['la-m1-p1'],
+      passedTrapIds: [],
+      attemptsByItemId: {},
+      masteryTierByItemId: { 'la-m1-p1': 'assisted' as const },
+      confidenceByItemId: { 'la-m1-p1': 'solid' as const },
+    },
+    ieee754: {
+      activeModuleId: 'ieee-m1',
+      completedProblemIds: ['ieee-m1-p1'],
+      passedTrapIds: [],
+      attemptsByItemId: {},
+      masteryTierByItemId: { 'ieee-m1-p1': 'assisted' as const },
+      confidenceByItemId: { 'ieee-m1-p1': 'solid' as const },
+    },
+  };
+
+  const vm = selectCourseProgressViewModel({
+    activeCourseId: 'linear-algebra',
+    activeCourseLabMode: 'math',
+    activeCourseCode: 'EE-ALIN',
+    completedCount: 0,
+    totalLessons: 14,
+    rustCompletedCount: 2,
+    ieeeCompletedCount: 0,
+    mathProgressByCourse,
+  });
+  assert.equal(vm.progressByCourse['linear-algebra'].done, 1);
+  assert.equal(vm.progressByCourse.ieee754.done, 1);
+  assert.match(vm.progressText, /^1\/\d+ verified$/);
+
+  const surgical = buildSurgicalDrillSet({
+    deck: {},
+    mathProgressByCourse,
+    courseFilter: 'ieee754',
+    limit: 3,
+  });
+  assert.ok(surgical.length > 0 && surgical.every((item) => item.courseId === 'ieee754'));
+
+  const modalHtml = renderToStaticMarkup(
+    React.createElement(CalibrationCribModal, {
+      isOpen: true,
+      initialTab: 'crib',
+      deck: {},
+      mathProgressByCourse,
+      onClose: noop,
+      onLaunchReviewItem: noop,
+    })
+  );
+  assert.match(modalHtml, /Linear Algebra/);
+  assert.match(modalHtml, /IEEE 754/);
+});
+
 
 
 
