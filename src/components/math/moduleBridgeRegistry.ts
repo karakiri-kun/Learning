@@ -16,6 +16,11 @@ export interface ModuleBridgeSpec {
   readonly subtitle: string;
   readonly fromPrior: string;
   readonly toNewIdea: string;
+  readonly anchorTable?: {
+    readonly title: string;
+    readonly headers: readonly string[];
+    readonly rows: readonly (readonly string[])[];
+  };
   readonly quickCheck: ModuleBridgeCheck;
 }
 
@@ -145,6 +150,116 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
       ],
       correctIndex: 0,
       ahaText: 'Right! A tiny GPIO base current switches a BJT/MOSFET that handles the heavy 12 V coil current, and a flyback diode absorbs L·di/dt.',
+    },
+  },
+  {
+    chapterId: 'bridge',
+    moduleId: 'mp-m7',
+    label: 'z⁻¹ = x_prev Bridge',
+    shortLabel: 'Bilinear Bridge',
+    headline: 'How Laplace H(s) Becomes 1 Line of C Code (z⁻¹ = x_prev)',
+    subtitle:
+      'In embedded DSP, z⁻¹ is not abstract math — it simply means "the previous sample stored in a C variable x_prev". The Bilinear Transform turns continuous s into (2/T_s)(1−z⁻¹)/(1+z⁻¹).',
+    fromPrior: 'Continuous RC low-pass filter H(s) = ω_c / (s + ω_c) and discrete sample period T_s = 1 / f_s.',
+    toNewIdea: 'Define α = ω_c·T_s/2. Substituting the Bilinear rule gives b₀ = α/(1+α) and y[n] = b₀(x[n] + x[n−1]) − a₁y[n−1] — literally 1 line of C firmware!',
+    quickCheck: {
+      prompt: 'In an embedded C filter loop running every T_s seconds, what does z⁻¹·x[n] mean?',
+      choices: [
+        'The previous input sample x[n−1] saved in a variable x_prev',
+        '1 divided by the current ADC voltage',
+        'The derivative of x[n] with respect to frequency',
+      ],
+      correctIndex: 0,
+      ahaText: 'Spot on! z⁻¹ is just a 1-sample memory register (x_prev), turning transfer functions directly into real-time C code.',
+    },
+  },
+  {
+    chapterId: 'bridge',
+    moduleId: 'mp-m8',
+    label: 'FSM → FreeRTOS Bridge',
+    shortLabel: 'RTOS Bridge',
+    headline: 'From a Single Loop to Preemptive Tasks (RMS & Mutexes)',
+    subtitle:
+      'Topic 7 ran one non-blocking FSM loop. Topic 8 lets FreeRTOS automatically pause a slower task whenever a higher-priority (shorter-period) task wakes up.',
+    fromPrior: 'Topic 7: Single super-loop polling flags and tick counters.',
+    toNewIdea: 'Each periodic task has execution time C_i and period T_i. Total CPU load U = Σ C_i/T_i repeats every Hyperperiod H = LCM(T_i); use Mutexes for shared resources and FromISR APIs inside interrupts.',
+    quickCheck: {
+      prompt: 'Under Rate-Monotonic Scheduling (RMS), which periodic task gets higher priority?',
+      choices: [
+        'The task with the SHORTER period T_i (runs more frequently)',
+        'The task with the LARGER execution time C_i',
+        'Whichever task was created last in setup()',
+      ],
+      correctIndex: 0,
+      ahaText: 'Right! Shorter period = higher rate = higher RMS priority, guaranteed schedulable for 2 tasks when U ≤ 0.828.',
+    },
+  },
+  {
+    chapterId: 'bridge',
+    moduleId: 'prob-m8',
+    label: 'Scalar → 2×2 Matrix Bridge',
+    shortLabel: 'Matrix Bridge',
+    headline: 'Why Random Vectors Pack Variances Into a Matrix C_X',
+    subtitle:
+      'Topic 6 computed Cov(X, Y) for two scalar variables. Topic 8 stacks variables into a vector X = [X₁, X₂]ᵀ so every variance and covariance sits in one symmetric table C_X.',
+    fromPrior: 'Topic 6: Var(a₁X₁ + a₂X₂) = a₁²Var(X₁) + 2a₁a₂Cov(X₁,X₂) + a₂²Var(X₂).',
+    toNewIdea: 'That exact 3-term expansion equals the compact quadratic form aᵀ C_X a, where C_X has variances on the diagonal and Cov(X_i, X_j) off the diagonal!',
+    anchorTable: {
+      title: '2×2 Covariance Matrix C_X',
+      headers: ['Entry', 'Meaning', 'Property'],
+      rows: [
+        ['C₁₁, C₂₂ (diagonal)', 'Var(X₁), Var(X₂)', 'Always ≥ 0'],
+        ['C₁₂ = C₂₁ (off-diag)', 'Cov(X₁, X₂)', 'Symmetric (C = Cᵀ)'],
+        ['aᵀ C_X a', 'Var(aᵀX)', 'Always ≥ 0 (PSD)'],
+      ],
+    },
+    quickCheck: {
+      prompt: 'If X₁ and X₂ are uncorrelated, what do the off-diagonal entries C₁₂ and C₂₁ of C_X equal?',
+      choices: ['0 (so C_X is a diagonal matrix)', '1', 'Var(X₁) + Var(X₂)'],
+      correctIndex: 0,
+      ahaText: 'Exactly! Uncorrelated components make C_X diagonal, and aᵀC_Xa collapses to a₁²Var(X₁) + a₂²Var(X₂).',
+    },
+  },
+  {
+    chapterId: 'bridge',
+    moduleId: 'sns-m1',
+    label: 'Even/Odd & cosh Warm-Up',
+    shortLabel: 'Symmetry Warm-Up',
+    headline: 'Splitting Any Signal Into Even + Odd (and Where cosh Comes From)',
+    subtitle:
+      'Before Problem 1 combines exponentials with cosines, see the 2-line recipe for even/odd decomposition and why (e^u + e^(-u))/2 is written cosh(u).',
+    fromPrior: 'Time reversal flips x(t) across t = 0 to produce x(−t).',
+    toNewIdea: 'Any signal splits uniquely into x_e(t) = ½[x(t) + x(−t)] (mirror-symmetric) and x_o(t) = ½[x(t) − x(−t)] (anti-symmetric). For exponentials, ½(e^(at) + e^(-at)) is literally cosh(at)!',
+    quickCheck: {
+      prompt: 'For x(t) = e^(−2t), what is its even part x_e(t) = ½[e^(−2t) + e^(+2t)]?',
+      choices: ['cosh(2t)', 'sinh(2t)', '0'],
+      correctIndex: 0,
+      ahaText: 'Yes! Because cos(t) is already even, multiplying e^(−2t)·cos(t) gives even part cosh(2t)·cos(t) immediately.',
+    },
+  },
+  {
+    chapterId: 'bridge',
+    moduleId: 'sns-m11',
+    label: '2×2 Fourier Anchor Matrix',
+    shortLabel: 'Fourier Map',
+    headline: 'How FS, CTFT, DTFT, and DFT Fit Into One 2×2 Grid',
+    subtitle:
+      'Before computing N-point DFT twiddle factors W_N and FFT butterfly costs, anchor all four Fourier transforms by two simple questions: Continuous vs Discrete, and Periodic vs Aperiodic.',
+    fromPrior: 'Modules 9–10: Continuous-time Fourier Series (FS) and Continuous-Time Fourier Transform (CTFT).',
+    toNewIdea: 'Sampling in time makes the spectrum periodic (DTFT); sampling in frequency makes time periodic (DFT) — which is why linear convolution needs zero-padding to N ≥ L + M − 1.',
+    anchorTable: {
+      title: 'The 4 Fourier Representations',
+      headers: ['Time Domain', 'Periodic Time → Discrete Freq', 'Aperiodic Time → Continuous Freq'],
+      rows: [
+        ['Continuous Time x(t)', 'Fourier Series (FS, Mod 9)', 'CTFT X(jω) (Mod 10)'],
+        ['Discrete Time x[n]', 'DFT / FFT X[k] (Mod 11)', 'DTFT X(e^{jΩ}) (Mod 11)'],
+      ],
+    },
+    quickCheck: {
+      prompt: 'To compute linear convolution of lengths L = 4 and M = 3 via N-point DFT/FFT without circular wrap-around, what is the minimum N?',
+      choices: ['N = 6 (L + M − 1 = 4 + 3 − 1)', 'N = 4 (max(L, M))', 'N = 7 (L + M)'],
+      correctIndex: 0,
+      ahaText: 'Spot on! Linear convolution has length L + M − 1, so zero-padding both sequences to N ≥ L + M − 1 prevents circular aliasing.',
     },
   },
 ];

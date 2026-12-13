@@ -1,5 +1,10 @@
 import { memo, useMemo, useState } from 'react';
 import type { MathProblem, MathVisualizerKind } from '../../types/course';
+import {
+  BilinearFsmVisualizer,
+  IoDriverVisualizer,
+  RtosGanttTimeline,
+} from './MpDriverAndDspVisualizers';
 
 interface MicroprocessorVisualizerBundleProps {
   kind: MathVisualizerKind;
@@ -438,6 +443,7 @@ function RtosAndSerialVisualizer({
               <input type="range" min={6} max={40} value={t2} onChange={(e) => setT2(Number(e.target.value))} className="w-full accent-emerald-400" />
             </label>
           </div>
+          <RtosGanttTimeline c1={c1} t1={t1} c2={c2} t2={t2} hyperperiod={metrics.hyperperiod} />
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.03] border border-white/[0.07] p-3 font-mono text-xs">
             <span>
               U = {c1}/{t1} + {c2}/{t2} ={' '}
@@ -467,6 +473,12 @@ const MicroprocessorVisualizerBundle = memo(function MicroprocessorVisualizerBun
   onSendToAnswer,
 }: MicroprocessorVisualizerBundleProps) {
   const effectiveModuleId = moduleId ?? activeProblem?.moduleId;
+  if (effectiveModuleId === 'mp-m3') {
+    return <IoDriverVisualizer onSendToAnswer={onSendToAnswer} />;
+  }
+  if (effectiveModuleId === 'mp-m7') {
+    return <BilinearFsmVisualizer onSendToAnswer={onSendToAnswer} />;
+  }
   if (kind === 'mp-adc-timer') {
     const defaultMode = effectiveModuleId === 'mp-m5' ? 'timer' : 'adc';
     return <AdcTimerVisualizer key={defaultMode} defaultMode={defaultMode} onSendToAnswer={onSendToAnswer} />;

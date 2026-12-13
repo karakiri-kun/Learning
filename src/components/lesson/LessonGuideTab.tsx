@@ -11,6 +11,7 @@ import type {
   MiniTask,
 } from '../../types/workbench';
 import { GuidedConceptBriefing } from './GuidedConceptBriefing';
+import { RustLessonBridgeBanner } from './RustLessonBridgeBanner';
 import { GuidedPracticeStepCard } from './GuidedPracticeStepCard';
 import { LessonMasteryGateCard } from './LessonMasteryGateCard';
 
@@ -227,6 +228,9 @@ export const LessonGuideTab = memo(function LessonGuideTab({
         onPrefetchCode={onPrefetchCode}
         onOpenFullGlossary={onOpenFullGlossary}
       />
+
+      {/* 2a. Targeted Bridge Banner for Steep Track III Jumps (L11 Mini-Float & L14 2-Part Roadmap) */}
+      <RustLessonBridgeBanner lessonId={lesson.id} />
 
       {/* 2b. Interactive Bit-Level Visual Lab (IEEE 754 L11-14 & Rust L6/L9-10) */}
       {(isIeeeBitLesson || isRustBitLesson) && (

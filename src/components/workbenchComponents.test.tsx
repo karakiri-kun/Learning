@@ -1360,6 +1360,31 @@ test('Phase 2: Module 2+ bridge chapters, LAB_MISSION_REGISTRY, and progressive 
     React.createElement(DraggablePoleZeroBode, { domain: 'z', moduleId: 'sns-m3' })
   );
   assert.ok(snsM3Html.includes('zplane-unlock-full'), 'sns-m3 should gate ROC & Bode behind progressive toggle');
+
+  const {
+    IoDriverVisualizer,
+    BilinearFsmVisualizer,
+    RtosGanttTimeline,
+  } = await import('./visualizers/MpDriverAndDspVisualizers.tsx');
+  const { RustLessonBridgeBanner } = await import('./lesson/RustLessonBridgeBanner.tsx');
+
+  assert.ok(renderToStaticMarkup(React.createElement(IoDriverVisualizer, {})).includes('mp-io-driver-visualizer'));
+  assert.ok(renderToStaticMarkup(React.createElement(BilinearFsmVisualizer, {})).includes('mp-bilinear-visualizer'));
+  assert.ok(
+    renderToStaticMarkup(
+      React.createElement(RtosGanttTimeline, { c1: 2, t1: 10, c2: 6, t2: 20, hyperperiod: 20 })
+    ).includes('mp-rtos-gantt')
+  );
+  assert.ok(
+    renderToStaticMarkup(React.createElement(RustLessonBridgeBanner, { lessonId: 11 })).includes(
+      'rust-l11-minifloat-bridge'
+    )
+  );
+  assert.ok(
+    renderToStaticMarkup(React.createElement(RustLessonBridgeBanner, { lessonId: 14 })).includes(
+      'rust-l14-twopart-callout'
+    )
+  );
 });
 
 

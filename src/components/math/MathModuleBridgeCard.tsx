@@ -53,6 +53,34 @@ export const MathModuleBridgeCard = memo(function MathModuleBridgeCard({
         </div>
       </div>
 
+      {spec.anchorTable && (
+        <div className="rounded-xl border border-white/[0.08] bg-black/25 p-3 space-y-2 overflow-x-auto">
+          <div className="text-[10.5px] font-mono uppercase tracking-wider text-cyan-300 font-semibold">
+            {spec.anchorTable.title}
+          </div>
+          <table className="w-full text-left text-[11.5px] font-mono border-collapse">
+            <thead>
+              <tr className="border-b border-white/[0.08] text-[var(--text-muted)]">
+                {spec.anchorTable.headers.map((h) => (
+                  <th key={h} className="py-1.5 pr-3 font-semibold">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {spec.anchorTable.rows.map((row, rIdx) => (
+                <tr key={rIdx} className="border-b border-white/[0.05] last:border-b-0 text-[var(--text-secondary)]">
+                  {row.map((cell, cIdx) => (
+                    <td key={cIdx} className={`py-1.5 pr-3 ${cIdx === 0 ? 'text-[var(--text-primary)] font-semibold' : ''}`}>
+                      <MathInlineText text={cell} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       <div className="rounded-xl border border-white/[0.08] bg-black/25 p-3.5 space-y-3">
         <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
           <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
