@@ -94,8 +94,8 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
                 Same Number in Binary · Base 2
               </div>
               <div className="text-xs text-[var(--text-secondary)]">
-                Only two states per wire: <strong className="text-white">0 (OFF)</strong> or{' '}
-                <strong className="text-sky-300">1 (ON)</strong>
+                Each wire is a <strong className="text-white">bit</strong> (0 = OFF, 1 = ON) — this base-2 system is called{' '}
+                <strong className="text-sky-300">binary</strong>.
               </div>
             </div>
             {breakdown.value > 0 && (
@@ -113,7 +113,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
           <div className="flex items-baseline justify-between gap-4 flex-wrap">
             <div>
               <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                8-Bit Pattern
+                8-Bit Pattern (1 Byte = 2 Nibbles)
               </div>
               <div
                 data-testid="binary-found-bits-readout"
@@ -144,7 +144,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
             Tap any switch to flip its power of 2 on or off:
           </span>
           <span className="text-[11px] font-mono text-[var(--text-muted)]">
-            Each column doubles moving left (×2)
+            Bit weights double left (×2): leftmost = MSB (128), rightmost = LSB (1)
           </span>
         </div>
 

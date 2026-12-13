@@ -217,14 +217,14 @@ export const BINARY_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = 
   {
     id: 'bits-make-13',
     prompt: 'Now build 13 using the switches.',
-    ahaText: '8 + 4 + 1 = 13! Any whole number from 0 to 255 has one unique combination of these 8 switches.',
+    ahaText: '8 + 4 + 1 = 13! These 8 bits are called a byte (an unsigned 8-bit integer, 0–255), with one unique pattern per number.',
     revealValue: 13,
     check: (v) => v === 13,
   },
   {
     id: 'bits-carry-8',
     prompt: 'Set the switches to 7 (4+2+1), then tap +1 to reach 8 and watch binary carry over.',
-    ahaText: 'Just like 9 → 10 in decimal, 0111 + 1 rolls every 1 back to 0 and lights the next column (8)!',
+    ahaText: 'Just like 9 → 10 in decimal, 0111 + 1 rolls every 1 back to 0 and triggers a binary carry into the 8s column!',
     revealValue: 8,
     check: (v) => v === 8,
   },
@@ -234,14 +234,14 @@ export const FRACTION_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] 
   {
     id: 'frac-make-075',
     prompt: 'Turn on the ½ and ¼ switches to build 0.75 exactly.',
-    ahaText: '½ + ¼ = 0.75 (0.11 in binary) — fractions built from halves, quarters, and eighths land with zero error.',
+    ahaText: '½ + ¼ = 0.75 (0.11₂ in binary) — fractions with power-of-2 denominators are called dyadic fractions and land with zero error.',
     revealValue: 0b110000, // 0.5 + 0.25 = 0.75
     check: (mask) => Math.abs(decodeBinaryFraction(mask).value - 0.75) < 1e-9,
   },
   {
     id: 'frac-chase-01',
     prompt: 'Now try to land as close to 0.10 as possible (hint: turn on ¹⁄₁₆ and ¹⁄₃₂).',
-    ahaText: '¹⁄₁₆ + ¹⁄₃₂ = 0.09375 — still 0.00625 shy of 0.10! Just like 1/3 repeats forever in base 10 (0.333…), 1/10 repeats forever in base 2 because 5 never divides a power of 2.',
+    ahaText: '¹⁄₁₆ + ¹⁄₃₂ = 0.09375 — still 0.00625 shy of 0.10! Just like 1/3 repeats in base 10, 1/10 is a repeating binary fraction (5 never divides a power of 2), leaving a tiny representation error.',
     revealValue: 0b000110, // 1/16 + 1/32 = 0.09375
     check: (mask) => {
       const v = decodeBinaryFraction(mask).value;
@@ -254,7 +254,7 @@ export const HEX_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'hex-make-a',
     prompt: 'Set the right 4-bit group to 10 (8 + 2) and see what Hex digit replaces 10.',
-    ahaText: 'Past 9, Hex switches to letters: A = 10, B = 11, C = 12, D = 13, E = 14, F = 15 — so 4 bits always fit in 1 character.',
+    ahaText: 'Past 9, hexadecimal (base-16) switches to letters A–F (10–15) so every 4-bit nibble fits in 1 character.',
     revealValue: 0x0a,
     check: (v) => (v & 0xf) === 10,
   },
@@ -268,7 +268,7 @@ export const HEX_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'hex-make-4c',
     prompt: 'Set the left group to 4 and the right group to C (12) to spell 0x4C.',
-    ahaText: '4C is 2 hex digits = 8 bits (2 × 4). Next up, a 32-bit float simply lines up 8 hex digits side by side (8 × 4 = 32 bits) — like 0x40C00000!',
+    ahaText: '4C is 2 hex digits = 8 bits = 1 byte (2 nibbles). Next up, a 32-bit float (4 bytes) simply lines up 8 hex digits side by side — like 0x40C00000!',
     revealValue: 0x4c,
     check: (v) => v === 0x4c,
   },
@@ -306,7 +306,7 @@ export function resolveLessonChapterPlan(params: {
         shortLabel: 'Bits & Binary',
         headline: 'How Computers Count With Switches',
         subtitle:
-          'Everyday numbers use columns of 10. Inside a computer, every wire is simply ON or OFF, so each column doubles instead.',
+          'Everyday numbers use decimal (base-10). Inside a computer, each ON/OFF wire is called a bit, so columns double in binary (base-2).',
         nextCtaLabel: 'Continue',
       },
       {
@@ -315,7 +315,7 @@ export function resolveLessonChapterPlan(params: {
         shortLabel: 'Fractions',
         headline: 'Counting Between Zero and One',
         subtitle:
-          'Moving right of the dot splits each column in half: ½, ¼, ⅛, and so on. Flip the switches below to build fractions piece by piece.',
+          'Moving right of the binary point (the base-2 dot) splits each column in half: ½, ¼, ⅛, and so on. Flip the switches below to build fractions piece by piece.',
         nextCtaLabel: 'Continue',
       },
       {
@@ -324,7 +324,7 @@ export function resolveLessonChapterPlan(params: {
         shortLabel: 'Hexadecimal',
         headline: 'A Shorter Way to Read Long Rows of Bits',
         subtitle:
-          'Long rows of 0s and 1s blur together. Grouping every four switches into one symbol (0–9, then A–F) makes them effortless to scan.',
+          'Long rows of 0s and 1s blur together. Grouping every 4 bits (a nibble) into one hexadecimal (base-16) symbol (0–9, A–F) makes them effortless to scan.',
         nextCtaLabel: 'Continue',
       },
       {
@@ -333,7 +333,7 @@ export function resolveLessonChapterPlan(params: {
         shortLabel: 'Float Lab',
         headline: 'Packing Huge and Tiny Numbers Into One Row',
         subtitle:
-          'Put all three ideas together: one switch for plus or minus, a group that scales by powers of 2, and a fraction that fine-tunes the value.',
+          'Put all three ideas together into IEEE 754 floating-point: a sign bit (+/−), a biased exponent (power-of-2 scale), and a fraction / significand (mantissa).',
         nextCtaLabel: 'Continue',
       },
       {

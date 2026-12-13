@@ -160,7 +160,7 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
         <ProbChanceLab greenCount={chance.value} onChangeCount={chance.onChange} />
         {renderDiscoveryBar(
           chance,
-          'That is all a probability is: favorable outcomes over total outcomes, always from 0 to 1.'
+          'Favorable outcomes (an event) divided by all possible outcomes (the sample space) is called probability, always from 0 to 1.'
         )}
       </div>
     );
@@ -181,7 +181,7 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
         />
         {renderDiscoveryBar(
           combine,
-          'You now see AND (overlap ∩) vs OR (either ∪, subtracting the overlap once). Ready for conditioning!'
+          'In probability, AND (∩) is called the intersection, OR (∪) is the union, and subtracting the overlap once is the addition rule (Inclusion–Exclusion).'
         )}
       </div>
     );
@@ -193,7 +193,7 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
         <LaCombineLab a={la.value.a} b={la.value.b} onChange={la.onChange} />
         {renderDiscoveryBar(
           la,
-          'Stacking scaled arrows tip-to-tail is the core building block behind every matrix and vector space.'
+          'Scaling arrows by numbers (scalars) and stacking them tip-to-tail (vector addition) is called a linear combination.'
         )}
       </div>
     );
@@ -209,7 +209,7 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
         />
         {renderDiscoveryBar(
           sns,
-          'Now t − 2 (delay right) and −t (mirror across zero) feel physical instead of backward.'
+          'Sliding right (t − 2) is called a time delay (a time shift), and flipping across zero (−t) is called time reversal.'
         )}
       </div>
     );
@@ -221,7 +221,7 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
         <BinaryFoundationsLab value={binary.value} onChangeValue={binary.onChange} />
         {renderDiscoveryBar(
           binary,
-          'Nice — you have a feel for how binary switches build any whole number. Continue whenever you are ready.'
+          'Nice — you just built unsigned integers out of 8 bits (1 byte) in binary (base-2). Continue whenever you are ready.'
         )}
       </div>
     );
@@ -244,7 +244,7 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
         />
         {renderDiscoveryBar(
           fraction,
-          'Now you can see why halves and quarters land cleanly while 0.1 leaves a tiny gap. Continue whenever you are ready.'
+          'Power-of-2 fractions (dyadic fractions) are exact in binary, while 0.1 repeats forever and leaves representation error. Continue whenever you are ready.'
         )}
       </div>
     );
@@ -255,7 +255,7 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
       <HexFoundationsLab byteValue={hex.value} onChangeByte={hex.onChange} />
       {renderDiscoveryBar(
         hex,
-        'You can read both binary switches and compact hex shorthand now. Continue whenever you are ready.'
+        'You can now read binary and hexadecimal — where each 4-bit nibble is 1 hex digit and 2 hex digits make 1 byte. Continue whenever you are ready.'
       )}
     </div>
   );

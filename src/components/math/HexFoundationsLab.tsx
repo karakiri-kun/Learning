@@ -70,7 +70,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
             in decimal
           </p>
           <p className="text-[11px] text-[var(--text-muted)]">
-            Just like decimal uses ×10 and ×1, base-16 uses ×16 (16¹) and ×1 (16⁰) because each 4-bit group holds 16 values (0–15).
+            This base-16 system is called <strong className="text-[var(--text-secondary)]">hexadecimal (hex)</strong>. Just like decimal uses ×10 and ×1, hex uses ×16 (16¹) and ×1 (16⁰) because each 4-bit <strong className="text-[var(--text-secondary)]">nibble</strong> holds 16 values (0–15).
           </p>
         </div>
 
@@ -88,7 +88,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
             <span className="text-sky-300">{breakdown.low.hexChar}</span>
           </div>
           <div className="text-[10px] font-mono text-[var(--text-muted)] mt-1">
-            0x = base-16 label
+            0x = hex prefix (base-16)
           </div>
         </div>
       </div>
@@ -99,7 +99,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
           [
             {
               key: 'high' as const,
-              title: 'Left 4-Bit Group (×16)',
+              title: 'High Nibble · Left 4 Bits (×16)',
               nibble: breakdown.high,
               accentText: 'text-amber-300',
               activeCard: 'border-amber-400/50 bg-amber-500/[0.05]',
@@ -108,7 +108,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
             },
             {
               key: 'low' as const,
-              title: 'Right 4-Bit Group (×1)',
+              title: 'Low Nibble · Right 4 Bits (×1)',
               nibble: breakdown.low,
               accentText: 'text-sky-300',
               activeCard: 'border-sky-400/50 bg-sky-500/[0.05]',

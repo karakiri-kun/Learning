@@ -96,7 +96,7 @@ export function getIeeeMissionsForModule(moduleId: string): readonly IeeeDiscove
           prompt: 'Push Exponent E up to 129 (e = +2) so 2^(E−127) scales by 4×.',
           highlightRole: 'exp',
           revealBits32: 0x4080_0000n, // +4.0
-          ahaText: 'Storing E = e + 127 lets hardware store negative and positive exponents using ordinary 0–255 bits (where 127 means 0).',
+          ahaText: 'Adding 127 is called exponent biasing — storing the biased exponent E = e + 127 lets hardware encode negative and positive exponents in 0–255 (where 127 means 0).',
           check: (d) => d.exponentRaw === 129,
         },
         {
@@ -104,7 +104,7 @@ export function getIeeeMissionsForModule(moduleId: string): readonly IeeeDiscove
           prompt: 'Turn on the +½ Fraction bit while E = 129 to build ±6.0 (1.5 × 2²).',
           highlightRole: 'frac',
           revealBits32: 0x40c0_0000n, // +6.0
-          ahaText: 'Hidden leading 1 + ½ = 1.5, times 2^(129−127) = 4, gives magnitude 6.0.',
+          ahaText: 'The implicit leading 1 + ½ = 1.5 is called the significand (also called the mantissa) — times 2^(129−127) = 4, it gives magnitude 6.0.',
           check: (d) => Math.abs(decodeBitsToNumber(d.bits, d.format)) === 6,
         },
       ];
@@ -134,7 +134,7 @@ export function getIeeeMissionsForModule(moduleId: string): readonly IeeeDiscove
           prompt: 'Set Exponent E = 0 with a tiny fraction bit to enter the Subnormal zone.',
           highlightRole: 'exp',
           revealBits32: 0x0000_0001n, // min subnormal
-          ahaText: 'At E = 0, hardware drops the hidden leading 1 and locks exponent e_min = −126 to step smoothly to zero.',
+          ahaText: 'At E = 0, dropping the hidden 1 lets subnormal (denormal) floats step smoothly to zero — a feature called gradual underflow.',
           check: (d) => d.classification === 'Subnormal',
         },
         {
@@ -142,7 +142,7 @@ export function getIeeeMissionsForModule(moduleId: string): readonly IeeeDiscove
           prompt: 'Step Exponent E up to 128 (e = +1) and compare the ULP spacing.',
           highlightRole: 'exp',
           revealBits32: 0x4000_0000n, // 2.0
-          ahaText: 'Every +1 step in exponent doubles both the value and the step gap ulp(x) = 2^(e−23) (23 stored fraction bits) to the next float.',
+          ahaText: 'Each power-of-2 range [2^e, 2^(e+1)) is called a binade — stepping up one binade doubles 1 ULP (Unit in the Last Place), 2^(e−23).',
           check: (d) => d.exponentRaw >= 128 && d.classification === 'Normal',
         },
       ];
@@ -161,7 +161,7 @@ export function getIeeeMissionsForModule(moduleId: string): readonly IeeeDiscove
           prompt: 'Keep E = 255 and flip any Fraction bit to turn Infinity into NaN.',
           highlightRole: 'frac',
           revealBits32: 0x7fc0_0000n, // qNaN
-          ahaText: 'With E = 255, any nonzero fraction bit encodes NaN — a sentinel for invalid operations like ∞ − ∞.',
+          ahaText: 'With E = 255, any nonzero fraction bit encodes NaN (Not a Number) — a sentinel for invalid operations like ∞ − ∞.',
           check: (d) => d.classification === 'qNaN' || d.classification === 'sNaN',
         },
       ];

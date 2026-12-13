@@ -91,7 +91,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
               {decoded.classification}
             </span>
             <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-              binary32 · {decoded.hex}
+              IEEE 754 single precision (binary32) · {decoded.hex}
             </span>
             <button
               type="button"
@@ -224,7 +224,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <div className="text-[10.5px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
-                Exponent · 8 bits
+                Biased Exponent (E) · 8 bits
               </div>
               <div
                 className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums"
@@ -312,16 +312,16 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
-                Fraction · 23 bits
+                Fraction / Significand (Mantissa) · 23 bits
               </div>
               <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
                 {chamber.leadingBitLabel === 'special'
                   ? decoded.fractionBits === 0n
-                    ? 'All fraction bits 0 → ±∞'
-                    : 'Nonzero fraction bits → NaN'
+                    ? 'All fraction bits 0 → ±∞ (Infinity)'
+                    : 'Nonzero fraction bits → NaN (Not a Number)'
                   : chamber.leadingBitLabel === '0'
-                    ? `No leading 1 → 0 + f = ${chamber.significandLabel}`
-                    : `1.0 + fraction = ${chamber.significandLabel}`}
+                    ? `No leading 1 (subnormal) → 0 + f = ${chamber.significandLabel}`
+                    : `Implicit 1 + f (significand) = ${chamber.significandLabel}`}
               </div>
             </div>
 

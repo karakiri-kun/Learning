@@ -78,7 +78,7 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
             </span>
           </div>
           <p className="text-[11px] text-[var(--text-muted)]">
-            Subscript <span className="font-mono">₂</span> = base-2 (binary) · Negative powers of 2 mean dividing by 2 (2⁻¹ = ½, 2⁻² = ¼).
+            That dot is called the <strong className="text-[var(--text-secondary)]">binary point</strong> (base-2’s decimal point). Subscript <span className="font-mono">₂</span> = binary · Negative powers of 2 divide by 2 (2⁻¹ = ½, 2⁻² = ¼).
           </p>
         </div>
 
@@ -108,8 +108,8 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
           >
             {targetLabel}: {targetValue}{' '}
             {isExactHit
-              ? '(Exact match!)'
-              : `(${delta >= 0 ? '+' : ''}${delta.toFixed(5)} away)`}
+              ? '(Exact dyadic match!)'
+              : `(${delta >= 0 ? '+' : ''}${delta.toFixed(5)} representation error)`}
           </span>
         </div>
 
