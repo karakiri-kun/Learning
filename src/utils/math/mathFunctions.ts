@@ -186,3 +186,30 @@ export function twiddleFactor(n: number, k: number): { re: number; im: number } 
     im: Math.abs(im) < 1e-12 ? 0 : im,
   };
 }
+
+/**
+ * Canonical registry of all math constants and function identifiers supported across
+ * `safeMathEvaluator`, `complexMathEvaluator`, and `scratchCalcEngine`.
+ */
+export const ALL_RESERVED_MATH_IDENTIFIERS: ReadonlySet<string> = new Set([
+  'pi', 'e', 'i', 'j', 'ans',
+  'sqrt', 'abs', 'exp', 'ln', 'log', 'log10', 'log2',
+  'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh',
+  'floor', 'ceil', 'round', 'pow',
+  'db', 'db2mag', 'mag', 'phase_deg', 'alias', 'twiddle',
+  'cabs', 'carg', 'deg', 'rad', 'sinc', 'sinc_norm',
+  'fact', 'factorial', 'comb', 'ncr', 'perm', 'npr',
+  'phi', 'normcdf', 'qfunc', 'phi_inv', 'invphi', 'norminv',
+  'poisson', 'poisson_cdf', 'poissoncdf',
+  'binom', 'binomial', 'binom_cdf', 'binomcdf',
+  'geom', 'geometric', 'geom_cdf', 'geomcdf',
+  'erlang_cdf', 'erlangcdf',
+  'bias', 'exp2', 'ulp', 'ulp32', 'ulp64',
+  'conj', 're', 'real', 'im', 'imag', 'arg',
+]);
+
+/** Pre-compiled regex matching every known multi-char math identifier (used to detect bare `i`/`j` imaginary units). */
+export const KNOWN_MATH_IDENTIFIERS_RE = new RegExp(
+  `\\b(${[...ALL_RESERVED_MATH_IDENTIFIERS].filter((id) => id.length > 1).join('|')})\\b`,
+  'gi'
+);

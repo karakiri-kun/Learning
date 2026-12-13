@@ -28,26 +28,7 @@ import {
   getLastRateLimitSnapshot,
   resetBackendTransportStateForTests,
 } from '../src/utils/apiGateway.ts';
-
-async function withServer(
-  app: express.Express,
-  fn: (baseUrl: string) => Promise<void>
-): Promise<void> {
-  const server = http.createServer(app);
-  await new Promise<void>((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve());
-  });
-  const addr = server.address();
-  assert.ok(addr && typeof addr === 'object');
-  const baseUrl = `http://127.0.0.1:${addr.port}`;
-  try {
-    await fn(baseUrl);
-  } finally {
-    await new Promise<void>((resolve, reject) => {
-      server.close((err) => (err ? reject(err) : resolve()));
-    });
-  }
-}
+import { withServer } from './testHelpers.ts';
 
 const NOMINAL_SIGNALS: AdaptiveInfrastructureSignals = {
   activeSseStreams: 1,

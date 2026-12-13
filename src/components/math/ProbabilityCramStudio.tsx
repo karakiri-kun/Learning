@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { CramStudioProvider } from '../../context/CramStudioContext';
 import { usePlannerState } from '../../context/WorkbenchContext';
 import { getCramScheduleStorageKey, PROBABILITY_CRAM_PACK } from '../../data/courses/mathCramPacks';
 import { useProbabilityCramSchedule } from '../../hooks/math/useProbabilityCramSchedule';
@@ -306,7 +307,19 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
     setActiveBreak(null);
   };
 
+  const cramContextValue = useMemo(
+    () => ({
+      pack,
+      courseId: pack.courseId,
+      progress,
+      completedProblemSet,
+      passedTrapSet,
+    }),
+    [pack, progress, completedProblemSet, passedTrapSet]
+  );
+
   return (
+    <CramStudioProvider value={cramContextValue}>
     <div data-testid="probability-cram-studio" className="max-w-4xl mx-auto space-y-6">
       {/* Tier 1: Framed Cram Orientation Panel + 5-Segment Stage Bar + Live Pacing */}
       {!hideStudioChrome && (
@@ -419,5 +432,8 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
         />
       </div>
     </div>
+    </CramStudioProvider>
   );
 });
+
+export const MathCramStudio = ProbabilityCramStudio;

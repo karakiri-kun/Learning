@@ -2,6 +2,10 @@ import {
   evaluateComplexExpression,
   formatComplexNumber,
 } from '../complexMathEvaluator.ts';
+import {
+  ALL_RESERVED_MATH_IDENTIFIERS,
+  KNOWN_MATH_IDENTIFIERS_RE,
+} from '../mathFunctions.ts';
 import { evaluateMathExpression, formatEvalNumber } from '../safeMathEvaluator.ts';
 
 export interface ScratchCalcLineResult {
@@ -15,81 +19,7 @@ export interface ScratchCalcLineResult {
   error?: string;
 }
 
-const RESERVED_IDENTIFIERS = new Set([
-  'pi',
-  'e',
-  'i',
-  'j',
-  'ans',
-  'sqrt',
-  'abs',
-  'exp',
-  'ln',
-  'log',
-  'log10',
-  'log2',
-  'sin',
-  'cos',
-  'tan',
-  'asin',
-  'acos',
-  'atan',
-  'atan2',
-  'sinh',
-  'cosh',
-  'floor',
-  'ceil',
-  'round',
-  'pow',
-  'db',
-  'db2mag',
-  'mag',
-  'phase_deg',
-  'alias',
-  'twiddle',
-  'cabs',
-  'carg',
-  'deg',
-  'rad',
-  'sinc',
-  'sinc_norm',
-  'fact',
-  'factorial',
-  'comb',
-  'ncr',
-  'perm',
-  'npr',
-  'phi',
-  'normcdf',
-  'qfunc',
-  'phi_inv',
-  'invphi',
-  'norminv',
-  'poisson',
-  'poisson_cdf',
-  'poissoncdf',
-  'binom',
-  'binomial',
-  'binom_cdf',
-  'binomcdf',
-  'geom',
-  'geometric',
-  'geom_cdf',
-  'geomcdf',
-  'erlang_cdf',
-  'erlangcdf',
-  'bias',
-  'exp2',
-  'ulp',
-  'ulp32',
-  'ulp64',
-  'conj',
-  're',
-  'real',
-  'im',
-  'imag',
-  'arg',
-]);
+const RESERVED_IDENTIFIERS = ALL_RESERVED_MATH_IDENTIFIERS;
 
 function formatIeeeSecondaryDisplay(val: number): string | undefined {
   if (!Number.isInteger(val) || val < 0 || val > 0xffffffff) return undefined;
@@ -103,10 +33,7 @@ function formatIeeeSecondaryDisplay(val: number): string | undefined {
 function looksComplex(expr: string): boolean {
   if (/[∠<]/.test(expr)) return true;
   if (/\btwiddle\s*\(/i.test(expr)) return true;
-  const stripped = expr.replace(
-    /\b(pi|sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|ceil|phi|phi_inv|invphi|norminv|binom|binomial|binom_cdf|binomcdf|poisson|poisson_cdf|poissoncdf|geometric|geom_cdf|geomcdf|factorial|sinc|sinc_norm|cabs|carg|conj|real|imag|re|im|arg|exp|exp2|ln|log|sqrt|abs|deg|rad|db|db2mag|mag|phase_deg|alias|twiddle|bias|ulp|ulp32|ulp64)\b/gi,
-    ' '
-  );
+  const stripped = expr.replace(KNOWN_MATH_IDENTIFIERS_RE, ' ');
   return /(?:^|[^a-zA-Z])[ij](?![a-zA-Z])|(?:\d|\))[ij](?![a-zA-Z])/.test(stripped);
 }
 

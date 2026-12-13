@@ -39,26 +39,7 @@ import {
   getPlaygroundSemaphoreCounts,
 } from './rustPlayground.ts';
 import { drainSseRemainder, extractSseEvents } from '../src/utils/sseParser.ts';
-
-async function withServer(
-  app: express.Express,
-  fn: (baseUrl: string) => Promise<void>
-): Promise<void> {
-  const server = http.createServer(app);
-  await new Promise<void>((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve());
-  });
-  const addr = server.address();
-  assert.ok(addr && typeof addr === 'object');
-  const baseUrl = `http://127.0.0.1:${addr.port}`;
-  try {
-    await fn(baseUrl);
-  } finally {
-    await new Promise<void>((resolve, reject) => {
-      server.close((err) => (err ? reject(err) : resolve()));
-    });
-  }
-}
+import { withServer } from './testHelpers.ts';
 
 test('Security headers: production CSP strips unsafe-inline from script-src while dev keeps it', async () => {
   const prodApp = express();

@@ -9,7 +9,8 @@ import {
   GitBranch,
   Timer,
 } from 'lucide-react';
-import { GUIDED_STAGE_LESSONS, type GuidedStageLessonSpec } from '../../data/courses/probability/cramLessonsData';
+import { useCramStudioContext } from '../../context/CramStudioContext';
+import type { GuidedStageLessonSpec } from '../../data/courses/probability/cramLessonsData';
 import {
   getCourseWeakCalibrationRecords,
   inferCourseIdFromStageId,
@@ -52,8 +53,8 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
   passedTrapSet,
   masteryTierByItemId,
   completedGuidedStageSet,
-  guidedLessons = GUIDED_STAGE_LESSONS,
-  finderTitle = 'Formula Finder & 60s Blitz',
+  guidedLessons: guidedLessonsProp,
+  finderTitle: finderTitleProp,
   stageBudgetMinutes,
   fastTrackEnabled = false,
   timerPhase,
@@ -68,6 +69,9 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
   onOpenMock,
   onOpenTree,
 }: ProbabilityCramSpineViewProps) {
+  const studioCtx = useCramStudioContext();
+  const guidedLessons = guidedLessonsProp ?? studioCtx?.pack.guidedLessons ?? {};
+  const finderTitle = finderTitleProp ?? studioCtx?.pack.finderTitle ?? 'Formula Finder & 60s Blitz';
   const [expandedStageId, setExpandedStageId] = useState<string>('');
 
   const currentStageNumber = readiness.nextTarget?.stageNumber ?? 5;
@@ -75,7 +79,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
     readiness.stages.find((s) => s.stage.stageNumber === currentStageNumber) ?? readiness.stages[0];
 
   const currentStage = currentSummary.stage;
-  const courseId = inferCourseIdFromStageId(currentStage.id);
+  const courseId = studioCtx?.courseId ?? inferCourseIdFromStageId(currentStage.id);
   const [weakDrillRecords, setWeakDrillRecords] = useState<readonly CramConceptCalibrationRecord[]>(
     () => getCourseWeakCalibrationRecords(loadCramCalibrationStore(), courseId)
   );
