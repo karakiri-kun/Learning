@@ -50,7 +50,7 @@ export const SIGNALS_MODULES_7_TO_9: readonly MathModuleSpec[] = [
         id: 'sns-m7-f6',
         label: 'Second-Order Standard Form & Damping Ratio ζ',
         expression: 'H(s) = ωₙ² / (s² + 2ζωₙs + ωₙ²),   p = -ζωₙ ± jωₙ√(1 - ζ²)',
-        note: '0 < ζ < 1: underdamped (oscillatory); ζ = 1: critically damped; ζ > 1: overdamped.',
+        note: 'The factor of 2 puts critical damping cleanly at ζ = 1 (ζ = braking/friction ratio: 0 < ζ < 1 rings, ζ ≥ 1 no overshoot).',
       },
     ],
     problems: [

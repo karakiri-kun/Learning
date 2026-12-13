@@ -19,7 +19,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       { symbol: '1 + f', meaning: 'full significand: hidden leading 1 plus stored bits f' },
     ],
     workedRecipe: {
-      example: '6.0 = 1.5 × 2² → true exponent e = +2, binary32 bias B = 127',
+      example: 'Halve 6.0 until it lands in [1, 2): 6.0 → 3.0 → 1.5 (2 halvings), so 6.0 = 1.5 × 2² (e = +2, bias B = 127)',
       result: 'E = 2 + 127 = 129 (significand 1 + 0.5 = 1.5)',
     },
     visualPrompt:
@@ -34,7 +34,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       { symbol: '2^p', meaning: 'largest integer threshold before odd integers drop out' },
     ],
     workedRecipe: {
-      example: '0x40A00000 → 0 | 10000001 (E=129, e=2) | 010... (f = 2^(−2) = 0.25)',
+      example: '0x40A00000 → expand top 4 hex digits: 0100 0000 1010 0000₂ → split 0 | 10000001 (128+1=129, e=2) | 010... (f = ¼ = 0.25)',
       result: 'x = +(1 + 0.25) × 2² = 5.0',
     },
     visualPrompt:
@@ -81,8 +81,8 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       { symbol: 'P(A ∩ B)', meaning: 'both events happen together; equals P(A)P(B) only when independent' },
     ],
     workedRecipe: {
-      example: '10% defect rate, 90% detection on defects, 5% false alarm on good units',
-      result: 'P(Defect | +) = (0.90 × 0.10) / (0.90 × 0.10 + 0.05 × 0.90) = 2/3',
+      example: '10% defect rate (so 90% good = 1 − 10%), 90% detection on defects, 5% false alarm on good units',
+      result: 'P(Defect | +) = (0.90 × 0.10) / (0.90 × 0.10 + 0.05 × 0.90) = 0.09 / (0.09 + 0.045) = 0.09 / 0.135 = 2/3',
     },
     visualPrompt:
       'Adjust the prior and likelihood sliders below to watch posterior probability shift as the green overlap shrinks.',
@@ -108,7 +108,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     variables: [
       { symbol: 'Binomial', meaning: 'fixed n trials → E = np, Var = np(1−p)' },
       { symbol: 'Geometric', meaning: 'wait for 1st hit → E = 1/p, P(X > k) = (1−p)^k' },
-      { symbol: 'Poisson', meaning: 'rare event rate λ → P(k) = e^(−λ) λ^k / k!' },
+      { symbol: 'Poisson', meaning: 'rare event rate λ → P(k) = e^(−λ) λ^k / k! (e^(−λ) is the chance of 0 arrivals, from (1 − λ/n)^n → e^(−λ) as n → ∞)' },
     ],
     workedRecipe: {
       example: 'n = 100 trials with success p = 0.02 → λ = np = 2',
@@ -121,9 +121,9 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     coreIdea:
       'For continuous variables, individual points have zero probability — probability equals area under the PDF curve f(x), given by F(b) − F(a). Exponential models memoryless wait times; Gaussian probabilities fold into the standard Q(z) tail.',
     variables: [
-      { symbol: 'f_X(x)', meaning: 'probability density (slope of CDF F_X(x), integrates to 1)' },
+      { symbol: 'f_X(x)', meaning: 'lowercase f(x) = curve height (density); uppercase F(x) = shaded area to the left (integrates to 1)' },
       { symbol: 'Exp(λ)', meaning: 'mean wait 1/λ; memoryless survival P(T > t) = e^(−λt)' },
-      { symbol: 'Q(z)', meaning: 'P(Z > z) tail probability after standardizing z = (x − μ)/σ' },
+      { symbol: 'Q(z)', meaning: 'P(Z > z) tail probability; z = (x − μ)/σ counts how many std devs σ (not variance σ²!) x sits from μ' },
     ],
     workedRecipe: {
       example: 'Normal with μ = 10, σ = 2 → find P(X > 13): z = (13 − 10) / 2 = 1.5',
@@ -156,7 +156,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       { symbol: 'Var(X + Y)', meaning: 'Var(X) + Var(Y) + 2·Cov(X, Y)' },
     ],
     workedRecipe: {
-      example: 'Var(X)=4, Var(Y)=9, ρ = −0.5 ⇒ Cov = −0.5(2)(3) = −3',
+      example: 'Var(X)=4 (σ_X = √4 = 2), Var(Y)=9 (σ_Y = √9 = 3), ρ = −0.5 ⇒ Cov = −0.5(2)(3) = −3',
       result: 'Var(X + Y) = 4 + 9 + 2(−3) = 7',
     },
     visualPrompt:
@@ -229,7 +229,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       'A vector packs related measurements into an ordered list so scaling and adding operate entry-by-entry. The inner product a^T b multiplies matching components and sums them — powering weighted sums, cash-flow NPV, and flop counts (~2n ops).',
     variables: [
       { symbol: 'αx + βy', meaning: 'entry-wise weighted combination of two vectors' },
-      { symbol: 'a^T b', meaning: 'inner product ∑ a_i b_i (costs ≈ 2n flops)' },
+      { symbol: 'a^T b', meaning: 'inner product ∑ a_i b_i (~2n flops: n multiplies + n adds)' },
       { symbol: 'nnz(x)', meaning: 'count of nonzero entries in sparse vector x' },
     ],
     workedRecipe: {
@@ -318,9 +318,9 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     coreIdea:
       'When an overdetermined system Ax ≈ b has more equations than unknowns (no exact solution), Least Squares picks x̂ minimizing the sum of squared residuals ‖Ax − b‖². Geometrically, the residual r = Ax̂ − b stands strictly perpendicular to every column of A (A^T r = 0).',
     variables: [
-      { symbol: 'A^T A x̂ = A^T b', meaning: 'Normal Equations satisfied by unique LS minimizer' },
-      { symbol: 'r̂ = Ax̂ − b', meaning: 'optimal residual vector orthogonal to A (A^T r̂ = 0)' },
-      { symbol: '2mn²', meaning: 'QR factorization cost for m × n tall matrix A' },
+      { symbol: 'A^T A x̂ = A^T b', meaning: 'Normal Equations for best-fit estimate x̂ (multiplying by A^T turns tall A into square A^T A)' },
+      { symbol: 'r̂ = Ax̂ − b', meaning: 'optimal residual vector orthogonal to A (A^T r̂ = 0); ‖Ax − b‖² = sum of squared errors' },
+      { symbol: '2mn²', meaning: 'QR factorization flops (linear in data rows m, quadratic in features n)' },
     ],
     workedRecipe: {
       example: 'Fit constant c to (1, 5, 9) → minimize (c−1)² + (c−5)² + (c−9)²',
@@ -353,7 +353,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       { symbol: 'Pareto', meaning: 'optimal curve trading lower residual J₁ vs smaller norm J₂' },
     ],
     workedRecipe: {
-      example: 'Stack [A ; √λ I] θ ≈ [b ; 0] → normal matrix becomes (A^T A + λ I)',
+      example: 'Stack [A ; √λ I] θ ≈ [b ; 0] ⇒ [A^T, √λ I][A ; √λ I] = A^T A + (√λ)² I = A^T A + λ I',
       result: 'Guaranteed invertible even when columns of A are nearly collinear!',
     },
     visualPrompt:
@@ -368,8 +368,8 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       { symbol: 'Least Norm', meaning: 'special case A = I, b = 0: x̂ = C^T (CC^T)⁻¹ d' },
     ],
     workedRecipe: {
-      example: 'Closest point to (0, 0) on line 3x₁ + 4x₂ = 10 → C = [3 4], CC^T = 25',
-      result: 'x̂ = C^T (10/25) = (1.2, 1.6), with shortest distance 2',
+      example: 'Closest point to (0, 0) on line 3x₁ + 4x₂ = 10 → C = [3 4], CC^T = 3² + 4² = 25',
+      result: 'x̂ = (10/25)·(3, 4) = (1.2, 1.6), shortest distance √(1.2² + 1.6²) = 2',
     },
     visualPrompt:
       'Expand the distance circle from target b below until it kisses the amber constraint line at the perpendicular KKT point.',
@@ -457,7 +457,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     variables: [
       { symbol: 'f_Nyq = 2f_max', meaning: 'minimum threshold rate to avoid spectral overlap' },
       { symbol: 'f_alias', meaning: '|f_in − k·f_s| folded inside [−f_s/2, f_s/2]' },
-      { symbol: 'SNR_q', meaning: '≈ 6.02·B + 1.76 dB for B-bit uniform PCM quantization' },
+      { symbol: 'SNR_q', meaning: '≈ 6.02·B + 1.76 dB — each extra bit doubles resolution (+20 log₁₀ 2 ≈ 6.02 dB), plus 1.76 dB for a full-scale sine wave' },
     ],
     workedRecipe: {
       example: 'Input f₀ = 70 Hz sampled at f_s = 100 Hz → nearest integer k=1 gives |70 − 100|',
@@ -468,7 +468,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'sns-m7': {
     coreIdea:
-      'The Laplace transform converts differential equations in s = σ + jω into simple algebra: every pole location tells you exponential decay rate σ = Re(s) and oscillation ω = Im(s). For a causal system to be stable, all poles must sit in the open Left Half-Plane (Re(s) < 0).',
+      'The Laplace transform converts differential equations in complex frequency s = σ + jω (where j = √(−1), σ = decay rate, ω = oscillation speed) into simple algebra. For a causal system to be stable, all poles must sit in the open Left Half-Plane (Re(s) < 0).',
     variables: [
       { symbol: 'LHP', meaning: 'Re(s) < 0, exponential decay e^(σt) → 0 as t → ∞' },
       { symbol: 'ROC', meaning: 'vertical strip α < Re(s) < β bounded by poles' },
@@ -501,11 +501,11 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       'Periodic signals break down into discrete harmonic frequencies kω₀ with weights a_k. Passing a periodic wave through an LTI filter simply multiplies each harmonic coefficient a_k by H(jkω₀) — attenuating harmonics above the filter cutoff ω_c.',
     variables: [
       { symbol: 'a_k', meaning: 'harmonic amplitude at frequency kω₀ (a₀ = average DC value)' },
-      { symbol: '|H(jω)|', meaning: 'filter gain scaling each harmonic; 20·log₁₀|H| gives dB' },
-      { symbol: '−3 dB', meaning: 'cutoff where power drops by half (|H| = 1/√2)' },
+      { symbol: '|H(jω)|', meaning: 'filter gain scaling each harmonic; dB measures power |H|², so 10·log₁₀(|H|²) = 20·log₁₀|H|' },
+      { symbol: '−3 dB', meaning: 'cutoff where power drops by half (|H| = 1/√2 ⇒ 10·log₁₀(0.5) ≈ −3 dB)' },
     ],
     workedRecipe: {
-      example: '1st-order lowpass H(s) = ω_c / (s + ω_c) rolls off above ω_c at −20 dB/dec',
+      example: '1st-order lowpass H(s) = ω_c / (s + ω_c) rolls off above ω_c at −20 dB/dec (1 decade = 10× higher frequency)',
       result: 'At ω = 10ω_c, magnitude drops ≈ 10× (−20 dB)',
     },
     visualPrompt:
@@ -532,7 +532,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     variables: [
       { symbol: 'Δf = f_s / N', meaning: 'DFT frequency bin spacing; zero-padding interpolates bins' },
       { symbol: 'N ≥ L+M−1', meaning: 'minimum zero-padded DFT size to prevent circular wrap-around' },
-      { symbol: 'Twiddle W_N', meaning: 'e^(−j2π/N), unit-circle step between adjacent DFT roots' },
+      { symbol: 'Twiddle W_N', meaning: 'clock-hand rotation by 1/N of a full circle (e^(−j2π/N)) used to spin DFT samples' },
     ],
     workedRecipe: {
       example: 'f_s = 1000 Hz with N = 200 samples → bin spacing Δf = 1000 / 200',

@@ -44,7 +44,7 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
     ],
     fadedExample: {
       title: '3-Point Moving Average BIBO Gain',
-      scenario: 'A 3-point causal moving average has h[n] = (1/3)(δ[n] + δ[n−1] + δ[n−2]). Find its exact BIBO gain bound ∑|h[k]|.',
+      scenario: 'A 3-point causal moving average has h[n] = (1/3)(δ[n] + δ[n−1] + δ[n−2]) (where δ[n] is a single height-1 spike at n = 0, so δ[n−k] puts a spike at n = k). Find its exact BIBO gain bound ∑|h[k]|.',
       givenSteps: [
         'Step 1: List nonzero impulse response samples: h[0] = 1/3, h[1] = 1/3, h[2] = 1/3.',
         'Step 2: Sum their absolute values: |1/3| + |1/3| + |1/3|.',
@@ -263,7 +263,7 @@ export const SIGNALS_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
       expected: 40,
       tolerance: 1,
       canonicalAnswer: '40',
-      explanation: '2 decades × 20 dB/decade = 40 dB (factor of 100 in amplitude).',
+      explanation: '2 decades (10² = 100× frequency) × 20 dB/decade = 40 dB drop, meaning 10^(40/20) = 100× smaller amplitude.',
     },
   },
 };

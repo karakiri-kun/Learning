@@ -68,13 +68,29 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
             {primaryFormula ? primaryFormula.label : module.shortTitle}
           </div>
           {primaryFormula && (
-            <div className="py-2 text-lg sm:text-2xl text-[var(--text-primary)] overflow-x-auto flex justify-center">
-              <MathFormula
-                formulaId={primaryFormula.id}
-                expression={primaryFormula.expression}
-                displayMode
-              />
-            </div>
+            <>
+              <div className="py-2 text-lg sm:text-2xl text-[var(--text-primary)] overflow-x-auto flex justify-center">
+                <MathFormula
+                  formulaId={primaryFormula.id}
+                  expression={primaryFormula.expression}
+                  displayMode
+                />
+              </div>
+              {(primaryFormula.condition || primaryFormula.note) && (
+                <div className="space-y-1 text-xs text-[var(--text-muted)] max-w-xl mx-auto">
+                  {primaryFormula.condition && (
+                    <div className="font-mono text-[11px] text-sky-300/90">
+                      <MathInlineText text={primaryFormula.condition} />
+                    </div>
+                  )}
+                  {primaryFormula.note && (
+                    <p className="leading-relaxed text-[var(--text-secondary)]">
+                      <MathInlineText text={primaryFormula.note} />
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -163,6 +179,16 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                     <div className="text-xs text-[var(--text-primary)] overflow-x-auto">
                       <MathFormula formulaId={f.id} expression={f.expression} displayMode />
                     </div>
+                    {f.condition && (
+                      <div className="text-[11px] font-mono text-sky-300/90">
+                        <MathInlineText text={f.condition} />
+                      </div>
+                    )}
+                    {f.note && (
+                      <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">
+                        <MathInlineText text={f.note} />
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
@@ -272,6 +298,11 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
               }
             />
           </div>
+          {dynamicBrief?.liveExample.why && (
+            <p className="text-xs text-emerald-100/80 leading-relaxed pt-1 border-t border-emerald-400/20">
+              <MathInlineText text={dynamicBrief.liveExample.why} />
+            </p>
+          )}
         </div>
       ) : (
         <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-white/[0.07]">

@@ -101,7 +101,7 @@ export const SIGNALS_GENERATORS_C: readonly ProceduralConceptFamily[] = [
     shortTag: 'FFT Speedup',
     lesson: {
       plainEnglish:
-        'A brute-force N-point DFT takes 4N² real multiplications, whereas Radix-2 FFT cuts that down to 2N·log₂(N)! Dividing gives the exact speedup ratio: 2N / log₂(N).',
+        'A brute-force N-point DFT takes 4N² real multiplications, whereas Radix-2 FFT cuts that down to 2N·log₂(N) (each complex multiply = 4 real multiplies, so N² complex → 4N² real; FFT uses (N/2)log₂N complex → 2N·log₂N real). Dividing gives the exact speedup ratio: 2N / log₂(N).',
       formula: 'Speedup = (4N²) / (2N·log₂N) = 2N / log₂(N)',
       symbolGlossary: [
         { symbol: 'N = 2^k', meaning: 'FFT length (power of 2, so log₂N = k).' },

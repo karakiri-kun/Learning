@@ -27,6 +27,7 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         id: 'm4-f2',
         label: 'Continuous Uniform[a, b]',
         expression: 'f(x) = 1/(b−a),   E = (a+b)/2,   Var = (b−a)² / 12',
+        note: 'The /12 comes from integrating (x − μ)² over width (b − a): ∫ u² du = width³ / 12.',
       },
       {
         id: 'm4-f3',

@@ -39,14 +39,14 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     formulaFallback: 'rms(x)² = avg(x)² + std(x)²,   ρ = (ãᵀb̃)/(‖ã‖‖b̃‖)',
     decoderTokens: [
       { symbol: 'aᵀx + b', label: 'Affine Map', meaning: 'Linear part aᵀx plus constant offset b = f(0)', examTrap: 'Calling f(x) = aᵀx + b linear when b ≠ 0; affine superposition only holds when α + β = 1.' },
-      { symbol: 'rms² = avg² + std²', label: 'Pythagorean RMS', meaning: 'Total mean-square power splits into DC mean² plus AC variance', examTrap: 'Assuming rms(x) = std(x) when avg(x) ≠ 0.' },
+      { symbol: 'rms² = avg² + std²', label: 'Pythagorean RMS', meaning: 'Total mean-square power splits into constant average² (DC) plus wiggle variance (AC)', examTrap: 'Assuming rms(x) = std(x) when avg(x) ≠ 0.' },
       { symbol: 'ã = a − avg(a)1', label: 'De-Meaned Vector', meaning: 'Zero-mean version of a used for std and correlation ρ', examTrap: 'Computing aᵀb/(‖a‖‖b‖) without de-meaning gives cos ∠(a, b), NOT correlation ρ!' },
     ],
     fadedExample: {
       title: 'RMS from Mean and Standard Deviation',
       scenario: 'A sensor signal x ∈ R^50 has avg(x) = 6 and std(x) = 8. Find rms(x).',
       givenSteps: [
-        'Step 1: Recall x̃ ⊥ 1 ⇒ rms(x)² = avg(x)² + std(x)².',
+        'Step 1: Because the centered vector x̃ is perpendicular to the all-ones vector 1 (their dot product is 0), rms(x)² = avg(x)² + std(x)².',
         'Step 2: Substitute avg(x) = 6 and std(x) = 8: rms(x)² = 36 + 64 = 100.',
       ],
       fadedPrompt: 'Compute rms(x) = √100',
@@ -134,7 +134,7 @@ export const LINALG_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLes
     ],
     correctPredictId: 'b',
     intuitionReveal:
-      'AᵀA is invertible iff A has linearly independent columns. Because col₃ = col₁ + col₂, x = (1, 1, −1) gives Ax = 0 ⇒ AᵀAx = 0.',
+      'AᵀA is invertible iff A has linearly independent columns. Because col₃ = col₁ + col₂, x = (1, 1, −1) gives Ax = 0 ⇒ AᵀAx = 0 — a nonzero vector mapped to 0 means AᵀA cannot be uniquely inverted (singular).',
     formulaId: 'la-m7-f3',
     formulaFallback: '(AᵀA)x̂ = Aᵀb,  Aᵀ(Ax̂ − b) = 0,  QR: 2mn² flops',
     decoderTokens: [

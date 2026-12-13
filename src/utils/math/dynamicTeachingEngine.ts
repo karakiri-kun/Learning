@@ -154,13 +154,13 @@ export function buildDynamicConceptBrief(args: {
   if (mode === 'remediation') {
     adaptiveCoachNote = recentMisconception
       ? `Targeting your recent slip: ${recentMisconception} Trace the fresh worked numbers below before retrying.`
-      : `You missed ${Math.max(1, rec.consecutiveMisses)} recent check(s) on ${family.shortTag} (${masteryPct}% BKT). Trace every variable in the fresh worked example below, then dodge the exact exam trap highlighted underneath.`;
+      : `You missed ${Math.max(1, rec.consecutiveMisses)} recent check(s) on ${family.shortTag} (${masteryPct}% estimated mastery). Trace every variable in the fresh worked example below, then dodge the exact exam trap highlighted underneath.`;
   } else if (mode === 'exam-ready') {
-    adaptiveCoachNote = `${family.shortTag} is at ${masteryPct}% BKT (exam-ready). Scan the 1-line cue and fresh cold calculation below to stay sharp under time pressure.`;
+    adaptiveCoachNote = `${family.shortTag} is at ${masteryPct}% mastery (exam-ready). Scan the 1-line cue and fresh cold calculation below to stay sharp under time pressure.`;
   } else if (mode === 'sharpening') {
-    adaptiveCoachNote = `You are at ${masteryPct}% BKT (${rec.attempts} attempt${rec.attempts === 1 ? '' : 's'}). To lock in 90%+ mastery, verify the setup boundary condition on this harder fresh example.`;
+    adaptiveCoachNote = `You are at ${masteryPct}% mastery (${rec.attempts} attempt${rec.attempts === 1 ? '' : 's'}). To lock in 90%+ mastery, verify the setup boundary condition on this harder fresh example.`;
   } else {
-    adaptiveCoachNote = `New concept (${masteryPct}% BKT baseline). Learn what each symbol stands for first, then trace the live worked numbers below before attempting your first variation.`;
+    adaptiveCoachNote = `New concept (${masteryPct}% starting mastery). Learn what each symbol stands for first, then trace the live worked numbers below before attempting your first variation.`;
   }
 
   const steps =

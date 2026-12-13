@@ -63,7 +63,7 @@ test('buildDynamicConceptBrief covers all 4 BKT modes and respects recentMisconc
   });
   assert.equal(sharpBrief.mode, 'sharpening');
   assert.equal(sharpBrief.statusLabel, 'Sharpening Precision');
-  assert.match(sharpBrief.adaptiveCoachNote, /68% BKT/);
+  assert.match(sharpBrief.adaptiveCoachNote, /68% mastery/);
 
   // 3. exam-ready
   const readyRec = { ...introRec, attempts: 5, correctCount: 3, pMastery: 0.94 };
