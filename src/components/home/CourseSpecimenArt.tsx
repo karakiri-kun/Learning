@@ -314,32 +314,37 @@ function SignalsSpecimen({ accentColor }: { accentColor: string }) {
 
 function MicroprocessorSpecimen({ accentColor }: { accentColor: string }) {
   return (
-    <svg viewBox="0 0 260 112" className="w-full h-full" aria-hidden="true">
+    <svg
+      viewBox="0 0 320 112"
+      fill="none"
+      className="w-full h-full select-none"
+      aria-hidden="true"
+    >
       {/* IC chip body */}
       <rect
-        x="82"
-        y="24"
-        width="96"
-        height="64"
+        x="104"
+        y="22"
+        width="112"
+        height="62"
         rx="8"
         fill="rgba(6, 182, 212, 0.10)"
         stroke={accentColor}
         strokeWidth="1.4"
       />
       <text
-        x="130"
-        y="50"
+        x="160"
+        y="48"
         textAnchor="middle"
         fill={accentColor}
-        fontSize="11"
+        fontSize="11.5"
         fontFamily="monospace"
         fontWeight="700"
       >
         ESP32 · EL3012
       </text>
       <text
-        x="130"
-        y="66"
+        x="160"
+        y="65"
         textAnchor="middle"
         fill="rgba(226,232,240,0.75)"
         fontSize="9"
@@ -348,17 +353,17 @@ function MicroprocessorSpecimen({ accentColor }: { accentColor: string }) {
         GPIO · ADC · RTOS
       </text>
       {/* Left & right pins */}
-      {[34, 48, 62, 76].map((y) => (
+      {[32, 46, 60, 74].map((y) => (
         <g key={y}>
-          <line x1="56" y1={y} x2="82" y2={y} stroke={accentColor} strokeWidth="1.5" strokeOpacity="0.65" />
-          <circle cx="53" cy={y} r="2.2" fill={accentColor} fillOpacity="0.8" />
-          <line x1="178" y1={y} x2="204" y2={y} stroke={accentColor} strokeWidth="1.5" strokeOpacity="0.65" />
-          <circle cx="207" cy={y} r="2.2" fill={accentColor} fillOpacity="0.8" />
+          <line x1="72" y1={y} x2="104" y2={y} stroke={accentColor} strokeWidth="1.5" strokeOpacity="0.65" />
+          <circle cx="68" cy={y} r="2.3" fill={accentColor} fillOpacity="0.8" />
+          <line x1="216" y1={y} x2="248" y2={y} stroke={accentColor} strokeWidth="1.5" strokeOpacity="0.65" />
+          <circle cx="252" cy={y} r="2.3" fill={accentColor} fillOpacity="0.8" />
         </g>
       ))}
       {/* Square-wave PWM pulse along bottom */}
       <polyline
-        points="20,98 46,98 46,88 70,88 70,98 110,98 110,88 134,88 134,98 176,98 176,88 200,88 200,98 240,98"
+        points="24,98 56,98 56,88 86,88 86,98 136,98 136,88 166,88 166,98 216,98 216,88 246,88 246,98 296,98"
         fill="none"
         stroke={accentColor}
         strokeWidth="1.4"

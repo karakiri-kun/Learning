@@ -659,22 +659,32 @@ test('MathCoursePane lands directly on Topics without Course Home lobby, Context
   assert.doesNotMatch(casualBankHtml, /Personal \(0\)/);
 });
 
-test('Every topic across Rust, IEEE 754, Probability, Linear Algebra, and Signals renders a unique visual specimen', async () => {
-  const { getMathCourseSpec } = await import('../data/courses/mathCourses');
-  const { resolveTopicSpecimenKey } = await import('./math/topicSpecimenSvgs');
+test('Every topic across all registered courses renders a unique visual specimen (key + SVG markup)', async () => {
+  const { getMathCourseSpec, MATH_COURSE_IDS } = await import('../data/courses/mathCourses');
+  const { renderTopicSpecimenSvg, resolveTopicSpecimenKey } = await import(
+    './math/topicSpecimenSvgs'
+  );
   const { resolveRustLessonSpecimenKey } = await import('./code/rustLessonSpecimenSvgs');
   const { RustCourseLobbyView } = await import('./code/RustCourseLobbyView');
 
-  for (const courseId of ['ieee754', 'probability', 'linear-algebra', 'signals-systems'] as const) {
+  for (const courseId of MATH_COURSE_IDS) {
     const spec = getMathCourseSpec(courseId);
-    const seen = new Map<string, string>();
+    const seenKeys = new Map<string, string>();
+    const seenSvgs = new Map<string, string>();
     for (const mod of spec.modules) {
       const key = resolveTopicSpecimenKey(mod.visualizerKind, mod.id);
       assert.ok(
-        !seen.has(key),
-        `Duplicate topic visual "${key}" in ${courseId}: ${seen.get(key)} and ${mod.id}`
+        !seenKeys.has(key),
+        `Duplicate topic visual key "${key}" in ${courseId}: ${seenKeys.get(key)} and ${mod.id}`
       );
-      seen.set(key, mod.id);
+      seenKeys.set(key, mod.id);
+
+      const svgHtml = renderToStaticMarkup(renderTopicSpecimenSvg(mod.visualizerKind, mod.id));
+      assert.ok(
+        !seenSvgs.has(svgHtml),
+        `Duplicate rendered SVG in ${courseId}: ${seenSvgs.get(svgHtml)} and ${mod.id}`
+      );
+      seenSvgs.set(svgHtml, mod.id);
     }
   }
 

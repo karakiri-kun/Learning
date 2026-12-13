@@ -7,6 +7,10 @@ import {
   renderSignalsSpecimenSvg,
   resolveSignalsSpecimenKey,
 } from './specimens/signalsSpecimenSvgs';
+import {
+  renderMicroprocessorSpecimenSvg,
+  resolveMicroprocessorSpecimenKey,
+} from './specimens/microprocessorSpecimenSvgs';
 
 function IeeeBitsSvg() {
   const exp = ['0', '1', '1', '1', '1', '1', '0', '1'];
@@ -308,6 +312,8 @@ export function resolveTopicSpecimenKey(
   if (laKey) return laKey;
   const snsKey = resolveSignalsSpecimenKey(kind, moduleId);
   if (snsKey) return snsKey;
+  const mpKey = resolveMicroprocessorSpecimenKey(kind, moduleId);
+  if (mpKey) return mpKey;
   return kind;
 }
 
@@ -319,6 +325,9 @@ export function renderTopicSpecimenSvg(kind: MathVisualizerKind, moduleId?: stri
 
   const snsKey = resolveSignalsSpecimenKey(kind, moduleId);
   if (snsKey) return renderSignalsSpecimenSvg(snsKey);
+
+  const mpKey = resolveMicroprocessorSpecimenKey(kind, moduleId);
+  if (mpKey) return renderMicroprocessorSpecimenSvg(mpKey);
 
   switch (kind) {
     case 'ieee754-bits':
@@ -349,7 +358,23 @@ export function renderTopicSpecimenSvg(kind: MathVisualizerKind, moduleId?: stri
       return <LlnCltSvg />;
     case 'markov-powers':
       return <MarkovSvg />;
-    default:
-      return <ProbabilityPdfSvg />;
+    case 'la-vector-geometry':
+    case 'la-matrix-dynamics':
+    case 'la-ls-regularization':
+    case 'la-cls-kkt':
+      return renderLinalgSpecimenSvg(resolveLinalgSpecimenKey(kind, moduleId) ?? 'la-vectors');
+    case 'sns-signal-ops':
+    case 'sns-pole-zero':
+    case 'sns-adc-sampling':
+    case 'sns-laplace-splane':
+    case 'sns-laplace-conv':
+    case 'sns-fourier-filter':
+    case 'sns-ctft-sinc':
+    case 'sns-dft-fft':
+      return renderSignalsSpecimenSvg(resolveSignalsSpecimenKey(kind, moduleId) ?? 'sns-ops');
+    case 'mp-gpio-register':
+    case 'mp-adc-timer':
+    case 'mp-rtos-fsm':
+      return renderMicroprocessorSpecimenSvg(resolveMicroprocessorSpecimenKey(kind, moduleId) ?? 'mp-gpio-regs');
   }
 }

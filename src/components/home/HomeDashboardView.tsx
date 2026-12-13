@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import {
+  Binary,
   BookOpen,
   Code2,
   Cpu,
@@ -47,7 +48,7 @@ const COURSE_ICONS: Record<CourseId, typeof Flame> = {
   probability: Sigma,
   'signals-systems': Waves,
   rust: Code2,
-  ieee754: Cpu,
+  ieee754: Binary,
   'linear-algebra': BookOpen,
   microprocessor: Cpu,
 };
@@ -303,7 +304,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenPlanner={onOpenPlanner}
         />
 
-        {/* Courses Bento (5 courses = 2+3 flush grid) or Specimen Shelf (4 remaining courses = 4-col row) */}
+        {/* Flush zero-orphan Bento Grid for any number of visible courses (N = 1..12) */}
         <HomeCourseBentoGrid
           mode={layout.mode}
           heading={

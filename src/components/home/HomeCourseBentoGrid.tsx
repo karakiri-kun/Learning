@@ -4,6 +4,7 @@ import type { CourseId } from '../../types/course';
 import type { FsrsDeckSummary } from '../../types/fsrs';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
+import { resolveBentoColumnSpans } from '../../utils/ui/adaptiveShellState';
 import type { HomeCourseSummary } from './HomeActiveFocusRow';
 import { CourseSpecimenArt } from './CourseSpecimenArt';
 
@@ -32,7 +33,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
   onOpenReviewDrawer,
   onOpenPlanner,
 }: HomeCourseBentoGridProps) {
-  const isFiveCardBento = courses.length === 5;
+  const bentoSpans = resolveBentoColumnSpans(courses.length);
   const { lang, t } = useLanguage();
 
   return (
@@ -76,21 +77,16 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
       </div>
 
       <div
-        className={
-          isFiveCardBento
-            ? 'grid grid-cols-1 md:grid-cols-6 gap-4'
-            : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'
-        }
+        data-testid="home-course-bento-grid"
+        className="grid grid-cols-1 md:grid-cols-6 gap-4"
       >
         {courses.map(({ course, done, total, pct, nextLabel }, idx) => {
           const Icon = courseIcons[course.id];
           const isComplete = done > 0 && done >= total;
           const dueCount = fsrsSummary.byCourse[course.id]?.dueCount ?? 0;
-          const bentoSpan = isFiveCardBento
-            ? idx < 2
-              ? 'md:col-span-3'
-              : 'md:col-span-2'
-            : '';
+          const span = bentoSpans[idx] ?? 2;
+          const bentoSpan =
+            span === 6 ? 'md:col-span-6' : span === 3 ? 'md:col-span-3' : 'md:col-span-2';
 
           return (
             <button
@@ -122,11 +118,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                         style={{ color: course.accentColor }}
                         aria-hidden="true"
                       />
-                      <span
-                        className={`${
-                          isFiveCardBento ? 'text-[15px]' : 'text-[14px]'
-                        } font-semibold text-[var(--text-primary)] truncate`}
-                      >
+                      <span className="text-[14.5px] font-semibold text-[var(--text-primary)] truncate">
                         {getLocalizedCourseText(course, lang).title}
                       </span>
                     </div>

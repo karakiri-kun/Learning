@@ -105,7 +105,17 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
 
         <div
           data-testid="cram-bkt-concept-strip"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-0.5"
+          className={`grid grid-cols-1 gap-2 pt-0.5 ${
+            families.length <= 1
+              ? ''
+              : families.length === 2
+                ? 'sm:grid-cols-2'
+                : families.length % 3 === 0
+                  ? 'sm:grid-cols-3'
+                  : families.length === 5
+                    ? 'sm:grid-cols-2 lg:grid-cols-5'
+                    : 'sm:grid-cols-2 lg:grid-cols-4'
+          }`}
         >
           {families.map((fam) => {
             const rec =
