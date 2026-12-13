@@ -8,6 +8,7 @@ import { PROBABILITY_CRAM_STAGES } from '../../data/courses/probability/cramData
 import { SIGNALS_CRAM_STAGES } from '../../data/courses/signals/cramData.ts';
 import { LINALG_CRAM_STAGES } from '../../data/courses/linalg/cramData.ts';
 import { IEEE754_CRAM_STAGES } from '../../data/courses/ieee754/cramData.ts';
+import { MICROPROCESSOR_CRAM_STAGES } from '../../data/courses/microprocessor/cramData.ts';
 import type { ProbabilityCramStage } from '../../data/courses/probability/cramData.ts';
 
 const CRAM_STAGES_BY_COURSE: Record<MathCourseId, readonly ProbabilityCramStage[]> = {
@@ -15,6 +16,7 @@ const CRAM_STAGES_BY_COURSE: Record<MathCourseId, readonly ProbabilityCramStage[
   'signals-systems': SIGNALS_CRAM_STAGES,
   'linear-algebra': LINALG_CRAM_STAGES,
   ieee754: IEEE754_CRAM_STAGES,
+  microprocessor: MICROPROCESSOR_CRAM_STAGES,
 };
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { LessonSpec, ScheduledStudyBlock } from '../../types/workbench.ts';

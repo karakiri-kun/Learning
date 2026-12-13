@@ -7,6 +7,7 @@ import type {
 import {
   IEEE754_MODULE_IDS,
   LINALG_MODULE_IDS,
+  MICROPROCESSOR_MODULE_IDS,
   PROBABILITY_MODULE_IDS,
   SIGNALS_MODULE_IDS,
 } from '../../data/courseCatalog.ts';
@@ -15,7 +16,8 @@ export type MathProgressBundleKey =
   | 'probability'
   | 'signals'
   | 'linear-algebra'
-  | 'ieee754';
+  | 'ieee754'
+  | 'microprocessor';
 
 export type CloudMathProgressBundle = Partial<
   Record<MathProgressBundleKey, MathCourseProgress>
@@ -25,6 +27,7 @@ export const VALID_PROB_MODULE_SET = new Set<string>(PROBABILITY_MODULE_IDS);
 export const VALID_SIGNALS_MODULE_SET = new Set<string>(SIGNALS_MODULE_IDS);
 export const VALID_LINALG_MODULE_SET = new Set<string>(LINALG_MODULE_IDS);
 export const VALID_IEEE754_MODULE_SET = new Set<string>(IEEE754_MODULE_IDS);
+export const VALID_MICROPROCESSOR_MODULE_SET = new Set<string>(MICROPROCESSOR_MODULE_IDS);
 
 export interface MathCourseProgressSpec {
   readonly courseId: MathCourseId;
@@ -82,6 +85,15 @@ export const MATH_COURSE_PROGRESS_SPECS: readonly MathCourseProgressSpec[] = [
     defaultModuleId: IEEE754_MODULE_IDS[0] ?? 'ieee-m1',
     defaultProgress: makeDefaultProgress(IEEE754_MODULE_IDS[0] ?? 'ieee-m1'),
   },
+  {
+    courseId: 'microprocessor',
+    bundleKey: 'microprocessor',
+    storageKey: 'rbw.courseProgress.microprocessor.v1',
+    moduleIds: MICROPROCESSOR_MODULE_IDS,
+    validModuleSet: VALID_MICROPROCESSOR_MODULE_SET,
+    defaultModuleId: MICROPROCESSOR_MODULE_IDS[0] ?? 'mp-m1',
+    defaultProgress: makeDefaultProgress(MICROPROCESSOR_MODULE_IDS[0] ?? 'mp-m1'),
+  },
 ] as const;
 
 export const MATH_PROGRESS_SPEC_BY_COURSE: Readonly<Record<MathCourseId, MathCourseProgressSpec>> = {
@@ -89,6 +101,7 @@ export const MATH_PROGRESS_SPEC_BY_COURSE: Readonly<Record<MathCourseId, MathCou
   'signals-systems': MATH_COURSE_PROGRESS_SPECS[1],
   'linear-algebra': MATH_COURSE_PROGRESS_SPECS[2],
   ieee754: MATH_COURSE_PROGRESS_SPECS[3],
+  microprocessor: MATH_COURSE_PROGRESS_SPECS[4],
 };
 
 const VALID_TIERS = new Set<MathMasteryTier>(['assisted', 'verified']);

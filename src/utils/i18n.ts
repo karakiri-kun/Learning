@@ -139,6 +139,11 @@ const INDONESIAN_COURSE_LABELS: Record<
     shortTitle: 'Sinyal & Sistem',
     subtitle: 'Sistem LTI, konvolusi, deret & transformasi Fourier, Laplace, dan Bode',
   },
+  microprocessor: {
+    title: 'Sistem Mikroprosesor',
+    shortTitle: 'Mikroprosesor',
+    subtitle: 'Register GPIO ESP32/ATmega328, BJT/Relay, ADC/DAC, Timer, UART/SPI/I²C, DSP & FreeRTOS',
+  },
 };
 
 export function getLocalizedCourseText(

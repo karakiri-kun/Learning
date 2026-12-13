@@ -749,6 +749,7 @@ test('seededPrimitives & 4-course unification handle ieee754 and linear-algebra 
     'signals-systems',
     'linear-algebra',
     'ieee754',
+    'microprocessor',
   ]);
 
   // Seeded PRNG determinism + IEEE 754 binary32 bit extraction

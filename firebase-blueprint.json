@@ -123,7 +123,7 @@
         },
         "courseId": {
           "type": "string",
-          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems", "microprocessor"],
           "maxLength": 32
         },
         "schemaVersion": {
@@ -175,7 +175,7 @@
         },
         "courseId": {
           "type": "string",
-          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems", "microprocessor"],
           "maxLength": 32
         },
         "draftKey": {

@@ -11,13 +11,7 @@ import { useLanguage } from '../hooks/useLanguage';
 import { getLocalizedCourseText } from '../utils/i18n';
 import { handleMenuKeyDown } from '../utils/tablistKeyboard';
 
-export interface CourseProgressSummaryMap {
-  rust: { done: number; total: number };
-  ieee754: { done: number; total: number };
-  probability: { done: number; total: number };
-  'linear-algebra'?: { done: number; total: number };
-  'signals-systems': { done: number; total: number };
-}
+export type CourseProgressSummaryMap = Partial<Record<CourseId, { done: number; total: number }>>;
 
 interface CourseSwitcherProps {
   activeCourseId: CourseId;

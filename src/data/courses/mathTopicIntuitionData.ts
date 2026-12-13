@@ -541,4 +541,125 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     visualPrompt:
       'Adjust sample count N and zero-padding in the DFT/FFT analyzer below to see spectral resolution and leakage.',
   },
+  // === Microprocessor Systems (EL3012) ===
+  'mp-m1': {
+    coreIdea:
+      'A microcontroller (MCU) like ESP32 or ATmega328 packs a CPU, volatile SRAM, non-volatile Flash/EEPROM, and hardware peripherals onto one chip so embedded systems can meet strict real-time deadlines.',
+    variables: [
+      { symbol: '2^k', meaning: 'byte-addressable memory locations for a k-bit address bus' },
+      { symbol: 'T_clk = 1/f', meaning: 'single clock cycle period (12.5 ns at 80 MHz ESP32 APB)' },
+      { symbol: 'SRAM vs Flash', meaning: 'volatile fast runtime RAM vs non-volatile software-writable storage' },
+    ],
+    workedRecipe: {
+      example: '14-bit address bus (byte-addressable): 2^14 = 16,384 bytes → divide by 1024',
+      result: '16 KiB directly addressable memory',
+    },
+    visualPrompt:
+      'Toggle the 8-bit register switches below to see how hardware bits map directly to binary weights and hex.',
+  },
+  'mp-m2': {
+    coreIdea:
+      'GPIO peripherals are controlled by memory-mapped registers where bit k (weight 2^k) controls pin k. On ATmega328, DDRx sets direction (1=Out, 0=In), PORTx sets output voltage or input pull-up, and PINx reads live external voltage.',
+    variables: [
+      { symbol: 'DDRx[k]', meaning: '1 = Output pin, 0 = Input pin' },
+      { symbol: 'PORTx[k]', meaning: 'Output HIGH/LOW or Internal Pull-Up ON/OFF when DDRx=0' },
+      { symbol: '(1 << k)', meaning: 'bitmask selecting pin k without touching other pins' },
+    ],
+    workedRecipe: {
+      example: 'Outputs PC4, PC5, PC6 → DDRC = 2^4 + 2^5 + 2^6 = 16 + 32 + 64',
+      result: 'DDRC = 112 (0b01110000 = 0x70)',
+    },
+    visualPrompt:
+      'Click D (DDR) and P (PORT) buttons for pins P7..P0 below to inspect each pin’s live mode and hex value.',
+  },
+  'mp-m3': {
+    coreIdea:
+      'MCU GPIO pins are low-power logic signals (3.3 V, ≤ 40 mA on ESP32). LEDs need a series resistor to cap current, relays/motors need a BJT or H-Bridge driver plus a flyback diode to absorb inductive spikes.',
+    variables: [
+      { symbol: 'R_LED', meaning: '(V_GPIO − V_F) / I_LED current-limiting resistor' },
+      { symbol: 'I_coil', meaning: 'V_coil / R_coil; if > 40 mA, an NPN BJT switch is mandatory' },
+      { symbol: 'V_avg = D·V_s', meaning: 'average motor voltage under PWM duty cycle D' },
+    ],
+    workedRecipe: {
+      example: 'ESP32 V_GPIO = 3.0 V driving LED (V_F = 2.0 V, I = 10 mA): R = (3.0 − 2.0) / 0.01',
+      result: 'R = 100 Ω',
+    },
+    visualPrompt:
+      'Use the GPIO Register Lab below to check output pin states driving LEDs, BJT bases, or H-Bridge inputs.',
+  },
+  'mp-m4': {
+    coreIdea:
+      'An M-bit ADC divides full-scale analog range E_FSR into 2^M discrete steps of width Q = E_FSR / 2^M. Flash ADCs use 2^M − 1 parallel comparators for 1-cycle speed, while SAR ADCs trade M cycles for 1 compact comparator.',
+    variables: [
+      { symbol: 'Q = E_FSR/2^M', meaning: 'quantization step size per LSB (0.806 mV on 12-bit 3.3 V ESP32)' },
+      { symbol: '2^M − 1', meaning: 'exact number of comparators in an M-bit Flash ADC' },
+      { symbol: 'V_ref·D/2^N', meaning: 'ideal analog output voltage of an N-bit R-2R DAC' },
+    ],
+    workedRecipe: {
+      example: '4-bit R-2R DAC with V_ref = 5.0 V and code D = 10 (1010₂): 5.0 × 10 / 16',
+      result: 'V_out = 3.125 V',
+    },
+    visualPrompt:
+      'Slide resolution M and input voltage V_in in the ADC/DAC Lab below to watch Q and digital code D update live.',
+  },
+  'mp-m5': {
+    coreIdea:
+      'Hardware timers count divided clock ticks in silicon and trigger short Interrupt Service Routines (ISRs), freeing the CPU from blocking delay() loops. On ESP32, prescaler P = 80 turns 80 MHz into 1 µs per tick.',
+    variables: [
+      { symbol: 'f_tick = f_APB/P', meaning: 'timer tick frequency after prescaler division' },
+      { symbol: 'N_alarm', meaning: 'f_tick · T_target ticks until compare-match interrupt' },
+      { symbol: 'volatile', meaning: 'required C qualifier for variables shared between ISR and main loop' },
+    ],
+    workedRecipe: {
+      example: 'ESP32 80 MHz timer with P = 80 (1 MHz = 1 µs/tick) for T = 25 ms',
+      result: 'N_alarm = 25,000 ticks',
+    },
+    visualPrompt:
+      'Switch to Timer 80 MHz mode below and vary prescaler P and period T to compute N_alarm.',
+  },
+  'mp-m6': {
+    coreIdea:
+      'Asynchronous UART frames every byte with start and stop bits (8N1 = 10 bits/byte), capping byte rate at Baud / 10. I²C shares 2 addressed open-drain wires with pull-ups, while SPI runs full-duplex with 3 shared wires plus 1 CS pin per slave.',
+    variables: [
+      { symbol: 'L_frame', meaning: '1 start + N_data + N_parity + N_stop (10 for 8N1, 11 for 8E1)' },
+      { symbol: 'T_tx', meaning: '(N_bytes · L_frame) / Baud minimum transmission time' },
+      { symbol: '3 + N_slaves', meaning: 'total SPI GPIO pins (MOSI, MISO, SCK + N CS lines)' },
+    ],
+    workedRecipe: {
+      example: '1000 ASCII chars at 9600 bps (8N1 → 10 bits/char): 10,000 / 9600',
+      result: 'T_tx ≈ 1.042 s',
+    },
+    visualPrompt:
+      'Explore timing budgets in the RTOS & Timing Lab below while keeping UART frame overhead in mind.',
+  },
+  'mp-m7': {
+    coreIdea:
+      'The Bilinear Transform converts analog Laplace filters H(s) into stable C difference equations y[n] via s = (2/T_s)(1 − z⁻¹)/(1 + z⁻¹). Extended FSMs pair states with a tick counter to handle asymmetric duty cycles and switch debouncing without blocking.',
+    variables: [
+      { symbol: 'α = ω_c T_s / 2', meaning: 'dimensionless bilinear frequency parameter for 1st-order LPF' },
+      { symbol: 'b_0 = α/(1+α)', meaning: 'feedforward gain of 1st-order bilinear digital low-pass filter' },
+      { symbol: 'f_s > 2 f_max', meaning: 'Nyquist anti-aliasing condition before ADC sampling' },
+    ],
+    workedRecipe: {
+      example: 'ω_c = 100 rad/s, T_s = 0.01 s → α = 0.5 → b_0 = 0.5 / 1.5',
+      result: 'b_0 = 1/3 ≈ 0.333',
+    },
+    visualPrompt:
+      'Use the ADC & Timer Lab below to verify sampling period T_s and timer tick counts for Extended FSM transitions.',
+  },
+  'mp-m8': {
+    coreIdea:
+      'FreeRTOS schedules periodic tasks by priority on ESP32. Verify CPU utilization U = Σ C_i/T_i against the Rate-Monotonic bound n(2^(1/n) − 1), use vTaskDelayUntil() to prevent timing drift, and guard shared peripherals with a Mutex.',
+    variables: [
+      { symbol: 'U = Σ C_i/T_i', meaning: 'total CPU utilization (RM guaranteed bound = 0.828 for n = 2)' },
+      { symbol: 'H = LCM(T_i)', meaning: 'hyperperiod after which the periodic schedule repeats' },
+      { symbol: 'Mutex', meaning: 'mutual exclusion lock with priority inheritance for shared UART/LCD' },
+    ],
+    workedRecipe: {
+      example: 'Task 1 (C₁=2, T₁=10) + Task 2 (C₂=6, T₂=20): U = 0.2 + 0.3',
+      result: 'U = 0.50 ≤ 0.828 (schedulable), H = 20 ms',
+    },
+    visualPrompt:
+      'Slide C₁, T₁, C₂, T₂ in the FreeRTOS Lab below to see CPU utilization cross the RM bound and compute LCM hyperperiods.',
+  },
 };

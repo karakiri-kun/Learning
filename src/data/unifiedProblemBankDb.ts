@@ -29,12 +29,7 @@ export {
 };
 export type { CustomCodeDrillDraftInput, CustomCodeDrillPayload, CustomMathProblemDraftInput };
 
-export type ActiveBankCourseId =
-  | 'rust'
-  | 'ieee754'
-  | 'probability'
-  | 'signals-systems'
-  | 'linear-algebra';
+export type ActiveBankCourseId = CourseId;
 
 export type UnifiedProblemModality =
   | 'guided-task'
@@ -169,6 +164,7 @@ export const CURATED_BANK_BY_COURSE: Readonly<
   probability: buildMathCourseBankRecords('probability'),
   'signals-systems': buildMathCourseBankRecords('signals-systems'),
   'linear-algebra': buildMathCourseBankRecords('linear-algebra'),
+  microprocessor: buildMathCourseBankRecords('microprocessor'),
 };
 
 /** Pre-built O(1) lookup index by (courseId -> problemId -> UnifiedProblemRecord). */
@@ -180,6 +176,7 @@ export const CURATED_BANK_INDEX_BY_COURSE: Readonly<
   probability: new Map(CURATED_BANK_BY_COURSE.probability.map((r) => [r.id, r])),
   'signals-systems': new Map(CURATED_BANK_BY_COURSE['signals-systems'].map((r) => [r.id, r])),
   'linear-algebra': new Map(CURATED_BANK_BY_COURSE['linear-algebra'].map((r) => [r.id, r])),
+  microprocessor: new Map(CURATED_BANK_BY_COURSE.microprocessor.map((r) => [r.id, r])),
 };
 
 export function isActiveBankCourseId(
@@ -190,7 +187,8 @@ export function isActiveBankCourseId(
     courseId === 'ieee754' ||
     courseId === 'probability' ||
     courseId === 'signals-systems' ||
-    courseId === 'linear-algebra'
+    courseId === 'linear-algebra' ||
+    courseId === 'microprocessor'
   );
 }
 

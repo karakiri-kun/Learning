@@ -53,7 +53,7 @@ service cloud.firestore {
     function isValidCourseId(cid) {
       return cid is string
         && cid.size() <= 32
-        && cid in ['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems'];
+        && cid in ['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems', 'microprocessor'];
     }
 
     function incoming() {
@@ -403,7 +403,7 @@ service cloud.firestore {
         && isValidMaintenanceBanner(data.maintenanceBanner)
         && isValidFeatureFlags(data.featureFlags)
         && data.courseOverrides is map
-        && data.courseOverrides.keys().hasOnly(['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems'])
+        && data.courseOverrides.keys().hasOnly(['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems', 'microprocessor'])
         && isValidId(data.updatedByUid)
         && data.updatedAt is timestamp;
     }

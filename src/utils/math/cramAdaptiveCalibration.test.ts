@@ -5,6 +5,7 @@ import { PROBABILITY_MODULES } from '../../data/courses/probability/index';
 import { LINALG_MODULES } from '../../data/courses/linalg/index';
 import { SIGNALS_MODULES } from '../../data/courses/signals/index';
 import { IEEE754_MODULES } from '../../data/courses/ieee754/index';
+import { MICROPROCESSOR_MODULES } from '../../data/courses/microprocessor/index';
 import {
   applyDrillOutcomeToStore,
   createEmptyCramCalibrationStore,
@@ -104,6 +105,12 @@ test('every procedural concept family across all 4 math courses links to a real 
     ),
     ieee754: new Set(
       IEEE754_MODULES.flatMap((m) => [
+        ...m.problems.map((p) => p.id),
+        ...m.traps.map((t) => t.id),
+      ])
+    ),
+    microprocessor: new Set(
+      MICROPROCESSOR_MODULES.flatMap((m) => [
         ...m.problems.map((p) => p.id),
         ...m.traps.map((t) => t.id),
       ])

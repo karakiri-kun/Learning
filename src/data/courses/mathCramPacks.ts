@@ -41,6 +41,16 @@ import {
   IEEE754_GUIDED_STAGE_LESSONS,
 } from './ieee754/cramLessonsData.ts';
 import { IEEE754_MODULES } from './ieee754/index.ts';
+import {
+  MICROPROCESSOR_CRAM_STAGES,
+  MICROPROCESSOR_DECISION_TREE,
+  MICROPROCESSOR_DECISION_TREE_ROOT_ID,
+} from './microprocessor/cramData.ts';
+import {
+  MICROPROCESSOR_BLITZ_ITEMS,
+  MICROPROCESSOR_GUIDED_STAGE_LESSONS,
+} from './microprocessor/cramLessonsData.ts';
+import { MICROPROCESSOR_MODULES } from './microprocessor/index.ts';
 
 export const PROBABILITY_CRAM_PACK: MathCramPack = {
   courseId: 'probability',
@@ -351,11 +361,89 @@ export const IEEE754_CRAM_PACK: MathCramPack = {
   },
 };
 
+export const MICROPROCESSOR_CRAM_PACK: MathCramPack = {
+  courseId: 'microprocessor',
+  shortLabel: 'EL3012',
+  courseCodeLabel: 'Microprocessor Systems (EL3012)',
+  accentColor: '#06B6D4',
+  storagePrefix: 'rbw_mp',
+  planTitle: 'Microprocessor Systems (EL3012) in One Day',
+  courseRangeLabel: 'Microprocessor Systems (M1–M8)',
+  subtitle: '5 focused stages from GPIO registers & ADC/Timers to Bilinear DSP, FSM & FreeRTOS.',
+  fastTrackBannerCopy:
+    'Switch to High-Yield Fast Track (core anchors only) so you still reach UART, Bilinear/FSM, FreeRTOS & the Mock Exam on time.',
+  mockSetupCopy: {
+    recognitionScope: 'hardware sizing, timing/UART, and FreeRTOS recognition under exam pressure.',
+    quickBlitzStages: 'Stratified across all 4 stages (GPIO & Memory, I/O & ADC, Timers & Serial, DSP/FSM & FreeRTOS).',
+    fullSimTitle: 'Full M1–M8 EL3012 Simulation',
+  },
+  finderTitle: 'Hardware & RTOS Finder + 60s Blitz',
+  finderDescription:
+    'Walk the 2-step EL3012 recognition tree to pick the right formula/primitive, or drill speed with the 60s Blitz.',
+  blitzTitle: '60s EL3012 Hardware & RTOS Blitz',
+  blitzDescription:
+    'Read a disguised 1-sentence exam prompt (no chapter labels) and pick the right register, circuit, or RTOS rule before the clock runs out.',
+  stageShortNames: {
+    1: 'Memory & GPIO',
+    2: 'I/O & ADC/DAC',
+    3: 'Timers & Serial',
+    4: 'DSP, FSM & RTOS',
+    5: 'Mock Exam',
+  },
+  modules: MICROPROCESSOR_MODULES,
+  stages: MICROPROCESSOR_CRAM_STAGES,
+  guidedLessons: MICROPROCESSOR_GUIDED_STAGE_LESSONS,
+  decisionTreeRootId: MICROPROCESSOR_DECISION_TREE_ROOT_ID,
+  decisionTree: MICROPROCESSOR_DECISION_TREE,
+  blitzItems: MICROPROCESSOR_BLITZ_ITEMS,
+  breakTakeaways: {
+    2: {
+      headline: 'Stages 1 & 2 Complete — Brain Consolidation Break',
+      takeaway:
+        'You locked in DDRx/PORTx bitmasks, BJT relay + flyback sizing, ADC quantization Q = E_FSR/2^M, and R-2R DACs. Take a short break before Timers & UART.',
+      nextLabel: 'Continue to Stage 3',
+    },
+    4: {
+      headline: 'Stages 3 & 4 Complete — Pre-Exam Reset',
+      takeaway:
+        '80 MHz prescalers, UART 8N1 framing, Bilinear filters, Extended FSMs, and FreeRTOS RMS/Mutex are loaded. Rest briefly before the Timed Mock Exam.',
+      nextLabel: 'Continue to Stage 5: Mock Exam',
+    },
+  },
+  feynmanPrompts: {
+    1: {
+      question: 'In 1 short sentence, what is the difference between DDRx, PORTx, and PINx on ATmega328?',
+      keywords: ['direction', 'output', 'input', 'pull', 'voltage', 'read', 'latch'],
+      modelAnswer:
+        'DDRx sets pin direction (1=output, 0=input), PORTx drives outputs or enables input pull-ups, and PINx reads the live external pin voltage.',
+    },
+    2: {
+      question: 'In 1 short sentence, why do relays and motors need a BJT driver plus a flyback diode?',
+      keywords: ['current', 'limit', '40', 'spike', 'inductive', 'diode', 'transistor', 'kickback'],
+      modelAnswer:
+        'Coil current exceeds the MCU GPIO pin limit so a BJT supplies the current, while the flyback diode clamps destructive inductive voltage spikes at turn-off.',
+    },
+    3: {
+      question: 'In 1 short sentence, why does UART 8N1 transfer 960 bytes/sec at 9600 bps instead of 1200?',
+      keywords: ['start', 'stop', '10', 'frame', 'overhead', 'bit'],
+      modelAnswer:
+        'Each 8N1 byte adds 1 start bit and 1 stop bit for 10 wire bits per frame, so 9600 / 10 = 960 bytes/sec.',
+    },
+    4: {
+      question: 'In 1 short sentence, why use vTaskDelayUntil() instead of vTaskDelay() for periodic sampling?',
+      keywords: ['drift', 'absolute', 'relative', 'execution', 'period', 'exact'],
+      modelAnswer:
+        'vTaskDelay() sleeps relative to when work finishes (causing period drift), whereas vTaskDelayUntil() wakes at fixed absolute intervals.',
+    },
+  },
+};
+
 export const MATH_CRAM_PACK_LIST: readonly MathCramPack[] = [
   PROBABILITY_CRAM_PACK,
   SIGNALS_CRAM_PACK,
   LINEAR_ALGEBRA_CRAM_PACK,
   IEEE754_CRAM_PACK,
+  MICROPROCESSOR_CRAM_PACK,
 ];
 
 const CRAM_PACK_BY_ID: Readonly<Record<MathCramCourseId, MathCramPack>> = {
@@ -363,6 +451,7 @@ const CRAM_PACK_BY_ID: Readonly<Record<MathCramCourseId, MathCramPack>> = {
   'signals-systems': SIGNALS_CRAM_PACK,
   'linear-algebra': LINEAR_ALGEBRA_CRAM_PACK,
   ieee754: IEEE754_CRAM_PACK,
+  microprocessor: MICROPROCESSOR_CRAM_PACK,
 };
 
 export { hasMathCramPack };

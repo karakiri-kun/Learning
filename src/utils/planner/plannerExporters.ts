@@ -12,6 +12,7 @@ const COURSE_BRANDING: Record<CourseId, { prefix: string; planTitle: string }> =
   probability: { prefix: '[Probability]', planTitle: 'Probability & Stochastics Study Plan' },
   'signals-systems': { prefix: '[Signals & Systems]', planTitle: 'Signals & Systems Study Plan' },
   'linear-algebra': { prefix: '[Linear Algebra]', planTitle: 'Linear Algebra Study Plan' },
+  microprocessor: { prefix: '[EL3012]', planTitle: 'Microprocessor Systems Study Plan' },
 };
 
 function resolveCoursePrefix(courseId?: CourseId): string {

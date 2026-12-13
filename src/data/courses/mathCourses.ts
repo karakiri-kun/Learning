@@ -4,6 +4,7 @@ import { PROBABILITY_COURSE_SPEC } from './probability/index.ts';
 import { SIGNALS_COURSE_SPEC } from './signals/index.ts';
 import { LINALG_COURSE_SPEC } from './linalg/index.ts';
 import { IEEE754_COURSE_SPEC } from './ieee754/index.ts';
+import { MICROPROCESSOR_COURSE_SPEC } from './microprocessor/index.ts';
 
 export type { MathCourseId };
 
@@ -49,6 +50,14 @@ export const MATH_COURSE_REGISTRY: Record<MathCourseId, MathCourseRegistryEntry>
     midpointModuleNumber: 2,
     spec: IEEE754_COURSE_SPEC,
   },
+  microprocessor: {
+    id: 'microprocessor',
+    idPrefix: 'mp',
+    probCodePrefix: 'MP',
+    trapCodePrefix: 'MT',
+    midpointModuleNumber: 4,
+    spec: MICROPROCESSOR_COURSE_SPEC,
+  },
 };
 
 export const MATH_COURSE_IDS: readonly MathCourseId[] = Object.keys(
@@ -60,6 +69,7 @@ export const MATH_COURSES_BY_ID: Record<MathCourseId, MathCourseSpec> = {
   'signals-systems': MATH_COURSE_REGISTRY['signals-systems'].spec,
   'linear-algebra': MATH_COURSE_REGISTRY['linear-algebra'].spec,
   ieee754: MATH_COURSE_REGISTRY.ieee754.spec,
+  microprocessor: MATH_COURSE_REGISTRY.microprocessor.spec,
 };
 
 export function getMathCourseRegistryEntry(courseId: MathCourseId): MathCourseRegistryEntry {

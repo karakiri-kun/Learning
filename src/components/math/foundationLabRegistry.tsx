@@ -279,6 +279,41 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       'Sliding right (t − 2) is called a time delay (a time shift), and flipping across zero (−t) is called time reversal.',
     Component: SnsShiftLabView,
   }),
+  defineFoundationLab<number>({
+    id: 'found-mp-bitmask',
+    moduleId: 'mp-m1',
+    order: 1,
+    chapterSpec: {
+      id: 'found-mp-bitmask',
+      label: 'Register Bitmasks',
+      shortLabel: 'Registers',
+      headline: 'How Hardware Pins Map to Register Bits',
+      subtitle:
+        'Inside a microcontroller, every GPIO pin k is controlled by bit k (weight 2^k) inside an 8-bit or 32-bit hardware register. Flip the switches to build register bitmasks.',
+      nextCtaLabel: 'Continue',
+    },
+    initialValue: 0,
+    missions: [
+      {
+        id: 'mp-mask-pin2-pin5',
+        prompt: 'Turn ON bit 2 (4) and bit 5 (32) to build the ESP32 mask (1 << 2) | (1 << 5) = 36.',
+        ahaText: '4 + 32 = 36 (0x24)! Setting specific bits with (1 << k) is called bitmasking — it lets firmware control pins without disturbing neighbors.',
+        revealValue: 36,
+        check: (v) => v === 36,
+      },
+      {
+        id: 'mp-mask-ddrc-uts',
+        prompt: 'Now turn ON bits 4, 5, and 6 (16 + 32 + 64 = 112) to match UTS 2024 Q1 DDRC (PC4–PC6 outputs).',
+        ahaText: '0b01110000 = 112 (0x70)! In ATmega328 DDRx, 1 configures an Output pin and 0 configures an Input pin.',
+        revealValue: 112,
+        check: (v) => v === 112,
+      },
+    ],
+    generateEndless: generateEndlessBinaryMission,
+    completeText:
+      'You now control hardware registers with bitmasks — the foundation of ATmega328 DDRx/PORTx and ESP32 GPIO_ENABLE_REG.',
+    Component: BinaryLabView,
+  }),
 ];
 
 /**

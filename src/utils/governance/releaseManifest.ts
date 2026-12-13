@@ -4,6 +4,8 @@ import {
   IEEE754_TOTAL_ITEMS,
   LINALG_PLANNER_MODULES,
   LINALG_TOTAL_ITEMS,
+  MICROPROCESSOR_PLANNER_MODULES,
+  MICROPROCESSOR_TOTAL_ITEMS,
   PROBABILITY_PLANNER_MODULES,
   PROBABILITY_TOTAL_ITEMS,
   SIGNALS_PLANNER_MODULES,
@@ -172,6 +174,27 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'Curriculum Depth: Second-order damping ratio ζ, Bode dB roll-off, complex DFT bin & zero-padded FFT convolution',
     ],
     expectedPlannerUnitCount: SIGNALS_PLANNER_MODULES.length,
+  },
+  microprocessor: {
+    courseId: 'microprocessor',
+    contentRevision: 1,
+    versionTag: 'v1 · EL3012 Ch. 01–13 + 1-Day Cram',
+    updatedAt: WORKBENCH_RELEASE_DATE,
+    unitCount: MICROPROCESSOR_PLANNER_MODULES.length,
+    curatedItemCount: MICROPROCESSOR_TOTAL_ITEMS,
+    releaseSnapshot: {
+      unitCount: 8,
+      curatedItemCount: 40,
+    },
+    headline: 'Microprocessor Systems (EL3012) v1: ESP32, ATmega328 & FreeRTOS + 1-Day Cram',
+    summary:
+      '40 curated exam items across 8 modules (Ch. 01–13), 24 formulas, 3 interactive hardware/RTOS visualizers (GPIO Register Lab, ADC/Timer Prescaler Lab, FreeRTOS Utilization Lab), Register Bitmask Foundation Lab, and a full 1-Day Exam Cram Studio.',
+    highlights: [
+      'Grounded in real EL3012 UTS/UAS exams: DDRx/PORTx/PINx, BJT relay + flyback sizing, 7-segment LEDs, Flash ADC & R-2R DAC',
+      'ESP32 80 MHz timer prescaler, 4× quadrature encoders, UART 8N1/8E1 framing, SPI/I²C bus trade-offs',
+      'Bilinear Transform digital filter discretization, Extended FSM debouncing, and FreeRTOS RMS/Hyperperiod/Mutex synchronization',
+    ],
+    expectedPlannerUnitCount: MICROPROCESSOR_PLANNER_MODULES.length,
   },
 };
 

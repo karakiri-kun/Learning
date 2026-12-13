@@ -134,6 +134,7 @@ const COURSE_CALENDAR_PREFIX: Record<CourseId, string> = {
   probability: '[Probability]',
   'signals-systems': '[Signals & Systems]',
   'linear-algebra': '[Linear Algebra]',
+  microprocessor: '[EL3012 Microprocessor]',
 };
 
 export function buildGoogleCalendarEventPayload(

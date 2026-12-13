@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { COURSE_CATALOG } from '../data/courseCatalog';
+import { MATH_PROGRESS_SPEC_BY_COURSE } from '../utils/math/mathProgressMerge';
 import {
   DEFAULT_IEEE754_PROGRESS,
   DEFAULT_LINALG_PROGRESS,
@@ -26,6 +27,7 @@ const FALLBACK_COURSE_HUB_STATE: CourseHubState = {
     'signals-systems': DEFAULT_SIGNALS_PROGRESS,
     'linear-algebra': DEFAULT_LINALG_PROGRESS,
     ieee754: DEFAULT_IEEE754_PROGRESS,
+    microprocessor: MATH_PROGRESS_SPEC_BY_COURSE.microprocessor.defaultProgress,
   },
   selectMathModule: noop,
   markMathProblemPassed: noop,

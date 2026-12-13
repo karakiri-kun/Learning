@@ -49,6 +49,7 @@ const COURSE_ICONS: Record<CourseId, typeof Flame> = {
   rust: Code2,
   ieee754: Cpu,
   'linear-algebra': BookOpen,
+  microprocessor: Cpu,
 };
 
 export const HomeDashboardView = memo(function HomeDashboardView({

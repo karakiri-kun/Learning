@@ -76,6 +76,18 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
       'Explore how signals change over time and frequency, how digital sampling works, and how filters transform real-world audio and sensor data.',
     sourceReference: 'Haykin & Van Veen · MIT 6.003 · Lectures 01–11',
   },
+  {
+    id: 'microprocessor',
+    title: 'Microprocessor Systems',
+    shortTitle: 'Microprocessor',
+    courseCode: 'EL3012',
+    labMode: 'math',
+    status: 'active',
+    accentColor: '#06B6D4',
+    tagline:
+      'Master ESP32 & ATmega328 GPIO registers, BJT/relay/H-Bridge interfacing, ADC/DAC quantization, 80 MHz timers, UART/SPI/I²C framing, Bilinear filters, FSMs, and FreeRTOS.',
+    sourceReference: 'EL3012 ITB (Waskita Adijarto) · ESP32, ATmega328 & FreeRTOS · Ch. 01–13',
+  },
 ];
 
 export const COURSE_BY_ID: Readonly<Record<CourseId, CourseCatalogEntry>> = Object.fromEntries(
@@ -465,6 +477,90 @@ export const IEEE754_TOTAL_ITEMS = IEEE754_PLANNER_MODULES.reduce(
   0
 );
 
+export const MICROPROCESSOR_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
+  {
+    id: 'mp-m1',
+    number: 1,
+    weekLabel: 'Ch. 01–02',
+    shortTitle: 'Architecture & Memory',
+    title: 'Embedded Architecture, Real-Time Classes & Memory Taxonomy',
+    problemIds: ['mp-m1-p1', 'mp-m1-p2', 'mp-m1-p3'],
+    trapIds: ['mp-m1-t1', 'mp-m1-t2'],
+  },
+  {
+    id: 'mp-m2',
+    number: 2,
+    weekLabel: 'Ch. 04A',
+    shortTitle: 'GPIO Registers',
+    title: 'GPIO Port Registers & Bitmask Manipulation',
+    problemIds: ['mp-m2-p1', 'mp-m2-p2', 'mp-m2-p3'],
+    trapIds: ['mp-m2-t1', 'mp-m2-t2'],
+  },
+  {
+    id: 'mp-m3',
+    number: 3,
+    weekLabel: 'Ch. 04B',
+    shortTitle: 'I/O, Relay & Motor',
+    title: 'Digital I/O Interfacing: LEDs, BJT Relay Drivers & H-Bridge Motors',
+    problemIds: ['mp-m3-p1', 'mp-m3-p2', 'mp-m3-p3'],
+    trapIds: ['mp-m3-t1', 'mp-m3-t2'],
+  },
+  {
+    id: 'mp-m4',
+    number: 4,
+    weekLabel: 'Ch. 05',
+    shortTitle: 'ADC, DAC & Conditioning',
+    title: 'ADC Quantization, Flash/SAR Architectures, DAC & Signal Conditioning',
+    problemIds: ['mp-m4-p1', 'mp-m4-p2', 'mp-m4-p3'],
+    trapIds: ['mp-m4-t1', 'mp-m4-t2'],
+  },
+  {
+    id: 'mp-m5',
+    number: 5,
+    weekLabel: 'Ch. 07',
+    shortTitle: 'Timers & Interrupts',
+    title: 'Hardware Timers, Prescalers, Interrupts & Quadrature Encoders',
+    problemIds: ['mp-m5-p1', 'mp-m5-p2', 'mp-m5-p3'],
+    trapIds: ['mp-m5-t1', 'mp-m5-t2'],
+  },
+  {
+    id: 'mp-m6',
+    number: 6,
+    weekLabel: 'Ch. 08',
+    shortTitle: 'Serial (UART/SPI/I²C)',
+    title: 'Serial Communication: UART Framing, Throughput, SPI & I²C',
+    problemIds: ['mp-m6-p1', 'mp-m6-p2', 'mp-m6-p3'],
+    trapIds: ['mp-m6-t1', 'mp-m6-t2'],
+  },
+  {
+    id: 'mp-m7',
+    number: 7,
+    weekLabel: 'Ch. 10 & 13',
+    shortTitle: 'Bilinear DSP & FSM',
+    title: 'Digital Filters (Bilinear Transform) & Finite State Machines (FSM)',
+    problemIds: ['mp-m7-p1', 'mp-m7-p2', 'mp-m7-p3'],
+    trapIds: ['mp-m7-t1', 'mp-m7-t2'],
+  },
+  {
+    id: 'mp-m8',
+    number: 8,
+    weekLabel: 'Ch. 11–12',
+    shortTitle: 'FreeRTOS & Sync',
+    title: 'FreeRTOS Real-Time Scheduling, Delays & Shared-Resource Synchronization',
+    problemIds: ['mp-m8-p1', 'mp-m8-p2', 'mp-m8-p3'],
+    trapIds: ['mp-m8-t1', 'mp-m8-t2'],
+  },
+];
+
+export const MICROPROCESSOR_MODULE_IDS: readonly string[] = MICROPROCESSOR_PLANNER_MODULES.map(
+  (m) => m.id
+);
+
+export const MICROPROCESSOR_TOTAL_ITEMS = MICROPROCESSOR_PLANNER_MODULES.reduce(
+  (sum, m) => sum + m.problemIds.length + m.trapIds.length,
+  0
+);
+
 export type MathCatalogCourseId = MathCourseId;
 
 const MATH_PLANNER_MODULES_BY_COURSE: Record<
@@ -475,6 +571,7 @@ const MATH_PLANNER_MODULES_BY_COURSE: Record<
   'signals-systems': SIGNALS_PLANNER_MODULES,
   'linear-algebra': LINALG_PLANNER_MODULES,
   ieee754: IEEE754_PLANNER_MODULES,
+  microprocessor: MICROPROCESSOR_PLANNER_MODULES,
 };
 
 export function getMathPlannerModules(
@@ -507,6 +604,10 @@ export const IEEE754_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
   IEEE754_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
 );
 
+export const MICROPROCESSOR_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
+  MICROPROCESSOR_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
+);
+
 const MATH_CURATED_ITEM_ID_SET_BY_COURSE: Record<
   MathCatalogCourseId,
   ReadonlySet<string>
@@ -515,6 +616,7 @@ const MATH_CURATED_ITEM_ID_SET_BY_COURSE: Record<
   'signals-systems': SIGNALS_CURATED_ITEM_ID_SET,
   'linear-algebra': LINALG_CURATED_ITEM_ID_SET,
   ieee754: IEEE754_CURATED_ITEM_ID_SET,
+  microprocessor: MICROPROCESSOR_CURATED_ITEM_ID_SET,
 };
 
 export function getMathCuratedItemIdSet(
@@ -531,6 +633,7 @@ const MATH_MODULE_ID_SET_BY_COURSE: Record<
   'signals-systems': new Set(SIGNALS_MODULE_IDS),
   'linear-algebra': new Set(LINALG_MODULE_IDS),
   ieee754: new Set(IEEE754_MODULE_IDS),
+  microprocessor: new Set(MICROPROCESSOR_MODULE_IDS),
 };
 
 export function getMathModuleIdSet(courseId: MathCatalogCourseId): ReadonlySet<string> {
@@ -554,6 +657,7 @@ export const MATH_CRAM_COURSE_IDS: ReadonlySet<MathCatalogCourseId> = new Set([
   'signals-systems',
   'linear-algebra',
   'ieee754',
+  'microprocessor',
 ]);
 
 /**
