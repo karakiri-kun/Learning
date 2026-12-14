@@ -1,0 +1,14 @@
+# Code Owners for https://github.com/karakiri-kun/Learning
+# @karakiri-kun holds final review & merge authority across the entire repository.
+
+# Global default owner (every PR requires @karakiri-kun's review)
+* @karakiri-kun
+
+# Explicit critical surfaces (curriculum, governance, database, security, CI)
+/src/data/ @karakiri-kun
+/src/utils/governance/ @karakiri-kun
+/scripts/doctor/ @karakiri-kun
+/supabase/ @karakiri-kun
+/firestore.rules @karakiri-kun
+/.github/ @karakiri-kun
+/package.json @karakiri-kun

@@ -1,0 +1,34 @@
+name: Course, Design Lab, or Flowchart Proposal
+description: Propose a new course, Design Lab, Flowchart/FSM Lab, or architectural change for @karakiri-kun review.
+labels: ["proposal", "needs-lead-approval"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Per `GOVERNANCE.md`, new courses, engines, and major lab additions require `@karakiri-kun`'s sign-off before implementation.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Proposal Type
+      options:
+        - New Parametric Design Lab (kind: 'design')
+        - New Flowchart / FSM Lab (kind: 'flowchart')
+        - New Structural Diagram Lab (kind: 'diagram')
+        - New Course / Module
+        - Architecture / Engine Enhancement
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Concrete Learner Problem
+      placeholder: What real exam/engineering skill does this teach, and why is it better than a plain numeric or MC question?
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Offline Deterministic Verification Plan
+      placeholder: How can we grade this in 0ms offline (constraints, trace vectors, or canonical invariants)?
+    validations:
+      required: true

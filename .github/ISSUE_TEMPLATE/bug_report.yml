@@ -1,0 +1,37 @@
+name: Bug Report or Cognitive Leap
+description: Report a rendering bug, grading issue, or confusing pedagogical jump.
+labels: ["bug", "triage"]
+body:
+  - type: dropdown
+    id: course
+    attributes:
+      label: Affected Course / Area
+      options:
+        - Rust Track
+        - IEEE 754
+        - Probability & Stochastics
+        - Linear Algebra (VMLS)
+        - Signals & Systems
+        - Microprocessor Systems (EL3012)
+        - Auth / Sync / Supabase / Platform
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      placeholder: Describe the bug, raw math leak, grading error, or confusing concept jump.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      placeholder: What should the learner see or how should the verifier grade it?
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or reproduction steps
+      placeholder: Paste screenshots or steps to reproduce (optional).
