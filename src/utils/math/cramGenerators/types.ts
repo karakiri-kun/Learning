@@ -6,8 +6,22 @@
 import type { SurgicalDrillCourseId } from '../../diagnostics/surgicalDrillEngine.ts';
 import { createSeededRng, roundTo, type SeededRng } from '../../seededPrimitives.ts';
 import type { CramDifficultyTier } from '../cramBktMastery.ts';
+import {
+  buildNormalizedChoices,
+  CONFESSIONAL_LABEL_RE,
+  sanitizeChoiceLabel,
+  type RawChoiceOption,
+} from './choiceNormalizer.ts';
 
-export { createSeededRng, roundTo, type SeededRng };
+export {
+  buildNormalizedChoices,
+  CONFESSIONAL_LABEL_RE,
+  createSeededRng,
+  roundTo,
+  sanitizeChoiceLabel,
+  type RawChoiceOption,
+  type SeededRng,
+};
 
 export interface ConceptSymbolMeaning {
   readonly symbol: string;
@@ -63,31 +77,14 @@ export interface ProceduralConceptFamily {
 
 /**
  * Deterministically shuffles raw options and assigns option letters 'a'..'d',
- * returning both the shuffled options and the exact winning letter.
+ * scrubbing confessional distractor tails and deduplicating collisions via
+ * `buildNormalizedChoices`.
  */
 export function buildShuffledChoices(
   rng: SeededRng,
-  rawOptions: readonly { label: string; isCorrect: boolean; diagnosticBug?: string }[]
+  rawOptions: readonly RawChoiceOption[]
 ): { choices: readonly GeneratedChoiceOption[]; correctChoiceId: 'a' | 'b' | 'c' | 'd' } {
-  const copy = [...rawOptions];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(rng.next() * (i + 1));
-    const tmp = copy[i];
-    copy[i] = copy[j];
-    copy[j] = tmp;
-  }
-  const letters = ['a', 'b', 'c', 'd'] as const;
-  let correctChoiceId: 'a' | 'b' | 'c' | 'd' = 'a';
-  const choices: GeneratedChoiceOption[] = copy.slice(0, 4).map((opt, idx) => {
-    const id = letters[idx];
-    if (opt.isCorrect) correctChoiceId = id;
-    return {
-      id,
-      label: opt.label,
-      diagnosticBug: opt.diagnosticBug,
-    };
-  });
-  return { choices, correctChoiceId };
+  return buildNormalizedChoices(rng, rawOptions);
 }
 
 // roundTo re-exported from ../../seededPrimitives.ts above.

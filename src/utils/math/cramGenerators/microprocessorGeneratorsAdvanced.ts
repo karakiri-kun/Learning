@@ -55,9 +55,9 @@ export const MICROPROCESSOR_GENERATORS_ADVANCED: readonly ProceduralConceptFamil
         numericUnit: 'ticks',
         canonicalAnswer: `${expected} ticks`,
         distractors: [
-          { label: `${expected * 10} ticks`, diagnosticBug: 'Off by a factor of 10 in ms-to-seconds conversion.' },
+          { label: `${expected * 2} ticks`, diagnosticBug: 'Doubled the alarm count; check f_tick = 80 MHz / P.' },
           { label: `${Math.round(expected / 2)} ticks`, diagnosticBug: 'Halved the alarm count; check f_tick = 80 MHz / P.' },
-          { label: `${Math.round(fTick / periodMs)} ticks`, diagnosticBug: 'Divided f_tick by period T instead of multiplying f_tick × T.' },
+          { label: `${Math.round(expected * 1.25)} ticks`, diagnosticBug: 'Check the period multiplication: N_alarm = (80 MHz / P) × (T_ms / 1000).' },
         ],
         stepByStepSolution: [
           `f_tick = 80,000,000 / ${prescaler} = ${fTick.toLocaleString()} Hz`,
@@ -208,11 +208,11 @@ export const MICROPROCESSOR_GENERATORS_ADVANCED: readonly ProceduralConceptFamil
         expected,
         tolerance: 0.005,
         numericPlaceholder: 'e.g. 0.50',
-        canonicalAnswer: `${expected.toFixed(3)} (H = ${hyper} ms)`,
+        canonicalAnswer: `${expected.toFixed(3)}`,
         distractors: [
-          { label: `${pooledTrap.toFixed(3)} (H = ${hyper} ms)`, diagnosticBug: 'Computed (C₁+C₂)/(T₁+T₂) instead of summing individual ratios C₁/T₁ + C₂/T₂.' },
-          { label: `${onlyTask1.toFixed(3)} (H = ${hyper} ms)`, diagnosticBug: 'Included only Task 1 utilization and omitted Task 2.' },
-          { label: `${Math.max(0.05, inverted).toFixed(3)} (H = ${t1 * t2} ms)`, diagnosticBug: 'Computed idle fraction (1 − U) and used T₁×T₂ instead of LCM(T₁, T₂).' },
+          { label: `${pooledTrap.toFixed(3)}`, diagnosticBug: 'Computed (C₁+C₂)/(T₁+T₂) instead of summing individual ratios C₁/T₁ + C₂/T₂.' },
+          { label: `${onlyTask1.toFixed(3)}`, diagnosticBug: 'Included only Task 1 utilization and omitted Task 2.' },
+          { label: `${Math.max(0.05, inverted).toFixed(3)}`, diagnosticBug: 'Computed idle fraction (1 − U) instead of CPU utilization U.' },
         ],
         stepByStepSolution: [
           `U₁ = ${c1} / ${t1} = ${(c1 / t1).toFixed(4)}`,
@@ -263,7 +263,7 @@ export const MICROPROCESSOR_GENERATORS_ADVANCED: readonly ProceduralConceptFamil
         distractors: [
           { label: `${offVoltage} V`, diagnosticBug: 'Used OFF-time (1 − D) instead of ON-time duty cycle D.' },
           { label: `${roundTo(expected / 2, 2)} V`, diagnosticBug: 'Divided by 2 unnecessarily; V_avg is directly D · V_supply.' },
-          { label: `${vSupply} V`, diagnosticBug: 'Ignored PWM modulation and returned the full rail voltage.' },
+          { label: `${roundTo((dutyPct / 100) * (vSupply - 1.4), 2)} V`, diagnosticBug: 'Subtracted a 1.4 V transistor drop even though the problem specifies neglecting transistor drop.' },
         ],
         stepByStepSolution: [
           `Duty cycle D = ${dutyPct}% = ${(dutyPct / 100).toFixed(2)}`,
@@ -308,8 +308,8 @@ export const MICROPROCESSOR_GENERATORS_ADVANCED: readonly ProceduralConceptFamil
         canonicalAnswer: `${expected} comparators`,
         distractors: [
           { label: `${2 ** bits} comparators`, diagnosticBug: 'Answered 2^M levels instead of 2^M − 1 comparator thresholds.' },
-          { label: `${bits} comparators`, diagnosticBug: 'Confused Flash ADC (2^M − 1 comparators) with SAR ADC clock cycles (M cycles).' },
-          { label: `${2 ** (bits - 1) - 1} comparators`, diagnosticBug: 'Off by one bit in the exponent (2^(M−1) − 1 instead of 2^M − 1).' },
+          { label: `${2 ** (bits + 1) - 1} comparators`, diagnosticBug: 'Off by one bit high (2^(M+1) − 1 instead of 2^M − 1).' },
+          { label: `${2 ** (bits - 1) - 1} comparators`, diagnosticBug: 'Off by one bit low (2^(M−1) − 1 instead of 2^M − 1).' },
         ],
         stepByStepSolution: [
           `2^${bits} = ${2 ** bits} quantization levels`,

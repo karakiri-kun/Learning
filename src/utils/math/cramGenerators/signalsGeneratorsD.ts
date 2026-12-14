@@ -396,23 +396,35 @@ export const SIGNALS_GENERATORS_D: readonly ProceduralConceptFamily[] = [
           why: `|${f0} − ${k}·${fs}| = ${delta} Hz.`,
         };
       }
-      const wrongRaw = f0 - (k - 1) * fs;
-      let wrongSub = Math.abs(f0 - fs / 2);
-      if (wrongSub === delta || wrongSub === wrongRaw) {
-        wrongSub = fs / 2 - delta / 2;
-        if (wrongSub === delta || wrongSub === wrongRaw) wrongSub += 50;
+      const nyquist = fs / 2;
+      let wrongNyquist = Math.abs(nyquist - delta);
+      if (wrongNyquist === delta || wrongNyquist === 0) {
+        wrongNyquist = Math.min(nyquist, delta + 50);
+      }
+      let wrongHalf = Math.round(delta / 2);
+      if (wrongHalf === delta || wrongHalf === wrongNyquist || wrongHalf <= 0) {
+        wrongHalf = Math.max(50, delta - 50);
+      }
+      let wrongStep = delta + 50 <= nyquist ? delta + 50 : Math.max(50, delta - 100);
+      if (wrongStep === delta || wrongStep === wrongNyquist || wrongStep === wrongHalf) {
+        wrongStep = nyquist;
       }
       const { choices, correctChoiceId } = buildShuffledChoices(rng, [
         { label: `${delta} Hz`, isCorrect: true },
         {
-          label: `${wrongSub} Hz`,
+          label: `${wrongNyquist} Hz`,
           isCorrect: false,
           diagnosticBug: 'Spectral replicas shift by integer multiples of f_s (not f_s/2)!',
         },
         {
-          label: `${wrongRaw} Hz`,
+          label: `${wrongHalf} Hz`,
           isCorrect: false,
-          diagnosticBug: `That frequency (${wrongRaw} Hz) is still above Nyquist (${fs / 2} Hz) — fold it across k·f_s!`,
+          diagnosticBug: `Check the folding distance |${f0} − ${k}·${fs}| = ${delta} Hz (do not halve the remainder).`,
+        },
+        {
+          label: `${wrongStep} Hz`,
+          isCorrect: false,
+          diagnosticBug: `Fold directly across the nearest integer multiple ${k}·f_s = ${k * fs} Hz.`,
         },
       ]);
       return {

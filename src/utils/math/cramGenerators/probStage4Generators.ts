@@ -201,7 +201,7 @@ export const PROB_STAGE4_GENERATORS: readonly ProceduralConceptFamily[] = [
         { a: 0.1, b: 0.4 }, // 80%
         { a: 0.2, b: 0.3 }, // 60%
         { a: 0.3, b: 0.2 }, // 40%
-        { a: 0.1, b: 0.1 }, // 50%
+        { a: 0.15, b: 0.35 }, // 70%
         { a: 0.2, b: 0.6 }, // 75%
         { a: 0.4, b: 0.1 }, // 20%
         { a: 0.3, b: 0.7 }, // 70%

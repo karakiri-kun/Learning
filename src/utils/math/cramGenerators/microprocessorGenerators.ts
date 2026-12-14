@@ -1,6 +1,6 @@
 import type { CramDifficultyTier } from '../cramBktMastery.ts';
 import {
-  buildShuffledChoices,
+  buildNormalizedChoices,
   createSeededRng,
   roundTo,
   type GeneratedDrillProblem,
@@ -45,23 +45,18 @@ export function buildTieredMpProblem(args: {
       why: args.why,
     };
   }
-  const seen = new Set<string>([args.canonicalAnswer.trim()]);
-  const uniqueDistractors: Array<{ label: string; diagnosticBug: string }> = [];
-  for (const d of args.distractors) {
-    const trimmed = d.label.trim();
-    if (!seen.has(trimmed)) {
-      seen.add(trimmed);
-      uniqueDistractors.push({ label: trimmed, diagnosticBug: d.diagnosticBug });
-    }
-  }
-  const { choices, correctChoiceId } = buildShuffledChoices(args.rng, [
-    { label: args.canonicalAnswer, isCorrect: true },
-    ...uniqueDistractors.slice(0, 3).map((d) => ({
-      label: d.label,
-      isCorrect: false,
-      diagnosticBug: d.diagnosticBug,
-    })),
-  ]);
+  const { choices, correctChoiceId } = buildNormalizedChoices(
+    args.rng,
+    [
+      { label: args.canonicalAnswer, isCorrect: true },
+      ...args.distractors.map((d) => ({
+        label: d.label,
+        isCorrect: false,
+        diagnosticBug: d.diagnosticBug,
+      })),
+    ],
+    { padToFour: true, expectedNumeric: args.expected }
+  );
   return {
     seed: args.seed,
     conceptId: args.conceptId,
@@ -117,7 +112,7 @@ const MICROPROCESSOR_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
         distractors: [
           { label: `${expected * 2} KiB`, diagnosticBug: 'Off by one address bit: 2^(k−10), not 2^(k−9).' },
           { label: `${Math.max(1, expected / 2)} KiB`, diagnosticBug: 'Halved the addressable range; check exponent k − 10.' },
-          { label: `${k * 2} KiB`, diagnosticBug: 'Address space grows exponentially (2^k), not linearly with k.' },
+          { label: `${expected * 4} KiB`, diagnosticBug: 'Off by two address bits; divide 2^k bytes by 2^10 (1024) for KiB.' },
         ],
         stepByStepSolution: [
           `Total bytes = 2^${k} = ${2 ** k}`,
@@ -201,7 +196,7 @@ const MICROPROCESSOR_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
       const iMa = rng.pick([10, 20]);
       const expected = roundTo((vGpio - vF) / (iMa / 1000), 1);
       const forgotVf = roundTo(vGpio / (iMa / 1000), 1);
-      const forgotMa = roundTo((vGpio - vF) / iMa, 3);
+      const addedVf = roundTo((vGpio + vF) / (iMa / 1000), 1);
       return buildTieredMpProblem({
         rng,
         seed,
@@ -217,7 +212,7 @@ const MICROPROCESSOR_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
         canonicalAnswer: `${expected} Ω`,
         distractors: [
           { label: `${forgotVf} Ω`, diagnosticBug: 'Forgot to subtract LED forward drop V_F from V_GPIO before dividing by I_LED.' },
-          { label: `${forgotMa} Ω`, diagnosticBug: 'Divided by mA directly without converting milliamps to amps (× 1000).' },
+          { label: `${addedVf} Ω`, diagnosticBug: 'Added V_F to V_GPIO instead of subtracting the LED forward drop (V_GPIO − V_F).' },
           { label: `${roundTo(expected * 2, 1)} Ω`, diagnosticBug: 'Off by a factor of 2 in current scaling.' },
         ],
         stepByStepSolution: [

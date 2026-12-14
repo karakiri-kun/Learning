@@ -196,7 +196,7 @@ export const PROB_STAGE5_GENERATORS: readonly ProceduralConceptFamily[] = [
     generate(seed, tier) {
       const rng = createSeededRng(seed);
       const mean = rng.pick([2, 3, 4, 5, 6, 8, 10]);
-      const sigma = rng.pick([1, 2, 3, 4, 5]);
+      const sigma = rng.pick([2, 3, 4, 5]);
       const variance = sigma * sigma;
       const eSq = mean * mean + variance;
 

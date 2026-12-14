@@ -56,7 +56,7 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
       return {
         seed, conceptId: 'ieee-s3-ulp-spacing', stageId: 'ieee-cram-s3', tier, inputMode: 'numeric',
         tag: 'ULP Spacing', prompt, expectedNumeric: ans, tolerance: 0.001,
-        numericPlaceholder: `e.g. ${ans}`, canonicalAnswer: `${ans}`,
+        numericPlaceholder: 'e.g. 4', canonicalAnswer: `${ans}`,
         stepByStepSolution: steps, why: `ulp(2^${e}) = ${ans}.`,
       };
     },
@@ -96,7 +96,7 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
           { label: `${ans}`, isCorrect: true },
           { label: `${ans - 1}`, isCorrect: false, diagnosticBug: `Subnormals use e_min = ${eMin} (1 − B), NOT ${eMin - 1} (−B)!` },
           { label: `${eMin}`, isCorrect: false, diagnosticBug: `Remember f = 2^(−${bitPos}) multiplies 2^(${eMin}), shifting the exponent by −${bitPos}.` },
-          { label: `${ans + 1}`, isCorrect: false, diagnosticBug: `Check the sign: e_min − ${bitPos} = ${ans}.` },
+          { label: `${ans - 2}`, isCorrect: false, diagnosticBug: `Check the exponent sum: e_min − ${bitPos} = ${ans}.` },
         ]);
         return {
           seed, conceptId: 'ieee-s3-subnormal-exp', stageId: 'ieee-cram-s3', tier, inputMode: 'choice',
@@ -107,7 +107,7 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
       return {
         seed, conceptId: 'ieee-s3-subnormal-exp', stageId: 'ieee-cram-s3', tier, inputMode: 'numeric',
         tag: 'Subnormal Exp', prompt, expectedNumeric: ans, tolerance: 0.01,
-        numericPlaceholder: `e.g. ${ans}`, canonicalAnswer: `${ans}`,
+        numericPlaceholder: isF64 ? 'e.g. -1026' : 'e.g. -130', canonicalAnswer: `${ans}`,
         stepByStepSolution: steps, why: `k = ${eMin} − ${bitPos} = ${ans}.`,
       };
     },
@@ -166,7 +166,7 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
       return {
         seed, conceptId: 'ieee-s4-ties-to-even', stageId: 'ieee-cram-s4', tier, inputMode: 'numeric',
         tag: 'roundTiesToEven', prompt, expectedNumeric: ans, tolerance: 0.5,
-        numericPlaceholder: `e.g. ${ans}`, canonicalAnswer: `${ans}`,
+        numericPlaceholder: 'e.g. 16777216', canonicalAnswer: `${ans}`,
         stepByStepSolution: steps, why: `LSB = 0 neighbor is ${ans}.`,
       };
     },
@@ -245,7 +245,14 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
         { hex: '0x00800000', cls: 'Smallest Positive Normal (2^(−126))', why: 's = 0, E = 1, f = 0 ⇒ smallest positive normal float 2^(−126).' },
       ];
       const p = rng.pick(patterns);
-      const others = patterns.filter((x) => x.cls !== p.cls).slice(0, 3);
+      const otherPool = patterns.filter((x) => x.cls !== p.cls);
+      for (let i = otherPool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng.next() * (i + 1));
+        const tmp = otherPool[i];
+        otherPool[i] = otherPool[j];
+        otherPool[j] = tmp;
+      }
+      const others = otherPool.slice(0, 3);
       const prompt = `Classify the IEEE 754 binary32 bit pattern ${p.hex} by inspecting its sign, exponent, and fraction fields:`;
       const { choices, correctChoiceId } = buildShuffledChoices(rng, [
         { label: p.cls, isCorrect: true },
@@ -279,8 +286,8 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
     },
     generate: (seed, tier) => {
       const rng = createSeededRng(seed);
-      const exactDyadics = ['3/8 (0.375)', '5/16 (0.3125)', '7/32 (0.21875)', '9/16 (0.5625)', '11/32 (0.34375)'];
-      const repeating = ['1/10 (0.1)', '1/5 (0.2)', '3/10 (0.3)', '1/6 (0.166...)', '7/10 (0.7)', '1/3 (0.333...)'];
+      const exactDyadics = ['3/8', '5/16', '7/32', '9/16', '11/32'];
+      const repeating = ['1/10', '1/5', '3/10', '1/6', '7/10', '1/3'];
       const good = rng.pick(exactDyadics);
       const pool = [...repeating];
       const bads: string[] = [];
@@ -340,11 +347,12 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
         `Stored exponent E = e + bias = ${e} + ${fmt.bias} = ${storedE}.`,
       ];
       if (tier === 1 || tier === 2) {
+        const shiftedTrap = fmt.bias + e + (e > 0 ? 2 : -2);
         const { choices, correctChoiceId } = buildShuffledChoices(rng, [
           { label: `${storedE}`, isCorrect: true },
           { label: `${storedE + 1}`, isCorrect: false, diagnosticBug: 'Used bias = 2^(w−1) instead of 2^(w−1) − 1.' },
           { label: `${fmt.bias - e}`, isCorrect: false, diagnosticBug: 'Subtracted e from the bias instead of computing E = e + bias.' },
-          { label: `${storedE - 1}`, isCorrect: false, diagnosticBug: 'Off by 1 in bias calculation.' },
+          { label: `${shiftedTrap}`, isCorrect: false, diagnosticBug: 'Off by 2 in exponent-bias addition.' },
         ]);
         return {
           seed, conceptId: 'ieee-s5-bias-exp-synthesis', stageId: 'ieee-cram-s5', tier, inputMode: 'choice',
@@ -355,7 +363,7 @@ export const IEEE754_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
       return {
         seed, conceptId: 'ieee-s5-bias-exp-synthesis', stageId: 'ieee-cram-s5', tier, inputMode: 'numeric',
         tag: 'Format Synthesis', prompt, expectedNumeric: storedE, tolerance: 0.01,
-        numericPlaceholder: `e.g. ${storedE}`, canonicalAnswer: `${storedE}`,
+        numericPlaceholder: fmt.name === 'binary64' ? 'e.g. 1028' : fmt.name === 'binary16' ? 'e.g. 18' : 'e.g. 132', canonicalAnswer: `${storedE}`,
         stepByStepSolution: steps, why: `Stored exponent E = e + bias = ${storedE}.`,
       };
     },

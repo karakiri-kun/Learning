@@ -53,11 +53,12 @@ const IEEE754_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
         `Add ${fmt} bias B = ${bias}: E = ${e} + ${bias} = ${ans}.`,
       ];
       if (tier === 1) {
+        const offByTwo = bias + e + (e > 0 ? 2 : -2);
         const { choices, correctChoiceId } = buildShuffledChoices(rng, [
           { label: `${ans}`, isCorrect: true },
           { label: `${bias - e}`, isCorrect: false, diagnosticBug: 'You flipped the sign of e before adding the bias.' },
           { label: `${ans + 1}`, isCorrect: false, diagnosticBug: `Check the bias formula B = 2^(w−1) − 1 = ${bias} (not ${bias + 1}).` },
-          { label: `${e}`, isCorrect: false, diagnosticBug: 'Remember to ADD the bias B to obtain the stored unsigned field E.' },
+          { label: `${offByTwo}`, isCorrect: false, diagnosticBug: `Recheck normalized exponent e = ${e} before adding bias B = ${bias}.` },
         ]);
         return {
           seed, conceptId: 'ieee-s1-bias-encode', stageId: 'ieee-cram-s1', tier, inputMode: 'choice',
@@ -68,7 +69,7 @@ const IEEE754_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
       return {
         seed, conceptId: 'ieee-s1-bias-encode', stageId: 'ieee-cram-s1', tier, inputMode: 'numeric',
         tag: 'Exponent Bias', prompt, expectedNumeric: ans, tolerance: 0.01,
-        numericPlaceholder: `e.g. ${ans}`, canonicalAnswer: `${ans}`,
+        numericPlaceholder: isF64 ? 'e.g. 1025' : 'e.g. 125', canonicalAnswer: `${ans}`,
         stepByStepSolution: steps, why: `E = e + B = ${e} + ${bias} = ${ans}.`,
       };
     },
@@ -133,7 +134,7 @@ const IEEE754_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
       return {
         seed, conceptId: 'ieee-s1-normal-decode', stageId: 'ieee-cram-s1', tier, inputMode: 'numeric',
         tag: 'Normal Decode', prompt, expectedNumeric: ans, tolerance: 0.001,
-        numericPlaceholder: `e.g. ${ans}`, canonicalAnswer: `${ans}`,
+        numericPlaceholder: 'e.g. -13', canonicalAnswer: `${ans}`,
         stepByStepSolution: steps, why: `x = (${signMul}) · ${1 + fc.f} · ${Math.pow(2, e)} = ${ans}.`,
       };
     },
@@ -190,7 +191,7 @@ const IEEE754_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
       return {
         seed, conceptId: 'ieee-s1-custom-format', stageId: 'ieee-cram-s1', tier, inputMode: 'numeric',
         tag: 'Format x_max', prompt, expectedNumeric: ans, tolerance: 0.5,
-        numericPlaceholder: `e.g. ${ans}`, canonicalAnswer: `${ans}`,
+        numericPlaceholder: 'e.g. 240', canonicalAnswer: `${ans}`,
         stepByStepSolution: steps, why: `x_max = ${ans}.`,
       };
     },
@@ -256,7 +257,7 @@ const IEEE754_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
       return {
         seed, conceptId: 'ieee-s2-hex-decode', stageId: 'ieee-cram-s2', tier, inputMode: 'numeric',
         tag: 'Hex Decode', prompt, expectedNumeric: val, tolerance: 0.001,
-        numericPlaceholder: `e.g. ${val}`, canonicalAnswer: `${val}`,
+        numericPlaceholder: 'e.g. -10.5', canonicalAnswer: `${val}`,
         stepByStepSolution: steps, why: `${hex} = ${val}.`,
       };
     },
@@ -312,7 +313,7 @@ const IEEE754_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
       return {
         seed, conceptId: 'ieee-s2-exact-int', stageId: 'ieee-cram-s2', tier, inputMode: 'numeric',
         tag: 'First Missing Int', prompt, expectedNumeric: ans, tolerance: 0.5,
-        numericPlaceholder: `e.g. ${ans}`, canonicalAnswer: `${ans}`,
+        numericPlaceholder: 'e.g. 2049', canonicalAnswer: `${ans}`,
         stepByStepSolution: steps, why: `2^${picked.p} + 1 = ${ans}.`,
       };
     },
