@@ -35,6 +35,7 @@ import { decodeIeee754Bits, IEEE754_PRESETS } from '../../src/utils/visualizers/
 import { generateProceduralRustDrill } from '../../src/utils/rust/proceduralRustEngine.ts';
 import type { MathCourseProgress } from '../../src/types/course.ts';
 import { auditDistractorQuality } from './distractorQualityGuard.ts';
+import { auditConceptBudgetAndDag } from './conceptBudgetGuard.ts';
 
 function verifyZeroOrphanRows(spans: readonly number[], label: string, issues: string[]): void {
   let rowSum = 0;
@@ -294,5 +295,6 @@ export function auditCourseParityGuards(repoRoot: string): string[] {
   auditHomeBentoSymmetry(repoRoot, issues);
   auditPedagogicalProgressionGuards(issues);
   auditDistractorQuality(issues);
+  auditConceptBudgetAndDag(issues);
   return issues;
 }
