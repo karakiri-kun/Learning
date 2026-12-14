@@ -1,10 +1,25 @@
 import type { LessonChapterSpec } from '../../utils/math/foundationsEngine.ts';
+import { EXTRA_MODULE_BRIDGE_SPECS } from './moduleBridgeEntriesExtra.ts';
 
 export interface ModuleBridgeCheck {
   readonly prompt: string;
   readonly choices: readonly string[];
   readonly correctIndex: number;
   readonly ahaText: string;
+}
+
+export interface ModuleBridgeAnchorTable {
+  readonly title: string;
+  readonly headers: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+}
+
+export interface BridgeMicroStep {
+  readonly title: string;
+  readonly fromPrior: string;
+  readonly toNewIdea: string;
+  readonly anchorTable?: ModuleBridgeAnchorTable;
+  readonly quickCheck?: ModuleBridgeCheck;
 }
 
 export interface ModuleBridgeSpec {
@@ -16,12 +31,23 @@ export interface ModuleBridgeSpec {
   readonly subtitle: string;
   readonly fromPrior: string;
   readonly toNewIdea: string;
-  readonly anchorTable?: {
-    readonly title: string;
-    readonly headers: readonly string[];
-    readonly rows: readonly (readonly string[])[];
-  };
+  readonly anchorTable?: ModuleBridgeAnchorTable;
   readonly quickCheck: ModuleBridgeCheck;
+  /** Optional Atomic Stepper micro-steps (1–2 concepts per step) replacing a single dense card. */
+  readonly steps?: readonly BridgeMicroStep[];
+}
+
+export function resolveBridgeSteps(spec: ModuleBridgeSpec): readonly BridgeMicroStep[] {
+  if (spec.steps && spec.steps.length > 0) return spec.steps;
+  return [
+    {
+      title: spec.label,
+      fromPrior: spec.fromPrior,
+      toNewIdea: spec.toNewIdea,
+      anchorTable: spec.anchorTable,
+      quickCheck: spec.quickCheck,
+    },
+  ];
 }
 
 /**
@@ -52,15 +78,32 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     label: 'Outcome → Number Bridge',
     shortLabel: 'RV Bridge',
     headline: 'Turning Outcomes Into Numbers (Random Variables)',
-    subtitle:
-      'Topic 1 assigned probabilities to events like "Rain" or "Heads". Topic 2 maps each outcome to a number X so we can compute averages E[X] and spread Var(X).',
+    subtitle: 'Unpack Random Variables and PMFs in 2 calm steps before computing averages.',
     fromPrior: 'Topic 1: Events A, B have probabilities P(A) between 0 and 1.',
-    toNewIdea: 'A Random Variable X simply attaches a numeric score to each outcome; PMF P_X(x) lists the probability of each number, and CDF F_X(x) sums all probabilities ≤ x.',
+    toNewIdea: 'A Random Variable X attaches a numeric score to each outcome, and PMF P_X(x) sums the probabilities of all outcomes that produce x.',
+    steps: [
+      {
+        title: 'Assigning a Score X to Each Outcome',
+        fromPrior: 'Topic 1 assigned probabilities to named events like "Heads" or "Rain".',
+        toNewIdea: 'A Random Variable X simply maps each outcome to a number (e.g., X = number of Heads in 2 flips → 0, 1, or 2) so we can do arithmetic on outcomes.',
+      },
+      {
+        title: 'Grouping Outcomes Into a PMF P_X(x)',
+        fromPrior: 'Multiple outcomes (like HT and TH) can share the exact same score X = 1.',
+        toNewIdea: 'The PMF P_X(x) lists the total probability of each numeric value x (while CDF F_X(x) accumulates all probabilities ≤ x).',
+        quickCheck: {
+          prompt: 'If X = number of Heads in 2 fair coin flips, what is P_X(1)?',
+          choices: ['1/4 (only HT)', '1/2 (both HT and TH give X = 1)', '1/3 (three values 0, 1, 2)'],
+          correctIndex: 1,
+          ahaText: 'Right! Multiple outcomes (HT and TH) map to X = 1, so we add their probabilities: 1/4 + 1/4 = 1/2.',
+        },
+      },
+    ],
     quickCheck: {
       prompt: 'If X = number of Heads in 2 fair coin flips, what is P_X(1)?',
       choices: ['1/4 (only HT)', '1/2 (both HT and TH give X = 1)', '1/3 (three values 0, 1, 2)'],
       correctIndex: 1,
-      ahaText: 'Right! Multiple outcomes (HT and TH) can map to the same value X = 1, so we add their probabilities: 1/4 + 1/4 = 1/2.',
+      ahaText: 'Right! Multiple outcomes (HT and TH) map to X = 1, so we add their probabilities: 1/4 + 1/4 = 1/2.',
     },
   },
   {
@@ -157,11 +200,37 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     moduleId: 'mp-m7',
     label: 'z⁻¹ = x_prev Bridge',
     shortLabel: 'Bilinear Bridge',
-    headline: 'How Laplace H(s) Becomes 1 Line of C Code (z⁻¹ = x_prev)',
-    subtitle:
-      'In embedded DSP, z⁻¹ is not abstract math — it simply means "the previous sample stored in a C variable x_prev". The Bilinear Transform turns continuous s into (2/T_s)(1−z⁻¹)/(1+z⁻¹).',
-    fromPrior: 'Continuous RC low-pass filter H(s) = ω_c / (s + ω_c) and discrete sample period T_s = 1 / f_s.',
-    toNewIdea: 'Define α = ω_c·T_s/2. Substituting the Bilinear rule gives b₀ = α/(1+α) and y[n] = b₀(x[n] + x[n−1]) − a₁y[n−1] — literally 1 line of C firmware!',
+    headline: 'Turning a Digital Filter Into 1 Line of C Code (z⁻¹ = x_prev)',
+    subtitle: 'Unpack embedded digital filtering in 3 bite-sized steps — zero Laplace background required.',
+    fromPrior: 'A timer ISR samples an ADC reading x[n] every T_s seconds.',
+    toNewIdea: 'z⁻¹ just means the previous sample x_prev, and α = ω_c·T_s/2 gives the smoothing weight b₀ = α/(1+α) for 1 line of C firmware.',
+    steps: [
+      {
+        title: 'What z⁻¹ Means in Firmware',
+        fromPrior: 'In Topics 4–5, a periodic timer ISR reads a fresh ADC sample x[n] every T_s seconds.',
+        toNewIdea: 'In DSP notation, z⁻¹ is not abstract math — it simply means "the previous sample stored in a C variable x_prev = x[n−1]".',
+      },
+      {
+        title: 'Choosing the Cutoff Smoothing Ratio α',
+        fromPrior: 'A faster sample rate (smaller T_s) or lower cutoff frequency ω_c means the filter smooths more gently.',
+        toNewIdea: 'The Bilinear Transform captures that ratio in one dimensionless number α = ω_c·T_s / 2, yielding feedforward gain b₀ = α / (1 + α).',
+      },
+      {
+        title: 'From Weights to 1 Line of C Code',
+        fromPrior: 'We have current input x[n], previous input x_prev, and previous output y_prev.',
+        toNewIdea: 'Combine them as y[n] = b₀·(x[n] + x_prev) − a₁·y_prev — literally 1 line of real-time C code running inside your timer loop!',
+        quickCheck: {
+          prompt: 'In an embedded C filter loop running every T_s seconds, what does z⁻¹·x[n] mean?',
+          choices: [
+            'The previous input sample x[n−1] saved in a variable x_prev',
+            '1 divided by the current ADC voltage',
+            'The derivative of x[n] with respect to frequency',
+          ],
+          correctIndex: 0,
+          ahaText: 'Spot on! z⁻¹ is just a 1-sample memory register (x_prev), turning transfer functions directly into real-time C code.',
+        },
+      },
+    ],
     quickCheck: {
       prompt: 'In an embedded C filter loop running every T_s seconds, what does z⁻¹·x[n] mean?',
       choices: [
@@ -178,11 +247,32 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     moduleId: 'mp-m8',
     label: 'FSM → FreeRTOS Bridge',
     shortLabel: 'RTOS Bridge',
-    headline: 'From a Single Loop to Preemptive Tasks (RMS & Mutexes)',
-    subtitle:
-      'Topic 7 ran one non-blocking FSM loop. Topic 8 lets FreeRTOS automatically pause a slower task whenever a higher-priority (shorter-period) task wakes up.',
+    headline: 'From a Single Loop to Preemptive FreeRTOS Tasks',
+    subtitle: 'Break down CPU utilization, Rate-Monotonic priority, and Mutex safety in 2 calm steps.',
     fromPrior: 'Topic 7: Single super-loop polling flags and tick counters.',
-    toNewIdea: 'Each periodic task has execution time C_i and period T_i. Total CPU load U = Σ C_i/T_i repeats every Hyperperiod H = LCM(T_i); use Mutexes for shared resources and FromISR APIs inside interrupts.',
+    toNewIdea: 'Periodic tasks share one CPU with load U = Σ C_i/T_i, shorter-period tasks get higher RMS priority, and Mutexes protect shared peripherals.',
+    steps: [
+      {
+        title: 'Task Load U & Hyperperiod H',
+        fromPrior: 'Topic 7 ran one non-blocking loop; now multiple periodic tasks share 1 CPU core.',
+        toNewIdea: 'A task using C_i ms every T_i ms consumes fraction C_i/T_i of the CPU. Total load is U = Σ C_i/T_i, and the schedule repeats every Hyperperiod H = LCM(T_i).',
+      },
+      {
+        title: 'Rate-Monotonic Priority & Shared-Resource Safety',
+        fromPrior: 'A fast 10 ms sensor task cannot wait behind a slow 100 ms logging task.',
+        toNewIdea: 'Rate-Monotonic Scheduling (RMS) gives the SHORTER period T_i higher priority (2 tasks guaranteed when U ≤ 0.828). Lock shared UART/I²C buses with a Mutex, and use FromISR APIs inside interrupts.',
+        quickCheck: {
+          prompt: 'Under Rate-Monotonic Scheduling (RMS), which periodic task gets higher priority?',
+          choices: [
+            'The task with the SHORTER period T_i (runs more frequently)',
+            'The task with the LARGER execution time C_i',
+            'Whichever task was created last in setup()',
+          ],
+          correctIndex: 0,
+          ahaText: 'Right! Shorter period = higher rate = higher RMS priority, guaranteed schedulable for 2 tasks when U ≤ 0.828.',
+        },
+      },
+    ],
     quickCheck: {
       prompt: 'Under Rate-Monotonic Scheduling (RMS), which periodic task gets higher priority?',
       choices: [
@@ -243,18 +333,35 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     label: '2×2 Fourier Anchor Matrix',
     shortLabel: 'Fourier Map',
     headline: 'How FS, CTFT, DTFT, and DFT Fit Into One 2×2 Grid',
-    subtitle:
-      'Before computing N-point DFT twiddle factors W_N and FFT butterfly costs, anchor all four Fourier transforms by two simple questions: Continuous vs Discrete, and Periodic vs Aperiodic.',
+    subtitle: 'Anchor the 4 Fourier transforms first, then see why DFT sampling causes circular wrap-around.',
     fromPrior: 'Modules 9–10: Continuous-time Fourier Series (FS) and Continuous-Time Fourier Transform (CTFT).',
-    toNewIdea: 'Sampling in time makes the spectrum periodic (DTFT); sampling in frequency makes time periodic (DFT) — which is why linear convolution needs zero-padding to N ≥ L + M − 1.',
-    anchorTable: {
-      title: 'The 4 Fourier Representations',
-      headers: ['Time Domain', 'Periodic Time → Discrete Freq', 'Aperiodic Time → Continuous Freq'],
-      rows: [
-        ['Continuous Time x(t)', 'Fourier Series (FS, Mod 9)', 'CTFT X(jω) (Mod 10)'],
-        ['Discrete Time x[n]', 'DFT / FFT X[k] (Mod 11)', 'DTFT X(e^{jΩ}) (Mod 11)'],
-      ],
-    },
+    toNewIdea: 'Sampling in time makes the spectrum periodic (DTFT); sampling in frequency makes time periodic (DFT) — requiring zero-padding to N ≥ L + M − 1.',
+    steps: [
+      {
+        title: 'The 2×2 Fourier Family Map',
+        fromPrior: 'Modules 9–10 covered Continuous-Time Fourier Series (FS) and CTFT.',
+        toNewIdea: 'Sampling in one domain ALWAYS makes the opposite domain periodic — so discrete time gives periodic DTFT, and discrete frequency gives periodic DFT.',
+        anchorTable: {
+          title: 'The 4 Fourier Representations',
+          headers: ['Time Domain', 'Periodic Time → Discrete Freq', 'Aperiodic Time → Continuous Freq'],
+          rows: [
+            ['Continuous Time x(t)', 'Fourier Series (FS, Mod 9)', 'CTFT X(jω) (Mod 10)'],
+            ['Discrete Time x[n]', 'DFT / FFT X[k] (Mod 11)', 'DTFT X(e^{jΩ}) (Mod 11)'],
+          ],
+        },
+      },
+      {
+        title: 'Circular Wrap-Around & Zero-Padding',
+        fromPrior: 'Linear convolution of lengths L and M produces L + M − 1 nonzero samples.',
+        toNewIdea: 'Because an N-point DFT treats time as a circle of length N, multiplying DFTs wraps tails past index N − 1 back to index 0! Zero-padding to N ≥ L + M − 1 prevents wrap-around.',
+        quickCheck: {
+          prompt: 'To compute linear convolution of lengths L = 4 and M = 3 via N-point DFT/FFT without circular wrap-around, what is the minimum N?',
+          choices: ['N = 6 (L + M − 1 = 4 + 3 − 1)', 'N = 4 (max(L, M))', 'N = 7 (L + M)'],
+          correctIndex: 0,
+          ahaText: 'Spot on! Linear convolution has length L + M − 1, so zero-padding both sequences to N ≥ L + M − 1 prevents circular aliasing.',
+        },
+      },
+    ],
     quickCheck: {
       prompt: 'To compute linear convolution of lengths L = 4 and M = 3 via N-point DFT/FFT without circular wrap-around, what is the minimum N?',
       choices: ['N = 6 (L + M − 1 = 4 + 3 − 1)', 'N = 4 (max(L, M))', 'N = 7 (L + M)'],
@@ -262,6 +369,7 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
       ahaText: 'Spot on! Linear convolution has length L + M − 1, so zero-padding both sequences to N ≥ L + M − 1 prevents circular aliasing.',
     },
   },
+  ...EXTRA_MODULE_BRIDGE_SPECS,
 ];
 
 export function getModuleBridgeChapters(moduleId: string): readonly LessonChapterSpec[] {

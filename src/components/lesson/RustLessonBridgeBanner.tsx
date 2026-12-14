@@ -1,21 +1,52 @@
 import { memo, useState } from 'react';
-import { Layers, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Layers, Sparkles } from 'lucide-react';
 
 interface RustLessonBridgeBannerProps {
   lessonId: number;
 }
 
+const L11_STEPS = [
+  {
+    role: 'sign' as const,
+    title: 'Step 1 of 3 · Sign Bit (Bit 7)',
+    copy: 'Pack IEEE 754 into a single Lesson-10 byte (1 | 3 | 4). Flip bit 7 (rose) to toggle between positive (+) and negative (−) without changing the magnitude.',
+  },
+  {
+    role: 'exp' as const,
+    title: 'Step 2 of 3 · Biased Exponent (Bits 6–4, Bias 3)',
+    copy: 'Bits 6–4 store unsigned E in 0..7 with bias 3 (e = E − 3). Flip them to scale by powers of 2; E = 0 is Subnormal and E = 7 is ±∞/NaN.',
+  },
+  {
+    role: 'frac' as const,
+    title: 'Step 3 of 3 · Fraction Bits (Bits 3–0) & Quantum q',
+    copy: 'Bits 3–0 add ½, ¼, ⅛, ¹⁄₁₆ to the hidden leading 1. The quantum q = e − (p − 1) is simply the weight of bit 0 (1 ULP)!',
+  },
+] as const;
+
+const L14_STEPS = [
+  {
+    title: 'Part A (1 of 2) · Binary32 Special Values (E = 255)',
+    tone: 'text-sky-300',
+    body: 'When all 8 exponent bits are 1 (E = 255): f = 0 encodes ±Infinity, while f ≠ 0 encodes NaN (MSB bit 22 distinguishes quiet vs signaling NaN, leaving 22 payload bits). Remember NaN != NaN is true, and Rust "as" casts saturate.',
+  },
+  {
+    title: 'Part B (2 of 2) · IEEE 754 §3.5 Decimal64 (β = 10)',
+    tone: 'text-emerald-300',
+    body: 'Base-10 floats store 0.1 exactly without normalizing away trailing zeros, creating equivalent cohorts of (p − n + 1) representations packed efficiently into 10-bit DPD declets (3 decimal digits per 10 bits).',
+  },
+] as const;
+
 /**
- * Targeted pedagogical bridge cards for the two steepest jumps in the Rust Track III
- * IEEE 754 curriculum:
- * - Lesson 11: Interactive 8-bit Mini-Float (1 | 3 bias-3 | 4) bridging L10 nibbles to 32-bit f32.
- * - Lesson 14: Clear 2-part split separating Binary Special Values (±Inf/NaN) from Decimal64 Cohorts/DPD.
+ * Atomic Stepper bridge banners for the two steepest jumps in the Rust Track III
+ * IEEE 754 curriculum (Lesson 11 8-bit Mini-Float & Lesson 14 Binary→Decimal64).
  */
 export const RustLessonBridgeBanner = memo(function RustLessonBridgeBanner({
   lessonId,
 }: RustLessonBridgeBannerProps) {
   // Default 8-bit mini-float: s=0, E=5 (e=+2, bias 3), f=1000 (0.5) -> +1.5 × 2^2 = +6.0
   const [miniBits, setMiniBits] = useState(0b0_101_1000);
+  const [l11Step, setL11Step] = useState(0);
+  const [l14Step, setL14Step] = useState(0);
 
   if (lessonId === 11) {
     const sign = (miniBits >> 7) & 1;
@@ -31,6 +62,7 @@ export const RustLessonBridgeBanner = memo(function RustLessonBridgeBanner({
         : 'NaN'
       : `${sign ? '−' : '+'}${Number((sig * Math.pow(2, e)).toFixed(4))}`;
 
+    const active = L11_STEPS[l11Step];
     const toggle = (bit: number) => setMiniBits((b) => b ^ (1 << bit));
 
     return (
@@ -41,7 +73,7 @@ export const RustLessonBridgeBanner = memo(function RustLessonBridgeBanner({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Bridge From L10: 8-Bit Mini-Float (1 | 3 | 4) → 32-Bit f32</span>
+            <span>{active.title}</span>
           </div>
           <span className="text-xs font-mono font-bold text-emerald-300 tabular-nums">
             Value = {val}
@@ -49,13 +81,17 @@ export const RustLessonBridgeBanner = memo(function RustLessonBridgeBanner({
         </div>
 
         <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
-          Before jumping into 32-bit <code className="text-sky-200">f32</code> (1 | 8 | 23, bias 127), try the exact same IEEE 754 layout packed into a single Lesson-10 byte: 1 sign bit, 3 exponent bits (bias 3), and 4 fraction bits. Notice how <code className="text-sky-200">q = e − (p − 1)</code> is simply the weight of the rightmost fraction bit (1 ULP)!
+          {active.copy}
         </p>
 
-        <div className="flex items-center gap-2 flex-wrap font-mono">
+        <div className="flex items-center gap-1.5 flex-wrap font-mono">
           {[7, 6, 5, 4, 3, 2, 1, 0].map((bit) => {
             const on = ((miniBits >> bit) & 1) === 1;
             const role = bit === 7 ? 'sign' : bit >= 4 ? 'exp' : 'frac';
+            const unlocked =
+              (role === 'sign') ||
+              (role === 'exp' && l11Step >= 1) ||
+              (role === 'frac' && l11Step >= 2);
             const cls =
               role === 'sign'
                 ? on
@@ -74,47 +110,82 @@ export const RustLessonBridgeBanner = memo(function RustLessonBridgeBanner({
                 type="button"
                 data-testid={`minifloat-bit-${bit}`}
                 onClick={() => toggle(bit)}
-                className={`w-7 h-8 rounded border text-xs font-bold ${cls}`}
+                className={`w-7 h-8 rounded border text-xs font-bold transition-opacity ${cls} ${
+                  unlocked ? '' : 'opacity-35'
+                }`}
               >
                 {on ? 1 : 0}
               </button>
             );
           })}
           <span className="text-[11px] text-[var(--text-muted)] ml-1 tabular-nums">
-            s={sign} · E={expRaw} (e={e >= 0 ? `+${e}` : e}) · {isSub ? '0' : '1'}+f={sig.toFixed(4)}
+            s={sign}
+            {l11Step >= 1 && ` · E=${expRaw} (e=${e >= 0 ? `+${e}` : e})`}
+            {l11Step >= 2 && ` · ${isSub ? '0' : '1'}+f=${sig.toFixed(4)}`}
           </span>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            disabled={l11Step === 0}
+            onClick={() => setL11Step((s) => Math.max(0, s - 1))}
+            className="px-2.5 py-1 rounded border border-white/10 bg-white/[0.03] hover:bg-white/[0.08] disabled:opacity-35 text-[11px] font-mono text-[var(--text-secondary)] inline-flex items-center gap-1"
+          >
+            <ArrowLeft className="w-3 h-3" aria-hidden="true" />
+            <span>Back</span>
+          </button>
+          <button
+            type="button"
+            disabled={l11Step >= L11_STEPS.length - 1}
+            onClick={() => setL11Step((s) => Math.min(L11_STEPS.length - 1, s + 1))}
+            className="px-2.5 py-1 rounded border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-35 text-[11px] font-mono text-sky-100 inline-flex items-center gap-1"
+          >
+            <span>Next Field ({Math.min(3, l11Step + 2)}/3)</span>
+            <ArrowRight className="w-3 h-3" aria-hidden="true" />
+          </button>
         </div>
       </section>
     );
   }
 
   if (lessonId === 14) {
+    const active = L14_STEPS[l14Step];
     return (
       <section
         data-testid="rust-l14-twopart-callout"
         className="rounded-xl border border-amber-400/25 bg-amber-500/[0.05] p-3.5 space-y-2.5"
       >
-        <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
-          <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Lesson 14 Two-Part Roadmap (Binary Sentinels → Decimal64)</span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
+            <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Lesson 14 Atomic Stepper</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {L14_STEPS.map((st, idx) => (
+              <button
+                key={st.title}
+                type="button"
+                onClick={() => setL14Step(idx)}
+                className={`px-2 py-0.5 rounded text-[10.5px] font-mono border transition-colors ${
+                  idx === l14Step
+                    ? 'border-amber-400/50 bg-amber-500/20 text-amber-100'
+                    : 'border-white/10 bg-white/[0.03] text-[var(--text-muted)] hover:text-white'
+                }`}
+              >
+                {idx === 0 ? 'Part A: Binary' : 'Part B: Decimal64'}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11.5px]">
-          <div className="rounded-lg bg-black/25 border border-white/[0.06] p-2.5 space-y-1">
-            <div className="font-mono text-[10.5px] font-semibold text-sky-300">
-              Part A · Binary32 Special Values (E = 255)
-            </div>
-            <p className="text-[var(--text-secondary)] leading-relaxed">
-              ±Infinity (f = 0), quiet vs signaling NaN (MSB bit 22), 22-bit diagnostic payloads, unordered comparisons, and Rust saturating <code className="text-sky-200">as</code> casts.
-            </p>
+
+        <div className="rounded-lg bg-black/25 border border-white/[0.06] p-3 space-y-1 text-[11.5px]">
+          <div className={`font-mono text-[10.5px] font-semibold ${active.tone}`}>
+            {active.title}
           </div>
-          <div className="rounded-lg bg-black/25 border border-white/[0.06] p-2.5 space-y-1">
-            <div className="font-mono text-[10.5px] font-semibold text-emerald-300">
-              Part B · IEEE 754 §3.5 Decimal64 (β = 10)
-            </div>
-            <p className="text-[var(--text-secondary)] leading-relaxed">
-              Base-10 floats store 0.1 exactly without normalization, creating equivalent cohorts (<code className="text-emerald-200">p − n + 1</code> members) packed in 10-bit DPD declets.
-            </p>
-          </div>
+          <p className="text-[var(--text-secondary)] leading-relaxed">
+            {active.body}
+          </p>
         </div>
       </section>
     );
