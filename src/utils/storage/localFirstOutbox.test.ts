@@ -8,6 +8,10 @@ import {
 } from './supabaseRestPrimitives.ts';
 import { buildCramBktRows, buildFsrsCardRows } from './supabaseCloudAdapter.ts';
 import {
+  computeFittedStabilityScale,
+  computeIrtDifficultyLogit,
+} from './supabaseRelationalFeatures.ts';
+import {
   acknowledgeOutboxKeys,
   listDirtyOutboxKeys,
   loadLocalFirstRecord,
@@ -63,6 +67,12 @@ test('Supabase OAuth URL requests calendar.events scope and delta builders emit 
   assert.equal(bktRows.length, 1);
   assert.equal(bktRows[0].concept_id, 'mp-m4-flash-comp');
   assert.equal(bktRows[0].p_mastery, 0.92);
+
+  // Phase 4 relational math parity (IRT logit + FSRS-6 stability scale)
+  assert.ok(computeIrtDifficultyLogit(2, 10) > 0, 'Low pass rate yields positive IRT difficulty');
+  assert.ok(computeIrtDifficultyLogit(9, 10) < 0, 'High pass rate yields negative (easier) IRT difficulty');
+  assert.ok(computeFittedStabilityScale(0.95, 0.9) > 1.0, 'Exceeding target retention scales stability up');
+  assert.ok(computeFittedStabilityScale(0.7, 0.9) < 1.0, 'Frequent lapses scale stability down');
 });
 
 test('localFirstOutboxDb mirrors heavy local stores, deduplicates dirty keys, and drains on acknowledge', async () => {
