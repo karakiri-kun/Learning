@@ -197,7 +197,7 @@ export const VectorGeometryLab = memo(function VectorGeometryLab({
                 <strong className="text-violet-300">{m.dot.toFixed(2)}</strong>
               </div>
               <div className="text-amber-300">
-                Orthogonal projection proj_a(b) = (aᵀb / ‖a‖²)·a = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)})
+                Orthogonal projection proj<sub>a</sub>(b) = (aᵀb / ‖a‖²)·a = ({m.projX.toFixed(2)}, {m.projY.toFixed(2)})
               </div>
               <div className="text-cyan-200/90">
                 Centered: ã=({m.deMeanedA[0].toFixed(2)}, {m.deMeanedA[1].toFixed(2)}), b̃=({m.deMeanedB[0].toFixed(2)}, {m.deMeanedB[1].toFixed(2)}) ⇒ ρ = {m.correlationRho.toFixed(2)}
@@ -300,7 +300,7 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab({
         <div className="text-xs font-mono tabular-nums text-[#D1D7E2]">
           {tab === 'transform' ? (
             <span>
-              det(A) = <strong className={Math.abs(det) < 0.01 ? 'text-rose-300' : 'text-violet-300'}>{det.toFixed(2)}</strong> · Frobenius norm ‖A‖_F = <strong className="text-cyan-300">{frob.toFixed(2)}</strong>
+              det(A) = <strong className={Math.abs(det) < 0.01 ? 'text-rose-300' : 'text-violet-300'}>{det.toFixed(2)}</strong> · Frobenius norm ‖A‖<sub>F</sub> = <strong className="text-cyan-300">{frob.toFixed(2)}</strong>
             </span>
           ) : (
             <span className="text-emerald-300">Mass Conserved · Sum = 100%</span>

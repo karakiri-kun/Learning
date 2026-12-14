@@ -47,23 +47,23 @@ export const IoDriverVisualizer = memo(function IoDriverVisualizer({
         <div className="space-y-3 text-xs font-mono">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">V_GPIO: {vGpio.toFixed(1)} V</div>
+              <div className="text-[var(--text-secondary)]">V<sub>GPIO</sub>: {vGpio.toFixed(1)} V</div>
               <input type="range" min={3.0} max={5.0} step={0.1} value={vGpio} onChange={(e) => setVGpio(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">LED Drop V_F: {vF.toFixed(1)} V</div>
+              <div className="text-[var(--text-secondary)]">LED Drop V<sub>F</sub>: {vF.toFixed(1)} V</div>
               <input type="range" min={1.6} max={2.4} step={0.1} value={vF} onChange={(e) => setVF(Number(e.target.value))} className="w-full accent-amber-400" />
             </label>
             <label className="space-y-1">
               <div className={pinOverloaded ? 'text-rose-300 font-semibold' : 'text-[var(--text-secondary)]'}>
-                Target I_LED: {iMa} mA {pinOverloaded && '(>40 mA! Use BJT)'}
+                Target I<sub>LED</sub>: {iMa} mA {pinOverloaded && '(>40 mA! Use BJT)'}
               </div>
               <input type="range" min={5} max={60} step={5} value={iMa} onChange={(e) => setIMa(Number(e.target.value))} className="w-full accent-emerald-400" />
             </label>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.03] border border-white/[0.07] p-3">
             <span>
-              R_LED = ({vGpio.toFixed(1)} − {vF.toFixed(1)}) / {(iMa / 1000).toFixed(3)} A ={' '}
+              R<sub>LED</sub> = ({vGpio.toFixed(1)} − {vF.toFixed(1)}) / {(iMa / 1000).toFixed(3)} A ={' '}
               <strong className="text-cyan-200">{rOhm.toFixed(0)} Ω</strong>
             </span>
             {onSendToAnswer && (
@@ -77,7 +77,7 @@ export const IoDriverVisualizer = memo(function IoDriverVisualizer({
         <div className="space-y-3 text-xs font-mono">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Motor Rail V_supply: {vSupply} V</div>
+              <div className="text-[var(--text-secondary)]">Motor Rail V<sub>supply</sub>: {vSupply} V</div>
               <input type="range" min={6} max={24} step={6} value={vSupply} onChange={(e) => setVSupply(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1">
@@ -111,7 +111,7 @@ export const IoDriverVisualizer = memo(function IoDriverVisualizer({
           </svg>
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/[0.03] border border-white/[0.07] p-3">
             <span>
-              V_avg = ({(dutyPct / 100).toFixed(2)}) × {vSupply} V = <strong className="text-emerald-200">{vAvg.toFixed(2)} V</strong>
+              V<sub>avg</sub> = ({(dutyPct / 100).toFixed(2)}) × {vSupply} V = <strong className="text-emerald-200">{vAvg.toFixed(2)} V</strong>
             </span>
             {onSendToAnswer && (
               <button type="button" onClick={() => onSendToAnswer(vAvg.toFixed(2))} className="px-2 py-1 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px]">
@@ -148,16 +148,16 @@ export const BilinearFsmVisualizer = memo(function BilinearFsmVisualizer({
         <div className="text-[11px] uppercase tracking-wider text-cyan-300 font-semibold">
           Bilinear 1st-Order LPF (z⁻¹ = x_prev in C)
         </div>
-        <span className="text-[11px] text-[var(--text-muted)]">α = ω_c·T_s/2 → b₀ = α/(1+α)</span>
+        <span className="text-[11px] text-[var(--text-muted)]">α = ω<sub>c</sub>·T<sub>s</sub>/2 → b₀ = α/(1+α)</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">Cutoff ω_c: {wc} rad/s</div>
+          <div className="text-[var(--text-secondary)]">Cutoff ω<sub>c</sub>: {wc} rad/s</div>
           <input type="range" min={20} max={250} step={10} value={wc} onChange={(e) => setWc(Number(e.target.value))} className="w-full accent-cyan-400" />
         </label>
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">Sample Period T_s: {tsMs} ms ({(1000 / tsMs).toFixed(0)} Hz)</div>
+          <div className="text-[var(--text-secondary)]">Sample Period T<sub>s</sub>: {tsMs} ms ({(1000 / tsMs).toFixed(0)} Hz)</div>
           <input type="range" min={2} max={25} step={1} value={tsMs} onChange={(e) => setTsMs(Number(e.target.value))} className="w-full accent-emerald-400" />
         </label>
       </div>

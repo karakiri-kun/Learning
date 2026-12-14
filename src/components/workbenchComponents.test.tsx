@@ -302,6 +302,30 @@ test('tokenizeMathInlineText and MathInlineText render inline probability/signal
   const mathValues = tokens.filter((t) => t.kind === 'math').map((t) => t.value);
   assert.deepEqual(mathValues, ['P(D) = 0.01', 'P(+ | D) = 0.99', 'E[X]', 'Var(X)']);
 
+  const extendedTokens = tokenizeMathInlineText(
+    'Slide to 1.xxx × 2^e, 2^k, 2^(E−127), e^(−2t), f_{X,Y}(x,y), ‖A‖_F, ||Ax−b||^2, x[n−1], ω_c, and 10_000 (not math).'
+  );
+  const extendedMath = extendedTokens.filter((t) => t.kind === 'math').map((t) => t.value);
+  assert.deepEqual(extendedMath, [
+    '2^e',
+    '2^k',
+    '2^(E−127)',
+    'e^(−2t)',
+    'f_{X,Y}(x,y)',
+    '‖A‖_F',
+    '||Ax−b||^2',
+    'x[n−1]',
+    'ω_c',
+  ]);
+
+  const { mathExpressionToLatex } = await import('../utils/math/mathExpressionLatex');
+  assert.equal(mathExpressionToLatex('2^(E−127)'), '2^{E-127}');
+  assert.equal(mathExpressionToLatex('e^(−2t)'), 'e^{-2t}');
+  assert.equal(mathExpressionToLatex('‖A‖_F'), String.raw`\lVert A \rVert_F`);
+  assert.equal(mathExpressionToLatex('||Ax−b||^2'), String.raw`\lVert Ax-b \rVert^2`);
+  assert.equal(mathExpressionToLatex('z^-1'), 'z^{-1}');
+  assert.equal(mathExpressionToLatex('z⁻¹'), 'z^{-1}');
+
   const html = renderToStaticMarkup(
     React.createElement(MathInlineText, {
       text: 'Evaluate P(A ∩ B) = P(A) · P(B) and H(e^{j\\omega}).',

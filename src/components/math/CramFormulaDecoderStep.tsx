@@ -83,7 +83,7 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
                   : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.07]'
               }`}
             >
-              {tok.symbol}
+              <MathInlineText text={tok.symbol} />
             </button>
           ))}
         </div>
@@ -92,9 +92,11 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
           <div key={activeToken.symbol} className="animate-pop rounded-lg bg-[var(--surface-panel)] p-4 space-y-2.5">
             <div className="flex items-center gap-2">
               <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/[0.08] text-white">
-                {activeToken.symbol}
+                <MathInlineText text={activeToken.symbol} />
               </span>
-              <span className="text-sm font-semibold text-[var(--text-primary)]">{activeToken.label}</span>
+              <span className="text-sm font-semibold text-[var(--text-primary)]">
+                <MathInlineText text={activeToken.label} />
+              </span>
             </div>
             <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed">
               <MathInlineText text={activeToken.meaning} />

@@ -67,7 +67,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
       >
         <div className="flex items-center gap-2.5 text-xs sm:text-[13px] text-emerald-200 font-medium">
           <Check className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
-          <span>{completeText}</span>
+          <span><MathInlineText text={completeText} /></span>
         </div>
         <div className="flex items-center gap-3">
           {canStartEndless && onStartEndless && (

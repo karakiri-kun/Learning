@@ -156,11 +156,13 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
                       : 'bg-amber-500/10 border-amber-500/25 text-amber-200 hover:bg-amber-500/20'
                   }`}
                 >
-                  {decoded.exponentRaw === 255
-                    ? 'E = 255'
-                    : decoded.exponentRaw === 0
-                      ? '2^(−126)'
-                      : `2^(${decoded.exponentRaw}−127)`}
+                  {decoded.exponentRaw === 255 ? (
+                    'E = 255'
+                  ) : decoded.exponentRaw === 0 ? (
+                    <>2<sup>−126</sup></>
+                  ) : (
+                    <>2<sup>{decoded.exponentRaw}−127</sup></>
+                  )}
                 </button>
               </>
             )}

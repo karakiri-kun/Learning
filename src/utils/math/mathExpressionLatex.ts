@@ -88,36 +88,38 @@ const FORMULA_LATEX_OVERRIDES: Record<string, string> = {
   'm10-f6': String.raw`\boldsymbol{\pi} = \boldsymbol{\pi}\mathbf{P},\quad \sum_{i} \pi_i = 1,\quad \text{Absorbing: } p_{ii} = 1`,
 };
 
-const UNICODE_SUBSCRIPT_MAP: Record<string, string> = {
-  '₀': '_0',
-  '₁': '_1',
-  '₂': '_2',
-  '₃': '_3',
-  '₄': '_4',
-  '₅': '_5',
-  '₆': '_6',
-  '₇': '_7',
-  '₈': '_8',
-  '₉': '_9',
-  'ᵢ': '_i',
-  'ₐ': '_a',
-  'ₘ': '_m',
+const UNICODE_SUBSCRIPT_CHAR_MAP: Record<string, string> = {
+  '₀': '0',
+  '₁': '1',
+  '₂': '2',
+  '₃': '3',
+  '₄': '4',
+  '₅': '5',
+  '₆': '6',
+  '₇': '7',
+  '₈': '8',
+  '₉': '9',
+  'ᵢ': 'i',
+  'ₐ': 'a',
+  'ₘ': 'm',
   '₋': '-',
 };
 
-const UNICODE_SUPERSCRIPT_MAP: Record<string, string> = {
-  '⁰': '^0',
-  '¹': '^1',
-  '²': '^2',
-  '³': '^3',
-  '⁴': '^4',
-  '⁵': '^5',
-  '⁶': '^6',
-  '⁷': '^7',
-  '⁸': '^8',
-  '⁹': '^9',
-  'ᵇ': '^b',
-  'ᶜ': '^c',
+const UNICODE_SUPERSCRIPT_CHAR_MAP: Record<string, string> = {
+  '⁰': '0',
+  '¹': '1',
+  '²': '2',
+  '³': '3',
+  '⁴': '4',
+  '⁵': '5',
+  '⁶': '6',
+  '⁷': '7',
+  '⁸': '8',
+  '⁹': '9',
+  'ᵇ': 'b',
+  'ᶜ': 'c',
+  '⁺': '+',
+  '⁻': '-',
 };
 
 /**
@@ -175,16 +177,30 @@ export function mathExpressionToLatex(expression: string, formulaId?: string): s
     .replace(/Var\b/g, String.raw`\operatorname{Var}`)
     .replace(/Cov\b/g, String.raw`\operatorname{Cov}`);
 
-  // Replace Unicode sub/superscripts
-  out = out.replace(/[₀₁₂₃₄₅₆₇₈₉ᵢₐₘ]/g, (ch) => UNICODE_SUBSCRIPT_MAP[ch] ?? ch);
-  out = out.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ᵇᶜ]/g, (ch) => UNICODE_SUPERSCRIPT_MAP[ch] ?? ch);
+  // Convert vector/matrix norms (‖A‖, ||Ax-b||) before single-pipe conditional spacing
+  out = out
+    .replace(/‖([^‖\n]+)‖/g, String.raw`\lVert $1 \rVert`)
+    .replace(/\|\|([^\s|\n][^|\n]*?)\|\|/g, String.raw`\lVert $1 \rVert`);
+
+  // Replace consecutive Unicode sub/superscript runs cleanly (e.g. z⁻¹ -> z^{-1}, ω₀ -> \omega_{0})
+  out = out.replace(/[₀₁₂₃₄₅₆₇₈₉ᵢₐₘ₋]+/g, (run) => {
+    const mapped = [...run].map((ch) => UNICODE_SUBSCRIPT_CHAR_MAP[ch] ?? ch).join('');
+    return mapped.length > 1 ? `_{${mapped}}` : `_${mapped}`;
+  });
+  out = out.replace(/[⁺⁻⁰¹²³⁴⁵⁶⁷⁸⁹ᵇᶜ]+/g, (run) => {
+    const mapped = [...run].map((ch) => UNICODE_SUPERSCRIPT_CHAR_MAP[ch] ?? ch).join('');
+    return mapped.length > 1 ? `^{${mapped}}` : `^${mapped}`;
+  });
+
+  // Convert parenthesized exponents (e.g. 2^(E-127) -> 2^{E-127}, e^(-2t) -> e^{-2t})
+  out = out.replace(/\^\(([^()\n]+)\)/g, '^{$1}');
 
   // Auto-brace multi-character subscripts (e.g. N_comp -> N_{\mathrm{comp}}, V_in -> V_{\mathrm{in}})
-  // and multi-character superscripts (e.g. 2^-149 -> 2^{-149}) so KaTeX never splits them.
+  // and signed or multi-character superscripts (e.g. z^-1 -> z^{-1}, 2^-149 -> 2^{-149}) so KaTeX never splits them.
   out = out.replace(/_([A-Za-z0-9]{2,})/g, (_, sub: string) =>
     /^[A-Za-z]{2,}$/.test(sub) ? `_{\\mathrm{${sub}}}` : `_{${sub}}`
   );
-  out = out.replace(/\^([+-]?[A-Za-z0-9]{2,})/g, '^{$1}');
+  out = out.replace(/\^([+-][A-Za-z0-9]+|[A-Za-z0-9]{2,})/g, '^{$1}');
 
   // Clean up spacing around pipe in conditional notation
   out = out.replace(/\s*\|\s*/g, String.raw` \mid `);

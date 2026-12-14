@@ -100,7 +100,7 @@ export function FourierFilterVisualizer() {
         </label>
         <label className="p-2 rounded bg-[#111214] border border-[#262A34] space-y-1">
           <div className="flex justify-between font-mono tabular-nums">
-            <span>Track 2 · RC Cutoff Ratio ω₀ / ω_c</span>
+            <span>Track 2 · RC Cutoff Ratio ω₀ / ω<sub>c</sub></span>
             <span className="text-emerald-300 font-semibold">{omegaRatio.toFixed(1)}×</span>
           </div>
           <input
@@ -119,7 +119,7 @@ export function FourierFilterVisualizer() {
         <div className="rounded-lg bg-[#111214] border border-[#262A34] p-2.5 space-y-1">
           <div className="flex items-center justify-between text-[11px] font-mono">
             <span className="text-sky-300 font-semibold">
-              TRACK 1 · Raw {harmonics}-Harmonic Input x_N(t)
+              TRACK 1 · Raw {harmonics}-Harmonic Input x<sub>N</sub>(t)
             </span>
             <span className="text-amber-300">
               {wave === 'square' ? `Gibbs jump overshoot: ~${gibbsPct.toFixed(1)}%` : 'Continuous triangle (0% Gibbs)'}

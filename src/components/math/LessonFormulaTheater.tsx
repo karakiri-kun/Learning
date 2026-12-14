@@ -66,7 +66,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
       >
         <div className="space-y-2.5 text-center max-w-2xl mx-auto">
           <div className="text-xs font-mono text-[var(--text-muted)]">
-            {primaryFormula ? primaryFormula.label : module.shortTitle}
+            <MathInlineText text={primaryFormula ? primaryFormula.label : module.shortTitle} />
           </div>
           {intuition.coreIdea && (
             <p className="text-xs sm:text-[13.5px] text-[var(--text-secondary)] leading-relaxed max-w-xl mx-auto">
@@ -133,7 +133,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                         : 'border-white/[0.09] bg-white/[0.02] text-[var(--text-secondary)] hover:text-white hover:border-white/25'
                     }`}
                   >
-                    {v.symbol}
+                    <MathInlineText text={v.symbol} />
                   </button>
                 );
               })}
@@ -145,7 +145,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                 className="text-center text-sm sm:text-[15px] text-[var(--text-secondary)] leading-relaxed max-w-xl mx-auto pt-1"
               >
                 <strong className="font-mono text-[var(--text-primary)] mr-1.5">
-                  {activeVar.symbol}
+                  <MathInlineText text={activeVar.symbol} />
                 </strong>
                 — <MathInlineText text={activeVar.meaning} />
               </p>

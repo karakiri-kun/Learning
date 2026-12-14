@@ -172,9 +172,11 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
         <div className="space-y-3">
           <div>
             <h3 className="text-[15px] font-semibold text-[var(--text-primary)] leading-snug">
-              {node.prompt}
+              <MathInlineText text={node.prompt} />
             </h3>
-            <p className="text-xs text-[var(--text-muted)] mt-1">{node.helper}</p>
+            <p className="text-xs text-[var(--text-muted)] mt-1">
+              <MathInlineText text={node.helper} />
+            </p>
           </div>
 
           <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
@@ -188,9 +190,11 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
               >
                 <div className="min-w-0">
                   <div className="text-[13px] font-medium text-[var(--text-primary)] leading-snug">
-                    {branch.label}
+                    <MathInlineText text={branch.label} />
                   </div>
-                  <div className="text-xs text-[var(--text-muted)] mt-0.5">{branch.hint}</div>
+                  <div className="text-xs text-[var(--text-muted)] mt-0.5">
+                    <MathInlineText text={branch.hint} />
+                  </div>
                 </div>
                 <ArrowRight className="w-4 h-4 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
               </button>

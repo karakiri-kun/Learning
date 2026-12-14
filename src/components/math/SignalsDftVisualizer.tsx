@@ -288,7 +288,7 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
 
           <label className="block space-y-1 text-xs text-[#C5CBD6]">
             <div className="flex justify-between font-mono tabular-nums">
-              <span>Radix-2 FFT Size N = 2^{fftLog2N}</span>
+              <span>Radix-2 FFT Size N = 2<sup>{fftLog2N}</sup></span>
               <span className="text-emerald-300">N = {fftN.toLocaleString()}</span>
             </div>
             <input type="range" min={6} max={16} step={1} value={fftLog2N} onChange={(e) => setFftLog2N(Number(e.target.value))} className="w-full accent-emerald-500" />

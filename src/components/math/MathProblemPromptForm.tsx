@@ -32,7 +32,7 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
           </div>
         )}
         <h2 className="text-xl sm:text-[24px] font-semibold text-[var(--text-primary)] tracking-tight leading-snug text-balance">
-          {problem.title}
+          <MathInlineText text={problem.title} />
         </h2>
         <p
           data-testid="math-problem-prompt"
@@ -55,7 +55,7 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
           htmlFor="math-answer-input"
           className="text-xs font-semibold text-[var(--text-primary)] block"
         >
-          {problem.inputLabel}
+          <MathInlineText text={problem.inputLabel} />
         </label>
 
         {problem.answerSpec.kind === 'choice' ? (

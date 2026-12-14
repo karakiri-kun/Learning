@@ -47,7 +47,7 @@ export const MathModuleBridgeCard = memo(function MathModuleBridgeCard({
           className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]"
         >
           <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
-            Step {safeIdx + 1} of {steps.length} · {activeStep.title}
+            Step {safeIdx + 1} of {steps.length} · <MathInlineText text={activeStep.title} />
           </div>
           <div className="flex items-center gap-1.5">
             {steps.map((s, idx) => (
@@ -94,13 +94,13 @@ export const MathModuleBridgeCard = memo(function MathModuleBridgeCard({
       {activeStep.anchorTable && (
         <div className="rounded-xl border border-white/[0.08] bg-black/25 p-3 space-y-2 overflow-x-auto">
           <div className="text-[10.5px] font-mono uppercase tracking-wider text-cyan-300 font-semibold">
-            {activeStep.anchorTable.title}
+            <MathInlineText text={activeStep.anchorTable.title} />
           </div>
           <table className="w-full text-left text-[11.5px] font-mono border-collapse">
             <thead>
               <tr className="border-b border-white/[0.08] text-[var(--text-muted)]">
                 {activeStep.anchorTable.headers.map((h) => (
-                  <th key={h} className="py-1.5 pr-3 font-semibold">{h}</th>
+                  <th key={h} className="py-1.5 pr-3 font-semibold"><MathInlineText text={h} /></th>
                 ))}
               </tr>
             </thead>

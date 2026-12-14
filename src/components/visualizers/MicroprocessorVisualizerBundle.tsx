@@ -79,7 +79,7 @@ function GpioRegisterVisualizer({ onSendToAnswer }: { onSendToAnswer?: (value: s
           return (
             <div key={bit} className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-1.5 space-y-1">
               <div className="text-[10px] text-[var(--text-muted)]">P{bit}</div>
-              <div className="text-[9px] text-cyan-300/80">2^{bit}={1 << bit}</div>
+              <div className="text-[9px] text-cyan-300/80">2<sup>{bit}</sup>={1 << bit}</div>
               <button
                 type="button"
                 onClick={() => setDdr((v) => toggleBit(v, bit))}
@@ -271,10 +271,10 @@ function ArchBusClockVisualizer({ onSendToAnswer }: { onSendToAnswer?: (value: s
     <div data-testid="mp-arch-bus-visualizer" className="rounded-xl bg-[#0D1119] border border-white/[0.08] p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.07] pb-2.5">
         <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 font-semibold">
-          MCU Address Bus (2^k) &amp; Clock Period Lab
+          MCU Address Bus (2<sup>k</sup>) &amp; Clock Period Lab
         </div>
         <span className="text-[11px] font-mono text-[var(--text-muted)]">
-          Byte-Addressable Memory · T_clk = 1 / f_clk
+          Byte-Addressable Memory · T<sub>clk</sub> = 1 / f<sub>clk</sub>
         </span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
@@ -282,14 +282,14 @@ function ArchBusClockVisualizer({ onSendToAnswer }: { onSendToAnswer?: (value: s
           <div className="text-[var(--text-secondary)]">Address Bus Width k: {busBits} bits</div>
           <input type="range" min={10} max={20} value={busBits} onChange={(e) => setBusBits(Number(e.target.value))} className="w-full accent-cyan-400" />
           <div className="text-[11px] text-cyan-200">
-            2^{busBits} = {totalBytes.toLocaleString()} bytes = <strong>{kib} KiB</strong>
+            2<sup>{busBits}</sup> = {totalBytes.toLocaleString()} bytes = <strong>{kib} KiB</strong>
           </div>
         </label>
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">Clock Frequency f_clk: {clockMhz} MHz</div>
+          <div className="text-[var(--text-secondary)]">Clock Frequency f<sub>clk</sub>: {clockMhz} MHz</div>
           <input type="range" min={16} max={240} step={8} value={clockMhz} onChange={(e) => setClockMhz(Number(e.target.value))} className="w-full accent-emerald-400" />
           <div className="text-[11px] text-emerald-200">
-            T_clk = 1 / {clockMhz} MHz = <strong>{periodNs.toFixed(2)} ns</strong>
+            T<sub>clk</sub> = 1 / {clockMhz} MHz = <strong>{periodNs.toFixed(2)} ns</strong>
           </div>
         </label>
       </div>

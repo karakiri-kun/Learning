@@ -135,7 +135,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
       </div>
 
       <p className="text-[11px] text-[#9CA3AF]">
-        On a Bode plot, ω_p and ω_z are corner (break) frequencies (cutoff at −3 dB): each real pole bends the roll-off down −20 dB/dec (−90° phase), each real zero bends up +20 dB/dec (+90°), and underdamped 2nd-order poles (ζ &lt; 0.71) create a resonant peak near ω_n.
+        On a Bode plot, ω<sub>p</sub> and ω<sub>z</sub> are corner (break) frequencies (cutoff at −3 dB): each real pole bends the roll-off down −20 dB/dec (−90° phase), each real zero bends up +20 dB/dec (+90°), and underdamped 2nd-order poles (ζ &lt; 0.71) create a resonant peak near ω<sub>n</sub>.
       </p>
 
       {/* Live Readout Badges */}

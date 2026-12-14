@@ -165,7 +165,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
         </div>
 
         <h3 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
-          {lesson.title}
+          <MathInlineText text={lesson.title} />
         </h3>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -242,8 +242,12 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                     {lesson.intuitionPrimer.quickLegend.map((item) => (
                       <div key={item.symbol} className="space-y-0.5 pl-2.5 border-l border-white/[0.12]">
-                        <div className="font-mono text-xs font-semibold text-white">{item.symbol}</div>
-                        <div className="text-xs text-[var(--text-secondary)] leading-snug">{item.meaning}</div>
+                        <div className="font-mono text-xs font-semibold text-white">
+                          <MathInlineText text={item.symbol} />
+                        </div>
+                        <div className="text-xs text-[var(--text-secondary)] leading-snug">
+                          <MathInlineText text={item.meaning} />
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -263,7 +267,14 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                 <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   Predict Before You Calculate
-                  {dynamicPredict ? ` · ${dynamicPredict.conceptTitle}` : ' · Classic Anchor'}
+                  {dynamicPredict ? (
+                    <>
+                      {' · '}
+                      <MathInlineText text={dynamicPredict.conceptTitle} />
+                    </>
+                  ) : (
+                    ' · Classic Anchor'
+                  )}
                 </span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
@@ -371,9 +382,13 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
               data-testid="stage-takeaway-bkt-summary"
               className="text-xs font-mono text-sky-200/90 bg-white/[0.03] border border-[var(--border-subtle)] rounded-md px-3 py-2"
             >
-              {weakestConcept
-                ? `Live Focus: ${weakestConcept.family.title} is your lowest Stage ${stage.stageNumber} concept (${weakestConcept.masteryPct}% mastery) — lock it above 90% in the drill above.`
-                : `Stage ${stage.stageNumber} Exam Ready: All ${stageBktOrdered.length} core concepts are ≥ 90% mastery.`}
+              <MathInlineText
+                text={
+                  weakestConcept
+                    ? `Live Focus: ${weakestConcept.family.title} is your lowest Stage ${stage.stageNumber} concept (${weakestConcept.masteryPct}% mastery) — lock it above 90% in the drill above.`
+                    : `Stage ${stage.stageNumber} Exam Ready: All ${stageBktOrdered.length} core concepts are ≥ 90% mastery.`
+                }
+              />
             </p>
           )}
           {!canCompleteLesson && (

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { ArrowRight, BookOpen, CheckCircle2, HelpCircle } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { SlideOverDrawer } from '../ui/SlideOverDrawer';
+import { MathInlineText } from './MathInlineText';
 
 interface TopicStepsDrawerProps {
   isOpen: boolean;
@@ -116,7 +117,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
                       </span>
                       <div className="min-w-0">
                         <div className="text-xs font-medium text-[var(--text-primary)] leading-snug">
-                          {problem.title}
+                          <MathInlineText text={problem.title} />
                         </div>
                         {problem.category === 'case-study' && problem.caseStudyTitle && (
                           <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
@@ -165,7 +166,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <HelpCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
                         <span className="text-xs font-medium text-[var(--text-primary)] leading-snug">
-                          {trap.title}
+                          <MathInlineText text={trap.title} />
                         </span>
                       </div>
                       {isDone ? (

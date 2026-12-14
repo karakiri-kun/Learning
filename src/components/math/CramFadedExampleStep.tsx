@@ -139,7 +139,9 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
               </>
             )}
           </div>
-          <h4 className="text-base font-semibold text-[var(--text-primary)]">{active.title}</h4>
+          <h4 className="text-base font-semibold text-[var(--text-primary)]">
+            <MathInlineText text={active.title} />
+          </h4>
         </div>
 
         <div className="flex items-center gap-2 shrink-0 flex-wrap">

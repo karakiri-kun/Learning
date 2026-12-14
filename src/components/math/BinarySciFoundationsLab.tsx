@@ -149,7 +149,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
               <span className="text-xs font-normal text-[var(--text-muted)] self-end mb-0.5">₂</span>
               <span className="text-sm font-normal text-[var(--text-muted)] mx-1">×</span>
               <span className="px-2 py-0.5 rounded-md border border-amber-400/35 bg-amber-500/12 text-amber-200 text-base">
-                2^{slideView.exp}
+                2<sup>{slideView.exp}</sup>
               </span>
               <span className="text-sm font-normal text-[var(--text-muted)] mx-1">=</span>
               <span className="text-emerald-300">6.5</span>
@@ -203,7 +203,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
             </span>
             <span className="text-[var(--text-muted)]">×</span>
             <span className="px-2 py-1 rounded-md border border-amber-400/35 bg-amber-500/12 text-amber-200 font-semibold">
-              2^({expLabel}) = {scale >= 1 ? scale : `1/${Math.round(1 / scale)}`}
+              2<sup>{expLabel}</sup> = {scale >= 1 ? scale : `1/${Math.round(1 / scale)}`}
             </span>
             <span className="text-[var(--text-muted)]">=</span>
             <span className="px-2 py-1 rounded-md border border-emerald-400/35 bg-emerald-500/12 text-emerald-200 font-bold">

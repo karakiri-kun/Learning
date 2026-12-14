@@ -309,7 +309,7 @@ export function AdcSamplingVisualizer({ activeProblem }: { activeProblem?: MathP
             <div className="rounded-lg bg-[#111214] border border-[#262A34] p-2.5 space-y-1">
               <div className="flex items-center justify-between text-[11px] font-mono">
                 <span className="text-emerald-300 font-semibold">
-                  TRACK 2 · {bits}-Bit ADC Quantization Staircase (Δ = V_FSR / 2^{bits} = {qStep.toFixed(2)}V)
+                  TRACK 2 · {bits}-Bit ADC Quantization Staircase (Δ = V<sub>FSR</sub> / 2<sup>{bits}</sup> = {qStep.toFixed(2)}V)
                 </span>
                 <span className="text-[#9CA3AF]">
                   Emerald: Digital Staircase · Rose bars: Rounding error e[n] (≤ ±{maxErr.toFixed(2)}V)

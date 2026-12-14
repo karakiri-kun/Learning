@@ -87,7 +87,7 @@ export const MpBitmaskFoundationsLab = memo(function MpBitmaskFoundationsLab({
               <span className="text-[10px] font-semibold text-cyan-300">PC{k}</span>
               <span className="text-lg font-bold leading-none">{isOn ? 1 : 0}</span>
               <span className="text-[10px] text-[var(--text-muted)] tabular-nums">
-                {weight} (2^{k})
+                {weight} (2<sup>{k}</sup>)
               </span>
               {showDirectionRoles && (
                 <span
