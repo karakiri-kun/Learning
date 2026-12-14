@@ -127,7 +127,7 @@ export const PROBABILITY_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Week 1',
     shortTitle: 'Axioms & Bayes',
     title: 'Probability Axioms, Conditioning & Bayes',
-    problemIds: ['prob-m1-p1', 'prob-m1-p2', 'prob-m1-p3'],
+    problemIds: ['prob-m1-p1', 'prob-m1-p2', 'prob-m1-p3', 'prob-m1-p4'],
     trapIds: ['prob-m1-t1', 'prob-m1-t2'],
   },
   {
@@ -208,7 +208,7 @@ export const PROBABILITY_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Week 14',
     shortTitle: 'Markov Chains & Pⁿ',
     title: 'Markov Chains, Transition Matrices & n-Step Probabilities',
-    problemIds: ['prob-m10-p1', 'prob-m10-p2', 'prob-m10-p3', 'prob-m10-p4', 'prob-m10-p5'],
+    problemIds: ['prob-m10-p1', 'prob-m10-p2', 'prob-m10-p3', 'prob-m10-p4', 'prob-m10-p5', 'prob-m10-p6'],
     trapIds: ['prob-m10-t1', 'prob-m10-t2', 'prob-m10-t3', 'prob-m10-t4'],
   },
 ];
@@ -547,7 +547,7 @@ export const MICROPROCESSOR_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = 
     weekLabel: 'Ch. 11–12',
     shortTitle: 'FreeRTOS & Sync',
     title: 'FreeRTOS Real-Time Scheduling, Delays & Shared-Resource Synchronization',
-    problemIds: ['mp-m8-p1', 'mp-m8-p2', 'mp-m8-p3'],
+    problemIds: ['mp-m8-p1', 'mp-m8-p2', 'mp-m8-p3', 'mp-m8-p4'],
     trapIds: ['mp-m8-t1', 'mp-m8-t2'],
   },
 ];

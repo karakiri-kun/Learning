@@ -1,4 +1,5 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
+import { PROB_M10_AUGMENTED_MARKOV_FLOWCHART } from '../flagshipCrossCourseLabs.ts';
 
 export const PROBABILITY_MODULES_9_TO_10: readonly MathModuleSpec[] = [
   {
@@ -462,6 +463,7 @@ export const PROBABILITY_MODULES_9_TO_10: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Because π = πP is linearly dependent (rank n−1), always replace one balance equation with the normalization constraint ∑ πᵢ = 1.',
       },
+      PROB_M10_AUGMENTED_MARKOV_FLOWCHART,
     ],
     traps: [
       {

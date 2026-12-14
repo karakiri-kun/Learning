@@ -150,8 +150,8 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
   assert.equal(badSyntax.ok, false);
 });
 
-test('mathAnswerVerifier accepts canonical answers, equivalent forms, and rejects wrong answers across all 37 Probability problems', () => {
-  assert.equal(ALL_PROBABILITY_PROBLEMS.length, 37);
+test('mathAnswerVerifier accepts canonical answers, equivalent forms, and rejects wrong answers across all 39 Probability problems', () => {
+  assert.equal(ALL_PROBABILITY_PROBLEMS.length, 39);
   assert.equal(ALL_PROBABILITY_TRAPS.length, 26);
   assert.equal(
     PROBABILITY_TOTAL_ITEMS,

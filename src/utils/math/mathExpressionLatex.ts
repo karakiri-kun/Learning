@@ -216,6 +216,7 @@ const PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'prob-m1-p1': 'm1-f3',
   'prob-m1-p2': 'm1-f5',
   'prob-m1-p3': 'm1-f6',
+  'prob-m1-p4': 'm1-f5',
   'prob-m2-p1': 'm2-f3',
   'prob-m2-p2': 'm2-f1',
   'prob-m2-p3': 'm2-f5',
@@ -250,6 +251,7 @@ const PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'prob-m10-p3': 'm10-f2',
   'prob-m10-p4': 'm10-f3',
   'prob-m10-p5': 'm10-f6',
+  'prob-m10-p6': 'm10-f5',
 };
 
 export function getPrimaryFormulaIdForProblem(problemId: string): string | undefined {

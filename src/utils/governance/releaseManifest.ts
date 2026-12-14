@@ -19,7 +19,7 @@ import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.12.0';
+export const WORKBENCH_APP_VERSION = '2.13.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
 export const WORKBENCH_RELEASE_DATE = '2026-12-14';
 
@@ -115,14 +115,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   probability: {
     courseId: 'probability',
-    contentRevision: 5,
-    versionTag: 'v5 · Weeks 1–14 + Distribution Flowchart Lab',
+    contentRevision: 6,
+    versionTag: 'v6 · Weeks 1–14 + Bayes Tree & Markov Graph Labs',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: PROBABILITY_PLANNER_MODULES.length,
     curatedItemCount: PROBABILITY_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 10,
-      curatedItemCount: 63,
+      curatedItemCount: 65,
     },
     headline: 'Probability & Stochastics v4: 1-Day Exam Cram Studio & 8h Survival Spine',
     summary:
@@ -180,14 +180,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   microprocessor: {
     courseId: 'microprocessor',
-    contentRevision: 3,
-    versionTag: 'v3 · EL3012 Ch. 01–13 + Hardware Design & FSM Labs',
+    contentRevision: 4,
+    versionTag: 'v4 · EL3012 Ch. 01–13 + RTOS Architecture & FSM Labs',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: MICROPROCESSOR_PLANNER_MODULES.length,
     curatedItemCount: MICROPROCESSOR_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 8,
-      curatedItemCount: 44,
+      curatedItemCount: 45,
     },
     headline: 'Microprocessor Systems (EL3012) v1: ESP32, ATmega328 & FreeRTOS + 1-Day Cram',
     summary:
@@ -202,6 +202,17 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
 };
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
+  {
+    version: '2.13.0',
+    date: WORKBENCH_RELEASE_DATE,
+    title: '6-Course Design & Flowchart Parity (Bayes Tree, Markov Graph, FreeRTOS & Rust Labs)',
+    scope: 'platform',
+    changes: [
+      'Added Interactive 2-Stage Bayes Event-Tree Builder (prob-m1-p4), 4-State Augmented Markov Chain Graph (prob-m10-p6), and FreeRTOS Priority/Drift/Mutex Architecture Lab (mp-m8-p4)',
+      'Added shared RustDesignFlowchartTab modality adapter inside MasteryView with Lesson 6 `as`-Cast Flowchart, Lesson 8 Short-Circuit Launch-Gate Flowchart, and Lesson 10 Packed u16 Telemetry Bitfield Designer',
+      'Achieved 100% 6-course parity for deterministic 0ms Design & Flowchart synthesis labs across Rust, IEEE 754, Probability, Linear Algebra, Signals & Systems, and Microprocessor Systems',
+    ],
+  },
   {
     version: '2.12.0',
     date: WORKBENCH_RELEASE_DATE,

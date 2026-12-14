@@ -1,5 +1,6 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
 import { PROB_M3_DISTRIBUTION_FLOWCHART } from '../flagshipFlowchartProblems.ts';
+import { PROB_M1_BAYES_TREE_DESIGN } from '../flagshipCrossCourseLabs.ts';
 
 export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
   {
@@ -165,6 +166,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Independent events MUST overlap when both have positive probability — disjoint events cannot be independent.',
       },
+      PROB_M1_BAYES_TREE_DESIGN,
     ],
     traps: [
       {

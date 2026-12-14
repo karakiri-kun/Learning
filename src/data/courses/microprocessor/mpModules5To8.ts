@@ -4,6 +4,7 @@ import {
   MP_M7_DEBOUNCE_FSM_FLOWCHART,
   MP_M7_EXTENDED_FSM_BLINK,
 } from '../flagshipFlowchartProblems.ts';
+import { MP_M8_FREERTOS_ARCH_DESIGN } from '../flagshipCrossCourseLabs.ts';
 
 export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
   {
@@ -671,6 +672,7 @@ export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Wrapping the critical section with a FreeRTOS Mutex ensures only one task owns the UART at a time and automatically boosts the holder’s priority if a higher-priority task blocks on it.',
       },
+      MP_M8_FREERTOS_ARCH_DESIGN,
     ],
     traps: [
       {

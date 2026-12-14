@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, Code2, Crosshair, Database, Flame, Timer } from 'lucide-react';
+import { ChevronDown, ChevronRight, Code2, Crosshair, Database, Flame, GitBranch, Timer } from 'lucide-react';
 import { SKILL_FOCUS_META } from '../data/masteryBank';
 import { getMicroSkillsForLesson } from '../data/microSkillGraph';
 import { getCourseDisplayLessonNumber, selectCourseScopedMasteryTotals } from '../hooks/progress/courseLessonScope';
@@ -15,9 +15,10 @@ import { PredictTab } from './mastery/PredictTab';
 import { SkillBreakdownPanel } from './mastery/SkillBreakdownPanel';
 import { SprintTab } from './mastery/SprintTab';
 import { TrainingCampView } from './mastery/TrainingCampView';
+import { RustDesignFlowchartTab } from './mastery/RustDesignFlowchartTab';
 import type { DrillConfig, DrillSkillFocus } from '../types/workbench';
 
-const MASTERY_TABS = ['predict', 'focused', 'camp', 'sprint', 'bank'] as const;
+const MASTERY_TABS = ['predict', 'focused', 'design', 'camp', 'sprint', 'bank'] as const;
 export type MasteryTab = (typeof MASTERY_TABS)[number];
 
 export const MasteryView = memo(function MasteryView() {
@@ -204,12 +205,13 @@ export const MasteryView = memo(function MasteryView() {
           role="tablist"
           aria-label="Mastery modes"
           onKeyDown={(e) => handleTablistKeyDown(e, MASTERY_TABS, subTab, setSubTab)}
-          className="grid grid-cols-3 @[480px]:grid-cols-5 gap-1 bg-[var(--surface-editor)] p-1 rounded-md border border-[var(--border-strong)] w-full"
+          className="grid grid-cols-3 @[560px]:grid-cols-6 gap-1 bg-[var(--surface-editor)] p-1 rounded-md border border-[var(--border-strong)] w-full"
         >
           {(
             [
               { id: 'predict', Icon: Crosshair, label: `${pick('Predict', 'Prediksi')} (${predictDoneCount}/${predictReqCount})` },
               { id: 'focused', Icon: Code2, label: `${t('rust.mastery.codeDrills')} (${drillDoneCount}/${drillReqCount})` },
+              { id: 'design', Icon: GitBranch, label: pick('Design & Flow', 'Desain & Alur') },
               { id: 'camp', Icon: Flame, label: t('rust.mastery.examinerCamp') },
               { id: 'sprint', Icon: Timer, label: t('rust.mastery.timedExam') },
               { id: 'bank', Icon: Database, label: t('rust.mastery.problemBank') },
@@ -319,6 +321,8 @@ export const MasteryView = memo(function MasteryView() {
       )}
 
       {subTab === 'focused' && <DrillLabTab isActive={true} />}
+
+      {subTab === 'design' && <RustDesignFlowchartTab activeLessonId={activeLesson.id} />}
     </div>
   );
 });

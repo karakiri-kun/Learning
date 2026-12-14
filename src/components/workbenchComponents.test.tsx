@@ -1530,6 +1530,46 @@ test('Phase 2 Interactive Flowchart / FSM Builder & Trace Simulator: all 4 flags
   assert.match(formHtml, /<svg/);
 });
 
+test('Phase 3 Cross-Course Diagram Builders & Rust MasteryView Adapter: Bayes, Markov, FreeRTOS, and Rust L6/L8/L10 labs verify and SSR cleanly', async () => {
+  const { verifyMathProblemAnswer } = await import('../utils/math/mathAnswerVerifier.ts');
+  const {
+    PROB_M1_BAYES_TREE_DESIGN,
+    PROB_M10_AUGMENTED_MARKOV_FLOWCHART,
+    MP_M8_FREERTOS_ARCH_DESIGN,
+  } = await import('../data/courses/flagshipCrossCourseLabs.ts');
+  const { RUST_DESIGN_FLOWCHART_LABS } = await import('../data/lessons/rustDesignFlowchartLabs.ts');
+  const { RustDesignFlowchartTab } = await import('./mastery/RustDesignFlowchartTab.tsx');
+
+  const all6 = [
+    PROB_M1_BAYES_TREE_DESIGN,
+    PROB_M10_AUGMENTED_MARKOV_FLOWCHART,
+    MP_M8_FREERTOS_ARCH_DESIGN,
+    ...RUST_DESIGN_FLOWCHART_LABS.map((l) => l.problem),
+  ];
+
+  for (const prob of all6) {
+    assert.ok(prob.answerSpec.kind === 'design' || prob.answerSpec.kind === 'flowchart');
+    const passRes = verifyMathProblemAnswer(prob, JSON.stringify(prob.answerSpec.canonicalSolution));
+    assert.equal(passRes.passed, true, `${prob.id} canonicalSolution should pass: ${passRes.feedback}`);
+    const failRes = verifyMathProblemAnswer(prob, JSON.stringify(prob.answerSpec.canonicalFlawedAttempt));
+    assert.equal(failRes.passed, false, `${prob.id} canonicalFlawedAttempt should fail`);
+  }
+
+  // Non-unique Rust L10 bitfield layout check (alternate permutation passes!)
+  const l10Prob = RUST_DESIGN_FLOWCHART_LABS.find((l) => l.lessonId === 10)!.problem;
+  const altBitfield = verifyMathProblemAnswer(
+    l10Prob,
+    JSON.stringify({ sValid: 0, sMode: 1, sId: 4, sReading: 8 })
+  );
+  assert.equal(altBitfield.passed, true);
+
+  const rustTabHtml = renderToStaticMarkup(
+    React.createElement(RustDesignFlowchartTab, { activeLessonId: 6 })
+  );
+  assert.match(rustTabHtml, /rust-design-flowchart-tab/);
+  assert.match(rustTabHtml, /flowchart-builder-form/);
+});
+
 
 
 
