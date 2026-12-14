@@ -1,4 +1,5 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
+import { MP_M5_TIMER_PRESCALER_DESIGN } from '../flagshipDesignProblems.ts';
 
 export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
   {
@@ -127,6 +128,7 @@ export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
         ],
         takeaway: 'CPR = 4 × 400 = 1,600 counts per revolution.',
       },
+      MP_M5_TIMER_PRESCALER_DESIGN,
     ],
     traps: [
       {

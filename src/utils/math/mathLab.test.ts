@@ -169,8 +169,10 @@ test('mathAnswerVerifier accepts canonical answers, equivalent forms, and reject
         ? String(spec.expected)
         : spec.kind === 'complex'
           ? `${spec.expectedRe} + ${spec.expectedIm}j`
-          : spec.kind === 'choice'
-            ? spec.correctChoiceId
+        : spec.kind === 'choice'
+          ? spec.correctChoiceId
+          : spec.kind === 'design'
+            ? JSON.stringify(spec.canonicalSolution)
             : spec.acceptedAliases[0];
 
     const passRes = verifyMathProblemAnswer(problem, sampleCorrect);
@@ -365,9 +367,9 @@ test('every Probability and Signals problem maps to a valid formula in its modul
   assert.equal(isProseCondition('P(B) > 0'), false);
 });
 
-test('Signals & Systems covers all 11 modules, 40 self-verifying problems (including complex DFT), and 25 exam traps', () => {
+test('Signals & Systems covers all 11 modules, 41 self-verifying problems (including complex DFT & ADC design), and 25 exam traps', () => {
   assert.equal(SIGNALS_MODULES.length, 11);
-  assert.equal(ALL_SIGNALS_PROBLEMS.length, 40);
+  assert.equal(ALL_SIGNALS_PROBLEMS.length, 41);
   assert.equal(ALL_SIGNALS_TRAPS.length, 25);
   assert.equal(
     SIGNALS_TOTAL_ITEMS,
@@ -385,8 +387,10 @@ test('Signals & Systems covers all 11 modules, 40 self-verifying problems (inclu
         ? String(spec.expected)
         : spec.kind === 'complex'
           ? `${spec.expectedRe} + ${spec.expectedIm}j`
-          : spec.kind === 'choice'
-            ? spec.correctChoiceId
+        : spec.kind === 'choice'
+          ? spec.correctChoiceId
+          : spec.kind === 'design'
+            ? JSON.stringify(spec.canonicalSolution)
             : spec.acceptedAliases[0];
 
     const passRes = verifyMathProblemAnswer(problem, sampleCorrect);

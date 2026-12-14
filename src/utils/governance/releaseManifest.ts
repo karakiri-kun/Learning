@@ -19,9 +19,9 @@ import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.10.0';
+export const WORKBENCH_APP_VERSION = '2.11.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
-export const WORKBENCH_RELEASE_DATE = '2026-12-11';
+export const WORKBENCH_RELEASE_DATE = '2026-12-14';
 
 export interface CourseReleaseFingerprint {
   readonly unitCount: number;
@@ -94,14 +94,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   ieee754: {
     courseId: 'ieee754',
-    contentRevision: 3,
-    versionTag: 'v3 · Pure Mathematical Concepts + 1-Day Cram',
+    contentRevision: 4,
+    versionTag: 'v4 · Pure Math + FP8 Design Lab',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: IEEE754_PLANNER_MODULES.length,
     curatedItemCount: IEEE754_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 4,
-      curatedItemCount: 20,
+      curatedItemCount: 21,
     },
     headline: 'IEEE Std 754-2019 v3: Pure Mathematical Floating-Point Concepts & 1-Day Cram Studio',
     summary:
@@ -137,14 +137,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   'linear-algebra': {
     courseId: 'linear-algebra',
-    contentRevision: 1,
-    versionTag: 'v1 · VMLS Ch. 1–16 + 1-Day Cram',
+    contentRevision: 2,
+    versionTag: 'v2 · VMLS Ch. 1–16 + Ridge Design Lab',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: LINALG_PLANNER_MODULES.length,
     curatedItemCount: LINALG_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 10,
-      curatedItemCount: 52,
+      curatedItemCount: 53,
     },
     headline: 'Linear Algebra (VMLS) v1: Vectors to KKT + 1-Day Exam Cram Studio',
     summary:
@@ -158,14 +158,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   'signals-systems': {
     courseId: 'signals-systems',
-    contentRevision: 2,
-    versionTag: 'v2 · Lectures 01–11',
+    contentRevision: 3,
+    versionTag: 'v3 · Lectures 01–11 + ADC Design Lab',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: SIGNALS_PLANNER_MODULES.length,
     curatedItemCount: SIGNALS_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 11,
-      curatedItemCount: 65,
+      curatedItemCount: 66,
     },
     headline: 'Signals & Systems v2: Complex DFT, s-Plane, Asymptotic Bode & Spectral Replicas',
     summary:
@@ -180,14 +180,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   microprocessor: {
     courseId: 'microprocessor',
-    contentRevision: 1,
-    versionTag: 'v1 · EL3012 Ch. 01–13 + 1-Day Cram',
+    contentRevision: 2,
+    versionTag: 'v2 · EL3012 Ch. 01–13 + Hardware Design Labs',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: MICROPROCESSOR_PLANNER_MODULES.length,
     curatedItemCount: MICROPROCESSOR_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 8,
-      curatedItemCount: 40,
+      curatedItemCount: 42,
     },
     headline: 'Microprocessor Systems (EL3012) v1: ESP32, ATmega328 & FreeRTOS + 1-Day Cram',
     summary:
@@ -202,6 +202,17 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
 };
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
+  {
+    version: '2.11.0',
+    date: WORKBENCH_RELEASE_DATE,
+    title: 'Parametric Engineering Design Engine & 5 Flagship Design Labs',
+    scope: 'platform',
+    changes: [
+      'Added deterministic 0ms Parametric Engineering Design Engine (kind: "design") with itemized constraint checklists, live physical readouts, and non-unique solution grading',
+      'Shipped 5 flagship Design Labs across 4 courses: EL3012 12 V Relay BJT Driver (mp-m3-p4), ESP32 25 ms Hardware Timer (P, N_alarm) (mp-m5-p4), IEEE 754 Custom FP8 Bit-Budget (ieee-m2-p4), Signals Anti-Aliasing & PCM Frontend (sns-m6-p5), and Linear Algebra Ridge Pareto Tuner (la-m9-p4)',
+      'Extended Curriculum Doctor solvability audits to verify both canonical passing designs and canonical flawed attempts automatically',
+    ],
+  },
   {
     version: '2.10.0',
     date: WORKBENCH_RELEASE_DATE,

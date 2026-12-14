@@ -104,6 +104,7 @@ export const LINALG_PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'la-m9-p1': 'la-m9-f4',
   'la-m9-p2': 'la-m9-f2',
   'la-m9-p3': 'la-m9-f1',
+  'la-m9-p4': 'la-m9-f2',
   'la-m10-p1': 'la-m10-f2',
   'la-m10-p2': 'la-m10-f3',
   'la-m10-p3': 'la-m10-f3',

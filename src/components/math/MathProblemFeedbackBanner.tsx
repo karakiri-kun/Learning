@@ -1,7 +1,8 @@
-import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, RefreshCw, ShieldAlert, XCircle } from 'lucide-react';
 import type { MathConfidenceRating, MathMasteryTier } from '../../types/course';
 import type { MathVerificationResult } from '../../utils/math/mathAnswerVerifier';
 import { MathMasteryConfidenceBar } from './MathMasteryConfidenceBar';
+import { MathInlineText } from './MathInlineText';
 
 interface MathProblemFeedbackBannerProps {
   verification: MathVerificationResult;
@@ -100,6 +101,45 @@ export function MathProblemFeedbackBanner({
           )}
         </div>
       </div>
+      {verification.checks && verification.checks.length > 0 && (
+        <ul
+          data-testid="design-constraint-checklist"
+          className="space-y-1.5 pt-2 border-t border-white/[0.08]"
+        >
+          {verification.checks.map((chk) => (
+            <li
+              key={chk.id}
+              data-passed={chk.passed ? 'true' : 'false'}
+              className={`flex items-start gap-2 rounded-lg px-2.5 py-1.5 text-xs ${
+                chk.passed
+                  ? 'bg-emerald-500/10 text-emerald-100'
+                  : 'bg-amber-500/10 text-amber-100'
+              }`}
+            >
+              {chk.passed ? (
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
+              ) : (
+                <XCircle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
+              )}
+              <div className="min-w-0 space-y-0.5">
+                <div className="font-medium">
+                  <MathInlineText text={chk.label} />
+                  {chk.detail && (
+                    <span className="ml-1.5 font-mono text-[11px] opacity-85">
+                      ({chk.detail})
+                    </span>
+                  )}
+                </div>
+                {!chk.passed && chk.hint && (
+                  <div className="text-[11px] text-amber-200/85">
+                    <MathInlineText text={chk.hint} />
+                  </div>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       {verification.formatTip && (
         <p className="text-xs text-[var(--text-secondary)]">{verification.formatTip}</p>
       )}

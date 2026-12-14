@@ -1412,6 +1412,75 @@ test('Phase 2: Module 2+ bridge chapters, LAB_MISSION_REGISTRY, and progressive 
   );
 });
 
+test('Phase 1 Parametric Design Engine: non-unique valid designs pass, flawed designs fail with itemized checks, and DesignWorkbenchForm SSRs cleanly', async () => {
+  const { verifyMathProblemAnswer } = await import('../utils/math/mathAnswerVerifier.ts');
+  const { serializeDesignValues } = await import('../utils/math/designConstraintVerifier.ts');
+  const {
+    MP_M3_RELAY_DRIVER_DESIGN,
+    MP_M5_TIMER_PRESCALER_DESIGN,
+    IEEE_M2_CUSTOM_FP8_DESIGN,
+    SNS_M6_ADC_FRONTEND_DESIGN,
+    LA_M9_RIDGE_PARETO_DESIGN,
+  } = await import('../data/courses/flagshipDesignProblems.ts');
+  const { MathProblemPromptForm } = await import('./math/MathProblemPromptForm.tsx');
+  const { MathProblemFeedbackBanner } = await import('./math/MathProblemFeedbackBanner.tsx');
+
+  const all5 = [
+    MP_M3_RELAY_DRIVER_DESIGN,
+    MP_M5_TIMER_PRESCALER_DESIGN,
+    IEEE_M2_CUSTOM_FP8_DESIGN,
+    SNS_M6_ADC_FRONTEND_DESIGN,
+    LA_M9_RIDGE_PARETO_DESIGN,
+  ];
+  for (const prob of all5) {
+    assert.equal(prob.answerSpec.kind, 'design');
+    const passRes = verifyMathProblemAnswer(prob, serializeDesignValues(prob.answerSpec.canonicalSolution));
+    assert.equal(passRes.passed, true, `${prob.id} canonicalSolution should pass`);
+    assert.ok((passRes.checks?.length ?? 0) >= 3);
+    const failRes = verifyMathProblemAnswer(prob, serializeDesignValues(prob.answerSpec.canonicalFlawedAttempt));
+    assert.equal(failRes.passed, false, `${prob.id} canonicalFlawedAttempt should fail`);
+    assert.equal(failRes.errorCode, 'design-constraint');
+  }
+
+  // Non-unique design verification: two distinct ESP32 (P, N_alarm) pairs both pass!
+  const altTimer = verifyMathProblemAnswer(
+    MP_M5_TIMER_PRESCALER_DESIGN,
+    serializeDesignValues({ prescaler: 800, nAlarm: 2500, isrStyle: 'volatile-flag' })
+  );
+  assert.equal(altTimer.passed, true);
+
+  // SSR render of DesignWorkbenchForm + itemized checklist feedback banner
+  const formHtml = renderToStaticMarkup(
+    React.createElement(MathProblemPromptForm, {
+      problem: MP_M3_RELAY_DRIVER_DESIGN,
+      answerText: '',
+      selectedChoiceId: null,
+      isVerified: false,
+      onChangeAnswerText: noop,
+      onSelectChoice: noop,
+      onSubmit: noop,
+    })
+  );
+  assert.match(formHtml, /design-workbench-form/);
+  assert.match(formHtml, /design-live-metrics/);
+
+  const failRelay = verifyMathProblemAnswer(MP_M3_RELAY_DRIVER_DESIGN, '');
+  const feedbackHtml = renderToStaticMarkup(
+    React.createElement(MathProblemFeedbackBanner, {
+      verification: failRelay,
+      itemId: MP_M3_RELAY_DRIVER_DESIGN.id,
+      itemTitle: MP_M3_RELAY_DRIVER_DESIGN.title,
+      tier: 'verified',
+      hasProceduralFamily: false,
+      hasNextItem: false,
+      onGenerateVariation: noop,
+      onNextItem: noop,
+      onSoloRetry: noop,
+    })
+  );
+  assert.match(feedbackHtml, /design-constraint-checklist/);
+});
+
 
 
 

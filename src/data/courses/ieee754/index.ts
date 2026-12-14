@@ -1,4 +1,5 @@
 import type { MathCourseSpec, MathModuleSpec } from '../../../types/course.ts';
+import { IEEE_M2_CUSTOM_FP8_DESIGN } from '../flagshipDesignProblems.ts';
 
 export const IEEE754_MODULES: readonly MathModuleSpec[] = [
   {
@@ -371,6 +372,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Only dyadic rationals m / 2^a are exact in binary IEEE 754; decimal tenths always incur rounding error.',
       },
+      IEEE_M2_CUSTOM_FP8_DESIGN,
     ],
     traps: [
       {

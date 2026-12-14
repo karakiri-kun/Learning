@@ -40,6 +40,7 @@ export const IEEE754_PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'ieee-m2-p1': 'ieee-m2-f1',
   'ieee-m2-p2': 'ieee-m2-f3',
   'ieee-m2-p3': 'ieee-m2-f4',
+  'ieee-m2-p4': 'ieee-m2-f1',
   'ieee-m3-p1': 'ieee-m3-f3',
   'ieee-m3-p2': 'ieee-m3-f1',
   'ieee-m3-p3': 'ieee-m3-f2',

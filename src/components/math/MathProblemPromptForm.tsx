@@ -3,6 +3,7 @@ import type { MathProblem } from '../../types/course';
 import { MathInlineText } from './MathInlineText';
 import { MathExpressionInput } from './MathExpressionInput';
 import { MathProblemGivenData } from './MathProblemGivenData';
+import { DesignWorkbenchForm } from './DesignWorkbenchForm';
 
 interface MathProblemPromptFormProps {
   problem: MathProblem;
@@ -58,7 +59,14 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
           <MathInlineText text={problem.inputLabel} />
         </label>
 
-        {problem.answerSpec.kind === 'choice' ? (
+        {problem.answerSpec.kind === 'design' ? (
+          <DesignWorkbenchForm
+            spec={problem.answerSpec}
+            serializedValues={answerText}
+            isVerified={isVerified}
+            onChangeSerialized={onChangeAnswerText}
+          />
+        ) : problem.answerSpec.kind === 'choice' ? (
           <div className="space-y-2">
             {problem.answerSpec.choices.map((choice) => {
               const isSelected = selectedChoiceId === choice.id;

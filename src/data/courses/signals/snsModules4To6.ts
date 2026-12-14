@@ -1,4 +1,5 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
+import { SNS_M6_ADC_FRONTEND_DESIGN } from '../flagshipDesignProblems.ts';
 
 export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
   {
@@ -560,6 +561,7 @@ export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         takeaway:
           'Every undersampled sinusoid folds accordion-style into [0, f_s/2] at f_alias = |f₀ − k·f_s|.',
       },
+      SNS_M6_ADC_FRONTEND_DESIGN,
     ],
     traps: [
       {

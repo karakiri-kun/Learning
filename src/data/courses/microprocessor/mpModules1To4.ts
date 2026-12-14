@@ -1,4 +1,5 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
+import { MP_M3_RELAY_DRIVER_DESIGN } from '../flagshipDesignProblems.ts';
 
 export const MP_MODULES_1_TO_4: readonly MathModuleSpec[] = [
   {
@@ -488,6 +489,7 @@ export const MP_MODULES_1_TO_4: readonly MathModuleSpec[] = [
         ],
         takeaway: 'V_avg = 0.75 × 12 V = 9 V.',
       },
+      MP_M3_RELAY_DRIVER_DESIGN,
     ],
     traps: [
       {

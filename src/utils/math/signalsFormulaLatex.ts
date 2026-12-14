@@ -105,6 +105,7 @@ export const SIGNALS_PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'sns-m6-p2': 'sns-m6-f4',
   'sns-m6-p3': 'sns-m6-f5',
   'sns-m6-p4': 'sns-m6-f2',
+  'sns-m6-p5': 'sns-m6-f1',
   'sns-m7-p1': 'sns-m7-f5',
   'sns-m7-p2': 'sns-m7-f4',
   'sns-m7-p3': 'sns-m7-f2',

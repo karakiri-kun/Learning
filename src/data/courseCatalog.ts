@@ -274,7 +274,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Lecture 06',
     shortTitle: 'ADC, Nyquist & PCM',
     title: 'Analog-to-Digital Converter (ADC), Sampling & PCM',
-    problemIds: ['sns-m6-p1', 'sns-m6-p2', 'sns-m6-p3', 'sns-m6-p4'],
+    problemIds: ['sns-m6-p1', 'sns-m6-p2', 'sns-m6-p3', 'sns-m6-p4', 'sns-m6-p5'],
     trapIds: ['sns-m6-t1', 'sns-m6-t2'],
   },
   {
@@ -410,7 +410,7 @@ export const LINALG_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Ch. 15',
     shortTitle: 'Multi-Objective & Regularization',
     title: 'Multi-Objective Least Squares, Pareto Curve & Regularization',
-    problemIds: ['la-m9-p1', 'la-m9-p2', 'la-m9-p3'],
+    problemIds: ['la-m9-p1', 'la-m9-p2', 'la-m9-p3', 'la-m9-p4'],
     trapIds: ['la-m9-t1', 'la-m9-t2'],
   },
   {
@@ -447,7 +447,7 @@ export const IEEE754_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Clause 3.4–3.6',
     shortTitle: 'binary32 & binary64',
     title: 'binary32 & binary64 Encoding, Precision & Hex Decoding',
-    problemIds: ['ieee-m2-p1', 'ieee-m2-p2', 'ieee-m2-p3'],
+    problemIds: ['ieee-m2-p1', 'ieee-m2-p2', 'ieee-m2-p3', 'ieee-m2-p4'],
     trapIds: ['ieee-m2-t1', 'ieee-m2-t2'],
   },
   {
@@ -502,7 +502,7 @@ export const MICROPROCESSOR_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = 
     weekLabel: 'Ch. 04B',
     shortTitle: 'I/O, Relay & Motor',
     title: 'Digital I/O Interfacing: LEDs, BJT Relay Drivers & H-Bridge Motors',
-    problemIds: ['mp-m3-p1', 'mp-m3-p2', 'mp-m3-p3'],
+    problemIds: ['mp-m3-p1', 'mp-m3-p2', 'mp-m3-p3', 'mp-m3-p4'],
     trapIds: ['mp-m3-t1', 'mp-m3-t2'],
   },
   {
@@ -520,7 +520,7 @@ export const MICROPROCESSOR_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = 
     weekLabel: 'Ch. 07',
     shortTitle: 'Timers & Interrupts',
     title: 'Hardware Timers, Prescalers, Interrupts & Quadrature Encoders',
-    problemIds: ['mp-m5-p1', 'mp-m5-p2', 'mp-m5-p3'],
+    problemIds: ['mp-m5-p1', 'mp-m5-p2', 'mp-m5-p3', 'mp-m5-p4'],
     trapIds: ['mp-m5-t1', 'mp-m5-t2'],
   },
   {

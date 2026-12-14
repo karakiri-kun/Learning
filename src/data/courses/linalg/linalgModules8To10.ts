@@ -1,4 +1,5 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
+import { LA_M9_RIDGE_PARETO_DESIGN } from '../flagshipDesignProblems.ts';
 
 export const LINALG_MODULES_8_TO_10: readonly MathModuleSpec[] = [
   {
@@ -340,6 +341,7 @@ export const LINALG_MODULES_8_TO_10: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Every point on the Pareto curve cannot improve one objective without worsening the other.',
       },
+      LA_M9_RIDGE_PARETO_DESIGN,
     ],
     traps: [
       {

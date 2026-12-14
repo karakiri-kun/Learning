@@ -1,3 +1,5 @@
+import type { DesignAnswerSpec } from '../utils/math/designConstraintVerifier';
+
 export type MathCourseId =
   | 'probability'
   | 'signals-systems'
@@ -123,7 +125,8 @@ export type MathAnswerSpec =
       kind: 'keyword';
       acceptedAliases: readonly string[];
       canonicalDisplay: string;
-    };
+    }
+  | DesignAnswerSpec;
 
 export interface MathProblem {
   id: string;
