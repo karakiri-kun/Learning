@@ -346,10 +346,10 @@ export const SIGNALS_GENERATORS_D: readonly ProceduralConceptFamily[] = [
     },
   },
 
-  // 5. Thin Signals Expansion — sns-m6: Aliasing Folded Frequency
+  // 5. Thin Signals Expansion — sns-m6: Aliasing Folded Frequency (belongs in Stage 3: m6–m8)
   {
     conceptId: 'sns-s2-aliasing-fold',
-    stageId: 'sns-cram-s2',
+    stageId: 'sns-cram-s3',
     courseId: 'signals-systems',
     relatedItemId: 'sns-m6-p2',
     title: 'Sampling Aliasing & Folded Frequency',

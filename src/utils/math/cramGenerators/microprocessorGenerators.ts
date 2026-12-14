@@ -8,6 +8,7 @@ import {
   type SeededRng,
 } from './types.ts';
 import { MICROPROCESSOR_GENERATORS_ADVANCED } from './microprocessorGeneratorsAdvanced.ts';
+import { MICROPROCESSOR_GENERATORS_EXPANDED } from './microprocessorGeneratorsExpanded.ts';
 
 export function buildTieredMpProblem(args: {
   readonly rng: SeededRng;
@@ -284,4 +285,5 @@ const MICROPROCESSOR_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
 export const MICROPROCESSOR_GENERATORS: readonly ProceduralConceptFamily[] = [
   ...MICROPROCESSOR_GENERATORS_CORE,
   ...MICROPROCESSOR_GENERATORS_ADVANCED,
+  ...MICROPROCESSOR_GENERATORS_EXPANDED,
 ];

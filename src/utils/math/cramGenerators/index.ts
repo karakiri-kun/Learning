@@ -13,6 +13,7 @@ import { SIGNALS_GENERATORS_D } from './signalsGeneratorsD.ts';
 import { IEEE754_GENERATORS } from './ieee754Generators.ts';
 import { MICROPROCESSOR_GENERATORS } from './microprocessorGenerators.ts';
 import { EXTRA_PROB_LA_GENERATORS } from './extraProbLaGenerators.ts';
+import { CROSS_COURSE_EXAM_GAP_GENERATORS } from './crossCourseExamGapGenerators.ts';
 import type { ProceduralConceptFamily } from './types.ts';
 
 export type {
@@ -39,6 +40,7 @@ export const ALL_PROCEDURAL_CONCEPT_FAMILIES: readonly ProceduralConceptFamily[]
   ...IEEE754_GENERATORS,
   ...MICROPROCESSOR_GENERATORS,
   ...EXTRA_PROB_LA_GENERATORS,
+  ...CROSS_COURSE_EXAM_GAP_GENERATORS,
 ];
 
 const BY_STAGE_MAP = new Map<string, readonly ProceduralConceptFamily[]>();

@@ -92,10 +92,10 @@ export const EXTRA_PROB_LA_GENERATORS: readonly ProceduralConceptFamily[] = [
     },
   },
 
-  // 2. la-m6: Linear Dynamical Systems (State Transition x_{t+1} = A x_t)
+  // 2. la-m6: Linear Dynamical Systems (State Transition x_{t+1} = A x_t) — belongs in Stage 2 (m4–m6)
   {
     conceptId: 'la-s3-dynamical-step',
-    stageId: 'la-cram-s3',
+    stageId: 'la-cram-s2',
     courseId: 'linear-algebra',
     relatedItemId: 'la-m6-p1',
     title: 'Linear Dynamical System Update (x_{t+1} = A x_t)',
