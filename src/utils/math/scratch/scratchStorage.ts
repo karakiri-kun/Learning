@@ -1,3 +1,5 @@
+import { mirrorLocalFirstRecord } from '../../storage/localFirstOutboxDb.ts';
+
 export const MATH_SCRATCH_STORAGE_KEY = 'rbw_math_scratch_v1';
 const MAX_STORED_SCRATCH_ENTRIES = 40;
 
@@ -70,10 +72,12 @@ export function saveScratchDoc(
   const key = makeScratchKey(courseId, itemId);
   const all = readAllScratchDocs();
   const prev = all[key] ?? { calcText: '', updatedAt: 0 };
-  all[key] = {
+  const nextDoc: MathScratchDocument = {
     calcText: patch.calcText !== undefined ? patch.calcText : prev.calcText,
     notesText: patch.notesText !== undefined ? patch.notesText : prev.notesText,
     updatedAt: Date.now(),
   };
+  all[key] = nextDoc;
   writeAllScratchDocs(all);
+  mirrorLocalFirstRecord('scratch', key, nextDoc, nextDoc.updatedAt);
 }

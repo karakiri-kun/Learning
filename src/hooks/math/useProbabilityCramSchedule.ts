@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { mirrorLocalFirstRecord } from '../../utils/storage/localFirstOutboxDb.ts';
 import {
   computeDynamicStageBudgets,
   computeTimeBankSummary,
@@ -55,6 +56,7 @@ export function useProbabilityCramSchedule(
         const next = updater(prev);
         try {
           window.localStorage.setItem(storageKey, JSON.stringify(next));
+          mirrorLocalFirstRecord('cramSchedules', storageKey, next);
         } catch {
           // ignore storage quota errors
         }
@@ -124,6 +126,7 @@ export function useProbabilityCramSchedule(
         const next = bankActiveSlice(cur, Date.now(), 'away');
         try {
           window.localStorage.setItem(storageKey, JSON.stringify(next));
+          mirrorLocalFirstRecord('cramSchedules', storageKey, next);
         } catch {
           // ignore
         }

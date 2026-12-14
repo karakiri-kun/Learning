@@ -1,5 +1,6 @@
 import type { CourseId } from '../../types/course.ts';
 import { recordFsrsReviewEvent } from '../fsrs/fsrsRuntime.ts';
+import { mirrorLocalFirstRecord } from '../storage/localFirstOutboxDb.ts';
 
 export const MOCK_EXAM_HISTORY_STORAGE_KEY = 'rbw.mockHistory.v1';
 const MAX_STORED_MOCK_RUNS = 20;
@@ -53,6 +54,7 @@ export function appendMockExamRun(run: MockExamRunRecord): MockExamRunRecord[] {
       // Ignore quota errors
     }
   }
+  mirrorLocalFirstRecord('mockHistory', run.id, run, run.finishedAt);
   return next;
 }
 

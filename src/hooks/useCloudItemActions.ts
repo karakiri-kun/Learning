@@ -19,13 +19,13 @@ import type { CourseId } from '../types/course';
 import type { PredictQuestion } from '../types/workbench';
 import { recordFsrsFromAttempt } from '../utils/fsrs/fsrsRuntime';
 
-type CloudSyncModule = typeof import('../utils/cloudSyncClient');
+import type { CloudPersistenceAdapter } from '../utils/storage/cloudPersistenceAdapter';
 
 export function useCloudItemActions(params: {
   user: CloudUserInfo | null;
   hasHydratedCloud: boolean;
   aiPredictQuestions: PredictQuestion[];
-  loadCloudSync: () => Promise<CloudSyncModule>;
+  loadCloudSync: () => Promise<CloudPersistenceAdapter>;
 }) {
   const { user, hasHydratedCloud, aiPredictQuestions, loadCloudSync } = params;
 

@@ -1,4 +1,5 @@
 import type { CompactFsrsCard, FsrsCardState, FsrsDeck } from '../../types/fsrs.ts';
+import { mirrorLocalFirstRecord } from '../storage/localFirstOutboxDb.ts';
 
 export const FSRS_DECK_STORAGE_KEY = 'rbw.fsrsDeck.v1';
 export const MAX_FSRS_DECK_CARDS = 400;
@@ -96,7 +97,9 @@ export function loadFsrsDeckFromStorage(): FsrsDeck {
 export function saveFsrsDeckToStorage(deck: FsrsDeck): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(FSRS_DECK_STORAGE_KEY, JSON.stringify(sanitizeFsrsDeck(deck)));
+    const clean = sanitizeFsrsDeck(deck);
+    window.localStorage.setItem(FSRS_DECK_STORAGE_KEY, JSON.stringify(clean));
+    mirrorLocalFirstRecord('fsrsDeck', 'deck', clean);
     window.dispatchEvent(new CustomEvent('rbw:cloud-state-dirty'));
   } catch {
     // Ignore quota errors

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createLazyModuleLoader } from '../utils/lazyClientModule';
+import {
+  loadCloudPersistenceAdapter,
+  type CloudPersistenceAdapter,
+} from '../utils/storage/cloudPersistenceAdapter';
 import {
   CLOUD_SCHEMA_VERSION,
   mergeCloudAndLocalWorkbenchState,
@@ -31,7 +34,9 @@ import { useCloudItemActions } from './useCloudItemActions';
 const CLOUD_ENABLED_HINT_KEY = 'rbw_cloud_sync_enabled_v1';
 const CLOUD_SAVE_DEBOUNCE_MS = 2500;
 
-const cloudSyncLoader = createLazyModuleLoader(() => import('../utils/cloudSyncClient'));
+const cloudSyncLoader: { load: () => Promise<CloudPersistenceAdapter> } = {
+  load: loadCloudPersistenceAdapter,
+};
 
 export interface UseCloudSyncParams {
   activeCourseId: CourseId;

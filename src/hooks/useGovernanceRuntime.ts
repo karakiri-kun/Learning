@@ -20,6 +20,10 @@ import {
 import type { GovernanceHealthReport } from '../utils/governance/runtimeIntegrityAudit';
 import { createLazyModuleLoader } from '../utils/lazyClientModule';
 import { fetchGovernanceRuntimeViaRest } from '../utils/governance/governanceRestClient';
+import {
+  loadGovernancePersistenceAdapter,
+  type GovernancePersistenceAdapter,
+} from '../utils/storage/cloudPersistenceAdapter';
 import { clearNonEssentialStorageCaches } from '../utils/storageRegistry';
 
 export type GovernanceConsoleTab = 'releases' | 'health' | 'controls';
@@ -28,9 +32,9 @@ const SEEN_REVISIONS_STORAGE_KEY = 'mastery-workbench:seen-course-revisions:v1';
 const GOVERNANCE_CACHE_STORAGE_KEY = 'mastery-workbench:governance-runtime-cache:v1';
 const GOVERNANCE_CACHE_TTL_MS = 15 * 60 * 1000;
 
-const governanceCloudLoader = createLazyModuleLoader(
-  () => import('../utils/governance/governanceCloudClient')
-);
+const governanceCloudLoader: { load: () => Promise<GovernancePersistenceAdapter> } = {
+  load: loadGovernancePersistenceAdapter,
+};
 const runtimeAuditLoader = createLazyModuleLoader(
   () => import('../utils/governance/runtimeIntegrityAudit')
 );
