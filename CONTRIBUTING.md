@@ -2,6 +2,8 @@
 
 Thanks for helping build this multi-course interactive learning workbench! Please read [GOVERNANCE.md](./GOVERNANCE.md) first — `@karakiri-kun` is the Project Lead and final reviewer on all changes to `main`.
 
+New to the codebase? Start with [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for a map of the code.
+
 ## 1. Local Setup
 
 ```bash
