@@ -42,7 +42,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'ieee-m3': {
     coreIdea:
-      'Between powers of 2, consecutive floats share a fixed spacing ulp(x) = 2^(e−t), which doubles every binade. When E = 0, numbers turn subnormal: hardware drops the hidden leading 1 and locks exponent e_min = 1 − B so values step smoothly down to zero.',
+      'As floating-point numbers grow larger, the gap between neighboring representable values doubles at every power of 2 (called 1 ULP, ulp(x) = 2^(e−t)). Near zero (E = 0), hardware switches to subnormal mode — dropping the hidden leading 1 so values step smoothly down to zero instead of falling off a cliff.',
     variables: [
       { symbol: 'ulp(x)', meaning: '2^(e−t), exact gap to the next representable float' },
       { symbol: 'ε_mach', meaning: 'ulp(1) = 2^(1−p), spacing right at 1.0' },
@@ -119,7 +119,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'prob-m4': {
     coreIdea:
-      'For continuous variables, individual points have zero probability — probability equals area under the PDF curve f(x), given by F(b) − F(a). Exponential models memoryless wait times; Gaussian probabilities standardize via z = (x − μ)/σ into left-tail Φ(z) = P(Z ≤ z) and right-tail Q(z) = 1 − Φ(z).',
+      'When measuring a smooth quantity like wait time or voltage, hitting one exact number has zero chance — probability is the shaded area under a density curve f(x). Exponential curves model memoryless waits, while bell curves standardize to Z = (x − μ)/σ so any interval reads straight from Φ(z) and Q(z).',
     variables: [
       { symbol: 'f_X(x)', meaning: 'lowercase f(x) = Probability Density Function (PDF, curve height); uppercase F(x) = Cumulative Distribution Function (CDF, shaded area to the left)' },
       { symbol: 'Exp(λ)', meaning: 'mean wait 1/λ; memoryless survival P(T > t) = e^(−λt)' },
@@ -164,7 +164,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'prob-m7': {
     coreIdea:
-      'Iterated expectation lets you compute averages in two easy stages: first condition on an unknown parameter Y (E[X | Y]), then average over Y (Law of Total Expectation E[X] = E[E[X | Y]]). Variance splits cleanly by EVE’s Law.',
+      'When an average depends on a hidden random stage (like how many shoppers walk in), break the calculation in two: find the average for a fixed stage first, then average over all stages (Law of Total Expectation E[X] = E[E[X | Y]]). Total variance splits the same way via EVE’s Law.',
     variables: [
       { symbol: 'Tower Law', meaning: 'E[X] = E[E[X | Y]]' },
       { symbol: 'EVE’s Law', meaning: 'Var(X) = E[Var(X | Y)] + Var(E[X | Y])' },
@@ -179,7 +179,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'prob-m8': {
     coreIdea:
-      'When predicting an unseen variable X from observation Y using a linear rule a + bY, the optimal Minimum Mean Square Error (LMMSE) slope is Cov(X, Y) / Var(Y), leaving a residual error strictly uncorrelated with Y.',
+      'To predict an unseen measurement X from a noisy clue Y using a straight line a + bY, the best linear estimator (LMMSE) picks slope Cov(X, Y) / Var(Y). That choice makes the leftover prediction error completely uncorrelated with your clue Y.',
     variables: [
       { symbol: 'X̂_L(Y)', meaning: 'μ_X + ρ(σ_X/σ_Y)(Y − μ_Y), best linear predictor' },
       { symbol: 'MMSE', meaning: '(1 − ρ²) Var(X), leftover prediction error variance' },
@@ -286,7 +286,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'la-m5': {
     coreIdea:
-      'Every linear map f: R^n → R^m is completely encoded by a matrix A whose j-th column is f(e_j). The same matrix-vector machinery models price elasticity, local nonlinear Jacobians Df(z), batch regression Y = Xβ, and redox chemical balancing [R −P]x = 0.',
+      'Any linear transformation is completely revealed by where it sends the unit basis arrows — those outputs become the columns of its matrix A. The exact same matrix-vector rule powers price elasticity, local nonlinear Jacobians Df(z), batch regression, and chemical equation balancing.',
     variables: [
       { symbol: 'A[:, j] = f(e_j)', meaning: 'j-th column is the output on unit basis vector e_j' },
       { symbol: 'Df(z)', meaning: 'Jacobian matrix of partial derivatives ∂f_i/∂x_j at z' },
@@ -378,7 +378,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   // === Signals & Systems ===
   'sns-m1': {
     coreIdea:
-      'Every signal splits uniquely into a symmetric even part x_e(t) = ½[x(t)+x(−t)] and an antisymmetric odd part x_o(t) = ½[x(t)−x(−t)]. When sketching x(at − b), ALWAYS shift by +b first and scale horizontally by 1/a second.',
+      'Any recording splits cleanly into a mirror-symmetric (even) half and a sign-flipped (odd) half. When sketching a shifted and stretched wave x(at − b), always shift in time first (+b) and stretch or compress horizontally second (by 1/a).',
     variables: [
       { symbol: 'x_e(t)', meaning: 'even mirror ½[x(t) + x(−t)] (cosine-like symmetry)' },
       { symbol: 'x(at − b)', meaning: 'shift right by b first, then scale time axis by 1/a' },
@@ -408,7 +408,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'sns-m3': {
     coreIdea:
-      'The unit-delay operator ℛ shifts a discrete signal right by one sample (ℛ x[n] = x[n−1]), turning difference equations into plain polynomial algebra Y(ℛ) = H(ℛ)X(ℛ). Poles are the geometric mode ratios r where natural responses r^n grow or decay.',
+      'A digital feedback loop remembers its previous output; writing a 1-sample delay as operator ℛ turns recursive loops into ordinary fractions H(ℛ). The roots of the denominator (poles) immediately reveal whether the loop fades smoothly (|p_k| < 1) or explodes.',
     variables: [
       { symbol: 'ℛ', meaning: 'unit right-shift operator (delays signal by 1 sample)' },
       { symbol: 'H(ℛ)', meaning: 'numerator(ℛ) / denominator(ℛ) rational system filter' },
@@ -438,7 +438,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'sns-m5': {
     coreIdea:
-      'A Z-transform formula X(z) is incomplete without its Region of Convergence (ROC) — the ring in the complex plane where ∑ x[n]z^(-n) converges. Right-sided sequences converge OUTSIDE their outermost pole; causal + BIBO stability requires the unit circle |z|=1 inside the ROC.',
+      'Two completely different digital signals can share the exact same Z-transform fraction X(z) — the Region of Convergence (ROC) ring tells them apart. Causal signals converge outside their outermost pole, and a causal filter is stable whenever that ring covers the unit circle |z| = 1.',
     variables: [
       { symbol: 'Causal ROC', meaning: '|z| > max |p_k| (outside outermost pole)' },
       { symbol: 'Two-sided ROC', meaning: 'ring r₁ < |z| < r₂ between inner and outer poles' },
@@ -468,7 +468,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'sns-m7': {
     coreIdea:
-      'The Laplace transform converts differential equations in complex frequency s = σ + jω (where j = √(−1), σ = decay rate, ω = oscillation speed) into simple algebra. For a causal system to be stable, all poles must sit in the open Left Half-Plane (Re(s) < 0).',
+      'Real circuits and mechanical systems both vibrate (ω) and decay or grow (σ) at the same time. The Laplace transform packs both into s = σ + jω so differential equations become algebra — and a causal system stays stable whenever every pole sits in the left half-plane (Re(s) < 0).',
     variables: [
       { symbol: 'LHP', meaning: 'Re(s) < 0, exponential decay e^(σt) → 0 as t → ∞' },
       { symbol: 'ROC', meaning: 'vertical strip α < Re(s) < β bounded by poles' },
@@ -559,7 +559,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'mp-m2': {
     coreIdea:
-      'GPIO peripherals are controlled by memory-mapped registers where bit k (weight 2^k) controls pin k. On ATmega328, DDRx sets direction (1=Out, 0=In), PORTx sets output voltage or input pull-up, and PINx reads live external voltage.',
+      'Microcontrollers bundle 8 physical pins into a single byte in memory so software can flip one pin without disturbing its neighbors. On ATmega328, DDRx picks Input vs. Output, PORTx drives HIGH/LOW (or enables a pull-up), and PINx reads the live voltage.',
     variables: [
       { symbol: 'DDRx[k]', meaning: '1 = Output pin, 0 = Input pin' },
       { symbol: 'PORTx[k]', meaning: 'Output HIGH/LOW or Internal Pull-Up ON/OFF when DDRx=0' },
@@ -589,7 +589,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'mp-m4': {
     coreIdea:
-      'An M-bit ADC divides full-scale analog range E_FSR into 2^M discrete steps of width Q = E_FSR / 2^M. Flash ADCs use 2^M − 1 parallel comparators for 1-cycle speed, while SAR ADCs trade M cycles for 1 compact comparator.',
+      'Sensors speak continuous voltages while microcontrollers speak binary integers. An M-bit ADC slices the voltage range E_FSR into 2^M equal steps of size Q = E_FSR / 2^M: Flash ADCs finish in 1 cycle with 2^M − 1 comparators, while SAR ADCs take M cycles using just 1 comparator.',
     variables: [
       { symbol: 'Q = E_FSR/2^M', meaning: 'quantization step size per LSB (0.806 mV on 12-bit 3.3 V ESP32)' },
       { symbol: '2^M − 1', meaning: 'exact number of comparators in an M-bit Flash ADC' },
@@ -634,7 +634,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'mp-m7': {
     coreIdea:
-      'The Bilinear Transform converts analog Laplace filters H(s) into stable C difference equations y[n] via s = (2/T_s)(1 − z⁻¹)/(1 + z⁻¹). Extended FSMs pair states with a tick counter to handle asymmetric duty cycles and switch debouncing without blocking.',
+      'Raw sensor readings jitter with noise, and blocking delay() freezes firmware. The Bilinear Transform turns a smooth analog low-pass filter into 1 line of C code using the previous sample (z⁻¹ = x_prev), while Extended FSMs pair states with tick counters for non-blocking timing.',
     variables: [
       { symbol: 'α = ω_c T_s / 2', meaning: 'dimensionless bilinear frequency parameter for 1st-order LPF' },
       { symbol: 'b_0 = α/(1+α)', meaning: 'feedforward gain of 1st-order bilinear digital low-pass filter' },
@@ -649,7 +649,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
   },
   'mp-m8': {
     coreIdea:
-      'FreeRTOS schedules periodic tasks by priority on ESP32. Verify CPU utilization U = Σ C_i/T_i against the Rate-Monotonic bound n(2^(1/n) − 1), use vTaskDelayUntil() to prevent timing drift, and guard shared peripherals with a Mutex.',
+      'When one chip must run both a fast sensor loop and a slow logger without missing deadlines, FreeRTOS preempts lower-priority tasks automatically. Check total CPU load U = Σ C_i/T_i against the Rate-Monotonic bound, use vTaskDelayUntil() to prevent drift, and lock shared buses with a Mutex.',
     variables: [
       { symbol: 'U = Σ C_i/T_i', meaning: 'total CPU utilization (RM guaranteed bound = 0.828 for n = 2)' },
       { symbol: 'H = LCM(T_i)', meaning: 'hyperperiod after which the periodic schedule repeats' },

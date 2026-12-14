@@ -36,6 +36,7 @@ import { generateProceduralRustDrill } from '../../src/utils/rust/proceduralRust
 import type { MathCourseProgress } from '../../src/types/course.ts';
 import { auditDistractorQuality } from './distractorQualityGuard.ts';
 import { auditConceptBudgetAndDag } from './conceptBudgetGuard.ts';
+import { auditHeadlineAndInlineMath } from './headlineAndMathGuard.ts';
 
 function verifyZeroOrphanRows(spans: readonly number[], label: string, issues: string[]): void {
   let rowSum = 0;
@@ -296,5 +297,6 @@ export function auditCourseParityGuards(repoRoot: string): string[] {
   auditPedagogicalProgressionGuards(issues);
   auditDistractorQuality(issues);
   auditConceptBudgetAndDag(issues);
+  auditHeadlineAndInlineMath(issues);
   return issues;
 }
