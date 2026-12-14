@@ -138,36 +138,49 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
             >
               {chamber.signSymbol}1
             </button>
-            <span className="text-[var(--text-muted)]">×</span>
-            <button
-              type="button"
-              data-testid="hero-eq-exp"
-              onClick={() => onSelectSpotlight(spotlightRole === 'exp' ? null : 'exp')}
-              className={`px-2.5 py-1 rounded-md border transition-colors ${
-                spotlightRole === 'exp'
-                  ? 'bg-amber-500/25 border-amber-400/70 text-amber-100'
-                  : 'bg-amber-500/10 border-amber-500/25 text-amber-200 hover:bg-amber-500/20'
-              }`}
-            >
-              {decoded.exponentRaw === 255
-                ? 'E = 255'
-                : decoded.exponentRaw === 0
-                  ? '2^(−126)'
-                  : `2^(${decoded.exponentRaw}−127)`}
-            </button>
-            <span className="text-[var(--text-muted)]">×</span>
-            <button
-              type="button"
-              data-testid="hero-eq-frac"
-              onClick={() => onSelectSpotlight(spotlightRole === 'frac' ? null : 'frac')}
-              className={`px-2.5 py-1 rounded-md border transition-colors ${
-                spotlightRole === 'frac'
-                  ? 'bg-sky-500/25 border-sky-400/70 text-sky-100'
-                  : 'bg-sky-500/10 border-sky-500/25 text-sky-200 hover:bg-sky-500/20'
-              }`}
-            >
-              {chamber.significandLabel}
-            </button>
+            {!expUnlocked && (
+              <span className="text-[11px] font-sans text-[var(--text-muted)]">
+                · Step 1: Sign bit sets + or −
+              </span>
+            )}
+            {expUnlocked && (
+              <>
+                <span className="text-[var(--text-muted)]">×</span>
+                <button
+                  type="button"
+                  data-testid="hero-eq-exp"
+                  onClick={() => onSelectSpotlight(spotlightRole === 'exp' ? null : 'exp')}
+                  className={`px-2.5 py-1 rounded-md border transition-colors ${
+                    spotlightRole === 'exp'
+                      ? 'bg-amber-500/25 border-amber-400/70 text-amber-100'
+                      : 'bg-amber-500/10 border-amber-500/25 text-amber-200 hover:bg-amber-500/20'
+                  }`}
+                >
+                  {decoded.exponentRaw === 255
+                    ? 'E = 255'
+                    : decoded.exponentRaw === 0
+                      ? '2^(−126)'
+                      : `2^(${decoded.exponentRaw}−127)`}
+                </button>
+              </>
+            )}
+            {fracUnlocked && (
+              <>
+                <span className="text-[var(--text-muted)]">×</span>
+                <button
+                  type="button"
+                  data-testid="hero-eq-frac"
+                  onClick={() => onSelectSpotlight(spotlightRole === 'frac' ? null : 'frac')}
+                  className={`px-2.5 py-1 rounded-md border transition-colors ${
+                    spotlightRole === 'frac'
+                      ? 'bg-sky-500/25 border-sky-400/70 text-sky-100'
+                      : 'bg-sky-500/10 border-sky-500/25 text-sky-200 hover:bg-sky-500/20'
+                  }`}
+                >
+                  {chamber.significandLabel}
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -243,11 +256,13 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
                 className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums"
                 title="Stored E is shifted by +127 so E = 127 means 2⁰ = 1"
               >
-                {decoded.exponentRaw === 255
-                  ? 'All 1s (∞ or NaN)'
-                  : decoded.exponentRaw === 0
-                    ? 'E = 0 (subnormal) → fixed e = −126'
-                    : `e = ${decoded.exponentRaw} − 127 = ${decoded.unbiasedExponent >= 0 ? `+${decoded.unbiasedExponent}` : decoded.unbiasedExponent} (bias 127)`}
+                {!expUnlocked
+                  ? 'Complete Step 1 (Sign) to unlock exponent scaling'
+                  : decoded.exponentRaw === 255
+                    ? 'All 1s (∞ or NaN)'
+                    : decoded.exponentRaw === 0
+                      ? 'E = 0 (subnormal) → fixed e = −126'
+                      : `e = ${decoded.exponentRaw} − 127 = ${decoded.unbiasedExponent >= 0 ? `+${decoded.unbiasedExponent}` : decoded.unbiasedExponent} (bias 127)`}
               </div>
             </div>
 
@@ -328,13 +343,15 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
                 Fraction (1 + f) · 23 bits {!fracUnlocked && '· Unlocks in Step 3'}
               </div>
               <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-                {chamber.leadingBitLabel === 'special'
-                  ? decoded.fractionBits === 0n
-                    ? 'All fraction bits 0 → ±∞ (Infinity)'
-                    : 'Nonzero fraction bits → NaN (Not a Number)'
-                  : chamber.leadingBitLabel === '0'
-                    ? `No leading 1 (subnormal) → 0 + f = ${chamber.significandLabel}`
-                    : `Implicit 1 + f (significand) = ${chamber.significandLabel}`}
+                {!fracUnlocked
+                  ? 'Complete Step 2 (Exponent) to unlock fraction bits'
+                  : chamber.leadingBitLabel === 'special'
+                    ? decoded.fractionBits === 0n
+                      ? 'All fraction bits 0 → ±∞ (Infinity)'
+                      : 'Nonzero fraction bits → NaN (Not a Number)'
+                    : chamber.leadingBitLabel === '0'
+                      ? `No leading 1 (subnormal) → 0 + f = ${chamber.significandLabel}`
+                      : `Implicit 1 + f (significand) = ${chamber.significandLabel}`}
               </div>
             </div>
 

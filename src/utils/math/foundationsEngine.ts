@@ -268,7 +268,7 @@ export const HEX_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'hex-make-4c',
     prompt: 'Set the left group to 4 and the right group to C (12) to spell 0x4C.',
-    ahaText: '4C is 2 hex digits = 8 bits = 1 byte (2 nibbles). Next up, we combine binary fractions with powers of 2 so one row of bits can hold both huge and tiny numbers!',
+    ahaText: '4C is 2 hex digits = 8 bits = 1 byte (2 nibbles). Now you are ready to inspect real 32-bit IEEE 754 floating-point rows!',
     revealValue: 0x4c,
     check: (v) => v === 0x4c,
   },
@@ -277,6 +277,7 @@ export const HEX_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
 export interface BinarySciMissionState {
   readonly fracMask: number;
   readonly exp: number;
+  readonly slideStep?: number;
 }
 
 export const SCI2_FOUNDATION_MISSIONS: readonly {
@@ -287,25 +288,25 @@ export const SCI2_FOUNDATION_MISSIONS: readonly {
   readonly check: (value: BinarySciMissionState) => boolean;
 }[] = [
   {
-    id: 'sci2-scale-4',
-    prompt: 'Step the exponent e up to +2 to scale 1.0 by 2² = 4.',
-    ahaText: 'In base-2 scientific notation, every +1 on the exponent doubles the value — and notice E = e + 127 moves from 127 to 129.',
-    revealValue: { fracMask: 0, exp: 2 },
-    check: (v) => v.exp === 2 && v.fracMask === 0,
+    id: 'sci2-normalize-65',
+    prompt: 'Slide the binary point left on 6.5 = 110.1₂ until only a single 1 sits left of the dot.',
+    ahaText: '6.5 = 110.1₂ becomes 1.101₂ × 2². Because binary only has 0 and 1, every normalized number starts with "1." — so hardware gets that leading 1 for free!',
+    revealValue: { fracMask: 4, exp: 2, slideStep: 2 },
+    check: (v) => (v.slideStep ?? 0) === 2,
   },
   {
-    id: 'sci2-make-6',
-    prompt: 'Now turn ON the +½ bit while e = +2 so 1.5 × 2² = 6.0.',
-    ahaText: 'Every normal binary number starts with 1., so IEEE 754 hides that leading 1 (implicit 1) and only stores the fraction bits after the dot!',
-    revealValue: { fracMask: 4, exp: 2 },
-    check: (v) => v.exp === 2 && v.fracMask === 4,
-  },
-  {
-    id: 'sci2-neg-exp',
-    prompt: 'Step e down to −2 (keeping +½ ON) to build 1.5 × 2⁻² = 0.375 — watch E = e + 127 stay positive!',
-    ahaText: 'With bias 127, negative exponent e = −2 becomes unsigned E = 125 (still inside 0–255!). Now you have every piece needed for IEEE 754.',
-    revealValue: { fracMask: 4, exp: -2 },
+    id: 'sci2-neg-scale',
+    prompt: 'Turn ON +½ (so 1.5) and step exponent e down to −2 to shrink it below 1 (1.5 × 2⁻² = 0.375).',
+    ahaText: 'Negative exponents shrink numbers below 1 — but 8 unsigned switches (0–255) cannot hold a minus sign! Next step unlocks how IEEE 754 solves this.',
+    revealValue: { fracMask: 4, exp: -2, slideStep: 2 },
     check: (v) => v.exp === -2 && v.fracMask === 4,
+  },
+  {
+    id: 'sci2-bias-encode',
+    prompt: 'Now step e up to +2 (keeping +½ ON) to make 1.5 × 2² = 6.0 and watch unsigned E = e + 127 shift to 129.',
+    ahaText: 'Adding +127 (bias) shifts negative and positive exponents into unsigned 0–255 so 8 ordinary switches can store them!',
+    revealValue: { fracMask: 4, exp: 2, slideStep: 2 },
+    check: (v) => v.exp === 2 && v.fracMask === 4,
   },
 ];
 
@@ -436,6 +437,15 @@ export function resolveLessonChapterPlan(params: {
         headline: 'Counting Between Zero and One',
         subtitle:
           'Moving right of the binary point (the base-2 dot) splits each column in half: ½, ¼, ⅛, and so on. Flip the switches below to build fractions piece by piece.',
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'found-sci2',
+        label: 'Scientific Notation & Bias',
+        shortLabel: 'Sci-2 & Bias',
+        headline: 'Sliding the Binary Point (1.xxx × 2^e)',
+        subtitle:
+          'Just like 650 = 6.5 × 10² in decimal, binary numbers slide their dot to 1.xxx × 2^e. Follow the 3 short steps below — one idea at a time.',
         nextCtaLabel: 'Continue',
       },
       {

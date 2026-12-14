@@ -138,7 +138,17 @@ function SnsShiftLabView({ ctrl }: FoundationLabComponentProps<{ shift: number; 
 }
 
 function BinarySciLabView({ ctrl }: FoundationLabComponentProps<BinarySciMissionState>) {
-  return <BinarySciFoundationsLab value={ctrl.value} onChange={ctrl.onChange} />;
+  const progressiveStage: 0 | 1 | 2 | 'full' =
+    ctrl.allComplete || ctrl.endlessMode
+      ? 'full'
+      : (Math.min(2, ctrl.missionIdx) as 0 | 1 | 2);
+  return (
+    <BinarySciFoundationsLab
+      value={ctrl.value}
+      progressiveStage={progressiveStage}
+      onChange={ctrl.onChange}
+    />
+  );
 }
 
 /**
@@ -188,10 +198,30 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       'Power-of-2 fractions (dyadic fractions) are exact in binary, while 0.1 repeats forever and leaves representation error. Continue whenever you are ready.',
     Component: FractionLabView,
   }),
+  defineFoundationLab<BinarySciMissionState>({
+    id: 'found-sci2',
+    moduleId: 'ieee-m1',
+    order: 3,
+    chapterSpec: {
+      id: 'found-sci2',
+      label: 'Scientific Notation & Bias',
+      shortLabel: 'Sci-2 & Bias',
+      headline: 'Sliding the Binary Point (1.xxx × 2^e)',
+      subtitle:
+        'Just like 650 = 6.5 × 10² in decimal, binary numbers slide their dot to 1.xxx × 2^e. Follow the 3 short steps below — one idea at a time.',
+      nextCtaLabel: 'Continue',
+    },
+    initialValue: { fracMask: 0, exp: 0, slideStep: 0 },
+    missions: SCI2_FOUNDATION_MISSIONS,
+    generateEndless: generateEndlessSci2Mission,
+    completeText:
+      'You just discovered both core floating-point tricks: the free leading "1." and +127 exponent bias (E = e + 127). Next: 4-bit Hex shorthand before the 32-bit Float Lab!',
+    Component: BinarySciLabView,
+  }),
   defineFoundationLab<number>({
     id: 'found-hex',
     moduleId: 'ieee-m1',
-    order: 3,
+    order: 4,
     chapterSpec: {
       id: 'found-hex',
       label: 'Hexadecimal',
@@ -205,28 +235,8 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
     missions: HEX_FOUNDATION_MISSIONS,
     generateEndless: generateEndlessHexMission,
     completeText:
-      'You can now read binary and hexadecimal — where each 4-bit nibble is 1 hex digit and 2 hex digits make 1 byte. Continue whenever you are ready.',
+      'You can now read binary and hexadecimal — where each 4-bit nibble is 1 hex digit and 2 hex digits make 1 byte. Continue to assemble a real 32-bit float!',
     Component: HexLabView,
-  }),
-  defineFoundationLab<BinarySciMissionState>({
-    id: 'found-sci2',
-    moduleId: 'ieee-m1',
-    order: 4,
-    chapterSpec: {
-      id: 'found-sci2',
-      label: 'Scientific Notation & Bias',
-      shortLabel: 'Sci-2 & Bias',
-      headline: 'Writing Huge & Tiny Binary Numbers (1.xxx × 2^e)',
-      subtitle:
-        'Before packing 32 bits together, see the two clever tricks behind floating-point: hiding the leading "1." and shifting exponents by +127 (bias) so negative powers stay positive.',
-      nextCtaLabel: 'Continue',
-    },
-    initialValue: { fracMask: 0, exp: 0 },
-    missions: SCI2_FOUNDATION_MISSIONS,
-    generateEndless: generateEndlessSci2Mission,
-    completeText:
-      'Now you know all three ingredients: Sign (+/−), Biased Exponent (E = e + 127), and Hidden-1 Fraction (1 + f). Ready to assemble a real 32-bit float!',
-    Component: BinarySciLabView,
   }),
   defineFoundationLab<number>({
     id: 'found-prob-chance',

@@ -821,7 +821,7 @@ test('Every topic across all registered courses renders a unique visual specimen
     doneCount: 0,
   });
   assert.equal(ieeePlanFresh.defaultChapterId, 'found-bits');
-  assert.equal(ieeePlanFresh.chapters.length, 6);
+  assert.equal(ieeePlanFresh.chapters.length, 7);
 
   // Fresh IEEE Topic 1 opens on ground-zero Bits & Binary with zero premature jargon, zero chapter choices, and no Practice link
   const ieeeBitsHtml = renderToStaticMarkup(
@@ -1110,7 +1110,7 @@ test('Phase 3: FOUNDATION_LAB_REGISTRY drives chapter order, mission flags, and 
   );
   assert.deepEqual(
     getFoundationChaptersForModule('ieee-m1').map((c) => c.id),
-    ['found-bits', 'found-fractions', 'found-hex', 'found-sci2']
+    ['found-bits', 'found-fractions', 'found-sci2', 'found-hex']
   );
   assert.deepEqual(
     getFoundationChaptersForModule('prob-m1').map((c) => c.id),
