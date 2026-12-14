@@ -128,9 +128,9 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     moduleId: 'la-m4',
     label: 'Vectors → Matrix Bridge',
     shortLabel: 'Matrix Bridge',
-    headline: 'A Matrix Product Ax Is Just a Linear Combination of Columns',
+    headline: 'Mixing Multiple Columns at Once With a Matrix',
     subtitle:
-      'Topics 1–3 worked with single vectors. A matrix A simply packs several column vectors side-by-side so y = Ax mixes those columns using weights x.',
+      'Topics 1–3 worked with one vector at a time. Packing several column vectors into a matrix A lets y = Ax blend all of them at once using weights x.',
     fromPrior: 'Topics 1–3: Stacking scaled vectors a·u + b·v and dot products aᵀb.',
     toNewIdea: 'Multiplying matrix A by vector x computes x₁·col₁(A) + x₂·col₂(A) + … (or equivalently, each entry y_i is the dot product of row i of A with x).',
     quickCheck: {
@@ -162,9 +162,9 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     moduleId: 'sns-m3',
     label: 'Delay → Pole Bridge',
     shortLabel: 'Pole Bridge',
-    headline: 'How a 1-Sample Delay Turns Feedback Into a Pole',
+    headline: 'Predicting Whether a Feedback Loop Fades Out or Explodes',
     subtitle:
-      'Topic 2 tested system properties on input/output formulas. Topic 3 introduces the right-shift delay operator ℛ (where ℛ{x[n]} = x[n−1]) so feedback equations become algebra.',
+      'When a digital echo feeds its own past output back in, does it fade smoothly or blow up? Topic 3 writes a 1-sample delay as ℛ so feedback stability becomes simple algebra.',
     fromPrior: 'Topic 2: Difference equations like y[n] = x[n] + p₀ y[n−1].',
     toNewIdea: 'Writing y[n−1] as ℛy[n] turns y = x + p₀ℛy into H(ℛ) = 1/(1 − p₀ℛ), whose impulse response is the geometric mode h[n] = p₀^n u[n]!',
     quickCheck: {
@@ -198,10 +198,10 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'mp-m7',
-    label: 'z⁻¹ = x_prev Bridge',
-    shortLabel: 'Bilinear Bridge',
-    headline: 'Turning a Digital Filter Into 1 Line of C Code (z⁻¹ = x_prev)',
-    subtitle: 'Unpack embedded digital filtering in 3 bite-sized steps — zero Laplace background required.',
+    label: 'Sensor Filter Bridge',
+    shortLabel: 'Filter Bridge',
+    headline: 'Smoothing Noisy Sensor Readings in 1 Line of C Code',
+    subtitle: 'Raw ADC readings jitter with electrical noise. Unpack how a 1-sample memory variable turns a digital low-pass filter into 1 line of C firmware — zero Laplace background required.',
     fromPrior: 'A timer ISR samples an ADC reading x[n] every T_s seconds.',
     toNewIdea: 'z⁻¹ just means the previous sample x_prev, and α = ω_c·T_s/2 gives the smoothing weight b₀ = α/(1+α) for 1 line of C firmware.',
     steps: [
@@ -247,8 +247,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     moduleId: 'mp-m8',
     label: 'FSM → FreeRTOS Bridge',
     shortLabel: 'RTOS Bridge',
-    headline: 'From a Single Loop to Preemptive FreeRTOS Tasks',
-    subtitle: 'Break down CPU utilization, Rate-Monotonic priority, and Mutex safety in 2 calm steps.',
+    headline: 'Running Fast Sensors and Slow Loggers on One Chip Without Missing Deadlines',
+    subtitle: 'When one CPU must juggle both a 10 ms motor loop and a 100 ms logger, a single while-loop stalls. Break down CPU load, priority, and shared-bus safety in 2 calm steps.',
     fromPrior: 'Topic 7: Single super-loop polling flags and tick counters.',
     toNewIdea: 'Periodic tasks share one CPU with load U = Σ C_i/T_i, shorter-period tasks get higher RMS priority, and Mutexes protect shared peripherals.',
     steps: [
@@ -289,9 +289,9 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     moduleId: 'prob-m8',
     label: 'Scalar → 2×2 Matrix Bridge',
     shortLabel: 'Matrix Bridge',
-    headline: 'Why Random Vectors Pack Variances Into a Matrix C_X',
+    headline: 'Tracking How Multiple Random Signals Move Together',
     subtitle:
-      'Topic 6 computed Cov(X, Y) for two scalar variables. Topic 8 stacks variables into a vector X = [X₁, X₂]ᵀ so every variance and covariance sits in one symmetric table C_X.',
+      'Real sensors and portfolios track several noisy variables at once. Packing them into a vector X = [X₁, X₂]ᵀ stores every variance and pairwise link in one symmetric covariance table C_X.',
     fromPrior: 'Topic 6: Var(a₁X₁ + a₂X₂) = a₁²Var(X₁) + 2a₁a₂Cov(X₁,X₂) + a₂²Var(X₂).',
     toNewIdea: 'That exact 3-term expansion equals the compact quadratic form aᵀ C_X a, where C_X has variances on the diagonal and Cov(X_i, X_j) off the diagonal!',
     anchorTable: {
@@ -315,9 +315,9 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     moduleId: 'sns-m1',
     label: 'Even/Odd & cosh Warm-Up',
     shortLabel: 'Symmetry Warm-Up',
-    headline: 'Splitting Any Signal Into Even + Odd (and Where cosh Comes From)',
+    headline: 'Splitting Any Waveform Into Mirror-Symmetric and Anti-Symmetric Parts',
     subtitle:
-      'Before Problem 1 combines exponentials with cosines, see the 2-line recipe for even/odd decomposition and why (e^u + e^(-u))/2 is written cosh(u).',
+      'Separating a wave into its mirror-symmetric (even) and flipped (odd) pieces simplifies Fourier math — and shows why combining decaying and growing exponentials produces cosh(u).',
     fromPrior: 'Time reversal flips x(t) across t = 0 to produce x(−t).',
     toNewIdea: 'Any signal splits uniquely into x_e(t) = ½[x(t) + x(−t)] (mirror-symmetric) and x_o(t) = ½[x(t) − x(−t)] (anti-symmetric). For exponentials, ½(e^(at) + e^(-at)) is literally cosh(at)!',
     quickCheck: {
@@ -332,8 +332,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
     moduleId: 'sns-m11',
     label: '2×2 Fourier Anchor Matrix',
     shortLabel: 'Fourier Map',
-    headline: 'How FS, CTFT, DTFT, and DFT Fit Into One 2×2 Grid',
-    subtitle: 'Anchor the 4 Fourier transforms first, then see why DFT sampling causes circular wrap-around.',
+    headline: 'Picking the Right Fourier Tool for Analog vs. Digital Signals',
+    subtitle: 'Not sure when to use FS, CTFT, DTFT, or DFT? Anchor all 4 tools in one 2×2 map first, then see why finite-length FFTs wrap around unless you zero-pad.',
     fromPrior: 'Modules 9–10: Continuous-time Fourier Series (FS) and Continuous-Time Fourier Transform (CTFT).',
     toNewIdea: 'Sampling in time makes the spectrum periodic (DTFT); sampling in frequency makes time periodic (DFT) — requiring zero-padding to N ≥ L + M − 1.',
     steps: [

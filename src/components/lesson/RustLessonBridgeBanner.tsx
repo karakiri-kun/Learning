@@ -8,31 +8,31 @@ interface RustLessonBridgeBannerProps {
 const L11_STEPS = [
   {
     role: 'sign' as const,
-    title: 'Step 1 of 3 · Sign Bit (Bit 7)',
-    copy: 'Pack IEEE 754 into a single Lesson-10 byte (1 | 3 | 4). Flip bit 7 (rose) to toggle between positive (+) and negative (−) without changing the magnitude.',
+    title: 'Step 1 of 3 · Positive or Negative? (Sign Bit 7)',
+    copy: 'How does one 8-bit byte store both tiny fractions and larger numbers? It splits into 3 jobs (1 | 3 | 4). Flip bit 7 (rose) to switch between positive (+) and negative (−) without changing the size.',
   },
   {
     role: 'exp' as const,
-    title: 'Step 2 of 3 · Biased Exponent (Bits 6–4, Bias 3)',
-    copy: 'Bits 6–4 store unsigned E in 0..7 with bias 3 (e = E − 3). Flip them to scale by powers of 2; E = 0 is Subnormal and E = 7 is ±∞/NaN.',
+    title: 'Step 2 of 3 · Choosing the Zoom Level (Exponent Bits 6–4)',
+    copy: 'Bits 6–4 pick the power-of-2 zoom level (stored as unsigned E = 0..7 with bias 3, so true zoom is e = E − 3). Flip them to jump powers of 2; E = 0 handles tiny near-zero values (Subnormal) and E = 7 reserves ±∞/NaN.',
   },
   {
     role: 'frac' as const,
-    title: 'Step 3 of 3 · Fraction Bits (Bits 3–0) & Quantum q',
-    copy: 'Bits 3–0 add ½, ¼, ⅛, ¹⁄₁₆ to the hidden leading 1. The quantum q = e − (p − 1) is simply the weight of bit 0 (1 ULP)!',
+    title: 'Step 3 of 3 · Fine Digits & Precision Step (Bits 3–0)',
+    copy: 'Bits 3–0 add fine steps (½, ¼, ⅛, ¹⁄₁₆) onto the hidden leading 1. The smallest gap between neighboring numbers — called the quantum (1 ULP, q = e − (p − 1)) — is simply the weight of bit 0.',
   },
 ] as const;
 
 const L14_STEPS = [
   {
-    title: 'Part A (1 of 2) · Binary32 Special Values (E = 255)',
+    title: 'Part A (1 of 2) · Handling Overflow & Invalid Math (E = 255)',
     tone: 'text-sky-300',
-    body: 'When all 8 exponent bits are 1 (E = 255): f = 0 encodes ±Infinity, while f ≠ 0 encodes NaN (MSB bit 22 distinguishes quiet vs signaling NaN, leaving 22 payload bits). Remember NaN != NaN is true, and Rust "as" casts saturate.',
+    body: 'Instead of crashing on 1.0/0.0 or 0.0/0.0, IEEE 754 reserves all-1 exponent bits (E = 255): f = 0 means ±Infinity, while f ≠ 0 means NaN ("Not a Number", with bit 22 separating quiet vs signaling NaN and 22 diagnostic payload bits). Remember NaN != NaN is true, and Rust "as" casts saturate.',
   },
   {
-    title: 'Part B (2 of 2) · IEEE 754 §3.5 Decimal64 (β = 10)',
+    title: 'Part B (2 of 2) · Exact $0.10 Financial Math (IEEE 754 Decimal64)',
     tone: 'text-emerald-300',
-    body: 'Base-10 floats store 0.1 exactly without normalizing away trailing zeros, creating equivalent cohorts of (p − n + 1) representations packed efficiently into 10-bit DPD declets (3 decimal digits per 10 bits).',
+    body: 'Binary floats cannot store 0.10 exactly, which causes rounding pennies in billing and accounting. Base-10 floats (β = 10) store 0.10 exact without stripping trailing zeros, creating equivalent precision cohorts of (p − n + 1) encodings packed into 10-bit DPD declets (3 decimal digits per 10 bits).',
   },
 ] as const;
 

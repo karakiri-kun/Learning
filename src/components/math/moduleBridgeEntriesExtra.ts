@@ -44,8 +44,8 @@ export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
     moduleId: 'sns-m5',
     label: 'ℛ → Complex z-Plane Bridge',
     shortLabel: 'z-Plane Bridge',
-    headline: 'From Delay Operator ℛ to the Complex z-Plane & ROC',
-    subtitle: 'Unpack the jump from real shift algebra H(ℛ) to bilateral Z-transforms and Regions of Convergence in 2 steps.',
+    headline: 'Mapping Digital Filter Stability on a 2D Plane (The Z-Transform)',
+    subtitle: 'To tell at a glance whether any digital filter stays stable or blows up, we replace the delay operator ℛ with complex z⁻¹ and plot its poles on a 2D circle in 2 short steps.',
     fromPrior: 'Topic 3: H(ℛ) = 1/(1 − p₀ℛ) with delay ℛ{x[n]} = x[n−1] and decay when |p₀| < 1.',
     toNewIdea: 'Replacing ℛ with z⁻¹ maps poles onto the complex z-plane, where the ROC tells you which values of |z| make Σ x[n]z^(−n) converge.',
     steps: [
@@ -86,8 +86,8 @@ export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
     moduleId: 'sns-m7',
     label: 's = σ + jω Bridge',
     shortLabel: 'Laplace Bridge',
-    headline: 'Continuous-Time Complex Frequency s = σ + jω & Vertical ROCs',
-    subtitle: 'See how Laplace generalizes sinusoids jω by adding exponential growth/decay σ in 2 short steps.',
+    headline: 'Tracking Both Decay and Oscillation at Once (The Laplace Transform)',
+    subtitle: 'Real circuits and springs both vibrate and fade out over time. See how complex frequency s = σ + jω tracks both behaviors at once in 2 short steps.',
     fromPrior: 'Pure sinusoids oscillate at frequency jω without growing or decaying.',
     toNewIdea: 'Laplace uses s = σ + jω so e^(st) = e^(σt)·e^(jωt) captures BOTH exponential damping (σ) and oscillation (ω), with causal stability requiring all poles in the left half-plane (Re(p) < 0).',
     steps: [
@@ -128,8 +128,8 @@ export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
     moduleId: 'la-m10',
     label: 'Ridge → KKT Bridge',
     shortLabel: 'KKT Bridge',
-    headline: 'From Soft Ridge Penalties to Exact Hard Constraints (KKT)',
-    subtitle: 'Bridge Topic 9 regularized least squares to Topic 10 equality-constrained optimization in 2 calm steps.',
+    headline: 'Finding the Best Fit When Some Rules Cannot Be Broken',
+    subtitle: 'Sometimes a budget or portfolio weight must sum to 100% exactly — a soft penalty is not enough. Bridge Ridge regression to exact equality constraints (KKT) in 2 calm steps.',
     fromPrior: 'Topic 9: Ridge adds a soft penalty λ‖x‖² to nudge x toward small values.',
     toNewIdea: 'When x must satisfy an EXACT linear rule Cx = d, we introduce p Lagrange multipliers z and solve one (n+p)×(n+p) block KKT system.',
     steps: [
@@ -162,8 +162,8 @@ export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
     moduleId: 'prob-m5',
     label: '1D Area → 2D Volume Bridge',
     shortLabel: 'Joint PDF Bridge',
-    headline: 'From 1D Density Curves to 2D Surfaces & Marginals',
-    subtitle: 'Move smoothly from single-variable PDFs f(x) to joint bivariate densities f_{X,Y}(x,y) in 2 steps.',
+    headline: 'Measuring Two Continuous Variables at Once',
+    subtitle: 'When two continuous measurements (like arrival time and service time) vary together, probability becomes volume under a 2D surface f_{X,Y}(x,y). Unpack it in 2 steps.',
     fromPrior: 'Topic 4: A 1D PDF f(x) has total area ∫ f(x) dx = 1.',
     toNewIdea: 'A 2D joint PDF f_{X,Y}(x, y) is a surface whose total VOLUME ∬ f(x,y) dx dy = 1; integrating out y collapses the 2D hill back into the 1D marginal f_X(x).',
     steps: [

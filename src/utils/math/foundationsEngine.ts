@@ -441,11 +441,11 @@ export function resolveLessonChapterPlan(params: {
       },
       {
         id: 'found-sci2',
-        label: 'Scientific Notation & Bias',
-        shortLabel: 'Sci-2 & Bias',
-        headline: 'Sliding the Binary Point (1.xxx × 2^e)',
+        label: 'Huge & Tiny Numbers',
+        shortLabel: 'Zoom & Bias',
+        headline: 'How Computers Store Both Huge and Tiny Numbers',
         subtitle:
-          'Just like 650 = 6.5 × 10² in decimal, binary numbers slide their dot to 1.xxx × 2^e. Follow the 3 short steps below — one idea at a time.',
+          'You built whole numbers and small fractions separately. To fit both galaxies and atoms into the same 32 switches, computers store a zoom level (power of 2) plus fine digits — just like 650 = 6.5 × 10².',
         nextCtaLabel: 'Continue',
       },
       {

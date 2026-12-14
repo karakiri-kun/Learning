@@ -314,9 +314,9 @@ export function getNonIeeeTopic1FoundationChapters(moduleId: string): LessonChap
         id: 'found-sns-shift',
         label: 'Shifting Time',
         shortLabel: 'Time Shift',
-        headline: 'Sliding and Flipping a Signal in Time',
+        headline: 'Delaying and Reversing a Recording in Time',
         subtitle:
-          'Sliding a pulse earlier/later is a time shift, and mirroring across zero is time reversal. Notice how delaying right writes a minus sign inside x(t − t₀).',
+          'Audio echoes delay a sound and rewind plays it backward. Slide the pulse to see why delaying right writes a minus sign inside x(t − t₀).',
         nextCtaLabel: 'Continue',
       },
     ];
