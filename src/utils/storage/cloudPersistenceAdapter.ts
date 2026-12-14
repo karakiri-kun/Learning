@@ -104,13 +104,26 @@ const firebaseGovernanceAdapterLoader = createLazyModuleLoader<GovernancePersist
   }
 );
 
+const supabaseCloudAdapterLoader = createLazyModuleLoader<CloudPersistenceAdapter>(async () => {
+  const mod = await import('./supabaseCloudAdapter');
+  return mod.supabaseCloudAdapter;
+});
+
+const supabaseGovernanceAdapterLoader = createLazyModuleLoader<GovernancePersistenceAdapter>(
+  async () => {
+    const mod = await import('./supabaseGovernanceAdapter');
+    return mod.supabaseGovernanceAdapter;
+  }
+);
+
 export function loadCloudPersistenceAdapter(): Promise<CloudPersistenceAdapter> {
-  // Phase 2 will register the Supabase adapter branch here behind `resolveCloudBackendProvider() === 'supabase'`.
-  resolveCloudBackendProvider();
-  return firebaseCloudAdapterLoader.load();
+  return resolveCloudBackendProvider() === 'supabase'
+    ? supabaseCloudAdapterLoader.load()
+    : firebaseCloudAdapterLoader.load();
 }
 
 export function loadGovernancePersistenceAdapter(): Promise<GovernancePersistenceAdapter> {
-  resolveCloudBackendProvider();
-  return firebaseGovernanceAdapterLoader.load();
+  return resolveCloudBackendProvider() === 'supabase'
+    ? supabaseGovernanceAdapterLoader.load()
+    : firebaseGovernanceAdapterLoader.load();
 }

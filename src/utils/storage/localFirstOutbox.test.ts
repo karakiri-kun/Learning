@@ -2,6 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveCloudBackendProvider } from './cloudPersistenceAdapter.ts';
 import {
+  buildSupabaseGoogleOAuthUrl,
+  resolveSupabaseEnvConfig,
+  SUPABASE_GOOGLE_CALENDAR_SCOPE,
+} from './supabaseRestPrimitives.ts';
+import { buildCramBktRows, buildFsrsCardRows } from './supabaseCloudAdapter.ts';
+import {
   acknowledgeOutboxKeys,
   listDirtyOutboxKeys,
   loadLocalFirstRecord,
@@ -15,6 +21,48 @@ test('resolveCloudBackendProvider defaults to firebase and switches cleanly via 
   assert.equal(resolveCloudBackendProvider('firebase'), 'firebase');
   assert.equal(resolveCloudBackendProvider('supabase'), 'supabase');
   assert.equal(resolveCloudBackendProvider('  SUPABASE '), 'supabase');
+});
+
+test('Supabase OAuth URL requests calendar.events scope and delta builders emit normalized Postgres rows', () => {
+  assert.equal(resolveSupabaseEnvConfig({ url: '', anonKey: '' }), null);
+  const cfg = resolveSupabaseEnvConfig({ url: 'https://demo.supabase.co/', anonKey: 'anon-123' });
+  assert.deepEqual(cfg, { url: 'https://demo.supabase.co', anonKey: 'anon-123' });
+
+  const oauthUrl = buildSupabaseGoogleOAuthUrl({
+    supabaseUrl: 'https://demo.supabase.co/',
+    redirectTo: 'https://gen-lang-client-0356877739.web.app/',
+  });
+  assert.ok(oauthUrl.includes('provider=google'));
+  assert.ok(oauthUrl.includes(encodeURIComponent(SUPABASE_GOOGLE_CALENDAR_SCOPE)));
+
+  const fsrsRows = buildFsrsCardRows('uid-1', {
+    'microprocessor:mp-m3-p1': { s: 4.5, d: 5.2, due: 2000, last: 1000, r: 2, l: 0, st: 2 },
+  });
+  assert.equal(fsrsRows.length, 1);
+  assert.equal(fsrsRows[0].course_id, 'microprocessor');
+  assert.equal(fsrsRows[0].card_key, 'microprocessor:mp-m3-p1');
+
+  const bktRows = buildCramBktRows('uid-1', {
+    version: 1,
+    byConceptId: {
+      'mp-m4-flash-comp': {
+        conceptId: 'mp-m4-flash-comp',
+        stageId: 'mp-cram-s5',
+        pMastery: 0.92,
+        attempts: 4,
+        correctCount: 4,
+        consecutiveMisses: 0,
+        streak: 3,
+        taught: true,
+        needsReTeach: false,
+        nextSeedCounter: 5,
+        lastPracticedAt: 5000,
+      },
+    },
+  });
+  assert.equal(bktRows.length, 1);
+  assert.equal(bktRows[0].concept_id, 'mp-m4-flash-comp');
+  assert.equal(bktRows[0].p_mastery, 0.92);
 });
 
 test('localFirstOutboxDb mirrors heavy local stores, deduplicates dirty keys, and drains on acknowledge', async () => {
