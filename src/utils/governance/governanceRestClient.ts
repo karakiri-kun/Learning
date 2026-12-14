@@ -1,4 +1,6 @@
 import firebaseConfig from '../../../firebase-applet-config.json';
+import { resolveCloudBackendProvider } from '../storage/cloudPersistenceAdapter';
+import { resolveSupabaseEnvConfig } from '../storage/supabaseRestPrimitives';
 import {
   sanitizeGovernanceRuntimeConfig,
   type GovernanceRuntimeConfig,
@@ -40,6 +42,33 @@ function decodeFirestoreRestValue(val: FirestoreRestValue | undefined): unknown 
  * signed-out users never download the 570 KB Firebase JS SDK just to read 1 doc.
  */
 export async function fetchGovernanceRuntimeViaRest(): Promise<GovernanceRuntimeConfig | null> {
+  if (resolveCloudBackendProvider() === 'supabase') {
+    const cfg = resolveSupabaseEnvConfig();
+    if (!cfg) return null;
+    const res = await fetch(`${cfg.url}/rest/v1/governance_runtime?id=eq.runtime&limit=1`, {
+      method: 'GET',
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${cfg.anonKey}`,
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`Supabase governance REST fetch failed (${res.status})`);
+    }
+    const rows = (await res.json()) as Record<string, unknown>[];
+    const row = rows?.[0];
+    if (!row) return null;
+    return sanitizeGovernanceRuntimeConfig({
+      schemaVersion: row.schema_version,
+      minRecommendedAppVersion: row.min_recommended_app_version,
+      maintenanceBanner: row.maintenance_banner,
+      featureFlags: row.feature_flags,
+      courseOverrides: row.course_overrides,
+      updatedByUid: typeof row.updated_by_uid === 'string' ? row.updated_by_uid : undefined,
+      updatedAtIso: typeof row.updated_at === 'string' ? row.updated_at : undefined,
+    });
+  }
+
   const projectId = firebaseConfig.projectId;
   const dbId = firebaseConfig.firestoreDatabaseId || '(default)';
   const apiKey = firebaseConfig.apiKey;

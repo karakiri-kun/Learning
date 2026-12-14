@@ -1,3 +1,4 @@
+import supabasePublicConfig from '../../../supabase-public-config.json' with { type: 'json' };
 import { createLazyModuleLoader } from '../lazyClientModule.ts';
 import type {
   CloudCodeDraftRecord,
@@ -18,15 +19,18 @@ export type CloudBackendProvider = 'firebase' | 'supabase';
  */
 export function resolveCloudBackendProvider(envOverride?: string): CloudBackendProvider {
   const raw = (
-    envOverride ??
-    (typeof import.meta !== 'undefined'
-      ? ((import.meta as unknown as { env?: Record<string, string | undefined> }).env
-          ?.VITE_CLOUD_BACKEND ?? '')
-      : '')
+    envOverride !== undefined
+      ? envOverride
+      : typeof import.meta !== 'undefined'
+        ? ((import.meta as unknown as { env?: Record<string, string | undefined> }).env
+            ?.VITE_CLOUD_BACKEND ?? supabasePublicConfig.backend ?? 'firebase')
+        : (supabasePublicConfig.backend ?? 'firebase')
   )
     .trim()
     .toLowerCase();
-  return raw === 'supabase' ? 'supabase' : 'firebase';
+  if (raw === 'firebase') return 'firebase';
+  if (raw === 'supabase') return 'supabase';
+  return supabasePublicConfig.backend === 'supabase' ? 'supabase' : 'firebase';
 }
 
 /**

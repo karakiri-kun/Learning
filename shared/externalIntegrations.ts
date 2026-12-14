@@ -81,6 +81,11 @@ export function getExternalIntegrationSpecs(options?: {
       imgSrc: ['https://lh3.googleusercontent.com'],
     },
     {
+      id: 'supabase-postgres-cloud',
+      description: 'Supabase PostgreSQL Data API & GoTrue Google OAuth',
+      connectSrc: ['https://barlmjebqylivgtqsury.supabase.co'],
+    },
+    {
       id: 'google-calendar-api',
       description: 'Direct browser-to-Google Calendar v3 REST sync',
       connectSrc: ['https://www.googleapis.com'],

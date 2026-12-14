@@ -25,6 +25,10 @@ import {
 import type { CompactFsrsCard, FsrsDeck } from '../../types/fsrs.ts';
 import type { ConceptBktRecord, CramBktStore } from '../math/cramBktMastery.ts';
 import { isGovernanceCloudWritesPaused } from '../governance/governanceFlagRuntime.ts';
+import {
+  backfillLegacyLocalStoresToOutbox,
+  hydrateLocalStoresFromSupabase,
+} from './supabaseLocalBackfill.ts';
 
 const authListeners = new Set<(user: CloudUserInfo | null) => void>();
 
@@ -204,7 +208,11 @@ export const supabaseCloudAdapter: CloudPersistenceAdapter = {
       }),
     ]);
     const snap = snapshots?.[0];
-    if (!snap) return null;
+    await hydrateLocalStoresFromSupabase(uid);
+    if (!snap) {
+      backfillLegacyLocalStoresToOutbox();
+      return null;
+    }
 
     const fsrsDeck: FsrsDeck = {};
     for (const r of fsrsRows ?? []) {

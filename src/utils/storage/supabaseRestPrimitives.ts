@@ -1,3 +1,4 @@
+import supabasePublicConfig from '../../../supabase-public-config.json' with { type: 'json' };
 import { setSharedGoogleCalendarToken } from '../googleCalendarTokenStore.ts';
 import type { CloudUserInfo } from '../cloudSyncMerge.ts';
 
@@ -22,8 +23,15 @@ export function resolveSupabaseEnvConfig(override?: Partial<SupabaseEnvConfig>):
     typeof import.meta !== 'undefined'
       ? ((import.meta as unknown as { env?: Record<string, string | undefined> }).env ?? {})
       : {};
-  const url = (override?.url ?? env.VITE_SUPABASE_URL ?? '').trim().replace(/\/+$/, '');
-  const anonKey = (override?.anonKey ?? env.VITE_SUPABASE_ANON_KEY ?? '').trim();
+  const url = (override?.url ?? env.VITE_SUPABASE_URL ?? supabasePublicConfig.url ?? '')
+    .trim()
+    .replace(/\/+$/, '');
+  const anonKey = (
+    override?.anonKey ??
+    env.VITE_SUPABASE_ANON_KEY ??
+    supabasePublicConfig.publishableKey ??
+    ''
+  ).trim();
   if (!url || !anonKey) return null;
   return { url, anonKey };
 }

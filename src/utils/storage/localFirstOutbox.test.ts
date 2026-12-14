@@ -16,8 +16,8 @@ import {
   resetLocalFirstOutboxForTest,
 } from './localFirstOutboxDb.ts';
 
-test('resolveCloudBackendProvider defaults to firebase and switches cleanly via 1 flag', () => {
-  assert.equal(resolveCloudBackendProvider(''), 'firebase');
+test('resolveCloudBackendProvider defaults to supabase and supports 1-flag rollback to firebase', () => {
+  assert.equal(resolveCloudBackendProvider(''), 'supabase');
   assert.equal(resolveCloudBackendProvider('firebase'), 'firebase');
   assert.equal(resolveCloudBackendProvider('supabase'), 'supabase');
   assert.equal(resolveCloudBackendProvider('  SUPABASE '), 'supabase');
