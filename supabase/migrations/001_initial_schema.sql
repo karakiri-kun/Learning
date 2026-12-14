@@ -210,27 +210,27 @@ alter table public.mentor_messages enable row level security;
 alter table public.admin_roles enable row level security;
 alter table public.governance_runtime enable row level security;
 
--- Owner read/write policies
-create policy "owner_rw_profiles" on public.user_profiles for all using (auth.uid() = id) with check (auth.uid() = id);
-create policy "owner_rw_snapshots" on public.workbench_snapshots for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "owner_rw_course_progress" on public.course_progress for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "owner_rw_fsrs_cards" on public.fsrs_cards for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "owner_rw_cram_bkt" on public.cram_bkt_concepts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "owner_rw_code_drafts" on public.code_drafts for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "owner_rw_custom_problems" on public.custom_problems for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "owner_rw_scratch_sheets" on public.scratch_sheets for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "owner_rw_mock_exam_runs" on public.mock_exam_runs for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "owner_rw_cram_schedules" on public.cram_schedules for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
-create policy "owner_rw_mentor_messages" on public.mentor_messages for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+-- Owner read/write policies (scoped `to authenticated` with `(select auth.uid())` for per-statement caching)
+create policy "owner_rw_profiles" on public.user_profiles for all to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
+create policy "owner_rw_snapshots" on public.workbench_snapshots for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "owner_rw_course_progress" on public.course_progress for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "owner_rw_fsrs_cards" on public.fsrs_cards for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "owner_rw_cram_bkt" on public.cram_bkt_concepts for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "owner_rw_code_drafts" on public.code_drafts for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "owner_rw_custom_problems" on public.custom_problems for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "owner_rw_scratch_sheets" on public.scratch_sheets for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "owner_rw_mock_exam_runs" on public.mock_exam_runs for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "owner_rw_cram_schedules" on public.cram_schedules for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "owner_rw_mentor_messages" on public.mentor_messages for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- Append-only attempt logs (SELECT + INSERT only; immutable history)
-create policy "owner_read_attempts" on public.attempt_logs for select using (auth.uid() = user_id);
-create policy "owner_insert_attempts" on public.attempt_logs for insert with check (auth.uid() = user_id);
+create policy "owner_read_attempts" on public.attempt_logs for select to authenticated using ((select auth.uid()) = user_id);
+create policy "owner_insert_attempts" on public.attempt_logs for insert to authenticated with check ((select auth.uid()) = user_id);
 
 -- Admin roles & public governance runtime
-create policy "owner_read_admin_role" on public.admin_roles for select using (auth.uid() = user_id);
-create policy "public_read_governance" on public.governance_runtime for select using (true);
+create policy "owner_read_admin_role" on public.admin_roles for select to authenticated using ((select auth.uid()) = user_id);
+create policy "public_read_governance" on public.governance_runtime for select to anon, authenticated using (true);
 create policy "admin_write_governance" on public.governance_runtime
-  for all
-  using (exists (select 1 from public.admin_roles r where r.user_id = auth.uid() and r.role in ('maintainer', 'admin')))
-  with check (exists (select 1 from public.admin_roles r where r.user_id = auth.uid() and r.role in ('maintainer', 'admin')));
+  for all to authenticated
+  using (exists (select 1 from public.admin_roles r where r.user_id = (select auth.uid()) and r.role in ('maintainer', 'admin')))
+  with check (exists (select 1 from public.admin_roles r where r.user_id = (select auth.uid()) and r.role in ('maintainer', 'admin')));
