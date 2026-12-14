@@ -1,5 +1,6 @@
 {
   "firestore": {
+    "database": "ai-studio-rustbeginnerwork-c218682b-2573-437b-a6bf-42084f4f0509",
     "rules": "firestore.rules"
   },
   "hosting": {
