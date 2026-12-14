@@ -47,6 +47,7 @@ export function createEmptyCramCalibrationStore(): CramCalibrationStore {
       probability: {},
       'linear-algebra': {},
       'signals-systems': {},
+      'engineering-math': {},
       ieee754: {},
       microprocessor: {},
     },
@@ -56,6 +57,7 @@ export function createEmptyCramCalibrationStore(): CramCalibrationStore {
 export function inferCourseIdFromStageId(stageId: string): SurgicalDrillCourseId {
   if (stageId.startsWith('la-')) return 'linear-algebra';
   if (stageId.startsWith('sns-')) return 'signals-systems';
+  if (stageId.startsWith('em-')) return 'engineering-math';
   if (stageId.startsWith('ieee-')) return 'ieee754';
   if (stageId.startsWith('mp-')) return 'microprocessor';
   return 'probability';
@@ -83,6 +85,7 @@ export function loadCramCalibrationStore(): CramCalibrationStore {
         probability: bkt.calibrationByCourse.probability ?? {},
         'linear-algebra': bkt.calibrationByCourse['linear-algebra'] ?? {},
         'signals-systems': bkt.calibrationByCourse['signals-systems'] ?? {},
+        'engineering-math': bkt.calibrationByCourse['engineering-math'] ?? {},
         ieee754: bkt.calibrationByCourse.ieee754 ?? {},
         microprocessor: bkt.calibrationByCourse.microprocessor ?? {},
       },
@@ -104,6 +107,7 @@ export function loadCramCalibrationStore(): CramCalibrationStore {
         probability: parsed.byCourse.probability ?? {},
         'linear-algebra': parsed.byCourse['linear-algebra'] ?? {},
         'signals-systems': parsed.byCourse['signals-systems'] ?? {},
+        'engineering-math': parsed.byCourse['engineering-math'] ?? {},
         ieee754: parsed.byCourse.ieee754 ?? {},
         microprocessor: parsed.byCourse.microprocessor ?? {},
       },

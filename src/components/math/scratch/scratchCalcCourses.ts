@@ -121,10 +121,28 @@ const MICROPROCESSOR_CONFIG: CourseCalcConfig = {
   ],
 };
 
+const ENG_MATH_CONFIG: CourseCalcConfig = {
+  placeholder: 'Try:\ndet2 = 4*3 - 1*2\nsum_div = 2 + 2 + 2\nj = abs(2*3 - (-1)*1)',
+  snippets: [
+    { label: '2×2 Det', code: '4*3 - 1*2' },
+    { label: 'det(kA)', code: '(2^3) * 5' },
+    { label: 'tr(A)', code: '5 + 2' },
+    { label: 'Div ∇·F', code: '2 + 2 + 2' },
+  ],
+  domainKeys: [
+    { primary: ins('π', 'pi', 'Pi constant'), shift: ins('√', 'sqrt(', 'Square root') },
+    { primary: wrap('det2', '(', ')', 'Group 2×2 determinant'), shift: ins('^2', '^2', 'Square term') },
+    { primary: wrap('‖·‖', 'sqrt(', ')', 'Euclidean norm'), shift: ins('^3', '^3', 'Cube scaling for 3×3 det') },
+    { primary: ins('λ₁', '4', 'Sample eigenvalue'), shift: ins('e^', 'exp(', 'Exponential') },
+    { primary: wrap('abs', 'abs(', ')', 'Absolute Jacobian |J|'), shift: ins('2*pi', '2*pi', 'Full azimuthal turn') },
+  ],
+};
+
 const COURSE_CALC_CONFIG_BY_ID: Record<MathCourseId, CourseCalcConfig> = {
   probability: PROB_CONFIG,
   'signals-systems': SIGNALS_CONFIG,
   'linear-algebra': LINALG_CONFIG,
+  'engineering-math': ENG_MATH_CONFIG,
   ieee754: IEEE_CONFIG,
   microprocessor: MICROPROCESSOR_CONFIG,
 };

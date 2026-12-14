@@ -63,6 +63,32 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     tagline:
       'Work with vectors, distances, matrices, systems of equations, and best-fit data models used across engineering and machine learning.',
     sourceReference: 'Boyd & Vandenberghe VMLS · Aljabar Linear Lanjut (Ch. 1–16)',
+    crossCourseBridge: {
+      targetCourseId: 'engineering-math',
+      targetCourseTitle: 'Engineering Mathematics IA',
+      label: 'Classical Linear Algebra & Vector Calculus (MA2072)',
+      description:
+        'Want RREF, determinants, subspaces, rank-nullity, eigenvalues, or vector calculus? Open Engineering Mathematics IA (MA2072).',
+    },
+  },
+  {
+    id: 'engineering-math',
+    title: 'Engineering Mathematics IA',
+    shortTitle: 'Eng. Math IA',
+    courseCode: 'MA2072',
+    labMode: 'math',
+    status: 'active',
+    accentColor: '#F43F5E',
+    tagline:
+      'Master elementary linear algebra (RREF, determinants, subspaces, weighted inner products, eigenvalues) and multivariable vector calculus (grad, div, curl, Green, Stokes & Gauss).',
+    sourceReference: 'Kreyszig 10th Ed. (Ch. 7–10) · Anton 12th Ed. · MA2072 ITB Weeks 1–14',
+    crossCourseBridge: {
+      targetCourseId: 'linear-algebra',
+      targetCourseTitle: 'Linear Algebra (VMLS)',
+      label: 'Applied Optimization & Data Models',
+      description:
+        'Ready for applied Least Squares, QR, Ridge regularization, and KKT optimization? Continue to Linear Algebra (VMLS).',
+    },
   },
   {
     id: 'signals-systems',
@@ -561,6 +587,124 @@ export const MICROPROCESSOR_TOTAL_ITEMS = MICROPROCESSOR_PLANNER_MODULES.reduce(
   0
 );
 
+export const ENG_MATH_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
+  {
+    id: 'em-m1',
+    number: 1,
+    weekLabel: 'Week 1 · Kreyszig 7.3, 7.5',
+    shortTitle: 'Linear Systems & RREF',
+    title: 'Linear Systems, Row Operations (OBE) & Consistency',
+    problemIds: ['em-m1-p1', 'em-m1-p2', 'em-m1-p3'],
+    trapIds: ['em-m1-t1', 'em-m1-t2'],
+  },
+  {
+    id: 'em-m2',
+    number: 2,
+    weekLabel: 'Week 2 · Kreyszig 7.6–7.8',
+    shortTitle: 'Determinants & Cramer',
+    title: 'Determinants, Cofactor Adjugate Inverses & Cramer’s Rule',
+    problemIds: ['em-m2-p1', 'em-m2-p2', 'em-m2-p3'],
+    trapIds: ['em-m2-t1', 'em-m2-t2'],
+  },
+  {
+    id: 'em-m3',
+    number: 3,
+    weekLabel: 'Week 3 · Kreyszig 7.4, 7.9',
+    shortTitle: 'Vector Spaces & Rank',
+    title: 'Vector Spaces, Subspaces, Linear Independence & Rank',
+    problemIds: ['em-m3-p1', 'em-m3-p2', 'em-m3-p3'],
+    trapIds: ['em-m3-t1', 'em-m3-t2'],
+  },
+  {
+    id: 'em-m4',
+    number: 4,
+    weekLabel: 'Week 4 · Kreyszig 7.4, 7.9',
+    shortTitle: 'Basis & Rank-Nullity',
+    title: 'Basis, Dimension, Nullspace & Rank-Nullity Theorem',
+    problemIds: ['em-m4-p1', 'em-m4-p2', 'em-m4-p3'],
+    trapIds: ['em-m4-t1', 'em-m4-t2'],
+  },
+  {
+    id: 'em-m5',
+    number: 5,
+    weekLabel: 'Week 5 · Kreyszig 7.9',
+    shortTitle: 'Weighted RHKD & Maps',
+    title: 'Weighted Inner Product Spaces (RHKD) & Linear Transformations',
+    problemIds: ['em-m5-p1', 'em-m5-p2', 'em-m5-p3'],
+    trapIds: ['em-m5-t1', 'em-m5-t2'],
+  },
+  {
+    id: 'em-m6',
+    number: 6,
+    weekLabel: 'Week 6 · Kreyszig 8.1, 8.4',
+    shortTitle: 'Eigen & Diagonalization',
+    title: 'Eigenvalues, Eigenvectors, Shifts & Matrix Diagonalization',
+    problemIds: ['em-m6-p1', 'em-m6-p2', 'em-m6-p3', 'em-m6-p4'],
+    trapIds: ['em-m6-t1', 'em-m6-t2'],
+  },
+  {
+    id: 'em-m7',
+    number: 7,
+    weekLabel: 'Week 8 · Kreyszig 9.4–9.7',
+    shortTitle: 'Curves, Grad & Planes',
+    title: 'Parametric Curves, Arc Length, Gradient & Directional Derivatives',
+    problemIds: ['em-m7-p1', 'em-m7-p2', 'em-m7-p3'],
+    trapIds: ['em-m7-t1', 'em-m7-t2'],
+  },
+  {
+    id: 'em-m8',
+    number: 8,
+    weekLabel: 'Week 9 · Kreyszig 9.8–9.9',
+    shortTitle: 'Div, Curl & Potentials',
+    title: 'Vector Fields, Divergence, Curl & Conservative Potentials',
+    problemIds: ['em-m8-p1', 'em-m8-p2', 'em-m8-p3'],
+    trapIds: ['em-m8-t1', 'em-m8-t2'],
+  },
+  {
+    id: 'em-m9',
+    number: 9,
+    weekLabel: 'Week 10 · Kreyszig 10.3',
+    shortTitle: 'Multiple Integrals & |J|',
+    title: 'Multiple Integrals, Polar/Spherical Bounds & Jacobian Transforms',
+    problemIds: ['em-m9-p1', 'em-m9-p2', 'em-m9-p3'],
+    trapIds: ['em-m9-t1', 'em-m9-t2'],
+  },
+  {
+    id: 'em-m10',
+    number: 10,
+    weekLabel: 'Weeks 11–12 · Kreyszig 10.1–10.4',
+    shortTitle: 'Line Integrals & Green',
+    title: 'Line Integrals, Path Independence (FTLI) & Green’s Theorem',
+    problemIds: ['em-m10-p1', 'em-m10-p2', 'em-m10-p3'],
+    trapIds: ['em-m10-t1', 'em-m10-t2'],
+  },
+  {
+    id: 'em-m11',
+    number: 11,
+    weekLabel: 'Week 13 · Kreyszig 10.5–10.6',
+    shortTitle: 'Surface Area & Flux',
+    title: 'Tangent Planes, Surface Integrals & 3D Vector Flux',
+    problemIds: ['em-m11-p1', 'em-m11-p2', 'em-m11-p3'],
+    trapIds: ['em-m11-t1', 'em-m11-t2'],
+  },
+  {
+    id: 'em-m12',
+    number: 12,
+    weekLabel: 'Week 14 · Kreyszig 10.7, 10.9',
+    shortTitle: 'Gauss & Stokes',
+    title: 'Gauss Divergence Theorem, Stokes’ Theorem & Theorem Selection',
+    problemIds: ['em-m12-p1', 'em-m12-p2', 'em-m12-p3', 'em-m12-p4'],
+    trapIds: ['em-m12-t1', 'em-m12-t2'],
+  },
+];
+
+export const ENG_MATH_MODULE_IDS: readonly string[] = ENG_MATH_PLANNER_MODULES.map((m) => m.id);
+
+export const ENG_MATH_TOTAL_ITEMS = ENG_MATH_PLANNER_MODULES.reduce(
+  (sum, m) => sum + m.problemIds.length + m.trapIds.length,
+  0
+);
+
 export type MathCatalogCourseId = MathCourseId;
 
 const MATH_PLANNER_MODULES_BY_COURSE: Record<
@@ -570,6 +714,7 @@ const MATH_PLANNER_MODULES_BY_COURSE: Record<
   probability: PROBABILITY_PLANNER_MODULES,
   'signals-systems': SIGNALS_PLANNER_MODULES,
   'linear-algebra': LINALG_PLANNER_MODULES,
+  'engineering-math': ENG_MATH_PLANNER_MODULES,
   ieee754: IEEE754_PLANNER_MODULES,
   microprocessor: MICROPROCESSOR_PLANNER_MODULES,
 };
@@ -608,6 +753,10 @@ export const MICROPROCESSOR_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
   MICROPROCESSOR_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
 );
 
+export const ENG_MATH_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
+  ENG_MATH_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
+);
+
 const MATH_CURATED_ITEM_ID_SET_BY_COURSE: Record<
   MathCatalogCourseId,
   ReadonlySet<string>
@@ -615,6 +764,7 @@ const MATH_CURATED_ITEM_ID_SET_BY_COURSE: Record<
   probability: PROBABILITY_CURATED_ITEM_ID_SET,
   'signals-systems': SIGNALS_CURATED_ITEM_ID_SET,
   'linear-algebra': LINALG_CURATED_ITEM_ID_SET,
+  'engineering-math': ENG_MATH_CURATED_ITEM_ID_SET,
   ieee754: IEEE754_CURATED_ITEM_ID_SET,
   microprocessor: MICROPROCESSOR_CURATED_ITEM_ID_SET,
 };
@@ -632,6 +782,7 @@ const MATH_MODULE_ID_SET_BY_COURSE: Record<
   probability: new Set(PROBABILITY_MODULE_IDS),
   'signals-systems': new Set(SIGNALS_MODULE_IDS),
   'linear-algebra': new Set(LINALG_MODULE_IDS),
+  'engineering-math': new Set(ENG_MATH_MODULE_IDS),
   ieee754: new Set(IEEE754_MODULE_IDS),
   microprocessor: new Set(MICROPROCESSOR_MODULE_IDS),
 };
@@ -656,6 +807,7 @@ export const MATH_CRAM_COURSE_IDS: ReadonlySet<MathCatalogCourseId> = new Set([
   'probability',
   'signals-systems',
   'linear-algebra',
+  'engineering-math',
   'ieee754',
   'microprocessor',
 ]);

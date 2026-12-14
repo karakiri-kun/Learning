@@ -373,6 +373,22 @@ function MicroprocessorSpecimen({ accentColor }: { accentColor: string }) {
   );
 }
 
+function EngMathSpecimen({ accentColor }: { accentColor: string }) {
+  return (
+    <svg viewBox="0 0 320 112" fill="none" className="w-full h-full select-none" aria-hidden="true">
+      <path d="M38 22V86M126 22V86" stroke={accentColor} strokeWidth="1.8" strokeOpacity="0.8" />
+      <text x="50" y="42" fill={accentColor} fontSize="9.5" fontFamily="ui-monospace, monospace" fontWeight="700">1  0 | −1</text>
+      <text x="50" y="59" fill="currentColor" fillOpacity="0.78" fontSize="9.5" fontFamily="ui-monospace, monospace">0  1 |  2</text>
+      <text x="50" y="76" fill="#FBBF24" fontSize="9.5" fontFamily="ui-monospace, monospace">det · λ</text>
+      <path d="M164 78 A44 44 0 0 1 252 78 Z" fill={accentColor} fillOpacity="0.14" stroke={accentColor} strokeWidth="1.6" />
+      <ellipse cx="208" cy="78" rx="44" ry="10" fill="#38BDF8" fillOpacity="0.14" stroke="#38BDF8" strokeWidth="1.3" />
+      <line x1="208" y1="34" x2="232" y2="16" stroke="#FBBF24" strokeWidth="1.8" strokeLinecap="round" />
+      <text x="236" y="21" fill="#FDE68A" fontSize="9" fontFamily="ui-monospace, monospace">∇×F</text>
+      <text x="160" y="102" textAnchor="middle" fill="currentColor" fillOpacity="0.6" fontSize="9" fontFamily="ui-monospace, monospace">MA2072 · RREF · Eigen · Stokes &amp; Gauss</text>
+    </svg>
+  );
+}
+
 export const CourseSpecimenArt = memo(function CourseSpecimenArt({
   courseId,
   accentColor,
@@ -392,6 +408,7 @@ export const CourseSpecimenArt = memo(function CourseSpecimenArt({
         {courseId === 'ieee754' && <Ieee754Specimen accentColor={accentColor} />}
         {courseId === 'probability' && <ProbabilitySpecimen accentColor={accentColor} />}
         {courseId === 'linear-algebra' && <LinearAlgebraSpecimen accentColor={accentColor} />}
+        {courseId === 'engineering-math' && <EngMathSpecimen accentColor={accentColor} />}
         {courseId === 'signals-systems' && <SignalsSpecimen accentColor={accentColor} />}
         {courseId === 'microprocessor' && <MicroprocessorSpecimen accentColor={accentColor} />}
       </div>

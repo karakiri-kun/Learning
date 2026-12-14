@@ -70,6 +70,30 @@ export const LAB_MISSION_REGISTRY: readonly GuidedLabMissionSpec[] = [
     prompt: 'Increase Task 1/Task 2 execution times C₁, C₂ until U crosses 0.828 and then 1.00.',
     ahaText: 'For 2 periodic tasks, U ≤ 0.828 guarantees Rate-Monotonic schedulability, while U > 1.00 guarantees missed deadlines.',
   },
+  {
+    id: 'em-m1-rref-zero',
+    moduleId: 'em-m1',
+    prompt: 'Apply R₂ − 2R₁, R₃ − R₁, and R₃ + R₂ in the RREF Matrix Lab to verify rank(A) = 2.',
+    ahaText: 'When the bottom row becomes [0 0 0 | c − 2], consistency forces c = 2.',
+  },
+  {
+    id: 'em-m6-eigen-align',
+    moduleId: 'em-m6',
+    prompt: 'Slide probe angle θ to 45° and 135° on [[2,1],[1,2]] to watch Av align parallel with v.',
+    ahaText: 'Parallel alignment Av = λv reveals eigenvectors visually (λ = 3 at 45° and λ = 1 at 135°).',
+  },
+  {
+    id: 'em-m9-jac-scale',
+    moduleId: 'em-m9',
+    prompt: 'Slide parameter a in the Jacobian Lab to watch |∂(x,y)/∂(u,v)| shrink as the uv-map stretches.',
+    ahaText: 'Because dx dy = |1 / det(∂(u,v)/∂(x,y))| du dv, stronger uv stretching shrinks the inverse area factor.',
+  },
+  {
+    id: 'em-m12-gauss-hemi',
+    moduleId: 'em-m12',
+    prompt: 'Switch the Surface & Flux Lab to Gauss mode and toggle Full Sphere vs. Closed Hemisphere.',
+    ahaText: 'A closed hemisphere has half the volume (2/3)πR³ of a full sphere, halving constant-div(F) flux.',
+  },
 ];
 
 export function getGuidedLabMissionsForModule(moduleId: string): readonly GuidedLabMissionSpec[] {

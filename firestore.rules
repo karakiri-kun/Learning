@@ -53,7 +53,7 @@ service cloud.firestore {
     function isValidCourseId(cid) {
       return cid is string
         && cid.size() <= 32
-        && cid in ['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems', 'microprocessor'];
+        && cid in ['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems', 'microprocessor', 'engineering-math'];
     }
 
     function incoming() {
@@ -142,18 +142,18 @@ service cloud.firestore {
     function isValidMathProgressMap(m) {
       return m is map
         && m.keys().size() <= 8
-        && m.keys().hasOnly(['probability', 'signals', 'linear-algebra', 'ieee754', 'microprocessor']);
+        && m.keys().hasOnly(['probability', 'signals', 'signals-systems', 'linear-algebra', 'ieee754', 'microprocessor', 'engineering-math']);
     }
 
     function isValidFsrsDeckMap(m) {
-      return m is map && m.keys().size() <= 400;
+      return m is map && m.keys().size() <= 800;
     }
 
     function isValidCramBktMap(m) {
       return m is map
         && m.keys().size() <= 4
         && m.keys().hasOnly(['version', 'byConceptId', 'calibrationByCourse'])
-        && (!('byConceptId' in m) || (m.byConceptId is map && m.byConceptId.keys().size() <= 200))
+        && (!('byConceptId' in m) || (m.byConceptId is map && m.byConceptId.keys().size() <= 300))
         && (!('calibrationByCourse' in m) || (m.calibrationByCourse is map && m.calibrationByCourse.keys().size() <= 16));
     }
 
@@ -413,7 +413,7 @@ service cloud.firestore {
         && isValidMaintenanceBanner(data.maintenanceBanner)
         && isValidFeatureFlags(data.featureFlags)
         && data.courseOverrides is map
-        && data.courseOverrides.keys().hasOnly(['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems', 'microprocessor'])
+        && data.courseOverrides.keys().hasOnly(['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems', 'microprocessor', 'engineering-math'])
         && isValidId(data.updatedByUid)
         && data.updatedAt is timestamp;
     }

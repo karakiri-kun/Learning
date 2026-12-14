@@ -32,6 +32,7 @@ import { MathModuleBridgeCard } from './MathModuleBridgeCard';
 import { MathVisualizerWidget } from './MathVisualizerWidget';
 import { getGuidedLabMissionsForModule } from './labMissionRegistry';
 import { getModuleBridgeChapters, getModuleBridgeSpec } from './moduleBridgeRegistry';
+import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
 
 interface MissionProgress {
   idx: number;
@@ -317,6 +318,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
               <MathInlineText text={activeChapter.subtitle} />
             </p>
           </div>
+          <CrossCourseCallbackCard moduleId={module.id} />
 
           {/* Active Chapter Stage */}
           {isFoundationsChapter && (

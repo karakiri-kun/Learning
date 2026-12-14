@@ -34,6 +34,7 @@ import {
 } from './proceduralBlitzTemplatesLinalgSignals.ts';
 import { IEEE754_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesIeee.ts';
 import { MICROPROCESSOR_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesMicroprocessor.ts';
+import { ENG_MATH_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesEngMath.ts';
 
 export type ProceduralBlitzItem = DistributionBlitzItem & {
   readonly conceptId: string;
@@ -64,6 +65,7 @@ function buildShuffledModelChoices(
 const TEMPLATES_BY_COURSE: Readonly<Record<MathCourseId, readonly BlitzTemplateSpec[]>> = {
   probability: PROBABILITY_BLITZ_TEMPLATES,
   'linear-algebra': LINALG_BLITZ_TEMPLATES,
+  'engineering-math': ENG_MATH_BLITZ_TEMPLATES,
   'signals-systems': SIGNALS_BLITZ_TEMPLATES,
   ieee754: IEEE754_BLITZ_TEMPLATES,
   microprocessor: MICROPROCESSOR_BLITZ_TEMPLATES,

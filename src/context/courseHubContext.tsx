@@ -26,6 +26,7 @@ const FALLBACK_COURSE_HUB_STATE: CourseHubState = {
     probability: DEFAULT_PROBABILITY_PROGRESS,
     'signals-systems': DEFAULT_SIGNALS_PROGRESS,
     'linear-algebra': DEFAULT_LINALG_PROGRESS,
+    'engineering-math': MATH_PROGRESS_SPEC_BY_COURSE['engineering-math'].defaultProgress,
     ieee754: DEFAULT_IEEE754_PROGRESS,
     microprocessor: MATH_PROGRESS_SPEC_BY_COURSE.microprocessor.defaultProgress,
   },

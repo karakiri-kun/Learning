@@ -200,6 +200,7 @@ const MATH_CHAT_PLACEHOLDER_TOPIC_HINT: Record<MathCourseId, string> = {
   probability: 'probability rules, or Bayes',
   'signals-systems': 'waves, convolution, or Fourier',
   'linear-algebra': 'vectors, matrices, or least squares',
+  'engineering-math': 'RREF, determinants, eigenvalues, Jacobians, or Green/Gauss/Stokes',
   ieee754: 'exponent bias, subnormals, or rounding',
   microprocessor: 'GPIO registers, ADC/timers, UART, or FreeRTOS',
 };

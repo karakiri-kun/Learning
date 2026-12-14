@@ -134,6 +134,11 @@ const INDONESIAN_COURSE_LABELS: Record<
     shortTitle: 'Aljabar Linear',
     subtitle: 'Vektor, matriks, kuadrat terkecil (least squares), dan sistem dinamik linear',
   },
+  'engineering-math': {
+    title: 'Matematika Rekayasa IA',
+    shortTitle: 'Matrek IA',
+    subtitle: 'SPL & OBE, determinan, ruang vektor, RHKD, eigen, medan vektor, integral garis & permukaan',
+  },
   'signals-systems': {
     title: 'Sinyal & Sistem',
     shortTitle: 'Sinyal & Sistem',
