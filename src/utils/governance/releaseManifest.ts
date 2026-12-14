@@ -19,7 +19,7 @@ import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.11.0';
+export const WORKBENCH_APP_VERSION = '2.12.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
 export const WORKBENCH_RELEASE_DATE = '2026-12-14';
 
@@ -94,14 +94,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   ieee754: {
     courseId: 'ieee754',
-    contentRevision: 4,
-    versionTag: 'v4 · Pure Math + FP8 Design Lab',
+    contentRevision: 5,
+    versionTag: 'v5 · Pure Math + FP8 Design & Decoder Flowchart',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: IEEE754_PLANNER_MODULES.length,
     curatedItemCount: IEEE754_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 4,
-      curatedItemCount: 21,
+      curatedItemCount: 22,
     },
     headline: 'IEEE Std 754-2019 v3: Pure Mathematical Floating-Point Concepts & 1-Day Cram Studio',
     summary:
@@ -115,14 +115,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   probability: {
     courseId: 'probability',
-    contentRevision: 4,
-    versionTag: 'v4 · Weeks 1–14 + 1-Day Cram',
+    contentRevision: 5,
+    versionTag: 'v5 · Weeks 1–14 + Distribution Flowchart Lab',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: PROBABILITY_PLANNER_MODULES.length,
     curatedItemCount: PROBABILITY_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 10,
-      curatedItemCount: 62,
+      curatedItemCount: 63,
     },
     headline: 'Probability & Stochastics v4: 1-Day Exam Cram Studio & 8h Survival Spine',
     summary:
@@ -180,14 +180,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   microprocessor: {
     courseId: 'microprocessor',
-    contentRevision: 2,
-    versionTag: 'v2 · EL3012 Ch. 01–13 + Hardware Design Labs',
+    contentRevision: 3,
+    versionTag: 'v3 · EL3012 Ch. 01–13 + Hardware Design & FSM Labs',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: MICROPROCESSOR_PLANNER_MODULES.length,
     curatedItemCount: MICROPROCESSOR_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 8,
-      curatedItemCount: 42,
+      curatedItemCount: 44,
     },
     headline: 'Microprocessor Systems (EL3012) v1: ESP32, ATmega328 & FreeRTOS + 1-Day Cram',
     summary:
@@ -202,6 +202,17 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
 };
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
+  {
+    version: '2.12.0',
+    date: WORKBENCH_RELEASE_DATE,
+    title: 'Interactive Flowchart / FSM Builder & Trace Simulator (4 Flagship Labs)',
+    scope: 'platform',
+    changes: [
+      'Built pure 0ms Flowchart & Extended FSM Trace Simulator (kind: "flowchart") with cycle/dead-end detection, state-count budgets, and counter-guard thresholds',
+      'Built SVG FlowchartBuilderForm reusing Bezier/self-loop primitives plus a live step-through Trace Debugger',
+      'Shipped 4 flagship Flowchart & FSM labs: EL3012 4-State Switch Debouncer (mp-m7-p4), 20% Duty Extended FSM (mp-m7-p5), IEEE 754 Binary32 Classifier Flowchart (ieee-m4-p4), and Probability Discrete Distribution Tree (prob-m3-p5)',
+    ],
+  },
   {
     version: '2.11.0',
     date: WORKBENCH_RELEASE_DATE,

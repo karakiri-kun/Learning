@@ -1,4 +1,5 @@
 import type { DesignAnswerSpec } from '../utils/math/designConstraintVerifier';
+import type { FlowchartAnswerSpec } from '../utils/math/flowchartSimulator';
 
 export type MathCourseId =
   | 'probability'
@@ -126,7 +127,8 @@ export type MathAnswerSpec =
       acceptedAliases: readonly string[];
       canonicalDisplay: string;
     }
-  | DesignAnswerSpec;
+  | DesignAnswerSpec
+  | FlowchartAnswerSpec;
 
 export interface MathProblem {
   id: string;

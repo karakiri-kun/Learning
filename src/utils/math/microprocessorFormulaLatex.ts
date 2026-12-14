@@ -57,6 +57,8 @@ export const MICROPROCESSOR_PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> 
   'mp-m7-p1': 'mp-m7-f2',
   'mp-m7-p2': 'mp-m7-f3',
   'mp-m7-p3': 'mp-m5-f2',
+  'mp-m7-p4': 'mp-m7-f3',
+  'mp-m7-p5': 'mp-m7-f3',
   'mp-m8-p1': 'mp-m8-f1',
   'mp-m8-p2': 'mp-m8-f2',
   'mp-m8-p3': 'mp-m8-f3',

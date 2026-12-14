@@ -1,6 +1,7 @@
 import type { MathProblem } from '../../types/course.ts';
 import { formatComplexNumber } from './complexMathEvaluator.ts';
 import { serializeDesignValues } from './designConstraintVerifier.ts';
+import { serializeFlowchartPayload } from './flowchartSimulator.ts';
 import { verifyMathProblemAnswer } from './mathAnswerVerifier.ts';
 
 export interface MathCurriculumAuditInput {
@@ -39,7 +40,9 @@ export function auditMathCurriculumSolvability(input: MathCurriculumAuditInput):
               ? spec.correctChoiceId
               : spec.kind === 'design'
                 ? serializeDesignValues(spec.canonicalSolution)
-                : spec.acceptedAliases[0] ?? '';
+                : spec.kind === 'flowchart'
+                  ? serializeFlowchartPayload(spec.canonicalSolution)
+                  : spec.acceptedAliases[0] ?? '';
 
       const passOutcome = verifyMathProblemAnswer(problem, canonical);
       if (!passOutcome.passed) {
@@ -69,6 +72,14 @@ export function auditMathCurriculumSolvability(input: MathCurriculumAuditInput):
         if (wrongOutcome.passed) {
           issues.push(
             `[${input.courseId}] Design problem ${problem.id} in ${mod.id} falsely accepted canonicalFlawedAttempt`
+          );
+        }
+      } else if (spec.kind === 'flowchart') {
+        const flawedPayload = serializeFlowchartPayload(spec.canonicalFlawedAttempt);
+        const wrongOutcome = verifyMathProblemAnswer(problem, flawedPayload);
+        if (wrongOutcome.passed) {
+          issues.push(
+            `[${input.courseId}] Flowchart problem ${problem.id} in ${mod.id} falsely accepted canonicalFlawedAttempt`
           );
         }
       }

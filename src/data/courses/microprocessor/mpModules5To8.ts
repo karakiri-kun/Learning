@@ -1,5 +1,9 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
 import { MP_M5_TIMER_PRESCALER_DESIGN } from '../flagshipDesignProblems.ts';
+import {
+  MP_M7_DEBOUNCE_FSM_FLOWCHART,
+  MP_M7_EXTENDED_FSM_BLINK,
+} from '../flagshipFlowchartProblems.ts';
 
 export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
   {
@@ -482,6 +486,8 @@ export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
         ],
         takeaway: 'OFF state duration = 900 ms / 50 ms = 18 ticks (total period = 20 ticks = 1000 ms).',
       },
+      MP_M7_DEBOUNCE_FSM_FLOWCHART,
+      MP_M7_EXTENDED_FSM_BLINK,
     ],
     traps: [
       {

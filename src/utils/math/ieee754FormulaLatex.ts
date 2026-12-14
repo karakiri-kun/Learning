@@ -47,4 +47,5 @@ export const IEEE754_PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'ieee-m4-p1': 'ieee-m4-f1',
   'ieee-m4-p2': 'ieee-m4-f3',
   'ieee-m4-p3': 'ieee-m4-f5',
+  'ieee-m4-p4': 'ieee-m4-f2',
 };

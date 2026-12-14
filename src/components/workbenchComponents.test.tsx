@@ -1481,6 +1481,55 @@ test('Phase 1 Parametric Design Engine: non-unique valid designs pass, flawed de
   assert.match(feedbackHtml, /design-constraint-checklist/);
 });
 
+test('Phase 2 Interactive Flowchart / FSM Builder & Trace Simulator: all 4 flagship labs pass canonical traces, catch loops/flaws, and SSR cleanly', async () => {
+  const { verifyMathProblemAnswer } = await import('../utils/math/mathAnswerVerifier.ts');
+  const { serializeFlowchartPayload } = await import('../utils/math/flowchartSimulator.ts');
+  const {
+    MP_M7_DEBOUNCE_FSM_FLOWCHART,
+    MP_M7_EXTENDED_FSM_BLINK,
+    IEEE_M4_DECODER_FLOWCHART,
+    PROB_M3_DISTRIBUTION_FLOWCHART,
+  } = await import('../data/courses/flagshipFlowchartProblems.ts');
+  const { MathProblemPromptForm } = await import('./math/MathProblemPromptForm.tsx');
+
+  const all4 = [
+    MP_M7_DEBOUNCE_FSM_FLOWCHART,
+    MP_M7_EXTENDED_FSM_BLINK,
+    IEEE_M4_DECODER_FLOWCHART,
+    PROB_M3_DISTRIBUTION_FLOWCHART,
+  ];
+  for (const prob of all4) {
+    assert.equal(prob.answerSpec.kind, 'flowchart');
+    const passRes = verifyMathProblemAnswer(
+      prob,
+      serializeFlowchartPayload(prob.answerSpec.canonicalSolution)
+    );
+    assert.equal(passRes.passed, true, `${prob.id} canonicalSolution should pass: ${passRes.feedback}`);
+    assert.ok((passRes.checks?.length ?? 0) >= 2);
+    const failRes = verifyMathProblemAnswer(
+      prob,
+      serializeFlowchartPayload(prob.answerSpec.canonicalFlawedAttempt)
+    );
+    assert.equal(failRes.passed, false, `${prob.id} canonicalFlawedAttempt should fail`);
+    assert.equal(failRes.errorCode, 'flowchart-trace');
+  }
+
+  const formHtml = renderToStaticMarkup(
+    React.createElement(MathProblemPromptForm, {
+      problem: MP_M7_DEBOUNCE_FSM_FLOWCHART,
+      answerText: '',
+      selectedChoiceId: null,
+      isVerified: false,
+      onChangeAnswerText: noop,
+      onSelectChoice: noop,
+      onSubmit: noop,
+    })
+  );
+  assert.match(formHtml, /flowchart-builder-form/);
+  assert.match(formHtml, /flowchart-trace-player/);
+  assert.match(formHtml, /<svg/);
+});
+
 
 
 

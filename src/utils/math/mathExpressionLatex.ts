@@ -223,6 +223,7 @@ const PROBLEM_PRIMARY_FORMULA_MAP: Record<string, string> = {
   'prob-m3-p2': 'm3-f2',
   'prob-m3-p3': 'm3-f4',
   'prob-m3-p4': 'm3-f3',
+  'prob-m3-p5': 'm3-f2',
   'prob-m4-p1': 'm4-f3',
   'prob-m4-p2': 'm4-f4',
   'prob-m4-p3': 'm4-f5',

@@ -150,8 +150,8 @@ test('safeMathEvaluator evaluates arithmetic, fractions, powers, combinatorics, 
   assert.equal(badSyntax.ok, false);
 });
 
-test('mathAnswerVerifier accepts canonical answers, equivalent forms, and rejects wrong answers across all 36 Probability problems', () => {
-  assert.equal(ALL_PROBABILITY_PROBLEMS.length, 36);
+test('mathAnswerVerifier accepts canonical answers, equivalent forms, and rejects wrong answers across all 37 Probability problems', () => {
+  assert.equal(ALL_PROBABILITY_PROBLEMS.length, 37);
   assert.equal(ALL_PROBABILITY_TRAPS.length, 26);
   assert.equal(
     PROBABILITY_TOTAL_ITEMS,
@@ -173,7 +173,9 @@ test('mathAnswerVerifier accepts canonical answers, equivalent forms, and reject
           ? spec.correctChoiceId
           : spec.kind === 'design'
             ? JSON.stringify(spec.canonicalSolution)
-            : spec.acceptedAliases[0];
+            : spec.kind === 'flowchart'
+              ? JSON.stringify(spec.canonicalSolution)
+              : spec.acceptedAliases[0];
 
     const passRes = verifyMathProblemAnswer(problem, sampleCorrect);
     assert.equal(
@@ -391,7 +393,9 @@ test('Signals & Systems covers all 11 modules, 41 self-verifying problems (inclu
           ? spec.correctChoiceId
           : spec.kind === 'design'
             ? JSON.stringify(spec.canonicalSolution)
-            : spec.acceptedAliases[0];
+            : spec.kind === 'flowchart'
+              ? JSON.stringify(spec.canonicalSolution)
+              : spec.acceptedAliases[0];
 
     const passRes = verifyMathProblemAnswer(problem, sampleCorrect);
     assert.equal(

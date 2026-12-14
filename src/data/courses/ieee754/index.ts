@@ -1,5 +1,6 @@
 import type { MathCourseSpec, MathModuleSpec } from '../../../types/course.ts';
 import { IEEE_M2_CUSTOM_FP8_DESIGN } from '../flagshipDesignProblems.ts';
+import { IEEE_M4_DECODER_FLOWCHART } from '../flagshipFlowchartProblems.ts';
 
 export const IEEE754_MODULES: readonly MathModuleSpec[] = [
   {
@@ -769,6 +770,7 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
         ],
         takeaway: 'IEEE 754 includes radix-10 formats (decimal32/64/128) specifically so base-10 tenths never repeat.',
       },
+      IEEE_M4_DECODER_FLOWCHART,
     ],
     traps: [
       {

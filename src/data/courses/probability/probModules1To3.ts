@@ -1,4 +1,5 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
+import { PROB_M3_DISTRIBUTION_FLOWCHART } from '../flagshipFlowchartProblems.ts';
 
 export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
   {
@@ -536,6 +537,7 @@ export const PROBABILITY_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Ask two questions first: is total trial count n fixed (Binomial) or is target success count r fixed (Geometric / Pascal)?',
       },
+      PROB_M3_DISTRIBUTION_FLOWCHART,
     ],
     traps: [
       {

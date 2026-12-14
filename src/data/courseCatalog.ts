@@ -145,7 +145,7 @@ export const PROBABILITY_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Week 2B',
     shortTitle: 'Six Discrete Families',
     title: 'Six Discrete Families & Binomial–Poisson Limit',
-    problemIds: ['prob-m3-p1', 'prob-m3-p2', 'prob-m3-p3', 'prob-m3-p4'],
+    problemIds: ['prob-m3-p1', 'prob-m3-p2', 'prob-m3-p3', 'prob-m3-p4', 'prob-m3-p5'],
     trapIds: ['prob-m3-t1', 'prob-m3-t2'],
   },
   {
@@ -465,7 +465,7 @@ export const IEEE754_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Clause 3.5, 4.3, 6',
     shortTitle: 'Rounding, NaN & Decimals',
     title: 'Rounding Modes, Special Values (±∞, NaN, −0) & Decimal Formats',
-    problemIds: ['ieee-m4-p1', 'ieee-m4-p2', 'ieee-m4-p3'],
+    problemIds: ['ieee-m4-p1', 'ieee-m4-p2', 'ieee-m4-p3', 'ieee-m4-p4'],
     trapIds: ['ieee-m4-t1', 'ieee-m4-t2'],
   },
 ];
@@ -538,7 +538,7 @@ export const MICROPROCESSOR_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = 
     weekLabel: 'Ch. 10 & 13',
     shortTitle: 'Bilinear DSP & FSM',
     title: 'Digital Filters (Bilinear Transform) & Finite State Machines (FSM)',
-    problemIds: ['mp-m7-p1', 'mp-m7-p2', 'mp-m7-p3'],
+    problemIds: ['mp-m7-p1', 'mp-m7-p2', 'mp-m7-p3', 'mp-m7-p4', 'mp-m7-p5'],
     trapIds: ['mp-m7-t1', 'mp-m7-t2'],
   },
   {

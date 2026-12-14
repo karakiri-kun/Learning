@@ -4,6 +4,7 @@ import { MathInlineText } from './MathInlineText';
 import { MathExpressionInput } from './MathExpressionInput';
 import { MathProblemGivenData } from './MathProblemGivenData';
 import { DesignWorkbenchForm } from './DesignWorkbenchForm';
+import { FlowchartBuilderForm } from './FlowchartBuilderForm';
 
 interface MathProblemPromptFormProps {
   problem: MathProblem;
@@ -63,6 +64,13 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
           <DesignWorkbenchForm
             spec={problem.answerSpec}
             serializedValues={answerText}
+            isVerified={isVerified}
+            onChangeSerialized={onChangeAnswerText}
+          />
+        ) : problem.answerSpec.kind === 'flowchart' ? (
+          <FlowchartBuilderForm
+            spec={problem.answerSpec}
+            serializedPayload={answerText}
             isVerified={isVerified}
             onChangeSerialized={onChangeAnswerText}
           />
