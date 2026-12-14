@@ -178,11 +178,21 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
 
       <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1 text-[11.5px] font-mono tabular-nums text-[#98A1B3]">
         <div className="text-[#8B92A0]">
-          Variables: θ = (intercept {current.intercept.toFixed(2)}, slope {current.slope.toFixed(2)}) · J₁ = sum of squared residuals ‖Aθ − y‖² · J₂ = ‖θ‖²
+          Variables: θ = (intercept {current.intercept.toFixed(2)}, slope {current.slope.toFixed(2)}) · J₁ = sum of squared residuals ‖Aθ − y‖²
+          {ridgeActive ? ' · J₂ = ‖θ‖²' : ''}
         </div>
         <div className="text-[#D1D7E2]">
-          <span className="text-sky-300 font-semibold">Objective:</span> J₁ + λ·J₂ = {current.j1DataResidual.toFixed(2)} + ({lambda.toFixed(2)})({current.j2ParamNormSq.toFixed(2)}) ={' '}
-          <strong className="text-emerald-300">{(current.j1DataResidual + lambda * current.j2ParamNormSq).toFixed(2)}</strong>
+          {ridgeActive ? (
+            <>
+              <span className="text-sky-300 font-semibold">Objective:</span> J₁ + λ·J₂ = {current.j1DataResidual.toFixed(2)} + ({lambda.toFixed(2)})({current.j2ParamNormSq.toFixed(2)}) ={' '}
+              <strong className="text-emerald-300">{(current.j1DataResidual + lambda * current.j2ParamNormSq).toFixed(2)}</strong>
+            </>
+          ) : (
+            <>
+              <span className="text-sky-300 font-semibold">Least-Squares Residual:</span> J₁ ={' '}
+              <strong className="text-emerald-300">{current.j1DataResidual.toFixed(2)}</strong>
+            </>
+          )}
         </div>
       </div>
     </div>

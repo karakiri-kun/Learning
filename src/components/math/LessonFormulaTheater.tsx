@@ -64,10 +64,15 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
         data-testid="lesson-formula-theater"
         className="w-full rounded-2xl bg-[#0D1119] border border-white/[0.08] p-4 sm:p-6 space-y-5"
       >
-        <div className="space-y-2 text-center max-w-2xl mx-auto">
+        <div className="space-y-2.5 text-center max-w-2xl mx-auto">
           <div className="text-xs font-mono text-[var(--text-muted)]">
             {primaryFormula ? primaryFormula.label : module.shortTitle}
           </div>
+          {intuition.coreIdea && (
+            <p className="text-xs sm:text-[13.5px] text-[var(--text-secondary)] leading-relaxed max-w-xl mx-auto">
+              <MathInlineText text={intuition.coreIdea} />
+            </p>
+          )}
           {primaryFormula && (
             <>
               <div className="py-2 text-lg sm:text-2xl text-[var(--text-primary)] overflow-x-auto flex justify-center">

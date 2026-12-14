@@ -38,6 +38,7 @@ import {
 } from './BeginnerFoundationsLabs.tsx';
 import { BinaryFoundationsLab } from './BinaryFoundationsLab.tsx';
 import { BinarySciFoundationsLab } from './BinarySciFoundationsLab.tsx';
+import { MpBitmaskFoundationsLab } from './MpBitmaskFoundationsLab.tsx';
 import { FractionFoundationsLab } from './FractionFoundationsLab.tsx';
 import { HexFoundationsLab } from './HexFoundationsLab.tsx';
 
@@ -75,7 +76,7 @@ const INITIAL_WEATHER: WeatherMissionState = {
   filterMode: 'overview',
   overlapCount: 3,
 };
-const INITIAL_LA = { a: 1, b: 1 };
+const INITIAL_LA = { a: 1, b: 0 };
 const INITIAL_SNS = { shift: 0, reversed: false };
 
 function BinaryLabView({ ctrl }: FoundationLabComponentProps<number>) {
@@ -123,18 +124,51 @@ function ProbCombineLabView({ ctrl }: FoundationLabComponentProps<WeatherMission
 }
 
 function LaCombineLabView({ ctrl }: FoundationLabComponentProps<{ a: number; b: number }>) {
+  const isUnscaledStep = !ctrl.allComplete && !ctrl.endlessMode && ctrl.missionIdx === 0;
   const target =
     ctrl.endlessMode && ctrl.activeRevealValue
       ? {
           x: 2 * ctrl.activeRevealValue.a - ctrl.activeRevealValue.b,
           y: ctrl.activeRevealValue.a + 2 * ctrl.activeRevealValue.b,
         }
-      : undefined;
-  return <LaCombineLab a={ctrl.value.a} b={ctrl.value.b} target={target} onChange={ctrl.onChange} />;
+      : isUnscaledStep
+        ? { x: 1, y: 3 }
+        : undefined;
+  return (
+    <LaCombineLab
+      a={ctrl.value.a}
+      b={ctrl.value.b}
+      target={target}
+      lockA={isUnscaledStep}
+      onChange={ctrl.onChange}
+    />
+  );
 }
 
 function SnsShiftLabView({ ctrl }: FoundationLabComponentProps<{ shift: number; reversed: boolean }>) {
-  return <SnsShiftLab shift={ctrl.value.shift} reversed={ctrl.value.reversed} onChange={ctrl.onChange} />;
+  const allowReverse = ctrl.allComplete || ctrl.endlessMode || ctrl.missionIdx >= 1;
+  const resetShiftOnReverse = !ctrl.allComplete && !ctrl.endlessMode && ctrl.missionIdx === 1;
+  return (
+    <SnsShiftLab
+      shift={ctrl.value.shift}
+      reversed={ctrl.value.reversed}
+      allowReverse={allowReverse}
+      resetShiftOnReverse={resetShiftOnReverse}
+      onChange={ctrl.onChange}
+    />
+  );
+}
+
+function MpBitmaskLabView({ ctrl }: FoundationLabComponentProps<number>) {
+  const progressiveStage: 0 | 1 | 'full' =
+    ctrl.allComplete || ctrl.endlessMode ? 'full' : ctrl.missionIdx >= 1 ? 1 : 0;
+  return (
+    <MpBitmaskFoundationsLab
+      value={ctrl.value}
+      progressiveStage={progressiveStage}
+      onChangeValue={ctrl.onChange}
+    />
+  );
 }
 
 function BinarySciLabView({ ctrl }: FoundationLabComponentProps<BinarySciMissionState>) {
@@ -350,7 +384,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
     generateEndless: generateEndlessBinaryMission,
     completeText:
       'You now control hardware registers with bitmasks — the foundation of ATmega328 DDRx/PORTx and ESP32 GPIO_ENABLE_REG.',
-    Component: BinaryLabView,
+    Component: MpBitmaskLabView,
   }),
 ];
 

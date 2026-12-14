@@ -225,8 +225,8 @@ export const RtosGanttTimeline = memo(function RtosGanttTimeline({
       <div className="flex items-center justify-between text-[10.5px] font-mono text-[var(--text-muted)]">
         <span>Preemptive RM Gantt (0..{slots.length} ms{hyperperiod > 40 ? ` of H=${hyperperiod} ms` : ''})</span>
         <span className="flex items-center gap-2">
-          <span className="text-cyan-300">■ T1 (P={t1})</span>
-          <span className="text-emerald-300">■ T2 (P={t2})</span>
+          <span className="text-cyan-300">■ Task 1 (T₁={t1} ms)</span>
+          <span className="text-emerald-300">■ Task 2 (T₂={t2} ms)</span>
           <span className="text-white/30">■ Idle</span>
         </span>
       </div>

@@ -174,8 +174,15 @@ export function computeVectorCombination(
 
 export const LA_COMBINE_MISSIONS: readonly FoundationMission<{ a: number; b: number }>[] = [
   {
+    id: 'la-add-unscaled',
+    prompt: 'First, keep a = 1 and slide b to 1 so you add vector v = [−1, 2] tip-to-tail onto u = [2, 1] to reach [1, 3].',
+    ahaText: '[2, 1] + [−1, 2] = [1, 3]! Adding two vectors simply walks the second arrow starting from the tip of the first.',
+    revealValue: { a: 1, b: 1 },
+    check: ({ a, b }) => a === 1 && b === 1,
+  },
+  {
     id: 'la-combine-target',
-    prompt: 'Adjust the two move multipliers so your blue + green path lands right on the star [3, 4].',
+    prompt: 'Now adjust both scalars a and b so your blue + green path lands right on the star [3, 4].',
     ahaText: '2×[2, 1] + 1×[−1, 2] = [3, 4]! Stacking scaled arrows tip-to-tail is what linear algebra calls a linear combination.',
     revealValue: { a: 2, b: 1 },
     check: ({ a, b }) => computeVectorCombination(a, b).hitTarget,
@@ -229,9 +236,9 @@ export const SNS_SHIFT_MISSIONS: readonly FoundationMission<{ shift: number; rev
   },
   {
     id: 'sns-flip-time',
-    prompt: 'Toggle "Reverse Time" to mirror the pulse across t = 0.',
+    prompt: 'Toggle "Reverse Time" to mirror the centered pulse cleanly across t = 0 as x(−t).',
     ahaText: 'Replacing t with −t is called time reversal — playing the recording backward by mirroring across t = 0.',
-    revealValue: { shift: 2, reversed: true },
+    revealValue: { shift: 0, reversed: true },
     check: ({ reversed }) => reversed,
   },
 ];

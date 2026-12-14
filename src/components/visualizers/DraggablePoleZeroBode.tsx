@@ -186,7 +186,8 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
                 : 'bg-rose-500/15 text-rose-300 border-rose-500/35'
             }`}
           >
-            {isStable ? 'BIBO Stable' : 'Unstable'} · {rocLabel}
+            {isStable ? 'BIBO Stable' : 'Unstable'}
+            {showRocAndBode ? ` · ${rocLabel}` : ''}
           </span>
         </div>
 
@@ -244,7 +245,9 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
 
       <p className="text-[11px] text-[#9CA3AF]">
         {domain === 'z'
-          ? 'Drag × poles: radius r controls decay/growth (rⁿ); angle θ sets oscillation frequency. BIBO stable iff the green unit circle |z| = 1 lies inside the shaded Region of Convergence (ROC).'
+          ? showRocAndBode
+            ? 'Drag × poles: radius r controls decay/growth (rⁿ); angle θ sets oscillation frequency. BIBO stable iff the green unit circle |z| = 1 lies inside the shaded Region of Convergence (ROC).'
+            : 'Drag × poles: radius r controls decay/growth (rⁿ); angle θ sets oscillation speed. Keep r < 1 (inside the green circle) so the impulse response h[n] decays safely to 0.'
           : 'Drag × poles: attenuation σ₀ = Re(s) controls exponential decay (left of jω decays, right explodes); oscillation frequency ω₀ = Im(s) sets spin speed. BIBO stable iff the jω-axis lies inside the shaded Region of Convergence (ROC).'}
       </p>
 
@@ -366,7 +369,9 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
             <span className="text-emerald-300">
               {domain === 's' && sAnalysis && sAnalysis.zeta !== null
                 ? `ζ=${sAnalysis.zeta.toFixed(2)}`
-                : `Peak ${peakDb.toFixed(1)} dB`}
+                : showRocAndBode
+                  ? `Peak ${peakDb.toFixed(1)} dB`
+                  : `r=${radius.toFixed(2)}`}
             </span>
           </div>
           <svg viewBox="0 0 180 120" className="w-full h-36">
@@ -456,22 +461,15 @@ export const DraggablePoleZeroBode = memo(function DraggablePoleZeroBode({
               <input type="range" min={0.2} max={1.5} step={0.05} value={outerRadius} onChange={(e) => setOuterRadius(Number(e.target.value))} className="flex-1 accent-amber-400" />
             </label>
           )}
-          <div className="flex items-center gap-1">
-            {(['none', 'dc-notch', 'nyquist-notch'] as const).map((zm) => (
-              <button
-                key={zm}
-                type="button"
-                onClick={() => setZeroMode(zm)}
-                className={`px-2 py-0.5 rounded text-[10px] border ${
-                  zeroMode === zm
-                    ? 'bg-sky-500/20 text-sky-200 border-sky-500/40'
-                    : 'bg-white/[0.04] text-gray-400 border-white/[0.08]'
-                }`}
-              >
-                {zm === 'none' ? 'No Zero' : zm === 'dc-notch' ? 'Zero z=1' : 'Zero z=-1'}
-              </button>
-            ))}
-          </div>
+          {showRocAndBode && (
+            <div className="flex items-center gap-1">
+              {(['none', 'dc-notch', 'nyquist-notch'] as const).map((zm) => (
+                <button key={zm} type="button" onClick={() => setZeroMode(zm)} className={`px-2 py-0.5 rounded text-[10px] border ${zeroMode === zm ? 'bg-sky-500/20 text-sky-200 border-sky-500/40' : 'bg-white/[0.04] text-gray-400 border-white/[0.08]'}`}>
+                  {zm === 'none' ? 'No Zero' : zm === 'dc-notch' ? 'Zero z=1' : 'Zero z=-1'}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       ) : (
         <div className="flex items-center gap-3 flex-wrap text-[11px] font-mono text-gray-300">

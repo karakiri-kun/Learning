@@ -254,7 +254,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                 </p>
               </div>
             )}
-            <MathVisualizerWidget kind={activeVisualizerKind} />
+            <MathVisualizerWidget kind={activeVisualizerKind} moduleId={stage.moduleIds[0]} />
           </div>
 
           <div className="rounded-xl bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-3">

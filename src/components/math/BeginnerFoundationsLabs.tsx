@@ -274,13 +274,15 @@ interface LaCombineLabProps {
   a: number;
   b: number;
   target?: { x: number; y: number };
+  /** When true (Mission 1), locks scalar a = 1 so learners first experience unscaled u + v tip-to-tail addition. */
+  lockA?: boolean;
   onChange: (next: { a: number; b: number }) => void;
 }
 
 /**
  * Ground-zero Linear Algebra Chapter 2: Stack two scaled arrows tip-to-tail to reach a star.
  */
-export const LaCombineLab = memo(function LaCombineLab({ a, b, target, onChange }: LaCombineLabProps) {
+export const LaCombineLab = memo(function LaCombineLab({ a, b, target, lockA = false, onChange }: LaCombineLabProps) {
   const s = computeVectorCombination(a, b, target);
   const cx = 130;
   const cy = 128;
@@ -353,21 +355,23 @@ export const LaCombineLab = memo(function LaCombineLab({ a, b, target, onChange 
           </div>
         </div>
 
-        <label className="block space-y-1">
-          <div className="flex justify-between text-xs font-mono text-sky-300">
-            <span>Scalar a × vector u</span>
-            <span className="tabular-nums">a = {s.a}</span>
-          </div>
-          <input
-            type="range"
-            min={-2}
-            max={3}
-            step={1}
-            value={s.a}
-            onChange={(e) => onChange({ a: Number(e.target.value), b: s.b })}
-            className="w-full accent-sky-400"
-          />
-        </label>
+        {!lockA && (
+          <label className="block space-y-1">
+            <div className="flex justify-between text-xs font-mono text-sky-300">
+              <span>Scalar a × vector u</span>
+              <span className="tabular-nums">a = {s.a}</span>
+            </div>
+            <input
+              type="range"
+              min={-2}
+              max={3}
+              step={1}
+              value={s.a}
+              onChange={(e) => onChange({ a: Number(e.target.value), b: s.b })}
+              className="w-full accent-sky-400"
+            />
+          </label>
+        )}
 
         <label className="block space-y-1">
           <div className="flex justify-between text-xs font-mono text-emerald-300">
@@ -392,13 +396,23 @@ export const LaCombineLab = memo(function LaCombineLab({ a, b, target, onChange 
 interface SnsShiftLabProps {
   shift: number;
   reversed: boolean;
+  /** Gate Reverse Time until Mission 1 (Time Delay) is done so learners don't hit x(−t − 2) cold. */
+  allowReverse?: boolean;
+  /** Reset shift to 0 when toggling Reverse Time during pure reversal mission. */
+  resetShiftOnReverse?: boolean;
   onChange: (next: { shift: number; reversed: boolean }) => void;
 }
 
 /**
  * Ground-zero Signals Chapter 2: Dedicated time-shift and time-reversal sandbox.
  */
-export const SnsShiftLab = memo(function SnsShiftLab({ shift, reversed, onChange }: SnsShiftLabProps) {
+export const SnsShiftLab = memo(function SnsShiftLab({
+  shift,
+  reversed,
+  allowReverse = true,
+  resetShiftOnReverse = false,
+  onChange,
+}: SnsShiftLabProps) {
   const s = describeTimeTransform(shift, reversed);
   const pulse = (u: number) => Math.exp(-Math.pow((u - 0.5) / 1.1, 2)) + 0.45 * Math.exp(-Math.pow((u + 0.9) / 0.7, 2));
   const buildPath = (fn: (t: number) => number) =>
@@ -460,18 +474,16 @@ export const SnsShiftLab = memo(function SnsShiftLab({ shift, reversed, onChange
           />
         </label>
 
-        <button
-          type="button"
-          data-testid="sns-reverse-toggle-btn"
-          onClick={() => onChange({ shift: s.shift, reversed: !s.reversed })}
-          className={`w-full px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${
-            s.reversed
-              ? 'bg-sky-500/20 border-sky-400/75 text-sky-100'
-              : 'bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.1] text-white'
-          }`}
-        >
-          {s.reversed ? 'Time Reversed (−t) · Click to restore' : 'Reverse Time (Flip Across t = 0)'}
-        </button>
+        {allowReverse && (
+          <button
+            type="button"
+            data-testid="sns-reverse-toggle-btn"
+            onClick={() => onChange({ shift: resetShiftOnReverse && !s.reversed ? 0 : s.shift, reversed: !s.reversed })}
+            className={`w-full px-3 py-2 rounded-xl border text-xs font-semibold transition-colors ${s.reversed ? 'bg-sky-500/20 border-sky-400/75 text-sky-100' : 'bg-white/[0.05] hover:bg-white/[0.1] border-white/[0.1] text-white'}`}
+          >
+            {s.reversed ? 'Time Reversed (−t) · Click to restore' : 'Reverse Time (Flip Across t = 0)'}
+          </button>
+        )}
 
         <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{s.plainEnglish}</p>
       </div>

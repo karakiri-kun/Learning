@@ -958,7 +958,8 @@ test('Every topic across all registered courses renders a unique visual specimen
   assert.equal(computeWeatherOverlap(3).eitherCount, 11);
   assert.equal(PROB_COMBINE_MISSIONS[0].check({ filterMode: 'and', overlapCount: 3 }), true);
   assert.equal(computeVectorCombination(2, 1).hitTarget, true);
-  assert.equal(LA_COMBINE_MISSIONS[0].check({ a: 2, b: 1 }), true);
+  assert.equal(LA_COMBINE_MISSIONS[0].check({ a: 1, b: 1 }), true);
+  assert.equal(LA_COMBINE_MISSIONS[1].check({ a: 2, b: 1 }), true);
   assert.equal(describeTimeTransform(2, false).formulaText, 'x(t − 2)');
   assert.equal(SNS_SHIFT_MISSIONS[0].check({ shift: 2, reversed: false }), true);
 
