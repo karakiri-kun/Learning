@@ -243,11 +243,13 @@ export function computeDynamicStageBudgets({
   }
 
   for (const n of remainingStages) {
+    const base = baseStageMinutes[n] ?? 60;
     const raw =
       weightSum > 0
         ? (weights[n] / weightSum) * remainingActiveBudget
-        : baseStageMinutes[n] ?? 60;
-    result[n] = Math.max(10, Math.round(raw / 5) * 5);
+        : base;
+    const maxStageMin = Math.max(30, Math.round((base * 1.5) / 5) * 5);
+    result[n] = Math.min(maxStageMin, Math.max(10, Math.round(raw / 5) * 5));
   }
   return result;
 }

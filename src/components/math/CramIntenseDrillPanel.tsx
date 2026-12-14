@@ -38,6 +38,7 @@ import { MathInlineText } from './MathInlineText';
 interface CramIntenseDrillPanelProps {
   stageId: string;
   stageNumber: number;
+  isVisible?: boolean;
   onMasteredChange?: (mastered: boolean) => void;
 }
 
@@ -50,6 +51,7 @@ const TIER_LABELS: Record<1 | 2 | 3, string> = {
 export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
   stageId,
   stageNumber,
+  isVisible = true,
   onMasteredChange,
 }: CramIntenseDrillPanelProps) {
   const courseId = inferCourseIdFromStageId(stageId);
@@ -89,6 +91,11 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
     setStep(selectNextAdaptiveStep(conceptIds, stageId, freshBkt, null, 0));
   }, [courseId, stageId, conceptIds]);
 
+  useEffect(() => {
+    if (!isVisible) return;
+    setBktStore(loadCramBktStore());
+  }, [isVisible]);
+
   const stats = useMemo(
     () => getStageBktStats(conceptIds, stageId, bktStore),
     [conceptIds, stageId, bktStore]
@@ -96,7 +103,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
 
   useEffect(() => {
     onMasteredChange?.(stats.allMastered);
-  }, [stats.allMastered, onMasteredChange]);
+  }, [stageId, stats.allMastered, onMasteredChange]);
 
   const activeFamily: ProceduralConceptFamily | null = useMemo(() => {
     if (!step) return families[0] ?? null;

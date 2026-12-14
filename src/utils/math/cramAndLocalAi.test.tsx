@@ -1475,3 +1475,48 @@ test('Signals Phase 4: Spectral-Replica ADC, Window/Zero-Pad DFT/FFT SSR, and FV
   assert.equal(verifyMathProblemAnswer(pAm, '104 kHz').passed, true);
   assert.equal(verifyMathProblemAnswer(pAm, '96').errorCode, 'common-trap');
 });
+
+test('Cram Phase 1 bug fixes: Stage 5 budget cap, BKT calibration preservation, and KaTeX multi-char subscript & ALL_CAPS guard', async () => {
+  const { computeDynamicStageBudgets } = await import('./cramDiagnosticEngine.ts');
+  const { markConceptTaughtInStore, recordBktAttemptInStore } = await import('./cramBktMastery.ts');
+  const { mathExpressionToLatex } = await import('./mathExpressionLatex.ts');
+  const { tokenizeMathInlineText } = await import('../../components/math/MathInlineText.tsx');
+
+  // 1) Stage 5 budget must never balloon to 400m when Stages 1-4 finish fast
+  const now = Date.now();
+  const budgets = computeDynamicStageBudgets({
+    baseStageMinutes: { 1: 90, 2: 90, 3: 90, 4: 90, 5: 120 },
+    stagePlacements: { 1: 'full-guided', 2: 'full-guided', 3: 'full-guided', 4: 'full-guided', 5: 'full-guided' },
+    stageCompletedPctByNum: { 1: 100, 2: 100, 3: 100, 4: 100, 5: 0 },
+    stageElapsedMs: { 1: 600_000, 2: 600_000, 3: 600_000, 4: 600_000, 5: 180_000 },
+    sessionStartMs: now - 30 * 60_000,
+    targetFinishMs: now + 8 * 3_600_000,
+    nowMs: now,
+  });
+  assert.ok(budgets[5] <= 180, `Expected Stage 5 budget <= 180m, got ${budgets[5]}m`);
+
+  // 2) BKT updates preserve calibrationByCourse
+  const baseStore = {
+    version: 1 as const,
+    byConceptId: {},
+    calibrationByCourse: { microprocessor: { lastRunMs: 12345 } } as Record<string, unknown>,
+  };
+  const taught = markConceptTaughtInStore(baseStore as never, 'mp-m4-flash-comp', 'mp-cram-s5');
+  assert.ok((taught as unknown as { calibrationByCourse?: unknown }).calibrationByCourse);
+  const attempted = recordBktAttemptInStore(taught, {
+    conceptId: 'mp-m4-flash-comp',
+    stageId: 'mp-cram-s5',
+    isCorrect: true,
+    isNumericInput: true,
+  });
+  assert.ok((attempted as unknown as { calibrationByCourse?: unknown }).calibrationByCourse);
+
+  // 3) Multi-char subscripts & superscripts auto-brace cleanly; ALL_CAPS register names stay plain text
+  assert.match(mathExpressionToLatex('N_comp = 2^M - 1'), /N_\{\\mathrm\{comp\}\}/);
+  assert.match(mathExpressionToLatex('V_in'), /V_\{\\mathrm\{in\}\}/);
+  assert.match(mathExpressionToLatex('2^-149'), /2\^\{-149\}/);
+  const segs = tokenizeMathInlineText('Set GPIO_ENABLE_REG and IRAM_ATTR before N_comp.');
+  assert.equal(segs.some((s) => s.kind === 'math' && s.value === 'GPIO_ENABLE_REG'), false);
+  assert.equal(segs.some((s) => s.kind === 'math' && s.value === 'IRAM_ATTR'), false);
+  assert.equal(segs.some((s) => s.kind === 'math' && s.value === 'N_comp'), true);
+});

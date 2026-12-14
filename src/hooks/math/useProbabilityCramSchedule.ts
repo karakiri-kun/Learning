@@ -45,6 +45,10 @@ export function useProbabilityCramSchedule(
   const scheduleRef = useRef(schedule);
   scheduleRef.current = schedule;
 
+  useEffect(() => {
+    setSchedule(loadScheduleState(storageKey));
+  }, [storageKey]);
+
   const persist = useCallback(
     (updater: (prev: CramScheduleState) => CramScheduleState) => {
       setSchedule((prev) => {

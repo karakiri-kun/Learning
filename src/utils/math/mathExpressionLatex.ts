@@ -179,6 +179,13 @@ export function mathExpressionToLatex(expression: string, formulaId?: string): s
   out = out.replace(/[₀₁₂₃₄₅₆₇₈₉ᵢₐₘ]/g, (ch) => UNICODE_SUBSCRIPT_MAP[ch] ?? ch);
   out = out.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹ᵇᶜ]/g, (ch) => UNICODE_SUPERSCRIPT_MAP[ch] ?? ch);
 
+  // Auto-brace multi-character subscripts (e.g. N_comp -> N_{\mathrm{comp}}, V_in -> V_{\mathrm{in}})
+  // and multi-character superscripts (e.g. 2^-149 -> 2^{-149}) so KaTeX never splits them.
+  out = out.replace(/_([A-Za-z0-9]{2,})/g, (_, sub: string) =>
+    /^[A-Za-z]{2,}$/.test(sub) ? `_{\\mathrm{${sub}}}` : `_{${sub}}`
+  );
+  out = out.replace(/\^([+-]?[A-Za-z0-9]{2,})/g, '^{$1}');
+
   // Clean up spacing around pipe in conditional notation
   out = out.replace(/\s*\|\s*/g, String.raw` \mid `);
 

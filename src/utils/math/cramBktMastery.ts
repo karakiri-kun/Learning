@@ -166,17 +166,10 @@ export function markConceptTaughtInStore(
   stageId: string
 ): CramBktStore {
   const prev = store.byConceptId[conceptId] ?? createInitialConceptBkt(conceptId, stageId);
-  return {
-    version: 1,
-    byConceptId: {
+  return { ...store, version: 1, byConceptId: {
       ...store.byConceptId,
-      [conceptId]: {
-        ...prev,
-        taught: true,
-        needsReTeach: false,
-      },
-    },
-  };
+      [conceptId]: { ...prev, taught: true, needsReTeach: false },
+    } };
 }
 
 export function recordBktAttemptInStore(
@@ -204,9 +197,7 @@ export function recordBktAttemptInStore(
   );
   const nextConsecutiveMisses = args.isCorrect ? 0 : prev.consecutiveMisses + 1;
 
-  return {
-    version: 1,
-    byConceptId: {
+  return { ...store, version: 1, byConceptId: {
       ...store.byConceptId,
       [args.conceptId]: {
         ...prev,

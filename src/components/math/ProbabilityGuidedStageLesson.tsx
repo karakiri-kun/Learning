@@ -83,7 +83,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
     setLiveBktStore(freshBkt);
     setPredictGenBkt(freshBkt);
     setHasAttemptedFaded(false);
-    setDrillMastered(false);
+    setDrillMastered(getBktOrderedStageConcepts(lesson.stageId, freshBkt).every((c) => c.mastered));
   }, [initialStepIdx, lesson.stageId, lesson.visualizerKind]);
 
   useEffect(() => {
@@ -139,7 +139,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
   const weakestConcept = stageBktOrdered.find((c) => !c.mastered) ?? null;
 
   const hasAttemptedPredict = hasCompletedPredict || predictChoice !== null;
-  const hasClearedDrill = stageBktOrdered.length === 0 || drillMastered;
+  const hasClearedDrill = stageBktOrdered.length === 0 || weakestConcept === null || drillMastered;
   const canCompleteLesson = hasAttemptedPredict && hasAttemptedFaded && hasClearedDrill;
 
   return (
@@ -354,6 +354,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
         <CramIntenseDrillPanel
           stageId={lesson.stageId}
           stageNumber={stage.stageNumber}
+          isVisible={stepIdx === 3}
           onMasteredChange={setDrillMastered}
         />
 

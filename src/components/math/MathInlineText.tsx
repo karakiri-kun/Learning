@@ -9,6 +9,8 @@ export interface MathTextSegment {
 const INLINE_MATH_TOKEN_REGEX =
   /((?:P|Var|Cov|SD|Corr)\([^()\n]{1,42}\)(?:\s*(?:=|\u2264|\u2265|<|>|\u2248)\s*[0-9./+-]+)?|E\[[^[\]\n]{1,42}\](?:\s*=\s*[0-9./+-]+)?|(?:F|f|p|M)_[A-Za-z0-9,]+\([^()\n]{1,28}\)(?:\s*=\s*[0-9./+-]+)?|\b(?:x|y|h|u|v|s|w|g)\[[A-Za-z0-9+\-\s]{1,14}\]|\b(?:X|Y|H|G|S|U)\((?:z|s|j\u03c9|e\^\{?j\u03c9\}?|f|\u03c9)\)|\b[A-Za-z\u0393-\u03c9]+(?:\^\{?[A-Za-z0-9+-]+\}?|_\{?[A-Za-z0-9+-]+\}?)+(?:\s*=\s*[0-9./+-]+)?)/g;
 
+const ALL_CAPS_IDENTIFIER_REGEX = /^[A-Z][A-Z0-9]{2,}_[A-Z0-9_]+$/;
+
 /**
  * Pure tokenizer that splits technical prose into plain text and inline mathematical
  * expressions (probability measures, expectations, variances, LTI signals, and subscripted
@@ -22,6 +24,9 @@ export function tokenizeMathInlineText(text: string): MathTextSegment[] {
   for (const match of text.matchAll(INLINE_MATH_TOKEN_REGEX)) {
     const matchIndex = match.index ?? 0;
     const token = match[0];
+    if (ALL_CAPS_IDENTIFIER_REGEX.test(token)) {
+      continue;
+    }
     if (matchIndex > lastIndex) {
       segments.push({ kind: 'text', value: text.slice(lastIndex, matchIndex) });
     }

@@ -369,6 +369,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                   cramContent={
                     <Suspense fallback={<div className="p-6 text-xs text-[var(--text-muted)]">Loading 1-Day Cram…</div>}>
                       <LazyProbabilityCramStudio
+                        key={courseId}
                         pack={getMathCramPack(courseId)}
                         progress={progress}
                         activeItemId={activeItem.kind === 'trap' ? activeItem.trap.id : activeItem.problem.id}
