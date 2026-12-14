@@ -247,7 +247,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Lecture 03',
     shortTitle: 'DT Operator Algebra',
     title: 'Discrete-Time Systems & Operator Algebra',
-    problemIds: ['sns-m3-p1', 'sns-m3-p2', 'sns-m3-p3'],
+    problemIds: ['sns-m3-p1', 'sns-m3-p2', 'sns-m3-p3', 'sns-m3-p4'],
     trapIds: ['sns-m3-t1', 'sns-m3-t2', 'sns-m3-t3'],
   },
   {
@@ -256,7 +256,7 @@ export const SIGNALS_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Lecture 04',
     shortTitle: 'Poles & Modes',
     title: 'Feedback, Poles & Fundamental Modes',
-    problemIds: ['sns-m4-p1', 'sns-m4-p2', 'sns-m4-p3'],
+    problemIds: ['sns-m4-p1', 'sns-m4-p2', 'sns-m4-p3', 'sns-m4-p4'],
     trapIds: ['sns-m4-t1', 'sns-m4-t2'],
   },
   {
@@ -419,7 +419,7 @@ export const LINALG_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
     weekLabel: 'Ch. 16',
     shortTitle: 'Constrained LS & KKT',
     title: 'Constrained Least Squares, Least Norm & KKT Systems',
-    problemIds: ['la-m10-p1', 'la-m10-p2', 'la-m10-p3', 'la-m10-p4'],
+    problemIds: ['la-m10-p1', 'la-m10-p2', 'la-m10-p3', 'la-m10-p4', 'la-m10-p5'],
     trapIds: ['la-m10-t1', 'la-m10-t2'],
   },
 ];

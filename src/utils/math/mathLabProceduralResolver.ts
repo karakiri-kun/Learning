@@ -7,8 +7,12 @@ import type { CramBktStore } from '../../utils/math/cramBktMastery';
 import {
   buildProceduralLabProblem,
   buildProceduralLabTrap,
+  getProceduralFamiliesForLabItem,
 } from './proceduralCourseAdapter';
-import type { ProceduralConceptFamily } from './cramGenerators';
+import {
+  generateProceduralDesignVariation,
+  type ProceduralConceptFamily,
+} from './cramGenerators';
 
 export type ActiveMathLabItem =
   | { kind: 'problem'; problem: MathProblem }
@@ -49,6 +53,18 @@ export function resolveProceduralLabItem(params: {
   const forcedSeed =
     ((sessionSeed * 131 + variationCount * 53 + itemKey.length * 19) >>> 0) || 7;
   if (activeItem.kind === 'problem') {
+    const designVariation = generateProceduralDesignVariation(activeItem.problem, forcedSeed);
+    if (designVariation) {
+      const family = getProceduralFamiliesForLabItem(activeItem.problem.moduleId, activeItem.problem.id)[0];
+      if (family) {
+        return {
+          kind: 'problem',
+          problem: designVariation,
+          family,
+          seed: forcedSeed,
+        };
+      }
+    }
     const built = buildProceduralLabProblem({
       baseProblem: activeItem.problem,
       variationIndex: variationCount,

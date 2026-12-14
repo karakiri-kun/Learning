@@ -1,4 +1,5 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
+import { SNS_M3_DIRECT_FORM_2_DIAGRAM } from '../flagshipDiagramProblems.ts';
 
 export const SIGNALS_MODULES_1_TO_3: readonly MathModuleSpec[] = [
   {
@@ -505,6 +506,7 @@ export const SIGNALS_MODULES_1_TO_3: readonly MathModuleSpec[] = [
         takeaway:
           'Never judge divergence from a single branch gain like 1.2 alone — always compute the total closed-loop gain!',
       },
+      SNS_M3_DIRECT_FORM_2_DIAGRAM,
     ],
     traps: [
       {

@@ -19,7 +19,7 @@ import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { PlannerState } from '../../types/workbench.ts';
 
-export const WORKBENCH_APP_VERSION = '2.13.0';
+export const WORKBENCH_APP_VERSION = '2.14.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
 export const WORKBENCH_RELEASE_DATE = '2026-12-14';
 
@@ -137,14 +137,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   'linear-algebra': {
     courseId: 'linear-algebra',
-    contentRevision: 2,
-    versionTag: 'v2 · VMLS Ch. 1–16 + Ridge Design Lab',
+    contentRevision: 3,
+    versionTag: 'v3 · VMLS Ch. 1–16 + Ridge & KKT Diagram Labs',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: LINALG_PLANNER_MODULES.length,
     curatedItemCount: LINALG_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 10,
-      curatedItemCount: 53,
+      curatedItemCount: 54,
     },
     headline: 'Linear Algebra (VMLS) v1: Vectors to KKT + 1-Day Exam Cram Studio',
     summary:
@@ -158,14 +158,14 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   'signals-systems': {
     courseId: 'signals-systems',
-    contentRevision: 3,
-    versionTag: 'v3 · Lectures 01–11 + ADC Design Lab',
+    contentRevision: 4,
+    versionTag: 'v4 · Lectures 01–11 + DF-II, Pole-Zero & ADC Labs',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: SIGNALS_PLANNER_MODULES.length,
     curatedItemCount: SIGNALS_TOTAL_ITEMS,
     releaseSnapshot: {
       unitCount: 11,
-      curatedItemCount: 66,
+      curatedItemCount: 68,
     },
     headline: 'Signals & Systems v2: Complex DFT, s-Plane, Asymptotic Bode & Spectral Replicas',
     summary:
@@ -202,6 +202,17 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
 };
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
+  {
+    version: '2.14.0',
+    date: WORKBENCH_RELEASE_DATE,
+    title: 'Signal-Flow & Structural Diagram Evaluator (kind: "diagram") + Procedural Design Variations',
+    scope: 'platform',
+    changes: [
+      'Built deterministic 0ms Signal-Flow & Structural Diagram Evaluator (signalFlowEvaluator.ts) + SVG DiagramWorkbenchForm for Direct Form II impulse-response verification, z-Plane conjugate pole-zero filter placement, and symmetric KKT block-matrix assembly',
+      'Shipped 3 flagship Structural Diagram labs: Signals Canonical Direct Form II (sns-m3-p4), z-Plane Resonator Filter (sns-m4-p4), and Linear Algebra KKT Block Assembler (la-m10-p5)',
+      'Added seeded procedural Design Lab spec generators (proceduralDesignGenerators.ts) wired into MathLab variation drilling for infinite fresh ESP32 Timer, Relay BJT, ADC Frontend, and Ridge Pareto specs',
+    ],
+  },
   {
     version: '2.13.0',
     date: WORKBENCH_RELEASE_DATE,

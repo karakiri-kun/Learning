@@ -64,3 +64,5 @@ export function getModuleConceptFamilies(moduleId: string): readonly ProceduralC
   const prefix = `${moduleId}-`;
   return ALL_PROCEDURAL_CONCEPT_FAMILIES.filter((f) => f.relatedItemId.startsWith(prefix));
 }
+
+export { generateProceduralDesignVariation } from './proceduralDesignGenerators.ts';

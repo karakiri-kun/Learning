@@ -5,6 +5,7 @@ import {
   type DesignConstraintCheck,
 } from './designConstraintVerifier.ts';
 import { verifyFlowchartAnswer } from './flowchartSimulator.ts';
+import { verifyDiagramAnswer } from './signalFlowEvaluator.ts';
 import { evaluateMathExpression, formatEvalNumber } from './safeMathEvaluator.ts';
 
 export type MathErrorCode =
@@ -17,6 +18,7 @@ export type MathErrorCode =
   | 'wrong-choice'
   | 'design-constraint'
   | 'flowchart-trace'
+  | 'diagram-invariant'
   | 'numeric-miss'
   | 'parse-error';
 
@@ -195,6 +197,18 @@ export function verifyMathProblemAnswer(
       checks: outcome.checks,
       ...(outcome.formatTip ? { formatTip: outcome.formatTip } : {}),
       ...(outcome.passed ? {} : { errorCode: 'flowchart-trace' as const }),
+    };
+  }
+
+  if (spec.kind === 'diagram') {
+    const outcome = verifyDiagramAnswer(spec, rawInput);
+    return {
+      passed: outcome.passed,
+      evaluatedDisplay: outcome.evaluatedDisplay,
+      feedback: outcome.feedback,
+      checks: outcome.checks,
+      ...(outcome.formatTip ? { formatTip: outcome.formatTip } : {}),
+      ...(outcome.passed ? {} : { errorCode: 'diagram-invariant' as const }),
     };
   }
 

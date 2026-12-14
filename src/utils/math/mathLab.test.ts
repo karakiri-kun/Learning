@@ -175,7 +175,9 @@ test('mathAnswerVerifier accepts canonical answers, equivalent forms, and reject
             ? JSON.stringify(spec.canonicalSolution)
             : spec.kind === 'flowchart'
               ? JSON.stringify(spec.canonicalSolution)
-              : spec.acceptedAliases[0];
+              : spec.kind === 'diagram'
+                ? JSON.stringify(spec.canonicalSolution)
+                : spec.acceptedAliases[0];
 
     const passRes = verifyMathProblemAnswer(problem, sampleCorrect);
     assert.equal(
@@ -369,9 +371,9 @@ test('every Probability and Signals problem maps to a valid formula in its modul
   assert.equal(isProseCondition('P(B) > 0'), false);
 });
 
-test('Signals & Systems covers all 11 modules, 41 self-verifying problems (including complex DFT & ADC design), and 25 exam traps', () => {
+test('Signals & Systems covers all 11 modules, 43 self-verifying problems (including DF-II, Pole-Zero & ADC labs), and 25 exam traps', () => {
   assert.equal(SIGNALS_MODULES.length, 11);
-  assert.equal(ALL_SIGNALS_PROBLEMS.length, 41);
+  assert.equal(ALL_SIGNALS_PROBLEMS.length, 43);
   assert.equal(ALL_SIGNALS_TRAPS.length, 25);
   assert.equal(
     SIGNALS_TOTAL_ITEMS,
@@ -395,7 +397,9 @@ test('Signals & Systems covers all 11 modules, 41 self-verifying problems (inclu
             ? JSON.stringify(spec.canonicalSolution)
             : spec.kind === 'flowchart'
               ? JSON.stringify(spec.canonicalSolution)
-              : spec.acceptedAliases[0];
+              : spec.kind === 'diagram'
+                ? JSON.stringify(spec.canonicalSolution)
+                : spec.acceptedAliases[0];
 
     const passRes = verifyMathProblemAnswer(problem, sampleCorrect);
     assert.equal(

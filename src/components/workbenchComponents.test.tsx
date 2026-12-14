@@ -1570,6 +1570,65 @@ test('Phase 3 Cross-Course Diagram Builders & Rust MasteryView Adapter: Bayes, M
   assert.match(rustTabHtml, /flowchart-builder-form/);
 });
 
+test('Phase 4 Signal-Flow & Structural Diagram Evaluator + Procedural Design Variations: DF-II, Pole-Zero, KKT, and seeded variations verify & SSR cleanly', async () => {
+  const { verifyMathProblemAnswer } = await import('../utils/math/mathAnswerVerifier.ts');
+  const {
+    SNS_M3_DIRECT_FORM_2_DIAGRAM,
+    SNS_M4_POLE_ZERO_FILTER_DIAGRAM,
+    LA_M10_KKT_BLOCKS_DIAGRAM,
+  } = await import('../data/courses/flagshipDiagramProblems.ts');
+  const {
+    MP_M5_TIMER_PRESCALER_DESIGN,
+    MP_M3_RELAY_DRIVER_DESIGN,
+    SNS_M6_ADC_FRONTEND_DESIGN,
+    LA_M9_RIDGE_PARETO_DESIGN,
+  } = await import('../data/courses/flagshipDesignProblems.ts');
+  const { generateProceduralDesignVariation } = await import('../utils/math/cramGenerators/index.ts');
+  const { MathProblemPromptForm } = await import('./math/MathProblemPromptForm.tsx');
+
+  for (const prob of [
+    SNS_M3_DIRECT_FORM_2_DIAGRAM,
+    SNS_M4_POLE_ZERO_FILTER_DIAGRAM,
+    LA_M10_KKT_BLOCKS_DIAGRAM,
+  ]) {
+    assert.equal(prob.answerSpec.kind, 'diagram');
+    const passRes = verifyMathProblemAnswer(prob, JSON.stringify(prob.answerSpec.canonicalSolution));
+    assert.equal(passRes.passed, true, `${prob.id} canonicalSolution should pass: ${passRes.feedback}`);
+    const failRes = verifyMathProblemAnswer(prob, JSON.stringify(prob.answerSpec.canonicalFlawedAttempt));
+    assert.equal(failRes.passed, false, `${prob.id} canonicalFlawedAttempt should fail`);
+    assert.equal(failRes.errorCode, 'diagram-invariant');
+
+    const html = renderToStaticMarkup(
+      React.createElement(MathProblemPromptForm, {
+        problem: prob,
+        answerText: '',
+        selectedChoiceId: null,
+        isVerified: false,
+        onChangeAnswerText: noop,
+        onSelectChoice: noop,
+        onSubmit: noop,
+      })
+    );
+    assert.match(html, /diagram-workbench-form/);
+  }
+
+  for (const base of [
+    MP_M5_TIMER_PRESCALER_DESIGN,
+    MP_M3_RELAY_DRIVER_DESIGN,
+    SNS_M6_ADC_FRONTEND_DESIGN,
+    LA_M9_RIDGE_PARETO_DESIGN,
+  ]) {
+    for (const seed of [1, 2, 3]) {
+      const generated = generateProceduralDesignVariation(base, seed);
+      assert.ok(generated && generated.answerSpec.kind === 'design', `${base.id} seed ${seed} should generate a design spec`);
+      const p = verifyMathProblemAnswer(generated, JSON.stringify(generated.answerSpec.canonicalSolution));
+      assert.equal(p.passed, true, `${base.id} seed ${seed} canonicalSolution must pass`);
+      const f = verifyMathProblemAnswer(generated, JSON.stringify(generated.answerSpec.canonicalFlawedAttempt));
+      assert.equal(f.passed, false, `${base.id} seed ${seed} canonicalFlawedAttempt must fail`);
+    }
+  }
+});
+
 
 
 

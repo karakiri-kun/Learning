@@ -1,5 +1,6 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
 import { LA_M9_RIDGE_PARETO_DESIGN } from '../flagshipDesignProblems.ts';
+import { LA_M10_KKT_BLOCKS_DIAGRAM } from '../flagshipDiagramProblems.ts';
 
 export const LINALG_MODULES_8_TO_10: readonly MathModuleSpec[] = [
   {
@@ -562,6 +563,7 @@ export const LINALG_MODULES_8_TO_10: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Spline fitting is a classic CLS application: minimize data residual ‖Aθ − y‖² subject to knot-continuity Cθ = 0.',
       },
+      LA_M10_KKT_BLOCKS_DIAGRAM,
     ],
     traps: [
       {

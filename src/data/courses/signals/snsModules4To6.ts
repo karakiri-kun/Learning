@@ -1,5 +1,6 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
 import { SNS_M6_ADC_FRONTEND_DESIGN } from '../flagshipDesignProblems.ts';
+import { SNS_M4_POLE_ZERO_FILTER_DIAGRAM } from '../flagshipDiagramProblems.ts';
 
 export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
   {
@@ -146,6 +147,7 @@ export const SIGNALS_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         takeaway:
           'Complex poles on the unit circle (r = 1) produce sustained sinusoidal oscillations of period 2π/Ω.',
       },
+      SNS_M4_POLE_ZERO_FILTER_DIAGRAM,
     ],
     traps: [
       {
