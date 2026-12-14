@@ -21,6 +21,7 @@ import {
 } from '../../utils/math/probabilityMockStorage';
 import { formatSecondsClock } from '../../utils/planner/plannerDateAndDefaults';
 import { MathInlineText } from './MathInlineText';
+import { MathExpressionInput } from './MathExpressionInput';
 import {
   ProbabilityCramMockGivenData,
   ProbabilityCramMockSetup,
@@ -398,18 +399,11 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
           <label htmlFor="cram-mock-input" className="text-xs font-medium text-[var(--text-secondary)] block">
             {currentItem.problem.inputLabel}
           </label>
-          <input
+          <MathExpressionInput
             id="cram-mock-input"
-            type="text"
             value={inputDraft}
-            onChange={(e) => setInputDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                if (feedback) handleNextOrFinish();
-                else handleSubmitAnswer();
-              }
-            }}
+            onChange={setInputDraft}
+            onEnter={() => (feedback ? handleNextOrFinish() : handleSubmitAnswer())}
             placeholder={currentItem.problem.inputPlaceholder}
             className="w-full px-3 py-2 text-sm font-mono text-[var(--text-primary)] bg-[var(--surface-panel)] border border-[var(--border-strong)] rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"
           />

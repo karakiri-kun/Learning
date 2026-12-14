@@ -31,7 +31,7 @@ function formatIeeeSecondaryDisplay(val: number): string | undefined {
 }
 
 function looksComplex(expr: string): boolean {
-  if (/[∠<]/.test(expr)) return true;
+  if (/∠|(?<!<)<(?!<)/.test(expr)) return true;
   if (/\btwiddle\s*\(/i.test(expr)) return true;
   const stripped = expr.replace(KNOWN_MATH_IDENTIFIERS_RE, ' ');
   return /(?:^|[^a-zA-Z])[ij](?![a-zA-Z])|(?:\d|\))[ij](?![a-zA-Z])/.test(stripped);
@@ -85,7 +85,7 @@ export function evaluateScratchSheet(
 ): ScratchCalcLineResult[] {
   const courseId = options?.courseId;
   const isProbability = courseId ? courseId === 'probability' : (options?.isProbability ?? true);
-  const isIeee = courseId === 'ieee754';
+  const isIeee = courseId === 'ieee754' || courseId === 'microprocessor';
   const rawLines = text.split(/\r?\n/);
   const vars = new Map<string, BoundValue>();
   const lineValues = new Map<number, BoundValue>();

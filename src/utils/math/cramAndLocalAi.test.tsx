@@ -1520,3 +1520,62 @@ test('Cram Phase 1 bug fixes: Stage 5 budget cap, BKT calibration preservation, 
   assert.equal(segs.some((s) => s.kind === 'math' && s.value === 'IRAM_ATTR'), false);
   assert.equal(segs.some((s) => s.kind === 'math' && s.value === 'N_comp'), true);
 });
+
+test('Phase 2 Calculator Shift-Block & Smart-Parentheses: mathInputEditor, bitwise/cbrt/hypot evaluator, EL3012 hex readout & SSR', async () => {
+  const { applyMathEdit } = await import('./mathInputEditor.ts');
+  const { evaluateMathExpression } = await import('./safeMathEvaluator.ts');
+  const { evaluateScratchSheet } = await import('./scratch/scratchCalcEngine.ts');
+  const { ScratchCalculatorTab } = await import('../../components/math/scratch/ScratchCalculatorTab.tsx');
+  const { MathExpressionInput } = await import('../../components/math/MathExpressionInput.tsx');
+
+  // 1) Smart wrap & fraction & backspace & CE/AC
+  const wrapped = applyMathEdit('3 + 4', 0, 5, { kind: 'wrap', open: '(', close: ')' });
+  assert.equal(wrapped.value, '(3 + 4)');
+  assert.equal(wrapped.nextStart, 7);
+
+  const emptyParens = applyMathEdit('2*', 2, 2, { kind: 'wrap', open: '(', close: ')' });
+  assert.equal(emptyParens.value, '2*()');
+  assert.equal(emptyParens.nextStart, 3);
+
+  const deletedPair = applyMathEdit('2*()', 3, 3, { kind: 'backspace' });
+  assert.equal(deletedPair.value, '2*');
+
+  const fracSel = applyMathEdit('a + b', 0, 5, { kind: 'fraction' });
+  assert.equal(fracSel.value, '(a + b)/');
+
+  const clearLine = applyMathEdit('x = 2\ny = 9', 8, 8, { kind: 'clear-line' });
+  assert.equal(clearLine.value, 'x = 2\n');
+
+  // 2) Evaluator bitwise shifts, bitand/bitor, cbrt, hypot + EL3012 0x/0b readout
+  const shlRes = evaluateMathExpression('(1 << 2) + (1 << 5)');
+  assert.equal(shlRes.ok && shlRes.value, 36);
+  const shrRes = evaluateMathExpression('64 >> 2');
+  assert.equal(shrRes.ok && shrRes.value, 16);
+  const bitRes = evaluateMathExpression('bitor(4, 32) + bitand(0x0F, 0x3A) + cbrt(27) + hypot(3, 4)');
+  assert.equal(bitRes.ok && bitRes.value, 36 + 10 + 3 + 5);
+
+  const mpSheet = evaluateScratchSheet('1 << 5', { courseId: 'microprocessor' });
+  assert.equal(mpSheet[0].status, 'ok');
+  assert.equal(mpSheet[0].displayValue, '32');
+  assert.match(mpSheet[0].secondaryDisplay ?? '', /0x20.*0b100000/);
+
+  // 3) SSR render of dual-layer keypad & MathExpressionInput symbol bar
+  const calcHtml = renderToStaticMarkup(
+    React.createElement(ScratchCalculatorTab, {
+      courseId: 'microprocessor',
+      calcText: '1 << 5',
+      onChangeCalcText: () => {},
+    })
+  );
+  assert.match(calcHtml, /calc-key-shift/);
+  assert.match(calcHtml, /calc-key-parens/);
+  assert.match(calcHtml, /calc-key-frac/);
+
+  const inputHtml = renderToStaticMarkup(
+    React.createElement(MathExpressionInput, {
+      value: '(3+4)/2',
+      onChange: () => {},
+    })
+  );
+  assert.match(inputHtml, /math-expression-symbol-bar/);
+});

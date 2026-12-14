@@ -193,7 +193,8 @@ export function twiddleFactor(n: number, k: number): { re: number; im: number } 
  */
 export const ALL_RESERVED_MATH_IDENTIFIERS: ReadonlySet<string> = new Set([
   'pi', 'e', 'i', 'j', 'ans',
-  'sqrt', 'abs', 'exp', 'ln', 'log', 'log10', 'log2',
+  'sqrt', 'cbrt', 'hypot', 'abs', 'exp', 'ln', 'log', 'log10', 'log2',
+  'bitand', 'bitor', 'bitxor', 'shl', 'shr',
   'sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'atan2', 'sinh', 'cosh',
   'floor', 'ceil', 'round', 'pow',
   'db', 'db2mag', 'mag', 'phase_deg', 'alias', 'twiddle',

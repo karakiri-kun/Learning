@@ -34,6 +34,7 @@ import {
   type CramDrillAnswerFeedback,
 } from './CramDrillFeedbackCard';
 import { MathInlineText } from './MathInlineText';
+import { MathExpressionInput } from './MathExpressionInput';
 
 interface CramIntenseDrillPanelProps {
   stageId: string;
@@ -387,19 +388,18 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
               }}
               className="space-y-2"
             >
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  aria-label="Enter exact numeric answer"
-                  data-testid="cram-drill-numeric-input"
+              <div className="flex items-start gap-2">
+                <MathExpressionInput
+                  ariaLabel="Enter exact numeric answer"
+                  testId="cram-drill-numeric-input"
                   disabled={feedback !== null}
                   value={numericInput}
-                  onChange={(e) => {
-                    setNumericInput(e.target.value);
+                  onChange={(next) => {
+                    setNumericInput(next);
                     setNumericParseError(null);
                   }}
                   placeholder={activeProblem.numericPlaceholder ?? 'Enter exact value'}
-                  className="flex-1 min-w-0 px-3.5 py-2.5 rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] text-sm font-mono text-white focus:outline-none focus:border-[var(--course-accent)] disabled:opacity-60"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] text-sm font-mono text-white focus:outline-none focus:border-[var(--course-accent)] disabled:opacity-60"
                 />
                 {activeProblem.numericUnit && (
                   <span className="text-xs font-mono text-[var(--text-muted)] shrink-0">

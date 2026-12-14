@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import type { MathProblem } from '../../types/course';
 import { MathInlineText } from './MathInlineText';
+import { MathExpressionInput } from './MathExpressionInput';
 import { MathProblemGivenData } from './MathProblemGivenData';
 
 interface MathProblemPromptFormProps {
@@ -109,15 +110,13 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
             </div>
           </div>
         ) : (
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <input
+          <div className="flex flex-col sm:flex-row sm:items-start gap-2.5">
+            <MathExpressionInput
               id="math-answer-input"
-              data-testid="math-answer-input"
-              type="text"
+              testId="math-answer-input"
               value={answerText}
-              onChange={(e) => onChangeAnswerText(e.target.value)}
+              onChange={onChangeAnswerText}
               placeholder={problem.inputPlaceholder}
-              className="flex-1 min-w-0 px-3.5 py-2.5 rounded-lg bg-[var(--surface-panel)]/70 border border-[var(--border-strong)] text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)] transition-colors"
             />
             <button
               type="submit"

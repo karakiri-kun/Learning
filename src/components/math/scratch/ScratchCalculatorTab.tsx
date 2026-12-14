@@ -1,11 +1,18 @@
 import { memo, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight, Check, CornerDownLeft, Delete, Grid3X3 } from 'lucide-react';
+import { ArrowUpRight, Check, Grid3X3 } from 'lucide-react';
 import type { MathCourseId } from '../../../data/courses/mathCourses';
+import {
+  applyMathEdit,
+  handleMathInputKeyDown,
+  type MathEditOutcome,
+  type MathEditSpec,
+} from '../../../utils/math/mathInputEditor';
 import {
   evaluateScratchSheet,
   type ScratchCalcLineResult,
 } from '../../../utils/math/scratch/scratchCalcEngine';
 import { getCourseCalcConfig } from './scratchCalcCourses';
+import { ScratchCalcKeypad } from './ScratchCalcKeypad';
 
 interface ScratchCalculatorTabProps {
   courseId: MathCourseId;
@@ -13,9 +20,6 @@ interface ScratchCalculatorTabProps {
   onChangeCalcText: (next: string) => void;
   onUseResult?: (formatted: string) => void;
 }
-
-const KEY_BTN_BASE =
-  'h-7 sm:h-9 rounded-md border text-xs font-mono font-medium flex items-center justify-center transition-colors select-none active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]';
 
 export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
   courseId,
@@ -25,6 +29,7 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
 }: ScratchCalculatorTabProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [showKeypad, setShowKeypad] = useState(true);
+  const [shiftActive, setShiftActive] = useState(false);
   const [copiedLine, setCopiedLine] = useState<number | null>(null);
 
   const config = useMemo(() => getCourseCalcConfig(courseId), [courseId]);
@@ -48,45 +53,22 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
     return undefined;
   }, [lines]);
 
-  const insertAtCursor = (token: string) => {
+  const applyOutcome = (outcome: MathEditOutcome) => {
+    onChangeCalcText(outcome.value);
     const el = textareaRef.current;
-    if (!el) {
-      onChangeCalcText(`${calcText}${token}`);
-      return;
-    }
-    const start = el.selectionStart ?? calcText.length;
-    const end = el.selectionEnd ?? calcText.length;
-    const next = `${calcText.slice(0, start)}${token}${calcText.slice(end)}`;
-    onChangeCalcText(next);
+    if (!el) return;
     window.requestAnimationFrame(() => {
       el.focus();
-      const pos = start + token.length;
-      el.setSelectionRange(pos, pos);
+      el.setSelectionRange(outcome.nextStart, outcome.nextEnd);
     });
   };
 
-  const handleBackspace = () => {
+  const handleKeypadEdit = (spec: MathEditSpec, consumeShift = false) => {
     const el = textareaRef.current;
-    if (!el) {
-      onChangeCalcText(calcText.slice(0, -1));
-      return;
-    }
-    const start = el.selectionStart ?? calcText.length;
-    const end = el.selectionEnd ?? calcText.length;
-    if (start !== end) {
-      onChangeCalcText(`${calcText.slice(0, start)}${calcText.slice(end)}`);
-      window.requestAnimationFrame(() => {
-        el.focus();
-        el.setSelectionRange(start, start);
-      });
-      return;
-    }
-    if (start === 0) return;
-    onChangeCalcText(`${calcText.slice(0, start - 1)}${calcText.slice(end)}`);
-    window.requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(start - 1, start - 1);
-    });
+    const start = el?.selectionStart ?? calcText.length;
+    const end = el?.selectionEnd ?? calcText.length;
+    applyOutcome(applyMathEdit(calcText, start, end, spec));
+    if (consumeShift) setShiftActive(false);
   };
 
   const handleUseLine = (line: ScratchCalcLineResult) => {
@@ -172,6 +154,14 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
               data-testid="math-scratchpad-input"
               value={calcText}
               onChange={(e) => onChangeCalcText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'F2') {
+                  e.preventDefault();
+                  setShiftActive((v) => !v);
+                  return;
+                }
+                handleMathInputKeyDown(e, calcText, applyOutcome);
+              }}
               spellCheck={false}
               placeholder={config.placeholder}
               className="flex-1 w-full resize-none bg-transparent p-2.5 sm:p-3 text-xs font-mono leading-5 sm:leading-6 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 focus:outline-none overflow-y-auto"
@@ -230,77 +220,14 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
         </div>
       </div>
 
-        {/* Tactile Scientific Keypad */}
+        {/* Tactile Dual-Layer [2nd] Scientific Keypad */}
         {showKeypad && (
-          <div
-            data-testid="scratch-calc-keypad"
-            className="px-2.5 sm:px-3 py-1.5 sm:py-2.5 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] space-y-1 sm:space-y-1.5 shrink-0"
-          >
-            {/* Course Scientific Row */}
-            <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
-              {config.domainKeys.map((k) => (
-                <button
-                  key={k.label}
-                  type="button"
-                  aria-label={k.ariaLabel ?? k.label}
-                  onClick={() => insertAtCursor(k.insert)}
-                  style={{
-                    borderColor: 'color-mix(in srgb, var(--course-accent) 28%, transparent)',
-                  }}
-                  className="h-7 sm:h-8 rounded-md border bg-[var(--surface-canvas)]/70 hover:bg-white/[0.08] text-[10.5px] sm:text-[11px] font-mono font-medium text-[var(--text-primary)] transition-colors"
-                >
-                  {k.label}
-                </button>
-              ))}
-            </div>
-
-            {/* Main 5x5 Scientific + Numeric Grid */}
-            <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
-            <button type="button" onClick={() => insertAtCursor('(')} className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}>(</button>
-            <button type="button" onClick={() => insertAtCursor(')')} className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}>)</button>
-            <button type="button" onClick={() => insertAtCursor('pi')} aria-label="Pi constant" className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}>π</button>
-            <button type="button" data-testid="calc-key-backspace" onClick={handleBackspace} aria-label="Backspace" className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}>
-              <Delete className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-            <button type="button" data-testid="calc-key-clear" onClick={() => onChangeCalcText('')} aria-label="Clear calculator" className={`${KEY_BTN_BASE} bg-rose-500/10 border-rose-500/25 text-rose-300 hover:bg-rose-500/20`}>C</button>
-
-            <button type="button" data-testid="calc-key-7" onClick={() => insertAtCursor('7')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>7</button>
-            <button type="button" data-testid="calc-key-8" onClick={() => insertAtCursor('8')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>8</button>
-            <button type="button" data-testid="calc-key-9" onClick={() => insertAtCursor('9')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>9</button>
-            <button type="button" data-testid="calc-key-div" onClick={() => insertAtCursor(' / ')} aria-label="Divide" className={`${KEY_BTN_BASE} bg-white/[0.05] border-[var(--border-subtle)] text-sky-300 hover:bg-white/[0.11]`}>÷</button>
-            <button type="button" onClick={() => insertAtCursor('^')} aria-label="Exponent power" className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}>^</button>
-
-            <button type="button" data-testid="calc-key-4" onClick={() => insertAtCursor('4')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>4</button>
-            <button type="button" data-testid="calc-key-5" onClick={() => insertAtCursor('5')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>5</button>
-            <button type="button" data-testid="calc-key-6" onClick={() => insertAtCursor('6')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>6</button>
-            <button type="button" data-testid="calc-key-mul" onClick={() => insertAtCursor(' * ')} aria-label="Multiply" className={`${KEY_BTN_BASE} bg-white/[0.05] border-[var(--border-subtle)] text-sky-300 hover:bg-white/[0.11]`}>×</button>
-            <button type="button" onClick={() => insertAtCursor('sqrt(')} aria-label="Square root" className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}>√</button>
-
-            <button type="button" data-testid="calc-key-1" onClick={() => insertAtCursor('1')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>1</button>
-            <button type="button" data-testid="calc-key-2" onClick={() => insertAtCursor('2')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>2</button>
-            <button type="button" data-testid="calc-key-3" onClick={() => insertAtCursor('3')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>3</button>
-            <button type="button" data-testid="calc-key-sub" onClick={() => insertAtCursor(' - ')} aria-label="Subtract" className={`${KEY_BTN_BASE} bg-white/[0.05] border-[var(--border-subtle)] text-sky-300 hover:bg-white/[0.11]`}>−</button>
-            <button type="button" onClick={() => insertAtCursor('log2(')} aria-label="Log base 2" className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}>log₂</button>
-
-            <button type="button" data-testid="calc-key-0" onClick={() => insertAtCursor('0')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>0</button>
-            <button type="button" data-testid="calc-key-dot" onClick={() => insertAtCursor('.')} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>.</button>
-            <button type="button" onClick={() => insertAtCursor('ans')} aria-label="Previous answer" className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-amber-300 hover:bg-white/[0.1]`}>ans</button>
-            <button type="button" data-testid="calc-key-add" onClick={() => insertAtCursor(' + ')} aria-label="Add" className={`${KEY_BTN_BASE} bg-white/[0.05] border-[var(--border-subtle)] text-sky-300 hover:bg-white/[0.11]`}>+</button>
-            <button
-              type="button"
-              data-testid="calc-key-enter"
-              onClick={() => insertAtCursor('\n')}
-              aria-label="New line and evaluate"
-              style={{
-                backgroundColor: 'var(--course-accent)',
-                color: 'var(--course-accent-fg)',
-              }}
-              className={`${KEY_BTN_BASE} border-transparent font-semibold hover:brightness-110`}
-            >
-              <CornerDownLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-            </div>
-          </div>
+          <ScratchCalcKeypad
+            domainKeys={config.domainKeys}
+            shiftActive={shiftActive}
+            onToggleShift={() => setShiftActive((v) => !v)}
+            onEdit={handleKeypadEdit}
+          />
         )}
       </div>
 

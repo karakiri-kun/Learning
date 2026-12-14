@@ -1,21 +1,39 @@
 import type { MathCourseId } from '../../../data/courses/mathCourses';
+import type { MathEditSpec } from '../../../utils/math/mathInputEditor';
 
 export interface CalcSnippetPreset {
   readonly label: string;
   readonly code: string;
 }
 
-export interface CalcKeypadToken {
+export interface CalcKeyFace {
   readonly label: string;
-  readonly insert: string;
+  readonly edit: MathEditSpec;
   readonly ariaLabel?: string;
+}
+
+export interface CalcDualKey {
+  readonly primary: CalcKeyFace;
+  readonly shift: CalcKeyFace;
 }
 
 export interface CourseCalcConfig {
   readonly placeholder: string;
   readonly snippets: readonly CalcSnippetPreset[];
-  readonly domainKeys: readonly CalcKeypadToken[];
+  readonly domainKeys: readonly CalcDualKey[];
 }
+
+const ins = (label: string, text: string, ariaLabel?: string): CalcKeyFace => ({
+  label,
+  edit: { kind: 'insert', text },
+  ariaLabel,
+});
+
+const wrap = (label: string, open: string, close = ')', ariaLabel?: string): CalcKeyFace => ({
+  label,
+  edit: { kind: 'wrap', open, close },
+  ariaLabel,
+});
 
 const IEEE_CONFIG: CourseCalcConfig = {
   placeholder: 'Type expression (e.g. 127 - 2, 0x7D, 2^(-23), bias(8))',
@@ -26,11 +44,11 @@ const IEEE_CONFIG: CourseCalcConfig = {
     { label: 'Hex → Dec', code: '0x3F800000' },
   ],
   domainKeys: [
-    { label: '2^', insert: '2^', ariaLabel: 'Two to the power' },
-    { label: '0x', insert: '0x', ariaLabel: 'Hexadecimal prefix' },
-    { label: '0b', insert: '0b', ariaLabel: 'Binary prefix' },
-    { label: 'bias', insert: 'bias(', ariaLabel: 'Bias formula' },
-    { label: 'ulp', insert: 'ulp(', ariaLabel: 'ULP spacing' },
+    { primary: ins('2^', '2^', 'Two to the power'), shift: ins('<<', ' << ', 'Left bit shift') },
+    { primary: ins('0x', '0x', 'Hexadecimal prefix'), shift: ins('>>', ' >> ', 'Right bit shift') },
+    { primary: ins('0b', '0b', 'Binary prefix'), shift: wrap('ulp32', 'ulp32(', ')', 'Binary32 ULP') },
+    { primary: wrap('bias', 'bias(', ')', 'Bias formula'), shift: wrap('ulp64', 'ulp64(', ')', 'Binary64 ULP') },
+    { primary: wrap('ulp', 'ulp(', ')', 'ULP spacing'), shift: wrap('exp2', 'exp2(', ')', '2 to power x') },
   ],
 };
 
@@ -43,16 +61,16 @@ const PROB_CONFIG: CourseCalcConfig = {
     { label: 'Normal Q', code: 'z = (110 - 100) / 5\nqfunc(z)' },
   ],
   domainKeys: [
-    { label: 'nCr', insert: 'comb(', ariaLabel: 'Combination nCr' },
-    { label: 'Φ(z)', insert: 'phi(', ariaLabel: 'Standard normal CDF' },
-    { label: 'Q(z)', insert: 'qfunc(', ariaLabel: 'Gaussian Q-function' },
-    { label: 'bin', insert: 'binom(', ariaLabel: 'Binomial PMF' },
-    { label: 'n!', insert: '!', ariaLabel: 'Factorial' },
+    { primary: wrap('nCr', 'comb(', ')', 'Combination nCr'), shift: wrap('nPr', 'perm(', ')', 'Permutation nPr') },
+    { primary: wrap('Φ(z)', 'phi(', ')', 'Standard normal CDF'), shift: wrap('Φ⁻¹', 'phi_inv(', ')', 'Inverse normal CDF') },
+    { primary: wrap('Q(z)', 'qfunc(', ')', 'Gaussian Q-function'), shift: wrap('Pois', 'poisson(', ')', 'Poisson PMF') },
+    { primary: wrap('bin', 'binom(', ')', 'Binomial PMF'), shift: wrap('bCDF', 'binom_cdf(', ')', 'Binomial CDF') },
+    { primary: ins('n!', '!', 'Factorial'), shift: wrap('e^x', 'exp(', ')', 'Exponential e^x') },
   ],
 };
 
 const LINALG_CONFIG: CourseCalcConfig = {
-  placeholder: 'Type expression (e.g. sqrt(3^2 + 4^2), atan2(4, 3))',
+  placeholder: 'Type expression (e.g. sqrt(3^2 + 4^2), hypot(3, 4))',
   snippets: [
     { label: 'L2 Norm', code: 'sqrt(3^2 + 4^2)' },
     { label: 'Cosine θ', code: 'dot = 1*2 + 2*4\ndot / (sqrt(1^2+2^2) * sqrt(2^2+4^2))' },
@@ -60,11 +78,11 @@ const LINALG_CONFIG: CourseCalcConfig = {
     { label: 'Angle °', code: 'deg(acos(0.5))' },
   ],
   domainKeys: [
-    { label: 'x²', insert: '^2', ariaLabel: 'Square' },
-    { label: 'deg', insert: 'deg(', ariaLabel: 'Radians to degrees' },
-    { label: 'rad', insert: 'rad(', ariaLabel: 'Degrees to radians' },
-    { label: 'acos', insert: 'acos(', ariaLabel: 'Inverse cosine' },
-    { label: 'abs', insert: 'abs(', ariaLabel: 'Absolute value' },
+    { primary: ins('x²', '^2', 'Square'), shift: wrap('∛', 'cbrt(', ')', 'Cube root') },
+    { primary: wrap('hypot', 'hypot(', ')', 'Euclidean norm hypot'), shift: wrap('deg', 'deg(', ')', 'Radians to degrees') },
+    { primary: wrap('acos', 'acos(', ')', 'Inverse cosine'), shift: wrap('rad', 'rad(', ')', 'Degrees to radians') },
+    { primary: wrap('atan2', 'atan2(', ')', 'Four-quadrant arctan'), shift: wrap('ln', 'ln(', ')', 'Natural log') },
+    { primary: wrap('|x|', 'abs(', ')', 'Absolute value'), shift: ins('π', 'pi', 'Pi constant') },
   ],
 };
 
@@ -77,29 +95,29 @@ const SIGNALS_CONFIG: CourseCalcConfig = {
     { label: 'Twiddle W', code: 'twiddle(4, 1)' },
   ],
   domainKeys: [
-    { label: '∠', insert: '∠', ariaLabel: 'Phasor angle' },
-    { label: 'j', insert: 'j', ariaLabel: 'Imaginary unit j' },
-    { label: 'dB', insert: 'db(', ariaLabel: 'Decibel magnitude' },
-    { label: 'sinc', insert: 'sinc(', ariaLabel: 'Sinc function' },
-    { label: 'sin', insert: 'sin(', ariaLabel: 'Sine' },
+    { primary: ins('∠', '∠', 'Phasor angle'), shift: ins('π', 'pi', 'Pi constant') },
+    { primary: ins('j', 'j', 'Imaginary unit j'), shift: wrap('mag', 'mag(', ')', 'Complex magnitude') },
+    { primary: wrap('dB', 'db(', ')', 'Decibel magnitude'), shift: wrap('dB→', 'db2mag(', ')', 'dB to linear magnitude') },
+    { primary: wrap('sinc', 'sinc(', ')', 'Sinc function'), shift: wrap('∠°', 'phase_deg(', ')', 'Phase in degrees') },
+    { primary: wrap('sin', 'sin(', ')', 'Sine'), shift: wrap('cos', 'cos(', ')', 'Cosine') },
   ],
 };
 
 const MICROPROCESSOR_CONFIG: CourseCalcConfig = {
-  placeholder: 'Try:\nmask = 2^2 + 2^5\nQ_mV = 3300 / 2^12\nT_uart = (1000 * 10) / 9600',
+  placeholder: 'Try:\nmask = (1 << 2) + (1 << 5)\nQ_mV = 3300 / 2^12\nT_uart = (1000 * 10) / 9600',
   snippets: [
-    { label: 'GPIO Mask', code: '2^4 + 2^5 + 2^6' },
+    { label: 'GPIO Mask', code: '(1 << 4) + (1 << 5) + (1 << 6)' },
     { label: 'LED R (Ω)', code: '(3.0 - 2.0) / 0.01' },
     { label: '12b ADC mV', code: '3300 / 2^12' },
     { label: 'Timer 80M', code: '(80e6 / 80) * 0.025' },
     { label: 'UART 8N1', code: '(1000 * 10) / 9600' },
   ],
   domainKeys: [
-    { label: '2^k', insert: '2^', ariaLabel: 'Power of two bit weight' },
-    { label: '2^12', insert: '4096', ariaLabel: '12-bit ADC levels' },
-    { label: '80e6', insert: '80e6', ariaLabel: '80 MHz ESP32 APB clock' },
-    { label: '3300', insert: '3300', ariaLabel: '3.3 V in millivolts' },
-    { label: '9600', insert: '9600', ariaLabel: '9600 bps UART baud rate' },
+    { primary: ins('0x', '0x', 'Hexadecimal prefix'), shift: ins('>>', ' >> ', 'Right bit shift') },
+    { primary: ins('0b', '0b', 'Binary prefix'), shift: wrap('AND', 'bitand(', ')', 'Bitwise AND') },
+    { primary: ins('<<', ' << ', 'Left bit shift'), shift: wrap('OR', 'bitor(', ')', 'Bitwise OR') },
+    { primary: ins('2^', '2^', 'Power of two bit weight'), shift: ins('2^12', '4096', '12-bit ADC levels') },
+    { primary: ins('80e6', '80e6', '80 MHz ESP32 APB clock'), shift: ins('3300', '3300', '3.3 V in millivolts') },
   ],
 };
 

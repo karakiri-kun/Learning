@@ -58,7 +58,7 @@ export type MathEvalOutcome = MathEvalResult | MathEvalError;
 type Token =
   | { kind: 'number'; value: number }
   | { kind: 'ident'; name: string }
-  | { kind: 'op'; op: '+' | '-' | '*' | '/' | '^' }
+  | { kind: 'op'; op: '+' | '-' | '*' | '/' | '^' | '<<' | '>>' }
   | { kind: 'lparen' }
   | { kind: 'rparen' }
   | { kind: 'comma' }
@@ -147,6 +147,8 @@ function tokenize(raw: string): Token[] | { error: string } {
       continue;
     }
     if (ch === '×') { tokens.push({ kind: 'op', op: '*' }); i++; continue; }
+    if (ch === '<' && raw[i + 1] === '<') { tokens.push({ kind: 'op', op: '<<' }); i += 2; continue; }
+    if (ch === '>' && raw[i + 1] === '>') { tokens.push({ kind: 'op', op: '>>' }); i += 2; continue; }
     if (ch === '÷') { tokens.push({ kind: 'op', op: '/' }); i++; continue; }
     if (ch === '−') { tokens.push({ kind: 'op', op: '-' }); i++; continue; }
     if (ch === '(') { tokens.push({ kind: 'lparen' }); i++; continue; }
@@ -175,6 +177,13 @@ function callFunction(rawName: string, args: number[]): number | { error: string
 
   switch (name) {
     case 'sqrt': return requireArgs(1) ?? Math.sqrt(args[0]);
+    case 'cbrt': return requireArgs(1) ?? Math.cbrt(args[0]);
+    case 'hypot': return requireArgs(2) ?? Math.hypot(args[0], args[1]);
+    case 'bitand': return requireArgs(2) ?? (((args[0] >>> 0) & (args[1] >>> 0)) >>> 0);
+    case 'bitor': return requireArgs(2) ?? (((args[0] >>> 0) | (args[1] >>> 0)) >>> 0);
+    case 'bitxor': return requireArgs(2) ?? (((args[0] >>> 0) ^ (args[1] >>> 0)) >>> 0);
+    case 'shl': return requireArgs(2) ?? ((args[0] * Math.pow(2, args[1])) >>> 0);
+    case 'shr': return requireArgs(2) ?? ((args[0] >>> 0) >>> (args[1] & 31));
     case 'abs': return requireArgs(1) ?? Math.abs(args[0]);
     case 'exp': return requireArgs(1) ?? Math.exp(args[0]);
     case 'exp2': return requireArgs(1) ?? Math.pow(2, args[0]);
@@ -303,16 +312,15 @@ export function evaluateMathExpression(input: string): MathEvalOutcome {
     depth++;
     if (depth > MAX_RECURSION_DEPTH) return { error: 'Expression nesting is too deep.' };
     try {
-      let left = parseTerm();
+      let left = parseAdditive();
       if (typeof left !== 'number') return left;
-
       while (true) {
         const tok = peek();
-        if (tok?.kind === 'op' && (tok.op === '+' || tok.op === '-')) {
+        if (tok?.kind === 'op' && (tok.op === '<<' || tok.op === '>>')) {
           consume();
-          const right = parseTerm();
+          const right = parseAdditive();
           if (typeof right !== 'number') return right;
-          left = tok.op === '+' ? left + right : left - right;
+          left = tok.op === '<<' ? Math.trunc(left) * Math.pow(2, Math.trunc(right)) : (Math.trunc(left) >>> 0) >>> (Math.trunc(right) & 31);
         } else {
           break;
         }
@@ -321,6 +329,23 @@ export function evaluateMathExpression(input: string): MathEvalOutcome {
     } finally {
       depth--;
     }
+  };
+
+  const parseAdditive = (): number | { error: string } => {
+    let left = parseTerm();
+    if (typeof left !== 'number') return left;
+    while (true) {
+      const tok = peek();
+      if (tok?.kind === 'op' && (tok.op === '+' || tok.op === '-')) {
+        consume();
+        const right = parseTerm();
+        if (typeof right !== 'number') return right;
+        left = tok.op === '+' ? left + right : left - right;
+      } else {
+        break;
+      }
+    }
+    return left;
   };
 
   const parseTerm = (): number | { error: string } => {
