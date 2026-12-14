@@ -30,6 +30,9 @@ jobs:
         run: npm run build
 
       - name: Deploy to Firebase Hosting (live)
+        if: env.FIREBASE_SA != ''
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GEN_LANG_CLIENT_0356877739 }}
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
