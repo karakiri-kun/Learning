@@ -219,6 +219,8 @@ export async function saveCourseProgressToCloud(
   }
 }
 
+const ensuredProfileUids = new Set<string>();
+
 export async function saveCloudWorkbenchState(
   user: CloudUserInfo,
   payload: CloudWorkbenchPayload
@@ -231,6 +233,11 @@ export async function saveCloudWorkbenchState(
   const path = `users/${user.uid}/workbench/state`;
 
   try {
+    const stateDoc = { ownerId: user.uid, ...clean, updatedAt: serverTimestamp() };
+    if (ensuredProfileUids.has(user.uid)) {
+      await setDoc(stateRef, stateDoc);
+      return;
+    }
     const userSnap = await getDoc(userRef);
     const batch = writeBatch(db);
     if (!userSnap.exists()) {
@@ -243,12 +250,9 @@ export async function saveCloudWorkbenchState(
         updatedAt: serverTimestamp(),
       });
     }
-    batch.set(stateRef, {
-      ownerId: user.uid,
-      ...clean,
-      updatedAt: serverTimestamp(),
-    });
+    batch.set(stateRef, stateDoc);
     await batch.commit();
+    ensuredProfileUids.add(user.uid);
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }

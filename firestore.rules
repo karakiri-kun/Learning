@@ -142,11 +142,19 @@ service cloud.firestore {
     function isValidMathProgressMap(m) {
       return m is map
         && m.keys().size() <= 8
-        && m.keys().hasOnly(['probability', 'signals', 'linear-algebra', 'ieee754']);
+        && m.keys().hasOnly(['probability', 'signals', 'linear-algebra', 'ieee754', 'microprocessor']);
     }
 
     function isValidFsrsDeckMap(m) {
       return m is map && m.keys().size() <= 400;
+    }
+
+    function isValidCramBktMap(m) {
+      return m is map
+        && m.keys().size() <= 4
+        && m.keys().hasOnly(['version', 'byConceptId', 'calibrationByCourse'])
+        && (!('byConceptId' in m) || (m.byConceptId is map && m.byConceptId.keys().size() <= 200))
+        && (!('calibrationByCourse' in m) || (m.calibrationByCourse is map && m.calibrationByCourse.keys().size() <= 16));
     }
 
     function isValidCustomProblemPayload(p) {
@@ -185,6 +193,7 @@ service cloud.firestore {
           'plannerState',
           'mathProgress',
           'fsrsDeck',
+          'cramBkt',
           'updatedAt'
         ])
         && data.ownerId == userId
@@ -202,6 +211,7 @@ service cloud.firestore {
         && (!('plannerState' in data) || isValidPlannerStateMap(data.plannerState))
         && (!('mathProgress' in data) || isValidMathProgressMap(data.mathProgress))
         && (!('fsrsDeck' in data) || isValidFsrsDeckMap(data.fsrsDeck))
+        && (!('cramBkt' in data) || isValidCramBktMap(data.cramBkt))
         && data.updatedAt is timestamp;
     }
 
@@ -455,6 +465,7 @@ service cloud.firestore {
             'plannerState',
             'mathProgress',
             'fsrsDeck',
+            'cramBkt',
             'updatedAt'
           ]);
         allow delete: if isVerifiedOwner(userId) && isValidId(userId) && docId == 'state';

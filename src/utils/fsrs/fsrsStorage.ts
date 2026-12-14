@@ -97,6 +97,7 @@ export function saveFsrsDeckToStorage(deck: FsrsDeck): void {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(FSRS_DECK_STORAGE_KEY, JSON.stringify(sanitizeFsrsDeck(deck)));
+    window.dispatchEvent(new CustomEvent('rbw:cloud-state-dirty'));
   } catch {
     // Ignore quota errors
   }

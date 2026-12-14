@@ -11,7 +11,6 @@ import {
   type CloudWorkbenchPayload,
 } from '../utils/cloudSyncMerge';
 import {
-  buildPerCourseProgressDocs,
   writeDeletedCustomProblemIds,
   writeStoredCustomProblems,
   writeStoredRecentAttempts,
@@ -320,7 +319,16 @@ export function useCloudSync(params: UseCloudSyncParams) {
     }
   }, []);
 
-  // Debounced, deduplicated sync to workbench/state + dedicated per-course courseProgress docs
+  // Listen for out-of-band localStorage writes (FSRS reviews, 1-Day Cram BKT/calibration)
+  const [localDirtyTick, setLocalDirtyTick] = useState(0);
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onDirty = () => setLocalDirtyTick((t) => t + 1);
+    window.addEventListener('rbw:cloud-state-dirty', onDirty);
+    return () => window.removeEventListener('rbw:cloud-state-dirty', onDirty);
+  }, []);
+
+  // Debounced, deduplicated sync to workbench/state
   // Exclude ephemeral 1-second focus timer ticks so ticking never re-hashes or writes every second
   const syncablePlannerState = plannerState.isConfigured
     ? { ...plannerState, timer: { ...plannerState.timer, remainingSeconds: 0, elapsedSeconds: 0, lastTickMs: null } }
@@ -362,15 +370,6 @@ export function useCloudSync(params: UseCloudSyncParams) {
       void cloudSyncLoader.load().then(async (mod) => {
         try {
           await mod.saveCloudWorkbenchState(user, payload);
-          const courseDocs = buildPerCourseProgressDocs({
-            activeLessonId,
-            completedTaskIds,
-            masteryStats,
-            mathProgressByCourse: cleanMathByCourse,
-          });
-          await Promise.all(
-            courseDocs.map((docRec) => mod.saveCourseProgressToCloud(user.uid, docRec))
-          );
           lastSavedHashRef.current = nextHash;
         } catch {
           // Preserve local state; next change will retry cleanly
@@ -382,6 +381,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
   }, [
     user,
     hasHydratedCloud,
+    localDirtyTick,
     activeCourseId,
     activeLessonId,
     completedLessons,

@@ -387,6 +387,7 @@ export function saveCramBktStore(store: CramBktStore): void {
   if (typeof window === 'undefined' || !window.localStorage) return;
   try {
     window.localStorage.setItem(CRAM_BKT_STORAGE_KEY, JSON.stringify(store));
+    window.dispatchEvent(new CustomEvent('rbw:cloud-state-dirty'));
   } catch {
     // Ignore storage quota errors
   }

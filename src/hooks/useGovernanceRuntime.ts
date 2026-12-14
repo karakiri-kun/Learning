@@ -19,6 +19,7 @@ import {
 } from '../utils/governance/releaseManifest';
 import type { GovernanceHealthReport } from '../utils/governance/runtimeIntegrityAudit';
 import { createLazyModuleLoader } from '../utils/lazyClientModule';
+import { fetchGovernanceRuntimeViaRest } from '../utils/governance/governanceRestClient';
 import { clearNonEssentialStorageCaches } from '../utils/storageRegistry';
 
 export type GovernanceConsoleTab = 'releases' | 'health' | 'controls';
@@ -262,8 +263,7 @@ export function useGovernanceRuntime(options: UseGovernanceRuntimeOptions) {
     setCloudStatus('loading');
     setCloudError(null);
     try {
-      const mod = await governanceCloudLoader.load();
-      const remote = await mod.loadGovernanceRuntimeConfig();
+      const remote = await fetchGovernanceRuntimeViaRest();
       const resolved = remote ?? DEFAULT_GOVERNANCE_CONFIG;
       setCloudConfig(resolved);
       writeCachedGovernanceConfig(resolved);
