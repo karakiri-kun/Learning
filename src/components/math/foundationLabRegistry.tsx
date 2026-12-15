@@ -39,6 +39,13 @@ import {
 import { BinaryFoundationsLab } from './BinaryFoundationsLab.tsx';
 import { BinarySciFoundationsLab } from './BinarySciFoundationsLab.tsx';
 import { MpBitmaskFoundationsLab } from './MpBitmaskFoundationsLab.tsx';
+import { EmRowOpsFoundationsLab } from './EmRowOpsFoundationsLab.tsx';
+import {
+  EM_ROW_OPS_MISSIONS,
+  generateEndlessEmRowOpsMission,
+  INITIAL_EM_ROW_OPS,
+  type EmRowOpsState,
+} from '../../utils/math/emFoundationMissions.ts';
 import { FractionFoundationsLab } from './FractionFoundationsLab.tsx';
 import { HexFoundationsLab } from './HexFoundationsLab.tsx';
 
@@ -385,6 +392,26 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
     completeText:
       'You now control hardware registers with bitmasks — the foundation of ATmega328 DDRx/PORTx and ESP32 GPIO_ENABLE_REG.',
     Component: MpBitmaskLabView,
+  }),
+  defineFoundationLab<EmRowOpsState>({
+    id: 'found-em-row-ops',
+    moduleId: 'em-m1',
+    order: 0,
+    chapterSpec: {
+      id: 'found-em-row-ops',
+      label: 'Row Elimination',
+      shortLabel: 'OBE Lab',
+      headline: 'Eliminating Variables Without Moving the Solution',
+      subtitle:
+        'Adding a multiple of one equation to another clears entries below pivots while keeping the exact same solution. Slide k below to clear column 1, then test how c controls consistency.',
+      nextCtaLabel: 'Continue',
+    },
+    initialValue: INITIAL_EM_ROW_OPS,
+    missions: EM_ROW_OPS_MISSIONS,
+    generateEndless: generateEndlessEmRowOpsMission,
+    completeText:
+      'You now spot how row operations clear pivots and reveal consistency conditions on parameter c.',
+    Component: EmRowOpsFoundationsLab,
   }),
 ];
 

@@ -20,6 +20,9 @@ const LazyIeee754VisualizerBundle = lazy(
 const LazyMicroprocessorVisualizerBundle = lazy(
   () => import('../visualizers/MicroprocessorVisualizerBundle')
 );
+const LazyEngMathVisualizerBundle = lazy(
+  () => import('../visualizers/EngineeringMathVisualizerBundle')
+);
 
 interface MathVisualizerWidgetProps {
   kind: MathVisualizerKind;
@@ -66,6 +69,7 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
   const isLinalg = kind.startsWith('la-');
   const isIeee = kind.startsWith('ieee754-');
   const isMicroprocessor = kind.startsWith('mp-');
+  const isEngMath = kind.startsWith('em-');
 
   return (
     <div className="space-y-3">
@@ -99,6 +103,14 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
           />
         ) : isMicroprocessor ? (
           <LazyMicroprocessorVisualizerBundle
+            kind={kind}
+            moduleId={moduleId}
+            activeProblem={activeProblem}
+            draftAnswerText={draftAnswerText}
+            onSendToAnswer={onSendToAnswer}
+          />
+        ) : isEngMath ? (
+          <LazyEngMathVisualizerBundle
             kind={kind}
             moduleId={moduleId}
             activeProblem={activeProblem}

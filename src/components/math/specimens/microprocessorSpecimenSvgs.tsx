@@ -8,7 +8,8 @@ export type MicroprocessorSpecimenKey =
   | 'mp-timers-pwm'
   | 'mp-serial-uart'
   | 'mp-bilinear-fsm'
-  | 'mp-freertos-sync';
+  | 'mp-freertos-sync'
+  | 'mp-iot-wireless';
 
 const MP_SPECIMEN_BY_MODULE: Readonly<Record<string, MicroprocessorSpecimenKey>> = {
   'mp-m1': 'mp-arch-memory',
@@ -19,6 +20,7 @@ const MP_SPECIMEN_BY_MODULE: Readonly<Record<string, MicroprocessorSpecimenKey>>
   'mp-m6': 'mp-serial-uart',
   'mp-m7': 'mp-bilinear-fsm',
   'mp-m8': 'mp-freertos-sync',
+  'mp-m9': 'mp-iot-wireless',
 };
 
 export function resolveMicroprocessorSpecimenKey(
@@ -28,6 +30,7 @@ export function resolveMicroprocessorSpecimenKey(
   if (moduleId && MP_SPECIMEN_BY_MODULE[moduleId]) {
     return MP_SPECIMEN_BY_MODULE[moduleId];
   }
+  if (kind === 'mp-soc-wireless') return 'mp-iot-wireless';
   if (kind === 'mp-gpio-register') return 'mp-gpio-regs';
   if (kind === 'mp-adc-timer') return 'mp-adc-dac';
   if (kind === 'mp-rtos-fsm') return 'mp-freertos-sync';
@@ -259,6 +262,26 @@ function MpFreertosSyncSvg() {
   );
 }
 
+function MpIotWirelessSvg() {
+  return (
+    <svg viewBox="0 0 320 120" fill="none" className="w-full h-full select-none" aria-hidden="true">
+      <rect x="26" y="22" width="112" height="68" rx="7" fill="currentColor" fillOpacity="0.08" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1.4" />
+      <text x="82" y="42" textAnchor="middle" fill="currentColor" fontSize="9.5" fontFamily="monospace" fontWeight="700">ESP32 SoC</text>
+      <text x="82" y="56" textAnchor="middle" fill="currentColor" fillOpacity="0.7" fontSize="8" fontFamily="monospace">Core 0: Wi-Fi/BLE</text>
+      <text x="82" y="69" textAnchor="middle" fill="currentColor" fillOpacity="0.7" fontSize="8" fontFamily="monospace">Core 1: RT · ULP</text>
+      <line x1="138" y1="48" x2="188" y2="48" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.4" strokeDasharray="4 2" />
+      <path d="M 198 62 A 22 22 0 0 1 198 34" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.5" fill="none" />
+      <path d="M 210 70 A 32 32 0 0 1 210 26" stroke="currentColor" strokeOpacity="0.8" strokeWidth="1.6" fill="none" />
+      <rect x="228" y="28" width="68" height="40" rx="6" fill="currentColor" fillOpacity="0.12" stroke="currentColor" strokeOpacity="0.65" strokeWidth="1.3" />
+      <text x="262" y="47" textAnchor="middle" fill="currentColor" fontSize="9" fontFamily="monospace" fontWeight="700">STA / AP</text>
+      <text x="262" y="60" textAnchor="middle" fill="currentColor" fillOpacity="0.7" fontSize="8" fontFamily="monospace">HTTP · NVS</text>
+      <text x="160" y="108" textAnchor="middle" fill="currentColor" fillOpacity="0.75" fontSize="8.5" fontFamily="monospace">
+        I_avg = (I_act·t_act + I_ulp·t_slp)/T · xQueueFromISR
+      </text>
+    </svg>
+  );
+}
+
 export function renderMicroprocessorSpecimenSvg(key: MicroprocessorSpecimenKey) {
   switch (key) {
     case 'mp-arch-memory':
@@ -277,5 +300,7 @@ export function renderMicroprocessorSpecimenSvg(key: MicroprocessorSpecimenKey) 
       return <MpBilinearFsmSvg />;
     case 'mp-freertos-sync':
       return <MpFreertosSyncSvg />;
+    case 'mp-iot-wireless':
+      return <MpIotWirelessSvg />;
   }
 }

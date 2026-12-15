@@ -662,4 +662,201 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     visualPrompt:
       'Slide C₁, T₁, C₂, T₂ in the FreeRTOS Lab below to see CPU utilization cross the RM bound and compute LCM hyperperiods.',
   },
+  'mp-m9': {
+    coreIdea:
+      'Connecting an ESP32 sensor node to the real world combines AP setup portals with upstream STA HTTP telemetry, persists user credentials in Flash NVS, offloads interrupts through FreeRTOS queues onto Core 0 without blocking, and relies on the ULP coprocessor during deep sleep.',
+    variables: [
+      { symbol: 'I_avg', meaning: 'weighted average current across active Wi-Fi TX bursts and microamp ULP sleep' },
+      { symbol: 'STA / AP', meaning: 'Station joins router for HTTP telemetry; AP hosts local setup portal' },
+      { symbol: 'xQueueFromISR', meaning: 'non-blocking interrupt handoff preventing TCP/HTTP inside ISR context' },
+    ],
+    workedRecipe: {
+      example: '120 mA TX for 1 s, 0.15 mA ULP sleep for 59 s',
+      result: 'I_avg = (120 + 8.85) / 60 = 2.15 mA',
+    },
+    visualPrompt:
+      'Click subsystem blocks on the ESP32 SoC map and tune active vs. ULP deep-sleep intervals below.',
+  },
+
+  // === Engineering Mathematics IA (MA2072) ===
+  'em-m1': {
+    coreIdea:
+      'Elementary Row Operations (swap, nonzero scale, row replacement) reshape equations into a staircase (RREF) without ever changing the intersection point. Consistency depends strictly on whether any zero row [0 0 0 | c] forces 0 = c ≠ 0.',
+    variables: [
+      { symbol: 'RREF', meaning: 'Reduced Row Echelon Form with leading 1s and zeros above/below pivots' },
+      { symbol: 'rank(A)', meaning: 'count of nonzero pivot rows after row reduction' },
+      { symbol: 'SPLH', meaning: 'homogeneous system Ax = 0, always consistent with trivial x = 0' },
+    ],
+    workedRecipe: {
+      example: '[1 2 −1 | 3; 2 5 1 | 7; 1 1 −4 | c] → R₂−2R₁, R₃−R₁, R₃+R₂ gives bottom row [0 0 0 | c − 2]',
+      result: 'Consistent iff c − 2 = 0 ⇒ c = 2',
+    },
+    visualPrompt:
+      'Step through the RREF Pivot Matrix Lab below to see how row replacements clear entries under each leading 1.',
+  },
+  'em-m2': {
+    coreIdea:
+      'The determinant measures signed area/volume scaling under a square matrix: swapping rows flips the sign, scaling one row scales det by k (so det(kA) = k^n det(A)), and row addition leaves det untouched. When det(A) ≠ 0, A⁻¹ = Cᵀ / det(A).',
+    variables: [
+      { symbol: 'det(kA)', meaning: 'k^n det(A) for an n×n matrix (all n rows scale by k)' },
+      { symbol: 'C_{ij}', meaning: 'signed cofactor (−1)^{i+j} M_{ij} used for expansion and adjugate' },
+      { symbol: 'Cᵀ / det(A)', meaning: 'exact adjugate inverse (never forget the transpose on C)' },
+    ],
+    workedRecipe: {
+      example: '4×4 matrix satisfies I + 3A − A² = 0 and det(A) = −1 ⇒ A(3I − A) = −I',
+      result: 'det(A)·det(3I − A) = (−1)⁴ = 1 ⇒ det(3I − A) = −1',
+    },
+    visualPrompt:
+      'Switch the Matrix Lab below to Determinant mode and watch row swaps negate det while row additions preserve area.',
+  },
+  'em-m3': {
+    coreIdea:
+      'A subspace is a flat slice (line, plane, or space) passing straight through the origin so adding two members or stretching any member never leaves the slice. Column rank counts how many vectors are genuinely independent directions.',
+    variables: [
+      { symbol: '0 ∈ W', meaning: 'mandatory zero-vector check (affine shifts like x + y = 1 fail immediately)' },
+      { symbol: 'u + v ∈ W', meaning: 'closure under addition (unions like xyz = 0 fail this check)' },
+      { symbol: 'rank(A)', meaning: 'number of linearly independent columns (equal to pivot count)' },
+    ],
+    workedRecipe: {
+      example: 'S = {(1,1,2), (0,−1,1), (2,3,3)}: row-reduce columns → third row becomes [0, 0, 0]',
+      result: 'rank(A) = 2 < 3 ⇒ vectors are linearly dependent',
+    },
+    visualPrompt:
+      'Inspect pivot rows in the RREF Matrix Lab below to distinguish full-rank independent columns from dependent columns.',
+  },
+  'em-m4': {
+    coreIdea:
+      'Every m×n matrix partitions its n input dimensions cleanly between independent directions (rank, pivots) and collapsed free parameters (nullity, free variables): rank(A) + nullity(A) = n. Row ops keep Row(A) and Null(A) intact, while Col(A) must always be pulled from the original matrix columns.',
+    variables: [
+      { symbol: 'rank + nullity', meaning: 'always equals total number of COLUMNS n (input dimension)' },
+      { symbol: 'Null(A)', meaning: 'solution space of Ax = 0 with dimension equal to free-variable count' },
+      { symbol: 'Col(A)', meaning: 'spanned by the pivot columns of ORIGINAL A, never RREF(A)' },
+    ],
+    workedRecipe: {
+      example: 'A is 3×5 and Ax = b always has solutions with 2 free parameters (nullity = 2)',
+      result: 'rank(A) = 5 − 2 = 3',
+    },
+    visualPrompt:
+      'Compare pivot columns against free-parameter columns in the RREF Matrix Lab below to read off rank and nullity.',
+  },
+  'em-m5': {
+    coreIdea:
+      'A weighted inner product (RHKD) rescales coordinate directions with positive weights wᵢ > 0, stretching the unit circle into an ellipse and redefining 90° orthogonality. Any linear map T: Rⁿ → Rᵐ is uniquely encoded by the columns T(e₁), …, T(eₙ).',
+    variables: [
+      { symbol: '⟨u, v⟩', meaning: 'weighted inner product Σ wᵢ uᵢ vᵢ (requires every wᵢ > 0)' },
+      { symbol: '‖u‖', meaning: '√⟨u, u⟩, weighted length in the chosen RHKD' },
+      { symbol: 'A = [T(e₁) ··· T(eₙ)]', meaning: 'standard representation matrix relative to standard bases' },
+    ],
+    workedRecipe: {
+      example: '⟨u, v⟩ = 2u₁v₁ + 4u₂v₂ with w = (2, −1) ⇒ ⟨w, w⟩ = 2(4) + 4(1) = 12',
+      result: '‖w‖ = √12 = 2√3 ≈ 3.464',
+    },
+    visualPrompt:
+      'Toggle Weighted RHKD in the Eigen & Transform Lab below to see the unit ball stretch into an ellipse and watch perpendicular directions tilt.',
+  },
+  'em-m6': {
+    coreIdea:
+      'Most vectors turn when multiplied by A, except special eigenvectors that only stretch or flip along their own line (Ax = λx). Diagonalizing A = P D P⁻¹ turns powers like A²⁰²⁵ into fast scalar powers λᵢ²⁰²⁵, while shifting A + sI simply adds s to every eigenvalue.',
+    variables: [
+      { symbol: 'λ, x', meaning: 'eigenvalue and nonzero eigenvector satisfying (λI − A)x = 0' },
+      { symbol: 'A + sI', meaning: 'eigenvalues shift to λ + s with identical eigenvectors x' },
+      { symbol: 'P Dⁿ P⁻¹', meaning: 'diagonalization shortcut for high matrix powers Aⁿ' },
+    ],
+    workedRecipe: {
+      example: 'A = [[2,1],[1,2]] has λ = 3, 1 ⇒ shift by +2I',
+      result: 'Eigenvalues of A + 2I are 5 and 3',
+    },
+    visualPrompt:
+      'Rotate the probe vector v in the Eigen & Transform Lab below until Av lines up parallel with v to spot real eigenvectors visually.',
+  },
+  'em-m7': {
+    coreIdea:
+      'The gradient vector ∇f points strictly perpendicular to level surfaces toward the steepest uphill climb, with slope ‖∇f‖. Moving along any other unit direction u gives slope D_u f = ∇f · u, and along a moving curve r(t) gives rate dT/dt = ∇T · r′(t).',
+    variables: [
+      { symbol: 'ds = ‖r′(t)‖ dt', meaning: 'arc-length element along parametric curve r(t)' },
+      { symbol: '∇f', meaning: 'gradient vector (f_x, f_y, f_z) normal to level surface f = c' },
+      { symbol: 'D_u f = ∇f · u', meaning: 'directional derivative using unit vector u = v / ‖v‖' },
+    ],
+    workedRecipe: {
+      example: '∇f(0,1,2) = (2, 2, 1), direction v = (−2, 6, 3) has norm ‖v‖ = 7',
+      result: 'D_u f = (2(−2) + 2(6) + 1(3)) / 7 = 11/7',
+    },
+    visualPrompt:
+      'Move the probe point and direction arrow on the contour map in the Vector & Scalar Field Lab below to compare ∇f against D_u f.',
+  },
+  'em-m8': {
+    coreIdea:
+      'Divergence (∇·F) is a scalar measuring net outward expansion per unit volume, while Curl (∇×F) is a vector measuring local swirl. When curl(F) = 0 on a hole-free domain, F is conservative (F = ∇f) and admits a scalar potential f.',
+    variables: [
+      { symbol: 'div(F) = ∇·F', meaning: 'scalar sum ∂F₁/∂x + ∂F₂/∂y + ∂F₃/∂z (0 = solenoidal)' },
+      { symbol: 'curl(F) = ∇×F', meaning: 'rotation vector (0 = irrotational; 2D test: ∂N/∂x = ∂M/∂y)' },
+      { symbol: 'F = ∇f', meaning: 'conservative field reconstructed by integrating component-by-component' },
+    ],
+    workedRecipe: {
+      example: 'F = (6 − 2xy + y³) i + (px² − 8y + 3xy²) j conservative ⇒ ∂M/∂y = ∂N/∂x',
+      result: '−2x + 3y² = 2px + 3y² ⇒ p = −1',
+    },
+    visualPrompt:
+      'Switch between Source, Vortex, and Saddle fields in the Vector & Scalar Field Lab below to inspect live div(F) and curl(F) values.',
+  },
+  'em-m9': {
+    coreIdea:
+      'Changing variables from (x, y) to (u, v) distorts rectangles into curved patches whose area scales by the Jacobian |∂(x, y)/∂(u, v)| = |1 / (∂(u, v)/∂(x, y))|. In polar/cylindrical coordinates that area factor is r, and in spherical coordinates volume scales by ρ² sin φ.',
+    variables: [
+      { symbol: '|∂(x,y)/∂(u,v)|', meaning: 'area stretch factor (reciprocal of |∂(u,v)/∂(x,y)|)' },
+      { symbol: 'r dr dθ', meaning: 'polar/cylindrical Jacobian factor r' },
+      { symbol: 'ρ² sin φ', meaning: 'spherical coordinate volume Jacobian factor' },
+    ],
+    workedRecipe: {
+      example: 'u = y − x, v = y + x ⇒ ∂(u,v)/∂(x,y) = det [[−1, 1], [1, 1]] = −2',
+      result: '|∂(x,y)/∂(u,v)| = |1 / (−2)| = 0.5',
+    },
+    visualPrompt:
+      'Adjust the uv-transformation grid in the Jacobian & Green Lab below to watch how |J| measures deformed parallelogram area.',
+  },
+  'em-m10': {
+    coreIdea:
+      'Scalar line integrals ∫ f ds add values weighted by arc length ‖r′(t)‖ dt, whereas vector work ∫ F·dr tracks alignment along the tangent. If F = ∇f, work collapses to f(end) − f(start) (FTLI); for closed planar loops, Green’s Theorem converts circulation or outward flux into a 2D area integral.',
+    variables: [
+      { symbol: '∫_C f ds', meaning: 'orientation-independent scalar integral with ‖r′(t)‖ dt' },
+      { symbol: 'f(B) − f(A)', meaning: 'FTLI shortcut whenever F = ∇f is conservative' },
+      { symbol: '∂N/∂x − ∂M/∂y', meaning: 'Green’s Theorem microscopic circulation integrand over D' },
+    ],
+    workedRecipe: {
+      example: '∮_C (4x − 6y) dx + (8x + 5y) dy on radius-2 disk: ∂N/∂x − ∂M/∂y = 8 − (−6) = 14',
+      result: 'Circulation = 14 × π(2²) = 56π',
+    },
+    visualPrompt:
+      'Switch to the Closed Loop tab in the Jacobian & Green Lab below to compare direct boundary circulation against ∬_D (N_x − M_y) dA.',
+  },
+  'em-m11': {
+    coreIdea:
+      'A tilted surface z = f(x, y) stretches every flat shadow patch dA by √(f_x² + f_y² + 1) to form surface area dS. When computing vector flux ∬ F · n dS, the same square root sits in the denominator of unit normal n and cancels cleanly.',
+    variables: [
+      { symbol: 'dS', meaning: '√(f_x² + f_y² + 1) dA, tilted surface area element above shadow R' },
+      { symbol: 'N = ⟨−f_x, −f_y, 1⟩', meaning: 'unnormalized upward (+k) normal vector to z = f(x, y)' },
+      { symbol: '∬_R F · N dA', meaning: 'flux integral after canceling √(f_x² + f_y² + 1)' },
+    ],
+    workedRecipe: {
+      example: 'z = 4 − x − 2y in first octant (Area(R) = 4), F = ⟨3, 0, 5⟩, N = ⟨1, 2, 1⟩',
+      result: 'Flux = ∬_R (3 + 0 + 5) dA = 8 × 4 = 32',
+    },
+    visualPrompt:
+      'Tilt the surface plane and change field F in the Surface & 3D Flux Lab below to watch N = ⟨−f_x, −f_y, 1⟩ and total flux update.',
+  },
+  'em-m12': {
+    coreIdea:
+      'Gauss’s Divergence Theorem equates total outward flux through a CLOSED 3D shell ∂W to the 3D volume integral of div(F), while Stokes’ Theorem equates curl flux across an open surface S to circulation around its rim ∂S—allowing curved domes to be swapped for flat disk caps.',
+    variables: [
+      { symbol: '∭_W div(F) dV', meaning: 'Gauss Divergence Theorem (requires CLOSED boundary ∂W)' },
+      { symbol: '∮_{∂S} F · dr', meaning: 'Stokes’ Theorem boundary loop matching right-hand rule with n' },
+      { symbol: '∂S₁ = ∂S₂', meaning: 'surface-replacement principle: swap curved domes for flat disk caps' },
+    ],
+    workedRecipe: {
+      example: 'F = ⟨2x, −5y, 0⟩ on closed sphere x² + y² + z² = 4 (R = 2): div(F) = −3',
+      result: 'Outward flux = −3 × (4/3)π(2³) = −32π',
+    },
+    visualPrompt:
+      'Toggle between Closed Shell (Gauss) and Flat-Cap Replacement (Stokes) in the Surface & 3D Flux Lab below.',
+  },
 };

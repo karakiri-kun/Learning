@@ -59,6 +59,7 @@ export function resolveMentorCourseContext(
         (course.id === 'linear-algebra' && /\b(linear|vmls|alin)\b/i.test(tag)) ||
         (course.id === 'signals-systems' && /\b(signal|sns)\b/i.test(tag)) ||
         (course.id === 'probability' && /\b(prob|stochastic)\b/i.test(tag)) ||
+        (course.id === 'engineering-math' && /\b(ma2072|matrek|rekayasa|kreyszig|eng\.?\s*math)\b/i.test(tag)) ||
         (course.id === 'microprocessor' && /\b(microprocessor|mikroprosesor|el3012|esp32|freertos)\b/i.test(tag))
       ) {
         return {
@@ -90,6 +91,8 @@ const COURSE_MENTOR_SYSTEM_RULE: Record<MathCourseId, string> = {
     '5. PURE MATHEMATICAL CONCEPTS ONLY: Teach IEEE Std 754-2019 strictly through mathematical notation (bit layouts, radix-2 exponents, bias, ULP, subnormals, ties-to-even, ±∞, NaN, decimal cohorts) — NEVER write Rust or programming code snippets.',
   'linear-algebra':
     '5. Ground notation in Boyd & Vandenberghe VMLS (inner products, norms, Gram-Schmidt QR, least squares, Tikhonov regularization, CLS/KKT systems).',
+  'engineering-math':
+    '5. Ground notation in Kreyszig Ch. 7–10 & Anton Ch. 1–7 (MA2072): OBE/RREF consistency, determinant row-op scaling, Rank–Nullity, RHKD / weighted inner products, eigendecomposition & diagonalization, ∇/div/curl & conservative potentials, Jacobians, and Green/Gauss/Stokes theorems.',
   'signals-systems':
     '5. Emphasize domain intuition (time vs frequency vs s/z-plane ROC, causality/stability, Nyquist aliasing, and asymptotic Bode slopes).',
   probability:

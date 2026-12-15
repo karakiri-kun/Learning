@@ -6,6 +6,7 @@ export type MathCourseId =
   | 'probability'
   | 'signals-systems'
   | 'linear-algebra'
+  | 'engineering-math'
   | 'ieee754'
   | 'microprocessor';
 
@@ -67,7 +68,13 @@ export type MathVisualizerKind =
   | 'ieee754-rounding'
   | 'mp-gpio-register'
   | 'mp-adc-timer'
-  | 'mp-rtos-fsm';
+  | 'mp-rtos-fsm'
+  | 'mp-soc-wireless'
+  | 'em-rref-matrix'
+  | 'em-eigen-transform'
+  | 'em-vector-field'
+  | 'em-jacobian-line'
+  | 'em-surface-flux';
 
 export interface MathFormulaItem {
   id: string;

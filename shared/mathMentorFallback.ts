@@ -23,6 +23,7 @@ export interface SharedMathMentorFallback {
 const COURSE_MENTOR_KEYWORDS: Record<MathCourseId, RegExp> = {
   'signals-systems': /\b(laplace|z-transform|nyquist|bode|convolution|dtft|dft|fft|fourier|bibo|roc)\b/i,
   'linear-algebra': /\b(vmls|least squares|normal equations|tikhonov|pareto|kkt|least norm|leslie|sird|dirichlet|toeplitz|jacobian)\b/i,
+  'engineering-math': /\b(ma2072|kreyszig|rref|obe|cramer|rank-nullity|rhkd|gram-schmidt|eigenvalue|eigenvector|diagonaliz|gradient|divergence|curl|jacobian|green'?s theorem|stokes|gauss divergence|conservative field)\b/i,
   ieee754: /\b(ieee\s*754|binary32|binary64|subnormal|denormal|significand|ulp|ties-to-even|quiet nan|signaling nan)\b/i,
   probability: /\b(bayes|binomial|poisson|erlang|gaussian|lmmse|markov|clt|tower property)\b/i,
   microprocessor: /\b(el3012|esp32|atmega328|ddrc|portc|pinc|gpio|bjt|flyback|h-bridge|prescaler|uart|8n1|spi|i2c|bilinear|freertos|vtaskdelayuntil|mutex|hyperperiod)\b/i,

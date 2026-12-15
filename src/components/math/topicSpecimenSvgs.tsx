@@ -11,6 +11,10 @@ import {
   renderMicroprocessorSpecimenSvg,
   resolveMicroprocessorSpecimenKey,
 } from './specimens/microprocessorSpecimenSvgs';
+import {
+  renderEngMathSpecimenSvg,
+  resolveEngMathSpecimenKey,
+} from './specimens/engMathSpecimenSvgs';
 
 function IeeeBitsSvg() {
   const exp = ['0', '1', '1', '1', '1', '1', '0', '1'];
@@ -314,6 +318,8 @@ export function resolveTopicSpecimenKey(
   if (snsKey) return snsKey;
   const mpKey = resolveMicroprocessorSpecimenKey(kind, moduleId);
   if (mpKey) return mpKey;
+  const emKey = resolveEngMathSpecimenKey(kind, moduleId);
+  if (emKey) return emKey;
   return kind;
 }
 
@@ -328,6 +334,9 @@ export function renderTopicSpecimenSvg(kind: MathVisualizerKind, moduleId?: stri
 
   const mpKey = resolveMicroprocessorSpecimenKey(kind, moduleId);
   if (mpKey) return renderMicroprocessorSpecimenSvg(mpKey);
+
+  const emKey = resolveEngMathSpecimenKey(kind, moduleId);
+  if (emKey) return renderEngMathSpecimenSvg(emKey);
 
   switch (kind) {
     case 'ieee754-bits':
@@ -376,5 +385,11 @@ export function renderTopicSpecimenSvg(kind: MathVisualizerKind, moduleId?: stri
     case 'mp-adc-timer':
     case 'mp-rtos-fsm':
       return renderMicroprocessorSpecimenSvg(resolveMicroprocessorSpecimenKey(kind, moduleId) ?? 'mp-gpio-regs');
+    case 'em-rref-matrix':
+    case 'em-eigen-transform':
+    case 'em-vector-field':
+    case 'em-jacobian-line':
+    case 'em-surface-flux':
+      return renderEngMathSpecimenSvg(resolveEngMathSpecimenKey(kind, moduleId) ?? 'em-rref');
   }
 }

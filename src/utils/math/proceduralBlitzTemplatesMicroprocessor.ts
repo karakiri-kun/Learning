@@ -153,4 +153,76 @@ export const MICROPROCESSOR_BLITZ_TEMPLATES: readonly BlitzTemplateSpec[] = [
       };
     },
   },
+  {
+    courseId: 'microprocessor',
+    idPrefix: 'mp-b-soc-ulp',
+    conceptId: 'mp-m9-ulp-sleep',
+    stageId: 'mp-cram-s4',
+    correctModel: 'ULP Deep Sleep',
+    distractors: ['Full-Power Wi-Fi Loop', 'Bitmask W1TS Write', 'Bilinear Filter Transform', 'Flash ADC Comparators'],
+    formulaId: 'mp-m9-f1',
+    formulaFallback: 'I_avg = (I_active·t_active + I_sleep·t_sleep) / (t_active + t_sleep)',
+    build: (rng) => {
+      const sleepSec = rng.pick([45, 59, 118]);
+      return {
+        prompt: `An ESP32 wakes 1 s every minute for HTTP TX and sleeps ${sleepSec} s while its RTC domain checks a sensor in microamps.`,
+        cueWords: ['sleeps', 'RTC domain', 'microamps'],
+        why: 'The RTC ULP coprocessor polls sensors during deep sleep so weighted I_avg drops to ~2 mA.',
+      };
+    },
+  },
+  {
+    courseId: 'microprocessor',
+    idPrefix: 'mp-b-divider-10v',
+    conceptId: 'mp-m3-divider-10v',
+    stageId: 'mp-cram-s2',
+    correctModel: '10 V Input Divider',
+    distractors: ['Direct 10 V Internal Pull-Up', 'FreeRTOS Mutex Lock', 'RS-485 Twisted Pair', 'UART 8N1 Framing'],
+    formulaId: 'mp-m3-f1',
+    formulaFallback: 'V_in = V_src · R₂ / (R₁ + R₂) ≤ 3.3 V',
+    build: (rng) => {
+      const vSrc = rng.pick([9, 10, 12]);
+      return {
+        prompt: `A ${vSrc} V digital sensor output must be safely stepped down before connecting to an ESP32 3.3 V GPIO input.`,
+        cueWords: ['stepped down', '3.3 V GPIO input'],
+        why: 'ESP32 GPIOs are NOT 5–12 V tolerant; use a resistive voltage divider or level shifter.',
+      };
+    },
+  },
+  {
+    courseId: 'microprocessor',
+    idPrefix: 'mp-b-rs485-i2c',
+    conceptId: 'mp-m6-rs485-i2c',
+    stageId: 'mp-cram-s3',
+    correctModel: 'MOSFET Shifter + RS-485',
+    distractors: ['Resistive Divider on I²C SDA', 'Unshielded 3.3 V SPI 120m', 'Blocking delay() Loop', 'Flash ADC Comparators'],
+    formulaId: 'mp-m6-f3',
+    formulaFallback: 'I²C: Bidirectional MOSFET Shifter | Long Cable: Differential RS-485',
+    build: (rng) => {
+      const dist = rng.pick([100, 120, 200]);
+      return {
+        prompt: `You need bidirectional 3.3 V ↔ 5 V open-drain SDA/SCL plus a noise-immune link over ${dist} m of factory cable.`,
+        cueWords: ['bidirectional', 'open-drain', 'factory cable'],
+        why: 'MOSFET shifters preserve bidirectional I²C while differential RS-485 rejects long-cable noise.',
+      };
+    },
+  },
+  {
+    courseId: 'microprocessor',
+    idPrefix: 'mp-b-wifi-iot',
+    conceptId: 'mp-m9-wifi-iot-arch',
+    stageId: 'mp-cram-s5',
+    correctModel: 'AP + NVS + Queue → STA',
+    distractors: ['HTTP POST Inside GPIO ISR', 'Save Credentials in SRAM', 'Blocking while(1) delay()', 'AP-Only Router Bridge'],
+    formulaId: 'mp-m9-f3',
+    formulaFallback: 'ISR (xQueueSendFromISR) → Core 0 STA HTTP Task | NVS Flash',
+    build: (rng) => {
+      const ev = rng.pick(['button alarm', 'vibration trip', 'flood switch']);
+      return {
+        prompt: `An ESP32 saves phone-entered Wi-Fi passwords permanently and must report a hardware ${ev} ISR event via HTTP.`,
+        cueWords: ['phone-entered Wi-Fi', 'hardware', 'HTTP'],
+        why: 'Provision via AP into NVS Flash, decouple the ISR with xQueueSendFromISR, and upload in STA mode.',
+      };
+    },
+  },
 ];

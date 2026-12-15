@@ -21,7 +21,7 @@ These boundaries are enforced mechanically by `npm run doctor` (check `[4]` 4-wa
 `src/data/courseCatalog.ts` is the single source of truth. A course is either:
 
 - `labMode: 'rustc'` — the Rust track (14 lessons, CodeMirror editor, real `rustc` verification), or
-- `labMode: 'math'` — `ieee754`, `probability`, `linear-algebra`, `signals-systems`, `microprocessor`.
+- `labMode: 'math'` — `ieee754`, `probability`, `linear-algebra`, `signals-systems`, `microprocessor`, `engineering-math`.
 
 ```
 src/data/

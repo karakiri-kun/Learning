@@ -39,6 +39,7 @@ export function buildMultiCourseStats() {
     probability: 0,
     'signals-systems': 0,
     'linear-algebra': 0,
+    'engineering-math': 0,
     microprocessor: 0,
   };
   for (const fam of ALL_PROCEDURAL_CONCEPT_FAMILIES) {

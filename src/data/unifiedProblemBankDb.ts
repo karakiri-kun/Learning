@@ -4,6 +4,7 @@ import type { CloudCustomProblemRecord } from '../utils/cloudSyncMerge.ts';
 import { getMathCourseSpec } from './courses/mathCourses.ts';
 import {
   getMathCourseRegistryEntry,
+  isMathCourseId,
   MATH_COURSE_IDS,
   MATH_COURSE_REGISTRY,
   type MathCourseId,
@@ -164,6 +165,7 @@ export const CURATED_BANK_BY_COURSE: Readonly<
   probability: buildMathCourseBankRecords('probability'),
   'signals-systems': buildMathCourseBankRecords('signals-systems'),
   'linear-algebra': buildMathCourseBankRecords('linear-algebra'),
+  'engineering-math': buildMathCourseBankRecords('engineering-math'),
   microprocessor: buildMathCourseBankRecords('microprocessor'),
 };
 
@@ -176,20 +178,14 @@ export const CURATED_BANK_INDEX_BY_COURSE: Readonly<
   probability: new Map(CURATED_BANK_BY_COURSE.probability.map((r) => [r.id, r])),
   'signals-systems': new Map(CURATED_BANK_BY_COURSE['signals-systems'].map((r) => [r.id, r])),
   'linear-algebra': new Map(CURATED_BANK_BY_COURSE['linear-algebra'].map((r) => [r.id, r])),
+  'engineering-math': new Map(CURATED_BANK_BY_COURSE['engineering-math'].map((r) => [r.id, r])),
   microprocessor: new Map(CURATED_BANK_BY_COURSE.microprocessor.map((r) => [r.id, r])),
 };
 
 export function isActiveBankCourseId(
   courseId: CourseId | string | undefined
 ): courseId is ActiveBankCourseId {
-  return (
-    courseId === 'rust' ||
-    courseId === 'ieee754' ||
-    courseId === 'probability' ||
-    courseId === 'signals-systems' ||
-    courseId === 'linear-algebra' ||
-    courseId === 'microprocessor'
-  );
+  return courseId === 'rust' || (typeof courseId === 'string' && isMathCourseId(courseId));
 }
 
 export function resolveCustomRecordCourseId(rec: CloudCustomProblemRecord): ActiveBankCourseId {
@@ -206,12 +202,7 @@ export function resolveCustomRecordCourseId(rec: CloudCustomProblemRecord): Acti
 
 function toUnifiedCustomRecord(rec: CloudCustomProblemRecord): UnifiedProblemRecord {
   const courseId = resolveCustomRecordCourseId(rec);
-  if (
-    courseId === 'probability' ||
-    courseId === 'signals-systems' ||
-    courseId === 'linear-algebra' ||
-    courseId === 'ieee754'
-  ) {
+  if (isMathCourseId(courseId)) {
     const courseModules = getMathCourseSpec(courseId).modules;
     const mod =
       courseModules.find((m) => m.id === rec.unitId) ??
@@ -315,13 +306,7 @@ export function getUnifiedBankRecordById(
 export function getUnifiedBankSummaryByCourse(
   customRecords: readonly CloudCustomProblemRecord[] = []
 ): Record<ActiveBankCourseId, CourseProblemBankSummary> {
-  const courses: readonly ActiveBankCourseId[] = [
-    'rust',
-    'ieee754',
-    'probability',
-    'signals-systems',
-    'linear-algebra',
-  ];
+  const courses: readonly ActiveBankCourseId[] = ['rust', ...MATH_COURSE_IDS];
   const summary = {} as Record<ActiveBankCourseId, CourseProblemBankSummary>;
 
   for (const courseId of courses) {

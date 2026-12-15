@@ -68,6 +68,7 @@ const TABLE_LAB_KIND_BY_COURSE: Record<MathCourseId, 'signals' | TableLabMode> =
   probability: 'pmf',
   'signals-systems': 'signals',
   'linear-algebra': 'matrix',
+  'engineering-math': 'matrix',
   ieee754: 'matrix',
   microprocessor: 'matrix',
 };

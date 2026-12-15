@@ -5,6 +5,7 @@ import type {
   MathMasteryTier,
 } from '../../types/course.ts';
 import {
+  ENG_MATH_MODULE_IDS,
   IEEE754_MODULE_IDS,
   LINALG_MODULE_IDS,
   MICROPROCESSOR_MODULE_IDS,
@@ -16,6 +17,7 @@ export type MathProgressBundleKey =
   | 'probability'
   | 'signals'
   | 'linear-algebra'
+  | 'engineering-math'
   | 'ieee754'
   | 'microprocessor';
 
@@ -28,6 +30,7 @@ export const VALID_SIGNALS_MODULE_SET = new Set<string>(SIGNALS_MODULE_IDS);
 export const VALID_LINALG_MODULE_SET = new Set<string>(LINALG_MODULE_IDS);
 export const VALID_IEEE754_MODULE_SET = new Set<string>(IEEE754_MODULE_IDS);
 export const VALID_MICROPROCESSOR_MODULE_SET = new Set<string>(MICROPROCESSOR_MODULE_IDS);
+export const VALID_ENG_MATH_MODULE_SET = new Set<string>(ENG_MATH_MODULE_IDS);
 
 export interface MathCourseProgressSpec {
   readonly courseId: MathCourseId;
@@ -94,6 +97,15 @@ export const MATH_COURSE_PROGRESS_SPECS: readonly MathCourseProgressSpec[] = [
     defaultModuleId: MICROPROCESSOR_MODULE_IDS[0] ?? 'mp-m1',
     defaultProgress: makeDefaultProgress(MICROPROCESSOR_MODULE_IDS[0] ?? 'mp-m1'),
   },
+  {
+    courseId: 'engineering-math',
+    bundleKey: 'engineering-math',
+    storageKey: 'rbw.courseProgress.engMath.v1',
+    moduleIds: ENG_MATH_MODULE_IDS,
+    validModuleSet: VALID_ENG_MATH_MODULE_SET,
+    defaultModuleId: ENG_MATH_MODULE_IDS[0] ?? 'em-m1',
+    defaultProgress: makeDefaultProgress(ENG_MATH_MODULE_IDS[0] ?? 'em-m1'),
+  },
 ] as const;
 
 export const MATH_PROGRESS_SPEC_BY_COURSE: Readonly<Record<MathCourseId, MathCourseProgressSpec>> = {
@@ -102,6 +114,7 @@ export const MATH_PROGRESS_SPEC_BY_COURSE: Readonly<Record<MathCourseId, MathCou
   'linear-algebra': MATH_COURSE_PROGRESS_SPECS[2],
   ieee754: MATH_COURSE_PROGRESS_SPECS[3],
   microprocessor: MATH_COURSE_PROGRESS_SPECS[4],
+  'engineering-math': MATH_COURSE_PROGRESS_SPECS[5],
 };
 
 const VALID_TIERS = new Set<MathMasteryTier>(['assisted', 'verified']);

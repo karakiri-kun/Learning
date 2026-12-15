@@ -51,7 +51,7 @@
         },
         "activeCourseId": {
           "type": "string",
-          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems", "microprocessor", "engineering-math"],
           "maxLength": 32,
           "description": "Most recently active course track ID."
         },
@@ -92,7 +92,7 @@
         },
         "fsrsDeck": {
           "type": "object",
-          "description": "Bounded map (max 400 entries) of compact FSRS-6 spaced-repetition memory cards keyed by courseId:itemId."
+          "description": "Bounded map (max 800 entries) of compact FSRS-6 spaced-repetition memory cards keyed by courseId:itemId."
         },
         "updatedAt": {
           "type": "string",
@@ -123,7 +123,7 @@
         },
         "courseId": {
           "type": "string",
-          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems", "microprocessor"],
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems", "microprocessor", "engineering-math"],
           "maxLength": 32
         },
         "schemaVersion": {
@@ -175,7 +175,7 @@
         },
         "courseId": {
           "type": "string",
-          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems", "microprocessor"],
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems", "microprocessor", "engineering-math"],
           "maxLength": 32
         },
         "draftKey": {
@@ -230,7 +230,7 @@
         },
         "courseId": {
           "type": "string",
-          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems", "microprocessor", "engineering-math"],
           "maxLength": 32,
           "description": "Course track owning this problem attempt."
         },
@@ -301,7 +301,7 @@
         },
         "courseId": {
           "type": "string",
-          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems"],
+          "enum": ["rust", "ieee754", "probability", "linear-algebra", "signals-systems", "microprocessor", "engineering-math"],
           "maxLength": 32,
           "description": "Course track owning this saved custom problem."
         },

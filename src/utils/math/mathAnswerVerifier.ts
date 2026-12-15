@@ -276,7 +276,11 @@ export function verifyMathProblemAnswer(
 
   // Numeric verification (supports fractions like 5/6, expressions like 1 - exp(-1), decimals, %, and trailing EE units)
   const isSignalsCourse = problem.id.startsWith('sns-');
-  const isLinalgCourse = problem.id.startsWith('la-');
+  const isNonStatPlainCourse =
+    problem.id.startsWith('la-') ||
+    problem.id.startsWith('em-') ||
+    problem.id.startsWith('mp-') ||
+    problem.id.startsWith('ieee-');
   const { cleaned: numericInput, strippedUnit } = stripTrailingUnitSuffix(trimmed);
   const evalOutcome = evaluateMathExpression(numericInput);
   if (!evalOutcome.ok) {
@@ -419,7 +423,7 @@ export function verifyMathProblemAnswer(
     };
   }
 
-  const diag = diagnoseNumericMisconception(evaluated, spec, 'plain', isSignalsCourse, isLinalgCourse);
+  const diag = diagnoseNumericMisconception(evaluated, spec, 'plain', isSignalsCourse, isNonStatPlainCourse);
   if (diag) {
     return {
       passed: false,
