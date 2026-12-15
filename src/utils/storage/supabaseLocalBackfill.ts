@@ -12,10 +12,11 @@ const CRAM_SCHEDULE_KEYS = [
   'rbw_la_cram_schedule_v1',
   'rbw_ieee_cram_schedule_v1',
   'rbw_mp_cram_schedule_v1',
+  'rbw_em_cram_schedule_v1',
 ] as const;
 
 /**
- * Auto-migrates previously local-only stores (Scratchpad, Mock History, 5× Cram schedules)
+ * Auto-migrates previously local-only stores (Scratchpad, Mock History, 6× Cram schedules)
  * into the dirty-key outbox on first Supabase sign-in so nothing is left behind on cutover.
  */
 export function backfillLegacyLocalStoresToOutbox(): void {
