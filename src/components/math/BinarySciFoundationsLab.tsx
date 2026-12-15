@@ -126,7 +126,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
-              Step 1 of 3 · Slide the Binary Point (6.5 = 110.1₂)
+              Step 1 of 3 · Move the Binary Point
             </div>
             <span
               className={`px-2 py-0.5 rounded-md text-[10.5px] font-mono border ${
@@ -140,7 +140,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-black/25 rounded-lg p-3.5 border border-white/[0.07]">
-            <div className="flex items-center gap-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums">
+            <div aria-live="polite" className="flex flex-wrap items-center gap-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums">
               <span className={isNormalized ? 'text-emerald-300' : 'text-sky-200'}>
                 {slideView.intPart}
               </span>
@@ -152,7 +152,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
                 2<sup>{slideView.exp}</sup>
               </span>
               <span className="text-sm font-normal text-[var(--text-muted)] mx-1">=</span>
-              <span className="text-emerald-300">6.5</span>
+              <span data-testid="sci2-invariant-value" aria-label="Same decimal value at every step: 6.5" className="text-emerald-300">6.5</span>
             </div>
 
             <div className="inline-flex items-center gap-1.5">
@@ -180,7 +180,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
           </div>
 
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-            {slideView.caption}
+            The decimal value stays 6.5; sliding the point changes the binary form and its power of 2. {slideView.caption}
           </p>
         </div>
       </div>
