@@ -59,7 +59,19 @@ export type PedagogyConceptId =
   | 'mp-bilinear-alpha'
   | 'mp-c-diff-eq'
   | 'mp-rtos-utilization'
-  | 'mp-rtos-rms-mutex';
+  | 'mp-rtos-rms-mutex'
+  | 'mp-ulp-sleep-budget'
+  | 'mp-wireless-isr-queue'
+  // Engineering Mathematics IA (MA2072)
+  | 'em-row-ops'
+  | 'em-rref-consistency'
+  | 'em-subspace-axioms'
+  | 'em-weighted-rhkd'
+  | 'em-linear-map-basis'
+  | 'em-eigen-geometry'
+  | 'em-grad-normal'
+  | 'em-jacobian-area'
+  | 'em-boundary-theorems';
 
 export interface ConceptNodeSpec {
   readonly label: string;
@@ -122,6 +134,19 @@ export const CONCEPT_DAG: Record<PedagogyConceptId, ConceptNodeSpec> = {
   'mp-c-diff-eq': { label: '1-Line C Difference Equation', prerequisites: ['mp-bilinear-alpha'] },
   'mp-rtos-utilization': { label: 'CPU Utilization U & Hyperperiod H', prerequisites: ['mp-clock-rt-deadlines'] },
   'mp-rtos-rms-mutex': { label: 'Rate-Monotonic Priority & Mutexes', prerequisites: ['mp-rtos-utilization'] },
+  'mp-ulp-sleep-budget': { label: 'ULP Deep-Sleep Duty-Cycle I_avg', prerequisites: ['mp-rtos-rms-mutex'] },
+  'mp-wireless-isr-queue': { label: 'Wi-Fi STA/AP & xQueueFromISR Handoff', prerequisites: ['mp-ulp-sleep-budget'] },
+
+  // Engineering Mathematics IA (MA2072)
+  'em-row-ops': { label: 'Elementary Row Operations (OBE)', prerequisites: [] },
+  'em-rref-consistency': { label: 'RREF Consistency & Inconsistent Row [0 0 | c]', prerequisites: ['em-row-ops'] },
+  'em-subspace-axioms': { label: 'Subspace Axioms (0 ∈ W & Closure)', prerequisites: ['em-rref-consistency'] },
+  'em-weighted-rhkd': { label: 'Weighted Inner Products (w_i > 0)', prerequisites: ['em-subspace-axioms'] },
+  'em-linear-map-basis': { label: 'Linear Map Matrix Columns T(e_i)', prerequisites: ['em-subspace-axioms'] },
+  'em-eigen-geometry': { label: 'Invariant Directions (Ax = λx)', prerequisites: ['em-linear-map-basis'] },
+  'em-grad-normal': { label: 'Gradient ∇f Perpendicular to Level Curves', prerequisites: [] },
+  'em-jacobian-area': { label: 'Jacobian Determinant Area Scaling |J|', prerequisites: ['em-grad-normal'] },
+  'em-boundary-theorems': { label: 'Closed vs. Open Boundary Topology (Gauss & Stokes)', prerequisites: ['em-jacobian-area'] },
 };
 
 export interface FoundationConceptMeta {
@@ -174,6 +199,11 @@ export const FOUNDATION_CONCEPT_META: Record<string, FoundationConceptMeta> = {
   'found-mp-bitmask': {
     teachesConcepts: ['mp-bitmask-shift', 'mp-ddrc-direction'],
     requiresConcepts: ['mp-addr-bus-kib'],
+    progressiveDisclosure: true,
+  },
+  'found-em-row-ops': {
+    teachesConcepts: ['em-row-ops', 'em-rref-consistency'],
+    requiresConcepts: [],
     progressiveDisclosure: true,
   },
 };
@@ -248,5 +278,28 @@ export const BRIDGE_STEP_CONCEPT_META: Record<string, readonly BridgeStepConcept
   'mp-m8': [
     { teachesConcepts: ['mp-rtos-utilization'], requiresConcepts: ['mp-clock-rt-deadlines'] },
     { teachesConcepts: ['mp-rtos-rms-mutex'], requiresConcepts: ['mp-rtos-utilization'] },
+  ],
+  'mp-m9': [
+    { teachesConcepts: ['mp-ulp-sleep-budget'], requiresConcepts: ['mp-rtos-rms-mutex'] },
+    { teachesConcepts: ['mp-wireless-isr-queue'], requiresConcepts: ['mp-ulp-sleep-budget'] },
+  ],
+  'em-m3': [
+    { teachesConcepts: ['em-subspace-axioms'], requiresConcepts: ['em-rref-consistency'] },
+  ],
+  'em-m5': [
+    { teachesConcepts: ['em-weighted-rhkd'], requiresConcepts: ['em-subspace-axioms'] },
+    { teachesConcepts: ['em-linear-map-basis'], requiresConcepts: ['em-subspace-axioms'] },
+  ],
+  'em-m6': [
+    { teachesConcepts: ['em-eigen-geometry'], requiresConcepts: ['em-linear-map-basis'] },
+  ],
+  'em-m7': [
+    { teachesConcepts: ['em-grad-normal'], requiresConcepts: [] },
+  ],
+  'em-m9': [
+    { teachesConcepts: ['em-jacobian-area'], requiresConcepts: ['em-grad-normal'] },
+  ],
+  'em-m12': [
+    { teachesConcepts: ['em-boundary-theorems'], requiresConcepts: ['em-jacobian-area'] },
   ],
 };

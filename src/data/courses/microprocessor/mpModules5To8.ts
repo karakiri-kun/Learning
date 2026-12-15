@@ -5,6 +5,7 @@ import {
   MP_M7_EXTENDED_FSM_BLINK,
 } from '../flagshipFlowchartProblems.ts';
 import { MP_M8_FREERTOS_ARCH_DESIGN } from '../flagshipCrossCourseLabs.ts';
+import { MP_M5_PULSE_ARCH_FLOWCHART } from './mpFlagshipLabs.ts';
 
 export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
   {
@@ -134,6 +135,7 @@ export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
         takeaway: 'CPR = 4 × 400 = 1,600 counts per revolution.',
       },
       MP_M5_TIMER_PRESCALER_DESIGN,
+      MP_M5_PULSE_ARCH_FLOWCHART,
     ],
     traps: [
       {
@@ -185,6 +187,31 @@ export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
         explanation:
           'Declaring `volatile` forces the compiler to read/write the variable in memory on every access instead of caching it in a register.',
         examRule: 'Declaring `volatile` forces the compiler to read/write the variable in memory on every access instead of caching it in a register.',
+      },
+      {
+        id: 'mp-m5-t3',
+        moduleId: 'mp-m5',
+        title: 'Trap: Hardware External Interrupt Execution Sequence',
+        statement:
+          'An external rising edge hits a GPIO pin armed with `RISING` external interrupt while `main()` and a periodic Timer run. What happens in hardware inside the CPU core?',
+        correctChoiceId: 'latch-save-vector-reti',
+        choices: [
+          {
+            id: 'latch-save-vector-reti',
+            label: 'Edge detector latches the IRQ flag → CPU pauses main flow and saves PC/registers on stack → jumps via Interrupt Vector Table (IVT) to ISR → clears flag and restores main execution.',
+          },
+          {
+            id: 'restores-setup',
+            label: 'CPU resets the entire MCU and re-runs `setup()` from address 0x0000.',
+          },
+          {
+            id: 'waits-loop-end',
+            label: 'Hardware waits for the end of `loop()` before jumping to the ISR.',
+          },
+        ],
+        explanation:
+          'Hardware interrupts preempt asynchronously between instructions (even in Combined Timer + EXTI systems): save context, vector to ISR, clear the interrupt flag, and return cleanly to the exact interrupted instruction.',
+        examRule: 'External interrupts save CPU context automatically, jump via the IVT to the ISR, and resume the interrupted loop seamlessly.',
       },
     ],
   },
@@ -315,6 +342,50 @@ export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Dedicated Chip Select lines: 4 pins (CS0..CS3). Total = 3 + 4 = 7 pins.',
       },
+      {
+        id: 'mp-m6-p4',
+        moduleId: 'mp-m6',
+        stepNumber: 4,
+        category: 'case-study',
+        title: 'RS-485 Differential Bus & I²C Bidirectional MOSFET Level-Shifter',
+        prompt:
+          'An ESP32 (3.3 V) must talk to both (1) a nearby 5 V I²C OLED over open-drain bidirectional SDA/SCL and (2) an industrial meter 120 m away in an electrically noisy factory. Which interface hardware solves both links?',
+        formulaHint:
+          'Bidirectional 3.3 V ↔ 5 V open-drain I²C needs a BSS138 MOSFET level shifter; 120 m noisy links use differential RS-485 (A/B + DE/RE).',
+        inputLabel: 'Your answer',
+        inputPlaceholder: 'Select an option',
+        answerSpec: {
+          kind: 'choice',
+          correctChoiceId: 'mosfet-and-rs485',
+          choices: [
+            {
+              id: 'mosfet-and-rs485',
+              label:
+                'Use a BSS138 MOSFET bidirectional level shifter with pull-ups for 3.3 V ↔ 5 V I²C, and an RS-485 transceiver (differential A/B + DE/RE half-duplex) for the 120 m link.',
+            },
+            {
+              id: 'resistor-div-and-spi',
+              label:
+                'Use plain 10 kΩ resistor dividers for bidirectional I²C and run raw 3.3 V SPI over 120 m cables.',
+            },
+            {
+              id: 'diode-and-ttl-uart',
+              label:
+                'Run direct 5 V I²C into ESP32 pins and stretch single-ended 3.3 V UART TX/RX over 120 m.',
+            },
+            {
+              id: 'i2c-120m',
+              label:
+                'Extend bare I²C SDA/SCL 120 m without transceivers and use SPI for 2-wire OLED control.',
+            },
+          ],
+        },
+        derivationSteps: [
+          'Because I²C SDA is bidirectional open-drain, a simple voltage divider blocks low-to-high return or loads pull-ups; a BSS138 N-MOSFET stage conducts in both directions while keeping pull-ups isolated at 3.3 V and 5 V.',
+          'RS-485 transmits inverted voltage pairs (`V_A − V_B`) over twisted pair using a half-duplex UART transceiver (`DE`/`RE` direction pins), canceling common-mode factory noise across hundreds of meters.',
+        ],
+        takeaway: 'Pair I²C 3.3 V ↔ 5 V with a bidirectional MOSFET level shifter, and long noisy links with differential half-duplex RS-485.',
+      },
     ],
     traps: [
       {
@@ -357,6 +428,31 @@ export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
         explanation:
           'ASCII encodes each decimal digit as its own 1-byte character (0x31, 0x30, 0x30 = 3 bytes), whereas raw binary sends 100 = 0x64 in a single byte.',
         examRule: 'ASCII encodes each decimal digit as its own 1-byte character (0x31, 0x30, 0x30 = 3 bytes), whereas raw binary sends 100 = 0x64 in a single byte.',
+      },
+      {
+        id: 'mp-m6-t3',
+        moduleId: 'mp-m6',
+        title: 'Trap: Breaking Bidirectional I²C with a Resistive Voltage Divider',
+        statement:
+          'Why does a one-way resistive voltage divider between a 5 V I²C slave and a 3.3 V ESP32 break I²C communication, whereas UART RX can use one safely?',
+        correctChoiceId: 'i2c-bidirectional',
+        choices: [
+          {
+            id: 'i2c-bidirectional',
+            label: 'UART RX is unidirectional, whereas I²C SDA (and clock-stretched SCL) is bidirectional open-drain — a divider prevents bidirectional pulled-LOW/HIGH transitions across both pull-up rails.',
+          },
+          {
+            id: 'i2c-uses-ac',
+            label: 'I²C runs on negative AC voltages that burn resistors.',
+          },
+          {
+            id: 'spi-only-3v3',
+            label: 'I²C cannot transmit below 1 MHz through resistors.',
+          },
+        ],
+        explanation:
+          'Because both master and slave pull SDA LOW and release it to pull-ups, a MOSFET bidirectional level shifter isolates the 3.3 V and 5 V pull-up domains cleanly.',
+        examRule: 'Use a bidirectional MOSFET level shifter (never a one-way resistor divider) for mixed-voltage I²C buses.',
       },
     ],
   },
@@ -489,6 +585,50 @@ export const MP_MODULES_5_TO_8: readonly MathModuleSpec[] = [
       },
       MP_M7_DEBOUNCE_FSM_FLOWCHART,
       MP_M7_EXTENDED_FSM_BLINK,
+      {
+        id: 'mp-m7-p6',
+        moduleId: 'mp-m7',
+        stepNumber: 6,
+        category: 'case-study',
+        title: 'Embedded C FSM Pattern & LTI Filter Real-Time Integration (Sismik vs. PSD)',
+        prompt:
+          'When implementing both a Bilinear LTI filter and a non-blocking blinking FSM in C on ESP32, what separates the Signal Processing (PSD) math from the Microprocessor Systems (Sismik) engineering requirements?',
+        formulaHint:
+          'PSD derives coefficients from H(z); Sismik enforces real-time T_s deadlines via timer ISR + ADC/DAC conditioning + enum/switch FSM state updates.',
+        inputLabel: 'Your answer',
+        inputPlaceholder: 'Select an option',
+        answerSpec: {
+          kind: 'choice',
+          correctChoiceId: 'sismik-rt-enum-switch',
+          choices: [
+            {
+              id: 'sismik-rt-enum-switch',
+              label:
+                'PSD derives the difference equation coefficients; Sismik guarantees exact T_s timer ticks, ADC anti-aliasing & DAC buffering, multi-task isolation, and an `enum State` + `switch(state)` C FSM.',
+            },
+            {
+              id: 'use-delay-in-switch',
+              label:
+                'Sismik replaces timer interrupts with blocking `delay(T_ON)` inside each `switch` case and ignores analog front-ends.',
+            },
+            {
+              id: 'sismik-only-laplace',
+              label:
+                'Sismik derives symbolic Laplace transforms on paper while FreeRTOS ignores sampling jitter T_s.',
+            },
+            {
+              id: 'skip-xprev',
+              label:
+                'Embedded C LTI filters skip `x_prev`/`y_prev` static state variables and compute `H(s)` inside an ISR via `Serial.print`.',
+            },
+          ],
+        },
+        derivationSteps: [
+          'In the LTI filter lab, PSD handles deriving H(z) → C difference equations (`x[n], x_prev, y_prev`), while Sismik handles deterministic `T_s` timer interrupts, ADC anti-aliasing + DAC reconstruction, and isolating DSP tasks from slow comms.',
+          'In C firmware, FSMs map each state node to an `enum` value updated once per timer tick inside `switch(state)` with a counter variable (`ticks++`), keeping the CPU non-blocking.',
+        ],
+        takeaway: 'Sismik owns deterministic `T_s` timing, analog I/O conditioning, multi-process isolation, and non-blocking `enum`/`switch` C FSMs.',
+      },
     ],
     traps: [
       {

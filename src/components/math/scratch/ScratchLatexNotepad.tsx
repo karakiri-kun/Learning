@@ -72,10 +72,20 @@ const MP_LATEX_CHIPS = [
   { label: 'RMS U', snippet: '$U = \\sum \\frac{C_i}{T_i}$' },
 ] as const;
 
+const ENG_MATH_LATEX_CHIPS = [
+  { label: 'det', snippet: '$\\det(A) = \\sum (-1)^{i+j} a_{ij} M_{ij}$' },
+  { label: 'A=PDP⁻¹', snippet: '$A = P D P^{-1}$' },
+  { label: '⟨u,v⟩', snippet: '$\\langle \\mathbf{u}, \\mathbf{v} \\rangle_W$' },
+  { label: '∇f', snippet: '$\\nabla f = (f_x, f_y, f_z)$' },
+  { label: '∇×F', snippet: '$\\nabla \\times \\mathbf{F}$' },
+  { label: '∬ F·n dS', snippet: '$\\iint_{\\partial W} \\mathbf{F}\\cdot\\mathbf{n}\\,dS = \\iiint_W \\nabla\\cdot\\mathbf{F}\\,dV$' },
+] as const;
+
 const CHIPS_BY_COURSE: Record<MathCourseId, ReadonlyArray<{ readonly label: string; readonly snippet: string }>> = {
   probability: PROB_LATEX_CHIPS,
   'signals-systems': SIGNALS_LATEX_CHIPS,
   'linear-algebra': LINALG_LATEX_CHIPS,
+  'engineering-math': ENG_MATH_LATEX_CHIPS,
   ieee754: IEEE_LATEX_CHIPS,
   microprocessor: MP_LATEX_CHIPS,
 };
@@ -87,6 +97,8 @@ const PLACEHOLDER_BY_COURSE: Record<MathCourseId, string> = {
     'Write derivation steps in plain text or LaTeX:\n$H(s) = \\frac{1}{s+2}$\nROC: $\\text{Re}(s) > -2$',
   'linear-algebra':
     'Write derivation steps in plain text or LaTeX:\n$\\hat{x} = (A^T A)^{-1} A^T b$\n$\\|Ax - b\\|_2^2 + \\lambda\\|x\\|_2^2$',
+  'engineering-math':
+    'Write derivation steps in plain text or LaTeX:\n$\\det(A - \\lambda I) = 0$\n$\\iint_{\\partial W} \\mathbf{F}\\cdot\\mathbf{n}\\,dS = \\iiint_W (\\nabla\\cdot\\mathbf{F})\\,dV$',
   ieee754:
     'Write derivation steps in plain text or LaTeX:\n$E = e + 127$\n$x = (-1)^s (1 + f) \\cdot 2^{E-127}$',
   microprocessor:

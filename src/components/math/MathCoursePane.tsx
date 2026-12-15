@@ -19,6 +19,7 @@ import { CourseTopicHeroCard } from './CourseTopicHeroCard';
 import { CourseTopicsBentoGrid, type CourseTopicCardData } from './CourseTopicsBentoGrid';
 import { TopicReferenceDrawer, type TopicReferenceTab } from './TopicReferenceDrawer';
 import { TopicStepsDrawer } from './TopicStepsDrawer';
+import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
 
 type MathPaneTab = 'today' | 'cram' | 'bank';
 
@@ -334,6 +335,10 @@ export const MathCoursePane = memo(function MathCoursePane({
                   onOpenBank={() => setTab('bank')}
                 />
               )}
+
+            {courseLayout.showContinueHero && focusTopic && (
+              <CrossCourseCallbackCard moduleId={focusMod.id} />
+            )}
 
             {/* Flush Visual Specimen Topic Bento */}
             <CourseTopicsBentoGrid

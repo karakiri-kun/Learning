@@ -51,6 +51,7 @@ import {
   MICROPROCESSOR_GUIDED_STAGE_LESSONS,
 } from './microprocessor/cramLessonsData.ts';
 import { MICROPROCESSOR_MODULES } from './microprocessor/index.ts';
+import { ENG_MATH_CRAM_PACK } from './engMath/cramPack.ts';
 
 export const PROBABILITY_CRAM_PACK: MathCramPack = {
   courseId: 'probability',
@@ -438,10 +439,13 @@ export const MICROPROCESSOR_CRAM_PACK: MathCramPack = {
   },
 };
 
+export { ENG_MATH_CRAM_PACK };
+
 export const MATH_CRAM_PACK_LIST: readonly MathCramPack[] = [
   PROBABILITY_CRAM_PACK,
   SIGNALS_CRAM_PACK,
   LINEAR_ALGEBRA_CRAM_PACK,
+  ENG_MATH_CRAM_PACK,
   IEEE754_CRAM_PACK,
   MICROPROCESSOR_CRAM_PACK,
 ];
@@ -450,6 +454,7 @@ const CRAM_PACK_BY_ID: Readonly<Record<MathCramCourseId, MathCramPack>> = {
   probability: PROBABILITY_CRAM_PACK,
   'signals-systems': SIGNALS_CRAM_PACK,
   'linear-algebra': LINEAR_ALGEBRA_CRAM_PACK,
+  'engineering-math': ENG_MATH_CRAM_PACK,
   ieee754: IEEE754_CRAM_PACK,
   microprocessor: MICROPROCESSOR_CRAM_PACK,
 };

@@ -219,6 +219,7 @@ export function deriveCourseFromProblemId(problem?: MathProblem): MathCourseId {
   if (id.startsWith('la-')) return 'linear-algebra';
   if (id.startsWith('sns-')) return 'signals-systems';
   if (id.startsWith('mp-')) return 'microprocessor';
+  if (id.startsWith('em-')) return 'engineering-math';
   return 'probability';
 }
 
@@ -273,13 +274,13 @@ export function buildGeneralVisualBridgeSummary(
         subline: 'Real-time preview updates before you submit.',
       };
     }
-    if (courseId === 'linear-algebra') {
+    if (courseId === 'linear-algebra' || courseId === 'engineering-math') {
       return {
         courseId,
         candidate,
         statusTone: 'probing',
         headline: `Live value = ${Number(v.toPrecision(6))}`,
-        subline: 'Match signs, orthogonal angles, or projection lengths against the diagram.',
+        subline: 'Match signs, pivots, eigenvalues, or integral bounds against the visual lab above.',
       };
     }
     if (courseId === 'microprocessor') {

@@ -31,6 +31,7 @@ const DIAGRAM_FAMILY_BY_COURSE: Record<MathCourseId, 'signals' | 'probability'> 
   probability: 'probability',
   'signals-systems': 'signals',
   'linear-algebra': 'probability',
+  'engineering-math': 'probability',
   ieee754: 'probability',
   microprocessor: 'signals',
 };

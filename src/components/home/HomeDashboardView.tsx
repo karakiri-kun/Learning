@@ -3,6 +3,7 @@ import {
   Binary,
   BookOpen,
   Code2,
+  Compass,
   Cpu,
   Flame,
   Sigma,
@@ -50,6 +51,7 @@ const COURSE_ICONS: Record<CourseId, typeof Flame> = {
   rust: Code2,
   ieee754: Binary,
   'linear-algebra': BookOpen,
+  'engineering-math': Compass,
   microprocessor: Cpu,
 };
 
