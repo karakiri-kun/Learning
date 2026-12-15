@@ -317,13 +317,21 @@ export function tokenizeRust(code: string): RustToken[] {
 }
 
 const MAX_TOKEN_CACHE = 12;
-const rustTokenLru = new LruCache<string, RustToken[]>({ maxSize: MAX_TOKEN_CACHE });
+let rustTokenLru: LruCache<string, RustToken[]> | null = null;
+
+function getRustTokenLru(): LruCache<string, RustToken[]> {
+  if (!rustTokenLru) {
+    rustTokenLru = new LruCache<string, RustToken[]>({ maxSize: MAX_TOKEN_CACHE });
+  }
+  return rustTokenLru;
+}
 
 export function getCachedRustTokens(code: string): RustToken[] {
-  const hit = rustTokenLru.get(code);
+  const cache = getRustTokenLru();
+  const hit = cache.get(code);
   if (hit) return hit;
   const tokens = tokenizeRust(code);
-  rustTokenLru.set(code, tokens);
+  cache.set(code, tokens);
   return tokens;
 }
 
