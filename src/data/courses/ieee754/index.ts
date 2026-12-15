@@ -1,8 +1,9 @@
 import type { MathCourseSpec, MathModuleSpec } from '../../../types/course.ts';
+import { balanceMathCourseChoices } from '../../../utils/choiceBalance.ts';
 import { IEEE_M2_CUSTOM_FP8_DESIGN } from '../flagshipDesignProblems.ts';
 import { IEEE_M4_DECODER_FLOWCHART } from '../flagshipFlowchartProblems.ts';
 
-export const IEEE754_MODULES: readonly MathModuleSpec[] = [
+const RAW_IEEE754_MODULES: readonly MathModuleSpec[] = [
   {
     id: 'ieee-m1',
     number: 1,
@@ -808,6 +809,11 @@ export const IEEE754_MODULES: readonly MathModuleSpec[] = [
     ],
   },
 ];
+
+export const IEEE754_MODULES: readonly MathModuleSpec[] = balanceMathCourseChoices(
+  RAW_IEEE754_MODULES,
+  'ieee754'
+);
 
 export const IEEE754_COURSE_SPEC: MathCourseSpec = {
   courseId: 'ieee754',

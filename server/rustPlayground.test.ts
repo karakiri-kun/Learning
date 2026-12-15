@@ -306,7 +306,9 @@ test('localRustc opt-in gate, edition allowlist, execFile isolation, and Playgro
   assert.equal(calls[0].file, 'rustc');
   assert.equal(calls[0].args[0], '--edition');
   assert.equal(calls[0].args[1], '2024');
-  assert.deepEqual(calls[1].env, {});
+  assert.deepEqual(calls[1].env, buildSafeChildEnv(process.env, process.platform));
+  assert.equal(calls[1].env?.GEMINI_API_KEY, undefined);
+  assert.equal(calls[1].env?.PATH, undefined);
 
   // 4. Missing rustc binary (ENOENT) reports available: false for seamless Playground fallback
   const missingRes = await executeWithLocalRustc('fn main() {}', {

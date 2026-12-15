@@ -136,7 +136,7 @@ test('Dynamic rate limiter: live resolver adjusts maxRequests without restart an
   });
 });
 
-test('GET /api/runtime/capabilities exposes all 5 courses, live budgets, and zero secrets', async () => {
+test('GET /api/runtime/capabilities exposes all 7 courses, live budgets, and zero secrets', async () => {
   const app = express();
   app.use(
     createRuntimeRouter({
@@ -158,27 +158,35 @@ test('GET /api/runtime/capabilities exposes all 5 courses, live budgets, and zer
 
     const data = JSON.parse(raw);
     assert.equal(data.ok, true);
-    assert.equal(data.courses.length, 5);
+    assert.equal(data.courses.length, 7);
     const ids = data.courses.map((c: { courseId: string }) => c.courseId);
-    assert.deepEqual(ids, ['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems']);
+    assert.deepEqual(ids, [
+      'rust',
+      'ieee754',
+      'probability',
+      'linear-algebra',
+      'engineering-math',
+      'signals-systems',
+      'microprocessor',
+    ]);
     assert.ok(data.totalProceduralFamilies >= 40);
     assert.equal(data.load.level, 'nominal');
     assert.ok(data.rateLimits.dynamicBank.effectiveMax >= 10);
   });
 });
 
-test('Problem Bank API: multi-course static queries + dynamic procedural synthesis across all 5 courses', async () => {
+test('Problem Bank API: multi-course static queries + dynamic procedural synthesis across all 7 courses', async () => {
   const app = express();
   app.use(createProblemBankRouter());
 
   await withServer(app, async (baseUrl) => {
-    // 1. Multi-course stats preserves legacy fields & adds all 5 courses
+    // 1. Multi-course stats preserves legacy fields & adds all 7 courses
     const statsRes = await fetch(`${baseUrl}/api/problem-bank/stats`);
     assert.equal(statsRes.status, 200);
     const statsJson = await statsRes.json();
     assert.equal(statsJson.stats.totalMicroSkills, 42);
     assert.equal(statsJson.stats.totalProblems, 260);
-    assert.equal(statsJson.courses.length, 5);
+    assert.equal(statsJson.courses.length, 7);
     assert.ok(statsJson.procedural.totalFamilies >= 40);
 
     // 2. Multi-course static query for ieee754 & linear-algebra & all
@@ -195,8 +203,16 @@ test('Problem Bank API: multi-course static queries + dynamic procedural synthes
     assert.equal(allJson.courseId, 'all');
     assert.equal(allJson.records.length, 10);
 
-    // 3. Dynamic procedural synthesis across ALL 5 courses
-    for (const courseId of ['rust', 'ieee754', 'probability', 'signals-systems', 'linear-algebra']) {
+    // 3. Dynamic procedural synthesis across ALL 7 courses
+    for (const courseId of [
+      'rust',
+      'ieee754',
+      'probability',
+      'signals-systems',
+      'linear-algebra',
+      'engineering-math',
+      'microprocessor',
+    ]) {
       const dynRes = await fetch(
         `${baseUrl}/api/problem-bank/dynamic?courseId=${courseId}&count=2&seed=4242`
       );

@@ -12,13 +12,9 @@ import {
 import { DEFAULT_LESSONS } from '../../shared/curriculum.ts';
 import { signDrillHarness } from '../ai/harnessSigner.ts';
 
-export const ACTIVE_BANK_COURSES: readonly ActiveBankCourseId[] = [
-  'rust',
-  'ieee754',
-  'probability',
-  'signals-systems',
-  'linear-algebra',
-];
+export const ACTIVE_BANK_COURSES: readonly ActiveBankCourseId[] = COURSE_CATALOG.map(
+  (course) => course.id as ActiveBankCourseId
+);
 
 export type ProceduralTier = 'foundation' | 'core' | 'exam-stretch';
 

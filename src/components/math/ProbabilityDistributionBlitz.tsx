@@ -38,8 +38,17 @@ function highlightCueWords(prompt: string, cueWords: readonly string[], reveal: 
   );
 }
 
-function shuffleItems(items: readonly DistributionBlitzItem[]): DistributionBlitzItem[] {
+function shuffleStrings(items: readonly string[]): string[] {
   const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function shuffleItems(items: readonly DistributionBlitzItem[]): DistributionBlitzItem[] {
+  const copy = items.map((item) => ({ ...item, choices: shuffleStrings(item.choices) }));
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [copy[i], copy[j]] = [copy[j], copy[i]];

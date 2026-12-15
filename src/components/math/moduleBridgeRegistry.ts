@@ -1,4 +1,5 @@
 import type { LessonChapterSpec } from '../../utils/math/foundationsEngine.ts';
+import { balanceModuleBridgeRegistry } from '../../utils/choiceBalance.ts';
 import { EXTRA_MODULE_BRIDGE_SPECS } from './moduleBridgeEntriesExtra.ts';
 import { ENG_MATH_BRIDGE_SPECS } from './moduleBridgeEntriesEngMath.ts';
 
@@ -55,7 +56,7 @@ export function resolveBridgeSteps(spec: ModuleBridgeSpec): readonly BridgeMicro
  * Lightweight 60-second warm-up bridges for Module 2+ transitions where a course
  * pivots to a new representation, domain, or notation.
  */
-export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
+const RAW_MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'ieee-m2',
@@ -416,6 +417,9 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   ...EXTRA_MODULE_BRIDGE_SPECS,
   ...ENG_MATH_BRIDGE_SPECS,
 ];
+
+export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] =
+  balanceModuleBridgeRegistry(RAW_MODULE_BRIDGE_REGISTRY);
 
 export function getModuleBridgeChapters(moduleId: string): readonly LessonChapterSpec[] {
   return MODULE_BRIDGE_REGISTRY.filter((b) => b.moduleId === moduleId).map((b) => ({

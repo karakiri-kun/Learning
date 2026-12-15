@@ -1,4 +1,5 @@
 import type { MathCramPack } from '../../../types/mathCramPack.ts';
+import { balanceStaticBlitzItems } from '../../../utils/choiceBalance.ts';
 import {
   ENG_MATH_CRAM_STAGES,
   ENG_MATH_DECISION_TREE,
@@ -44,7 +45,7 @@ export const ENG_MATH_CRAM_PACK: MathCramPack = {
   guidedLessons: ENG_MATH_GUIDED_STAGE_LESSONS,
   decisionTreeRootId: ENG_MATH_DECISION_TREE_ROOT_ID,
   decisionTree: ENG_MATH_DECISION_TREE,
-  blitzItems: ENG_MATH_BLITZ_ITEMS,
+  blitzItems: balanceStaticBlitzItems(ENG_MATH_BLITZ_ITEMS, 'engineering-math'),
   breakTakeaways: {
     2: {
       headline: 'Stages 1 & 2 Complete — Part 1 (UTS) Consolidation Break',

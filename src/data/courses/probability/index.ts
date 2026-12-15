@@ -1,4 +1,5 @@
 import type { MathCourseSpec, MathModuleSpec, MathProblem, MathTrapCheck } from '../../../types/course.ts';
+import { balanceMathCourseChoices } from '../../../utils/choiceBalance.ts';
 import { PROBABILITY_MODULES_1_TO_3 } from './probModules1To3.ts';
 import { PROBABILITY_MODULES_4_TO_6 } from './probModules4To6.ts';
 import { PROBABILITY_MODULES_7_TO_8 } from './probModules7To8.ts';
@@ -11,12 +12,15 @@ export const PROBABILITY_COURSE_SPEC: MathCourseSpec = {
   textbook: 'R. D. Yates & D. J. Goodman, Probability and Stochastic Processes (3rd ed.)',
   examFocusNote:
     'Build clear intuition for chance, conditional probability, random distributions, large-sample averages, and step-by-step random processes through guided problems.',
-  modules: [
-    ...PROBABILITY_MODULES_1_TO_3,
-    ...PROBABILITY_MODULES_4_TO_6,
-    ...PROBABILITY_MODULES_7_TO_8,
-    ...PROBABILITY_MODULES_9_TO_10,
-  ],
+  modules: balanceMathCourseChoices(
+    [
+      ...PROBABILITY_MODULES_1_TO_3,
+      ...PROBABILITY_MODULES_4_TO_6,
+      ...PROBABILITY_MODULES_7_TO_8,
+      ...PROBABILITY_MODULES_9_TO_10,
+    ],
+    'probability'
+  ),
 };
 
 export const PROBABILITY_MODULES: readonly MathModuleSpec[] = PROBABILITY_COURSE_SPEC.modules;

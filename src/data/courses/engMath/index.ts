@@ -1,13 +1,17 @@
 import type { MathCourseSpec, MathModuleSpec } from '../../../types/course.ts';
+import { balanceMathCourseChoices } from '../../../utils/choiceBalance.ts';
 import { ENG_MATH_MODULES_1_TO_4 } from './emModules1To4.ts';
 import { ENG_MATH_MODULES_5_TO_8 } from './emModules5To8.ts';
 import { ENG_MATH_MODULES_9_TO_12 } from './emModules9To12.ts';
 
-export const ENG_MATH_MODULES: readonly MathModuleSpec[] = [
-  ...ENG_MATH_MODULES_1_TO_4,
-  ...ENG_MATH_MODULES_5_TO_8,
-  ...ENG_MATH_MODULES_9_TO_12,
-];
+export const ENG_MATH_MODULES: readonly MathModuleSpec[] = balanceMathCourseChoices(
+  [
+    ...ENG_MATH_MODULES_1_TO_4,
+    ...ENG_MATH_MODULES_5_TO_8,
+    ...ENG_MATH_MODULES_9_TO_12,
+  ],
+  'engineering-math'
+);
 
 export const ENG_MATH_COURSE_SPEC: MathCourseSpec = {
   courseId: 'engineering-math',

@@ -1,5 +1,6 @@
 import { hasMathCramPack } from '../courseCatalog.ts';
 import type { MathCramCourseId, MathCramPack } from '../../types/mathCramPack.ts';
+import { balanceStaticBlitzItems } from '../../utils/choiceBalance.ts';
 import type { MathCourseId } from './mathCourses.ts';
 import {
   PROBABILITY_CRAM_STAGES,
@@ -87,7 +88,7 @@ export const PROBABILITY_CRAM_PACK: MathCramPack = {
   guidedLessons: GUIDED_STAGE_LESSONS,
   decisionTreeRootId: PROBABILITY_DECISION_TREE_ROOT_ID,
   decisionTree: PROBABILITY_DECISION_TREE,
-  blitzItems: DISTRIBUTION_BLITZ_ITEMS,
+  blitzItems: balanceStaticBlitzItems(DISTRIBUTION_BLITZ_ITEMS, 'probability'),
   breakTakeaways: {
     2: {
       headline: 'Stages 1 & 2 Complete — Brain Consolidation Break',
@@ -164,7 +165,7 @@ export const SIGNALS_CRAM_PACK: MathCramPack = {
   guidedLessons: SIGNALS_GUIDED_STAGE_LESSONS,
   decisionTreeRootId: SIGNALS_DECISION_TREE_ROOT_ID,
   decisionTree: SIGNALS_DECISION_TREE,
-  blitzItems: SIGNALS_BLITZ_ITEMS,
+  blitzItems: balanceStaticBlitzItems(SIGNALS_BLITZ_ITEMS, 'signals-systems'),
   breakTakeaways: {
     2: {
       headline: 'Stages 1 & 2 Complete — Brain Consolidation Break',
@@ -242,7 +243,7 @@ export const LINEAR_ALGEBRA_CRAM_PACK: MathCramPack = {
   guidedLessons: LINALG_GUIDED_STAGE_LESSONS,
   decisionTreeRootId: LINALG_DECISION_TREE_ROOT_ID,
   decisionTree: LINALG_DECISION_TREE,
-  blitzItems: LINALG_BLITZ_ITEMS,
+  blitzItems: balanceStaticBlitzItems(LINALG_BLITZ_ITEMS, 'linear-algebra'),
   breakTakeaways: {
     2: {
       headline: 'Stages 1 & 2 Complete — Brain Consolidation Break',
@@ -319,7 +320,7 @@ export const IEEE754_CRAM_PACK: MathCramPack = {
   guidedLessons: IEEE754_GUIDED_STAGE_LESSONS,
   decisionTreeRootId: IEEE754_DECISION_TREE_ROOT_ID,
   decisionTree: IEEE754_DECISION_TREE,
-  blitzItems: IEEE754_BLITZ_ITEMS,
+  blitzItems: balanceStaticBlitzItems(IEEE754_BLITZ_ITEMS, 'ieee754'),
   breakTakeaways: {
     2: {
       headline: 'Stages 1 & 2 Complete — Brain Consolidation Break',
@@ -396,7 +397,7 @@ export const MICROPROCESSOR_CRAM_PACK: MathCramPack = {
   guidedLessons: MICROPROCESSOR_GUIDED_STAGE_LESSONS,
   decisionTreeRootId: MICROPROCESSOR_DECISION_TREE_ROOT_ID,
   decisionTree: MICROPROCESSOR_DECISION_TREE,
-  blitzItems: MICROPROCESSOR_BLITZ_ITEMS,
+  blitzItems: balanceStaticBlitzItems(MICROPROCESSOR_BLITZ_ITEMS, 'microprocessor'),
   breakTakeaways: {
     2: {
       headline: 'Stages 1 & 2 Complete — Brain Consolidation Break',

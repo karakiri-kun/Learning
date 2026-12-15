@@ -1,13 +1,17 @@
 import type { MathCourseSpec, MathModuleSpec } from '../../../types/course.ts';
+import { balanceMathCourseChoices } from '../../../utils/choiceBalance.ts';
 import { MP_MODULES_1_TO_4 } from './mpModules1To4.ts';
 import { MP_MODULES_5_TO_8 } from './mpModules5To8.ts';
 import { MP_MODULE_9 } from './mpModule9.ts';
 
-export const MICROPROCESSOR_MODULES: readonly MathModuleSpec[] = [
-  ...MP_MODULES_1_TO_4,
-  ...MP_MODULES_5_TO_8,
-  MP_MODULE_9,
-];
+export const MICROPROCESSOR_MODULES: readonly MathModuleSpec[] = balanceMathCourseChoices(
+  [
+    ...MP_MODULES_1_TO_4,
+    ...MP_MODULES_5_TO_8,
+    MP_MODULE_9,
+  ],
+  'microprocessor'
+);
 
 export const MICROPROCESSOR_COURSE_SPEC: MathCourseSpec = {
   courseId: 'microprocessor',

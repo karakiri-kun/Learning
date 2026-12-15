@@ -66,7 +66,9 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
               <kbd className="hidden sm:inline-block px-1 py-0.2 mr-2 rounded bg-white/[0.08] font-mono text-[10px] text-[var(--text-muted)]">
                 {idx + 1}
               </kbd>
-              <span className="font-mono text-[var(--text-muted)] mr-2 uppercase">{choice.id}.</span>
+              <span className="font-mono text-[var(--text-muted)] mr-2 uppercase">
+                {String.fromCharCode(65 + idx)}.
+              </span>
               <span>
                 <MathInlineText text={choice.label} />
               </span>

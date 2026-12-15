@@ -85,7 +85,7 @@ test('detectPendingLearnerUpdates stays silent for fresh learners and notifies r
   assert.equal(returning.length, 1);
   assert.equal(returning[0].courseId, 'probability');
   assert.equal(returning[0].fromRevision, 1);
-  assert.equal(returning[0].toRevision, 4);
+  assert.equal(returning[0].toRevision, COURSE_RELEASE_MANIFEST.probability.contentRevision);
   assert.equal(returning[0].requiresPlannerSync, true);
   assert.equal(returning[0].missingUnitCount, 4);
 
@@ -106,7 +106,7 @@ test('detectPendingLearnerUpdates stays silent for fresh learners and notifies r
   assert.equal(returningSignals.length, 1);
   assert.equal(returningSignals[0].courseId, 'signals-systems');
   assert.equal(returningSignals[0].fromRevision, 1);
-  assert.equal(returningSignals[0].toRevision, 2);
+  assert.equal(returningSignals[0].toRevision, COURSE_RELEASE_MANIFEST['signals-systems'].contentRevision);
 });
 
 test('isMaintainerAccount authorizes only verified admin claims or admin/maintainer roles', () => {
