@@ -1,7 +1,9 @@
-import type { OutputChunk, Plugin } from 'vite';
+import type { Plugin } from 'vite';
 import { findImportCycles } from './doctor/cycleGraph.ts';
 
-export function findChunkImportCycles(chunks: readonly Pick<OutputChunk, 'fileName' | 'imports'>[]): string[][] {
+type ChunkImportNode = { fileName: string; imports: readonly string[] };
+
+export function findChunkImportCycles(chunks: readonly ChunkImportNode[]): string[][] {
   const chunkNames = new Set(chunks.map((chunk) => chunk.fileName));
   const graph = new Map<string, Set<string>>();
   for (const chunk of chunks) {
@@ -15,7 +17,9 @@ export function circularChunkImportGuard(): Plugin {
   return {
     name: 'circular-chunk-import-guard',
     generateBundle(_options, bundle) {
-      const chunks = Object.values(bundle).filter((item): item is OutputChunk => item.type === 'chunk');
+      const chunks = Object.values(bundle).flatMap((item) =>
+        item.type === 'chunk' ? [{ fileName: item.fileName, imports: item.imports }] : []
+      );
       const cycles = findChunkImportCycles(chunks);
       if (cycles.length > 0) {
         throw new Error(
