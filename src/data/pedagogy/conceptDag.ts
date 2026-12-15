@@ -60,6 +60,8 @@ export type PedagogyConceptId =
   | 'mp-c-diff-eq'
   | 'mp-rtos-utilization'
   | 'mp-rtos-rms-mutex'
+  | 'mp-ulp-sleep-budget'
+  | 'mp-wireless-isr-queue'
   // Engineering Mathematics IA (MA2072)
   | 'em-row-ops'
   | 'em-rref-consistency'
@@ -132,6 +134,8 @@ export const CONCEPT_DAG: Record<PedagogyConceptId, ConceptNodeSpec> = {
   'mp-c-diff-eq': { label: '1-Line C Difference Equation', prerequisites: ['mp-bilinear-alpha'] },
   'mp-rtos-utilization': { label: 'CPU Utilization U & Hyperperiod H', prerequisites: ['mp-clock-rt-deadlines'] },
   'mp-rtos-rms-mutex': { label: 'Rate-Monotonic Priority & Mutexes', prerequisites: ['mp-rtos-utilization'] },
+  'mp-ulp-sleep-budget': { label: 'ULP Deep-Sleep Duty-Cycle I_avg', prerequisites: ['mp-rtos-rms-mutex'] },
+  'mp-wireless-isr-queue': { label: 'Wi-Fi STA/AP & xQueueFromISR Handoff', prerequisites: ['mp-ulp-sleep-budget'] },
 
   // Engineering Mathematics IA (MA2072)
   'em-row-ops': { label: 'Elementary Row Operations (OBE)', prerequisites: [] },
@@ -274,6 +278,10 @@ export const BRIDGE_STEP_CONCEPT_META: Record<string, readonly BridgeStepConcept
   'mp-m8': [
     { teachesConcepts: ['mp-rtos-utilization'], requiresConcepts: ['mp-clock-rt-deadlines'] },
     { teachesConcepts: ['mp-rtos-rms-mutex'], requiresConcepts: ['mp-rtos-utilization'] },
+  ],
+  'mp-m9': [
+    { teachesConcepts: ['mp-ulp-sleep-budget'], requiresConcepts: ['mp-rtos-rms-mutex'] },
+    { teachesConcepts: ['mp-wireless-isr-queue'], requiresConcepts: ['mp-ulp-sleep-budget'] },
   ],
   'em-m3': [
     { teachesConcepts: ['em-subspace-axioms'], requiresConcepts: ['em-rref-consistency'] },

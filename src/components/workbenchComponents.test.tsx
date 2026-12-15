@@ -1258,7 +1258,7 @@ test('Phase 4: Unified COURSE_CATALOG derivation and single-map mathProgressByCo
   assert.match(modalHtml, /IEEE 754/);
 });
 
-test('EL3012 Microprocessor Systems course renders all 3 visualizers, foundation lab, and 1-Day Cram pack cleanly', async () => {
+test('EL3012 Microprocessor Systems course renders all 4 visualizers, foundation lab, and 1-Day Cram pack cleanly', async () => {
   const { getMathCourseSpec } = await import('../data/courses/mathCourses.ts');
   const { getMathCramPack } = await import('../data/courses/mathCramPacks.ts');
   const MicroprocessorVisualizerBundle = (
@@ -1267,14 +1267,14 @@ test('EL3012 Microprocessor Systems course renders all 3 visualizers, foundation
 
   const spec = getMathCourseSpec('microprocessor');
   assert.equal(spec.courseCode, 'EL3012');
-  assert.equal(spec.modules.length, 8);
+  assert.equal(spec.modules.length, 9);
 
   const pack = getMathCramPack('microprocessor');
   assert.equal(pack.courseId, 'microprocessor');
   assert.equal(pack.stages.length, 5);
   assert.equal(pack.blitzItems.length, 12);
 
-  for (const kind of ['mp-gpio-register', 'mp-adc-timer', 'mp-rtos-fsm'] as const) {
+  for (const kind of ['mp-gpio-register', 'mp-adc-timer', 'mp-rtos-fsm', 'mp-soc-wireless'] as const) {
     const html = renderToStaticMarkup(
       React.createElement(MicroprocessorVisualizerBundle, { kind })
     );

@@ -71,6 +71,12 @@ export const LAB_MISSION_REGISTRY: readonly GuidedLabMissionSpec[] = [
     ahaText: 'For 2 periodic tasks, U ≤ 0.828 guarantees Rate-Monotonic schedulability, while U > 1.00 guarantees missed deadlines.',
   },
   {
+    id: 'mp-m9-ulp-sleep',
+    moduleId: 'mp-m9',
+    prompt: 'Click the RTC/ULP block on the ESP32 SoC diagram and compare I_avg for t_active = 1 s vs. 5 s.',
+    ahaText: 'Short Wi-Fi bursts paired with ~0.15 mA ULP deep sleep shrink average battery draw from 120 mA down to ~2 mA.',
+  },
+  {
     id: 'em-m1-rref-zero',
     moduleId: 'em-m1',
     prompt: 'Apply R₂ − 2R₁, R₃ − R₁, and R₃ + R₂ in the RREF Matrix Lab to verify rank(A) = 2.',

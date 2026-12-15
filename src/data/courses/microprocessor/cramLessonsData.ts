@@ -241,9 +241,9 @@ export const MICROPROCESSOR_GUIDED_STAGE_LESSONS: Readonly<Record<string, Guided
       coreIdea:
         'When an EL3012 exam mixes hardware sizing (DDR/PORT, BJT/flyback, ADC/DAC), timing/serial (80 MHz prescaler, UART 8N1), and real-time software (Bilinear DSP, Extended FSM, FreeRTOS), identify the subsystem layer first so you pick the exact formula immediately.',
       quickLegend: [
-        { symbol: 'Hardware I/O', meaning: 'DDRx/PORTx, (V_GPIO − V_F)/I_LED, I_C > 40 mA → BJT + flyback' },
-        { symbol: 'Timing & Bus', meaning: 'f_tick = 80 MHz / P, UART 8N1 = 10 bits/byte, SPI = 3 + N pins' },
-        { symbol: 'Real-Time SW', meaning: 'Bilinear b₀ = α/(1+α), Extended FSM, U = Σ C_i/T_i, Mutex' },
+        { symbol: 'Hardware I/O', meaning: 'DDRx/PORTx, 10 V divider, I_C > 40 mA / sink > 28 mA → BJT + flyback' },
+        { symbol: 'Timing & Bus', meaning: 'f_tick = 80 MHz / P, UART 8N1 = 10 bits/byte, RS-485 & MOSFET I²C' },
+        { symbol: 'Real-Time SW', meaning: 'Bilinear C FSM, FreeRTOS Mutex/RMS, Wi-Fi STA/AP & ULP sleep' },
       ],
       sandboxGuide:
         'Verify register bitmasks, ADC/timer values, or FreeRTOS utilization before starting the Timed Mock Exam.',

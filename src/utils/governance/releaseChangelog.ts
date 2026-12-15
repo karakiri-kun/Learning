@@ -10,6 +10,17 @@ export interface ReleaseChangelogEntry {
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
   {
+    version: '2.16.0',
+    date: '2026-12-15',
+    title: 'EL3012 Microprocessor Systems v5 Blueprint Expansion (Module 9 Wireless/ULP & 3 Flagship Labs)',
+    scope: 'microprocessor',
+    changes: [
+      'Expanded Microprocessor Systems (EL3012) from 8 to 9 modules and 45 to 62 curated items covering the full concept + implementation exam blueprint: 3-tier compute classes, Dual-Core LX6 & ULP, GPIO 34–39 pull-ups, 28 mA sink limits, 10 V divider + 4 V LED conditioning (mp-m3-p5), ADC attenuation & DAC LPF, EXTI/PCNT/Superloop/RTOS flowchart (mp-m5-p5), MOSFET I²C shifters & RS-485, and Embedded C FSM / Sismik vs. PSD LTI boundary',
+      'Added Module 9 (mp-m9: BLE, Wi-Fi STA/AP, HTTP Client/Server, NVS config, ULP deep-sleep I_avg, and Capstone IoT Design Lab mp-m9-p4) + modular ESP32 SoC Block Diagram & Deep-Sleep Visualizer (MpSocWirelessLab.tsx)',
+      'Added 5 new procedural concept families (21 total), 4 Blitz templates (12 total), Recall-Only Signals ↔ Microprocessor callbacks (cb-mp4-from-sns6, cb-mp7-from-sns), and synced docs/ARCHITECTURE.md',
+    ],
+  },
+  {
     version: '2.15.0',
     date: '2026-12-15',
     title: 'Engineering Mathematics IA (MA2072) Course Launch & Recall-Only Cross-Course Callbacks',

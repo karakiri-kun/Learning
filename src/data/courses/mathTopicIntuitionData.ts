@@ -662,6 +662,21 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     visualPrompt:
       'Slide C₁, T₁, C₂, T₂ in the FreeRTOS Lab below to see CPU utilization cross the RM bound and compute LCM hyperperiods.',
   },
+  'mp-m9': {
+    coreIdea:
+      'Connecting an ESP32 sensor node to the real world combines AP setup portals with upstream STA HTTP telemetry, persists user credentials in Flash NVS, offloads interrupts through FreeRTOS queues onto Core 0 without blocking, and relies on the ULP coprocessor during deep sleep.',
+    variables: [
+      { symbol: 'I_avg', meaning: 'weighted average current across active Wi-Fi TX bursts and microamp ULP sleep' },
+      { symbol: 'STA / AP', meaning: 'Station joins router for HTTP telemetry; AP hosts local setup portal' },
+      { symbol: 'xQueueFromISR', meaning: 'non-blocking interrupt handoff preventing TCP/HTTP inside ISR context' },
+    ],
+    workedRecipe: {
+      example: '120 mA TX for 1 s, 0.15 mA ULP sleep for 59 s',
+      result: 'I_avg = (120 + 8.85) / 60 = 2.15 mA',
+    },
+    visualPrompt:
+      'Click subsystem blocks on the ESP32 SoC map and tune active vs. ULP deep-sleep intervals below.',
+  },
 
   // === Engineering Mathematics IA (MA2072) ===
   'em-m1': {

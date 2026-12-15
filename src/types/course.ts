@@ -69,6 +69,7 @@ export type MathVisualizerKind =
   | 'mp-gpio-register'
   | 'mp-adc-timer'
   | 'mp-rtos-fsm'
+  | 'mp-soc-wireless'
   | 'em-rref-matrix'
   | 'em-eigen-transform'
   | 'em-vector-field'

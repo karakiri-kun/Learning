@@ -24,7 +24,7 @@ import { RELEASE_CHANGELOG, type ReleaseChangelogEntry } from './releaseChangelo
 
 export { RELEASE_CHANGELOG, type ReleaseChangelogEntry };
 
-export const WORKBENCH_APP_VERSION = '2.15.0';
+export const WORKBENCH_APP_VERSION = '2.16.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
 export const WORKBENCH_RELEASE_DATE = '2026-12-15';
 
@@ -177,22 +177,22 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   microprocessor: {
     courseId: 'microprocessor',
-    contentRevision: 4,
-    versionTag: 'v4 · EL3012 Ch. 01–13 + RTOS Architecture & FSM Labs',
+    contentRevision: 5,
+    versionTag: 'v5 · EL3012 Ch. 01–13 + Wireless IoT, ULP & Concept/Impl Blueprint',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: MICROPROCESSOR_PLANNER_MODULES.length,
     curatedItemCount: MICROPROCESSOR_TOTAL_ITEMS,
     releaseSnapshot: {
-      unitCount: 8,
-      curatedItemCount: 45,
+      unitCount: 9,
+      curatedItemCount: 62,
     },
-    headline: 'Microprocessor Systems (EL3012) v1: ESP32, ATmega328 & FreeRTOS + 1-Day Cram',
+    headline: 'Microprocessor Systems (EL3012) v5: ESP32 SoC, Hardware I/O, Wireless IoT & FreeRTOS',
     summary:
-      '40 curated exam items across 8 modules (Ch. 01–13), 24 formulas, 3 interactive hardware/RTOS visualizers (GPIO Register Lab, ADC/Timer Prescaler Lab, FreeRTOS Utilization Lab), Register Bitmask Foundation Lab, and a full 1-Day Exam Cram Studio.',
+      '62 curated exam items across 9 modules (Ch. 01–13 + Wireless/ULP IoT), 27 formulas, 4 interactive hardware/RTOS/SoC visualizers, 3 new blueprint flagship labs (10 V divider/4 V LED, Pulse/Architecture flowchart, Wireless IoT node), Recall-Only Signals callbacks, and 23 procedural families.',
     highlights: [
-      'Grounded in real EL3012 UTS/UAS exams: DDRx/PORTx/PINx, BJT relay + flyback sizing, 7-segment LEDs, Flash ADC & R-2R DAC',
-      'ESP32 80 MHz timer prescaler, 4× quadrature encoders, UART 8N1/8E1 framing, SPI/I²C bus trade-offs',
-      'Bilinear Transform digital filter discretization, Extended FSM debouncing, and FreeRTOS RMS/Hyperperiod/Mutex synchronization',
+      'Added full conceptual & implementation blueprint coverage: Intel/RPi/ESP32 tiers, Dual-Core LX6 & ULP, Embedded C loop, GPIO 34–39 pull-ups, 28 mA sink limits, 11 dB ADC attenuation, DAC LPF, EXTI/PCNT, MOSFET I²C shifters & RS-485',
+      'Launched Module 9 (Wireless IoT & Software Architectures: BLE, Wi-Fi STA/AP, HTTP Client/Server, NVS config, ULP deep-sleep I_avg) + interactive ESP32 SoC Block Diagram & Duty-Cycle Visualizer',
+      'Added 3 flagship blueprint labs (mp-m3-p5, mp-m5-p5, mp-m9-p4), 5 procedural concept families, 4 Blitz templates, and Recall-Only Signals ↔ Microprocessor callbacks',
     ],
     expectedPlannerUnitCount: MICROPROCESSOR_PLANNER_MODULES.length,
   },

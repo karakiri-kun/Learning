@@ -79,6 +79,28 @@ export const CROSS_COURSE_CALLBACKS: readonly CrossCourseCallbackSpec[] = [
     message:
       'Same 2D region-sweeping and integration-order reversal mechanics you practiced in MA2072 M9—now applied to joint probability density volume.',
   },
+  {
+    id: 'cb-mp4-from-sns6',
+    targetModuleId: 'mp-m4',
+    sourceCourseId: 'signals-systems',
+    sourceCourseLabel: 'Signals & Systems',
+    sourceModuleIds: ['sns-m6'],
+    jumpModuleId: 'sns-m6',
+    title: 'Connection from Signals & Systems ADC / Sampling',
+    message:
+      'You already derived PCM uniform quantization Δ = V_FSR/2^B and Nyquist bounds in Signals & Systems—here those exact limits govern ESP32 SAR/Flash ADCs and conditioning.',
+  },
+  {
+    id: 'cb-mp7-from-sns',
+    targetModuleId: 'mp-m7',
+    sourceCourseId: 'signals-systems',
+    sourceCourseLabel: 'Signals & Systems',
+    sourceModuleIds: ['sns-m3', 'sns-m7'],
+    jumpModuleId: 'sns-m3',
+    title: 'Connection from Signals & Systems (PSD → Sismik)',
+    message:
+      'Remember deriving difference equations and Laplace pole stability in Signals (PSD)? In EL3012 (Sismik), we turn that exact filter math into deterministic T_s C code.',
+  },
 ];
 
 function hasStudiedAnyModule(

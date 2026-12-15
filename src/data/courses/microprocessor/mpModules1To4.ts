@@ -1,5 +1,6 @@
 import type { MathModuleSpec } from '../../../types/course.ts';
 import { MP_M3_RELAY_DRIVER_DESIGN } from '../flagshipDesignProblems.ts';
+import { MP_M3_INPUT_LED_INTERFACE_DESIGN } from './mpFlagshipLabs.ts';
 
 export const MP_MODULES_1_TO_4: readonly MathModuleSpec[] = [
   {
@@ -136,6 +137,50 @@ export const MP_MODULES_1_TO_4: readonly MathModuleSpec[] = [
         ],
         takeaway: 'Flash (ESP32 NVS partition) and EEPROM are non-volatile AND electrically rewritable by software.',
       },
+      {
+        id: 'mp-m1-p4',
+        moduleId: 'mp-m1',
+        stepNumber: 4,
+        category: 'case-study',
+        title: 'ESP32 SoC Subsystems: Dual-Core LX6, ULP & 3-Tier Compute Class',
+        prompt:
+          'Compare an Intel laptop, Raspberry Pi SBC, and ESP32 MCU. Why does the ESP32 combine two Xtensa LX6 cores PLUS an Ultra-Low-Power (ULP) coprocessor inside its RTC domain?',
+        formulaHint:
+          'Core 0 isolates Wi-Fi/Bluetooth protocol timing from Core 1 real-time loops, while ULP monitors GPIOs/ADC in µA during deep sleep.',
+        inputLabel: 'Your answer',
+        inputPlaceholder: 'Select an option',
+        answerSpec: {
+          kind: 'choice',
+          correctChoiceId: 'split-and-ulp',
+          choices: [
+            {
+              id: 'split-and-ulp',
+              label:
+                'Dual LX6 cores isolate Core 0 wireless stacks (Wi-Fi/BT + AES/SHA crypto) from Core 1 real-time control, while the ULP polls sensors in deep sleep.',
+            },
+            {
+              id: 'run-windows-os',
+              label:
+                'Dual LX6 cores run desktop Windows/Linux with virtual memory paging across gigabytes of DRAM.',
+            },
+            {
+              id: 'ulp-faster-240',
+              label:
+                'The ULP coprocessor runs at 2.4 GHz so it handles heavy Wi-Fi RF modulation instead of Xtensa LX6.',
+            },
+            {
+              id: 'single-core-no-rtc',
+              label:
+                'Xtensa LX6 lacks SRAM and must offload all integer math to external Raspberry Pi clusters.',
+            },
+          ],
+        },
+        derivationSteps: [
+          'Intel desktop CPUs and Raspberry Pi SBCs run general-purpose OSes (Linux/Windows) with external DRAM; ESP32 MCUs run deterministic firmware directly on SRAM/Flash.',
+          'Pinning Wi-Fi/BT protocol stacks onto Core 0 leaves Core 1 predictable for real-time loops, while the RTC ULP coprocessor wakes the main CPUs only on sensor thresholds.',
+        ],
+        takeaway: 'ESP32 pairs dual Xtensa LX6 cores (protocol vs. real-time isolation) with a microamp ULP coprocessor for deep sleep.',
+      },
     ],
     traps: [
       {
@@ -178,6 +223,31 @@ export const MP_MODULES_1_TO_4: readonly MathModuleSpec[] = [
         explanation:
           'Safety-critical controllers (ABS brakes, airbags, flight controls) are Hard Real-Time: a missed deadline is a total failure, regardless of average speed.',
         examRule: 'Safety-critical controllers (ABS brakes, airbags, flight controls) are Hard Real-Time: a missed deadline is a total failure, regardless of average speed.',
+      },
+      {
+        id: 'mp-m1-t3',
+        moduleId: 'mp-m1',
+        title: 'Trap: Embedded C Endless Loop vs. Desktop Program Exit',
+        statement:
+          'In desktop C, `main()` runs and returns 0 to exit to the OS. Why does a bare-metal microcontroller flowchart connect its bottom processing block back into an infinite `while(1)` / `loop()` instead of ending?',
+        correctChoiceId: 'no-os-forever',
+        choices: [
+          {
+            id: 'no-os-forever',
+            label: 'Embedded firmware owns bare-metal hardware via memory-mapped registers (volatile) and must continuously service I/O with no OS to return to.',
+          },
+          {
+            id: 'c-compiler-forbids-return',
+            label: 'Embedded C compilers prohibit functions with return statements anywhere.',
+          },
+          {
+            id: 'uses-virtual-memory',
+            label: 'Desktop C uses registers directly whereas ESP32 C relies on OS virtual memory paging.',
+          },
+        ],
+        explanation:
+          'On bare-metal MCUs there is no terminal/OS to return to; initialization (`setup()`) runs once, then `loop()` repeats forever with bounded stack/no dynamic leaks.',
+        examRule: 'Microcontroller flowcharts always initialize peripherals once and loop indefinitely (`init → while(1)`).',
       },
     ],
   },
@@ -356,6 +426,31 @@ export const MP_MODULES_1_TO_4: readonly MathModuleSpec[] = [
           '`PORTx` holds the pull-up/output latch (1), whereas `PINx` reflects the real physical voltage on the pin (0 when shorted to GND).',
         examRule: '`PORTx` holds the pull-up/output latch (1), whereas `PINx` reflects the real physical voltage on the pin (0 when shorted to GND).',
       },
+      {
+        id: 'mp-m2-t3',
+        moduleId: 'mp-m2',
+        title: 'Trap: Enabling Internal Pull-Up / Pull-Down on ESP32 GPIO 34–39',
+        statement:
+          'A student enables `pinMode(34, INPUT_PULLUP)` or `INPUT_PULLDOWN` in software on ESP32 GPIO34, yet the input still floats randomly when a button opens. Why is an EXTERNAL resistor mandatory here?',
+        correctChoiceId: 'input-only-no-pull',
+        choices: [
+          {
+            id: 'input-only-no-pull',
+            label: 'ESP32 pins GPIO34–GPIO39 are input-only in silicon and physically lack internal pull-up/pull-down resistors (external resistors are also needed for strong I²C pull-ups).',
+          },
+          {
+            id: 'esp32-has-no-pullups',
+            label: 'ESP32 lacks internal pull-ups on all 40 GPIO pins.',
+          },
+          {
+            id: 'pullup-only-output',
+            label: 'Internal pull-up resistors only activate when the pin is configured as `OUTPUT`.',
+          },
+        ],
+        explanation:
+          'GPIOs 34–39 on ESP32 cannot drive outputs and contain no internal pull-up/pull-down FETs. External resistors are also mandatory for I²C buses (~2.2–4.7 kΩ) and noisy long runs.',
+        examRule: 'Always attach an external pull-up or pull-down resistor on ESP32 GPIO 34–39 and high-speed open-drain lines.',
+      },
     ],
   },
   {
@@ -490,6 +585,7 @@ export const MP_MODULES_1_TO_4: readonly MathModuleSpec[] = [
         takeaway: 'V_avg = 0.75 × 12 V = 9 V.',
       },
       MP_M3_RELAY_DRIVER_DESIGN,
+      MP_M3_INPUT_LED_INTERFACE_DESIGN,
     ],
     traps: [
       {
@@ -677,6 +773,50 @@ export const MP_MODULES_1_TO_4: readonly MathModuleSpec[] = [
         ],
         takeaway: 'V_out = 5.0 × (10 / 16) = 3.125 V.',
       },
+      {
+        id: 'mp-m4-p4',
+        moduleId: 'mp-m4',
+        stepNumber: 4,
+        category: 'case-study',
+        title: 'ESP32 Software-Configurable ADC Attenuation & DAC Output Conditioning',
+        prompt:
+          'Before reading a 2.8 V sensor on ESP32 ADC1 and driving a smooth audio tone from ESP32 8-bit DAC (GPIO25), which software setting and external analog stage pair correctly?',
+        formulaHint:
+          'ESP32 ADC defaults to ~1.1 V V_ref unless `ADC_ATTEN_DB_11` widens full-scale; stepped DAC outputs need a reconstruction low-pass filter + op-amp buffer.',
+        inputLabel: 'Your answer',
+        inputPlaceholder: 'Select an option',
+        answerSpec: {
+          kind: 'choice',
+          correctChoiceId: 'atten-11db-lpf',
+          choices: [
+            {
+              id: 'atten-11db-lpf',
+              label:
+                'Configure 12-bit width + 11 dB attenuation (`analogSetAttenuation`) for ADC (~3.1 V span), and add a reconstruction LPF + op-amp buffer after the 8-bit DAC.',
+            },
+            {
+              id: 'atten-0db-raw',
+              label:
+                'Keep 0 dB ADC attenuation (max 1.1 V) for 2.8 V inputs and connect heavy speakers directly to raw unbuffered DAC GPIO25.',
+            },
+            {
+              id: 'dac-no-filter-sar',
+              label:
+                'Set ADC bit width to 24 bits in software and wire a Flash comparator array externally onto DAC GPIO25.',
+            },
+            {
+              id: 'gpio34-dac',
+              label:
+                'Configure 8-bit DAC hardware output on input-only GPIO34 with 11 dB output attenuation.',
+            },
+          ],
+        },
+        derivationSteps: [
+          'On ESP32, software selects ADC resolution width (9–12 bits) and input attenuation (0, 2.5, 6, 11 dB) plus calibration; 2.8 V saturates at 0 dB (1.1 V limit), so 11 dB is required.',
+          'On the 8-bit DAC (GPIO25/26, 0–3.3 V, 256 levels, programmable via register write, cosine generator, or I2S DMA), a reconstruction low-pass filter removes staircase harmonics and an op-amp buffers load current.',
+        ],
+        takeaway: 'Use software ADC attenuation (up to 11 dB) to prevent clipping, and condition DAC staircases with an LPF + op-amp buffer.',
+      },
     ],
     traps: [
       {
@@ -728,6 +868,31 @@ export const MP_MODULES_1_TO_4: readonly MathModuleSpec[] = [
         explanation:
           'Conditioning (op-amp gain ≈ 33× + anti-aliasing LPF) maps the sensor’s 0–100 mV span across the full 0–3.3 V ADC range so all 12 bits are utilized.',
         examRule: 'Conditioning (op-amp gain ≈ 33× + anti-aliasing LPF) maps the sensor’s 0–100 mV span across the full 0–3.3 V ADC range so all 12 bits are utilized.',
+      },
+      {
+        id: 'mp-m4-t3',
+        moduleId: 'mp-m4',
+        title: 'Trap: What Limits ADC vs. DAC Conversion Speed?',
+        statement:
+          'You increase ADC bit width or add high sensor source impedance before the ADC pin. Which factor limits SAR ADC conversion speed vs. DAC update speed?',
+        correctChoiceId: 'sar-sh-vs-slew',
+        choices: [
+          {
+            id: 'sar-sh-vs-slew',
+            label: 'SAR ADC speed is limited by sample-and-hold RC settling + M clock cycles (higher M = more cycles), while DAC speed is limited by internal settling time, op-amp slew rate, and bus/DMA update rate.',
+          },
+          {
+            id: 'baud-rate-limits',
+            label: 'Both internal ADC and DAC speeds depend strictly on UART baud rate.',
+          },
+          {
+            id: 'bits-zero-effect',
+            label: 'Resolution M never affects SAR conversion cycles because SAR always completes in 1 cycle.',
+          },
+        ],
+        explanation:
+          'Higher source resistance slows charging the ADC sample-and-hold capacitor (`RC`), while SAR needs 1 bit-test cycle per bit `M`. DAC transitions are bounded by settling time, slew rate, and DMA/CPU write rate.',
+        examRule: 'SAR ADC speed depends on ADC clock, bit count M, and S/H acquisition RC time; DAC speed depends on write/DMA rate and analog settling time.',
       },
     ],
   },

@@ -287,6 +287,49 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   },
   {
     chapterId: 'bridge',
+    moduleId: 'mp-m9',
+    label: 'RTOS → Wireless IoT Bridge',
+    shortLabel: 'IoT Bridge',
+    headline: 'Shipping Sensor Alerts Over Wi-Fi Without Stalling Interrupts or Batteries',
+    subtitle:
+      'Real IoT nodes juggle a microsecond GPIO alarm, slow 100 ms HTTP uploads, persistent Wi-Fi settings, and months of battery life. Connect ISR queues, Core 0/1 pinning, and ULP deep sleep in one architecture.',
+    fromPrior: 'Topic 8 separated fast control loops and slow tasks using FreeRTOS priorities and queues.',
+    toNewIdea: 'Never run Wi-Fi/HTTP inside an ISR — pass events via xQueueSendFromISR to Core 0 network tasks, store config in NVS Flash, and let the ULP sleep at microamps.',
+    steps: [
+      {
+        title: 'Duty-Cycling Radio Bursts with the ULP Coprocessor',
+        fromPrior: 'Leaving Wi-Fi TX on continuously burns ~120 mA and drains batteries in hours.',
+        toNewIdea: 'Put both main Xtensa LX6 cores into ~0.15 mA ULP deep sleep between short 1 s Wi-Fi wakeups so weighted average current drops to I_avg ≈ 2 mA.',
+      },
+      {
+        title: 'Decoupling Alarms From Wi-Fi With NVS & ISR Queues',
+        fromPrior: 'Topic 8 kept ISRs short and guarded shared peripherals with FreeRTOS primitives.',
+        toNewIdea: 'Host an AP portal storing credentials in NVS Flash, pin the Wi-Fi stack onto Core 0, and pass button/sensor alarms out of ISRs via xQueueSendFromISR.',
+        quickCheck: {
+          prompt: 'How should an external GPIO alarm ISR send telemetry over Wi-Fi without triggering a Watchdog reset?',
+          choices: [
+            'Push a message via xQueueSendFromISR to a FreeRTOS Wi-Fi task on Core 0',
+            'Call HTTP POST directly inside the IRAM_ATTR GPIO interrupt',
+            'Disable all FreeRTOS timers while Wi-Fi connects',
+          ],
+          correctIndex: 0,
+          ahaText: 'Exactly! Keeping ISRs microsecond-fast via queues avoids TCP blocking inside interrupt context.',
+        },
+      },
+    ],
+    quickCheck: {
+      prompt: 'How should an external GPIO alarm ISR send telemetry over Wi-Fi without triggering a Watchdog reset?',
+      choices: [
+        'Push a message via xQueueSendFromISR to a FreeRTOS Wi-Fi task on Core 0',
+        'Call HTTP POST directly inside the IRAM_ATTR GPIO interrupt',
+        'Disable all FreeRTOS timers while Wi-Fi connects',
+      ],
+      correctIndex: 0,
+      ahaText: 'Exactly! Keeping ISRs microsecond-fast via queues avoids TCP blocking inside interrupt context.',
+    },
+  },
+  {
+    chapterId: 'bridge',
     moduleId: 'prob-m8',
     label: 'Scalar → 2×2 Matrix Bridge',
     shortLabel: 'Matrix Bridge',
