@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { BASE_URL, pw, pwEval, runSmokeApiChecks } from './e2e/e2eHelpers.mjs';
 import { runRustCoreE2eFlows } from './e2e/e2eRustFlows.mjs';
 import { runPlannerAndMultiCourseE2eFlows } from './e2e/e2ePlannerAndMultiCourse.mjs';
+import { runCourseSliderE2eFlows } from './e2e/e2eCourseSliderFlows.mjs';
 
 async function main() {
   await runSmokeApiChecks();
@@ -23,6 +24,7 @@ async function main() {
 
     runRustCoreE2eFlows();
     await runPlannerAndMultiCourseE2eFlows();
+    await runCourseSliderE2eFlows();
 
     const consoleOut = pw('console');
     const appErrorLines = consoleOut
@@ -38,7 +40,7 @@ async function main() {
       `Expected 0 browser console errors, got:\n${appErrorLines.join('\n')}\nFull console:\n${consoleOut}`
     );
     console.log(
-      'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc, SSE check-code, v4 gates, planner, multi-course IEEE 754 + Linear Algebra + Probability, 0 errors).'
+      'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc, SSE check-code, v4 gates, planner, multi-course IEEE 754 + Linear Algebra + Probability, live course sliders, 0 errors).'
     );
   } finally {
     try {
