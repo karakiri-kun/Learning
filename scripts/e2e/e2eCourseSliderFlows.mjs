@@ -129,10 +129,10 @@ export async function runCourseSliderE2eFlows() {
       if (course.id === 'ieee754') {
         const pointSlide = await testIeeePointSlide();
         courseResults.push({ courseId: course.id, pointSlide });
-        continue;
+      } else {
+        const sliderResult = await exerciseVisibleSliders(course.id);
+        courseResults.push({ courseId: course.id, sliders: sliderResult });
       }
-      const sliderResult = await exerciseVisibleSliders(course.id);
-      courseResults.push({ courseId: course.id, sliders: sliderResult });
       document.querySelector('[data-testid="lesson-back-to-topics-btn"]')?.click();
       await waitFor(() => document.querySelector('[data-testid="math-course-pane"]'));
     }
