@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import express from 'express';
+import { COURSE_CATALOG } from '../src/data/courseCatalog.ts';
 import {
   buildRuntimeCapabilitiesSnapshot,
   evaluateAdaptiveLoad,
@@ -136,7 +137,7 @@ test('Dynamic rate limiter: live resolver adjusts maxRequests without restart an
   });
 });
 
-test('GET /api/runtime/capabilities exposes all 5 courses, live budgets, and zero secrets', async () => {
+test('GET /api/runtime/capabilities exposes all registered courses, live budgets, and zero secrets', async () => {
   const app = express();
   app.use(
     createRuntimeRouter({
@@ -158,9 +159,9 @@ test('GET /api/runtime/capabilities exposes all 5 courses, live budgets, and zer
 
     const data = JSON.parse(raw);
     assert.equal(data.ok, true);
-    assert.equal(data.courses.length, 5);
+    assert.equal(data.courses.length, COURSE_CATALOG.length);
     const ids = data.courses.map((c: { courseId: string }) => c.courseId);
-    assert.deepEqual(ids, ['rust', 'ieee754', 'probability', 'linear-algebra', 'signals-systems']);
+    assert.deepEqual(ids, COURSE_CATALOG.map((course) => course.id));
     assert.ok(data.totalProceduralFamilies >= 40);
     assert.equal(data.load.level, 'nominal');
     assert.ok(data.rateLimits.dynamicBank.effectiveMax >= 10);

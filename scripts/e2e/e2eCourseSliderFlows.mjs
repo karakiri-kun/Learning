@@ -26,7 +26,7 @@ export async function runCourseSliderE2eFlows() {
       const switcher = await waitFor(() => document.querySelector('[data-testid="course-switcher-btn"]'));
       if (!switcher) return false;
       switcher.click();
-      const option = await waitFor(() => document.querySelector('[data-testid="course-option-' + courseId + '"]'));
+      const option = await waitFor(() => Array.from(document.querySelectorAll('[data-testid]')).find((element) => element.getAttribute('data-testid') === 'course-option-' + courseId));
       if (!option) return false;
       option.click();
       return Boolean(await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]')));

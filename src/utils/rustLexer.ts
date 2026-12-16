@@ -1,4 +1,7 @@
 import { LruCache } from './lruCache.ts';
+import { matchRawStringStart } from './rustLineLexical.ts';
+export { matchRawStringStart } from './rustLineLexical.ts';
+export type { RustLineLexerState } from './rustLineLexical.ts';
 
 export type RustTokenType =
   | 'comment'
@@ -15,11 +18,6 @@ export type RustTokenType =
 export interface RustToken {
   type: RustTokenType;
   value: string;
-}
-
-export interface RustLineLexerState {
-  blockCommentDepth: number;
-  inRawStringHashes: number | null;
 }
 
 const KEYWORDS = new Set([
@@ -80,36 +78,6 @@ const IDENT_START_RE = /[a-zA-Z_]/;
 const IDENT_CONT_RE = /[a-zA-Z0-9_]/;
 const NUMBER_RE =
   /^(?:0x[0-9a-fA-F_]+|0b[01_]+|0o[0-7_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE][+-]?[\d_]+)?)(?:_?(?:[iu](?:8|16|32|64|128|size)|f(?:32|64)))?/;
-
-/**
- * Checks if `text` starts a Rust raw string literal (`r"..."`, `r#"..."#`, `br#"..."#`) at `idx`.
- * Returns the number of `#` delimiters and the index of the opening `"`, or null if not a raw string.
- */
-export function matchRawStringStart(
-  text: string,
-  idx: number
-): { hashes: number; quoteIdx: number; prefixLen: number } | null {
-  const prev = idx > 0 ? text[idx - 1] : '';
-  if (IDENT_CONT_RE.test(prev)) return null;
-
-  let pos = idx;
-  if (text[pos] === 'b' && text[pos + 1] === 'r') {
-    pos += 2;
-  } else if (text[pos] === 'r') {
-    pos += 1;
-  } else {
-    return null;
-  }
-
-  let hashes = 0;
-  while (text[pos] === '#') {
-    hashes++;
-    pos++;
-  }
-  if (text[pos] !== '"') return null;
-
-  return { hashes, quoteIdx: pos, prefixLen: pos - idx + 1 };
-}
 
 /**
  * Checks whether a single quote at `idx` starts a Rust char literal (e.g. `'a'`, `'\''`, `'\u{1F980}'`, `'🦀'`).

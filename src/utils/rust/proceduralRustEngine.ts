@@ -1,5 +1,5 @@
 import { getMicroSkillsForLesson } from '../../data/microSkillGraph.ts';
-import { computeSkillMasteryScore } from '../masteryEngine.ts';
+import { computeSkillMasteryScore } from '../mastery/masteryModel.ts';
 import type {
   LessonSpec,
   MasteryStats,

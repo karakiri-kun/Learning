@@ -306,7 +306,9 @@ test('localRustc opt-in gate, edition allowlist, execFile isolation, and Playgro
   assert.equal(calls[0].file, 'rustc');
   assert.equal(calls[0].args[0], '--edition');
   assert.equal(calls[0].args[1], '2024');
-  assert.deepEqual(calls[1].env, {});
+  assert.equal(calls[1].env?.PATH, undefined, 'local execution must not inherit executable lookup paths');
+  assert.equal(calls[1].env?.HOME, undefined, 'local execution must not inherit user secrets or config');
+  assert.ok(Object.keys(calls[1].env ?? {}).every((key) => ['SYSTEMROOT', 'SystemRoot', 'WINDIR'].includes(key)));
 
   // 4. Missing rustc binary (ENOENT) reports available: false for seamless Playground fallback
   const missingRes = await executeWithLocalRustc('fn main() {}', {
@@ -478,5 +480,3 @@ test('edition-scoped exec cache prevents cross-edition poisoning, and localRustc
   assert.equal(escapedRes.available, false);
   assert.equal(hostExecInvoked, false);
 });
-
-

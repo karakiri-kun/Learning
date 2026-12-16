@@ -1,5 +1,5 @@
 import { evaluateRustBoolExpr } from './boolExprEval.ts';
-import { evaluateRustIntExpr } from './intExprEval.ts';
+import { evaluateRustIntExpr } from './rustIntExpressionEvaluator.ts';
 
 export interface ParsedLetBinding {
   name: string;
