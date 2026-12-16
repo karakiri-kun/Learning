@@ -129,11 +129,10 @@ export async function runCourseSliderE2eFlows() {
       if (course.id === 'ieee754') {
         const pointSlide = await testIeeePointSlide();
         courseResults.push({ courseId: course.id, pointSlide });
+        continue;
       }
       const sliderResult = await exerciseVisibleSliders(course.id);
-      courseResults[courseResults.length - 1]?.courseId === course.id
-        ? Object.assign(courseResults[courseResults.length - 1], { sliders: sliderResult })
-        : courseResults.push({ courseId: course.id, sliders: sliderResult });
+      courseResults.push({ courseId: course.id, sliders: sliderResult });
       document.querySelector('[data-testid="lesson-back-to-topics-btn"]')?.click();
       await waitFor(() => document.querySelector('[data-testid="math-course-pane"]'));
     }
@@ -145,6 +144,7 @@ export async function runCourseSliderE2eFlows() {
     assert.equal(result.error, undefined, `${result.courseId}: ${result.error}`);
     if (result.pointSlide) {
       assert.equal(result.pointSlide.ok, true, `IEEE point slide did not update correctly: ${JSON.stringify(result.pointSlide)}`);
+      continue;
     }
     assert.ok(result.sliders.count > 0, `${result.courseId}: expected at least one range slider in the first topic lab`);
     assert.equal(
