@@ -448,7 +448,7 @@ test('Signals & Systems covers all 11 modules, 43 self-verifying problems (inclu
 });
 
 test('auditMathCurriculumSolvability and adversarial parser fuzzing guard math, KaTeX, and Rust parsers against malformed inputs', async () => {
-  const { auditMathCurriculumSolvability } = await import('./mathAnswerVerifier.ts');
+  const { auditMathCurriculumSolvability } = await import('./mathCurriculumAuditor.ts');
   const { getAllFormulaLatexOverrideIds } = await import('./mathExpressionLatex.ts');
   const { tokenizeMathInlineText } = await import('../../components/math/MathInlineText.tsx');
   const { parseRustcStderr } = await import('../rustcParser.ts');
@@ -582,6 +582,3 @@ test('getMathTopicIntuition provides curated concept intuition, symbols, and wor
     assert.ok(intuition.visualPrompt.trim().length > 0, `visualPrompt missing for ${mod.id}`);
   }
 });
-
-
-

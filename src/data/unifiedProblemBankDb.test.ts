@@ -20,31 +20,31 @@ import { verifyMathProblemAnswer } from '../utils/math/mathAnswerVerifier.ts';
 test('Unified Problem Bank partitions dedicated curated banks and normalizes IEEE 754 KC codes', () => {
   const summary = getUnifiedBankSummaryByCourse();
 
-  assert.equal(summary.rust.curatedCount, 260);
-  assert.equal(summary.rust.totalCount, 260);
+  assert.equal(summary.rust.curatedCount, CURATED_BANK_BY_COURSE.rust.length);
+  assert.equal(summary.rust.totalCount, CURATED_BANK_BY_COURSE.rust.length);
 
-  // IEEE 754 pure-math bank contains 12 worked math problems + 8 exam traps = 20 curated items across ieee-m1..ieee-m4
-  assert.equal(summary.ieee754.curatedCount, 20);
-  assert.equal(summary.ieee754.byModality['math-problem'], 12);
-  assert.equal(summary.ieee754.byModality['exam-trap'], 8);
+  // Keep counts tied to the curated source records so additions stay in sync with the summary.
+  assert.equal(summary.ieee754.curatedCount, CURATED_BANK_BY_COURSE.ieee754.length);
   const ieeeItems = queryUnifiedProblemBank({ courseId: 'ieee754' });
+  assert.equal(summary.ieee754.byModality['math-problem'], ieeeItems.filter((item) => item.modality === 'math-problem').length);
+  assert.equal(summary.ieee754.byModality['exam-trap'], ieeeItems.filter((item) => item.modality === 'exam-trap').length);
   assert.ok(ieeeItems.every((r) => r.courseId === 'ieee754'));
   assert.ok(ieeeItems.every((r) => r.moduleId?.startsWith('ieee-m')));
   assert.ok(ieeeItems.every((r) => r.unitNumber >= 1 && r.unitNumber <= 4));
 
-  // Probability dedicated bank contains all 36 math problems + 26 exam traps = 62 curated items
-  assert.equal(summary.probability.curatedCount, 62);
-  assert.equal(summary.probability.byModality['math-problem'], 36);
-  assert.equal(summary.probability.byModality['exam-trap'], 26);
+  // Probability summary counts stay synchronized with its curated records.
   const probItems = queryUnifiedProblemBank({ courseId: 'probability' });
+  assert.equal(summary.probability.curatedCount, probItems.length);
+  assert.equal(summary.probability.byModality['math-problem'], probItems.filter((item) => item.modality === 'math-problem').length);
+  assert.equal(summary.probability.byModality['exam-trap'], probItems.filter((item) => item.modality === 'exam-trap').length);
   assert.ok(probItems.every((r) => r.courseId === 'probability'));
   assert.ok(probItems.every((r) => r.moduleId?.startsWith('prob-m')));
 
-  // Signals & Systems dedicated bank contains all 40 worked problems + 25 exam traps = 65 curated items
-  assert.equal(summary['signals-systems'].curatedCount, 65);
-  assert.equal(summary['signals-systems'].byModality['math-problem'], 40);
-  assert.equal(summary['signals-systems'].byModality['exam-trap'], 25);
+  // Signals & Systems summary counts stay synchronized with its curated records.
   const snsItems = queryUnifiedProblemBank({ courseId: 'signals-systems' });
+  assert.equal(summary['signals-systems'].curatedCount, snsItems.length);
+  assert.equal(summary['signals-systems'].byModality['math-problem'], snsItems.filter((item) => item.modality === 'math-problem').length);
+  assert.equal(summary['signals-systems'].byModality['exam-trap'], snsItems.filter((item) => item.modality === 'exam-trap').length);
   assert.ok(snsItems.every((r) => r.courseId === 'signals-systems'));
   assert.ok(snsItems.every((r) => r.moduleId?.startsWith('sns-m')));
   const probIds = new Set(probItems.map((r) => r.id));

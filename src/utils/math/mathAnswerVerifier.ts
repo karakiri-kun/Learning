@@ -444,9 +444,3 @@ export function verifyMathProblemAnswer(
       : 'Double-check units, variance vs. standard deviation, or formulas in the Formulas drawer.',
   };
 }
-
-export {
-  auditMathCurriculumSolvability,
-  type MathCurriculumAuditInput,
-} from './mathCurriculumAuditor.ts';
-

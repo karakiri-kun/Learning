@@ -6,7 +6,7 @@ import { getMathPlannerModules } from '../../data/courseCatalog.ts';
 import { DEFAULT_MASTERY_STATS } from '../masteryEngine.ts';
 import { buildDefaultStudyPlanConfig } from './plannerDateAndDefaults.ts';
 import { generateAdaptiveStudyPlan } from './plannerScheduleGenerator.ts';
-import { reconcileBlocksWithCurriculumProgress } from '../plannerProgressSync.ts';
+import { isStudyBlockVerifiedByProgress, reconcileBlocksWithCurriculumProgress } from '../plannerProgressSync.ts';
 import {
   buildCourseStudyUnits,
   getCourseBlocks,
@@ -67,7 +67,7 @@ test('Probability course generates 10-module exam units and verifies monotonical
   assert.equal(plan.blocks.length, 24);
   assert.ok(plan.blocks.every((b) => b.courseId === 'probability'));
 
-  // Solving all 3 Module 1 problems automatically verifies only Module 1's problem block
+  // Solving all 4 Module 1 problems automatically verifies only Module 1's problem block
   const reconciled = reconcileBlocksWithCurriculumProgress(plan.blocks, {
     lessons: DEFAULT_LESSONS,
     completedLessons: [],
@@ -75,7 +75,7 @@ test('Probability course generates 10-module exam units and verifies monotonical
     staleTaskIds: [],
     probabilityProgress: {
       activeModuleId: 'prob-m1',
-      completedProblemIds: ['prob-m1-p1', 'prob-m1-p2', 'prob-m1-p3'],
+      completedProblemIds: ['prob-m1-p1', 'prob-m1-p2', 'prob-m1-p3', 'prob-m1-p4'],
       passedTrapIds: [],
       attemptsByItemId: {},
     },
@@ -89,7 +89,7 @@ test('Probability course generates 10-module exam units and verifies monotonical
     (b) => b.moduleId === 'prob-m1' && b.kind === 'mastery-gate'
   );
   assert.equal(m1Problems?.status, 'completed');
-  assert.match(m1Problems?.subtitle ?? '', /All 3\/3 problems verified/i);
+  assert.match(m1Problems?.subtitle ?? '', /All 4\/4 problems verified/i);
   assert.equal(m1Traps?.status, 'scheduled');
 });
 

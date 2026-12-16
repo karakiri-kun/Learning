@@ -140,7 +140,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-black/25 rounded-lg p-3.5 border border-white/[0.07]">
-            <div aria-live="polite" className="flex flex-wrap items-center gap-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums">
+            <div data-testid="sci2-binary-equation" aria-live="polite" className="flex flex-wrap items-center gap-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums">
               <span className={isNormalized ? 'text-emerald-300' : 'text-sky-200'}>
                 {slideView.intPart}
               </span>
