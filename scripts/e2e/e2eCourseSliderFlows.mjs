@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import { pwEval } from './e2eHelpers.mjs';
+
+const MATH_COURSES = [
+  { id: 'ieee754', label: 'IEEE 754' },
+  { id: 'linear-algebra', label: 'Linear Algebra' },
+  { id: 'probability', label: 'Probability' },
+  { id: 'signals-systems', label: 'Signals & Systems' },
+  { id: 'engineering-math', label: 'Engineering Mathematics' },
+  { id: 'microprocessor', label: 'Microprocessor Systems' },
+];
+
+export async function runCourseSliderE2eFlows() {
+  const results = pwEval(`async () => {
+    const waitFor = async (fn, timeoutMs = 8000) => {
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        const value = fn();
+        if (value) return value;
+        await new Promise((resolve) => setTimeout(resolve, 60));
+      }
+      return null;
+    };
+
+    const switchCourse = async (courseId) => {
+      const switcher = await waitFor(() => document.querySelector('[data-testid="course-switcher-btn"]'));
+      if (!switcher) return false;
+      switcher.click();
+      const option = await waitFor(() => document.querySelector(`[data-testid="course-option-${courseId}"]`));
+      if (!option) return false;
+      option.click();
+      return Boolean(await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]')));
+    };
+
+    const openFirstTopic = async (courseId) => {
+      if (!(await switchCourse(courseId))) return null;
+      document.querySelector('[data-testid="math-module-continue-btn"]')?.click();
+      return waitFor(() => document.querySelector('[data-testid="math-topic-lesson-stage"]'));
+    };
+
+    const moveToChapter = async (targetId) => {
+      for (let count = 0; count < 16; count++) {
+        const stage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+        if (!stage) return null;
+        if (stage.dataset.lessonChapter === targetId) return stage;
+        const previousId = stage.dataset.lessonChapter;
+        const next = stage.querySelector('[data-testid="lesson-next-chapter-btn"]');
+        if (!next) return null;
+        next.click();
+        const advanced = await waitFor(() => {
+          const current = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+          return current && current.dataset.lessonChapter !== previousId ? current : null;
+        });
+        if (!advanced) return null;
+      }
+      return null;
+    };
+
+    const equationText = (stage) =>
+      stage.querySelector('[data-testid="sci2-binary-equation"]')?.textContent?.replace(/\\s+/g, ' ').trim() || '';
+
+    const testIeeePointSlide = async () => {
+      const stage = await moveToChapter('found-sci2');
+      if (!stage) return { ok: false, reason: 'could not navigate to the IEEE scientific notation chapter' };
+      const equation = stage.querySelector('[data-testid="sci2-binary-equation"]');
+      const initial = equationText(stage);
+      stage.querySelector('[data-testid="sci2-slide-left"]')?.click();
+      const first = await waitFor(() => /11\\.01/.test(equationText(stage)) ? equationText(stage) : null);
+      stage.querySelector('[data-testid="sci2-slide-left"]')?.click();
+      const normalized = await waitFor(() => /1\\.101/.test(equationText(stage)) ? equationText(stage) : null);
+      const valueRemainsSixPointFive =
+        Boolean(equation?.textContent?.includes('6.5')) &&
+        Boolean(first?.includes('6.5')) &&
+        Boolean(normalized?.includes('6.5'));
+      return {
+        ok: /110\\.1/.test(initial) && /11\\.01/.test(first || '') && /1\\.101/.test(normalized || '') && valueRemainsSixPointFive,
+        initial,
+        first,
+        normalized,
+        valueRemainsSixPointFive,
+      };
+    };
+
+    const observableMarkup = (stage) => {
+      const copy = stage.cloneNode(true);
+      copy.querySelectorAll('input[type="range"]').forEach((input) => input.remove());
+      return copy.innerHTML.replace(/\\s+/g, ' ');
+    };
+
+    const exerciseVisibleSliders = async (courseId) => {
+      const stage = await moveToChapter('lab');
+      if (!stage) return { courseId, count: 0, changed: 0, reason: 'could not open the course lab chapter' };
+      const initialCount = stage.querySelectorAll('input[type="range"]').length;
+      let changed = 0;
+      const failures = [];
+      for (let index = 0; index < initialCount; index++) {
+        const input = stage.querySelectorAll('input[type="range"]')[index];
+        if (!input) continue;
+        const min = Number(input.min);
+        const max = Number(input.max);
+        const current = Number(input.value);
+        const target = current < (min + max) / 2 ? max : min;
+        const before = observableMarkup(stage);
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+        if (!setter) {
+          failures.push(`slider ${index}: native value setter unavailable`);
+          continue;
+        }
+        setter.call(input, String(target));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        const updated = await waitFor(() => {
+          const currentStage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+          return currentStage && observableMarkup(currentStage) !== before ? currentStage : null;
+        }, 2500);
+        if (updated) changed++;
+        else failures.push(`slider ${index}: changing it did not change the displayed result`);
+      }
+      return { courseId, count: initialCount, changed, failures };
+    };
+
+    const courseResults = [];
+    for (const course of [{"id":"ieee754","label":"IEEE 754"},{"id":"linear-algebra","label":"Linear Algebra"},{"id":"probability","label":"Probability"},{"id":"signals-systems","label":"Signals & Systems"},{"id":"engineering-math","label":"Engineering Mathematics"},{"id":"microprocessor","label":"Microprocessor Systems"}]) {
+      const stage = await openFirstTopic(course.id);
+      if (!stage) {
+        courseResults.push({ courseId: course.id, error: 'could not open first topic' });
+        continue;
+      }
+      if (course.id === 'ieee754') {
+        const pointSlide = await testIeeePointSlide();
+        courseResults.push({ courseId: course.id, pointSlide });
+      }
+      const sliderResult = await exerciseVisibleSliders(course.id);
+      courseResults[courseResults.length - 1]?.courseId === course.id
+        ? Object.assign(courseResults[courseResults.length - 1], { sliders: sliderResult })
+        : courseResults.push({ courseId: course.id, sliders: sliderResult });
+      document.querySelector('[data-testid="lesson-back-to-topics-btn"]')?.click();
+      await waitFor(() => document.querySelector('[data-testid="math-course-pane"]'));
+    }
+    return courseResults;
+  }`);
+
+  assert.ok(Array.isArray(results), `Expected course slider results, got: ${JSON.stringify(results)}`);
+  for (const result of results) {
+    assert.equal(result.error, undefined, `${result.courseId}: ${result.error}`);
+    if (result.pointSlide) {
+      assert.equal(result.pointSlide.ok, true, `IEEE point slide did not update correctly: ${JSON.stringify(result.pointSlide)}`);
+    }
+    assert.ok(result.sliders.count > 0, `${result.courseId}: expected at least one range slider in the first topic lab`);
+    assert.equal(
+      result.sliders.changed,
+      result.sliders.count,
+      `${result.courseId}: expected every visible slider to update its displayed result: ${JSON.stringify(result.sliders.failures)}`
+    );
+  }
+}
