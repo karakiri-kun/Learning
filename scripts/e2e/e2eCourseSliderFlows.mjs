@@ -26,7 +26,7 @@ export async function runCourseSliderE2eFlows() {
       const switcher = await waitFor(() => document.querySelector('[data-testid="course-switcher-btn"]'));
       if (!switcher) return false;
       switcher.click();
-      const option = await waitFor(() => document.querySelector(`[data-testid="course-option-${courseId}"]`));
+      const option = await waitFor(() => document.querySelector('[data-testid="course-option-' + courseId + '"]'));
       if (!option) return false;
       option.click();
       return Boolean(await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]')));
@@ -103,7 +103,7 @@ export async function runCourseSliderE2eFlows() {
         const before = observableMarkup(stage);
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
         if (!setter) {
-          failures.push(`slider ${index}: native value setter unavailable`);
+          failures.push('slider ' + index + ': native value setter unavailable');
           continue;
         }
         setter.call(input, String(target));
@@ -114,7 +114,7 @@ export async function runCourseSliderE2eFlows() {
           return currentStage && observableMarkup(currentStage) !== before ? currentStage : null;
         }, 2500);
         if (updated) changed++;
-        else failures.push(`slider ${index}: changing it did not change the displayed result`);
+        else failures.push('slider ' + index + ': changing it did not change the displayed result');
       }
       return { courseId, count: initialCount, changed, failures };
     };
