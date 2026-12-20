@@ -51,6 +51,13 @@ Whenever you add lessons, modules, problems, traps, or activate a planned course
 - Maintainers open the console via the signed-in Account menu, `Ctrl+Shift+G`, or `?governance=1`.
 - Never remove or weaken the core Rust protection in `src/utils/governance/governancePolicy.ts` (Rust cannot be hidden via course overrides).
 
+### E. CI Workflows, Branch Protection, Browser E2E & Supabase Migrations
+- **Branch Protection Check Names:** Never rename the `verify` job `name:` in `.github/workflows/ci-quality-gate.yml` (`Quality Gate (Lint, Build, Doctor, Evolve & Tests)`) without simultaneously updating GitHub branch protection rules on `main`. GitHub matches required checks by exact string and will stay permanently pending if renamed.
+- **Parallel CI Topology:** Keep fast static/unit checks (`verify`) and `browser-e2e` as separate parallel jobs so browser/Rust provisioning never blocks unit/build feedback.
+- **Browser E2E Selector Contract:** `src/utils/architectureBoundaries.test.ts` statically scans `scripts/e2e/*.mjs` for literal `data-testid="..."` strings. For dynamic IDs (e.g. `course-option-*`, `home-course-card-*`, `lesson-chapter-*`), query via `el.getAttribute('data-testid') === ...` instead of string-concatenated `[data-testid="..."` selectors.
+- **Zero Console Errors in E2E:** Never silence real network/auth/runtime errors in `scripts/e2e-workbench.mjs` to make E2E pass; fix the underlying bug instead. On Windows local runs, `E2E_PLAYWRIGHT_BROWSER=chrome` may be set if `chrome-for-testing` is not installed (Linux CI uses default `chromium`).
+- **Supabase RLS + Table Grant Parity:** Whenever adding an RLS policy in `supabase/migrations/*.sql` for `anon` or `authenticated`, explicitly pair it with the corresponding table-level privilege (e.g., `grant select on table public.<name> to anon, authenticated;`). RLS policies alone do not grant table access and will fail with PostgreSQL `42501 permission denied`.
+
 ---
 
 ## 3. Version Control Is Mandatory
