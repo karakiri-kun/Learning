@@ -108,8 +108,12 @@ export const IEEE754_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
   'ieee-cram-s3': {
     stageId: 'ieee-cram-s3',
     stageNumber: 3,
-    title: 'Subnormals, ULP Spacing & Machine Epsilon',
-    visualizerKind: 'ieee754-subnormal',
+    title: 'Subnormals, ULP, FMA, remainder & Pmin',
+    visualizerKind: 'ieee754-fma',
+    visualizerTabs: [
+      { kind: 'ieee754-subnormal', label: 'Subnormals & ULP' },
+      { kind: 'ieee754-fma', label: 'FMA & Pmin' },
+    ],
     intuitionPrimer: {
       coreIdea:
         'Between 1 and 2, floats are spaced by ε = 2^(−23). Between 2 and 4, that spacing doubles. Near zero, IEEE 754 smoothly fills the gap between 0 and the smallest normal 2^(−126) using equally-spaced "subnormal" numbers (E = 0, leading bit 0) so subtracting two distinct tiny numbers never falsely collapses to zero.',
@@ -156,8 +160,12 @@ export const IEEE754_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
   'ieee-cram-s4': {
     stageId: 'ieee-cram-s4',
     stageNumber: 4,
-    title: 'Rounding Ties, ±∞, NaN, Signed Zero & Decimals',
-    visualizerKind: 'ieee754-special',
+    title: 'Rounding, NaN Payloads, totalOrder & Sticky Exceptions',
+    visualizerKind: 'ieee754-exceptions',
+    visualizerTabs: [
+      { kind: 'ieee754-special', label: 'NaN & Special' },
+      { kind: 'ieee754-exceptions', label: 'Sticky Flags' },
+    ],
     intuitionPrimer: {
       coreIdea:
         'When a real answer lands smack halfway between two representable floats, always rounding up would slowly drift sums upward over millions of operations. IEEE 754 solves this with roundTiesToEven: break exact ties toward the neighbor whose last bit is 0. And when math overflows or becomes undefined (like 0/0 or ∞ − ∞), special bit patterns ±∞ and NaN propagate cleanly instead of crashing.',
@@ -204,8 +212,12 @@ export const IEEE754_GUIDED_STAGE_LESSONS: Readonly<Record<string, GuidedStageLe
   'ieee-cram-s5': {
     stageId: 'ieee-cram-s5',
     stageNumber: 5,
-    title: 'Cross-Clause Synthesis & Mock Readiness',
-    visualizerKind: 'ieee754-bits',
+    title: 'Decimal Cohorts, 2019 Ops, Reproducibility & Mock Readiness',
+    visualizerKind: 'ieee754-decimal',
+    visualizerTabs: [
+      { kind: 'ieee754-decimal', label: 'Decimal Cohorts' },
+      { kind: 'ieee754-bits', label: 'Bit-Flipper' },
+    ],
     intuitionPrimer: {
       coreIdea:
         'When an exam mixes bit decoding, ULP spacing, subnormals, rounding, and NaN rules without chapter hints, always inspect E first (0 vs. normal vs. all-1s) and separate precision (p, ε_mach) from exponent range (e_min, e_max).',
@@ -280,5 +292,25 @@ export const IEEE754_BLITZ_ITEMS: readonly DistributionBlitzItem[] = [
     formulaId: 'ieee-m3-f3',
     formulaFallback: 'ulp(x) = 2^(e − t)',
     why: 'Unit in the Last Place ulp(x) = 2^(e − t) gives the exact gap between consecutive floats in binade [2^e, 2^(e+1)).',
+  },
+  {
+    id: 'ieee-blitz-4',
+    prompt: 'Compute a · b + c with infinite intermediate precision and only a single rounding step.',
+    correctModel: 'Fused Multiply-Add (FMA)',
+    choices: ['Fused Multiply-Add (FMA)', 'IEEE Exact Remainder', 'Decimal Cohort', 'Sticky Overflow'],
+    cueWords: ['infinite intermediate precision', 'single rounding'],
+    formulaId: 'ieee-m6-f1',
+    formulaFallback: 'fma(x, y, z) = round(x · y + z)',
+    why: 'Clause 5.4.1 FMA avoids intermediate rounding error and rescues catastrophic cancellation.',
+  },
+  {
+    id: 'ieee-blitz-5',
+    prompt: 'Under Clause 11, which sticky status flags are guaranteed reproducible across conformant CPUs?',
+    correctModel: '{INV, DZ, OFL}',
+    choices: ['{INV, DZ, OFL}', 'All 5 flags', '{UFL, INX}', '{OFL, UFL}'],
+    cueWords: ['Clause 11', 'reproducible'],
+    formulaId: 'ieee-m10-f4',
+    formulaFallback: 'Reproducible = {INV, DZ, OFL};  Non-reproducible = {UFL, INX}',
+    why: 'Tininess before vs. after rounding makes underflow implementation-dependent, leaving only {INV, DZ, OFL}.',
   },
 ];

@@ -1,6 +1,6 @@
 /**
  * Curated 1-Day Exam Cram data for IEEE Std 754-2019 (Pure Mathematical Concepts):
- * 1. The 5-Stage Survival Spine compressing Modules 1–4 + Timed Mock Exam
+ * 1. The 5-Stage Survival Spine compressing Modules 1–10 (Clauses 3–11) + Timed Mock Exam
  * 2. The Interactive IEEE 754 Classification & Arithmetic Decision Tree
  */
 
@@ -51,55 +51,57 @@ export const IEEE754_CRAM_STAGES: readonly ProbabilityCramStage[] = [
     stageNumber: 3,
     timeWindow: 'Hour 2:45 – 4:00',
     durationMinutes: 75,
-    title: 'Subnormals, Gradual Underflow, ULP & Machine Epsilon',
-    moduleIds: ['ieee-m3'],
+    title: 'Subnormals, ULP, FMA, remainder & Pmin Round-Trip',
+    moduleIds: ['ieee-m3', 'ieee-m6'],
     mentalModel:
-      'When stored exponent E = 0 and f ≠ 0, drop the hidden 1 and lock the exponent at e_min = 1 − B (−126 for binary32, NEVER −127!). ULP spacing equals 2^(e − t) and doubles every power of 2; machine epsilon ε = ulp(1) = 2^(1−p) measures relative precision near 1.',
-    keyFormulaId: 'ieee-m3-f3',
-    keyFormulaFallback: 'ulp(x) = 2^(e − t),   ε_mach = 2^(1 − p),   x_sub = (−1)^s · f · 2^(1 − B)',
+      'When E = 0 and f ≠ 0, drop the hidden 1 and lock exponent at e_min = 1 − B (−126 for binary32). ULP = 2^(e − t) doubles every binade. Single-rounded fma(x, y, z) rescues cancellation, remainder(x, y) is exact in [−|y|/2, |y|/2], and Pmin = 1 + ⌈p·log₁₀(2)⌉ guarantees exact decimal round-trip (5/9/17/36).',
+    keyFormulaId: 'ieee-m6-f4',
+    keyFormulaFallback: 'ulp(x) = 2^(e − t),   fma = round(xy + z),   Pmin = 1 + ⌈p·log₁₀(2)⌉',
     anchors: [
       { moduleId: 'ieee-m3', itemId: 'ieee-m3-p1', kind: 'problem', label: 'ULP Spacing in Binade [2^25, 2^26)' },
       { moduleId: 'ieee-m3', itemId: 'ieee-m3-p2', kind: 'problem', label: 'Subnormal Exponent Trap (e_min = −126)' },
-      { moduleId: 'ieee-m3', itemId: 'ieee-m3-p3', kind: 'problem', label: 'Smallest Positive binary64 Subnormal 2^(−1074)' },
+      { moduleId: 'ieee-m6', itemId: 'ieee-m6-p1', kind: 'problem', label: 'FMA Rescuing Catastrophic Cancellation' },
+      { moduleId: 'ieee-m6', itemId: 'ieee-m6-p3', kind: 'problem', label: 'Minimum Digits Pmin for binary64 (17)' },
     ],
-    examTrapIds: ['ieee-m3-t1', 'ieee-m3-t2'],
+    examTrapIds: ['ieee-m3-t1', 'ieee-m3-t2', 'ieee-m6-t1', 'ieee-m6-t2'],
   },
   {
     id: 'ieee-cram-s4',
     stageNumber: 4,
     timeWindow: 'Hour 4:00 – 5:15',
     durationMinutes: 75,
-    title: 'Rounding Modes, ±∞, NaN, −0 & Decimal Formats',
-    moduleIds: ['ieee-m4'],
+    title: 'Rounding, NaN Payloads, totalOrder & Sticky Exceptions',
+    moduleIds: ['ieee-m4', 'ieee-m5', 'ieee-m7'],
     mentalModel:
-      'Exact half-ULP ties always round toward LSB = 0 (roundTiesToEven). All-1 exponent E = 2^w − 1 encodes ±∞ when f = 0 and NaN when f ≠ 0. Signed zero compares equal (+0 == −0) yet distinguishes 1/(+0) = +∞ from 1/(−0) = −∞; decimal64 uses β = 10 (p = 16) for exact financial math.',
-    keyFormulaId: 'ieee-m4-f2',
-    keyFormulaFallback: 'E = 2^w − 1: (f = 0 → ±∞, f ≠ 0 → NaN)  |  roundTiesToEven → LSB = 0',
+      'roundTiesToEven breaks exact ties to LSB = 0. When E = all 1s and f ≠ 0, d₁ = 1 encodes qNaN and d₁ = 0 encodes sNaN; totalOrder chains −qNaN < −sNaN < −∞ < −0 < +0 < +∞ < +sNaN < +qNaN. Track the 5 sticky flags {INV, DZ, OFL, UFL, INX}: at most 2 fire per op, RTZ overflow saturates at ±maxFinite, and exact subnormals raise 0 flags.',
+    keyFormulaId: 'ieee-m5-f5',
+    keyFormulaFallback: '−qNaN < −sNaN < −∞ < −0 < +0 < +∞ < +sNaN < +qNaN  |  |raised(op)| ≤ 2',
     anchors: [
       { moduleId: 'ieee-m4', itemId: 'ieee-m4-p1', kind: 'problem', label: 'Round-Ties-to-Even at 2²⁴ + 1' },
-      { moduleId: 'ieee-m4', itemId: 'ieee-m4-p2', kind: 'problem', label: 'Signed Zero & ∞ − ∞ Arithmetic' },
-      { moduleId: 'ieee-m4', itemId: 'ieee-m4-p3', kind: 'problem', label: 'IEEE 754 decimal64 Precision (p = 16)' },
+      { moduleId: 'ieee-m5', itemId: 'ieee-m5-p1', kind: 'problem', label: 'Classifying −sNaN Pattern 0xFF800001' },
+      { moduleId: 'ieee-m5', itemId: 'ieee-m5-p3', kind: 'problem', label: 'totalOrder Predicate Ordering' },
+      { moduleId: 'ieee-m7', itemId: 'ieee-m7-p2', kind: 'problem', label: 'RTZ Overflow Saturation & Flags' },
     ],
-    examTrapIds: ['ieee-m4-t1', 'ieee-m4-t2'],
+    examTrapIds: ['ieee-m4-t1', 'ieee-m5-t1', 'ieee-m5-t2', 'ieee-m7-t1', 'ieee-m7-t2'],
   },
   {
     id: 'ieee-cram-s5',
     stageNumber: 5,
     timeWindow: 'Hour 5:30 – 6:30',
     durationMinutes: 60,
-    title: 'Cross-Clause Traps & Timed No-Hints Mock Exam',
-    moduleIds: ['ieee-m1', 'ieee-m2', 'ieee-m3', 'ieee-m4'],
+    title: 'Decimal Cohorts, 2019 Ops, Reproducibility & Mock Exam',
+    moduleIds: ['ieee-m1', 'ieee-m2', 'ieee-m3', 'ieee-m4', 'ieee-m5', 'ieee-m6', 'ieee-m7', 'ieee-m8', 'ieee-m9', 'ieee-m10'],
     mentalModel:
-      'On an exam without section headers, inspect the exponent field E FIRST: E = 0 → zero/subnormal (e = 1 − B, no hidden 1); 1 ≤ E ≤ 2^w − 2 → normal (hidden 1, e = E − B); E = all 1s → ±∞ (f = 0) or NaN (f ≠ 0). Then check ULP, tie-to-even, and non-associativity.',
-    keyFormulaId: 'ieee-m4-f1',
-    keyFormulaFallback: 'Check E first: 0 (subnormal/zero) | 1..2^w−2 (normal) | 2^w−1 (±∞ / NaN)',
+      'On mixed exams covering Clauses 3–11: check E first (0 vs normal vs all-1s), remember decimal cohort size p − n + 1 & Table 3.6 bias (101/398/6176) & DPD (24 non-canonical), distinguish 2019 minimum vs minimumNumber and pow vs powr, and verify Clause 11 reproducibility (interchange format, literal meaning, no sNaN/fma(0,∞,qNaN), flags {INV, DZ, OFL}).',
+    keyFormulaId: 'ieee-m10-f4',
+    keyFormulaFallback: 'Cohort = p−n+1 | Repro Flags = {INV, DZ, OFL} | min(−0,+0) = −0',
     anchors: [
-      { moduleId: 'ieee-m1', itemId: 'ieee-m1-p3', kind: 'problem', label: 'binary16 Max Value Formula' },
-      { moduleId: 'ieee-m2', itemId: 'ieee-m2-p1', kind: 'problem', label: 'Hex Pattern Decoding' },
-      { moduleId: 'ieee-m3', itemId: 'ieee-m3-p2', kind: 'problem', label: 'Subnormal Exponent Invariant' },
-      { moduleId: 'ieee-m4', itemId: 'ieee-m4-p1', kind: 'problem', label: 'Round-Ties-to-Even Midpoint' },
+      { moduleId: 'ieee-m8', itemId: 'ieee-m8-p1', kind: 'problem', label: 'Decimal32 Cohort Size (p − n + 1)' },
+      { moduleId: 'ieee-m8', itemId: 'ieee-m8-p2', kind: 'problem', label: 'Table 3.6 decimal64 Bias (398)' },
+      { moduleId: 'ieee-m9', itemId: 'ieee-m9-p1', kind: 'problem', label: 'pow(1, qNaN) vs. powr(1, qNaN)' },
+      { moduleId: 'ieee-m10', itemId: 'ieee-m10-p2', kind: 'problem', label: 'Clause 11 Reproducible Flags (3)' },
     ],
-    examTrapIds: ['ieee-m1-t1', 'ieee-m2-t1', 'ieee-m3-t1', 'ieee-m4-t1', 'ieee-m4-t2'],
+    examTrapIds: ['ieee-m8-t1', 'ieee-m8-t2', 'ieee-m9-t1', 'ieee-m10-t1', 'ieee-m10-t2'],
   },
 ];
 

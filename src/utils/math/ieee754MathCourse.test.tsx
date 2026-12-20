@@ -15,7 +15,7 @@ test('IEEE 754 course is a pure mathematical concepts track (labMode: math) with
   const catalog = COURSE_BY_ID.ieee754;
   assert.equal(catalog.labMode, 'math');
   assert.equal(catalog.codeLessonIds, undefined);
-  assert.equal(IEEE754_MODULES.length, 4);
+  assert.equal(IEEE754_MODULES.length, 10);
   assert.equal(IEEE754_TOTAL_ITEMS, IEEE754_MODULES.reduce((total, module) => total + module.problems.length + module.traps.length, 0));
   assert.equal(CURATED_BANK_BY_COURSE.ieee754.length, IEEE754_TOTAL_ITEMS);
 
@@ -38,7 +38,7 @@ test('IEEE 754 course is a pure mathematical concepts track (labMode: math) with
       assert.equal(forbiddenCodeRe.test(combined), false, `Found Rust syntax in pure-math IEEE trap ${t.id}`);
     }
   }
-  assert.equal(formulaCount, 20);
+  assert.equal(formulaCount, 50);
 });
 
 test('IEEE 754 visualizer bundle renders interactive bit lab without Rust code snippet footer', () => {

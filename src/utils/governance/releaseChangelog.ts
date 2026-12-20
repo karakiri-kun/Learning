@@ -10,6 +10,17 @@ export interface ReleaseChangelogEntry {
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
   {
+    version: '2.17.0',
+    date: '2026-12-20',
+    title: 'IEEE Std 754-2019 Complete 10-Module Expansion (Clauses 3–11, 54 Curated Items)',
+    scope: 'ieee754',
+    changes: [
+      'Expanded IEEE Std 754-2019 from 4 to 10 modules (ieee-m1..m10), 50 KaTeX formulas, and 54 curated items covering NaN payloads & totalOrder, FMA/remainder/Pmin, sticky exception flags, DPD decimal cohorts & quantize, 2019 augmented arithmetic & min/max/sinPi/powr, and Clause 10–11 reproducibility',
+      'Added 6 new procedural concept families (ieee-s5-nan-totalorder, ieee-s6-fma-pmin, ieee-s7-exceptions, ieee-s8-decimal-cohort, ieee-s9-2019-ops, ieee-s10-repro) covering Clauses 5–11 and expanded the 1-Day Exam Cram Studio & Blitz templates across all 10 modules',
+      'Added Recall-Only cross-course callbacks linking IEEE 754 (M5/M6/M10) to Microprocessor Systems (mp-m7) and Linear Algebra (la-m7)',
+    ],
+  },
+  {
     version: '2.16.0',
     date: '2026-12-15',
     title: 'EL3012 Microprocessor Systems v5 Blueprint Expansion (Module 9 Wireless/ULP & 3 Flagship Labs)',

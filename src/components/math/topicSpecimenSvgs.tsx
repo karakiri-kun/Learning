@@ -15,6 +15,10 @@ import {
   renderEngMathSpecimenSvg,
   resolveEngMathSpecimenKey,
 } from './specimens/engMathSpecimenSvgs';
+import {
+  renderIeeeExtendedSpecimenSvg,
+  resolveIeeeExtendedSpecimenKey,
+} from './specimens/ieeeExtendedSpecimenSvgs';
 
 function IeeeBitsSvg() {
   const exp = ['0', '1', '1', '1', '1', '1', '0', '1'];
@@ -128,6 +132,66 @@ function IeeeSpecialRoundingSvg({ isSpecial }: { isSpecial: boolean }) {
       <text x="160" y="84" textAnchor="middle" fill="#FDE68A" fontSize="9.5" fontFamily="ui-monospace, monospace">exact tie</text>
       <text x="248" y="84" textAnchor="middle" fill="currentColor" fillOpacity="0.5" fontSize="9.5" fontFamily="ui-monospace, monospace">...11 (odd)</text>
       <text x="160" y="24" textAnchor="middle" fill="currentColor" fillOpacity="0.65" fontSize="9" fontFamily="ui-monospace, monospace">roundTiesToEven (default)</text>
+    </svg>
+  );
+}
+
+function IeeeFmaSvg() {
+  return (
+    <svg viewBox="0 0 320 120" fill="none" aria-hidden="true" className="w-full h-full select-none">
+      <rect x="20" y="24" width="112" height="28" rx="6" fill="currentColor" fillOpacity="0.04" stroke="#FB7185" strokeOpacity="0.45" />
+      <text x="76" y="42" textAnchor="middle" fill="#FDA4AF" fontSize="9.5" fontFamily="ui-monospace, monospace">fl(a·b) → +c</text>
+      <text x="150" y="42" fill="#FB7185" fontSize="9" fontFamily="ui-monospace, monospace">2 roundings</text>
+      <rect x="20" y="66" width="142" height="30" rx="6" fill="var(--course-accent)" fillOpacity="0.14" stroke="var(--course-accent)" strokeOpacity="0.65" />
+      <text x="91" y="85" textAnchor="middle" fill="var(--course-accent)" fontSize="9.5" fontFamily="ui-monospace, monospace" fontWeight="600">fma(a, b, c) = fl(ab+c)</text>
+      <text x="180" y="85" fill="#34D399" fontSize="9" fontFamily="ui-monospace, monospace">1 rounding · exact</text>
+      <path d="M262 24V96" stroke="currentColor" strokeOpacity="0.12" strokeDasharray="3 3" />
+      <text x="291" y="42" textAnchor="middle" fill="#FDE68A" fontSize="8.5" fontFamily="ui-monospace, monospace">Pmin</text>
+      <text x="291" y="60" textAnchor="middle" fill="currentColor" fillOpacity="0.72" fontSize="8.5" fontFamily="ui-monospace, monospace">f32 → 9</text>
+      <text x="291" y="76" textAnchor="middle" fill="var(--course-accent)" fontSize="8.5" fontFamily="ui-monospace, monospace">f64 → 17</text>
+    </svg>
+  );
+}
+
+function IeeeExceptionsSvg() {
+  const flags = [
+    { label: 'INV', active: true, color: '#FB7185' },
+    { label: 'DZ', active: false, color: '#F59E0B' },
+    { label: 'OFL', active: true, color: '#FBBF24' },
+    { label: 'UFL', active: false, color: '#38BDF8' },
+    { label: 'INX', active: true, color: '#A78BFA' },
+  ];
+  return (
+    <svg viewBox="0 0 320 120" fill="none" aria-hidden="true" className="w-full h-full select-none">
+      <text x="160" y="25" textAnchor="middle" fill="currentColor" fillOpacity="0.65" fontSize="9" fontFamily="ui-monospace, monospace">STICKY FPU STATUS REGISTER (Clause 7)</text>
+      {flags.map((flag, i) => (
+        <g key={flag.label} transform={`translate(${24 + i * 56}, 38)`}>
+          <rect width="48" height="36" rx="6" fill={flag.active ? flag.color : 'currentColor'} fillOpacity={flag.active ? '0.18' : '0.04'} stroke={flag.active ? flag.color : 'currentColor'} strokeOpacity={flag.active ? '0.7' : '0.18'} />
+          <text x="24" y="16" textAnchor="middle" fill={flag.active ? flag.color : 'currentColor'} fillOpacity={flag.active ? '1' : '0.45'} fontSize="8.5" fontFamily="ui-monospace, monospace" fontWeight="600">{flag.label}</text>
+          <text x="24" y="29" textAnchor="middle" fill="currentColor" fillOpacity={flag.active ? '0.92' : '0.35'} fontSize="10" fontFamily="ui-monospace, monospace">{flag.active ? '1' : '0'}</text>
+        </g>
+      ))}
+      <text x="160" y="96" textAnchor="middle" fill="currentColor" fillOpacity="0.55" fontSize="8.5" fontFamily="ui-monospace, monospace">sticky OR semantics · max 2 flags per operation</text>
+    </svg>
+  );
+}
+
+function IeeeDecimalSvg() {
+  const digits = ['d₂', 'd₁', 'd₀'];
+  return (
+    <svg viewBox="0 0 320 120" fill="none" aria-hidden="true" className="w-full h-full select-none">
+      <text x="160" y="25" textAnchor="middle" fill="currentColor" fillOpacity="0.65" fontSize="9" fontFamily="ui-monospace, monospace">RADIX β = 10 · 3 DIGITS ⇄ 10-BIT DECLET</text>
+      {digits.map((d, i) => (
+        <g key={d} transform={`translate(${34 + i * 38}, 42)`}>
+          <rect width="30" height="32" rx="5" fill="var(--course-accent)" fillOpacity="0.16" stroke="var(--course-accent)" strokeOpacity="0.6" />
+          <text x="15" y="20" textAnchor="middle" fill="var(--course-accent)" fontSize="10" fontFamily="ui-monospace, monospace" fontWeight="600">{d}</text>
+        </g>
+      ))}
+      <path d="M150 58H182" stroke="var(--course-accent)" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M175 53L183 58L175 63" stroke="var(--course-accent)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="194" y="42" width="94" height="32" rx="6" fill="#FBBF24" fillOpacity="0.14" stroke="#FBBF24" strokeOpacity="0.55" />
+      <text x="241" y="62" textAnchor="middle" fill="#FDE68A" fontSize="9.5" fontFamily="ui-monospace, monospace" fontWeight="600">10-bit DPD</text>
+      <text x="160" y="96" textAnchor="middle" fill="currentColor" fillOpacity="0.55" fontSize="8.5" fontFamily="ui-monospace, monospace">0.1 + 0.2 = 0.3 exactly · 1000 &lt; 1024</text>
     </svg>
   );
 }
@@ -312,6 +376,8 @@ export function resolveTopicSpecimenKey(
   moduleId?: string
 ): string {
   if (moduleId === 'ieee-m2') return 'ieee-formats-compare';
+  const ieeeExtKey = resolveIeeeExtendedSpecimenKey(moduleId);
+  if (ieeeExtKey) return ieeeExtKey;
   const laKey = resolveLinalgSpecimenKey(kind, moduleId);
   if (laKey) return laKey;
   const snsKey = resolveSignalsSpecimenKey(kind, moduleId);
@@ -325,6 +391,8 @@ export function resolveTopicSpecimenKey(
 
 export function renderTopicSpecimenSvg(kind: MathVisualizerKind, moduleId?: string) {
   if (moduleId === 'ieee-m2') return <IeeeFormatsCompareSvg />;
+  const ieeeExtKey = resolveIeeeExtendedSpecimenKey(moduleId);
+  if (ieeeExtKey) return renderIeeeExtendedSpecimenSvg(ieeeExtKey);
 
   const laKey = resolveLinalgSpecimenKey(kind, moduleId);
   if (laKey) return renderLinalgSpecimenSvg(laKey);
@@ -347,6 +415,12 @@ export function renderTopicSpecimenSvg(kind: MathVisualizerKind, moduleId?: stri
       return <IeeeSpecialRoundingSvg isSpecial />;
     case 'ieee754-rounding':
       return <IeeeSpecialRoundingSvg isSpecial={false} />;
+    case 'ieee754-fma':
+      return <IeeeFmaSvg />;
+    case 'ieee754-exceptions':
+      return <IeeeExceptionsSvg />;
+    case 'ieee754-decimal':
+      return <IeeeDecimalSvg />;
     case 'bayes-tree':
       return <ProbabilityTreeSvg />;
     case 'discrete-cdf-steps':

@@ -70,6 +70,96 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     visualPrompt:
       'Switch presets between qNaN, +Inf, and -0.0 below to inspect how sign, all-1 exponent, and payload bits change.',
   },
+  'ieee-m5': {
+    coreIdea:
+      'When E is all ones and f ≠ 0, the leading fraction bit d₁ separates quiet NaN (d₁ = 1) from signaling NaN (d₁ = 0 with nonzero payload). Because NaN is unordered, classical trichotomy breaks — only totalOrder orders every bit pattern cleanly from −qNaN up to +qNaN.',
+    variables: [
+      { symbol: 'd₁', meaning: 'quiet bit (MSB of fraction): 1 = qNaN, 0 = sNaN' },
+      { symbol: 'negate(x)', meaning: 'quiet bit-flip op (distinct from 0 − x on ±0 and sNaN)' },
+      { symbol: 'totalOrder', meaning: 'strict canonical chain: −qNaN < −sNaN < −∞ < −0 < +0 < +∞ < +sNaN < +qNaN' },
+    ],
+    workedRecipe: {
+      example: 'Inspect 0xFF800001: s = 1, E = 255, d₁ (bit 22) = 0, payload = 1 ≠ 0',
+      result: 'Negative signaling NaN (−sNaN), which sits strictly below −∞ in totalOrder',
+    },
+    visualPrompt:
+      'Toggle d₁ and slide the payload bits above, then pick qNaN and +1 to see !(x < y) diverge from x >= y.',
+  },
+  'ieee-m6': {
+    coreIdea:
+      'Separate multiply-then-add rounds twice and can wipe out all significant bits during cancellation. fusedMultiplyAdd computes x·y + z at infinite precision and rounds once; IEEE remainder picks the nearest-even integer multiple; Pmin tells you the fewest decimal digits needed for lossless text round-tripping.',
+    variables: [
+      { symbol: 'fma(x, y, z)', meaning: 'round(x·y + z) performed with a single final rounding' },
+      { symbol: 'remainder', meaning: 'exact x − y·n with n = roundTiesToEven(x/y), bounded by |y|/2' },
+      { symbol: 'Pmin(bf)', meaning: '1 + ⌈p·log₁₀(2)⌉ → 5, 9, 17, 36 decimal digits' },
+    ],
+    workedRecipe: {
+      example: 'Let a = 1 + 2^(−27), b = 1 − 2^(−27), c = −1 in binary64 (p = 53)',
+      result: 'fl(fl(a·b) + c) = 0, whereas fma(a, b, c) = −2^(−54) exactly',
+    },
+    visualPrompt:
+      'Drag the perturbation slider k past 27 to watch two-step (a×b)−1 collapse to zero while FMA stays exact.',
+  },
+  'ieee-m7': {
+    coreIdea:
+      'Instead of halting on arithmetic surprises, IEEE 754 accumulates five sticky status flags (INV, DZ, OFL, UFL, INX) via logical OR. Any single basic operation raises at most two flags, overflow always implies inexact, and exact subnormals raise zero flags unless abruptUnderflow flushes them to zero.',
+    variables: [
+      { symbol: 'INV / DZ', meaning: 'invalid (0/0 → qNaN) vs divideByZero (1/±0 → ±∞)' },
+      { symbol: 'OFL / UFL', meaning: 'overflow and underflow — the only flags that pair with INX' },
+      { symbol: 'INX', meaning: 'inexact: rounded result differs from exact real value' },
+    ],
+    workedRecipe: {
+      example: 'Evaluate 2^(−126) / 2 in binary32 with gradual underflow vs abruptUnderflow (FTZ)',
+      result: 'Gradual: exact subnormal 2^(−127) with 0 flags; FTZ: +0.0 with UFL + INX',
+    },
+    visualPrompt:
+      'Click operations to watch the 5 sticky bits latch on, then switch rounding mode to RTZ before testing overflow.',
+  },
+  'ieee-m8': {
+    coreIdea:
+      'Decimal floating-point stores base-10 integer coefficients c·10^q so values like 1.2 and 1.20 keep distinct trailing-zero precision inside a cohort. Three digits pack into 10 bits using Densely Packed Decimal (DPD), saving 2 bits per triplet over BCD while quantize(x, y) enforces exact quantum alignment.',
+    variables: [
+      { symbol: 'cohort', meaning: 'all encodings (−1)^s·10^q·c sharing the same numeric value (max p − n + 1)' },
+      { symbol: 'b6', meaning: 'DPD indicator bit: 0 iff all 3 digits are in {0..7}; 1 if any is 8 or 9' },
+      { symbol: 'quantize(x, y)', meaning: 'round x to quantum Q(y), or return qNaN + INV if coefficient overflows' },
+    ],
+    workedRecipe: {
+      example: 'decimal32 (p = 7) cohort size for 1.2 (n = 2 digits) and decimal64 bias (p = 16, emax = 384)',
+      result: 'Cohort size = 7 − 2 + 1 = 6; decimal64 bias = 384 + 16 − 2 = 398',
+    },
+    visualPrompt:
+      'Slide d₁, d₂, d₃ past 7 to watch DPD indicator bit b6 light up, then drag q to inspect quantize(1.2, 10^q).',
+  },
+  'ieee-m9': {
+    coreIdea:
+      'IEEE Std 754-2019 added error-free augmentedAddition pairs using roundTiesTowardZero, replaced ambiguous 2008 minNum/maxNum with strict minimum/maximum (NaN-propagating, −0 < +0) and minimumNumber/maximumNumber, and defined exact half-turn trig (sinPi/cosPi), pow/pown/powr distinctions, reductions, and payload accessors.',
+    variables: [
+      { symbol: 'augmentedAdd', meaning: 'returns exact pair (head, tail) with head = roundTiesTowardZero(x + y)' },
+      { symbol: 'min / minNumber', meaning: 'minimum propagates qNaN; minimumNumber skips a single qNaN' },
+      { symbol: 'pow vs powr', meaning: 'pow(1, qNaN) = 1 whereas powr(1, qNaN) = qNaN' },
+    ],
+    workedRecipe: {
+      example: 'Compare minimum(+0.0, −0.0) and evaluate cosPi(3.5) + sinPi(2.0)',
+      result: 'minimum returns −0.0 strictly; cosPi(3.5) + sinPi(2.0) = +0 exactly',
+    },
+    visualPrompt:
+      'Inspect single-rounded residual error in the FMA lab above, then wire the Clause 9.6 minimum dispatch flowchart.',
+  },
+  'ieee-m10': {
+    coreIdea:
+      'Bit-identical cross-platform floating-point requires preserving literal expression meaning: wider intermediates risk double rounding, and algebraic rewrites like reassociation, FMA synthesis, or 0 + x → x break IEEE semantics. Clause 11 defines reproducible formats (arithmetic ∩ interchange) and reproducible flags ({INV, DZ, OFL}).',
+    variables: [
+      { symbol: 'double rounding', meaning: 'rounding to a wider intermediate then target width can flip a tie' },
+      { symbol: 'literal meaning', meaning: 'no reassociation, no implicit FMA contraction, no (+0) + x → x' },
+      { symbol: '{INV, DZ, OFL}', meaning: 'the 3 Clause 11 reproducible flags (UFL and INX are excluded)' },
+    ],
+    workedRecipe: {
+      example: 'Fold 0.0 + x → x at x = −0.0 under roundTiesToEven',
+      result: 'Literal (+0.0) + (−0.0) = +0.0, which disagrees with −0.0 — rewrite is illegal!',
+    },
+    visualPrompt:
+      'Test overflow/underflow flag behavior in the status register lab, then configure a valid Clause 11 profile below.',
+  },
 
   // === Probability & Stochastics ===
   'prob-m1': {

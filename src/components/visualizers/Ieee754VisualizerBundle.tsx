@@ -2,6 +2,10 @@ import { memo } from 'react';
 import type { MathProblem, MathVisualizerKind } from '../../types/course';
 import type { DecodedIeee754 } from '../../utils/visualizers/ieee754Bits';
 import { Ieee754BitLab, type IeeeBitRole } from './Ieee754BitLab';
+import { IeeeRoundingIntervalLab } from './ieee754/IeeeRoundingIntervalLab';
+import { IeeeSpecialAndOrderLab } from './ieee754/IeeeSpecialAndOrderLab';
+import { IeeeFmaAndExceptionLab } from './ieee754/IeeeFmaAndExceptionLab';
+import { IeeeDecimalDpdLab } from './ieee754/IeeeDecimalDpdLab';
 
 interface Ieee754VisualizerBundleProps {
   kind: MathVisualizerKind;
@@ -18,9 +22,7 @@ function presetForKind(kind: MathVisualizerKind, activeProblem?: MathProblem): s
   switch (kind) {
     case 'ieee754-subnormal':
       return 'min-sub';
-    case 'ieee754-special':
-      return 'qnan';
-    case 'ieee754-rounding':
+    case 'ieee754-decimal':
       return 'point-one';
     default:
       return activeProblem?.moduleId === 'ieee-m1' ? 'six' : 'one';
@@ -29,7 +31,7 @@ function presetForKind(kind: MathVisualizerKind, activeProblem?: MathProblem): s
 
 /**
  * Pure mathematical IEEE Std 754-2019 interactive visualizer bundle.
- * Mounts the Bit-Flipper with `hideCodeSnippet={true}` so zero Rust/coding syntax appears.
+ * Mounts focused clause labs with zero Rust/coding syntax.
  */
 export const Ieee754VisualizerBundle = memo(function Ieee754VisualizerBundle({
   kind,
@@ -41,6 +43,22 @@ export const Ieee754VisualizerBundle = memo(function Ieee754VisualizerBundle({
   onIeeeStateChange,
   onSendToAnswer,
 }: Ieee754VisualizerBundleProps) {
+  if (kind === 'ieee754-rounding') {
+    return <IeeeRoundingIntervalLab />;
+  }
+  if (kind === 'ieee754-special') {
+    return <IeeeSpecialAndOrderLab />;
+  }
+  if (kind === 'ieee754-fma') {
+    return <IeeeFmaAndExceptionLab mode="fma" />;
+  }
+  if (kind === 'ieee754-exceptions') {
+    return <IeeeFmaAndExceptionLab mode="exceptions" />;
+  }
+  if (kind === 'ieee754-decimal') {
+    return <IeeeDecimalDpdLab />;
+  }
+
   return (
     <Ieee754BitLab
       key={`${kind}-${activeProblem?.moduleId ?? 'default'}`}
