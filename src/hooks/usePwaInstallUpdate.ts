@@ -15,7 +15,6 @@ export interface PwaInstallUpdateState {
 }
 
 let deferredPromptGlobal: BeforeInstallPromptEvent | null = null;
-let waitingWorkerGlobal: ServiceWorker | null = null;
 const listeners = new Set<() => void>();
 
 function notifyListeners() {
@@ -41,35 +40,7 @@ export function initPwaServiceWorker(): void {
 
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      void navigator.serviceWorker
-        .register('/sw.js')
-        .then((reg) => {
-          if (reg.waiting) {
-            waitingWorkerGlobal = reg.waiting;
-            notifyListeners();
-          }
-          reg.addEventListener('updatefound', () => {
-            const installing = reg.installing;
-            if (!installing) return;
-            installing.addEventListener('statechange', () => {
-              if (
-                installing.state === 'installed' &&
-                navigator.serviceWorker.controller
-              ) {
-                waitingWorkerGlobal = installing;
-                notifyListeners();
-              }
-            });
-          });
-        })
-        .catch(() => undefined);
-    });
-
-    let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloaded) return;
-      reloaded = true;
-      window.location.reload();
+      void navigator.serviceWorker.register('/sw.js').catch(() => undefined);
     });
   }
 }
@@ -121,18 +92,14 @@ export function usePwaInstallUpdate(): PwaInstallUpdateState {
   }, []);
 
   const applyUpdate = useCallback(() => {
-    if (waitingWorkerGlobal) {
-      waitingWorkerGlobal.postMessage({ type: 'SKIP_WAITING' });
-    } else if (typeof window !== 'undefined') {
-      window.location.reload();
-    }
+    // Silent SW activation via skipWaiting(); no forced reload.
   }, []);
 
   return {
     canInstall: Boolean(deferredPromptGlobal) && !detectStandalone(),
     isStandalone: detectStandalone(),
     isOffline,
-    updateAvailable: Boolean(waitingWorkerGlobal),
+    updateAvailable: false,
     promptInstall,
     applyUpdate,
   };

@@ -28,6 +28,7 @@ self.addEventListener('install', (event) => {
         }
       })
       .catch(() => undefined)
+      .then(() => self.skipWaiting())
   );
 });
 
