@@ -1,5 +1,5 @@
-import { memo, useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, BookOpen, ChevronDown, ChevronUp, Code2, Terminal } from 'lucide-react';
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { BookOpen, ChevronDown, ChevronUp, Code2, Terminal } from 'lucide-react';
 import { LessonPane } from '../LessonPane';
 import { RustEditorPane } from '../RustEditorPane';
 import { CoachOutputPane } from '../CoachOutputPane';
@@ -21,6 +21,15 @@ import {
   MobileWorkspaceTablist,
   type MobileWorkspaceTabItem,
 } from '../navigation/MobileWorkspaceTablist';
+import { TopicModeHeader } from '../navigation/TopicModeHeader';
+import {
+  buildTopicMemoryKey,
+  loadTopicSessionMemory,
+  markTopicLessonVisited,
+  resolveDefaultTopicEntryMode,
+  saveTopicSessionMemory,
+  type ActiveTopicMode,
+} from '../../utils/topicFocusMode';
 
 const MOBILE_CODE_TABS: readonly MobileWorkspaceTabItem<'lesson' | 'editor' | 'output'>[] = [
   { id: 'lesson', label: 'Guide & Lesson', Icon: BookOpen },
@@ -60,7 +69,7 @@ interface CodeLabWorkspaceProps {
 export const CodeLabWorkspace = memo(function CodeLabWorkspace({
   onBackToLessons,
 }: CodeLabWorkspaceProps = {}) {
-  const { lesson } = useLessonPaneState();
+  const { lesson, completedTaskIds, activeTaskId, paneTab, onPaneTabChange } = useLessonPaneState();
   const {
     isDesktop,
     mobilePane,
@@ -78,49 +87,145 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
   const { runSeq, isRunningRust } = useCoachOutputState();
   const [isOutputCollapsed, setIsOutputCollapsed] = useState(false);
 
+  const completedInLesson = lesson.miniTasks.filter((t) =>
+    completedTaskIds.includes(t.id)
+  ).length;
+  const topicKey = buildTopicMemoryKey('rust', lesson.id);
+  const leftPaneTab = paneTab === 'plan' ? 'lesson' : paneTab;
+
+  const [topicMemory, setTopicMemory] = useState(() => loadTopicSessionMemory());
+  const [topicMode, setTopicMode] = useState<ActiveTopicMode>(() =>
+    resolveDefaultTopicEntryMode({
+      topicKey,
+      completedCount: completedInLesson,
+      memory: topicMemory,
+    })
+  );
+  const [returnToProblemLabel, setReturnToProblemLabel] = useState<string | null>(null);
+
+  const prevLessonIdRef = useRef(lesson.id);
+  const prevActiveTaskIdRef = useRef(activeTaskId);
+  const prevLeftPaneTabRef = useRef(leftPaneTab);
+
+  useEffect(() => {
+    if (prevLessonIdRef.current !== lesson.id) {
+      prevLessonIdRef.current = lesson.id;
+      prevActiveTaskIdRef.current = activeTaskId;
+      prevLeftPaneTabRef.current = leftPaneTab;
+      setReturnToProblemLabel(null);
+      setTopicMode(
+        leftPaneTab === 'lesson'
+          ? resolveDefaultTopicEntryMode({
+              topicKey,
+              completedCount: completedInLesson,
+              memory: topicMemory,
+            })
+          : 'problem'
+      );
+      return;
+    }
+
+    if (prevLeftPaneTabRef.current !== leftPaneTab) {
+      prevLeftPaneTabRef.current = leftPaneTab;
+      if (leftPaneTab !== 'lesson') {
+        setTopicMode('problem');
+      }
+    }
+
+    if (prevActiveTaskIdRef.current !== activeTaskId) {
+      prevActiveTaskIdRef.current = activeTaskId;
+      if (activeTaskId !== null && leftPaneTab === 'lesson' && topicMode === 'lesson') {
+        setTopicMode('problem');
+      }
+    }
+  }, [activeTaskId, completedInLesson, leftPaneTab, lesson.id, topicKey, topicMemory, topicMode]);
+
   useEffect(() => {
     if (runSeq > 0 || isRunningRust) {
       setIsOutputCollapsed(false);
     }
   }, [isRunningRust, runSeq]);
 
-  const showLeft = isDesktop ? desktopGridLayout.showLeftPane : mobilePane === 'lesson';
-  const showIde = isDesktop ? desktopGridLayout.showIdePane : mobilePane !== 'lesson';
+  const effectiveTopicMode: ActiveTopicMode = leftPaneTab === 'lesson' ? topicMode : 'problem';
+  const isRustLessonOnly = effectiveTopicMode === 'lesson';
+
+  const handleSelectMode = useCallback(
+    (nextMode: ActiveTopicMode) => {
+      if (nextMode === 'problem') {
+        const nextMemory = markTopicLessonVisited(topicMemory, topicKey);
+        if (nextMemory !== topicMemory) {
+          setTopicMemory(nextMemory);
+          saveTopicSessionMemory(nextMemory);
+        }
+        setReturnToProblemLabel(null);
+        setTopicMode('problem');
+        return;
+      }
+
+      if (effectiveTopicMode === 'problem') {
+        const activeStepIdx = activeTaskId
+          ? lesson.miniTasks.findIndex((t) => t.id === activeTaskId)
+          : -1;
+        setReturnToProblemLabel(activeStepIdx >= 0 ? `Step ${activeStepIdx + 1}` : 'Practice');
+      }
+      if (leftPaneTab !== 'lesson') {
+        onPaneTabChange('lesson');
+      }
+      setTopicMode('lesson');
+    },
+    [
+      activeTaskId,
+      effectiveTopicMode,
+      leftPaneTab,
+      lesson.miniTasks,
+      onPaneTabChange,
+      topicKey,
+      topicMemory,
+    ]
+  );
+
+  const showLeft = isRustLessonOnly
+    ? true
+    : isDesktop
+      ? desktopGridLayout.showLeftPane
+      : mobilePane === 'lesson';
+  const mountIde =
+    isRustLessonOnly || (isDesktop ? desktopGridLayout.showIdePane : mobilePane !== 'lesson');
 
   const mainGridStyle: CSSProperties | undefined = isDesktop
-    ? ({
-        gridTemplateColumns: desktopGridLayout.gridTemplateColumns,
-        '--left-pane-w': `${desktopGridLayout.resolvedLeftPx}px`,
-      } as CSSProperties)
+    ? isRustLessonOnly
+      ? ({ gridTemplateColumns: 'minmax(0, 1fr)' } as CSSProperties)
+      : ({
+          gridTemplateColumns: desktopGridLayout.gridTemplateColumns,
+          '--left-pane-w': `${desktopGridLayout.resolvedLeftPx}px`,
+        } as CSSProperties)
     : undefined;
 
   return (
     <>
-      {onBackToLessons && (
-        <div className="h-10 px-4 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)]/70 flex items-center justify-between gap-3 shrink-0">
-          <button
-            type="button"
-            data-testid="rust-back-to-lessons-btn"
-            onClick={onBackToLessons}
-            className="text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Back to Lessons</span>
-          </button>
-          <span className="text-xs font-mono text-[var(--text-muted)] truncate">
-            Lesson {lesson.id} · {lesson.shortLabel}
-          </span>
-        </div>
-      )}
-
-      <ConnectedCodeLabConductor />
-
-      <MobileWorkspaceTablist
-        ariaLabel="Workbench panes"
-        tabs={MOBILE_CODE_TABS}
-        activeTab={mobilePane}
-        onSelectTab={setMobilePane}
+      <TopicModeHeader
+        mode={effectiveTopicMode}
+        onSelectMode={handleSelectMode}
+        backLabel="Back to Lessons"
+        backTestId="rust-back-to-lessons-btn"
+        onBack={onBackToLessons}
+        topicLabel={`Lesson ${lesson.id}`}
+        itemSubtitle={lesson.shortLabel}
+        practiceProgressLabel={`${completedInLesson}/${lesson.miniTasks.length}`}
+        returnToProblemLabel={returnToProblemLabel}
+        onReturnToProblem={() => handleSelectMode('problem')}
       />
+
+      {!isRustLessonOnly && <ConnectedCodeLabConductor />}
+
+      {!isRustLessonOnly && (
+        <MobileWorkspaceTablist
+          ariaLabel="Workbench panes"
+          tabs={MOBILE_CODE_TABS}
+          activeTab={mobilePane}
+          onSelectTab={setMobilePane}
+        />
+      )}
 
       {/* Main 2-Column Guided IDE Workbench */}
       <main
@@ -131,16 +236,19 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
         {showLeft && (
           <div
             data-guide-target="lesson-pane"
-            data-guide-focal={focalPane === 'lesson' ? 'true' : undefined}
+            data-guide-focal={!isRustLessonOnly && focalPane === 'lesson' ? 'true' : undefined}
             className="h-full min-h-0 min-w-0 overflow-hidden"
           >
             <PaneErrorBoundary paneName="Lesson Guide">
-              <LessonPane />
+              <LessonPane
+                topicMode={effectiveTopicMode}
+                onStartPractice={() => handleSelectMode('problem')}
+              />
             </PaneErrorBoundary>
           </div>
         )}
 
-        {desktopGridLayout.showLeftSplitter && (
+        {!isRustLessonOnly && desktopGridLayout.showLeftSplitter && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -191,11 +299,16 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
           </div>
         )}
 
-        {showIde && (
+        {mountIde && (
           <div
             id="right-ide-stack"
+            aria-hidden={isRustLessonOnly || undefined}
             style={{ '--editor-split-pct': `${editorSplitPct}%` } as CSSProperties}
-            className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden"
+            className={
+              isRustLessonOnly
+                ? 'hidden'
+                : 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden'
+            }
           >
             <div
               data-guide-target="editor-pane"

@@ -66,7 +66,7 @@ export function useMathProblemLabController({
   const [lastSolveTier, setLastSolveTier] = useState<MathMasteryTier | null>(null);
   const [scaffoldResetNonce, setScaffoldResetNonce] = useState(0);
 
-  const [showVisualizer, setShowVisualizer] = useState(true);
+  const [showVisualizer, setShowVisualizer] = useState(false);
   const [showFormulas, setShowFormulas] = useState(false);
   const [showSetupCheck, setShowSetupCheck] = useState(false);
   const [showStepCheck, setShowStepCheck] = useState(false);
@@ -112,6 +112,10 @@ export function useMathProblemLabController({
     setBktStore(freshBkt);
     setGenerationBkt(freshBkt);
   }, [itemKey]);
+
+  useEffect(() => {
+    setShowVisualizer(false);
+  }, [module.id]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
