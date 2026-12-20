@@ -28,7 +28,14 @@ import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
 import { loadMockExamHistory } from '../../utils/diagnostics/mockExamHistory';
 import { buildSurgicalDrillSet, type SurgicalDrillItem } from '../../utils/diagnostics/surgicalDrillEngine';
-import { recordFsrsReviewEvent } from '../../utils/fsrs/fsrsRuntime';
+import {
+  recordFsrsReviewEvent,
+  restoreAllSuspendedFsrsCards,
+  restoreCourseFsrsCards,
+  snoozeFsrsCard,
+  suspendCourseFsrsCards,
+  suspendFsrsCard,
+} from '../../utils/fsrs/fsrsRuntime';
 import { resolveHomeLayoutState } from '../../utils/ui/adaptiveShellState';
 import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
@@ -281,6 +288,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
             summary={fsrsSummary}
             onLaunchReviewItem={handleLaunchReview}
             onOpenDrawer={() => setReviewDrawerOpen(true)}
+            onDismissTopItem={(cardKey) => suspendFsrsCard(cardKey)}
           />
         )}
 
@@ -331,6 +339,11 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onLaunchReviewItem={handleLaunchReview}
           onOpenSurgicalDrill={openSurgicalDrill}
           onOpenCalibrationCrib={() => setCribModalTab('calibration')}
+          onDismissItem={(cardKey) => suspendFsrsCard(cardKey)}
+          onSnoozeItem={(cardKey) => snoozeFsrsCard(cardKey, 7)}
+          onPauseCourse={(courseId) => suspendCourseFsrsCards(courseId)}
+          onRestoreCourse={(courseId) => restoreCourseFsrsCards(courseId)}
+          onRestoreAllPaused={() => restoreAllSuspendedFsrsCards()}
         />
         <SurgicalDrillModal
           isOpen={surgicalItems !== null}

@@ -3,8 +3,8 @@ import type { CourseId } from './course.ts';
 /** FSRS-6 review rating: 1=Again, 2=Hard, 3=Good, 4=Easy */
 export type FsrsRating = 1 | 2 | 3 | 4;
 
-/** 0=New, 1=Learning, 2=Review, 3=Relearning */
-export type FsrsCardState = 0 | 1 | 2 | 3;
+/** 0=New, 1=Learning, 2=Review, 3=Relearning, 4=Suspended/Paused */
+export type FsrsCardState = 0 | 1 | 2 | 3 | 4;
 
 /**
  * Compact Firestore-friendly FSRS-6 card (~85 bytes serialized JSON).
@@ -23,7 +23,7 @@ export interface CompactFsrsCard {
   r: number;
   /** Total lapse (Again) count. */
   l: number;
-  /** Current FSRS card state (0=New, 1=Learning, 2=Review, 3=Relearning). */
+  /** Current FSRS card state (0=New, 1=Learning, 2=Review, 3=Relearning, 4=Suspended). */
   st: FsrsCardState;
 }
 
@@ -58,4 +58,6 @@ export interface FsrsDeckSummary {
   avgRetrievabilityPct: number;
   byCourse: Partial<Record<CourseId, FsrsCourseHealthSummary>>;
   queue: FsrsReviewQueueItem[];
+  suspendedCount?: number;
+  suspendedByCourse?: Partial<Record<CourseId, number>>;
 }

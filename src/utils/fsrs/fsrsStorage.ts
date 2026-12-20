@@ -7,7 +7,7 @@ export const MAX_FSRS_DECK_CARDS = 400;
 /** Minimum gap (ms) before recording another review on the exact same card. */
 export const FSRS_DEDUPE_WINDOW_MS = 3 * 60_000;
 
-const VALID_STATES = new Set<FsrsCardState>([0, 1, 2, 3]);
+const VALID_STATES = new Set<FsrsCardState>([0, 1, 2, 3, 4]);
 
 function isFinitePositive(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0;

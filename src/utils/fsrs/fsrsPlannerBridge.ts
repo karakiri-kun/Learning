@@ -82,7 +82,7 @@ export function buildFsrsPlannerReviewBlocks(params: {
 
   for (const [cardKey, card] of Object.entries(deck)) {
     const parsed = parseFsrsCardKey(cardKey);
-    if (!parsed || parsed.courseId !== courseId) continue;
+    if (!parsed || parsed.courseId !== courseId || card.st === 4) continue;
 
     // Re-evaluate due date under exam-aware target retention
     const intervalDays = computeIntervalDays(card.s, targetRetention);

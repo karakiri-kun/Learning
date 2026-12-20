@@ -97,3 +97,124 @@ export function recordFsrsFromAttempt(attempt: {
     });
   }
 }
+
+const MS_PER_DAY = 86_400_000;
+
+/**
+ * Suspends (dismisses) a single FSRS card by setting `st: 4` and bumping `last`
+ * so LWW cloud merge always propagates the suspension across devices.
+ */
+export function suspendFsrsCard(cardKey: string, nowMs = Date.now()): FsrsDeck {
+  const deck = loadFsrsDeckFromStorage();
+  const existing = deck[cardKey];
+  if (!existing) return deck;
+  const nextDeck: FsrsDeck = {
+    ...deck,
+    [cardKey]: {
+      ...existing,
+      st: 4,
+      last: Math.max(nowMs, existing.last + 1),
+    },
+  };
+  saveFsrsDeckToStorage(nextDeck);
+  emitFsrsDeckUpdated(nextDeck);
+  return nextDeck;
+}
+
+/**
+ * Snoozes a single FSRS card by pushing `due` forward by `days` (default 7)
+ * and bumping `last` so LWW cloud merge propagates the snooze.
+ */
+export function snoozeFsrsCard(cardKey: string, days = 7, nowMs = Date.now()): FsrsDeck {
+  const deck = loadFsrsDeckFromStorage();
+  const existing = deck[cardKey];
+  if (!existing) return deck;
+  const nextDeck: FsrsDeck = {
+    ...deck,
+    [cardKey]: {
+      ...existing,
+      due: Math.round(nowMs + days * MS_PER_DAY),
+      last: Math.max(nowMs, existing.last + 1),
+    },
+  };
+  saveFsrsDeckToStorage(nextDeck);
+  emitFsrsDeckUpdated(nextDeck);
+  return nextDeck;
+}
+
+/**
+ * Suspends all active (`st !== 4`) FSRS cards belonging to `courseId`.
+ */
+export function suspendCourseFsrsCards(courseId: CourseId, nowMs = Date.now()): FsrsDeck {
+  const deck = loadFsrsDeckFromStorage();
+  const prefix = `${courseId}:`;
+  let changed = false;
+  const nextDeck: FsrsDeck = { ...deck };
+
+  for (const [key, card] of Object.entries(deck)) {
+    if (key.startsWith(prefix) && card.st !== 4) {
+      nextDeck[key] = {
+        ...card,
+        st: 4,
+        last: Math.max(nowMs, card.last + 1),
+      };
+      changed = true;
+    }
+  }
+
+  if (!changed) return deck;
+  saveFsrsDeckToStorage(nextDeck);
+  emitFsrsDeckUpdated(nextDeck);
+  return nextDeck;
+}
+
+/**
+ * Restores all suspended (`st === 4`) FSRS cards for `courseId` back to active Review (`st: 2`).
+ */
+export function restoreCourseFsrsCards(courseId: CourseId, nowMs = Date.now()): FsrsDeck {
+  const deck = loadFsrsDeckFromStorage();
+  const prefix = `${courseId}:`;
+  let changed = false;
+  const nextDeck: FsrsDeck = { ...deck };
+
+  for (const [key, card] of Object.entries(deck)) {
+    if (key.startsWith(prefix) && card.st === 4) {
+      nextDeck[key] = {
+        ...card,
+        st: 2,
+        last: Math.max(nowMs, card.last + 1),
+      };
+      changed = true;
+    }
+  }
+
+  if (!changed) return deck;
+  saveFsrsDeckToStorage(nextDeck);
+  emitFsrsDeckUpdated(nextDeck);
+  return nextDeck;
+}
+
+/**
+ * Restores all suspended (`st === 4`) FSRS cards across all courses back to active Review (`st: 2`).
+ */
+export function restoreAllSuspendedFsrsCards(nowMs = Date.now()): FsrsDeck {
+  const deck = loadFsrsDeckFromStorage();
+  let changed = false;
+  const nextDeck: FsrsDeck = { ...deck };
+
+  for (const [key, card] of Object.entries(deck)) {
+    if (card.st === 4) {
+      nextDeck[key] = {
+        ...card,
+        st: 2,
+        last: Math.max(nowMs, card.last + 1),
+      };
+      changed = true;
+    }
+  }
+
+  if (!changed) return deck;
+  saveFsrsDeckToStorage(nextDeck);
+  emitFsrsDeckUpdated(nextDeck);
+  return nextDeck;
+}
