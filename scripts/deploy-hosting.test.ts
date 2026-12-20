@@ -170,3 +170,29 @@ test('.firebase and .aistudio stay strictly git-ignored and excluded from Fireba
   assert.ok(Array.isArray(firebaseJson.hosting?.ignore));
   assert.ok(firebaseJson.hosting.ignore.includes('**/.*'));
 });
+
+test('Cloudflare Pages hosting config defines required headers, SPA redirect, and .npmrc', () => {
+  const repoRoot = process.cwd();
+
+  const headersPath = path.join(repoRoot, 'public', '_headers');
+  assert.equal(fs.existsSync(headersPath), true);
+  const headers = fs.readFileSync(headersPath, 'utf8');
+  assert.match(headers, /X-Content-Type-Options:\s*nosniff/);
+  assert.match(headers, /X-Frame-Options:\s*SAMEORIGIN/);
+  assert.match(headers, /Referrer-Policy:\s*strict-origin-when-cross-origin/);
+  assert.match(headers, /Permissions-Policy:\s*camera=\(\),\s*microphone=\(\),\s*geolocation=\(\)/);
+  assert.match(headers, /\/assets\/\*\r?\n\s+Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/);
+  assert.match(headers, /\/index\.html\r?\n\s+Cache-Control:\s*no-cache/);
+  assert.match(headers, /\/sw\.js\r?\n\s+Cache-Control:\s*no-cache/);
+  assert.match(headers, /\/manifest\.webmanifest\r?\n\s+Cache-Control:\s*no-cache/);
+
+  const redirectsPath = path.join(repoRoot, 'public', '_redirects');
+  assert.equal(fs.existsSync(redirectsPath), true);
+  const redirects = fs.readFileSync(redirectsPath, 'utf8');
+  assert.match(redirects, /^\/\* \/index\.html 200$/m);
+
+  const npmrcPath = path.join(repoRoot, '.npmrc');
+  assert.equal(fs.existsSync(npmrcPath), true);
+  const npmrc = fs.readFileSync(npmrcPath, 'utf8');
+  assert.match(npmrc, /^legacy-peer-deps=true$/m);
+});
