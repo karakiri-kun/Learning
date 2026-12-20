@@ -57,11 +57,19 @@ export function buildFsrsDeckSummary(
   const visible = options?.visibleCourseIds;
   const items: FsrsReviewQueueItem[] = [];
   const courseBuckets = new Map<CourseId, { tracked: number; due: number; rSum: number }>();
+  const suspendedByCourse: Partial<Record<CourseId, number>> = {};
+  let suspendedCount = 0;
 
   for (const [cardKey, card] of Object.entries(deck)) {
     const parsed = parseFsrsCardKey(cardKey);
     if (!parsed) continue;
     if (visible && !visible.has(parsed.courseId)) continue;
+
+    if (card.st === 4) {
+      suspendedCount += 1;
+      suspendedByCourse[parsed.courseId] = (suspendedByCourse[parsed.courseId] ?? 0) + 1;
+      continue;
+    }
 
     const r = getCardRetrievability(card, nowMs);
     const retrievabilityPct = Math.round(r * 100);
@@ -121,5 +129,7 @@ export function buildFsrsDeckSummary(
     avgRetrievabilityPct: totalTracked > 0 ? Math.round(totalRSum / totalTracked) : 100,
     byCourse,
     queue: items.slice(0, maxQueueItems),
+    suspendedCount,
+    suspendedByCourse,
   };
 }

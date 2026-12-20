@@ -392,3 +392,152 @@ test('Phase 4: Planner velocity scaling, adaptive BKT pGuess, diagnostic test-ou
   assert.deepEqual(extractPoleParam('System has a pole at s = -1.5', 's'), { sigma0: -1.5 });
   assert.equal(extractIeee754TargetBits('Decode 0x40C00000 in binary32')?.hexBits, 0x40c00000n);
 });
+
+test('Review Queue Management: suspend, 7d snooze, per-course pause/restore, LWW sync propagation, and SSR controls', async () => {
+  const {
+    suspendFsrsCard,
+    snoozeFsrsCard,
+    suspendCourseFsrsCards,
+    restoreCourseFsrsCards,
+    restoreAllSuspendedFsrsCards,
+  } = await import('./fsrsRuntime.ts');
+  const { FSRS_DECK_STORAGE_KEY } = await import('./fsrsStorage.ts');
+  const { ReviewNudgeStrip, ReviewQueueDrawer } = await import(
+    '../../components/retention/ReviewQueueDrawer.tsx'
+  );
+
+  const now = 1_750_000_000_000;
+  const store = new Map<string, string>();
+  const mockLocalStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+  };
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  (globalThis as { window: unknown }).window = {
+    localStorage: mockLocalStorage,
+    dispatchEvent: () => true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  };
+
+  try {
+    const initialDeck = {
+      'probability:prob-m1-p1': {
+        s: 2,
+        d: 5,
+        due: now - MS_PER_DAY,
+        last: now - 3 * MS_PER_DAY,
+        r: 2,
+        l: 0,
+        st: 2 as const,
+      },
+      'probability:prob-m1-p2': {
+        s: 3,
+        d: 4.5,
+        due: now - 3_600_000,
+        last: now - 2 * MS_PER_DAY,
+        r: 3,
+        l: 0,
+        st: 2 as const,
+      },
+      'rust:kc-l1-1': {
+        s: 4,
+        d: 5,
+        due: now - 7_200_000,
+        last: now - 2 * MS_PER_DAY,
+        r: 2,
+        l: 0,
+        st: 2 as const,
+      },
+    };
+    mockLocalStorage.setItem(FSRS_DECK_STORAGE_KEY, JSON.stringify(initialDeck));
+
+    // 1. suspendFsrsCard sets st: 4, excludes from totalDue/queue, increments suspendedCount
+    const afterSuspend = suspendFsrsCard('probability:prob-m1-p1', now);
+    assert.equal(afterSuspend['probability:prob-m1-p1'].st, 4);
+    assert.ok(afterSuspend['probability:prob-m1-p1'].last >= now);
+
+    const summaryAfterSuspend = buildFsrsDeckSummary(afterSuspend, now);
+    assert.equal(summaryAfterSuspend.totalTracked, 2);
+    assert.equal(summaryAfterSuspend.totalDue, 2);
+    assert.equal(summaryAfterSuspend.suspendedCount, 1);
+    assert.equal(summaryAfterSuspend.suspendedByCourse?.probability, 1);
+    assert.ok(!summaryAfterSuspend.queue.some((q) => q.cardKey === 'probability:prob-m1-p1'));
+
+    // 2. mergeFsrsDecks propagates st: 4 over an older active cloud card (resurrection-proof)
+    const merged = mergeFsrsDecks(afterSuspend, {
+      'probability:prob-m1-p1': {
+        ...initialDeck['probability:prob-m1-p1'],
+        st: 2,
+      },
+    });
+    assert.equal(merged['probability:prob-m1-p1'].st, 4);
+
+    // 3. snoozeFsrsCard pushes due 7 days into the future
+    const afterSnooze = snoozeFsrsCard('probability:prob-m1-p2', 7, now);
+    assert.equal(afterSnooze['probability:prob-m1-p2'].due, now + 7 * MS_PER_DAY);
+    const summaryAfterSnooze = buildFsrsDeckSummary(afterSnooze, now);
+    const snoozedItem = summaryAfterSnooze.queue.find((q) => q.cardKey === 'probability:prob-m1-p2');
+    assert.ok(snoozedItem);
+    assert.equal(snoozedItem.isDue, false);
+
+    // 4. suspendCourseFsrsCards pauses only that course; restoreCourseFsrsCards restores it
+    const afterPauseCourse = suspendCourseFsrsCards('probability', now + 1000);
+    assert.equal(afterPauseCourse['probability:prob-m1-p1'].st, 4);
+    assert.equal(afterPauseCourse['probability:prob-m1-p2'].st, 4);
+    assert.equal(afterPauseCourse['rust:kc-l1-1'].st, 2);
+
+    const afterRestoreCourse = restoreCourseFsrsCards('probability', now + 2000);
+    assert.equal(afterRestoreCourse['probability:prob-m1-p1'].st, 2);
+    assert.equal(afterRestoreCourse['probability:prob-m1-p2'].st, 2);
+    assert.equal(afterRestoreCourse['rust:kc-l1-1'].st, 2);
+
+    // restoreAllSuspendedFsrsCards restores across courses
+    const bothPaused = suspendCourseFsrsCards('rust', now + 3000);
+    assert.equal(bothPaused['rust:kc-l1-1'].st, 4);
+    const restoredAll = restoreAllSuspendedFsrsCards(now + 4000);
+    assert.equal(restoredAll['rust:kc-l1-1'].st, 2);
+
+    // 5. SSR render includes all 5 data-testid controls
+    const stripHtml = renderToStaticMarkup(
+      React.createElement(ReviewNudgeStrip, {
+        summary: summaryAfterSuspend,
+        onLaunchReviewItem: () => {},
+        onOpenDrawer: () => {},
+        onDismissTopItem: () => {},
+      })
+    );
+    assert.match(stripHtml, /data-testid="fsrs-dismiss-top-btn"/);
+
+    const drawerHtml = renderToStaticMarkup(
+      React.createElement(ReviewQueueDrawer, {
+        isOpen: true,
+        summary: summaryAfterSuspend,
+        onClose: () => {},
+        onLaunchReviewItem: () => {},
+        onOpenSurgicalDrill: () => {},
+        onOpenCalibrationCrib: () => {},
+        onDismissItem: () => {},
+        onSnoozeItem: () => {},
+        onPauseCourse: () => {},
+        onRestoreCourse: () => {},
+        onRestoreAllPaused: () => {},
+      })
+    );
+    assert.match(drawerHtml, /data-testid="fsrs-snooze-item-btn"/);
+    assert.match(drawerHtml, /data-testid="fsrs-dismiss-item-btn"/);
+    assert.match(drawerHtml, /data-testid="fsrs-pause-course-btn"/);
+    assert.match(drawerHtml, /data-testid="fsrs-restore-paused-btn"/);
+  } finally {
+    if (prevWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window: unknown }).window = prevWindow;
+    }
+  }
+});
