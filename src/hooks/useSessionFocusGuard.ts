@@ -3,7 +3,7 @@ import { FOCUS_DRIFT_LOG_KEY } from '../utils/diagnostics/metacognitiveDiagnosti
 
 export type FocusDriftReason = 'quick-break' | 'got-distracted' | 'looking-up-notes';
 
-const MIN_AWAY_SECONDS_FOR_PROMPT = 15;
+const MIN_AWAY_SECONDS_FOR_PROMPT = 120;
 
 export interface SessionReentryPrompt {
   awaySeconds: number;
@@ -37,7 +37,7 @@ export function formatAwayDuration(seconds: number): string {
 /**
  * Page Visibility API guard for focused study sessions:
  * - Fires `onTabHidden` immediately when `document.hidden === true` (pausing timers cleanly)
- * - Displays a calm, non-punitive Re-Entry prompt if the learner returns after >15s away
+ * - Displays a calm, non-punitive Re-Entry prompt if the learner returns after >2 min away
  */
 export function useSessionFocusGuard({
   isActive,

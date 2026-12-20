@@ -74,8 +74,8 @@ export const AppCourseConductor = memo(function AppCourseConductor({
       }
       detailsDrawerContent={
         <>
-          <span className="text-[var(--text-muted)]">{statusLine}</span>
-          <div className="flex items-center gap-4 flex-wrap text-[var(--text-muted)]">
+          <span className="text-[var(--text-muted)] min-w-0 flex-1">{statusLine}</span>
+          <div className="flex items-center gap-4 flex-wrap text-[var(--text-muted)] shrink-0 self-end sm:self-center">
             <span>
               Focused today:{' '}
               <strong className="font-mono tabular-nums text-[var(--text-primary)]">

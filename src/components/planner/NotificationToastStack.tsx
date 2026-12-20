@@ -19,7 +19,7 @@ export const NotificationToastStack = memo(function NotificationToastStack({
     <div
       aria-live="polite"
       data-testid="notification-toast-stack"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 w-[330px] max-w-[calc(100vw-32px)] pointer-events-none"
+      className="fixed bottom-14 right-4 z-50 flex flex-col gap-2 w-[330px] max-w-[calc(100vw-32px)] pointer-events-none"
     >
       {toasts.map((toast) => (
         <div
