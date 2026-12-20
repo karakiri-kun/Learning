@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CoachNudgeReason } from '../../components/math/MathCoachNudge';
 
-const DWELL_FREEZE_MS = 90_000;
-const DEFER_COOLDOWN_MS = 120_000;
+export const DWELL_FREEZE_MS = 300_000;
+const ACTIVITY_THROTTLE_MS = 1_000;
 
 /**
  * Real-time micro-task struggle & freeze detector for MathProblemLab:
  *  - 2 consecutive wrong submissions on the same problem
- *  - 90+ seconds of silent dwell with no input or submission
+ *  - 5 minutes of silent visible dwell with no workbench activity or submission
  *  - Clicking "Reveal All Steps" immediately before any attempt
+ *
+ * Once dismissed on a problem, the nudge stays suppressed until `itemKey` changes.
  */
 export function useMathStruggleDetector(itemKey: string, isSolved: boolean) {
   const [wrongStreak, setWrongStreak] = useState(0);
@@ -16,34 +18,59 @@ export function useMathStruggleDetector(itemKey: string, isSolved: boolean) {
   const [nudgeReason, setNudgeReason] = useState<CoachNudgeReason | null>(null);
   const [lastDiagnostic, setLastDiagnostic] = useState<string | null>(null);
   const [activityTick, setActivityTick] = useState(0);
-  const [deferredUntilMs, setDeferredUntilMs] = useState(0);
+  const [dismissedForItem, setDismissedForItem] = useState(false);
+  const lastActivityAtRef = useRef(0);
 
   useEffect(() => {
     setWrongStreak(0);
     setAttemptsOnItem(0);
     setNudgeReason(null);
     setLastDiagnostic(null);
-    setDeferredUntilMs(0);
+    setDismissedForItem(false);
+    lastActivityAtRef.current = 0;
     setActivityTick((t) => t + 1);
   }, [itemKey]);
 
   useEffect(() => {
-    if (isSolved || nudgeReason !== null) return;
-    const now = Date.now();
-    const waitMs = Math.max(DWELL_FREEZE_MS, deferredUntilMs - now);
+    if (isSolved || dismissedForItem || nudgeReason !== null) return;
+    if (typeof document !== 'undefined' && document.hidden) return;
     const id = window.setTimeout(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       setNudgeReason('dwell-freeze');
-    }, waitMs);
+    }, DWELL_FREEZE_MS);
     return () => window.clearTimeout(id);
-  }, [activityTick, deferredUntilMs, isSolved, itemKey, nudgeReason]);
+  }, [activityTick, dismissedForItem, isSolved, itemKey, nudgeReason]);
+
+  useEffect(() => {
+    if (isSolved || dismissedForItem || nudgeReason !== null) return;
+    const onActivity = () => {
+      const now = Date.now();
+      if (now - lastActivityAtRef.current < ACTIVITY_THROTTLE_MS) return;
+      lastActivityAtRef.current = now;
+      setActivityTick((t) => t + 1);
+    };
+    const onVisibilityChange = () => {
+      setActivityTick((t) => t + 1);
+    };
+    window.addEventListener('keydown', onActivity, { passive: true });
+    window.addEventListener('pointerdown', onActivity, { passive: true });
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      window.removeEventListener('keydown', onActivity);
+      window.removeEventListener('pointerdown', onActivity);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [dismissedForItem, isSolved, nudgeReason]);
 
   const recordInputActivity = useCallback(() => {
+    lastActivityAtRef.current = Date.now();
     setActivityTick((t) => t + 1);
   }, []);
 
   const recordAttemptOutcome = useCallback(
     (passed: boolean, diagnosticDetail?: string | null) => {
       setAttemptsOnItem((c) => c + 1);
+      lastActivityAtRef.current = Date.now();
       setActivityTick((t) => t + 1);
       if (passed) {
         setWrongStreak(0);
@@ -52,26 +79,25 @@ export function useMathStruggleDetector(itemKey: string, isSolved: boolean) {
       }
       setWrongStreak((prev) => {
         const next = prev + 1;
-        if (next >= 2 && Date.now() >= deferredUntilMs) {
+        if (next >= 2 && !dismissedForItem) {
           setLastDiagnostic(diagnosticDetail ?? null);
           setNudgeReason('consecutive-wrong');
         }
         return next;
       });
     },
-    [deferredUntilMs]
+    [dismissedForItem]
   );
 
   const recordRevealAllClicked = useCallback(() => {
-    if (attemptsOnItem === 0 && !isSolved && Date.now() >= deferredUntilMs) {
+    if (attemptsOnItem === 0 && !isSolved && !dismissedForItem) {
       setNudgeReason('instant-reveal');
     }
-  }, [attemptsOnItem, deferredUntilMs, isSolved]);
+  }, [attemptsOnItem, dismissedForItem, isSolved]);
 
   const deferNudge = useCallback(() => {
     setNudgeReason(null);
-    setDeferredUntilMs(Date.now() + DEFER_COOLDOWN_MS);
-    setActivityTick((t) => t + 1);
+    setDismissedForItem(true);
   }, []);
 
   const clearNudge = useCallback(() => {
@@ -79,7 +105,7 @@ export function useMathStruggleDetector(itemKey: string, isSolved: boolean) {
   }, []);
 
   return {
-    nudgeReason: isSolved ? null : nudgeReason,
+    nudgeReason: isSolved || dismissedForItem ? null : nudgeReason,
     lastDiagnostic,
     recordInputActivity,
     recordAttemptOutcome,

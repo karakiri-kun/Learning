@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { MessageSquare, Sparkles } from 'lucide-react';
+import { MessageSquare, Sparkles, X } from 'lucide-react';
 
 export type CoachNudgeReason = 'consecutive-wrong' | 'dwell-freeze' | 'instant-reveal';
 
@@ -18,21 +18,14 @@ export const MathCoachNudge = memo(function MathCoachNudge({
   onOpenCoach,
   onDefer,
 }: MathCoachNudgeProps) {
-  const headline =
-    reason === 'consecutive-wrong'
-      ? 'Hit a snag on this setup?'
-      : reason === 'instant-reveal'
-        ? 'Revealed the derivation right away'
-        : 'Thinking on this one for a bit?';
-
-  const body =
+  const copy =
     reason === 'consecutive-wrong'
       ? diagnosticDetail
-        ? `I noticed two misses (${diagnosticDetail}). Want me to walk through the setup step by step without spoiling the final number?`
-        : 'I noticed two misses in a row. Want a 1-sentence Socratic nudge on which model/setup fits here?'
+        ? `Two misses (${diagnosticDetail}) — want a quick setup hint?`
+        : 'Two misses in a row — want a quick setup hint?'
       : reason === 'instant-reveal'
-        ? 'Reading a derivation feels clear, but exam recall needs the "why". Want a quick 20-second walkthrough of why this formula was chosen?'
-        : 'You have been quiet on this problem for 90s — want a quick Socratic hint to unblock the first step?';
+        ? 'Want a quick check on why this setup works?'
+        : 'Taking your time — AI Guide is here if you want a hint on Step 1.';
 
   const prompt =
     reason === 'consecutive-wrong'
@@ -41,40 +34,39 @@ export const MathCoachNudge = memo(function MathCoachNudge({
         }. Do NOT give me the final numeric answer — ask me 1 short guiding question to fix my setup.`
       : reason === 'instant-reveal'
         ? `I revealed the derivation steps for "${problemTitle}" without trying first. Explain in 2 plain-English sentences WHY that model/formula applies here, then ask me 1 quick check question.`
-        : `I've been stuck for 90 seconds on "${problemTitle}". Give me a 1-sentence Socratic nudge for Step 1 without spoiling the calculation.`;
+        : `I've been stuck for a while on "${problemTitle}". Give me a 1-sentence Socratic nudge for Step 1 without spoiling the calculation.`;
 
   return (
     <div
       role="status"
       data-testid="math-coach-nudge"
       data-reason={reason}
-      className="rounded-xl bg-sky-500/10 border border-sky-500/35 px-4 py-3 space-y-2.5 text-xs"
+      className="rounded-lg bg-white/[0.025] border border-white/[0.08] px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
     >
-      <div className="flex items-start gap-2.5">
-        <Sparkles className="w-4 h-4 text-sky-300 shrink-0 mt-0.5" aria-hidden="true" />
-        <div className="space-y-1 min-w-0">
-          <div className="font-semibold text-sky-100">{headline}</div>
-          <p className="text-[var(--text-secondary)] leading-relaxed">{body}</p>
-        </div>
+      <div className="flex items-start gap-2 min-w-0 flex-1 text-[var(--text-secondary)]">
+        <Sparkles className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 mt-0.5" aria-hidden="true" />
+        <span className="leading-snug">{copy}</span>
       </div>
 
-      <div className="flex items-center gap-2 flex-wrap pl-6">
+      <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
         <button
           type="button"
           data-testid="math-coach-nudge-open-btn"
           onClick={() => onOpenCoach(prompt)}
-          className="px-3 py-1.5 rounded-md bg-sky-500/20 hover:bg-sky-500/30 text-sky-100 font-semibold inline-flex items-center gap-1.5 transition-colors"
+          className="px-2.5 py-1 rounded-md bg-white/[0.06] hover:bg-white/[0.12] text-[var(--text-primary)] font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
         >
-          <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Talk it through with AI Guide →</span>
+          <MessageSquare className="w-3 h-3" aria-hidden="true" />
+          <span>Ask AI Guide</span>
         </button>
         <button
           type="button"
           data-testid="math-coach-nudge-defer-btn"
           onClick={onDefer}
-          className="px-2.5 py-1.5 rounded-md text-[var(--text-muted)] hover:text-white transition-colors"
+          aria-label="Dismiss hint"
+          title="Dismiss for this problem"
+          className="p-1 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.07] transition-colors"
         >
-          Give me 2 more minutes
+          <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>
     </div>
