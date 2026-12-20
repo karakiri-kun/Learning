@@ -30,6 +30,11 @@ import {
   saveTopicSessionMemory,
   type ActiveTopicMode,
 } from '../../utils/topicFocusMode';
+import {
+  clearLastActiveSession,
+  saveLastActiveSession,
+} from '../../utils/sessionContinuity';
+import { buildWorkbenchUrl } from '../../utils/urlRouter';
 
 const MOBILE_CODE_TABS: readonly MobileWorkspaceTabItem<'lesson' | 'editor' | 'output'>[] = [
   { id: 'lesson', label: 'Guide & Lesson', Icon: BookOpen },
@@ -149,6 +154,25 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
   const effectiveTopicMode: ActiveTopicMode = leftPaneTab === 'lesson' ? topicMode : 'problem';
   const isRustLessonOnly = effectiveTopicMode === 'lesson';
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = buildWorkbenchUrl({
+      courseId: 'rust',
+      lessonId: lesson.id,
+      tab: leftPaneTab,
+    });
+    saveLastActiveSession({
+      url,
+      courseId: 'rust',
+      label: `Rust Lesson ${lesson.id} · ${effectiveTopicMode === 'lesson' ? 'Lesson' : 'Practice'}`,
+    });
+  }, [effectiveTopicMode, leftPaneTab, lesson.id]);
+
+  const handleBackToLessons = useCallback(() => {
+    clearLastActiveSession();
+    onBackToLessons?.();
+  }, [onBackToLessons]);
+
   const handleSelectMode = useCallback(
     (nextMode: ActiveTopicMode) => {
       if (nextMode === 'problem') {
@@ -208,7 +232,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
         onSelectMode={handleSelectMode}
         backLabel="Back to Lessons"
         backTestId="rust-back-to-lessons-btn"
-        onBack={onBackToLessons}
+        onBack={handleBackToLessons}
         topicLabel={`Lesson ${lesson.id}`}
         itemSubtitle={lesson.shortLabel}
         practiceProgressLabel={`${completedInLesson}/${lesson.miniTasks.length}`}

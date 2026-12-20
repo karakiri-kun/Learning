@@ -7,6 +7,11 @@
  */
 
 import { MATH_COURSE_PROGRESS_SPECS } from './math/mathProgressMerge.ts';
+import {
+  LAST_ACTIVE_SESSION_KEY,
+  LESSON_PROGRESS_STORAGE_KEY,
+  PROBLEM_DRAFTS_STORAGE_KEY,
+} from './sessionContinuity.ts';
 
 export type StorageBackend = 'localStorage' | 'sessionStorage';
 export type StorageCategory = 'progress' | 'preference' | 'cache' | 'governance';
@@ -44,6 +49,11 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
       owner: 'mathProgressMerge',
     })
   ),
+
+  // Session continuity (in-progress drafts, lesson checkpoints, last active session)
+  { key: PROBLEM_DRAFTS_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
+  { key: LESSON_PROGRESS_STORAGE_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
+  { key: LAST_ACTIVE_SESSION_KEY, backend: 'localStorage', category: 'progress', owner: 'sessionContinuity' },
 
   // Preferences & UI state
   { key: 'rbw_cloud_sync_enabled_v1', backend: 'localStorage', category: 'preference', owner: 'useCloudSync' },

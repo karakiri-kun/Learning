@@ -1,31 +1,17 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
-import {
-  resolveLessonChapterPlan,
-  type LessonChapterId,
-} from '../../utils/math/foundationsEngine';
+import { resolveLessonChapterPlan, type LessonChapterId } from '../../utils/math/foundationsEngine';
 import { getMathTopicIntuition } from '../../utils/math/mathTopicIntuition';
+import { loadLessonStageProgress, saveLessonStageProgress } from '../../utils/sessionContinuity';
 import { decodeIeee754Bits, IEEE754_PRESETS } from '../../utils/visualizers/ieee754Bits';
 import { HeroIeee754Stage } from './HeroIeee754Stage';
 import { LessonDiscoveryBar } from './LessonDiscoveryBar';
 import { LessonFormulaTheater } from './LessonFormulaTheater';
-import {
-  getBayesMissionsForModule,
-  getIeeeMissionsForModule,
-  type BayesLiveState,
-} from './lessonMissions';
+import { getBayesMissionsForModule, getIeeeMissionsForModule, type BayesLiveState } from './lessonMissions';
 import { MathFoundationsStage, type FoundationsChapterId } from './MathFoundationsStage';
-import {
-  getFoundationChaptersForModule,
-  isMissionBackedFoundationChapter,
-} from './foundationLabRegistry';
-import {
-  getModuleInitialPresetId,
-  resolveModuleWorkedPreset,
-  stripDirectionalVisualCue,
-  type IeeeFieldRole,
-} from './mathLessonFlow';
+import { getFoundationChaptersForModule, isMissionBackedFoundationChapter } from './foundationLabRegistry';
+import { getModuleInitialPresetId, resolveModuleWorkedPreset, stripDirectionalVisualCue, type IeeeFieldRole } from './mathLessonFlow';
 import { useLanguage } from '../../hooks/useLanguage';
 import { MathInlineText } from './MathInlineText';
 import { MathModuleBridgeCard } from './MathModuleBridgeCard';
@@ -79,25 +65,21 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const intuition = getMathTopicIntuition(module);
 
   const chapterPlan = useMemo(
-    () =>
-      resolveLessonChapterPlan({
-        moduleId: module.id,
-        moduleNumber: module.number,
-        moduleTitle: module.title,
-        moduleShortTitle: module.shortTitle,
-        coreIdea: intuition.coreIdea,
-        isIeee,
-        doneCount,
-        foundationChapters: getFoundationChaptersForModule(module.id),
-        bridgeChapters: getModuleBridgeChapters(module.id),
-      }),
+    () => resolveLessonChapterPlan({
+      moduleId: module.id, moduleNumber: module.number, moduleTitle: module.title, moduleShortTitle: module.shortTitle,
+      coreIdea: intuition.coreIdea, isIeee, doneCount,
+      foundationChapters: getFoundationChaptersForModule(module.id), bridgeChapters: getModuleBridgeChapters(module.id),
+    }),
     [doneCount, intuition.coreIdea, isIeee, module.id, module.number, module.shortTitle, module.title]
   );
 
+  const [savedInitial] = useState(() => loadLessonStageProgress(module.id));
   const resolvedInitialChapter: LessonChapterId =
     initialChapter && chapterPlan.chapters.some((c) => c.id === initialChapter)
       ? initialChapter
-      : chapterPlan.defaultChapterId;
+      : savedInitial && chapterPlan.chapters.some((c) => c.id === savedInitial.chapterId)
+        ? (savedInitial.chapterId as LessonChapterId)
+        : chapterPlan.defaultChapterId;
 
   const initialBits32 = useMemo(() => {
     const presetId = getModuleInitialPresetId(module.id);
@@ -109,35 +91,57 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const ieeeMissions = useMemo(() => getIeeeMissionsForModule(module.id), [module.id]);
   const bayesMissions = useMemo(() => getBayesMissionsForModule(module.id), [module.id]);
   const guidedLabMissions = useMemo(() => getGuidedLabMissionsForModule(module.id), [module.id]);
+  const totalLabMissions = isIeee ? ieeeMissions.length : isBayes ? bayesMissions.length : guidedLabMissions.length;
 
   const [chapterId, setChapterId] = useState<LessonChapterId>(resolvedInitialChapter);
   const [completedChapters, setCompletedChapters] = useState<ReadonlySet<LessonChapterId>>(
-    () => new Set()
+    () => new Set((savedInitial?.completedChapters ?? []) as LessonChapterId[])
   );
   const [ieeeBits, setIeeeBits] = useState<bigint>(initialBits32);
   const [spotlightRole, setSpotlightRole] = useState<IeeeFieldRole | null>(null);
-  const [labMission, setLabMission] = useState<MissionProgress>(INITIAL_MISSION);
-  const [bayesRequest, setBayesRequest] = useState<{
-    prevalence: number;
-    sensitivity: number;
-    falsePos: number;
-    seq: number;
-  } | null>(null);
+  const [labMission, setLabMission] = useState<MissionProgress>(() =>
+    savedInitial
+      ? { idx: Math.min(savedInitial.labMissionIdx, Math.max(0, totalLabMissions - 1)), solved: false, complete: savedInitial.labMissionComplete }
+      : INITIAL_MISSION
+  );
+  const [bayesRequest, setBayesRequest] = useState<{ prevalence: number; sensitivity: number; falsePos: number; seq: number } | null>(null);
 
   const lastModuleIdRef = useRef<string>(module.id);
+  const chaptersRef = useRef(chapterPlan.chapters);
+  chaptersRef.current = chapterPlan.chapters;
   const initialChapterRef = useRef<LessonChapterId>(resolvedInitialChapter);
   initialChapterRef.current = resolvedInitialChapter;
+  const totalLabMissionsRef = useRef(totalLabMissions);
+  totalLabMissionsRef.current = totalLabMissions;
 
   useEffect(() => {
     if (lastModuleIdRef.current === module.id) return;
     lastModuleIdRef.current = module.id;
-    setChapterId(initialChapterRef.current);
-    setCompletedChapters(new Set());
+    const saved = loadLessonStageProgress(module.id);
+    const nextCh = saved && chaptersRef.current.some((c) => c.id === saved.chapterId)
+      ? (saved.chapterId as LessonChapterId)
+      : initialChapterRef.current;
+    setChapterId(nextCh);
+    setCompletedChapters(new Set((saved?.completedChapters ?? []) as LessonChapterId[]));
     setIeeeBits(initialBits32);
     setSpotlightRole(null);
-    setLabMission(INITIAL_MISSION);
+    setLabMission(
+      saved
+        ? { idx: Math.min(saved.labMissionIdx, Math.max(0, totalLabMissionsRef.current - 1)), solved: false, complete: saved.labMissionComplete }
+        : INITIAL_MISSION
+    );
     setBayesRequest(null);
   }, [initialBits32, module.id]);
+
+  useEffect(() => {
+    if (lastModuleIdRef.current !== module.id) return;
+    saveLessonStageProgress(module.id, {
+      chapterId,
+      completedChapters: [...completedChapters],
+      labMissionIdx: labMission.idx,
+      labMissionComplete: labMission.complete,
+    });
+  }, [chapterId, completedChapters, labMission.complete, labMission.idx, module.id]);
 
   const markChapterDone = useCallback((id: LessonChapterId) => {
     setCompletedChapters((prev) => {
@@ -181,11 +185,6 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     isBayes && !labMission.complete ? bayesMissions[labMission.idx] ?? null : null;
   const activeGuidedMission =
     !isIeee && !isBayes && !labMission.complete ? guidedLabMissions[labMission.idx] ?? null : null;
-  const totalLabMissions = isIeee
-    ? ieeeMissions.length
-    : isBayes
-      ? bayesMissions.length
-      : guidedLabMissions.length;
   const activeBridgeSpec =
     chapterId === 'bridge' || chapterId === 'prereq-recall'
       ? getModuleBridgeSpec(module.id, chapterId)

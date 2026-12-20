@@ -21,6 +21,7 @@ import { useWorkbenchUrlSync } from './hooks/useWorkbenchUrlSync';
 import type { CourseId } from './types/course';
 import type { FsrsReviewQueueItem } from './types/fsrs';
 import { parseWorkbenchUrl, type RoutableMathTab } from './utils/urlRouter';
+import { clearLastActiveSession } from './utils/sessionContinuity';
 
 const loadCurriculumRulesModal = () =>
   import('./components/CurriculumRulesModal').then((m) => ({
@@ -363,6 +364,7 @@ function WorkbenchShell() {
             ieeeCompletedCount={ieeeCompletedLessonsCount}
             pendingUpgradeCount={pendingUpgradeCount}
             onGoHome={() => {
+              clearLastActiveSession();
               setIsInFocusedSession(false);
               setIsHomeView(true);
             }}

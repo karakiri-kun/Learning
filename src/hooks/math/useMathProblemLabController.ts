@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMathLabKeyboardFlow } from './useMathLabKeyboardFlow';
 import { useMathStruggleDetector } from './useMathStruggleDetector';
 import type {
@@ -24,6 +24,11 @@ import {
 import { playTactileCue } from '../../utils/audioChime';
 import { computeNextScaffoldHintLabel } from '../../components/math/MathProgressiveScaffold';
 import { SOCRATIC_STEP_DRAFT_EVENT } from '../../components/math/scratch/ScratchLatexNotepad';
+import {
+  clearMathProblemDraft,
+  loadMathProblemDraft,
+  saveMathProblemDraft,
+} from '../../utils/sessionContinuity';
 
 interface UseMathProblemLabControllerParams {
   module: MathModuleSpec;
@@ -57,8 +62,13 @@ export function useMathProblemLabController({
   const itemKey =
     activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
 
-  const [answerText, setAnswerText] = useState('');
-  const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
+  const [initialDraft] = useState(() =>
+    !isSolved ? loadMathProblemDraft(itemKey) : null
+  );
+  const [answerText, setAnswerText] = useState(() => initialDraft?.answerText ?? '');
+  const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(
+    () => initialDraft?.selectedChoiceId ?? null
+  );
   const [verification, setVerification] = useState<MathVerificationResult | null>(null);
   const [trapChecked, setTrapChecked] = useState(false);
   const [justSolved, setJustSolved] = useState(false);
@@ -70,9 +80,17 @@ export function useMathProblemLabController({
   const [showFormulas, setShowFormulas] = useState(false);
   const [showSetupCheck, setShowSetupCheck] = useState(false);
   const [showStepCheck, setShowStepCheck] = useState(false);
-  const [hintStage, setHintStage] = useState<0 | 1 | 2 | 3>(0);
-  const [revealedSteps, setRevealedSteps] = useState(1);
+  const [hintStage, setHintStage] = useState<0 | 1 | 2 | 3>(
+    () => initialDraft?.hintStage ?? 0
+  );
+  const [revealedSteps, setRevealedSteps] = useState(
+    () => initialDraft?.revealedSteps ?? 1
+  );
   const [hintClicks, setHintClicks] = useState(0);
+  const isSolvedRef = useRef(isSolved);
+  isSolvedRef.current = isSolved;
+  const draftItemKeyRef = useRef(itemKey);
+  const didMountItemKeyRef = useRef(false);
 
   const [bktStore, setBktStore] = useState<CramBktStore>(() => loadCramBktStore());
   const [generationBkt, setGenerationBkt] = useState<CramBktStore>(() =>
@@ -103,14 +121,26 @@ export function useMathProblemLabController({
 
   useEffect(() => {
     const freshBkt = loadCramBktStore();
-    resetAttemptState();
-    setUseOriginalAnchor(true);
-    setVariationCount(1);
-    setShowFormulas(false);
-    setShowStepCheck(false);
-    setSessionSeed((s) => ((s * 31 + 17) % 9000) + 11);
-    setBktStore(freshBkt);
-    setGenerationBkt(freshBkt);
+    if (didMountItemKeyRef.current) {
+      resetAttemptState();
+      const saved = !isSolvedRef.current ? loadMathProblemDraft(itemKey) : null;
+      if (saved) {
+        setAnswerText(saved.answerText);
+        setSelectedChoiceId(saved.selectedChoiceId);
+        setHintStage(saved.hintStage);
+        setRevealedSteps(saved.revealedSteps);
+      }
+      setUseOriginalAnchor(true);
+      setVariationCount(1);
+      setShowFormulas(false);
+      setShowStepCheck(false);
+      setSessionSeed((s) => ((s * 31 + 17) % 9000) + 11);
+      setBktStore(freshBkt);
+      setGenerationBkt(freshBkt);
+    } else {
+      didMountItemKeyRef.current = true;
+    }
+    draftItemKeyRef.current = itemKey;
   }, [itemKey]);
 
   useEffect(() => {
@@ -204,6 +234,7 @@ export function useMathProblemLabController({
     );
     struggle.recordAttemptOutcome(res.passed, res.passed ? null : res.feedback);
     if (res.passed) {
+      clearMathProblemDraft(itemKey);
       const tier: MathMasteryTier = usedAssistance ? 'assisted' : 'verified';
       setLastSolveTier(tier);
       onMarkProblemPassed(activeItem.problem.id, tier);
@@ -225,10 +256,45 @@ export function useMathProblemLabController({
       trapPassed ? undefined : { errorCode: 'wrong-choice' }
     );
     if (trapPassed) {
+      clearMathProblemDraft(itemKey);
       onMarkTrapPassed(activeItem.trap.id, 'verified');
       playTactileCue('pass');
     }
   };
+
+  const trapSolvedNow =
+    Boolean(effectiveTrap && trapChecked && selectedChoiceId === effectiveTrap.correctChoiceId);
+
+  useEffect(() => {
+    if (
+      isSolved ||
+      justSolved ||
+      trapSolvedNow ||
+      Boolean(verification?.passed) ||
+      draftItemKeyRef.current !== itemKey
+    ) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      saveMathProblemDraft(itemKey, {
+        answerText,
+        selectedChoiceId,
+        hintStage,
+        revealedSteps,
+      });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [
+    answerText,
+    hintStage,
+    isSolved,
+    itemKey,
+    justSolved,
+    revealedSteps,
+    selectedChoiceId,
+    trapSolvedNow,
+    verification,
+  ]);
 
   const totalSteps = effectiveProblem?.derivationSteps.length ?? 0;
   const shownStepsCount =
