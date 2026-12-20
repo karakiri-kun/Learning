@@ -164,7 +164,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
     saveLastActiveSession({
       url,
       courseId: 'rust',
-      label: `Rust Lesson ${lesson.id} · ${effectiveTopicMode === 'lesson' ? 'Lesson' : 'Practice'}`,
+      label: `Rust Topic ${lesson.id} · ${effectiveTopicMode === 'lesson' ? 'Lesson' : 'Practice'}`,
     });
   }, [effectiveTopicMode, leftPaneTab, lesson.id]);
 
@@ -230,10 +230,10 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
       <TopicModeHeader
         mode={effectiveTopicMode}
         onSelectMode={handleSelectMode}
-        backLabel="Back to Lessons"
+        backLabel="Topics"
         backTestId="rust-back-to-lessons-btn"
         onBack={handleBackToLessons}
-        topicLabel={`Lesson ${lesson.id}`}
+        topicLabel={`Topic ${lesson.id}`}
         itemSubtitle={lesson.shortLabel}
         practiceProgressLabel={`${completedInLesson}/${lesson.miniTasks.length}`}
         returnToProblemLabel={returnToProblemLabel}

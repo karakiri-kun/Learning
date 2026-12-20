@@ -156,13 +156,13 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           done,
           total,
           pct,
-          nextLabel: `${pick('Lesson', 'Bab')} ${rustActiveLessonNumber} · ${rustActiveLessonTitle}`,
+          nextLabel: `${pick('Topic', 'Topik')} ${rustActiveLessonNumber} · ${rustActiveLessonTitle}`,
           ctaLabel:
             done >= total
               ? pick('Review Rust', 'Ulas Rust')
               : done > 0
-                ? pick(`Continue Lesson ${rustActiveLessonNumber}`, `Lanjut Bab ${rustActiveLessonNumber}`)
-                : pick(`Start Lesson ${rustActiveLessonNumber}`, `Mulai Bab ${rustActiveLessonNumber}`),
+                ? pick(`Continue Topic ${rustActiveLessonNumber}`, `Lanjut Topik ${rustActiveLessonNumber}`)
+                : pick(`Start Topic ${rustActiveLessonNumber}`, `Mulai Topik ${rustActiveLessonNumber}`),
           hasCram: false,
         };
       }

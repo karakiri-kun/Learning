@@ -305,10 +305,10 @@ function WorkbenchShell() {
   const formattedCodeTab = codeTabLabelMap[paneTab];
   const activeContextLabel = isCodeLab
     ? isRustLobby
-      ? 'Lessons'
+      ? 'Topics'
       : paneTab === 'lesson'
-        ? `Lesson ${lesson.id}`
-        : `Lesson ${lesson.id} · ${formattedCodeTab}`
+        ? `Topic ${lesson.id}`
+        : `Topic ${lesson.id} · ${formattedCodeTab}`
     : activeMathTab === 'cram'
       ? '1-Day Cram'
       : activeMathTab === 'bank'

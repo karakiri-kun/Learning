@@ -49,7 +49,7 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
         <button
           type="button"
           disabled
-          aria-label={`Lesson ${displayNum}: ${item.title} (Locked). ${gateStatus?.unlockRequirementSummary ?? 'Complete previous lesson Mastery Gate to unlock.'}`}
+          aria-label={`Topic ${displayNum}: ${item.title} (Locked). ${gateStatus?.unlockRequirementSummary ?? 'Complete previous topic Mastery Gate to unlock.'}`}
           className="w-full text-left p-3.5 cursor-not-allowed"
         >
           <div className="flex items-center justify-between gap-2 text-[11px] font-mono mb-1">
@@ -191,7 +191,7 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
               {needsReverify
                 ? 'Re-verify'
                 : isActive
-                  ? 'Open lesson'
+                  ? 'Open topic'
                   : isDone
                     ? 'Review'
                     : 'Continue'}

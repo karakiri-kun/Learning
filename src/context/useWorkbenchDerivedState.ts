@@ -94,9 +94,9 @@ export function useWorkbenchDerivedState({
     if (!next) return null;
     if (crossesTrackBoundary) {
       const nextTrackMeta = TRACK_META[getLessonTrack(next)];
-      return `${nextTrackMeta.shortTitle} · Lesson ${next.id}: ${next.title}`;
+      return `${nextTrackMeta.shortTitle} · Topic ${next.id}: ${next.title}`;
     }
-    return `Lesson ${next.id}: ${next.title}`;
+    return `Topic ${next.id}: ${next.title}`;
   }, [activeLesson.id]);
 
   const mentorSnapshot = useMemo(
