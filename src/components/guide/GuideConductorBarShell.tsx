@@ -192,7 +192,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
         <div
           id={detailsDrawerId}
           data-testid={detailsDrawerTestId}
-          className="absolute inset-x-0 top-full z-40 px-4 lg:px-5 py-2.5 border-b border-[var(--border-strong)] bg-[var(--surface-elevated)] shadow-2xl flex items-center justify-between gap-4 flex-wrap text-xs"
+          className="absolute inset-x-0 top-full z-40 px-4 lg:px-5 py-2.5 border-b border-[var(--border-strong)] bg-[var(--surface-elevated)] shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 text-xs"
         >
           {detailsDrawerContent}
         </div>

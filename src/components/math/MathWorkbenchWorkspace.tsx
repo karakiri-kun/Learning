@@ -350,15 +350,18 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
-      {reentryPrompt && <SessionReentryBar prompt={reentryPrompt} onResume={dismissReentry} />}
-      {/* Clean Single-Column Browse vs. Focused Problem Session */}
-      <main
-        id="workbench-main-grid"
-        data-testid="math-workbench-main"
-        className={`flex-1 min-h-0 min-w-0 grid grid-cols-1 overflow-hidden transition-[padding] duration-200 ${
+      <div
+        className={`flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden transition-[padding] duration-200 ${
           cramDrawer === 'calculator' ? 'lg:pr-[380px]' : cramDrawer === 'guide' ? 'lg:pr-[340px]' : ''
         }`}
       >
+        {reentryPrompt && <SessionReentryBar prompt={reentryPrompt} onResume={dismissReentry} />}
+        {/* Clean Single-Column Browse vs. Focused Problem Session */}
+        <main
+          id="workbench-main-grid"
+          data-testid="math-workbench-main"
+          className="flex-1 min-h-0 min-w-0 grid grid-cols-1 overflow-hidden"
+        >
         <div className={`${showBrowse ? 'flex' : 'hidden'} flex-col h-full min-h-0 min-w-0 overflow-hidden`}>
           <div className="flex-1 min-h-0 overflow-hidden">
             <PaneErrorBoundary paneName="Math Course Modules">
@@ -459,6 +462,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
           </div>
         )}
       </main>
+      </div>
 
       <MathCramToolDrawers
         courseId={courseId} courseSpec={courseSpec} activeModuleId={activeModule.id}

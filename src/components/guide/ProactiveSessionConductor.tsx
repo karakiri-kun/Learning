@@ -155,7 +155,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
       }
       detailsDrawerContent={
         <>
-          <div className="space-y-0.5 min-w-0">
+          <div className="space-y-0.5 min-w-0 flex-1">
             <div className="text-[var(--text-muted)]">{calm.stageSummary}</div>
             {calm.detailText && (
               <p className="text-[var(--text-secondary)] leading-relaxed">
@@ -175,7 +175,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
             type="button"
             onClick={() => pingGuideTarget(directive.highlightTarget, 1600)}
             style={{ color: activeCourse.accentColor }}
-            className="min-h-8 px-2 text-xs font-medium hover:brightness-125 inline-flex items-center gap-1 shrink-0 transition-colors"
+            className="min-h-8 px-2 text-xs font-medium hover:brightness-125 inline-flex items-center gap-1 shrink-0 self-end sm:self-center transition-colors"
           >
             <Crosshair className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Highlight target</span>
