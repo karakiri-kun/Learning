@@ -73,8 +73,8 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
       data-testid={isEditor ? 'inline-guide-editor' : 'inline-guide-output'}
       className={
         isEditor
-          ? 'px-3.5 py-2.5 bg-[#1A1D26] border-b border-[var(--course-accent)]/45 flex flex-wrap items-center justify-between gap-2.5 shrink-0 animate-pop'
-          : 'rounded-md bg-[#1B1E27] border border-[var(--course-accent)]/50 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 animate-pop'
+          ? 'px-3.5 py-2.5 bg-[#1A1D26] border-b border-[var(--course-accent)]/45 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shrink-0 animate-pop'
+          : 'rounded-md bg-[#1B1E27] border border-[var(--course-accent)]/50 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 animate-pop'
       }
     >
       <div className="flex items-start gap-2.5 min-w-0 flex-1">
@@ -128,7 +128,7 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
         {primaryForSurface && (
           <button
             type="button"

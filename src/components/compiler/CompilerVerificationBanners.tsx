@@ -70,16 +70,16 @@ export function CompilerVerificationBanners({
                 : 'bg-[#1A1D24] border-[#2C313E] text-[#CBD1DC]'
           }`}
         >
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
               {taskVerification.status === 'pass' ? (
                 <CheckCircle2
-                  className="w-4 h-4 text-emerald-400 shrink-0"
+                  className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
               ) : (
                 <AlertCircle
-                  className={`w-4 h-4 shrink-0 ${
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${
                     taskVerification.status === 'partial' ? 'text-amber-400' : 'text-[#9CA3AF]'
                   }`}
                   aria-hidden="true"
@@ -94,7 +94,7 @@ export function CompilerVerificationBanners({
               <button
                 type="button"
                 onClick={onLoadNextTask}
-                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-emerald-400"
+                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-500 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 self-end sm:self-center focus-visible:outline-2 focus-visible:outline-emerald-400"
               >
                 <span>Load Next Step</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -105,7 +105,7 @@ export function CompilerVerificationBanners({
               <button
                 type="button"
                 onClick={onVerifyLessonMastery}
-                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 self-end sm:self-center focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
               >
                 <span>
                   {displayLessonNumber ? `Verify Lesson ${displayLessonNumber} Mastery` : 'Verify Mastery'}
@@ -161,21 +161,21 @@ export function CompilerVerificationBanners({
                   : 'bg-[#1A1D24] border-[#2C313E] text-[#CBD1DC]'
           }`}
         >
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-start gap-2 min-w-0 flex-1">
               {isCheckingDrill ? (
                 <Loader2
-                  className="w-4 h-4 text-[var(--course-accent)] animate-spin shrink-0"
+                  className="w-4 h-4 text-[var(--course-accent)] animate-spin shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
               ) : drillCheckResult?.verdict === 'pass' ? (
                 <CheckCircle2
-                  className="w-4 h-4 text-emerald-400 shrink-0"
+                  className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"
                   aria-hidden="true"
                 />
               ) : (
                 <ClipboardCheck
-                  className={`w-4 h-4 shrink-0 ${
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${
                     drillCheckResult?.verdict === 'needs-work'
                       ? 'text-amber-400'
                       : 'text-[var(--course-accent)]'
@@ -197,7 +197,7 @@ export function CompilerVerificationBanners({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
               {isCheckingDrill && onCancelTutor ? (
                 <button
                   type="button"

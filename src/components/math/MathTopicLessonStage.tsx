@@ -447,7 +447,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                   type="button"
                   data-testid="lesson-next-chapter-btn"
                   onClick={() => selectChapter(nextChapter.id)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="ml-auto px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
                   <span>{pick(`Skip to ${nextChapter.shortLabel}`, `Lewati ke ${nextChapter.shortLabel}`)}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -461,7 +461,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                     backgroundColor: 'var(--course-accent)',
                     color: 'var(--course-accent-fg)',
                   }}
-                  className="tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
+                  className="ml-auto tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
                 >
                   <span>{pick(activeChapter.nextCtaLabel ?? 'Continue', 'Lanjut')}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -476,7 +476,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                   backgroundColor: 'var(--course-accent)',
                   color: 'var(--course-accent-fg)',
                 }}
-                className="tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
+                className="ml-auto tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
               >
                 <span>{nextPracticeLabel}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />

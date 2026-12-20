@@ -181,9 +181,9 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
       {(isRushedStage || selectedPulse === 'too-fast') && (
         <div
           data-testid="stage-pulse-rushing-guardrail"
-          className="rounded-lg bg-amber-500/10 border border-amber-500/35 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
+          className="rounded-lg bg-amber-500/10 border border-amber-500/35 px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
         >
-          <span className="text-amber-100">
+          <span className="text-amber-100 flex-1 min-w-0">
             {isRushedStage
               ? 'Finished under 25% of budget with shaky/guessed confidence — want a rapid 2-item cold verification?'
               : 'Felt too fast? Lock in retention with a rapid 2-question cold verification before moving on.'}
@@ -196,7 +196,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                 `I breezed through Stage ${stageNumber} (${stageTitle}) quickly and want a rapid 2-question cold verification drill (one question at a time, no hints) to prove I didn't skim past exam traps.`
               )
             }
-            className="px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-semibold whitespace-nowrap shrink-0"
+            className="px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 font-semibold whitespace-nowrap shrink-0 self-end sm:self-center"
           >
             Run 2-Item Cold Check →
           </button>
@@ -206,10 +206,10 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
       {feynman && (
         <form onSubmit={handleCheckFeynman} className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
           {adaptiveFeynman && (
-            <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span
                 data-testid="feynman-bkt-target-badge"
-                className="text-[11px] font-mono text-sky-300"
+                className="text-[11px] font-mono text-sky-300 flex-1 min-w-0"
               >
                 {isTargetingWeakConcept
                   ? `Weakest Concept · ${adaptiveFeynman.conceptTitle} (${adaptiveFeynman.masteryPct}%)`
@@ -223,7 +223,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                     setUseStageOverviewPrompt((v) => !v);
                     setFeynmanFeedback(null);
                   }}
-                  className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white transition-colors"
+                  className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white transition-colors shrink-0 self-end sm:self-center"
                 >
                   {isTargetingWeakConcept ? 'Switch to Stage Overview' : 'Target Weakest Concept'}
                 </button>
@@ -320,8 +320,8 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
           )}
 
           {feynmanFeedback && (
-            <div className="flex items-start justify-between gap-2 flex-wrap rounded-lg bg-white/[0.04] px-3 py-2 text-xs text-[var(--text-secondary)]">
-              <div className="space-y-1 flex-1 min-w-[200px]">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-lg bg-white/[0.04] px-3 py-2 text-xs text-[var(--text-secondary)]">
+              <div className="space-y-1 flex-1 min-w-0">
                 <span className="inline-flex items-start gap-1.5">
                   <CheckCircle2
                     className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${feynmanFeedback.strong ? 'text-emerald-400' : 'text-amber-400'}`}
@@ -344,7 +344,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                     `Grade my 1-sentence Feynman explanation for Stage ${stageNumber}: Question: "${feynman.question}" My answer: "${feynmanText}". Tell me what's right and any exam nuance I missed in 2 sentences.`
                   )
                 }
-                className="text-[11px] text-sky-300 hover:text-sky-200 inline-flex items-center gap-1 shrink-0"
+                className="text-[11px] text-sky-300 hover:text-sky-200 inline-flex items-center gap-1 shrink-0 self-end sm:self-start"
               >
                 <MessageSquare className="w-3 h-3" aria-hidden="true" />
                 <span>Ask Coach</span>

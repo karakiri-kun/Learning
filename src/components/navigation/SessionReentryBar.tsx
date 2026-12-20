@@ -25,9 +25,9 @@ export const SessionReentryBar = memo(function SessionReentryBar({
     <div
       role="status"
       data-testid="session-reentry-bar"
-      className="px-4 py-2.5 bg-[var(--surface-elevated)] border-b border-amber-500/35 flex items-center justify-between gap-3 flex-wrap text-xs shrink-0"
+      className="px-4 py-2.5 bg-[var(--surface-elevated)] border-b border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs shrink-0"
     >
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
         <span className="font-medium text-[var(--text-primary)]">
           Welcome back <span className="font-mono text-amber-300">(away {formatAwayDuration(prompt.awaySeconds)})</span>
         </span>
@@ -35,7 +35,7 @@ export const SessionReentryBar = memo(function SessionReentryBar({
         <span className="text-[var(--text-secondary)]">Resume where you left off?</span>
       </div>
 
-      <div className="flex items-center gap-1.5 flex-wrap">
+      <div className="flex items-center gap-1.5 flex-wrap shrink-0 self-end sm:self-center">
         {DRIFT_CHIPS.map((chip) => (
           <button
             key={chip.id}
