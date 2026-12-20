@@ -25,6 +25,7 @@ import { ProbabilityCramKickoffCard } from '../../components/math/ProbabilityCra
 import { ProbabilityBreakInterstitial } from '../../components/math/ProbabilityBreakInterstitial.tsx';
 import { ProbabilityStagePulseCard } from '../../components/math/ProbabilityStagePulseCard.tsx';
 import { MathCoachNudge } from '../../components/math/MathCoachNudge.tsx';
+import { DWELL_FREEZE_MS } from '../../hooks/math/useMathStruggleDetector.ts';
 import { ActiveScheduleStrip } from '../../components/planner/ActiveScheduleStrip.tsx';
 import { LocalAiSettingsTab } from '../../components/rules/LocalAiSettingsTab.tsx';
 
@@ -225,8 +226,13 @@ test('Math Cram, Coach Nudge, Planner Strip, and Local AI UI components SSR-rend
       onDefer: () => {},
     })
   );
-  assert.match(nudgeHtml, /Talk it through with AI Guide/);
-  assert.match(nudgeHtml, /Give me 2 more minutes/);
+  assert.match(nudgeHtml, /data-testid="math-coach-nudge"/);
+  assert.match(nudgeHtml, /data-testid="math-coach-nudge-open-btn"/);
+  assert.match(nudgeHtml, /data-testid="math-coach-nudge-defer-btn"/);
+  assert.match(nudgeHtml, /self-end/);
+  assert.match(nudgeHtml, /Ask AI Guide/);
+  assert.match(nudgeHtml, /Dismiss hint/);
+  assert.ok(DWELL_FREEZE_MS >= 300_000, `Expected DWELL_FREEZE_MS >= 300000, got ${DWELL_FREEZE_MS}`);
 
   const stripHtml = renderToStaticMarkup(
     React.createElement(ActiveScheduleStrip, {
