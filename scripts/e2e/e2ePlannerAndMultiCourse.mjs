@@ -172,43 +172,138 @@ export async function runPlannerAndMultiCourseE2eFlows() {
     document.querySelector('[data-testid="close-app-planner-drawer-btn"]')?.click();
     await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'));
 
-    const switchCourse = async (optionSelector) => {
-      const switcher = await waitFor(() => document.querySelector('[data-testid="course-switcher-btn"]'));
-      switcher?.click();
-      const option = await waitFor(() => document.querySelector(optionSelector));
-      option?.click();
+    const returnToTopics = async () => {
+      for (let i = 0; i < 3; i++) {
+        if (
+          document.querySelector('[data-testid="math-course-pane"]') &&
+          document.querySelector('[data-testid="course-switcher-btn"]')
+        ) {
+          return true;
+        }
+        const backBtn = document.querySelector('[data-testid="math-lab-back-to-cram"]') ||
+          document.querySelector('[data-testid="lesson-back-to-topics-btn"]');
+        if (backBtn) {
+          backBtn.click();
+        }
+        const ready = await waitFor(() =>
+          document.querySelector('[data-testid="math-course-pane"]') &&
+          document.querySelector('[data-testid="course-switcher-btn"]')
+        , 2500);
+        if (ready) return true;
+      }
+      return Boolean(document.querySelector('[data-testid="course-switcher-btn"]'));
     };
 
-    await switchCourse('[data-testid="course-option-ieee754"]');
-    const ieeeContinue = await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]'));
-    ieeeContinue?.click();
+    const findByTestId = (id) =>
+      Array.from(document.querySelectorAll('[data-testid]')).find((el) => el.getAttribute('data-testid') === id) || null;
 
-    const sawIeeeMathCourse = Boolean(await waitFor(() =>
-      document.querySelector('[data-testid="math-verify-btn"]') &&
-      document.querySelector('.katex')
-    ));
-    document.querySelector('[data-testid="math-lab-back-to-cram"]')?.click();
-    await switchCourse('[data-testid="course-option-linear-algebra"]');
-    const linalgContinue = await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]'));
-    linalgContinue?.click();
+    const switchCourse = async (courseId) => {
+      const optionTestId = 'course-option-' + courseId;
+      await returnToTopics();
+      const switcher = await waitFor(() => document.querySelector('[data-testid="course-switcher-btn"]'));
+      if (switcher) {
+        switcher.click();
+        const option = await waitFor(() => findByTestId(optionTestId));
+        if (!option) return { ok: false, reason: 'missing option ' + optionTestId, path: window.location.pathname, hasMenu: Boolean(document.querySelector('[data-testid="course-switcher-menu"]')) };
+        option.click();
+      } else {
+        const homeBtn = await waitFor(() => document.querySelector('[data-testid="topbar-home-btn"]'));
+        homeBtn?.click();
+        const card = await waitFor(() => findByTestId('home-course-card-' + courseId));
+        if (!card) return { ok: false, reason: 'missing home card', path: window.location.pathname };
+        card.click();
+      }
+      const landed = await waitFor(() =>
+        window.location.pathname.startsWith('/course/' + courseId) &&
+        document.querySelector('[data-testid="math-module-continue-btn"]')
+      );
+      if (!landed) {
+        return {
+          ok: false,
+          reason: 'timeout waiting for course route',
+          path: window.location.pathname,
+          hasLockIn: Boolean(document.querySelector('[data-testid="strict-lockin-modal"]')),
+          hasCoursePane: Boolean(document.querySelector('[data-testid="math-course-pane"]')),
+          hasContinueBtn: Boolean(document.querySelector('[data-testid="math-module-continue-btn"]')),
+        };
+      }
+      return { ok: true };
+    };
 
-    const sawLinearAlgebraLab = Boolean(await waitFor(() =>
-      document.querySelector('[data-testid="math-verify-btn"]') &&
-      document.querySelector('.katex')
-    ));
-    document.querySelector('[data-testid="math-lab-back-to-cram"]')?.click();
-    await switchCourse('[data-testid="course-option-probability"]');
-    const probContinue = await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]'));
-    probContinue?.click();
+    const enterProblemLabFromLobby = async () => {
+      const continueBtn = await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]'));
+      if (!continueBtn) return { ok: false, reason: 'missing math-module-continue-btn' };
+      continueBtn.click();
 
-    const sawProbabilityLab = Boolean(await waitFor(() =>
-      document.querySelector('[data-testid="math-verify-btn"]') &&
-      document.querySelector('.katex')
-    ));
+      const entered = await waitFor(() =>
+        document.querySelector('[data-testid="math-verify-btn"]') ||
+        document.querySelector('[data-testid="math-topic-lesson-stage"]')
+      );
+      if (!entered) return { ok: false, reason: 'neither lesson stage nor problem lab mounted' };
 
-    return { sawIeeeMathCourse, sawLinearAlgebraLab, sawProbabilityLab };
+      if (!document.querySelector('[data-testid="math-verify-btn"]')) {
+        const quietPractice = document.querySelector('[data-testid="lesson-quiet-practice-link"]');
+        if (quietPractice) {
+          quietPractice.click();
+        } else {
+          for (let step = 0; step < 16; step++) {
+            const startPractice = document.querySelector('[data-testid="lesson-start-practice-btn"]');
+            if (startPractice) {
+              startPractice.click();
+              break;
+            }
+            const stage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+            const prevChapter = stage?.dataset.lessonChapter;
+            const nextBtn = document.querySelector('[data-testid="lesson-next-chapter-btn"]');
+            if (!nextBtn) break;
+            nextBtn.click();
+            await waitFor(() => {
+              const current = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+              return (
+                document.querySelector('[data-testid="lesson-start-practice-btn"]') ||
+                (current && current.dataset.lessonChapter !== prevChapter)
+              );
+            });
+          }
+        }
+      }
+
+      const ok = Boolean(await waitFor(() =>
+        document.querySelector('[data-testid="math-verify-btn"]') &&
+        document.querySelector('.katex')
+      ));
+      return {
+        ok,
+        hasVerifyBtn: Boolean(document.querySelector('[data-testid="math-verify-btn"]')),
+        hasKatex: Boolean(document.querySelector('.katex')),
+        hasStage: Boolean(document.querySelector('[data-testid="math-topic-lesson-stage"]')),
+        chapter: document.querySelector('[data-testid="math-topic-lesson-stage"]')?.dataset.lessonChapter || null,
+        path: window.location.pathname,
+      };
+    };
+
+    const ieeeSwitched = await switchCourse('ieee754');
+    const ieeeLab = ieeeSwitched.ok ? await enterProblemLabFromLobby() : ieeeSwitched;
+    await returnToTopics();
+
+    const linalgSwitched = await switchCourse('linear-algebra');
+    const linalgLab = linalgSwitched.ok ? await enterProblemLabFromLobby() : linalgSwitched;
+    await returnToTopics();
+
+    const probSwitched = await switchCourse('probability');
+    const probLab = probSwitched.ok ? await enterProblemLabFromLobby() : probSwitched;
+    await returnToTopics();
+
+    return {
+      sawIeeeMathCourse: ieeeLab.ok,
+      sawLinearAlgebraLab: linalgLab.ok,
+      sawProbabilityLab: probLab.ok,
+      ieeeLab,
+      linalgLab,
+      probLab,
+    };
   }`);
-  assert.equal(multiCourseCheck.sawIeeeMathCourse, true, 'Expected IEEE 754 course switch to render pure-math workbench with KaTeX and math-verify-btn');
-  assert.equal(multiCourseCheck.sawLinearAlgebraLab, true, 'Expected Linear Algebra course switch to render KaTeX formulas and math-verify-btn');
-  assert.equal(multiCourseCheck.sawProbabilityLab, true, 'Expected Probability course switch to render KaTeX formulas and math-verify-btn');
+  assert.equal(multiCourseCheck.sawIeeeMathCourse, true, `Expected IEEE 754 course switch to render pure-math workbench with KaTeX and math-verify-btn: ${JSON.stringify(multiCourseCheck.ieeeLab)}`);
+  assert.equal(multiCourseCheck.sawLinearAlgebraLab, true, `Expected Linear Algebra course switch to render KaTeX formulas and math-verify-btn: ${JSON.stringify(multiCourseCheck.linalgLab)}`);
+  assert.equal(multiCourseCheck.sawProbabilityLab, true, `Expected Probability course switch to render KaTeX formulas and math-verify-btn: ${JSON.stringify(multiCourseCheck.probLab)}`);
 }

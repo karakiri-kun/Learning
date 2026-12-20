@@ -25,7 +25,7 @@ import type { LessonSpec, ScheduledStudyBlock } from '../../types/workbench.ts';
 import {
   buildRemainingCurriculumUnits,
   type UnscheduledStudyUnit,
-} from './plannerScheduleGenerator.ts';
+} from './plannerCurriculumUnits.ts';
 
 export interface CoursePlannerSummary {
   courseId: CourseId;

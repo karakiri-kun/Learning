@@ -1,9 +1,32 @@
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
+import path from 'node:path';
 
 export const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:3000';
+export const PLAYWRIGHT_BROWSER = process.env.E2E_PLAYWRIGHT_BROWSER || 'chromium';
+
+function resolvePlaywrightBin() {
+  if (process.platform !== 'win32') {
+    return { file: 'playwright-cli', prefixArgs: [], useShell: false };
+  }
+  const pathDirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
+  for (const dir of pathDirs) {
+    const cmdPath = path.join(dir, 'playwright-cli.cmd');
+    if (fs.existsSync(cmdPath)) {
+      const jsPath = path.join(dir, 'node_modules', '@playwright', 'cli', 'playwright-cli.js');
+      if (fs.existsSync(jsPath)) {
+        return { file: process.execPath, prefixArgs: [jsPath], useShell: false };
+      }
+      return { file: cmdPath, prefixArgs: [], useShell: true };
+    }
+  }
+  return { file: 'playwright-cli.cmd', prefixArgs: [], useShell: true };
+}
+
+const PLAYWRIGHT_BIN = resolvePlaywrightBin();
 
 export function fetchHeadersFresh(urlString) {
   const url = new URL(urlString);
@@ -19,9 +42,10 @@ export function fetchHeadersFresh(urlString) {
 }
 
 export function pw(...args) {
-  return execFileSync('playwright-cli', args, {
+  return execFileSync(PLAYWRIGHT_BIN.file, [...PLAYWRIGHT_BIN.prefixArgs, ...args], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
+    shell: PLAYWRIGHT_BIN.useShell,
   });
 }
 

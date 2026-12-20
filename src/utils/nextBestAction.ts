@@ -13,7 +13,7 @@ import type {
   MasteryStats,
   MiniTask,
 } from '../types/workbench.ts';
-import { computeMasteryGateDirective } from './guideMasteryDirective.ts';
+import { computeMasteryGateDirective } from './masteryGateDirective.ts';
 
 export interface NextBestAction {
   kind:

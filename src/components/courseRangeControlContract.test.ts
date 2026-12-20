@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const COMPONENTS_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../components');
+const COMPONENTS_ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 function collectComponentFiles(directory: string): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {

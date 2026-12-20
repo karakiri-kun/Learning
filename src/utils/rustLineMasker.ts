@@ -1,4 +1,4 @@
-import { matchRawStringStart, type RustLineLexerState } from './rustLexer.ts';
+import { matchRawStringStart, type RustLineLexerState } from './rustLineLexical.ts';
 
 /**
  * Strips line comments and stateful nested block comments on a single line while

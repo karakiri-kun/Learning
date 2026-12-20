@@ -1,5 +1,5 @@
 import { createSeededRng, roundTo, type ProceduralConceptFamily } from './types.ts';
-import { buildTieredMpProblem } from './microprocessorGenerators.ts';
+import { buildTieredMpProblem } from './microprocessorProblemBuilder.ts';
 
 function gcd(a: number, b: number): number {
   let x = Math.abs(a);

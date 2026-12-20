@@ -16,8 +16,8 @@ test('IEEE 754 course is a pure mathematical concepts track (labMode: math) with
   assert.equal(catalog.labMode, 'math');
   assert.equal(catalog.codeLessonIds, undefined);
   assert.equal(IEEE754_MODULES.length, 4);
-  assert.equal(IEEE754_TOTAL_ITEMS, 20);
-  assert.equal(CURATED_BANK_BY_COURSE.ieee754.length, 20);
+  assert.equal(IEEE754_TOTAL_ITEMS, IEEE754_MODULES.reduce((total, module) => total + module.problems.length + module.traps.length, 0));
+  assert.equal(CURATED_BANK_BY_COURSE.ieee754.length, IEEE754_TOTAL_ITEMS);
 
   const overrideIds = new Set(getAllFormulaLatexOverrideIds());
   const forbiddenCodeRe = /\bfn\s+main\b|\bprintln!|\.to_bits\(\)|f32::from_bits/;

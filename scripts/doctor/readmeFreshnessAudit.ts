@@ -29,7 +29,7 @@ import {
   WORKBENCH_APP_VERSION,
   WORKBENCH_SCHEMA_VERSION,
 } from '../../src/utils/governance/releaseManifest.ts';
-import { EVOLVE_BLOCK_REGISTRY } from '../alphaEvolveEngine.ts';
+import { EVOLVE_BLOCK_REGISTRY } from '../alphaEvolveRegistry.ts';
 
 export const README_STATS_START_MARKER = '<!-- AUTO-SYNC:STATS-START -->';
 export const README_STATS_END_MARKER = '<!-- AUTO-SYNC:STATS-END -->';

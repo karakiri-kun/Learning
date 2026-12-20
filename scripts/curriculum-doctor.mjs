@@ -52,7 +52,7 @@ import {
   verifyMiniTask,
 } from '../src/utils/taskVerifier.ts';
 import { getMathCourseSpec, MATH_COURSE_IDS } from '../src/data/courses/mathCourses.ts';
-import { auditMathCurriculumSolvability } from '../src/utils/math/mathAnswerVerifier.ts';
+import { auditMathCurriculumSolvability } from '../src/utils/math/mathCurriculumAuditor.ts';
 import { getAllFormulaLatexOverrideIds } from '../src/utils/math/mathExpressionLatex.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

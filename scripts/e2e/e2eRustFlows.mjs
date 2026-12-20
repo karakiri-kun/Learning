@@ -2,6 +2,43 @@ import assert from 'node:assert/strict';
 import { pw, pwEval } from './e2eHelpers.mjs';
 
 export function runRustCoreE2eFlows() {
+  // 1. Verify root '/' boots into Home Dashboard, then navigate via UI into Rust Lobby -> Lesson 1
+  const home = pwEval(`async () => {
+    const waitFor = async (fn, timeoutMs = 6000) => {
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        const val = fn();
+        if (val) return val;
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      return null;
+    };
+    const homeView = await waitFor(() => document.querySelector('[data-testid="home-dashboard-view"]'));
+    const title = document.title;
+    const rustCard = await waitFor(() => document.querySelector('[data-testid="home-course-card-rust"]'));
+    if (!rustCard) return { hasHome: Boolean(homeView), title, error: 'Missing [data-testid="home-course-card-rust"]' };
+    rustCard.click();
+
+    const rustLobby = await waitFor(() => document.querySelector('[data-testid="rust-course-lobby"]'));
+    const continueBtn = await waitFor(() => document.querySelector('[data-testid="rust-lesson-continue-btn"]'));
+    if (!continueBtn) return { hasHome: Boolean(homeView), hasRustLobby: Boolean(rustLobby), title, error: 'Missing [data-testid="rust-lesson-continue-btn"]' };
+    continueBtn.click();
+
+    const editorMounted = Boolean(await waitFor(() => document.querySelector('[role="textbox"][aria-label="Rust code editor"]')));
+    await waitFor(() => document.title === 'Mastery Workbench', 3000);
+    return {
+      hasHome: Boolean(homeView),
+      hasRustLobby: Boolean(rustLobby),
+      title,
+      editorMounted,
+    };
+  }`);
+  assert.equal(home.error, undefined, `Home -> Rust navigation error: ${home.error}`);
+  assert.equal(home.hasHome, true, 'Expected root / to render Home Dashboard');
+  assert.equal(home.title, 'Home | Mastery Workbench', 'Expected root / document.title to be Home | Mastery Workbench');
+  assert.equal(home.hasRustLobby, true, 'Expected Rust card click to open Rust Course Lobby');
+  assert.equal(home.editorMounted, true, 'Expected Lesson 1 Rust code editor to mount');
+
   // 2. Verify Lesson 1 mount + 3 sub-lesson atomic micro-skills + load Step 3 + run broken starter with real rustc
   const initial = pwEval(`() => ({
     title: document.title,
@@ -13,7 +50,7 @@ export function runRustCoreE2eFlows() {
     hasKc2Btn: Boolean(document.querySelector('[data-testid="drill-micro-skill-kc-l1-2"]')),
     hasKc3Btn: Boolean(document.querySelector('[data-testid="drill-micro-skill-kc-l1-3"]'))
   })`);
-  assert.equal(initial.title, 'Rust Beginner Workbench');
+  assert.equal(initial.title, 'Mastery Workbench');
   assert.match(initial.h1, /First Steps in Rust, Bindings & Booleans/);
   assert.equal(initial.hasEditor, true);
   assert.equal(initial.hasSeparator, true);
@@ -177,7 +214,7 @@ export function runRustCoreE2eFlows() {
   assert.equal(sseCheck.error, undefined, `SSE check error: ${sseCheck.error}`);
   assert.equal(sseCheck.sawVerified, true, 'Expected /api/tutor/stream Check My Code SSE verdict to render in DOM');
 
-  // 5b. Verify "Practice Fresh" resets CodeMirror cleanly to starterCode
+  // 5b. Verify "Retry Step" resets CodeMirror cleanly to starterCode
   const freshReloadCheck = pwEval(`async () => {
     const waitFor = async (fn, timeoutMs = 4000) => {
       const start = Date.now();
@@ -189,18 +226,18 @@ export function runRustCoreE2eFlows() {
       return null;
     };
     document.querySelector('[data-testid="left-tab-lesson"]')?.click();
-    const practiceFreshBtn = await waitFor(() => document.querySelector('[data-testid="load-task-l1-t3"]'));
-    if (!practiceFreshBtn) return { error: 'Could not find [data-testid="load-task-l1-t3"] on completed Step 3' };
-    const labelMatchesPracticeFresh = /Practice Fresh/i.test(practiceFreshBtn.textContent || '');
-    practiceFreshBtn.click();
+    const retryStepBtn = await waitFor(() => document.querySelector('[data-testid="load-task-l1-t3"]'));
+    if (!retryStepBtn) return { error: 'Could not find [data-testid="load-task-l1-t3"] on completed Step 3' };
+    const labelMatchesRetryStep = /Retry Step/i.test(retryStepBtn.textContent || '');
+    retryStepBtn.click();
     const resetToStarter = Boolean(await waitFor(() =>
       (document.querySelector('.cm-content')?.textContent || '').includes('let is_active: bool = 1;')
     , 4000));
-    return { resetToStarter, labelMatchesPracticeFresh };
+    return { resetToStarter, labelMatchesRetryStep };
   }`);
   assert.equal(freshReloadCheck.error, undefined, `Fresh reload check error: ${freshReloadCheck.error}`);
-  assert.equal(freshReloadCheck.labelMatchesPracticeFresh, true, 'Expected completed Step 3 load button to display "Practice Fresh"');
-  assert.equal(freshReloadCheck.resetToStarter, true, 'Expected clicking Practice Fresh on completed Step 3 to reset CodeMirror');
+  assert.equal(freshReloadCheck.labelMatchesRetryStep, true, 'Expected completed Step 3 load button to display "Retry Step"');
+  assert.equal(freshReloadCheck.resetToStarter, true, 'Expected clicking Retry Step on completed Step 3 to reset CodeMirror');
 
   // 6. Verify Mandatory Mastery Gate card & strict lockout of Lessons 2, 9, and 11
   const gateLockCheck = pwEval(`async () => {
@@ -216,6 +253,10 @@ export function runRustCoreE2eFlows() {
     document.querySelector('[data-testid="left-tab-lesson"]')?.click();
     const gateCard = await waitFor(() => document.querySelector('[data-testid="lesson-mastery-gate"]'));
     const lockedNextBtn = document.querySelector('[data-testid="next-lesson-locked-cta"]');
+    const unlockedNextBtn = document.querySelector('[data-testid="next-lesson-cta"]');
+    const lockedNextText = lockedNextBtn?.textContent?.trim() || '';
+    const lockedNextAria = lockedNextBtn?.getAttribute('aria-label') || '';
+    const lockedNextExpanded = lockedNextBtn?.getAttribute('aria-expanded');
     document.querySelector('[data-testid="left-tab-courses"]')?.click();
     const card2 = await waitFor(() => document.querySelector('[data-testid="course-card-2"]'));
     const card9 = document.querySelector('[data-testid="course-card-9"]');
@@ -224,7 +265,7 @@ export function runRustCoreE2eFlows() {
     c2Btn?.click();
     return {
       hasGateCard: Boolean(gateCard),
-      hasLockedNextBtn: Boolean(lockedNextBtn && lockedNextBtn.hasAttribute('disabled')),
+      hasLockedNextBtn: Boolean(lockedNextBtn && !unlockedNextBtn && /^Locked:/i.test(lockedNextAria) && /Locked/i.test(lockedNextText) && lockedNextExpanded !== null),
       c2Locked: card2?.getAttribute('data-locked') === 'true' && Boolean(c2Btn?.disabled),
       c9Locked: card9?.getAttribute('data-locked') === 'true',
       c11Locked: card11?.getAttribute('data-locked') === 'true',
@@ -232,7 +273,7 @@ export function runRustCoreE2eFlows() {
     };
   }`);
   assert.equal(gateLockCheck.hasGateCard, true, 'Expected Lesson 1 Mastery Gate card to render');
-  assert.equal(gateLockCheck.hasLockedNextBtn, true, 'Expected Next Lesson CTA to be locked/disabled');
+  assert.equal(gateLockCheck.hasLockedNextBtn, true, 'Expected Next Lesson CTA to render as locked inspect trigger (not unlocked)');
   assert.equal(gateLockCheck.c2Locked, true, 'Expected Lesson 2 to be locked');
   assert.equal(gateLockCheck.c9Locked, true, 'Expected Track II Lesson 9 to be locked');
   assert.equal(gateLockCheck.c11Locked, true, 'Expected Track III Lesson 11 to be locked');
@@ -302,16 +343,22 @@ export function runRustCoreE2eFlows() {
       /0\\.1\\s*\\+\\s*0\\.2|IEEE 754-2019|binary/i.test(document.body.textContent || '')
     ));
     document.querySelector('[data-testid="left-tab-mastery"]')?.click();
-    document.querySelector('[data-testid="mastery-tab-camp"]')?.click();
+    const campTab = await waitFor(() => document.querySelector('[data-testid="mastery-tab-camp"]'));
+    campTab?.click();
     const enterBtn = await waitFor(() =>
       document.querySelector('[data-testid="enter-training-camp-btn"]') ||
       Array.from(document.querySelectorAll('button')).find((b) => /Enter Training Camp/i.test(b.textContent || ''))
     );
     enterBtn?.click();
-    const campLaunched = Boolean(await waitFor(() => /ROUND\\s*1\\s*\\/\\s*7|Round\\s*1/i.test(document.body.textContent || '')));
-    return { hasIeeeQuirks, campLaunched };
+    const campLaunched = Boolean(await waitFor(() => {
+      const active = document.querySelector('[data-testid="training-camp-active"]');
+      return active && /Round\\s*1\\s*\\/\\s*7/i.test(active.textContent || '');
+    }, 6000));
+    return { hasIeeeQuirks, campLaunched, sawCampTab: Boolean(campTab), sawEnterBtn: Boolean(enterBtn) };
   }`);
   assert.equal(quirksAndCamp.hasIeeeQuirks, true, 'Expected Quirks view to show IEEE 754 / binary copy');
+  assert.equal(quirksAndCamp.sawCampTab, true, 'Expected mastery-tab-camp button to mount');
+  assert.equal(quirksAndCamp.sawEnterBtn, true, 'Expected enter-training-camp-btn button to mount');
   assert.equal(quirksAndCamp.campLaunched, true, 'Expected Training Camp Round 1/7 to launch');
 
   // 10. Previous-version v3 learner migration
@@ -365,10 +412,23 @@ export function runRustCoreE2eFlows() {
     const tabBarText = document.querySelector('[role="tablist"]')?.parentElement?.textContent || '';
     const prescriptionBanner = await waitFor(() => document.querySelector('[data-testid="mastery-guide-prescription"]'));
     const prescriptionNamesSkill = /Mutability & Shadowing/i.test(prescriptionBanner?.textContent || '');
-    document.querySelector('[data-testid="mastery-prescribed-drill-btn"]')?.click();
-    const drillBrief = await waitFor(() => document.querySelector('[data-testid="prescribed-drill-brief"]'));
+    const prescribedDrillBtn = document.querySelector('[data-testid="mastery-prescribed-drill-btn"]');
+    if (prescribedDrillBtn) {
+      prescribedDrillBtn.click();
+    } else {
+      const drillsTab = await waitFor(() => document.querySelector('[data-testid="mastery-tab-focused"]'));
+      drillsTab?.click();
+    }
+    const drillBrief = await waitFor(() => {
+      const el = document.querySelector('[data-testid="prescribed-drill-brief"]');
+      return el && !el.closest('[hidden]') ? el : null;
+    });
     const focusToggleBtn = document.querySelector('[data-testid="toggle-drill-focus-config-btn"]');
     const drillOptionsCollapsedByDefault = focusToggleBtn?.getAttribute('aria-expanded') === 'false';
+    const instantDrillBtn = await waitFor(() => document.querySelector('[data-testid="rust-instant-procedural-drill-btn"]'));
+    if (!prescribedDrillBtn && instantDrillBtn) {
+      instantDrillBtn.click();
+    }
     const autoLoadedDrillIntoEditor = Boolean(await waitFor(() => {
       const bodyText = document.body.textContent || '';
       return bodyText.includes('Active in editor:') || Boolean(document.querySelector('[data-testid="load-drill-btn"]'));
