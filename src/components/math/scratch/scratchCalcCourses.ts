@@ -18,7 +18,6 @@ export interface CalcDualKey {
 }
 
 export interface CourseCalcConfig {
-  readonly placeholder: string;
   readonly snippets: readonly CalcSnippetPreset[];
   readonly domainKeys: readonly CalcDualKey[];
 }
@@ -36,7 +35,6 @@ const wrap = (label: string, open: string, close = ')', ariaLabel?: string): Cal
 });
 
 const IEEE_CONFIG: CourseCalcConfig = {
-  placeholder: 'Type expression (e.g. 127 - 2, 0x7D, 2^(-23), bias(8))',
   snippets: [
     { label: 'Bias B', code: 'bias(8)' },
     { label: 'Exponent E', code: 'bias(8) + (-2)' },
@@ -53,7 +51,6 @@ const IEEE_CONFIG: CourseCalcConfig = {
 };
 
 const PROB_CONFIG: CourseCalcConfig = {
-  placeholder: 'Type expression (e.g. comb(10,3)*0.5^10, qfunc(2))',
   snippets: [
     { label: 'Binom CDF', code: 'p = 0.25\nbinom_cdf(2, 5, p)' },
     { label: 'Poisson CDF', code: 'lam = 4\npoisson_cdf(3, lam)' },
@@ -70,7 +67,6 @@ const PROB_CONFIG: CourseCalcConfig = {
 };
 
 const LINALG_CONFIG: CourseCalcConfig = {
-  placeholder: 'Type expression (e.g. sqrt(3^2 + 4^2), hypot(3, 4))',
   snippets: [
     { label: 'L2 Norm', code: 'sqrt(3^2 + 4^2)' },
     { label: 'Cosine θ', code: 'dot = 1*2 + 2*4\ndot / (sqrt(1^2+2^2) * sqrt(2^2+4^2))' },
@@ -87,7 +83,6 @@ const LINALG_CONFIG: CourseCalcConfig = {
 };
 
 const SIGNALS_CONFIG: CourseCalcConfig = {
-  placeholder: 'Type expression (e.g. 5∠45° + 3∠-30°, db(0.5))',
   snippets: [
     { label: 'Phasor Sum', code: 'z1 = 5∠45°\nz2 = 3∠-30°\nz1 + z2' },
     { label: 'Filter dB/∠', code: 'H = 1 / (1 + 2j)\ndb(H)\nphase_deg(H)' },
@@ -104,7 +99,6 @@ const SIGNALS_CONFIG: CourseCalcConfig = {
 };
 
 const MICROPROCESSOR_CONFIG: CourseCalcConfig = {
-  placeholder: 'Try:\nmask = (1 << 2) + (1 << 5)\nQ_mV = 3300 / 2^12\nT_uart = (1000 * 10) / 9600',
   snippets: [
     { label: 'GPIO Mask', code: '(1 << 4) + (1 << 5) + (1 << 6)' },
     { label: 'LED R (Ω)', code: '(3.0 - 2.0) / 0.01' },
@@ -122,7 +116,6 @@ const MICROPROCESSOR_CONFIG: CourseCalcConfig = {
 };
 
 const ENG_MATH_CONFIG: CourseCalcConfig = {
-  placeholder: 'Try:\ndet2 = 4*3 - 1*2\nsum_div = 2 + 2 + 2\nj = abs(2*3 - (-1)*1)',
   snippets: [
     { label: '2×2 Det', code: '4*3 - 1*2' },
     { label: 'det(kA)', code: '(2^3) * 5' },

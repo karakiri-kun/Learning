@@ -163,7 +163,6 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
                 handleMathInputKeyDown(e, calcText, applyOutcome);
               }}
               spellCheck={false}
-              placeholder={config.placeholder}
               className="flex-1 w-full resize-none bg-transparent p-2.5 sm:p-3 text-xs font-mono leading-5 sm:leading-6 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 focus:outline-none overflow-y-auto"
             />
           </div>
