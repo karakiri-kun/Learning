@@ -1,6 +1,6 @@
 /**
  * On-Site Procedural Concept Families for IEEE Std 754-2019 (Pure Mathematical Concepts).
- * Covers Stages 1–5 (10 distinct procedural families, Tiers 1–3) with deterministic seeded math,
+ * Covers Stages 1–5 (16 distinct procedural families, Tiers 1–3) with deterministic seeded math,
  * diagnostic distractors, and zero coding/Rust dependencies.
  */
 
@@ -11,6 +11,7 @@ import {
 } from './types.ts';
 import { floatToIeee32Parts } from '../../seededPrimitives.ts';
 import { IEEE754_GENERATORS_ADVANCED } from './ieee754GeneratorsAdvanced.ts';
+import { IEEE754_GENERATORS_EXTENDED } from './ieee754GeneratorsExtended.ts';
 
 const toHex32 = (val: number): string => floatToIeee32Parts(val).hex;
 
@@ -323,4 +324,5 @@ const IEEE754_GENERATORS_CORE: readonly ProceduralConceptFamily[] = [
 export const IEEE754_GENERATORS: readonly ProceduralConceptFamily[] = [
   ...IEEE754_GENERATORS_CORE,
   ...IEEE754_GENERATORS_ADVANCED,
+  ...IEEE754_GENERATORS_EXTENDED,
 ];

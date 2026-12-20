@@ -292,14 +292,14 @@ export const IEEE754_CRAM_PACK: MathCramPack = {
   accentColor: '#38BDF8',
   storagePrefix: 'rbw_ieee',
   planTitle: 'IEEE Std 754-2019 in One Day',
-  courseRangeLabel: 'IEEE Std 754-2019 (M1–M4)',
-  subtitle: '5 focused stages from exponent bias & hex decoding to subnormals, rounding, NaN & mock exam.',
+  courseRangeLabel: 'IEEE Std 754-2019 (M1–M10 · Clauses 3–11)',
+  subtitle: '5 focused stages covering bias, binary32/64, subnormals, FMA/Pmin, NaN/totalOrder, exceptions, decimal cohorts, 2019 ops & reproducibility.',
   fastTrackBannerCopy:
-    'Switch to High-Yield Fast Track (core anchors only) so you still reach Subnormals, ULP, Rounding/NaN, and the Mock Exam on time.',
+    'Switch to High-Yield Fast Track (core anchors only) so you still reach FMA/Pmin, NaN/Exceptions, Decimal Cohorts, 2019 Ops, Reproducibility & the Mock Exam on time.',
   mockSetupCopy: {
-    recognitionScope: 'exponent regime, ULP spacing, subnormal, and rounding-rule recognition under exam pressure.',
-    quickBlitzStages: 'Stratified across all 4 stages (Representation & Bias, binary32/64, Subnormals & ULP, Rounding & NaN).',
-    fullSimTitle: 'Full M1–M4 Simulation',
+    recognitionScope: 'exponent regimes, FMA/Pmin, NaN/totalOrder, sticky exceptions, decimal cohorts, 2019 ops, and Clause 11 reproducibility under exam pressure.',
+    quickBlitzStages: 'Stratified across all 4 stages (Bias & Hex, Subnormals/FMA, Rounding/NaN/Flags, Decimal/2019/Repro).',
+    fullSimTitle: 'Full M1–M10 Simulation',
   },
   finderTitle: 'IEEE 754 Regime Finder & 60s Blitz',
   finderDescription:
@@ -310,9 +310,9 @@ export const IEEE754_CRAM_PACK: MathCramPack = {
   stageShortNames: {
     1: 'Bias & Bits',
     2: 'binary32/64',
-    3: 'Subnormals & ULP',
-    4: 'Rounding & NaN',
-    5: 'Mock Exam',
+    3: 'Subn & FMA',
+    4: 'NaN & Flags',
+    5: 'Dec/2019/Mock',
   },
   modules: IEEE754_MODULES,
   stages: IEEE754_CRAM_STAGES,
@@ -330,8 +330,8 @@ export const IEEE754_CRAM_PACK: MathCramPack = {
     4: {
       headline: 'Stages 3 & 4 Complete — Pre-Exam Reset',
       takeaway:
-        'ULP spacing, machine epsilon, subnormal e_min = 1 − B, roundTiesToEven, signed zero, ±∞, NaN, and decimal64 are loaded. Rest briefly before the Timed Mock Exam.',
-      nextLabel: 'Continue to Stage 5: Mock Exam',
+        'ULP spacing, subnormals, FMA/Pmin, roundTiesToEven, NaN payloads, totalOrder, and the 5 sticky exception flags are loaded. Rest briefly before Decimal Cohorts, 2019 Ops, Reproducibility & the Mock Exam.',
+      nextLabel: 'Continue to Stage 5: Synthesis & Mock',
     },
   },
   feynmanPrompts: {

@@ -30,7 +30,7 @@ test('Unified Problem Bank partitions dedicated curated banks and normalizes IEE
   assert.equal(summary.ieee754.byModality['exam-trap'], ieeeItems.filter((item) => item.modality === 'exam-trap').length);
   assert.ok(ieeeItems.every((r) => r.courseId === 'ieee754'));
   assert.ok(ieeeItems.every((r) => r.moduleId?.startsWith('ieee-m')));
-  assert.ok(ieeeItems.every((r) => r.unitNumber >= 1 && r.unitNumber <= 4));
+  assert.ok(ieeeItems.every((r) => r.unitNumber >= 1 && r.unitNumber <= 10));
 
   // Probability summary counts stay synchronized with its curated records.
   const probItems = queryUnifiedProblemBank({ courseId: 'probability' });

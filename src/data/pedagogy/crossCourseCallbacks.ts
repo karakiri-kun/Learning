@@ -101,6 +101,28 @@ export const CROSS_COURSE_CALLBACKS: readonly CrossCourseCallbackSpec[] = [
     message:
       'Remember deriving difference equations and Laplace pole stability in Signals (PSD)? In EL3012 (Sismik), we turn that exact filter math into deterministic T_s C code.',
   },
+  {
+    id: 'cb-mp7-from-ieee6',
+    targetModuleId: 'mp-m7',
+    sourceCourseId: 'ieee754',
+    sourceCourseLabel: 'IEEE Std 754-2019',
+    sourceModuleIds: ['ieee-m6', 'ieee-m10'],
+    jumpModuleId: 'ieee-m6',
+    title: 'Connection from IEEE 754-2019 (FMA & Reproducibility)',
+    message:
+      'You already saw how single-rounded FMA prevents cancellation and why Clause 10.4 bans value-changing reassociation—the same rules govern bit-reproducible Bilinear filter implementations on embedded targets.',
+  },
+  {
+    id: 'cb-la7-from-ieee5',
+    targetModuleId: 'la-m7',
+    sourceCourseId: 'ieee754',
+    sourceCourseLabel: 'IEEE Std 754-2019',
+    sourceModuleIds: ['ieee-m5', 'ieee-m6'],
+    jumpModuleId: 'ieee-m5',
+    title: 'Connection from IEEE 754-2019 (NaN, totalOrder & FMA)',
+    message:
+      'In IEEE 754 you studied NaN trichotomy failures, canonical totalOrder, and FMA residual precision—those exact properties explain why QR avoids catastrophic cancellation in normal equations AᵀA.',
+  },
 ];
 
 function hasStudiedAnyModule(

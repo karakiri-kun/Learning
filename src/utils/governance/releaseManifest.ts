@@ -24,9 +24,9 @@ import { RELEASE_CHANGELOG, type ReleaseChangelogEntry } from './releaseChangelo
 
 export { RELEASE_CHANGELOG, type ReleaseChangelogEntry };
 
-export const WORKBENCH_APP_VERSION = '2.16.0';
+export const WORKBENCH_APP_VERSION = '2.17.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
-export const WORKBENCH_RELEASE_DATE = '2026-12-15';
+export const WORKBENCH_RELEASE_DATE = '2026-12-20';
 
 export interface CourseReleaseFingerprint {
   readonly unitCount: number;
@@ -91,22 +91,22 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   ieee754: {
     courseId: 'ieee754',
-    contentRevision: 5,
-    versionTag: 'v5 · Pure Math + FP8 Design & Decoder Flowchart',
+    contentRevision: 6,
+    versionTag: 'v2.17.0',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: IEEE754_PLANNER_MODULES.length,
     curatedItemCount: IEEE754_TOTAL_ITEMS,
     releaseSnapshot: {
-      unitCount: 4,
-      curatedItemCount: 22,
+      unitCount: 10,
+      curatedItemCount: 54,
     },
-    headline: 'IEEE Std 754-2019 v3: Pure Mathematical Floating-Point Concepts & 1-Day Cram Studio',
+    headline: 'IEEE Std 754-2019 Complete: 10 Modules (Clauses 3–11) & 54 Curated Items',
     summary:
-      'Rebuilt as a pure mathematical concepts track (zero coding editor): 4 modules, 20 KaTeX formulas, 20 curated problems & traps, interactive bit-representation visualizers, and a full procedural 1-Day Cram Studio.',
+      'Expanded pure-math IEEE Std 754-2019 track from 4 to 10 modules (50 KaTeX formulas, 54 curated items) covering NaN payloads & totalOrder, FMA/remainder/Pmin, sticky exceptions, DPD decimal cohorts, 2019 augmented arithmetic & min/max, and Clause 10–11 reproducibility.',
     highlights: [
-      'Pure mathematical track: bit encoding, bias, exactness, subnormals, ULP, machine epsilon, rounding ties-to-even, ±∞, NaN, and decimal formats',
-      'Interactive IEEE 754 Bit-Flipper & Subnormal labs with zero code snippets',
-      'Full procedural 1-Day Exam Cram Studio: 5-stage survival spine, decision tree, dynamic Quick-ID Blitz, and infinite parameterized practice',
+      'Clauses 3–11 complete across 10 modules (54 curated items, 50 KaTeX formulas) with zero Rust/coding prerequisites',
+      'New labs for Clause 9.6 minimum/minimumNumber decision flowchart (ieee-m9-p4) and Clause 11 Reproducibility Design Profile (ieee-m10-p4)',
+      'Expanded 1-Day Cram Studio with 6 new procedural concept families (16 total), 2 new Blitz templates, and cross-course callbacks to Microprocessor & Linear Algebra',
     ],
     expectedPlannerUnitCount: IEEE754_PLANNER_MODULES.length,
   },
