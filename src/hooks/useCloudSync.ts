@@ -254,7 +254,10 @@ export function useCloudSync(params: UseCloudSyncParams) {
   useEffect(() => {
     let shouldReconnect = false;
     try {
-      shouldReconnect = window.localStorage.getItem(CLOUD_ENABLED_HINT_KEY) === '1';
+      shouldReconnect =
+        window.localStorage.getItem(CLOUD_ENABLED_HINT_KEY) === '1' ||
+        Boolean(window.localStorage.getItem('rbw_supabase_session_v1')) ||
+        window.location.hash.includes('access_token=');
     } catch {
       shouldReconnect = false;
     }
@@ -267,6 +270,11 @@ export function useCloudSync(params: UseCloudSyncParams) {
       unsubscribe = mod.subscribeToCloudAuth((nextUser) => {
         setUser(nextUser);
         if (nextUser) {
+          try {
+            window.localStorage.setItem(CLOUD_ENABLED_HINT_KEY, '1');
+          } catch {
+            // ignore storage quota
+          }
           void hydrateFromCloud(nextUser);
         } else {
           setHydrationStatus('idle');
@@ -286,15 +294,22 @@ export function useCloudSync(params: UseCloudSyncParams) {
     setAuthError(null);
     try {
       const mod = await cloudSyncLoader.load();
-      const signedInUser = await mod.signInWithGoogleAccount();
       try {
         window.localStorage.setItem(CLOUD_ENABLED_HINT_KEY, '1');
       } catch {
         // ignore storage quota
       }
+      const signedInUser = await mod.signInWithGoogleAccount();
       setUser(signedInUser);
       await hydrateFromCloud(signedInUser);
     } catch (error) {
+      try {
+        if (!user && !window.localStorage.getItem('rbw_supabase_session_v1')) {
+          window.localStorage.removeItem(CLOUD_ENABLED_HINT_KEY);
+        }
+      } catch {
+        // ignore storage quota
+      }
       const message = error instanceof Error ? error.message : 'Sign-in could not complete.';
       if (!message.includes('popup-closed-by-user')) {
         setAuthError('Could not complete Google sign-in. Please try again.');
@@ -302,7 +317,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
     } finally {
       setIsBusy(false);
     }
-  }, [hydrateFromCloud]);
+  }, [hydrateFromCloud, user]);
 
   const signOut = useCallback(async () => {
     setIsBusy(true);

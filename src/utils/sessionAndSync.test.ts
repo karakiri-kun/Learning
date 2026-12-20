@@ -880,3 +880,232 @@ test('seededPrimitives & 4-course unification handle ieee754 and linear-algebra 
   assert.deepEqual(laVm.progressByCourse['linear-algebra'], { done: 3, total: 40 });
   assert.deepEqual(laVm.progressByCourse.ieee754, { done: 2, total: 20 });
 });
+
+function createMemoryLocalStorage() {
+  const store = new Map<string, string>();
+  return {
+    getItem: (key: string) => store.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      store.set(key, value);
+    },
+    removeItem: (key: string) => {
+      store.delete(key);
+    },
+    clear: () => {
+      store.clear();
+    },
+    key: (idx: number) => Array.from(store.keys())[idx] ?? null,
+    get length() {
+      return store.size;
+    },
+  };
+}
+
+function withMockWindow(fn: (localStorage: ReturnType<typeof createMemoryLocalStorage>) => Promise<void>) {
+  const prevWindow = (globalThis as { window?: unknown }).window;
+  const localStorage = createMemoryLocalStorage();
+  (globalThis as { window?: unknown }).window = {
+    localStorage,
+    location: { hash: '', origin: 'http://localhost:3000', pathname: '/', search: '' },
+    history: { replaceState: () => {} },
+  };
+  return fn(localStorage).finally(() => {
+    if (prevWindow === undefined) {
+      delete (globalThis as { window?: unknown }).window;
+    } else {
+      (globalThis as { window?: unknown }).window = prevWindow;
+    }
+  });
+}
+
+test('Supabase session refresh silently rotates expired JWTs and persists the rotated token', async () => {
+  await withMockWindow(async (localStorage) => {
+    const {
+      SUPABASE_SESSION_KEY,
+      ensureFreshSupabaseSession,
+      readRawSupabaseSession,
+      readSupabaseSession,
+    } = await import('./storage/supabaseRestPrimitives.ts');
+
+    const expiredSession = {
+      accessToken: 'expired-jwt',
+      refreshToken: 'refresh-1',
+      providerToken: 'gcal-old',
+      expiresAtMs: Date.now() - 60_000,
+      user: {
+        uid: 'u-1',
+        email: 'learner@example.com',
+        displayName: 'Learner',
+        photoUrl: '',
+      },
+    };
+    localStorage.setItem(SUPABASE_SESSION_KEY, JSON.stringify(expiredSession));
+
+    assert.equal(readSupabaseSession(), null);
+    assert.equal(readRawSupabaseSession()?.accessToken, 'expired-jwt');
+
+    const calls: { url: string; init?: RequestInit }[] = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      calls.push({ url: String(input), init });
+      return new Response(
+        JSON.stringify({
+          access_token: 'fresh-jwt',
+          refresh_token: 'refresh-2',
+          expires_in: 3600,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const fresh = await ensureFreshSupabaseSession(120_000, mockFetch);
+    assert.ok(fresh);
+    assert.equal(fresh.accessToken, 'fresh-jwt');
+    assert.equal(fresh.refreshToken, 'refresh-2');
+    assert.equal(fresh.providerToken, 'gcal-old');
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /\/auth\/v1\/token\?grant_type=refresh_token$/);
+    assert.equal(calls[0].init?.method, 'POST');
+    assert.equal(JSON.parse(String(calls[0].init?.body)).refresh_token, 'refresh-1');
+
+    const persisted = JSON.parse(localStorage.getItem(SUPABASE_SESSION_KEY) ?? '{}');
+    assert.equal(persisted.accessToken, 'fresh-jwt');
+    assert.equal(persisted.refreshToken, 'refresh-2');
+    assert.equal(persisted.providerToken, 'gcal-old');
+  });
+});
+
+test('refreshSupabaseSession deduplicates concurrent calls via single-flight promise', async () => {
+  await withMockWindow(async (localStorage) => {
+    const { SUPABASE_SESSION_KEY, refreshSupabaseSession } = await import(
+      './storage/supabaseRestPrimitives.ts'
+    );
+
+    localStorage.setItem(
+      SUPABASE_SESSION_KEY,
+      JSON.stringify({
+        accessToken: 'stale-jwt',
+        refreshToken: 'refresh-single-flight',
+        expiresAtMs: Date.now() - 10_000,
+        user: { uid: 'u-2', email: 'a@b.com', displayName: 'A', photoUrl: '' },
+      })
+    );
+
+    let fetchCount = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    const mockFetch: typeof fetch = async () => {
+      fetchCount += 1;
+      await gate;
+      return new Response(
+        JSON.stringify({
+          access_token: 'rotated-once-jwt',
+          refresh_token: 'refresh-next',
+          expires_in: 3600,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const p1 = refreshSupabaseSession(mockFetch);
+    const p2 = refreshSupabaseSession(mockFetch);
+    release();
+    const [r1, r2] = await Promise.all([p1, p2]);
+
+    assert.equal(fetchCount, 1);
+    assert.equal(r1?.accessToken, 'rotated-once-jwt');
+    assert.equal(r2?.accessToken, 'rotated-once-jwt');
+  });
+});
+
+test('refreshSupabaseSession preserves session on 5xx/offline and clears it on 401', async () => {
+  await withMockWindow(async (localStorage) => {
+    const { SUPABASE_SESSION_KEY, refreshSupabaseSession } = await import(
+      './storage/supabaseRestPrimitives.ts'
+    );
+
+    const seed = JSON.stringify({
+      accessToken: 'old-jwt',
+      refreshToken: 'refresh-alive',
+      expiresAtMs: Date.now() - 10_000,
+      user: { uid: 'u-3', email: 'c@d.com', displayName: 'C', photoUrl: '' },
+    });
+    localStorage.setItem(SUPABASE_SESSION_KEY, seed);
+
+    const offlineFetch: typeof fetch = async () => {
+      throw new TypeError('Failed to fetch');
+    };
+    assert.equal(await refreshSupabaseSession(offlineFetch), null);
+    assert.equal(localStorage.getItem(SUPABASE_SESSION_KEY), seed);
+
+    const serverErrorFetch: typeof fetch = async () =>
+      new Response('upstream error', { status: 500 });
+    assert.equal(await refreshSupabaseSession(serverErrorFetch), null);
+    assert.equal(localStorage.getItem(SUPABASE_SESSION_KEY), seed);
+
+    const unauthorizedFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 401 });
+    assert.equal(await refreshSupabaseSession(unauthorizedFetch), null);
+    assert.equal(localStorage.getItem(SUPABASE_SESSION_KEY), null);
+  });
+});
+
+test('supabaseRestFetch retries once on HTTP 401 after refreshing the token', async () => {
+  await withMockWindow(async (localStorage) => {
+    const { SUPABASE_SESSION_KEY, supabaseRestFetch } = await import(
+      './storage/supabaseRestPrimitives.ts'
+    );
+
+    localStorage.setItem(
+      SUPABASE_SESSION_KEY,
+      JSON.stringify({
+        accessToken: 'jwt-before-401',
+        refreshToken: 'refresh-for-401',
+        expiresAtMs: Date.now() + 300_000,
+        user: { uid: 'u-4', email: 'e@f.com', displayName: 'E', photoUrl: '' },
+      })
+    );
+
+    const calls: { url: string; auth?: string }[] = [];
+    let restAttempts = 0;
+    const mockFetch: typeof fetch = async (input, init) => {
+      const url = String(input);
+      const headers = (init?.headers ?? {}) as Record<string, string>;
+      calls.push({ url, auth: headers.Authorization });
+
+      if (url.includes('/auth/v1/token?grant_type=refresh_token')) {
+        return new Response(
+          JSON.stringify({
+            access_token: 'jwt-after-refresh',
+            refresh_token: 'refresh-after-401',
+            expires_in: 3600,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+
+      restAttempts += 1;
+      if (restAttempts === 1) {
+        return new Response('JWT expired', { status: 401 });
+      }
+      return new Response(JSON.stringify([{ ok: true }]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    };
+
+    const rows = await supabaseRestFetch<{ ok: boolean }[]>({
+      path: 'user_profiles?select=id',
+      fetchImpl: mockFetch,
+    });
+
+    assert.deepEqual(rows, [{ ok: true }]);
+    assert.equal(restAttempts, 2);
+    assert.equal(calls.length, 3);
+    assert.equal(calls[0].auth, 'Bearer jwt-before-401');
+    assert.match(calls[1].url, /\/auth\/v1\/token\?grant_type=refresh_token$/);
+    assert.equal(calls[2].auth, 'Bearer jwt-after-refresh');
+  });
+});

@@ -3,7 +3,9 @@ import { setSharedGoogleCalendarToken } from '../googleCalendarTokenStore.ts';
 import type { CloudUserInfo } from '../cloudSyncMerge.ts';
 
 export const SUPABASE_GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
-const SUPABASE_SESSION_KEY = 'rbw_supabase_session_v1';
+export const SUPABASE_SESSION_KEY = 'rbw_supabase_session_v1';
+
+let inFlightRefresh: Promise<SupabaseStoredSession | null> | null = null;
 
 export interface SupabaseEnvConfig {
   readonly url: string;
@@ -56,23 +58,120 @@ export function buildSupabaseGoogleOAuthUrl(params: {
   return `${base}/auth/v1/authorize?${q.toString()}`;
 }
 
-export function readSupabaseSession(): SupabaseStoredSession | null {
+export function readRawSupabaseSession(): SupabaseStoredSession | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = window.localStorage.getItem(SUPABASE_SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SupabaseStoredSession>;
     if (!parsed.accessToken || !parsed.user?.uid) return null;
-    if (typeof parsed.expiresAtMs === 'number' && parsed.expiresAtMs <= Date.now()) {
-      return null;
-    }
-    if (parsed.providerToken) {
-      setSharedGoogleCalendarToken(parsed.providerToken);
-    }
     return parsed as SupabaseStoredSession;
   } catch {
     return null;
   }
+}
+
+export function readSupabaseSession(): SupabaseStoredSession | null {
+  const parsed = readRawSupabaseSession();
+  if (!parsed) return null;
+  if (typeof parsed.expiresAtMs === 'number' && parsed.expiresAtMs <= Date.now()) {
+    return null;
+  }
+  if (parsed.providerToken) {
+    setSharedGoogleCalendarToken(parsed.providerToken);
+  }
+  return parsed;
+}
+
+export async function refreshSupabaseSession(
+  fetchImpl: typeof fetch = fetch
+): Promise<SupabaseStoredSession | null> {
+  if (inFlightRefresh) return inFlightRefresh;
+  inFlightRefresh = (async (): Promise<SupabaseStoredSession | null> => {
+    const raw = readRawSupabaseSession();
+    if (!raw?.refreshToken) return null;
+    const cfg = resolveSupabaseEnvConfig();
+    if (!cfg) return null;
+    try {
+      const res = await fetchImpl(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.anonKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ refresh_token: raw.refreshToken }),
+      });
+      if (res.status === 400 || res.status === 401 || res.status === 403) {
+        writeSupabaseSession(null);
+        return null;
+      }
+      if (!res.ok) {
+        return null;
+      }
+      const data = (await res.json()) as {
+        access_token?: string;
+        refresh_token?: string;
+        expires_in?: number;
+        provider_token?: string;
+        user?: {
+          id?: string;
+          email?: string;
+          user_metadata?: { full_name?: string; name?: string; avatar_url?: string };
+        };
+      };
+      if (!data?.access_token) return null;
+      const mergedUser: CloudUserInfo = data.user?.id
+        ? {
+            uid: data.user.id,
+            email: data.user.email ?? raw.user.email ?? '',
+            displayName:
+              data.user.user_metadata?.full_name ??
+              data.user.user_metadata?.name ??
+              raw.user.displayName ??
+              data.user.email ??
+              'Learner',
+            photoUrl: data.user.user_metadata?.avatar_url ?? raw.user.photoUrl ?? '',
+          }
+        : raw.user;
+      const refreshed: SupabaseStoredSession = {
+        accessToken: data.access_token,
+        refreshToken: data.refresh_token ?? raw.refreshToken,
+        providerToken: data.provider_token ?? raw.providerToken,
+        expiresAtMs: Date.now() + Math.max(60, Number(data.expires_in ?? 3600) - 30) * 1000,
+        user: mergedUser,
+      };
+      writeSupabaseSession(refreshed);
+      return refreshed;
+    } catch {
+      return null;
+    }
+  })().finally(() => {
+    inFlightRefresh = null;
+  });
+  return inFlightRefresh;
+}
+
+export async function ensureFreshSupabaseSession(
+  bufferMs = 120_000,
+  fetchImpl: typeof fetch = fetch
+): Promise<SupabaseStoredSession | null> {
+  const raw = readRawSupabaseSession();
+  if (!raw) return null;
+  if (raw.expiresAtMs > Date.now() + bufferMs) {
+    if (raw.providerToken) {
+      setSharedGoogleCalendarToken(raw.providerToken);
+    }
+    return raw;
+  }
+  const refreshed = await refreshSupabaseSession(fetchImpl);
+  if (refreshed) return refreshed;
+  if (raw.expiresAtMs > Date.now()) {
+    if (raw.providerToken) {
+      setSharedGoogleCalendarToken(raw.providerToken);
+    }
+    return raw;
+  }
+  return null;
 }
 
 export function writeSupabaseSession(session: SupabaseStoredSession | null): void {
@@ -146,13 +245,18 @@ export async function supabaseRestFetch<T>(params: {
   readonly body?: unknown;
   readonly prefer?: string;
   readonly requireAuth?: boolean;
+  readonly fetchImpl?: typeof fetch;
 }): Promise<T | null> {
   const cfg = resolveSupabaseEnvConfig();
   if (!cfg) {
     throw new Error('Supabase is not configured (missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY).');
   }
-  const session = readSupabaseSession();
-  if (params.requireAuth !== false && !session?.accessToken) {
+  const fetchFn = params.fetchImpl ?? fetch;
+  const requireAuth = params.requireAuth !== false;
+  const session = requireAuth
+    ? await ensureFreshSupabaseSession(120_000, fetchFn)
+    : readSupabaseSession();
+  if (requireAuth && !session?.accessToken) {
     throw new Error('Supabase session required.');
   }
 
@@ -167,11 +271,26 @@ export async function supabaseRestFetch<T>(params: {
     headers.Prefer = params.prefer;
   }
 
-  const res = await fetch(`${cfg.url}/rest/v1/${params.path}`, {
+  const url = `${cfg.url}/rest/v1/${params.path}`;
+  const bodyStr = params.body !== undefined ? JSON.stringify(params.body) : undefined;
+  let res = await fetchFn(url, {
     method: params.method ?? 'GET',
     headers,
-    body: params.body !== undefined ? JSON.stringify(params.body) : undefined,
+    body: bodyStr,
   });
+  if (res.status === 401 && requireAuth) {
+    const refreshed = await refreshSupabaseSession(fetchFn);
+    if (refreshed?.accessToken) {
+      res = await fetchFn(url, {
+        method: params.method ?? 'GET',
+        headers: {
+          ...headers,
+          Authorization: `Bearer ${refreshed.accessToken}`,
+        },
+        body: bodyStr,
+      });
+    }
+  }
   if (!res.ok) {
     throw new Error(`Supabase REST ${params.method ?? 'GET'} ${params.path} failed (${res.status})`);
   }

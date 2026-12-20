@@ -7,7 +7,9 @@ import {
 import {
   buildSupabaseGoogleOAuthUrl,
   consumeSupabaseOAuthHash,
+  readRawSupabaseSession,
   readSupabaseSession,
+  refreshSupabaseSession,
   resolveSupabaseEnvConfig,
   supabaseRestFetch,
   writeSupabaseSession,
@@ -150,8 +152,24 @@ export const supabaseCloudAdapter: CloudPersistenceAdapter = {
 
   subscribeToCloudAuth(callback) {
     authListeners.add(callback);
-    const existing = readSupabaseSession();
-    callback(existing?.user ?? null);
+    const active = readSupabaseSession();
+    if (active) {
+      callback(active.user);
+      if (active.expiresAtMs <= Date.now() + 120_000) {
+        void refreshSupabaseSession().then((r) => {
+          if (r) notifyAuthListeners(r.user);
+        });
+      }
+    } else {
+      const raw = readRawSupabaseSession();
+      if (raw?.refreshToken) {
+        void refreshSupabaseSession().then((refreshed) =>
+          notifyAuthListeners(refreshed?.user ?? null)
+        );
+      } else {
+        callback(null);
+      }
+    }
     void consumeSupabaseOAuthHash().then((session) => {
       if (session) notifyAuthListeners(session.user);
     });
