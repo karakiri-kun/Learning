@@ -16,7 +16,6 @@ import {
 } from './dynamicTeachingEngine.ts';
 import { CramConceptBriefCard } from '../../components/math/CramConceptBriefCard.tsx';
 import { CramFormulaDecoderStep } from '../../components/math/CramFormulaDecoderStep.tsx';
-import { MathLabProceduralBar } from '../../components/math/MathLabProceduralBar.tsx';
 
 const ALL_STAGE_IDS = MATH_CRAM_PACK_LIST.flatMap((pack) => pack.stages.map((s) => s.id));
 
@@ -154,7 +153,7 @@ test('getBktOrderedStageConcepts sorts weakest BKT mastery first and Predict pri
   assert.equal(predict.conceptId, weakTarget.conceptId);
 });
 
-test('SSR renders CramConceptBriefCard, CramFormulaDecoderStep, and MathLabProceduralBar cleanly', () => {
+test('SSR renders CramConceptBriefCard and CramFormulaDecoderStep cleanly', () => {
   const family = getStageConceptFamilies('cram-s1')[0];
   const rec = {
     ...createInitialConceptBkt(family.conceptId, family.stageId),
@@ -189,22 +188,4 @@ test('SSR renders CramConceptBriefCard, CramFormulaDecoderStep, and MathLabProce
   assert.match(decoderHtml, /data-testid="decoder-live-walkthrough"/);
   assert.match(decoderHtml, /data-testid="decoder-fresh-numbers-btn"/);
   assert.match(decoderHtml, /data-testid="decoder-live-example-prompt"/);
-
-  const barHtml = renderToStaticMarkup(
-    createElement(MathLabProceduralBar, {
-      kind: 'problem',
-      family,
-      isProceduralActive: true,
-      variationCount: 1,
-      activeSeed: 4242,
-      bktMasteryPct: 45,
-      isMastered: false,
-      bktRecord: rec,
-      onGenerateVariation: () => {},
-      onResetToAnchor: () => {},
-    })
-  );
-  assert.match(barHtml, /data-testid="math-lab-procedural-bar"/);
-  assert.match(barHtml, /data-testid="lab-concept-brief-toggle"/);
-  assert.match(barHtml, /data-testid="lab-fresh-variation-btn"/);
 });

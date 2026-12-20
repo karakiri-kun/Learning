@@ -9,9 +9,7 @@ export interface PwaInstallUpdateState {
   canInstall: boolean;
   isStandalone: boolean;
   isOffline: boolean;
-  updateAvailable: boolean;
   promptInstall: () => Promise<boolean>;
-  applyUpdate: () => void;
 }
 
 let deferredPromptGlobal: BeforeInstallPromptEvent | null = null;
@@ -91,16 +89,10 @@ export function usePwaInstallUpdate(): PwaInstallUpdateState {
     }
   }, []);
 
-  const applyUpdate = useCallback(() => {
-    // Silent SW activation via skipWaiting(); no forced reload.
-  }, []);
-
   return {
     canInstall: Boolean(deferredPromptGlobal) && !detectStandalone(),
     isStandalone: detectStandalone(),
     isOffline,
-    updateAvailable: false,
     promptInstall,
-    applyUpdate,
   };
 }
