@@ -8,6 +8,7 @@ import { extractCustomMathProblem, resolveCustomRecordCourseId, type UnifiedProb
 import { useGovernanceState } from '../../context/governanceContext';
 import { useProblemBankCloudState } from '../../context/WorkbenchContext';
 import { useSessionFocusGuard } from '../../hooks/useSessionFocusGuard';
+import { useMathTopicSessionState } from '../../hooks/math/useMathTopicSessionState';
 import { SessionReentryBar } from '../navigation/SessionReentryBar';
 import type { MathLaunchIntent } from '../../hooks/useCourseHub';
 import type { MathConfidenceRating, MathCourseProgress, MathCramMilestoneField, MathMasteryTier, MathProblem } from '../../types/course';
@@ -22,14 +23,9 @@ const LazyProbabilityCramStudio = lazy(() =>
   import('./ProbabilityCramStudio').then((m) => ({ default: m.ProbabilityCramStudio }))
 );
 import {
-  buildMathAttemptTelemetryPayload,
-  buildMathChatPlaceholder,
-  buildMathGuideQuickPrompts,
-  computeModuleLessonSummary,
-  findNextProbabilityCramItem,
-  resolveActiveMathItem,
-  resolveInitialMathWorkspaceState,
-  resolveLaunchIntentTarget,
+  buildMathAttemptTelemetryPayload, buildMathChatPlaceholder, buildMathGuideQuickPrompts,
+  computeModuleLessonSummary, findNextProbabilityCramItem, resolveActiveMathItem,
+  resolveInitialMathWorkspaceState, resolveLaunchIntentTarget,
 } from './mathWorkspaceDirectives';
 import { computeMathCourseTopicLocks } from '../../utils/ui/adaptiveShellState';
 import { buildWorkbenchUrl, parseWorkbenchUrl, syncBrowserUrl, type RoutableMathTab } from '../../utils/urlRouter';
@@ -100,13 +96,8 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
 
   const [initialNav] = useState(() =>
     resolveInitialMathWorkspaceState({
-      courseId,
-      activeModule,
-      completedProblemIds: progress.completedProblemIds,
-      parsedUrl:
-        typeof window !== 'undefined'
-          ? parseWorkbenchUrl(window.location.pathname, window.location.search)
-          : {},
+      courseId, activeModule, completedProblemIds: progress.completedProblemIds,
+      parsedUrl: typeof window !== 'undefined' ? parseWorkbenchUrl(window.location.pathname, window.location.search) : {},
     })
   );
   const [selectedItemId, setSelectedItemId] = useState<string>(initialNav.initialItemId);
@@ -125,10 +116,57 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const lastSyncedModuleIdRef = useRef<string>(activeModule.id);
   const itemOpenedAtRef = useRef<number>(Date.now());
 
-  // Sync selectedItemId when activeModule changes externally (URL popstate, Study Planner, etc.)
+  const activeItem = useMemo<ActiveMathLabItem>(
+    () => resolveActiveMathItem(activeModule, customMathProblems, selectedItemId),
+    [activeModule, customMathProblems, selectedItemId]
+  );
+  const activeItemId = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
+
+  const lessonSummary = useMemo(
+    () => computeModuleLessonSummary(activeModule, progress.completedProblemIds, progress.passedTrapIds),
+    [activeModule, progress.completedProblemIds, progress.passedTrapIds]
+  );
+
+  const syncFocusUrl = useCallback(
+    (moduleId: string, itemId?: string, view?: 'lesson') => {
+      if (typeof window === 'undefined') return;
+      const current = parseWorkbenchUrl(window.location.pathname, window.location.search);
+      syncBrowserUrl(
+        buildWorkbenchUrl({ courseId, moduleId, mathTab: activeCourseTab, cramSub: current.cramSub, view, itemId }),
+        'push'
+      );
+    },
+    [activeCourseTab, courseId]
+  );
+
+  const selectProblemRaw = useCallback((moduleId: string, problemId: string) => {
+    if (moduleId !== activeModule.id) onSelectModule(moduleId);
+    setSelectedItemId(problemId);
+    setCramFocusView('lab');
+    syncFocusUrl(moduleId, problemId);
+  }, [activeModule.id, onSelectModule, syncFocusUrl]);
+
+  const selectTrapRaw = useCallback((moduleId: string, trapId: string) => {
+    if (moduleId !== activeModule.id) onSelectModule(moduleId);
+    setSelectedItemId(trapId);
+    setCramFocusView('lab');
+    syncFocusUrl(moduleId, trapId);
+  }, [activeModule.id, onSelectModule, syncFocusUrl]);
+
+  const {
+    initialLessonChapter, returnFromProblemLabel, showBrowse, showLesson, showSolve,
+    mountLesson, mountLab, resetForModule, markPaneOpened, handleOpenLessonFromLab,
+    handleExitToStudio, handleLessonChapterChange, handleLessonStartPractice,
+  } = useMathTopicSessionState({
+    courseId, activeModule, activeItem, activeItemId, cramFocusView, setCramFocusView,
+    lessonSummary, syncFocusUrl, onSelectProblem: selectProblemRaw, onSelectTrap: selectTrapRaw,
+  });
+
+  // Sync selectedItemId & reset focused pane memory when activeModule changes externally
   useEffect(() => {
     if (lastSyncedModuleIdRef.current === activeModule.id) return;
     lastSyncedModuleIdRef.current = activeModule.id;
+    resetForModule(activeModule.id, cramFocusView);
     const belongsToModule =
       activeModule.problems.some((p) => p.id === selectedItemId) ||
       activeModule.traps.some((t) => t.id === selectedItemId) ||
@@ -137,29 +175,16 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
       const firstUnsolved = activeModule.problems.find((p) => !progress.completedProblemIds.includes(p.id));
       setSelectedItemId(firstUnsolved?.id ?? activeModule.problems[0]?.id ?? '');
     }
-  }, [activeModule, customMathProblems, progress.completedProblemIds, selectedItemId]);
+  }, [activeModule, cramFocusView, customMathProblems, progress.completedProblemIds, resetForModule, selectedItemId]);
 
   // Honor explicit Study Planner launch intents (e.g., Exam-Trap blocks jump straight to first unsolved trap)
   useEffect(() => {
     if (!launchIntent || launchIntent.courseId !== courseId) return;
-    setSelectedItemId(
-      resolveLaunchIntentTarget({
-        courseId,
-        launchIntent,
-        completedProblemIds: progress.completedProblemIds,
-        passedTrapIds: progress.passedTrapIds,
-      })
-    );
+    setSelectedItemId(resolveLaunchIntentTarget({ courseId, launchIntent, completedProblemIds: progress.completedProblemIds, passedTrapIds: progress.passedTrapIds }));
+    resetForModule(launchIntent.moduleId, 'lab');
     setCramFocusView('lab');
     onConsumeLaunchIntent?.();
-  }, [courseId, launchIntent, onConsumeLaunchIntent, progress.completedProblemIds, progress.passedTrapIds]);
-
-  const activeItem = useMemo<ActiveMathLabItem>(
-    () => resolveActiveMathItem(activeModule, customMathProblems, selectedItemId),
-    [activeModule, customMathProblems, selectedItemId]
-  );
-
-  const activeItemId = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
+  }, [courseId, launchIntent, onConsumeLaunchIntent, progress.completedProblemIds, progress.passedTrapIds, resetForModule]);
 
   useEffect(() => {
     itemOpenedAtRef.current = Date.now();
@@ -206,41 +231,26 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     return () => window.removeEventListener('popstate', onPopstate);
   }, []);
 
-  const syncFocusUrl = useCallback(
-    (moduleId: string, itemId?: string, view?: 'lesson') => {
-      if (typeof window === 'undefined') return;
-      const current = parseWorkbenchUrl(window.location.pathname, window.location.search);
-      syncBrowserUrl(
-        buildWorkbenchUrl({ courseId, moduleId, mathTab: activeCourseTab, cramSub: current.cramSub, view, itemId }),
-        'push'
-      );
-    },
-    [activeCourseTab, courseId]
-  );
-
   const handleSelectLesson = useCallback((moduleId: string) => {
     if (!(topicLocks.get(moduleId)?.isUnlocked ?? true)) return;
     if (moduleId !== activeModule.id) onSelectModule(moduleId);
     const targetMod = getMathModuleById(courseId, moduleId);
     const firstUnsolved = targetMod.problems.find((p) => !progress.completedProblemIds.includes(p.id));
     setSelectedItemId(firstUnsolved?.id ?? targetMod.problems[0]?.id ?? '');
+    markPaneOpened(moduleId, 'lesson');
     setCramFocusView('lesson');
     syncFocusUrl(moduleId, undefined, 'lesson');
-  }, [activeModule.id, courseId, onSelectModule, progress.completedProblemIds, syncFocusUrl, topicLocks]);
+  }, [activeModule.id, courseId, markPaneOpened, onSelectModule, progress.completedProblemIds, syncFocusUrl, topicLocks]);
 
   const handleSelectProblem = useCallback((moduleId: string, problemId: string) => {
-    if (moduleId !== activeModule.id) onSelectModule(moduleId);
-    setSelectedItemId(problemId);
-    setCramFocusView('lab');
-    syncFocusUrl(moduleId, problemId);
-  }, [activeModule.id, onSelectModule, syncFocusUrl]);
+    markPaneOpened(moduleId, 'lab');
+    selectProblemRaw(moduleId, problemId);
+  }, [markPaneOpened, selectProblemRaw]);
 
   const handleSelectTrap = useCallback((moduleId: string, trapId: string) => {
-    if (moduleId !== activeModule.id) onSelectModule(moduleId);
-    setSelectedItemId(trapId);
-    setCramFocusView('lab');
-    syncFocusUrl(moduleId, trapId);
-  }, [activeModule.id, onSelectModule, syncFocusUrl]);
+    markPaneOpened(moduleId, 'lab');
+    selectTrapRaw(moduleId, trapId);
+  }, [markPaneOpened, selectTrapRaw]);
 
   const handleSelectBankRecord = useCallback((record: UnifiedProblemRecord) => {
     const targetModId = record.moduleId ?? activeModule.id;
@@ -309,20 +319,12 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const hasNextItem =
     currentIdx < orderedItems.length - 1 || Boolean(nextModuleInOrder && topicLocks.get(nextModuleInOrder.id)?.isUnlocked);
 
-  const showBrowse = cramFocusView === 'studio';
-  const showLesson = cramFocusView === 'lesson';
-  const showSolve = cramFocusView === 'lab';
   const guideQuickPrompts = useMemo(
     () => buildMathGuideQuickPrompts(activeModule, activeItem, { isLessonView: showLesson }),
     [activeItem, activeModule, showLesson]
   );
   const isCramSessionActive = isGuidedLessonActive || isMockExamActive || isBlitzActive;
   const isInFocusedSession = showLesson || showSolve || isCramSessionActive;
-
-  const lessonSummary = useMemo(
-    () => computeModuleLessonSummary(activeModule, progress.completedProblemIds, progress.passedTrapIds),
-    [activeModule, progress.completedProblemIds, progress.passedTrapIds]
-  );
 
   useEffect(() => {
     onFocusedSessionChange?.(isInFocusedSession);
@@ -337,11 +339,14 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const chatPlaceholder = buildMathChatPlaceholder(courseId, activeModule, { isLessonView: showLesson });
   const handleCourseTabChange = useCallback((nextTab: RoutableMathTab) => {
     setActiveCourseTab((prev) => {
-      if (prev !== nextTab) setCramFocusView('studio');
+      if (prev !== nextTab) {
+        resetForModule(activeModule.id, 'studio');
+        setCramFocusView('studio');
+      }
       return nextTab;
     });
     onActiveMathTabChange?.(nextTab);
-  }, [onActiveMathTabChange]);
+  }, [activeModule.id, onActiveMathTabChange, resetForModule]);
 
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">
@@ -415,8 +420,8 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
           </div>
         </div>
 
-        {showLesson && (
-          <div className="flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--surface-canvas)]">
+        {mountLesson && (
+          <div className={showLesson ? 'flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--surface-canvas)]' : 'hidden'}>
             <PaneErrorBoundary paneName="Math Topic Lesson">
               <MathTopicLessonStage
                 key={activeModule.id}
@@ -424,42 +429,30 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                 doneCount={lessonSummary.doneCount}
                 totalCount={lessonSummary.totalCount}
                 nextPracticeLabel={lessonSummary.nextPracticeLabel}
-                onBackToTopics={() => {
-                  setCramFocusView('studio');
-                  syncFocusUrl(activeModule.id);
-                }}
-                onStartPractice={() => {
-                  if (lessonSummary.nextProblem) handleSelectProblem(activeModule.id, lessonSummary.nextProblem.id);
-                  else if (lessonSummary.nextTrap) handleSelectTrap(activeModule.id, lessonSummary.nextTrap.id);
-                  else if (activeModule.problems[0]) handleSelectProblem(activeModule.id, activeModule.problems[0].id);
-                }}
+                initialChapter={initialLessonChapter}
+                returnToProblemLabel={returnFromProblemLabel}
+                onChapterChange={handleLessonChapterChange}
+                onBackToTopics={handleExitToStudio}
+                onStartPractice={handleLessonStartPractice}
               />
             </PaneErrorBoundary>
           </div>
         )}
 
-        {showSolve && (
-          <div className="flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-[var(--surface-canvas)]">
+        {mountLab && (
+          <div className={showSolve ? 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-[var(--surface-canvas)]' : 'hidden'}>
             <div className="flex-1 min-h-0 overflow-hidden">
               <PaneErrorBoundary paneName="Math Problem Lab">
                 <MathProblemLab
-                  module={activeModule}
-                  activeItem={activeItem}
-                  isSolved={isSolved}
+                  key={activeModule.id} module={activeModule} activeItem={activeItem} isSolved={isSolved}
                   masteryTier={progress.masteryTierByItemId?.[activeItemId]}
                   confidenceRating={progress.confidenceByItemId?.[activeItemId]}
                   externalDraftValue={isMockExamActive ? null : scratchpadPaste}
-                  hasNextItem={hasNextItem}
-                  onMarkProblemPassed={onMarkProblemPassed}
-                  onMarkTrapPassed={onMarkTrapPassed}
-                  onSetConfidence={onSetConfidence}
-                  onAskCoach={handleAskCoach}
-                  onRecordAttempt={handleRecordMathAttempt}
-                  onNextItem={handleNextItem}
-                  backLabel={backLabel}
-                  progressLabel={progressLabel}
-                  onBack={() => { setCramFocusView('studio'); syncFocusUrl(activeModule.id, undefined); }}
-                  onOpenLesson={() => handleSelectLesson(activeModule.id)}
+                  hasNextItem={hasNextItem} backLabel={backLabel} progressLabel={progressLabel}
+                  onMarkProblemPassed={onMarkProblemPassed} onMarkTrapPassed={onMarkTrapPassed}
+                  onSetConfidence={onSetConfidence} onAskCoach={handleAskCoach}
+                  onRecordAttempt={handleRecordMathAttempt} onNextItem={handleNextItem}
+                  onBack={handleExitToStudio} onOpenLesson={handleOpenLessonFromLab}
                 />
               </PaneErrorBoundary>
             </div>
@@ -468,26 +461,14 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
       </main>
 
       <MathCramToolDrawers
-        courseId={courseId}
-        courseSpec={courseSpec}
-        activeModuleId={activeModule.id}
-        activeItemId={activeItemId}
-        activeDrawer={cramDrawer}
+        courseId={courseId} courseSpec={courseSpec} activeModuleId={activeModule.id}
+        activeItemId={activeItemId} activeDrawer={cramDrawer}
         noHintsMode={isMockExamActive || isBlitzActive}
-        aiCoachEnabled={aiCoachEnabled}
-        isFocusSession={isInFocusedSession}
+        aiCoachEnabled={aiCoachEnabled} isFocusSession={isInFocusedSession}
         onChangeDrawer={setCramDrawer}
-        onUseScratchpadResult={
-          showSolve || isMockExamActive
-            ? (text) => setScratchpadPaste({ text, seq: Date.now() })
-            : undefined
-        }
-        courseContextPrefix={buildMathMentorContext({
-          courseId, courseSpec, activeModule, activeItem, progress, recentAttempts, isCramMode: isCramTabActive,
-        })}
-        quickPrompts={guideQuickPrompts}
-        chatPlaceholder={chatPlaceholder}
-        guidePrefillRequest={guidePrefill}
+        onUseScratchpadResult={showSolve || isMockExamActive ? (text) => setScratchpadPaste({ text, seq: Date.now() }) : undefined}
+        courseContextPrefix={buildMathMentorContext({ courseId, courseSpec, activeModule, activeItem, progress, recentAttempts, isCramMode: isCramTabActive })}
+        quickPrompts={guideQuickPrompts} chatPlaceholder={chatPlaceholder} guidePrefillRequest={guidePrefill}
       />
     </div>
   );

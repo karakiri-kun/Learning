@@ -1,4 +1,4 @@
-import { memo, useState } from 'react';
+import { memo } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { useMathProblemLabController } from '../../hooks/math/useMathProblemLabController';
 import type {
@@ -20,7 +20,6 @@ import { MathProblemLabHeader } from './MathProblemLabHeader';
 import { MathProblemPromptForm } from './MathProblemPromptForm';
 import { MathProgressiveScaffold } from './MathProgressiveScaffold';
 import { MathSetupCheck, hasSetupCheckOptions } from './MathSetupCheck';
-import { MathTopicPrimerCard } from './MathTopicPrimerCard';
 import { MathTrapCheckPanel } from './MathTrapCheckPanel';
 
 export { isPureMathTableCell };
@@ -69,8 +68,6 @@ export const MathProblemLab = memo(function MathProblemLab({
   onBack,
   onOpenLesson,
 }: MathProblemLabProps) {
-  const [leftLens, setLeftLens] = useState<'visual' | 'concept'>('visual');
-
   const lab = useMathProblemLabController({
     module,
     activeItem,
@@ -118,58 +115,22 @@ export const MathProblemLab = memo(function MathProblemLab({
               className="space-y-4 lg:sticky lg:top-2 min-w-0"
             >
               <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-2.5 text-xs">
-                <div className="flex items-center gap-4" role="tablist" aria-label="Companion lens">
-                  <button
-                    type="button"
-                    role="tab"
-                    data-testid="left-lens-visual-tab"
-                    aria-selected={leftLens === 'visual'}
-                    onClick={() => setLeftLens('visual')}
-                    style={leftLens === 'visual' ? { color: 'var(--course-accent)' } : undefined}
-                    className={`font-semibold transition-colors whitespace-nowrap ${
-                      leftLens === 'visual'
-                        ? ''
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    Interactive Visual
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    data-testid="left-lens-concept-tab"
-                    aria-selected={leftLens === 'concept'}
-                    onClick={() => setLeftLens('concept')}
-                    style={leftLens === 'concept' ? { color: 'var(--course-accent)' } : undefined}
-                    className={`font-semibold transition-colors whitespace-nowrap ${
-                      leftLens === 'concept'
-                        ? ''
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    Concept &amp; Example
-                  </button>
-                </div>
-                <span className="text-[11px] font-mono text-[var(--text-muted)] whitespace-nowrap shrink-0">
-                  {module.weekLabel}
+                <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">
+                  Visual Sandbox · {module.weekLabel}
                 </span>
               </div>
 
-              {leftLens === 'visual' ? (
-                <MathVisualizerWidget
-                  kind={module.visualizerKind}
-                  activeProblem={lab.effectiveProblem ?? undefined}
-                  draftAnswerText={lab.answerText}
-                  verification={lab.verification}
-                  onSendToAnswer={(val) => {
-                    lab.setAnswerText(val);
-                    lab.setVerification(null);
-                    lab.struggle.recordInputActivity();
-                  }}
-                />
-              ) : (
-                <MathTopicPrimerCard key={module.id} module={module} defaultOpen />
-              )}
+              <MathVisualizerWidget
+                kind={module.visualizerKind}
+                activeProblem={lab.effectiveProblem ?? undefined}
+                draftAnswerText={lab.answerText}
+                verification={lab.verification}
+                onSendToAnswer={(val) => {
+                  lab.setAnswerText(val);
+                  lab.setVerification(null);
+                  lab.struggle.recordInputActivity();
+                }}
+              />
             </div>
           )}
 

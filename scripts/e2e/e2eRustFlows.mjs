@@ -24,12 +24,34 @@ export function runRustCoreE2eFlows() {
     if (!continueBtn) return { hasHome: Boolean(homeView), hasRustLobby: Boolean(rustLobby), title, error: 'Missing [data-testid="rust-lesson-continue-btn"]' };
     continueBtn.click();
 
+    const lessonStage = await waitFor(() => document.querySelector('[data-testid="rust-lesson-stage"]'));
+    const lessonTabSelected =
+      document.querySelector('[data-testid="topic-mode-lesson-tab"]')?.getAttribute('aria-selected') === 'true';
+    const noStepOverlapInLesson =
+      !document.querySelector('[data-testid="load-task-l1-t3"]') &&
+      !document.querySelector('[data-testid="lesson-mastery-gate"]');
+    const startPracticeBtn = await waitFor(() => document.querySelector('[data-testid="rust-start-practice-btn"]'));
+    if (!startPracticeBtn) {
+      return { hasHome: Boolean(homeView), hasRustLobby: Boolean(rustLobby), title, error: 'Missing [data-testid="rust-start-practice-btn"]' };
+    }
+    startPracticeBtn.click();
+
     const editorMounted = Boolean(await waitFor(() => document.querySelector('[role="textbox"][aria-label="Rust code editor"]')));
+    const practiceTabSelected =
+      document.querySelector('[data-testid="topic-mode-practice-tab"]')?.getAttribute('aria-selected') === 'true';
+    const noLessonOverlapInPractice = Boolean(
+      await waitFor(() => !document.querySelector('[data-testid="rust-lesson-stage"]'), 3000)
+    );
     await waitFor(() => document.title === 'Mastery Workbench', 3000);
     return {
       hasHome: Boolean(homeView),
       hasRustLobby: Boolean(rustLobby),
       title,
+      hasLessonStage: Boolean(lessonStage),
+      lessonTabSelected,
+      noStepOverlapInLesson,
+      practiceTabSelected,
+      noLessonOverlapInPractice,
       editorMounted,
     };
   }`);
@@ -37,6 +59,11 @@ export function runRustCoreE2eFlows() {
   assert.equal(home.hasHome, true, 'Expected root / to render Home Dashboard');
   assert.equal(home.title, 'Home | Mastery Workbench', 'Expected root / document.title to be Home | Mastery Workbench');
   assert.equal(home.hasRustLobby, true, 'Expected Rust card click to open Rust Course Lobby');
+  assert.equal(home.hasLessonStage, true, 'Expected fresh Lesson 1 to open in Lesson state');
+  assert.equal(home.lessonTabSelected, true, 'Expected topic-mode-lesson-tab to be selected initially');
+  assert.equal(home.noStepOverlapInLesson, true, 'Expected zero Practice step / Mastery Gate overlap in Lesson state');
+  assert.equal(home.practiceTabSelected, true, 'Expected topic-mode-practice-tab to be selected after Start Practice');
+  assert.equal(home.noLessonOverlapInPractice, true, 'Expected zero rust-lesson-stage overlap in Practice state');
   assert.equal(home.editorMounted, true, 'Expected Lesson 1 Rust code editor to mount');
 
   // 2. Verify Lesson 1 mount + 3 sub-lesson atomic micro-skills + load Step 3 + run broken starter with real rustc
@@ -409,7 +436,7 @@ export function runRustCoreE2eFlows() {
       const text = document.body.textContent || '';
       return text.includes('83% (15/18)') && text.includes('90%');
     }, 4000));
-    const tabBarText = document.querySelector('[role="tablist"]')?.parentElement?.textContent || '';
+    const tabBarText = document.querySelector('[role="tablist"][aria-label="Workspace views"]')?.parentElement?.textContent || '';
     const prescriptionBanner = await waitFor(() => document.querySelector('[data-testid="mastery-guide-prescription"]'));
     const prescriptionNamesSkill = /Mutability & Shadowing/i.test(prescriptionBanner?.textContent || '');
     const prescribedDrillBtn = document.querySelector('[data-testid="mastery-prescribed-drill-btn"]');

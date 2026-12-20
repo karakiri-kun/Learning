@@ -42,6 +42,12 @@ export async function runCourseSliderE2eFlows() {
       return false;
     };
 
+    const isVisible = (el) => Boolean(el && !el.closest('.hidden') && el.getClientRects().length > 0);
+    const getVisible = (selector) => Array.from(document.querySelectorAll(selector)).find(isVisible) || null;
+
+    const findVisibleByTestId = (id) =>
+      Array.from(document.querySelectorAll('[data-testid]')).find((el) => el.getAttribute('data-testid') === id && isVisible(el)) || null;
+
     const findByTestId = (id) =>
       Array.from(document.querySelectorAll('[data-testid]')).find((el) => el.getAttribute('data-testid') === id) || null;
 
@@ -74,20 +80,31 @@ export async function runCourseSliderE2eFlows() {
     const openFirstTopic = async (courseId) => {
       if (!(await switchCourse(courseId))) return null;
       document.querySelector('[data-testid="math-module-continue-btn"]')?.click();
-      return waitFor(() => document.querySelector('[data-testid="math-topic-lesson-stage"]'));
+      const landed = await waitFor(() =>
+        getVisible('[data-testid="math-topic-lesson-stage"]') ||
+        getVisible('[data-testid="math-problem-lab"]')
+      );
+      if (!landed) return null;
+      if (landed.getAttribute('data-testid') === 'math-problem-lab') {
+        const lessonTab = await waitFor(() => getVisible('[data-testid="topic-mode-lesson-tab"]'));
+        if (!lessonTab) return null;
+        lessonTab.click();
+        return waitFor(() => getVisible('[data-testid="math-topic-lesson-stage"]'));
+      }
+      return landed;
     };
 
     const moveToChapter = async (targetId) => {
-      const directTab = findByTestId('lesson-chapter-' + targetId);
+      const directTab = findVisibleByTestId('lesson-chapter-' + targetId);
       if (directTab) {
         directTab.click();
         return waitFor(() => {
-          const current = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+          const current = getVisible('[data-testid="math-topic-lesson-stage"]');
           return current && current.dataset.lessonChapter === targetId ? current : null;
         });
       }
       for (let count = 0; count < 16; count++) {
-        const stage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+        const stage = getVisible('[data-testid="math-topic-lesson-stage"]');
         if (!stage) return null;
         if (stage.dataset.lessonChapter === targetId) return stage;
         const previousId = stage.dataset.lessonChapter;
@@ -95,7 +112,7 @@ export async function runCourseSliderE2eFlows() {
         if (!next) return null;
         next.click();
         const advanced = await waitFor(() => {
-          const current = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+          const current = getVisible('[data-testid="math-topic-lesson-stage"]');
           return current && current.dataset.lessonChapter !== previousId ? current : null;
         });
         if (!advanced) return null;
@@ -148,7 +165,7 @@ export async function runCourseSliderE2eFlows() {
       const stage = await moveToChapter('lab');
       if (!stage) return null;
       await waitFor(() => {
-        const current = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+        const current = getVisible('[data-testid="math-topic-lesson-stage"]');
         if (!current) return null;
         if ((current.textContent || '').includes('Loading interactive visual lab')) return null;
         if (courseId === 'engineering-math') {
@@ -157,7 +174,7 @@ export async function runCourseSliderE2eFlows() {
         }
         return current.querySelector('input[type="range"]');
       }, 10000);
-      return document.querySelector('[data-testid="math-topic-lesson-stage"]');
+      return getVisible('[data-testid="math-topic-lesson-stage"]');
     };
 
     const exerciseEmRrefLab = async (stage) => {
@@ -198,7 +215,7 @@ export async function runCourseSliderE2eFlows() {
       let changed = 0;
       const failures = [];
       for (let index = 0; index < initialCount; index++) {
-        const currentStage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+        const currentStage = getVisible('[data-testid="math-topic-lesson-stage"]');
         const input = currentStage?.querySelectorAll('input[type="range"]')[index];
         if (!input || !currentStage) continue;
         const min = Number(input.min);
@@ -215,7 +232,7 @@ export async function runCourseSliderE2eFlows() {
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
         const updated = await waitFor(() => {
-          const nextStage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+          const nextStage = getVisible('[data-testid="math-topic-lesson-stage"]');
           return nextStage && observableSnapshot(nextStage) !== before ? nextStage : null;
         }, 2500);
         if (updated) changed++;
@@ -238,8 +255,8 @@ export async function runCourseSliderE2eFlows() {
         const sliderResult = await exerciseVisibleSliders(course.id);
         courseResults.push({ courseId: course.id, sliders: sliderResult });
       }
-      document.querySelector('[data-testid="lesson-back-to-topics-btn"]')?.click();
-      await waitFor(() => document.querySelector('[data-testid="math-course-pane"]'));
+      getVisible('[data-testid="lesson-back-to-topics-btn"]')?.click();
+      await waitFor(() => getVisible('[data-testid="math-course-pane"]'));
     }
     return courseResults;
   }`);

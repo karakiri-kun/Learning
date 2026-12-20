@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import {
@@ -33,6 +33,7 @@ import { MathVisualizerWidget } from './MathVisualizerWidget';
 import { getGuidedLabMissionsForModule } from './labMissionRegistry';
 import { getModuleBridgeChapters, getModuleBridgeSpec } from './moduleBridgeRegistry';
 import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
+import { TopicModeHeader } from '../navigation/TopicModeHeader';
 
 interface MissionProgress {
   idx: number;
@@ -48,6 +49,8 @@ interface MathTopicLessonStageProps {
   totalCount: number;
   nextPracticeLabel: string;
   initialChapter?: LessonChapterId;
+  returnToProblemLabel?: string | null;
+  onChapterChange?: (chapterId: LessonChapterId) => void;
   onBackToTopics: () => void;
   onStartPractice: () => void;
 }
@@ -66,6 +69,8 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   totalCount,
   nextPracticeLabel,
   initialChapter,
+  returnToProblemLabel = null,
+  onChapterChange,
   onBackToTopics,
   onStartPractice,
 }: MathTopicLessonStageProps) {
@@ -119,14 +124,20 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     seq: number;
   } | null>(null);
 
+  const lastModuleIdRef = useRef<string>(module.id);
+  const initialChapterRef = useRef<LessonChapterId>(resolvedInitialChapter);
+  initialChapterRef.current = resolvedInitialChapter;
+
   useEffect(() => {
-    setChapterId(resolvedInitialChapter);
+    if (lastModuleIdRef.current === module.id) return;
+    lastModuleIdRef.current = module.id;
+    setChapterId(initialChapterRef.current);
     setCompletedChapters(new Set());
     setIeeeBits(initialBits32);
     setSpotlightRole(null);
     setLabMission(INITIAL_MISSION);
     setBayesRequest(null);
-  }, [initialBits32, module.id, resolvedInitialChapter]);
+  }, [initialBits32, module.id]);
 
   const markChapterDone = useCallback((id: LessonChapterId) => {
     setCompletedChapters((prev) => {
@@ -148,12 +159,20 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
       ? chapterPlan.chapters[activeChapterIdx + 1]
       : null;
 
+  const selectChapter = useCallback(
+    (target: LessonChapterId) => {
+      setChapterId(target);
+      onChapterChange?.(target);
+    },
+    [onChapterChange]
+  );
+
   const goToChapter = useCallback(
     (target: LessonChapterId) => {
       markChapterDone(chapterId);
-      setChapterId(target);
+      selectChapter(target);
     },
-    [chapterId, markChapterDone]
+    [chapterId, markChapterDone, selectChapter]
   );
 
   const activeIeeeMission =
@@ -205,10 +224,10 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
         setIeeeBits(target.bits32);
         setSpotlightRole(null);
       }
-      setChapterId('lab');
+      selectChapter('lab');
     } else if (isBayes) {
       setBayesRequest({ prevalence: 10, sensitivity: 90, falsePos: 5, seq: Date.now() });
-      setChapterId('lab');
+      selectChapter('lab');
     }
   };
 
@@ -228,41 +247,20 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
       data-lesson-chapter={chapterId}
       className="h-full flex flex-col bg-[var(--surface-canvas)] min-h-0 overflow-hidden"
     >
-      {/* Minimal Header: Calm Back Navigation Only (No Paranoia Escape Links for First-Timers) */}
-      <header className="h-11 px-3 sm:px-8 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)]/95 flex items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-2 min-w-0 text-xs font-mono">
-          <button
-            type="button"
-            data-testid="lesson-back-to-topics-btn"
-            onClick={onBackToTopics}
-            className="px-2 sm:px-2.5 py-1.5 -ml-1 rounded-lg text-xs font-sans font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.07] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{pick('Topics', 'Topik')}</span>
-          </button>
-          <span className="text-[var(--text-muted)] truncate">
-            {pick('Topic', 'Topik')} {module.number}
-          </span>
-        </div>
-
-        {showJumpChrome && (
-          <div className="flex items-center gap-4 shrink-0">
-            <span className="hidden sm:inline text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-              {doneCount}/{totalCount} {pick('solved', 'selesai')}
-            </span>
-            {nextChapter && (
-              <button
-                type="button"
-                data-testid="lesson-quiet-practice-link"
-                onClick={onStartPractice}
-                className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors whitespace-nowrap"
-              >
-                {pick('Practice problems', 'Latihan soal')}
-              </button>
-            )}
-          </div>
-        )}
-      </header>
+      <TopicModeHeader
+        mode="lesson"
+        backLabel={pick('Topics', 'Topik')}
+        backTestId="lesson-back-to-topics-btn"
+        onBack={onBackToTopics}
+        topicLabel={`${pick('Topic', 'Topik')} ${module.number}`}
+        itemSubtitle={module.shortTitle}
+        practiceProgressLabel={`${doneCount}/${totalCount}`}
+        onSelectMode={(next) => {
+          if (next === 'problem') onStartPractice();
+        }}
+        returnToProblemLabel={returnToProblemLabel}
+        onReturnToProblem={onStartPractice}
+      />
 
       {/* Whisper-Thin Progress Hairline (Zero Numbers, Zero Future Jargon) */}
       <div className="h-[2px] w-full bg-white/[0.05] shrink-0" aria-hidden="true">
@@ -434,7 +432,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                 <button
                   type="button"
                   data-testid="lesson-prev-chapter-btn"
-                  onClick={() => setChapterId(prevChapter.id)}
+                  onClick={() => selectChapter(prevChapter.id)}
                   className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -448,7 +446,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                 <button
                   type="button"
                   data-testid="lesson-next-chapter-btn"
-                  onClick={() => setChapterId(nextChapter.id)}
+                  onClick={() => selectChapter(nextChapter.id)}
                   className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                 >
                   <span>{pick(`Skip to ${nextChapter.shortLabel}`, `Lewati ke ${nextChapter.shortLabel}`)}</span>

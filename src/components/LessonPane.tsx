@@ -25,10 +25,19 @@ import {
 } from './lesson/LessonPaneWorkspaceBar';
 import { SpecRefTab } from './lesson/SpecRefTab';
 import type { MiniTask } from '../types/workbench';
+import type { ActiveTopicMode } from '../utils/topicFocusMode';
 
 export type LeftPaneTab = 'plan' | 'lesson' | 'courses' | 'mastery' | 'quirk';
 
-export const LessonPane = memo(function LessonPane() {
+export interface LessonPaneProps {
+  topicMode?: ActiveTopicMode;
+  onStartPractice?: () => void;
+}
+
+export const LessonPane = memo(function LessonPane({
+  topicMode = 'problem',
+  onStartPractice,
+}: LessonPaneProps = {}) {
   const {
     paneTab,
     onPaneTabChange,
@@ -228,7 +237,11 @@ export const LessonPane = memo(function LessonPane() {
       >
         <div
           className={`w-full mx-auto space-y-6 ${
-            effectiveTab === 'lesson' ? 'max-w-3xl' : 'max-w-5xl'
+            effectiveTab === 'lesson'
+              ? topicMode === 'lesson'
+                ? 'max-w-4xl'
+                : 'max-w-3xl'
+              : 'max-w-5xl'
           }`}
         >
           {upgradeReport && (effectiveTab === 'lesson' || effectiveTab === 'courses') && (
@@ -314,6 +327,8 @@ export const LessonPane = memo(function LessonPane() {
               <LessonGuideTab
                 key={lesson.id}
                 lesson={lesson}
+                topicMode={topicMode}
+                onStartPractice={onStartPractice}
                 gateStatus={activeLessonGateStatus}
                 completedTaskIds={completedTaskIds}
                 staleTaskIds={staleTaskIds}

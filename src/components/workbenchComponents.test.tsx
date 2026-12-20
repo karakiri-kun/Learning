@@ -47,8 +47,13 @@ test('App mounts inside WorkbenchProvider via React SSR with Lesson 1, 14-lesson
   assert.doesNotMatch(workspaceHtml, /data-testid="check-drill-code-btn"/);
   assert.match(workspaceText, /First Steps in Rust, Bindings &amp; Booleans/);
   assert.match(workspaceHtml, /role="tablist"/);
-  assert.match(workspaceHtml, /role="separator"/);
-  assert.match(workspaceHtml, /data-testid="lesson-mastery-gate"/);
+  assert.match(workspaceHtml, /data-testid="topic-mode-lesson-tab"/);
+  assert.match(workspaceHtml, /data-testid="topic-mode-practice-tab"/);
+  assert.match(workspaceHtml, /data-testid="rust-lesson-stage"/);
+  assert.match(workspaceHtml, /data-testid="rust-start-practice-btn"/);
+  assert.doesNotMatch(workspaceHtml, /data-testid="lesson-mastery-gate"/);
+  assert.doesNotMatch(workspaceHtml, /data-testid="load-task-l1-t3"/);
+  assert.match(workspaceHtml, /id="right-ide-stack" aria-hidden="true"[^>]*class="hidden"/);
   assert.match(workspaceText, /Ready to compile with rustc/);
 });
 
@@ -432,17 +437,15 @@ test('normalizeCourseScopedLessonCopy, resolveNextMenuItemIndex, isPureMathTable
   assert.match(problemLabHtml, /data-testid="math-verify-btn"/);
   assert.match(problemLabHtml, /data-testid="math-problem-aid-bar"/);
   assert.match(problemLabHtml, /data-testid="lab-fresh-variation-btn"/);
+  assert.match(problemLabHtml, /data-testid="topic-mode-lesson-tab"/);
+  assert.match(problemLabHtml, /data-testid="topic-mode-practice-tab"/);
   assert.match(problemLabHtml, /data-testid="toggle-math-visualizer-btn"/);
+  assert.match(problemLabHtml, /data-testid="toggle-math-visualizer-btn" aria-expanded="false"/);
   assert.doesNotMatch(problemLabHtml, /Fresh Problem Variation #1/);
-  assert.match(problemLabHtml, /data-testid="math-visualizer-panel"/);
-  assert.match(problemLabHtml, /data-testid="left-lens-concept-tab"/);
+  assert.doesNotMatch(problemLabHtml, /data-testid="math-visualizer-panel"/);
+  assert.doesNotMatch(problemLabHtml, /data-testid="math-topic-primer-card"/);
+  assert.doesNotMatch(problemLabHtml, /data-testid="left-lens-concept-tab"/);
   assert.doesNotMatch(problemLabHtml, /data-testid="lab-reset-anchor-btn"/);
-
-  const { MathTopicPrimerCard } = await import('./math/MathTopicPrimerCard');
-  const primerHtml = renderToStaticMarkup(
-    React.createElement(MathTopicPrimerCard, { module: firstSignalsMod, defaultOpen: true })
-  );
-  assert.match(primerHtml, /data-testid="math-topic-primer-card"/);
 
   const firstSignalsTrap = firstSignalsMod.traps[0];
   const trapLabHtml = renderToStaticMarkup(
@@ -863,6 +866,8 @@ test('Every topic across all registered courses renders a unique visual specimen
   assert.match(ieeeBitsHtml, /data-testid="lesson-mission-prompt"/);
   assert.match(ieeeBitsHtml, /data-testid="lesson-next-chapter-btn"/);
   assert.match(ieeeBitsHtml, />Skip to Fractions</);
+  assert.match(ieeeBitsHtml, /data-testid="topic-mode-lesson-tab"/);
+  assert.match(ieeeBitsHtml, /data-testid="topic-mode-practice-tab"/);
   assert.doesNotMatch(ieeeBitsHtml, /data-testid="lesson-start-practice-btn"/);
   assert.doesNotMatch(ieeeBitsHtml, /data-testid="lesson-quiet-practice-link"/);
   assert.doesNotMatch(ieeeBitsHtml, /data-testid="lesson-chapter-found-hex"/);
@@ -883,7 +888,9 @@ test('Every topic across all registered courses renders a unique visual specimen
   );
   assert.match(ieeeReturningHtml, /data-testid="hero-ieee754-stage"/);
   assert.match(ieeeReturningHtml, /data-testid="lesson-chapter-found-bits"/);
-  assert.match(ieeeReturningHtml, /data-testid="lesson-quiet-practice-link"/);
+  assert.match(ieeeReturningHtml, /data-testid="topic-mode-lesson-tab"/);
+  assert.match(ieeeReturningHtml, /data-testid="topic-mode-practice-tab"/);
+  assert.match(ieeeReturningHtml, /2\/5/);
 
   // Chapter 2 (Binary Fractions) & Chapter 3 (Hexadecimal)
   const ieeeFracHtml = renderToStaticMarkup(
@@ -1627,6 +1634,62 @@ test('Phase 4 Signal-Flow & Structural Diagram Evaluator + Procedural Design Var
       assert.equal(f.passed, false, `${base.id} seed ${seed} canonicalFlawedAttempt must fail`);
     }
   }
+});
+
+test('Phase 3 Unified Shell: Rust LessonGuideTab enforces zero overlap between Lesson and Problem modes', async () => {
+  const { LessonGuideTab } = await import('./lesson/LessonGuideTab.tsx');
+  const lesson = DEFAULT_LESSONS[0];
+  const gateSnapshot = evaluateCurriculumGates({
+    lessons: DEFAULT_LESSONS,
+    completedTaskIds: [],
+    staleTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+  });
+  const baseProps = {
+    lesson,
+    gateStatus: gateSnapshot.byLessonId[lesson.id],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    activeTaskId: null,
+    taskAttemptsById: {},
+    syntaxHintUsedTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    justLoadedKey: null,
+    nextLessonLabel: 'Lesson 2',
+    onLoadStarterClick: noop,
+    onLoadTaskClick: noop,
+    onOpenFullGlossary: noop,
+    onNextLesson: noop,
+    onStartPractice: noop,
+  };
+
+  const lessonHtml = renderToStaticMarkup(
+    React.createElement(
+      CourseHubProvider,
+      null,
+      React.createElement(LessonGuideTab, { ...baseProps, topicMode: 'lesson' })
+    )
+  );
+  assert.match(lessonHtml, /data-testid="rust-lesson-stage"/);
+  assert.match(lessonHtml, /data-testid="rust-start-practice-btn"/);
+  assert.match(lessonHtml, /aria-labelledby="plain-idea-heading"/);
+  assert.doesNotMatch(lessonHtml, /data-testid="lesson-mastery-gate"/);
+  assert.doesNotMatch(lessonHtml, /data-testid="load-task-l1-t1"/);
+  assert.doesNotMatch(lessonHtml, /data-testid="load-task-l1-t3"/);
+
+  const problemHtml = renderToStaticMarkup(
+    React.createElement(
+      CourseHubProvider,
+      null,
+      React.createElement(LessonGuideTab, { ...baseProps, topicMode: 'problem' })
+    )
+  );
+  assert.match(problemHtml, /data-testid="lesson-mastery-gate"/);
+  assert.match(problemHtml, /data-testid="load-task-l1-t1"/);
+  assert.match(problemHtml, /data-testid="load-task-l1-t3"/);
+  assert.doesNotMatch(problemHtml, /data-testid="rust-lesson-stage"/);
+  assert.doesNotMatch(problemHtml, /data-testid="rust-start-practice-btn"/);
+  assert.doesNotMatch(problemHtml, /aria-labelledby="plain-idea-heading"/);
 });
 
 

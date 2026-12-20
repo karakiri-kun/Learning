@@ -20,6 +20,11 @@ import { CourseTopicsBentoGrid, type CourseTopicCardData } from './CourseTopicsB
 import { TopicReferenceDrawer, type TopicReferenceTab } from './TopicReferenceDrawer';
 import { TopicStepsDrawer } from './TopicStepsDrawer';
 import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
+import {
+  buildTopicMemoryKey,
+  loadTopicSessionMemory,
+  resolveDefaultTopicEntryMode,
+} from '../../utils/topicFocusMode';
 
 type MathPaneTab = 'today' | 'cram' | 'bank';
 
@@ -76,7 +81,6 @@ export const MathCoursePane = memo(function MathCoursePane({
     }
     return 'today';
   });
-  const [labOpen, setLabOpen] = useState(false);
   const [stepsDrawerOpen, setStepsDrawerOpen] = useState(false);
   const [referenceDrawer, setReferenceDrawer] = useState<{
     open: boolean;
@@ -219,7 +223,13 @@ export const MathCoursePane = memo(function MathCoursePane({
     (mod: MathModuleSpec) => {
       if (!(topicLockMap.get(mod.id)?.isUnlocked ?? true)) return;
       const modProblemsDone = mod.problems.filter((p) => completedProblemSet.has(p.id)).length;
-      if (modProblemsDone === 0 && onSelectLesson) {
+      const modTrapsDone = mod.traps.filter((t) => passedTrapSet.has(t.id)).length;
+      const entryMode = resolveDefaultTopicEntryMode({
+        topicKey: buildTopicMemoryKey(course.courseId, mod.id),
+        completedCount: modProblemsDone + modTrapsDone,
+        memory: loadTopicSessionMemory(),
+      });
+      if (entryMode === 'lesson' && onSelectLesson) {
         onSelectLesson(mod.id);
         return;
       }
@@ -241,7 +251,7 @@ export const MathCoursePane = memo(function MathCoursePane({
         onSelectModule(mod.id);
       }
     },
-    [completedProblemSet, onSelectLesson, onSelectModule, onSelectProblem, onSelectTrap, passedTrapSet, topicLockMap]
+    [completedProblemSet, course.courseId, onSelectLesson, onSelectModule, onSelectProblem, onSelectTrap, passedTrapSet, topicLockMap]
   );
 
   const handleHeroPrimaryAction = () => {
@@ -324,10 +334,8 @@ export const MathCoursePane = memo(function MathCoursePane({
                   pct={focusTopic.pct}
                   primaryLabel={primaryAction.label}
                   hasCram={Boolean(cramContent)}
-                  labOpen={labOpen}
                   onPrimaryAction={handleHeroPrimaryAction}
-                  onToggleLab={() => setLabOpen((prev) => !prev)}
-                  onCloseLab={() => setLabOpen(false)}
+                  onOpenLesson={() => onSelectLesson?.(focusMod.id)}
                   onOpenSteps={() => setStepsDrawerOpen(true)}
                   onOpenFormulas={() =>
                     setReferenceDrawer({ open: true, tab: 'formulas' })

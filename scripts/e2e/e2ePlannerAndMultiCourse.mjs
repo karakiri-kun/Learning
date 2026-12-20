@@ -242,9 +242,9 @@ export async function runPlannerAndMultiCourseE2eFlows() {
       if (!entered) return { ok: false, reason: 'neither lesson stage nor problem lab mounted' };
 
       if (!document.querySelector('[data-testid="math-verify-btn"]')) {
-        const quietPractice = document.querySelector('[data-testid="lesson-quiet-practice-link"]');
-        if (quietPractice) {
-          quietPractice.click();
+        const practiceTab = document.querySelector('[data-testid="topic-mode-practice-tab"]');
+        if (practiceTab) {
+          practiceTab.click();
         } else {
           for (let step = 0; step < 16; step++) {
             const startPractice = document.querySelector('[data-testid="lesson-start-practice-btn"]');
