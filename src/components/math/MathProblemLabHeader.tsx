@@ -47,7 +47,7 @@ export const MathProblemLabHeader = memo(function MathProblemLabHeader({
               className="inline-flex items-center gap-1 text-xs font-medium text-emerald-400 whitespace-nowrap"
             >
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Verified</span>
+              <span className="hidden xl:inline">Verified</span>
             </span>
           )}
           <FullscreenFocusButton />
