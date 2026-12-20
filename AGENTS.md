@@ -1,6 +1,6 @@
 # AGENTS.md — AI & Maintainer Engineering Contract
 
-This repository (**Mastery Workbench**) is a multi-course engineering & math learning platform (`Rust`, `IEEE Std 754-2019`, `Probability & Stochastics`, and `Signals & Systems`, plus a planned track for `Linear Algebra`).
+This repository (**Mastery Workbench**) is a multi-course engineering & math learning platform (`Rust`, `IEEE Std 754-2019`, `Probability & Stochastics`, `Linear Algebra`, `Signals & Systems`, `Engineering Mathematics`, and `Microprocessor Systems`).
 
 Read this file before making structural, curriculum, schema, or Firebase changes. Most rules below are mechanically enforced by `npm run doctor` and `npm run verify`.
 
@@ -75,7 +75,7 @@ Run these commands after making changes:
 # 1. If curriculum counts, courses, or scripts changed, refresh README live stats:
 npm run doctor -- --sync-readme
 
-# 2. Run all 11 architecture, curriculum, governance & freshness checks:
+# 2. Run all 14 architecture, curriculum, governance, freshness & staleness checks (incl. [13] Orphan File & Dead i18n Guard):
 npm run doctor
 
 # 3. Run the full verification pipeline (doctor -> tests -> tsc -> firestore rules lint -> vite build -> AlphaEvolve):

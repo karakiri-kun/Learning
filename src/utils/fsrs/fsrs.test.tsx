@@ -17,7 +17,7 @@ import {
 } from './fsrsGradeMapper.ts';
 import { mergeFsrsDecks, sanitizeFsrsDeck } from './fsrsStorage.ts';
 import { buildFsrsDeckSummary } from './fsrsQueueBuilder.ts';
-import { DailyReviewQueueCard } from '../../components/retention/DailyReviewQueueCard.tsx';
+import { ReviewNudgeStrip } from '../../components/retention/ReviewQueueDrawer.tsx';
 
 test('FSRS-6 core math satisfies R(S,S)=0.9, expands on Good/Easy, contracts on Again, and handles same-day reviews', () => {
   // Fundamental FSRS identity: after S days, retrievability equals 0.90
@@ -91,7 +91,7 @@ test('Implicit grade mapper and staggered cold-start backfill preserve calm init
   assert.ok(seeded['probability:prob-m1-p1'].due < seeded['probability:prob-m1-p2'].due);
 });
 
-test('fsrsStorage sanitizes invalid cards, merges deterministically by latest timestamp, and DailyReviewQueueCard SSR-renders', () => {
+test('fsrsStorage sanitizes invalid cards, merges deterministically by latest timestamp, and ReviewNudgeStrip SSR-renders', () => {
   const clean = sanitizeFsrsDeck({
     'probability:p1': { s: 4.5, d: 5.1, due: 2000, last: 1000, r: 2, l: 0, st: 2 },
     badkey: { s: 1, d: 5, due: 1000, last: 500, r: 1, l: 0, st: 2 },
@@ -138,24 +138,26 @@ test('fsrsStorage sanitizes invalid cards, merges deterministically by latest ti
   assert.equal(summary.queue[0].cardKey, 'probability:prob-m1-p1');
 
   const html = renderToStaticMarkup(
-    React.createElement(DailyReviewQueueCard, {
+    React.createElement(ReviewNudgeStrip, {
       summary,
       onLaunchReviewItem: () => {},
+      onOpenDrawer: () => {},
     })
   );
-  assert.match(html, /Due for Review/);
-  assert.match(html, /1 due/);
+  assert.match(html, /data-testid="fsrs-retention-queue-card"/);
+  assert.match(html, /1 review due/);
+  assert.match(html, /View queue/);
   assert.match(html, /Review Now/);
   assert.doesNotMatch(html, /FSRS-6/);
 
-  const compactHtml = renderToStaticMarkup(
-    React.createElement(DailyReviewQueueCard, {
+  const caughtUpHtml = renderToStaticMarkup(
+    React.createElement(ReviewNudgeStrip, {
       summary: { ...summary, totalDue: 0 },
-      compact: true,
       onLaunchReviewItem: () => {},
+      onOpenDrawer: () => {},
     })
   );
-  assert.match(compactHtml, /Reviews caught up/);
+  assert.equal(caughtUpHtml, '');
 });
 
 test('Phase 2: FSRS planner bridge boosts target retention near exam date and Cram Intraday Recall picks lowest R(t)', async () => {

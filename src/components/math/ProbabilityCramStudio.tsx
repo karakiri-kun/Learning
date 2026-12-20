@@ -450,5 +450,3 @@ export const ProbabilityCramStudio = memo(function ProbabilityCramStudio({
     </CramStudioProvider>
   );
 });
-
-export const MathCramStudio = ProbabilityCramStudio;

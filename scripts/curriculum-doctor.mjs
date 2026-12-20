@@ -37,6 +37,7 @@ import {
 } from './integrationDoctor.ts';
 import { auditGitHygiene } from './doctor/gitHygieneAudit.ts';
 import { auditCourseAndFoundationInvariants } from './doctor/courseAndFoundationAudit.ts';
+import { auditRepoStaleness } from './doctor/stalenessAudit.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
 import { filterPredictQuestions } from '../src/utils/mastery/predictFilters.ts';
@@ -281,6 +282,12 @@ const courseFoundationIssues = auditCourseAndFoundationInvariants(REPO_ROOT).map
   message,
 }));
 
+const stalenessIssues = auditRepoStaleness(REPO_ROOT).map((message) => ({
+  severity: 'error',
+  area: 'orphan-and-i18n-staleness',
+  message,
+}));
+
 const allIssues = [
   ...microSkillBankIssues,
   ...matrixIssues,
@@ -295,6 +302,7 @@ const allIssues = [
   ...governanceContractIssues,
   ...gitHygieneIssues,
   ...courseFoundationIssues,
+  ...stalenessIssues,
 ];
 
 console.log('==============================================================');
@@ -347,6 +355,9 @@ console.log(
 );
 console.log(
   `  [12] Course & Foundation Guard: ${courseFoundationIssues.length === 0 ? 'PASS (bit/frac exponents, missions, catalog parity & 0 raw **bold**)' : `FAIL (${courseFoundationIssues.length} issues)`}`
+);
+console.log(
+  `  [13] Orphan & Dead i18n Guard : ${stalenessIssues.length === 0 ? 'PASS (0 orphaned files, 0 unused i18n keys)' : `FAIL (${stalenessIssues.length} issues)`}`
 );
 console.log('==============================================================');
 
