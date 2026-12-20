@@ -90,21 +90,6 @@ const CHIPS_BY_COURSE: Record<MathCourseId, ReadonlyArray<{ readonly label: stri
   microprocessor: MP_LATEX_CHIPS,
 };
 
-const PLACEHOLDER_BY_COURSE: Record<MathCourseId, string> = {
-  probability:
-    'Write derivation steps in plain text or LaTeX:\n$P(A \\mid B) = \\frac{P(B \\mid A)P(A)}{P(B)}$\n$\\int_0^1 2x\\,dx = 1$',
-  'signals-systems':
-    'Write derivation steps in plain text or LaTeX:\n$H(s) = \\frac{1}{s+2}$\nROC: $\\text{Re}(s) > -2$',
-  'linear-algebra':
-    'Write derivation steps in plain text or LaTeX:\n$\\hat{x} = (A^T A)^{-1} A^T b$\n$\\|Ax - b\\|_2^2 + \\lambda\\|x\\|_2^2$',
-  'engineering-math':
-    'Write derivation steps in plain text or LaTeX:\n$\\det(A - \\lambda I) = 0$\n$\\iint_{\\partial W} \\mathbf{F}\\cdot\\mathbf{n}\\,dS = \\iiint_W (\\nabla\\cdot\\mathbf{F})\\,dV$',
-  ieee754:
-    'Write derivation steps in plain text or LaTeX:\n$E = e + 127$\n$x = (-1)^s (1 + f) \\cdot 2^{E-127}$',
-  microprocessor:
-    'Write derivation steps in plain text or LaTeX:\n$R = \\frac{3.0 - 2.0}{0.01} = 100\\,\\Omega$\n$N_{\\text{alarm}} = \\frac{80\\text{ MHz}}{80} \\cdot 25\\text{ ms}$',
-};
-
 interface ScratchLatexNotepadProps {
   courseId?: MathCourseId;
   notesText: string;
@@ -176,7 +161,6 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
           value={notesText}
           onChange={(e) => onChangeNotes(e.target.value)}
           spellCheck={false}
-          placeholder={PLACEHOLDER_BY_COURSE[courseId]}
           className="flex-1 w-full resize-none bg-transparent p-3 text-xs font-mono leading-5 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70 focus:outline-none overflow-y-auto"
         />
       </div>
