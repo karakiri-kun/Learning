@@ -106,10 +106,10 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 onFocus={() => prevLessonItem && onPrefetchLesson?.(prevLessonItem.id)}
                 aria-label={
                   prevLessonItem
-                    ? `Previous lesson: ${prevLessonItem.title}`
-                    : 'No previous lesson'
+                    ? `Previous topic: ${prevLessonItem.title}`
+                    : 'No previous topic'
                 }
-                title={prevLessonItem ? `Previous: ${prevLessonItem.shortLabel}` : 'First lesson'}
+                title={prevLessonItem ? `Previous: ${prevLessonItem.shortLabel}` : 'First topic'}
                 className="min-h-8 min-w-8 p-1.5 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] disabled:opacity-35 disabled:hover:bg-transparent transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
@@ -139,17 +139,17 @@ export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
                 }
                 aria-label={
                   !nextLessonItem
-                    ? 'No next lesson'
+                    ? 'No next topic'
                     : isNextLessonUnlocked
-                      ? `Next lesson: ${nextLessonItem.title}`
-                      : `Locked next lesson: ${nextLessonItem.title}. Click to inspect Lesson ${lesson.id} Mastery Gate.`
+                      ? `Next topic: ${nextLessonItem.title}`
+                      : `Locked next topic: ${nextLessonItem.title}. Click to inspect Topic ${lesson.id} Mastery Gate.`
                 }
                 title={
                   !nextLessonItem
-                    ? 'Last lesson'
+                    ? 'Last topic'
                     : isNextLessonUnlocked
                       ? `Next: ${nextLessonItem.shortLabel}`
-                      : `Locked — click to inspect Lesson ${lesson.id} Mastery Gate`
+                      : `Locked — click to inspect Topic ${lesson.id} Mastery Gate`
                 }
                 className="min-h-8 min-w-8 p-1.5 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] disabled:opacity-35 disabled:hover:bg-transparent transition-colors"
               >

@@ -107,7 +107,7 @@ export const SpecRefTab = memo(function SpecRefTab({
               id="compiler-focus-heading"
               className="text-xs font-semibold text-[#F3F4F6]"
             >
-              Your Compiler Focus (Lesson {lesson.id})
+              Your Compiler Focus (Topic {lesson.id})
             </h2>
             <button
               type="button"
@@ -130,7 +130,7 @@ export const SpecRefTab = memo(function SpecRefTab({
           </div>
 
           <p className="text-xs leading-relaxed text-[#9CA3AF]">
-            Future AI drills for Lesson {lesson.id} gently reinforce these compiler patterns.
+            Future AI drills for Topic {lesson.id} gently reinforce these compiler patterns.
           </p>
         </section>
       )}
@@ -144,7 +144,7 @@ export const SpecRefTab = memo(function SpecRefTab({
             id="custom-note-heading"
             className="text-xs font-semibold text-[var(--course-accent)] mb-1"
           >
-            Your Active Curriculum Note (Lesson {lesson.id})
+            Your Active Curriculum Note (Topic {lesson.id})
           </h2>
           <p className="text-[13px] leading-relaxed text-[#CBD1DC]">
             {customNote}

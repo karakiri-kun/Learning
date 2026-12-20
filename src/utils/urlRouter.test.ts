@@ -126,7 +126,7 @@ test('urlRouter parses and builds canonical course, lesson, module, and tab URLs
       lessonTitle: 'First Steps in Rust',
       displayLessonNumber: 1,
     }),
-    'L1: First Steps in Rust · Rust | Mastery Workbench'
+    'Topic 1: First Steps in Rust · Rust | Mastery Workbench'
   );
   assert.equal(
     buildWorkbenchDocumentTitle({

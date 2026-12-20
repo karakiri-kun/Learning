@@ -47,7 +47,7 @@ function getKindBadge(rec: ResolvedCurriculumUpgradeRecommendation): {
   }
   if (rec.kind === 'new-lesson') {
     return {
-      label: 'New Lesson',
+      label: 'New Topic',
       className: 'bg-amber-500/15 text-amber-300 border-amber-500/35',
     };
   }
@@ -217,14 +217,14 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
           {report.retractedLessonIds && report.retractedLessonIds.length > 0 ? (
             <span>
               {report.retractedLessonIds.length} previously marked{' '}
-              {report.retractedLessonIds.length === 1 ? 'lesson' : 'lessons'} (L
+              {report.retractedLessonIds.length === 1 ? 'topic' : 'topics'} (L
               {report.retractedLessonIds.join(', L')}) were locked under the v4 Mastery Gate
               Standard. Your historical mastery scores, drill history, and compiler error metrics
               were preserved.
             </span>
           ) : (
             <span>
-              Lesson {report.retractedFromLessonId} was locked until prior Mastery Gates pass. All
+              Topic {report.retractedFromLessonId} was locked until prior Mastery Gates pass. All
               your historical mastery scores and compiler metrics were preserved.
             </span>
           )}

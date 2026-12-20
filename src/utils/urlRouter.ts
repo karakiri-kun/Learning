@@ -170,7 +170,7 @@ export function buildWorkbenchDocumentTitle(params: {
 }): string {
   const course = getCourseById(params.courseId);
   if (course.labMode === 'rustc' && params.lessonTitle) {
-    const prefix = params.displayLessonNumber ? `L${params.displayLessonNumber}: ` : '';
+    const prefix = params.displayLessonNumber ? `Topic ${params.displayLessonNumber}: ` : '';
     return `${prefix}${params.lessonTitle} · ${course.shortTitle} | Mastery Workbench`;
   }
   if (course.labMode === 'math' && params.moduleTitle) {

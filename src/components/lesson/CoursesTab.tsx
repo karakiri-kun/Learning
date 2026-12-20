@@ -176,8 +176,8 @@ export const CoursesTab = memo(function CoursesTab({
           </h1>
           <p className="mt-1 text-xs leading-relaxed text-[#9CA3AF]">
             {isIeeeStandalone
-              ? 'Unlocked from Lesson 1 with zero Rust prerequisites. Verify floating-point representations, bit layouts, subnormals, NaN payloads, and decimal rounding in rustc.'
-              : "Sequential Mastery Gates: pass each lesson's rustc steps, deep mastery checks, and cumulative 1–K synthesis to unlock the next lesson."}
+              ? 'Unlocked from Topic 1 with zero Rust prerequisites. Verify floating-point representations, bit layouts, subnormals, NaN payloads, and decimal rounding in rustc.'
+              : "Sequential Mastery Gates: pass each topic's rustc steps, deep mastery checks, and cumulative 1–K synthesis to unlock the next topic."}
           </p>
         </div>
 
@@ -187,7 +187,7 @@ export const CoursesTab = memo(function CoursesTab({
             aria-valuenow={courseProgressPct}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Course lesson completion"
+            aria-label="Course topic completion"
             className="h-1.5 w-full rounded-full bg-[#111214] border border-[#24272E] overflow-hidden"
           >
             <div
@@ -205,7 +205,7 @@ export const CoursesTab = memo(function CoursesTab({
                 <span className="text-amber-300">
                   {' '}
                   · {staleLessonCount}{' '}
-                  {staleLessonCount === 1 ? 'lesson needs' : 'lessons need'} re-verify
+                  {staleLessonCount === 1 ? 'topic needs' : 'topics need'} re-verify
                 </span>
               )}
             </span>
@@ -219,7 +219,7 @@ export const CoursesTab = memo(function CoursesTab({
         {trackSections.length > 1 && (
           <div
             role="group"
-            aria-label="Filter lessons by curriculum track"
+            aria-label="Filter topics by curriculum track"
             className="pt-2 border-t border-[#252933] flex flex-wrap items-center gap-1.5"
           >
             <button
@@ -290,13 +290,13 @@ export const CoursesTab = memo(function CoursesTab({
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">{section.subtitle}</p>
                 </div>
                 <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
-                  {doneInTrack}/{section.lessons.length} lessons · {doneStepsInTrack}/{stepsInTrack}{' '}
+                  {doneInTrack}/{section.lessons.length} topics · {doneStepsInTrack}/{stepsInTrack}{' '}
                   steps
                 </div>
               </div>
 
               <nav
-                aria-label={`${section.title} lesson list`}
+                aria-label={`${section.title} topic list`}
                 className="grid grid-cols-1 @2xl:grid-cols-2 gap-3"
               >
                 {section.lessons.map(renderLessonCard)}
@@ -316,7 +316,7 @@ export const CoursesTab = memo(function CoursesTab({
             className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#F3F4F6] bg-[#20242D] hover:bg-[#2A2F3B] border border-[#323745] rounded-md transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <span>
-              Resume Lesson {getCourseDisplayLessonNumber(nextIncompleteLesson.id, activeCourseId)}:{' '}
+              Resume Topic {getCourseDisplayLessonNumber(nextIncompleteLesson.id, activeCourseId)}:{' '}
               {nextIncompleteLesson.shortLabel}
             </span>
             <ArrowRight className="w-4 h-4 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
@@ -329,7 +329,7 @@ export const CoursesTab = memo(function CoursesTab({
             onClick={onOpenMastery}
             className="w-full px-3.5 py-2.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-md transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
-            <span>All {lessons.length} lessons complete — Open Mastery &amp; Sprints</span>
+            <span>All {lessons.length} topics complete — Open Mastery &amp; Sprints</span>
             <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
           </button>
         </div>

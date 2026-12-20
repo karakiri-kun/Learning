@@ -113,7 +113,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
         : nextIdx >= 0
           ? done > 0
             ? `Continue Step ${nextIdx + 1}`
-            : `Start Lesson ${focusLesson.id}`
+            : `Start Topic ${focusLesson.id}`
           : 'Open Mastery Check';
     return { done, total, pct, ctaLabel };
   }, [completedTaskSet, courseLayout.mode, focusLesson]);
@@ -136,15 +136,15 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
 
   const heading =
     courseLayout.mode === 'onboarding'
-      ? 'Choose a lesson'
+      ? 'Choose a topic'
       : courseLayout.mode === 'completed'
-        ? 'Review any lesson'
-        : 'Other lessons';
+        ? 'Review any topic'
+        : 'Other topics';
 
   return (
     <section
       data-testid="rust-course-lobby"
-      aria-label="Rust Language lessons"
+      aria-label="Rust Language topics"
       className="flex-1 min-w-0 min-h-0 overflow-y-auto bg-[var(--surface-canvas)]"
     >
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
@@ -160,8 +160,8 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                       style={{ color: isCompleted ? '#34d399' : 'var(--course-accent)' }}
                     >
                       {isCompleted
-                        ? `${lessons.length} Lessons Complete`
-                        : `Lesson ${focusLesson.id}`}
+                        ? `${lessons.length} Topics Complete`
+                        : `Topic ${focusLesson.id}`}
                     </span>
                     {!isCompleted && (
                       <>
@@ -197,7 +197,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                 aria-label={
                   isCompleted
                     ? 'Rust Language progress'
-                    : `Lesson ${focusLesson.id} progress`
+                    : `Topic ${focusLesson.id} progress`
                 }
                 aria-valuenow={isCompleted ? 100 : focusMetrics.pct}
                 aria-valuemin={0}
@@ -288,7 +288,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
         )}
 
         {/* Flush Zero-Orphan Visual Specimen Lesson Bento */}
-        <section aria-label="Rust curriculum lessons" className="space-y-4">
+        <section aria-label="Rust curriculum topics" className="space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             {courseLayout.mode === 'onboarding' ? (
               <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-primary)]">
@@ -303,7 +303,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
             <div className="flex items-center gap-4 flex-wrap">
               <div
                 role="group"
-                aria-label="Filter Rust lessons by track"
+                aria-label="Filter Rust topics by track"
                 className="flex items-center gap-3 text-xs"
               >
                 <button
@@ -451,7 +451,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                           ? 'Completed · Ready to review'
                           : isUnlocked
                             ? `${trackLabel} · ${total} steps`
-                            : `Unlock after Lesson ${item.id - 1}`}
+                            : `Unlock after Topic ${item.id - 1}`}
                       </p>
                     </div>
 

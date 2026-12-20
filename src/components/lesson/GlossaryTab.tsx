@@ -54,10 +54,10 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
           id="lesson-glossary-heading"
           className="text-xs font-semibold text-[var(--course-accent)]"
         >
-          Lesson {lesson.id} Terms ({lesson.shortLabel})
+          Topic {lesson.id} Terms ({lesson.shortLabel})
         </h2>
         {filteredLessonTerms.length === 0 ? (
-          <p className="text-xs text-[var(--text-muted)]">No matching terms in this lesson.</p>
+          <p className="text-xs text-[var(--text-muted)]">No matching terms in this topic.</p>
         ) : (
           <dl className="space-y-2.5">
             {filteredLessonTerms.map((item) => (

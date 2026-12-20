@@ -193,7 +193,7 @@ export const LessonPane = memo(function LessonPane({
         ))}
       </div>
       <span className="text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
-        Lesson {displayLessonNumber}
+        Topic {displayLessonNumber}
       </span>
     </div>
   );
@@ -271,7 +271,7 @@ export const LessonPane = memo(function LessonPane({
                       ·
                     </span>
                     <span className="tabular-nums">
-                      Lesson {displayLessonNumber}/{totalLessons}
+                      Topic {displayLessonNumber}/{totalLessons}
                     </span>
                     <span aria-hidden="true" className="text-white/20">
                       ·

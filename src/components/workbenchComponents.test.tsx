@@ -735,7 +735,7 @@ test('Every topic across all registered courses renders a unique visual specimen
     )
   );
   assert.match(rustLobbyHtml, /data-testid="rust-course-lobby"/);
-  assert.match(rustLobbyHtml, /Choose a lesson/);
+  assert.match(rustLobbyHtml, /Choose a topic/);
   assert.match(rustLobbyHtml, /data-testid="rust-lesson-continue-btn"/);
   assert.match(rustLobbyHtml, /U\+03B1/);
   assert.match(rustLobbyHtml, />B1</);

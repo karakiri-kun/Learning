@@ -214,18 +214,18 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
               )}
               <span>
                 {gateStatus.gatePassed
-                  ? `Lesson ${displayNum} Mastery Gate Verified`
+                  ? `Topic ${displayNum} Mastery Gate Verified`
                   : nextLessonLabel
-                    ? `Mastery Gate · Unlocks Lesson ${displayNum + 1}`
+                    ? `Mastery Gate · Unlocks Topic ${displayNum + 1}`
                     : 'Capstone Mastery Gate'}
               </span>
             </h2>
             <p className="text-xs text-[var(--text-muted)] mt-1 leading-relaxed">
               {gateStatus.gatePassed
                 ? nextLessonLabel
-                  ? `You proved mastery of Lesson ${displayNum}. Lesson ${displayNum + 1} is now unlocked.`
+                  ? `You proved mastery of Topic ${displayNum}. Topic ${displayNum + 1} is now unlocked.`
                   : 'All mastery and synthesis checks verified.'
-                : `Complete the verified steps and mastery checks below to unlock Lesson ${displayNum + 1}.`}
+                : `Complete the verified steps and mastery checks below to unlock Topic ${displayNum + 1}.`}
             </p>
           </div>
 
@@ -239,7 +239,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
           aria-valuenow={progressPct}
           aria-valuemin={0}
           aria-valuemax={100}
-          aria-label={`Lesson ${displayNum} Mastery Gate progress`}
+          aria-label={`Topic ${displayNum} Mastery Gate progress`}
           className="h-1 w-full rounded-full bg-white/[0.08] overflow-hidden"
         >
           <div
@@ -293,7 +293,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
           >
             <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
               <span className="font-medium text-[var(--text-secondary)]">
-                Sub-Skills · Lesson {displayNum}
+                Sub-Skills · Topic {displayNum}
               </span>
               <span className="text-xs">Click to drill</span>
             </div>
@@ -357,7 +357,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
 
         <StageSection
           stepTag="Stage 2"
-          title={`Lesson ${displayNum} Deep Mastery`}
+          title={`Topic ${displayNum} Deep Mastery`}
           passed={gateStatus.lessonMasteryPassed}
           criteria={gateStatus.lessonMasteryCriteria}
           onTriggerCriterion={handleTriggerCriterion}
@@ -366,7 +366,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
         {gateStatus.requiresSynthesis && (
           <StageSection
             stepTag="Stage 3"
-            title={`Combined Lessons 1–${displayNum} Synthesis`}
+            title={`Combined Topics 1–${displayNum} Synthesis`}
             passed={gateStatus.synthesisPassed}
             criteria={gateStatus.synthesisCriteria}
             onTriggerCriterion={handleTriggerCriterion}
