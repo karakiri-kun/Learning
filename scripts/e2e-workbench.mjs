@@ -3,7 +3,7 @@
  * Mastery Workbench instance (default http://localhost:3000).
  */
 import assert from 'node:assert/strict';
-import { BASE_URL, pw, pwEval, runSmokeApiChecks } from './e2e/e2eHelpers.mjs';
+import { BASE_URL, PLAYWRIGHT_BROWSER, pw, pwEval, runSmokeApiChecks } from './e2e/e2eHelpers.mjs';
 import { runRustCoreE2eFlows } from './e2e/e2eRustFlows.mjs';
 import { runPlannerAndMultiCourseE2eFlows } from './e2e/e2ePlannerAndMultiCourse.mjs';
 import { runCourseSliderE2eFlows } from './e2e/e2eCourseSliderFlows.mjs';
@@ -12,7 +12,7 @@ async function main() {
   await runSmokeApiChecks();
 
   try {
-    pw('open', BASE_URL, '--browser=chromium');
+    pw('open', BASE_URL, `--browser=${PLAYWRIGHT_BROWSER}`);
     pw('resize', '1440', '900');
 
     pwEval(`() => {

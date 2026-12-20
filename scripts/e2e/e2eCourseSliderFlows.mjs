@@ -22,14 +22,53 @@ export async function runCourseSliderE2eFlows() {
       return null;
     };
 
+    const returnToLobbyIfNeeded = async () => {
+      for (let i = 0; i < 3; i++) {
+        if (
+          document.querySelector('[data-testid="math-course-pane"]') &&
+          document.querySelector('[data-testid="course-switcher-btn"]')
+        ) {
+          return true;
+        }
+        const backBtn = document.querySelector('[data-testid="math-lab-back-to-cram"]') ||
+          document.querySelector('[data-testid="lesson-back-to-topics-btn"]');
+        if (backBtn) backBtn.click();
+        const ready = await waitFor(() =>
+          document.querySelector('[data-testid="math-course-pane"]') &&
+          document.querySelector('[data-testid="course-switcher-btn"]')
+        , 2500);
+        if (ready) return true;
+      }
+      return false;
+    };
+
+    const findByTestId = (id) =>
+      Array.from(document.querySelectorAll('[data-testid]')).find((el) => el.getAttribute('data-testid') === id) || null;
+
     const switchCourse = async (courseId) => {
+      await returnToLobbyIfNeeded();
       const switcher = await waitFor(() => document.querySelector('[data-testid="course-switcher-btn"]'));
-      if (!switcher) return false;
-      switcher.click();
-      const option = await waitFor(() => Array.from(document.querySelectorAll('[data-testid]')).find((element) => element.getAttribute('data-testid') === 'course-option-' + courseId));
-      if (!option) return false;
-      option.click();
-      return Boolean(await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]')));
+      if (switcher) {
+        switcher.click();
+        const option = await waitFor(() =>
+          findByTestId('course-option-' + courseId)
+        );
+        if (!option) return false;
+        option.click();
+      } else {
+        const homeBtn = await waitFor(() => document.querySelector('[data-testid="topbar-home-btn"]'));
+        if (homeBtn) homeBtn.click();
+        const card = await waitFor(() =>
+          findByTestId('home-course-card-' + courseId)
+        );
+        if (!card) return false;
+        card.click();
+      }
+      return Boolean(await waitFor(() =>
+        window.location.pathname.startsWith('/course/' + courseId) &&
+        document.querySelector('[data-testid="math-course-pane"]') &&
+        document.querySelector('[data-testid="math-module-continue-btn"]')
+      ));
     };
 
     const openFirstTopic = async (courseId) => {
@@ -39,6 +78,14 @@ export async function runCourseSliderE2eFlows() {
     };
 
     const moveToChapter = async (targetId) => {
+      const directTab = findByTestId('lesson-chapter-' + targetId);
+      if (directTab) {
+        directTab.click();
+        return waitFor(() => {
+          const current = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+          return current && current.dataset.lessonChapter === targetId ? current : null;
+        });
+      }
       for (let count = 0; count < 16; count++) {
         const stage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
         if (!stage) return null;
@@ -59,19 +106,22 @@ export async function runCourseSliderE2eFlows() {
     const equationText = (stage) =>
       stage.querySelector('[data-testid="sci2-binary-equation"]')?.textContent?.replace(/\\s+/g, ' ').trim() || '';
 
+    const invariantText = (stage) =>
+      stage.querySelector('[data-testid="sci2-invariant-value"]')?.textContent?.trim() || '';
+
     const testIeeePointSlide = async () => {
       const stage = await moveToChapter('found-sci2');
       if (!stage) return { ok: false, reason: 'could not navigate to the IEEE scientific notation chapter' };
-      const equation = stage.querySelector('[data-testid="sci2-binary-equation"]');
       const initial = equationText(stage);
+      const initialInv = invariantText(stage);
       stage.querySelector('[data-testid="sci2-slide-left"]')?.click();
       const first = await waitFor(() => /11\\.01/.test(equationText(stage)) ? equationText(stage) : null);
+      const firstInv = invariantText(stage);
       stage.querySelector('[data-testid="sci2-slide-left"]')?.click();
       const normalized = await waitFor(() => /1\\.101/.test(equationText(stage)) ? equationText(stage) : null);
+      const normalizedInv = invariantText(stage);
       const valueRemainsSixPointFive =
-        Boolean(equation?.textContent?.includes('6.5')) &&
-        Boolean(first?.includes('6.5')) &&
-        Boolean(normalized?.includes('6.5'));
+        initialInv === '6.5' && firstInv === '6.5' && normalizedInv === '6.5';
       return {
         ok: /110\\.1/.test(initial) && /11\\.01/.test(first || '') && /1\\.101/.test(normalized || '') && valueRemainsSixPointFive,
         initial,
@@ -81,26 +131,81 @@ export async function runCourseSliderE2eFlows() {
       };
     };
 
-    const observableMarkup = (stage) => {
+    const observableSnapshot = (stage) => {
       const copy = stage.cloneNode(true);
       copy.querySelectorAll('input[type="range"]').forEach((input) => input.remove());
-      return copy.innerHTML.replace(/\\s+/g, ' ');
+      const canvases = Array.from(stage.querySelectorAll('canvas')).map((canvas) => {
+        try {
+          return canvas.toDataURL();
+        } catch {
+          return '';
+        }
+      });
+      return copy.innerHTML.replace(/\\s+/g, ' ') + '|CANVAS:' + canvases.join('|');
+    };
+
+    const waitForLabReady = async (courseId) => {
+      const stage = await moveToChapter('lab');
+      if (!stage) return null;
+      await waitFor(() => {
+        const current = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+        if (!current) return null;
+        if ((current.textContent || '').includes('Loading interactive visual lab')) return null;
+        if (courseId === 'engineering-math') {
+          return current.querySelector('[data-testid="em-rref-matrix-visualizer"]') ||
+            current.querySelector('input[type="range"]');
+        }
+        return current.querySelector('input[type="range"]');
+      }, 10000);
+      return document.querySelector('[data-testid="math-topic-lesson-stage"]');
+    };
+
+    const exerciseEmRrefLab = async (stage) => {
+      const lab = stage.querySelector('[data-testid="em-rref-matrix-visualizer"]');
+      if (!lab) return { ok: false, reason: 'missing em-rref-matrix-visualizer' };
+      const beforeToggle = observableSnapshot(lab);
+      const rrefBtn = Array.from(lab.querySelectorAll('button')).find((b) => /Auto RREF/i.test(b.textContent || ''));
+      if (!rrefBtn) return { ok: false, reason: 'missing Auto RREF toggle button' };
+      rrefBtn.click();
+      const toggled = Boolean(await waitFor(() => {
+        const current = document.querySelector('[data-testid="em-rref-matrix-visualizer"]');
+        return current && observableSnapshot(current) !== beforeToggle && /Show Step Matrix/i.test(current.textContent || '');
+      }, 2500));
+      const stepBtn = Array.from(lab.querySelectorAll('button')).find((b) => /Show Step Matrix/i.test(b.textContent || ''));
+      stepBtn?.click();
+      const cell = await waitFor(() => lab.querySelector('input[type="number"][aria-label="Row 1 Column 1"]'), 2500);
+      if (!cell) return { ok: false, toggled, reason: 'missing Row 1 Column 1 number input' };
+      const beforeEdit = observableSnapshot(lab);
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      setter?.call(cell, '9');
+      cell.dispatchEvent(new Event('input', { bubbles: true }));
+      cell.dispatchEvent(new Event('change', { bubbles: true }));
+      const edited = Boolean(await waitFor(() => {
+        const current = document.querySelector('[data-testid="em-rref-matrix-visualizer"]');
+        return current && observableSnapshot(current) !== beforeEdit;
+      }, 2500));
+      return { ok: toggled && edited, toggled, edited };
     };
 
     const exerciseVisibleSliders = async (courseId) => {
-      const stage = await moveToChapter('lab');
+      const stage = await waitForLabReady(courseId);
       if (!stage) return { courseId, count: 0, changed: 0, reason: 'could not open the course lab chapter' };
       const initialCount = stage.querySelectorAll('input[type="range"]').length;
+      if (courseId === 'engineering-math' && initialCount === 0) {
+        const matrixCheck = await exerciseEmRrefLab(stage);
+        return { courseId, count: 0, changed: 0, interactiveMatrix: matrixCheck, failures: [] };
+      }
       let changed = 0;
       const failures = [];
       for (let index = 0; index < initialCount; index++) {
-        const input = stage.querySelectorAll('input[type="range"]')[index];
-        if (!input) continue;
+        const currentStage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+        const input = currentStage?.querySelectorAll('input[type="range"]')[index];
+        if (!input || !currentStage) continue;
         const min = Number(input.min);
         const max = Number(input.max);
         const current = Number(input.value);
         const target = current < (min + max) / 2 ? max : min;
-        const before = observableMarkup(stage);
+        const before = observableSnapshot(currentStage);
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
         if (!setter) {
           failures.push('slider ' + index + ': native value setter unavailable');
@@ -110,8 +215,8 @@ export async function runCourseSliderE2eFlows() {
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
         const updated = await waitFor(() => {
-          const currentStage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
-          return currentStage && observableMarkup(currentStage) !== before ? currentStage : null;
+          const nextStage = document.querySelector('[data-testid="math-topic-lesson-stage"]');
+          return nextStage && observableSnapshot(nextStage) !== before ? nextStage : null;
         }, 2500);
         if (updated) changed++;
         else failures.push('slider ' + index + ': changing it did not change the displayed result');
@@ -144,6 +249,14 @@ export async function runCourseSliderE2eFlows() {
     assert.equal(result.error, undefined, `${result.courseId}: ${result.error}`);
     if (result.pointSlide) {
       assert.equal(result.pointSlide.ok, true, `IEEE point slide did not update correctly: ${JSON.stringify(result.pointSlide)}`);
+      continue;
+    }
+    if (result.sliders.interactiveMatrix) {
+      assert.equal(
+        result.sliders.interactiveMatrix.ok,
+        true,
+        `${result.courseId}: interactive matrix lab failed: ${JSON.stringify(result.sliders.interactiveMatrix)}`
+      );
       continue;
     }
     assert.ok(result.sliders.count > 0, `${result.courseId}: expected at least one range slider in the first topic lab`);
