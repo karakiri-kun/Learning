@@ -28,6 +28,8 @@ import {
   resolveInitialMathWorkspaceState, resolveLaunchIntentTarget,
 } from './mathWorkspaceDirectives';
 import { computeMathCourseTopicLocks } from '../../utils/ui/adaptiveShellState';
+import { getActiveItemStepLabel } from '../../utils/math/mathLabProceduralResolver';
+import { clearLastActiveSession, saveLastActiveSession } from '../../utils/sessionContinuity';
 import { buildWorkbenchUrl, parseWorkbenchUrl, syncBrowserUrl, type RoutableMathTab } from '../../utils/urlRouter';
 
 interface MathWorkbenchWorkspaceProps {
@@ -300,7 +302,9 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     }
     if (currentIdx >= 0 && currentIdx < orderedItems.length - 1) {
       const next = orderedItems[currentIdx + 1];
-      setSelectedItemId(next.kind === 'problem' ? next.problem.id : next.trap.id);
+      const nextId = next.kind === 'problem' ? next.problem.id : next.trap.id;
+      setSelectedItemId(nextId);
+      syncFocusUrl(activeModule.id, nextId);
       return;
     }
     const modIndex = courseSpec.modules.findIndex((m) => m.id === activeModule.id);
@@ -308,7 +312,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     if (nextMod && (topicLocks.get(nextMod.id)?.isUnlocked ?? true)) {
       handleSelectLesson(nextMod.id);
     }
-  }, [activeItemId, activeModule.id, courseId, courseSpec.modules, currentIdx, handleSelectLesson, handleSelectProblem, handleSelectTrap, isCramTabActive, orderedItems, progress, topicLocks]);
+  }, [activeItemId, activeModule.id, courseId, courseSpec.modules, currentIdx, handleSelectLesson, handleSelectProblem, handleSelectTrap, isCramTabActive, orderedItems, progress, syncFocusUrl, topicLocks]);
 
   const isSolved =
     activeItem.kind === 'problem'
@@ -330,6 +334,19 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
     onFocusedSessionChange?.(isInFocusedSession);
     return () => onFocusedSessionChange?.(false);
   }, [isInFocusedSession, onFocusedSessionChange]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || (!showLesson && !showSolve)) return;
+    const cur = parseWorkbenchUrl(window.location.pathname, window.location.search);
+    const url = buildWorkbenchUrl({ courseId, moduleId: activeModule.id, mathTab: activeCourseTab, cramSub: cur.cramSub, view: showLesson ? 'lesson' : undefined, itemId: showSolve ? activeItemId : undefined });
+    const label = showLesson ? `Topic ${activeModule.number} · Lesson` : `Topic ${activeModule.number} · ${getActiveItemStepLabel(activeItem, activeModule).itemLabel}`;
+    saveLastActiveSession({ url, courseId, label });
+  }, [activeCourseTab, activeItem, activeItemId, activeModule, courseId, showLesson, showSolve]);
+
+  const handleExitStudioWithClear = useCallback(() => {
+    clearLastActiveSession();
+    handleExitToStudio();
+  }, [handleExitToStudio]);
 
   const handleSessionTabHidden = useCallback(() => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('rbw:cram-clock-pause')); }, []);
   const handleSessionResume = useCallback(() => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('rbw:cram-clock-resume')); }, []);
@@ -435,7 +452,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                 initialChapter={initialLessonChapter}
                 returnToProblemLabel={returnFromProblemLabel}
                 onChapterChange={handleLessonChapterChange}
-                onBackToTopics={handleExitToStudio}
+                onBackToTopics={handleExitStudioWithClear}
                 onStartPractice={handleLessonStartPractice}
               />
             </PaneErrorBoundary>
@@ -455,7 +472,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                   onMarkProblemPassed={onMarkProblemPassed} onMarkTrapPassed={onMarkTrapPassed}
                   onSetConfidence={onSetConfidence} onAskCoach={handleAskCoach}
                   onRecordAttempt={handleRecordMathAttempt} onNextItem={handleNextItem}
-                  onBack={handleExitToStudio} onOpenLesson={handleOpenLessonFromLab}
+                  onBack={handleExitStudioWithClear} onOpenLesson={handleOpenLessonFromLab}
                 />
               </PaneErrorBoundary>
             </div>

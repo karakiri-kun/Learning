@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import {
+  ArrowRight,
   Binary,
   BookOpen,
   Code2,
@@ -8,6 +9,7 @@ import {
   Flame,
   Sigma,
   Waves,
+  X,
 } from 'lucide-react';
 import {
   COURSE_CATALOG,
@@ -37,6 +39,11 @@ import {
   suspendFsrsCard,
 } from '../../utils/fsrs/fsrsRuntime';
 import { resolveHomeLayoutState } from '../../utils/ui/adaptiveShellState';
+import {
+  clearLastActiveSession,
+  loadLastActiveSession,
+  type LastActiveSessionCheckpoint,
+} from '../../utils/sessionContinuity';
 import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
 import { CalibrationCribModal } from '../retention/CalibrationCribModal';
@@ -98,6 +105,20 @@ export const HomeDashboardView = memo(function HomeDashboardView({
   const [reviewDrawerOpen, setReviewDrawerOpen] = useState(false);
   const [cribModalTab, setCribModalTab] = useState<'calibration' | 'crib' | null>(null);
   const [surgicalItems, setSurgicalItems] = useState<SurgicalDrillItem[] | null>(null);
+  const [lastSession, setLastSession] = useState<LastActiveSessionCheckpoint | null>(() =>
+    loadLastActiveSession()
+  );
+
+  const handleResumeLastSession = () => {
+    if (!lastSession || typeof window === 'undefined') return;
+    window.history.pushState(null, '', lastSession.url);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
+
+  const handleDismissLastSession = () => {
+    clearLastActiveSession();
+    setLastSession(null);
+  };
 
   const openSurgicalDrill = () => {
     setSurgicalItems(
@@ -282,6 +303,47 @@ export const HomeDashboardView = memo(function HomeDashboardView({
       className="flex-1 min-h-0 overflow-y-auto bg-[var(--surface-canvas)]"
     >
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
+        {lastSession && (
+          <section
+            aria-label={pick('Resume last session', 'Lanjutkan sesi terakhir')}
+            data-testid="home-resume-session-strip"
+            className="rounded-xl bg-[var(--surface-panel)]/85 border border-[var(--border-subtle)] px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+          >
+            <div className="flex-1 min-w-0 text-xs text-[var(--text-secondary)] truncate">
+              <span>{pick('Continue where you left off', 'Lanjutkan dari terakhir')}</span>
+              <span aria-hidden="true" className="mx-1.5 text-white/25">
+                ·
+              </span>
+              <span className="font-medium text-[var(--text-primary)]">{lastSession.label}</span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              <button
+                type="button"
+                data-testid="home-resume-session-btn"
+                onClick={handleResumeLastSession}
+                style={{
+                  backgroundColor: 'var(--course-accent)',
+                  color: 'var(--course-accent-fg)',
+                }}
+                className="px-3 py-1.5 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5 whitespace-nowrap transition-all"
+              >
+                <span>{pick('Resume', 'Lanjutkan')}</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                data-testid="home-dismiss-session-btn"
+                onClick={handleDismissLastSession}
+                aria-label={pick('Dismiss resume prompt', 'Tutup pengingat sesi')}
+                title={pick('Dismiss', 'Tutup')}
+                className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.07] transition-colors"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        )}
+
         {/* Ultra-slim 1-line review nudge appears ONLY when reviews are due */}
         {layout.reviewPlacement === 'priority-top' && (
           <ReviewNudgeStrip
