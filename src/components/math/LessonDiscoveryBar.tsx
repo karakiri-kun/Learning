@@ -63,13 +63,13 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
     return (
       <div
         data-testid="lesson-missions-complete"
-        className="rounded-xl bg-emerald-500/[0.08] border border-emerald-400/30 px-3.5 py-2.5 flex items-center justify-between gap-3 flex-wrap"
+        className="rounded-xl bg-emerald-500/[0.08] border border-emerald-400/30 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
       >
-        <div className="flex items-center gap-2.5 text-xs sm:text-[13px] text-emerald-200 font-medium">
-          <Check className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+        <div className="flex items-start gap-2.5 text-xs sm:text-[13px] text-emerald-200 font-medium flex-1 min-w-0">
+          <Check className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" aria-hidden="true" />
           <span><MathInlineText text={completeText} /></span>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
           {canStartEndless && onStartEndless && (
             <button
               type="button"
@@ -98,9 +98,9 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
     return (
       <div
         data-testid="lesson-mission-aha"
-        className="rounded-xl bg-emerald-500/[0.09] border border-emerald-400/35 px-3.5 py-2.5 flex items-center justify-between gap-4 flex-wrap"
+        className="rounded-xl bg-emerald-500/[0.09] border border-emerald-400/35 px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
       >
-        <div className="flex items-start gap-2.5 text-xs sm:text-[13px] text-emerald-100 leading-snug min-w-0">
+        <div className="flex items-start gap-2.5 text-xs sm:text-[13px] text-emerald-100 leading-snug flex-1 min-w-0">
           <Check className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" aria-hidden="true" />
           <span>
             <MathInlineText text={ahaText} />
@@ -114,7 +114,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
             backgroundColor: 'var(--course-accent)',
             color: 'var(--course-accent-fg)',
           }}
-          className="tactile-primary px-3.5 py-1.5 rounded-lg hover:brightness-110 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all"
+          className="tactile-primary px-3.5 py-1.5 rounded-lg hover:brightness-110 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 self-end sm:self-center transition-all"
         >
           <span>
             {endlessMode
@@ -134,11 +134,11 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
   return (
     <div
       data-testid="lesson-mission-prompt"
-      className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5 flex items-center justify-between gap-4 flex-wrap"
+      className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4"
     >
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-start gap-2.5 flex-1 min-w-0">
         <Sparkles
-          className="w-4 h-4 shrink-0"
+          className="w-4 h-4 shrink-0 mt-0.5"
           style={{ color: 'var(--course-accent)' }}
           aria-hidden="true"
         />
@@ -147,7 +147,7 @@ export const LessonDiscoveryBar = memo(function LessonDiscoveryBar({
         </span>
       </div>
 
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
         {endlessMode ? (
           <span
             data-testid="lesson-endless-streak"

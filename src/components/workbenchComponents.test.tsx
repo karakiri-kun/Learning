@@ -1692,6 +1692,58 @@ test('Phase 3 Unified Shell: Rust LessonGuideTab enforces zero overlap between L
   assert.doesNotMatch(problemHtml, /aria-labelledby="plain-idea-heading"/);
 });
 
+test('LessonDiscoveryBar and MathProblemFeedbackBanner keep primary forward CTAs right-pinned with long copy', async () => {
+  const { LessonDiscoveryBar } = await import('./math/LessonDiscoveryBar');
+  const { MathProblemFeedbackBanner } = await import('./math/MathProblemFeedbackBanner');
+
+  const longAha =
+    'Aha! You constructed an exact IEEE 754 representation with sign, biased exponent, and normalized significand so every bit contributes directly to the final decoded value across the entire dynamic range.';
+  const discoveryHtml = renderToStaticMarkup(
+    React.createElement(LessonDiscoveryBar, {
+      totalMissions: 3,
+      missionIdx: 0,
+      missionSolved: true,
+      allComplete: false,
+      prompt: 'Match the target value.',
+      ahaText: longAha,
+      completeText: 'All discoveries complete.',
+      onReveal: noop,
+      onAdvance: noop,
+      onReplay: noop,
+    })
+  );
+  assert.match(discoveryHtml, /data-testid="lesson-mission-aha"[^>]*class="[^"]*flex-col sm:flex-row/);
+  assert.doesNotMatch(discoveryHtml, /data-testid="lesson-mission-aha"[^>]*class="[^"]*flex-wrap/);
+  assert.match(discoveryHtml, /class="[^"]*flex-1 min-w-0/);
+  assert.match(
+    discoveryHtml,
+    /data-testid="lesson-mission-next-btn"[^>]*class="[^"]*shrink-0 self-end sm:self-center/
+  );
+
+  const feedbackHtml = renderToStaticMarkup(
+    React.createElement(MathProblemFeedbackBanner, {
+      verification: {
+        passed: true,
+        feedback:
+          'Exact match! Your probability derivation correctly accounts for the base rate, sensitivity, and false-positive rate across the entire sample space without dropping any conditioning term.',
+      },
+      itemId: 'prob-m1-p1',
+      itemTitle: 'Bayes Update',
+      tier: 'verified',
+      hasProceduralFamily: false,
+      hasNextItem: true,
+      onGenerateVariation: noop,
+      onNextItem: noop,
+      onSoloRetry: noop,
+    })
+  );
+  assert.match(feedbackHtml, /class="flex flex-col sm:flex-row sm:items-center justify-between[^"]*"/);
+  assert.doesNotMatch(feedbackHtml, /class="flex flex-col sm:flex-row[^"]*flex-wrap/);
+  assert.match(feedbackHtml, /class="flex items-start gap-1\.5 min-w-0 flex-1"/);
+  assert.match(feedbackHtml, /shrink-0 self-end sm:self-center/);
+  assert.match(feedbackHtml, /data-testid="math-next-item-btn"/);
+});
+
 
 
 

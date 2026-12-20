@@ -47,16 +47,16 @@ export function MathProblemFeedbackBanner({
           : 'bg-amber-500/10 border-amber-500/40 text-amber-200'
       }`}
     >
-      <div className="flex items-center justify-between gap-2 font-semibold flex-wrap">
-        <span className="inline-flex items-center gap-1.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 font-semibold">
+        <span className="flex items-start gap-1.5 min-w-0 flex-1">
           {verification.passed ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
           ) : (
-            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
           )}
           <span>{verification.feedback}</span>
         </span>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
           {hasProceduralFamily && (
             <button
               type="button"

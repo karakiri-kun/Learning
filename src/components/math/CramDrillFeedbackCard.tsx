@@ -98,8 +98,8 @@ export const CramDrillFeedbackCard = memo(function CramDrillFeedbackCard({
           }
           className={
             stageMastered
-              ? 'px-3.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.06] hover:bg-white/[0.11] inline-flex items-center gap-1.5 transition-colors'
-              : 'px-4 py-1.5 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5'
+              ? 'ml-auto px-3.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.06] hover:bg-white/[0.11] inline-flex items-center gap-1.5 transition-colors'
+              : 'ml-auto px-4 py-1.5 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5'
           }
         >
           <span>{stageMastered ? 'Extra Practice (Optional)' : 'Next Adaptive Rep'}</span>

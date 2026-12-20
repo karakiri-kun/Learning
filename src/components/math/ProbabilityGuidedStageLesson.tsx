@@ -146,17 +146,17 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
     <div data-testid="cram-guided-stage-lesson" className="space-y-5">
       {/* Header & Stepper */}
       <div className="space-y-3 pb-3 border-b border-[var(--border-subtle)]">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <button
             type="button"
             data-testid="cram-guided-back-btn"
             onClick={onBack}
-            className="px-2.5 py-1.5 -ml-1 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors"
+            className="px-2.5 py-1.5 -ml-1 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors self-start sm:self-center"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back to 1-Day Plan</span>
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
             <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
               {pacingLabel ?? `Stage ${lesson.stageNumber} Guided Lesson · ${stage.timeWindow}`}
             </span>
@@ -202,15 +202,15 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
       {stepIdx === 0 && (
         <div className="space-y-4 min-w-0">
           <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4 min-w-0 overflow-hidden">
-            <div className="flex items-center justify-between gap-3 flex-wrap pb-3 border-b border-[var(--border-subtle)]">
-              <div className="text-xs font-medium text-emerald-300 flex items-center gap-1.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+              <div className="text-xs font-medium text-emerald-300 flex items-center gap-1.5 min-w-0 flex-1">
                 <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Interactive Intuition Sandbox</span>
               </div>
               {lesson.visualizerTabs && lesson.visualizerTabs.length > 1 && (
                 <div
                   data-testid="guided-lesson-visualizer-tabs"
-                  className="inline-flex rounded-lg bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px]"
+                  className="inline-flex rounded-lg bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px] shrink-0 self-end sm:self-center"
                 >
                   {lesson.visualizerTabs.map((tab) => (
                     <button
@@ -262,9 +262,9 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
           </div>
 
           <div className="rounded-xl bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-3">
-            <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="text-xs font-mono uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                <Lightbulb className="w-3.5 h-3.5" aria-hidden="true" />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="text-xs font-mono uppercase tracking-wider text-amber-300 flex items-start gap-1.5 min-w-0 flex-1">
+                <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   Predict Before You Calculate
                   {dynamicPredict ? (
@@ -277,7 +277,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                   )}
                 </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                 <button
                   type="button"
                   data-testid="guided-predict-classic-btn"
