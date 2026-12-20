@@ -44,7 +44,7 @@ export const TopicModeHeader = memo(function TopicModeHeader({
   const showReturnToProblem = isLesson && Boolean(returnToProblemLabel) && Boolean(onReturnToProblem);
 
   return (
-    <div className="h-11 px-3 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)]/95 flex items-center justify-between gap-2 sm:gap-3 shrink-0">
+    <div className="h-11 px-3 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)]/95 flex items-center justify-between gap-2 sm:gap-3 shrink-0 overflow-x-clip">
       <div className="flex-1 flex items-center gap-1.5 sm:gap-2 min-w-0 overflow-hidden text-xs">
         {onBack && (
           <button
@@ -130,7 +130,7 @@ export const TopicModeHeader = memo(function TopicModeHeader({
         </button>
       </div>
 
-      <div className="flex-1 flex items-center justify-end gap-1.5 sm:gap-2 min-w-0 shrink-0">
+      <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
         {showReturnToProblem && (
           <button
             type="button"
