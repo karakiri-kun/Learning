@@ -90,3 +90,12 @@ test('selectCoreShellPrecacheUrls includes only core app shell assets and exclud
     '/assets/rolldown-runtime-mno345.js',
   ]);
 });
+
+test('index.html loads Google Fonts non-blocking without inline onload handlers or UTF-8 mojibake', () => {
+  const html = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf8');
+  assert.equal(html.includes('â€”'), false, 'index.html must not contain UTF-8 mojibake');
+  assert.match(html, /id="google-fonts-css"/);
+  assert.match(html, /media="print"/);
+  assert.match(html, /<noscript>[\s\S]*fonts\.googleapis\.com[\s\S]*<\/noscript>/);
+  assert.equal(/onload\s*=/i.test(html), false, 'index.html must not contain inline onload handlers');
+});
