@@ -80,11 +80,10 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
   const [completedChapters, setCompletedChapters] = useState<ReadonlySet<RustLessonChapterId>>(
     () => new Set((savedInitial?.completedChapters ?? []) as RustLessonChapterId[])
   );
-  const [conceptsPending, setConceptsPending] = useState(false);
-
-  useEffect(() => {
-    setConceptsPending(false);
-  }, [lesson.id, chapterId]);
+  const [conceptsPendingState, setConceptsPendingState] = useState<{ key: string; pending: boolean }>({
+    key: '',
+    pending: false,
+  });
 
   const lastStorageKeyRef = useRef<string>(storageKey);
   const chaptersRef = useRef(chapters);
@@ -152,6 +151,19 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
 
   const activeIdx = Math.max(0, chapters.findIndex((c) => c.id === chapterId));
   const activeChapter = chapters[activeIdx] ?? chapters[0];
+  const currentRustChapterKey = `${lesson.id}:${activeChapter.id}`;
+  const handleConceptsPendingChange = useCallback(
+    (pending: boolean) => {
+      setConceptsPendingState((prev) =>
+        prev.key === currentRustChapterKey && prev.pending === pending
+          ? prev
+          : { key: currentRustChapterKey, pending }
+      );
+    },
+    [currentRustChapterKey]
+  );
+  const conceptsPending =
+    conceptsPendingState.key === currentRustChapterKey && conceptsPendingState.pending;
   const prevChapter = activeIdx > 0 ? chapters[activeIdx - 1] : null;
   const nextChapter = activeIdx < chapters.length - 1 ? chapters[activeIdx + 1] : null;
   const progressPct = Math.round(((activeIdx + 1) / Math.max(1, chapters.length)) * 100);
@@ -209,7 +221,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
             key={rustConceptSeq.moduleId}
             sequence={rustConceptSeq}
             onComplete={() => markChapterDone('concepts')}
-            onPendingChange={setConceptsPending}
+            onPendingChange={handleConceptsPendingChange}
           />
         </div>
       )}
