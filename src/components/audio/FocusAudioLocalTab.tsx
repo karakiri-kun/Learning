@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import {
+  ChevronDown,
+  ChevronUp,
   Pause,
   Play,
   Plus,
   Repeat,
+  Repeat1,
+  Shuffle,
   SkipBack,
   SkipForward,
   Trash2,
@@ -11,6 +15,13 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import {
+  cycleRepeatMode,
+  reorderQueueItem,
+  resolveNextTrackIndex,
+  resolvePrevTrackIndex,
+  type FocusAudioRepeatMode,
+} from '../../utils/focusAudioQueue';
 
 interface LocalTrack {
   id: string;
@@ -34,7 +45,8 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
   const [tracks, setTracks] = useState<LocalTrack[]>([]);
   const [activeTrackId, setActiveTrackId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isLooping, setIsLooping] = useState(false);
+  const [repeatMode, setRepeatMode] = useState<FocusAudioRepeatMode>('off');
+  const [shuffle, setShuffle] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [volume, setVolume] = useState(0.75);
   const [isMuted, setIsMuted] = useState(false);
@@ -120,10 +132,34 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
     setDuration(0);
   };
 
-  const handleStepTrack = (delta: number) => {
-    if (tracks.length === 0) return;
-    const nextIdx = (activeIndex + delta + tracks.length) % tracks.length;
-    handleSelectTrack(tracks[nextIdx].id);
+  const handlePrevTrack = () => {
+    const prevIdx = resolvePrevTrackIndex({
+      currentIndex: activeIndex,
+      total: tracks.length,
+      repeatMode,
+    });
+    if (prevIdx !== null && tracks[prevIdx]) {
+      handleSelectTrack(tracks[prevIdx].id);
+    }
+  };
+
+  const handleNextTrack = (options?: { auto?: boolean }) => {
+    const effectiveMode = !options?.auto && repeatMode === 'one' ? 'all' : repeatMode;
+    const nextIdx = resolveNextTrackIndex({
+      currentIndex: activeIndex,
+      total: tracks.length,
+      repeatMode: effectiveMode,
+      shuffle,
+    });
+    if (nextIdx !== null && tracks[nextIdx]) {
+      handleSelectTrack(tracks[nextIdx].id);
+    } else if (options?.auto) {
+      setIsPlaying(false);
+    }
+  };
+
+  const handleMoveTrack = (fromIndex: number, toIndex: number) => {
+    setTracks((prev) => reorderQueueItem(prev, fromIndex, toIndex));
   };
 
   const handleRemoveTrack = (id: string) => {
@@ -171,16 +207,14 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
       <audio
         ref={audioRef}
         src={activeTrack?.url}
-        loop={isLooping}
+        loop={repeatMode === 'one'}
         onPlay={() => setIsPlaying(true)}
         onPause={() => setIsPlaying(false)}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
         onEnded={() => {
-          if (!isLooping && tracks.length > 1) {
-            handleStepTrack(1);
-          } else if (!isLooping) {
-            setIsPlaying(false);
+          if (repeatMode !== 'one') {
+            handleNextTrack({ auto: true });
           }
         }}
       />
@@ -253,7 +287,7 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => handleStepTrack(-1)}
+                onClick={handlePrevTrack}
                 disabled={tracks.length < 2}
                 aria-label="Previous track"
                 className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-secondary)] disabled:opacity-40"
@@ -274,7 +308,7 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
               </button>
               <button
                 type="button"
-                onClick={() => handleStepTrack(1)}
+                onClick={() => handleNextTrack()}
                 disabled={tracks.length < 2}
                 aria-label="Next track"
                 className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-secondary)] disabled:opacity-40"
@@ -283,17 +317,46 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
               </button>
               <button
                 type="button"
-                onClick={() => setIsLooping((prev) => !prev)}
-                aria-pressed={isLooping}
-                aria-label="Toggle repeat track"
-                title="Repeat track"
+                onClick={() => setShuffle((prev) => !prev)}
+                aria-pressed={shuffle}
+                aria-label="Toggle shuffle"
+                title={shuffle ? 'Shuffle: On' : 'Shuffle: Off'}
                 className={`h-7 w-7 inline-flex items-center justify-center rounded transition-colors ${
-                  isLooping
+                  shuffle
                     ? 'bg-white/[0.12] text-[var(--course-accent)]'
                     : 'text-[var(--text-muted)] hover:bg-white/[0.08] hover:text-white'
                 }`}
               >
-                <Repeat className="w-3.5 h-3.5" aria-hidden="true" />
+                <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setRepeatMode((prev) => cycleRepeatMode(prev))}
+                aria-label={
+                  repeatMode === 'off'
+                    ? 'Repeat: Off'
+                    : repeatMode === 'all'
+                      ? 'Repeat: All'
+                      : 'Repeat: One'
+                }
+                title={
+                  repeatMode === 'off'
+                    ? 'Repeat: Off'
+                    : repeatMode === 'all'
+                      ? 'Repeat: All'
+                      : 'Repeat: One'
+                }
+                className={`h-7 w-7 inline-flex items-center justify-center rounded transition-colors ${
+                  repeatMode !== 'off'
+                    ? 'bg-white/[0.12] text-[var(--course-accent)]'
+                    : 'text-[var(--text-muted)] hover:bg-white/[0.08] hover:text-white'
+                }`}
+              >
+                {repeatMode === 'one' ? (
+                  <Repeat1 className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Repeat className="w-3.5 h-3.5" aria-hidden="true" />
+                )}
               </button>
             </div>
 
@@ -345,12 +408,12 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
             </button>
           </div>
           <ul className="max-h-36 overflow-y-auto space-y-0.5 pr-0.5">
-            {tracks.map((track) => {
+            {tracks.map((track, index) => {
               const isCurrent = track.id === activeTrackId;
               return (
                 <li
                   key={track.id}
-                  className={`flex items-center gap-1.5 rounded px-2 py-1 text-xs ${
+                  className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${
                     isCurrent
                       ? 'bg-white/[0.09] text-[var(--text-primary)]'
                       : 'text-[var(--text-secondary)] hover:bg-white/[0.05]'
@@ -363,6 +426,24 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                     title={track.name}
                   >
                     {track.name}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMoveTrack(index, index - 1)}
+                    disabled={index === 0}
+                    aria-label={`Move ${track.name} up`}
+                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1] disabled:opacity-30"
+                  >
+                    <ChevronUp className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMoveTrack(index, index + 1)}
+                    disabled={index === tracks.length - 1}
+                    aria-label={`Move ${track.name} down`}
+                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1] disabled:opacity-30"
+                  >
+                    <ChevronDown className="w-3 h-3" aria-hidden="true" />
                   </button>
                   <button
                     type="button"

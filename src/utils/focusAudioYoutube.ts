@@ -1,8 +1,11 @@
+import { reorderQueueItem } from './focusAudioQueue.ts';
+
 export interface YoutubeMediaTarget {
   kind: 'video' | 'playlist';
   videoId?: string;
   playlistId?: string;
   embedUrl: string;
+  mixListStripped?: boolean;
 }
 
 export interface FocusAudioPreset {
@@ -17,6 +20,7 @@ const MAX_PRESETS = 20;
 
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{10,64}$/;
+const YOUTUBE_MIX_LIST_RE = /^RD/i;
 
 const YOUTUBE_HOSTS = new Set([
   'youtu.be',
@@ -86,7 +90,7 @@ export function parseYoutubeMediaInput(raw: string): YoutubeMediaTarget | null {
       videoId = candidateId;
     }
   } else if (pathSegments[0] === 'playlist') {
-    if (validList) {
+    if (validList && !YOUTUBE_MIX_LIST_RE.test(validList)) {
       return {
         kind: 'playlist',
         playlistId: validList,
@@ -99,6 +103,18 @@ export function parseYoutubeMediaInput(raw: string): YoutubeMediaTarget | null {
     if (fallbackV && YOUTUBE_VIDEO_ID_RE.test(fallbackV)) {
       videoId = fallbackV;
     }
+  }
+
+  if (validList && YOUTUBE_MIX_LIST_RE.test(validList)) {
+    if (videoId) {
+      return {
+        kind: 'video',
+        videoId,
+        embedUrl: buildEmbedUrl(videoId),
+        mixListStripped: true,
+      };
+    }
+    return null;
   }
 
   if (videoId && validList) {
@@ -196,6 +212,15 @@ export function addFocusAudioPreset(title: string, url: string): FocusAudioPrese
 
 export function removeFocusAudioPreset(id: string): FocusAudioPreset[] {
   const next = loadFocusAudioPresets().filter((preset) => preset.id !== id);
+  saveFocusAudioPresets(next);
+  return next;
+}
+
+export function reorderFocusAudioPresets(
+  fromIndex: number,
+  toIndex: number
+): FocusAudioPreset[] {
+  const next = reorderQueueItem(loadFocusAudioPresets(), fromIndex, toIndex);
   saveFocusAudioPresets(next);
   return next;
 }
