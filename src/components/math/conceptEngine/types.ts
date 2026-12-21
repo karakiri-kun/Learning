@@ -56,10 +56,43 @@ export interface SwitchBarBuilderSpec {
   readonly formulaReveal: string;
 }
 
+export interface DecisionFlowCase {
+  readonly id: string;
+  readonly inputLabel: string;
+  readonly ruleHeadline: string;
+  readonly outputValue: string;
+  readonly tone: 'sky' | 'amber' | 'emerald' | 'rose';
+  readonly plainWhy: string;
+  readonly formalRule?: string;
+}
+
+export interface DecisionFlowSpec {
+  readonly kind: 'decision-flow';
+  readonly promptLabel?: string;
+  readonly cases: readonly DecisionFlowCase[];
+}
+
+export interface SymbolOverlayItem {
+  readonly id: string;
+  readonly visualChip: string;
+  readonly tone: 'sky' | 'amber' | 'emerald' | 'rose';
+  readonly plainMeaning: string;
+  readonly formalSymbol: string;
+  readonly example?: string;
+}
+
+export interface SymbolOverlaySpec {
+  readonly kind: 'symbol-overlay';
+  readonly promptLabel?: string;
+  readonly items: readonly SymbolOverlayItem[];
+}
+
 export type ConceptVisualScene =
   | BitPartitionStripSpec
   | ZoneNumberLineSpec
-  | SwitchBarBuilderSpec;
+  | SwitchBarBuilderSpec
+  | DecisionFlowSpec
+  | SymbolOverlaySpec;
 
 export interface ConceptStageSpec {
   readonly id: string;
@@ -69,4 +102,12 @@ export interface ConceptStageSpec {
   readonly visual: ConceptVisualScene;
   readonly prompt: string;
   readonly ahaText: string;
+}
+
+export interface ModuleConceptSequence {
+  readonly moduleId: string;
+  readonly shortLabel: string;
+  readonly headline: string;
+  readonly subtitle: string;
+  readonly stages: readonly ConceptStageSpec[];
 }

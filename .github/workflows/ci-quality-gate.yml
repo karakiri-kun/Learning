@@ -42,7 +42,7 @@ jobs:
       - name: Production Vite build
         run: npm run build
 
-      - name: Curriculum & Architecture Doctor (14/14 guards)
+      - name: Curriculum & Architecture Doctor (15/15 guards)
         run: npm run doctor
 
       - name: AlphaEvolve Pareto Fitness Check (100/100)

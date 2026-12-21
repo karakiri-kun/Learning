@@ -1969,6 +1969,59 @@ test('Phase 2: all 11 new concept bridges resolve with >= 2 micro-steps and prob
   );
 });
 
+test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal, and IEEE 754 m2..m10 sequences render cleanly', async () => {
+  const { DecisionFlowPrimitive } = await import('./math/conceptEngine/DecisionFlowPrimitive');
+  const { SymbolOverlayReveal } = await import('./math/conceptEngine/SymbolOverlayReveal');
+  const { ConceptSequenceBridgeCard } = await import('./math/conceptEngine/ConceptSequenceBridgeCard');
+  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, mergeBridgeChaptersWithConceptSequence } =
+    await import('../data/courses/conceptSequenceRegistry');
+  const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
+  const { getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry');
+
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 9);
+
+  const m4Seq = getConceptSequenceForModule('ieee-m4');
+  assert.ok(m4Seq);
+  assert.equal(m4Seq.stages[1].visual.kind, 'decision-flow');
+  const flowHtml = renderToStaticMarkup(
+    React.createElement(DecisionFlowPrimitive, { spec: m4Seq.stages[1].visual })
+  );
+  assert.match(flowHtml, /data-testid="decision-flow-primitive"/);
+  assert.match(flowHtml, /data-testid="decision-flow-callout"/);
+
+  const m7Seq = getConceptSequenceForModule('ieee-m7');
+  assert.ok(m7Seq);
+  assert.equal(m7Seq.stages[0].visual.kind, 'symbol-overlay');
+  const overlayHtml = renderToStaticMarkup(
+    React.createElement(SymbolOverlayReveal, { spec: m7Seq.stages[0].visual })
+  );
+  assert.match(overlayHtml, /data-testid="symbol-overlay-reveal"/);
+  assert.match(overlayHtml, /data-testid="symbol-overlay-card"/);
+
+  const cardHtml = renderToStaticMarkup(
+    React.createElement(ConceptSequenceBridgeCard, { sequence: m4Seq, onComplete: noop })
+  );
+  assert.match(cardHtml, /data-testid="concept-sequence-bridge-ieee-m4"/);
+  assert.match(cardHtml, /data-testid="concept-sequence-runner"/);
+
+  for (const modId of ['ieee-m3', 'ieee-m4'] as const) {
+    const merged = mergeBridgeChaptersWithConceptSequence(modId, getModuleBridgeChapters(modId));
+    assert.equal(merged.length, 1);
+    assert.equal(merged[0].id, 'bridge');
+    const plan = resolveLessonChapterPlan({
+      moduleId: modId,
+      moduleNumber: modId === 'ieee-m3' ? 3 : 4,
+      moduleTitle: modId,
+      moduleShortTitle: modId,
+      coreIdea: 'Core idea',
+      isIeee: true,
+      doneCount: 0,
+      bridgeChapters: merged,
+    });
+    assert.ok(plan.chapters.some((c) => c.id === 'bridge'), `Expected ${modId} plan to include 'bridge'`);
+  }
+});
+
 
 
 
