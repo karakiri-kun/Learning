@@ -311,11 +311,6 @@ const selectWorkbenchUrlRouteSlice = (s: WorkbenchRootState) => ({
   onPaneTabChange: s.actions.handleGuardedLeftPaneTabChange,
 });
 
-const selectLeftPaneExpandState = (s: WorkbenchRootState) => ({
-  isPaneExpanded: s.layout.focusMode === 'focus-left',
-  onToggleExpandPane: s.layout.toggleLeftFocus,
-});
-
 const selectPlannerBlocksForGovernance = (s: WorkbenchRootState) => ({
   blocks: s.planner.blocks,
 });

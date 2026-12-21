@@ -20,7 +20,6 @@ import {
 import {
   advanceCampAfterRound,
   applyCampSessionToFrontier,
-  buildCampDebrief,
   buildSprintDeck,
   CAMP_SESSION_ROUNDS,
   classifyRustcOutcome,

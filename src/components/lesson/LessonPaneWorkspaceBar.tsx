@@ -37,19 +37,6 @@ export interface LessonPaneWorkspaceBarProps {
   onToggleExpandPane: () => void;
 }
 
-const TAB_ITEMS: readonly WorkspaceTabItem<PrimaryPaneTab>[] = [
-  { id: 'lesson', label: 'Lesson', testId: 'left-tab-lesson', Icon: Code2 },
-  { id: 'courses', label: 'Roadmap', testId: 'left-tab-courses', Icon: Layers },
-  {
-    id: 'mastery',
-    label: 'Mastery',
-    testId: 'left-tab-mastery',
-    guideTarget: 'mastery-tab',
-    Icon: Target,
-  },
-  { id: 'quirk', label: 'Reference', testId: 'left-tab-quirk', Icon: BookMarked },
-];
-
 export const LessonPaneWorkspaceBar = memo(function LessonPaneWorkspaceBar({
   paneTab,
   onPaneTabChange,

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   COURSE_CATALOG,
   getCourseById,
-  IEEE_STANDALONE_LESSON_IDS,
   isValidCourseId,
   PROBABILITY_MODULE_IDS,
   PROBABILITY_TOTAL_ITEMS,

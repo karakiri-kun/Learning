@@ -45,12 +45,12 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
   evidence,
   hintStage,
   attempts,
-  showContinueToPredictCta,
+  showContinueToPredictCta: _showContinueToPredictCta,
   onSelectAndLoadStep,
   onPrefetchCode,
   onToggleNudge,
   onRevealSyntaxHint,
-  onContinueToPredict,
+  onContinueToPredict: _onContinueToPredict,
 }: GuidedPracticeStepCardProps) {
   const conceptualNudge = buildTaskConceptualNudge(task, lesson);
 

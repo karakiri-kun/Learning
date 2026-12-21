@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import http from 'node:http';
 import express from 'express';
 import { COURSE_CATALOG } from '../src/data/courseCatalog.ts';
 import {
-  buildRuntimeCapabilitiesSnapshot,
   evaluateAdaptiveLoad,
   resolveDynamicRateBudget,
   resolveDynamicRuntimePolicy,

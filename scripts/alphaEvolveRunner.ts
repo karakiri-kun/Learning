@@ -142,8 +142,6 @@ export function evaluateParetoDominance(params: {
   const spec = EVOLVE_BLOCK_REGISTRY.find((s) => s.id === blockId)!;
   const baseTargetAxis = baseline.axes.find((a) => a.axis === spec.axis)!;
   const candTargetAxis = candidate.axes.find((a) => a.axis === spec.axis)!;
-  const baseBlock = baseline.blocks.find((b) => b.id === blockId)!;
-  const candBlock = candidate.blocks.find((b) => b.id === blockId)!;
 
   if (candidate.compositeScore > baseline.compositeScore) {
     return {

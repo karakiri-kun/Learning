@@ -1,4 +1,3 @@
-import type { CramDifficultyTier } from '../cramBktMastery.ts';
 import {
   buildShuffledChoices,
   createSeededRng,

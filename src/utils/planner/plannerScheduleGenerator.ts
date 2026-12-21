@@ -7,7 +7,6 @@ import type {
   MasteryStats,
   PlannerSkillFocus,
   ScheduledStudyBlock,
-  StudyBlockKind,
   StudyPlanConfig,
 } from '../../types/workbench.ts';
 import { isStudyBlockVerifiedByProgress } from '../plannerProgressSync.ts';

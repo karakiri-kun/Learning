@@ -13,7 +13,7 @@ const ACTIVITY_THROTTLE_MS = 1_000;
  * Once dismissed on a problem, the nudge stays suppressed until `itemKey` changes.
  */
 export function useMathStruggleDetector(itemKey: string, isSolved: boolean) {
-  const [wrongStreak, setWrongStreak] = useState(0);
+  const [, setWrongStreak] = useState(0);
   const [attemptsOnItem, setAttemptsOnItem] = useState(0);
   const [nudgeReason, setNudgeReason] = useState<CoachNudgeReason | null>(null);
   const [lastDiagnostic, setLastDiagnostic] = useState<string | null>(null);

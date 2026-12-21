@@ -1,4 +1,3 @@
-import { getMicroSkillsForLesson } from '../data/microSkillGraph.ts';
 import type {
   LessonMasteryGateStatus,
   LessonSpec,
