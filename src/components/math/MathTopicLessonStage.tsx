@@ -104,11 +104,23 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
       : INITIAL_MISSION
   );
   const [bayesRequest, setBayesRequest] = useState<{ prevalence: number; sensitivity: number; falsePos: number; seq: number } | null>(null);
-  const [innerStepsPending, setInnerStepsPending] = useState(false);
-
-  useEffect(() => {
-    setInnerStepsPending(false);
-  }, [chapterId, module.id]);
+  const currentChapterKey = `${module.id}:${chapterId}`;
+  const [innerPendingState, setInnerPendingState] = useState<{ key: string; pending: boolean }>({
+    key: '',
+    pending: false,
+  });
+  const handleInnerPendingChange = useCallback(
+    (pending: boolean) => {
+      setInnerPendingState((prev) =>
+        prev.key === currentChapterKey && prev.pending === pending
+          ? prev
+          : { key: currentChapterKey, pending }
+      );
+    },
+    [currentChapterKey]
+  );
+  const innerStepsPending =
+    innerPendingState.key === currentChapterKey && innerPendingState.pending;
 
   const lastModuleIdRef = useRef<string>(module.id);
   const chaptersRef = useRef(chapterPlan.chapters);
@@ -301,7 +313,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
               moduleId={module.id}
               chapterId={chapterId as FoundationsChapterId}
               onChapterComplete={markChapterDone}
-              onPendingChange={setInnerStepsPending}
+              onPendingChange={handleInnerPendingChange}
             />
           )}
 
@@ -310,7 +322,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
               key={activeConceptSequence.moduleId}
               sequence={activeConceptSequence}
               onComplete={() => markChapterDone(chapterId)}
-              onPendingChange={setInnerStepsPending}
+              onPendingChange={handleInnerPendingChange}
             />
           )}
 
