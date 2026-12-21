@@ -187,12 +187,22 @@ test('Cloudflare Pages hosting config defines required headers, SPA redirect, an
   assert.match(headers, /\/manifest\.webmanifest\r?\n\s+Cache-Control:\s*no-cache/);
 
   const redirectsPath = path.join(repoRoot, 'public', '_redirects');
-  assert.equal(fs.existsSync(redirectsPath), true);
-  const redirects = fs.readFileSync(redirectsPath, 'utf8');
-  assert.match(redirects, /^\/\* \/index\.html 200$/m);
+  assert.equal(fs.existsSync(redirectsPath), false);
 
   const npmrcPath = path.join(repoRoot, '.npmrc');
   assert.equal(fs.existsSync(npmrcPath), true);
   const npmrc = fs.readFileSync(npmrcPath, 'utf8');
   assert.match(npmrc, /^legacy-peer-deps=true$/m);
+
+  const wranglerPath = path.join(repoRoot, 'wrangler.jsonc');
+  assert.equal(fs.existsSync(wranglerPath), true);
+  const wranglerConfig = JSON.parse(fs.readFileSync(wranglerPath, 'utf8'));
+  assert.equal(wranglerConfig.name, 'mastery-workbench');
+  assert.equal(wranglerConfig.assets?.directory, './dist');
+  assert.equal(wranglerConfig.assets?.not_found_handling, 'single-page-application');
+  assert.equal(wranglerConfig.observability?.enabled, true);
+  assert.equal(wranglerConfig.observability?.traces?.enabled, true);
+  assert.equal(typeof wranglerConfig.previews === 'object' && wranglerConfig.previews !== null, true);
+
+  assert.equal(fs.existsSync(path.join(repoRoot, 'bun.lock')), false);
 });
