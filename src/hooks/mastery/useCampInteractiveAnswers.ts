@@ -33,38 +33,7 @@ export async function fetchCampRoundChallengeWithFallback(params: {
   usedTitles: readonly string[];
   signal: AbortSignal;
 }): Promise<CampInteractiveChallenge> {
-  const { roundPlan, frontierDepth, usedIds, usedTitles, signal } = params;
-  const curatedFallback = roundPlan.fallbackChallenge!;
-  const hasUnusedExactCurated =
-    curatedFallback &&
-    curatedFallback.nuanceId === roundPlan.nuanceId &&
-    !usedIds.includes(curatedFallback.id) &&
-    roundPlan.roundNumber <= 3 &&
-    frontierDepth <= 2;
-
-  if (hasUnusedExactCurated) {
-    return curatedFallback;
-  }
-
-  const resp = await fetch('/api/camp/generate', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      format: roundPlan.kind,
-      depth: roundPlan.depth,
-      lessonId: roundPlan.drillConfig.lessonIds[0] ?? 1,
-      lessonIds: roundPlan.drillConfig.lessonIds,
-      skillFocus: roundPlan.nuance.skillFocus,
-      difficulty: roundPlan.drillConfig.difficulty,
-      nuanceId: roundPlan.nuanceId,
-      targetAngle: roundPlan.pressureAngle,
-      previousTitles: usedTitles,
-    }),
-    signal,
-  });
-  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-  const data = (await resp.json()) as { challenge?: CampInteractiveChallenge };
-  return data.challenge ?? curatedFallback;
+  return params.roundPlan.fallbackChallenge!;
 }
 
 export function gradeExplainWhyOfflineFallback(

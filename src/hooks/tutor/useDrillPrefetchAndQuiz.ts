@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { gatewayFetch } from '../../utils/apiGateway';
 import { formatRustCode } from '../../utils/rustFormatter';
-import { fetchTutorWithRetry } from '../../utils/tutorClientResilience';
 import { sanitizeLessonIdList } from '../../data/lessonRegistry';
+import { MASTERY_PREDICT_BANK } from '../../data/masteryBank';
+import {
+  pickCuratedOfflineDrill,
+  toOfflineTutorDrillResponse,
+} from '../../data/mastery/camp/campCuratedCodingDrills';
 import type {
   CurriculumRules,
   DrillConfig,
@@ -181,57 +184,6 @@ export function useDrillPrefetchAndQuiz({
     []
   );
 
-  const fetchDrillFromServer = useCallback(
-    async (
-      lessonId: number,
-      mode: 'scratch-challenge' | 'fix-bug',
-      previousTitles: string[],
-      weakCodes: string[],
-      signal?: AbortSignal,
-      drillConfig?: DrillConfig
-    ): Promise<TutorResponse | null> => {
-      const { rules: currRules, learnerProgress: currProgress } = ctxRef.current;
-      try {
-        const response = await gatewayFetch(
-          '/api/tutor',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            signal,
-            body: JSON.stringify({
-              mode,
-              lessonId,
-              code: '',
-              compilerStderr: '',
-              compilerStdout: '',
-              previousDrillTitles: previousTitles,
-              weakErrorCodes: weakCodes,
-              learnerProgress: currProgress,
-              rules: currRules,
-              drillConfig,
-            }),
-          },
-          {
-            expectedContentType: 'application/json',
-            retryDelaysMs: [],
-            timeoutMs: 12_000,
-          }
-        );
-        const contentType = response.headers.get('content-type') ?? '';
-        if (!response.ok || !contentType.includes('application/json')) return null;
-        const data = (await response.json()) as TutorResponse & { error?: string };
-        if (data.error) return null;
-        return {
-          ...data,
-          starterCode: data.starterCode ? formatRustCode(data.starterCode) : undefined,
-        };
-      } catch {
-        return null;
-      }
-    },
-    []
-  );
-
   const prefetchDrill = useCallback(
     (
       lessonId: number,
@@ -246,12 +198,10 @@ export function useDrillPrefetchAndQuiz({
       }
       const {
         recentDrillTitlesByLesson: recentMap,
-        errorCountsByLesson: errMap,
         rulesFingerprint: expectedFingerprint,
       } = ctxRef.current;
 
       const targetLessonIds = normalizeConfigLessonIds(drillConfig, lessonId);
-      const primaryLessonId = targetLessonIds[0] ?? lessonId;
       const combinedRecent = [
         ...new Set([
           ...targetLessonIds.flatMap((id) => recentMap[id] ?? []),
@@ -259,45 +209,30 @@ export function useDrillPrefetchAndQuiz({
         ]),
       ].slice(-10);
 
-      const counts = errMap[primaryLessonId] ?? {};
-      const weakCodes = Object.entries(counts)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([c]) => c);
-
-      if (!prefetchAbortRef.current || prefetchAbortRef.current.signal.aborted) {
-        prefetchAbortRef.current = new AbortController();
-      }
-      const signal = prefetchAbortRef.current.signal;
-
-      const promise = fetchDrillFromServer(
-        primaryLessonId,
+      const offlineDrill = pickCuratedOfflineDrill({
         mode,
-        combinedRecent,
-        weakCodes,
-        signal,
-        drillConfig
-      ).then((result) => {
-        prefetchInFlightRef.current.delete(key);
-        if (
-          result &&
-          !signal.aborted &&
-          activeFingerprintRef.current === expectedFingerprint
-        ) {
-          const activeQueue = getPrefetchQueue();
-          if (activeQueue.size >= 16) {
-            const oldest = activeQueue.keys().next().value;
-            if (oldest !== undefined) activeQueue.delete(oldest);
-          }
-          activeQueue.set(key, result);
-          savePrefetchQueueToSession(expectedFingerprint, activeQueue);
-        }
-        return result;
+        lessonIds: targetLessonIds,
+        skillFocus: drillConfig?.skillFocus,
+        microSkillId: drillConfig?.microSkillId,
+        excludedTitles: combinedRecent,
       });
-      prefetchInFlightRef.current.set(key, promise);
+      const result: TutorResponse = {
+        ...toOfflineTutorDrillResponse(offlineDrill),
+        starterCode: offlineDrill.starterCode
+          ? formatRustCode(offlineDrill.starterCode)
+          : undefined,
+      };
+      if (activeFingerprintRef.current === expectedFingerprint) {
+        if (queue.size >= 16) {
+          const oldest = queue.keys().next().value;
+          if (oldest !== undefined) queue.delete(oldest);
+        }
+        queue.set(key, result);
+        savePrefetchQueueToSession(expectedFingerprint, queue);
+      }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fetchDrillFromServer]
+    []
   );
 
   const prefetchSingleDrill = useCallback(
@@ -312,101 +247,47 @@ export function useDrillPrefetchAndQuiz({
       drillConfig: DrillConfig,
       previousTitles: string[] = []
     ): Promise<{ question: PredictQuestion | null; error: string | null }> => {
-      const {
-        activeLesson: lesson,
-        rules: currRules,
-        weakErrorCodes: activeWeakCodes,
-        errorCountsByLesson: errMap,
-        learnerProgress: progress,
-      } = ctxRef.current;
+      const { activeLesson: lesson } = ctxRef.current;
+      const targetLessonIds = normalizeConfigLessonIds(drillConfig, lesson.id);
+      const excluded = new Set(previousTitles.map((t) => t.trim().toLowerCase()));
 
-      predictAbortRef.current?.abort();
-      const controller = new AbortController();
-      predictAbortRef.current = controller;
+      const matching = MASTERY_PREDICT_BANK.filter((q) => {
+        const inLesson = q.lessons.some((lid) => targetLessonIds.includes(lid));
+        if (!inLesson) return false;
+        if (drillConfig.microSkillId && q.microSkillId !== drillConfig.microSkillId) {
+          return false;
+        }
+        if (drillConfig.skillFocus && drillConfig.skillFocus !== 'auto' && q.skillFocus !== drillConfig.skillFocus) {
+          return false;
+        }
+        return true;
+      });
 
-      try {
-        const targetLessonIds = normalizeConfigLessonIds(drillConfig, lesson.id);
-        const primaryLessonId = targetLessonIds[0] ?? lesson.id;
-        const aggregatedErrors: Record<string, number> = {};
-        for (const lid of targetLessonIds) {
-          const counts = errMap[lid] ?? {};
-          for (const [code, cnt] of Object.entries(counts)) {
-            aggregatedErrors[code] = (aggregatedErrors[code] ?? 0) + cnt;
-          }
-        }
-        const scopedWeakCodes = Object.entries(aggregatedErrors)
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 3)
-          .map(([c]) => c);
-        const weakCodes = scopedWeakCodes.length > 0 ? scopedWeakCodes : activeWeakCodes;
+      const lessonPool =
+        matching.length > 0
+          ? matching
+          : MASTERY_PREDICT_BANK.filter((q) =>
+              q.lessons.some((lid) => targetLessonIds.includes(lid))
+            );
+      const pool = lessonPool.length > 0 ? lessonPool : MASTERY_PREDICT_BANK;
+      const unseen = pool.filter((q) => !excluded.has(q.title.trim().toLowerCase()));
+      const candidates = unseen.length > 0 ? unseen : pool;
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
 
-        const response = await fetchTutorWithRetry(
-          '/api/tutor',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              mode: 'predict-quiz',
-              lessonId: primaryLessonId,
-              code: '',
-              compilerStderr: '',
-              compilerStdout: '',
-              previousDrillTitles: previousTitles.slice(-18),
-              weakErrorCodes: weakCodes,
-              learnerProgress: progress,
-              rules: currRules,
-              drillConfig,
-            }),
-          },
-          'application/json'
-        );
-
-        const contentType = response.headers.get('content-type') ?? '';
-        if (!contentType.includes('application/json')) {
-          return {
-            question: null,
-            error:
-              'The backend AI Coach service is temporarily waking up. Please retry in a moment.',
-          };
-        }
-
-        const data = (await response.json()) as TutorResponse & { error?: string };
-        if (controller.signal.aborted) {
-          return { question: null, error: null };
-        }
-        if (!response.ok || data.error) {
-          return {
-            question: null,
-            error: data.error || `Quiz generator returned HTTP ${response.status}.`,
-          };
-        }
-        if (!data.predictQuestion) {
-          return {
-            question: null,
-            error: 'Quiz generator did not return a structured prediction question.',
-          };
-        }
-
-        return {
-          question: {
-            ...data.predictQuestion,
-            code: formatRustCode(data.predictQuestion.code),
-          },
-          error: null,
-        };
-      } catch (err) {
-        if (controller.signal.aborted) {
-          return { question: null, error: null };
-        }
+      if (!picked) {
         return {
           question: null,
-          error:
-            err instanceof Error
-              ? `Failed to generate quiz: ${err.message}`
-              : 'Failed to generate quiz.',
+          error: 'No curated prediction questions are available for this lesson.',
         };
       }
+
+      return {
+        question: {
+          ...picked,
+          code: formatRustCode(picked.code),
+        },
+        error: null,
+      };
     },
     []
   );

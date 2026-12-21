@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import type { MutableRefObject } from 'react';
 import { pickCuratedOfflineDrill } from '../../data/mastery/camp/campCuratedCodingDrills';
 import { formatRustCode } from '../../utils/rustFormatter';
-import { fetchTutorWithRetry } from '../../utils/tutorClientResilience';
 import {
   buildDrillConfigPrefetchKey,
   normalizeConfigLessonIds,
@@ -56,7 +55,7 @@ export function useDrillGenerator(params: {
     recentDrillTitlesByLesson,
     learnerProgress,
     ctxRef,
-    latestCodeRef,
+    latestCodeRef: _latestCodeRef,
     tutorAbortRef,
     setIsTutorLoading,
     setTutorLoadingMode,
@@ -86,12 +85,8 @@ export function useDrillGenerator(params: {
     async (mode: 'scratch-challenge' | 'fix-bug', drillConfig?: DrillConfig) => {
       const {
         activeLesson: lesson,
-        rules: currRules,
         rulesFingerprint: currFingerprint,
-        executeResult: execRes,
-        weakErrorCodes: weakCodes,
         recentDrillTitlesByLesson: recentMap,
-        learnerProgress: progress,
         onSetDrillResponse: setDrillResp,
         onRecordDrillTitle: recordTitle,
       } = ctxRef.current;
@@ -150,56 +145,11 @@ export function useDrillGenerator(params: {
           return;
         }
 
-        const primaryLessonId = targetLessonIds[0] ?? lesson.id;
         const combinedPrevTitles = [
           ...new Set(syncLessonIds.flatMap((id) => recentMap[id] ?? [])),
         ].slice(-10);
 
-        const response = await fetchTutorWithRetry(
-          '/api/tutor',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              mode,
-              lessonId: primaryLessonId,
-              code: latestCodeRef.current,
-              compilerStderr: execRes?.stderr ?? '',
-              compilerStdout: execRes?.stdout ?? '',
-              previousDrillTitles: combinedPrevTitles,
-              weakErrorCodes: weakCodes,
-              learnerProgress: progress,
-              rules: currRules,
-              drillConfig,
-            }),
-          },
-          'application/json'
-        );
-
-        const contentType = response.headers.get('content-type') ?? '';
-        if (!contentType.includes('application/json')) {
-          applyOfflineDrillFallback(combinedPrevTitles);
-          return;
-        }
-
-        const data = (await response.json()) as TutorResponse & { error?: string };
-        if (controller.signal.aborted) return;
-        if (!response.ok || data.error) {
-          applyOfflineDrillFallback(combinedPrevTitles);
-          return;
-        }
-
-        const formattedResponse: TutorResponse = {
-          ...data,
-          starterCode: data.starterCode ? formatRustCode(data.starterCode) : undefined,
-        };
-        setDrillCheckResult(null);
-        setDrillResp(formattedResponse, syncLessonIds);
-
-        if (formattedResponse.title) {
-          recordTitle(syncLessonIds, formattedResponse.title);
-        }
+        applyOfflineDrillFallback(combinedPrevTitles);
       } catch {
         if (controller.signal.aborted) return;
         const combinedPrevTitles = [
@@ -217,7 +167,6 @@ export function useDrillGenerator(params: {
     [
       awaitInFlightPrefetch,
       ctxRef,
-      latestCodeRef,
       setDrillCheckResult,
       setIsTutorLoading,
       setTutorError,

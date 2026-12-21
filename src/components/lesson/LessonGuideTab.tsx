@@ -12,7 +12,6 @@ import type {
   MiniTask,
 } from '../../types/workbench';
 import { GuidedConceptBriefing } from './GuidedConceptBriefing';
-import { RustLessonBridgeBanner } from './RustLessonBridgeBanner';
 import { GuidedPracticeStepCard } from './GuidedPracticeStepCard';
 import { LessonMasteryGateCard } from './LessonMasteryGateCard';
 import { ConceptSequenceBridgeCard } from '../math/conceptEngine/ConceptSequenceBridgeCard';
@@ -205,10 +204,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           onOpenFullGlossary={onOpenFullGlossary}
         />
 
-        {/* 2. Targeted Bridge Banner for Steep Track III Jumps (L11 Mini-Float & L14 2-Part Roadmap) */}
-        <RustLessonBridgeBanner lessonId={lesson.id} />
-
-        {/* 3. Interactive Bit-Level Visual Lab (IEEE 754 L11-14 & Rust L6/L9-10) */}
+        {/* 2. Interactive Bit-Level Visual Lab (IEEE 754 L11-14 & Rust L6/L9-10) */}
         {(isIeeeBitLesson || isRustBitLesson) && (
           <section aria-label="Interactive Bit Lab" className="space-y-2">
             <button
@@ -265,7 +261,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
           </section>
         )}
 
-        {/* 4. Clean Bottom CTA Bar to enter Practice Steps */}
+        {/* 3. Clean Bottom CTA Bar to enter Practice Steps */}
         <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <p className="text-xs text-[var(--text-muted)]">
             Ready to verify this concept with live{' '}

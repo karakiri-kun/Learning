@@ -45,7 +45,6 @@ import { executeRustWithFallback } from './rustExecuteClient';
 import {
   buildClientOfflineCheckCodeFallback,
   buildClientOfflineExplainFallback,
-  fetchTutorWithRetry,
 } from './tutorClientResilience';
 import {
   MODEL_FAST,

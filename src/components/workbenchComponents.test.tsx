@@ -1402,7 +1402,6 @@ test('Phase 2: ConceptSequence chapters, LAB_MISSION_REGISTRY, and progressive v
     BilinearFsmVisualizer,
     RtosGanttTimeline,
   } = await import('./visualizers/MpDriverAndDspVisualizers.tsx');
-  const { RustLessonBridgeBanner } = await import('./lesson/RustLessonBridgeBanner.tsx');
 
   assert.ok(renderToStaticMarkup(React.createElement(IoDriverVisualizer, {})).includes('mp-io-driver-visualizer'));
   assert.ok(renderToStaticMarkup(React.createElement(BilinearFsmVisualizer, {})).includes('mp-bilinear-visualizer'));
@@ -1410,16 +1409,6 @@ test('Phase 2: ConceptSequence chapters, LAB_MISSION_REGISTRY, and progressive v
     renderToStaticMarkup(
       React.createElement(RtosGanttTimeline, { c1: 2, t1: 10, c2: 6, t2: 20, hyperperiod: 20 })
     ).includes('mp-rtos-gantt')
-  );
-  assert.ok(
-    renderToStaticMarkup(React.createElement(RustLessonBridgeBanner, { lessonId: 11 })).includes(
-      'rust-l11-minifloat-bridge'
-    )
-  );
-  assert.ok(
-    renderToStaticMarkup(React.createElement(RustLessonBridgeBanner, { lessonId: 14 })).includes(
-      'rust-l14-twopart-callout'
-    )
   );
 });
 
