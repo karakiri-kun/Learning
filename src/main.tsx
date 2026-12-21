@@ -7,6 +7,11 @@ import './index.css';
 
 initPwaServiceWorker();
 
+const googleFontsLink = document.getElementById('google-fonts-css');
+if (googleFontsLink instanceof HTMLLinkElement && googleFontsLink.media !== 'all') {
+  googleFontsLink.media = 'all';
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
