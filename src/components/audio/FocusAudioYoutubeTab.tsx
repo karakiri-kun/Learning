@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  FOCUS_AUDIO_PRESETS_CHANGED_EVENT,
   addFocusAudioPreset,
   loadFocusAudioPresets,
   parseYoutubeMediaInput,
@@ -21,6 +22,7 @@ import {
   reorderFocusAudioPresets,
   updateFocusAudioPresetTitle,
   type FocusAudioPreset,
+  type FocusAudioPresetsChangeSource,
   type YoutubeMediaTarget,
 } from '../../utils/focusAudioYoutube';
 import {
@@ -79,6 +81,22 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
   useEffect(() => {
     onActiveChange(Boolean(activeTarget));
   }, [activeTarget, onActiveChange]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPresetsChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ source?: FocusAudioPresetsChangeSource }>).detail;
+      if (detail?.source === 'cloud') {
+        const refreshed = loadFocusAudioPresets();
+        setPresets(refreshed);
+        presetsRef.current = refreshed;
+      }
+    };
+    window.addEventListener(FOCUS_AUDIO_PRESETS_CHANGED_EVENT, onPresetsChanged);
+    return () => {
+      window.removeEventListener(FOCUS_AUDIO_PRESETS_CHANGED_EVENT, onPresetsChanged);
+    };
+  }, []);
 
   const handleTrackEnded = useCallback(() => {
     const queue = presetsRef.current;

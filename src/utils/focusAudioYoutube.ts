@@ -16,7 +16,16 @@ export interface FocusAudioPreset {
 }
 
 export const FOCUS_AUDIO_PRESETS_KEY = 'rbw_focus_audio_presets_v1';
+export const FOCUS_AUDIO_PRESETS_CHANGED_EVENT = 'rbw-focus-audio-presets-changed';
 const MAX_PRESETS = 20;
+const MAX_TITLE_LENGTH = 120;
+
+export type FocusAudioPresetsChangeSource = 'local' | 'cloud';
+
+function isFallbackYoutubeTitle(title: string): boolean {
+  const trimmed = title.trim();
+  return !trimmed || trimmed === 'YouTube Playlist' || trimmed.startsWith('YouTube (');
+}
 
 const YOUTUBE_VIDEO_ID_RE = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_PLAYLIST_ID_RE = /^[A-Za-z0-9_-]{10,64}$/;
@@ -150,35 +159,116 @@ function getStorage(): Storage | null {
   }
 }
 
+export function sanitizeFocusAudioPresets(raw: unknown): FocusAudioPreset[] {
+  if (!Array.isArray(raw)) return [];
+  const seenEmbedUrls = new Set<string>();
+  const out: FocusAudioPreset[] = [];
+
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const candidate = item as Partial<FocusAudioPreset>;
+    if (
+      typeof candidate.id !== 'string' ||
+      !candidate.id.trim() ||
+      typeof candidate.title !== 'string' ||
+      typeof candidate.url !== 'string' ||
+      typeof candidate.createdAt !== 'number' ||
+      !Number.isFinite(candidate.createdAt)
+    ) {
+      continue;
+    }
+
+    const trimmedUrl = candidate.url.trim();
+    const target = parseYoutubeMediaInput(trimmedUrl);
+    if (!target || seenEmbedUrls.has(target.embedUrl)) continue;
+    seenEmbedUrls.add(target.embedUrl);
+
+    const fallbackTitle =
+      target.kind === 'playlist' ? 'YouTube Playlist' : `YouTube (${target.videoId})`;
+    const cleanTitle = (candidate.title.trim() || fallbackTitle).slice(0, MAX_TITLE_LENGTH);
+
+    out.push({
+      id: candidate.id.trim().slice(0, 128),
+      title: cleanTitle,
+      url: trimmedUrl,
+      createdAt: candidate.createdAt,
+    });
+
+    if (out.length >= MAX_PRESETS) break;
+  }
+
+  return out;
+}
+
+export function mergeFocusAudioPresets(
+  local: readonly FocusAudioPreset[],
+  cloud: readonly FocusAudioPreset[]
+): FocusAudioPreset[] {
+  const byEmbedUrl = new Map<string, FocusAudioPreset>();
+
+  const consider = (preset: FocusAudioPreset) => {
+    const target = parseYoutubeMediaInput(preset.url);
+    if (!target) return;
+    const existing = byEmbedUrl.get(target.embedUrl);
+    if (!existing) {
+      byEmbedUrl.set(target.embedUrl, preset);
+      return;
+    }
+
+    const existingIsFallback = isFallbackYoutubeTitle(existing.title);
+    const incomingIsFallback = isFallbackYoutubeTitle(preset.title);
+    if (existingIsFallback && !incomingIsFallback) {
+      byEmbedUrl.set(target.embedUrl, {
+        ...preset,
+        createdAt: Math.max(existing.createdAt, preset.createdAt),
+      });
+      return;
+    }
+    if (!existingIsFallback && incomingIsFallback) {
+      byEmbedUrl.set(target.embedUrl, {
+        ...existing,
+        createdAt: Math.max(existing.createdAt, preset.createdAt),
+      });
+      return;
+    }
+    if (preset.createdAt > existing.createdAt) {
+      byEmbedUrl.set(target.embedUrl, preset);
+    }
+  };
+
+  for (const preset of sanitizeFocusAudioPresets(local)) consider(preset);
+  for (const preset of sanitizeFocusAudioPresets(cloud)) consider(preset);
+
+  return Array.from(byEmbedUrl.values())
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, MAX_PRESETS);
+}
+
 export function loadFocusAudioPresets(): FocusAudioPreset[] {
   const storage = getStorage();
   if (!storage) return [];
   try {
     const raw = storage.getItem(FOCUS_AUDIO_PRESETS_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(
-        (item): item is FocusAudioPreset =>
-          Boolean(item) &&
-          typeof item.id === 'string' &&
-          typeof item.title === 'string' &&
-          typeof item.url === 'string' &&
-          typeof item.createdAt === 'number' &&
-          parseYoutubeMediaInput(item.url) !== null
-      )
-      .slice(0, MAX_PRESETS);
+    return sanitizeFocusAudioPresets(JSON.parse(raw));
   } catch {
     return [];
   }
 }
 
-export function saveFocusAudioPresets(presets: FocusAudioPreset[]): void {
+export function saveFocusAudioPresets(
+  presets: FocusAudioPreset[],
+  source: FocusAudioPresetsChangeSource = 'local'
+): void {
   const storage = getStorage();
   if (!storage) return;
   try {
     storage.setItem(FOCUS_AUDIO_PRESETS_KEY, JSON.stringify(presets.slice(0, MAX_PRESETS)));
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(
+        new CustomEvent(FOCUS_AUDIO_PRESETS_CHANGED_EVENT, { detail: { source } })
+      );
+    }
   } catch {
     // Ignore quota or storage errors
   }

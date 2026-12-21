@@ -22,6 +22,11 @@ import {
 } from './math/mathProgressMerge.ts';
 import { mergeFsrsDecks, sanitizeFsrsDeck } from './fsrs/fsrsStorage.ts';
 import {
+  mergeFocusAudioPresets,
+  sanitizeFocusAudioPresets,
+  type FocusAudioPreset,
+} from './focusAudioYoutube.ts';
+import {
   mergeCramBktStores,
   sanitizeCramBktStore,
   type CramBktStore,
@@ -53,6 +58,7 @@ export interface CloudWorkbenchPayload {
   mathProgress?: CloudMathProgressBundle;
   fsrsDeck?: FsrsDeck;
   cramBkt?: CramBktStore;
+  focusAudioPresets?: FocusAudioPreset[];
 }
 
 export interface CloudCourseProgressRecord {
@@ -208,6 +214,10 @@ export function sanitizeWorkbenchCloudPayload(
   if (cleanCramBkt) {
     sanitized.cramBkt = cleanCramBkt;
   }
+  const cleanFocusAudioPresets = sanitizeFocusAudioPresets(payload.focusAudioPresets);
+  if (cleanFocusAudioPresets.length > 0) {
+    sanitized.focusAudioPresets = cleanFocusAudioPresets;
+  }
   return sanitized;
 }
 
@@ -300,6 +310,10 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     ...(mergedMath ? { mathProgress: mergedMath } : {}),
     fsrsDeck: mergeFsrsDecks(local.fsrsDeck, cloud.fsrsDeck),
     cramBkt: mergeCramBktStores(local.cramBkt, cloud.cramBkt),
+    focusAudioPresets: mergeFocusAudioPresets(
+      local.focusAudioPresets ?? [],
+      cloud.focusAudioPresets ?? []
+    ),
   });
 }
 

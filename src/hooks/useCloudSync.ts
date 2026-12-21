@@ -29,6 +29,12 @@ import {
 import { loadFsrsDeckFromStorage } from '../utils/fsrs/fsrsStorage';
 import { replaceFsrsDeck } from '../utils/fsrs/fsrsRuntime';
 import { loadCramBktStore, saveCramBktStore } from '../utils/math/cramBktMastery';
+import {
+  FOCUS_AUDIO_PRESETS_CHANGED_EVENT,
+  loadFocusAudioPresets,
+  saveFocusAudioPresets,
+  type FocusAudioPresetsChangeSource,
+} from '../utils/focusAudioYoutube';
 import { useCloudItemActions } from './useCloudItemActions';
 
 const CLOUD_ENABLED_HINT_KEY = 'rbw_cloud_sync_enabled_v1';
@@ -151,6 +157,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
 
         const cur = paramsRef.current;
         const resolvedMath = resolveMathByCourse(cur);
+        const localFocusAudioPresets = loadFocusAudioPresets();
         const localPayload: CloudWorkbenchPayload = {
           schemaVersion: CLOUD_SCHEMA_VERSION,
           activeCourseId: cur.activeCourseId,
@@ -165,6 +172,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
           mathProgress: toCloudMathProgressBundle(resolvedMath),
           fsrsDeck: loadFsrsDeckFromStorage(),
           cramBkt: loadCramBktStore(),
+          focusAudioPresets: localFocusAudioPresets,
         };
 
         const merged = cloudState
@@ -172,6 +180,13 @@ export function useCloudSync(params: UseCloudSyncParams) {
           : localPayload;
         if (merged.fsrsDeck) replaceFsrsDeck(merged.fsrsDeck);
         if (merged.cramBkt) saveCramBktStore(merged.cramBkt);
+        const mergedPresets = merged.focusAudioPresets ?? [];
+        if (
+          mergedPresets.length > 0 ||
+          JSON.stringify(mergedPresets) !== JSON.stringify(localFocusAudioPresets)
+        ) {
+          saveFocusAudioPresets(mergedPresets, 'cloud');
+        }
 
         const mergedTombstones = merged.deletedCustomProblemIds ?? [];
         setDeletedCustomIds(mergedTombstones);
@@ -339,13 +354,24 @@ export function useCloudSync(params: UseCloudSyncParams) {
     }
   }, []);
 
-  // Listen for out-of-band localStorage writes (FSRS reviews, 1-Day Cram BKT/calibration)
+  // Listen for out-of-band localStorage writes (FSRS reviews, 1-Day Cram BKT/calibration, Focus Audio queue)
   const [localDirtyTick, setLocalDirtyTick] = useState(0);
+  const [focusAudioSyncTick, setFocusAudioSyncTick] = useState(0);
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const onDirty = () => setLocalDirtyTick((t) => t + 1);
+    const onFocusAudioChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ source?: FocusAudioPresetsChangeSource }>).detail;
+      if (detail?.source !== 'cloud') {
+        setFocusAudioSyncTick((t) => t + 1);
+      }
+    };
     window.addEventListener('rbw:cloud-state-dirty', onDirty);
-    return () => window.removeEventListener('rbw:cloud-state-dirty', onDirty);
+    window.addEventListener(FOCUS_AUDIO_PRESETS_CHANGED_EVENT, onFocusAudioChanged);
+    return () => {
+      window.removeEventListener('rbw:cloud-state-dirty', onDirty);
+      window.removeEventListener(FOCUS_AUDIO_PRESETS_CHANGED_EVENT, onFocusAudioChanged);
+    };
   }, []);
 
   // Debounced, deduplicated sync to workbench/state
@@ -382,6 +408,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
       mathProgress: toCloudMathProgressBundle(cleanMathByCourse),
       fsrsDeck: loadFsrsDeckFromStorage(),
       cramBkt: loadCramBktStore(),
+      focusAudioPresets: loadFocusAudioPresets(),
     };
     const nextHash = JSON.stringify(payload);
     if (nextHash === lastSavedHashRef.current) return;
@@ -402,6 +429,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
     user,
     hasHydratedCloud,
     localDirtyTick,
+    focusAudioSyncTick,
     activeCourseId,
     activeLessonId,
     completedLessons,

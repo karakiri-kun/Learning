@@ -6,6 +6,7 @@
  * future migrations operate on a single declarative manifest.
  */
 
+import { FOCUS_AUDIO_PRESETS_KEY } from './focusAudioYoutube.ts';
 import { MATH_COURSE_PROGRESS_SPECS } from './math/mathProgressMerge.ts';
 import {
   LAST_ACTIVE_SESSION_KEY,
@@ -59,6 +60,7 @@ export const STORAGE_REGISTRY: readonly StorageKeyDescriptor[] = [
   { key: 'rbw_cloud_sync_enabled_v1', backend: 'localStorage', category: 'preference', owner: 'useCloudSync' },
   { key: 'rbw.localLlmConfig.v1', backend: 'localStorage', category: 'preference', owner: 'localLlmClient' },
   { key: 'rbw_audio_muted_v1', backend: 'localStorage', category: 'preference', owner: 'audioChime' },
+  { key: FOCUS_AUDIO_PRESETS_KEY, backend: 'localStorage', category: 'preference', owner: 'focusAudioYoutube' },
 ] as const;
 
 export const NON_ESSENTIAL_CACHE_KEYS: readonly StorageKeyDescriptor[] = STORAGE_REGISTRY.filter(

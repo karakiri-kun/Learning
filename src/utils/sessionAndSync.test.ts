@@ -1109,3 +1109,69 @@ test('supabaseRestFetch retries once on HTTP 401 after refreshing the token', as
     assert.equal(calls[2].auth, 'Bearer jwt-after-refresh');
   });
 });
+
+test('focusAudioPresets round-trips cleanly through sanitizeWorkbenchCloudPayload and mergeCloudAndLocalWorkbenchState', async () => {
+  const {
+    CLOUD_SCHEMA_VERSION,
+    mergeCloudAndLocalWorkbenchState,
+    sanitizeWorkbenchCloudPayload,
+  } = await import('./cloudSyncMerge.ts');
+  const { DEFAULT_MASTERY_STATS } = await import('./masteryEngine.ts');
+
+  const sanitized = sanitizeWorkbenchCloudPayload({
+    schemaVersion: CLOUD_SCHEMA_VERSION,
+    activeLessonId: 1,
+    completedLessons: [],
+    completedTaskIds: [],
+    staleTaskIds: [],
+    masteryStats: DEFAULT_MASTERY_STATS,
+    focusAudioPresets: [
+      {
+        id: 'p-bad',
+        title: 'Invalid',
+        url: 'https://evil.example/video',
+        createdAt: 100,
+      },
+      {
+        id: 'p-local',
+        title: 'YouTube (jfKfPfyJRdk)',
+        url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
+        createdAt: 500,
+      },
+    ],
+  });
+  assert.equal(sanitized.focusAudioPresets?.length, 1);
+  assert.equal(sanitized.focusAudioPresets?.[0].id, 'p-local');
+
+  const merged = mergeCloudAndLocalWorkbenchState({
+    local: sanitized,
+    cloud: {
+      schemaVersion: CLOUD_SCHEMA_VERSION,
+      activeLessonId: 1,
+      completedLessons: [],
+      completedTaskIds: [],
+      staleTaskIds: [],
+      masteryStats: DEFAULT_MASTERY_STATS,
+      focusAudioPresets: [
+        {
+          id: 'p-cloud-real',
+          title: 'Lofi Study Beats',
+          url: 'https://youtu.be/jfKfPfyJRdk',
+          createdAt: 400,
+        },
+        {
+          id: 'p-cloud-extra',
+          title: 'Ambient Rain',
+          url: 'https://www.youtube.com/watch?v=5qap5aO4i9A',
+          createdAt: 600,
+        },
+      ],
+    },
+  });
+
+  assert.equal(merged.focusAudioPresets?.length, 2);
+  assert.deepEqual(
+    merged.focusAudioPresets?.map((p) => p.title),
+    ['Ambient Rain', 'Lofi Study Beats']
+  );
+});
