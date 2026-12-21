@@ -24,12 +24,6 @@ import {
   runDeterministicDrillPreChecks,
   verifyMiniTask,
 } from './verifiers.ts';
-export {
-  buildDeterministicMathMentorFallback,
-  inferMathMentorCourseId,
-  pickBestMathModuleForQuery,
-  type SharedMathMentorFallback,
-} from './mathMentorFallback.ts';
 
 function retrieveCrossLessonNotes(
   activeLesson: LessonSpec,

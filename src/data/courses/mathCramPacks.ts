@@ -459,13 +459,9 @@ const CRAM_PACK_BY_ID: Readonly<Record<MathCramCourseId, MathCramPack>> = {
   microprocessor: MICROPROCESSOR_CRAM_PACK,
 };
 
+export { getCramScheduleStorageKey } from './mathCourseMeta.ts';
 export { hasMathCramPack };
 
 export function getMathCramPack(courseId: MathCourseId): MathCramPack {
   return hasMathCramPack(courseId) ? CRAM_PACK_BY_ID[courseId] : PROBABILITY_CRAM_PACK;
-}
-
-export function getCramScheduleStorageKey(courseId: string): string {
-  const pack = hasMathCramPack(courseId) ? CRAM_PACK_BY_ID[courseId] : PROBABILITY_CRAM_PACK;
-  return `${pack.storagePrefix}_cram_schedule_v1`;
 }

@@ -1,5 +1,5 @@
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
-import { isMathCourseId } from '../data/courses/mathCourses.ts';
+import { isMathCourseId } from '../data/courses/mathCourseMeta.ts';
 import { getMicroSkillById } from '../data/microSkillGraph.ts';
 import type { MathCourseId, MathCourseProgress } from '../types/course.ts';
 import type {

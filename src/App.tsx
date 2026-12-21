@@ -17,7 +17,7 @@ import {
   useShellState,
   useWorkbenchUrlRouteSlice,
 } from './context/WorkbenchContext';
-import { isMathCourseId } from './data/courses/mathCourses';
+import { isMathCourseId } from './data/courses/mathCourseMeta';
 import { useWorkbenchUrlSync } from './hooks/useWorkbenchUrlSync';
 import type { CourseId } from './types/course';
 import type { FsrsReviewQueueItem } from './types/fsrs';

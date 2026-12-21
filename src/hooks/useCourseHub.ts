@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getCourseById, isValidCourseId } from '../data/courseCatalog';
-import { MATH_COURSE_IDS } from '../data/courses/mathCourses';
+import { MATH_COURSE_IDS } from '../data/courses/mathCourseMeta';
 import type {
   CourseId,
   MathConfidenceRating,

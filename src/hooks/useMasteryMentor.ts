@@ -169,8 +169,19 @@ export function useMasteryMentor({
       setError(null);
       setLastFailedPrompt(null);
 
-      const deliverLocalFallback = () => {
-        const fallback = buildDeterministicMentorFallback(ctxRef.current.snapshot, trimmed);
+      const deliverLocalFallback = async () => {
+        let mathFallback: ParsedMentorResponse | null = null;
+        try {
+          const mod = await import('../utils/mentor/mathMentorFallback');
+          mathFallback = mod.buildMathCourseMentorFallback(trimmed);
+        } catch {
+          mathFallback = null;
+        }
+        const fallback = buildDeterministicMentorFallback(
+          ctxRef.current.snapshot,
+          trimmed,
+          mathFallback
+        );
         const mentorMsg = toMentorMessage(fallback);
         setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), mentorMsg]);
         streamFlusher.flushNow('');
@@ -224,7 +235,7 @@ export function useMasteryMentor({
           const servedLocally = await tryLocalLlmStream();
           if (servedLocally) return;
         }
-        deliverLocalFallback();
+        await deliverLocalFallback();
       } catch (err) {
         if (controller.signal.aborted) return;
         const msg = err instanceof Error ? err.message : '';
@@ -232,7 +243,7 @@ export function useMasteryMentor({
           /failed to fetch|networkerror|load failed|timeout|abort/i.test(msg) ||
           !msg
         ) {
-          deliverLocalFallback();
+          await deliverLocalFallback();
           return;
         }
         setError(msg);

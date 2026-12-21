@@ -8,7 +8,7 @@ import {
   isMathCourseId,
   resolveMathCourseIdForModule,
   type MathCourseId,
-} from '../data/courses/mathCourses';
+} from '../data/courses/mathCourseMeta';
 import { getCourseDisplayLessonNumber } from './progress/courseLessonScope';
 import {
   buildWorkbenchDocumentTitle,

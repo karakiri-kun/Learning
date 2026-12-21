@@ -99,3 +99,37 @@ test('index.html loads Google Fonts non-blocking without inline onload handlers 
   assert.match(html, /<noscript>[\s\S]*fonts\.googleapis\.com[\s\S]*<\/noscript>/);
   assert.equal(/onload\s*=/i.test(html), false, 'index.html must not contain inline onload handlers');
 });
+
+test('built dist/index.html does not eagerly preload heavy Math course data, Cram data, math-engine, or KaTeX', (t) => {
+  const distIndexPath = path.join(process.cwd(), 'dist', 'index.html');
+  if (!fs.existsSync(distIndexPath)) {
+    t.skip('dist/index.html not built yet');
+    return;
+  }
+  const html = fs.readFileSync(distIndexPath, 'utf8');
+  const eagerHrefs = [
+    ...html.matchAll(/<link[^>]+rel=["'](?:modulepreload|stylesheet)["'][^>]+href=["']([^"']+)["']/g),
+  ].map((m) => m[1]);
+
+  const forbiddenPrefixes = [
+    'math-ieee754-data-',
+    'math-probability-data-',
+    'math-signals-data-',
+    'math-linalg-data-',
+    'math-engmath-data-',
+    'math-microprocessor-data-',
+    'math-cram-data-',
+    'math-engine-',
+    'katex-vendor-',
+  ];
+
+  for (const href of eagerHrefs) {
+    for (const prefix of forbiddenPrefixes) {
+      assert.equal(
+        href.includes(prefix),
+        false,
+        `dist/index.html must not eagerly preload "${href}" (matches forbidden "${prefix}")`
+      );
+    }
+  }
+});

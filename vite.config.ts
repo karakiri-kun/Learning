@@ -175,8 +175,36 @@ export default defineConfig(({command}) => {
                     id.includes('/src/data/mastery/') ||
                     id.includes('/src/data/microSkillGraph') ||
                     id.includes('/src/data/problemBankDb') ||
-                    id.includes('/src/data/unifiedProblemBankDb') ||
                     id.includes('/src/data/masteryBank')
+                  );
+                },
+              },
+              {
+                name: 'core-primitives',
+                priority: 26,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/seededPrimitives') ||
+                    id.includes('/src/data/courses/mathCourseMeta') ||
+                    id.includes('/src/utils/i18n') ||
+                    id.includes('/src/utils/ai/localLlmClient') ||
+                    id.includes('/shared/openAiStream')
+                  );
+                },
+              },
+              {
+                name: 'math-mentor-fallback',
+                priority: 26,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/mentor/mathMentorFallback') ||
+                    id.includes('/shared/mathMentorFallback')
                   );
                 },
               },
@@ -220,9 +248,23 @@ export default defineConfig(({command}) => {
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
-                    id.includes('/src/utils/mentor/') ||
+                    (id.includes('/src/utils/mentor/') &&
+                      !id.includes('/src/utils/mentor/mathMentorFallback')) ||
                     id.includes('/src/utils/interactiveGuideEngine') ||
                     id.includes('/src/utils/guide')
+                  );
+                },
+              },
+              {
+                name: 'math-progress-core',
+                priority: 25,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/math/mathProgressMerge') ||
+                    id.includes('/src/utils/math/cramBktMastery')
                   );
                 },
               },
@@ -231,13 +273,27 @@ export default defineConfig(({command}) => {
                 priority: 12,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
-                  return id.includes('/src/utils/fsrs/') || id.includes('/src/utils/diagnostics/');
+                  return (
+                    id.includes('/src/utils/fsrs/fsrsEngine') ||
+                    id.includes('/src/utils/fsrs/fsrsGradeMapper') ||
+                    id.includes('/src/utils/fsrs/fsrsRuntime') ||
+                    id.includes('/src/utils/fsrs/fsrsStorage') ||
+                    id.includes('/src/utils/fsrs/fsrsPlannerBridge') ||
+                    id.includes('/src/utils/diagnostics/mockExamHistory')
+                  );
                 },
               },
               {
                 name: 'math-engine',
                 priority: 11,
-                test: (rawId) => rawId.replace(/\\/g, '/').includes('/src/utils/math/'),
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/math/') &&
+                    !id.includes('/src/utils/math/mathProgressMerge') &&
+                    !id.includes('/src/utils/math/cramBktMastery')
+                  );
+                },
               },
               {
                 name: 'mastery-camp-ui',
@@ -264,7 +320,12 @@ export default defineConfig(({command}) => {
                 priority: 9,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
-                  return id.includes('/src/context/') || id.includes('/src/hooks/');
+                  return (
+                    id.includes('/src/context/') ||
+                    (id.includes('/src/hooks/') &&
+                      !id.includes('/src/hooks/math/') &&
+                      !id.includes('/src/hooks/useFsrsRetention'))
+                  );
                 },
               },
             ],

@@ -1,5 +1,7 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { getCourseById } from '../../data/courseCatalog';
+import { isMathCourseId } from '../../data/courses/mathCourseMeta';
+import type { ProbabilityCramStage } from '../../data/courses/probability/cramData';
 import { DEFAULT_LESSONS } from '../../data/curriculum';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course';
 import { createPlannerNotification } from '../../utils/notificationEngine';
@@ -7,6 +9,7 @@ import {
   buildCourseStudyUnits,
   getUnverifiedBlockNotice,
   isSelfCheckableStudyBlock,
+  loadCramStagesForCourse,
   normalizeBlockCourseId,
 } from '../../utils/planner/coursePlannerAdapter';
 import {
@@ -58,75 +61,84 @@ export function usePlannerSchedule({
 }: UsePlannerScheduleParams) {
   const createOrUpdatePlan = useCallback(
     (nextConfig: StudyPlanConfig) => {
-      const nowMs = Date.now();
-      const today = toLocalDateKey(new Date(nowMs));
-      const courseUnits = buildCourseStudyUnits({
-        courseId: activeCourseId,
-        focusBlockMinutes: nextConfig.focusBlockMinutes,
-        rustLessons: DEFAULT_LESSONS,
-        completedLessons,
-        completedTaskIds,
-        staleTaskIds,
-        mathProgressByCourse,
-        probabilityProgress,
-        signalsProgress,
-        cramMode: nextConfig.dailyMinutes >= 480,
-      });
+      const applyPlan = (cramStages?: readonly ProbabilityCramStage[]) => {
+        const nowMs = Date.now();
+        const today = toLocalDateKey(new Date(nowMs));
+        const courseUnits = buildCourseStudyUnits({
+          courseId: activeCourseId,
+          focusBlockMinutes: nextConfig.focusBlockMinutes,
+          rustLessons: DEFAULT_LESSONS,
+          completedLessons,
+          completedTaskIds,
+          staleTaskIds,
+          mathProgressByCourse,
+          probabilityProgress,
+          signalsProgress,
+          cramMode: nextConfig.dailyMinutes >= 480,
+          cramStages,
+        });
 
-      const liveVelocity =
-        stateRef.current.sessionLogs.length >= 2
-          ? computePlannerMetrics({
-              blocks: stateRef.current.blocks,
-              sessionLogs: stateRef.current.sessionLogs,
-              todayKey: today,
-            }).velocityMultiplier
-          : undefined;
+        const liveVelocity =
+          stateRef.current.sessionLogs.length >= 2
+            ? computePlannerMetrics({
+                blocks: stateRef.current.blocks,
+                sessionLogs: stateRef.current.sessionLogs,
+                todayKey: today,
+              }).velocityMultiplier
+            : undefined;
 
-      const { blocks, effectiveDailyMinutes } = generateAdaptiveStudyPlan({
-        config: nextConfig,
-        lessons: DEFAULT_LESSONS,
-        completedLessons,
-        completedTaskIds,
-        staleTaskIds,
-        masteryStats,
-        todayKey: today,
-        existingCompletedBlocks: stateRef.current.blocks,
-        courseId: activeCourseId,
-        customUnits: courseUnits,
-        mathProgressByCourse,
-        probabilityProgress,
-        signalsProgress,
-        velocityMultiplier: liveVelocity,
-      });
+        const { blocks, effectiveDailyMinutes } = generateAdaptiveStudyPlan({
+          config: nextConfig,
+          lessons: DEFAULT_LESSONS,
+          completedLessons,
+          completedTaskIds,
+          staleTaskIds,
+          masteryStats,
+          todayKey: today,
+          existingCompletedBlocks: stateRef.current.blocks,
+          courseId: activeCourseId,
+          customUnits: courseUnits,
+          mathProgressByCourse,
+          probabilityProgress,
+          signalsProgress,
+          velocityMultiplier: liveVelocity,
+        });
 
-      const resolvedConfig: StudyPlanConfig = { ...nextConfig, dailyMinutes: effectiveDailyMinutes };
-      const courseBlocks = blocks.filter((b) => normalizeBlockCourseId(b) === activeCourseId);
-      const pendingCount = courseBlocks.filter((b) => b.status !== 'completed').length;
-      const lastDate = courseBlocks[courseBlocks.length - 1]?.date ?? today;
-      const course = getCourseById(activeCourseId);
+        const resolvedConfig: StudyPlanConfig = { ...nextConfig, dailyMinutes: effectiveDailyMinutes };
+        const courseBlocks = blocks.filter((b) => normalizeBlockCourseId(b) === activeCourseId);
+        const pendingCount = courseBlocks.filter((b) => b.status !== 'completed').length;
+        const lastDate = courseBlocks[courseBlocks.length - 1]?.date ?? today;
+        const course = getCourseById(activeCourseId);
 
-      const notification = createPlannerNotification({
-        category: 'schedule',
-        severity: 'success',
-        title: `${course.shortTitle} schedule updated`,
-        message: `Scheduled ${pendingCount} focused blocks (${effectiveDailyMinutes}m/day) targeting completion by ${lastDate}.`,
-        nowMs,
-      });
+        const notification = createPlannerNotification({
+          category: 'schedule',
+          severity: 'success',
+          title: `${course.shortTitle} schedule updated`,
+          message: `Scheduled ${pendingCount} focused blocks (${effectiveDailyMinutes}m/day) targeting completion by ${lastDate}.`,
+          nowMs,
+        });
 
-      setState((prev) => ({
-        ...prev,
-        isConfigured: true,
-        createdAt: prev.createdAt ?? nowMs,
-        updatedAt: nowMs,
-        config: resolvedConfig,
-        blocks,
-        timer:
-          prev.timer.phase === 'idle'
-            ? { ...prev.timer, plannedSeconds: resolvedConfig.focusBlockMinutes * 60, remainingSeconds: resolvedConfig.focusBlockMinutes * 60 }
-            : prev.timer,
-        notifications: [notification, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
-      }));
-      deliverChannels(notification, stateRef.current.notificationPrefs);
+        setState((prev) => ({
+          ...prev,
+          isConfigured: true,
+          createdAt: prev.createdAt ?? nowMs,
+          updatedAt: nowMs,
+          config: resolvedConfig,
+          blocks,
+          timer:
+            prev.timer.phase === 'idle'
+              ? { ...prev.timer, plannedSeconds: resolvedConfig.focusBlockMinutes * 60, remainingSeconds: resolvedConfig.focusBlockMinutes * 60 }
+              : prev.timer,
+          notifications: [notification, ...prev.notifications].slice(0, MAX_NOTIFICATIONS),
+        }));
+        deliverChannels(notification, stateRef.current.notificationPrefs);
+      };
+
+      if (nextConfig.dailyMinutes >= 480 && isMathCourseId(activeCourseId)) {
+        void loadCramStagesForCourse(activeCourseId).then(applyPlan, () => applyPlan());
+        return;
+      }
+      applyPlan();
     },
     [activeCourseId, completedLessons, completedTaskIds, staleTaskIds, masteryStats, mathProgressByCourse, probabilityProgress, signalsProgress, stateRef, setState, deliverChannels]
   );
@@ -239,12 +251,7 @@ export function usePlannerSchedule({
   const downloadJsonSchedule = useCallback(() => exportScheduleFile('json'), [exportScheduleFile]);
 
   return {
-    createOrUpdatePlan,
-    applyMaxVelocityAutopilot,
-    rebalanceOverdue,
-    toggleBlockComplete,
-    downloadIcsCalendar,
-    downloadMarkdownChecklist,
-    downloadJsonSchedule,
+    createOrUpdatePlan, applyMaxVelocityAutopilot, rebalanceOverdue, toggleBlockComplete,
+    downloadIcsCalendar, downloadMarkdownChecklist, downloadJsonSchedule,
   };
 }

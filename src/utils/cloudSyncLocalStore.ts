@@ -1,4 +1,4 @@
-import { getDefaultMathModuleId } from '../data/courses/mathCourses';
+import { getDefaultMathModuleId } from '../data/courses/mathCourseMeta';
 import type { MathCourseId, MathCourseProgress } from '../types/course';
 import type { MasteryStats } from '../types/workbench';
 import {

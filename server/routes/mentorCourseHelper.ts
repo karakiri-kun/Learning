@@ -124,7 +124,7 @@ export function buildDynamicMathMentorSystemInstruction(courseId: MathCourseId):
   ].join('\n');
 }
 
-import { buildDeterministicMathMentorFallback as buildSharedMathMentorFallback } from '../../shared/offlineFallbacks.ts';
+import { buildDeterministicMathMentorFallback as buildSharedMathMentorFallback } from '../../shared/mathMentorFallback.ts';
 export function buildDeterministicMathMentorFallback(
   courseId: MathCourseId,
   message: string
