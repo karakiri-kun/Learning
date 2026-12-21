@@ -7,6 +7,7 @@ import {
   parseYoutubeMediaInput,
   removeFocusAudioPreset,
   reorderFocusAudioPresets,
+  updateFocusAudioPresetTitle,
 } from './focusAudioYoutube.ts';
 import {
   cycleRepeatMode,
@@ -251,6 +252,24 @@ test('reorderFocusAudioPresets persists reordered queue items', () => {
       loadFocusAudioPresets().map((p) => p.title),
       ['Second', 'First', 'Third']
     );
+  } finally {
+    restore();
+  }
+});
+
+test('updateFocusAudioPresetTitle persists resolved track title for matching preset', () => {
+  const restore = installMemoryLocalStorage();
+  try {
+    const added = addFocusAudioPreset('', 'https://www.youtube.com/watch?v=hDz5oUodoTY');
+    assert.equal(added[0].title, 'YouTube (hDz5oUodoTY)');
+
+    const updated = updateFocusAudioPresetTitle(added[0].id, '  Ambient Study Beats  ');
+    assert.equal(updated[0].title, 'Ambient Study Beats');
+    assert.equal(loadFocusAudioPresets()[0].title, 'Ambient Study Beats');
+
+    // Blank title is ignored without mutating
+    const unchanged = updateFocusAudioPresetTitle(added[0].id, '   ');
+    assert.equal(unchanged[0].title, 'Ambient Study Beats');
   } finally {
     restore();
   }

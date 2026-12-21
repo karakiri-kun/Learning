@@ -27,6 +27,8 @@ interface UseYoutubeFocusPlayerParams {
   repeatMode: FocusAudioRepeatMode;
   shuffle: boolean;
   onTrackEnded: () => void;
+  onTitleResolved?: (title: string) => void;
+  onPlayingStateChange?: (isPlaying: boolean) => void;
 }
 
 export function useYoutubeFocusPlayer({
@@ -34,6 +36,8 @@ export function useYoutubeFocusPlayer({
   repeatMode,
   shuffle,
   onTrackEnded,
+  onTitleResolved,
+  onPlayingStateChange,
 }: UseYoutubeFocusPlayerParams) {
   const [playerError, setPlayerError] = useState<string | null>(null);
 
@@ -44,6 +48,8 @@ export function useYoutubeFocusPlayer({
   const repeatModeRef = useRef<FocusAudioRepeatMode>(repeatMode);
   const shuffleRef = useRef(shuffle);
   const onTrackEndedRef = useRef(onTrackEnded);
+  const onTitleResolvedRef = useRef(onTitleResolved);
+  const onPlayingStateChangeRef = useRef(onPlayingStateChange);
 
   useEffect(() => {
     activeTargetRef.current = activeTarget;
@@ -52,6 +58,14 @@ export function useYoutubeFocusPlayer({
   useEffect(() => {
     onTrackEndedRef.current = onTrackEnded;
   }, [onTrackEnded]);
+
+  useEffect(() => {
+    onTitleResolvedRef.current = onTitleResolved;
+  }, [onTitleResolved]);
+
+  useEffect(() => {
+    onPlayingStateChangeRef.current = onPlayingStateChange;
+  }, [onPlayingStateChange]);
 
   useEffect(() => {
     repeatModeRef.current = repeatMode;
@@ -106,6 +120,21 @@ export function useYoutubeFocusPlayer({
     }
   }, []);
 
+  const togglePlayPause = useCallback(() => {
+    const player = playerRef.current;
+    if (!player || !playerReadyRef.current) return;
+    try {
+      const state = player.getPlayerState?.();
+      if (state === YTPlayerState.PLAYING) {
+        player.pauseVideo();
+      } else {
+        player.playVideo();
+      }
+    } catch {
+      // Ignore if player is not ready.
+    }
+  }, []);
+
   const hasActiveTarget = activeTarget !== null;
 
   useEffect(() => {
@@ -153,9 +182,29 @@ export function useYoutubeFocusPlayer({
               if (current?.kind === 'playlist' && current.playlistId) {
                 syncPlaylistModes(event.target, current, repeatModeRef.current, shuffleRef.current);
               }
+              try {
+                const title = event.target.getVideoData?.()?.title?.trim();
+                if (title) {
+                  onTitleResolvedRef.current?.(title);
+                }
+              } catch {
+                // Ignore metadata read errors before video loads.
+              }
             },
             onStateChange: (event) => {
-              if (cancelled || event.data !== YTPlayerState.ENDED) return;
+              if (cancelled) return;
+              onPlayingStateChangeRef.current?.(event.data === YTPlayerState.PLAYING);
+              if (event.data === YTPlayerState.PLAYING || event.data === YTPlayerState.CUED) {
+                try {
+                  const title = event.target.getVideoData?.()?.title?.trim();
+                  if (title) {
+                    onTitleResolvedRef.current?.(title);
+                  }
+                } catch {
+                  // Ignore metadata read errors.
+                }
+              }
+              if (event.data !== YTPlayerState.ENDED) return;
               const current = activeTargetRef.current;
               if (repeatModeRef.current === 'one' && current?.kind === 'video') {
                 event.target.seekTo(0, true);
@@ -204,5 +253,6 @@ export function useYoutubeFocusPlayer({
     applyTarget,
     destroyPlayer,
     stepPlaylist,
+    togglePlayPause,
   };
 }

@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronUp,
   ListPlus,
+  Pause,
   Play,
   Repeat,
   Repeat1,
@@ -18,6 +19,7 @@ import {
   parseYoutubeMediaInput,
   removeFocusAudioPreset,
   reorderFocusAudioPresets,
+  updateFocusAudioPresetTitle,
   type FocusAudioPreset,
   type YoutubeMediaTarget,
 } from '../../utils/focusAudioYoutube';
@@ -50,6 +52,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
   const [presets, setPresets] = useState<FocusAudioPreset[]>(() => loadFocusAudioPresets());
   const [repeatMode, setRepeatMode] = useState<FocusAudioRepeatMode>('off');
   const [shuffle, setShuffle] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   const presetsRef = useRef<FocusAudioPreset[]>(presets);
   const activePresetIdRef = useRef<string | null>(activePresetId);
@@ -93,6 +96,29 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
     }
   }, []);
 
+  const handleTitleResolved = useCallback((realTitle: string) => {
+    const cleanTitle = realTitle.trim();
+    if (!cleanTitle) return;
+    setActiveLabel(cleanTitle);
+
+    const activeId = activePresetIdRef.current;
+    if (!activeId) return;
+    const currentPreset = presetsRef.current.find((preset) => preset.id === activeId);
+    if (!currentPreset) return;
+
+    const isFallbackTitle =
+      currentPreset.title.startsWith('YouTube (') || currentPreset.title === 'YouTube Playlist';
+    if (!isFallbackTitle) return;
+
+    const next = updateFocusAudioPresetTitle(activeId, cleanTitle);
+    setPresets(next);
+    presetsRef.current = next;
+  }, []);
+
+  const handlePlayingStateChange = useCallback((playing: boolean) => {
+    setIsPlaying(playing);
+  }, []);
+
   const {
     playerHostRef,
     playerError,
@@ -100,11 +126,14 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
     applyTarget,
     destroyPlayer,
     stepPlaylist,
+    togglePlayPause,
   } = useYoutubeFocusPlayer({
     activeTarget,
     repeatMode,
     shuffle,
     onTrackEnded: handleTrackEnded,
+    onTitleResolved: handleTitleResolved,
+    onPlayingStateChange: handlePlayingStateChange,
   });
 
   const loadPresetItem = useCallback(
@@ -136,6 +165,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
     setActiveTarget(null);
     setActiveLabel(null);
     setActivePresetId(null);
+    setIsPlaying(false);
     setMixNotice(false);
   };
 
@@ -168,6 +198,8 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
           (parsed.kind === 'playlist' ? 'YouTube Playlist' : `Video ${parsed.videoId}`)
       );
     }
+    setUrlInput('');
+    setTitleInput('');
     applyTarget(parsed);
   };
 
@@ -180,6 +212,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
     setError(null);
     setMixNotice(Boolean(parsed.mixListStripped));
     setPresets(addFocusAudioPreset(titleInput, urlInput));
+    setUrlInput('');
     setTitleInput('');
   };
 
@@ -304,6 +337,19 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                 className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-secondary)] disabled:opacity-40"
               >
                 <SkipBack className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={togglePlayPause}
+                aria-label={isPlaying ? 'Pause YouTube track' : 'Play YouTube track'}
+                title={isPlaying ? 'Pause' : 'Play'}
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-primary)]"
+              >
+                {isPlaying ? (
+                  <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                ) : (
+                  <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                )}
               </button>
               <button
                 type="button"

@@ -40,6 +40,8 @@ export interface YTPlayer {
   previousVideo: () => void;
   setLoop: (loopPlaylists: boolean) => void;
   setShuffle: (shufflePlaylist: boolean) => void;
+  getVideoData?: () => { video_id?: string; title?: string; author?: string };
+  getPlayerState?: () => number;
   destroy: () => void;
 }
 
