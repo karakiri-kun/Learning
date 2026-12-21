@@ -459,7 +459,7 @@ export function resolveLessonChapterPlan(params: {
       },
     ];
     return {
-      chapters: [...ieeeFoundations, ...buildIeeeTail()],
+      chapters: [...ieeeFoundations, ...(providedBridges ?? []), ...buildIeeeTail()],
       defaultChapterId: doneCount > 0 ? 'lab' : 'found-bits',
       hasFoundations: true,
     };

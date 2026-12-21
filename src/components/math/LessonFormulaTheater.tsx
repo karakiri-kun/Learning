@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Eye, Play, RefreshCw, Sparkles } from 'lucide-react';
+import { Eye, Play, RefreshCw, Sparkles } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import type { MathTopicIntuition } from '../../data/courses/mathTopicIntuitionData';
 import { getModuleConceptFamilies } from '../../utils/math/cramGenerators';
@@ -29,7 +29,6 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
   onLoadExampleInLab,
 }: LessonFormulaTheaterProps) {
   const [activeVarIdx, setActiveVarIdx] = useState(0);
-  const [showExtraFormulas, setShowExtraFormulas] = useState(false);
   /** 0 = hidden, 1 = faded setup/steps shown, 2 = full answer revealed */
   const [revealStage, setRevealStage] = useState<0 | 1 | 2>(0);
   const [exampleSeed, setExampleSeed] = useState(17);
@@ -154,51 +153,45 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
         )}
 
         {extraFormulas.length > 0 && (
-          <div className="pt-4 border-t border-white/[0.07]">
-            <button
-              type="button"
-              onClick={() => setShowExtraFormulas((v) => !v)}
-              className="text-xs font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
-            >
-              <span>
-                {showExtraFormulas
-                  ? 'Hide supporting formulas'
-                  : `Show ${extraFormulas.length} supporting formulas`}
+          <div
+            data-testid="lesson-supporting-formulas"
+            className="pt-4 border-t border-white/[0.07] space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs font-mono uppercase tracking-wider text-[var(--text-secondary)]">
+                Key Formulas &amp; Rules for This Topic
+              </h4>
+              <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                {extraFormulas.length} {extraFormulas.length === 1 ? 'rule' : 'rules'}
               </span>
-              {showExtraFormulas ? (
-                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-            </button>
+            </div>
 
-            {showExtraFormulas && (
-              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {extraFormulas.map((f) => (
-                  <div
-                    key={f.id}
-                    className="rounded-xl border border-white/[0.07] bg-black/25 p-3.5 space-y-1.5"
-                  >
-                    <div className="text-xs font-medium text-[var(--text-secondary)]">
-                      {f.label}
-                    </div>
-                    <div className="text-xs text-[var(--text-primary)] overflow-x-auto">
-                      <MathFormula formulaId={f.id} expression={f.expression} displayMode />
-                    </div>
-                    {f.condition && (
-                      <div className="text-[11px] font-mono text-sky-300/90">
-                        <MathInlineText text={f.condition} />
-                      </div>
-                    )}
-                    {f.note && (
-                      <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">
-                        <MathInlineText text={f.note} />
-                      </p>
-                    )}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {extraFormulas.map((f) => (
+                <div
+                  key={f.id}
+                  data-testid={`lesson-formula-card-${f.id}`}
+                  className="rounded-xl border border-white/[0.07] bg-black/25 p-3.5 space-y-1.5"
+                >
+                  <div className="text-xs font-medium text-[var(--text-secondary)]">
+                    <MathInlineText text={f.label} />
                   </div>
-                ))}
-              </div>
-            )}
+                  <div className="text-xs text-[var(--text-primary)] overflow-x-auto">
+                    <MathFormula formulaId={f.id} expression={f.expression} displayMode />
+                  </div>
+                  {f.condition && (
+                    <div className="text-[11px] font-mono text-sky-300/90">
+                      <MathInlineText text={f.condition} />
+                    </div>
+                  )}
+                  {f.note && (
+                    <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">
+                      <MathInlineText text={f.note} />
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

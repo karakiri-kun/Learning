@@ -1,10 +1,91 @@
 import type { ModuleBridgeSpec } from './moduleBridgeRegistry.ts';
 
 /**
- * Atomic-stepper bridges for the 6 sharpest previously unbridged course cliffs:
- * mp-m1, sns-m5, sns-m7, la-m10, prob-m5, and prob-m10.
+ * Atomic-stepper bridges for previously unbridged course cliffs:
+ * ieee-m1, mp-m1, sns-m5, sns-m7, la-m10, prob-m5, and prob-m10.
  */
 export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
+  {
+    chapterId: 'bridge',
+    moduleId: 'ieee-m1',
+    label: 'Normal Format & Bias Bridge',
+    shortLabel: 'Bias Bridge',
+    headline: 'Why IEEE 754 Reserves Exponents & Picks a Centered Bias',
+    subtitle:
+      'Build the three core rules of every IEEE 754 binary format from zero prior knowledge before practicing.',
+    fromPrior:
+      'An unsigned w-bit integer holds values from 0 up to 2^w − 1 (e.g., 5 bits hold 0..31; 8 bits hold 0..255).',
+    toNewIdea:
+      'IEEE 754 reserves E = 0 and E = 2^w − 1, centers signed exponents with bias B = 2^(w−1) − 1, and reaches max normal finite value (2 − 2^(−t)) × 2^(e_max).',
+    steps: [
+      {
+        title: 'What "Normal" Means (Reserved Exponent Codes)',
+        fromPrior:
+          'An unsigned w-bit integer holds values from 0 up to 2^w − 1 (e.g., 5 bits hold 0..31; 8 bits hold 0..255).',
+        toNewIdea:
+          'IEEE 754 reserves the two extremes: E = 0 (zeros & tiny subnormals) and E = 2^w − 1 (±∞ & NaN). Every exponent strictly in between (1 ≤ E ≤ 2^w − 2) is a normal number, which always has an implicit hidden leading 1. (1 + f in [1, 2)).',
+      },
+      {
+        title: 'Where the Bias B = 2^(w−1) − 1 Comes From',
+        fromPrior:
+          'Exponents need to be both negative (tiny fractions like 2^(−10)) and positive (huge numbers like 2^(+10)), yet stored as a single unsigned integer E = e + B.',
+        toNewIdea:
+          'Center zero right in the middle of the w-bit unsigned range: half of 2^w minus 1, giving B = 2^(w−1) − 1. That automatically fixes the bias for every IEEE 754 binary format — and the largest normal exponent is e_max = (2^w − 2) − B = B.',
+        anchorTable: {
+          title: 'IEEE 754 Binary Formats — How w Sets the Bias',
+          headers: ['Format', 'Exponent bits (w)', 'Bias B = 2^(w−1) − 1', 'Normal e range'],
+          rows: [
+            ['binary16 (half)', 'w = 5', '2⁴ − 1 = 15', '−14 to +15'],
+            ['binary32 (float)', 'w = 8', '2⁷ − 1 = 127', '−126 to +127'],
+            ['binary64 (double)', 'w = 11', '2¹⁰ − 1 = 1023', '−1022 to +1023'],
+          ],
+        },
+        quickCheck: {
+          prompt:
+            'Using B = 2^(w−1) − 1, what is the exponent bias for binary16 (w = 5 exponent bits)?',
+          choices: [
+            '15 (because 2^4 − 1 = 16 − 1 = 15)',
+            '16 (2^4)',
+            '31 (2^5 − 1)',
+          ],
+          correctIndex: 0,
+          ahaText:
+            'Spot on! Half of 2⁵ = 32 is 16, minus 1 gives B = 15 — the exact same rule gives 127 for float32 (w=8) and 1023 for float64 (w=11).',
+        },
+      },
+      {
+        title: 'Maximum Normal Finite Value (2 − 2^(−t)) × 2^(e_max)',
+        fromPrior:
+          'A normal number has hidden leading 1. plus t trailing fraction bits (1/2 + 1/4 + ... + 1/2^t).',
+        toNewIdea:
+          'Turning ALL t fraction bits to 1 stops just one tiny step (2^(−t)) shy of 2, so max significand = 2 − 2^(−t). Pairing it with the largest normal exponent e_max = B gives the max finite value: (2 − 2^(−t)) × 2^(e_max).',
+        quickCheck: {
+          prompt:
+            'If a format has t = 10 fraction bits and all 10 bits are 1, what is its normal significand (1 + f)?',
+          choices: [
+            '2 − 2^(−10) (= 2047 / 1024)',
+            '1 − 2^(−10) (= 1023 / 1024)',
+            '2.0 exactly',
+          ],
+          correctIndex: 0,
+          ahaText:
+            'Exactly! Adding 1/2 + 1/4 + ... + 1/1024 to the hidden leading 1 lands just 1/1024 below 2, so (1 + f) = 2 − 2^(−10).',
+        },
+      },
+    ],
+    quickCheck: {
+      prompt:
+        'Using B = 2^(w−1) − 1, what is the exponent bias for binary16 (w = 5 exponent bits)?',
+      choices: [
+        '15 (because 2^4 − 1 = 16 − 1 = 15)',
+        '16 (2^4)',
+        '31 (2^5 − 1)',
+      ],
+      correctIndex: 0,
+      ahaText:
+        'Spot on! Half of 2⁵ = 32 is 16, minus 1 gives B = 15 — the exact same rule gives 127 for float32 (w=8) and 1023 for float64 (w=11).',
+    },
+  },
   {
     chapterId: 'bridge',
     moduleId: 'mp-m1',

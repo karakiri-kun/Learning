@@ -1374,8 +1374,14 @@ test('Phase 2: Module 2+ bridge chapters, LAB_MISSION_REGISTRY, and progressive 
       doneCount: 0,
       bridgeChapters: getModuleBridgeChapters(spec.moduleId),
     });
-    assert.equal(plan.chapters[0].id, spec.chapterId);
-    assert.equal(plan.defaultChapterId, spec.chapterId);
+    if (spec.moduleId === 'ieee-m1') {
+      assert.equal(plan.chapters[0].id, 'found-bits');
+      assert.equal(plan.defaultChapterId, 'found-bits');
+      assert.ok(plan.chapters.some((c) => c.id === spec.chapterId));
+    } else {
+      assert.equal(plan.chapters[0].id, spec.chapterId);
+      assert.equal(plan.defaultChapterId, spec.chapterId);
+    }
     const html = renderToStaticMarkup(
       React.createElement(MathModuleBridgeCard, { spec, onComplete: () => {} })
     );
@@ -1770,6 +1776,44 @@ test('TopicModeHeader renders Focus Audio trigger only inside FocusAudioContext.
   assert.match(wrappedHtml, /data-testid="topic-mode-focus-audio-btn"/);
   assert.match(wrappedHtml, /aria-pressed="true"/);
   assert.match(wrappedHtml, /rounded-full/);
+});
+
+test('LessonFormulaTheater renders all topic formulas visibly by default and ieee-m1 bridge teaches normal/bias/max-finite', async () => {
+  const { LessonFormulaTheater } = await import('./math/LessonFormulaTheater');
+  const { getModuleBridgeSpec, resolveBridgeSteps } = await import('./math/moduleBridgeRegistry');
+  const { getMathCourseSpec } = await import('../data/courses/mathCourses');
+  const { MATH_TOPIC_INTUITION_BY_MODULE } = await import('../data/courses/mathTopicIntuitionData');
+
+  const probCourse = getMathCourseSpec('probability');
+  const sampleMod = probCourse.modules.find((m) => m.formulas.length >= 3) ?? probCourse.modules[0];
+  assert.ok(sampleMod.formulas.length >= 2, 'Test module must have supporting formulas');
+
+  const formulaHtml = renderToStaticMarkup(
+    React.createElement(LessonFormulaTheater, {
+      module: sampleMod,
+      intuition: MATH_TOPIC_INTUITION_BY_MODULE[sampleMod.id],
+      mode: 'formula',
+    })
+  );
+  assert.match(formulaHtml, /data-testid="lesson-supporting-formulas"/);
+  assert.match(formulaHtml, /Key Formulas &amp; Rules for This Topic/);
+  assert.doesNotMatch(formulaHtml, /Show \d+ supporting formulas/);
+  for (const extra of sampleMod.formulas.slice(1)) {
+    assert.match(formulaHtml, new RegExp(`data-testid="lesson-formula-card-${extra.id}"`));
+  }
+
+  const ieeeBridge = getModuleBridgeSpec('ieee-m1', 'bridge');
+  assert.ok(ieeeBridge, 'Expected ieee-m1 bridge spec to exist');
+  const steps = resolveBridgeSteps(ieeeBridge);
+  assert.equal(steps.length, 3);
+  assert.match(steps[0].toNewIdea, /normal/i);
+  assert.match(steps[1].toNewIdea, /2\^\(w−1\) − 1/);
+  assert.ok(steps[1].anchorTable);
+  const tableText = steps[1].anchorTable.rows.flat().join(' ');
+  assert.match(tableText, /15/);
+  assert.match(tableText, /127/);
+  assert.match(tableText, /1023/);
+  assert.match(steps[2].toNewIdea, /2 − 2\^\(−t\)/);
 });
 
 
