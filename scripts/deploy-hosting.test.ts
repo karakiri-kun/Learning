@@ -204,6 +204,7 @@ test('Cloudflare Pages hosting config defines required headers, SPA redirect, an
   assert.equal(wranglerConfig.assets?.not_found_handling, 'single-page-application');
   assert.equal(wranglerConfig.observability?.enabled, true);
   assert.equal(wranglerConfig.observability?.traces?.enabled, true);
+  assert.equal(typeof wranglerConfig.previews === 'object' && wranglerConfig.previews !== null, true);
 
   assert.equal(fs.existsSync(path.join(repoRoot, 'bun.lock')), false);
 });
