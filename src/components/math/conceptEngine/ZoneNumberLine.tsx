@@ -158,33 +158,54 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
 
         {/* 3-Zone Code Strip */}
         <div className="space-y-2">
-          <div className="relative h-9 rounded-xl overflow-hidden border border-white/[0.12] flex text-[10.5px] font-mono font-semibold">
-            <div
-              className={`w-[18%] h-full flex items-center justify-center border-r border-[#090D14] transition-colors ${
-                zone === 'zero-tiny' ? 'bg-amber-400/35 text-amber-50' : 'bg-amber-500/15 text-amber-300/80'
-              }`}
-            >
-              {zoneCopy ? zoneCopy.leftChip : '0 · Tiny'}
+          <div>
+            {/* Top row: Zone Labels — zero marker overlap */}
+            <div className="rounded-t-xl border border-b-0 border-white/[0.12] overflow-hidden flex py-1.5 text-[10.5px] font-mono font-semibold bg-white/[0.02]">
+              <div
+                className={`w-[18%] flex items-center justify-center border-r border-white/[0.08] py-0.5 transition-colors ${
+                  zone === 'zero-tiny' ? 'bg-amber-400/20 text-amber-100' : 'text-amber-300/75'
+                }`}
+              >
+                {zoneCopy ? zoneCopy.leftChip : '0 · Tiny'}
+              </div>
+              <div
+                className={`flex-1 flex items-center justify-center border-r border-white/[0.08] py-0.5 transition-colors ${
+                  zone === 'normal' ? 'bg-cyan-400/20 text-cyan-100' : 'text-cyan-300/75'
+                }`}
+              >
+                {zoneCopy ? zoneCopy.midChip : `Normal (1..${maxNormal})`}
+              </div>
+              <div
+                className={`w-[18%] flex items-center justify-center py-0.5 transition-colors ${
+                  zone === 'inf-error' ? 'bg-rose-400/20 text-rose-100' : 'text-rose-300/75'
+                }`}
+              >
+                {zoneCopy ? zoneCopy.rightChip : `${preset.maxCode} · ∞`}
+              </div>
             </div>
-            <div
-              className={`flex-1 h-full flex items-center justify-center border-r border-[#090D14] transition-colors ${
-                zone === 'normal' ? 'bg-cyan-400/30 text-cyan-50' : 'bg-cyan-500/10 text-cyan-300/80'
-              }`}
-            >
-              {zoneCopy ? zoneCopy.midChip : `Normal (1..${maxNormal})`}
+            {/* Bottom row: Slim Visual Needle Track (no text) */}
+            <div className="relative h-3 rounded-b-xl overflow-hidden border border-white/[0.12] flex">
+              <div
+                className={`w-[18%] h-full border-r border-[#090D14] transition-colors ${
+                  zone === 'zero-tiny' ? 'bg-amber-400/45' : 'bg-amber-500/20'
+                }`}
+              />
+              <div
+                className={`flex-1 h-full border-r border-[#090D14] transition-colors ${
+                  zone === 'normal' ? 'bg-cyan-400/40' : 'bg-cyan-500/15'
+                }`}
+              />
+              <div
+                className={`w-[18%] h-full transition-colors ${
+                  zone === 'inf-error' ? 'bg-rose-400/45' : 'bg-rose-500/20'
+                }`}
+              />
+              <span
+                aria-hidden="true"
+                className="absolute top-0 bottom-0 w-1 h-full -translate-x-1/2 bg-white rounded-full shadow-[0_0_8px_rgba(255,255,255,0.95)] pointer-events-none"
+                style={{ left: `${markerPct}%` }}
+              />
             </div>
-            <div
-              className={`w-[18%] h-full flex items-center justify-center transition-colors ${
-                zone === 'inf-error' ? 'bg-rose-400/35 text-rose-50' : 'bg-rose-500/15 text-rose-300/80'
-              }`}
-            >
-              {zoneCopy ? zoneCopy.rightChip : `${preset.maxCode} · ∞`}
-            </div>
-            <span
-              aria-hidden="true"
-              className="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)] pointer-events-none"
-              style={{ left: `${markerPct}%` }}
-            />
           </div>
 
           {/* Aligned Shifted Exponent Track for Stage 3 */}
