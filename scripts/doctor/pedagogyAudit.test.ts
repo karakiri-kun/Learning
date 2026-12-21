@@ -6,6 +6,8 @@ import {
   auditPedagogySequences,
   getPedagogyAuditSummary,
   REQUIRED_MATH_COURSE_COUNT,
+  REQUIRED_RUST_MODULE_IDS,
+  REQUIRED_TOTAL_COURSE_COUNT,
   REQUIRED_VISUAL_MODULE_IDS,
 } from './pedagogyAudit.ts';
 
@@ -33,14 +35,17 @@ function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['s
   };
 }
 
-test('pedagogy audit passes on the live repository (62/62 visual coverage across all 6 math/engineering courses; 0 jargon leaks)', () => {
+test('pedagogy audit passes on the live repository (76/76 visual coverage across all 7 courses; 0 jargon leaks)', () => {
   assert.equal(REQUIRED_MATH_COURSE_COUNT, 6);
-  assert.equal(REQUIRED_VISUAL_MODULE_IDS.length, 62);
+  assert.equal(REQUIRED_TOTAL_COURSE_COUNT, 7);
+  assert.equal(REQUIRED_RUST_MODULE_IDS.length, 14);
+  assert.equal(REQUIRED_VISUAL_MODULE_IDS.length, 76);
   assert.deepEqual(auditPedagogicalReadiness(), []);
   const summary = getPedagogyAuditSummary();
-  assert.equal(summary.checkedModules, 62);
-  assert.equal(summary.requiredModules, 62);
-  assert.equal(summary.courseCount, 6);
+  assert.equal(summary.checkedModules, 76);
+  assert.equal(summary.requiredModules, 76);
+  assert.equal(summary.rustModules, 14);
+  assert.equal(summary.courseCount, 7);
   assert.deepEqual(summary.issues, []);
 });
 

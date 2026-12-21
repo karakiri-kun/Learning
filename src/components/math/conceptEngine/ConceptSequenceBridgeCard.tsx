@@ -4,7 +4,7 @@ import type { ModuleConceptSequence } from './types';
 
 interface ConceptSequenceBridgeCardProps {
   sequence: ModuleConceptSequence;
-  onComplete: () => void;
+  onComplete?: () => void;
 }
 
 /**
@@ -21,7 +21,7 @@ export const ConceptSequenceBridgeCard = memo(function ConceptSequenceBridgeCard
 
   useEffect(() => {
     if (sequence.stages.length <= 1) {
-      onComplete();
+      onComplete?.();
     }
   }, [onComplete, sequence.stages.length]);
 
@@ -29,7 +29,7 @@ export const ConceptSequenceBridgeCard = memo(function ConceptSequenceBridgeCard
     const clamped = Math.min(Math.max(0, nextIdx), lastIdx);
     setActiveIdx(clamped);
     if (clamped >= lastIdx) {
-      onComplete();
+      onComplete?.();
     }
   };
 

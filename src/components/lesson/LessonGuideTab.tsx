@@ -15,6 +15,8 @@ import { GuidedConceptBriefing } from './GuidedConceptBriefing';
 import { RustLessonBridgeBanner } from './RustLessonBridgeBanner';
 import { GuidedPracticeStepCard } from './GuidedPracticeStepCard';
 import { LessonMasteryGateCard } from './LessonMasteryGateCard';
+import { ConceptSequenceBridgeCard } from '../math/conceptEngine/ConceptSequenceBridgeCard';
+import { getConceptSequenceForRustLesson } from '../../data/courses/conceptSequenceRegistry';
 
 const LazyIeee754BitLab = lazy(() =>
   import('../visualizers/Ieee754BitLab').then((m) => ({ default: m.Ieee754BitLab }))
@@ -178,8 +180,19 @@ export const LessonGuideTab = memo(function LessonGuideTab({
   };
 
   if (topicMode === 'lesson') {
+    const rustConceptSeq = getConceptSequenceForRustLesson(lesson.id);
     return (
       <div data-testid="rust-lesson-stage" className="space-y-6">
+        {/* 0. Declarative Visual-First Concept Sequence (all 14 Rust topics) */}
+        {rustConceptSeq && (
+          <div data-testid="rust-visual-concept-stage">
+            <ConceptSequenceBridgeCard
+              key={rustConceptSeq.moduleId}
+              sequence={rustConceptSeq}
+            />
+          </div>
+        )}
+
         {/* 1. Concept Briefing (expanded cleanly by default in Lesson state) */}
         <GuidedConceptBriefing
           lesson={lesson}
