@@ -6,7 +6,14 @@ import {
   loadFocusAudioPresets,
   parseYoutubeMediaInput,
   removeFocusAudioPreset,
+  reorderFocusAudioPresets,
 } from './focusAudioYoutube.ts';
+import {
+  cycleRepeatMode,
+  reorderQueueItem,
+  resolveNextTrackIndex,
+  resolvePrevTrackIndex,
+} from './focusAudioQueue.ts';
 
 function installMemoryLocalStorage() {
   const map = new Map<string, string>();
@@ -139,6 +146,111 @@ test('Focus audio preset persistence supports add, deduplicate by embedUrl, cap,
     const afterRemove = removeFocusAudioPreset(targetId);
     assert.equal(afterRemove.length, 1);
     assert.equal(loadFocusAudioPresets().length, 1);
+  } finally {
+    restore();
+  }
+});
+
+test('parseYoutubeMediaInput rescues Mix/Radio URLs with a seed video and rejects Mix-only URLs', () => {
+  const videoId = 'dQw4w9WgXcQ';
+  assert.deepEqual(
+    parseYoutubeMediaInput(`https://www.youtube.com/watch?v=${videoId}&list=RD${videoId}`),
+    {
+      kind: 'video',
+      videoId,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1`,
+      mixListStripped: true,
+    }
+  );
+
+  assert.deepEqual(
+    parseYoutubeMediaInput(`https://music.youtube.com/watch?v=${videoId}&list=RDMM${videoId}`),
+    {
+      kind: 'video',
+      videoId,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1`,
+      mixListStripped: true,
+    }
+  );
+
+  assert.equal(parseYoutubeMediaInput(`https://www.youtube.com/playlist?list=RD${videoId}`), null);
+  assert.equal(parseYoutubeMediaInput(`https://www.youtube.com/playlist?list=RDMM${videoId}`), null);
+});
+
+test('focusAudioQueue helpers cover repeat cycling, next/prev resolution, deterministic shuffle, and reordering', () => {
+  assert.equal(cycleRepeatMode('off'), 'all');
+  assert.equal(cycleRepeatMode('all'), 'one');
+  assert.equal(cycleRepeatMode('one'), 'off');
+
+  assert.equal(
+    resolveNextTrackIndex({ currentIndex: 0, total: 0, repeatMode: 'off', shuffle: false }),
+    null
+  );
+  assert.equal(
+    resolveNextTrackIndex({ currentIndex: 1, total: 3, repeatMode: 'one', shuffle: true }),
+    1
+  );
+  assert.equal(
+    resolveNextTrackIndex({ currentIndex: 0, total: 3, repeatMode: 'off', shuffle: false }),
+    1
+  );
+  assert.equal(
+    resolveNextTrackIndex({ currentIndex: 2, total: 3, repeatMode: 'off', shuffle: false }),
+    null
+  );
+  assert.equal(
+    resolveNextTrackIndex({ currentIndex: 2, total: 3, repeatMode: 'all', shuffle: false }),
+    0
+  );
+
+  // Deterministic shuffle must never return currentIndex when total > 1
+  assert.equal(
+    resolveNextTrackIndex({
+      currentIndex: 1,
+      total: 3,
+      repeatMode: 'off',
+      shuffle: true,
+      rng: () => 0,
+    }),
+    0
+  );
+  assert.equal(
+    resolveNextTrackIndex({
+      currentIndex: 1,
+      total: 3,
+      repeatMode: 'off',
+      shuffle: true,
+      rng: () => 0.99,
+    }),
+    2
+  );
+
+  assert.equal(resolvePrevTrackIndex({ currentIndex: 0, total: 0, repeatMode: 'off' }), null);
+  assert.equal(resolvePrevTrackIndex({ currentIndex: 2, total: 3, repeatMode: 'off' }), 1);
+  assert.equal(resolvePrevTrackIndex({ currentIndex: 0, total: 3, repeatMode: 'all' }), 2);
+  assert.equal(resolvePrevTrackIndex({ currentIndex: 0, total: 3, repeatMode: 'off' }), 0);
+
+  assert.deepEqual(reorderQueueItem(['a', 'b', 'c'], 0, 2), ['b', 'c', 'a']);
+  assert.deepEqual(reorderQueueItem(['a', 'b', 'c'], 2, 0), ['c', 'a', 'b']);
+  assert.deepEqual(reorderQueueItem(['a', 'b', 'c'], -1, 1), ['a', 'b', 'c']);
+});
+
+test('reorderFocusAudioPresets persists reordered queue items', () => {
+  const restore = installMemoryLocalStorage();
+  try {
+    addFocusAudioPreset('First', 'https://www.youtube.com/watch?v=jfKfPfyJRdk');
+    addFocusAudioPreset('Second', 'https://www.youtube.com/watch?v=5qap5aO4i9A');
+    addFocusAudioPreset('Third', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+    // addFocusAudioPreset prepends, so initial order is [Third, Second, First]
+    const reordered = reorderFocusAudioPresets(0, 2);
+    assert.deepEqual(
+      reordered.map((p) => p.title),
+      ['Second', 'First', 'Third']
+    );
+    assert.deepEqual(
+      loadFocusAudioPresets().map((p) => p.title),
+      ['Second', 'First', 'Third']
+    );
   } finally {
     restore();
   }

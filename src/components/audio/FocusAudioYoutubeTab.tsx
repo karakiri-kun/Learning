@@ -1,63 +1,235 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { BookmarkPlus, Play, Square, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  ChevronDown,
+  ChevronUp,
+  ListPlus,
+  Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+  Square,
+  X,
+} from 'lucide-react';
 import {
   addFocusAudioPreset,
   loadFocusAudioPresets,
   parseYoutubeMediaInput,
   removeFocusAudioPreset,
+  reorderFocusAudioPresets,
   type FocusAudioPreset,
+  type YoutubeMediaTarget,
 } from '../../utils/focusAudioYoutube';
+import {
+  cycleRepeatMode,
+  resolveNextTrackIndex,
+  resolvePrevTrackIndex,
+  type FocusAudioRepeatMode,
+} from '../../utils/focusAudioQueue';
+import { useYoutubeFocusPlayer } from './useYoutubeFocusPlayer';
 
 interface FocusAudioYoutubeTabProps {
   onActiveChange: (isActive: boolean) => void;
 }
 
+const REPEAT_LABELS: Record<FocusAudioRepeatMode, string> = {
+  off: 'Repeat: Off',
+  all: 'Repeat: All',
+  one: 'Repeat: One',
+};
+
 export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabProps) {
   const [urlInput, setUrlInput] = useState('');
   const [titleInput, setTitleInput] = useState('');
-  const [activeEmbedUrl, setActiveEmbedUrl] = useState<string | null>(null);
+  const [activeTarget, setActiveTarget] = useState<YoutubeMediaTarget | null>(null);
   const [activeLabel, setActiveLabel] = useState<string | null>(null);
+  const [activePresetId, setActivePresetId] = useState<string | null>(null);
+  const [mixNotice, setMixNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [presets, setPresets] = useState<FocusAudioPreset[]>(() => loadFocusAudioPresets());
+  const [repeatMode, setRepeatMode] = useState<FocusAudioRepeatMode>('off');
+  const [shuffle, setShuffle] = useState(false);
+
+  const presetsRef = useRef<FocusAudioPreset[]>(presets);
+  const activePresetIdRef = useRef<string | null>(activePresetId);
+  const repeatModeRef = useRef<FocusAudioRepeatMode>(repeatMode);
+  const shuffleRef = useRef(shuffle);
+  const loadPresetItemRef = useRef<(preset: FocusAudioPreset) => boolean>(() => false);
 
   useEffect(() => {
-    onActiveChange(Boolean(activeEmbedUrl));
-  }, [activeEmbedUrl, onActiveChange]);
+    presetsRef.current = presets;
+  }, [presets]);
 
-  const loadTarget = (rawUrl: string, label?: string) => {
-    const parsed = parseYoutubeMediaInput(rawUrl);
-    if (!parsed) {
-      setError('Enter a valid YouTube video URL, playlist URL, or 11-character video ID.');
-      return false;
+  useEffect(() => {
+    activePresetIdRef.current = activePresetId;
+  }, [activePresetId]);
+
+  useEffect(() => {
+    repeatModeRef.current = repeatMode;
+  }, [repeatMode]);
+
+  useEffect(() => {
+    shuffleRef.current = shuffle;
+  }, [shuffle]);
+
+  useEffect(() => {
+    onActiveChange(Boolean(activeTarget));
+  }, [activeTarget, onActiveChange]);
+
+  const handleTrackEnded = useCallback(() => {
+    const queue = presetsRef.current;
+    if (queue.length === 0) return;
+
+    const currentIndex = queue.findIndex((p) => p.id === activePresetIdRef.current);
+    const nextIndex = resolveNextTrackIndex({
+      currentIndex,
+      total: queue.length,
+      repeatMode: repeatModeRef.current,
+      shuffle: shuffleRef.current,
+    });
+    if (nextIndex !== null && queue[nextIndex]) {
+      loadPresetItemRef.current(queue[nextIndex]);
     }
-    setError(null);
-    setActiveEmbedUrl(parsed.embedUrl);
-    setActiveLabel(
-      label?.trim() || (parsed.kind === 'playlist' ? 'YouTube Playlist' : `Video ${parsed.videoId}`)
-    );
-    return true;
+  }, []);
+
+  const {
+    playerHostRef,
+    playerError,
+    setPlayerError,
+    applyTarget,
+    destroyPlayer,
+    stepPlaylist,
+  } = useYoutubeFocusPlayer({
+    activeTarget,
+    repeatMode,
+    shuffle,
+    onTrackEnded: handleTrackEnded,
+  });
+
+  const loadPresetItem = useCallback(
+    (preset: FocusAudioPreset) => {
+      const parsed = parseYoutubeMediaInput(preset.url);
+      if (!parsed) {
+        setError('This queued YouTube link is no longer valid.');
+        return false;
+      }
+      setError(null);
+      setPlayerError(null);
+      setMixNotice(Boolean(parsed.mixListStripped));
+      setActiveTarget(parsed);
+      setActiveLabel(preset.title);
+      setActivePresetId(preset.id);
+      setUrlInput(preset.url);
+      applyTarget(parsed);
+      return true;
+    },
+    [applyTarget, setPlayerError]
+  );
+
+  useEffect(() => {
+    loadPresetItemRef.current = loadPresetItem;
+  }, [loadPresetItem]);
+
+  const handleStop = () => {
+    destroyPlayer();
+    setActiveTarget(null);
+    setActiveLabel(null);
+    setActivePresetId(null);
+    setMixNotice(false);
   };
 
   const handleLoadSubmit = (e: FormEvent) => {
     e.preventDefault();
-    loadTarget(urlInput, titleInput);
-  };
-
-  const handleSavePreset = () => {
     const parsed = parseYoutubeMediaInput(urlInput);
     if (!parsed) {
-      setError('Enter a valid YouTube URL before saving a preset.');
+      setError('Enter a valid YouTube video URL, playlist URL, or 11-character video ID.');
       return;
     }
     setError(null);
-    const next = addFocusAudioPreset(titleInput, urlInput);
-    setPresets(next);
+    setPlayerError(null);
+    setMixNotice(Boolean(parsed.mixListStripped));
+    setActiveTarget(parsed);
+
+    const existing = presetsRef.current.find(
+      (item) => parseYoutubeMediaInput(item.url)?.embedUrl === parsed.embedUrl
+    );
+    if (existing) {
+      setActivePresetId(existing.id);
+      setActiveLabel(titleInput.trim() || existing.title);
+    } else {
+      const next = addFocusAudioPreset(titleInput, urlInput);
+      setPresets(next);
+      presetsRef.current = next;
+      setActivePresetId(next[0]?.id ?? null);
+      setActiveLabel(
+        titleInput.trim() ||
+          next[0]?.title ||
+          (parsed.kind === 'playlist' ? 'YouTube Playlist' : `Video ${parsed.videoId}`)
+      );
+    }
+    applyTarget(parsed);
+  };
+
+  const handleAddToQueue = () => {
+    const parsed = parseYoutubeMediaInput(urlInput);
+    if (!parsed) {
+      setError('Enter a valid YouTube URL before adding to queue.');
+      return;
+    }
+    setError(null);
+    setMixNotice(Boolean(parsed.mixListStripped));
+    setPresets(addFocusAudioPreset(titleInput, urlInput));
     setTitleInput('');
   };
 
   const handleRemovePreset = (id: string) => {
     setPresets(removeFocusAudioPreset(id));
+    if (activePresetId === id) {
+      setActivePresetId(null);
+    }
   };
+
+  const handleMovePreset = (fromIndex: number, toIndex: number) => {
+    setPresets(reorderFocusAudioPresets(fromIndex, toIndex));
+  };
+
+  const handlePrev = () => {
+    if (activeTarget?.kind === 'playlist' && presets.length <= 1) {
+      stepPlaylist('prev');
+      return;
+    }
+    const currentIndex = presets.findIndex((p) => p.id === activePresetId);
+    const prevIndex = resolvePrevTrackIndex({
+      currentIndex,
+      total: presets.length,
+      repeatMode,
+    });
+    if (prevIndex !== null && presets[prevIndex]) {
+      loadPresetItem(presets[prevIndex]);
+    }
+  };
+
+  const handleNext = () => {
+    if (activeTarget?.kind === 'playlist' && presets.length <= 1) {
+      stepPlaylist('next');
+      return;
+    }
+    const currentIndex = presets.findIndex((p) => p.id === activePresetId);
+    const nextIndex = resolveNextTrackIndex({
+      currentIndex,
+      total: presets.length,
+      repeatMode: repeatMode === 'one' ? 'all' : repeatMode,
+      shuffle,
+    });
+    if (nextIndex !== null && presets[nextIndex]) {
+      loadPresetItem(presets[nextIndex]);
+    }
+  };
+
+  const RepeatIcon = repeatMode === 'one' ? Repeat1 : Repeat;
+  const canStepQueue =
+    presets.length > 1 || (activeTarget?.kind === 'playlist' && presets.length <= 1);
 
   return (
     <div className="space-y-3">
@@ -91,37 +263,90 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
           </button>
           <button
             type="button"
-            onClick={handleSavePreset}
-            title="Save as preset"
-            aria-label="Save YouTube preset"
-            className="h-8 w-8 rounded-md bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white inline-flex items-center justify-center shrink-0 transition-colors"
+            onClick={handleAddToQueue}
+            title="Add to queue"
+            aria-label="Add YouTube track to queue"
+            className="h-8 px-2 rounded-md text-xs font-medium bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 shrink-0 transition-colors"
           >
-            <BookmarkPlus className="w-3.5 h-3.5" aria-hidden="true" />
+            <ListPlus className="w-3.5 h-3.5" aria-hidden="true" />
+            Queue
           </button>
         </div>
         {error && <p className="text-[11px] text-rose-300">{error}</p>}
+        {mixNotice && (
+          <p className="text-[11px] rounded-md border border-sky-400/25 bg-sky-400/10 px-2 py-1 text-sky-200">
+            YouTube Mixes aren&apos;t embeddable — playing this track instead. Add tracks below to
+            build a queue.
+          </p>
+        )}
       </form>
 
-      {activeEmbedUrl && (
+      {activeTarget && (
         <div className="space-y-1.5">
-          <iframe
-            src={activeEmbedUrl}
-            title="Focus Audio YouTube Player"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-            className="w-full aspect-video rounded-md border border-[var(--border-subtle)] bg-black"
-          />
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] text-[var(--text-secondary)] truncate" title={activeLabel ?? undefined}>
-              {activeLabel}
-            </span>
+          <div className="w-full aspect-video rounded-md overflow-hidden border border-[var(--border-subtle)] bg-black">
+            <div ref={playerHostRef} className="w-full h-full" />
+          </div>
+          {playerError && <p className="text-[11px] text-rose-300">{playerError}</p>}
+          <span
+            className="block text-[11px] text-[var(--text-secondary)] truncate"
+            title={activeLabel ?? undefined}
+          >
+            {activeLabel}
+          </span>
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handlePrev}
+                disabled={!canStepQueue}
+                aria-label="Previous YouTube track"
+                title="Previous"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-secondary)] disabled:opacity-40"
+              >
+                <SkipBack className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={!canStepQueue}
+                aria-label="Next YouTube track"
+                title="Next"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-secondary)] disabled:opacity-40"
+              >
+                <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setShuffle((prev) => !prev)}
+                aria-pressed={shuffle}
+                aria-label="Toggle shuffle"
+                title={shuffle ? 'Shuffle: On' : 'Shuffle: Off'}
+                className={`h-7 w-7 inline-flex items-center justify-center rounded transition-colors ${
+                  shuffle
+                    ? 'bg-white/[0.12] text-[var(--course-accent)]'
+                    : 'text-[var(--text-muted)] hover:bg-white/[0.08] hover:text-white'
+                }`}
+              >
+                <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setRepeatMode((prev) => cycleRepeatMode(prev))}
+                aria-label={REPEAT_LABELS[repeatMode]}
+                title={REPEAT_LABELS[repeatMode]}
+                className={`h-7 w-7 inline-flex items-center justify-center rounded transition-colors ${
+                  repeatMode !== 'off'
+                    ? 'bg-white/[0.12] text-[var(--course-accent)]'
+                    : 'text-[var(--text-muted)] hover:bg-white/[0.08] hover:text-white'
+                }`}
+              >
+                <RepeatIcon className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => {
-                setActiveEmbedUrl(null);
-                setActiveLabel(null);
-              }}
-              className="text-[11px] text-[var(--text-muted)] hover:text-rose-300 inline-flex items-center gap-1 shrink-0 transition-colors"
+              onClick={handleStop}
+              className="h-7 px-2 rounded text-[11px] text-[var(--text-muted)] hover:text-rose-300 hover:bg-white/[0.06] inline-flex items-center gap-1 shrink-0 transition-colors"
             >
               <Square className="w-3 h-3 fill-current" aria-hidden="true" />
               Stop
@@ -132,34 +357,58 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
 
       {presets.length > 0 && (
         <div className="space-y-1">
-          <div className="text-[11px] font-medium text-[var(--text-muted)]">Saved presets</div>
-          <ul className="max-h-32 overflow-y-auto space-y-0.5 pr-0.5">
-            {presets.map((preset) => (
-              <li
-                key={preset.id}
-                className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-[var(--text-secondary)] hover:bg-white/[0.06]"
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUrlInput(preset.url);
-                    loadTarget(preset.url, preset.title);
-                  }}
-                  className="flex-1 min-w-0 truncate text-left hover:text-white transition-colors"
-                  title={preset.title}
+          <div className="text-[11px] font-medium text-[var(--text-muted)]">
+            Queue ({presets.length})
+          </div>
+          <ul className="max-h-36 overflow-y-auto space-y-0.5 pr-0.5">
+            {presets.map((preset, index) => {
+              const isCurrent = preset.id === activePresetId;
+              return (
+                <li
+                  key={preset.id}
+                  className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${
+                    isCurrent
+                      ? 'bg-white/[0.09] text-[var(--text-primary)]'
+                      : 'text-[var(--text-secondary)] hover:bg-white/[0.06]'
+                  }`}
                 >
-                  {preset.title}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleRemovePreset(preset.id)}
-                  aria-label={`Delete preset ${preset.title}`}
-                  className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1]"
-                >
-                  <X className="w-3 h-3" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => loadPresetItem(preset)}
+                    className="flex-1 min-w-0 truncate text-left hover:text-white transition-colors"
+                    title={preset.title}
+                  >
+                    {preset.title}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMovePreset(index, index - 1)}
+                    disabled={index === 0}
+                    aria-label={`Move ${preset.title} up`}
+                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1] disabled:opacity-30"
+                  >
+                    <ChevronUp className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleMovePreset(index, index + 1)}
+                    disabled={index === presets.length - 1}
+                    aria-label={`Move ${preset.title} down`}
+                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1] disabled:opacity-30"
+                  >
+                    <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemovePreset(preset.id)}
+                    aria-label={`Remove ${preset.title}`}
+                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1]"
+                  >
+                    <X className="w-3 h-3" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

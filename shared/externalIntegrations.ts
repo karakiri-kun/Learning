@@ -66,8 +66,9 @@ export function getExternalIntegrationSpecs(): readonly ExternalIntegrationSpec[
     },
     {
       id: 'youtube-focus-audio',
-      description: 'Privacy-enhanced YouTube IFrame embed for optional Focus Audio Player',
-      frameSrc: ['https://www.youtube-nocookie.com'],
+      description: 'Privacy-enhanced YouTube IFrame Player API for optional Focus Audio Player',
+      scriptSrc: ['https://www.youtube.com'],
+      frameSrc: ['https://www.youtube-nocookie.com', 'https://www.youtube.com'],
     },
     {
       id: 'rust-reference-links',
