@@ -10,19 +10,34 @@ export const RUST_1_TO_7_CONCEPTS: readonly ModuleConceptSequence[] = [
       {
         id: 'rust-1-value-boxes',
         shortLabel: '1. Value Boxes',
-        headline: 'Three Kinds of Starter Value Boxes',
-        subtitle: 'Tap each box to see what it can hold and whether its contents are allowed to change later.',
+        headline: 'Inside a One-Byte True-or-False Binding Box',
+        subtitle: 'Tap each chamber to see how even a single yes-or-no flag sits inside one locked byte in memory — never accepting plain numbers like 1 or 0.',
         visual: {
-          kind: 'symbol-overlay',
-          promptLabel: 'Tap a value box to inspect its role',
-          items: [
-            { id: 'immutable', visualChip: 'Locked Box', tone: 'sky', plainMeaning: 'Stores one value and refuses accidental overwrites for the rest of its scope.', example: 'let count = 5; — reading count later always gives 5.', formalSymbol: 'let name = value; (immutable binding)' },
-            { id: 'mutable', visualChip: 'Editable Box', tone: 'amber', plainMeaning: 'Explicitly grants permission to replace the value inside using the same name and type.', example: 'let mut score = 0; score = 10; — updates the box in place.', formalSymbol: 'let mut name = value; (mutable binding)' },
-            { id: 'bool', visualChip: 'Yes / No Flag', tone: 'emerald', plainMeaning: 'Holds strictly one of two logical states: true or false. Numbers like 1 or 0 are never accepted.', example: 'let ready: bool = true;', formalSymbol: 'bool (values: true | false)' },
+          kind: 'bit-partition',
+          defaultPresetId: 'bool-byte',
+          presets: [
+            {
+              id: 'bool-byte',
+              label: 'bool (1 byte = 8 bits)',
+              totalBits: 8,
+              chambers: [
+                { id: 'bool-pad', label: 'Always Zero', bitCount: 7, tone: 'sky', plainRole: 'Memory addresses whole bytes, so these seven upper boxes stay locked at zero for safety.', symbolReveal: 'Upper 7 bits = 0 (strictly bool, not int)' },
+                { id: 'bool-val', label: 'Flag Bit', bitCount: 1, tone: 'emerald', plainRole: 'Holds strictly false (0) or true (1). Rust refuses raw numbers where a flag is expected.', symbolReveal: 'let ready: bool = true; (0x01 or 0x00)' },
+              ],
+            },
+            {
+              id: 'binding-lock',
+              label: 'Locked vs Editable Slot',
+              totalBits: 8,
+              chambers: [
+                { id: 'imm-half', label: 'Default (let)', bitCount: 4, tone: 'sky', plainRole: 'Locked Box: refuses accidental overwrites for the rest of its scope.', symbolReveal: 'let count = 5; (immutable by default)' },
+                { id: 'mut-half', label: 'Opt-In (let mut)', bitCount: 4, tone: 'amber', plainRole: 'Editable Box: explicitly grants permission to swap the value while keeping the same type.', symbolReveal: 'let mut score = 0; score = 10;' },
+              ],
+            },
           ],
         },
-        prompt: 'Tap Locked Box, Editable Box, and Yes / No Flag to compare how Rust guards values.',
-        ahaText: 'Rust locks bindings by default so accidental changes are caught before your program ever runs.',
+        prompt: 'Switch between bool (1 byte) and Locked vs Editable Slot to inspect each chamber.',
+        ahaText: 'Rust locks bindings by default and gives bool its own strict 1-byte representation so accidental overwrites are caught before running.',
       },
       {
         id: 'rust-1-reassign-flow',
@@ -179,18 +194,35 @@ export const RUST_1_TO_7_CONCEPTS: readonly ModuleConceptSequence[] = [
       {
         id: 'rust-4-tuple-slots',
         shortLabel: '1. Mixed Slots',
-        headline: 'Numbered Slots Inside a Fixed Bundle',
-        subtitle: 'Tap each slot to see how a tuple stores completely different types side by side and lets you unpack them by position or name.',
+        headline: 'Packing Different Types Side by Side Inside One Tuple',
+        subtitle: 'Toggle between a compact two-type tuple and a three-type tuple to see how numbered slots hold totally different widths side by side.',
         visual: {
-          kind: 'symbol-overlay',
-          promptLabel: "Inspect each part of (42, true, 'R')",
-          items: [
-            { id: 'slot0', visualChip: 'Slot 0 (int)', tone: 'sky', plainMeaning: 'Reads the first item in the bundle directly using dot-zero notation.', example: "let pair = (42, true, 'R'); pair.0 equals 42.", formalSymbol: 'tuple.0 -> i32' },
-            { id: 'slot1', visualChip: 'Slot 1 (bool)', tone: 'amber', plainMeaning: 'Holds a completely independent type right next to the number.', example: 'pair.1 equals true — no conversion needed.', formalSymbol: 'tuple.1 -> bool' },
-            { id: 'destruct', visualChip: 'Unpack All', tone: 'emerald', plainMeaning: 'Pulls every slot out into its own readable variable name in one line.', example: 'let (num, flag, ch) = pair;', formalSymbol: 'let (a, b, c) = tuple; (destructuring)' },
+          kind: 'bit-partition',
+          defaultPresetId: 'tup-16',
+          presets: [
+            {
+              id: 'tup-16',
+              label: '(bool, u8) = 16 bits',
+              totalBits: 16,
+              chambers: [
+                { id: 't16-flag', label: '.0 bool', bitCount: 8, tone: 'amber', plainRole: 'Slot 0 holds one full true/false byte accessed directly via pair.0.', symbolReveal: 'pair.0 -> bool (1 byte)' },
+                { id: 't16-num', label: '.1 u8', bitCount: 8, tone: 'emerald', plainRole: 'Slot 1 holds a completely independent unsigned number right beside it — unpack with let (a, b) = pair;.', symbolReveal: 'pair.1 -> u8 (1 byte)' },
+              ],
+            },
+            {
+              id: 'tup-96',
+              label: '(i32, char, bool) = 96 bits',
+              totalBits: 96,
+              chambers: [
+                { id: 't96-int', label: '.0 i32', bitCount: 32, tone: 'sky', plainRole: 'First slot holds a 4-byte signed whole number accessed with .0.', symbolReveal: 'tuple.0 -> i32 (4 bytes)' },
+                { id: 't96-chr', label: '.1 char', bitCount: 32, tone: 'emerald', plainRole: 'Second slot holds a full 4-byte Unicode character accessed with .1.', symbolReveal: 'tuple.1 -> char (4 bytes)' },
+                { id: 't96-bool', label: '.2 bool', bitCount: 8, tone: 'amber', plainRole: 'Third slot holds a single yes/no byte accessed with .2.', symbolReveal: 'tuple.2 -> bool (1 byte)' },
+                { id: 't96-pad', label: 'Align Pad', bitCount: 24, tone: 'sky', plainRole: 'Three silent padding bytes keep the bundle aligned to 4-byte boundaries in memory.', symbolReveal: 'Total size = 12 bytes (96 bits)' },
+              ],
+            },
           ],
         },
-        prompt: 'Tap Slot 0, Slot 1, and Unpack All to see how tuples mix types safely.',
+        prompt: 'Switch between (bool, u8) and (i32, char, bool) and tap each slot to inspect its size.',
         ahaText: 'Unlike arrays, a tuple lets every slot hold a different type — accessed with .0, .1, or destructured into named variables.',
       },
       {

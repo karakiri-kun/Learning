@@ -1941,12 +1941,32 @@ test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal,
 
   const m7Seq = getConceptSequenceForModule('ieee-m7');
   assert.ok(m7Seq);
-  assert.equal(m7Seq.stages[0].visual.kind, 'symbol-overlay');
+  assert.equal(m7Seq.stages[0].visual.kind, 'bit-partition');
+  const { BitPartitionStrip } = await import('./math/conceptEngine/BitPartitionStrip');
+  const m7Html = renderToStaticMarkup(
+    React.createElement(BitPartitionStrip, { spec: m7Seq.stages[0].visual })
+  );
+  assert.match(m7Html, /data-testid="bit-partition-strip"/);
+
+  const m8Seq = getConceptSequenceForModule('ieee-m8');
+  assert.ok(m8Seq);
+  assert.equal(m8Seq.stages[0].visual.kind, 'symbol-overlay');
   const overlayHtml = renderToStaticMarkup(
-    React.createElement(SymbolOverlayReveal, { spec: m7Seq.stages[0].visual })
+    React.createElement(SymbolOverlayReveal, { spec: m8Seq.stages[0].visual })
   );
   assert.match(overlayHtml, /data-testid="symbol-overlay-reveal"/);
   assert.match(overlayHtml, /data-testid="symbol-overlay-card"/);
+
+  const mp3Seq = getConceptSequenceForModule('mp-m3');
+  assert.ok(mp3Seq);
+  assert.equal(mp3Seq.stages[1].visual.kind, 'switch-bar');
+  const { SwitchBarBuilder } = await import('./math/conceptEngine/SwitchBarBuilder');
+  const mp3Html = renderToStaticMarkup(
+    React.createElement(SwitchBarBuilder, { spec: mp3Seq.stages[1].visual })
+  );
+  assert.match(mp3Html, /Average motor voltage/);
+  assert.doesNotMatch(mp3Html, /Hidden .* is locked ON/);
+  assert.doesNotMatch(mp3Html, /biggest normal jump/);
 
   const cardHtml = renderToStaticMarkup(
     React.createElement(ConceptSequenceBridgeCard, { sequence: m4Seq, onComplete: noop })

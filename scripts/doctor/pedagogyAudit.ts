@@ -24,6 +24,16 @@ const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
   'transform-plot',
 ]);
 
+export const MANIPULABLE_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
+  'bit-partition',
+  'zone-number-line',
+  'switch-bar',
+  'outcome-grid',
+  'transform-plot',
+]);
+
+export const MIN_MANIPULABLE_RATIO = 0.5;
+
 export const RAW_FORMULA_TOKENS: readonly string[] = ['2^', 'e_max', 'e_min', '2^(', 'Σ_', '∫'];
 
 export const CAUSAL_REASONING_REGEX =
@@ -117,6 +127,34 @@ function auditJargonFreeText(label: string, text: string, issues: string[]): voi
   }
 }
 
+export function countVisualPrimitives(
+  sequences: readonly ModuleConceptSequence[],
+  ieeeM1Stages: readonly ConceptStageSpec[]
+): {
+  readonly totalStages: number;
+  readonly manipulableStages: number;
+  readonly manipulablePct: number;
+  readonly byKind: Record<string, number>;
+} {
+  let totalStages = 0;
+  let manipulableStages = 0;
+  const byKind: Record<string, number> = {};
+  const record = (stage: ConceptStageSpec) => {
+    totalStages += 1;
+    const kind = stage.visual?.kind;
+    if (kind) {
+      byKind[kind] = (byKind[kind] ?? 0) + 1;
+      if (MANIPULABLE_VISUAL_KINDS.has(kind)) manipulableStages += 1;
+    }
+  };
+  for (const stage of ieeeM1Stages) record(stage);
+  for (const seq of sequences) {
+    for (const stage of seq.stages) record(stage);
+  }
+  const manipulablePct = totalStages > 0 ? Math.round((manipulableStages / totalStages) * 100) : 0;
+  return { totalStages, manipulableStages, manipulablePct, byKind };
+}
+
 /**
  * Pure audit helper for Doctor Check [14]: Pedagogical Readiness & Jargon Gate.
  */
@@ -125,6 +163,7 @@ export function auditPedagogySequences(input: {
   readonly ieeeM1Stages: readonly ConceptStageSpec[];
   readonly requiredModuleIds?: readonly string[];
   readonly requiredIeeeModuleIds?: readonly string[];
+  readonly minManipulableRatio?: number;
 }): string[] {
   const issues: string[] = [];
   const requiredIds =
@@ -184,6 +223,19 @@ export function auditPedagogySequences(input: {
     }
   }
 
+  const effectiveMinRatio =
+    input.minManipulableRatio ??
+    (input.requiredModuleIds || input.requiredIeeeModuleIds ? 0 : MIN_MANIPULABLE_RATIO);
+  if (effectiveMinRatio > 0) {
+    const stats = countVisualPrimitives(input.sequences, input.ieeeM1Stages);
+    const ratio = stats.totalStages > 0 ? stats.manipulableStages / stats.totalStages : 0;
+    if (ratio < effectiveMinRatio) {
+      issues.push(
+        `Manipulable visual ratio gate failed: ${stats.manipulableStages}/${stats.totalStages} stages (${(ratio * 100).toFixed(1)}%) are manipulable; minimum required is ${(effectiveMinRatio * 100).toFixed(0)}%.`
+      );
+    }
+  }
+
   return issues;
 }
 
@@ -191,6 +243,7 @@ export function auditPedagogicalReadiness(): string[] {
   return auditPedagogySequences({
     sequences: ALL_CONCEPT_SEQUENCES,
     ieeeM1Stages: IEEE_M1_NORMAL_BIAS_SEQUENCE,
+    minManipulableRatio: MIN_MANIPULABLE_RATIO,
   });
 }
 
@@ -199,6 +252,9 @@ export interface PedagogyAuditSummary {
   readonly requiredModules: number;
   readonly rustModules: number;
   readonly courseCount: number;
+  readonly manipulableStages: number;
+  readonly totalStages: number;
+  readonly manipulablePct: number;
   readonly issues: string[];
 }
 
@@ -206,11 +262,15 @@ export function getPedagogyAuditSummary(): PedagogyAuditSummary {
   const covered = new Set<string>(ALL_CONCEPT_SEQUENCES.map((s) => s.moduleId));
   if (IEEE_M1_NORMAL_BIAS_SEQUENCE.length > 0) covered.add('ieee-m1');
   const checkedModules = REQUIRED_VISUAL_MODULE_IDS.filter((id) => covered.has(id)).length;
+  const stats = countVisualPrimitives(ALL_CONCEPT_SEQUENCES, IEEE_M1_NORMAL_BIAS_SEQUENCE);
   return {
     checkedModules,
     requiredModules: REQUIRED_VISUAL_MODULE_IDS.length,
     rustModules: RUST_CONCEPT_SEQUENCE_REGISTRY.length,
     courseCount: REQUIRED_TOTAL_COURSE_COUNT,
+    manipulableStages: stats.manipulableStages,
+    totalStages: stats.totalStages,
+    manipulablePct: stats.manipulablePct,
     issues: auditPedagogicalReadiness(),
   };
 }

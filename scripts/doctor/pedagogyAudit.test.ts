@@ -46,6 +46,8 @@ test('pedagogy audit passes on the live repository (76/76 visual coverage across
   assert.equal(summary.requiredModules, 76);
   assert.equal(summary.rustModules, 14);
   assert.equal(summary.courseCount, 7);
+  assert.ok(summary.manipulableStages / summary.totalStages >= 0.5);
+  assert.ok(summary.manipulablePct >= 50);
   assert.deepEqual(summary.issues, []);
 });
 
@@ -194,4 +196,58 @@ test('pedagogy audit requires zoneCopy on non-IEEE zone-number-line stages', () 
   );
   assert.ok(!issues.some((i) => i.includes('rust-11:ieee-rust-ok')));
   assert.ok(!issues.some((i) => i.includes('mp-m4:custom-copy-ok')));
+});
+
+test('pedagogy audit enforces minimum manipulable visual ratio guard', () => {
+  const passiveOnly = auditPedagogySequences({
+    sequences: [
+      {
+        moduleId: 'ieee-m2',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [makeValidStage('p1')],
+      },
+    ],
+    ieeeM1Stages: [makeValidStage('p0')],
+    requiredModuleIds: ['ieee-m1', 'ieee-m2'],
+    minManipulableRatio: 0.5,
+  });
+  assert.ok(passiveOnly.some((i) => i.includes('Manipulable visual ratio gate failed')));
+
+  const balanced = auditPedagogySequences({
+    sequences: [
+      {
+        moduleId: 'ieee-m2',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [
+          makeValidStage('m1', {
+            visual: {
+              kind: 'outcome-grid',
+              scenarios: [
+                {
+                  id: 's',
+                  label: 'Test',
+                  totalCells: 4,
+                  cols: 2,
+                  highlightA: 2,
+                  highlightB: 2,
+                  overlapAB: 1,
+                  labelA: 'A',
+                  labelB: 'B',
+                  plainTakeaway: 'Half overlap.',
+                },
+              ],
+            },
+          }),
+        ],
+      },
+    ],
+    ieeeM1Stages: [makeValidStage('p0')],
+    requiredModuleIds: ['ieee-m1', 'ieee-m2'],
+    minManipulableRatio: 0.5,
+  });
+  assert.deepEqual(balanced, []);
 });

@@ -27,7 +27,15 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
   const allOn = onIds.size === spec.switches.length;
   const gapNumerator = maxDenom - activeNumerator;
   const barPct = Math.min(100, (total / spec.targetCeiling) * 100);
-  const scaledValue = total * Math.pow(2, spec.exponentPower);
+  const copy = spec.switchCopy;
+  const scaledValue = copy?.valueMultiplier != null
+    ? total * copy.valueMultiplier
+    : total * Math.pow(2, spec.exponentPower);
+  const displayValue = allOn
+    ? spec.finalProductLabel
+    : copy?.valueUnit
+      ? `${scaledValue.toFixed(2).replace(/\.?0+$/, '')} ${copy.valueUnit}`
+      : Math.round(scaledValue).toLocaleString('en-US');
 
   const handleToggle = (id: string) => {
     setOnIds((prev) => {
@@ -53,8 +61,14 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
     <div data-testid="switch-bar-builder" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-[var(--text-secondary)]">
-          Hidden <strong className="text-white font-mono">{spec.leadingBase}.</strong> is locked ON — flip the fraction switches to climb toward{' '}
-          <strong className="text-emerald-300 font-mono">{spec.targetCeiling}.0</strong>.
+          {copy ? (
+            copy.headerText
+          ) : (
+            <>
+              Hidden <strong className="text-white font-mono">{spec.leadingBase}.</strong> is locked ON — flip the fraction switches to climb toward{' '}
+              <strong className="text-emerald-300 font-mono">{spec.targetCeiling}.0</strong>.
+            </>
+          )}
         </span>
         <div className="flex items-center gap-2 shrink-0">
           <button
@@ -98,7 +112,9 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
             />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
-            <span>Hidden anchor: {spec.leadingBase}.0</span>
+            <span>
+              {copy?.hideAnchor ? 'Base floor: 0' : `${copy?.anchorLabel ?? 'Hidden anchor'}: ${spec.leadingBase}.0`}
+            </span>
             <span className={allOn ? 'text-emerald-300 font-semibold' : ''}>
               Gap left to {spec.targetCeiling}.0: {gapNumerator}/{maxDenom}
             </span>
@@ -107,11 +123,17 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
 
         {/* Hidden anchor + clickable fraction switches */}
         <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
-          <div className="rounded-xl border border-sky-400/60 bg-sky-500/15 py-2 px-1.5 flex flex-col items-center justify-center gap-0.5 text-center">
-            <span className="text-[9.5px] font-mono uppercase tracking-wider text-sky-300">Hidden</span>
-            <span className="text-base font-mono font-bold text-white leading-none">{spec.leadingBase}.</span>
-            <span className="text-[9.5px] font-mono text-sky-200/85">Always ON</span>
-          </div>
+          {!copy?.hideAnchor && (
+            <div className="rounded-xl border border-sky-400/60 bg-sky-500/15 py-2 px-1.5 flex flex-col items-center justify-center gap-0.5 text-center">
+              <span className="text-[9.5px] font-mono uppercase tracking-wider text-sky-300">
+                {copy?.anchorLabel ?? 'Hidden'}
+              </span>
+              <span className="text-base font-mono font-bold text-white leading-none">{spec.leadingBase}.</span>
+              <span className="text-[9.5px] font-mono text-sky-200/85">
+                {copy?.anchorSubLabel ?? 'Always ON'}
+              </span>
+            </div>
+          )}
 
           {spec.switches.map((sw) => {
             const isOn = onIds.has(sw.id);
@@ -144,16 +166,18 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
         >
           <div className="space-y-0.5 flex-1 min-w-0">
             <div className="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">
-              Multiplied by biggest normal jump (2^{spec.exponentPower})
+              {copy ? copy.readoutLabel : `Multiplied by biggest normal jump (2^${spec.exponentPower})`}
             </div>
             <div className="text-[11px] text-white/75">{spec.formulaReveal}</div>
           </div>
           <div className="text-right shrink-0 self-end sm:self-center">
             <div className="text-lg sm:text-xl font-bold text-white tabular-nums">
-              {allOn ? spec.finalProductLabel : Math.round(scaledValue).toLocaleString('en-US')}
+              {displayValue}
             </div>
             <div className="text-[10px] text-emerald-200/80">
-              {allOn ? 'Maximum finite normal value' : 'Turn all switches ON to reach max'}
+              {allOn
+                ? (copy?.readoutAllOnNote ?? 'Maximum finite normal value')
+                : (copy?.readoutDefaultNote ?? 'Turn all switches ON to reach max')}
             </div>
           </div>
         </div>

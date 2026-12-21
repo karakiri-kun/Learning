@@ -26,19 +26,34 @@ export const RUST_8_TO_14_CONCEPTS: readonly ModuleConceptSequence[] = [
       },
       {
         id: 'rust-8-logical-vs-bitwise',
-        shortLabel: '2. Gate Symbols',
-        headline: 'Double Symbols for Flags vs Single Symbols for Bits',
-        subtitle: 'Tap each operator chip to tell high-level yes-or-no logic apart from raw lane-by-lane integer masks.',
+        shortLabel: '2. Flag vs Bit Lanes',
+        headline: 'One Whole Flag vs Eight Independent Bit Lanes',
+        subtitle: 'Toggle between logical booleans (&&, ||) and bitwise masks (&, |) to see why double symbols short-circuit one truth bit while single symbols combine every lane.',
         visual: {
-          kind: 'symbol-overlay',
-          promptLabel: 'Compare logical and bitwise operators',
-          items: [
-            { id: 'log-and', visualChip: 'Logical AND (&&)', tone: 'emerald', plainMeaning: 'Combines two booleans and skips the right expression if the left is already false.', example: 'denom != 0 && (num / denom) > 1', formalSymbol: '&& (bool, bool) -> bool, short-circuit' },
-            { id: 'log-or', visualChip: 'Logical OR (||)', tone: 'sky', plainMeaning: 'Returns true if either boolean is true, skipping the right expression when the left is true.', example: 'is_admin || is_owner', formalSymbol: '|| (bool, bool) -> bool, short-circuit' },
-            { id: 'bit-pair', visualChip: 'Bitwise (& and |)', tone: 'amber', plainMeaning: 'Always evaluates both sides and combines integers one bit switch at a time.', example: '0b1100 & 0b1010 gives 0b1000.', formalSymbol: '& and | (lane-by-lane, no short-circuit)' },
+          kind: 'bit-partition',
+          defaultPresetId: 'log-vs-bit',
+          presets: [
+            {
+              id: 'log-vs-bit',
+              label: 'Logical (&&, ||) — 1 flag',
+              totalBits: 8,
+              chambers: [
+                { id: 'log-pad', label: 'Unused Pad', bitCount: 7, tone: 'sky', plainRole: 'Logical gates never read these padding boxes — they test one single true-or-false state and stop early when decided.', symbolReveal: '&& and || short-circuit (bool -> bool)' },
+                { id: 'log-bit', label: 'Truth Flag', bitCount: 1, tone: 'emerald', plainRole: 'Example: denom != 0 && (num / denom) > 1 skips the right division safely if the left flag is false.', symbolReveal: 'One combined boolean result' },
+              ],
+            },
+            {
+              id: 'bit-lanes',
+              label: 'Bitwise (&, |) — 8 lanes',
+              totalBits: 8,
+              chambers: [
+                { id: 'hi-lanes', label: 'High 4 Lanes', bitCount: 4, tone: 'amber', plainRole: 'Always evaluates both sides and combines bits 7..4 side by side with zero short-circuiting.', symbolReveal: '0b1100 & 0b1010 = 0b1000' },
+                { id: 'lo-lanes', label: 'Low 4 Lanes', bitCount: 4, tone: 'emerald', plainRole: 'Combines bits 3..0 independently in parallel — ideal for hardware flags and masks.', symbolReveal: '& and | operate lane-by-lane on integers' },
+              ],
+            },
           ],
         },
-        prompt: 'Tap each chip to lock down the difference between double and single symbols.',
+        prompt: 'Switch between Logical (1 flag) and Bitwise (8 lanes) to contrast short-circuit logic vs parallel masks.',
         ahaText: 'Use double symbols (&&, ||) for boolean conditions; use single symbols (&, |) when combining individual bits.',
       },
     ],
