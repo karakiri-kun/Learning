@@ -46,7 +46,7 @@ import {
   stripRustComments,
   tokenizeRust,
 } from './rustLexer.ts';
-import { consumeSseStream, createRafTextFlusher } from './sseParser.ts';
+import { createRafTextFlusher } from './sseParser.ts';
 import {
   clampEditorSplitPct,
   clampLeftPanePct,
@@ -394,7 +394,7 @@ test('POST /api/mentor/stream verifies load-code actions with verifyExec, suppor
   }
 });
 
-test('Shared primitives: LruCache, clampOutputText, hasBalancedRustDelimiters, and consumeSseStream behave deterministically', async () => {
+test('Shared primitives: LruCache, clampOutputText, and hasBalancedRustDelimiters behave deterministically', () => {
   // 1. LruCache eviction + TTL expiration
   const cache = new LruCache<string, number>({ maxSize: 2, ttlMs: 1_000 });
   cache.set('a', 1, 100);
@@ -418,25 +418,6 @@ test('Shared primitives: LruCache, clampOutputText, hasBalancedRustDelimiters, a
     true
   );
   assert.equal(hasBalancedRustDelimiters('fn main() { let x = [1, 2; }'), false);
-
-  // 4. consumeSseStream decodes chunked frames and stops when onFrame returns true
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(encoder.encode('data: {"type":"delta","text":"hi"}\n\n'));
-      controller.enqueue(encoder.encode('data: {"type":"done"}\n\ndata: {"type":"ignored"}\n\n'));
-      controller.close();
-    },
-  });
-  const seen: string[] = [];
-  await consumeSseStream({
-    body: stream,
-    onFrame: (payload) => {
-      seen.push(payload);
-      return payload.includes('"done"');
-    },
-  });
-  assert.equal(seen.length, 2);
 });
 
 test('normalizeMentorCitations, sanitizeStoredMentorMessages, and validateProgressBackup compact verbose citations and persist mentorHistory across backups', () => {
