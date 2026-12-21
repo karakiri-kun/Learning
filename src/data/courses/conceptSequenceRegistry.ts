@@ -6,6 +6,12 @@ import { PROB_M1_TO_M5_CONCEPT_SEQUENCES } from './probability/probM1ToM5Concept
 import { PROB_M6_TO_M10_CONCEPT_SEQUENCES } from './probability/probM6ToM10Concepts';
 import { MP_M1_TO_M5_CONCEPT_SEQUENCES } from './microprocessor/mpM1ToM5Concepts';
 import { MP_M6_TO_M9_CONCEPT_SEQUENCES } from './microprocessor/mpM6ToM9Concepts';
+import { SNS_M1_TO_M6_CONCEPT_SEQUENCES } from './signals/snsM1ToM6Concepts';
+import { SNS_M7_TO_M11_CONCEPT_SEQUENCES } from './signals/snsM7ToM11Concepts';
+import { LA_M1_TO_M5_CONCEPT_SEQUENCES } from './linalg/laM1ToM5Concepts';
+import { LA_M6_TO_M10_CONCEPT_SEQUENCES } from './linalg/laM6ToM10Concepts';
+import { EM_M1_TO_M6_CONCEPT_SEQUENCES } from './engMath/emM1ToM6Concepts';
+import { EM_M7_TO_M12_CONCEPT_SEQUENCES } from './engMath/emM7ToM12Concepts';
 
 export const CONCEPT_SEQUENCE_REGISTRY: readonly ModuleConceptSequence[] = [
   ...IEEE_M2_TO_M5_CONCEPT_SEQUENCES,
@@ -14,6 +20,12 @@ export const CONCEPT_SEQUENCE_REGISTRY: readonly ModuleConceptSequence[] = [
   ...PROB_M6_TO_M10_CONCEPT_SEQUENCES,
   ...MP_M1_TO_M5_CONCEPT_SEQUENCES,
   ...MP_M6_TO_M9_CONCEPT_SEQUENCES,
+  ...SNS_M1_TO_M6_CONCEPT_SEQUENCES,
+  ...SNS_M7_TO_M11_CONCEPT_SEQUENCES,
+  ...LA_M1_TO_M5_CONCEPT_SEQUENCES,
+  ...LA_M6_TO_M10_CONCEPT_SEQUENCES,
+  ...EM_M1_TO_M6_CONCEPT_SEQUENCES,
+  ...EM_M7_TO_M12_CONCEPT_SEQUENCES,
 ];
 
 const SEQUENCE_BY_MODULE = new Map<string, ModuleConceptSequence>(

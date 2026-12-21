@@ -1,0 +1,212 @@
+import type { ModuleConceptSequence } from '../../../components/math/conceptEngine/types';
+
+export const LA_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
+  {
+    moduleId: 'la-m1',
+    shortLabel: 'Arrows & Scale',
+    headline: 'How Arrows Stretch, Combine, and Measure Alignment',
+    subtitle: 'Picture vectors as simple arrows you can stretch or add tip-to-tail before turning them into columns of numbers.',
+    stages: [
+      {
+        id: 'la-m1-vec-scale',
+        shortLabel: '1. Scale & Mix',
+        headline: 'Stretching and Rotating Basis Arrows Together',
+        subtitle: 'Pick a transformation and drag the slider to watch both base arrows reshape the shaded unit square live.',
+        visual: {
+          kind: 'transform-plot',
+          promptLabel: 'Choose a vector action',
+          presets: [
+            { id: 'scale', label: 'Stretch Arrows', mode: 'vector-2d', transformKind: 'scale', paramLabel: 'Scale', min: 0.4, max: 1.8, step: 0.1, defaultValue: 1.2, unit: '×', plainTakeaway: 'Multiplying a vector by a number stretches or shrinks its arrow while keeping its direction steady.', formalOverlay: 'c·v scales every coordinate by c' },
+            { id: 'rotate', label: 'Turn Together', mode: 'vector-2d', transformKind: 'rotate', paramLabel: 'Angle', min: -90, max: 90, step: 5, defaultValue: 25, unit: '°', plainTakeaway: 'Rotating preserves arrow lengths and keeps right angles intact — Area Scale stays right at 1.00×.', formalOverlay: 'Orthogonal arrows keep dot product 0' },
+          ],
+        },
+        prompt: 'Drag Stretch Arrows and Turn Together to watch how Area Scale responds.',
+        ahaText: 'Scaling changes arrow size; rotating changes direction without changing lengths or angles.',
+      },
+      {
+        id: 'la-m1-inner-prod',
+        shortLabel: '2. Dot Product',
+        headline: 'What One Number Tells You About Two Arrows',
+        subtitle: 'Tap each case to read alignment straight from the sign of the inner product.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap an alignment outcome',
+          items: [
+            { id: 'pos', visualChip: 'Positive score', tone: 'emerald', plainMeaning: 'Both arrows lean generally the same way, creating an acute angle under 90 degrees.', formalSymbol: 'aᵀb > 0 (aligned)' },
+            { id: 'zero', visualChip: 'Exact zero', tone: 'sky', plainMeaning: 'The two arrows meet at a crisp right angle and share zero overlap in direction.', formalSymbol: 'aᵀb = 0 (orthogonal)' },
+            { id: 'neg', visualChip: 'Negative score', tone: 'rose', plainMeaning: 'The arrows point generally opposite ways, forming an obtuse angle past 90 degrees.', formalSymbol: 'aᵀb < 0 (opposing)' },
+          ],
+        },
+        prompt: 'Tap all three chips to memorize how sign reads angle without computing cosines.',
+        ahaText: 'The inner product multiplies matching entries and adds them up — one scalar measuring directional agreement.',
+      },
+    ],
+  },
+  {
+    moduleId: 'la-m2',
+    shortLabel: 'Flat Planes',
+    headline: 'Flat Surfaces That Keep Lines Straight and Even',
+    subtitle: 'See the tiny difference between purely linear maps pinned at zero and affine maps lifted by a constant offset.',
+    stages: [
+      {
+        id: 'la-m2-lin-vs-aff',
+        shortLabel: '1. Zero vs Offset',
+        headline: 'Linear Maps Lock Zero; Affine Maps Shift Freely',
+        subtitle: 'Select each function type to check whether scaling and shifting behave as expected.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Test a function rule',
+          cases: [
+            { id: 'linear', inputLabel: 'Pure weighted sum', ruleHeadline: 'Zero input always returns zero output', outputValue: 'Linear', tone: 'sky', plainWhy: 'Every entry contributes proportionally with no constant baseline added.', formalRule: 'f(x) = aᵀx, f(0) = 0' },
+            { id: 'affine', inputLabel: 'Weighted + offset', ruleHeadline: 'Shifts the flat plane up or down by b', outputValue: 'Affine', tone: 'emerald', plainWhy: 'Regression lines and Taylor tangent planes add a baseline intercept so they fit real data.', formalRule: 'f(x) = aᵀx + b' },
+            { id: 'taylor', inputLabel: 'Local tangent', ruleHeadline: 'Approximates curved hills near one anchor', outputValue: 'First-order fit', tone: 'amber', plainWhy: 'Zoomed close enough around one point, smooth curves look just like a flat tilted plane.', formalRule: 'f̂(x) = f(z) + ∇f(z)ᵀ(x−z)' },
+          ],
+        },
+        prompt: 'Contrast Pure weighted sum with Weighted + offset to spot the extra intercept term.',
+        ahaText: 'Adding one constant intercept turns a linear map into an affine map — the backbone of linear regression.',
+      },
+      {
+        id: 'la-m2-grad-chips',
+        shortLabel: '2. Reading Weights',
+        headline: 'What Each Number Inside a Model Means',
+        subtitle: 'Tap each chip to match the plain data-fitting role with its formal symbol.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap a regression piece',
+          items: [
+            { id: 'feat', visualChip: 'Input features', tone: 'sky', plainMeaning: 'Measurements describing one house, sensor reading, or patient record.', formalSymbol: 'Feature vector x' },
+            { id: 'weight', visualChip: 'Sensitivity knobs', tone: 'amber', plainMeaning: 'Tells how much the prediction climbs when one input feature increases by 1.', formalSymbol: 'Weight vector β (gradient ∇f)' },
+            { id: 'bias', visualChip: 'Starting floor', tone: 'emerald', plainMeaning: 'Baseline prediction when all input features sit at zero.', formalSymbol: 'Offset scalar v (intercept)' },
+          ],
+        },
+        prompt: 'Tap Sensitivity knobs and Starting floor to translate any regression formula into plain English.',
+        ahaText: 'Weights are slopes along each input feature; the intercept shifts the baseline without tilting the plane.',
+      },
+    ],
+  },
+  {
+    moduleId: 'la-m3',
+    shortLabel: 'Size & Angle',
+    headline: 'Measuring Length, Spread, and Pattern Match',
+    subtitle: 'Norms turn an entire vector into one non-negative length, letting us judge distance, scatter, and similarity.',
+    stages: [
+      {
+        id: 'la-m3-norm-chips',
+        shortLabel: '1. Four Measures',
+        headline: 'Turning Lists of Numbers Into Length and Spread',
+        subtitle: 'Tap each chip to see how ordinary geometry extends cleanly to huge data vectors.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap a vector measure',
+          items: [
+            { id: 'norm', visualChip: 'Arrow length', tone: 'sky', plainMeaning: 'Squares every entry, adds them up, and takes the square root — exact straight-line length.', formalSymbol: 'Euclidean norm ‖x‖' },
+            { id: 'rms', visualChip: 'Typical entry size', tone: 'amber', plainMeaning: 'Divides squared energy by entry count before taking the root, so long lists stay comparable.', formalSymbol: 'rms(x) = ‖x‖ / √n' },
+            { id: 'angle', visualChip: 'Direction match', tone: 'emerald', plainMeaning: 'Compares overlap against the product of lengths; 1 means identical direction, 0 means perpendicular.', formalSymbol: 'cos θ = (aᵀb) / (‖a‖‖b‖)' },
+            { id: 'corr', visualChip: 'Centered match', tone: 'rose', plainMeaning: 'Subtracts each list’s average first, then measures the cosine angle between their wobbles.', formalSymbol: 'Correlation ρ (de-meaned cosine)' },
+          ],
+        },
+        prompt: 'Compare Direction match with Centered match to spot the single step that turns angle into correlation.',
+        ahaText: 'Correlation is simply the cosine angle between two signals after centering both averages at zero.',
+      },
+      {
+        id: 'la-m3-bound-flow',
+        shortLabel: '2. Quick Limits',
+        headline: 'Two Guaranteed Bounds Without Knowing Details',
+        subtitle: 'Select a theorem card to see what maximum size or outlier fraction can never be exceeded.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Check a vector bound',
+          cases: [
+            { id: 'cs', inputLabel: 'Max overlap', ruleHeadline: 'Dot product can never beat multiplying lengths', outputValue: '|aᵀb| ≤ ‖a‖‖b‖', tone: 'sky', plainWhy: 'Equality happens only when both arrows point along the exact same line.', formalRule: 'Cauchy–Schwarz inequality' },
+            { id: 'tri', inputLabel: 'Shortcut rule', ruleHeadline: 'Going direct is never longer than two legs', outputValue: '‖a+b‖ ≤ ‖a‖+‖b‖', tone: 'emerald', plainWhy: 'Adding two arrows tip-to-tail can only bend inward or line up straight.', formalRule: 'Triangle inequality' },
+            { id: 'cheb', inputLabel: 'Outlier cap', ruleHeadline: 'Only a tiny fraction can sit far above RMS', outputValue: 'At most 1/k²', tone: 'amber', plainWhy: 'No list can put more than 1/9 of its entries beyond 3× its own root-mean-square size.', formalRule: 'Chebyshev inequality' },
+          ],
+        },
+        prompt: 'Inspect Outlier cap to see how RMS immediately limits extreme entries.',
+        ahaText: 'Cauchy–Schwarz caps alignment, Triangle caps combined length, and Chebyshev caps how many entries can spike.',
+      },
+    ],
+  },
+  {
+    moduleId: 'la-m4',
+    shortLabel: 'Matrix Grids',
+    headline: 'How a Grid of Numbers Warps Every Arrow at Once',
+    subtitle: 'Drag a shear or collapse slider to see how a matrix transforms the entire 2D plane smoothly.',
+    stages: [
+      {
+        id: 'la-m4-grid-warp',
+        shortLabel: '1. Matrix Action',
+        headline: 'Watch a Matrix Skew or Flatten the Unit Square',
+        subtitle: 'Drag Shear to tilt the grid while keeping area fixed, then try Collapse to flatten two dimensions into one line.',
+        visual: {
+          kind: 'transform-plot',
+          promptLabel: 'Choose a matrix transformation',
+          presets: [
+            { id: 'shear', label: 'Shear Tilt', mode: 'vector-2d', transformKind: 'shear', paramLabel: 'Shear', min: -1.4, max: 1.4, step: 0.1, defaultValue: 0.7, plainTakeaway: 'Shearing tilts vertical arrows sideways while keeping the shaded area scale locked strictly at 1.00×.', formalOverlay: 'A = [[1, k], [0, 1]] ⇒ area unchanged' },
+            { id: 'collapse', label: 'Flatten Grid', mode: 'vector-2d', transformKind: 'collapse', paramLabel: 'Height', min: 0, max: 1, step: 0.05, defaultValue: 0.1, plainTakeaway: 'When the two arrows line up along one line, the area turns rose and hits zero — information is squashed forever.', formalOverlay: 'Linearly dependent columns ⇒ singular matrix' },
+          ],
+        },
+        prompt: 'Slide Flatten Grid down to 0 to see Area Scale collapse and turn rose.',
+        ahaText: 'The columns of a matrix show exactly where the original unit arrows land after transformation.',
+      },
+      {
+        id: 'la-m4-special-mats',
+        shortLabel: '2. Structured Maps',
+        headline: 'Matrices That Encode Networks and Sliding Filters',
+        subtitle: 'Tap each chip to match real engineering tables with their matrix family.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap a matrix role',
+          items: [
+            { id: 'inc', visualChip: 'Network flow table', tone: 'sky', plainMeaning: 'Each column stores −1 at a start node and +1 at an end node to track differences across edges.', formalSymbol: 'Graph incidence matrix A' },
+            { id: 'dir', visualChip: 'Smoothness score', tone: 'emerald', plainMeaning: 'Sums squared jumps across every wire to measure how jagged or smooth node values are.', formalSymbol: 'Dirichlet energy ‖Aᵀx‖²' },
+            { id: 'toep', visualChip: 'Sliding filter', tone: 'amber', plainMeaning: 'Repeats the same weights shifted down every diagonal so multiplying performs convolution.', formalSymbol: 'Toeplitz matrix' },
+          ],
+        },
+        prompt: 'Tap Network flow table and Sliding filter to see matrices as structured engineers’ tools.',
+        ahaText: 'A matrix is rarely random — incidence matrices describe graphs and Toeplitz matrices run digital filters.',
+      },
+    ],
+  },
+  {
+    moduleId: 'la-m5',
+    shortLabel: 'Solving Ax = b',
+    headline: 'When a Linear Map Can Be Reversed Cleanly',
+    subtitle: 'Check whether a system squashes space flat or preserves full area so every output traces back to one unique input.',
+    stages: [
+      {
+        id: 'la-m5-invert-plot',
+        shortLabel: '1. Reversible or Flat',
+        headline: 'Area Zero Means No Unique Way Back',
+        subtitle: 'Slide Height down toward zero to witness the exact moment a matrix stops being invertible.',
+        visual: {
+          kind: 'transform-plot',
+          promptLabel: 'Test invertibility visually',
+          presets: [
+            { id: 'inv-check', label: 'Squash Test', mode: 'vector-2d', transformKind: 'collapse', paramLabel: 'Height', min: 0, max: 1, step: 0.05, defaultValue: 0.85, plainTakeaway: 'Whenever the shaded area stays non-zero, every target point came from exactly one input — you can invert cleanly.', formalOverlay: 'det(A) ≠ 0 ⇔ A⁻¹ exists' },
+            { id: 'rot-inv', label: 'Pure Rotation', mode: 'vector-2d', transformKind: 'rotate', paramLabel: 'Angle', min: -90, max: 90, step: 5, defaultValue: 40, unit: '°', plainTakeaway: 'Rotations keep area at 1.00× and invert effortlessly by simply rotating backward by the opposite angle.', formalOverlay: 'QᵀQ = I ⇒ Q⁻¹ = Qᵀ' },
+          ],
+        },
+        prompt: 'Drag Squash Test down to 0, then try Pure Rotation to feel effortless inversion.',
+        ahaText: 'Inverting a matrix means undoing the warp — impossible once two directions collapse onto the same line.',
+      },
+      {
+        id: 'la-m5-jacobian-flow',
+        shortLabel: '2. Real Applications',
+        headline: 'Where Linear Equations Show Up Across Science',
+        subtitle: 'Tap each scenario to see what solving one matrix system unlocks.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Pick an application',
+          cases: [
+            { id: 'jac', inputLabel: 'Curved maps', ruleHeadline: 'Collects all first slopes near one operating point', outputValue: 'Jacobian matrix', tone: 'sky', plainWhy: 'Replaces tricky curved equations with a clean local matrix approximation.', formalRule: 'Jᵢⱼ = ∂fᵢ / ∂xⱼ' },
+            { id: 'chem', inputLabel: 'Atom balance', ruleHeadline: 'Each element row must sum cleanly to zero', outputValue: 'Conservation', tone: 'emerald', plainWhy: 'Balancing reactions solves a homogeneous system so no atoms vanish or appear.', formalRule: 'N·c = 0' },
+            { id: 'elast', inputLabel: 'Price shifts', ruleHeadline: 'Cross-entries link demand of one item to another price', outputValue: 'Sensitivity grid', tone: 'amber', plainWhy: 'Off-diagonal numbers capture substitute and complement effects directly.', formalRule: 'Δq ≈ E·Δp' },
+          ],
+        },
+        prompt: 'Inspect Curved maps and Atom balance to see linear maps inside nonlinear science.',
+        ahaText: 'Linear algebra solves straight systems exactly and approximates curved systems safely right around any point.',
+      },
+    ],
+  },
+];

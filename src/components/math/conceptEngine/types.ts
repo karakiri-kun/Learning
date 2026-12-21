@@ -108,13 +108,45 @@ export interface OutcomeGridSpec {
   readonly scenarios: readonly OutcomeGridScenario[];
 }
 
+export interface TransformPlotPreset {
+  readonly id: string;
+  readonly label: string;
+  readonly mode: 'wave' | 'vector-2d';
+  readonly transformKind:
+    | 'shift'
+    | 'scale-time'
+    | 'scale-amp'
+    | 'frequency'
+    | 'damping'
+    | 'sample'
+    | 'scale'
+    | 'rotate'
+    | 'shear'
+    | 'collapse';
+  readonly paramLabel: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly defaultValue: number;
+  readonly unit?: string;
+  readonly plainTakeaway: string;
+  readonly formalOverlay?: string;
+}
+
+export interface TransformPlotSpec {
+  readonly kind: 'transform-plot';
+  readonly promptLabel?: string;
+  readonly presets: readonly TransformPlotPreset[];
+}
+
 export type ConceptVisualScene =
   | BitPartitionStripSpec
   | ZoneNumberLineSpec
   | SwitchBarBuilderSpec
   | DecisionFlowSpec
   | SymbolOverlaySpec
-  | OutcomeGridSpec;
+  | OutcomeGridSpec
+  | TransformPlotSpec;
 
 export interface ConceptStageSpec {
   readonly id: string;

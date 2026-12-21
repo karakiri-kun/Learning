@@ -5,6 +5,7 @@ import type {
 } from '../../src/components/math/conceptEngine/types.ts';
 import { CONCEPT_SEQUENCE_REGISTRY } from '../../src/data/courses/conceptSequenceRegistry.ts';
 import { IEEE_M1_NORMAL_BIAS_SEQUENCE } from '../../src/data/courses/ieee754/ieeeM1ConceptSequence.ts';
+import { ALL_MATH_COURSES } from '../../src/data/courses/mathCourses.ts';
 
 const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
   'bit-partition',
@@ -13,53 +14,20 @@ const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
   'decision-flow',
   'symbol-overlay',
   'outcome-grid',
+  'transform-plot',
 ]);
 
 export const RAW_FORMULA_TOKENS: readonly string[] = ['2^', 'e_max', 'e_min', '2^(', 'Σ_', '∫'];
 
-export const REQUIRED_IEEE_MODULE_IDS: readonly string[] = [
-  'ieee-m1',
-  'ieee-m2',
-  'ieee-m3',
-  'ieee-m4',
-  'ieee-m5',
-  'ieee-m6',
-  'ieee-m7',
-  'ieee-m8',
-  'ieee-m9',
-  'ieee-m10',
-];
+/**
+ * Dynamically derives all required visual-first module IDs across every course
+ * in ALL_MATH_COURSES so no future course or topic can ship without visual coverage.
+ */
+export const REQUIRED_VISUAL_MODULE_IDS: readonly string[] = ALL_MATH_COURSES.flatMap((course) =>
+  course.modules.map((mod) => mod.id)
+);
 
-export const REQUIRED_PROB_MODULE_IDS: readonly string[] = [
-  'prob-m1',
-  'prob-m2',
-  'prob-m3',
-  'prob-m4',
-  'prob-m5',
-  'prob-m6',
-  'prob-m7',
-  'prob-m8',
-  'prob-m9',
-  'prob-m10',
-];
-
-export const REQUIRED_MP_MODULE_IDS: readonly string[] = [
-  'mp-m1',
-  'mp-m2',
-  'mp-m3',
-  'mp-m4',
-  'mp-m5',
-  'mp-m6',
-  'mp-m7',
-  'mp-m8',
-  'mp-m9',
-];
-
-export const REQUIRED_VISUAL_MODULE_IDS: readonly string[] = [
-  ...REQUIRED_IEEE_MODULE_IDS,
-  ...REQUIRED_PROB_MODULE_IDS,
-  ...REQUIRED_MP_MODULE_IDS,
-];
+export const REQUIRED_MATH_COURSE_COUNT: number = ALL_MATH_COURSES.length;
 
 function findRawFormulaToken(text: string): string | null {
   for (const token of RAW_FORMULA_TOKENS) {
@@ -171,4 +139,23 @@ export function auditPedagogicalReadiness(): string[] {
     sequences: CONCEPT_SEQUENCE_REGISTRY,
     ieeeM1Stages: IEEE_M1_NORMAL_BIAS_SEQUENCE,
   });
+}
+
+export interface PedagogyAuditSummary {
+  readonly checkedModules: number;
+  readonly requiredModules: number;
+  readonly courseCount: number;
+  readonly issues: string[];
+}
+
+export function getPedagogyAuditSummary(): PedagogyAuditSummary {
+  const covered = new Set<string>(CONCEPT_SEQUENCE_REGISTRY.map((s) => s.moduleId));
+  if (IEEE_M1_NORMAL_BIAS_SEQUENCE.length > 0) covered.add('ieee-m1');
+  const checkedModules = REQUIRED_VISUAL_MODULE_IDS.filter((id) => covered.has(id)).length;
+  return {
+    checkedModules,
+    requiredModules: REQUIRED_VISUAL_MODULE_IDS.length,
+    courseCount: REQUIRED_MATH_COURSE_COUNT,
+    issues: auditPedagogicalReadiness(),
+  };
 }
