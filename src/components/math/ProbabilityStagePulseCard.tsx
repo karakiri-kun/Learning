@@ -330,11 +330,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                   <span>{feynmanFeedback.feedback}</span>
                 </span>
                 <div className="pl-5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                  {feynmanFeedback.source === 'local-ai'
-                    ? 'Local AI'
-                    : feynmanFeedback.source === 'cloud-ai'
-                      ? 'Cloud AI'
-                      : 'Instant Check'}
+                  {feynmanFeedback.source === 'local-ai' ? 'Local AI' : 'Instant Check'}
                 </div>
               </div>
               <button

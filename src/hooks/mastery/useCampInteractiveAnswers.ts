@@ -213,7 +213,7 @@ export function useCampInteractiveAnswers({
     try {
       let grade: CampExplainGrade | null = null;
       const aiCfg = loadLocalAiConfig();
-      if (aiCfg.mode === 'local' || aiCfg.mode === 'auto') {
+      if (aiCfg.mode === 'local') {
         const localRes = await requestLocalLlmJson<Partial<CampExplainGrade>>({
           config: aiCfg,
           messages: [
@@ -244,28 +244,6 @@ export function useCampInteractiveAnswers({
               : {}),
           };
         }
-      }
-
-      if (!grade && aiCfg.mode !== 'local' && aiCfg.mode !== 'offline') {
-        const resp = await fetch('/api/camp/grade-explanation', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            challengeId: activeChallenge.id,
-            code: activeChallenge.code,
-            prompt: activeChallenge.prompt,
-            canonicalRule: activeChallenge.canonicalRule,
-            requiredConcepts: activeChallenge.requiredConcepts,
-            ...(activeChallenge.rubricSignature
-              ? { rubricSignature: activeChallenge.rubricSignature }
-              : {}),
-            learnerAnswer: explainInput.trim(),
-            attemptNumber,
-            ...(explainPriorAttempt ? { priorAnswer: explainPriorAttempt } : {}),
-          }),
-        });
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        grade = (await resp.json()) as CampExplainGrade;
       }
 
       if (!grade) {

@@ -1,7 +1,5 @@
-import { handleMentorStream, handleSocraticCheck, handleTutorStream } from './aiHandler.ts';
 import { handleRustExecute, handleRustWarm } from './rustHandler.ts';
 import {
-  hasGeminiKey,
   isSameOriginRequest,
   jsonResponse,
   resolveRustEdition,
@@ -40,7 +38,7 @@ export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
               runtime: 'cloudflare-worker',
               rustEdition: resolveRustEdition(env),
               executionBackend: 'rust-playground',
-              aiProvider: hasGeminiKey(env) ? 'gemini' : 'offline',
+              aiProvider: 'local-only',
             },
             200,
             { 'Cache-Control': 'no-store' }
@@ -52,7 +50,7 @@ export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
             {
               ok: true,
               runtime: 'cloudflare-worker',
-              aiProvider: hasGeminiKey(env) ? 'gemini' : 'offline',
+              aiProvider: 'local-only',
               executionBackend: 'rust-playground',
             },
             200,
@@ -70,15 +68,6 @@ export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
           }
           if (pathname === '/api/rust/warm') {
             return await handleRustWarm(request, env, ctx, fetchImpl);
-          }
-          if (pathname === '/api/math/socratic-check') {
-            return await handleSocraticCheck(request, env, fetchImpl);
-          }
-          if (pathname === '/api/mentor/stream') {
-            return await handleMentorStream(request, env, fetchImpl);
-          }
-          if (pathname === '/api/tutor/stream') {
-            return await handleTutorStream(request, env, fetchImpl);
           }
         }
 

@@ -8,8 +8,6 @@ export interface WorkerExecutionContext {
 
 export interface WorkerEnv {
   ASSETS: AssetFetcher;
-  GEMINI_API_KEY?: string;
-  GEMINI_MODEL_FAST?: string;
   RUST_EDITION?: string;
 }
 
@@ -18,14 +16,6 @@ export type FetchLike = typeof fetch;
 export function resolveRustEdition(env: WorkerEnv): string {
   const candidate = env.RUST_EDITION?.trim();
   return candidate && /^\d{4}$/.test(candidate) ? candidate : '2021';
-}
-
-export function resolveGeminiModel(env: WorkerEnv): string {
-  return env.GEMINI_MODEL_FAST?.trim() || 'gemini-2.5-flash-lite';
-}
-
-export function hasGeminiKey(env: WorkerEnv): boolean {
-  return Boolean(env.GEMINI_API_KEY?.trim());
 }
 
 export function jsonResponse(

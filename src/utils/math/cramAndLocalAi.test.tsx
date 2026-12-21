@@ -99,6 +99,15 @@ test('localLlmClient parses SSE streams, strips <think> tags, tests connection, 
     assert.equal(saved.baseUrl, 'http://localhost:11434/v1');
     assert.deepEqual(loadLocalAiConfig(), saved);
 
+    // Legacy 'auto' and 'server' modes migrate cleanly to 'local'
+    memStorage.setItem('rbw.aiProviderConfig.v1', JSON.stringify({ mode: 'auto', baseUrl: 'http://localhost:11434/v1', model: 'phi4' }));
+    assert.equal(loadLocalAiConfig().mode, 'local');
+    memStorage.setItem('rbw.aiProviderConfig.v1', JSON.stringify({ mode: 'server', baseUrl: 'http://localhost:11434/v1', model: 'phi4' }));
+    assert.equal(loadLocalAiConfig().mode, 'local');
+    memStorage.setItem('rbw.aiProviderConfig.v1', JSON.stringify({ mode: 'offline', baseUrl: 'http://localhost:11434/v1', model: 'phi4' }));
+    assert.equal(loadLocalAiConfig().mode, 'offline');
+    saveLocalAiConfig(saved);
+
     // 1. Test /models connection probe
     globalThis.fetch = (async () =>
       new Response(JSON.stringify({ data: [{ id: 'phi4' }, { id: 'qwen2.5-math:7b' }] }), {
@@ -251,6 +260,11 @@ test('Math Cram, Coach Nudge, Planner Strip, and Local AI UI components SSR-rend
   const localAiHtml = renderToStaticMarkup(React.createElement(LocalAiSettingsTab));
   assert.match(localAiHtml, /Test Local Connection/);
   assert.match(localAiHtml, /OLLAMA_ORIGINS/);
+  assert.match(localAiHtml, /data-testid="local-ai-mode-local"/);
+  assert.match(localAiHtml, /data-testid="local-ai-mode-offline"/);
+  assert.doesNotMatch(localAiHtml, /data-testid="local-ai-mode-auto"/);
+  assert.doesNotMatch(localAiHtml, /data-testid="local-ai-mode-server"/);
+  assert.doesNotMatch(localAiHtml, /Server \/ Cloud/);
 });
 
 test('mathProgressMerge preserves masteryTier, confidence, and cram milestones across sync and backup', async () => {
