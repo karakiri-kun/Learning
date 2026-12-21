@@ -18,6 +18,9 @@ export type PedagogyConceptId =
   | 'ieee-exp-bias-127'
   | 'ieee-hex-nibbles'
   | 'ieee-hex-field-slice'
+  | 'ieee-normal-range'
+  | 'ieee-general-bias'
+  | 'ieee-max-finite'
   // Probability
   | 'prob-sample-space'
   | 'prob-complement'
@@ -88,6 +91,9 @@ export const CONCEPT_DAG: Record<PedagogyConceptId, ConceptNodeSpec> = {
   'ieee-exp-bias-127': { label: 'Unsigned Exponent Bias (+127)', prerequisites: ['ieee-unsigned-bits', 'ieee-implicit-one'] },
   'ieee-hex-nibbles': { label: '4-Bit Nibbles & Hexadecimal', prerequisites: ['ieee-unsigned-bits'] },
   'ieee-hex-field-slice': { label: 'Slicing 8 Hex Digits into 1|8|23', prerequisites: ['ieee-hex-nibbles', 'ieee-exp-bias-127'] },
+  'ieee-normal-range': { label: 'Reserved Exponents & Normal Numbers', prerequisites: ['ieee-unsigned-bits', 'ieee-implicit-one'] },
+  'ieee-general-bias': { label: 'Centered Bias B = 2^(w−1) − 1', prerequisites: ['ieee-normal-range'] },
+  'ieee-max-finite': { label: 'Max Normal Finite Value', prerequisites: ['ieee-general-bias', 'ieee-binary-fractions'] },
 
   // Probability
   'prob-sample-space': { label: 'Sample Space & Counting Probability', prerequisites: [] },
@@ -214,6 +220,11 @@ export interface BridgeStepConceptMeta {
 }
 
 export const BRIDGE_STEP_CONCEPT_META: Record<string, readonly BridgeStepConceptMeta[]> = {
+  'ieee-m1': [
+    { teachesConcepts: ['ieee-normal-range'], requiresConcepts: ['ieee-unsigned-bits', 'ieee-implicit-one'] },
+    { teachesConcepts: ['ieee-general-bias'], requiresConcepts: ['ieee-normal-range'] },
+    { teachesConcepts: ['ieee-max-finite'], requiresConcepts: ['ieee-general-bias', 'ieee-binary-fractions'] },
+  ],
   'ieee-m2': [
     { teachesConcepts: ['ieee-hex-field-slice'], requiresConcepts: ['ieee-hex-nibbles', 'ieee-exp-bias-127'] },
   ],
