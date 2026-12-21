@@ -2,6 +2,7 @@ import { memo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react';
 import { BitPartitionStrip } from './BitPartitionStrip';
 import { DecisionFlowPrimitive } from './DecisionFlowPrimitive';
+import { OutcomeGridLab } from './OutcomeGridLab';
 import { SwitchBarBuilder } from './SwitchBarBuilder';
 import { SymbolOverlayReveal } from './SymbolOverlayReveal';
 import { ZoneNumberLine } from './ZoneNumberLine';
@@ -103,6 +104,9 @@ export const ConceptSequenceRunner = memo(function ConceptSequenceRunner({
         )}
         {stage.visual.kind === 'symbol-overlay' && (
           <SymbolOverlayReveal spec={stage.visual} onInteract={handleInteract} />
+        )}
+        {stage.visual.kind === 'outcome-grid' && (
+          <OutcomeGridLab spec={stage.visual} onInteract={handleInteract} />
         )}
       </div>
 

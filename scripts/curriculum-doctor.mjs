@@ -368,7 +368,7 @@ console.log(
   `  [13] Orphan & Dead i18n Guard : ${stalenessIssues.length === 0 ? 'PASS (0 orphaned files, 0 unused i18n keys)' : `FAIL (${stalenessIssues.length} issues)`}`
 );
 console.log(
-  `  [14] Pedagogical Readiness    : ${pedagogyIssues.length === 0 ? 'PASS (IEEE 754 10/10 visual-first, 0 jargon leaks)' : `FAIL (${pedagogyIssues.length} issues)`}`
+  `  [14] Pedagogical Readiness    : ${pedagogyIssues.length === 0 ? 'PASS (IEEE 754 10/10, Probability 10/10, Microprocessor 9/9 visual-first, 0 jargon leaks)' : `FAIL (${pedagogyIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

@@ -1978,7 +1978,7 @@ test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal,
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
   const { getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 9);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 28);
 
   const m4Seq = getConceptSequenceForModule('ieee-m4');
   assert.ok(m4Seq);
@@ -2019,6 +2019,49 @@ test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal,
       bridgeChapters: merged,
     });
     assert.ok(plan.chapters.some((c) => c.id === 'bridge'), `Expected ${modId} plan to include 'bridge'`);
+  }
+});
+
+test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probability (10) + Microprocessor (9) sequences integrate', async () => {
+  const { OutcomeGridLab } = await import('./math/conceptEngine/OutcomeGridLab');
+  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, mergeBridgeChaptersWithConceptSequence } =
+    await import('../data/courses/conceptSequenceRegistry');
+  const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
+  const { getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry');
+
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 28);
+
+  const prob1Seq = getConceptSequenceForModule('prob-m1');
+  assert.ok(prob1Seq);
+  assert.equal(prob1Seq.stages[0].visual.kind, 'outcome-grid');
+  const gridHtml = renderToStaticMarkup(
+    React.createElement(OutcomeGridLab, { spec: prob1Seq.stages[0].visual })
+  );
+  assert.match(gridHtml, /data-testid="outcome-grid-lab"/);
+  assert.match(gridHtml, /data-testid="outcome-grid-zoom-toggle"/);
+  assert.match(gridHtml, /data-testid="outcome-grid-readout"/);
+  assert.match(gridHtml, /data-testid="outcome-grid-callout"/);
+
+  for (const modId of ['prob-m1', 'mp-m1'] as const) {
+    const seq = getConceptSequenceForModule(modId);
+    assert.ok(seq, `Expected sequence for ${modId}`);
+    const merged = mergeBridgeChaptersWithConceptSequence(modId, getModuleBridgeChapters(modId));
+    assert.ok(merged.some((c) => c.id === 'bridge'), `Expected merged bridge for ${modId}`);
+    const plan = resolveLessonChapterPlan({
+      moduleId: modId,
+      moduleNumber: 1,
+      moduleTitle: modId,
+      moduleShortTitle: modId,
+      coreIdea: 'Core idea',
+      isIeee: false,
+      doneCount: 0,
+      bridgeChapters: merged,
+    });
+    assert.ok(plan.chapters.some((c) => c.id === 'bridge'), `Expected ${modId} plan to include 'bridge'`);
+    assert.ok(
+      plan.chapters.findIndex((c) => c.id === 'bridge') < plan.chapters.findIndex((c) => c.id === 'lab'),
+      `Expected ${modId} bridge chapter before lab`
+    );
   }
 });
 
