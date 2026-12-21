@@ -654,7 +654,7 @@ test('buildContentSecurityPolicy permits minimal Supabase, Rust Playground, and 
     assert.ok(d['connect-src'].includes('https://barlmjebqylivgtqsury.supabase.co'));
     assert.ok(d['connect-src'].includes('https://play.rust-lang.org'));
     assert.ok(d['connect-src'].includes('https://www.googleapis.com'));
-    assert.equal(d['frame-src'], "'self'");
+    assert.equal(d['frame-src'], "'self' https://www.youtube-nocookie.com");
     assert.equal(d['object-src'], "'none'");
     assert.equal(d['base-uri'], "'self'");
   }

@@ -65,6 +65,11 @@ export function getExternalIntegrationSpecs(): readonly ExternalIntegrationSpec[
       navigationalOrigins: ['https://calendar.google.com'],
     },
     {
+      id: 'youtube-focus-audio',
+      description: 'Privacy-enhanced YouTube IFrame embed for optional Focus Audio Player',
+      frameSrc: ['https://www.youtube-nocookie.com'],
+    },
+    {
       id: 'rust-reference-links',
       description: 'External documentation & SVG namespace links',
       navigationalOrigins: [
