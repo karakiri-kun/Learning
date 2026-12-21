@@ -27,7 +27,7 @@ import { buildPersonalizedCribSheet } from '../../src/utils/fsrs/fsrsCribSheet.t
 import { buildCourseStudyUnits } from '../../src/utils/planner/coursePlannerAdapter.ts';
 import { DEFAULT_MASTERY_STATS } from '../../src/utils/masteryEngine.ts';
 import { resolveBentoColumnSpans } from '../../src/utils/ui/adaptiveShellState.ts';
-import { MODULE_BRIDGE_REGISTRY } from '../../src/components/math/moduleBridgeRegistry.ts';
+import { CONCEPT_SEQUENCE_REGISTRY } from '../../src/data/courses/conceptSequenceRegistry.ts';
 import { LAB_MISSION_REGISTRY } from '../../src/components/math/labMissionRegistry.ts';
 import { getFoundationChaptersForModule } from '../../src/components/math/foundationLabRegistry.tsx';
 import { getModuleInitialPresetId } from '../../src/components/math/mathLessonFlow.ts';
@@ -238,16 +238,24 @@ function auditHomeBentoSymmetry(repoRoot: string, issues: string[]): void {
 function auditPedagogicalProgressionGuards(issues: string[]): void {
   const validModuleIds = new Set(ALL_MATH_MODULES.map((m) => m.id));
 
-  for (const bridge of MODULE_BRIDGE_REGISTRY) {
-    if (!validModuleIds.has(bridge.moduleId)) {
-      issues.push(`MODULE_BRIDGE_REGISTRY entry "${bridge.label}" targets unknown moduleId "${bridge.moduleId}".`);
+  for (const seq of CONCEPT_SEQUENCE_REGISTRY) {
+    if (!validModuleIds.has(seq.moduleId)) {
+      issues.push(`CONCEPT_SEQUENCE_REGISTRY entry "${seq.shortLabel}" targets unknown moduleId "${seq.moduleId}".`);
     }
-    const choices = bridge.quickCheck.choices;
-    if (choices.length < 2 || new Set(choices).size !== choices.length) {
-      issues.push(`MODULE_BRIDGE_REGISTRY "${bridge.moduleId}" must have >= 2 unique quickCheck choices.`);
+    if (/\bBridge\b/i.test(seq.shortLabel)) {
+      issues.push(`CONCEPT_SEQUENCE_REGISTRY "${seq.moduleId}" shortLabel leaks "Bridge" jargon: "${seq.shortLabel}".`);
     }
-    if (bridge.quickCheck.correctIndex < 0 || bridge.quickCheck.correctIndex >= choices.length) {
-      issues.push(`MODULE_BRIDGE_REGISTRY "${bridge.moduleId}" has out-of-bounds correctIndex.`);
+    for (const stage of seq.stages) {
+      if (
+        !stage.headline.trim() ||
+        !stage.subtitle.trim() ||
+        !stage.prompt.trim() ||
+        !stage.ahaText.trim()
+      ) {
+        issues.push(
+          `CONCEPT_SEQUENCE_REGISTRY "${seq.moduleId}" stage "${stage.id}" must have non-empty headline, subtitle, prompt, and ahaText.`
+        );
+      }
     }
   }
 

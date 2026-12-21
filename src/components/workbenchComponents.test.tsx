@@ -1354,38 +1354,34 @@ test('Phase 2: Microprocessor sync, FSRS backfill/calibration/crib, procedural l
   }
 });
 
-test('Phase 2: Module 2+ bridge chapters, LAB_MISSION_REGISTRY, and progressive visualizer disclosure work cleanly', async () => {
+test('Phase 2: ConceptSequence chapters, LAB_MISSION_REGISTRY, and progressive visualizer disclosure work cleanly', async () => {
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine.ts');
-  const { MODULE_BRIDGE_REGISTRY, getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry.ts');
-  const { MathModuleBridgeCard } = await import('./math/MathModuleBridgeCard.tsx');
+  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceBridgeChapters } = await import(
+    '../data/courses/conceptSequenceRegistry.ts'
+  );
+  const { ConceptSequenceBridgeCard } = await import('./math/conceptEngine/ConceptSequenceBridgeCard.tsx');
   const { LAB_MISSION_REGISTRY, getGuidedLabMissionsForModule } = await import('./math/labMissionRegistry.ts');
   const { VectorGeometryLab } = await import('./visualizers/LinalgCoreLabs.tsx');
   const { DraggablePoleZeroBode } = await import('./visualizers/DraggablePoleZeroBode.tsx');
 
-  assert.ok(MODULE_BRIDGE_REGISTRY.length >= 7);
-  for (const spec of MODULE_BRIDGE_REGISTRY) {
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
+  for (const seq of CONCEPT_SEQUENCE_REGISTRY) {
     const plan = resolveLessonChapterPlan({
-      moduleId: spec.moduleId,
+      moduleId: seq.moduleId,
       moduleNumber: 2,
-      moduleTitle: spec.headline,
-      moduleShortTitle: spec.shortLabel,
-      coreIdea: spec.subtitle,
-      isIeee: spec.moduleId.startsWith('ieee-'),
+      moduleTitle: seq.headline,
+      moduleShortTitle: seq.shortLabel,
+      coreIdea: seq.subtitle,
+      isIeee: seq.moduleId.startsWith('ieee-'),
       doneCount: 0,
-      bridgeChapters: getModuleBridgeChapters(spec.moduleId),
+      bridgeChapters: getConceptSequenceBridgeChapters(seq.moduleId),
     });
-    if (spec.moduleId === 'ieee-m1') {
-      assert.equal(plan.chapters[0].id, 'found-bits');
-      assert.equal(plan.defaultChapterId, 'found-bits');
-      assert.ok(plan.chapters.some((c) => c.id === spec.chapterId));
-    } else {
-      assert.equal(plan.chapters[0].id, spec.chapterId);
-      assert.equal(plan.defaultChapterId, spec.chapterId);
-    }
+    assert.equal(plan.chapters[0].id, 'bridge');
+    assert.equal(plan.defaultChapterId, 'bridge');
     const html = renderToStaticMarkup(
-      React.createElement(MathModuleBridgeCard, { spec, onComplete: () => {} })
+      React.createElement(ConceptSequenceBridgeCard, { sequence: seq, onComplete: () => {} })
     );
-    assert.ok(html.includes(`module-bridge-${spec.moduleId}`));
+    assert.ok(html.includes(`concept-sequence-bridge-${seq.moduleId}`));
   }
 
   assert.ok(LAB_MISSION_REGISTRY.length >= 10);
@@ -1780,8 +1776,8 @@ test('TopicModeHeader renders Focus Audio trigger only inside FocusAudioContext.
 
 test('LessonFormulaTheater renders all topic formulas visibly by default and ieee-m1 uses interactive Normal & Bias lab without Bridge label jargon', async () => {
   const { LessonFormulaTheater } = await import('./math/LessonFormulaTheater');
-  const { MODULE_BRIDGE_REGISTRY, getModuleBridgeChapters, getModuleBridgeSpec } = await import(
-    './math/moduleBridgeRegistry'
+  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceBridgeChapters } = await import(
+    '../data/courses/conceptSequenceRegistry'
   );
   const { getFoundationChaptersForModule } = await import('./math/foundationLabRegistry');
   const {
@@ -1811,8 +1807,8 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
     assert.match(formulaHtml, new RegExp(`data-testid="lesson-formula-card-${extra.id}"`));
   }
 
-  // ieee-m1 has NO static bridge entry; instead resolveLessonChapterPlan includes found-normal-bias right after found-hex
-  assert.equal(getModuleBridgeSpec('ieee-m1', 'bridge'), null);
+  // ieee-m1 has NO concept sequence bridge entry; instead resolveLessonChapterPlan includes found-normal-bias right after found-hex
+  assert.deepEqual(getConceptSequenceBridgeChapters('ieee-m1'), []);
   const ieeeMod1 = getMathCourseSpec('ieee754').modules.find((m) => m.id === 'ieee-m1');
   assert.ok(ieeeMod1);
   const ieeePlan = resolveLessonChapterPlan({
@@ -1824,7 +1820,7 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
     isIeee: true,
     doneCount: 0,
     foundationChapters: getFoundationChaptersForModule('ieee-m1'),
-    bridgeChapters: getModuleBridgeChapters('ieee-m1'),
+    bridgeChapters: getConceptSequenceBridgeChapters('ieee-m1'),
   });
   const ieeeChapterIds = ieeePlan.chapters.map((c) => c.id);
   const hexIdx = ieeeChapterIds.indexOf('found-hex');
@@ -1833,17 +1829,12 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
   assert.equal(normalBiasIdx, hexIdx + 1, 'Expected found-normal-bias right after found-hex');
   assert.equal(ieeePlan.chapters[normalBiasIdx].shortLabel, 'Normal & Bias');
 
-  // No MODULE_BRIDGE_REGISTRY entry should leak the word "Bridge" in shortLabel or label
-  for (const entry of MODULE_BRIDGE_REGISTRY) {
+  // No CONCEPT_SEQUENCE_REGISTRY entry should leak the word "Bridge" in shortLabel
+  for (const entry of CONCEPT_SEQUENCE_REGISTRY) {
     assert.doesNotMatch(
       entry.shortLabel,
       /\bBridge\b/i,
       `Bridge jargon leaked in shortLabel for ${entry.moduleId}: "${entry.shortLabel}"`
-    );
-    assert.doesNotMatch(
-      entry.label,
-      /\bBridge\b/i,
-      `Bridge jargon leaked in label for ${entry.moduleId}: "${entry.label}"`
     );
   }
 
@@ -1917,66 +1908,13 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
   assert.match(switchBarHtml, /Turn All ON/);
 });
 
-test('Phase 2: all 11 new concept bridges resolve with >= 2 micro-steps and prob-m1 includes bridge chapter', async () => {
-  const { getModuleBridgeChapters, getModuleBridgeSpec, resolveBridgeSteps } = await import(
-    './math/moduleBridgeRegistry'
-  );
-  const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
-  const { getMathCourseSpec } = await import('../data/courses/mathCourses');
-
-  const phase2Ids = [
-    'ieee-m5',
-    'ieee-m6',
-    'ieee-m7',
-    'ieee-m8',
-    'ieee-m9',
-    'ieee-m10',
-    'prob-m1',
-    'prob-m3',
-    'prob-m6',
-    'mp-m4',
-    'mp-m5',
-  ] as const;
-
-  for (const moduleId of phase2Ids) {
-    const spec = getModuleBridgeSpec(moduleId, 'bridge');
-    assert.ok(spec, `Expected bridge spec for ${moduleId}`);
-    const steps = resolveBridgeSteps(spec);
-    assert.ok(steps.length >= 2, `Expected >= 2 micro-steps for ${moduleId}, got ${steps.length}`);
-    const chapters = getModuleBridgeChapters(moduleId);
-    assert.equal(chapters.length, 1, `Expected 1 bridge chapter for ${moduleId}`);
-    assert.equal(chapters[0].id, 'bridge');
-    assert.deepEqual(steps[steps.length - 1].quickCheck, spec.quickCheck);
-  }
-
-  const probMod1 = getMathCourseSpec('probability').modules.find((m) => m.id === 'prob-m1');
-  assert.ok(probMod1);
-  const probPlan = resolveLessonChapterPlan({
-    moduleId: probMod1.id,
-    moduleNumber: probMod1.number,
-    moduleTitle: probMod1.title,
-    moduleShortTitle: probMod1.shortTitle,
-    coreIdea: 'Core probability intuition',
-    isIeee: false,
-    doneCount: 0,
-    bridgeChapters: getModuleBridgeChapters('prob-m1'),
-  });
-  const chapterIds = probPlan.chapters.map((c) => c.id);
-  assert.ok(chapterIds.includes('bridge'), `Expected prob-m1 plan to include 'bridge', got ${chapterIds.join(', ')}`);
-  assert.ok(
-    chapterIds.indexOf('bridge') < chapterIds.indexOf('lab'),
-    'Expected prob-m1 bridge chapter to appear before lab'
-  );
-});
-
 test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal, and IEEE 754 m2..m10 sequences render cleanly', async () => {
   const { DecisionFlowPrimitive } = await import('./math/conceptEngine/DecisionFlowPrimitive');
   const { SymbolOverlayReveal } = await import('./math/conceptEngine/SymbolOverlayReveal');
   const { ConceptSequenceBridgeCard } = await import('./math/conceptEngine/ConceptSequenceBridgeCard');
-  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, mergeBridgeChaptersWithConceptSequence } =
+  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, getConceptSequenceBridgeChapters } =
     await import('../data/courses/conceptSequenceRegistry');
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
-  const { getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry');
 
   assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
 
@@ -2005,9 +1943,9 @@ test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal,
   assert.match(cardHtml, /data-testid="concept-sequence-runner"/);
 
   for (const modId of ['ieee-m3', 'ieee-m4'] as const) {
-    const merged = mergeBridgeChaptersWithConceptSequence(modId, getModuleBridgeChapters(modId));
-    assert.equal(merged.length, 1);
-    assert.equal(merged[0].id, 'bridge');
+    const chapters = getConceptSequenceBridgeChapters(modId);
+    assert.equal(chapters.length, 1);
+    assert.equal(chapters[0].id, 'bridge');
     const plan = resolveLessonChapterPlan({
       moduleId: modId,
       moduleNumber: modId === 'ieee-m3' ? 3 : 4,
@@ -2016,7 +1954,7 @@ test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal,
       coreIdea: 'Core idea',
       isIeee: true,
       doneCount: 0,
-      bridgeChapters: merged,
+      bridgeChapters: chapters,
     });
     assert.ok(plan.chapters.some((c) => c.id === 'bridge'), `Expected ${modId} plan to include 'bridge'`);
   }
@@ -2024,10 +1962,9 @@ test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal,
 
 test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probability (10) + Microprocessor (9) sequences integrate', async () => {
   const { OutcomeGridLab } = await import('./math/conceptEngine/OutcomeGridLab');
-  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, mergeBridgeChaptersWithConceptSequence } =
+  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, getConceptSequenceBridgeChapters } =
     await import('../data/courses/conceptSequenceRegistry');
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
-  const { getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry');
 
   assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
 
@@ -2045,8 +1982,8 @@ test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probabil
   for (const modId of ['prob-m1', 'mp-m1'] as const) {
     const seq = getConceptSequenceForModule(modId);
     assert.ok(seq, `Expected sequence for ${modId}`);
-    const merged = mergeBridgeChaptersWithConceptSequence(modId, getModuleBridgeChapters(modId));
-    assert.ok(merged.some((c) => c.id === 'bridge'), `Expected merged bridge for ${modId}`);
+    const chapters = getConceptSequenceBridgeChapters(modId);
+    assert.ok(chapters.some((c) => c.id === 'bridge'), `Expected bridge chapter for ${modId}`);
     const plan = resolveLessonChapterPlan({
       moduleId: modId,
       moduleNumber: 1,
@@ -2055,7 +1992,7 @@ test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probabil
       coreIdea: 'Core idea',
       isIeee: false,
       doneCount: 0,
-      bridgeChapters: merged,
+      bridgeChapters: chapters,
     });
     assert.ok(plan.chapters.some((c) => c.id === 'bridge'), `Expected ${modId} plan to include 'bridge'`);
     assert.ok(
@@ -2067,10 +2004,9 @@ test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probabil
 
 test('Phase 4 Visual Concept Engine: TransformPlotPrimitive renders wave & vector-2d modes and completes 62/62 coverage', async () => {
   const { TransformPlotPrimitive } = await import('./math/conceptEngine/TransformPlotPrimitive');
-  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, mergeBridgeChaptersWithConceptSequence } =
+  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, getConceptSequenceBridgeChapters } =
     await import('../data/courses/conceptSequenceRegistry');
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
-  const { getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry');
 
   assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
 
@@ -2098,8 +2034,8 @@ test('Phase 4 Visual Concept Engine: TransformPlotPrimitive renders wave & vecto
   for (const modId of ['sns-m1', 'la-m1', 'em-m1'] as const) {
     const seq = getConceptSequenceForModule(modId);
     assert.ok(seq, `Expected sequence for ${modId}`);
-    const merged = mergeBridgeChaptersWithConceptSequence(modId, getModuleBridgeChapters(modId));
-    assert.ok(merged.some((c) => c.id === 'bridge'), `Expected merged bridge for ${modId}`);
+    const chapters = getConceptSequenceBridgeChapters(modId);
+    assert.ok(chapters.some((c) => c.id === 'bridge'), `Expected bridge chapter for ${modId}`);
     const plan = resolveLessonChapterPlan({
       moduleId: modId,
       moduleNumber: 1,
@@ -2108,7 +2044,7 @@ test('Phase 4 Visual Concept Engine: TransformPlotPrimitive renders wave & vecto
       coreIdea: 'Core idea',
       isIeee: false,
       doneCount: 0,
-      bridgeChapters: merged,
+      bridgeChapters: chapters,
     });
     assert.ok(plan.chapters.some((c) => c.id === 'bridge'), `Expected ${modId} plan to include 'bridge'`);
     assert.ok(

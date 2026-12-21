@@ -2,7 +2,7 @@ import {
   FOUNDATION_LAB_REGISTRY,
   FOUNDATION_PRIMER_REGISTRY,
 } from '../../src/components/math/foundationLabRegistry.tsx';
-import { MODULE_BRIDGE_REGISTRY } from '../../src/components/math/moduleBridgeRegistry.ts';
+import { CONCEPT_SEQUENCE_REGISTRY } from '../../src/data/courses/conceptSequenceRegistry.ts';
 import { tokenizeMathInlineText } from '../../src/components/math/MathInlineText.tsx';
 import { mathExpressionToLatex } from '../../src/utils/math/mathExpressionLatex.ts';
 import { resolveLessonChapterPlan } from '../../src/utils/math/foundationsEngine.ts';
@@ -12,7 +12,7 @@ const RAW_MATH_HEADLINE_RE = /[A-Za-z0-9]\^|[A-Za-z0-9]_[A-Za-z0-9{]|\b1\.xxx\b/
 /**
  * Doctor Check [12] Guard:
  * 1) Prevents raw ASCII `^`/`_` placeholders (e.g. `1.xxx`, `2^e`, `C_X`, `z^-1`)
- *    from re-entering top-level foundation or module-bridge headlines.
+ *    from re-entering top-level foundation or concept-sequence headlines.
  * 2) Verifies foundation headlines stay synced between `foundationLabRegistry.tsx`
  *    and `foundationsEngine.ts` / `courseFoundationLabs.ts`.
  * 3) Verifies `MathInlineText` + `mathExpressionToLatex` cleanly tokenize and convert
@@ -37,11 +37,18 @@ export function auditHeadlineAndInlineMath(issues: string[]): void {
     }
   }
 
-  for (const bridge of MODULE_BRIDGE_REGISTRY) {
-    if (RAW_MATH_HEADLINE_RE.test(bridge.headline)) {
+  for (const seq of CONCEPT_SEQUENCE_REGISTRY) {
+    if (RAW_MATH_HEADLINE_RE.test(seq.headline)) {
       issues.push(
-        `Module bridge "${bridge.moduleId}" headline contains raw ASCII math/placeholder ("${bridge.headline}").`
+        `Concept sequence "${seq.moduleId}" headline contains raw ASCII math/placeholder ("${seq.headline}").`
       );
+    }
+    for (const stage of seq.stages) {
+      if (RAW_MATH_HEADLINE_RE.test(stage.headline)) {
+        issues.push(
+          `Concept sequence "${seq.moduleId}" stage "${stage.id}" headline contains raw ASCII math/placeholder ("${stage.headline}").`
+        );
+      }
     }
   }
 

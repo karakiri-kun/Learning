@@ -50,23 +50,11 @@ export function getConceptSequenceBridgeChapter(moduleId: string): LessonChapter
 }
 
 /**
- * Merges a module's static bridge chapters with its declarative visual concept sequence,
- * upgrading existing `bridge` headlines to plain English and injecting a `bridge` chapter
- * for modules (such as `ieee-m3` and `ieee-m4`) that previously had none.
+ * Returns the declarative visual concept sequence chapter for a module, if one exists.
  */
-export function mergeBridgeChaptersWithConceptSequence(
-  moduleId: string,
-  existingChapters: readonly LessonChapterSpec[]
+export function getConceptSequenceBridgeChapters(
+  moduleId: string
 ): readonly LessonChapterSpec[] {
-  const seq = SEQUENCE_BY_MODULE.get(moduleId);
-  if (!seq) return existingChapters;
-  if (existingChapters.length > 0) {
-    return existingChapters.map((ch) =>
-      ch.id === 'bridge'
-        ? { ...ch, shortLabel: seq.shortLabel, headline: seq.headline, subtitle: seq.subtitle }
-        : ch
-    );
-  }
-  const injected = getConceptSequenceBridgeChapter(moduleId);
-  return injected ? [injected] : existingChapters;
+  const chapter = getConceptSequenceBridgeChapter(moduleId);
+  return chapter ? [chapter] : [];
 }
