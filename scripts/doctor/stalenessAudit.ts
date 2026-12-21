@@ -171,6 +171,65 @@ export function auditUnusedI18nKeys(repoRoot: string): string[] {
   return issues;
 }
 
+function walkAllCodeFiles(dir: string, exts: readonly string[]): string[] {
+  if (!fs.existsSync(dir)) return [];
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === 'dist' || entry.name === '.git') continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkAllCodeFiles(full, exts));
+    } else if (exts.some((ext) => entry.name.endsWith(ext))) {
+      results.push(path.resolve(full));
+    }
+  }
+  return results;
+}
+
+export function findTrulyDeadExports(repoRoot: string): string[] {
+  const srcProdFiles = walkFiles(path.join(repoRoot, 'src'), ['.ts', '.tsx']);
+  const corpusFiles = ['src', 'server', 'worker', 'scripts', 'shared'].flatMap((dir) =>
+    walkAllCodeFiles(path.join(repoRoot, dir), CODE_EXTS)
+  );
+  const corpusByFile = new Map<string, string>();
+  const tokenCountsByFile = new Map<string, Map<string, number>>();
+  const globalTokenCount = new Map<string, number>();
+
+  for (const file of corpusFiles) {
+    const raw = fs.readFileSync(file, 'utf8');
+    const cleaned = stripComments(raw);
+    corpusByFile.set(file, cleaned);
+    const counts = new Map<string, number>();
+    for (const match of cleaned.matchAll(/\b[A-Za-z_$][A-Za-z0-9_$]*\b/g)) {
+      const tok = match[0];
+      counts.set(tok, (counts.get(tok) ?? 0) + 1);
+      globalTokenCount.set(tok, (globalTokenCount.get(tok) ?? 0) + 1);
+    }
+    tokenCountsByFile.set(file, counts);
+  }
+
+  const issues: string[] = [];
+  const declRe = /^export\s+(?:async\s+)?(?:function|const|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/gm;
+
+  for (const file of srcProdFiles) {
+    const cleaned = corpusByFile.get(file) ?? '';
+    const fileCounts = tokenCountsByFile.get(file);
+    for (const match of cleaned.matchAll(declRe)) {
+      const name = match[1];
+      const selfCount = fileCounts?.get(name) ?? 0;
+      const totalCount = globalTokenCount.get(name) ?? 0;
+      if (selfCount === 1 && totalCount === 1) {
+        issues.push(`Dead export (0 external refs, 0 self-uses): ${toPosix(repoRoot, file)}#${name}`);
+      }
+    }
+  }
+  return issues.sort();
+}
+
 export function auditRepoStaleness(repoRoot: string): string[] {
-  return [...auditOrphanedProdFiles(repoRoot), ...auditUnusedI18nKeys(repoRoot)];
+  return [
+    ...auditOrphanedProdFiles(repoRoot),
+    ...auditUnusedI18nKeys(repoRoot),
+    ...findTrulyDeadExports(repoRoot),
+  ];
 }

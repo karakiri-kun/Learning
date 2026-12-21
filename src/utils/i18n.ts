@@ -87,10 +87,6 @@ export function subscribeUiLanguage(listener: LanguageListener): () => void {
   };
 }
 
-export function isIndonesianLanguage(lang: AppLanguage = getUiLanguage()): boolean {
-  return lang === 'id';
-}
-
 export function translate(
   key: TranslationKey,
   lang: AppLanguage = getUiLanguage(),

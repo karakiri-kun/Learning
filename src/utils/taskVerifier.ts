@@ -17,23 +17,6 @@ export const BUILT_IN_TASK_VERIFIERS: Record<string, MiniTaskVerifierFn> = Objec
   ...CURRICULUM_BUNDLES.map((bundle) => bundle.verifiers)
 );
 
-export const BUILT_IN_TASK_VERIFIER_IDS: readonly string[] = Object.keys(BUILT_IN_TASK_VERIFIERS);
-
-/**
- * Registers a deterministic verifier for a newly added or custom mini-task ID
- * without having to edit BUILT_IN_TASK_VERIFIERS directly.
- */
-export function registerMiniTaskVerifier(taskId: string, verifier: MiniTaskVerifierFn): void {
-  CUSTOM_TASK_VERIFIERS.set(taskId, verifier);
-}
-
-/**
- * Unregisters a previously registered custom mini-task verifier (primarily useful in tests).
- */
-export function unregisterMiniTaskVerifier(taskId: string): boolean {
-  return CUSTOM_TASK_VERIFIERS.delete(taskId);
-}
-
 /**
  * Returns true if a built-in or registered custom verifier exists for `taskId`.
  */

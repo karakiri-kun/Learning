@@ -49,13 +49,6 @@ export function deriveLcgSeed(seed: number, step = 1, modulus = 999_983): number
   return mixed + 1;
 }
 
-/**
- * Unwrapped 32-bit LCG state step (used for Fisher-Yates shuffles).
- */
-export function stepLcg32(state: number): number {
-  return (Math.imul(state, 1664525) + 1013904223) >>> 0;
-}
-
 export function pickWithRng<T>(rng: () => number, items: readonly T[]): T {
   return items[Math.floor(rng() * items.length) % items.length];
 }

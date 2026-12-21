@@ -21,12 +21,6 @@ export const LESSON_SLUG_BY_ID: ReadonlyMap<number, string> = new Map(
   DEFAULT_LESSONS.map((lesson) => [lesson.id, lesson.slug])
 );
 
-export const TASK_BY_ID: ReadonlyMap<string, { lessonId: number; task: MiniTask }> = new Map(
-  DEFAULT_LESSONS.flatMap((lesson) =>
-    lesson.miniTasks.map((task) => [task.id, { lessonId: lesson.id, task }] as const)
-  )
-);
-
 export const TASK_SLUG_BY_ID: ReadonlyMap<string, string> = new Map(
   DEFAULT_LESSONS.flatMap((lesson) =>
     lesson.miniTasks
@@ -112,13 +106,6 @@ export function getTrackBadgeLabel(track: CurriculumTrackId): string {
   return TRACK_META[track]?.badgeLabel ?? 'Track I · Core Types';
 }
 
-export function getLessonsByTrack(
-  track: CurriculumTrackId,
-  lessons: readonly LessonSpec[] = DEFAULT_LESSONS
-): LessonSpec[] {
-  return lessons.filter((lesson) => getLessonTrack(lesson) === track);
-}
-
 export function getDefaultLesson(lessons: readonly LessonSpec[] = DEFAULT_LESSONS): LessonSpec {
   return lessons[0];
 }
@@ -138,14 +125,6 @@ export function getLessonById(
 ): LessonSpec | undefined {
   if (!lessons) return LESSON_BY_ID.get(id);
   return lessons.find((lesson) => lesson.id === id);
-}
-
-export function getLessonBySlug(
-  slug: string,
-  lessons?: readonly LessonSpec[]
-): LessonSpec | undefined {
-  if (!lessons) return LESSON_BY_SLUG.get(slug);
-  return lessons.find((lesson) => lesson.slug === slug);
 }
 
 /**
