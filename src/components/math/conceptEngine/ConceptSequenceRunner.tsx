@@ -5,6 +5,7 @@ import { DecisionFlowPrimitive } from './DecisionFlowPrimitive';
 import { OutcomeGridLab } from './OutcomeGridLab';
 import { SwitchBarBuilder } from './SwitchBarBuilder';
 import { SymbolOverlayReveal } from './SymbolOverlayReveal';
+import { TransformPlotPrimitive } from './TransformPlotPrimitive';
 import { ZoneNumberLine } from './ZoneNumberLine';
 import type { ConceptStageSpec } from './types';
 
@@ -107,6 +108,9 @@ export const ConceptSequenceRunner = memo(function ConceptSequenceRunner({
         )}
         {stage.visual.kind === 'outcome-grid' && (
           <OutcomeGridLab spec={stage.visual} onInteract={handleInteract} />
+        )}
+        {stage.visual.kind === 'transform-plot' && (
+          <TransformPlotPrimitive spec={stage.visual} onInteract={handleInteract} />
         )}
       </div>
 

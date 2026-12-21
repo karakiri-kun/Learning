@@ -1,0 +1,214 @@
+import type { ModuleConceptSequence } from '../../../components/math/conceptEngine/types';
+
+export const LA_M6_TO_M10_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
+  {
+    moduleId: 'la-m6',
+    shortLabel: 'Step Dynamics',
+    headline: 'Stepping Populations and Epidemics Forward in Time',
+    subtitle: 'Repeatedly multiplying a state vector by the same transition matrix reveals long-run growth, decline, or steady balance.',
+    stages: [
+      {
+        id: 'la-m6-growth-wave',
+        shortLabel: '1. Repeated Steps',
+        headline: 'Watch a State Grow, Hold Steady, or Fade Over Steps',
+        subtitle: 'Slide damping to picture how each step’s multiplier controls the trajectory across time.',
+        visual: {
+          kind: 'transform-plot',
+          promptLabel: 'Adjust step multiplier behavior',
+          presets: [
+            { id: 'decay', label: 'Fade vs Grow', mode: 'wave', transformKind: 'damping', paramLabel: 'Damping', min: -0.3, max: 1.4, step: 0.1, defaultValue: 0.5, plainTakeaway: 'When the dominant factor stays below 1, swings die out; above 1, every generation expands larger than the last.', formalOverlay: 'xₜ₊₁ = A·xₜ ⇒ xₜ = Aᵗx₀' },
+            { id: 'scale-step', label: 'Step Size', mode: 'vector-2d', transformKind: 'scale', paramLabel: 'Factor', min: 0.4, max: 1.8, step: 0.1, defaultValue: 1.1, unit: '×', plainTakeaway: 'Each tick stretches or shrinks the state vector along the system’s dominant directions.', formalOverlay: 'Leslie / SIRD transition matrix A' },
+          ],
+        },
+        prompt: 'Compare Damping below 0 against Damping above 0.5 to feel exponential trajectories.',
+        ahaText: 'Dynamical systems simply apply one transition rule over and over — the matrix captures all births, survival, and transfers at once.',
+      },
+      {
+        id: 'la-m6-models-chips',
+        shortLabel: '2. Classic Models',
+        headline: 'Two Famous State-Update Models in Science',
+        subtitle: 'Tap each chip to map real-world groups to rows of the state vector.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap a dynamical model',
+          items: [
+            { id: 'leslie', visualChip: 'Age buckets', tone: 'sky', plainMeaning: 'Tracks how many individuals sit in each age group; top row creates newborns, sub-diagonal moves survivors older.', formalSymbol: 'Leslie matrix (population growth)' },
+            { id: 'sird', visualChip: 'Health buckets', tone: 'amber', plainMeaning: 'Moves people between susceptible, infected, recovered, and deceased counts with columns summing to 1.', formalSymbol: 'SIRD epidemic model (conservation)' },
+            { id: 'steady', visualChip: 'Frozen balance', tone: 'emerald', plainMeaning: 'Once inflow equals outflow for every group, applying the matrix leaves the state unchanged.', formalSymbol: 'Equilibrium: x* = A·x*' },
+          ],
+        },
+        prompt: 'Tap Age buckets and Health buckets to compare growth vs conserved probability flows.',
+        ahaText: 'In conserved models like SIRD, every column adds to 1 so nobody vanishes from the total count.',
+      },
+    ],
+  },
+  {
+    moduleId: 'la-m7',
+    shortLabel: 'Closest Fit',
+    headline: 'Finding the Best Possible Answer When Equations Clash',
+    subtitle: 'Tall systems usually have no exact solution — least squares drops a straight perpendicular shadow to get as close as geometry allows.',
+    stages: [
+      {
+        id: 'la-m7-ls-chips',
+        shortLabel: '1. Four Key Tools',
+        headline: 'How Geometry Picks the Single Closest Point',
+        subtitle: 'Tap each chip to link the visual idea with the matrix formula that computes it.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap a least-squares piece',
+          items: [
+            { id: 'proj', visualChip: 'Right-angle shadow', tone: 'sky', plainMeaning: 'The shortest path from a point to a flat plane hits cleanly at 90 degrees, leaving zero leftover alignment.', formalSymbol: 'Aᵀ(Ax̂ − b) = 0 (normal equations)' },
+            { id: 'pinv', visualChip: 'Best undo matrix', tone: 'amber', plainMeaning: 'Extends matrix inverse to tall full-rank matrices so you can multiply straight to the closest fit.', formalSymbol: 'A† = (AᵀA)⁻¹Aᵀ (pseudo-inverse)' },
+            { id: 'qr', visualChip: 'Clean square axes', tone: 'emerald', plainMeaning: 'Splits the columns into perpendicular unit arrows plus a tidy triangular table for stable solving.', formalSymbol: 'A = QR ⇒ R x̂ = Qᵀb' },
+          ],
+        },
+        prompt: 'Tap Right-angle shadow first, then compare Best undo matrix with Clean square axes.',
+        ahaText: 'The residual error at the least-squares solution always stands perfectly perpendicular to every column of A.',
+      },
+      {
+        id: 'la-m7-solve-choice',
+        shortLabel: '2. Picking a Method',
+        headline: 'Choosing Between Normal Equations and QR Factorization',
+        subtitle: 'Select a situation to check which solving recipe stays accurate and fast.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Choose a least-squares scenario',
+          cases: [
+            { id: 'small', inputLabel: 'Clean columns', ruleHeadline: 'Direct normal equations solve tiny hand problems fast', outputValue: 'AᵀAx̂ = Aᵀb', tone: 'sky', plainWhy: 'By hand, multiplying AᵀA turns a tall matrix into a small square system immediately.', formalRule: 'Requires linearly independent columns' },
+            { id: 'ill', inputLabel: 'Nearly parallel', ruleHeadline: 'Squaring the matrix worsens rounding errors', outputValue: 'Prefer QR', tone: 'emerald', plainWhy: 'QR preserves conditioning by using perpendicular unit columns instead of forming AᵀA.', formalRule: 'Numerically stable: κ(R) = κ(A)' },
+            { id: 'dep', inputLabel: 'Duplicate column', ruleHeadline: 'AᵀA collapses flat and cannot be inverted', outputValue: 'Infinite fits', tone: 'rose', plainWhy: 'Redundant features mean infinitely many weight combos achieve the exact same residual.', formalRule: 'Singular AᵀA — add regularization or drop duplicates' },
+          ],
+        },
+        prompt: 'Check Nearly parallel and Duplicate column to avoid the two biggest least-squares traps.',
+        ahaText: 'Normal equations are great on paper; QR is safer in real code whenever columns lean close together.',
+      },
+    ],
+  },
+  {
+    moduleId: 'la-m8',
+    shortLabel: 'Fit & Validate',
+    headline: 'Training Models That Generalize Beyond Practice Data',
+    subtitle: 'Adding more curves always lowers training error, so holding out fresh test points catches overfitting before it hurts.',
+    stages: [
+      {
+        id: 'la-m8-overfit-flow',
+        shortLabel: '1. Fit vs Overfit',
+        headline: 'Judging When a Model Learns Pattern Versus Noise',
+        subtitle: 'Select a model complexity case to compare training error against fresh test error.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Inspect model complexity',
+          cases: [
+            { id: 'under', inputLabel: 'Too simple', ruleHeadline: 'Misses the true bend on both train and test sets', outputValue: 'Underfit', tone: 'amber', plainWhy: 'Both errors stay high because the curve lacks enough flexibility to follow the trend.', formalRule: 'High bias · low variance' },
+            { id: 'good', inputLabel: 'Just right', ruleHeadline: 'Low error on training points and unseen test points', outputValue: 'Sweet spot', tone: 'emerald', plainWhy: 'Cross-validation confirms the fitted rule transfers reliably to fresh observations.', formalRule: 'Minimizes out-of-sample RMS error' },
+            { id: 'over', inputLabel: 'Way too wiggly', ruleHeadline: 'Hits every train dot yet swings wildly on new data', outputValue: 'Overfit', tone: 'rose', plainWhy: 'Memorizing random noise ruins predictions on unseen samples.', formalRule: 'Low train error · huge test error' },
+          ],
+        },
+        prompt: 'Contrast Too simple, Just right, and Way too wiggly to read validation curves instantly.',
+        ahaText: 'Training error only tells how well you memorized past data; validation error measures how well you predict the future.',
+      },
+      {
+        id: 'la-m8-cls-chips',
+        shortLabel: '2. Scoring Labels',
+        headline: 'Counting Right Calls and Mistakes for Classifiers',
+        subtitle: 'Tap each chip to match the 2×2 outcome cell with what went right or wrong.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap a classifier outcome',
+          items: [
+            { id: 'tp', visualChip: 'True positive', tone: 'emerald', plainMeaning: 'Predicted +1 and the true label really was +1.', formalSymbol: 'TP (correct alert)' },
+            { id: 'fp', visualChip: 'False alarm', tone: 'amber', plainMeaning: 'Predicted +1 even though the true label was −1.', formalSymbol: 'FP (Type I error)' },
+            { id: 'fn', visualChip: 'Missed case', tone: 'rose', plainMeaning: 'Predicted −1 while a real +1 slipped past unnoticed.', formalSymbol: 'FN (Type II error)' },
+            { id: 'tn', visualChip: 'True negative', tone: 'sky', plainMeaning: 'Correctly stayed quiet when the true label was −1.', formalSymbol: 'TN (correct clear)' },
+          ],
+        },
+        prompt: 'Compare False alarm with Missed case to see why error cost depends on the application.',
+        ahaText: 'Least squares classifiers score each item with one linear value and split categories cleanly at zero.',
+      },
+    ],
+  },
+  {
+    moduleId: 'la-m9',
+    shortLabel: 'Trade-Offs',
+    headline: 'Balancing Accuracy Against Small, Steady Weights',
+    subtitle: 'When two goals compete, turning one penalty knob slides smoothly along the curve of best possible compromises.',
+    stages: [
+      {
+        id: 'la-m9-pareto-flow',
+        shortLabel: '1. Penalty Knob',
+        headline: 'Watching Small Weights Calm Down Wild Models',
+        subtitle: 'Tap each knob setting to see what happens as you raise regularization strength.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Turn the penalty knob λ',
+          cases: [
+            { id: 'tiny', inputLabel: 'Zero penalty', ruleHeadline: 'Chases training data with zero brake on weights', outputValue: 'Low fit error', tone: 'sky', plainWhy: 'Weights may balloon huge trying to cancel noisy features against each other.', formalRule: 'λ = 0 ⇒ ordinary least squares' },
+            { id: 'mid', inputLabel: 'Balanced λ', ruleHeadline: 'Gives up a sliver of fit for much calmer weights', outputValue: 'Pareto sweet spot', tone: 'emerald', plainWhy: 'Sitting on the elbow of the trade-off curve keeps both error and weight size modest.', formalRule: 'min ‖Ax−b‖² + λ‖x‖² (Ridge)' },
+            { id: 'huge', inputLabel: 'Huge penalty', ruleHeadline: 'Crushes weights almost completely down to zero', outputValue: 'Flat prediction', tone: 'amber', plainWhy: 'Prioritizing tiny weights overwhelms the data, leaving almost no signal fit.', formalRule: 'λ → ∞ ⇒ x̂ → 0' },
+          ],
+        },
+        prompt: 'Trace λ from Zero penalty to Balanced λ to Huge penalty along the Pareto curve.',
+        ahaText: 'Regularization simply stacks a gentle weighted penalty onto the bottom of least squares — so the exact same QR tool solves it.',
+      },
+      {
+        id: 'la-m9-reg-chips',
+        shortLabel: '2. Stacking Trick',
+        headline: 'Turning Two Competing Objectives Into One System',
+        subtitle: 'Tap each chip to connect the plain engineering idea with its stacked matrix picture.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap a regularization piece',
+          items: [
+            { id: 'pareto', visualChip: 'Best frontier', tone: 'sky', plainMeaning: 'No point on this curve can improve fit accuracy without making weight size worse.', formalSymbol: 'Pareto-optimal curve' },
+            { id: 'stack', visualChip: 'Stacked rows', tone: 'emerald', plainMeaning: 'Placing √λ·I beneath A adds one clean penalty term for every single parameter.', formalSymbol: 'min ‖[A; √λI]x − [b; 0]‖²' },
+            { id: 'smooth', visualChip: 'Smoothness brake', tone: 'amber', plainMeaning: 'Penalizing differences between neighbors keeps time curves from jittering wildly.', formalSymbol: 'Tikhonov smoothing λ‖Dx‖²' },
+          ],
+        },
+        prompt: 'Tap Stacked rows and Smoothness brake to see how penalties prevent noisy jumps.',
+        ahaText: 'Multi-objective least squares is just ordinary least squares with extra weighted rows stacked underneath.',
+      },
+    ],
+  },
+  {
+    moduleId: 'la-m10',
+    shortLabel: 'Hard Rules',
+    headline: 'Finding the Best Fit While Obeying Exact Constraints',
+    subtitle: 'Unlike soft penalties, equality constraints force the answer to land strictly on the allowed rule line.',
+    stages: [
+      {
+        id: 'la-m10-kkt-chips',
+        shortLabel: '1. Inside KKT',
+        headline: 'How Lagrange Multipliers Enforce Exact Equality',
+        subtitle: 'Tap each chip to see the two balance conditions that pin the constrained optimum.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap a KKT block',
+          items: [
+            { id: 'obj', visualChip: 'Data mismatch', tone: 'sky', plainMeaning: 'Wants the solution as close as possible to the measured target vector.', formalSymbol: 'Minimize ‖Ax − b‖²' },
+            { id: 'constr', visualChip: 'Exact rule', tone: 'amber', plainMeaning: 'Forces budgets, conservation laws, or boundary values to hit their exact target.', formalSymbol: 'Subject to Cx = d' },
+            { id: 'mult', visualChip: 'Shadow price', tone: 'emerald', plainMeaning: 'Pulls the optimal point straight onto the rule line with just enough force.', formalSymbol: 'Lagrange multiplier z in KKT matrix' },
+          ],
+        },
+        prompt: 'Tap all three pieces to see how KKT bundles data error and exact rules into one square system.',
+        ahaText: 'A constrained optimum balances objective slope directly against constraint forces — leaving zero wasted push.',
+      },
+      {
+        id: 'la-m10-least-norm',
+        shortLabel: '2. Least-Norm Case',
+        headline: 'Picking the Shortest Solution When Many Answers Work',
+        subtitle: 'Choose a matrix shape to see whether you solve for closest fit, shortest answer, or exact balance.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Match matrix shape to goal',
+          cases: [
+            { id: 'tall', inputLabel: 'More rows than cols', ruleHeadline: 'Overdetermined — cannot satisfy every row at once', outputValue: 'Least squares', tone: 'sky', plainWhy: 'Pick the single point minimizing total squared mismatch error.', formalRule: 'min ‖Ax − b‖²' },
+            { id: 'wide', inputLabel: 'More cols than rows', ruleHeadline: 'Underdetermined — infinitely many exact solutions', outputValue: 'Least norm', tone: 'emerald', plainWhy: 'Among all exact solutions to Cx = d, pick the one with minimum energy ‖x‖².', formalRule: 'x̂ = Cᵀ(CCᵀ)⁻¹d' },
+            { id: 'kkt', inputLabel: 'Both fit & rules', ruleHeadline: 'Minimize fit error while satisfying exact equalities', outputValue: 'KKT system', tone: 'amber', plainWhy: 'Solve one symmetric block matrix combining AᵀA, C, and Cᵀ.', formalRule: '[[2AᵀA, Cᵀ], [C, 0]] [x; z] = [2Aᵀb; d]' },
+          ],
+        },
+        prompt: 'Contrast More rows than cols with More cols than rows to master the symmetry.',
+        ahaText: 'Tall systems minimize error; wide systems minimize length; constrained systems combine both inside one KKT matrix.',
+      },
+    ],
+  },
+];

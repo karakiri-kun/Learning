@@ -1978,7 +1978,7 @@ test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal,
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
   const { getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 28);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
 
   const m4Seq = getConceptSequenceForModule('ieee-m4');
   assert.ok(m4Seq);
@@ -2029,7 +2029,7 @@ test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probabil
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
   const { getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 28);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
 
   const prob1Seq = getConceptSequenceForModule('prob-m1');
   assert.ok(prob1Seq);
@@ -2043,6 +2043,59 @@ test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probabil
   assert.match(gridHtml, /data-testid="outcome-grid-callout"/);
 
   for (const modId of ['prob-m1', 'mp-m1'] as const) {
+    const seq = getConceptSequenceForModule(modId);
+    assert.ok(seq, `Expected sequence for ${modId}`);
+    const merged = mergeBridgeChaptersWithConceptSequence(modId, getModuleBridgeChapters(modId));
+    assert.ok(merged.some((c) => c.id === 'bridge'), `Expected merged bridge for ${modId}`);
+    const plan = resolveLessonChapterPlan({
+      moduleId: modId,
+      moduleNumber: 1,
+      moduleTitle: modId,
+      moduleShortTitle: modId,
+      coreIdea: 'Core idea',
+      isIeee: false,
+      doneCount: 0,
+      bridgeChapters: merged,
+    });
+    assert.ok(plan.chapters.some((c) => c.id === 'bridge'), `Expected ${modId} plan to include 'bridge'`);
+    assert.ok(
+      plan.chapters.findIndex((c) => c.id === 'bridge') < plan.chapters.findIndex((c) => c.id === 'lab'),
+      `Expected ${modId} bridge chapter before lab`
+    );
+  }
+});
+
+test('Phase 4 Visual Concept Engine: TransformPlotPrimitive renders wave & vector-2d modes and completes 62/62 coverage', async () => {
+  const { TransformPlotPrimitive } = await import('./math/conceptEngine/TransformPlotPrimitive');
+  const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, mergeBridgeChaptersWithConceptSequence } =
+    await import('../data/courses/conceptSequenceRegistry');
+  const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
+  const { getModuleBridgeChapters } = await import('./math/moduleBridgeRegistry');
+
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
+
+  const sns1Seq = getConceptSequenceForModule('sns-m1');
+  assert.ok(sns1Seq);
+  assert.equal(sns1Seq.stages[0].visual.kind, 'transform-plot');
+  const waveHtml = renderToStaticMarkup(
+    React.createElement(TransformPlotPrimitive, { spec: sns1Seq.stages[0].visual })
+  );
+  assert.match(waveHtml, /data-testid="transform-plot-primitive"/);
+  assert.match(waveHtml, /data-testid="transform-plot-svg"/);
+  assert.match(waveHtml, /data-testid="transform-plot-slider"/);
+  assert.match(waveHtml, /data-testid="transform-plot-callout"/);
+
+  const la4Seq = getConceptSequenceForModule('la-m4');
+  assert.ok(la4Seq);
+  assert.equal(la4Seq.stages[0].visual.kind, 'transform-plot');
+  const vecHtml = renderToStaticMarkup(
+    React.createElement(TransformPlotPrimitive, { spec: la4Seq.stages[0].visual })
+  );
+  assert.match(vecHtml, /data-testid="transform-plot-primitive"/);
+  assert.match(vecHtml, /data-testid="transform-plot-area-readout"/);
+  assert.match(vecHtml, /Area Scale:/);
+
+  for (const modId of ['sns-m1', 'la-m1', 'em-m1'] as const) {
     const seq = getConceptSequenceForModule(modId);
     assert.ok(seq, `Expected sequence for ${modId}`);
     const merged = mergeBridgeChaptersWithConceptSequence(modId, getModuleBridgeChapters(modId));

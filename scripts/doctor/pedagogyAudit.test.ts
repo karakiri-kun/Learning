@@ -4,6 +4,8 @@ import type { ModuleConceptSequence } from '../../src/components/math/conceptEng
 import {
   auditPedagogicalReadiness,
   auditPedagogySequences,
+  getPedagogyAuditSummary,
+  REQUIRED_MATH_COURSE_COUNT,
   REQUIRED_VISUAL_MODULE_IDS,
 } from './pedagogyAudit.ts';
 
@@ -31,9 +33,15 @@ function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['s
   };
 }
 
-test('pedagogy audit passes on the live repository (29/29 visual coverage across IEEE 754, Probability, Microprocessor; 0 jargon leaks)', () => {
-  assert.equal(REQUIRED_VISUAL_MODULE_IDS.length, 29);
+test('pedagogy audit passes on the live repository (62/62 visual coverage across all 6 math/engineering courses; 0 jargon leaks)', () => {
+  assert.equal(REQUIRED_MATH_COURSE_COUNT, 6);
+  assert.equal(REQUIRED_VISUAL_MODULE_IDS.length, 62);
   assert.deepEqual(auditPedagogicalReadiness(), []);
+  const summary = getPedagogyAuditSummary();
+  assert.equal(summary.checkedModules, 62);
+  assert.equal(summary.requiredModules, 62);
+  assert.equal(summary.courseCount, 6);
+  assert.deepEqual(summary.issues, []);
 });
 
 test('pedagogy audit catches raw formula tokens in sequence and stage-1 headlines/subtitles', () => {
