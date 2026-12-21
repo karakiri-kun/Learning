@@ -10,7 +10,9 @@ import { CurriculumUpgradeBanner } from './lesson/CurriculumUpgradeBanner';
 import { CoursesTab } from './lesson/CoursesTab';
 import { QuirkQAView } from './QuirkQAView';
 import { CourseHubProvider } from '../context/courseHubContext';
+import { FocusAudioContext } from '../context/focusAudioContext';
 import { WorkbenchProvider } from '../context/WorkbenchContext';
+import { TopicModeHeader } from './navigation/TopicModeHeader';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
 import {
   buildWhatsNewCatalogReport,
@@ -1742,6 +1744,32 @@ test('LessonDiscoveryBar and MathProblemFeedbackBanner keep primary forward CTAs
   assert.match(feedbackHtml, /class="flex items-start gap-1\.5 min-w-0 flex-1"/);
   assert.match(feedbackHtml, /shrink-0 self-end sm:self-center/);
   assert.match(feedbackHtml, /data-testid="math-next-item-btn"/);
+});
+
+test('TopicModeHeader renders Focus Audio trigger only inside FocusAudioContext.Provider', () => {
+  const unwrappedHtml = renderToStaticMarkup(
+    React.createElement(TopicModeHeader, {
+      mode: 'lesson',
+      onSelectMode: noop,
+      topicLabel: 'Bayes Rule',
+    })
+  );
+  assert.doesNotMatch(unwrappedHtml, /data-testid="topic-mode-focus-audio-btn"/);
+
+  const wrappedHtml = renderToStaticMarkup(
+    React.createElement(
+      FocusAudioContext.Provider,
+      { value: { isOpen: true, isActive: true, onToggle: noop } },
+      React.createElement(TopicModeHeader, {
+        mode: 'problem',
+        onSelectMode: noop,
+        topicLabel: 'Bayes Rule',
+      })
+    )
+  );
+  assert.match(wrappedHtml, /data-testid="topic-mode-focus-audio-btn"/);
+  assert.match(wrappedHtml, /aria-pressed="true"/);
+  assert.match(wrappedHtml, /rounded-full/);
 });
 
 

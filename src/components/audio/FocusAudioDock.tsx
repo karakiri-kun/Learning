@@ -42,7 +42,7 @@ export function FocusAudioDock({ isOpen, onClose, onActiveChange }: FocusAudioDo
       data-testid="focus-audio-dock"
       aria-label="Focus Audio Player"
       aria-hidden={!isOpen}
-      className={`fixed top-14 right-4 z-40 w-[340px] max-w-[calc(100vw-2rem)] rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] shadow-2xl transition-all duration-150 ${
+      className={`fixed top-12 sm:top-14 right-3 sm:right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] shadow-2xl transition-all duration-150 ${
         isOpen
           ? 'opacity-100 pointer-events-auto translate-y-0 visible'
           : 'opacity-0 pointer-events-none -translate-y-1 invisible'
