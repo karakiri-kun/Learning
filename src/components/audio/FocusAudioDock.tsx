@@ -67,7 +67,7 @@ export function FocusAudioDock({ isOpen, onClose, onActiveChange }: FocusAudioDo
         data-testid="focus-audio-dock"
         aria-label="Focus Audio Player"
         aria-hidden={!isOpen}
-        className={`fixed top-12 sm:top-14 right-3 sm:right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-4.5rem)] overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] ring-1 ring-white/10 shadow-2xl transition-all duration-150 ${
+        className={`fixed top-12 sm:top-14 right-3 sm:right-4 lg:right-[calc(var(--workbench-right-drawer-px,0px)+1rem)] z-50 w-[340px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-4.5rem)] overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] ring-1 ring-white/10 shadow-2xl transition-all duration-150 ${
           isOpen
             ? 'opacity-100 pointer-events-auto translate-y-0 visible'
             : 'opacity-0 pointer-events-none -translate-y-1 invisible'

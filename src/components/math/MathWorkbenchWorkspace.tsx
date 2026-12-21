@@ -106,28 +106,23 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
   const [activeCourseTab, setActiveCourseTab] = useState<RoutableMathTab>(initialNav.initialTab);
   const [cramFocusView, setCramFocusView] = useState<'studio' | 'lesson' | 'lab'>(initialNav.initialFocusView);
   const [cramDrawer, setCramDrawer] = useState<CramToolDrawer>('none');
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const px = cramDrawer === 'calculator' ? '380px' : cramDrawer === 'guide' ? '340px' : '0px';
+    document.documentElement.style.setProperty('--workbench-right-drawer-px', px);
+    return () => { document.documentElement.style.setProperty('--workbench-right-drawer-px', '0px'); };
+  }, [cramDrawer]);
   const [guidePrefill, setGuidePrefill] = useState<{ text: string; seq: number; autoSend?: boolean } | null>(null);
-  const handleAskCoach = useCallback((text: string) => {
-    setGuidePrefill({ text, seq: Date.now(), autoSend: true });
-    setCramDrawer('guide');
-  }, []);
+  const handleAskCoach = useCallback((text: string) => { setGuidePrefill({ text, seq: Date.now(), autoSend: true }); setCramDrawer('guide'); }, []);
   const [isGuidedLessonActive, setIsGuidedLessonActive] = useState(false);
   const [isMockExamActive, setIsMockExamActive] = useState(false);
   const [isBlitzActive, setIsBlitzActive] = useState(false);
   const [scratchpadPaste, setScratchpadPaste] = useState<{ text: string; seq: number } | null>(null);
   const lastSyncedModuleIdRef = useRef<string>(activeModule.id);
   const itemOpenedAtRef = useRef<number>(Date.now());
-
-  const activeItem = useMemo<ActiveMathLabItem>(
-    () => resolveActiveMathItem(activeModule, customMathProblems, selectedItemId),
-    [activeModule, customMathProblems, selectedItemId]
-  );
+  const activeItem = useMemo<ActiveMathLabItem>(() => resolveActiveMathItem(activeModule, customMathProblems, selectedItemId), [activeModule, customMathProblems, selectedItemId]);
   const activeItemId = activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
-
-  const lessonSummary = useMemo(
-    () => computeModuleLessonSummary(activeModule, progress.completedProblemIds, progress.passedTrapIds),
-    [activeModule, progress.completedProblemIds, progress.passedTrapIds]
-  );
+  const lessonSummary = useMemo(() => computeModuleLessonSummary(activeModule, progress.completedProblemIds, progress.passedTrapIds), [activeModule, progress.completedProblemIds, progress.passedTrapIds]);
 
   const syncFocusUrl = useCallback(
     (moduleId: string, itemId?: string, view?: 'lesson') => {

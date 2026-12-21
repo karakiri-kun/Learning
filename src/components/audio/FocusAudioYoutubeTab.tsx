@@ -149,7 +149,6 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
       setActiveTarget(parsed);
       setActiveLabel(preset.title);
       setActivePresetId(preset.id);
-      setUrlInput(preset.url);
       applyTarget(parsed);
       return true;
     },
