@@ -52,7 +52,7 @@ export const IEEE_M1_NORMAL_BIAS_SEQUENCE: readonly ConceptStageSpec[] = [
     shortLabel: '2. Normal vs. Reserved',
     headline: 'Why Two Exponent Codes Are Set Aside',
     subtitle:
-      'Out of all the codes a chamber can hold, the very first and very last are set aside for special values. Every code in between is called a normal number.',
+      'Every regular binary number starts with a hidden 1. (just like 1.5 × 10³ starts with 1–9). Because 1.0 × 2^e can never equal 0, engineers reserve all-zeros to turn the hidden 1. off, and all-ones as an infinity/error alarm.',
     visual: {
       kind: 'zone-number-line',
       defaultPresetId: 'f16',
@@ -61,9 +61,9 @@ export const IEEE_M1_NORMAL_BIAS_SEQUENCE: readonly ConceptStageSpec[] = [
         { id: 'f16', label: '16-bit (5 boxes)', bitWidth: 5, maxCode: 31, bias: 15, defaultCode: 15, normalRangeLabel: '1 to 30' },
       ],
     },
-    prompt: 'Slide to slot 0 or slot 31 to inspect the two reserved ends of the strip.',
+    prompt: 'Slide to 0 (00000) and 31 (11111) to watch the hidden 1. switch off for zero and trigger the infinity alarm.',
     ahaText:
-      'Slot 0 handles zero and tiny numbers, slot 31 handles infinity and errors, and slots 1–30 are normal numbers with a hidden leading 1.',
+      'All-zeros turns off the hidden 1. so 0 can exist, all-ones flags infinity/errors, and every code in between (1–30) is a normal number with a hidden 1. in front.',
   },
   {
     id: 'centered-bias',
