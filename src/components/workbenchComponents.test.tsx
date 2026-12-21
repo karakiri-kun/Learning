@@ -1816,6 +1816,58 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
   assert.match(steps[2].toNewIdea, /2 − 2\^\(−t\)/);
 });
 
+test('Phase 2: all 11 new concept bridges resolve with >= 2 micro-steps and prob-m1 includes bridge chapter', async () => {
+  const { getModuleBridgeChapters, getModuleBridgeSpec, resolveBridgeSteps } = await import(
+    './math/moduleBridgeRegistry'
+  );
+  const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
+  const { getMathCourseSpec } = await import('../data/courses/mathCourses');
+
+  const phase2Ids = [
+    'ieee-m5',
+    'ieee-m6',
+    'ieee-m7',
+    'ieee-m8',
+    'ieee-m9',
+    'ieee-m10',
+    'prob-m1',
+    'prob-m3',
+    'prob-m6',
+    'mp-m4',
+    'mp-m5',
+  ] as const;
+
+  for (const moduleId of phase2Ids) {
+    const spec = getModuleBridgeSpec(moduleId, 'bridge');
+    assert.ok(spec, `Expected bridge spec for ${moduleId}`);
+    const steps = resolveBridgeSteps(spec);
+    assert.ok(steps.length >= 2, `Expected >= 2 micro-steps for ${moduleId}, got ${steps.length}`);
+    const chapters = getModuleBridgeChapters(moduleId);
+    assert.equal(chapters.length, 1, `Expected 1 bridge chapter for ${moduleId}`);
+    assert.equal(chapters[0].id, 'bridge');
+    assert.deepEqual(steps[steps.length - 1].quickCheck, spec.quickCheck);
+  }
+
+  const probMod1 = getMathCourseSpec('probability').modules.find((m) => m.id === 'prob-m1');
+  assert.ok(probMod1);
+  const probPlan = resolveLessonChapterPlan({
+    moduleId: probMod1.id,
+    moduleNumber: probMod1.number,
+    moduleTitle: probMod1.title,
+    moduleShortTitle: probMod1.shortTitle,
+    coreIdea: 'Core probability intuition',
+    isIeee: false,
+    doneCount: 0,
+    bridgeChapters: getModuleBridgeChapters('prob-m1'),
+  });
+  const chapterIds = probPlan.chapters.map((c) => c.id);
+  assert.ok(chapterIds.includes('bridge'), `Expected prob-m1 plan to include 'bridge', got ${chapterIds.join(', ')}`);
+  assert.ok(
+    chapterIds.indexOf('bridge') < chapterIds.indexOf('lab'),
+    'Expected prob-m1 bridge chapter to appear before lab'
+  );
+});
+
 
 
 

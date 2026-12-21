@@ -470,7 +470,7 @@ export function resolveLessonChapterPlan(params: {
 
   if (nonIeeeFoundations && nonIeeeFoundations.length > 0) {
     return {
-      chapters: [...nonIeeeFoundations, ...buildStandardTail(true)],
+      chapters: [...nonIeeeFoundations, ...(providedBridges ?? []), ...buildStandardTail(true)],
       defaultChapterId: doneCount > 0 ? 'lab' : nonIeeeFoundations[0].id,
       hasFoundations: true,
     };

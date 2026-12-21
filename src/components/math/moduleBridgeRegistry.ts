@@ -1,6 +1,7 @@
 import type { LessonChapterSpec } from '../../utils/math/foundationsEngine.ts';
 import { EXTRA_MODULE_BRIDGE_SPECS } from './moduleBridgeEntriesExtra.ts';
 import { ENG_MATH_BRIDGE_SPECS } from './moduleBridgeEntriesEngMath.ts';
+import { PHASE2_MODULE_BRIDGE_SPECS } from './moduleBridgeEntriesPhase2.ts';
 
 export interface ModuleBridgeCheck {
   readonly prompt: string;
@@ -415,6 +416,7 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   },
   ...EXTRA_MODULE_BRIDGE_SPECS,
   ...ENG_MATH_BRIDGE_SPECS,
+  ...PHASE2_MODULE_BRIDGE_SPECS,
 ];
 
 export function getModuleBridgeChapters(moduleId: string): readonly LessonChapterSpec[] {
