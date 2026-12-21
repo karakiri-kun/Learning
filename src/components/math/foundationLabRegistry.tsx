@@ -17,66 +17,34 @@ import type {
   FoundationMissionController,
   FoundationMissionSpec,
 } from '../../hooks/useFoundationMission.ts';
-import {
-  LaCombineLab,
-  ProbChanceLab,
-  ProbCombineLab,
-  SnsShiftLab,
-} from './BeginnerFoundationsLabs.tsx';
+import { LaCombineLab, ProbChanceLab, ProbCombineLab, SnsShiftLab } from './BeginnerFoundationsLabs.tsx';
 import { BinaryFoundationsLab } from './BinaryFoundationsLab.tsx';
 import { BinarySciFoundationsLab } from './BinarySciFoundationsLab.tsx';
 import { MpBitmaskFoundationsLab } from './MpBitmaskFoundationsLab.tsx';
 import { EmRowOpsFoundationsLab } from './EmRowOpsFoundationsLab.tsx';
-import {
-  EM_ROW_OPS_MISSIONS,
-  generateEndlessEmRowOpsMission,
-  INITIAL_EM_ROW_OPS,
-  type EmRowOpsState,
-} from '../../utils/math/emFoundationMissions.ts';
+import { EM_ROW_OPS_MISSIONS, generateEndlessEmRowOpsMission, INITIAL_EM_ROW_OPS, type EmRowOpsState } from '../../utils/math/emFoundationMissions.ts';
 import { FractionFoundationsLab } from './FractionFoundationsLab.tsx';
 import { HexFoundationsLab } from './HexFoundationsLab.tsx';
-import {
-  INITIAL_NORMAL_BIAS_STATE,
-  NORMAL_BIAS_CHAPTER_SPEC,
-  NORMAL_BIAS_FOUNDATION_MISSIONS,
-  NormalBiasFoundationsLab,
-  type NormalBiasMissionState,
-} from './NormalBiasFoundationsLab.tsx';
+import { INITIAL_NORMAL_BIAS_STATE, NORMAL_BIAS_CHAPTER_SPEC, NORMAL_BIAS_FOUNDATION_MISSIONS, NormalBiasFoundationsLab, type NormalBiasMissionState } from './NormalBiasFoundationsLab.tsx';
 
 export interface FoundationLabComponentProps<TState> {
   readonly ctrl: FoundationMissionController<TState>;
   readonly moduleId: string;
 }
-
 export interface FoundationLabRegistryEntry<TState = unknown> {
-  readonly id: FoundationsChapterId;
-  readonly moduleId: string;
-  readonly order: number;
-  readonly chapterSpec: LessonChapterSpec;
-  readonly initialValue: TState;
+  readonly id: FoundationsChapterId; readonly moduleId: string; readonly order: number;
+  readonly chapterSpec: LessonChapterSpec; readonly initialValue: TState;
   readonly missions: readonly FoundationMission<TState>[];
   readonly generateEndless?: (seed: number) => FoundationMissionSpec<TState>;
-  readonly completeText: string;
-  readonly Component: ComponentType<FoundationLabComponentProps<TState>>;
+  readonly completeText: string; readonly Component: ComponentType<FoundationLabComponentProps<TState>>;
 }
-
 export interface FoundationPrimerRegistryEntry {
-  readonly id: 'found-primer';
-  readonly moduleId: string;
-  readonly order: number;
-  readonly chapterSpec: LessonChapterSpec;
+  readonly id: 'found-primer'; readonly moduleId: string; readonly order: number; readonly chapterSpec: LessonChapterSpec;
 }
-
-function defineFoundationLab<TState>(
-  entry: FoundationLabRegistryEntry<TState>
-): FoundationLabRegistryEntry<unknown> {
+function defineFoundationLab<TState>(entry: FoundationLabRegistryEntry<TState>): FoundationLabRegistryEntry<unknown> {
   return entry as unknown as FoundationLabRegistryEntry<unknown>;
 }
-
-const INITIAL_WEATHER: WeatherMissionState = {
-  filterMode: 'overview',
-  overlapCount: 3,
-};
+const INITIAL_WEATHER: WeatherMissionState = { filterMode: 'overview', overlapCount: 3 };
 const INITIAL_LA = { a: 1, b: 0 };
 const INITIAL_SNS = { shift: 0, reversed: false };
 
@@ -281,7 +249,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
     initialValue: INITIAL_NORMAL_BIAS_STATE,
     missions: NORMAL_BIAS_FOUNDATION_MISSIONS,
     completeText:
-      'You just explored reserved exponent codes, centered bias B = 2^(w−1) − 1, and max finite value across binary16, binary32, and binary64. Continue to the Float Lab!',
+      'Nice work — you counted the colored bit boxes, separated reserved slots from normal numbers, centered zero with bias, and built the biggest normal number. Continue to the Float Lab!',
     Component: NormalBiasFoundationsLab,
   }),
   defineFoundationLab<number>({

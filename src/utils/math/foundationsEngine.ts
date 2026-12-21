@@ -444,9 +444,9 @@ export function resolveLessonChapterPlan(params: {
         id: 'found-normal-bias',
         label: 'Normal & Bias',
         shortLabel: 'Normal & Bias',
-        headline: 'Normal Numbers, Centered Bias & Max Finite Value',
+        headline: 'How Normal Numbers, Bias, and Big Values Work',
         subtitle:
-          'Explore why IEEE 754 reserves E = 0 and E = 2^w − 1, how bias B = 2^(w−1) − 1 centers zero across binary16/32/64, and why the largest normal value stops at (2 − 2^(−t)) × 2^(e_max).',
+          'Walk through four small visual steps: count the colored bit boxes, see which two codes are set aside, slide zero to the middle, and flip switches to find the biggest normal number.',
         nextCtaLabel: 'Continue',
       },
     ];
