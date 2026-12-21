@@ -231,7 +231,7 @@ export async function gatewayFetch(
               !contentType.includes('application/json')));
         const isTransientGateway = TRANSIENT_GATEWAY_STATUSES.has(res.status);
 
-        // Fail fast on static SPA hosting (e.g., Firebase Hosting Spark rewrite to index.html)
+        // Fail fast on static SPA hosting (e.g., Cloudflare Workers Static Assets fallback to index.html)
         if (isHtmlWakeupInterstitial && contentType.includes('text/html')) {
           if (staticSpaHostDetected) {
             setBackendTransportState('offline');

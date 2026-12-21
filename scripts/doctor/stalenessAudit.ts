@@ -68,7 +68,7 @@ function resolveImportPath(importer: string, specifier: string): string | null {
 
 function collectEntryPoints(repoRoot: string): string[] {
   const entries: string[] = [];
-  for (const rel of ['src/main.tsx', 'server.ts', 'vite.config.ts', 'eslint.config.mjs']) {
+  for (const rel of ['src/main.tsx', 'server.ts', 'vite.config.ts']) {
     const abs = path.resolve(repoRoot, rel);
     if (fs.existsSync(abs)) entries.push(abs);
   }

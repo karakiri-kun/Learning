@@ -8,8 +8,8 @@
  *     in `COURSE_RELEASE_MANIFEST` (catches unannounced curriculum expansions automatically).
  *  3. Live browser `runRuntimeIntegrityAudit()` passes with 0 failures (Probability parity,
  *     Problem Bank cross-course isolation, 100% KaTeX formula overrides, verifier coverage).
- *  4. `firebase-blueprint.json` <-> `firestore.rules` <-> `COURSE_CATALOG` parity & zero PII
- *     in public `/governance/runtime`.
+ *  4. Supabase public config (`supabase-public-config.json`) & SQL migrations (`supabase/migrations/*.sql`)
+ *     audit: valid config, `governance_runtime` read grant for `anon`/`authenticated`, and zero PII.
  *  5. Root `AGENTS.md` maintainer playbook exists and documents required release workflows.
  */
 import fs from 'node:fs';
@@ -88,82 +88,68 @@ export function auditGovernanceManifestConsistency(input: ManifestConsistencyInp
   return issues;
 }
 
-export interface BlueprintRulesParityInput {
-  blueprintRaw: string;
-  rulesRaw: string;
-  courseIds: readonly CourseId[];
+export interface SupabaseSchemaConfigInput {
+  configRaw: string;
+  migrationSqlFiles: ReadonlyArray<{ name: string; content: string }>;
+  defaultGovernanceConfig?: Record<string, unknown>;
 }
 
-export function auditFirestoreBlueprintRulesParity(input: BlueprintRulesParityInput): string[] {
+export function auditSupabaseSchemaAndConfig(input: SupabaseSchemaConfigInput): string[] {
   const issues: string[] = [];
 
-  let blueprint: {
-    entities?: Record<string, { properties?: Record<string, { enum?: string[] }> }>;
-    firestore?: Record<string, unknown>;
-  };
+  let config: { url?: unknown; publishableKey?: unknown; anonKey?: unknown; backend?: unknown };
   try {
-    blueprint = JSON.parse(input.blueprintRaw) as typeof blueprint;
+    config = JSON.parse(input.configRaw) as typeof config;
   } catch (err) {
     return [
-      `firebase-blueprint.json is invalid JSON: ${err instanceof Error ? err.message : String(err)}`,
+      `supabase-public-config.json is invalid JSON: ${err instanceof Error ? err.message : String(err)}`,
     ];
   }
 
-  // 1. Every Firestore collection path in firebase-blueprint.json must have a matching rule block.
-  const firestorePaths = Object.keys(blueprint.firestore ?? {});
-  for (const fullPath of firestorePaths) {
-    const segments = fullPath.split('/').filter(Boolean);
-    const leafSegment =
-      segments.length >= 2 ? `/${segments[segments.length - 2]}/${segments[segments.length - 1]}` : fullPath;
-    const matchPattern = new RegExp(
-      `match\\s+${leafSegment.replace(/[{}]/g, '\\$&')}(?=\\s*\\{)`
-    );
-    if (!matchPattern.test(input.rulesRaw)) {
-      issues.push(
-        `Firestore rules parity gap: firebase-blueprint.json declares "${fullPath}", but firestore.rules has no "match ${leafSegment}" block.`
-      );
-    }
+  const url = typeof config.url === 'string' ? config.url.trim() : '';
+  const apiKey =
+    typeof config.publishableKey === 'string' && config.publishableKey.trim()
+      ? config.publishableKey.trim()
+      : typeof config.anonKey === 'string'
+        ? config.anonKey.trim()
+        : '';
+
+  if (!url.startsWith('https://')) {
+    issues.push('supabase-public-config.json must define a valid https:// "url".');
   }
-
-  // 2. Every CourseId in COURSE_CATALOG must be allowed in blueprint enum + firestore.rules allowlists.
-  const bpCourseEnum =
-    blueprint.entities?.CourseProgressDoc?.properties?.courseId?.enum ?? [];
-  const validCourseIdBlock =
-    input.rulesRaw.match(/function\s+isValidCourseId\s*\([^)]*\)\s*\{[\s\S]*?\}/)?.[0] ?? '';
-  const govOverridesLine =
-    input.rulesRaw.match(/data\.courseOverrides\.keys\(\)\.hasOnly\(\[[^\]]*\]\)/)?.[0] ?? '';
-
-  for (const courseId of input.courseIds) {
-    if (!bpCourseEnum.includes(courseId)) {
-      issues.push(
-        `Course "${courseId}" is missing from firebase-blueprint.json CourseProgressDoc.properties.courseId.enum.`
-      );
-    }
-    if (!validCourseIdBlock.includes(`'${courseId}'`)) {
-      issues.push(
-        `Course "${courseId}" is missing from isValidCourseId() in firestore.rules.`
-      );
-    }
-    if (!govOverridesLine.includes(`'${courseId}'`)) {
-      issues.push(
-        `Course "${courseId}" is missing from isValidGovernanceRuntimeConfig() courseOverrides allowlist in firestore.rules.`
-      );
-    }
+  if (!apiKey) {
+    issues.push('supabase-public-config.json must define a non-empty "publishableKey" (or "anonKey").');
   }
-
-  // 3. Enforce non-PII contract on public /governance/runtime config.
-  const govEntityProps = blueprint.entities?.GovernanceRuntimeConfig?.properties ?? {};
-  if ('updatedByEmail' in govEntityProps) {
+  if (config.backend !== 'supabase') {
     issues.push(
-      'Privacy violation: GovernanceRuntimeConfig in firebase-blueprint.json must not expose personal email PII (use opaque updatedByUid).'
+      `supabase-public-config.json "backend" must be "supabase" (found ${JSON.stringify(config.backend)}).`
     );
   }
-  const govRuleBlock =
-    input.rulesRaw.match(/function\s+isValidGovernanceRuntimeConfig\s*\([^)]*\)\s*\{[\s\S]*?\}/)?.[0] ??
-    '';
-  if (govRuleBlock.includes('updatedByEmail')) {
+
+  if (input.migrationSqlFiles.length === 0) {
+    issues.push('supabase/migrations/ must contain at least one .sql migration file.');
+  } else {
+    const combinedSql = input.migrationSqlFiles.map((f) => f.content).join('\n');
+    if (!/create\s+table\s+if\s+not\s+exists\s+public\.governance_runtime\b/i.test(combinedSql)) {
+      issues.push(
+        'Supabase migrations must define the public.governance_runtime table.'
+      );
+    }
+    if (!/grant\s+select\s+on\s+table\s+public\.governance_runtime\s+to\s+anon\s*,\s*authenticated/i.test(combinedSql)) {
+      issues.push(
+        'Supabase migrations must grant SELECT on public.governance_runtime to anon, authenticated.'
+      );
+    }
+    if (/updated_by_email/i.test(combinedSql)) {
+      issues.push(
+        'Privacy violation: public.governance_runtime in Supabase migrations must not expose email PII (use opaque updated_by_uid).'
+      );
+    }
+  }
+
+  if (input.defaultGovernanceConfig && 'updatedByEmail' in input.defaultGovernanceConfig) {
     issues.push(
-      'Privacy violation: isValidGovernanceRuntimeConfig() in firestore.rules must not permit personal email PII (use opaque updatedByUid).'
+      'Privacy violation: DEFAULT_GOVERNANCE_CONFIG must not expose personal email PII (use opaque updatedByUid).'
     );
   }
 
@@ -184,7 +170,7 @@ export function auditAgentsContract(repoRoot: string): string[] {
     'npm run doctor',
     'npm run verify',
     'releaseManifest.ts',
-    'firestore.rules',
+    'supabase/migrations',
     '500',
   ];
   for (const token of requiredTokens) {
@@ -251,19 +237,27 @@ export function auditGovernanceAndDevContract(repoRoot: string): string[] {
     }
   }
 
-  // Verify Firestore blueprint <-> security rules <-> course catalog parity
-  const blueprintPath = path.join(repoRoot, 'firebase-blueprint.json');
-  const rulesPath = path.join(repoRoot, 'firestore.rules');
-  if (!fs.existsSync(blueprintPath)) {
-    issues.push('firebase-blueprint.json is missing at the repository root.');
-  } else if (!fs.existsSync(rulesPath)) {
-    issues.push('firestore.rules is missing at the repository root.');
+  // Verify Supabase public config, SQL migrations, governance_runtime grant & zero PII
+  const configPath = path.join(repoRoot, 'supabase-public-config.json');
+  const migrationsDir = path.join(repoRoot, 'supabase', 'migrations');
+  if (!fs.existsSync(configPath)) {
+    issues.push('supabase-public-config.json is missing at the repository root.');
+  } else if (!fs.existsSync(migrationsDir)) {
+    issues.push('supabase/migrations/ directory is missing at the repository root.');
   } else {
+    const migrationSqlFiles = fs
+      .readdirSync(migrationsDir)
+      .filter((name) => name.endsWith('.sql'))
+      .sort()
+      .map((name) => ({
+        name,
+        content: fs.readFileSync(path.join(migrationsDir, name), 'utf8'),
+      }));
     issues.push(
-      ...auditFirestoreBlueprintRulesParity({
-        blueprintRaw: fs.readFileSync(blueprintPath, 'utf8'),
-        rulesRaw: fs.readFileSync(rulesPath, 'utf8'),
-        courseIds: COURSE_CATALOG.map((c) => c.id),
+      ...auditSupabaseSchemaAndConfig({
+        configRaw: fs.readFileSync(configPath, 'utf8'),
+        migrationSqlFiles,
+        defaultGovernanceConfig: DEFAULT_GOVERNANCE_CONFIG as unknown as Record<string, unknown>,
       })
     );
   }

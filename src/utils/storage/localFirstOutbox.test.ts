@@ -20,11 +20,11 @@ import {
   resetLocalFirstOutboxForTest,
 } from './localFirstOutboxDb.ts';
 
-test('resolveCloudBackendProvider defaults to supabase and supports 1-flag rollback to firebase', () => {
+test('resolveCloudBackendProvider always returns supabase', () => {
   assert.equal(resolveCloudBackendProvider(''), 'supabase');
-  assert.equal(resolveCloudBackendProvider('firebase'), 'firebase');
   assert.equal(resolveCloudBackendProvider('supabase'), 'supabase');
   assert.equal(resolveCloudBackendProvider('  SUPABASE '), 'supabase');
+  assert.equal(resolveCloudBackendProvider('legacy'), 'supabase');
 });
 
 test('Supabase OAuth URL requests calendar.events scope and delta builders emit normalized Postgres rows', () => {

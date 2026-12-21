@@ -8,7 +8,7 @@ An interactive dark-mode multi-course learning workbench featuring a top-bar **C
 | **Release & Schema** | v2.17.0 · Schema v4 (Maintainer Console + `AGENTS.md` engineering contract) |
 | **Rust & IEEE Curriculum** | 14 lessons across 4 co-located bundles (42 atomic sub-skills, KC 1.1..14.3) |
 | **Multi-Course Problem Banks** | Rust: 260 compiler-verified items (42 tasks · 94 Predict · 60 drills · 64 Camp) · IEEE 754: 54 items · Probability: 10 modules / 65 items · Signals & Systems: 11 modules / 68 items |
-| **Cloud Sync & Governance** | Unified Google Sign-In + Cloud Firestore persistence & `/governance/runtime` controls (`firestore.rules`, `npm run lint:rules`) |
+| **Cloud Sync & Governance** | Unified Google Sign-In + Supabase PostgreSQL persistence & `governance_runtime` controls (`supabase/migrations`) |
 | **Automated Guards** | 11-check Doctor (`npm run doctor`) + 5-block AlphaEvolve harness (`npm run evolve -- --check`) |
 <!-- AUTO-SYNC:STATS-END -->
 
@@ -22,7 +22,7 @@ An interactive dark-mode multi-course learning workbench featuring a top-bar **C
   - **Linear Algebra (`MATH-LA`)**: Dedicated course slot staged with a core 4-part syllabus, ready for lecture materials.
 - **Native Meta-Governance, Runtime Integrity & Maintainer Console**:
   - Tracks app version, schema version, and per-course content revisions with automatic returning-learner update banners and zero UI clutter for normal learners.
-  - Includes a lazy-loaded **Maintainer Console** (Account menu when signed in as maintainer, `Ctrl+Shift+G`, or `?governance=1`) for live runtime health diagnostics, cache cleanup, JSON report export, and Firestore-backed maintenance banners, feature flags, and course visibility overrides (`/governance/runtime`).
+  - Includes a lazy-loaded **Maintainer Console** (Account menu when signed in as maintainer, `Ctrl+Shift+G`, or `?governance=1`) for live runtime health diagnostics, cache cleanup, JSON report export, and Supabase-backed maintenance banners, feature flags, and course visibility overrides (`public.governance_runtime`).
 - **14 Code-Lab Lessons Across 3 Tracks (42 Atomic Sub-Skills, Curriculum v4.1)**:
   - **Track I — Core Values & Compound Types (Lessons 1–5, Rust Reference §10.1.1–§10.1.7)**: Bindings, `let` shadowing & `bool` (`§10.1.1`), Numeric Types & Literals (`§10.1.2`, `§8.2.1`), Characters & Unicode Scalars (`§10.1.3`), Tuples & Unit (`§10.1.6`), and Arrays (`§10.1.7`).
   - **Track II — Expressions, Conversions & Bit Representation (Lessons 6–10, Rust Reference §8.2 & Bit Foundations)**: Primitive Casts with `as` (`§8.2.15`), Comparison Operators (`§8.2.8`), Logical & Boolean Operators (`§8.2.4`, `§8.2.9`), Nibble-to-Hex Grouping, Binary Fractions & Scientific Notation (`0b`/`0x`, exact dyadic fractions vs. repeating `0.1`, and `^` XOR vs. power), and Bit Shifts, Masks & `.to_bits()` (`<<`, `>>`, `&`, `|`, field packing, and raw float bit X-rays).
@@ -34,9 +34,9 @@ An interactive dark-mode multi-course learning workbench featuring a top-bar **C
   - Dedicated primary rails tailored to each lab (**Today**, **Roadmap**, **Mastery**, **Reference** in code labs; **Today**, **1-Day** Cram Studio, **Roadmap**, **Bank**, **Formulas** in math workspaces); Rust/IEEE lessons unlock sequentially after passing Guided `rustc` Steps, Lesson Deep Mastery (Predict checks + Bayesian skill mastery + `rustc`-verified coding drill), and Cumulative Synthesis checkpoints at Lessons `3, 5, 8, 10, 12, 14`—100% solvable offline.
 - **260-Item Compiler-Verified Problem Bank & Training Camp**:
   - Covers all 42 atomic sub-skills (`KC 1.1..14.3`) across 4 modalities: 42 guided mini-tasks, 94 Predict-`rustc` questions, 60 non-spoiler coding drills, and 64 Training Camp diagnostics (`Verdict Blitz`, `Exact Recall`, `Spot Fault`, `Explain Why`).
-- **Unified Google Sign-In & Cloud Firestore Sync**:
-  - Sign in once with Google (lazy-loaded Firebase Auth + Firestore SDK—0 kB paid on initial load) to persist and merge lesson progress, mastery evidence, passing code drafts, study planner schedules, attempt history, and verified AI-generated Predict problems across devices.
-  - Per-user isolation and strict schema/size bounds are enforced by `firestore.rules`. Full offline-first local mode and slug-aware `v2` JSON backups remain available without signing in.
+- **Unified Google Sign-In & Supabase Cloud Sync**:
+  - Sign in once with Google (Supabase GoTrue OAuth + lightweight PostgREST client) to persist and merge lesson progress, mastery evidence, passing code drafts, study planner schedules, attempt history, and verified AI-generated Predict problems across devices.
+  - Per-user isolation and strict Row-Level Security (RLS) policies are enforced in `supabase/migrations/`. Full offline-first local mode and slug-aware `v2` JSON backups remain available without signing in.
 - **Real `rustc` Execution & Declarative Verification**:
   - Compiles and runs code via an Express proxy to `play.rust-lang.org` (or local `rustc`) with request coalescing, bounded LRU caching, circuit-breaker resilience, and 0 ms local pre-flight linting.
 
@@ -47,7 +47,7 @@ An interactive dark-mode multi-course learning workbench featuring a top-bar **C
 - **Node.js 20+** for development (`npm run dev`), or **Node.js 22.6+** to run `npm start` directly with native TypeScript execution (`node server.ts`).
 - **Optional — Gemini API key** (`GEMINI_API_KEY`): Enables AI Coach, AI Drill Lab, Training Camp Examiner, AI Guide chat, and Quirk Chat. Real `rustc` execution, pre-flight linting, guided verification, Study Planner, open exports, and all offline Mastery Gate checkpoints work without an API key.
 - **Optional — Local `rustc`**: Install `rustc` on `PATH` and set `RUST_LOCAL_EXECUTION=true` for local compilation.
-- **Optional — Cloud Sync & Google Calendar (Forks / Self-Hosting)**: Cloud Firestore sync and Google Calendar sync use client-side Firebase Auth + Firestore configured via `firebase-applet-config.json` at the repo root and guarded by `firestore.rules`. The server automatically pins `authDomain` in the production CSP with zero wildcards. Without it, the workbench runs 100% locally with `.ics`/`.md`/`.json` exports and `v2` JSON backups.
+- **Optional — Cloud Sync & Google Calendar (Forks / Self-Hosting)**: Cloud sync uses Supabase PostgreSQL + GoTrue Google OAuth configured via `supabase-public-config.json` and `supabase/migrations/`. Without it, the workbench runs 100% locally with `.ics`/`.md`/`.json` exports and `v2` JSON backups.
 
 ### Install & Run Locally
 
@@ -73,12 +73,11 @@ Open [http://localhost:3000](http://localhost:3000).
 | `npm run evolve -- --check` | Strict gate asserting all 5 `# EVOLVE-BLOCK` targets exist, held-out F1 >= 0.95, and composite score >= 95 |
 | `npm run evolve -- --propose <blockId> --apply` | Propose and sandbox-test a Pareto-verified Gemini mutation for a specific `# EVOLVE-BLOCK` |
 | `npm run evolve -- --repair-failing` | Automatically propose & sandbox-test mutations *only* for sub-100 `# EVOLVE-BLOCK` targets |
-| `npm run verify` | Run the full local verification pipeline (`doctor` → `test` → `lint` → `lint:rules` → `build` → `evolve --check`, plus E2E if server is running) |
+| `npm run verify` | Run the full local verification pipeline (`doctor` → `test` → `lint` → `build` → `evolve --check`, plus E2E if server is running) |
 | `npm run verify -- --require-e2e` | Run the full pipeline and require the Playwright browser E2E suite to pass |
 | `npm test` | Run all unit, SSR component, curriculum integrity, governance, migration, boundary, planner, cloud-merge, security, and API integration tests |
 | `npm run test:e2e` | Run the Playwright end-to-end workbench verification suite (`scripts/e2e-workbench.mjs`) |
 | `npm run lint` | Run TypeScript strict type checking (`tsc --noEmit`) |
-| `npm run lint:rules` | Validate Firestore security rules with `@firebase/eslint-plugin-security-rules` (`eslint firestore.rules`) |
 | `npm run build` | Build the production client bundle into `dist/` |
 | `npm start` | Start the production server (`node server.ts`, requires Node 22.6+ or `npx tsx server.ts`) |
 | `npm run clean` | Cross-platform cleanup of `dist/` and `server.js` |
@@ -86,18 +85,18 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Architecture & Automated Guards
 
 - **`AGENTS.md` — AI & Human Maintainer Playbook**:
-  - Authoritative engineering contract covering multi-course release workflows, schema migrations, Firestore security invariants, and mandatory verification commands.
+  - Authoritative engineering contract covering multi-course release workflows, schema migrations, Supabase RLS invariants, and mandatory verification commands.
 - **`shared/` — Browser-Safe Shared Contracts**:
-  - `shared/externalIntegrations.ts` — Single source of truth for external client origins (including Firestore & Firebase Auth), Content-Security-Policy (CSP) derivation (`server/middleware/security.ts`), and `LAZY_QUARANTINED_MODULES` bundle rules.
+  - `shared/externalIntegrations.ts` — Single source of truth for external client origins (including Supabase & Google Calendar), Content-Security-Policy (CSP) derivation (`server/middleware/security.ts`), and `LAZY_QUARANTINED_MODULES` bundle rules.
   - `shared/offlineFallbacks.ts` — Deterministic offline fallback engine shared by both Express routes and client resilience helpers.
 - **11-Check Architecture, Governance & Freshness Doctor** (`scripts/curriculum-doctor.mjs`, `scripts/integrationDoctor.ts`, `scripts/doctor/`):
-  - Enforces the 42-KC Problem Bank graph, cross-verification matrix, unsolved starter guard, 100% offline gate solvability, 4-way `src/`/`server/`/`shared/`/Node boundary firewall, external URL ↔ CSP parity (0 prod wildcards), lazy SDK bundle quarantine, idempotent sync convergence, **global 500-line modularity ceiling (`LEGACY_LINE_CEILINGS = {}`)**, registered test suite guard, **README Freshness Guard**, and the **Governance & AI-Dev Contract** (`package.json` ↔ release manifest version parity, multi-course content fingerprints, live runtime integrity audit, Firestore blueprint/rules parity, and `AGENTS.md` freshness).
+  - Enforces the 42-KC Problem Bank graph, cross-verification matrix, unsolved starter guard, 100% offline gate solvability, 4-way `src/`/`server/`/`shared/`/Node boundary firewall, external URL ↔ CSP parity (0 prod wildcards), lazy SDK bundle quarantine, idempotent sync convergence, **global 500-line modularity ceiling (`LEGACY_LINE_CEILINGS = {}`)**, registered test suite guard, **README Freshness Guard**, and the **Governance & AI-Dev Contract** (`package.json` ↔ release manifest version parity, multi-course content fingerprints, live runtime integrity audit, Supabase config/migration parity, and `AGENTS.md` freshness).
 - **AlphaEvolve Multi-Objective Harness & Trigger Advisor** (`scripts/evolve.mjs`, `scripts/alphaEvolveEngine.ts`, `scripts/alphaEvolveAdvisor.ts`, `scripts/alphaEvolveRunner.ts`):
   - Benchmarks 5 `# EVOLVE-BLOCK` targets (`predict-question-ranker`, `camp-kc-selector`, `preflight-fast-checks`, `quirk-rustc-trigger`, `vite-chunk-topology`) across 4 axes with train/held-out validation splits and Pareto dominance auto-revert.
   - Prints explicit Trigger Advisor guidance after every run so `--propose` or `--repair-failing` is only raised when a benchmark regresses or harder edge cases are added.
 - **`src/` — React Workbench Client, Meta-Governance & Cloud Sync**:
-  - `src/utils/governance/` & `src/components/governance/` — Unified multi-course release manifest, returning-learner update detection, live runtime integrity diagnostics, and lazy-loaded Firestore Maintainer Console.
-  - `src/utils/cloudSyncClient.ts`, `src/utils/cloudSyncMerge.ts`, `src/hooks/useCloudSync.ts` — Lazy-loaded Firestore persistence, deterministic conflict-free progress/mastery merge, and automatic passing draft & attempt sync.
+  - `src/utils/governance/` & `src/components/governance/` — Unified multi-course release manifest, returning-learner update detection, live runtime integrity diagnostics, and lazy-loaded Supabase Maintainer Console.
+  - `src/utils/storage/supabaseCloudAdapter.ts`, `src/utils/cloudSyncMerge.ts`, `src/hooks/useCloudSync.ts` — Supabase PostgreSQL persistence, deterministic conflict-free progress/mastery merge, and automatic passing draft & attempt sync.
   - `src/utils/guideCalmCopy.ts` & `src/components/guide/ProactiveSessionConductor.tsx` — Jargon-free Proactive Guide presentation with progressive disclosure.
   - `src/data/curriculumBundles.ts`, `src/data/microSkillGraph.ts`, `src/data/unifiedProblemBankDb.ts` — Co-located 14-lesson bundles, 42-KC graph, and partitioned multi-course Problem Banks.
   - `src/utils/planner/`, `src/hooks/planner/`, `src/components/planner/` — Modular study schedule generator, lock-in rules, exporters, focus timer, and Google Calendar sync.
@@ -110,4 +109,4 @@ Open [http://localhost:3000](http://localhost:3000).
 Follow [`AGENTS.md`](./AGENTS.md) for the complete contributor & AI-developer checklist:
 1. **Lessons & Courses**: Update `src/data/lessons/*.ts` (or `src/data/courses/*`), verifiers (`src/utils/verifiers/*.ts`) or KaTeX overrides (`src/utils/math/mathExpressionLatex.ts`), and register counts in `src/utils/governance/releaseManifest.ts` (`COURSE_RELEASE_MANIFEST`, `WORKBENCH_APP_VERSION`, `RELEASE_CHANGELOG`) + `package.json`.
 2. **External APIs / Heavy SDKs**: Register any new external origin in `shared/externalIntegrations.ts` and wrap heavy optional SDKs via `createLazyModuleLoader` + `LAZY_QUARANTINED_MODULES`.
-3. **Keep Docs, Rules & Benchmarks Synced**: Run `npm run doctor -- --sync-readme` whenever counts change, then run `npm run verify -- --require-e2e` to validate all 11 doctor audits, unit/integration tests, TypeScript lint, Firestore security rules lint, production build, AlphaEvolve fitness, and browser E2E.
+3. **Keep Docs, Migrations & Benchmarks Synced**: Run `npm run doctor -- --sync-readme` whenever counts change, then run `npm run verify -- --require-e2e` to validate all doctor audits, unit/integration tests, TypeScript lint, production build, AlphaEvolve fitness, and browser E2E.

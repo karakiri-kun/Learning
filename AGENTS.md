@@ -2,7 +2,7 @@
 
 This repository (**Mastery Workbench**) is a multi-course engineering & math learning platform (`Rust`, `IEEE Std 754-2019`, `Probability & Stochastics`, `Linear Algebra`, `Signals & Systems`, `Engineering Mathematics`, and `Microprocessor Systems`).
 
-Read this file before making structural, curriculum, schema, or Firebase changes. Most rules below are mechanically enforced by `npm run doctor` and `npm run verify`.
+Read this file before making structural, curriculum, schema, or Supabase changes. Most rules below are mechanically enforced by `npm run doctor` and `npm run verify`.
 
 ---
 
@@ -13,7 +13,7 @@ Read this file before making structural, curriculum, schema, or Firebase changes
 - **`shared/`** — Pure, browser-safe contracts shared by client and server (`shared/externalIntegrations.ts`, `shared/offlineFallbacks.ts`).
 - **`scripts/`** — Node CLI tooling (`curriculum-doctor.mjs`, `integrationDoctor.ts`, `doctor/*`, `verify-all.mjs`, `evolve.mjs`).
 - **500-Line Modularity Ceiling:** Every non-data, non-test `.ts`/`.tsx` file in `src/`, `server/`, `shared/`, and `scripts/` MUST stay `<= 500` lines (`LEGACY_LINE_CEILINGS = {}`). Split large features into focused modules.
-- **Lazy SDK Quarantine:** Heavy optional SDKs (`firebase/*`, `googleCalendarClient.ts`, `governanceCloudClient.ts`) MUST remain dynamically loaded via `createLazyModuleLoader` and registered in `shared/externalIntegrations.ts` (`LAZY_QUARANTINED_MODULES`). Never statically import them on the initial app load path.
+- **Lazy SDK Quarantine:** Heavy optional client modules (`googleCalendarClient.ts`) MUST remain dynamically loaded via `createLazyModuleLoader` and registered in `shared/externalIntegrations.ts` (`LAZY_QUARANTINED_MODULES`). Never statically import them on the initial app load path.
 - **CSP Origin Registry:** Any new external `https://` origin referenced in `src/` MUST be registered in `shared/externalIntegrations.ts` with zero production wildcards.
 - **Clean `public/`:** Never leave unreferenced screenshots or scratch files in `public/` (`public/assets/aistudio` is forbidden by tests).
 
@@ -32,15 +32,15 @@ Whenever you add lessons, modules, problems, traps, or activate a planned course
    - Update `COURSE_RELEASE_MANIFEST[courseId]` in `src/utils/governance/releaseManifest.ts`: bump `contentRevision`, update `releaseSnapshot` (`unitCount`, `curatedItemCount`), `versionTag`, and `highlights`.
    - Bump `WORKBENCH_APP_VERSION` in `src/utils/governance/releaseManifest.ts` AND `"version"` in `package.json` together.
    - Prepend a matching entry for the new version in `RELEASE_CHANGELOG` (`src/utils/governance/releaseManifest.ts`).
-5. **Cloud Course Allowlists:** If adding a brand-new `CourseId`, add it to `CourseId` (`src/types/course.ts`), `firebase-blueprint.json` (`courseId.enum`), and `isValidCourseId()` in `firestore.rules`.
+5. **Cloud Course Allowlists:** If adding a brand-new `CourseId`, add it to `CourseId` (`src/types/course.ts`) and ensure any Supabase schema constraints in `supabase/migrations/*.sql` accept the new course ID.
 
-### B. Changing LocalStorage or Firestore Schemas
+### B. Changing LocalStorage or Supabase Schemas
 1. Bump `CURRICULUM_VERSION` / `WORKBENCH_SCHEMA_VERSION` or `CLOUD_SCHEMA_VERSION` when introducing breaking persistence changes and provide a deterministic migration in `src/utils/curriculumMigration.ts` or `src/utils/cloudSyncMerge.ts`.
-2. Update `firebase-blueprint.json` and `firestore.rules` in lockstep.
+2. Add a numbered SQL migration under `supabase/migrations/` and keep `supabase-public-config.json` valid.
 3. **Privacy & Security Invariants:**
-   - Never store personal email PII in publicly readable documents (such as `/governance/runtime`); use opaque UIDs (`updatedByUid`).
-   - All governance writes MUST require `isAdmin()` with verified email enforcement; never allow client self-escalation on `/admins/{adminUid}`.
-4. Always validate rules with `npm run lint:rules` (`eslint firestore.rules`) and deploy rules when modified.
+   - Never store personal email PII in publicly readable tables (such as `public.governance_runtime`); use opaque UIDs (`updated_by_uid`).
+   - All governance writes MUST require admin/maintainer role membership in `public.admin_roles` with RLS enabled.
+4. Always pair RLS policies for `anon` or `authenticated` with explicit table-level `grant` statements.
 
 ### C. Adding Tests
 - Every `*.test.ts` or `*.test.tsx` file anywhere in `src/`, `server/`, `shared/`, or `scripts/` MUST be registered in `package.json` `"scripts.test"` (enforced by `auditRegisteredTestFiles`).
@@ -78,18 +78,15 @@ npm run doctor -- --sync-readme
 # 2. Run all 14 architecture, curriculum, governance, freshness & staleness checks (incl. [13] Orphan File & Dead i18n Guard):
 npm run doctor
 
-# 3. Run the full verification pipeline (doctor -> tests -> tsc -> firestore rules lint -> vite build -> AlphaEvolve):
+# 3. Run the full verification pipeline (doctor -> tests -> tsc -> vite build -> AlphaEvolve):
 npm run verify -- --skip-e2e
 # (Or run `npm run verify -- --require-e2e` when the dev server is running on port 3000)
 
-# 4. Deploy production build (`dist/`) to Firebase Hosting (`https://gen-lang-client-0356877739.web.app`):
-npm run deploy:hosting
+# 4. Production hosting runs on Cloudflare Workers Static Assets (`https://mastery-workbench.fahrezapurnomo162.workers.dev`) via `wrangler.jsonc`.
 ```
 
 Individual commands:
 - `npm test` — All registered unit, component, governance, and server integration tests.
 - `npm run lint` — Strict TypeScript check (`tsc --noEmit`).
-- `npm run lint:rules` — Firestore security rules ESLint validation (`eslint firestore.rules`).
 - `npm run build` — Production Vite bundle into `dist/` (also verified for lazy SDK chunk isolation).
 - `npm run evolve -- --check` — Multi-objective fitness gate across all 5 `# EVOLVE-BLOCK` targets.
-- `npm run deploy:hosting` — Syncs/restores cached Firebase CLI session (`.firebase/firebase-tools.json`) across container restarts and deploys `dist/` to Firebase Hosting.

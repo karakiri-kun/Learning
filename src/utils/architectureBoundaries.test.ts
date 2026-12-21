@@ -144,9 +144,26 @@ test('all production files stay within strict modular & global 500-line default 
   assert.deepEqual(auditModularLineCeilings(REPO_ROOT), []);
 });
 
-test('Firebase SDK and googleCalendarClient are never statically imported on initial app load', async () => {
+test('googleCalendarClient stays lazily loaded and zero firebase/* imports exist in src/', async () => {
   const { auditLazySdkQuarantine } = await import('../../scripts/integrationDoctor.ts');
   assert.deepEqual(auditLazySdkQuarantine(REPO_ROOT), []);
+
+  const srcFiles = collectTsFiles(path.join(REPO_ROOT, 'src'));
+  const firebaseImports: string[] = [];
+  for (const file of srcFiles) {
+    const source = fs.readFileSync(file, 'utf8');
+    if (/(?:from\s+|import\s*\(\s*)['"]firebase\/[^'"]+['"]/.test(source)) {
+      firebaseImports.push(path.relative(REPO_ROOT, file).replace(/\\/g, '/'));
+    }
+    if (/firebase-applet-config\.json/.test(source)) {
+      firebaseImports.push(path.relative(REPO_ROOT, file).replace(/\\/g, '/'));
+    }
+  }
+  assert.deepEqual(
+    firebaseImports,
+    [],
+    `Unexpected legacy Firebase references in src/: ${firebaseImports.join(', ')}`
+  );
 });
 
 test('External URLs in src/ are registered in shared/externalIntegrations.ts and permitted by production CSP', async () => {

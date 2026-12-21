@@ -1,8 +1,8 @@
 /**
  * Memoized On-Demand Dynamic Module Loader (`createLazyModuleLoader`).
  *
- * Standardizes lazy-loading of heavy optional client SDKs (such as `firebase/auth`
- * via `googleCalendarClient`) so:
+ * Standardizes lazy-loading of heavy optional client modules (such as
+ * `googleCalendarClient`) so:
  *  1. Zero bytes of the heavy SDK are downloaded or evaluated on initial page load.
  *  2. Concurrent callers share the same in-flight `import()` promise.
  *  3. If a transient network error fails the chunk download, the cached promise is

@@ -1,11 +1,6 @@
 import crypto from 'node:crypto';
-import fs from 'fs';
-import path from 'path';
 import type { ErrorRequestHandler, NextFunction, Request, Response } from 'express';
-import {
-  getExternalIntegrationSpecs,
-  SAFE_HOSTNAME_RE,
-} from '../../shared/externalIntegrations.ts';
+import { getExternalIntegrationSpecs } from '../../shared/externalIntegrations.ts';
 import { isLocalRustcEnabled } from '../localRustc.ts';
 
 export {
@@ -60,31 +55,6 @@ export function createRequestIdMiddleware() {
   };
 }
 
-let cachedFirebaseAuthDomain: string | null | undefined;
-
-/**
- * Reads the exact Firebase `authDomain` from `firebase-applet-config.json` when present
- * so `frame-src` can pin the exact project origin instead of a wildcard subdomain.
- */
-export function resolveConfiguredFirebaseAuthDomain(): string | null {
-  if (cachedFirebaseAuthDomain !== undefined) {
-    return cachedFirebaseAuthDomain;
-  }
-  try {
-    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-    const raw = fs.readFileSync(configPath, 'utf8');
-    const parsed = JSON.parse(raw) as { authDomain?: unknown };
-    if (typeof parsed.authDomain === 'string' && SAFE_HOSTNAME_RE.test(parsed.authDomain.trim())) {
-      cachedFirebaseAuthDomain = parsed.authDomain.trim().toLowerCase();
-      return cachedFirebaseAuthDomain;
-    }
-  } catch {
-    // Config absent or unreadable; fall back gracefully
-  }
-  cachedFirebaseAuthDomain = null;
-  return null;
-}
-
 function uniqueTokens(tokens: readonly string[]): string {
   return Array.from(new Set(tokens.filter(Boolean))).join(' ');
 }
@@ -94,11 +64,8 @@ function uniqueTokens(tokens: readonly string[]): string {
  * `shared/externalIntegrations.ts` registry so backend CSP and frontend fetch/OAuth
  * integrations can never drift out of sync.
  */
-export function buildContentSecurityPolicy(
-  isProd: boolean,
-  firebaseAuthDomain: string | null = resolveConfiguredFirebaseAuthDomain()
-): string {
-  const specs = getExternalIntegrationSpecs({ firebaseAuthDomain });
+export function buildContentSecurityPolicy(isProd: boolean): string {
+  const specs = getExternalIntegrationSpecs();
   const collect = (pick: (s: (typeof specs)[number]) => readonly string[] | undefined) =>
     specs.flatMap((s) => pick(s) ?? []);
 
@@ -140,8 +107,8 @@ export function buildContentSecurityPolicy(
 
 /**
  * Baseline security headers including an iframe-safe Content-Security-Policy
- * compatible with AI Studio preview, official Rust Playground fallback,
- * Firebase Auth, and Google Calendar sync.
+ * compatible with official Rust Playground fallback, Supabase cloud sync,
+ * and Google Calendar sync.
  */
 export function createSecurityHeadersMiddleware(isProd: boolean) {
   const csp = buildContentSecurityPolicy(isProd);

@@ -2,16 +2,13 @@ import assert from 'node:assert/strict';
 import { BASE_URL, fetchHeadersFresh, pwEval } from './e2eHelpers.mjs';
 
 export async function runPlannerAndMultiCourseE2eFlows() {
-  // 11. Verify live HTTP CSP permits Firebase Auth & Google Calendar origins + Calm First Visit -> 1-Click Autopilot -> Timer/Calendar/Strict Lock-In/Notifications
+  // 11. Verify live HTTP CSP permits Supabase & Google Calendar origins + Calm First Visit -> 1-Click Autopilot -> Timer/Calendar/Strict Lock-In/Notifications
   const rootHeaders = await fetchHeadersFresh(BASE_URL);
   const liveCsp = String(rootHeaders['content-security-policy'] || '');
   for (const origin of [
-    'https://apis.google.com',
-    'https://identitytoolkit.googleapis.com',
-    'https://securetoken.googleapis.com',
+    'https://barlmjebqylivgtqsury.supabase.co',
+    'https://play.rust-lang.org',
     'https://www.googleapis.com',
-    'https://gen-lang-client-0356877739.firebaseapp.com',
-    'https://accounts.google.com',
   ]) {
     assert.ok(
       liveCsp.includes(origin),

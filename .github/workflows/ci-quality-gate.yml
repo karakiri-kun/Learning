@@ -39,13 +39,10 @@ jobs:
       - name: TypeScript typecheck
         run: npm run lint
 
-      - name: Firestore Security Rules lint
-        run: npm run lint:rules
-
       - name: Production Vite build
         run: npm run build
 
-      - name: Curriculum & Architecture Doctor (13/13 guards)
+      - name: Curriculum & Architecture Doctor (14/14 guards)
         run: npm run doctor
 
       - name: AlphaEvolve Pareto Fitness Check (100/100)

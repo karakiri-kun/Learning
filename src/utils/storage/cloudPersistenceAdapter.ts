@@ -1,4 +1,3 @@
-import supabasePublicConfig from '../../../supabase-public-config.json' with { type: 'json' };
 import { createLazyModuleLoader } from '../lazyClientModule.ts';
 import type {
   CloudCodeDraftRecord,
@@ -11,32 +10,18 @@ import type {
 } from '../cloudSyncMerge.ts';
 import type { GovernanceRuntimeConfig } from '../governance/governancePolicy.ts';
 
-export type CloudBackendProvider = 'firebase' | 'supabase';
+export type CloudBackendProvider = 'supabase';
 
 /**
- * Resolves the active cloud database provider from `VITE_CLOUD_BACKEND`
- * (defaults to `'firebase'`), enabling a 1-flag backend swap once Supabase is provisioned.
+ * Resolves the active cloud database provider (Supabase PostgreSQL).
  */
-export function resolveCloudBackendProvider(envOverride?: string): CloudBackendProvider {
-  const raw = (
-    envOverride !== undefined
-      ? envOverride
-      : typeof import.meta !== 'undefined'
-        ? ((import.meta as unknown as { env?: Record<string, string | undefined> }).env
-            ?.VITE_CLOUD_BACKEND ?? supabasePublicConfig.backend ?? 'firebase')
-        : (supabasePublicConfig.backend ?? 'firebase')
-  )
-    .trim()
-    .toLowerCase();
-  if (raw === 'firebase') return 'firebase';
-  if (raw === 'supabase') return 'supabase';
-  return supabasePublicConfig.backend === 'supabase' ? 'supabase' : 'firebase';
+export function resolveCloudBackendProvider(_envOverride?: string): CloudBackendProvider {
+  return 'supabase';
 }
 
 /**
  * Backend-agnostic persistence contract for learner auth, state sync, drafts,
- * attempts, and custom problems. Implemented by Firebase today and swappable
- * to Supabase Postgres without touching React hooks or merge logic.
+ * attempts, and custom problems backed by Supabase PostgreSQL.
  */
 export interface CloudPersistenceAdapter {
   readonly provider: CloudBackendProvider;
@@ -75,39 +60,6 @@ export interface GovernancePersistenceAdapter {
   ) => Promise<GovernanceRuntimeConfig>;
 }
 
-const firebaseCloudAdapterLoader = createLazyModuleLoader<CloudPersistenceAdapter>(async () => {
-  const mod = await import('../cloudSyncClient');
-  return {
-    provider: 'firebase',
-    subscribeToCloudAuth: mod.subscribeToCloudAuth,
-    signInWithGoogleAccount: mod.signInWithGoogleAccount,
-    signOutCloudAccount: mod.signOutCloudAccount,
-    ensureUserProfileDoc: mod.ensureUserProfileDoc,
-    loadCloudWorkbenchState: mod.loadCloudWorkbenchState,
-    saveCloudWorkbenchState: mod.saveCloudWorkbenchState,
-    saveCourseProgressToCloud: mod.saveCourseProgressToCloud,
-    saveCodeDraftToCloud: mod.saveCodeDraftToCloud,
-    loadCodeDraftsFromCloud: mod.loadCodeDraftsFromCloud,
-    logAttemptToCloud: mod.logAttemptToCloud,
-    loadRecentAttemptsFromCloud: mod.loadRecentAttemptsFromCloud,
-    saveVerifiedCustomProblemToCloud: mod.saveVerifiedCustomProblemToCloud,
-    deleteVerifiedCustomProblemFromCloud: mod.deleteVerifiedCustomProblemFromCloud,
-    loadVerifiedCustomProblemsFromCloud: mod.loadVerifiedCustomProblemsFromCloud,
-  };
-});
-
-const firebaseGovernanceAdapterLoader = createLazyModuleLoader<GovernancePersistenceAdapter>(
-  async () => {
-    const mod = await import('../governance/governanceCloudClient');
-    return {
-      provider: 'firebase',
-      checkCloudMaintainerAccess: mod.checkCloudMaintainerAccess,
-      loadGovernanceRuntimeConfig: mod.loadGovernanceRuntimeConfig,
-      saveGovernanceRuntimeConfig: mod.saveGovernanceRuntimeConfig,
-    };
-  }
-);
-
 const supabaseCloudAdapterLoader = createLazyModuleLoader<CloudPersistenceAdapter>(async () => {
   const mod = await import('./supabaseCloudAdapter');
   return mod.supabaseCloudAdapter;
@@ -121,13 +73,9 @@ const supabaseGovernanceAdapterLoader = createLazyModuleLoader<GovernancePersist
 );
 
 export function loadCloudPersistenceAdapter(): Promise<CloudPersistenceAdapter> {
-  return resolveCloudBackendProvider() === 'supabase'
-    ? supabaseCloudAdapterLoader.load()
-    : firebaseCloudAdapterLoader.load();
+  return supabaseCloudAdapterLoader.load();
 }
 
 export function loadGovernancePersistenceAdapter(): Promise<GovernancePersistenceAdapter> {
-  return resolveCloudBackendProvider() === 'supabase'
-    ? supabaseGovernanceAdapterLoader.load()
-    : firebaseGovernanceAdapterLoader.load();
+  return supabaseGovernanceAdapterLoader.load();
 }

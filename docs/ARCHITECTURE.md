@@ -9,9 +9,9 @@ A map of the codebase for new maintainers. Read this alongside [AGENTS.md](../AG
 | `src/` | Browser-only React + TypeScript client | Never imports `server/` or Node built-ins (`node:*`, `fs`, `path`) |
 | `server/` | Express proxy for the Rust Playground / local `rustc`, AI tutor + mentor routes, rate limiting | Never imports `src/` |
 | `shared/` | Pure, browser-safe contracts used by both sides (`externalIntegrations.ts`, `offlineFallbacks.ts`, `problemBank.ts`, `verifiers.ts`, ...) | Must stay free of DOM and Node APIs |
-| `scripts/` | Node CLI tooling: `curriculum-doctor.mjs`, `doctor/*`, `evolve.mjs` (AlphaEvolve harness), `verify-all.mjs`, `deploy-hosting.mjs` | Not shipped to the browser |
-| `supabase/migrations/` | `001_initial_schema.sql`, `002_relational_superpowers.sql` (RLS on every table) | Apply in order |
-| `firestore.rules` | Legacy Firestore rules, still deployed alongside Supabase | Keep in lockstep with `firebase-blueprint.json` |
+| `scripts/` | Node CLI tooling: `curriculum-doctor.mjs`, `doctor/*`, `evolve.mjs` (AlphaEvolve harness), `verify-all.mjs` | Not shipped to the browser |
+| `supabase/migrations/` | `001_initial_schema.sql`, `002_relational_superpowers.sql`, `003_grant_governance_runtime_select.sql` (RLS on every table) | Apply in order |
+| `wrangler.jsonc` | Cloudflare Workers Static Assets deployment config (`mastery-workbench.fahrezapurnomo162.workers.dev`) | Keep `assets.directory` at `./dist` |
 | `.github/` | `CODEOWNERS`, CI `Quality Gate`, production deploy workflow, PR/issue templates | Owned by `@karakiri-kun` |
 
 These boundaries are enforced mechanically by `npm run doctor` (check `[4]` 4-way boundary firewall, `[5]` CSP origin registry, `[6]` lazy SDK quarantine, `[7]` 500-line ceiling).
@@ -79,13 +79,13 @@ Design, flowchart and diagram answers are serialized to a JSON string and passed
 ```
 UI -> localStorage / IndexedDB (rbw-local-first-v1, dirty-key outbox)
           -> CloudPersistenceAdapter  (src/utils/storage/cloudPersistenceAdapter.ts)
-                -> Supabase adapter (default)  |  Firestore client (legacy)
+                -> Supabase adapter (supabaseCloudAdapter.ts)
 ```
 
 - Local-first: writes land locally first (`localFirstOutboxDb.ts`) and sync as deltas.
 - Supabase: zero-dependency REST (`supabaseRestPrimitives.ts`), `supabaseCloudAdapter.ts`, `supabaseGovernanceAdapter.ts`, `supabaseLocalBackfill.ts` (one-time migration / cross-device hydration), `supabaseRelationalFeatures.ts` (IRT stats, FSRS fitting, study groups, pgvector mentor memory).
 - All Supabase tables have RLS (`to authenticated`, `(select auth.uid())`). Public config lives in `supabase-public-config.json`.
-- Schema changes: bump `CLOUD_SCHEMA_VERSION` / `CURRICULUM_VERSION`, add a migration, update `firestore.rules` and `firebase-blueprint.json` in lockstep.
+- Schema changes: bump `CLOUD_SCHEMA_VERSION` / `CURRICULUM_VERSION`, add a migration in `supabase/migrations/` and update `src/utils/cloudSyncMerge.ts`.
 
 ## 7. Server (`server/`)
 
@@ -107,7 +107,7 @@ UI -> localStorage / IndexedDB (rbw-local-first-v1, dirty-key outbox)
 | `npm run evolve -- --check` | AlphaEvolve fitness harness (target 100/100) |
 | `npm test` | All registered test files (every `*.test.ts(x)` must be listed in `package.json`) |
 
-CI (`.github/workflows/ci-quality-gate.yml`) runs these on every PR. Merging to `main` triggers `firebase-hosting-deploy.yml`, which deploys through the protected `production` environment.
+CI (`.github/workflows/ci-quality-gate.yml`) runs these on every PR. Production static hosting deploys to **Cloudflare Workers Static Assets** (`mastery-workbench.fahrezapurnomo162.workers.dev`) using `wrangler.jsonc` and `public/_headers`.
 
 ## 10. Where to start for common tasks
 

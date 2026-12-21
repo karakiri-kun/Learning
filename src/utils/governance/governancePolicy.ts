@@ -77,8 +77,8 @@ export function isAppVersionBelowRecommended(
 }
 
 /**
- * Evaluates maintainer write-UI eligibility from verified Firebase Auth custom claims
- * or `/admins/{uid}` role membership (never from hardcoded personal email PII in client bundles).
+ * Evaluates maintainer write-UI eligibility from verified admin claims
+ * or `public.admin_roles` membership (never from hardcoded personal email PII in client bundles).
  */
 export function isMaintainerAccount(context?: MaintainerAccessContext | null): boolean {
   if (!context) return false;
@@ -87,8 +87,8 @@ export function isMaintainerAccount(context?: MaintainerAccessContext | null): b
 }
 
 /**
- * Strictly sanitizes untrusted remote or local governance config to match the exact
- * schema and size limits enforced by `firebase-blueprint.json` and `firestore.rules`.
+ * Strictly sanitizes untrusted remote or local governance config to enforce safe
+ * schema and size limits matching `public.governance_runtime`.
  */
 export function sanitizeGovernanceRuntimeConfig(raw: unknown): GovernanceRuntimeConfig {
   if (!raw || typeof raw !== 'object') {

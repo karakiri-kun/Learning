@@ -9,9 +9,9 @@
  *     codebase URL-to-CSP scanner (`src/utils/architectureBoundaries.test.ts` + `npm run doctor`)
  *     read from this registry. If client code calls `fetch('https://api.example.com/...')` without
  *     registering the origin here, `npm run doctor` and `npm test` immediately tell you what to add.
- *  2. Prevents "Accidental Initial-Bundle Bloat": Heavy optional SDKs (like `firebase/*`) are
- *     listed in `LAZY_QUARANTINED_MODULES`. They are allowed ONLY inside their designated lazy
- *     adapter file and must be loaded on user action via `createLazyModuleLoader(() => import(...))`.
+ *  2. Prevents "Accidental Initial-Bundle Bloat": Heavy optional client integrations (like
+ *     `googleCalendarClient`) are listed in `LAZY_QUARANTINED_MODULES`. They must be loaded
+ *     on user action via `createLazyModuleLoader(() => import(...))`.
  */
 
 export interface ExternalIntegrationSpec {
@@ -35,27 +35,11 @@ export const SAFE_HOSTNAME_RE =
   /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 
 /**
- * Resolves the exact Firebase Auth iframe origin (`https://<authDomain>`) when a valid
- * `authDomain` is available from `firebase-applet-config.json`, or falls back to
- * `https://*.firebaseapp.com` only when unconfigured.
- */
-export function resolveFirebaseFrameOrigin(firebaseAuthDomain?: string | null): string {
-  if (firebaseAuthDomain && SAFE_HOSTNAME_RE.test(firebaseAuthDomain.trim())) {
-    return `https://${firebaseAuthDomain.trim().toLowerCase()}`;
-  }
-  return 'https://*.firebaseapp.com';
-}
-
-/**
  * Returns the complete list of registered external integrations for this workbench.
  * To add a new external API or OAuth flow in the future, add an entry here once:
  * `buildContentSecurityPolicy` and all CSP tests/scanners will update automatically.
  */
-export function getExternalIntegrationSpecs(options?: {
-  firebaseAuthDomain?: string | null;
-}): readonly ExternalIntegrationSpec[] {
-  const firebaseFrameOrigin = resolveFirebaseFrameOrigin(options?.firebaseAuthDomain);
-
+export function getExternalIntegrationSpecs(): readonly ExternalIntegrationSpec[] {
   return [
     {
       id: 'rust-playground',
@@ -69,21 +53,10 @@ export function getExternalIntegrationSpecs(options?: {
       fontSrc: ['https://fonts.gstatic.com'],
     },
     {
-      id: 'firebase-google-auth',
-      description: 'On-demand Firebase Authentication & Firestore cloud persistence',
-      scriptSrc: ['https://apis.google.com'],
-      connectSrc: [
-        'https://identitytoolkit.googleapis.com',
-        'https://securetoken.googleapis.com',
-        'https://firestore.googleapis.com',
-      ],
-      frameSrc: [firebaseFrameOrigin, 'https://accounts.google.com'],
-      imgSrc: ['https://lh3.googleusercontent.com'],
-    },
-    {
       id: 'supabase-postgres-cloud',
       description: 'Supabase PostgreSQL Data API & GoTrue Google OAuth',
       connectSrc: ['https://barlmjebqylivgtqsury.supabase.co'],
+      imgSrc: ['https://lh3.googleusercontent.com'],
     },
     {
       id: 'google-calendar-api',
@@ -121,19 +94,6 @@ export interface LazyQuarantinedModuleRule {
  */
 export const LAZY_QUARANTINED_MODULES: readonly LazyQuarantinedModuleRule[] = [
   {
-    id: 'firebase-sdk',
-    forbiddenStaticImportPattern:
-      /^\s*import\s+(?!type\b)[\s\S]*?from\s+['"]firebase\/[^'"]+['"]/gm,
-    allowedImporterFiles: [
-      'src/utils/googleCalendarClient.ts',
-      'src/utils/cloudSyncClient.ts',
-      'src/utils/governance/governanceCloudClient.ts',
-    ],
-    expectedLazyChunkPrefix: 'firebase-auth-',
-    remediationHint:
-      'Keep `firebase/*` imports inside designated lazy adapter files (`googleCalendarClient.ts`, `cloudSyncClient.ts`, or `governanceCloudClient.ts`) and load them via `createLazyModuleLoader(() => import(...))` in `src/utils/lazyClientModule.ts`.',
-  },
-  {
     id: 'google-calendar-client',
     forbiddenStaticImportPattern:
       /^\s*import\s+(?!type\b)[\s\S]*?from\s+['"][^'"]*googleCalendarClient(?:\.ts)?['"]/gm,
@@ -141,14 +101,5 @@ export const LAZY_QUARANTINED_MODULES: readonly LazyQuarantinedModuleRule[] = [
     expectedLazyChunkPrefix: 'googleCalendarClient-',
     remediationHint:
       'Import pure types/helpers from `src/utils/googleCalendarSync.ts` and load `googleCalendarClient` lazily on user action via `createLazyModuleLoader(() => import("../../utils/googleCalendarClient"))`.',
-  },
-  {
-    id: 'governance-cloud-client',
-    forbiddenStaticImportPattern:
-      /^\s*import\s+(?!type\b)[\s\S]*?from\s+['"][^'"]*governanceCloudClient(?:\.ts)?['"]/gm,
-    allowedImporterFiles: [],
-    expectedLazyChunkPrefix: 'governanceCloudClient-',
-    remediationHint:
-      'Import pure types/helpers from `src/utils/governance/governancePolicy.ts` and load `governanceCloudClient` lazily via `createLazyModuleLoader(() => import("../utils/governance/governanceCloudClient"))`.',
   },
 ];

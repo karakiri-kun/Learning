@@ -6,7 +6,7 @@
  *     curriculum, problem bank, doctor audit, and AlphaEvolve counts byte-for-byte.
  *  2. Every developer script in `package.json` is documented in `README.md`.
  *  3. Retired descriptions (e.g. old tab counts or outdated doctor audit counts) never linger.
- *  4. Active integrations (Cloud Firestore sync & `firestore.rules`) are documented when present.
+ *  4. Active integrations (Supabase cloud sync & migrations) are documented when present.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -67,7 +67,6 @@ const REQUIRED_DOCUMENTED_SCRIPTS = [
   'test',
   'test:e2e',
   'lint',
-  'lint:rules',
   'build',
   'start',
   'clean',
@@ -126,8 +125,8 @@ export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
   );
 
   const hasCloudSync =
-    fs.existsSync(path.join(repoRoot, 'firestore.rules')) &&
-    fs.existsSync(path.join(repoRoot, 'src', 'utils', 'cloudSyncClient.ts'));
+    fs.existsSync(path.join(repoRoot, 'supabase-public-config.json')) &&
+    fs.existsSync(path.join(repoRoot, 'src', 'utils', 'storage', 'supabaseCloudAdapter.ts'));
   const hasAgentsPlaybook = fs.existsSync(path.join(repoRoot, 'AGENTS.md'));
 
   return {
@@ -159,7 +158,7 @@ export function renderReadmeFactsBlock(snapshot: LiveReadmeSnapshot): string {
     ['Release & Schema', `v${snapshot.appVersion} · Schema v${snapshot.schemaVersion} (Maintainer Console + \`AGENTS.md\` engineering contract)`],
     ['Rust & IEEE Curriculum', `${snapshot.lessonCount} lessons across ${snapshot.bundlesCount} co-located bundles (${snapshot.microSkillCount} atomic sub-skills, KC 1.1..${snapshot.lessonCount}.3)`],
     ['Multi-Course Problem Banks', `Rust: ${snapshot.totalProblemBankItems} compiler-verified items (${snapshot.guidedTaskCount} tasks · ${snapshot.predictQuestionCount} Predict · ${snapshot.curatedDrillCount} drills · ${snapshot.campDiagnosticCount} Camp) · IEEE 754: ${snapshot.ieeeProblemBankItems} items · Probability: ${snapshot.probabilityModuleCount} modules / ${snapshot.probabilityProblemBankItems} items · Signals & Systems: ${snapshot.signalsModuleCount} modules / ${snapshot.signalsProblemBankItems} items`],
-    ['Cloud Sync & Governance', snapshot.hasCloudSync ? 'Unified Google Sign-In + Cloud Firestore persistence & `/governance/runtime` controls (`firestore.rules`, `npm run lint:rules`)' : 'Local-first storage'],
+    ['Cloud Sync & Governance', snapshot.hasCloudSync ? 'Unified Google Sign-In + Supabase PostgreSQL persistence & `governance_runtime` controls (`supabase/migrations`)' : 'Local-first storage'],
     ['Automated Guards', `${snapshot.doctorAuditCount}-check Doctor (\`npm run doctor\`) + ${snapshot.evolveBlockCount}-block AlphaEvolve harness (\`npm run evolve -- --check\`)`],
   ];
 
@@ -218,9 +217,9 @@ export function auditReadmeFreshness(repoRoot: string): string[] {
   }
 
   if (snapshot.hasCloudSync) {
-    if (!/firestore\.rules/i.test(content) || !/Firestore/i.test(content)) {
+    if (!/supabase/i.test(content) || !/supabase\/migrations/i.test(content)) {
       issues.push(
-        'README.md must document Cloud Firestore persistence and firestore.rules because cloud sync is active in this repo.'
+        'README.md must document Supabase persistence and supabase/migrations because cloud sync is active in this repo.'
       );
     }
   }
