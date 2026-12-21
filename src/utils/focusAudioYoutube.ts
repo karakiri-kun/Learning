@@ -216,6 +216,24 @@ export function removeFocusAudioPreset(id: string): FocusAudioPreset[] {
   return next;
 }
 
+export function updateFocusAudioPresetTitle(id: string, title: string): FocusAudioPreset[] {
+  const cleanTitle = title.trim().slice(0, 80);
+  const existing = loadFocusAudioPresets();
+  if (!cleanTitle) return existing;
+
+  let changed = false;
+  const next = existing.map((preset) => {
+    if (preset.id !== id || preset.title === cleanTitle) return preset;
+    changed = true;
+    return { ...preset, title: cleanTitle };
+  });
+
+  if (changed) {
+    saveFocusAudioPresets(next);
+  }
+  return next;
+}
+
 export function reorderFocusAudioPresets(
   fromIndex: number,
   toIndex: number

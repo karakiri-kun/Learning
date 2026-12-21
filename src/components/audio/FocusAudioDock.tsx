@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Headphones, Minus } from 'lucide-react';
 import { FocusAudioLocalTab } from './FocusAudioLocalTab';
 import { FocusAudioYoutubeTab } from './FocusAudioYoutubeTab';
@@ -15,6 +15,7 @@ export function FocusAudioDock({ isOpen, onClose, onActiveChange }: FocusAudioDo
   const [mode, setMode] = useState<AudioMode>('youtube');
   const [isYoutubeActive, setIsYoutubeActive] = useState(false);
   const [isLocalPlaying, setIsLocalPlaying] = useState(false);
+  const dockRef = useRef<HTMLElement | null>(null);
 
   const handleYoutubeActiveChange = useCallback((active: boolean) => {
     setIsYoutubeActive(active);
@@ -33,21 +34,45 @@ export function FocusAudioDock({ isOpen, onClose, onActiveChange }: FocusAudioDo
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!target) return;
+      if (dockRef.current?.contains(target)) return;
+      if (
+        target.closest('[data-testid="topbar-focus-audio-btn"]') ||
+        target.closest('[data-testid="topic-mode-focus-audio-btn"]')
+      ) {
+        return;
+      }
+      onClose();
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [isOpen, onClose]);
 
   return (
-    <aside
-      data-testid="focus-audio-dock"
-      aria-label="Focus Audio Player"
-      aria-hidden={!isOpen}
-      className={`fixed top-12 sm:top-14 right-3 sm:right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] shadow-2xl transition-all duration-150 ${
-        isOpen
-          ? 'opacity-100 pointer-events-auto translate-y-0 visible'
-          : 'opacity-0 pointer-events-none -translate-y-1 invisible'
-      }`}
-    >
+    <>
+      {isOpen && (
+        <div
+          aria-hidden="true"
+          className="sm:hidden fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px]"
+        />
+      )}
+      <aside
+        ref={dockRef}
+        data-testid="focus-audio-dock"
+        aria-label="Focus Audio Player"
+        aria-hidden={!isOpen}
+        className={`fixed top-12 sm:top-14 right-3 sm:right-4 z-50 w-[340px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-4.5rem)] overflow-y-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-panel)] ring-1 ring-white/10 shadow-2xl transition-all duration-150 ${
+          isOpen
+            ? 'opacity-100 pointer-events-auto translate-y-0 visible'
+            : 'opacity-0 pointer-events-none -translate-y-1 invisible'
+        }`}
+      >
       <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
           <Headphones
@@ -110,6 +135,7 @@ export function FocusAudioDock({ isOpen, onClose, onActiveChange }: FocusAudioDo
           <FocusAudioLocalTab onPlayingChange={handleLocalPlayingChange} />
         </div>
       </div>
-    </aside>
+      </aside>
+    </>
   );
 }
