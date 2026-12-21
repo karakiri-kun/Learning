@@ -18,7 +18,7 @@ const makeBridge = (input: TwoStepBridgeInput): ModuleBridgeSpec => ({
 export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   makeBridge({
     moduleId: 'ieee-m5',
-    label: 'NaN & Total Order Bridge',
+    label: 'NaN & Total Order',
     shortLabel: 'NaN & Order',
     headline: 'Why NaN Breaks Equality — and How totalOrder Restores a Line',
     subtitle:
@@ -59,8 +59,8 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'ieee-m6',
-    label: 'FMA & Exact Ops Bridge',
-    shortLabel: 'FMA Bridge',
+    label: 'FMA & Exact Ops',
+    shortLabel: 'FMA & Exact Ops',
     headline: 'Why One Rounding Beats Two in Multiply-Add Arithmetic',
     subtitle:
       'Discover how fused multiply-add eliminates intermediate rounding error — plus how exact remainder, scaleB, and decimal round-trip precision work.',
@@ -91,8 +91,8 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'ieee-m7',
-    label: 'Exception Flags Bridge',
-    shortLabel: 'Flags Bridge',
+    label: 'Exception Flags',
+    shortLabel: 'Exception Flags',
     headline: 'How Sticky Exception Flags Record Trouble Without Crashing',
     subtitle:
       'Instead of aborting a pipeline, IEEE 754 raises sticky status flags in hardware. Map all 5 flags and the exact underflow rule in 2 steps.',
@@ -134,8 +134,8 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'ieee-m8',
-    label: 'Cohorts & DPD Bridge',
-    shortLabel: 'Decimal Bridge',
+    label: 'Cohorts & DPD',
+    shortLabel: 'Decimal & DPD',
     headline: 'Why 1.20 and 1.2 Are Distinct Encodings in Decimal Floating-Point',
     subtitle:
       'Financial software cares about trailing zeros (cents vs. tenths). Explore decimal cohorts, Densely Packed Decimal, and quantize(x, y) in 2 steps.',
@@ -174,8 +174,8 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'ieee-m9',
-    label: '2019 Min/Max & Pow Bridge',
-    shortLabel: '2019 Ops Bridge',
+    label: '2019 Min/Max & Pow',
+    shortLabel: '2019 Ops',
     headline: 'How IEEE 754-2019 Cleaned Up min/max, Powers, and Half-Turn Trig',
     subtitle:
       'The 2019 revision fixed subtle NaN bugs in min/max, separated three distinct power functions, and added exact sinPi/cosPi. Step through them in 2 cards.',
@@ -206,8 +206,8 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'ieee-m10',
-    label: 'Evaluation & Repro Bridge',
-    shortLabel: 'Repro Bridge',
+    label: 'Evaluation & Reproducibility',
+    shortLabel: 'Reproducibility',
     headline: 'Why Floating-Point Algebra Breaks Compiler Shortcuts',
     subtitle:
       'Algebraic identities that hold for real numbers fail with finite rounding and signed zeros. See which optimizations are illegal and which flags stay reproducible.',
@@ -242,8 +242,8 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'prob-m1',
-    label: 'Conditioning & Bayes Bridge',
-    shortLabel: 'Bayes Bridge',
+    label: 'Conditioning & Bayes',
+    shortLabel: 'Bayes Intuition',
     headline: 'How New Evidence Shrinks the Sample Space in Bayes Updates',
     subtitle:
       'Before solving medical-test paradoxes, ground conditional probability P(A | B) and base rates visually in 2 calm steps.',
@@ -274,7 +274,7 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'prob-m3',
-    label: 'Discrete Family Map Bridge',
+    label: 'Discrete Family Map',
     shortLabel: 'Family Map',
     headline: 'Matching Real-World Stories to Geometric, Pascal, Binomial, or Poisson',
     subtitle:
@@ -312,8 +312,8 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'prob-m6',
-    label: 'Cov & Correlation Bridge',
-    shortLabel: 'Cov / ρ Bridge',
+    label: 'Cov & Correlation',
+    shortLabel: 'Cov & Corr',
     headline: 'Measuring Linear Co-Movement Without Confusing Zero Correlation for Independence',
     subtitle:
       'Bridge 2D joint distributions to covariance, dimensionless correlation ρ, and the classic nonlinear counterexample.',
@@ -344,8 +344,8 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'mp-m4',
-    label: 'ADC & DAC Bridge',
-    shortLabel: 'ADC/DAC Bridge',
+    label: 'ADC & DAC Conversion',
+    shortLabel: 'ADC & DAC',
     headline: 'Slicing Analog Voltages Into Binary Steps — and Rebuilding Them',
     subtitle:
       'Connect integer bit counts to analog quantization step Q, Flash ADC comparator hardware, and ideal DAC output voltage.',
@@ -372,7 +372,7 @@ export const PHASE2_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   }),
   makeBridge({
     moduleId: 'mp-m5',
-    label: 'Timers, PWM & Encoders Bridge',
+    label: 'Timers, PWM & Encoders',
     shortLabel: 'PWM & Encoders',
     headline: 'Shaping Analog Power With Pulses and Counting 4× Shaft Edges',
     subtitle:

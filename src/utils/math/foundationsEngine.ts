@@ -76,24 +76,7 @@ export interface FoundationMission<TState> {
 
 const FRAC_LABELS = ['½', '¼', '⅛', '¹⁄₁₆', '¹⁄₃₂', '¹⁄₆₄'] as const;
 
-export const HEX_DIGITS = [
-  '0',
-  '1',
-  '2',
-  '3',
-  '4',
-  '5',
-  '6',
-  '7',
-  '8',
-  '9',
-  'A',
-  'B',
-  'C',
-  'D',
-  'E',
-  'F',
-] as const;
+export const HEX_DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'] as const;
 
 export function decodeUint8Binary(raw: number): BinaryBreakdown {
   const value = ((Math.trunc(raw) % 256) + 256) % 256;
@@ -455,6 +438,15 @@ export function resolveLessonChapterPlan(params: {
         headline: 'A Shorter Way to Read Long Rows of Bits',
         subtitle:
           'Long rows of 0s and 1s blur together. Grouping every 4 bits (a nibble) into one hexadecimal (base-16) symbol (0–9, A–F) makes them effortless to scan.',
+        nextCtaLabel: 'Continue',
+      },
+      {
+        id: 'found-normal-bias',
+        label: 'Normal & Bias',
+        shortLabel: 'Normal & Bias',
+        headline: 'Normal Numbers, Centered Bias & Max Finite Value',
+        subtitle:
+          'Explore why IEEE 754 reserves E = 0 and E = 2^w − 1, how bias B = 2^(w−1) − 1 centers zero across binary16/32/64, and why the largest normal value stops at (2 − 2^(−t)) × 2^(e_max).',
         nextCtaLabel: 'Continue',
       },
     ];

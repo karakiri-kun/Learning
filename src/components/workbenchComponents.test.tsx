@@ -850,7 +850,7 @@ test('Every topic across all registered courses renders a unique visual specimen
     doneCount: 0,
   });
   assert.equal(ieeePlanFresh.defaultChapterId, 'found-bits');
-  assert.equal(ieeePlanFresh.chapters.length, 7);
+  assert.equal(ieeePlanFresh.chapters.length, 8);
 
   // Fresh IEEE Topic 1 opens on ground-zero Bits & Binary with zero premature jargon, zero chapter choices, and no Practice link
   const ieeeBitsHtml = renderToStaticMarkup(
@@ -1144,7 +1144,7 @@ test('Phase 3: FOUNDATION_LAB_REGISTRY drives chapter order, mission flags, and 
   );
   assert.deepEqual(
     getFoundationChaptersForModule('ieee-m1').map((c) => c.id),
-    ['found-bits', 'found-fractions', 'found-sci2', 'found-hex']
+    ['found-bits', 'found-fractions', 'found-sci2', 'found-hex', 'found-normal-bias']
   );
   assert.deepEqual(
     getFoundationChaptersForModule('prob-m1').map((c) => c.id),
@@ -1778,9 +1778,18 @@ test('TopicModeHeader renders Focus Audio trigger only inside FocusAudioContext.
   assert.match(wrappedHtml, /rounded-full/);
 });
 
-test('LessonFormulaTheater renders all topic formulas visibly by default and ieee-m1 bridge teaches normal/bias/max-finite', async () => {
+test('LessonFormulaTheater renders all topic formulas visibly by default and ieee-m1 uses interactive Normal & Bias lab without Bridge label jargon', async () => {
   const { LessonFormulaTheater } = await import('./math/LessonFormulaTheater');
-  const { getModuleBridgeSpec, resolveBridgeSteps } = await import('./math/moduleBridgeRegistry');
+  const { MODULE_BRIDGE_REGISTRY, getModuleBridgeChapters, getModuleBridgeSpec } = await import(
+    './math/moduleBridgeRegistry'
+  );
+  const { getFoundationChaptersForModule } = await import('./math/foundationLabRegistry');
+  const {
+    INITIAL_NORMAL_BIAS_STATE,
+    NORMAL_BIAS_FOUNDATION_MISSIONS,
+    NormalBiasFoundationsLab,
+  } = await import('./math/NormalBiasFoundationsLab');
+  const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
   const { getMathCourseSpec } = await import('../data/courses/mathCourses');
   const { MATH_TOPIC_INTUITION_BY_MODULE } = await import('../data/courses/mathTopicIntuitionData');
 
@@ -1802,18 +1811,72 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
     assert.match(formulaHtml, new RegExp(`data-testid="lesson-formula-card-${extra.id}"`));
   }
 
-  const ieeeBridge = getModuleBridgeSpec('ieee-m1', 'bridge');
-  assert.ok(ieeeBridge, 'Expected ieee-m1 bridge spec to exist');
-  const steps = resolveBridgeSteps(ieeeBridge);
-  assert.equal(steps.length, 3);
-  assert.match(steps[0].toNewIdea, /normal/i);
-  assert.match(steps[1].toNewIdea, /2\^\(w−1\) − 1/);
-  assert.ok(steps[1].anchorTable);
-  const tableText = steps[1].anchorTable.rows.flat().join(' ');
-  assert.match(tableText, /15/);
-  assert.match(tableText, /127/);
-  assert.match(tableText, /1023/);
-  assert.match(steps[2].toNewIdea, /2 − 2\^\(−t\)/);
+  // ieee-m1 has NO static bridge entry; instead resolveLessonChapterPlan includes found-normal-bias right after found-hex
+  assert.equal(getModuleBridgeSpec('ieee-m1', 'bridge'), null);
+  const ieeeMod1 = getMathCourseSpec('ieee754').modules.find((m) => m.id === 'ieee-m1');
+  assert.ok(ieeeMod1);
+  const ieeePlan = resolveLessonChapterPlan({
+    moduleId: ieeeMod1.id,
+    moduleNumber: ieeeMod1.number,
+    moduleTitle: ieeeMod1.title,
+    moduleShortTitle: ieeeMod1.shortTitle,
+    coreIdea: 'IEEE 754 normal format',
+    isIeee: true,
+    doneCount: 0,
+    foundationChapters: getFoundationChaptersForModule('ieee-m1'),
+    bridgeChapters: getModuleBridgeChapters('ieee-m1'),
+  });
+  const ieeeChapterIds = ieeePlan.chapters.map((c) => c.id);
+  const hexIdx = ieeeChapterIds.indexOf('found-hex');
+  const normalBiasIdx = ieeeChapterIds.indexOf('found-normal-bias');
+  assert.ok(hexIdx >= 0, 'Expected found-hex in ieee-m1 chapter plan');
+  assert.equal(normalBiasIdx, hexIdx + 1, 'Expected found-normal-bias right after found-hex');
+  assert.equal(ieeePlan.chapters[normalBiasIdx].shortLabel, 'Normal & Bias');
+
+  // No MODULE_BRIDGE_REGISTRY entry should leak the word "Bridge" in shortLabel or label
+  for (const entry of MODULE_BRIDGE_REGISTRY) {
+    assert.doesNotMatch(
+      entry.shortLabel,
+      /\bBridge\b/i,
+      `Bridge jargon leaked in shortLabel for ${entry.moduleId}: "${entry.shortLabel}"`
+    );
+    assert.doesNotMatch(
+      entry.label,
+      /\bBridge\b/i,
+      `Bridge jargon leaked in label for ${entry.moduleId}: "${entry.label}"`
+    );
+  }
+
+  // Verify NormalBiasFoundationsLab SSR-renders cleanly with binary16, 15, 127, 1023, 65,504, Normal
+  const labHtml = renderToStaticMarkup(
+    React.createElement(NormalBiasFoundationsLab, {
+      moduleId: 'ieee-m1',
+      ctrl: {
+        value: INITIAL_NORMAL_BIAS_STATE,
+        missionIdx: 0,
+        totalMissions: NORMAL_BIAS_FOUNDATION_MISSIONS.length,
+        missionSolved: false,
+        allComplete: false,
+        prompt: NORMAL_BIAS_FOUNDATION_MISSIONS[0].prompt,
+        ahaText: NORMAL_BIAS_FOUNDATION_MISSIONS[0].ahaText,
+        endlessMode: false,
+        endlessStreak: 0,
+        canStartEndless: false,
+        activeRevealValue: NORMAL_BIAS_FOUNDATION_MISSIONS[0].revealValue,
+        onChange: noop,
+        onReveal: noop,
+        onAdvance: noop,
+        onReplay: noop,
+        onStartEndless: noop,
+      },
+    })
+  );
+  assert.match(labHtml, /binary16/);
+  assert.match(labHtml, /15/);
+  assert.match(labHtml, /127/);
+  assert.match(labHtml, /1023/);
+  assert.match(labHtml, /65,504/);
+  assert.match(labHtml, /Normal/);
 });
 
 test('Phase 2: all 11 new concept bridges resolve with >= 2 micro-steps and prob-m1 includes bridge chapter', async () => {

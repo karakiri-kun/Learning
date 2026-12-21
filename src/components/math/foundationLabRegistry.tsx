@@ -1,30 +1,17 @@
 import type { ComponentType } from 'react';
 import {
-  LA_COMBINE_MISSIONS,
-  PROB_CHANCE_MISSIONS,
-  PROB_COMBINE_MISSIONS,
-  SNS_SHIFT_MISSIONS,
+  LA_COMBINE_MISSIONS, PROB_CHANCE_MISSIONS, PROB_COMBINE_MISSIONS, SNS_SHIFT_MISSIONS,
   type WeatherMissionState,
 } from '../../utils/math/courseFoundationLabs.ts';
 import {
-  BINARY_FOUNDATION_MISSIONS,
-  decodeBinaryFraction,
-  FRACTION_FOUNDATION_MISSIONS,
-  HEX_FOUNDATION_MISSIONS,
-  SCI2_FOUNDATION_MISSIONS,
-  type BinarySciMissionState,
-  type FoundationMission,
-  type FoundationsChapterId,
-  type LessonChapterSpec,
+  BINARY_FOUNDATION_MISSIONS, decodeBinaryFraction, FRACTION_FOUNDATION_MISSIONS,
+  HEX_FOUNDATION_MISSIONS, SCI2_FOUNDATION_MISSIONS,
+  type BinarySciMissionState, type FoundationMission, type FoundationsChapterId, type LessonChapterSpec,
 } from '../../utils/math/foundationsEngine.ts';
 import {
-  generateEndlessBinaryMission,
-  generateEndlessFractionMission,
-  generateEndlessHexMission,
-  generateEndlessLaCombineMission,
-  generateEndlessProbChanceMission,
-  generateEndlessSci2Mission,
-  generateEndlessSnsShiftMission,
+  generateEndlessBinaryMission, generateEndlessFractionMission, generateEndlessHexMission,
+  generateEndlessLaCombineMission, generateEndlessProbChanceMission,
+  generateEndlessSci2Mission, generateEndlessSnsShiftMission,
 } from '../../utils/math/endlessFoundationTargets.ts';
 import type {
   FoundationMissionController,
@@ -48,6 +35,13 @@ import {
 } from '../../utils/math/emFoundationMissions.ts';
 import { FractionFoundationsLab } from './FractionFoundationsLab.tsx';
 import { HexFoundationsLab } from './HexFoundationsLab.tsx';
+import {
+  INITIAL_NORMAL_BIAS_STATE,
+  NORMAL_BIAS_CHAPTER_SPEC,
+  NORMAL_BIAS_FOUNDATION_MISSIONS,
+  NormalBiasFoundationsLab,
+  type NormalBiasMissionState,
+} from './NormalBiasFoundationsLab.tsx';
 
 export interface FoundationLabComponentProps<TState> {
   readonly ctrl: FoundationMissionController<TState>;
@@ -278,6 +272,17 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
     completeText:
       'You can now read binary and hexadecimal — where each 4-bit nibble is 1 hex digit and 2 hex digits make 1 byte. Continue to assemble a real 32-bit float!',
     Component: HexLabView,
+  }),
+  defineFoundationLab<NormalBiasMissionState>({
+    id: 'found-normal-bias',
+    moduleId: 'ieee-m1',
+    order: 5,
+    chapterSpec: NORMAL_BIAS_CHAPTER_SPEC,
+    initialValue: INITIAL_NORMAL_BIAS_STATE,
+    missions: NORMAL_BIAS_FOUNDATION_MISSIONS,
+    completeText:
+      'You just explored reserved exponent codes, centered bias B = 2^(w−1) − 1, and max finite value across binary16, binary32, and binary64. Continue to the Float Lab!',
+    Component: NormalBiasFoundationsLab,
   }),
   defineFoundationLab<number>({
     id: 'found-prob-chance',

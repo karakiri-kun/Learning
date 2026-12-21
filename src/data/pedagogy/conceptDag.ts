@@ -226,6 +226,11 @@ export const FOUNDATION_CONCEPT_META: Record<string, FoundationConceptMeta> = {
     requiresConcepts: ['ieee-unsigned-bits'],
     progressiveDisclosure: false,
   },
+  'found-normal-bias': {
+    teachesConcepts: ['ieee-normal-range', 'ieee-general-bias', 'ieee-max-finite'],
+    requiresConcepts: ['ieee-unsigned-bits', 'ieee-implicit-one', 'ieee-binary-fractions'],
+    progressiveDisclosure: true,
+  },
   'found-prob-chance': {
     teachesConcepts: ['prob-sample-space', 'prob-complement'],
     requiresConcepts: [],
@@ -264,11 +269,6 @@ export interface BridgeStepConceptMeta {
 }
 
 export const BRIDGE_STEP_CONCEPT_META: Record<string, readonly BridgeStepConceptMeta[]> = {
-  'ieee-m1': [
-    { teachesConcepts: ['ieee-normal-range'], requiresConcepts: ['ieee-unsigned-bits', 'ieee-implicit-one'] },
-    { teachesConcepts: ['ieee-general-bias'], requiresConcepts: ['ieee-normal-range'] },
-    { teachesConcepts: ['ieee-max-finite'], requiresConcepts: ['ieee-general-bias', 'ieee-binary-fractions'] },
-  ],
   'ieee-m2': [
     { teachesConcepts: ['ieee-hex-field-slice'], requiresConcepts: ['ieee-hex-nibbles', 'ieee-exp-bias-127'] },
   ],

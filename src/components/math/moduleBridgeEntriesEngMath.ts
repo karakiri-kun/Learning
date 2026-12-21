@@ -4,8 +4,8 @@ export const ENG_MATH_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'em-m3',
-    label: 'Equations → Subspaces Bridge',
-    shortLabel: 'Subspace Bridge',
+    label: 'Equations → Subspaces',
+    shortLabel: 'Subspaces',
     headline: 'Why Valid Subspaces Must Pass Through the Origin',
     subtitle: 'Connect zero-row consistency from Topic 1 to vector subspaces closed under addition and scaling.',
     fromPrior: 'Topic 1 solved homogeneous systems Ax = 0, where x = 0 is always a solution.',
@@ -20,7 +20,7 @@ export const ENG_MATH_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'em-m5',
-    label: 'Weighted RHKD & Linear Maps Bridge',
+    label: 'Weighted RHKD & Linear Maps',
     shortLabel: 'RHKD & Maps',
     headline: 'Stretching the Ruler With Weights & Matrix Columns',
     subtitle: 'See how weighted inner products reshape orthogonality and how basis images determine linear maps.',
@@ -54,8 +54,8 @@ export const ENG_MATH_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'em-m6',
-    label: 'Invariant Axes Bridge',
-    shortLabel: 'Eigen Bridge',
+    label: 'Invariant Axes',
+    shortLabel: 'Eigenvectors',
     headline: 'Finding Lines That Only Stretch Under a Linear Map',
     subtitle: 'Connect standard matrix maps T(x) = Ax to special invariant directions Ax = λx.',
     fromPrior: 'Topic 5 represented any linear map T: Rⁿ → Rⁿ as a square matrix A.',
@@ -70,8 +70,8 @@ export const ENG_MATH_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'em-m7',
-    label: 'Slope → Gradient Bridge',
-    shortLabel: 'Gradient Bridge',
+    label: 'Slope → Gradient',
+    shortLabel: 'Gradients',
     headline: 'Turning Partial Slopes Into Steepest-Ascent Arrows',
     subtitle: 'Start Part 2 (Vector Calculus) by connecting single-variable derivatives to 3D gradients and tangent planes.',
     fromPrior: 'Single-variable calculus measures slope along one axis x.',
@@ -86,8 +86,8 @@ export const ENG_MATH_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'em-m9',
-    label: 'Area Scaling → Jacobian Bridge',
-    shortLabel: 'Jacobian Bridge',
+    label: 'Area Scaling → Jacobian',
+    shortLabel: 'Jacobians',
     headline: 'Why Distorting Coordinates Stretches Integral Area',
     subtitle: 'Connect multivariable partial derivatives to the Jacobian area/volume factor in coordinate transforms.',
     fromPrior: 'Topic 7 & 8 introduced partial derivatives of multivariable functions.',
@@ -102,7 +102,7 @@ export const ENG_MATH_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'em-m12',
-    label: 'Closed Shell vs. Open Rim Bridge',
+    label: 'Closed Shell vs. Open Rim',
     shortLabel: 'Gauss vs Stokes',
     headline: 'Matching Boundary Topology to Gauss or Stokes',
     subtitle: 'Distinguish closed 3D shells (Gauss) from open surfaces with a boundary rim (Stokes) before computing.',

@@ -1,91 +1,10 @@
 import type { ModuleBridgeSpec } from './moduleBridgeRegistry.ts';
 
 /**
- * Atomic-stepper bridges for previously unbridged course cliffs:
- * ieee-m1, mp-m1, sns-m5, sns-m7, la-m10, prob-m5, and prob-m10.
+ * Atomic-stepper warm-ups for previously unbridged course cliffs:
+ * mp-m1, sns-m5, sns-m7, la-m10, prob-m5, and prob-m10.
  */
 export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
-  {
-    chapterId: 'bridge',
-    moduleId: 'ieee-m1',
-    label: 'Normal Format & Bias Bridge',
-    shortLabel: 'Bias Bridge',
-    headline: 'Why IEEE 754 Reserves Exponents & Picks a Centered Bias',
-    subtitle:
-      'Build the three core rules of every IEEE 754 binary format from zero prior knowledge before practicing.',
-    fromPrior:
-      'An unsigned w-bit integer holds values from 0 up to 2^w − 1 (e.g., 5 bits hold 0..31; 8 bits hold 0..255).',
-    toNewIdea:
-      'IEEE 754 reserves E = 0 and E = 2^w − 1, centers signed exponents with bias B = 2^(w−1) − 1, and reaches max normal finite value (2 − 2^(−t)) × 2^(e_max).',
-    steps: [
-      {
-        title: 'What "Normal" Means (Reserved Exponent Codes)',
-        fromPrior:
-          'An unsigned w-bit integer holds values from 0 up to 2^w − 1 (e.g., 5 bits hold 0..31; 8 bits hold 0..255).',
-        toNewIdea:
-          'IEEE 754 reserves the two extremes: E = 0 (zeros & tiny subnormals) and E = 2^w − 1 (±∞ & NaN). Every exponent strictly in between (1 ≤ E ≤ 2^w − 2) is a normal number, which always has an implicit hidden leading 1. (1 + f in [1, 2)).',
-      },
-      {
-        title: 'Where the Bias B = 2^(w−1) − 1 Comes From',
-        fromPrior:
-          'Exponents need to be both negative (tiny fractions like 2^(−10)) and positive (huge numbers like 2^(+10)), yet stored as a single unsigned integer E = e + B.',
-        toNewIdea:
-          'Center zero right in the middle of the w-bit unsigned range: half of 2^w minus 1, giving B = 2^(w−1) − 1. That automatically fixes the bias for every IEEE 754 binary format — and the largest normal exponent is e_max = (2^w − 2) − B = B.',
-        anchorTable: {
-          title: 'IEEE 754 Binary Formats — How w Sets the Bias',
-          headers: ['Format', 'Exponent bits (w)', 'Bias B = 2^(w−1) − 1', 'Normal e range'],
-          rows: [
-            ['binary16 (half)', 'w = 5', '2⁴ − 1 = 15', '−14 to +15'],
-            ['binary32 (float)', 'w = 8', '2⁷ − 1 = 127', '−126 to +127'],
-            ['binary64 (double)', 'w = 11', '2¹⁰ − 1 = 1023', '−1022 to +1023'],
-          ],
-        },
-        quickCheck: {
-          prompt:
-            'Using B = 2^(w−1) − 1, what is the exponent bias for binary16 (w = 5 exponent bits)?',
-          choices: [
-            '15 (because 2^4 − 1 = 16 − 1 = 15)',
-            '16 (2^4)',
-            '31 (2^5 − 1)',
-          ],
-          correctIndex: 0,
-          ahaText:
-            'Spot on! Half of 2⁵ = 32 is 16, minus 1 gives B = 15 — the exact same rule gives 127 for float32 (w=8) and 1023 for float64 (w=11).',
-        },
-      },
-      {
-        title: 'Maximum Normal Finite Value (2 − 2^(−t)) × 2^(e_max)',
-        fromPrior:
-          'A normal number has hidden leading 1. plus t trailing fraction bits (1/2 + 1/4 + ... + 1/2^t).',
-        toNewIdea:
-          'Turning ALL t fraction bits to 1 stops just one tiny step (2^(−t)) shy of 2, so max significand = 2 − 2^(−t). Pairing it with the largest normal exponent e_max = B gives the max finite value: (2 − 2^(−t)) × 2^(e_max).',
-        quickCheck: {
-          prompt:
-            'If a format has t = 10 fraction bits and all 10 bits are 1, what is its normal significand (1 + f)?',
-          choices: [
-            '2 − 2^(−10) (= 2047 / 1024)',
-            '1 − 2^(−10) (= 1023 / 1024)',
-            '2.0 exactly',
-          ],
-          correctIndex: 0,
-          ahaText:
-            'Exactly! Adding 1/2 + 1/4 + ... + 1/1024 to the hidden leading 1 lands just 1/1024 below 2, so (1 + f) = 2 − 2^(−10).',
-        },
-      },
-    ],
-    quickCheck: {
-      prompt:
-        'Using B = 2^(w−1) − 1, what is the exponent bias for binary16 (w = 5 exponent bits)?',
-      choices: [
-        '15 (because 2^4 − 1 = 16 − 1 = 15)',
-        '16 (2^4)',
-        '31 (2^5 − 1)',
-      ],
-      correctIndex: 0,
-      ahaText:
-        'Spot on! Half of 2⁵ = 32 is 16, minus 1 gives B = 15 — the exact same rule gives 127 for float32 (w=8) and 1023 for float64 (w=11).',
-    },
-  },
   {
     chapterId: 'bridge',
     moduleId: 'mp-m1',
@@ -123,8 +42,8 @@ export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'sns-m5',
-    label: 'ℛ → Complex z-Plane Bridge',
-    shortLabel: 'z-Plane Bridge',
+    label: 'ℛ → Complex z-Plane',
+    shortLabel: 'z-Plane & ROC',
     headline: 'Mapping Digital Filter Stability on a 2D Plane (The Z-Transform)',
     subtitle: 'To tell at a glance whether any digital filter stays stable or blows up, we replace the delay operator ℛ with complex z⁻¹ and plot its poles on a 2D circle in 2 short steps.',
     fromPrior: 'Topic 3: H(ℛ) = 1/(1 − p₀ℛ) with delay ℛ{x[n]} = x[n−1] and decay when |p₀| < 1.',
@@ -165,8 +84,8 @@ export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'sns-m7',
-    label: 's = σ + jω Bridge',
-    shortLabel: 'Laplace Bridge',
+    label: 'Complex Frequency s = σ + jω',
+    shortLabel: 'Laplace & ROC',
     headline: 'Tracking Both Decay and Oscillation at Once (The Laplace Transform)',
     subtitle: 'Real circuits and springs both vibrate and fade out over time. See how complex frequency s = σ + jω tracks both behaviors at once in 2 short steps.',
     fromPrior: 'Pure sinusoids oscillate at frequency jω without growing or decaying.',
@@ -207,8 +126,8 @@ export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'la-m10',
-    label: 'Ridge → KKT Bridge',
-    shortLabel: 'KKT Bridge',
+    label: 'Ridge → Hard Constraints',
+    shortLabel: 'KKT Constraints',
     headline: 'Finding the Best Fit When Some Rules Cannot Be Broken',
     subtitle: 'Sometimes a budget or portfolio weight must sum to 100% exactly — a soft penalty is not enough. Bridge Ridge regression to exact equality constraints (KKT) in 2 calm steps.',
     fromPrior: 'Topic 9: Ridge adds a soft penalty λ‖x‖² to nudge x toward small values.',
@@ -241,8 +160,8 @@ export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'prob-m5',
-    label: '1D Area → 2D Volume Bridge',
-    shortLabel: 'Joint PDF Bridge',
+    label: '1D Area → 2D Volume',
+    shortLabel: 'Joint Density',
     headline: 'Measuring Two Continuous Variables at Once',
     subtitle: 'When two continuous measurements (like arrival time and service time) vary together, probability becomes volume under a 2D surface f_{X,Y}(x,y). Unpack it in 2 steps.',
     fromPrior: 'Topic 4: A 1D PDF f(x) has total area ∫ f(x) dx = 1.',
@@ -275,8 +194,8 @@ export const EXTRA_MODULE_BRIDGE_SPECS: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'prob-m10',
-    label: 'State → Markov Chain Bridge',
-    shortLabel: 'Markov Bridge',
+    label: 'States → Markov Chains',
+    shortLabel: 'Markov Chains',
     headline: 'How Transition Probabilities Step Forward & Reach Balance',
     subtitle: 'Bridge single-step conditional probabilities to Markov transition matrices P and steady-state π in 2 steps.',
     fromPrior: 'Conditional probability P(next = j | now = i) describes jumping from state i to state j.',
