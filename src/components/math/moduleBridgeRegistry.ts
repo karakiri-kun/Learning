@@ -60,8 +60,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'ieee-m2',
-    label: 'Hex ↔ 3-Field Bridge',
-    shortLabel: 'Hex Bridge',
+    label: 'Hex ↔ 3-Field Slicing',
+    shortLabel: 'Hex Slices',
     headline: 'How 8 Hex Digits Slice Across Sign, Exponent, and Fraction',
     subtitle:
       'In Topic 1 you saw 1 | 8 | 23 bits in three chambers. In memory dumps, those same 32 bits are grouped into eight 4-bit hex nibbles.',
@@ -77,8 +77,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'prob-m2',
-    label: 'Outcome → Number Bridge',
-    shortLabel: 'RV Bridge',
+    label: 'Outcomes → Numbers',
+    shortLabel: 'Random Variables',
     headline: 'Turning Outcomes Into Numbers (Random Variables)',
     subtitle: 'Unpack Random Variables and PMFs in 2 calm steps before computing averages.',
     fromPrior: 'Topic 1: Events A, B have probabilities P(A) between 0 and 1.',
@@ -111,8 +111,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'prob-m4',
-    label: 'Bars → Smooth Area Bridge',
-    shortLabel: 'PDF Bridge',
+    label: 'Bars → Smooth Area',
+    shortLabel: 'Density & Area',
     headline: 'Why Probability Becomes Area Instead of Bar Height',
     subtitle:
       'For discrete counts (Topic 3), each value has a bar height P(X = k). For continuous measurements (time, voltage), any single exact point has 0 width — so probability is shaded area.',
@@ -128,8 +128,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'la-m4',
-    label: 'Vectors → Matrix Bridge',
-    shortLabel: 'Matrix Bridge',
+    label: 'Vectors → Matrices',
+    shortLabel: 'Matrix Columns',
     headline: 'Mixing Multiple Columns at Once With a Matrix',
     subtitle:
       'Topics 1–3 worked with one vector at a time. Packing several column vectors into a matrix A lets y = Ax blend all of them at once using weights x.',
@@ -145,8 +145,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'la-m7',
-    label: 'Overdetermined Bridge',
-    shortLabel: 'LS Bridge',
+    label: 'Overdetermined Systems',
+    shortLabel: 'Least Squares',
     headline: 'What To Do When 3 Equations Have Only 2 Unknowns',
     subtitle:
       'Real sensor data has more measurements than unknowns (m > n), so no exact x solves Ax = b. Least Squares picks x̂ that minimizes the squared residual ‖Ax − b‖².',
@@ -162,8 +162,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'sns-m3',
-    label: 'Delay → Pole Bridge',
-    shortLabel: 'Pole Bridge',
+    label: 'Delay → Stability Pole',
+    shortLabel: 'Poles & Stability',
     headline: 'Predicting Whether a Feedback Loop Fades Out or Explodes',
     subtitle:
       'When a digital echo feeds its own past output back in, does it fade smoothly or blow up? Topic 3 writes a 1-sample delay as ℛ so feedback stability becomes simple algebra.',
@@ -179,8 +179,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'mp-m3',
-    label: 'Logic vs Power Bridge',
-    shortLabel: 'Driver Bridge',
+    label: 'Logic vs Power',
+    shortLabel: 'Pin Drivers',
     headline: 'Why a GPIO Pin Is a Signal — Not a Power Supply',
     subtitle:
       'Topic 2 flipped 0/1 register bits on GPIO pins. Topic 3 connects those tiny 3.3 V / 20–40 mA pins to real-world LEDs, relays, and motors without frying the MCU.',
@@ -200,8 +200,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'mp-m7',
-    label: 'Sensor Filter Bridge',
-    shortLabel: 'Filter Bridge',
+    label: 'Sensor Filtering',
+    shortLabel: 'Sensor Filter',
     headline: 'Smoothing Noisy Sensor Readings in 1 Line of C Code',
     subtitle: 'Raw ADC readings jitter with electrical noise. Unpack how a 1-sample memory variable turns a digital low-pass filter into 1 line of C firmware — zero Laplace background required.',
     fromPrior: 'A timer ISR samples an ADC reading x[n] every T_s seconds.',
@@ -247,8 +247,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'mp-m8',
-    label: 'FSM → FreeRTOS Bridge',
-    shortLabel: 'RTOS Bridge',
+    label: 'FSM → FreeRTOS',
+    shortLabel: 'FreeRTOS Tasks',
     headline: 'Running Fast Sensors and Slow Loggers on One Chip Without Missing Deadlines',
     subtitle: 'When one CPU must juggle both a 10 ms motor loop and a 100 ms logger, a single while-loop stalls. Break down CPU load, priority, and shared-bus safety in 2 calm steps.',
     fromPrior: 'Topic 7: Single super-loop polling flags and tick counters.',
@@ -289,8 +289,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'mp-m9',
-    label: 'RTOS → Wireless IoT Bridge',
-    shortLabel: 'IoT Bridge',
+    label: 'RTOS → Wireless IoT',
+    shortLabel: 'Wireless IoT',
     headline: 'Shipping Sensor Alerts Over Wi-Fi Without Stalling Interrupts or Batteries',
     subtitle:
       'Real IoT nodes juggle a microsecond GPIO alarm, slow 100 ms HTTP uploads, persistent Wi-Fi settings, and months of battery life. Connect ISR queues, Core 0/1 pinning, and ULP deep sleep in one architecture.',
@@ -332,8 +332,8 @@ export const MODULE_BRIDGE_REGISTRY: readonly ModuleBridgeSpec[] = [
   {
     chapterId: 'bridge',
     moduleId: 'prob-m8',
-    label: 'Scalar → 2×2 Matrix Bridge',
-    shortLabel: 'Matrix Bridge',
+    label: 'Scalar → 2×2 Matrix',
+    shortLabel: 'Covariance Matrix',
     headline: 'Tracking How Multiple Random Signals Move Together',
     subtitle:
       'Real sensors and portfolios track several noisy variables at once. Packing them into a vector X = [X₁, X₂]ᵀ stores every variance and pairwise link in one symmetric covariance table C_X.',
