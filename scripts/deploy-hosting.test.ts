@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { selectCoreShellPrecacheUrls } from './vitePwaPrecachePlugin.ts';
 
 test('Cloudflare Workers Static Assets config defines required headers, .npmrc, and removes legacy Firebase artifacts', () => {
   const repoRoot = process.cwd();
@@ -64,4 +65,28 @@ test('.aistudio remains strictly git-ignored', () => {
   const repoRoot = process.cwd();
   const gitignore = fs.readFileSync(path.join(repoRoot, '.gitignore'), 'utf8');
   assert.match(gitignore, /^\.aistudio\/$/m);
+});
+
+test('selectCoreShellPrecacheUrls includes only core app shell assets and excludes heavy on-demand assets', () => {
+  const input = [
+    'index-abc123.js',
+    'index-def456.css',
+    'react-vendor-ghi789.js',
+    'icons-jkl012.js',
+    'rolldown-runtime-mno345.js',
+    'math-ieee754-data-pqr678.js',
+    'curriculum-lessons-stu901.js',
+    'codemirror-view-vwx234.js',
+    'katex-vendor-yza567.js',
+    'KaTeX_Main-Regular-bcd890.woff2',
+  ];
+
+  const selected = selectCoreShellPrecacheUrls(input);
+  assert.deepEqual(selected, [
+    '/assets/icons-jkl012.js',
+    '/assets/index-abc123.js',
+    '/assets/index-def456.css',
+    '/assets/react-vendor-ghi789.js',
+    '/assets/rolldown-runtime-mno345.js',
+  ]);
 });

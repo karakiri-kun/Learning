@@ -4,11 +4,24 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 
 const PRECACHE_EXTENSIONS = new Set(['.js', '.css', '.woff2']);
+const CORE_SHELL_PATTERN = /^(index|react-vendor|icons|rolldown-runtime)-.+\.(js|css)$/i;
+
+/**
+ * Selects only the core app shell assets for upfront Service Worker precaching.
+ * Course chunks and KaTeX fonts are cached on demand via the fetch handler.
+ */
+export function selectCoreShellPrecacheUrls(assetFiles: readonly string[]): string[] {
+  return assetFiles
+    .filter((name) => CORE_SHELL_PATTERN.test(name))
+    .sort()
+    .map((name) => `/assets/${name}`);
+}
 
 /**
  * Zero-dependency build-time Service Worker precache injector.
- * Scans emitted dist/assets/ for all JS chunks, CSS, and KaTeX .woff2 fonts,
- * computes a deterministic cache version hash, and injects them into dist/sw.js.
+ * Scans emitted dist/assets/ for all JS chunks, CSS, and KaTeX .woff2 fonts
+ * to compute a deterministic cache version hash, then injects only core shell
+ * assets into dist/sw.js so heavy chunks and fonts cache on demand.
  */
 export function createPwaPrecachePlugin(rootDir: string): Plugin {
   return {
@@ -25,10 +38,11 @@ export function createPwaPrecachePlugin(rootDir: string): Plugin {
         .readdirSync(assetsDir)
         .filter((name) => PRECACHE_EXTENSIONS.has(path.extname(name).toLowerCase()))
         .sort();
-      const precacheUrls = assetFiles.map((name) => `/assets/${name}`);
+      const allAssetUrls = assetFiles.map((name) => `/assets/${name}`);
+      const precacheUrls = selectCoreShellPrecacheUrls(assetFiles);
       const hash = crypto
         .createHash('sha256')
-        .update(precacheUrls.join('\n'))
+        .update(allAssetUrls.join('\n'))
         .digest('hex')
         .slice(0, 10);
       const cacheName = `mastery-workbench-${hash}`;
