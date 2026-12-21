@@ -1,6 +1,6 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
-import { getConceptSequenceForRustLesson } from '../../data/courses/conceptSequenceRegistry';
+import { getConceptSequenceForRustLesson } from '../../data/lessons/rustConceptRegistry';
 import type { LessonSpec, MasteryStats } from '../../types/workbench';
 import { loadLessonStageProgress, saveLessonStageProgress } from '../../utils/sessionContinuity';
 import { ConceptSequenceBridgeCard } from '../math/conceptEngine/ConceptSequenceBridgeCard';
