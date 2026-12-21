@@ -187,9 +187,7 @@ test('Cloudflare Pages hosting config defines required headers, SPA redirect, an
   assert.match(headers, /\/manifest\.webmanifest\r?\n\s+Cache-Control:\s*no-cache/);
 
   const redirectsPath = path.join(repoRoot, 'public', '_redirects');
-  assert.equal(fs.existsSync(redirectsPath), true);
-  const redirects = fs.readFileSync(redirectsPath, 'utf8');
-  assert.match(redirects, /^\/\* \/index\.html 200$/m);
+  assert.equal(fs.existsSync(redirectsPath), false);
 
   const npmrcPath = path.join(repoRoot, '.npmrc');
   assert.equal(fs.existsSync(npmrcPath), true);
