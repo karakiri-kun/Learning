@@ -1,7 +1,9 @@
 import { memo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react';
 import { BitPartitionStrip } from './BitPartitionStrip';
+import { DecisionFlowPrimitive } from './DecisionFlowPrimitive';
 import { SwitchBarBuilder } from './SwitchBarBuilder';
+import { SymbolOverlayReveal } from './SymbolOverlayReveal';
 import { ZoneNumberLine } from './ZoneNumberLine';
 import type { ConceptStageSpec } from './types';
 
@@ -95,6 +97,12 @@ export const ConceptSequenceRunner = memo(function ConceptSequenceRunner({
         )}
         {stage.visual.kind === 'switch-bar' && (
           <SwitchBarBuilder spec={stage.visual} onInteract={handleInteract} />
+        )}
+        {stage.visual.kind === 'decision-flow' && (
+          <DecisionFlowPrimitive spec={stage.visual} onInteract={handleInteract} />
+        )}
+        {stage.visual.kind === 'symbol-overlay' && (
+          <SymbolOverlayReveal spec={stage.visual} onInteract={handleInteract} />
         )}
       </div>
 

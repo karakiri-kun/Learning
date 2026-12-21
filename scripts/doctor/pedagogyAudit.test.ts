@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { ModuleConceptSequence } from '../../src/components/math/conceptEngine/types.ts';
+import { auditPedagogicalReadiness, auditPedagogySequences } from './pedagogyAudit.ts';
+
+function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['stages'][number]>) {
+  return {
+    id,
+    shortLabel: '1. Visual',
+    headline: 'How the Boxes Line Up',
+    subtitle: 'Tap each box to see what plain role it plays before introducing any symbol.',
+    prompt: 'Tap a box to explore.',
+    ahaText: 'Each box holds one simple job.',
+    visual: {
+      kind: 'symbol-overlay' as const,
+      items: [
+        {
+          id: 'item-1',
+          visualChip: 'Sign',
+          tone: 'sky' as const,
+          plainMeaning: 'Decides plus or minus.',
+          formalSymbol: 's',
+        },
+      ],
+    },
+    ...overrides,
+  };
+}
+
+test('pedagogy audit passes on the live repository (IEEE 754 10/10 visual coverage, 0 jargon leaks)', () => {
+  assert.deepEqual(auditPedagogicalReadiness(), []);
+});
+
+test('pedagogy audit catches raw formula tokens in sequence and stage-1 headlines/subtitles', () => {
+  const seq: ModuleConceptSequence = {
+    moduleId: 'ieee-m2',
+    shortLabel: 'Test',
+    headline: 'Scaling by 2^e across e_max',
+    subtitle: 'Watch 2^(E−127) and ∫ f(x) change Σ_i values.',
+    stages: [
+      makeValidStage('s1', {
+        headline: 'Understanding e_min',
+        subtitle: 'Compute 2^k directly.',
+      }),
+    ],
+  };
+
+  const issues = auditPedagogySequences({
+    sequences: [seq],
+    ieeeM1Stages: [makeValidStage('m1-s1')],
+    requiredIeeeModuleIds: ['ieee-m1', 'ieee-m2'],
+  });
+
+  assert.ok(issues.some((i) => i.includes('sequence headline') && i.includes('2^')));
+  assert.ok(issues.some((i) => i.includes('sequence subtitle') && i.includes('2^')));
+  assert.ok(issues.some((i) => i.includes('stage 1 headline') && i.includes('e_min')));
+  assert.ok(issues.some((i) => i.includes('stage 1 subtitle') && i.includes('2^')));
+});
+
+test('pedagogy audit catches missing IEEE 754 coverage and empty stage fields', () => {
+  const issues = auditPedagogySequences({
+    sequences: [
+      {
+        moduleId: 'ieee-m2',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [makeValidStage('s1', { ahaText: '   ' })],
+      },
+    ],
+    ieeeM1Stages: [makeValidStage('m1-s1')],
+    requiredIeeeModuleIds: ['ieee-m1', 'ieee-m2', 'ieee-m3'],
+  });
+
+  assert.ok(issues.some((i) => i.includes('empty ahaText')));
+  assert.ok(issues.some((i) => i.includes('ieee-m3') && i.includes('missing a visual concept sequence')));
+});
