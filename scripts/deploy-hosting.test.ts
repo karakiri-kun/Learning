@@ -29,8 +29,12 @@ test('Cloudflare Workers Static Assets config defines required headers, .npmrc, 
   assert.equal(fs.existsSync(wranglerPath), true);
   const wranglerConfig = JSON.parse(fs.readFileSync(wranglerPath, 'utf8'));
   assert.equal(wranglerConfig.name, 'mastery-workbench');
+  assert.equal(wranglerConfig.main, 'worker/index.ts');
   assert.equal(wranglerConfig.assets?.directory, './dist');
   assert.equal(wranglerConfig.assets?.not_found_handling, 'single-page-application');
+  assert.equal(wranglerConfig.assets?.binding, 'ASSETS');
+  assert.equal(Array.isArray(wranglerConfig.assets?.run_worker_first), true);
+  assert.equal(wranglerConfig.assets?.run_worker_first.includes('/api/*'), true);
   assert.equal(wranglerConfig.observability?.enabled, true);
   assert.equal(wranglerConfig.observability?.traces?.enabled, true);
   assert.equal(typeof wranglerConfig.previews === 'object' && wranglerConfig.previews !== null, true);
