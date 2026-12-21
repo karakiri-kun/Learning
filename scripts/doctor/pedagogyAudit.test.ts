@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ModuleConceptSequence } from '../../src/components/math/conceptEngine/types.ts';
-import { auditPedagogicalReadiness, auditPedagogySequences } from './pedagogyAudit.ts';
+import {
+  auditPedagogicalReadiness,
+  auditPedagogySequences,
+  REQUIRED_VISUAL_MODULE_IDS,
+} from './pedagogyAudit.ts';
 
 function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['stages'][number]>) {
   return {
@@ -27,7 +31,8 @@ function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['s
   };
 }
 
-test('pedagogy audit passes on the live repository (IEEE 754 10/10 visual coverage, 0 jargon leaks)', () => {
+test('pedagogy audit passes on the live repository (29/29 visual coverage across IEEE 754, Probability, Microprocessor; 0 jargon leaks)', () => {
+  assert.equal(REQUIRED_VISUAL_MODULE_IDS.length, 29);
   assert.deepEqual(auditPedagogicalReadiness(), []);
 });
 
@@ -57,7 +62,7 @@ test('pedagogy audit catches raw formula tokens in sequence and stage-1 headline
   assert.ok(issues.some((i) => i.includes('stage 1 subtitle') && i.includes('2^')));
 });
 
-test('pedagogy audit catches missing IEEE 754 coverage and empty stage fields', () => {
+test('pedagogy audit catches missing visual coverage across courses and empty stage fields', () => {
   const issues = auditPedagogySequences({
     sequences: [
       {
@@ -69,9 +74,10 @@ test('pedagogy audit catches missing IEEE 754 coverage and empty stage fields', 
       },
     ],
     ieeeM1Stages: [makeValidStage('m1-s1')],
-    requiredIeeeModuleIds: ['ieee-m1', 'ieee-m2', 'ieee-m3'],
+    requiredModuleIds: ['ieee-m1', 'ieee-m2', 'prob-m1', 'mp-m1'],
   });
 
   assert.ok(issues.some((i) => i.includes('empty ahaText')));
-  assert.ok(issues.some((i) => i.includes('ieee-m3') && i.includes('missing a visual concept sequence')));
+  assert.ok(issues.some((i) => i.includes('prob-m1') && i.includes('missing a visual concept sequence')));
+  assert.ok(issues.some((i) => i.includes('mp-m1') && i.includes('missing a visual concept sequence')));
 });

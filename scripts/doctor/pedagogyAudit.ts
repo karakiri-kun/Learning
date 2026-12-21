@@ -12,6 +12,7 @@ const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
   'switch-bar',
   'decision-flow',
   'symbol-overlay',
+  'outcome-grid',
 ]);
 
 export const RAW_FORMULA_TOKENS: readonly string[] = ['2^', 'e_max', 'e_min', '2^(', 'Σ_', '∫'];
@@ -27,6 +28,37 @@ export const REQUIRED_IEEE_MODULE_IDS: readonly string[] = [
   'ieee-m8',
   'ieee-m9',
   'ieee-m10',
+];
+
+export const REQUIRED_PROB_MODULE_IDS: readonly string[] = [
+  'prob-m1',
+  'prob-m2',
+  'prob-m3',
+  'prob-m4',
+  'prob-m5',
+  'prob-m6',
+  'prob-m7',
+  'prob-m8',
+  'prob-m9',
+  'prob-m10',
+];
+
+export const REQUIRED_MP_MODULE_IDS: readonly string[] = [
+  'mp-m1',
+  'mp-m2',
+  'mp-m3',
+  'mp-m4',
+  'mp-m5',
+  'mp-m6',
+  'mp-m7',
+  'mp-m8',
+  'mp-m9',
+];
+
+export const REQUIRED_VISUAL_MODULE_IDS: readonly string[] = [
+  ...REQUIRED_IEEE_MODULE_IDS,
+  ...REQUIRED_PROB_MODULE_IDS,
+  ...REQUIRED_MP_MODULE_IDS,
 ];
 
 function findRawFormulaToken(text: string): string | null {
@@ -70,10 +102,12 @@ function auditJargonFreeText(label: string, text: string, issues: string[]): voi
 export function auditPedagogySequences(input: {
   readonly sequences: readonly ModuleConceptSequence[];
   readonly ieeeM1Stages: readonly ConceptStageSpec[];
+  readonly requiredModuleIds?: readonly string[];
   readonly requiredIeeeModuleIds?: readonly string[];
 }): string[] {
   const issues: string[] = [];
-  const requiredIds = input.requiredIeeeModuleIds ?? REQUIRED_IEEE_MODULE_IDS;
+  const requiredIds =
+    input.requiredModuleIds ?? input.requiredIeeeModuleIds ?? REQUIRED_VISUAL_MODULE_IDS;
   const coveredIds = new Set<string>();
 
   if (input.ieeeM1Stages.length === 0) {
@@ -124,7 +158,7 @@ export function auditPedagogySequences(input: {
   for (const reqId of requiredIds) {
     if (!coveredIds.has(reqId)) {
       issues.push(
-        `IEEE 754 coverage gate failed: module "${reqId}" is missing a visual concept sequence.`
+        `Visual-first coverage gate failed: module "${reqId}" is missing a visual concept sequence.`
       );
     }
   }

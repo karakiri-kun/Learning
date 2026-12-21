@@ -2,10 +2,18 @@ import type { ModuleConceptSequence } from '../../components/math/conceptEngine/
 import type { LessonChapterSpec } from '../../utils/math/foundationsEngine';
 import { IEEE_M2_TO_M5_CONCEPT_SEQUENCES } from './ieee754/ieeeM2ToM5Concepts';
 import { IEEE_M6_TO_M10_CONCEPT_SEQUENCES } from './ieee754/ieeeM6ToM10Concepts';
+import { PROB_M1_TO_M5_CONCEPT_SEQUENCES } from './probability/probM1ToM5Concepts';
+import { PROB_M6_TO_M10_CONCEPT_SEQUENCES } from './probability/probM6ToM10Concepts';
+import { MP_M1_TO_M5_CONCEPT_SEQUENCES } from './microprocessor/mpM1ToM5Concepts';
+import { MP_M6_TO_M9_CONCEPT_SEQUENCES } from './microprocessor/mpM6ToM9Concepts';
 
 export const CONCEPT_SEQUENCE_REGISTRY: readonly ModuleConceptSequence[] = [
   ...IEEE_M2_TO_M5_CONCEPT_SEQUENCES,
   ...IEEE_M6_TO_M10_CONCEPT_SEQUENCES,
+  ...PROB_M1_TO_M5_CONCEPT_SEQUENCES,
+  ...PROB_M6_TO_M10_CONCEPT_SEQUENCES,
+  ...MP_M1_TO_M5_CONCEPT_SEQUENCES,
+  ...MP_M6_TO_M9_CONCEPT_SEQUENCES,
 ];
 
 const SEQUENCE_BY_MODULE = new Map<string, ModuleConceptSequence>(

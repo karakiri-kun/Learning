@@ -87,12 +87,34 @@ export interface SymbolOverlaySpec {
   readonly items: readonly SymbolOverlayItem[];
 }
 
+export interface OutcomeGridScenario {
+  readonly id: string;
+  readonly label: string;
+  readonly totalCells: number;
+  readonly cols: number;
+  readonly highlightA: number;
+  readonly highlightB: number;
+  readonly overlapAB: number;
+  readonly labelA: string;
+  readonly labelB: string;
+  readonly defaultZoomB?: boolean;
+  readonly plainTakeaway: string;
+  readonly formalOverlay?: string;
+}
+
+export interface OutcomeGridSpec {
+  readonly kind: 'outcome-grid';
+  readonly promptLabel?: string;
+  readonly scenarios: readonly OutcomeGridScenario[];
+}
+
 export type ConceptVisualScene =
   | BitPartitionStripSpec
   | ZoneNumberLineSpec
   | SwitchBarBuilderSpec
   | DecisionFlowSpec
-  | SymbolOverlaySpec;
+  | SymbolOverlaySpec
+  | OutcomeGridSpec;
 
 export interface ConceptStageSpec {
   readonly id: string;
