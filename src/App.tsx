@@ -34,6 +34,11 @@ const GovernanceConsoleModal = lazy(() =>
     default: m.GovernanceConsoleModal,
   }))
 );
+const FocusAudioDock = lazy(() =>
+  import('./components/audio/FocusAudioDock').then((m) => ({
+    default: m.FocusAudioDock,
+  }))
+);
 
 const ConnectedRulesModal = memo(function ConnectedRulesModal() {
   const modal = useRulesModalState();
@@ -197,6 +202,17 @@ function WorkbenchShell() {
     return 'today';
   });
   const [isInFocusedSession, setIsInFocusedSession] = useState(false);
+  const [hasOpenedAudio, setHasOpenedAudio] = useState(false);
+  const [isAudioOpen, setIsAudioOpen] = useState(false);
+  const [isAudioActive, setIsAudioActive] = useState(false);
+
+  const handleToggleAudio = useCallback(() => {
+    setHasOpenedAudio(true);
+    setIsAudioOpen((prev) => !prev);
+  }, []);
+  const handleCloseAudio = useCallback(() => {
+    setIsAudioOpen(false);
+  }, []);
   const lastRustLessonRef = useRef<{ id: number; title: string }>({
     id: activeCourseId === 'rust' ? lesson.id : 1,
     title:
@@ -372,6 +388,9 @@ function WorkbenchShell() {
             onOpenUpgradeChecklist={onOpenUpgradeChecklist}
             onOpenRulesModal={handleOpenRulesModal}
             onPrefetchRulesModal={handlePrefetchRulesModal}
+            isAudioOpen={isAudioOpen}
+            isAudioActive={isAudioActive}
+            onToggleAudio={handleToggleAudio}
           />
         )}
 
@@ -423,6 +442,15 @@ function WorkbenchShell() {
       <ConnectedRulesModal />
       <ConnectedGovernanceModal />
       <ConnectedPlannerOverlays suppressToasts={isInFocusedSession} />
+      {hasOpenedAudio && (
+        <Suspense fallback={null}>
+          <FocusAudioDock
+            isOpen={isAudioOpen}
+            onClose={handleCloseAudio}
+            onActiveChange={setIsAudioActive}
+          />
+        </Suspense>
+      )}
       <PwaUpdateBanner />
     </div>
   );

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import {
   CalendarClock,
   Download,
+  Headphones,
   Lock,
   Pause,
   Play,
@@ -38,6 +39,9 @@ interface TopBarProps {
   onOpenUpgradeChecklist?: () => void;
   onOpenRulesModal: () => void;
   onPrefetchRulesModal?: () => void;
+  isAudioOpen?: boolean;
+  isAudioActive?: boolean;
+  onToggleAudio?: () => void;
 }
 
 const TopBarPlannerControls = memo(function TopBarPlannerControls({
@@ -179,6 +183,9 @@ export const TopBar = memo(function TopBar({
   onOpenUpgradeChecklist,
   onOpenRulesModal,
   onPrefetchRulesModal,
+  isAudioOpen = false,
+  isAudioActive = false,
+  onToggleAudio,
 }: TopBarProps) {
   const { activeCourseId, activeCourse, mathProgressByCourse } = useCourseHubState();
   const { onGuardedSelectCourse } = useShellState();
@@ -290,6 +297,31 @@ export const TopBar = memo(function TopBar({
         )}
 
         <LanguageToggleButton variant="topbar" />
+
+        {onToggleAudio && (
+          <button
+            type="button"
+            data-testid="topbar-focus-audio-btn"
+            onClick={onToggleAudio}
+            aria-pressed={isAudioOpen}
+            aria-label="Focus Audio Player"
+            title="Focus Audio Player"
+            className={`relative h-8 w-8 rounded-md text-xs font-medium inline-flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)] ${
+              isAudioOpen
+                ? 'bg-white/[0.1] text-white'
+                : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]'
+            }`}
+          >
+            <Headphones className="w-3.5 h-3.5" aria-hidden="true" />
+            {isAudioActive && (
+              <span
+                aria-hidden="true"
+                style={{ backgroundColor: 'var(--course-accent)' }}
+                className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full"
+              />
+            )}
+          </button>
+        )}
 
         <AudioMuteToggleButton variant="topbar" />
 
