@@ -18,7 +18,7 @@ import {
   writeStoredCustomProblems,
   writeStoredRecentAttempts,
 } from '../utils/cloudSyncLocalStore';
-import { MATH_COURSE_IDS } from '../data/courses/mathCourses';
+import { MATH_COURSE_IDS } from '../data/courses/mathCourseMeta';
 import type { CourseId, MathCourseId, MathCourseProgress } from '../types/course';
 import type { MasteryStats, PlannerState, PredictQuestion } from '../types/workbench';
 import type { CampFrontierProgress } from '../utils/masteryEngine';

@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { lazy, memo, Suspense, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Binary,
@@ -46,9 +46,17 @@ import {
 } from '../../utils/sessionContinuity';
 import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
-import { CalibrationCribModal } from '../retention/CalibrationCribModal';
-import { ReviewNudgeStrip, ReviewQueueDrawer } from '../retention/ReviewQueueDrawer';
-import { SurgicalDrillModal } from '../retention/SurgicalDrillModal';
+import { ReviewNudgeStrip } from '../retention/ReviewQueueDrawer';
+
+const CalibrationCribModal = lazy(() =>
+  import('../retention/CalibrationCribModal').then((m) => ({ default: m.CalibrationCribModal }))
+);
+const ReviewQueueDrawer = lazy(() =>
+  import('../retention/ReviewQueueDrawer').then((m) => ({ default: m.ReviewQueueDrawer }))
+);
+const SurgicalDrillModal = lazy(() =>
+  import('../retention/SurgicalDrillModal').then((m) => ({ default: m.SurgicalDrillModal }))
+);
 
 interface HomeDashboardViewProps {
   rustCompletedCount: number;
@@ -394,38 +402,50 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenPlanner={onOpenPlanner}
         />
 
-        <ReviewQueueDrawer
-          isOpen={reviewDrawerOpen}
-          summary={fsrsSummary}
-          onClose={() => setReviewDrawerOpen(false)}
-          onLaunchReviewItem={handleLaunchReview}
-          onOpenSurgicalDrill={openSurgicalDrill}
-          onOpenCalibrationCrib={() => setCribModalTab('calibration')}
-          onDismissItem={(cardKey) => suspendFsrsCard(cardKey)}
-          onSnoozeItem={(cardKey) => snoozeFsrsCard(cardKey, 7)}
-          onPauseCourse={(courseId) => suspendCourseFsrsCards(courseId)}
-          onRestoreCourse={(courseId) => restoreCourseFsrsCards(courseId)}
-          onRestoreAllPaused={() => restoreAllSuspendedFsrsCards()}
-        />
-        <SurgicalDrillModal
-          isOpen={surgicalItems !== null}
-          items={surgicalItems ?? []}
-          onGraduateItem={handleGraduateSurgicalItem}
-          onRecordMiss={(item) =>
-            recordFsrsReviewEvent({ courseId: item.courseId, itemId: item.itemId, rating: 1 })
-          }
-          onRestart={openSurgicalDrill}
-          onClose={() => setSurgicalItems(null)}
-        />
-        <CalibrationCribModal
-          isOpen={cribModalTab !== null}
-          initialTab={cribModalTab ?? 'calibration'}
-          deck={fsrsDeck}
-          mathProgressByCourse={mathProgressByCourse}
-          onClose={() => setCribModalTab(null)}
-          onLaunchSurgicalDrill={openSurgicalDrill}
-          onLaunchReviewItem={handleLaunchReview}
-        />
+        {reviewDrawerOpen && (
+          <Suspense fallback={null}>
+            <ReviewQueueDrawer
+              isOpen={reviewDrawerOpen}
+              summary={fsrsSummary}
+              onClose={() => setReviewDrawerOpen(false)}
+              onLaunchReviewItem={handleLaunchReview}
+              onOpenSurgicalDrill={openSurgicalDrill}
+              onOpenCalibrationCrib={() => setCribModalTab('calibration')}
+              onDismissItem={(cardKey) => suspendFsrsCard(cardKey)}
+              onSnoozeItem={(cardKey) => snoozeFsrsCard(cardKey, 7)}
+              onPauseCourse={(courseId) => suspendCourseFsrsCards(courseId)}
+              onRestoreCourse={(courseId) => restoreCourseFsrsCards(courseId)}
+              onRestoreAllPaused={() => restoreAllSuspendedFsrsCards()}
+            />
+          </Suspense>
+        )}
+        {surgicalItems !== null && (
+          <Suspense fallback={null}>
+            <SurgicalDrillModal
+              isOpen
+              items={surgicalItems}
+              onGraduateItem={handleGraduateSurgicalItem}
+              onRecordMiss={(item) =>
+                recordFsrsReviewEvent({ courseId: item.courseId, itemId: item.itemId, rating: 1 })
+              }
+              onRestart={openSurgicalDrill}
+              onClose={() => setSurgicalItems(null)}
+            />
+          </Suspense>
+        )}
+        {cribModalTab !== null && (
+          <Suspense fallback={null}>
+            <CalibrationCribModal
+              isOpen
+              initialTab={cribModalTab}
+              deck={fsrsDeck}
+              mathProgressByCourse={mathProgressByCourse}
+              onClose={() => setCribModalTab(null)}
+              onLaunchSurgicalDrill={openSurgicalDrill}
+              onLaunchReviewItem={handleLaunchReview}
+            />
+          </Suspense>
+        )}
       </div>
     </main>
   );

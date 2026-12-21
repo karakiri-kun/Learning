@@ -1,5 +1,5 @@
 import { getMathCuratedItemIdSet, isValidCourseId } from '../data/courseCatalog.ts';
-import { MATH_COURSE_IDS } from '../data/courses/mathCourses.ts';
+import { MATH_COURSE_IDS } from '../data/courses/mathCourseMeta.ts';
 import { DEFAULT_LESSONS } from '../data/curriculum.ts';
 import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry.ts';
 import { buildCourseStudyUnits } from './planner/coursePlannerAdapter.ts';

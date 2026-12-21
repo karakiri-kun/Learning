@@ -155,6 +155,8 @@ test('Phase 1 parity: FSRS Calibration, Crib Sheet, Planner Cram Mode, Mentor Fa
   assert.equal(ieeeBlocks[0]?.primaryModuleId, 'ieee-m2');
 
   // 3. Planner Cram Mode works for linear-algebra & ieee754 (not just probability)
+  const { loadCramStagesForCourse } = await import('../planner/coursePlannerAdapter.ts');
+  const laCramStages = await loadCramStagesForCourse('linear-algebra');
   const laCramUnits = buildCourseStudyUnits({
     courseId: 'linear-algebra',
     focusBlockMinutes: 45,
@@ -164,6 +166,7 @@ test('Phase 1 parity: FSRS Calibration, Crib Sheet, Planner Cram Mode, Mentor Fa
     staleTaskIds: [],
     mathProgressByCourse,
     cramMode: true,
+    cramStages: laCramStages,
   });
   assert.equal(laCramUnits.length, 5);
   assert.match(laCramUnits[0].title, /^1-Day Cram Stage 1:/);

@@ -14,7 +14,7 @@ export interface MathAttemptLike {
   passed: boolean;
   errorCode?: string;
 }
-import { getCramScheduleStorageKey } from '../../data/courses/mathCramPacks.ts';
+import { getCramScheduleStorageKey } from '../../data/courses/mathCourseMeta.ts';
 import { getUiLanguage } from '../i18n.ts';
 import { computeRetrievability } from '../fsrs/fsrsEngine.ts';
 import { loadFsrsDeckFromStorage } from '../fsrs/fsrsStorage.ts';

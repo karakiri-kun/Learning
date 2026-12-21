@@ -383,6 +383,7 @@ test('Study Planner 1-Day Cram mode generates the 5-Stage 8h Spine (480m) on a s
     staleTaskIds: [],
     probabilityProgress: createEmptyProgress(),
     cramMode: true,
+    cramStages: PROBABILITY_CRAM_STAGES,
   });
 
   assert.equal(cramUnits.length, 5);

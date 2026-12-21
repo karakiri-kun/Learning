@@ -1,4 +1,4 @@
-import { MATH_COURSE_IDS } from '../../data/courses/mathCourses.ts';
+import { MATH_COURSE_IDS } from '../../data/courses/mathCourseMeta.ts';
 import type {
   CourseId,
   MathConfidenceRating,

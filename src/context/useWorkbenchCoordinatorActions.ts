@@ -1,6 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { getCourseById, getMathPlannerModules } from '../data/courseCatalog';
-import { isMathCourseId } from '../data/courses/mathCourses';
+import { isMathCourseId } from '../data/courses/mathCourseMeta';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
 import type { LeftPaneTab } from '../components/LessonPane';
 import type { CourseId, CourseLabMode, MathCourseId, MathCourseProgress } from '../types/course';

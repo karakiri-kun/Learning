@@ -1,7 +1,7 @@
 import {
   buildDeterministicMathMentorFallback,
   inferMathMentorCourseId,
-} from '../../../shared/offlineFallbacks.ts';
+} from '../../../shared/mathMentorFallback.ts';
 import type { ParsedMentorResponse } from './mentorSnapshot.ts';
 
 /**

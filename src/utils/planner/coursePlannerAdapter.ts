@@ -3,23 +3,40 @@ import {
   getMathPlannerModules,
   type MathCatalogCourseId,
 } from '../../data/courseCatalog.ts';
-import { getMathCourseRegistryEntry, isMathCourseId } from '../../data/courses/mathCourses.ts';
-import { PROBABILITY_CRAM_STAGES } from '../../data/courses/probability/cramData.ts';
-import { SIGNALS_CRAM_STAGES } from '../../data/courses/signals/cramData.ts';
-import { LINALG_CRAM_STAGES } from '../../data/courses/linalg/cramData.ts';
-import { IEEE754_CRAM_STAGES } from '../../data/courses/ieee754/cramData.ts';
-import { MICROPROCESSOR_CRAM_STAGES } from '../../data/courses/microprocessor/cramData.ts';
-import { ENG_MATH_CRAM_STAGES } from '../../data/courses/engMath/cramData.ts';
+import { getMathCourseMeta, isMathCourseId } from '../../data/courses/mathCourseMeta.ts';
 import type { ProbabilityCramStage } from '../../data/courses/probability/cramData.ts';
 
-const CRAM_STAGES_BY_COURSE: Record<MathCourseId, readonly ProbabilityCramStage[]> = {
-  probability: PROBABILITY_CRAM_STAGES,
-  'signals-systems': SIGNALS_CRAM_STAGES,
-  'linear-algebra': LINALG_CRAM_STAGES,
-  'engineering-math': ENG_MATH_CRAM_STAGES,
-  ieee754: IEEE754_CRAM_STAGES,
-  microprocessor: MICROPROCESSOR_CRAM_STAGES,
-};
+const cramStagesCache = new Map<MathCourseId, readonly ProbabilityCramStage[]>();
+
+export async function loadCramStagesForCourse(
+  courseId: MathCourseId
+): Promise<readonly ProbabilityCramStage[]> {
+  const cached = cramStagesCache.get(courseId);
+  if (cached) return cached;
+  let stages: readonly ProbabilityCramStage[];
+  switch (courseId) {
+    case 'probability':
+      stages = (await import('../../data/courses/probability/cramData.ts')).PROBABILITY_CRAM_STAGES;
+      break;
+    case 'signals-systems':
+      stages = (await import('../../data/courses/signals/cramData.ts')).SIGNALS_CRAM_STAGES;
+      break;
+    case 'linear-algebra':
+      stages = (await import('../../data/courses/linalg/cramData.ts')).LINALG_CRAM_STAGES;
+      break;
+    case 'engineering-math':
+      stages = (await import('../../data/courses/engMath/cramData.ts')).ENG_MATH_CRAM_STAGES;
+      break;
+    case 'ieee754':
+      stages = (await import('../../data/courses/ieee754/cramData.ts')).IEEE754_CRAM_STAGES;
+      break;
+    case 'microprocessor':
+      stages = (await import('../../data/courses/microprocessor/cramData.ts')).MICROPROCESSOR_CRAM_STAGES;
+      break;
+  }
+  cramStagesCache.set(courseId, stages);
+  return stages;
+}
 import type { CourseId, MathCourseId, MathCourseProgress } from '../../types/course.ts';
 import type { LessonSpec, ScheduledStudyBlock } from '../../types/workbench.ts';
 import {
@@ -87,6 +104,7 @@ export function buildCourseStudyUnits(params: {
   linalgProgress?: MathCourseProgress | null;
   ieee754Progress?: MathCourseProgress | null;
   cramMode?: boolean;
+  cramStages?: readonly ProbabilityCramStage[];
 }): UnscheduledStudyUnit[] {
   const {
     courseId,
@@ -101,6 +119,7 @@ export function buildCourseStudyUnits(params: {
     linalgProgress,
     ieee754Progress,
     cramMode = false,
+    cramStages,
   } = params;
   const clampedBlock = Math.max(15, Math.min(90, focusBlockMinutes));
 
@@ -115,40 +134,42 @@ export function buildCourseStudyUnits(params: {
   }
 
   if (cramMode && isMathCourseId(courseId)) {
-    const mathProgress = resolveMathProgressForCourse(
-      courseId,
-      probabilityProgress,
-      signalsProgress,
-      linalgProgress,
-      ieee754Progress,
-      mathProgressByCourse
-    );
-    const cramStages = CRAM_STAGES_BY_COURSE[courseId];
-    const idPrefix = getMathCourseRegistryEntry(courseId).idPrefix;
-    const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
-    const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
-    const cramUnits: UnscheduledStudyUnit[] = [];
-    for (const stage of cramStages) {
-      const pendingAnchorIds = stage.anchors
-        .filter((a) => (a.kind === 'trap' ? !passedTraps.has(a.itemId) : !completedProblems.has(a.itemId)))
-        .map((a) => a.itemId);
-      const pendingTrapIds = stage.examTrapIds.filter((id) => !passedTraps.has(id));
-      const allPending = [...new Set([...pendingAnchorIds, ...pendingTrapIds])];
-      if (allPending.length === 0 && stage.stageNumber < 5) continue;
-      const firstModId = stage.moduleIds[0] ?? `${idPrefix}-m1`;
-      const parsedModNum = Number(firstModId.replace(new RegExp(`^${idPrefix}-m`), ''));
-      cramUnits.push({
+    const resolvedCramStages = cramStages ?? cramStagesCache.get(courseId);
+    if (resolvedCramStages && resolvedCramStages.length > 0) {
+      const mathProgress = resolveMathProgressForCourse(
         courseId,
-        moduleId: firstModId,
-        kind: stage.stageNumber === 5 ? 'synthesis-sprint' : 'lesson-tasks',
-        lessonId: Number.isFinite(parsedModNum) && parsedModNum > 0 ? parsedModNum : stage.stageNumber,
-        title: `1-Day Cram Stage ${stage.stageNumber}: ${stage.title}`,
-        subtitle: `${stage.timeWindow} · ${pendingAnchorIds.length}/${stage.anchors.length} anchors${stage.examTrapIds.length > 0 ? ` · ${pendingTrapIds.length}/${stage.examTrapIds.length} traps` : ''}`,
-        durationMinutes: stage.durationMinutes,
-        taskIds: allPending,
-      });
+        probabilityProgress,
+        signalsProgress,
+        linalgProgress,
+        ieee754Progress,
+        mathProgressByCourse
+      );
+      const idPrefix = getMathCourseMeta(courseId).idPrefix;
+      const completedProblems = new Set(mathProgress?.completedProblemIds ?? []);
+      const passedTraps = new Set(mathProgress?.passedTrapIds ?? []);
+      const cramUnits: UnscheduledStudyUnit[] = [];
+      for (const stage of resolvedCramStages) {
+        const pendingAnchorIds = stage.anchors
+          .filter((a) => (a.kind === 'trap' ? !passedTraps.has(a.itemId) : !completedProblems.has(a.itemId)))
+          .map((a) => a.itemId);
+        const pendingTrapIds = stage.examTrapIds.filter((id) => !passedTraps.has(id));
+        const allPending = [...new Set([...pendingAnchorIds, ...pendingTrapIds])];
+        if (allPending.length === 0 && stage.stageNumber < 5) continue;
+        const firstModId = stage.moduleIds[0] ?? `${idPrefix}-m1`;
+        const parsedModNum = Number(firstModId.replace(new RegExp(`^${idPrefix}-m`), ''));
+        cramUnits.push({
+          courseId,
+          moduleId: firstModId,
+          kind: stage.stageNumber === 5 ? 'synthesis-sprint' : 'lesson-tasks',
+          lessonId: Number.isFinite(parsedModNum) && parsedModNum > 0 ? parsedModNum : stage.stageNumber,
+          title: `1-Day Cram Stage ${stage.stageNumber}: ${stage.title}`,
+          subtitle: `${stage.timeWindow} · ${pendingAnchorIds.length}/${stage.anchors.length} anchors${stage.examTrapIds.length > 0 ? ` · ${pendingTrapIds.length}/${stage.examTrapIds.length} traps` : ''}`,
+          durationMinutes: stage.durationMinutes,
+          taskIds: allPending,
+        });
+      }
+      return cramUnits;
     }
-    return cramUnits;
   }
 
   if (isMathCourseId(courseId)) {
@@ -196,7 +217,7 @@ export function buildCourseStudyUnits(params: {
       }
 
       const midpointNumber =
-        getMathCourseRegistryEntry(courseId)?.midpointModuleNumber ?? Math.ceil(modules.length / 2);
+        getMathCourseMeta(courseId)?.midpointModuleNumber ?? Math.ceil(modules.length / 2);
       const isCheckpoint = mod.number === midpointNumber || mod.number === modules.length;
       if (isCheckpoint) {
         const rangeStart = mod.number === midpointNumber ? 1 : midpointNumber + 1;
