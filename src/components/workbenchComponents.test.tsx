@@ -2112,6 +2112,44 @@ test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry 
   assert.match(guideHtml, /data-testid="rust-start-practice-btn"/);
 });
 
+test('NormalBiasFoundationsLab hides ConceptSequenceRunner footer bar to avoid duplicate discovery bar', async () => {
+  const {
+    NormalBiasFoundationsLab,
+    INITIAL_NORMAL_BIAS_STATE,
+    NORMAL_BIAS_FOUNDATION_MISSIONS,
+  } = await import('./math/NormalBiasFoundationsLab');
+
+  const html = renderToStaticMarkup(
+    React.createElement(NormalBiasFoundationsLab, {
+      moduleId: 'ieee-m1',
+      ctrl: {
+        value: INITIAL_NORMAL_BIAS_STATE,
+        missionIdx: 0,
+        missionSolved: false,
+        allComplete: false,
+        totalMissions: NORMAL_BIAS_FOUNDATION_MISSIONS.length,
+        prompt: NORMAL_BIAS_FOUNDATION_MISSIONS[0].prompt,
+        ahaText: NORMAL_BIAS_FOUNDATION_MISSIONS[0].ahaText,
+        activeRevealValue: NORMAL_BIAS_FOUNDATION_MISSIONS[0].revealValue,
+        endlessMode: false,
+        endlessStreak: 0,
+        canStartEndless: false,
+        onChange: noop,
+        onReveal: noop,
+        onAdvance: noop,
+        onReplay: noop,
+        onStartEndless: noop,
+      },
+    })
+  );
+
+  assert.match(html, /data-testid="normal-bias-foundations-lab"/);
+  assert.match(html, /data-testid="concept-sequence-runner"/);
+  assert.doesNotMatch(html, /data-testid="concept-stage-next-btn"/);
+  assert.doesNotMatch(html, /data-testid="concept-stage-prev-btn"/);
+  assert.doesNotMatch(html, /data-testid="concept-stage-guidance"/);
+});
+
 
 
 
