@@ -55,36 +55,41 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
     onInteract?.();
   };
 
+  const zoneCopy = spec.zoneCopy;
   const zoneInfo =
     zone === 'zero-tiny'
       ? {
-          title: 'Reserved: Zero / Tiny Numbers',
+          title: zoneCopy ? zoneCopy.leftTitle : 'Reserved: Zero / Tiny Numbers',
           tone: 'bg-amber-500/15 border-amber-400/45 text-amber-100',
-          detail:
-            'Because regular numbers always assume a hidden 1. in front, 1.0 × 2^e can never equal 0. All-zeros (00000) is the special switch that turns the hidden 1. OFF so 0 and ultra-tiny numbers can exist.',
+          detail: zoneCopy
+            ? zoneCopy.leftDetail
+            : 'Because regular numbers always assume a hidden 1. in front, 1.0 × 2^e can never equal 0. All-zeros (00000) is the special switch that turns the hidden 1. OFF so 0 and ultra-tiny numbers can exist.',
           leadingPill: 'Leading bit: 0. (Hidden 1. turned OFF so 0 can exist)',
         }
       : zone === 'inf-error'
         ? {
-            title: 'Reserved: Infinity / Error',
+            title: zoneCopy ? zoneCopy.rightTitle : 'Reserved: Infinity / Error',
             tone: 'bg-rose-500/15 border-rose-400/45 text-rose-100',
-            detail:
-              'When math overflows past the ceiling or divides 0 ÷ 0, all-ones acts as a built-in alarm for Infinity (±∞) or Not a Number (NaN) instead of silently wrapping to a wrong value.',
+            detail: zoneCopy
+              ? zoneCopy.rightDetail
+              : 'When math overflows past the ceiling or divides 0 ÷ 0, all-ones acts as a built-in alarm for Infinity (±∞) or Not a Number (NaN) instead of silently wrapping to a wrong value.',
             leadingPill: 'Special Alarm: ∞ or NaN (Overflow / 0÷0)',
           }
         : {
-            title: 'Normal Number Zone',
+            title: zoneCopy ? zoneCopy.midTitle : 'Normal Number Zone',
             tone: 'bg-cyan-500/15 border-cyan-400/45 text-cyan-100',
-            detail: spec.showBiasShift
-              ? `Subtracting the center offset (${preset.bias}) gives exponent ${shiftedExp >= 0 ? `+${shiftedExp}` : shiftedExp}.`
-              : 'In binary scientific notation, the only non-zero leading digit is 1 — so engineers skip storing it and assume 1. is always there. Any code between all-zeros and all-ones is a regular (normal) number using this hidden 1.',
+            detail: zoneCopy
+              ? zoneCopy.midDetail
+              : spec.showBiasShift
+                ? `Subtracting the center offset (${preset.bias}) gives exponent ${shiftedExp >= 0 ? `+${shiftedExp}` : shiftedExp}.`
+                : 'In binary scientific notation, the only non-zero leading digit is 1 — so engineers skip storing it and assume 1. is always there. Any code between all-zeros and all-ones is a regular (normal) number using this hidden 1.',
             leadingPill: 'Leading bit: 1. (Hidden 1. ON — regular number)',
           };
 
   const quickJumps = [
     { id: 'zero', label: '0', value: 0 },
     { id: 'mid', label: 'Middle', value: preset.bias },
-    { id: 'high', label: 'Highest Normal', value: maxNormal },
+    { id: 'high', label: zoneCopy ? 'Before Max' : 'Highest Normal', value: maxNormal },
     { id: 'max', label: 'Max', value: preset.maxCode },
   ];
 
@@ -147,7 +152,7 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
             )}
           </div>
           <span className="text-cyan-300/90 tabular-nums">
-            Normal slots: {preset.normalRangeLabel}
+            {zoneCopy ? 'Range' : 'Normal slots'}: {preset.normalRangeLabel}
           </span>
         </div>
 
@@ -159,21 +164,21 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
                 zone === 'zero-tiny' ? 'bg-amber-400/35 text-amber-50' : 'bg-amber-500/15 text-amber-300/80'
               }`}
             >
-              0 · Tiny
+              {zoneCopy ? zoneCopy.leftChip : '0 · Tiny'}
             </div>
             <div
               className={`flex-1 h-full flex items-center justify-center border-r border-[#090D14] transition-colors ${
                 zone === 'normal' ? 'bg-cyan-400/30 text-cyan-50' : 'bg-cyan-500/10 text-cyan-300/80'
               }`}
             >
-              Normal (1..{maxNormal})
+              {zoneCopy ? zoneCopy.midChip : `Normal (1..${maxNormal})`}
             </div>
             <div
               className={`w-[18%] h-full flex items-center justify-center transition-colors ${
                 zone === 'inf-error' ? 'bg-rose-400/35 text-rose-50' : 'bg-rose-500/15 text-rose-300/80'
               }`}
             >
-              {preset.maxCode} · ∞
+              {zoneCopy ? zoneCopy.rightChip : `${preset.maxCode} · ∞`}
             </div>
             <span
               aria-hidden="true"
@@ -249,7 +254,7 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
             <div className="text-[11px] font-mono uppercase tracking-wider font-semibold">
               {zoneInfo.title}
             </div>
-            {!spec.showBiasShift && (
+            {!spec.showBiasShift && !zoneCopy?.hideLeadingBitPill && (
               <span
                 data-testid="zone-leading-bit-pill"
                 className="rounded-lg bg-[#090D14]/65 border border-white/15 px-2 py-0.5 text-[10.5px] font-mono text-white/90"
@@ -259,11 +264,13 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
             )}
           </div>
           <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">{zoneInfo.detail}</p>
-          {spec.showBiasShift && (
+          {spec.showBiasShift && (!zoneCopy || preset.formulaReveal) && (
             <div className="pt-1 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-white/80 tabular-nums">
-              <span>
-                {totalSlots} ÷ 2 − 1 = <strong className="text-cyan-200">{preset.bias}</strong>
-              </span>
+              {!zoneCopy && (
+                <span>
+                  {totalSlots} ÷ 2 − 1 = <strong className="text-cyan-200">{preset.bias}</strong>
+                </span>
+              )}
               {preset.formulaReveal && (
                 <span className="rounded-lg bg-[#090D14]/65 border border-white/10 px-2 py-0.5">
                   {preset.formulaReveal}

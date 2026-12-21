@@ -6,7 +6,7 @@ export const IEEE_M1_NORMAL_BIAS_SEQUENCE: readonly ConceptStageSpec[] = [
     shortLabel: '1. Bit Boxes',
     headline: 'How a Float Splits Its Bits',
     subtitle:
-      'Every floating-point number divides its memory into three colored chambers. Tap each chamber or switch sizes to count how many boxes it holds.',
+      'A fixed row of bits cannot span tiny atoms and giant galaxies at flat spacing, so floats split memory into three colored chambers: sign, scale, and detail.',
     visual: {
       kind: 'bit-partition',
       defaultPresetId: 'f16',
@@ -70,7 +70,7 @@ export const IEEE_M1_NORMAL_BIAS_SEQUENCE: readonly ConceptStageSpec[] = [
     shortLabel: '3. Centered Bias',
     headline: 'Why the Bias Is 15, 127, and 1023',
     subtitle:
-      'To store both negative and positive exponents without a second sign bit, we shift zero to the exact middle of the unsigned codes.',
+      'Because unsigned exponent codes cannot hold a minus sign directly, we shift zero to the exact middle so plain integer comparison still orders positive floats cleanly.',
     visual: {
       kind: 'zone-number-line',
       defaultPresetId: 'f16',
@@ -90,7 +90,7 @@ export const IEEE_M1_NORMAL_BIAS_SEQUENCE: readonly ConceptStageSpec[] = [
     shortLabel: '4. Biggest Normal',
     headline: 'How Big Can a Normal Number Get?',
     subtitle:
-      'Turn on the fraction switches to watch the total climb closer and closer to 2, then multiply by the largest normal exponent.',
+      'Each extra fraction switch adds only half of the gap left before 2.0 — turn them all ON to see why a finite row of switches can never quite reach 2 before scaling by the largest normal exponent.',
     visual: {
       kind: 'switch-bar',
       leadingBase: 1,

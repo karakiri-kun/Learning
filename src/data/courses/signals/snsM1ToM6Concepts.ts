@@ -114,7 +114,7 @@ export const SNS_M1_TO_M6_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
         id: 'sns-m3-topology-flow',
         shortLabel: '2. Wiring Order',
         headline: 'How Chaining, Parallel Paths, and Feedback Combine',
-        subtitle: 'Choose a block wiring pattern to see how total system action is calculated.',
+        subtitle: 'Chaining scales outputs step by step, parallel paths sum at the merge junction, and feedback loops recursively divide — choose a wiring pattern to see why each rule follows directly from linearity.',
         visual: {
           kind: 'decision-flow',
           promptLabel: 'Pick a wiring pattern',
@@ -223,7 +223,7 @@ export const SNS_M1_TO_M6_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
         id: 'sns-m6-sample-wave',
         shortLabel: '1. Snapshot Rate',
         headline: 'Watch Dots Capture — or Miss — a Moving Wave',
-        subtitle: 'Drag the sample count slider low to see sparse dots lose the true wave shape, then raise it past the Nyquist rate.',
+        subtitle: 'Drag the sample count slider low to see sparse dots disguise a fast wave as a slow impostor, then raise it past taking at least two snapshots per wave cycle.',
         visual: {
           kind: 'transform-plot',
           promptLabel: 'Change how many snapshots we take',

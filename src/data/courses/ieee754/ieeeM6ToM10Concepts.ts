@@ -97,8 +97,8 @@ export const IEEE_M6_TO_M10_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] 
       {
         id: 'ieee-m8-cohorts',
         shortLabel: '1. Cohorts & Quantize',
-        headline: 'Why 1.20 and 1.2 Belong to the Same Cohort',
-        subtitle: 'Decimal floating-point remembers how many decimal places were meant — essential for cents and invoices. Tap each chip to inspect.',
+        headline: 'Why 1.20 and 1.2 Keep Different Trailing Zeros',
+        subtitle: 'Because billing and cents care about how many decimal places were measured, decimal floats keep trailing zeros instead of collapsing them away. Tap each chip to inspect how equal values form one group.',
         visual: {
           kind: 'symbol-overlay',
           promptLabel: 'Tap a decimal concept chip',
@@ -165,7 +165,7 @@ export const IEEE_M6_TO_M10_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] 
         id: 'ieee-m9-pow-pi',
         shortLabel: '2. Powers & Pi',
         headline: 'Why Exact Power Variants and Pi-Angles Exist',
-        subtitle: 'Click each edge case to see how the 2019 standard separates strict real math from convention rules.',
+        subtitle: 'Because π cannot fit exactly in binary and legacy power rules disagree with strict real math, the 2019 standard separates exact helpers from historical conventions.',
         visual: {
           kind: 'decision-flow',
           promptLabel: 'Compare pow variants and exact pi-trig',

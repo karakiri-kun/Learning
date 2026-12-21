@@ -2158,6 +2158,22 @@ test('computeZoneMarkerPct maps codes strictly inside their visual zone boxes', 
   assert.equal(computeZoneMarkerPct(31, 31), 91);
 });
 
+test('ZoneNumberLine renders custom zoneCopy without IEEE hidden-1 copy for rust-2', async () => {
+  const { ZoneNumberLine } = await import('./math/conceptEngine/ZoneNumberLine');
+  const { getConceptSequenceForRustLesson } = await import('../data/lessons/rustConceptRegistry');
+  const rust2 = getConceptSequenceForRustLesson(2);
+  assert.ok(rust2);
+  const stage2 = rust2.stages[1];
+  assert.equal(stage2.visual.kind, 'zone-number-line');
+  const html = renderToStaticMarkup(React.createElement(ZoneNumberLine, { spec: stage2.visual }));
+  assert.match(html, /Lower Bound/);
+  assert.match(html, /Safe In-Range Integers/);
+  assert.match(html, /Upper Limit \/ Overflow/);
+  assert.doesNotMatch(html, /hidden 1\./i);
+  assert.doesNotMatch(html, /data-testid="zone-leading-bit-pill"/);
+  assert.doesNotMatch(html, /256 ÷ 2 − 1/);
+});
+
 
 
 

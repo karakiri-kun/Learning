@@ -27,7 +27,7 @@ export const SNS_M7_TO_M11_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] =
         id: 'sns-m7-laplace-rules',
         shortLabel: '2. ODE Shortcuts',
         headline: 'Why Engineers Solve Circuits With Laplace Rules',
-        subtitle: 'Tap each card to see how derivatives, initial energy, and delays turn into ordinary multipliers.',
+        subtitle: 'Because time-domain derivatives and integrals force coupled calculus equations, Laplace swaps them for ordinary multipliers so you can solve circuits with plain algebra.',
         visual: {
           kind: 'decision-flow',
           promptLabel: 'Inspect a Laplace rule',

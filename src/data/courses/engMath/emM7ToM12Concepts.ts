@@ -96,7 +96,7 @@ export const EM_M7_TO_M12_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
         id: 'em-m9-jac-plot',
         shortLabel: '1. Area Stretch',
         headline: 'Why Polar and Spherical Integrals Need a Scale Factor',
-        subtitle: 'Slide Stretch up to feel how a curved coordinate cell covers more physical area as you move farther out.',
+        subtitle: 'Because curved grid cells stretch wider as you move farther from the center, an integral would undercount outer area unless you multiply by the local stretch factor.',
         visual: {
           kind: 'transform-plot',
           promptLabel: 'See the Jacobian area factor',

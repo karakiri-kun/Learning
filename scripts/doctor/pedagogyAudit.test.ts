@@ -94,3 +94,104 @@ test('pedagogy audit catches missing visual coverage across courses and empty st
   assert.ok(issues.some((i) => i.includes('prob-m1') && i.includes('missing a visual concept sequence')));
   assert.ok(issues.some((i) => i.includes('mp-m1') && i.includes('missing a visual concept sequence')));
 });
+
+test('pedagogy audit enforces causal reasoning on "Why ..." stage headlines', () => {
+  const issues = auditPedagogySequences({
+    sequences: [
+      {
+        moduleId: 'ieee-m2',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [
+          makeValidStage('weak-why', {
+            headline: 'Why Two Slots Are Special',
+            subtitle: 'Slide across the track to inspect both ends.',
+            ahaText: 'Zero sits left and max sits right.',
+          }),
+          makeValidStage('strong-why', {
+            headline: 'Why Two Slots Are Special',
+            subtitle: 'Because regular numbers assume a hidden 1, zero needs a special slot.',
+            ahaText: 'Otherwise 0 could not be represented.',
+          }),
+        ],
+      },
+    ],
+    ieeeM1Stages: [makeValidStage('m1-s1')],
+    requiredModuleIds: ['ieee-m1', 'ieee-m2'],
+  });
+
+  assert.ok(issues.some((i) => i.includes('weak-why') && i.includes('Causal guard failed')));
+  assert.ok(!issues.some((i) => i.includes('strong-why')));
+});
+
+test('pedagogy audit requires zoneCopy on non-IEEE zone-number-line stages', () => {
+  const zoneVisual = {
+    kind: 'zone-number-line' as const,
+    defaultPresetId: 'p',
+    showBiasShift: false,
+    presets: [
+      {
+        id: 'p',
+        label: '8-bit',
+        bitWidth: 8,
+        maxCode: 255,
+        bias: 128,
+        defaultCode: 128,
+        normalRangeLabel: '1..254',
+      },
+    ],
+  };
+
+  const issues = auditPedagogySequences({
+    sequences: [
+      {
+        moduleId: 'rust-2',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [makeValidStage('missing-copy', { visual: zoneVisual })],
+      },
+      {
+        moduleId: 'rust-11',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [makeValidStage('ieee-rust-ok', { visual: zoneVisual })],
+      },
+      {
+        moduleId: 'mp-m4',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [
+          makeValidStage('custom-copy-ok', {
+            visual: {
+              ...zoneVisual,
+              zoneCopy: {
+                leftChip: '0 V Floor',
+                midChip: 'Active Steps',
+                rightChip: 'Ceiling',
+                leftTitle: 'Floor',
+                leftDetail: 'Lowest voltage bin.',
+                midTitle: 'Active',
+                midDetail: 'Linear quantization steps.',
+                rightTitle: 'Ceiling',
+                rightDetail: 'Clips above full scale.',
+                hideLeadingBitPill: true,
+              },
+            },
+          }),
+        ],
+      },
+    ],
+    ieeeM1Stages: [makeValidStage('m1-s1')],
+    requiredModuleIds: ['ieee-m1', 'rust-2', 'rust-11', 'mp-m4'],
+  });
+
+  assert.ok(
+    issues.some((i) => i.includes('rust-2:missing-copy') && i.includes('ZoneNumberLine guard failed'))
+  );
+  assert.ok(!issues.some((i) => i.includes('rust-11:ieee-rust-ok')));
+  assert.ok(!issues.some((i) => i.includes('mp-m4:custom-copy-ok')));
+});

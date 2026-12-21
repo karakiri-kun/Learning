@@ -33,11 +33,25 @@ export interface ZoneNumberLinePreset {
   readonly formulaReveal?: string;
 }
 
+export interface ZoneNumberLineCopy {
+  readonly leftChip: string;
+  readonly midChip: string;
+  readonly rightChip: string;
+  readonly leftTitle: string;
+  readonly leftDetail: string;
+  readonly midTitle: string;
+  readonly midDetail: string;
+  readonly rightTitle: string;
+  readonly rightDetail: string;
+  readonly hideLeadingBitPill?: boolean;
+}
+
 export interface ZoneNumberLineSpec {
   readonly kind: 'zone-number-line';
   readonly presets: readonly ZoneNumberLinePreset[];
   readonly defaultPresetId: string;
   readonly showBiasShift: boolean;
+  readonly zoneCopy?: ZoneNumberLineCopy;
 }
 
 export interface SwitchBarItem {
