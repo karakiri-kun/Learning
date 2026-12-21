@@ -1,0 +1,332 @@
+import type { ModuleConceptSequence } from '../../components/math/conceptEngine/types';
+
+export const RUST_1_TO_7_CONCEPTS: readonly ModuleConceptSequence[] = [
+  {
+    moduleId: 'rust-1',
+    shortLabel: 'Bindings & Bool',
+    headline: 'Locked Boxes, Editable Boxes, and True-or-False Flags',
+    subtitle: 'See how Rust labels every value box as locked by default, opt-in editable, or holding a simple yes-or-no flag.',
+    stages: [
+      {
+        id: 'rust-1-value-boxes',
+        shortLabel: '1. Value Boxes',
+        headline: 'Three Kinds of Starter Value Boxes',
+        subtitle: 'Tap each box to see what it can hold and whether its contents are allowed to change later.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: 'Tap a value box to inspect its role',
+          items: [
+            { id: 'immutable', visualChip: 'Locked Box', tone: 'sky', plainMeaning: 'Stores one value and refuses accidental overwrites for the rest of its scope.', example: 'let count = 5; — reading count later always gives 5.', formalSymbol: 'let name = value; (immutable binding)' },
+            { id: 'mutable', visualChip: 'Editable Box', tone: 'amber', plainMeaning: 'Explicitly grants permission to replace the value inside using the same name and type.', example: 'let mut score = 0; score = 10; — updates the box in place.', formalSymbol: 'let mut name = value; (mutable binding)' },
+            { id: 'bool', visualChip: 'Yes / No Flag', tone: 'emerald', plainMeaning: 'Holds strictly one of two logical states: true or false. Numbers like 1 or 0 are never accepted.', example: 'let ready: bool = true;', formalSymbol: 'bool (values: true | false)' },
+          ],
+        },
+        prompt: 'Tap Locked Box, Editable Box, and Yes / No Flag to compare how Rust guards values.',
+        ahaText: 'Rust locks bindings by default so accidental changes are caught before your program ever runs.',
+      },
+      {
+        id: 'rust-1-reassign-flow',
+        shortLabel: '2. Update Rules',
+        headline: 'When Replacing a Value Works or Fails',
+        subtitle: 'Test assigning a new value to a locked box, an editable box, or a fresh shadowed label.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Choose an update attempt',
+          cases: [
+            { id: 'imm-reassign', inputLabel: 'let x = 1; x = 2;', ruleHeadline: 'Compiler checks if the original box is marked mutable', outputValue: 'Compile Error', tone: 'rose', plainWhy: 'Because x was created without mut, Rust stops you before the program runs rather than letting state change silently.', formalRule: 'error[E0384]: cannot assign twice to immutable variable' },
+            { id: 'mut-reassign', inputLabel: 'let mut x = 1; x = 2;', ruleHeadline: 'Box is mutable and the new value has the same type', outputValue: 'x is now 2', tone: 'emerald', plainWhy: 'Adding mut gives permission to swap the contents, while the box type stays fixed.', formalRule: 'x = 2; (mutates existing binding in place)' },
+            { id: 'shadowing', inputLabel: 'let x = 1; let x = "hi";', ruleHeadline: 'A new let creates a brand-new box hiding the old label', outputValue: 'x is now "hi"', tone: 'sky', plainWhy: 'Shadowing keeps each box immutable and even lets the new box have a completely different type.', formalRule: 'let x = new_expr; (variable shadowing)' },
+          ],
+        },
+        prompt: 'Compare the compile error against mutable update and shadowing.',
+        ahaText: 'Use mut to update the same box; use a fresh let to shadow the name with a new immutable box.',
+      },
+    ],
+  },
+  {
+    moduleId: 'rust-2',
+    shortLabel: 'Numeric Types',
+    headline: 'How Bit Count and Sign Shape Whole Numbers',
+    subtitle: 'See how integer boxes divide their bits and why signed types split their range around zero.',
+    stages: [
+      {
+        id: 'rust-2-bit-boxes',
+        shortLabel: '1. Bit Widths',
+        headline: 'Comparing Unsigned, Signed, and 32-Bit Boxes',
+        subtitle: 'Toggle between presets to see how the exact same row of bit boxes can hold only non-negative numbers or reserve one box for the sign.',
+        visual: {
+          kind: 'bit-partition',
+          defaultPresetId: 'i8',
+          presets: [
+            { id: 'u8', label: '8-bit unsigned', totalBits: 8, chambers: [{ id: 'u8-mag', label: 'Magnitude', bitCount: 8, tone: 'emerald', plainRole: 'All 8 switches count upward from zero, reaching 255.', symbolReveal: 'u8: range 0 ..= 255' }] },
+            {
+              id: 'i8',
+              label: '8-bit signed',
+              totalBits: 8,
+              chambers: [
+                { id: 'i8-sign', label: 'Sign', bitCount: 1, tone: 'sky', plainRole: 'The leftmost box marks whether the number is negative or not.', symbolReveal: 'Two’s complement sign bit (weight −128)' },
+                { id: 'i8-mag', label: 'Value', bitCount: 7, tone: 'amber', plainRole: 'The remaining 7 switches offset upward from −128 or 0.', symbolReveal: 'i8: range −128 ..= +127' },
+              ],
+            },
+            {
+              id: 'i32',
+              label: '32-bit signed',
+              totalBits: 32,
+              chambers: [
+                { id: 'i32-sign', label: 'Sign', bitCount: 1, tone: 'sky', plainRole: 'One top switch separates negative values from zero and positives.', symbolReveal: 'i32 default integer literal type' },
+                { id: 'i32-mag', label: 'Value', bitCount: 31, tone: 'emerald', plainRole: 'Thirty-one switches reach roughly two billion above or below zero.', symbolReveal: 'i32: range −2,147,483,648 ..= +2,147,483,647' },
+              ],
+            },
+          ],
+        },
+        prompt: 'Switch between 8-bit unsigned, 8-bit signed, and 32-bit signed to inspect how the sign box trades range.',
+        ahaText: 'Every bit width has the exact same total slot count; signed types simply spend the top bit to mirror half of them below zero.',
+      },
+      {
+        id: 'rust-2-signed-range',
+        shortLabel: '2. Range Shift',
+        headline: 'Sliding Across All 256 Patterns of One Byte',
+        subtitle: 'With 8 bits you get 256 distinct patterns. See how unsigned reads them from 0 to 255 while signed centers them around zero.',
+        visual: {
+          kind: 'zone-number-line',
+          defaultPresetId: 'byte',
+          showBiasShift: true,
+          presets: [
+            { id: 'byte', label: '8-bit byte (256 patterns)', bitWidth: 8, maxCode: 255, bias: 128, defaultCode: 128, normalRangeLabel: 'u8: 0..255 | i8: −128..+127', formulaReveal: 'Total patterns = 256' },
+          ],
+        },
+        prompt: 'Slide from 0 to Middle (128) and Max (255) to see how signed and unsigned split the same 256 patterns.',
+        ahaText: 'Unsigned types shift all 256 codes to non-negative values; signed types place half below zero and include zero on the non-negative side.',
+      },
+    ],
+  },
+  {
+    moduleId: 'rust-3',
+    shortLabel: 'Characters',
+    headline: 'Why a Rust Character Always Uses Four Bytes',
+    subtitle: 'Compare a single compact ASCII byte against a full Unicode scalar box that can hold any emoji or alphabet.',
+    stages: [
+      {
+        id: 'rust-3-scalar-width',
+        shortLabel: '1. Four-Byte Box',
+        headline: 'Every Single Character Gets 32 Bits',
+        subtitle: 'Toggle between an ASCII byte and a Rust character to see why letters and emojis take the exact same fixed slot size.',
+        visual: {
+          kind: 'bit-partition',
+          defaultPresetId: 'char32',
+          presets: [
+            {
+              id: 'ascii8',
+              label: 'ASCII byte',
+              totalBits: 8,
+              chambers: [
+                { id: 'ascii-low', label: 'ASCII Code', bitCount: 7, tone: 'emerald', plainRole: 'Stores basic English letters, digits, and punctuation (0 to 127).', symbolReveal: 'b\'a\' (type u8, value 97)' },
+                { id: 'ascii-pad', label: 'Top Bit', bitCount: 1, tone: 'sky', plainRole: 'Always zero for plain ASCII characters.', symbolReveal: 'Single byte: 8 bits total' },
+              ],
+            },
+            {
+              id: 'char32',
+              label: 'Rust char',
+              totalBits: 32,
+              chambers: [
+                { id: 'char-lead', label: 'Reserved', bitCount: 11, tone: 'sky', plainRole: 'Top padding stays zero because Unicode only fills up to 21 active bits.', symbolReveal: 'Valid Unicode scalar range: U+0000..U+10FFFF' },
+                { id: 'char-code', label: 'Scalar Code', bitCount: 21, tone: 'amber', plainRole: 'Enough room for every world alphabet, accented letter, symbol, and emoji.', symbolReveal: 'char is always 4 bytes (32 bits)' },
+              ],
+            },
+          ],
+        },
+        prompt: 'Compare ASCII byte against Rust char to see how one fixed 4-byte slot holds both plain letters and emojis.',
+        ahaText: 'In Rust, \'a\' and \'🦀\' occupy the exact same 4-byte char size so indexing scalar code points stays uniform.',
+      },
+      {
+        id: 'rust-3-quote-rules',
+        shortLabel: '2. Quote Gate',
+        headline: 'Single Quotes Mean One Character, Double Quotes Mean Text',
+        subtitle: 'Pick a literal below to see whether Rust accepts it as a character, a string slice, or rejects it outright.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Test a character or string literal',
+          cases: [
+            { id: 'single-ascii', inputLabel: "'a'", ruleHeadline: 'Single quotes around exactly one Unicode scalar', outputValue: 'char (U+0061)', tone: 'emerald', plainWhy: 'Single quotes always promise one character value, never a slice of text.', formalRule: "let letter: char = 'a';" },
+            { id: 'single-emoji', inputLabel: "'🦀'", ruleHeadline: 'Single quotes around one 4-byte emoji scalar', outputValue: 'char (U+1F980)', tone: 'emerald', plainWhy: 'Even though an emoji looks wide, it is a single Unicode scalar and fits cleanly in one char.', formalRule: "let crab: char = '🦀';" },
+            { id: 'double-quote', inputLabel: '"a"', ruleHeadline: 'Double quotes always create a string slice', outputValue: '&str (not char)', tone: 'sky', plainWhy: 'Double quotes denote UTF-8 text of any length — even when there is only one letter inside.', formalRule: 'let text: &str = "a";' },
+            { id: 'multi-char', inputLabel: "'ab'", ruleHeadline: 'More than one character inside single quotes', outputValue: 'Compile Error', tone: 'rose', plainWhy: 'A single char slot can only store one scalar code point; use double quotes for two or more.', formalRule: 'error: character literal may only contain one codepoint' },
+          ],
+        },
+        prompt: 'Check how single quotes, double quotes, and multi-character literals behave.',
+        ahaText: 'Quotes choose the type in Rust: single quotes always mean one char; double quotes always mean a text slice.',
+      },
+    ],
+  },
+  {
+    moduleId: 'rust-4',
+    shortLabel: 'Tuples & Unit',
+    headline: 'Bundling Mixed Types Into Numbered Slots',
+    subtitle: 'See how tuples group different types into one fixed package and why an empty tuple represents nothing returned.',
+    stages: [
+      {
+        id: 'rust-4-tuple-slots',
+        shortLabel: '1. Mixed Slots',
+        headline: 'Numbered Slots Inside a Fixed Bundle',
+        subtitle: 'Tap each slot to see how a tuple stores completely different types side by side and lets you unpack them by position or name.',
+        visual: {
+          kind: 'symbol-overlay',
+          promptLabel: "Inspect each part of (42, true, 'R')",
+          items: [
+            { id: 'slot0', visualChip: 'Slot 0 (int)', tone: 'sky', plainMeaning: 'Reads the first item in the bundle directly using dot-zero notation.', example: "let pair = (42, true, 'R'); pair.0 equals 42.", formalSymbol: 'tuple.0 -> i32' },
+            { id: 'slot1', visualChip: 'Slot 1 (bool)', tone: 'amber', plainMeaning: 'Holds a completely independent type right next to the number.', example: 'pair.1 equals true — no conversion needed.', formalSymbol: 'tuple.1 -> bool' },
+            { id: 'destruct', visualChip: 'Unpack All', tone: 'emerald', plainMeaning: 'Pulls every slot out into its own readable variable name in one line.', example: 'let (num, flag, ch) = pair;', formalSymbol: 'let (a, b, c) = tuple; (destructuring)' },
+          ],
+        },
+        prompt: 'Tap Slot 0, Slot 1, and Unpack All to see how tuples mix types safely.',
+        ahaText: 'Unlike arrays, a tuple lets every slot hold a different type — accessed with .0, .1, or destructured into named variables.',
+      },
+      {
+        id: 'rust-4-unit-comma',
+        shortLabel: '2. Comma Rule',
+        headline: 'Empty Unit vs One-Item Trailing Comma',
+        subtitle: 'Watch how parentheses alone group math expressions, while a comma signals a genuine tuple.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Pick a parenthesized expression',
+          cases: [
+            { id: 'unit', inputLabel: '()', ruleHeadline: 'Zero items inside parentheses creates the empty unit value', outputValue: '() (unit, 0 bytes)', tone: 'sky', plainWhy: 'Functions that finish without handing back a number implicitly return this empty placeholder.', formalRule: 'fn log() -> () { }' },
+            { id: 'grouped', inputLabel: '(5)', ruleHeadline: 'No comma present — treated as normal math grouping', outputValue: '5 (i32, not tuple)', tone: 'amber', plainWhy: 'Without a trailing comma, parentheses only control order of operations and unwrap straight to the inner value.', formalRule: 'let n: i32 = (5);' },
+            { id: 'single-tuple', inputLabel: '(5,)', ruleHeadline: 'Trailing comma forces Rust to build a 1-element tuple', outputValue: '(5,) ((i32,))', tone: 'emerald', plainWhy: 'Adding that one comma tells the parser you want a bundle box containing one slot accessible at .0.', formalRule: 'let one: (i32,) = (5,);' },
+          ],
+        },
+        prompt: 'Compare (), (5), and (5,) to spot when parentheses make a tuple.',
+        ahaText: 'A trailing comma is the signal that turns a single value in parentheses into a real 1-item tuple.',
+      },
+    ],
+  },
+  {
+    moduleId: 'rust-5',
+    shortLabel: 'Fixed Arrays',
+    headline: 'Uniform Slots Packed Side by Side in Memory',
+    subtitle: 'See how arrays keep every element identical in type and length, and how Rust blocks bad index reads.',
+    stages: [
+      {
+        id: 'rust-5-contiguous',
+        shortLabel: '1. Packed Slots',
+        headline: 'Every Element Shares the Exact Same Box Size',
+        subtitle: 'Unlike tuples, every slot in a fixed array holds the same type laid out right next to each other with zero gaps.',
+        visual: {
+          kind: 'bit-partition',
+          defaultPresetId: 'arr4',
+          presets: [
+            { id: 'arr4', label: '[i32; 4] slots', totalBits: 16, chambers: [
+              { id: 'el0', label: '[0]', bitCount: 4, tone: 'sky', plainRole: 'First slot sits at index 0, never index 1.', symbolReveal: 'arr[0] (offset 0)' },
+              { id: 'el1', label: '[1]', bitCount: 4, tone: 'emerald', plainRole: 'Second slot sits immediately after slot 0.', symbolReveal: 'arr[1] (offset 1 slot)' },
+              { id: 'el2', label: '[2]', bitCount: 4, tone: 'amber', plainRole: 'Third slot sits immediately after slot 1.', symbolReveal: 'arr[2] (offset 2 slots)' },
+              { id: 'el3', label: '[3]', bitCount: 4, tone: 'sky', plainRole: 'Fourth and final slot sits at index 3 (length minus one).', symbolReveal: 'arr[3] (last valid index)' },
+            ] },
+          ],
+        },
+        prompt: 'Tap slots [0] through [3] to verify why a 4-item array stops at index 3.',
+        ahaText: 'Zero-based indexing measures how many slots to step forward from the start, so length N always ends at index N − 1.',
+      },
+      {
+        id: 'rust-5-bounds-init',
+        shortLabel: '2. Bounds Gate',
+        headline: 'Safe Indexing vs Out-of-Bounds Stop',
+        subtitle: 'Check valid lookups, repeat initialization, and what happens when code asks for a slot that does not exist.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Try an array operation on length 4',
+          cases: [
+            { id: 'repeat-init', inputLabel: '[0; 4]', ruleHeadline: 'Fill 4 identical slots with the starting value 0', outputValue: '[0, 0, 0, 0]', tone: 'sky', plainWhy: 'Repeat syntax builds fixed arrays cleanly without typing the same starting value over and over.', formalRule: 'let zeros: [i32; 4] = [0; 4];' },
+            { id: 'valid-idx', inputLabel: 'arr[3]', ruleHeadline: 'Index 3 is strictly less than length 4', outputValue: 'Returns 4th item', tone: 'emerald', plainWhy: 'Because 3 sits inside 0..=3, Rust reads the exact slot directly with zero guesswork.', formalRule: '0 <= idx && idx < arr.len()' },
+            { id: 'oob-idx', inputLabel: 'arr[4]', ruleHeadline: 'Index 4 walks past the final slot of a 4-item array', outputValue: 'Blocked / Panic', tone: 'rose', plainWhy: 'Instead of reading garbage neighbor memory, Rust stops immediately at compile time or panics safely at runtime.', formalRule: 'index out of bounds: len is 4 but index is 4' },
+          ],
+        },
+        prompt: 'Compare repeat init, valid index 3, and out-of-bounds index 4.',
+        ahaText: 'Rust never silently reads past the end of an array — the last valid index of length N is always N − 1.',
+      },
+    ],
+  },
+  {
+    moduleId: 'rust-6',
+    shortLabel: 'Type Casts',
+    headline: 'What Happens When Values Change Box Width',
+    subtitle: 'Rust never converts number types automatically. Watch widening, truncation, and sign reinterpretation explicitly.',
+    stages: [
+      {
+        id: 'rust-6-cast-rules',
+        shortLabel: '1. Cast Outcomes',
+        headline: 'Widening, Chopping, and Wrapping With as',
+        subtitle: 'Pick a cast below to watch whether Rust preserves the value, chops off upper bits, or reinterprets the sign bit.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Choose an explicit cast',
+          cases: [
+            { id: 'widen', inputLabel: '42u8 as u16', ruleHeadline: 'Moving into a wider box adds harmless leading zeros', outputValue: '42u16 (exact)', tone: 'emerald', plainWhy: 'Every small number fits completely inside a larger container of the same sign family.', formalRule: 'Widening cast: lossless' },
+            { id: 'narrow', inputLabel: '300u16 as u8', ruleHeadline: 'Shrinking keeps only the bottom 8 bits and drops the rest', outputValue: '44u8 (wrapped)', tone: 'amber', plainWhy: '300 minus 256 leaves 44 because the bit above the 8-bit wall gets sliced off cleanly.', formalRule: '300 % 256 = 44 (low-byte truncation)' },
+            { id: 'sign-wrap', inputLabel: '(-1i8) as u8', ruleHeadline: 'Raw 1111_1111 pattern stays identical, sign label removed', outputValue: '255u8 (reinterpreted)', tone: 'sky', plainWhy: 'The physical switches do not move at all — only the rule for reading the leftmost switch changes.', formalRule: 'Same 8 bits (0xFF), unsigned reading = 255' },
+          ],
+        },
+        prompt: 'Compare widening, narrowing truncation, and negative-to-unsigned reinterpretation.',
+        ahaText: 'Explicit as casts never fail at runtime; when narrowing, Rust simply keeps the bottom bits that still fit.',
+      },
+      {
+        id: 'rust-6-bit-drop',
+        shortLabel: '2. Dropped Bits',
+        headline: 'Watching the Top Byte Fall Off a Narrowing Cast',
+        subtitle: 'Compare the full 16-bit source box against the 8-bit slice kept after casting down to one byte.',
+        visual: {
+          kind: 'bit-partition',
+          defaultPresetId: 'u16-to-u8',
+          presets: [
+            { id: 'u16-to-u8', label: 'u16 → u8 slice', totalBits: 16, chambers: [
+              { id: 'dropped', label: 'Dropped Top Byte', bitCount: 8, tone: 'amber', plainRole: 'Everything above the 8-bit wall is discarded silently when narrowing.', symbolReveal: 'Bits 15..8 thrown away (for 300, this holds 1)' },
+              { id: 'kept', label: 'Kept Low Byte', bitCount: 8, tone: 'emerald', plainRole: 'Only these lower 8 switches survive inside the new smaller box.', symbolReveal: 'Bits 7..0 preserved (for 300, this holds 44)' },
+            ] },
+          ],
+        },
+        prompt: 'Tap Dropped Top Byte and Kept Low Byte to see why 300 turns into 44.',
+        ahaText: 'Casting a wider integer into a smaller one works like a cookie cutter — only the lowest target bits remain.',
+      },
+    ],
+  },
+  {
+    moduleId: 'rust-7',
+    shortLabel: 'Comparisons',
+    headline: 'Asking True-or-False Questions Between Values',
+    subtitle: 'Comparisons always require matching types on both sides and return one boolean flag instead of chaining.',
+    stages: [
+      {
+        id: 'rust-7-cmp-gate',
+        shortLabel: '1. Matching Rule',
+        headline: 'Same Type In, One Boolean Out',
+        subtitle: 'Try comparing matching numbers, mismatched types, and chained inequalities to see what Rust accepts.',
+        visual: {
+          kind: 'decision-flow',
+          promptLabel: 'Test a comparison expression',
+          cases: [
+            { id: 'same-type', inputLabel: '5i32 < 10i32', ruleHeadline: 'Both sides share the exact same numeric type', outputValue: 'true (bool)', tone: 'emerald', plainWhy: 'Once types match, operators like ==, !=, <, <=, >, and >= cleanly emit a yes-or-no flag.', formalRule: 'a < b -> bool' },
+            { id: 'mismatch', inputLabel: '5i32 == 5.0f64', ruleHeadline: 'Integer and float boxes cannot be compared directly', outputValue: 'Compile Error', tone: 'rose', plainWhy: 'Rust refuses to guess which side to convert; cast explicitly first so intent stays unmistakable.', formalRule: 'error[E0308]: mismatched types' },
+            { id: 'chained', inputLabel: '1 < 2 < 3', ruleHeadline: 'Left side (1 < 2) produces bool, then tries bool < 3', outputValue: 'Compile Error', tone: 'amber', plainWhy: 'Instead of chaining three values, join two separate comparisons with the logical AND operator.', formalRule: 'Write (1 < 2) && (2 < 3) instead' },
+          ],
+        },
+        prompt: 'Compare the valid check against the type mismatch and chained comparison errors.',
+        ahaText: 'Every comparison turns two matching values into a bool — which is why 1 < 2 < 3 fails trying to compare true < 3.',
+      },
+      {
+        id: 'rust-7-number-line',
+        shortLabel: '2. Order Line',
+        headline: 'Checking Position Along an Ordered Track',
+        subtitle: 'Slide the marker across the track to see how every comparison tests whether a value sits left of, at, or right of a boundary.',
+        visual: {
+          kind: 'zone-number-line',
+          defaultPresetId: 'order',
+          showBiasShift: false,
+          presets: [
+            { id: 'order', label: 'Ordered byte scale', bitWidth: 8, maxCode: 255, bias: 128, defaultCode: 128, normalRangeLabel: '1..254 strictly inside' },
+          ],
+        },
+        prompt: 'Slide to 0, Middle (128), and Max (255) to visualize strictly less-than vs equal boundaries.',
+        ahaText: 'To check if a number sits between two bounds, test each boundary separately and combine both yes-or-no results.',
+      },
+    ],
+  },
+];

@@ -2054,6 +2054,51 @@ test('Phase 4 Visual Concept Engine: TransformPlotPrimitive renders wave & vecto
   }
 });
 
+test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry and LessonGuideTab SSR (76/76 total coverage)', async () => {
+  const {
+    RUST_CONCEPT_SEQUENCE_REGISTRY,
+    ALL_CONCEPT_SEQUENCES,
+    getConceptSequenceForRustLesson,
+  } = await import('../data/courses/conceptSequenceRegistry');
+  const { LessonGuideTab } = await import('./lesson/LessonGuideTab');
+
+  assert.equal(RUST_CONCEPT_SEQUENCE_REGISTRY.length, 14);
+  assert.equal(ALL_CONCEPT_SEQUENCES.length, 75);
+  for (let id = 1; id <= 14; id += 1) {
+    const seq = getConceptSequenceForRustLesson(id);
+    assert.ok(seq, `Expected visual concept sequence for rust-${id}`);
+    assert.equal(seq.moduleId, `rust-${id}`);
+    assert.equal(seq.stages.length, 2, `Expected 2 focused stages for rust-${id}`);
+  }
+
+  const lesson1 = DEFAULT_LESSONS.find((l) => l.id === 1)!;
+  const guideHtml = renderToStaticMarkup(
+    React.createElement(
+      CourseHubProvider,
+      null,
+      React.createElement(LessonGuideTab, {
+        lesson: lesson1,
+        topicMode: 'lesson',
+        completedTaskIds: [],
+        activeTaskId: lesson1.miniTasks[0].id,
+        taskAttemptsById: {},
+        syntaxHintUsedTaskIds: [],
+        masteryStats: DEFAULT_MASTERY_STATS,
+        justLoadedKey: null,
+        nextLessonLabel: null,
+        onLoadStarterClick: noop,
+        onLoadTaskClick: noop,
+        onOpenFullGlossary: noop,
+        onNextLesson: noop,
+      })
+    )
+  );
+  assert.match(guideHtml, /data-testid="rust-lesson-stage"/);
+  assert.match(guideHtml, /data-testid="rust-visual-concept-stage"/);
+  assert.match(guideHtml, /data-testid="concept-sequence-bridge-rust-1"/);
+  assert.match(guideHtml, /data-testid="rust-start-practice-btn"/);
+});
+
 
 
 
