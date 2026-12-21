@@ -4,8 +4,6 @@ import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
 import {
   buildSpecLockedSystemPrompt,
   detectForbiddenRustConcepts,
-  isContextDependentQuirk,
-  sanitizeCodeForPromptFence,
   sanitizeUntrustedRuleText,
   validateCurriculumImport,
 } from './specGuard';
@@ -13,73 +11,23 @@ import { compactRustcStderr, isValidBugDrillStderr, parseRustcStderr } from './r
 import { tokenizeRust } from './rustLexer';
 import { formatRustCode } from './rustFormatter';
 import { runRustPreFlightLint } from './rustPreFlight';
-import {
-  BUILT_IN_TASK_VERIFIERS,
-  BUILT_IN_TASK_VERIFIER_IDS,
-  getRegisteredMiniTaskVerifierIds,
-  hasMiniTaskVerifier,
-  registerMiniTaskVerifier,
-  unregisterMiniTaskVerifier,
-  verifyMiniTask,
-} from './taskVerifier';
-import { drainSseRemainder, extractSseEvents } from './sseParser';
-import { auditCurriculumIntegrity } from './curriculumIntegrity';
-import {
-  formatValidLessonRange,
-  getAdjacentLessons,
-  getLessonTrack,
-  getLessonsByTrack,
-  getTrackBadgeLabel,
-  sanitizeLessonIdList,
-} from '../data/lessonRegistry';
-import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
-import { countRustStatements, runDeterministicDrillPreChecks } from './drillVerifier';
+import { verifyMiniTask } from './taskVerifier';
 import { getQuickErrorCard } from '../data/rustcQuickCards';
 import {
-  buildCheckCodeCacheKey,
-  buildQuirkCacheKey,
   normalizeRustCacheKey,
   simpleHash,
 } from './codeCacheKey';
-import { executeRustWithFallback } from './rustExecuteClient';
-import {
-  buildClientOfflineCheckCodeFallback,
-  buildClientOfflineExplainFallback,
-} from './tutorClientResilience';
 import {
   MODEL_FAST,
   MODEL_REASONING,
   ModelCircuitBreaker,
   selectSmartModelRoute,
 } from '../../server/ai/routing';
-import { coalesceTutorJob } from '../../server/ai/coalesce';
-import {
-  getCachedQuirk,
-  pruneExpiredTutorCaches,
-  setCachedQuirk,
-} from '../../server/ai/cache';
-import { shouldVerifyQuirkWithRustc } from '../../server/ai/predictGenerator';
-import { validateLessonTopicRelevance } from '../../server/ai/rustCandidateVerifier';
-import { createRateLimiter } from '../../server/rateLimit';
-import { createSameOriginApiGuard } from '../../server/middleware/security';
-import { clampPlaygroundOutput, pruneExpiredExecCache } from '../../server/rustPlayground';
 import {
   buildDeterministicExplainFallback,
   buildDeterministicQuirkFallback,
 } from '../../shared/offlineFallbacks';
-import {
-  buildTutorUserPrompt,
-  findCrossLessonReferenceNotes,
-} from '../../server/prompts/templates';
-import { parseStreamedCoachOutput } from '../../server/prompts/streamParsers';
-import { sanitizeDrillConfig } from '../../server/prompts/sanitizers';
-import { validateProgressBackup } from './progressBackup';
-import {
-  computeTaskAndLessonCompletion,
-  normalizeImportedBackupState,
-  toggleLessonInList,
-} from './progressState';
-import { resolveNextTabIndex } from './tablistKeyboard';
+import { buildTutorUserPrompt } from '../../server/prompts/templates';
 
 test('all default lessons have progressive 3-tier tasks, syntax decoders, glossary terms, and zero forbidden concepts', () => {
   assert.equal(DEFAULT_LESSONS.length, 14);

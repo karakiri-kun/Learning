@@ -6,7 +6,6 @@ import {
   subscribeUiLanguage,
   toggleUiLanguage,
   translate,
-  type AppLanguage,
   type TranslationKey,
 } from '../utils/i18n.ts';
 

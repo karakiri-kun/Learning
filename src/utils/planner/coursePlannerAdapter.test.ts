@@ -6,7 +6,7 @@ import { getMathPlannerModules } from '../../data/courseCatalog.ts';
 import { DEFAULT_MASTERY_STATS } from '../masteryEngine.ts';
 import { buildDefaultStudyPlanConfig } from './plannerDateAndDefaults.ts';
 import { generateAdaptiveStudyPlan } from './plannerScheduleGenerator.ts';
-import { isStudyBlockVerifiedByProgress, reconcileBlocksWithCurriculumProgress } from '../plannerProgressSync.ts';
+import { reconcileBlocksWithCurriculumProgress } from '../plannerProgressSync.ts';
 import {
   buildCourseStudyUnits,
   getCourseBlocks,
