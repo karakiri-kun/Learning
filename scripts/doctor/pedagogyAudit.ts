@@ -3,10 +3,13 @@ import type {
   ConceptVisualScene,
   ModuleConceptSequence,
 } from '../../src/components/math/conceptEngine/types.ts';
-import {
-  ALL_CONCEPT_SEQUENCES,
-  RUST_CONCEPT_SEQUENCE_REGISTRY,
-} from '../../src/data/courses/conceptSequenceRegistry.ts';
+import { CONCEPT_SEQUENCE_REGISTRY } from '../../src/data/courses/conceptSequenceRegistry.ts';
+import { RUST_CONCEPT_SEQUENCE_REGISTRY } from '../../src/data/lessons/rustConceptRegistry.ts';
+
+const ALL_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
+  ...CONCEPT_SEQUENCE_REGISTRY,
+  ...RUST_CONCEPT_SEQUENCE_REGISTRY,
+];
 import { IEEE_M1_NORMAL_BIAS_SEQUENCE } from '../../src/data/courses/ieee754/ieeeM1ConceptSequence.ts';
 import { ALL_MATH_COURSES } from '../../src/data/courses/mathCourses.ts';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';

@@ -2067,15 +2067,14 @@ test('Phase 4 Visual Concept Engine: TransformPlotPrimitive renders wave & vecto
 });
 
 test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry and LessonGuideTab SSR (76/76 total coverage)', async () => {
-  const {
-    RUST_CONCEPT_SEQUENCE_REGISTRY,
-    ALL_CONCEPT_SEQUENCES,
-    getConceptSequenceForRustLesson,
-  } = await import('../data/courses/conceptSequenceRegistry');
+  const { CONCEPT_SEQUENCE_REGISTRY } = await import('../data/courses/conceptSequenceRegistry');
+  const { RUST_CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForRustLesson } = await import(
+    '../data/lessons/rustConceptRegistry'
+  );
   const { LessonGuideTab } = await import('./lesson/LessonGuideTab');
 
   assert.equal(RUST_CONCEPT_SEQUENCE_REGISTRY.length, 14);
-  assert.equal(ALL_CONCEPT_SEQUENCES.length, 75);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length + RUST_CONCEPT_SEQUENCE_REGISTRY.length, 75);
   for (let id = 1; id <= 14; id += 1) {
     const seq = getConceptSequenceForRustLesson(id);
     assert.ok(seq, `Expected visual concept sequence for rust-${id}`);
