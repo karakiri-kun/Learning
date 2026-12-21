@@ -26,6 +26,7 @@ import {
 } from '../cloudSyncMerge.ts';
 import type { CompactFsrsCard, FsrsDeck } from '../../types/fsrs.ts';
 import type { ConceptBktRecord, CramBktStore } from '../math/cramBktMastery.ts';
+import { sanitizeFocusAudioPresets } from '../focusAudioYoutube.ts';
 import { isGovernanceCloudWritesPaused } from '../governance/governanceFlagRuntime.ts';
 import {
   backfillLegacyLocalStoresToOutbox,
@@ -277,6 +278,7 @@ export const supabaseCloudAdapter: CloudPersistenceAdapter = {
       mathProgress: snap.math_progress as CloudWorkbenchPayload['mathProgress'],
       fsrsDeck: Object.keys(fsrsDeck).length > 0 ? fsrsDeck : undefined,
       cramBkt: Object.keys(byConceptId).length > 0 ? { version: 1, byConceptId } : undefined,
+      focusAudioPresets: sanitizeFocusAudioPresets(snap.focus_audio_presets),
     };
   },
 
@@ -302,6 +304,7 @@ export const supabaseCloudAdapter: CloudPersistenceAdapter = {
         camp_frontier: clean.campFrontier ?? null,
         planner_state: clean.plannerState ?? null,
         math_progress: clean.mathProgress ?? {},
+        focus_audio_presets: clean.focusAudioPresets ?? [],
         updated_at: nowIso,
       },
     });

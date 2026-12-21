@@ -4,9 +4,11 @@ import {
   FOCUS_AUDIO_PRESETS_KEY,
   addFocusAudioPreset,
   loadFocusAudioPresets,
+  mergeFocusAudioPresets,
   parseYoutubeMediaInput,
   removeFocusAudioPreset,
   reorderFocusAudioPresets,
+  sanitizeFocusAudioPresets,
   updateFocusAudioPresetTitle,
 } from './focusAudioYoutube.ts';
 import {
@@ -273,4 +275,77 @@ test('updateFocusAudioPresetTitle persists resolved track title for matching pre
   } finally {
     restore();
   }
+});
+
+test('sanitizeFocusAudioPresets validates entries, clamps titles to 120 chars, deduplicates by embedUrl, and caps at 20', () => {
+  const longTitle = 'A'.repeat(160);
+  const raw = [
+    null,
+    { id: 'bad-url', title: 'Evil', url: 'https://evil.example/watch?v=jfKfPfyJRdk', createdAt: 10 },
+    { id: 'bad-time', title: 'NaN', url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk', createdAt: NaN },
+    { id: 'v1-a', title: longTitle, url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk', createdAt: 100 },
+    { id: 'v1-b', title: 'Duplicate Short URL', url: 'https://youtu.be/jfKfPfyJRdk', createdAt: 200 },
+    { id: 'v2', title: '   ', url: 'https://www.youtube.com/watch?v=5qap5aO4i9A', createdAt: 50 },
+    ...Array.from({ length: 25 }, (_, i) => ({
+      id: `cap-${i}`,
+      title: `Track ${i}`,
+      url: `https://www.youtube.com/watch?v=${String(i).padStart(11, 'x')}`,
+      createdAt: 300 + i,
+    })),
+  ];
+
+  const clean = sanitizeFocusAudioPresets(raw);
+  assert.equal(clean.length, 20);
+  assert.equal(clean[0].id, 'v1-a');
+  assert.equal(clean[0].title.length, 120);
+  assert.equal(clean[1].id, 'v2');
+  assert.equal(clean[1].title, 'YouTube (5qap5aO4i9A)');
+  assert.equal(clean.some((item) => item.id === 'v1-b'), false);
+  assert.deepEqual(sanitizeFocusAudioPresets('not-an-array'), []);
+});
+
+test('mergeFocusAudioPresets deduplicates by embedUrl, prefers real titles over fallbacks, and sorts newest first', () => {
+  const local = [
+    {
+      id: 'local-fallback',
+      title: 'YouTube (jfKfPfyJRdk)',
+      url: 'https://www.youtube.com/watch?v=jfKfPfyJRdk',
+      createdAt: 500,
+    },
+    {
+      id: 'local-only',
+      title: 'Local Synthwave',
+      url: 'https://www.youtube.com/watch?v=5qap5aO4i9A',
+      createdAt: 300,
+    },
+  ];
+  const cloud = [
+    {
+      id: 'cloud-real',
+      title: 'Lofi Girl Radio',
+      url: 'https://youtu.be/jfKfPfyJRdk',
+      createdAt: 400,
+    },
+    {
+      id: 'cloud-playlist-fallback',
+      title: 'YouTube Playlist',
+      url: 'https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf',
+      createdAt: 200,
+    },
+    {
+      id: 'cloud-only',
+      title: 'Cloud Piano',
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      createdAt: 600,
+    },
+  ];
+
+  const merged = mergeFocusAudioPresets(local, cloud);
+  assert.equal(merged.length, 4);
+  assert.deepEqual(
+    merged.map((p) => p.title),
+    ['Cloud Piano', 'Lofi Girl Radio', 'Local Synthwave', 'YouTube Playlist']
+  );
+  // Real title kept newer createdAt from duplicate pair
+  assert.equal(merged[1].createdAt, 500);
 });
