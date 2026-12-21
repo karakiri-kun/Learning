@@ -75,6 +75,7 @@ export const NormalBiasFoundationsLab = memo(function NormalBiasFoundationsLab({
         activeIdx={ctrl.value.stageIdx}
         onChangeIdx={handleChangeIdx}
         onStageInteracted={handleStageInteracted}
+        hideFooterBar
       />
     </div>
   );
