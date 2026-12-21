@@ -14,6 +14,15 @@ function classifyCode(code: number, maxCode: number): ZoneKind {
   return 'normal';
 }
 
+export function computeZoneMarkerPct(code: number, maxCode: number): number {
+  const safeMax = Math.max(2, Math.trunc(maxCode));
+  const clamped = Math.min(safeMax, Math.max(0, Math.trunc(code)));
+  if (clamped <= 0) return 9;
+  if (clamped >= safeMax) return 91;
+  const maxNormal = safeMax - 1;
+  return 19 + ((clamped - 1) / Math.max(1, maxNormal - 1)) * 62;
+}
+
 export const ZoneNumberLine = memo(function ZoneNumberLine({
   spec,
   onInteract,
@@ -25,9 +34,11 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
   const clampedCode = Math.min(preset.maxCode, Math.max(0, Math.trunc(code)));
   const zone = classifyCode(clampedCode, preset.maxCode);
   const pct = (clampedCode / preset.maxCode) * 100;
+  const markerPct = computeZoneMarkerPct(clampedCode, preset.maxCode);
   const maxNormal = preset.maxCode - 1;
   const shiftedExp = clampedCode - preset.bias;
   const totalSlots = preset.maxCode + 1;
+  const bits = preset.bitWidth <= 11 ? clampedCode.toString(2).padStart(preset.bitWidth, '0').split('') : [];
 
   const handleSelectPreset = (nextId: string) => {
     const nextPreset = spec.presets.find((p) => p.id === nextId) ?? spec.presets[0];
@@ -49,20 +60,25 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
       ? {
           title: 'Reserved: Zero / Tiny Numbers',
           tone: 'bg-amber-500/15 border-amber-400/45 text-amber-100',
-          detail: 'Slot 0 is set aside to represent exact zero and ultra-tiny numbers close to zero.',
+          detail:
+            'Because regular numbers always assume a hidden 1. in front, 1.0 × 2^e can never equal 0. All-zeros (00000) is the special switch that turns the hidden 1. OFF so 0 and ultra-tiny numbers can exist.',
+          leadingPill: 'Leading bit: 0. (Hidden 1. turned OFF so 0 can exist)',
         }
       : zone === 'inf-error'
         ? {
             title: 'Reserved: Infinity / Error',
             tone: 'bg-rose-500/15 border-rose-400/45 text-rose-100',
-            detail: `The very last slot (${preset.maxCode}) is set aside for infinity and invalid-math results.`,
+            detail:
+              'When math overflows past the ceiling or divides 0 ÷ 0, all-ones acts as a built-in alarm for Infinity (±∞) or Not a Number (NaN) instead of silently wrapping to a wrong value.',
+            leadingPill: 'Special Alarm: ∞ or NaN (Overflow / 0÷0)',
           }
         : {
             title: 'Normal Number Zone',
             tone: 'bg-cyan-500/15 border-cyan-400/45 text-cyan-100',
             detail: spec.showBiasShift
               ? `Subtracting the center offset (${preset.bias}) gives exponent ${shiftedExp >= 0 ? `+${shiftedExp}` : shiftedExp}.`
-              : 'Every slot in this middle zone is a normal number — it automatically gets a hidden 1. in front.',
+              : 'In binary scientific notation, the only non-zero leading digit is 1 — so engineers skip storing it and assume 1. is always there. Any code between all-zeros and all-ones is a regular (normal) number using this hidden 1.',
+            leadingPill: 'Leading bit: 1. (Hidden 1. ON — regular number)',
           };
 
   const quickJumps = [
@@ -100,10 +116,36 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
 
       <div className="rounded-2xl bg-[#090D14] border border-white/[0.08] p-3 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-          <span className="text-[var(--text-secondary)]">
-            Selected slot: <strong className="text-white tabular-nums">{clampedCode}</strong>{' '}
-            <span className="text-[var(--text-muted)]">(of 0..{preset.maxCode})</span>
-          </span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-[var(--text-secondary)]">
+              Selected slot: <strong className="text-white tabular-nums">{clampedCode}</strong>{' '}
+              <span className="text-[var(--text-muted)]">(of 0..{preset.maxCode})</span>
+            </span>
+            {bits.length > 0 && (
+              <div
+                data-testid="zone-live-bit-boxes"
+                className="flex items-center gap-1"
+                aria-label={`Binary bits for slot ${clampedCode}: ${bits.join(' ')}`}
+              >
+                {bits.map((bit, idx) => (
+                  <span
+                    key={idx}
+                    className={`w-5 h-5 rounded-md border flex items-center justify-center text-[10px] font-bold tabular-nums transition-colors ${
+                      zone === 'zero-tiny'
+                        ? 'bg-amber-500/20 border-amber-400/50 text-amber-100'
+                        : zone === 'inf-error'
+                          ? 'bg-rose-500/20 border-rose-400/50 text-rose-100'
+                          : bit === '1'
+                            ? 'bg-amber-400/25 border-amber-300/60 text-amber-50'
+                            : 'bg-white/[0.04] border-white/[0.12] text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {bit}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
           <span className="text-cyan-300/90 tabular-nums">
             Normal slots: {preset.normalRangeLabel}
           </span>
@@ -136,7 +178,7 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
             <span
               aria-hidden="true"
               className="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_rgba(255,255,255,0.9)] pointer-events-none"
-              style={{ left: `${Math.min(99, Math.max(1, pct))}%` }}
+              style={{ left: `${markerPct}%` }}
             />
           </div>
 
@@ -203,8 +245,18 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
         </div>
 
         <div className={`rounded-xl border p-3 space-y-1.5 ${zoneInfo.tone}`}>
-          <div className="text-[11px] font-mono uppercase tracking-wider font-semibold">
-            {zoneInfo.title}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="text-[11px] font-mono uppercase tracking-wider font-semibold">
+              {zoneInfo.title}
+            </div>
+            {!spec.showBiasShift && (
+              <span
+                data-testid="zone-leading-bit-pill"
+                className="rounded-lg bg-[#090D14]/65 border border-white/15 px-2 py-0.5 text-[10.5px] font-mono text-white/90"
+              >
+                {zoneInfo.leadingPill}
+              </span>
+            )}
           </div>
           <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">{zoneInfo.detail}</p>
           {spec.showBiasShift && (

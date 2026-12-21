@@ -2150,6 +2150,14 @@ test('NormalBiasFoundationsLab hides ConceptSequenceRunner footer bar to avoid d
   assert.doesNotMatch(html, /data-testid="concept-stage-guidance"/);
 });
 
+test('computeZoneMarkerPct maps codes strictly inside their visual zone boxes', async () => {
+  const { computeZoneMarkerPct } = await import('./math/conceptEngine/ZoneNumberLine');
+  assert.equal(computeZoneMarkerPct(0, 31), 9);
+  assert.equal(computeZoneMarkerPct(1, 31), 19);
+  assert.equal(computeZoneMarkerPct(30, 31), 81);
+  assert.equal(computeZoneMarkerPct(31, 31), 91);
+});
+
 
 
 
