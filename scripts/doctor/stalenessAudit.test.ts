@@ -8,6 +8,7 @@ import {
   auditOrphanedProdFiles,
   auditRepoStaleness,
   auditUnusedI18nKeys,
+  findTrulyDeadExports,
 } from './stalenessAudit.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -25,7 +26,7 @@ test('staleness audit catches orphaned files and unused/mismatched i18n keys in 
       "import { used } from './used';\nimport { t } from './utils/i18nTranslations';\nconsole.log(used, t('nav.home'));\n"
     );
     fs.writeFileSync(path.join(fixture, 'src', 'used.ts'), 'export const used = 1;\n');
-    fs.writeFileSync(path.join(fixture, 'src', 'orphan.ts'), 'export const dead = 2;\n');
+    fs.writeFileSync(path.join(fixture, 'src', 'orphan.ts'), 'export const unusedExportSymbol = 2;\n');
     fs.writeFileSync(
       path.join(fixture, 'src', 'utils', 'i18nTranslations.ts'),
       [
@@ -51,6 +52,10 @@ test('staleness audit catches orphaned files and unused/mismatched i18n keys in 
     assert.ok(i18nIssues.some((i) => i.includes("'only.en'")));
     assert.ok(i18nIssues.some((i) => i.includes("'dead.key'")));
     assert.ok(!i18nIssues.some((i) => i.includes("'nav.home'")));
+
+    const deadExportIssues = findTrulyDeadExports(fixture);
+    assert.ok(deadExportIssues.some((i) => i.includes('src/orphan.ts#unusedExportSymbol')));
+    assert.ok(!deadExportIssues.some((i) => i.includes('src/used.ts#used')));
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
   }

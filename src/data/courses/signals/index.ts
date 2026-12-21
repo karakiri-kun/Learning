@@ -33,9 +33,3 @@ export const ALL_SIGNALS_PROBLEMS: readonly MathProblem[] = SIGNALS_MODULES.flat
 export const ALL_SIGNALS_TRAPS: readonly MathTrapCheck[] = SIGNALS_MODULES.flatMap(
   (m) => m.traps
 );
-
-export function getSignalsModuleById(moduleId: string): MathModuleSpec {
-  return (
-    SIGNALS_MODULES.find((m) => m.id === moduleId) ?? SIGNALS_MODULES[0]
-  );
-}

@@ -6,10 +6,6 @@ export function setActiveGovernanceFeatureFlags(flags: WorkbenchFeatureFlags): v
   activeFlags = { ...flags };
 }
 
-export function getActiveGovernanceFeatureFlags(): WorkbenchFeatureFlags {
-  return activeFlags;
-}
-
 export function isGovernanceCloudWritesPaused(): boolean {
   return activeFlags.readOnlyMaintenanceMode || !activeFlags.cloudSyncEnabled;
 }

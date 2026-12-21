@@ -22,8 +22,6 @@ import {
   resolveSupabaseEnvConfig,
 } from './storage/supabaseRestPrimitives';
 
-export const SCOPES = ['https://www.googleapis.com/auth/calendar.events'] as const;
-
 const CALENDAR_API_BASE = 'https://www.googleapis.com/calendar/v3/calendars/primary/events';
 // Sequential writes with polite pacing prevent Google Calendar 403 rateLimitExceeded bursts
 const MUTATION_CONCURRENCY = 1;

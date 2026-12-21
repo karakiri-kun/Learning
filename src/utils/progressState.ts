@@ -8,15 +8,6 @@ import type { LessonSpec } from '../types/workbench';
 import type { WorkbenchProgressBackup } from './progressBackup';
 
 /**
- * Pure toggle for a lesson ID in the completed lessons list.
- */
-export function toggleLessonInList(completedLessons: number[], lessonId: number): number[] {
-  return completedLessons.includes(lessonId)
-    ? completedLessons.filter((id) => id !== lessonId)
-    : [...completedLessons, lessonId];
-}
-
-/**
  * Pure computation of updated task and lesson completion lists when a guided practice step passes.
  * Under v4 Mandatory Mastery Gates, completing all guided steps verifies Stage A and clears any
  * stale upgrade obligation, while `completedLessons` only advances when `gatePassed` is true.

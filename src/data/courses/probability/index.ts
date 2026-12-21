@@ -28,9 +28,3 @@ export const ALL_PROBABILITY_PROBLEMS: readonly MathProblem[] = PROBABILITY_MODU
 export const ALL_PROBABILITY_TRAPS: readonly MathTrapCheck[] = PROBABILITY_MODULES.flatMap(
   (m) => m.traps
 );
-
-export function getProbabilityModuleById(moduleId: string): MathModuleSpec {
-  return (
-    PROBABILITY_MODULES.find((m) => m.id === moduleId) ?? PROBABILITY_MODULES[0]
-  );
-}

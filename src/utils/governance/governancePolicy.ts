@@ -1,4 +1,4 @@
-import { COURSE_CATALOG, isValidCourseId } from '../../data/courseCatalog.ts';
+import { isValidCourseId } from '../../data/courseCatalog.ts';
 import type { CourseCatalogEntry, CourseId } from '../../types/course.ts';
 
 export type GovernanceAccountRole = 'admin' | 'maintainer' | 'learner';
@@ -215,8 +215,4 @@ export function isCourseVisibleInSwitcher(
   if (isMaintainer) return true;
   const override = config.courseOverrides[courseId];
   return override?.status !== 'hidden';
-}
-
-export function getRegisteredCourseIds(): readonly CourseId[] {
-  return COURSE_CATALOG.map((c) => c.id);
 }
