@@ -5,6 +5,7 @@ import type { ModuleConceptSequence } from './types';
 interface ConceptSequenceBridgeCardProps {
   sequence: ModuleConceptSequence;
   onComplete?: () => void;
+  onPendingChange?: (pending: boolean) => void;
 }
 
 /**
@@ -15,6 +16,7 @@ interface ConceptSequenceBridgeCardProps {
 export const ConceptSequenceBridgeCard = memo(function ConceptSequenceBridgeCard({
   sequence,
   onComplete,
+  onPendingChange,
 }: ConceptSequenceBridgeCardProps) {
   const [activeIdx, setActiveIdx] = useState(0);
   const lastIdx = Math.max(0, sequence.stages.length - 1);
@@ -24,6 +26,10 @@ export const ConceptSequenceBridgeCard = memo(function ConceptSequenceBridgeCard
       onComplete?.();
     }
   }, [onComplete, sequence.stages.length]);
+
+  useEffect(() => {
+    onPendingChange?.(activeIdx < sequence.stages.length - 1);
+  }, [activeIdx, onPendingChange, sequence.stages.length]);
 
   const handleChangeIdx = (nextIdx: number) => {
     const clamped = Math.min(Math.max(0, nextIdx), lastIdx);

@@ -104,6 +104,11 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
       : INITIAL_MISSION
   );
   const [bayesRequest, setBayesRequest] = useState<{ prevalence: number; sensitivity: number; falsePos: number; seq: number } | null>(null);
+  const [innerStepsPending, setInnerStepsPending] = useState(false);
+
+  useEffect(() => {
+    setInnerStepsPending(false);
+  }, [chapterId, module.id]);
 
   const lastModuleIdRef = useRef<string>(module.id);
   const chaptersRef = useRef(chapterPlan.chapters);
@@ -163,7 +168,9 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
 
   const isMissionBackedFoundation = isMissionBackedFoundationChapter(chapterId);
   const hasPendingMissions =
+    innerStepsPending ||
     (isMissionBackedFoundation && !completedChapters.has(chapterId)) ||
+    (chapterId === 'bridge' && Boolean(activeConceptSequence) && !completedChapters.has('bridge')) ||
     (chapterId === 'lab' && totalLabMissions > 0 && !labMission.complete);
 
   const handleIeeeBitsChange = useCallback(
@@ -294,6 +301,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
               moduleId={module.id}
               chapterId={chapterId as FoundationsChapterId}
               onChapterComplete={markChapterDone}
+              onPendingChange={setInnerStepsPending}
             />
           )}
 
@@ -302,6 +310,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
               key={activeConceptSequence.moduleId}
               sequence={activeConceptSequence}
               onComplete={() => markChapterDone(chapterId)}
+              onPendingChange={setInnerStepsPending}
             />
           )}
 

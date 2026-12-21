@@ -1,4 +1,4 @@
-import { memo, useCallback } from 'react';
+import { memo, useCallback, useEffect } from 'react';
 import type {
   FoundationsChapterId,
   LessonChapterId,
@@ -17,12 +17,14 @@ interface MathFoundationsStageProps {
   moduleId: string;
   chapterId: FoundationsChapterId;
   onChapterComplete: (id: LessonChapterId) => void;
+  onPendingChange?: (pending: boolean) => void;
 }
 
 interface ActiveFoundationLabRunnerProps {
   entry: FoundationLabRegistryEntry<unknown>;
   moduleId: string;
   onChapterComplete: (id: LessonChapterId) => void;
+  onPendingChange?: (pending: boolean) => void;
 }
 
 /**
@@ -33,6 +35,7 @@ const ActiveFoundationLabRunner = memo(function ActiveFoundationLabRunner({
   entry,
   moduleId,
   onChapterComplete,
+  onPendingChange,
 }: ActiveFoundationLabRunnerProps) {
   const handleComplete = useCallback(
     () => onChapterComplete(entry.id),
@@ -46,6 +49,10 @@ const ActiveFoundationLabRunner = memo(function ActiveFoundationLabRunner({
     onAllComplete: handleComplete,
     generateEndlessMission: entry.generateEndless,
   });
+
+  useEffect(() => {
+    onPendingChange?.(!ctrl.allComplete);
+  }, [ctrl.allComplete, onPendingChange]);
 
   const LabComponent = entry.Component;
 
@@ -81,7 +88,14 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
   moduleId,
   chapterId,
   onChapterComplete,
+  onPendingChange,
 }: MathFoundationsStageProps) {
+  useEffect(() => {
+    if (chapterId === 'found-primer') {
+      onPendingChange?.(false);
+    }
+  }, [chapterId, onPendingChange]);
+
   if (chapterId === 'found-primer') {
     return (
       <div className="rounded-2xl bg-[#0D1119] border border-white/[0.08] p-3.5 sm:p-5">
@@ -104,6 +118,7 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
       entry={entry}
       moduleId={moduleId}
       onChapterComplete={onChapterComplete}
+      onPendingChange={onPendingChange}
     />
   );
 });

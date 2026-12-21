@@ -80,6 +80,11 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
   const [completedChapters, setCompletedChapters] = useState<ReadonlySet<RustLessonChapterId>>(
     () => new Set((savedInitial?.completedChapters ?? []) as RustLessonChapterId[])
   );
+  const [conceptsPending, setConceptsPending] = useState(false);
+
+  useEffect(() => {
+    setConceptsPending(false);
+  }, [lesson.id, chapterId]);
 
   const lastStorageKeyRef = useRef<string>(storageKey);
   const chaptersRef = useRef(chapters);
@@ -204,6 +209,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
             key={rustConceptSeq.moduleId}
             sequence={rustConceptSeq}
             onComplete={() => markChapterDone('concepts')}
+            onPendingChange={setConceptsPending}
           />
         </div>
       )}
@@ -274,16 +280,28 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
                 <span>Skip to Practice</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
-              <button
-                type="button"
-                data-testid="rust-lesson-next-chapter-btn"
-                onClick={() => goToChapter(nextChapter.id)}
-                style={{ backgroundColor: 'var(--course-accent)', color: '#FFFFFF' }}
-                className="tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
-              >
-                <span>Continue to {nextChapter.shortLabel}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+              {activeChapter.id === 'concepts' && conceptsPending ? (
+                <button
+                  type="button"
+                  data-testid="rust-lesson-next-chapter-btn"
+                  onClick={() => goToChapter(nextChapter.id)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                >
+                  <span>Skip to {nextChapter.shortLabel}</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="rust-lesson-next-chapter-btn"
+                  onClick={() => goToChapter(nextChapter.id)}
+                  style={{ backgroundColor: 'var(--course-accent)', color: '#FFFFFF' }}
+                  className="tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
+                >
+                  <span>Continue to {nextChapter.shortLabel}</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+              )}
             </>
           ) : (
             <button
