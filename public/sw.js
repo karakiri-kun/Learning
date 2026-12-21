@@ -15,7 +15,7 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE_NAME)
       .then(async (cache) => {
-        // Cache core shell first, then hashed chunks + KaTeX woff2 fonts in resilient batches
+        // Cache core app shell upfront; course chunks & KaTeX fonts cache on demand via fetch handler
         await cache.addAll(APP_SHELL).catch(() => undefined);
         const batchSize = 8;
         for (let i = 0; i < urls.length; i += batchSize) {
