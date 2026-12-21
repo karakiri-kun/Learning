@@ -4,11 +4,8 @@ import { buildQuirkCacheKey, simpleHash } from '../../utils/codeCacheKey';
 import { isContextDependentQuirk } from '../../utils/specGuard';
 import { LruCache } from '../../utils/lruCache';
 import { loadLocalAiConfig, streamLocalLlmChat } from '../../utils/ai/localLlmClient';
-import { consumeSseStream, createRafTextFlusher } from '../../utils/sseParser';
-import {
-  buildClientOfflineQuirkFallback,
-  fetchTutorWithRetry,
-} from '../../utils/tutorClientResilience';
+import { createRafTextFlusher } from '../../utils/sseParser';
+import { buildClientOfflineQuirkFallback } from '../../utils/tutorClientResilience';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -108,12 +105,8 @@ export function useQuirkCoach({
     async (question: string, options?: AskQuirkOptions) => {
       const {
         activeLesson: lesson,
-        rules: currRules,
         rulesFingerprint: currFingerprint,
         executeResult: execRes,
-        activeDrill: drill,
-        activeTaskSpec: taskSpec,
-        learnerProgress: progress,
         onAddQuirkQA: addQuirkQA,
       } = ctxRef.current;
 
@@ -126,7 +119,6 @@ export function useQuirkCoach({
         options?.threadId || `thread-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const codeForRequest = latestCodeRef.current;
       const stderrForRequest = execRes?.stderr ?? '';
-      const stdoutForRequest = execRes?.stdout ?? '';
 
       const contextDependent = isContextDependentQuirk(cleanQuestion);
       const quirkKey = buildQuirkCacheKey({
@@ -196,13 +188,9 @@ export function useQuirkCoach({
       };
 
       try {
-        // Try user's $0 local Ollama/LM Studio model first for Rust quirk Q&A
+        // Local-first $0 Ollama/LM Studio model → instant deterministic offline reference
         const aiCfg = loadLocalAiConfig();
-        if (aiCfg.mode === 'offline') {
-          deliverOfflineQuirkFallback();
-          return;
-        }
-        if (aiCfg.mode === 'local' || aiCfg.mode === 'auto') {
+        if (aiCfg.mode === 'local') {
           setQuirkStatusText(`Answering with local ${aiCfg.model} ($0)...`);
           const localRes = await streamLocalLlmChat({
             config: aiCfg,
@@ -221,162 +209,38 @@ export function useQuirkCoach({
             onToken: (visible) => streamFlusher.flushNow(visible),
           });
           if (localRes.ok) {
-            addQuirkQA(lesson.id, {
-              id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-              threadId,
-              question: cleanQuestion,
+            const localResponse: TutorResponse = {
+              mode: 'ask-quirk',
               title: `Local Rust Reference (${aiCfg.model})`,
-              answer: localRes.text,
+              explanation: localRes.text,
               specCitations: [...lesson.sections.slice(0, 2), `Local · ${aiCfg.model} ($0)`],
               hints: [],
               followUpSuggestions: [],
               compilerVerified: false,
               fallback: false,
+            };
+            if (quirkKey) {
+              quirkCacheRef.current?.set(quirkKey, localResponse);
+            }
+            addQuirkQA(lesson.id, {
+              id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              threadId,
+              question: cleanQuestion,
+              title: localResponse.title,
+              answer: localResponse.explanation,
+              specCitations: localResponse.specCitations,
+              hints: localResponse.hints,
+              followUpSuggestions: localResponse.followUpSuggestions,
+              compilerVerified: localResponse.compilerVerified,
+              fallback: localResponse.fallback,
               createdAt: Date.now(),
             });
             streamFlusher.flushNow('');
             setQuirkStatusText('');
             return;
           }
-          if (aiCfg.mode === 'local') {
-            deliverOfflineQuirkFallback();
-            return;
-          }
         }
-
-        const response = await fetchTutorWithRetry(
-          '/api/tutor/stream',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              mode: 'ask-quirk',
-              lessonId: lesson.id,
-              code: codeForRequest,
-              compilerStderr: stderrForRequest,
-              compilerStdout: stdoutForRequest,
-              activeDrill: drill,
-              activeTask: taskSpec,
-              userQuestion: cleanQuestion,
-              quirkHistory: threadTurns,
-              learnerProgress: progress,
-              rules: currRules,
-            }),
-          },
-          'text/event-stream',
-          {
-            onWakingRetry: ({ reason }) => setQuirkStatusText(reason),
-          }
-        );
-
-        const contentType = response.headers.get('content-type') ?? '';
-        if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
-          if (
-            response.status >= 400 &&
-            response.status < 500 &&
-            contentType.includes('application/json')
-          ) {
-            const errJson = (await response.json().catch(() => ({}))) as { error?: string };
-            setQuirkError(errJson.error || `AI Coding Coach returned HTTP ${response.status}.`);
-          } else {
-            deliverOfflineQuirkFallback();
-          }
-          return;
-        }
-
-        let accumulated = '';
-        const streamState: {
-          finalResponse: TutorResponse | null;
-          streamError: string | null;
-          reconnecting: boolean;
-        } = {
-          finalResponse: null,
-          streamError: null,
-          reconnecting: false,
-        };
-
-        const handleQuirkPayload = (payloadStr: string): boolean => {
-          try {
-            const payload = JSON.parse(payloadStr) as {
-              type: 'status' | 'reset' | 'chunk' | 'done' | 'error' | 'reconnect';
-              message?: string;
-              text?: string;
-              response?: TutorResponse;
-              error?: string;
-            };
-            if (payload.type === 'reconnect') {
-              streamState.reconnecting = true;
-              return true;
-            }
-            if (payload.type === 'status' && payload.message) {
-              setQuirkStatusText(payload.message);
-            } else if (payload.type === 'reset') {
-              accumulated = '';
-              streamFlusher.flushNow('');
-            } else if (payload.type === 'chunk' && payload.text) {
-              accumulated += payload.text;
-              streamFlusher.schedule(accumulated);
-            } else if (payload.type === 'done' && payload.response) {
-              streamState.finalResponse = payload.response;
-            } else if (payload.type === 'error' && payload.error) {
-              streamState.streamError = payload.error;
-              return true;
-            }
-          } catch {
-            // ignore partial JSON chunks
-          }
-          return false;
-        };
-
-        await consumeSseStream({
-          body: response.body,
-          signal: controller.signal,
-          onFrame: (payloadStr) => {
-            if (handleQuirkPayload(payloadStr)) {
-              if (streamState.streamError) {
-                setQuirkError(streamState.streamError);
-              }
-              return true;
-            }
-            return false;
-          },
-        });
-        if (streamState.streamError) return;
-
-        if (controller.signal.aborted) return;
-        const finalResponse = streamState.finalResponse;
-        if (finalResponse) {
-          if (quirkKey && !finalResponse.fallback) {
-            quirkCacheRef.current?.set(quirkKey, finalResponse);
-          }
-          addQuirkQA(lesson.id, {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            threadId,
-            question: cleanQuestion,
-            title: finalResponse.title,
-            answer: finalResponse.explanation,
-            specCitations: finalResponse.specCitations,
-            hints: finalResponse.hints,
-            followUpSuggestions: finalResponse.followUpSuggestions,
-            compilerVerified: finalResponse.compilerVerified,
-            fallback: finalResponse.fallback,
-            createdAt: Date.now(),
-          });
-        } else if (accumulated.trim()) {
-          addQuirkQA(lesson.id, {
-            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            threadId,
-            question: cleanQuestion,
-            title: 'Rust Quirk Explained',
-            answer: accumulated.trim(),
-            specCitations: lesson.sections,
-            hints: [],
-            createdAt: Date.now(),
-          });
-        } else if (streamState.reconnecting) {
-          deliverOfflineQuirkFallback();
-        }
+        deliverOfflineQuirkFallback();
       } catch {
         if (controller.signal.aborted) return;
         deliverOfflineQuirkFallback();

@@ -131,11 +131,7 @@ export const MathSocraticStepCheck = memo(function MathSocraticStepCheck({
               </span>
             </span>
             <span className="text-[10px] font-mono opacity-75">
-              {result.source === 'local-ai'
-                ? 'Local AI'
-                : result.source === 'cloud-ai'
-                  ? 'Cloud AI'
-                  : 'Offline Check'}
+              {result.source === 'local-ai' ? 'Local AI' : 'Offline Check'}
             </span>
           </div>
           <p className="leading-relaxed text-[var(--text-primary)]">{result.feedback}</p>

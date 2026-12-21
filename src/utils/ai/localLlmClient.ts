@@ -4,7 +4,7 @@
  * Enables $0/token interactive Socratic coaching directly from the browser PWA or local dev.
  */
 
-export type AiProviderMode = 'auto' | 'local' | 'server' | 'offline';
+export type AiProviderMode = 'local' | 'offline';
 
 export interface LocalAiConfig {
   mode: AiProviderMode;
@@ -23,7 +23,7 @@ export const RECOMMENDED_LOCAL_MODELS = [
 ] as const;
 
 export const DEFAULT_LOCAL_AI_CONFIG: LocalAiConfig = {
-  mode: 'auto',
+  mode: 'local',
   baseUrl: 'http://localhost:11434/v1',
   model: 'phi4',
 };
@@ -34,10 +34,8 @@ export function loadLocalAiConfig(): LocalAiConfig {
     const raw = window.localStorage.getItem(LOCAL_AI_STORAGE_KEY);
     if (!raw) return DEFAULT_LOCAL_AI_CONFIG;
     const parsed = JSON.parse(raw) as Partial<LocalAiConfig>;
-    const mode: AiProviderMode =
-      parsed.mode === 'auto' || parsed.mode === 'local' || parsed.mode === 'server' || parsed.mode === 'offline'
-        ? parsed.mode
-        : 'auto';
+    // Gracefully migrate legacy 'auto' or 'server' values to 'local'
+    const mode: AiProviderMode = parsed.mode === 'offline' ? 'offline' : 'local';
     const baseUrl =
       typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim().length > 0
         ? parsed.baseUrl.trim().replace(/\/+$/, '')

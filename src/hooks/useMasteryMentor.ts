@@ -6,11 +6,9 @@ import {
   type LocalChatMessage,
 } from '../utils/ai/localLlmClient';
 import { getAiLanguageDirective } from '../utils/i18n';
-import { gatewayFetch } from '../utils/apiGateway';
-import { consumeSseStream, createRafTextFlusher } from '../utils/sseParser';
+import { createRafTextFlusher } from '../utils/sseParser';
 import {
   buildDeterministicMentorFallback,
-  cleanMentorStreamingPreview,
   normalizeMentorCitations,
   sanitizeStoredMentorMessages,
   type MentorAction,
@@ -72,7 +70,6 @@ function toMentorMessage(parsed: ParsedMentorResponse): MentorMessage {
 export function useMasteryMentor({
   snapshot,
   rules,
-  latestCodeRef,
 }: UseMasteryMentorParams) {
   const [messages, setMessages] = useState<MentorMessage[]>(() => loadStoredMentorMessages());
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -182,7 +179,7 @@ export function useMasteryMentor({
 
       const tryLocalLlmStream = async (): Promise<boolean> => {
         const aiCfg = loadLocalAiConfig();
-        if (aiCfg.mode !== 'local' && aiCfg.mode !== 'auto') return false;
+        if (aiCfg.mode !== 'local') return false;
         setStatusText(`Connecting to local ${aiCfg.model}...`);
         const systemPrompt = [
           'You are a concise, Socratic STEM & Rust mastery coach.',
@@ -221,148 +218,18 @@ export function useMasteryMentor({
         return true;
       };
 
-      const executeStreamAttempt = async (allowReconnectRetry: boolean): Promise<void> => {
+      try {
         const aiCfg = loadLocalAiConfig();
-        if (aiCfg.mode === 'offline') {
-          deliverLocalFallback();
-          return;
-        }
-        if (aiCfg.mode === 'local' || aiCfg.mode === 'auto') {
+        if (aiCfg.mode === 'local') {
           const servedLocally = await tryLocalLlmStream();
           if (servedLocally) return;
-          if (aiCfg.mode === 'local') {
-            deliverLocalFallback();
-            return;
-          }
         }
-
-        const response = await gatewayFetch(
-          '/api/mentor/stream',
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-            signal: controller.signal,
-            body: JSON.stringify({
-              message: trimmed,
-              snapshot: ctxRef.current.snapshot,
-              rules: ctxRef.current.rules,
-              code: latestCodeRef.current,
-              history: priorHistory,
-            }),
-          },
-          {
-            expectedContentType: 'text/event-stream',
-            onWakingRetry: ({ reason }) => setStatusText(reason),
-          }
-        );
-
-        const contentType = (response.headers.get('content-type') ?? '').toLowerCase();
-
-        // Preserve intentional 4xx JSON backend errors (e.g. 400 validation, 429 rate limit)
-        if (
-          response.status >= 400 &&
-          response.status < 500 &&
-          contentType.includes('application/json')
-        ) {
-          let errMessage = `Guide request failed (HTTP ${response.status}).`;
-          try {
-            const data = (await response.json()) as { error?: string };
-            if (data?.error) errMessage = data.error;
-          } catch {
-            // ignore JSON parse errors
-          }
-          throw new Error(errMessage);
-        }
-
-        // Server waking/5xx/HTML interstitial -> seamless local-first Guide fallback
-        if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
-          deliverLocalFallback();
-          return;
-        }
-
-        let accumulated = '';
-        let finalPayload: ParsedMentorResponse | null = null;
-        let streamError: string | null = null;
-        let reconnectDelayMs: number | null = null;
-
-        await consumeSseStream({
-          body: response.body,
-          signal: controller.signal,
-          onFrame: (rawPayload) => {
-            let ev: Record<string, unknown>;
-            try {
-              const parsedJson = JSON.parse(rawPayload);
-              if (!parsedJson || typeof parsedJson !== 'object') return;
-              ev = parsedJson as Record<string, unknown>;
-            } catch {
-              return;
-            }
-            if (ev.type === 'reconnect') {
-              const rawDelay = typeof ev.retryAfterMs === 'number' ? ev.retryAfterMs : 1200;
-              reconnectDelayMs = Math.min(2500, Math.max(300, rawDelay));
-              return true;
-            }
-            if (ev.type === 'reset') {
-              accumulated = '';
-              streamFlusher.flushNow('');
-            } else if (ev.type === 'status' && typeof ev.message === 'string') {
-              setStatusText(ev.message);
-            } else if (ev.type === 'chunk' && typeof ev.text === 'string') {
-              accumulated += ev.text;
-              streamFlusher.schedule(cleanMentorStreamingPreview(accumulated));
-            } else if (ev.type === 'done' && ev.response && typeof ev.response === 'object') {
-              finalPayload = ev.response as ParsedMentorResponse;
-            } else if (ev.type === 'error' && typeof ev.error === 'string') {
-              streamError = ev.error;
-              return true;
-            }
-          },
-        });
-
-        if (controller.signal.aborted) return;
-
-        // Graceful server restart handoff: wait briefly and auto-resume once
-        if (reconnectDelayMs !== null && allowReconnectRetry) {
-          setStatusText('Server restarted — reconnecting your Guide...');
-          await new Promise<void>((resolve) => {
-            const t = window.setTimeout(resolve, reconnectDelayMs!);
-            controller.signal.addEventListener(
-              'abort',
-              () => {
-                window.clearTimeout(t);
-                resolve();
-              },
-              { once: true }
-            );
-          });
-          if (controller.signal.aborted) return;
-          await executeStreamAttempt(false);
-          return;
-        }
-
-        if (streamError) {
-          throw new Error(streamError);
-        }
-
-        if (!finalPayload) {
-          deliverLocalFallback();
-          return;
-        }
-
-        const mentorMsg = toMentorMessage(finalPayload);
-        setMessages((prev) => [...prev.slice(-(MAX_STORED_MESSAGES - 1)), mentorMsg]);
-        streamFlusher.flushNow('');
-        setStatusText('');
-      };
-
-      try {
-        await executeStreamAttempt(true);
+        deliverLocalFallback();
       } catch (err) {
         if (controller.signal.aborted) return;
         const msg = err instanceof Error ? err.message : '';
-        // Network/offline failures degrade smoothly to our deterministic local Guide
         if (
-          /failed to fetch|networkerror|load failed|timeout|abort|502|503|504/i.test(msg) ||
+          /failed to fetch|networkerror|load failed|timeout|abort/i.test(msg) ||
           !msg
         ) {
           deliverLocalFallback();
@@ -380,7 +247,7 @@ export function useMasteryMentor({
         setIsLoading(false);
       }
     },
-    [latestCodeRef]
+    []
   );
 
   const retryLastPrompt = useCallback(() => {

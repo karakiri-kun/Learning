@@ -1,6 +1,5 @@
 import type { MathAnswerSpec, MathModuleSpec, MathProblem } from '../../types/course.ts';
 import { loadLocalAiConfig, requestLocalLlmJson } from '../ai/localLlmClient.ts';
-import { gatewayFetch } from '../apiGateway.ts';
 import { getPrimaryFormulaIdForProblem } from './mathExpressionLatex.ts';
 import { getAiLanguageDirective } from '../i18n.ts';
 import { evaluateMathExpression, formatEvalNumber } from './safeMathEvaluator.ts';
@@ -11,7 +10,7 @@ export interface SocraticStepResult {
   verdict: SocraticStepVerdict;
   feedback: string;
   nextQuestion: string;
-  source: 'local-ai' | 'cloud-ai' | 'offline-heuristic';
+  source: 'local-ai' | 'offline-heuristic';
 }
 
 interface RawSocraticJson {
@@ -139,37 +138,10 @@ export function evaluateMathStepOffline(
   };
 }
 
-async function requestServerSocraticJson<T>(params: {
-  systemPrompt: string;
-  userPrompt: string;
-  signal?: AbortSignal;
-}): Promise<{ ok: true; data: T } | { ok: false }> {
-  if (typeof window === 'undefined') return { ok: false };
-  try {
-    const res = await gatewayFetch('/api/math/socratic-check', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: params.signal,
-      body: JSON.stringify({
-        systemPrompt: params.systemPrompt,
-        userPrompt: params.userPrompt,
-      }),
-    });
-    if (!res.ok) return { ok: false };
-    const payload = (await res.json()) as { ok?: boolean; data?: T };
-    if (payload?.ok && payload.data) {
-      return { ok: true, data: payload.data };
-    }
-    return { ok: false };
-  } catch {
-    return { ok: false };
-  }
-}
-
 /**
- * Validates a learner's intermediate math step using Local AI (Ollama / LM Studio) or
- * Cloud AI fallback in strict Socratic JSON mode with anti-spoiler scrubbing, falling
- * back deterministically when offline.
+ * Validates a learner's intermediate math step using Local AI (Ollama / LM Studio) in
+ * strict Socratic JSON mode with anti-spoiler scrubbing, falling back deterministically
+ * when offline or unavailable.
  */
 export async function checkMathStepSocratically(params: {
   stepText: string;
@@ -181,7 +153,7 @@ export async function checkMathStepSocratically(params: {
   const trimmed = stepText.trim();
   const config = loadLocalAiConfig();
 
-  if (trimmed.length >= 3 && config.mode !== 'offline') {
+  if (trimmed.length >= 3 && config.mode === 'local') {
     const primaryId = getPrimaryFormulaIdForProblem(problem.id);
     const targetFormula =
       (primaryId ? module.formulas.find((f) => f.id === primaryId) : undefined) ?? module.formulas[0];
@@ -204,49 +176,26 @@ export async function checkMathStepSocratically(params: {
       .filter(Boolean)
       .join('\n');
 
-    const formatAiResponse = (
-      data: RawSocraticJson,
-      source: 'local-ai' | 'cloud-ai'
-    ): SocraticStepResult | null => {
-      if (typeof data.feedback !== 'string' || !data.feedback.trim()) return null;
-      const rawVerdict = data.verdict;
+    const localRes = await requestLocalLlmJson<RawSocraticJson>({
+      config,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      signal,
+    });
+    if (localRes.ok && localRes.data && typeof localRes.data.feedback === 'string' && localRes.data.feedback.trim()) {
+      const rawVerdict = localRes.data.verdict;
       const verdict: SocraticStepVerdict =
         rawVerdict === 'on-track' || rawVerdict === 'misconception' ? rawVerdict : 'nudge';
-      const feedback = scrubAnswerSpoiler(data.feedback, problem.answerSpec);
+      const feedback = scrubAnswerSpoiler(localRes.data.feedback, problem.answerSpec);
       const nextQuestion = scrubAnswerSpoiler(
-        typeof data.nextQuestion === 'string' && data.nextQuestion.trim()
-          ? data.nextQuestion
+        typeof localRes.data.nextQuestion === 'string' && localRes.data.nextQuestion.trim()
+          ? localRes.data.nextQuestion
           : 'What is your very next algebraic or substitution step?',
         problem.answerSpec
       );
-      return { verdict, feedback, nextQuestion, source };
-    };
-
-    if (config.mode === 'local' || config.mode === 'auto') {
-      const localRes = await requestLocalLlmJson<RawSocraticJson>({
-        config,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        signal,
-      });
-      if (localRes.ok && localRes.data) {
-        const formatted = formatAiResponse(localRes.data, 'local-ai');
-        if (formatted) return formatted;
-      }
-    }
-
-    if (config.mode === 'server' || config.mode === 'auto') {
-      const cloudRes = await requestServerSocraticJson<RawSocraticJson>({
-        systemPrompt,
-        userPrompt,
-        signal,
-      });
-      if (cloudRes.ok && cloudRes.data) {
-        const formatted = formatAiResponse(cloudRes.data, 'cloud-ai');
-        if (formatted) return formatted;
-      }
+      return { verdict, feedback, nextQuestion, source: 'local-ai' };
     }
   }
 
@@ -256,7 +205,7 @@ export async function checkMathStepSocratically(params: {
 export interface FeynmanGradeResult {
   strong: boolean;
   feedback: string;
-  source: 'local-ai' | 'cloud-ai' | 'instant-check';
+  source: 'local-ai' | 'instant-check';
 }
 
 interface RawFeynmanJson {
@@ -337,8 +286,8 @@ export function gradeFeynmanOffline(
 
 /**
  * Grades a learner's spoken or typed 1-sentence Feynman intuition using Local AI ($0)
- * or Cloud AI fallback (supporting both English and Bahasa Indonesia), falling back
- * immediately to deterministic bilingual keyword matching when offline.
+ * (supporting both English and Bahasa Indonesia), falling back immediately to
+ * deterministic bilingual keyword matching when offline or unavailable.
  */
 export async function gradeFeynmanExplanation(params: {
   answer: string;
@@ -352,7 +301,7 @@ export async function gradeFeynmanExplanation(params: {
   const trimmed = answer.trim();
   const config = loadLocalAiConfig();
 
-  if (trimmed.length >= 4 && config.mode !== 'offline') {
+  if (trimmed.length >= 4 && config.mode === 'local') {
     const systemPrompt = [
       'You are a concise university exam coach grading a student’s 1-sentence Feynman intuition check.',
       'The student may answer in English or Bahasa Indonesia; reply in the same language they used.',
@@ -366,37 +315,20 @@ export async function gradeFeynmanExplanation(params: {
       `Student's 1-sentence explanation: "${trimmed}"`,
     ].join('\n');
 
-    if (config.mode === 'local' || config.mode === 'auto') {
-      const localRes = await requestLocalLlmJson<RawFeynmanJson>({
-        config,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        signal,
-      });
-      if (localRes.ok && localRes.data && typeof localRes.data.feedback === 'string' && localRes.data.feedback.trim()) {
-        return {
-          strong: Boolean(localRes.data.strong),
-          feedback: localRes.data.feedback.trim(),
-          source: 'local-ai',
-        };
-      }
-    }
-
-    if (config.mode === 'server' || config.mode === 'auto') {
-      const cloudRes = await requestServerSocraticJson<RawFeynmanJson>({
-        systemPrompt,
-        userPrompt,
-        signal,
-      });
-      if (cloudRes.ok && cloudRes.data && typeof cloudRes.data.feedback === 'string' && cloudRes.data.feedback.trim()) {
-        return {
-          strong: Boolean(cloudRes.data.strong),
-          feedback: cloudRes.data.feedback.trim(),
-          source: 'cloud-ai',
-        };
-      }
+    const localRes = await requestLocalLlmJson<RawFeynmanJson>({
+      config,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt },
+      ],
+      signal,
+    });
+    if (localRes.ok && localRes.data && typeof localRes.data.feedback === 'string' && localRes.data.feedback.trim()) {
+      return {
+        strong: Boolean(localRes.data.strong),
+        feedback: localRes.data.feedback.trim(),
+        source: 'local-ai',
+      };
     }
   }
 

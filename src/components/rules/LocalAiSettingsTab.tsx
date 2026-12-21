@@ -10,10 +10,8 @@ import {
 } from '../../utils/ai/localLlmClient';
 
 const MODE_OPTIONS: readonly { id: AiProviderMode; label: string; desc: string }[] = [
-  { id: 'auto', label: 'Auto (Recommended)', desc: 'Try local Ollama/LM Studio first ($0) → server → offline reference.' },
-  { id: 'local', label: 'Local Only ($0)', desc: 'Always use your local model; falls back to offline reference if stopped.' },
-  { id: 'server', label: 'Server / Cloud', desc: 'Use Express /api/mentor backend (Gemini) when running with a server.' },
-  { id: 'offline', label: 'Offline Reference ($0)', desc: 'Instant 0ms course formulas & traps with zero network calls.' },
+  { id: 'local', label: 'Local LLM ($0)', desc: 'Use your local Ollama or LM Studio model; falls back cleanly to offline reference if stopped.' },
+  { id: 'offline', label: 'Offline Reference ($0)', desc: 'Instant 0ms course formulas, traps, and heuristics with zero network calls.' },
 ];
 
 export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
