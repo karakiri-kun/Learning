@@ -146,7 +146,7 @@ export function stripUndefinedDeep<T>(value: T): T {
 }
 
 /**
- * Bounds outgoing workbench cloud payload to exact `firebase-blueprint.json` limits.
+ * Bounds outgoing workbench cloud payload to safe cloud persistence limits.
  */
 export function sanitizeWorkbenchCloudPayload(
   payload: CloudWorkbenchPayload

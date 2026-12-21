@@ -97,7 +97,6 @@ async function main() {
   const totalStart = Date.now();
 
   runStep('TypeScript Lint', 'npm', ['run', 'lint']);
-  runStep('Firestore Security Rules Lint', 'npm', ['run', 'lint:rules']);
   runStep('Production Build', 'npm', ['run', 'build']);
   runStep('Curriculum Doctor (incl. post-build dist/ quarantine)', 'npm', ['run', 'doctor']);
   runStep('Unit & Integration Tests', 'npm', ['test']);

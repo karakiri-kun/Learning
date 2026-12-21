@@ -206,13 +206,13 @@ test('runRuntimeIntegrityAudit passes 100% on live curriculum and warns on overs
   assert.equal(bloatedReport.warningCount, 1);
 });
 
-test('auditGovernanceAndDevContract passes on live repo and catches version, fingerprint, changelog, and Firestore parity drift', async () => {
+test('auditGovernanceAndDevContract passes on live repo and catches version, fingerprint, changelog, and Supabase schema/config drift', async () => {
   const path = await import('node:path');
   const { fileURLToPath } = await import('node:url');
   const { COURSE_CATALOG } = await import('../../data/courseCatalog.ts');
   const { RELEASE_CHANGELOG } = await import('./releaseManifest.ts');
   const {
-    auditFirestoreBlueprintRulesParity,
+    auditSupabaseSchemaAndConfig,
     auditGovernanceAndDevContract,
     auditGovernanceManifestConsistency,
   } = await import('../../../scripts/doctor/governanceAudit.ts');
@@ -242,29 +242,24 @@ test('auditGovernanceAndDevContract passes on live repo and catches version, fin
   assert.ok(driftIssues.some((i) => i.includes('Changelog drift')));
   assert.ok(driftIssues.some((i) => i.includes('Unannounced content drift in course "probability"')));
 
-  // 3. Detects Firestore blueprint <-> rules parity gaps & PII leakage in /governance/runtime
-  const brokenParity = auditFirestoreBlueprintRulesParity({
-    blueprintRaw: JSON.stringify({
-      entities: {
-        CourseProgressDoc: { properties: { courseId: { enum: ['rust'] } } },
-        GovernanceRuntimeConfig: { properties: { updatedByEmail: { type: 'string' } } },
-      },
-      firestore: {
-        '/governance/{docId}': {},
-        '/auditLogs/{logId}': {},
-      },
+  // 3. Detects invalid Supabase public config, missing governance_runtime grants & PII leakage
+  const brokenParity = auditSupabaseSchemaAndConfig({
+    configRaw: JSON.stringify({
+      url: 'http://insecure.example',
+      publishableKey: '',
+      backend: 'legacy',
     }),
-    rulesRaw: `
-      function isValidCourseId(cid) { return cid in ['rust']; }
-      function isValidGovernanceRuntimeConfig(data) {
-        return data.courseOverrides.keys().hasOnly(['rust']) && 'updatedByEmail' in data;
-      }
-      match /governance/{docId} { allow get: if true; }
-    `,
-    courseIds: ['rust', 'probability'],
+    migrationSqlFiles: [
+      {
+        name: '001_bad.sql',
+        content: 'create table if not exists public.governance_runtime (id text, updated_by_email text);',
+      },
+    ],
+    defaultGovernanceConfig: { updatedByEmail: 'admin@example.com' },
   });
-  assert.ok(brokenParity.some((i) => i.includes('/auditLogs/{logId}')));
-  assert.ok(brokenParity.some((i) => i.includes('Course "probability" is missing from firebase-blueprint.json')));
-  assert.ok(brokenParity.some((i) => i.includes('Course "probability" is missing from isValidCourseId()')));
+  assert.ok(brokenParity.some((i) => i.includes('https://')));
+  assert.ok(brokenParity.some((i) => i.includes('publishableKey')));
+  assert.ok(brokenParity.some((i) => i.includes('"supabase"')));
+  assert.ok(brokenParity.some((i) => i.includes('grant SELECT')));
   assert.ok(brokenParity.some((i) => i.includes('Privacy violation')));
 });

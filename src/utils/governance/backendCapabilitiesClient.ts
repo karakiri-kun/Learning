@@ -86,7 +86,7 @@ export type BackendCapabilitiesFetchResult =
 
 /**
  * Fetches live backend runtime capabilities (`/api/runtime/capabilities`), degrading
- * cleanly to `'static-host'` when deployed on static Firebase Hosting without Express.
+ * cleanly to `'static-host'` when deployed on static hosting (Cloudflare Workers Static Assets) without Express.
  */
 export async function fetchBackendCapabilities(
   signal?: AbortSignal

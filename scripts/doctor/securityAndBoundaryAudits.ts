@@ -1,9 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  buildContentSecurityPolicy,
-  resolveConfiguredFirebaseAuthDomain,
-} from '../../server/middleware/security.ts';
+import { buildContentSecurityPolicy } from '../../server/middleware/security.ts';
 import {
   getExternalIntegrationSpecs,
   LAZY_QUARANTINED_MODULES,
@@ -65,20 +62,17 @@ export function stripJsComments(source: string): string {
 }
 
 /**
- * 1. Scans `src/` for all external `http(s)://` origins and Firebase Auth usage,
+ * 1. Scans `src/` for all external `http(s)://` origins,
  *    verifying that every origin is registered in `shared/externalIntegrations.ts`
  *    and permitted by production `buildContentSecurityPolicy(true)` with zero wildcards.
  */
 export function auditExternalOriginsAgainstCsp(repoRoot: string): string[] {
   const issues: string[] = [];
-  const authDomain = resolveConfiguredFirebaseAuthDomain();
-  const prodCsp = buildContentSecurityPolicy(true, authDomain);
-  const specs = getExternalIntegrationSpecs({ firebaseAuthDomain: authDomain });
+  const prodCsp = buildContentSecurityPolicy(true);
+  const specs = getExternalIntegrationSpecs();
 
-  if (authDomain && prodCsp.includes('*')) {
-    issues.push(
-      `Production CSP contains a wildcard (*) despite configured authDomain "${authDomain}": ${prodCsp}`
-    );
+  if (prodCsp.includes('*')) {
+    issues.push(`Production CSP contains a wildcard (*): ${prodCsp}`);
   }
 
   const allowedCspOrigins = new Set<string>();
@@ -106,16 +100,11 @@ export function auditExternalOriginsAgainstCsp(repoRoot: string): string[] {
 
   const urlOriginRe = /https?:\/\/[a-zA-Z0-9.-]+(?::\d+)?/g;
   const srcFiles = collectSourceFiles(path.join(repoRoot, 'src'));
-  let usesFirebaseAuth = false;
 
   for (const file of srcFiles) {
     const relPath = path.relative(repoRoot, file).replace(/\\/g, '/');
     const raw = fs.readFileSync(file, 'utf8');
     const stripped = stripJsComments(raw);
-
-    if (/from\s+['"]firebase\/auth['"]/.test(stripped)) {
-      usesFirebaseAuth = true;
-    }
 
     const matches = stripped.match(urlOriginRe) ?? [];
     for (const origin of matches) {
@@ -125,22 +114,6 @@ export function auditExternalOriginsAgainstCsp(repoRoot: string): string[] {
       if (!allowedCspOrigins.has(origin) && !navigationalOrigins.has(origin)) {
         issues.push(
           `${relPath} references unregistered external origin "${origin}". Register it in shared/externalIntegrations.ts so Content-Security-Policy allows it.`
-        );
-      }
-    }
-  }
-
-  if (usesFirebaseAuth) {
-    const requiredFirebaseOrigins = [
-      'https://apis.google.com',
-      'https://identitytoolkit.googleapis.com',
-      'https://securetoken.googleapis.com',
-      'https://accounts.google.com',
-    ];
-    for (const origin of requiredFirebaseOrigins) {
-      if (!prodCsp.includes(origin)) {
-        issues.push(
-          `src/ uses firebase/auth, but production CSP is missing required Firebase Auth origin "${origin}".`
         );
       }
     }

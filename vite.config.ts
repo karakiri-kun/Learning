@@ -72,25 +72,6 @@ export default defineConfig(({command}) => {
                 },
               },
               {
-                name: 'firebase-firestore',
-                priority: 27,
-                test: (rawId) => {
-                  const id = rawId.replace(/\\/g, '/');
-                  return (
-                    id.includes('node_modules/@firebase/firestore') ||
-                    id.includes('node_modules/firebase/firestore')
-                  );
-                },
-              },
-              {
-                name: 'firebase-auth',
-                priority: 26,
-                test: (rawId) => {
-                  const id = rawId.replace(/\\/g, '/');
-                  return id.includes('node_modules/firebase') || id.includes('node_modules/@firebase');
-                },
-              },
-              {
                 name: 'katex-vendor',
                 priority: 25,
                 test: (rawId) => rawId.replace(/\\/g, '/').includes('node_modules/katex'),

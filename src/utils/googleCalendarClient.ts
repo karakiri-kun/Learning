@@ -1,17 +1,6 @@
-import { getApps, initializeApp, type FirebaseApp } from 'firebase/app';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  signInWithPopup,
-  type Auth,
-  type User,
-} from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
 import type { ScheduledStudyBlock } from '../types/workbench';
 import {
   executeCalendarFetchWithRetry,
-  GoogleCalendarAuthExpiredError,
   listAllWorkbenchCalendarEvents,
   planGoogleCalendarSyncDiff,
   RBW_CALENDAR_SOURCE_TAG,
@@ -26,6 +15,12 @@ import {
   setSharedGoogleCalendarToken,
 } from './googleCalendarTokenStore';
 import { runWithBoundedConcurrency } from './idempotentSyncEngine';
+import { supabaseCloudAdapter } from './storage/supabaseCloudAdapter';
+import {
+  buildSupabaseGoogleOAuthUrl,
+  readSupabaseSession,
+  resolveSupabaseEnvConfig,
+} from './storage/supabaseRestPrimitives';
 
 export const SCOPES = ['https://www.googleapis.com/auth/calendar.events'] as const;
 
@@ -33,10 +28,6 @@ const CALENDAR_API_BASE = 'https://www.googleapis.com/calendar/v3/calendars/prim
 // Sequential writes with polite pacing prevent Google Calendar 403 rateLimitExceeded bursts
 const MUTATION_CONCURRENCY = 1;
 const MUTATION_PACE_DELAY_MS = 350;
-
-let firebaseApp: FirebaseApp | null = null;
-let firebaseAuth: Auth | null = null;
-let isSigningIn = false;
 
 function clearCachedToken(): void {
   clearSharedGoogleCalendarToken();
@@ -50,24 +41,16 @@ function sleepMs(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function ensureAuth(): Auth {
-  if (firebaseAuth) return firebaseAuth;
-  const existing = getApps();
-  firebaseApp = existing.length > 0 ? existing[0] : initializeApp(firebaseConfig);
-  firebaseAuth = getAuth(firebaseApp);
-  return firebaseAuth;
-}
-
-function buildProvider(loginHint?: string | null): GoogleAuthProvider {
-  const provider = new GoogleAuthProvider();
-  for (const scope of SCOPES) {
-    provider.addScope(scope);
-  }
-  const resolvedHint = loginHint || firebaseAuth?.currentUser?.email || null;
-  if (resolvedHint) {
-    provider.setCustomParameters({ login_hint: resolvedHint });
-  }
-  return provider;
+function toCalendarUserSummary(user: {
+  uid: string;
+  email: string;
+  displayName: string;
+}): GoogleCalendarUserSummary {
+  return {
+    uid: user.uid,
+    email: user.email,
+    displayName: user.displayName,
+  };
 }
 
 export function initGoogleCalendarAuth(
@@ -76,18 +59,13 @@ export function initGoogleCalendarAuth(
 ): () => void {
   if (typeof window === 'undefined') return () => {};
   try {
-    const auth = ensureAuth();
-    return onAuthStateChanged(auth, (user: User | null) => {
+    return supabaseCloudAdapter.subscribeToCloudAuth((user) => {
       if (user) {
         onAuthSuccess?.(
-          {
-            uid: user.uid,
-            email: user.email,
-            displayName: user.displayName,
-          },
+          toCalendarUserSummary(user),
           isCachedTokenFresh() ? getSharedGoogleCalendarToken() : null
         );
-      } else if (!isSigningIn) {
+      } else {
         clearCachedToken();
         onAuthFailure?.();
       }
@@ -101,27 +79,40 @@ export async function signInWithGoogleCalendar(loginHint?: string | null): Promi
   user: GoogleCalendarUserSummary;
   accessToken: string;
 }> {
-  const auth = ensureAuth();
-  const provider = buildProvider(loginHint);
-  try {
-    isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Google sign-in succeeded but no Calendar access token was returned.');
-    }
-    setSharedGoogleCalendarToken(credential.accessToken);
+  const session = readSupabaseSession();
+  const cachedToken = getSharedGoogleCalendarToken();
+  if (session && cachedToken) {
+    setSharedGoogleCalendarToken(cachedToken);
     return {
-      user: {
-        uid: result.user.uid,
-        email: result.user.email,
-        displayName: result.user.displayName,
-      },
-      accessToken: credential.accessToken,
+      user: toCalendarUserSummary(session.user),
+      accessToken: cachedToken,
     };
-  } finally {
-    isSigningIn = false;
   }
+
+  const cfg = resolveSupabaseEnvConfig();
+  if (!cfg || typeof window === 'undefined') {
+    throw new Error(
+      'Google Calendar sign-in requires Supabase Google OAuth configuration.'
+    );
+  }
+
+  const baseAuthUrl = buildSupabaseGoogleOAuthUrl({
+    supabaseUrl: cfg.url,
+    redirectTo: window.location.origin + window.location.pathname,
+    includeCalendarScope: true,
+  });
+  const url = new URL(baseAuthUrl);
+  const resolvedHint = loginHint || session?.user.email || null;
+  if (resolvedHint) {
+    url.searchParams.set('login_hint', resolvedHint);
+  }
+
+  window.location.assign(url.toString());
+  throw new Error(
+    session
+      ? 'Redirecting to Google Sign-In to refresh your Google Calendar permission...'
+      : 'Redirecting to Google Sign-In to connect Google Calendar...'
+  );
 }
 
 export async function getGoogleCalendarAccessToken(): Promise<string | null> {
@@ -138,10 +129,9 @@ async function resolveOrRefreshAccessToken(loginHint?: string | null): Promise<s
 export async function signOutGoogleCalendar(): Promise<void> {
   clearCachedToken();
   try {
-    const auth = ensureAuth();
-    await auth.signOut();
+    await supabaseCloudAdapter.signOutCloudAccount();
   } catch {
-    // Ignore sign-out errors if auth was never initialized
+    // Ignore sign-out errors if storage is unavailable
   }
 }
 
