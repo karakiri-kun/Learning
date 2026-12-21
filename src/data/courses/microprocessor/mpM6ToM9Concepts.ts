@@ -116,7 +116,7 @@ export const MP_M6_TO_M9_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
         id: 'mp-m8-cpu-grid',
         shortLabel: '1. CPU Budget',
         headline: 'Stacking Task Time Slices Inside One Shared Schedule',
-        subtitle: 'Compare light, near-limit, and overloaded systems to feel how Rate-Monotonic headroom works.',
+        subtitle: 'Compare light, near-limit, and overloaded systems to see how much headroom you need when a scheduler always gives priority to the shortest-period task first.',
         visual: {
           kind: 'outcome-grid',
           promptLabel: 'Inspect CPU slice usage (20 slots)',

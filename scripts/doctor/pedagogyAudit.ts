@@ -26,6 +26,20 @@ const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
 
 export const RAW_FORMULA_TOKENS: readonly string[] = ['2^', 'e_max', 'e_min', '2^(', 'Σ_', '∫'];
 
+export const CAUSAL_REASONING_REGEX =
+  /\b(because|otherwise|cannot|never|instead of|prevents|forces|if we|would|fails|breaks|so that|so )\b/i;
+
+const IEEE_FLOAT_RUST_MODULES: ReadonlySet<string> = new Set([
+  'rust-11',
+  'rust-12',
+  'rust-13',
+  'rust-14',
+]);
+
+function allowsDefaultIeeeZoneCopy(moduleId: string): boolean {
+  return moduleId.startsWith('ieee-') || IEEE_FLOAT_RUST_MODULES.has(moduleId);
+}
+
 /**
  * Dynamically derives all required visual-first topic IDs across all 7 courses
  * (62 Math/Engineering modules in ALL_MATH_COURSES + 14 Rust lessons in DEFAULT_LESSONS).
@@ -49,7 +63,12 @@ function findRawFormulaToken(text: string): string | null {
   return null;
 }
 
-function auditStageFields(label: string, stage: ConceptStageSpec, issues: string[]): void {
+function auditStageFields(
+  moduleId: string,
+  stage: ConceptStageSpec,
+  issues: string[]
+): void {
+  const label = `${moduleId}:${stage.id}`;
   const fields: ReadonlyArray<readonly [string, string]> = [
     ['headline', stage.headline],
     ['subtitle', stage.subtitle],
@@ -64,6 +83,27 @@ function auditStageFields(label: string, stage: ConceptStageSpec, issues: string
   if (!VALID_VISUAL_KINDS.has(stage.visual?.kind)) {
     issues.push(
       `Concept stage "${label}" has invalid visual.kind "${String(stage.visual?.kind)}".`
+    );
+  }
+
+  // Causal Mechanism Guard: any "Why ..." headline must explain *why* in subtitle or ahaText
+  if (/^Why\s/i.test(stage.headline.trim())) {
+    const combined = `${stage.subtitle} ${stage.ahaText}`;
+    if (!CAUSAL_REASONING_REGEX.test(combined)) {
+      issues.push(
+        `Causal guard failed for "${label}": headline starts with "Why" ("${stage.headline}") but subtitle + ahaText lack causal reasoning.`
+      );
+    }
+  }
+
+  // Domain-Agnostic ZoneNumberLine Guard: non-IEEE modules must supply visual.zoneCopy
+  if (
+    stage.visual?.kind === 'zone-number-line' &&
+    !allowsDefaultIeeeZoneCopy(moduleId) &&
+    !stage.visual.zoneCopy
+  ) {
+    issues.push(
+      `Domain-agnostic ZoneNumberLine guard failed for "${label}": non-IEEE zone-number-line stage must define visual.zoneCopy to prevent IEEE "hidden 1." copy leaks.`
     );
   }
 }
@@ -96,7 +136,7 @@ export function auditPedagogySequences(input: {
   } else {
     coveredIds.add('ieee-m1');
     input.ieeeM1Stages.forEach((stage, idx) => {
-      auditStageFields(`ieee-m1:${stage.id}`, stage, issues);
+      auditStageFields('ieee-m1', stage, issues);
       if (idx === 0) {
         auditJargonFreeText(`ieee-m1 stage 1 headline`, stage.headline, issues);
         auditJargonFreeText(`ieee-m1 stage 1 subtitle`, stage.subtitle, issues);
@@ -128,7 +168,7 @@ export function auditPedagogySequences(input: {
     }
 
     seq.stages.forEach((stage, idx) => {
-      auditStageFields(`${seq.moduleId}:${stage.id}`, stage, issues);
+      auditStageFields(seq.moduleId, stage, issues);
       if (idx === 0) {
         auditJargonFreeText(`"${seq.moduleId}" stage 1 headline`, stage.headline, issues);
         auditJargonFreeText(`"${seq.moduleId}" stage 1 subtitle`, stage.subtitle, issues);

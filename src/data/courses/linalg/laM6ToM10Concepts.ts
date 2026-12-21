@@ -52,7 +52,7 @@ export const LA_M6_TO_M10_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
         id: 'la-m7-ls-chips',
         shortLabel: '1. Four Key Tools',
         headline: 'How Geometry Picks the Single Closest Point',
-        subtitle: 'Tap each chip to link the visual idea with the matrix formula that computes it.',
+        subtitle: 'When extra equations clash, no exact point can satisfy every row at once — dropping a straight 90° shadow onto the column plane forces the shortest possible leftover error.',
         visual: {
           kind: 'symbol-overlay',
           promptLabel: 'Tap a least-squares piece',

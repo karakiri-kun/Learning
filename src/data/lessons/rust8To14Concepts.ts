@@ -11,7 +11,7 @@ export const RUST_8_TO_14_CONCEPTS: readonly ModuleConceptSequence[] = [
         id: 'rust-8-short-circuit',
         shortLabel: '1. Short-Circuit',
         headline: 'Why the Right Side Often Never Runs',
-        subtitle: 'Pick a gate input to see when Rust skips evaluating the second condition altogether.',
+        subtitle: 'Skipping the right side after false && ... prevents division-by-zero or out-of-bounds crashes because Rust stops evaluating as soon as the outcome is already guaranteed.',
         visual: {
           kind: 'decision-flow',
           promptLabel: 'Choose a boolean gate input',

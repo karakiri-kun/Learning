@@ -52,8 +52,8 @@ export const EM_M1_TO_M6_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
       {
         id: 'em-m2-det-area',
         shortLabel: '1. Area Scale',
-        headline: 'Seeing the Determinant Without Expanding Any Cofactors',
-        subtitle: 'Switch between Shear, Scale, and Collapse to watch the live Area Scale readout track the determinant.',
+        headline: 'How a 2D Grid Stretches, Flips, or Collapses Area',
+        subtitle: 'Switch between Shear, Scale, and Collapse to watch the shaded area grow, stay locked, or flatten to zero — that signed area factor is what engineers call the determinant.',
         visual: {
           kind: 'transform-plot',
           promptLabel: 'Watch Area Scale respond',

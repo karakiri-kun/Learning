@@ -167,6 +167,18 @@ export const MP_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
           kind: 'zone-number-line',
           defaultPresetId: 'adc4',
           showBiasShift: false,
+          zoneCopy: {
+            leftChip: '0 V Floor',
+            midChip: 'Active Steps (1..N−1)',
+            rightChip: 'Full-Scale Ceiling',
+            leftTitle: '0 V Floor: Lowest Quantized Rung',
+            leftDetail: 'Code 0 catches every tiny input voltage sitting below the first threshold — anything smaller than one step reads flat as 0.',
+            midTitle: 'Active Steps: Equal Voltage Rungs',
+            midDetail: 'Every interior code adds one identical voltage step Q = V_ref / 2^M, so adding one more bit doubles the rungs and cuts rounding error in half.',
+            rightTitle: 'Full-Scale Ceiling: Saturation Limit',
+            rightDetail: 'The highest code pins at one step below V_ref; any input above it clips flat at the maximum code because an ADC cannot count past all ones.',
+            hideLeadingBitPill: true,
+          },
           presets: [
             { id: 'adc4', label: '4-bit (16 codes)', bitWidth: 4, maxCode: 15, bias: 0, defaultCode: 10, normalRangeLabel: '0 to 15 (step = V_ref / 16)', formulaReveal: 'Q = E_FSR / 2^M' },
             { id: 'adc8', label: '8-bit (256 codes)', bitWidth: 8, maxCode: 255, bias: 0, defaultCode: 128, normalRangeLabel: '0 to 255 (step = V_ref / 256)', formulaReveal: 'Max rounding error = ±Q/2' },
@@ -179,7 +191,7 @@ export const MP_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
         id: 'mp-m4-converters-flow',
         shortLabel: '2. Converter Choices',
         headline: 'How Flash, Ladder DAC, and Conditioning Fit Together',
-        subtitle: 'Pick a converter or front-end setting to see why its part count or filter matters.',
+        subtitle: 'Each converter stage solves one physical constraint — because N bins leave N−1 divider gaps and staircase outputs otherwise buzz with harsh high-frequency steps. Pick a stage to see why its design matters.',
         visual: {
           kind: 'decision-flow',
           promptLabel: 'Select an analog-digital stage',
