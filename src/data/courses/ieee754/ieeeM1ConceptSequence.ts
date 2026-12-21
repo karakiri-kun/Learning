@@ -1,0 +1,118 @@
+import type { ConceptStageSpec } from '../../../components/math/conceptEngine/types';
+
+export const IEEE_M1_NORMAL_BIAS_SEQUENCE: readonly ConceptStageSpec[] = [
+  {
+    id: 'bit-chambers',
+    shortLabel: '1. Bit Boxes',
+    headline: 'How a Float Splits Its Bits',
+    subtitle:
+      'Every floating-point number divides its memory into three colored chambers. Tap each chamber or switch sizes to count how many boxes it holds.',
+    visual: {
+      kind: 'bit-partition',
+      defaultPresetId: 'f16',
+      presets: [
+        {
+          id: 'f16',
+          label: '16-bit',
+          totalBits: 16,
+          chambers: [
+            { id: 'sign', label: 'Sign', bitCount: 1, tone: 'sky', plainRole: 'One single box decides whether the number is positive (+) or negative (−).', symbolReveal: 'The standard writes this single sign box as s.' },
+            { id: 'exponent', label: 'Exponent', bitCount: 5, tone: 'amber', plainRole: 'These 5 boxes hold the zoom level — how big or small the jump in scale is.', symbolReveal: 'The standard calls this box count exponent width w = 5.' },
+            { id: 'fraction', label: 'Fraction', bitCount: 10, tone: 'emerald', plainRole: 'These 10 boxes store the fine detail digits after the leading 1.', symbolReveal: 'The standard calls this box count trailing width t = 10.' },
+          ],
+        },
+        {
+          id: 'f32',
+          label: '32-bit',
+          totalBits: 32,
+          chambers: [
+            { id: 'sign', label: 'Sign', bitCount: 1, tone: 'sky', plainRole: 'Still just one box for positive (+) or negative (−).', symbolReveal: 'The standard writes this single sign box as s.' },
+            { id: 'exponent', label: 'Exponent', bitCount: 8, tone: 'amber', plainRole: '8 boxes give 256 possible zoom codes — plenty for everyday science and graphics.', symbolReveal: 'The standard calls this box count exponent width w = 8.' },
+            { id: 'fraction', label: 'Fraction', bitCount: 23, tone: 'emerald', plainRole: '23 boxes give about 7 reliable decimal digits of precision.', symbolReveal: 'The standard calls this box count trailing width t = 23.' },
+          ],
+        },
+        {
+          id: 'f64',
+          label: '64-bit',
+          totalBits: 64,
+          chambers: [
+            { id: 'sign', label: 'Sign', bitCount: 1, tone: 'sky', plainRole: 'Even in double precision, only one box is needed for the sign.', symbolReveal: 'The standard writes this single sign box as s.' },
+            { id: 'exponent', label: 'Exponent', bitCount: 11, tone: 'amber', plainRole: '11 boxes create 2,048 zoom codes, stretching across astronomical scales.', symbolReveal: 'The standard calls this box count exponent width w = 11.' },
+            { id: 'fraction', label: 'Fraction', bitCount: 52, tone: 'emerald', plainRole: '52 boxes give about 15 to 17 reliable decimal digits of precision.', symbolReveal: 'The standard calls this box count trailing width t = 52.' },
+          ],
+        },
+      ],
+    },
+    prompt: 'Switch between 16-bit, 32-bit, and 64-bit or tap any colored chamber to see its job.',
+    ahaText:
+      'All three formats share the same three chambers — Sign, Exponent, and Fraction — only the box counts grow.',
+  },
+  {
+    id: 'normal-vs-reserved',
+    shortLabel: '2. Normal vs. Reserved',
+    headline: 'Why Two Exponent Codes Are Set Aside',
+    subtitle:
+      'Out of all the codes a chamber can hold, the very first and very last are set aside for special values. Every code in between is called a normal number.',
+    visual: {
+      kind: 'zone-number-line',
+      defaultPresetId: 'f16',
+      showBiasShift: false,
+      presets: [
+        { id: 'f16', label: '16-bit (5 boxes)', bitWidth: 5, maxCode: 31, bias: 15, defaultCode: 15, normalRangeLabel: '1 to 30' },
+      ],
+    },
+    prompt: 'Slide to slot 0 or slot 31 to inspect the two reserved ends of the strip.',
+    ahaText:
+      'Slot 0 handles zero and tiny numbers, slot 31 handles infinity and errors, and slots 1–30 are normal numbers with a hidden leading 1.',
+  },
+  {
+    id: 'centered-bias',
+    shortLabel: '3. Centered Bias',
+    headline: 'Why the Bias Is 15, 127, and 1023',
+    subtitle:
+      'To store both negative and positive exponents without a second sign bit, we shift zero to the exact middle of the unsigned codes.',
+    visual: {
+      kind: 'zone-number-line',
+      defaultPresetId: 'f16',
+      showBiasShift: true,
+      presets: [
+        { id: 'f16', label: '16-bit (5 boxes)', bitWidth: 5, maxCode: 31, bias: 15, defaultCode: 15, normalRangeLabel: '−14 to +15', formulaReveal: 'B = 2^(w−1) − 1 = 15' },
+        { id: 'f32', label: '32-bit (8 boxes)', bitWidth: 8, maxCode: 255, bias: 127, defaultCode: 127, normalRangeLabel: '−126 to +127', formulaReveal: 'B = 2^(w−1) − 1 = 127' },
+        { id: 'f64', label: '64-bit (11 boxes)', bitWidth: 11, maxCode: 2047, bias: 1023, defaultCode: 1023, normalRangeLabel: '−1022 to +1023', formulaReveal: 'B = 2^(w−1) − 1 = 1023' },
+      ],
+    },
+    prompt: 'Switch between 16-bit, 32-bit, and 64-bit to watch zero slide to the middle.',
+    ahaText:
+      'Half of all unsigned codes minus 1 puts zero right in the center: 15 for 16-bit, 127 for 32-bit, and 1023 for 64-bit.',
+  },
+  {
+    id: 'max-normal-value',
+    shortLabel: '4. Biggest Normal',
+    headline: 'How Big Can a Normal Number Get?',
+    subtitle:
+      'Turn on the fraction switches to watch the total climb closer and closer to 2, then multiply by the largest normal exponent.',
+    visual: {
+      kind: 'switch-bar',
+      leadingBase: 1,
+      targetCeiling: 2,
+      exponentPower: 15,
+      finalProductLabel: '65,504',
+      formulaReveal: '(2 − 2⁻¹⁰) × 2¹⁵ = 2047/1024 × 32,768 = 65,504',
+      switches: [
+        { id: 's1', label: '½', denominator: 2 },
+        { id: 's2', label: '¼', denominator: 4 },
+        { id: 's3', label: '⅛', denominator: 8 },
+        { id: 's4', label: '¹⁄₁₆', denominator: 16 },
+        { id: 's5', label: '¹⁄₃₂', denominator: 32 },
+        { id: 's6', label: '¹⁄₆₄', denominator: 64 },
+        { id: 's7', label: '¹⁄₁₂₈', denominator: 128 },
+        { id: 's8', label: '¹⁄₂₅₆', denominator: 256 },
+        { id: 's9', label: '¹⁄₅₁₂', denominator: 512 },
+        { id: 's10', label: '¹⁄₁₀₂₄', denominator: 1024 },
+      ],
+    },
+    prompt: 'Click a fraction switch or "Turn All ON" to see how close the bar gets to 2.0.',
+    ahaText:
+      'With all 10 switches ON, the bar stops 1/1024 shy of 2 — multiplying by 2¹⁵ lands on 65,504.',
+  },
+];

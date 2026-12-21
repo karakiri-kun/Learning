@@ -1847,7 +1847,24 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
     );
   }
 
-  // Verify NormalBiasFoundationsLab SSR-renders cleanly with binary16, 15, 127, 1023, 65,504, Normal
+  // Verify declarative 4-stage sequence & zero formula symbols in Stage 1 headline/subtitle
+  const { IEEE_M1_NORMAL_BIAS_SEQUENCE } = await import(
+    '../data/courses/ieee754/ieeeM1ConceptSequence'
+  );
+  const { BitPartitionStrip } = await import('./math/conceptEngine/BitPartitionStrip');
+  const { ZoneNumberLine } = await import('./math/conceptEngine/ZoneNumberLine');
+  const { SwitchBarBuilder } = await import('./math/conceptEngine/SwitchBarBuilder');
+
+  assert.equal(IEEE_M1_NORMAL_BIAS_SEQUENCE.length, 4);
+  const stage1 = IEEE_M1_NORMAL_BIAS_SEQUENCE[0];
+  for (const forbidden of ['2^', 'e_max', '2^(-t)']) {
+    assert.ok(
+      !stage1.headline.includes(forbidden) && !stage1.subtitle.includes(forbidden),
+      `Stage 1 must not contain formula symbol "${forbidden}"`
+    );
+  }
+
+  // Verify NormalBiasFoundationsLab SSR renders Stage 1 physical bit chambers & format switcher
   const labHtml = renderToStaticMarkup(
     React.createElement(NormalBiasFoundationsLab, {
       moduleId: 'ieee-m1',
@@ -1871,12 +1888,33 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
       },
     })
   );
-  assert.match(labHtml, /binary16/);
-  assert.match(labHtml, /15/);
-  assert.match(labHtml, /127/);
-  assert.match(labHtml, /1023/);
-  assert.match(labHtml, /65,504/);
-  assert.match(labHtml, /Normal/);
+  assert.match(labHtml, /Sign/);
+  assert.match(labHtml, /Exponent/);
+  assert.match(labHtml, /Fraction/);
+  assert.match(labHtml, /16-bit/);
+  assert.match(labHtml, /32-bit/);
+  assert.match(labHtml, /64-bit/);
+
+  // Verify all 3 visual primitives render cleanly in SSR
+  assert.equal(IEEE_M1_NORMAL_BIAS_SEQUENCE[0].visual.kind, 'bit-partition');
+  const bitStripHtml = renderToStaticMarkup(
+    React.createElement(BitPartitionStrip, { spec: IEEE_M1_NORMAL_BIAS_SEQUENCE[0].visual })
+  );
+  assert.match(bitStripHtml, /data-testid="bit-partition-strip"/);
+
+  assert.equal(IEEE_M1_NORMAL_BIAS_SEQUENCE[2].visual.kind, 'zone-number-line');
+  const zoneLineHtml = renderToStaticMarkup(
+    React.createElement(ZoneNumberLine, { spec: IEEE_M1_NORMAL_BIAS_SEQUENCE[2].visual })
+  );
+  assert.match(zoneLineHtml, /data-testid="zone-number-line"/);
+  assert.match(zoneLineHtml, /data-testid="zone-bias-shift-tracks"/);
+
+  assert.equal(IEEE_M1_NORMAL_BIAS_SEQUENCE[3].visual.kind, 'switch-bar');
+  const switchBarHtml = renderToStaticMarkup(
+    React.createElement(SwitchBarBuilder, { spec: IEEE_M1_NORMAL_BIAS_SEQUENCE[3].visual })
+  );
+  assert.match(switchBarHtml, /data-testid="switch-bar-builder"/);
+  assert.match(switchBarHtml, /Turn All ON/);
 });
 
 test('Phase 2: all 11 new concept bridges resolve with >= 2 micro-steps and prob-m1 includes bridge chapter', async () => {

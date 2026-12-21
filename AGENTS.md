@@ -61,6 +61,18 @@ Whenever you add lessons, modules, problems, traps, or activate a planned course
 
 ---
 
+## First-Principles Teaching Standard (Visual Concept Engine)
+
+Every interactive lesson stage, foundation lab, and concept visual in this repository must follow these 5 rules:
+
+1. **One concept per visual stage** — never combine multiple new concepts on one screen.
+2. **Concrete visual first, symbol last** — visually show and let the learner count/manipulate physical boxes, zones, or switches *before* introducing formal symbols (`w`, `t`, `E`, `B`, `e_max`).
+3. **Zero undefined jargon** in introductory headlines, subtitles, or mission prompts — plain everyday English first.
+4. **Practice prerequisite parity** — every term/formula tested in Practice must be visually demonstrated beforehand.
+5. **Declarative specs over monolithic TSX** — build concepts with reusable visual primitives in `src/components/math/conceptEngine/` and keep every non-data, non-test file strictly under 500 lines.
+
+---
+
 ## 3. Version Control Is Mandatory
 
 - This repo is under git. Never leave work uncommitted: run `npm run autosave:once` (or keep `npm run autosave` running in a terminal) so every change is snapshotted automatically.
