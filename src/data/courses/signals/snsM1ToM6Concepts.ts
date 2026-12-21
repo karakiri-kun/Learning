@@ -52,21 +52,20 @@ export const SNS_M1_TO_M6_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
     stages: [
       {
         id: 'sns-m2-property-flow',
-        shortLabel: '1. Four Big Tests',
-        headline: 'One Quick Question for Each System Property',
-        subtitle: 'Select a test card to see what makes a system break the rule.',
+        shortLabel: '1. Test a System',
+        headline: 'Drag Live Controls to Test Scaling, Delay, and Stability',
+        subtitle: 'Test linearity by doubling output height, time-invariance by sliding delay, and stability by checking whether peaks fade instead of exploding.',
         visual: {
-          kind: 'decision-flow',
-          promptLabel: 'Run a system check',
-          cases: [
-            { id: 'linear', inputLabel: 'Double input', ruleHeadline: 'Output doubles and sums split cleanly', outputValue: 'Linear', tone: 'emerald', plainWhy: 'Offsets (+5) or squares destroy linearity because zero in no longer gives zero out.', formalRule: 'T{a·x₁ + b·x₂} = a·T{x₁} + b·T{x₂}' },
-            { id: 'time-inv', inputLabel: 'Delay input', ruleHeadline: 'Output merely shifts by the same delay', outputValue: 'Time-invariant', tone: 'sky', plainWhy: 'If the box multiplies by clock time t or compresses time, delaying input changes the shape.', formalRule: 'x(t−t₀) → y(t−t₀)' },
-            { id: 'causal', inputLabel: 'Peek ahead', ruleHeadline: 'Output depends only on now and the past', outputValue: 'Causal', tone: 'amber', plainWhy: 'Needing tomorrow’s input means the box cannot run live in real time.', formalRule: 'y(t) ignores x(τ) for τ > t' },
-            { id: 'bibo', inputLabel: 'Bounded input', ruleHeadline: 'Finite input never explodes the output', outputValue: 'BIBO stable', tone: 'rose', plainWhy: 'If a modest steady push makes the output climb toward infinity, the box is unstable.', formalRule: '|x(t)| ≤ M ⇒ |y(t)| ≤ K' },
+          kind: 'transform-plot',
+          promptLabel: 'Run a live system check',
+          presets: [
+            { id: 'lin-scale', label: 'Linear Gain', mode: 'wave', transformKind: 'scale-amp', paramLabel: 'Input ×', min: -1.5, max: 1.5, step: 0.1, defaultValue: 1.0, unit: '×', plainTakeaway: 'A linear system scales output in exact proportion — doubling the input doubles the peaks, and zero input always outputs flat zero.', formalOverlay: 'T{a·x₁ + b·x₂} = a·T{x₁} + b·T{x₂}' },
+            { id: 'ti-delay', label: 'Delay Shift', mode: 'wave', transformKind: 'shift', paramLabel: 'Delay', min: -2, max: 2, step: 0.2, defaultValue: 0.8, unit: ' s', plainTakeaway: 'A time-invariant system outputs the exact same wave shape shifted later in time. Looking ahead (negative delay) breaks real-time causality.', formalOverlay: 'x(t − t₀) → y(t − t₀) · Causal ignores τ > t' },
+            { id: 'bibo-damp', label: 'BIBO Stability', mode: 'wave', transformKind: 'damping', paramLabel: 'Damping', min: -0.3, max: 1.4, step: 0.1, defaultValue: 0.6, plainTakeaway: 'Keep damping at or above 0 and bounded inputs stay bounded. Slide below 0 and even a modest push makes peaks explode.', formalOverlay: '|x(t)| ≤ M ⇒ |y(t)| ≤ K (BIBO stable)' },
           ],
         },
-        prompt: 'Inspect Double input and Peek ahead to spot the two fastest disqualifiers.',
-        ahaText: 'Linearity plus time-invariance gives LTI — the golden class where every response can be built from simple pieces.',
+        prompt: 'Test Linear Gain, Delay Shift, and drag BIBO Stability below 0 to watch runaway growth.',
+        ahaText: 'Linearity plus time-invariance gives LTI — and keeping peaks from exploding ensures safe BIBO stability.',
       },
       {
         id: 'sns-m2-symmetry-chips',
@@ -154,18 +153,18 @@ export const SNS_M1_TO_M6_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
       {
         id: 'sns-m4-pole-zones',
         shortLabel: '2. Pole Stability',
-        headline: 'Checking Where a Discrete Pole Lands',
-        subtitle: 'Compare the three regions around radius 1 to predict natural behavior instantly.',
+        headline: 'Test Inside, On, and Outside the Unit Circle Live',
+        subtitle: 'Switch between the three discrete pole zones and drag the slider to watch echoes fade, ring forever, or explode.',
         visual: {
-          kind: 'decision-flow',
-          promptLabel: 'Test a pole radius',
-          cases: [
-            { id: 'inside', inputLabel: 'Radius < 1', ruleHeadline: 'Every step shrinks the previous echo', outputValue: 'Stable decay', tone: 'emerald', plainWhy: 'Repeatedly multiplying by a fraction like 0.8 fades smoothly toward zero.', formalRule: '|p| < 1 ⇒ natural mode decays' },
-            { id: 'on-circle', inputLabel: 'Radius = 1', ruleHeadline: 'Echo keeps identical height forever', outputValue: 'Persistent', tone: 'amber', plainWhy: 'Neither growing nor shrinking — a steady tone or constant step persists indefinitely.', formalRule: '|p| = 1 ⇒ marginal / undamped' },
-            { id: 'outside', inputLabel: 'Radius > 1', ruleHeadline: 'Every step magnifies the previous echo', outputValue: 'Explodes', tone: 'rose', plainWhy: 'Multiplying by 1.2 repeatedly compounds upward without limit.', formalRule: '|p| > 1 ⇒ unstable growth' },
+          kind: 'transform-plot',
+          promptLabel: 'Compare the three radius zones',
+          presets: [
+            { id: 'inside', label: 'Inside (|p| < 1)', mode: 'wave', transformKind: 'damping', paramLabel: 'Decay', min: 0.2, max: 1.5, step: 0.1, defaultValue: 0.7, plainTakeaway: 'Inside the unit circle, multiplying by a fraction like 0.8 shrinks every echo smoothly down toward zero.', formalOverlay: '|p| < 1 ⇒ stable decaying mode' },
+            { id: 'on-rim', label: 'On Rim (|p| = 1)', mode: 'wave', transformKind: 'frequency', paramLabel: 'Tone Speed', min: 0.5, max: 2.5, step: 0.1, defaultValue: 1.0, unit: '×', plainTakeaway: 'Right on radius 1, echoes neither shrink nor grow — a pure steady wave rings indefinitely at constant height.', formalOverlay: '|p| = 1 ⇒ marginal / undamped oscillation' },
+            { id: 'outside', label: 'Outside (|p| > 1)', mode: 'wave', transformKind: 'damping', paramLabel: 'Growth', min: -0.4, max: 0.0, step: 0.05, defaultValue: -0.25, plainTakeaway: 'Outside radius 1, each step magnifies the previous value (like 1.2×), compounding upward into unstable runaway growth.', formalOverlay: '|p| > 1 ⇒ unstable exponential growth' },
           ],
         },
-        prompt: 'Tap all three radius zones to lock in the unit-circle stability rule.',
+        prompt: 'Click Inside, On Rim, and Outside to compare all three stability behaviors side by side.',
         ahaText: 'Inside the unit circle fades safely; on the rim holds steady; outside the rim runs away.',
       },
     ],
@@ -178,20 +177,19 @@ export const SNS_M1_TO_M6_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
     stages: [
       {
         id: 'sns-m5-roc-rules',
-        shortLabel: '1. Ring Shapes',
-        headline: 'Reading Direction and Stability From the Valid Ring',
-        subtitle: 'Tap each case to see how the Region of Convergence unlocks the time-domain answer.',
+        shortLabel: '1. Valid Ring Modes',
+        headline: 'See How the Valid Ring Controls Fade, Growth, and Direction',
+        subtitle: 'Switch between stable causal decay, unstable outer-pole growth, and steady oscillation to connect each ring shape with real wave behavior.',
         visual: {
-          kind: 'decision-flow',
-          promptLabel: 'Inspect a valid ring (ROC)',
-          cases: [
-            { id: 'causal', inputLabel: 'Outside largest pole', ruleHeadline: 'Stretches all the way to infinity', outputValue: 'Right-sided (causal)', tone: 'sky', plainWhy: 'If infinity sits inside the ring, the sequence only lives at non-negative clock ticks.', formalRule: '|z| > max|p| ⇒ right-sided' },
-            { id: 'anti-causal', inputLabel: 'Inside smallest pole', ruleHeadline: 'Covers the center near zero', outputValue: 'Left-sided', tone: 'amber', plainWhy: 'If zero sits inside the ring, the sequence lives on negative time ticks heading backward.', formalRule: '|z| < min|p| ⇒ left-sided' },
-            { id: 'two-sided', inputLabel: 'Ring between poles', ruleHeadline: 'Trapped strictly inside a donut band', outputValue: 'Two-sided', tone: 'rose', plainWhy: 'Part of the signal runs forward from one pole while another runs backward from an outer pole.', formalRule: '|p₁| < |z| < |p₂| ⇒ two-sided' },
-            { id: 'stable', inputLabel: 'Contains radius 1', ruleHeadline: 'The unit circle passes inside the ring', outputValue: 'BIBO stable', tone: 'emerald', plainWhy: 'Stability requires the unit circle itself to lie completely inside the valid converging region.', formalRule: '|z| = 1 ∈ ROC ⇒ stable' },
+          kind: 'transform-plot',
+          promptLabel: 'Inspect how ring location shapes the wave',
+          presets: [
+            { id: 'causal-stable', label: 'Causal + Stable', mode: 'wave', transformKind: 'damping', paramLabel: 'Decay', min: 0.2, max: 1.5, step: 0.1, defaultValue: 0.8, plainTakeaway: 'When the valid ring sits outside every pole AND includes radius 1, all poles sit safely inside the circle and echoes die out.', formalOverlay: '|z| > max|p| and |z| = 1 ∈ ROC ⇒ causal & stable' },
+            { id: 'outer-pole', label: 'Unstable Outer Pole', mode: 'wave', transformKind: 'damping', paramLabel: 'Runaway', min: -0.35, max: 0.0, step: 0.05, defaultValue: -0.25, plainTakeaway: 'If a right-sided ring excludes radius 1 because a pole sits outside, the forward-time response explodes instead of settling.', formalOverlay: '|z| = 1 ∉ ROC ⇒ BIBO unstable' },
+            { id: 'two-sided', label: 'Ring Between Poles', mode: 'wave', transformKind: 'frequency', paramLabel: 'Speed', min: 0.6, max: 2.4, step: 0.2, defaultValue: 1.4, unit: '×', plainTakeaway: 'A donut ring trapped between two poles mixes a forward tail and a backward tail — non-causal, yet stable whenever radius 1 lies inside the ring.', formalOverlay: '|p₁| < |z| < |p₂| ⇒ two-sided response' },
           ],
         },
-        prompt: 'Check Outside largest pole and Contains radius 1 to combine causality with stability.',
+        prompt: 'Switch between Causal + Stable, Unstable Outer Pole, and Ring Between Poles.',
         ahaText: 'For a causal system to also be stable, every single pole must sit strictly inside the unit circle.',
       },
       {
@@ -237,20 +235,19 @@ export const SNS_M1_TO_M6_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
       },
       {
         id: 'sns-m6-pcm-bits',
-        shortLabel: '2. Quantizer Bits',
-        headline: 'Splitting Each Sample Voltage Into Bit Chambers',
-        subtitle: 'Tap each stage of an ADC conversion to see how resolution trades off against bit budget.',
+        shortLabel: '2. Quantizer & Gain',
+        headline: 'Balancing Sample Density and Full-Scale Vertical Gain',
+        subtitle: 'Drag the sample dot count to lock in time snapshots, then adjust amplitude gain to see why signals should fill the quantizer ladder without clipping.',
         visual: {
-          kind: 'symbol-overlay',
-          promptLabel: 'Tap an ADC stage',
-          items: [
-            { id: 'sample-hold', visualChip: 'Freeze voltage', tone: 'sky', plainMeaning: 'Captures the instant voltage on a tiny clock tick so it stops moving during measurement.', formalSymbol: 'Sampling rate fₛ (Hz)' },
-            { id: 'quant', visualChip: 'Snap to ladder', tone: 'amber', plainMeaning: 'Rounds the frozen voltage to the nearest rung on a fixed ladder of discrete steps.', formalSymbol: 'Step Δ = Full Range / L (L = 2^b levels)' },
-            { id: 'snr', visualChip: 'Each bit helps', tone: 'emerald', plainMeaning: 'Adding one extra resolution bit doubles the number of ladder rungs and cuts rounding error in half.', formalSymbol: 'SQNR ≈ 6.02·b + 1.76 dB' },
+          kind: 'transform-plot',
+          promptLabel: 'Tune ADC capture density and gain',
+          presets: [
+            { id: 'adc-dots', label: 'Freeze Rate (Dots)', mode: 'wave', transformKind: 'sample', paramLabel: 'Samples', min: 6, max: 24, step: 2, defaultValue: 16, plainTakeaway: 'Sample-and-hold freezes voltage at each gold dot so the quantizer can snap it to the nearest ladder rung safely.', formalOverlay: 'Sampling rate fₛ > 2·fₘₐₓ' },
+            { id: 'adc-gain', label: 'Vertical Headroom', mode: 'wave', transformKind: 'scale-amp', paramLabel: 'Signal Gain', min: 0.2, max: 1.3, step: 0.1, defaultValue: 0.9, unit: '×', plainTakeaway: 'Tiny signals waste most ladder rungs (poor SQNR). Adding 1 extra quantizer bit doubles rungs and gains roughly 6.02 dB of signal-to-noise ratio.', formalOverlay: 'Step Δ = Range / 2^b · SQNR ≈ 6.02·b + 1.76 dB' },
           ],
         },
-        prompt: 'Tap Snap to ladder and Each bit helps to connect bit count with rounding step size.',
-        ahaText: 'Sampling picks the moments in time; bit depth picks how fine the vertical ladder is.',
+        prompt: 'Try lowering Signal Gain to 0.2× to feel wasted ladder rungs, then raise it to 1.0×.',
+        ahaText: 'Sampling picks the moments in time; bit depth and proper gain pick how cleanly the wave uses the vertical ladder.',
       },
     ],
   },

@@ -60,6 +60,18 @@ export interface SwitchBarItem {
   readonly denominator: number;
 }
 
+export interface SwitchBarCopy {
+  readonly headerText: string;
+  readonly anchorLabel?: string;
+  readonly anchorSubLabel?: string;
+  readonly hideAnchor?: boolean;
+  readonly readoutLabel: string;
+  readonly readoutAllOnNote: string;
+  readonly readoutDefaultNote: string;
+  readonly valueMultiplier?: number;
+  readonly valueUnit?: string;
+}
+
 export interface SwitchBarBuilderSpec {
   readonly kind: 'switch-bar';
   readonly leadingBase: number;
@@ -68,6 +80,7 @@ export interface SwitchBarBuilderSpec {
   readonly exponentPower: number;
   readonly finalProductLabel: string;
   readonly formulaReveal: string;
+  readonly switchCopy?: SwitchBarCopy;
 }
 
 export interface DecisionFlowCase {

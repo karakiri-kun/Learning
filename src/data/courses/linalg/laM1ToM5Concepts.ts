@@ -51,18 +51,17 @@ export const LA_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
       {
         id: 'la-m2-lin-vs-aff',
         shortLabel: '1. Zero vs Offset',
-        headline: 'Linear Maps Lock Zero; Affine Maps Shift Freely',
-        subtitle: 'Select each function type to check whether scaling and shifting behave as expected.',
+        headline: 'Pure Linear Maps Keep the Origin Locked at Zero',
+        subtitle: 'Drag stretch and tilt below and notice the anchored corner (0, 0) never moves — only adding an extra offset lifts the whole map off zero.',
         visual: {
-          kind: 'decision-flow',
-          promptLabel: 'Test a function rule',
-          cases: [
-            { id: 'linear', inputLabel: 'Pure weighted sum', ruleHeadline: 'Zero input always returns zero output', outputValue: 'Linear', tone: 'sky', plainWhy: 'Every entry contributes proportionally with no constant baseline added.', formalRule: 'f(x) = aᵀx, f(0) = 0' },
-            { id: 'affine', inputLabel: 'Weighted + offset', ruleHeadline: 'Shifts the flat plane up or down by b', outputValue: 'Affine', tone: 'emerald', plainWhy: 'Regression lines and Taylor tangent planes add a baseline intercept so they fit real data.', formalRule: 'f(x) = aᵀx + b' },
-            { id: 'taylor', inputLabel: 'Local tangent', ruleHeadline: 'Approximates curved hills near one anchor', outputValue: 'First-order fit', tone: 'amber', plainWhy: 'Zoomed close enough around one point, smooth curves look just like a flat tilted plane.', formalRule: 'f̂(x) = f(z) + ∇f(z)ᵀ(x−z)' },
+          kind: 'transform-plot',
+          promptLabel: 'Try pure linear warps anchored at zero',
+          presets: [
+            { id: 'lin-scale', label: 'Pure Stretch', mode: 'vector-2d', transformKind: 'scale', paramLabel: 'Scale', min: 0.4, max: 1.8, step: 0.1, defaultValue: 1.3, unit: '×', plainTakeaway: 'Every linear map sends zero straight to zero and scales combinations evenly. Adding a constant intercept (+b) creates an affine map that shifts away from zero.', formalOverlay: 'Linear: f(x) = aᵀx, f(0)=0 · Affine: f(x) = aᵀx + b' },
+            { id: 'lin-shear', label: 'Pure Tilt', mode: 'vector-2d', transformKind: 'shear', paramLabel: 'Tilt', min: -1.2, max: 1.2, step: 0.1, defaultValue: 0.6, plainTakeaway: 'Even when a flat surface tilts steeply like a local Taylor tangent fit, the linear part still pins the anchor right at the origin.', formalOverlay: 'Local fit: f̂(x) = f(z) + ∇f(z)ᵀ(x − z)' },
           ],
         },
-        prompt: 'Contrast Pure weighted sum with Weighted + offset to spot the extra intercept term.',
+        prompt: 'Drag Pure Stretch and Pure Tilt — watch the pinned origin corner never leave (0, 0).',
         ahaText: 'Adding one constant intercept turns a linear map into an affine map — the backbone of linear regression.',
       },
       {
@@ -92,20 +91,18 @@ export const LA_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
     stages: [
       {
         id: 'la-m3-norm-chips',
-        shortLabel: '1. Four Measures',
-        headline: 'Turning Lists of Numbers Into Length and Spread',
-        subtitle: 'Tap each chip to see how ordinary geometry extends cleanly to huge data vectors.',
+        shortLabel: '1. Length & Angle',
+        headline: 'Feel Arrow Length Change While Rotation Preserves Size',
+        subtitle: 'Drag Scale to stretch arrow length and Area Scale, then switch to Rotate to watch direction turn while lengths stay locked at 1.00×.',
         visual: {
-          kind: 'symbol-overlay',
-          promptLabel: 'Tap a vector measure',
-          items: [
-            { id: 'norm', visualChip: 'Arrow length', tone: 'sky', plainMeaning: 'Squares every entry, adds them up, and takes the square root — exact straight-line length.', formalSymbol: 'Euclidean norm ‖x‖' },
-            { id: 'rms', visualChip: 'Typical entry size', tone: 'amber', plainMeaning: 'Divides squared energy by entry count before taking the root, so long lists stay comparable.', formalSymbol: 'rms(x) = ‖x‖ / √n' },
-            { id: 'angle', visualChip: 'Direction match', tone: 'emerald', plainMeaning: 'Compares overlap against the product of lengths; 1 means identical direction, 0 means perpendicular.', formalSymbol: 'cos θ = (aᵀb) / (‖a‖‖b‖)' },
-            { id: 'corr', visualChip: 'Centered match', tone: 'rose', plainMeaning: 'Subtracts each list’s average first, then measures the cosine angle between their wobbles.', formalSymbol: 'Correlation ρ (de-meaned cosine)' },
+          kind: 'transform-plot',
+          promptLabel: 'Test arrow length vs pure direction match',
+          presets: [
+            { id: 'norm-scale', label: 'Scale Length', mode: 'vector-2d', transformKind: 'scale', paramLabel: 'Length ×', min: 0.3, max: 1.8, step: 0.1, defaultValue: 1.2, unit: '×', plainTakeaway: 'Euclidean norm measures straight-line arrow length, and RMS divides squared energy by count so long lists stay comparable.', formalOverlay: '‖x‖ = √(Σxᵢ²) · rms(x) = ‖x‖ / √n' },
+            { id: 'angle-rot', label: 'Turn Angle', mode: 'vector-2d', transformKind: 'rotate', paramLabel: 'Angle θ', min: -90, max: 90, step: 5, defaultValue: 45, unit: '°', plainTakeaway: 'Cosine similarity reads pure angle (1 = aligned, 0 = perpendicular). Subtract each list’s average first and that exact angle becomes correlation.', formalOverlay: 'cos θ = (aᵀb) / (‖a‖‖b‖) · Correlation = centered cos θ' },
           ],
         },
-        prompt: 'Compare Direction match with Centered match to spot the single step that turns angle into correlation.',
+        prompt: 'Drag Turn Angle to 90° (perpendicular) and 0° (aligned) to feel direction match directly.',
         ahaText: 'Correlation is simply the cosine angle between two signals after centering both averages at zero.',
       },
       {
@@ -152,18 +149,17 @@ export const LA_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
       {
         id: 'la-m4-special-mats',
         shortLabel: '2. Structured Maps',
-        headline: 'Matrices That Encode Networks and Sliding Filters',
-        subtitle: 'Tap each chip to match real engineering tables with their matrix family.',
+        headline: 'How Difference, Flow, and Filter Matrices Reshape Space',
+        subtitle: 'Slide Shear to feel neighbor differences skew a grid without losing area, then test Collapse to see when closed loops lose a dimension.',
         visual: {
-          kind: 'symbol-overlay',
-          promptLabel: 'Tap a matrix role',
-          items: [
-            { id: 'inc', visualChip: 'Network flow table', tone: 'sky', plainMeaning: 'Each column stores −1 at a start node and +1 at an end node to track differences across edges.', formalSymbol: 'Graph incidence matrix A' },
-            { id: 'dir', visualChip: 'Smoothness score', tone: 'emerald', plainMeaning: 'Sums squared jumps across every wire to measure how jagged or smooth node values are.', formalSymbol: 'Dirichlet energy ‖Aᵀx‖²' },
-            { id: 'toep', visualChip: 'Sliding filter', tone: 'amber', plainMeaning: 'Repeats the same weights shifted down every diagonal so multiplying performs convolution.', formalSymbol: 'Toeplitz matrix' },
+          kind: 'transform-plot',
+          promptLabel: 'Inspect structured matrix actions',
+          presets: [
+            { id: 'toep-shear', label: 'Filter Shear', mode: 'vector-2d', transformKind: 'shear', paramLabel: 'Weight k', min: -1.4, max: 1.4, step: 0.1, defaultValue: 0.8, plainTakeaway: 'Repeating shifted weights along every diagonal forms a Toeplitz matrix that slides a digital filter across signals smoothly.', formalOverlay: 'Toeplitz: convolution · Dirichlet energy ‖Aᵀx‖²' },
+            { id: 'inc-collapse', label: 'Loop Nullity', mode: 'vector-2d', transformKind: 'collapse', paramLabel: 'Spread', min: 0, max: 1, step: 0.05, defaultValue: 0.2, plainTakeaway: 'Graph incidence matrices track −1/+1 differences across wires; adding the same constant voltage to every node produces zero difference (collapse).', formalOverlay: 'Incidence matrix A: Aᵀ·1 = 0 (constant shift invisible)' },
           ],
         },
-        prompt: 'Tap Network flow table and Sliding filter to see matrices as structured engineers’ tools.',
+        prompt: 'Slide Spread down to 0 to see why flat constant potentials sit in the null space of differences.',
         ahaText: 'A matrix is rarely random — incidence matrices describe graphs and Toeplitz matrices run digital filters.',
       },
     ],

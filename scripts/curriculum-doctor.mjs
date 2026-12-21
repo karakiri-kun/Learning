@@ -369,7 +369,7 @@ console.log(
   `  [13] Orphan & Dead i18n Guard : ${stalenessIssues.length === 0 ? 'PASS (0 orphaned files, 0 unused i18n keys)' : `FAIL (${stalenessIssues.length} issues)`}`
 );
 console.log(
-  `  [14] Pedagogical Readiness    : ${pedagogyIssues.length === 0 ? `PASS (${pedagogySummary.checkedModules}/${pedagogySummary.requiredModules} topics across all ${pedagogySummary.courseCount} courses visual-first, 0 jargon leaks)` : `FAIL (${pedagogyIssues.length} issues)`}`
+  `  [14] Pedagogical Readiness    : ${pedagogyIssues.length === 0 ? `PASS (${pedagogySummary.checkedModules}/${pedagogySummary.requiredModules} topics across all ${pedagogySummary.courseCount} courses visual-first, ${pedagogySummary.manipulablePct}% manipulable visuals, 0 jargon leaks)` : `FAIL (${pedagogyIssues.length} issues)`}`
 );
 console.log('==============================================================');
 
