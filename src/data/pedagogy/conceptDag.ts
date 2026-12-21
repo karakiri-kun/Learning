@@ -21,16 +21,34 @@ export type PedagogyConceptId =
   | 'ieee-normal-range'
   | 'ieee-general-bias'
   | 'ieee-max-finite'
+  | 'ieee-nan-payloads'
+  | 'ieee-total-order'
+  | 'ieee-fma-single-round'
+  | 'ieee-rem-scale-pmin'
+  | 'ieee-sticky-flags'
+  | 'ieee-underflow-ftz'
+  | 'ieee-decimal-cohorts'
+  | 'ieee-dpd-quantize'
+  | 'ieee-min-max-nan'
+  | 'ieee-pow-trig-pi'
+  | 'ieee-eval-nonassoc'
+  | 'ieee-repro-flags'
   // Probability
   | 'prob-sample-space'
   | 'prob-complement'
   | 'prob-and-or'
   | 'prob-inclusion-exclusion'
+  | 'prob-cond-shrink'
+  | 'prob-bayes-base-rate'
   | 'prob-random-variable'
   | 'prob-pmf-cdf'
+  | 'prob-discrete-families'
+  | 'prob-binom-poisson-limit'
   | 'prob-pdf-area'
   | 'prob-joint-pdf-volume'
   | 'prob-marginal-limits'
+  | 'prob-cov-corr'
+  | 'prob-uncorr-vs-indep'
   | 'prob-cov-matrix'
   | 'prob-markov-matrix'
   | 'prob-markov-steady'
@@ -58,6 +76,10 @@ export type PedagogyConceptId =
   | 'mp-bitmask-shift'
   | 'mp-ddrc-direction'
   | 'mp-gpio-power-driver'
+  | 'mp-adc-quant-flash'
+  | 'mp-dac-vout'
+  | 'mp-timer-pwm-duty'
+  | 'mp-quad-encoder-4x'
   | 'mp-zinv-xprev'
   | 'mp-bilinear-alpha'
   | 'mp-c-diff-eq'
@@ -94,17 +116,35 @@ export const CONCEPT_DAG: Record<PedagogyConceptId, ConceptNodeSpec> = {
   'ieee-normal-range': { label: 'Reserved Exponents & Normal Numbers', prerequisites: ['ieee-unsigned-bits', 'ieee-implicit-one'] },
   'ieee-general-bias': { label: 'Centered Bias B = 2^(w−1) − 1', prerequisites: ['ieee-normal-range'] },
   'ieee-max-finite': { label: 'Max Normal Finite Value', prerequisites: ['ieee-general-bias', 'ieee-binary-fractions'] },
+  'ieee-nan-payloads': { label: 'qNaN vs. sNaN Quiet Bit & Payloads', prerequisites: ['ieee-normal-range'] },
+  'ieee-total-order': { label: 'Canonical totalOrder Chain', prerequisites: ['ieee-nan-payloads'] },
+  'ieee-fma-single-round': { label: 'Single-Rounding fma(a, b, c)', prerequisites: ['ieee-binary-fractions'] },
+  'ieee-rem-scale-pmin': { label: 'IEEE remainder, scaleB & Pmin', prerequisites: ['ieee-fma-single-round'] },
+  'ieee-sticky-flags': { label: 'Five Sticky Exception Flags', prerequisites: ['ieee-fma-single-round'] },
+  'ieee-underflow-ftz': { label: 'Exact Subnormal Underflow & FTZ', prerequisites: ['ieee-sticky-flags'] },
+  'ieee-decimal-cohorts': { label: 'Decimal Cohorts & Quantum Exponents', prerequisites: ['ieee-unsigned-bits'] },
+  'ieee-dpd-quantize': { label: 'DPD 10-Bit Declets & quantize', prerequisites: ['ieee-decimal-cohorts'] },
+  'ieee-min-max-nan': { label: 'minimum vs. minimumNumber (2019)', prerequisites: ['ieee-total-order'] },
+  'ieee-pow-trig-pi': { label: 'pow/pown/powr & Exact sinPi/cosPi', prerequisites: ['ieee-min-max-nan'] },
+  'ieee-eval-nonassoc': { label: 'Non-Associativity & Signed-Zero Traps', prerequisites: ['ieee-fma-single-round'] },
+  'ieee-repro-flags': { label: 'Clause 11 Reproducible Flags', prerequisites: ['ieee-sticky-flags'] },
 
   // Probability
   'prob-sample-space': { label: 'Sample Space & Counting Probability', prerequisites: [] },
   'prob-complement': { label: 'Complement Rule (1 − P(A))', prerequisites: ['prob-sample-space'] },
   'prob-and-or': { label: 'Intersection (AND) vs Union (OR)', prerequisites: ['prob-sample-space'] },
   'prob-inclusion-exclusion': { label: 'Inclusion–Exclusion Overlap', prerequisites: ['prob-and-or'] },
+  'prob-cond-shrink': { label: 'Sample-Space Shrinkage P(A | B)', prerequisites: ['prob-and-or'] },
+  'prob-bayes-base-rate': { label: 'Bayes Base-Rate Updating', prerequisites: ['prob-cond-shrink'] },
   'prob-random-variable': { label: 'Random Variable X (Outcome → Number)', prerequisites: ['prob-sample-space'] },
   'prob-pmf-cdf': { label: 'Discrete PMF P_X(x) & CDF F_X(x)', prerequisites: ['prob-random-variable'] },
+  'prob-discrete-families': { label: 'Discrete Family Story Selector', prerequisites: ['prob-pmf-cdf'] },
+  'prob-binom-poisson-limit': { label: 'Binomial–Poisson Limit (λ = np)', prerequisites: ['prob-discrete-families'] },
   'prob-pdf-area': { label: 'Continuous PDF Density & Area', prerequisites: ['prob-pmf-cdf'] },
   'prob-joint-pdf-volume': { label: '2D Joint PDF Surface & Volume', prerequisites: ['prob-pdf-area'] },
   'prob-marginal-limits': { label: 'Marginalizing & Coupled Limits', prerequisites: ['prob-joint-pdf-volume'] },
+  'prob-cov-corr': { label: 'Covariance & Correlation ρ ∈ [−1, 1]', prerequisites: ['prob-joint-pdf-volume'] },
+  'prob-uncorr-vs-indep': { label: 'Uncorrelated (Cov = 0) vs. Independent', prerequisites: ['prob-cov-corr'] },
   'prob-cov-matrix': { label: 'Covariance Matrix C_X & aᵀC_Xa', prerequisites: ['prob-joint-pdf-volume'] },
   'prob-markov-matrix': { label: 'Row-Stochastic Transition Matrix P', prerequisites: ['prob-sample-space'] },
   'prob-markov-steady': { label: 'Steady-State Balance (πP = π)', prerequisites: ['prob-markov-matrix'] },
@@ -135,6 +175,10 @@ export const CONCEPT_DAG: Record<PedagogyConceptId, ConceptNodeSpec> = {
   'mp-bitmask-shift': { label: 'GPIO Bit Weights & (1 << k)', prerequisites: ['mp-addr-bus-kib'] },
   'mp-ddrc-direction': { label: 'DDRC Direction (1=OUT, 0=IN)', prerequisites: ['mp-bitmask-shift'] },
   'mp-gpio-power-driver': { label: 'LED Resistors & BJT/Relay Drivers', prerequisites: ['mp-ddrc-direction'] },
+  'mp-adc-quant-flash': { label: 'ADC Step Q & Flash Comparators', prerequisites: ['mp-addr-bus-kib'] },
+  'mp-dac-vout': { label: 'Ideal N-Bit DAC Output V_out', prerequisites: ['mp-adc-quant-flash'] },
+  'mp-timer-pwm-duty': { label: 'PWM Period T, T_ON & T_OFF', prerequisites: ['mp-clock-rt-deadlines'] },
+  'mp-quad-encoder-4x': { label: '4× Quadrature Encoder (CPR = 4·PPR)', prerequisites: ['mp-timer-pwm-duty'] },
   'mp-zinv-xprev': { label: '1-Sample Delay Register z⁻¹ = x_prev', prerequisites: ['mp-clock-rt-deadlines'] },
   'mp-bilinear-alpha': { label: 'Bilinear Ratio α = ω_c·T_s/2 & b₀', prerequisites: ['mp-zinv-xprev'] },
   'mp-c-diff-eq': { label: '1-Line C Difference Equation', prerequisites: ['mp-bilinear-alpha'] },
@@ -228,9 +272,41 @@ export const BRIDGE_STEP_CONCEPT_META: Record<string, readonly BridgeStepConcept
   'ieee-m2': [
     { teachesConcepts: ['ieee-hex-field-slice'], requiresConcepts: ['ieee-hex-nibbles', 'ieee-exp-bias-127'] },
   ],
+  'ieee-m5': [
+    { teachesConcepts: ['ieee-nan-payloads'], requiresConcepts: ['ieee-normal-range'] },
+    { teachesConcepts: ['ieee-total-order'], requiresConcepts: ['ieee-nan-payloads'] },
+  ],
+  'ieee-m6': [
+    { teachesConcepts: ['ieee-fma-single-round'], requiresConcepts: ['ieee-binary-fractions'] },
+    { teachesConcepts: ['ieee-rem-scale-pmin'], requiresConcepts: ['ieee-fma-single-round'] },
+  ],
+  'ieee-m7': [
+    { teachesConcepts: ['ieee-sticky-flags'], requiresConcepts: ['ieee-fma-single-round'] },
+    { teachesConcepts: ['ieee-underflow-ftz'], requiresConcepts: ['ieee-sticky-flags'] },
+  ],
+  'ieee-m8': [
+    { teachesConcepts: ['ieee-decimal-cohorts'], requiresConcepts: ['ieee-unsigned-bits'] },
+    { teachesConcepts: ['ieee-dpd-quantize'], requiresConcepts: ['ieee-decimal-cohorts'] },
+  ],
+  'ieee-m9': [
+    { teachesConcepts: ['ieee-min-max-nan'], requiresConcepts: ['ieee-total-order'] },
+    { teachesConcepts: ['ieee-pow-trig-pi'], requiresConcepts: ['ieee-min-max-nan'] },
+  ],
+  'ieee-m10': [
+    { teachesConcepts: ['ieee-eval-nonassoc'], requiresConcepts: ['ieee-fma-single-round'] },
+    { teachesConcepts: ['ieee-repro-flags'], requiresConcepts: ['ieee-sticky-flags'] },
+  ],
+  'prob-m1': [
+    { teachesConcepts: ['prob-cond-shrink'], requiresConcepts: ['prob-and-or'] },
+    { teachesConcepts: ['prob-bayes-base-rate'], requiresConcepts: ['prob-cond-shrink'] },
+  ],
   'prob-m2': [
     { teachesConcepts: ['prob-random-variable'], requiresConcepts: ['prob-sample-space'] },
     { teachesConcepts: ['prob-pmf-cdf'], requiresConcepts: ['prob-random-variable'] },
+  ],
+  'prob-m3': [
+    { teachesConcepts: ['prob-discrete-families'], requiresConcepts: ['prob-pmf-cdf'] },
+    { teachesConcepts: ['prob-binom-poisson-limit'], requiresConcepts: ['prob-discrete-families'] },
   ],
   'prob-m4': [
     { teachesConcepts: ['prob-pdf-area'], requiresConcepts: ['prob-pmf-cdf'] },
@@ -238,6 +314,10 @@ export const BRIDGE_STEP_CONCEPT_META: Record<string, readonly BridgeStepConcept
   'prob-m5': [
     { teachesConcepts: ['prob-joint-pdf-volume'], requiresConcepts: ['prob-pdf-area'] },
     { teachesConcepts: ['prob-marginal-limits'], requiresConcepts: ['prob-joint-pdf-volume'] },
+  ],
+  'prob-m6': [
+    { teachesConcepts: ['prob-cov-corr'], requiresConcepts: ['prob-joint-pdf-volume'] },
+    { teachesConcepts: ['prob-uncorr-vs-indep'], requiresConcepts: ['prob-cov-corr'] },
   ],
   'prob-m8': [
     { teachesConcepts: ['prob-cov-matrix'], requiresConcepts: ['prob-joint-pdf-volume'] },
@@ -280,6 +360,14 @@ export const BRIDGE_STEP_CONCEPT_META: Record<string, readonly BridgeStepConcept
   ],
   'mp-m3': [
     { teachesConcepts: ['mp-gpio-power-driver'], requiresConcepts: ['mp-ddrc-direction'] },
+  ],
+  'mp-m4': [
+    { teachesConcepts: ['mp-adc-quant-flash'], requiresConcepts: ['mp-addr-bus-kib'] },
+    { teachesConcepts: ['mp-dac-vout'], requiresConcepts: ['mp-adc-quant-flash'] },
+  ],
+  'mp-m5': [
+    { teachesConcepts: ['mp-timer-pwm-duty'], requiresConcepts: ['mp-clock-rt-deadlines'] },
+    { teachesConcepts: ['mp-quad-encoder-4x'], requiresConcepts: ['mp-timer-pwm-duty'] },
   ],
   'mp-m7': [
     { teachesConcepts: ['mp-zinv-xprev'], requiresConcepts: ['mp-clock-rt-deadlines'] },
