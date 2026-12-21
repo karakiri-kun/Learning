@@ -1664,11 +1664,34 @@ test('Phase 3 Unified Shell: Rust LessonGuideTab enforces zero overlap between L
     )
   );
   assert.match(lessonHtml, /data-testid="rust-lesson-stage"/);
+  assert.match(lessonHtml, /data-testid="rust-visual-concept-stage"/);
+  assert.match(lessonHtml, /data-testid="rust-lesson-chapter-concepts"/);
+  assert.match(lessonHtml, /data-testid="rust-lesson-chapter-syntax"/);
+  assert.doesNotMatch(lessonHtml, /data-testid="rust-lesson-chapter-bit-lab"/);
+  assert.match(lessonHtml, /data-testid="rust-lesson-next-chapter-btn"/);
   assert.match(lessonHtml, /data-testid="rust-start-practice-btn"/);
-  assert.match(lessonHtml, /aria-labelledby="plain-idea-heading"/);
+  // Single-focus rail: Code & Syntax is not stacked beneath Visual Concepts on initial load
+  assert.doesNotMatch(lessonHtml, /aria-labelledby="plain-idea-heading"/);
   assert.doesNotMatch(lessonHtml, /data-testid="lesson-mastery-gate"/);
   assert.doesNotMatch(lessonHtml, /data-testid="load-task-l1-t1"/);
   assert.doesNotMatch(lessonHtml, /data-testid="load-task-l1-t3"/);
+
+  const lesson11 = DEFAULT_LESSONS.find((l) => l.id === 11)!;
+  const lesson11Html = renderToStaticMarkup(
+    React.createElement(
+      CourseHubProvider,
+      null,
+      React.createElement(LessonGuideTab, {
+        ...baseProps,
+        lesson: lesson11,
+        topicMode: 'lesson',
+      })
+    )
+  );
+  assert.match(lesson11Html, /data-testid="rust-lesson-stage"/);
+  assert.match(lesson11Html, /data-testid="rust-lesson-chapter-concepts"/);
+  assert.match(lesson11Html, /data-testid="rust-lesson-chapter-syntax"/);
+  assert.match(lesson11Html, /data-testid="rust-lesson-chapter-bit-lab"/);
 
   const problemHtml = renderToStaticMarkup(
     React.createElement(
@@ -2084,6 +2107,8 @@ test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry 
   );
   assert.match(guideHtml, /data-testid="rust-lesson-stage"/);
   assert.match(guideHtml, /data-testid="rust-visual-concept-stage"/);
+  assert.match(guideHtml, /data-testid="rust-lesson-chapter-concepts"/);
+  assert.match(guideHtml, /data-testid="rust-lesson-chapter-syntax"/);
   assert.match(guideHtml, /data-testid="concept-sequence-bridge-rust-1"/);
   assert.match(guideHtml, /data-testid="rust-start-practice-btn"/);
 });

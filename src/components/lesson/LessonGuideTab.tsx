@@ -1,5 +1,5 @@
-import { lazy, memo, Suspense, useEffect, useState } from 'react';
-import { ArrowRight, Check, ChevronDown, ChevronRight, Cpu } from 'lucide-react';
+import { memo, useEffect, useState } from 'react';
+import { Check } from 'lucide-react';
 import { useActiveGuideState, useHasWorkbenchStore } from '../../context/activeGuideSlice';
 import { useCourseHubState } from '../../context/courseHubContext';
 import { getCourseDisplayLessonNumber } from '../../hooks/progress/courseLessonScope';
@@ -11,18 +11,9 @@ import type {
   MasteryStats,
   MiniTask,
 } from '../../types/workbench';
-import { GuidedConceptBriefing } from './GuidedConceptBriefing';
 import { GuidedPracticeStepCard } from './GuidedPracticeStepCard';
 import { LessonMasteryGateCard } from './LessonMasteryGateCard';
-import { ConceptSequenceBridgeCard } from '../math/conceptEngine/ConceptSequenceBridgeCard';
-import { getConceptSequenceForRustLesson } from '../../data/courses/conceptSequenceRegistry';
-
-const LazyIeee754BitLab = lazy(() =>
-  import('../visualizers/Ieee754BitLab').then((m) => ({ default: m.Ieee754BitLab }))
-);
-const LazyRustBitwiseLab = lazy(() =>
-  import('../visualizers/RustBitwiseLab').then((m) => ({ default: m.RustBitwiseLab }))
-);
+import { RustTopicLessonStage } from './RustTopicLessonStage';
 
 interface LessonGuideTabProps {
   lesson: LessonSpec;
@@ -92,13 +83,6 @@ export const LessonGuideTab = memo(function LessonGuideTab({
     activeTaskId ?? firstPendingTask.id
   );
   const [hintStageByTaskId, setHintStageByTaskId] = useState<Record<string, 0 | 1 | 2>>({});
-  const isIeeeBitLesson = lesson.id >= 11 && lesson.id <= 14;
-  const isRustBitLesson = lesson.id === 6 || lesson.id === 9 || lesson.id === 10;
-  const [showBitLab, setShowBitLab] = useState<boolean>(true);
-
-  useEffect(() => {
-    setShowBitLab(true);
-  }, [lesson.id]);
 
   useEffect(() => {
     if (activeTaskId && lesson.miniTasks.some((t) => t.id === activeTaskId)) {
@@ -164,121 +148,18 @@ export const LessonGuideTab = memo(function LessonGuideTab({
   const { activeCourseId, activeCourse } = useCourseHubState();
   const displayLessonNum = getCourseDisplayLessonNumber(lesson.id, activeCourseId);
 
-  const handleLessonStarterClick = () => {
-    onLoadStarterClick();
-    onStartPractice?.();
-  };
-
-  const handleLessonPracticeCode = (code: string, title: string) => {
-    if (onLoadPracticeCode) {
-      onLoadPracticeCode(code, title);
-    } else {
-      onLoadStarterClick();
-    }
-    onStartPractice?.();
-  };
-
   if (topicMode === 'lesson') {
-    const rustConceptSeq = getConceptSequenceForRustLesson(lesson.id);
     return (
-      <div data-testid="rust-lesson-stage" className="space-y-6">
-        {/* 0. Declarative Visual-First Concept Sequence (all 14 Rust topics) */}
-        {rustConceptSeq && (
-          <div data-testid="rust-visual-concept-stage">
-            <ConceptSequenceBridgeCard
-              key={rustConceptSeq.moduleId}
-              sequence={rustConceptSeq}
-            />
-          </div>
-        )}
-
-        {/* 1. Concept Briefing (expanded cleanly by default in Lesson state) */}
-        <GuidedConceptBriefing
-          lesson={lesson}
-          masteryStats={masteryStats}
-          defaultCollapsed={false}
-          justLoadedKey={justLoadedKey}
-          onLoadStarterClick={handleLessonStarterClick}
-          onLoadPracticeCode={handleLessonPracticeCode}
-          onPrefetchCode={onPrefetchCode}
-          onOpenFullGlossary={onOpenFullGlossary}
-        />
-
-        {/* 2. Interactive Bit-Level Visual Lab (IEEE 754 L11-14 & Rust L6/L9-10) */}
-        {(isIeeeBitLesson || isRustBitLesson) && (
-          <section aria-label="Interactive Bit Lab" className="space-y-2">
-            <button
-              type="button"
-              data-testid="toggle-interactive-bit-lab"
-              onClick={() => setShowBitLab((v) => !v)}
-              className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.07] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] transition-colors"
-            >
-              <span className="inline-flex items-center gap-2">
-                <Cpu className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
-                <span>
-                  {isIeeeBitLesson
-                    ? 'Interactive IEEE 754 Bit-Flipper Lab'
-                    : 'Interactive Rust Bitwise & Cast Lab'}
-                </span>
-              </span>
-              {showBitLab ? (
-                <ChevronDown className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-              ) : (
-                <ChevronRight className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-              )}
-            </button>
-
-            {showBitLab && (
-              <Suspense
-                fallback={
-                  <div className="rounded-xl border border-[var(--border-subtle)] bg-black/20 p-4 text-xs font-mono text-[var(--text-muted)]">
-                    Loading interactive bit lab…
-                  </div>
-                }
-              >
-                {isIeeeBitLesson ? (
-                  <LazyIeee754BitLab
-                    key={`ieee-${lesson.id}`}
-                    initialPresetId={
-                      lesson.id === 11
-                        ? 'six'
-                        : lesson.id === 13
-                          ? 'min-sub'
-                          : lesson.id === 14
-                            ? 'qnan'
-                            : 'point-one'
-                    }
-                  />
-                ) : (
-                  <LazyRustBitwiseLab
-                    key={`rust-bit-${lesson.id}`}
-                    initialMode={lesson.id === 6 ? 'cast' : 'bitwise'}
-                    castOnly={lesson.id === 6}
-                  />
-                )}
-              </Suspense>
-            )}
-          </section>
-        )}
-
-        {/* 3. Clean Bottom CTA Bar to enter Practice Steps */}
-        <div className="pt-4 border-t border-[var(--border-subtle)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p className="text-xs text-[var(--text-muted)]">
-            Ready to verify this concept with live{' '}
-            <code className="font-mono text-[var(--text-secondary)]">rustc</code> steps?
-          </p>
-          <button
-            type="button"
-            data-testid="rust-start-practice-btn"
-            onClick={() => onStartPractice?.()}
-            style={{ backgroundColor: 'var(--course-accent)', color: '#FFFFFF' }}
-            className="tactile-primary min-h-10 px-4 py-2 rounded-lg text-sm font-semibold hover:brightness-110 inline-flex items-center justify-center gap-2 whitespace-nowrap transition-all shrink-0"
-          >
-            <span>Start Practice Steps</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+      <RustTopicLessonStage
+        lesson={lesson}
+        masteryStats={masteryStats}
+        justLoadedKey={justLoadedKey}
+        onLoadStarterClick={onLoadStarterClick}
+        onLoadPracticeCode={onLoadPracticeCode}
+        onPrefetchCode={onPrefetchCode}
+        onOpenFullGlossary={onOpenFullGlossary}
+        onStartPractice={onStartPractice}
+      />
     );
   }
 
