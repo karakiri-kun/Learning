@@ -14,12 +14,10 @@ import { getFoundationChaptersForModule, isMissionBackedFoundationChapter } from
 import { getModuleInitialPresetId, resolveModuleWorkedPreset, stripDirectionalVisualCue, type IeeeFieldRole } from './mathLessonFlow';
 import { useLanguage } from '../../hooks/useLanguage';
 import { MathInlineText } from './MathInlineText';
-import { MathModuleBridgeCard } from './MathModuleBridgeCard';
 import { ConceptSequenceBridgeCard } from './conceptEngine/ConceptSequenceBridgeCard';
-import { getConceptSequenceForModule, mergeBridgeChaptersWithConceptSequence } from '../../data/courses/conceptSequenceRegistry';
+import { getConceptSequenceBridgeChapters, getConceptSequenceForModule } from '../../data/courses/conceptSequenceRegistry';
 import { MathVisualizerWidget } from './MathVisualizerWidget';
 import { getGuidedLabMissionsForModule } from './labMissionRegistry';
-import { getModuleBridgeChapters, getModuleBridgeSpec } from './moduleBridgeRegistry';
 import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
 import { TopicModeHeader } from '../navigation/TopicModeHeader';
 
@@ -67,7 +65,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const intuition = getMathTopicIntuition(module);
 
   const activeConceptSequence = getConceptSequenceForModule(module.id);
-  const bridgeChapters = useMemo(() => mergeBridgeChaptersWithConceptSequence(module.id, getModuleBridgeChapters(module.id)), [module.id]);
+  const bridgeChapters = useMemo(() => getConceptSequenceBridgeChapters(module.id), [module.id]);
   const chapterPlan = useMemo(() => resolveLessonChapterPlan({
     moduleId: module.id, moduleNumber: module.number, moduleTitle: module.title, moduleShortTitle: module.shortTitle,
     coreIdea: intuition.coreIdea, isIeee, doneCount,
@@ -162,7 +160,6 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const activeIeeeMission = isIeee && !labMission.complete ? ieeeMissions[labMission.idx] ?? null : null;
   const activeBayesMission = isBayes && !labMission.complete ? bayesMissions[labMission.idx] ?? null : null;
   const activeGuidedMission = !isIeee && !isBayes && !labMission.complete ? guidedLabMissions[labMission.idx] ?? null : null;
-  const activeBridgeSpec = chapterId === 'bridge' || chapterId === 'prereq-recall' ? getModuleBridgeSpec(module.id, chapterId) : null;
 
   const isMissionBackedFoundation = isMissionBackedFoundationChapter(chapterId);
   const hasPendingMissions =
@@ -300,18 +297,13 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
             />
           )}
 
-          {chapterId === 'bridge' && activeConceptSequence ? (
+          {chapterId === 'bridge' && activeConceptSequence && (
             <ConceptSequenceBridgeCard
               key={activeConceptSequence.moduleId}
               sequence={activeConceptSequence}
               onComplete={() => markChapterDone(chapterId)}
             />
-          ) : activeBridgeSpec ? (
-            <MathModuleBridgeCard
-              spec={activeBridgeSpec}
-              onComplete={() => markChapterDone(chapterId)}
-            />
-          ) : null}
+          )}
 
           {chapterId === 'lab' && (
             <div className="rounded-2xl bg-[#0D1119] border border-white/[0.08] p-3.5 sm:p-5 space-y-4">

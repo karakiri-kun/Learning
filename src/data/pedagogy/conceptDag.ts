@@ -1,11 +1,10 @@
 /**
- * Typed Concept-DAG & Atomic Concept-Budget Metadata for Math Foundations and Module Bridges.
+ * Typed Concept-DAG & Atomic Concept-Budget Metadata for Math Foundations.
  *
  * Used by Doctor Check [12] (`scripts/doctor/conceptBudgetGuard.ts`) to enforce:
  *   1. Every non-progressive foundation lab teaches <= 2 concepts.
  *   2. Every foundation lab teaching >= 3 concepts opts into `progressiveDisclosure: true`.
- *   3. Every bridge micro-step teaches <= 2 concepts.
- *   4. Every foundation lab and bridge step obeys the prerequisite DAG in learner order.
+ *   3. Every foundation lab obeys the prerequisite DAG in learner order.
  */
 
 export type PedagogyConceptId =
@@ -261,144 +260,4 @@ export const FOUNDATION_CONCEPT_META: Record<string, FoundationConceptMeta> = {
     requiresConcepts: [],
     progressiveDisclosure: true,
   },
-};
-
-export interface BridgeStepConceptMeta {
-  readonly teachesConcepts: readonly PedagogyConceptId[];
-  readonly requiresConcepts: readonly PedagogyConceptId[];
-}
-
-export const BRIDGE_STEP_CONCEPT_META: Record<string, readonly BridgeStepConceptMeta[]> = {
-  'ieee-m2': [
-    { teachesConcepts: ['ieee-hex-field-slice'], requiresConcepts: ['ieee-hex-nibbles', 'ieee-exp-bias-127'] },
-  ],
-  'ieee-m5': [
-    { teachesConcepts: ['ieee-nan-payloads'], requiresConcepts: ['ieee-normal-range'] },
-    { teachesConcepts: ['ieee-total-order'], requiresConcepts: ['ieee-nan-payloads'] },
-  ],
-  'ieee-m6': [
-    { teachesConcepts: ['ieee-fma-single-round'], requiresConcepts: ['ieee-binary-fractions'] },
-    { teachesConcepts: ['ieee-rem-scale-pmin'], requiresConcepts: ['ieee-fma-single-round'] },
-  ],
-  'ieee-m7': [
-    { teachesConcepts: ['ieee-sticky-flags'], requiresConcepts: ['ieee-fma-single-round'] },
-    { teachesConcepts: ['ieee-underflow-ftz'], requiresConcepts: ['ieee-sticky-flags'] },
-  ],
-  'ieee-m8': [
-    { teachesConcepts: ['ieee-decimal-cohorts'], requiresConcepts: ['ieee-unsigned-bits'] },
-    { teachesConcepts: ['ieee-dpd-quantize'], requiresConcepts: ['ieee-decimal-cohorts'] },
-  ],
-  'ieee-m9': [
-    { teachesConcepts: ['ieee-min-max-nan'], requiresConcepts: ['ieee-total-order'] },
-    { teachesConcepts: ['ieee-pow-trig-pi'], requiresConcepts: ['ieee-min-max-nan'] },
-  ],
-  'ieee-m10': [
-    { teachesConcepts: ['ieee-eval-nonassoc'], requiresConcepts: ['ieee-fma-single-round'] },
-    { teachesConcepts: ['ieee-repro-flags'], requiresConcepts: ['ieee-sticky-flags'] },
-  ],
-  'prob-m1': [
-    { teachesConcepts: ['prob-cond-shrink'], requiresConcepts: ['prob-and-or'] },
-    { teachesConcepts: ['prob-bayes-base-rate'], requiresConcepts: ['prob-cond-shrink'] },
-  ],
-  'prob-m2': [
-    { teachesConcepts: ['prob-random-variable'], requiresConcepts: ['prob-sample-space'] },
-    { teachesConcepts: ['prob-pmf-cdf'], requiresConcepts: ['prob-random-variable'] },
-  ],
-  'prob-m3': [
-    { teachesConcepts: ['prob-discrete-families'], requiresConcepts: ['prob-pmf-cdf'] },
-    { teachesConcepts: ['prob-binom-poisson-limit'], requiresConcepts: ['prob-discrete-families'] },
-  ],
-  'prob-m4': [
-    { teachesConcepts: ['prob-pdf-area'], requiresConcepts: ['prob-pmf-cdf'] },
-  ],
-  'prob-m5': [
-    { teachesConcepts: ['prob-joint-pdf-volume'], requiresConcepts: ['prob-pdf-area'] },
-    { teachesConcepts: ['prob-marginal-limits'], requiresConcepts: ['prob-joint-pdf-volume'] },
-  ],
-  'prob-m6': [
-    { teachesConcepts: ['prob-cov-corr'], requiresConcepts: ['prob-joint-pdf-volume'] },
-    { teachesConcepts: ['prob-uncorr-vs-indep'], requiresConcepts: ['prob-cov-corr'] },
-  ],
-  'prob-m8': [
-    { teachesConcepts: ['prob-cov-matrix'], requiresConcepts: ['prob-joint-pdf-volume'] },
-  ],
-  'prob-m10': [
-    { teachesConcepts: ['prob-markov-matrix'], requiresConcepts: ['prob-sample-space'] },
-    { teachesConcepts: ['prob-markov-steady'], requiresConcepts: ['prob-markov-matrix'] },
-  ],
-  'la-m4': [
-    { teachesConcepts: ['la-matrix-col-blend'], requiresConcepts: ['la-linear-combination'] },
-  ],
-  'la-m7': [
-    { teachesConcepts: ['la-ls-orthogonality'], requiresConcepts: ['la-matrix-col-blend'] },
-  ],
-  'la-m10': [
-    { teachesConcepts: ['la-hard-constraint'], requiresConcepts: ['la-ls-orthogonality'] },
-    { teachesConcepts: ['la-kkt-block'], requiresConcepts: ['la-hard-constraint'] },
-  ],
-  'sns-m1': [
-    { teachesConcepts: ['sns-even-odd-cosh'], requiresConcepts: ['sns-time-reversal'] },
-  ],
-  'sns-m3': [
-    { teachesConcepts: ['sns-delay-operator-pole'], requiresConcepts: ['sns-time-shift'] },
-  ],
-  'sns-m5': [
-    { teachesConcepts: ['sns-z-plane'], requiresConcepts: ['sns-delay-operator-pole'] },
-    { teachesConcepts: ['sns-z-roc-stability'], requiresConcepts: ['sns-z-plane'] },
-  ],
-  'sns-m7': [
-    { teachesConcepts: ['sns-laplace-s-plane'], requiresConcepts: [] },
-    { teachesConcepts: ['sns-laplace-roc'], requiresConcepts: ['sns-laplace-s-plane'] },
-  ],
-  'sns-m11': [
-    { teachesConcepts: ['sns-fourier-2x2-map'], requiresConcepts: [] },
-    { teachesConcepts: ['sns-dft-zero-pad'], requiresConcepts: ['sns-fourier-2x2-map'] },
-  ],
-  'mp-m1': [
-    { teachesConcepts: ['mp-addr-bus-kib'], requiresConcepts: [] },
-    { teachesConcepts: ['mp-clock-rt-deadlines'], requiresConcepts: ['mp-addr-bus-kib'] },
-  ],
-  'mp-m3': [
-    { teachesConcepts: ['mp-gpio-power-driver'], requiresConcepts: ['mp-ddrc-direction'] },
-  ],
-  'mp-m4': [
-    { teachesConcepts: ['mp-adc-quant-flash'], requiresConcepts: ['mp-addr-bus-kib'] },
-    { teachesConcepts: ['mp-dac-vout'], requiresConcepts: ['mp-adc-quant-flash'] },
-  ],
-  'mp-m5': [
-    { teachesConcepts: ['mp-timer-pwm-duty'], requiresConcepts: ['mp-clock-rt-deadlines'] },
-    { teachesConcepts: ['mp-quad-encoder-4x'], requiresConcepts: ['mp-timer-pwm-duty'] },
-  ],
-  'mp-m7': [
-    { teachesConcepts: ['mp-zinv-xprev'], requiresConcepts: ['mp-clock-rt-deadlines'] },
-    { teachesConcepts: ['mp-bilinear-alpha'], requiresConcepts: ['mp-zinv-xprev'] },
-    { teachesConcepts: ['mp-c-diff-eq'], requiresConcepts: ['mp-bilinear-alpha'] },
-  ],
-  'mp-m8': [
-    { teachesConcepts: ['mp-rtos-utilization'], requiresConcepts: ['mp-clock-rt-deadlines'] },
-    { teachesConcepts: ['mp-rtos-rms-mutex'], requiresConcepts: ['mp-rtos-utilization'] },
-  ],
-  'mp-m9': [
-    { teachesConcepts: ['mp-ulp-sleep-budget'], requiresConcepts: ['mp-rtos-rms-mutex'] },
-    { teachesConcepts: ['mp-wireless-isr-queue'], requiresConcepts: ['mp-ulp-sleep-budget'] },
-  ],
-  'em-m3': [
-    { teachesConcepts: ['em-subspace-axioms'], requiresConcepts: ['em-rref-consistency'] },
-  ],
-  'em-m5': [
-    { teachesConcepts: ['em-weighted-rhkd'], requiresConcepts: ['em-subspace-axioms'] },
-    { teachesConcepts: ['em-linear-map-basis'], requiresConcepts: ['em-subspace-axioms'] },
-  ],
-  'em-m6': [
-    { teachesConcepts: ['em-eigen-geometry'], requiresConcepts: ['em-linear-map-basis'] },
-  ],
-  'em-m7': [
-    { teachesConcepts: ['em-grad-normal'], requiresConcepts: [] },
-  ],
-  'em-m9': [
-    { teachesConcepts: ['em-jacobian-area'], requiresConcepts: ['em-grad-normal'] },
-  ],
-  'em-m12': [
-    { teachesConcepts: ['em-boundary-theorems'], requiresConcepts: ['em-jacobian-area'] },
-  ],
 };

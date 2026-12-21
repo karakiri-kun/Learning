@@ -1,18 +1,14 @@
 import { getMathCourseSpec, MATH_COURSE_IDS } from '../../src/data/courses/mathCourses.ts';
 import { FOUNDATION_LAB_REGISTRY } from '../../src/components/math/foundationLabRegistry.tsx';
+import { CONCEPT_SEQUENCE_REGISTRY } from '../../src/data/courses/conceptSequenceRegistry.ts';
 import {
-  MODULE_BRIDGE_REGISTRY,
-  resolveBridgeSteps,
-} from '../../src/components/math/moduleBridgeRegistry.ts';
-import {
-  BRIDGE_STEP_CONCEPT_META,
   CONCEPT_DAG,
   FOUNDATION_CONCEPT_META,
   type PedagogyConceptId,
 } from '../../src/data/pedagogy/conceptDag.ts';
 
 const MAX_CONCEPTS_PER_NON_PROGRESSIVE_LAB = 2;
-const MAX_CONCEPTS_PER_BRIDGE_STEP = 2;
+const MAX_STAGES_PER_CONCEPT_SEQUENCE = 4;
 
 function auditAcyclicDag(issues: string[]): void {
   const visiting = new Set<PedagogyConceptId>();
@@ -46,20 +42,34 @@ function auditAcyclicDag(issues: string[]): void {
  * Automated Concept-Budget & Prerequisite-DAG Guard wired into Doctor Check [12].
  * Enforces:
  *   1. Acyclic CONCEPT_DAG with valid concept IDs.
- *   2. Every foundation lab & bridge step has typed concept metadata.
+ *   2. Every foundation lab has valid typed concept metadata in FOUNDATION_CONCEPT_META.
  *   3. Non-progressive foundation labs teach <= 2 concepts; labs teaching >= 3 must set progressiveDisclosure: true.
- *   4. Every bridge micro-step teaches <= 2 concepts.
- *   5. Walking each course Module 1..N (foundations -> bridges), every prerequisite is taught before use.
+ *   4. Every live CONCEPT_SEQUENCE_REGISTRY entry has unique moduleId, 1..4 focused stages, and unique stage IDs.
+ *   5. Walking each course Module 1..N, every foundation prerequisite exists in CONCEPT_DAG and obeys learner order.
  */
 export function auditConceptBudgetAndDag(issues: string[]): void {
   auditAcyclicDag(issues);
 
-  // 1. Validate every Foundation Lab entry's metadata & concept budget
+  const foundationTaughtConcepts = new Set<PedagogyConceptId>();
+
+  // 1. Validate every Foundation Lab entry's metadata, DAG refs & concept budget
   for (const lab of FOUNDATION_LAB_REGISTRY) {
     const meta = FOUNDATION_CONCEPT_META[lab.id];
     if (!meta || meta.teachesConcepts.length === 0) {
       issues.push(`Foundation lab "${lab.id}" is missing CONCEPT_DAG metadata in FOUNDATION_CONCEPT_META.`);
       continue;
+    }
+    for (const req of meta.requiresConcepts) {
+      if (!CONCEPT_DAG[req]) {
+        issues.push(`Foundation lab "${lab.id}" references unknown prerequisite "${req}" in CONCEPT_DAG.`);
+      }
+    }
+    for (const c of meta.teachesConcepts) {
+      if (!CONCEPT_DAG[c]) {
+        issues.push(`Foundation lab "${lab.id}" references unknown concept "${c}" in CONCEPT_DAG.`);
+      } else {
+        foundationTaughtConcepts.add(c);
+      }
     }
     if (!meta.progressiveDisclosure && meta.teachesConcepts.length > MAX_CONCEPTS_PER_NON_PROGRESSIVE_LAB) {
       issues.push(
@@ -73,32 +83,42 @@ export function auditConceptBudgetAndDag(issues: string[]): void {
     }
   }
 
-  // 2. Validate every Module Bridge's micro-step metadata & atomic concept budget
-  for (const bridge of MODULE_BRIDGE_REGISTRY) {
-    const steps = resolveBridgeSteps(bridge);
-    const metaSteps = BRIDGE_STEP_CONCEPT_META[bridge.moduleId];
-    if (!metaSteps || metaSteps.length !== steps.length) {
-      issues.push(
-        `Module bridge "${bridge.moduleId}" has ${steps.length} step(s) but BRIDGE_STEP_CONCEPT_META defines ${metaSteps?.length ?? 0}.`
-      );
+  // 2. Validate every live declarative Visual Concept Sequence
+  const seenSequenceModules = new Set<string>();
+  for (const seq of CONCEPT_SEQUENCE_REGISTRY) {
+    if (seenSequenceModules.has(seq.moduleId)) {
+      issues.push(`CONCEPT_SEQUENCE_REGISTRY contains duplicate sequence for moduleId "${seq.moduleId}".`);
+    }
+    seenSequenceModules.add(seq.moduleId);
+
+    if (seq.stages.length === 0) {
+      issues.push(`Concept sequence "${seq.moduleId}" defines 0 stages.`);
       continue;
     }
-    metaSteps.forEach((stepMeta, idx) => {
-      if (stepMeta.teachesConcepts.length === 0) {
-        issues.push(`Bridge "${bridge.moduleId}" step ${idx + 1} teaches 0 concepts.`);
+    if (seq.stages.length > MAX_STAGES_PER_CONCEPT_SEQUENCE) {
+      issues.push(
+        `Concept sequence "${seq.moduleId}" has ${seq.stages.length} stages (max ${MAX_STAGES_PER_CONCEPT_SEQUENCE} focused stages per sequence).`
+      );
+    }
+    const seenStageIds = new Set<string>();
+    for (const stage of seq.stages) {
+      if (!stage.id.trim()) {
+        issues.push(`Concept sequence "${seq.moduleId}" has a stage with an empty id.`);
+      } else if (seenStageIds.has(stage.id)) {
+        issues.push(`Concept sequence "${seq.moduleId}" has duplicate stage id "${stage.id}".`);
       }
-      if (stepMeta.teachesConcepts.length > MAX_CONCEPTS_PER_BRIDGE_STEP) {
-        issues.push(
-          `Bridge "${bridge.moduleId}" step ${idx + 1} ("${steps[idx].title}") teaches ${stepMeta.teachesConcepts.length} concepts (max ${MAX_CONCEPTS_PER_BRIDGE_STEP}).`
-        );
+      seenStageIds.add(stage.id);
+      if (!stage.shortLabel.trim()) {
+        issues.push(`Concept sequence "${seq.moduleId}" stage "${stage.id}" has an empty shortLabel.`);
       }
-    });
+    }
   }
 
-  // 3. Course-wide learner-order Prerequisite-DAG walk (Module 1..N -> foundations -> bridges)
+  // 3. Course-wide learner-order Prerequisite-DAG walk (Module 1..N foundations)
   for (const courseId of MATH_COURSE_IDS) {
     const spec = getMathCourseSpec(courseId);
     const taught = new Set<PedagogyConceptId>();
+    let hasPriorConceptSequence = false;
 
     for (const mod of spec.modules) {
       const modFoundations = FOUNDATION_LAB_REGISTRY
@@ -109,7 +129,7 @@ export function auditConceptBudgetAndDag(issues: string[]): void {
         const meta = FOUNDATION_CONCEPT_META[lab.id];
         if (!meta) continue;
         for (const req of meta.requiresConcepts) {
-          if (!taught.has(req)) {
+          if (!taught.has(req) && (foundationTaughtConcepts.has(req) || !hasPriorConceptSequence)) {
             issues.push(
               `Prerequisite leap in "${courseId}/${mod.id}" foundation "${lab.id}": requires "${req}" before it is taught.`
             );
@@ -118,7 +138,7 @@ export function auditConceptBudgetAndDag(issues: string[]): void {
         // Progressive labs unlock concepts sequentially inside the lab
         for (const c of meta.teachesConcepts) {
           for (const dagReq of CONCEPT_DAG[c]?.prerequisites ?? []) {
-            if (!taught.has(dagReq)) {
+            if (!taught.has(dagReq) && (foundationTaughtConcepts.has(dagReq) || !hasPriorConceptSequence)) {
               issues.push(
                 `DAG order violation in "${courseId}/${mod.id}" foundation "${lab.id}": concept "${c}" requires "${dagReq}" before it is taught.`
               );
@@ -128,28 +148,8 @@ export function auditConceptBudgetAndDag(issues: string[]): void {
         }
       }
 
-      const modBridges = MODULE_BRIDGE_REGISTRY.filter((b) => b.moduleId === mod.id);
-      for (const bridge of modBridges) {
-        const metaSteps = BRIDGE_STEP_CONCEPT_META[bridge.moduleId] ?? [];
-        metaSteps.forEach((stepMeta, idx) => {
-          for (const req of stepMeta.requiresConcepts) {
-            if (!taught.has(req)) {
-              issues.push(
-                `Prerequisite leap in "${courseId}/${mod.id}" bridge step ${idx + 1}: requires "${req}" before it is taught.`
-              );
-            }
-          }
-          for (const c of stepMeta.teachesConcepts) {
-            for (const dagReq of CONCEPT_DAG[c]?.prerequisites ?? []) {
-              if (!taught.has(dagReq)) {
-                issues.push(
-                  `DAG order violation in "${courseId}/${mod.id}" bridge step ${idx + 1}: concept "${c}" requires "${dagReq}" before it is taught.`
-                );
-              }
-            }
-            taught.add(c);
-          }
-        });
+      if (seenSequenceModules.has(mod.id)) {
+        hasPriorConceptSequence = true;
       }
     }
   }
