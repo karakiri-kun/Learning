@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react';
-import { ArrowLeft, BookOpen, Target } from 'lucide-react';
+import { ArrowLeft, BookOpen, Headphones, Target } from 'lucide-react';
+import { useFocusAudioControl } from '../../context/focusAudioContext';
 import type { ActiveTopicMode } from '../../utils/topicFocusMode';
 
 export interface TopicModeHeaderProps {
@@ -42,6 +43,7 @@ export const TopicModeHeader = memo(function TopicModeHeader({
   const isLesson = mode === 'lesson';
   const isPractice = mode === 'problem';
   const showReturnToProblem = isLesson && Boolean(returnToProblemLabel) && Boolean(onReturnToProblem);
+  const focusAudio = useFocusAudioControl();
 
   return (
     <div className="h-11 px-3 sm:px-6 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)]/95 flex items-center justify-between gap-2 sm:gap-3 shrink-0 overflow-x-clip">
@@ -146,6 +148,26 @@ export const TopicModeHeader = memo(function TopicModeHeader({
           </button>
         )}
         {rightSlot}
+        {focusAudio && (
+          <button
+            type="button"
+            data-testid="topic-mode-focus-audio-btn"
+            onClick={focusAudio.onToggle}
+            aria-label="Focus Audio Player"
+            aria-pressed={focusAudio.isOpen}
+            title="Focus Audio Player"
+            className="relative h-7 w-7 rounded-md inline-flex items-center justify-center border border-[var(--border-subtle)] bg-white/[0.03] hover:bg-white/[0.08] text-[var(--text-secondary)] hover:text-white transition-colors shrink-0"
+          >
+            <Headphones className="w-3.5 h-3.5" aria-hidden="true" />
+            {focusAudio.isActive && (
+              <span
+                aria-hidden="true"
+                style={{ backgroundColor: 'var(--course-accent)' }}
+                className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full"
+              />
+            )}
+          </button>
+        )}
       </div>
     </div>
   );

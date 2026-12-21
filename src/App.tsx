@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { TopBar } from './components/TopBar';
 import { PwaUpdateBanner } from './components/navigation/PwaUpdateBanner';
 import { WorkbenchMainStage } from './components/navigation/WorkbenchMainStage';
@@ -7,6 +7,7 @@ import { AppPlannerDrawer } from './components/planner/AppPlannerDrawer';
 import { NotificationToastStack } from './components/planner/NotificationToastStack';
 import { StrictLockInModal } from './components/planner/StrictLockInModal';
 import { CourseHubProvider, useCourseHubState } from './context/courseHubContext';
+import { FocusAudioContext } from './context/focusAudioContext';
 import { GovernanceProvider, useGovernanceState } from './context/governanceContext';
 import {
   WorkbenchProvider,
@@ -213,6 +214,10 @@ function WorkbenchShell() {
   const handleCloseAudio = useCallback(() => {
     setIsAudioOpen(false);
   }, []);
+  const focusAudioControl = useMemo(
+    () => ({ isOpen: isAudioOpen, isActive: isAudioActive, onToggle: handleToggleAudio }),
+    [isAudioOpen, isAudioActive, handleToggleAudio]
+  );
   const lastRustLessonRef = useRef<{ id: number; title: string }>({
     id: activeCourseId === 'rust' ? lesson.id : 1,
     title:
@@ -360,6 +365,7 @@ function WorkbenchShell() {
   );
 
   return (
+    <FocusAudioContext.Provider value={focusAudioControl}>
     <div
       style={
         {
@@ -453,6 +459,7 @@ function WorkbenchShell() {
       )}
       <PwaUpdateBanner />
     </div>
+    </FocusAudioContext.Provider>
   );
 }
 
