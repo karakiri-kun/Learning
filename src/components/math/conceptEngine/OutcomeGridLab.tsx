@@ -83,7 +83,7 @@ export const OutcomeGridLab = memo(function OutcomeGridLab({
                   className={`rounded-xl border px-3 py-1.5 text-xs font-mono font-semibold transition-colors ${
                     isSelected
                       ? 'bg-sky-500/20 border-sky-400/75 text-white shadow-[0_0_14px_rgba(56,189,248,0.18)]'
-                      : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.07] hover:text-white'
+                      : 'bg-surface-elevated border-subtle text-ink-secondary hover:bg-surface-interactive hover:text-ink-primary'
                   }`}
                 >
                   {scenario.label}
@@ -119,13 +119,13 @@ export const OutcomeGridLab = memo(function OutcomeGridLab({
       </div>
 
       {/* 2D CSS Outcome Tile Grid + Live Count Readout */}
-      <div className="rounded-2xl bg-[#090D14] border border-white/[0.08] p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-white/[0.07]">
-          <div data-testid="outcome-grid-readout" className="text-sm sm:text-base font-mono font-bold text-white">
+      <div className="rounded-2xl bg-surface-canvas/70 border border-subtle p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-subtle">
+          <div data-testid="outcome-grid-readout" className="text-sm sm:text-base font-mono font-bold text-ink-primary">
             <span>{activeCount} of {denom} tiles</span>
             <span className="ml-2 text-xs font-medium text-emerald-300">({pct}%)</span>
           </div>
-          <div className="text-[11px] font-mono text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono text-ink-muted">
             {zoomB
               ? `Full world (${total}) dimmed — keeping only ${active.labelB} (${active.highlightB})`
               : `Full World (${total} total outcomes)`}
@@ -186,7 +186,7 @@ export const OutcomeGridLab = memo(function OutcomeGridLab({
           </p>
           {active.formalOverlay && (
             <div className="pt-1 border-t border-white/10">
-              <span className="inline-block rounded-lg bg-[#090D14]/65 border border-white/10 px-2.5 py-1 text-[11px] font-mono text-white/80">
+              <span className="inline-block rounded-lg bg-surface-canvas/70 border border-subtle px-2.5 py-1 text-[11px] font-mono text-white/80">
                 {active.formalOverlay}
               </span>
             </div>

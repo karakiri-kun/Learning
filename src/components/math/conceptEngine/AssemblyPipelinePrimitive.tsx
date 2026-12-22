@@ -100,11 +100,11 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
   };
 
   return (
-    <div data-testid="assembly-pipeline-primitive" className="bg-[#0B1018] border border-white/[0.08] rounded-2xl p-4 sm:p-5 space-y-4">
+    <div data-testid="assembly-pipeline-primitive" className="bg-surface-panel border border-subtle rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           {spec.promptLabel && (
-            <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mr-1">{spec.promptLabel}</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted mr-1">{spec.promptLabel}</span>
           )}
           {spec.presets.length > 1 &&
             spec.presets.map((item) => {
@@ -117,7 +117,7 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
                   data-testid={`assembly-preset-${item.id}`}
                   onClick={() => handleSelectPreset(item.id)}
                   className={`rounded-xl border px-3 py-1.5 text-xs font-mono font-semibold transition-colors ${
-                    active ? 'bg-sky-500/20 border-sky-400/70 text-white' : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.07] hover:text-white'
+                    active ? 'bg-sky-500/20 border-sky-400/70 text-ink-primary' : 'bg-surface-elevated border-subtle text-ink-secondary hover:bg-surface-interactive hover:text-ink-primary'
                   }`}
                 >
                   {item.label}
@@ -130,7 +130,7 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
           type="button"
           data-testid={allLocked ? 'assembly-reset-btn' : 'assembly-auto-btn'}
           onClick={allLocked ? handleReset : handleAutoAssemble}
-          className="self-start sm:self-center shrink-0 rounded-lg border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.09] px-2.5 py-1 text-xs font-mono text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+          className="self-start sm:self-center shrink-0 rounded-lg border border-strong bg-surface-elevated hover:bg-surface-interactive px-2.5 py-1 text-xs font-mono text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
         >
           {allLocked ? <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> : <Sparkles className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />}
           <span>{allLocked ? 'Reset' : 'Auto-assemble'}</span>
@@ -138,12 +138,12 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
       </div>
 
       {/* Running Input -> Goal Header */}
-      <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-mono font-bold text-white shrink-0">
-          <span className="px-2 py-0.5 rounded-md bg-white/[0.08] border border-white/[0.12]">{preset.inputLabel}</span>
-          <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+      <div className="rounded-xl bg-surface-elevated border border-subtle px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-mono font-bold text-ink-primary shrink-0">
+          <span className="px-2 py-0.5 rounded-md bg-surface-canvas/70 border border-strong">{preset.inputLabel}</span>
+          <ArrowRight className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
         </span>
-        <span className="text-xs sm:text-[13px] text-[var(--text-secondary)] leading-snug flex-1 min-w-0">{preset.goalSummary}</span>
+        <span className="text-xs sm:text-[13px] text-ink-secondary leading-snug flex-1 min-w-0">{preset.goalSummary}</span>
       </div>
 
       {/* Sequential Assembly Steps */}
@@ -170,8 +170,8 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
                       <Check className="w-3 h-3 text-emerald-300" aria-hidden="true" />
                     </span>
                   )}
-                  <span className="text-xs sm:text-[13px] font-semibold text-white">{step.stepLabel}</span>
-                  <span className={`rounded-md border px-2 py-0.5 text-[10.5px] font-mono ${tone.badge}`}>{step.sourceCallback}</span>
+                  <span className="text-xs sm:text-[13px] font-semibold text-ink-primary">{step.stepLabel}</span>
+                  <span className={`rounded-md border px-2 py-0.5 text-[11px] font-mono ${tone.badge}`}>{step.sourceCallback}</span>
                 </div>
                 {isLocked && (
                   <span data-testid={`assembly-output-chip-${step.id}`} className={`rounded-lg border px-2.5 py-0.5 text-xs font-mono font-semibold ${tone.outputChip}`}>
@@ -209,9 +209,9 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
       </ol>
 
       {/* Live Assembled Output Strip */}
-      <div data-testid="assembly-output-strip" className="rounded-xl bg-[#090D14] border border-white/[0.08] p-3 sm:p-3.5 space-y-2.5">
+      <div data-testid="assembly-output-strip" className="rounded-xl bg-surface-canvas/70 border border-subtle p-3 sm:p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">{preset.finalArtifactLabel}</span>
+          <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">{preset.finalArtifactLabel}</span>
           {preset.formalFormula && (
             <button
               type="button"
@@ -237,7 +237,7 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
                   lit ? tone.chamberLit : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-muted)]'
                 }`}
               >
-                <span className={`text-[10px] font-mono uppercase tracking-wider ${lit ? tone.label : 'text-[var(--text-muted)]'}`}>{chamber.label}</span>
+                <span className={`text-[11px] font-mono uppercase tracking-wider ${lit ? tone.label : 'text-ink-muted'}`}>{chamber.label}</span>
                 <span className="text-xs sm:text-[13px] font-mono font-bold tabular-nums break-words">{lit ? chamber.value : '···'}</span>
               </div>
             );

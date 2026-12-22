@@ -29,7 +29,7 @@ export function LessonChapterRail<TId extends string>({
     <nav
       aria-label={ariaLabel}
       role="tablist"
-      className="flex items-center gap-1 overflow-x-auto pb-1.5 border-b border-white/[0.07]"
+      className="flex items-center gap-1 overflow-x-auto pb-1.5 border-b border-subtle"
     >
       {chapters.map((ch) => {
         const isSelected = ch.id === activeId;
@@ -44,12 +44,12 @@ export function LessonChapterRail<TId extends string>({
             onClick={() => onSelect(ch.id)}
             className={`px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
               isSelected
-                ? 'bg-white/[0.1] text-[var(--text-primary)] font-semibold'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.04]'
+                ? 'bg-surface-elevated text-ink-primary border border-strong font-semibold'
+                : 'border border-transparent text-ink-muted hover:text-ink-primary hover:bg-surface-elevated/50'
             }`}
           >
             {isDone && !isSelected && (
-              <Check className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
+              <Check className="w-3 h-3 text-tone-ok shrink-0" aria-hidden="true" />
             )}
             <span>{ch.shortLabel}</span>
           </button>

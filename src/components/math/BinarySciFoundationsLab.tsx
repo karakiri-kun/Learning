@@ -124,11 +124,11 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
           className="rounded-xl border border-sky-400/30 bg-sky-500/[0.05] p-4 space-y-3.5"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
               Step 1 of 2 · Move the Binary Point
             </div>
             <span
-              className={`px-2 py-0.5 rounded-md text-[10.5px] font-mono border ${
+              className={`px-2 py-0.5 rounded-md text-[11px] font-mono border ${
                 isNormalized
                   ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 font-semibold'
                   : 'border-white/10 bg-white/[0.04] text-[var(--text-muted)]'
@@ -138,7 +138,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-black/25 rounded-lg p-3.5 border border-white/[0.07]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-canvas/70 rounded-lg p-3.5 border border-subtle">
             <div data-testid="sci2-binary-equation" aria-live="polite" className="flex flex-wrap items-center gap-1.5 font-mono text-xl sm:text-2xl font-bold tabular-nums">
               <span className={isNormalized ? 'text-emerald-300' : 'text-sky-200'}>
                 {slideView.intPart}
@@ -191,7 +191,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
       {/* Top Readout: Normalized Form */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
         <div className="space-y-1.5">
-          <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
             Step 2 of 2 · Scaling (1.fff)₂ by Powers of 2
           </div>
           <div className="flex items-center flex-wrap gap-1.5 font-mono text-xs sm:text-sm tabular-nums">
@@ -213,11 +213,11 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
       {/* Stage 1 Core Controls: Locked Leading 1 + Fraction Switches + True Exponent e */}
       <div className="rounded-xl border border-sky-400/25 bg-sky-500/[0.04] p-3.5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
             Hidden Leading &quot;1.&quot; + Fraction Switches &amp; Exponent e
           </div>
-          <div className="inline-flex items-center gap-1.5 font-mono bg-black/25 px-2.5 py-1 rounded-lg border border-white/[0.06]">
-            <span className="text-[10.5px] text-[var(--text-muted)] mr-1">True e:</span>
+          <div className="inline-flex items-center gap-1.5 font-mono bg-surface-canvas/70 px-2.5 py-1 rounded-lg border border-subtle">
+            <span className="text-[11px] text-ink-muted mr-1">True e:</span>
             <button
               type="button"
               data-testid="sci2-exp-dec"
@@ -250,7 +250,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
             >
               1.
             </span>
-            <span className="text-[9.5px] font-mono text-sky-300/80">free!</span>
+            <span className="text-[11px] font-mono text-sky-300/80">free!</span>
           </div>
 
           <div className="grid grid-cols-3 gap-2 flex-1">
@@ -273,7 +273,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
                   >
                     {isOn ? 1 : 0}
                   </span>
-                  <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                  <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                     +{label} ({el})
                   </span>
                 </button>

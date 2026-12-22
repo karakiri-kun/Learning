@@ -57,13 +57,13 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
                 ? `${breakdown.high.hexChar} (${breakdown.high.value})`
                 : breakdown.high.value}
             </span>{' '}
-            × 16<sup className="text-[10px]">1</sup> +{' '}
+            × 16<sup className="text-[11px]">1</sup> +{' '}
             <span className="font-mono text-sky-200">
               {breakdown.low.hexChar !== String(breakdown.low.value)
                 ? `${breakdown.low.hexChar} (${breakdown.low.value})`
                 : breakdown.low.value}
             </span>{' '}
-            × 16<sup className="text-[10px]">0</sup> ={' '}
+            × 16<sup className="text-[11px]">0</sup> ={' '}
             <strong className="font-mono text-[var(--text-primary)] tabular-nums">
               {breakdown.byteValue}
             </strong>{' '}
@@ -75,7 +75,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
         </div>
 
         <div className="sm:text-right shrink-0">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-ink-muted">
             Hexadecimal Code
           </div>
           <div
@@ -83,11 +83,11 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
             title="0x is a prefix meaning base-16 (not part of the number)"
             className="text-2xl sm:text-3xl font-mono font-bold tracking-wider leading-none mt-0.5 tabular-nums"
           >
-            <span className="text-[var(--text-muted)] text-xl mr-0.5">0x</span>
+            <span className="text-ink-muted text-xl mr-0.5">0x</span>
             <span className="text-amber-300">{breakdown.high.hexChar}</span>
             <span className="text-sky-300">{breakdown.low.hexChar}</span>
           </div>
-          <div className="text-[10px] font-mono text-[var(--text-muted)] mt-1">
+          <div className="text-[11px] font-mono text-ink-muted mt-1">
             0x = hex prefix (base-16)
           </div>
         </div>
@@ -138,7 +138,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
                 </div>
                 <div
                   data-testid={`hex-nibble-${key}-char`}
-                  className={`w-10 h-10 rounded-xl border border-white/[0.1] bg-[#090D14] font-mono text-xl font-bold flex items-center justify-center ${accentText}`}
+                  className={`w-10 h-10 rounded-xl border border-strong bg-surface-canvas/70 font-mono text-xl font-bold flex items-center justify-center ${accentText}`}
                 >
                   {nibble.hexChar}
                 </div>
@@ -165,7 +165,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
                     >
                       {bit.value}
                     </span>
-                    <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                    <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                       {bit.weight}
                     </span>
                   </button>
@@ -211,7 +211,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
                 }`}
               >
                 <span className="text-xs font-mono font-bold leading-tight">{digit}</span>
-                <span className="text-[9px] font-mono text-[var(--text-muted)] tabular-nums">
+                <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                   {val}
                 </span>
               </button>

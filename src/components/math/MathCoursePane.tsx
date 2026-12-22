@@ -283,21 +283,21 @@ export const MathCoursePane = memo(function MathCoursePane({
       aria-label={`${course.title} Course Navigation`}
       data-testid="math-course-pane"
       data-course-mode={courseLayout.mode}
-      className="@container h-full flex flex-col bg-[var(--surface-canvas)] min-w-0 overflow-hidden"
+      className="@container h-full flex flex-col bg-surface-canvas min-w-0 overflow-hidden"
     >
       {/* Slim Back-to-Topics Strip ONLY when inside 1-Day Cram or Practice Bank */}
       {!hideTabBar && effectiveTab !== 'today' && (
-        <div className="h-11 px-5 sm:px-8 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)]/70 flex items-center justify-between gap-3 shrink-0">
+        <div className="h-11 px-5 sm:px-8 border-b border-subtle bg-surface-panel/90 flex items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             data-testid="math-tab-today"
             onClick={() => setTab('today')}
-            className="text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            className="text-xs font-medium text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{pick('Back to Topics', 'Kembali ke Topik')}</span>
           </button>
-          <span className="text-xs font-mono text-[var(--text-muted)]">
+          <span className="text-xs font-mono text-ink-muted">
             {effectiveTab === 'cram' ? pick('1-Day Cram', 'Kebut 1 Hari') : pick('Practice Bank', 'Bank Latihan')}
           </span>
         </div>

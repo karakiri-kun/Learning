@@ -86,7 +86,7 @@ export const DecisionFlowPrimitive = memo(function DecisionFlowPrimitive({
                 className={`rounded-xl border px-3 py-1.5 text-xs font-mono font-semibold transition-colors ${
                   isSelected
                     ? itemStyle.btnActive
-                    : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.07] hover:text-white'
+                    : 'bg-surface-elevated border-subtle text-ink-secondary hover:bg-surface-interactive hover:text-ink-primary'
                 }`}
               >
                 {item.inputLabel}
@@ -97,39 +97,39 @@ export const DecisionFlowPrimitive = memo(function DecisionFlowPrimitive({
       </div>
 
       {/* 3-Box Visual Flow: Input -> Rule Gate -> Result */}
-      <div className="rounded-2xl bg-[#090D14] border border-white/[0.08] p-3 sm:p-4 space-y-3">
+      <div className="rounded-2xl bg-surface-canvas/70 border border-subtle p-3 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row items-stretch gap-2">
-          <div className="flex-1 min-w-0 rounded-xl border border-white/[0.12] bg-white/[0.04] p-3 flex flex-col justify-between gap-1.5">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="flex-1 min-w-0 rounded-xl border border-strong bg-surface-elevated p-3 flex flex-col justify-between gap-1.5">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
               Input
             </span>
-            <span className="text-sm sm:text-base font-mono font-bold text-white break-words">
+            <span className="text-sm sm:text-base font-mono font-bold text-ink-primary break-words">
               {active.inputLabel}
             </span>
           </div>
 
-          <div className="flex items-center justify-center shrink-0 text-[var(--text-muted)]">
+          <div className="flex items-center justify-center shrink-0 text-ink-muted">
             <ArrowRight className="w-4 h-4 rotate-90 sm:rotate-0" aria-hidden="true" />
           </div>
 
           <div className={`flex-[1.35] min-w-0 rounded-xl border p-3 flex flex-col justify-between gap-1.5 transition-colors ${styles.gateBox}`}>
-            <span className={`text-[10px] font-mono uppercase tracking-wider font-semibold ${styles.label}`}>
+            <span className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${styles.label}`}>
               Rule Gate
             </span>
-            <span className="text-xs sm:text-[13px] font-medium text-white leading-snug">
+            <span className="text-xs sm:text-[13px] font-medium text-ink-primary leading-snug">
               {active.ruleHeadline}
             </span>
           </div>
 
-          <div className="flex items-center justify-center shrink-0 text-[var(--text-muted)]">
+          <div className="flex items-center justify-center shrink-0 text-ink-muted">
             <ArrowRight className="w-4 h-4 rotate-90 sm:rotate-0" aria-hidden="true" />
           </div>
 
           <div className={`flex-1 min-w-0 rounded-xl border p-3 flex flex-col justify-between gap-1.5 transition-colors ${styles.outputBox}`}>
-            <span className={`text-[10px] font-mono uppercase tracking-wider font-semibold ${styles.label}`}>
+            <span className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${styles.label}`}>
               Result
             </span>
-            <span className="text-sm sm:text-base font-mono font-bold text-white break-words">
+            <span className="text-sm sm:text-base font-mono font-bold text-ink-primary break-words">
               {active.outputValue}
             </span>
           </div>
@@ -145,7 +145,7 @@ export const DecisionFlowPrimitive = memo(function DecisionFlowPrimitive({
           </p>
           {active.formalRule && (
             <div className="pt-1 border-t border-white/10">
-              <span className="inline-block rounded-lg bg-[#090D14]/65 border border-white/10 px-2.5 py-1 text-[11px] font-mono text-white/80">
+              <span className="inline-block rounded-lg bg-surface-canvas/70 border border-subtle px-2.5 py-1 text-[11px] font-mono text-white/80">
                 {active.formalRule}
               </span>
             </div>

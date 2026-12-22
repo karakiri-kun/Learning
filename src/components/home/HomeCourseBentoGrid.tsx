@@ -40,11 +40,11 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
     <section aria-label="Courses" className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         {mode === 'onboarding' ? (
-          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-ink-primary">
             {heading}
           </h1>
         ) : (
-          <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
             {heading}
           </h2>
         )}
@@ -55,9 +55,9 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
               type="button"
               data-testid="fsrs-open-review-drawer-btn"
               onClick={onOpenReviewDrawer}
-              className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+              className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
               <span>{t('home.reviewsCaughtUp')}</span>
             </button>
           )}
@@ -67,7 +67,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
               type="button"
               data-testid="home-open-planner-btn"
               onClick={onOpenPlanner}
-              className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+              className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors"
             >
               <Timer className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t('home.setDailyGoal')}</span>
@@ -94,7 +94,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
               type="button"
               data-testid={`home-course-card-${course.id}`}
               onClick={() => onOpenCourse(course.id)}
-              className={`${bentoSpan} group text-left rounded-xl bg-[var(--surface-panel)]/75 hover:bg-[var(--surface-elevated)]/80 border border-[var(--border-subtle)] hover:border-[var(--border-strong)] p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors`}
+              className={`${bentoSpan} group text-left rounded-2xl bg-surface-panel hover:bg-surface-elevated border border-subtle hover:border-strong p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors`}
             >
               <div className="relative">
                 <CourseSpecimenArt
@@ -118,31 +118,31 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                         style={{ color: course.accentColor }}
                         aria-hidden="true"
                       />
-                      <span className="text-[14.5px] font-semibold text-[var(--text-primary)] truncate">
+                      <span className="text-sm sm:text-[15px] font-semibold text-ink-primary truncate">
                         {getLocalizedCourseText(course, lang).title}
                       </span>
                     </div>
                     {isComplete ? (
                       <CheckCircle2
-                        className="w-4 h-4 text-emerald-400 shrink-0"
+                        className="w-4 h-4 text-tone-ok shrink-0"
                         aria-hidden="true"
                       />
                     ) : (
                       <ArrowRight
-                        className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 shrink-0 transition-all"
+                        className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary group-hover:translate-x-0.5 shrink-0 transition-all"
                         aria-hidden="true"
                       />
                     )}
                   </div>
 
-                  <p className="text-xs text-[var(--text-secondary)] truncate">
+                  <p className="text-xs text-ink-secondary truncate">
                     {isComplete ? 'Completed · Ready to review' : nextLabel}
                   </p>
                 </div>
 
                 {done > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted tabular-nums">
                       <span>
                         {done}/{total}
                       </span>
@@ -153,7 +153,7 @@ export const HomeCourseBentoGrid = memo(function HomeCourseBentoGrid({
                         className="h-full rounded-full transition-all duration-300"
                         style={{
                           width: `${pct}%`,
-                          backgroundColor: isComplete ? '#10B981' : course.accentColor,
+                          backgroundColor: isComplete ? 'var(--tone-ok)' : course.accentColor,
                         }}
                       />
                     </div>

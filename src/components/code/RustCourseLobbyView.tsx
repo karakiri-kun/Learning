@@ -18,6 +18,7 @@ import {
   resolveBentoColumnSpans,
   resolveCourseLayoutState,
 } from '../../utils/ui/adaptiveShellState';
+import { Button } from '../ui/Button';
 import {
   renderRustLessonSpecimenSvg,
   RUST_LESSON_CARD_TITLE,
@@ -145,19 +146,19 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
     <section
       data-testid="rust-course-lobby"
       aria-label="Rust Language topics"
-      className="flex-1 min-w-0 min-h-0 overflow-y-auto bg-[var(--surface-canvas)]"
+      className="flex-1 min-w-0 min-h-0 overflow-y-auto bg-surface-canvas"
     >
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
         {/* Returning / Completed Continue Hero (hidden on onboarding when 0 progress) */}
         {courseLayout.showContinueHero && (
-          <header className="rounded-xl bg-[var(--surface-panel)]/85 border border-[var(--border-subtle)] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+          <header className="rounded-2xl bg-surface-panel border border-subtle p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             <div className="md:col-span-7 flex flex-col justify-between gap-4 min-w-0">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
                       className="font-mono font-semibold shrink-0"
-                      style={{ color: isCompleted ? '#34d399' : 'var(--course-accent)' }}
+                      style={{ color: isCompleted ? 'var(--tone-ok)' : 'var(--course-accent)' }}
                     >
                       {isCompleted
                         ? `${lessons.length} Topics Complete`
@@ -165,10 +166,10 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                     </span>
                     {!isCompleted && (
                       <>
-                        <span aria-hidden="true" className="text-white/20">
+                        <span aria-hidden="true" className="text-ink-muted/50">
                           ·
                         </span>
-                        <span className="font-mono text-[var(--text-muted)] truncate">
+                        <span className="font-mono text-ink-muted truncate">
                           {TRACK_SHORT_LABEL[focusTrackMeta.id]}
                         </span>
                       </>
@@ -176,18 +177,18 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                   </div>
 
                   {isCompleted ? (
-                    <span className="inline-flex items-center gap-1 font-medium text-emerald-400 shrink-0">
+                    <span className="inline-flex items-center gap-1 font-medium text-tone-ok shrink-0">
                       <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Mastered</span>
                     </span>
                   ) : (
-                    <span className="font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+                    <span className="font-mono text-ink-muted tabular-nums shrink-0">
                       {focusMetrics.done}/{focusMetrics.total} · {focusMetrics.pct}%
                     </span>
                   )}
                 </div>
 
-                <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] tracking-tight leading-snug text-balance">
+                <h1 className="text-xl sm:text-2xl font-semibold text-ink-primary tracking-tight leading-snug text-balance">
                   {isCompleted ? 'Rust Language complete' : focusLesson.title}
                 </h1>
               </div>
@@ -208,37 +209,32 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                   className="h-full rounded-full transition-all duration-300"
                   style={{
                     width: `${isCompleted ? 100 : focusMetrics.pct}%`,
-                    backgroundColor: isCompleted ? '#10B981' : 'var(--course-accent)',
+                    backgroundColor: isCompleted ? 'var(--tone-ok)' : 'var(--course-accent)',
                   }}
                 />
               </div>
 
               <div className="flex items-center gap-2.5 flex-wrap">
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
                   data-testid="rust-lesson-continue-btn"
-                  onClick={() =>
-                    onLaunchLesson(
-                      focusLesson.id,
-                      isCompleted ? 'mastery' : 'lesson'
-                    )
-                  }
+                  onClick={() => onLaunchLesson(focusLesson.id, isCompleted ? 'mastery' : 'lesson')}
                   style={{
-                    backgroundColor: isCompleted ? '#10B981' : 'var(--course-accent)',
-                    color: '#FFFFFF',
+                    backgroundColor: isCompleted ? 'var(--tone-ok)' : 'var(--course-accent)',
+                    color: isCompleted ? 'var(--surface-canvas)' : 'var(--course-accent-fg)',
                   }}
-                  className="tactile-primary px-4 py-2 rounded-lg text-xs sm:text-[13px] font-semibold hover:brightness-110 inline-flex items-center gap-2 whitespace-nowrap transition-all"
+                  className="px-4 py-2 text-xs sm:text-[13px] gap-2"
                 >
                   <span>{focusMetrics.ctaLabel}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </Button>
 
                 {!isCompleted && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
                     data-testid="rust-lobby-mastery-btn"
                     onClick={() => onLaunchLesson(focusLesson.id, 'mastery')}
-                    className="px-3 py-2 rounded-lg text-xs font-medium bg-white/[0.05] hover:bg-white/[0.1] text-[var(--text-secondary)] hover:text-white border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                    className="px-3 py-2 border-subtle text-ink-secondary hover:text-ink-primary"
                   >
                     <ShieldCheck
                       className="w-3.5 h-3.5"
@@ -246,18 +242,18 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                       aria-hidden="true"
                     />
                     <span>Mastery Drills</span>
-                  </button>
+                  </Button>
                 )}
 
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   data-testid="rust-lobby-ref-btn"
                   onClick={() => onLaunchLesson(focusLesson.id, 'quirk')}
-                  className="px-2.5 py-2 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="px-2.5 py-2 text-ink-muted hover:text-ink-primary"
                 >
                   <BookMarked className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Ref &amp; Glossary</span>
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -265,16 +261,16 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
               <button
                 type="button"
                 onClick={() => onLaunchLesson(focusLesson.id, 'lesson')}
-                className="group relative w-full h-32 sm:h-36 rounded-lg overflow-hidden border border-white/[0.07] hover:border-[var(--border-strong)] text-[var(--text-primary)] text-left transition-colors"
+                className="group relative w-full h-32 sm:h-36 rounded-xl overflow-hidden border border-subtle hover:border-strong text-ink-primary text-left transition-colors"
                 style={{
                   background:
-                    'radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--course-accent) 16%, transparent), transparent 70%), rgba(7, 10, 16, 0.58)',
+                    'radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--course-accent) 16%, transparent), transparent 70%), var(--surface-canvas)',
                 }}
               >
                 <div className="w-full h-full transition-transform duration-200 ease-out group-hover:scale-[1.02]">
                   {renderRustLessonSpecimenSvg(focusLesson.id)}
                 </div>
-                <span className="absolute bottom-2 right-2.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-[#0B0D11]/85 text-[11px] font-medium text-[var(--text-primary)] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150">
+                <span className="absolute bottom-2 right-2.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 bg-surface-canvas/85 text-[11px] font-medium text-ink-primary opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-150">
                   <Terminal
                     className="w-3 h-3"
                     style={{ color: 'var(--course-accent)' }}
@@ -291,11 +287,11 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
         <section aria-label="Rust curriculum topics" className="space-y-4">
           <div className="flex items-center justify-between gap-3 flex-wrap">
             {courseLayout.mode === 'onboarding' ? (
-              <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+              <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-ink-primary">
                 {heading}
               </h1>
             ) : (
-              <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
                 {heading}
               </h2>
             )}
@@ -312,8 +308,8 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                   onClick={() => setTrackFilter('all')}
                   className={`transition-colors whitespace-nowrap ${
                     trackFilter === 'all'
-                      ? 'font-semibold text-[var(--text-primary)]'
-                      : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                      ? 'font-semibold text-ink-primary'
+                      : 'text-ink-muted hover:text-ink-secondary'
                   }`}
                 >
                   All
@@ -326,8 +322,8 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                     onClick={() => setTrackFilter(tid)}
                     className={`transition-colors whitespace-nowrap ${
                       trackFilter === tid
-                        ? 'font-semibold text-[var(--text-primary)]'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                        ? 'font-semibold text-ink-primary'
+                        : 'text-ink-muted hover:text-ink-secondary'
                     }`}
                   >
                     {TRACK_SHORT_LABEL[tid]}
@@ -366,18 +362,18 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                   onPointerEnter={() => {
                     if (isUnlocked) onPrefetchLesson?.(item.id);
                   }}
-                  className={`${spanClass} group text-left rounded-xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors ${
+                  className={`${spanClass} group text-left rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors ${
                     isUnlocked
-                      ? 'bg-[var(--surface-panel)]/85 hover:bg-[var(--surface-elevated)]/90 border-[var(--border-subtle)] hover:border-[var(--border-strong)] cursor-pointer'
-                      : 'bg-[#0E1117] border-white/[0.06] cursor-not-allowed'
+                      ? 'bg-surface-panel hover:bg-surface-elevated border-subtle hover:border-strong cursor-pointer'
+                      : 'bg-surface-canvas/70 border-subtle cursor-not-allowed'
                   }`}
                 >
                   <div
-                    className="relative w-full h-[108px] rounded-lg overflow-hidden border border-white/[0.06] text-[var(--text-primary)]"
+                    className="relative w-full h-[108px] rounded-xl overflow-hidden border border-subtle text-ink-primary"
                     style={{
                       background: isUnlocked
-                        ? 'radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--course-accent) 16%, transparent), transparent 70%), #090C12'
-                        : 'radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--course-accent) 9%, transparent), transparent 70%), #090C12',
+                        ? 'radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--course-accent) 16%, transparent), transparent 70%), var(--surface-canvas)'
+                        : 'radial-gradient(circle at 80% 18%, color-mix(in srgb, var(--course-accent) 9%, transparent), transparent 70%), var(--surface-canvas)',
                     }}
                   >
                     <div
@@ -390,7 +386,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                     {!isUnlocked && (
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 bg-[#090C12]/48"
+                        className="pointer-events-none absolute inset-0 bg-surface-canvas/50"
                       />
                     )}
                   </div>
@@ -403,7 +399,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                             className="text-xs font-mono font-semibold tabular-nums shrink-0"
                             style={{
                               color: isComplete
-                                ? '#34d399'
+                                ? 'var(--tone-ok)'
                                 : isUnlocked
                                   ? 'var(--course-accent)'
                                   : 'var(--text-muted)',
@@ -412,10 +408,10 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                             {String(item.id).padStart(2, '0')}
                           </span>
                           <span
-                            className={`text-[14px] sm:text-[15px] font-semibold truncate ${
+                            className={`text-sm sm:text-[15px] font-semibold truncate ${
                               isUnlocked
-                                ? 'text-[var(--text-primary)]'
-                                : 'text-[var(--text-secondary)]'
+                                ? 'text-ink-primary'
+                                : 'text-ink-secondary'
                             }`}
                           >
                             {cardTitle}
@@ -424,17 +420,17 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
 
                         {isComplete ? (
                           <CheckCircle2
-                            className="w-4 h-4 text-emerald-400 shrink-0"
+                            className="w-4 h-4 text-tone-ok shrink-0"
                             aria-hidden="true"
                           />
                         ) : isUnlocked ? (
                           <ArrowRight
-                            className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 shrink-0 transition-all"
+                            className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary group-hover:translate-x-0.5 shrink-0 transition-all"
                             aria-hidden="true"
                           />
                         ) : (
                           <Lock
-                            className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0"
+                            className="w-3.5 h-3.5 text-ink-muted shrink-0"
                             aria-hidden="true"
                           />
                         )}
@@ -443,8 +439,8 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                       <p
                         className={`text-xs truncate tabular-nums ${
                           isUnlocked
-                            ? 'text-[var(--text-secondary)]'
-                            : 'text-[var(--text-muted)]'
+                            ? 'text-ink-secondary'
+                            : 'text-ink-muted'
                         }`}
                       >
                         {isComplete
@@ -457,7 +453,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
 
                     {(done > 0 || isComplete) && (
                       <div className="space-y-1.5 pt-1">
-                        <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                        <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted tabular-nums">
                           <span>
                             {done}/{total}
                           </span>
@@ -469,7 +465,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
                             style={{
                               width: `${isComplete ? 100 : pct}%`,
                               backgroundColor: isComplete
-                                ? '#10B981'
+                                ? 'var(--tone-ok)'
                                 : 'var(--course-accent)',
                             }}
                           />

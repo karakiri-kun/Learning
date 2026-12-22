@@ -89,7 +89,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
           className={`h-8 flex items-center gap-1.5 pl-2.5 pr-1 rounded-md border text-xs font-mono tabular-nums whitespace-nowrap shrink-0 ${
             timer.phase === 'break'
               ? 'bg-sky-500/10 border-sky-500/35 text-sky-200'
-              : 'text-[var(--text-primary)]'
+              : 'text-ink-primary'
           }`}
         >
           <button
@@ -115,7 +115,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
             )}
             <span>{formatSecondsClock(timer.remainingSeconds)}</span>
             {timer.activeBlockTitle && (
-              <span className="hidden xl:inline text-xs font-sans text-[var(--text-secondary)] max-w-[160px] truncate">
+              <span className="hidden xl:inline text-xs font-sans text-ink-secondary max-w-[160px] truncate">
                 · {timer.activeBlockTitle}
               </span>
             )}
@@ -124,7 +124,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
             type="button"
             onClick={timer.isRunning ? onPauseTimer : onResumeTimer}
             aria-label={timer.isRunning ? t('nav.pauseFocusTimer') : t('nav.resumeFocusTimer')}
-            className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/10 text-[var(--text-primary)]"
+            className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-surface-interactive text-ink-primary"
           >
             {timer.isRunning ? (
               <Pause className="w-3 h-3" aria-hidden="true" />
@@ -142,7 +142,7 @@ const TopBarPlannerControls = memo(function TopBarPlannerControls({
           onClick={onOpenPlanTab}
           title={t('nav.openStudyPlanTitle')}
           aria-label={t('nav.openStudyPlan')}
-          className="h-8 px-2.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.03] hover:bg-white/[0.08] border border-[var(--border-subtle)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+          className="h-8 px-2.5 text-xs font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated/70 hover:bg-surface-interactive border border-subtle rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
         >
           <CalendarClock
             className="w-3.5 h-3.5 shrink-0"
@@ -210,7 +210,7 @@ export const TopBar = memo(function TopBar({
   return (
     <header
       data-testid="app-top-shell"
-      className="h-12 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)] px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 relative z-30"
+      className="h-12 shrink-0 bg-surface-panel border-b border-subtle px-3 sm:px-5 flex items-center justify-between gap-2 sm:gap-4 relative z-30"
     >
       {/* Left Navigation: Brand Home + Course Switcher Breadcrumb */}
       <div className="flex items-center gap-2 sm:gap-2.5 whitespace-nowrap shrink-0 min-w-0">
@@ -220,9 +220,9 @@ export const TopBar = memo(function TopBar({
           onClick={onGoHome}
           aria-label={`${t('brand.name')} ${t('nav.home')}`}
           title={t('nav.home')}
-          className="h-8 px-1.5 rounded-md inline-flex items-center gap-2 shrink-0 text-xs font-semibold text-[var(--text-primary)] hover:bg-white/[0.06] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+          className="h-8 px-1.5 rounded-md inline-flex items-center gap-2 shrink-0 text-xs font-semibold text-ink-primary hover:bg-surface-elevated transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
         >
-          <span className="w-5 h-5 rounded-[5px] bg-white/[0.08] border border-[var(--course-accent)] flex items-center justify-center text-[10px] font-mono font-bold text-[var(--course-accent)] shrink-0">
+          <span className="w-5 h-5 rounded-[5px] bg-surface-elevated border border-[var(--course-accent)] flex items-center justify-center text-[11px] font-mono font-bold text-[var(--course-accent)] shrink-0">
             M
           </span>
           <span className={isHomeView ? 'inline' : 'hidden sm:inline'}>
@@ -253,7 +253,7 @@ export const TopBar = memo(function TopBar({
                 <span aria-hidden="true" className="hidden md:inline text-white/20 select-none">
                   /
                 </span>
-                <span className="hidden md:inline font-mono text-xs text-[var(--text-muted)] truncate max-w-[220px]">
+                <span className="hidden md:inline font-mono text-xs text-ink-muted truncate max-w-[220px]">
                   {activeContextLabel}
                 </span>
               </>
@@ -308,8 +308,8 @@ export const TopBar = memo(function TopBar({
             title="Focus Audio Player"
             className={`relative h-8 w-8 rounded-md text-xs font-medium inline-flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)] ${
               isAudioOpen
-                ? 'bg-white/[0.1] text-white'
-                : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]'
+                ? 'bg-surface-interactive text-ink-primary'
+                : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
             }`}
           >
             <Headphones className="w-3.5 h-3.5" aria-hidden="true" />
@@ -333,7 +333,7 @@ export const TopBar = memo(function TopBar({
           onFocus={() => onPrefetchRulesModal?.()}
           aria-label={t('nav.preferences')}
           title={t('nav.preferences')}
-          className="h-8 px-2 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md whitespace-nowrap shrink-0 inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+          className="h-8 px-2 text-xs font-medium text-ink-muted hover:text-ink-primary hover:bg-surface-elevated rounded-md whitespace-nowrap shrink-0 inline-flex items-center justify-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
         </button>

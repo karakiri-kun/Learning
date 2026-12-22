@@ -138,7 +138,7 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
                 className={`rounded-xl border px-3 py-1.5 text-xs font-mono font-semibold transition-colors ${
                   on
                     ? 'bg-sky-500/20 border-sky-400/75 text-white shadow-[0_0_14px_rgba(56,189,248,0.18)]'
-                    : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.07] hover:text-white'
+                    : 'bg-surface-elevated border-subtle text-ink-secondary hover:bg-surface-interactive hover:text-ink-primary'
                 }`}
               >
                 {preset.label}
@@ -148,9 +148,9 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
         </div>
       </div>
 
-      <div className="rounded-2xl bg-[#090D14] border border-white/[0.08] p-3.5 sm:p-4 space-y-3.5">
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-white/[0.07]">
-          <span data-testid="transform-plot-readout" className="text-xs sm:text-sm font-mono font-bold text-white">
+      <div className="rounded-2xl bg-surface-canvas/70 border border-subtle p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex items-center justify-between gap-2 pb-2 border-b border-subtle">
+          <span data-testid="transform-plot-readout" className="text-xs sm:text-sm font-mono font-bold text-ink-primary">
             {active.paramLabel}: <span className="text-sky-300">{fmt(paramValue, active.step, active.unit)}</span>
           </span>
           {vec ? (
@@ -172,7 +172,7 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
         <svg
           data-testid="transform-plot-svg"
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full h-[160px] sm:h-[180px] rounded-xl bg-[#06090F] border border-white/[0.06]"
+          className="w-full h-[160px] sm:h-[180px] rounded-xl bg-surface-canvas border border-subtle"
           role="img"
           aria-label={`Interactive ${active.mode === 'wave' ? 'wave' : '2D vector'} plot: ${active.label}`}
         >
@@ -183,7 +183,7 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
               <path d={wave.refPath} fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth={1.5} strokeDasharray="4 4" />
               <path d={wave.livePath} fill="none" stroke="rgb(56,189,248)" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
               {wave.dots.map((d, i) => (
-                <circle key={i} cx={d.cx} cy={d.cy} r={3.6} fill="rgb(251,191,36)" stroke="#06090F" strokeWidth={1.2} />
+                <circle key={i} cx={d.cx} cy={d.cy} r={3.6} fill="rgb(251,191,36)" stroke="var(--surface-canvas)" strokeWidth={1.2} />
               ))}
               <text x={W - 18} y={H - 6} textAnchor="end" fill="rgba(255,255,255,0.48)" fontSize={10} fontFamily="monospace">
                 {active.transformKind === 'sample' ? 'sample instants' : 'time / position →'}
@@ -247,7 +247,7 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
           <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">{active.plainTakeaway}</p>
           {active.formalOverlay && (
             <div className="pt-1 border-t border-white/10">
-              <span className="inline-block rounded-lg bg-[#090D14]/65 border border-white/10 px-2.5 py-1 text-[11px] font-mono text-white/80">
+              <span className="inline-block rounded-lg bg-surface-canvas/70 border border-subtle px-2.5 py-1 text-[11px] font-mono text-white/80">
                 {active.formalOverlay}
               </span>
             </div>
