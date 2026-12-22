@@ -39,6 +39,7 @@ import { auditGitHygiene } from './doctor/gitHygieneAudit.ts';
 import { auditCourseAndFoundationInvariants } from './doctor/courseAndFoundationAudit.ts';
 import { auditRepoStaleness } from './doctor/stalenessAudit.ts';
 import { getPedagogyAuditSummary } from './doctor/pedagogyAudit.ts';
+import { runDesignSystemAudit } from './doctor/designSystemAudit.ts';
 import { runTestSuiteAudit } from './doctor/testSuiteAudit.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
@@ -304,6 +305,13 @@ const testSuiteIssues = testSuiteSummary.issues.map((message) => ({
   message,
 }));
 
+const designSystemSummary = runDesignSystemAudit(REPO_ROOT);
+const designSystemIssues = designSystemSummary.issues.map((message) => ({
+  severity: 'error',
+  area: 'design-system-hygiene',
+  message,
+}));
+
 const allIssues = [
   ...microSkillBankIssues,
   ...matrixIssues,
@@ -321,6 +329,7 @@ const allIssues = [
   ...stalenessIssues,
   ...pedagogyIssues,
   ...testSuiteIssues,
+  ...designSystemIssues,
 ];
 
 console.log('==============================================================');
@@ -382,6 +391,9 @@ console.log(
 );
 console.log(
   `  [16] Test Suite & Dep Hygiene : ${testSuiteIssues.length === 0 ? `PASS (${testSuiteSummary.testFileCount} discovered tests, ${testSuiteSummary.dependencyCount} active deps, ${testSuiteSummary.oversizedLegacyCount} oversized (>600 lines), 0 stale refs)` : `FAIL (${testSuiteIssues.length} issues)`}`
+);
+console.log(
+  `  [17] Design System Hygiene    : ${designSystemIssues.length === 0 ? `PASS (canvas ${designSystemSummary.canvasHex} synced, ${designSystemSummary.uiHexCount} legacy hexes, ${designSystemSummary.microTextCount} legacy micro-text)` : `FAIL (${designSystemIssues.length} issues)`}`
 );
 console.log('==============================================================');
 
