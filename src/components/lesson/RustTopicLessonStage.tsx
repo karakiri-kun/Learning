@@ -1,10 +1,12 @@
 import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { getConceptSequenceForRustLesson } from '../../data/lessons/rustConceptRegistry';
 import type { LessonSpec, MasteryStats } from '../../types/workbench';
 import { loadLessonStageProgress, saveLessonStageProgress } from '../../utils/sessionContinuity';
 import { getTopicAnchorGoal } from '../../utils/math/topicAnchorGoals';
 import { ConceptSequenceBridgeCard } from '../math/conceptEngine/ConceptSequenceBridgeCard';
+import { LessonAnchorGoalBanner } from '../navigation/LessonAnchorGoalBanner';
+import { LessonChapterRail } from '../navigation/LessonChapterRail';
 import { GuidedConceptBriefing } from './GuidedConceptBriefing';
 
 const LazyIeee754BitLab = lazy(() =>
@@ -185,49 +187,17 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
       </div>
 
       {/* Horizontal Chapter Rail */}
-      <nav
-        aria-label="Rust lesson chapters"
-        role="tablist"
-        className="flex items-center gap-1 overflow-x-auto pb-1.5 border-b border-white/[0.07]"
-      >
-        {chapters.map((ch) => {
-          const isSelected = ch.id === activeChapter.id;
-          const isDone = completedChapters.has(ch.id);
-          return (
-            <button
-              key={ch.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              data-testid={`rust-lesson-chapter-${ch.id}`}
-              onClick={() => goToChapter(ch.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-                isSelected
-                  ? 'bg-white/[0.1] text-[var(--text-primary)] font-semibold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.04]'
-              }`}
-            >
-              {isDone && !isSelected && (
-                <Check className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
-              )}
-              <span>{ch.shortLabel}</span>
-            </button>
-          );
-        })}
-      </nav>
+      <LessonChapterRail
+        ariaLabel="Rust lesson chapters"
+        chapters={chapters}
+        activeId={activeChapter.id}
+        completedIds={completedChapters}
+        testIdPrefix="rust-lesson-chapter-"
+        onSelect={goToChapter}
+      />
 
       {/* Pinned Running Anchor Goal */}
-      {anchorGoal && (
-        <div
-          data-testid="lesson-anchor-goal"
-          className="rounded-xl bg-white/[0.025] border border-white/[0.07] px-3 py-1.5 flex items-center gap-2 text-xs text-[var(--text-secondary)] max-w-3xl"
-        >
-          <span className="font-mono font-semibold text-sky-200 px-2 py-0.5 rounded-md bg-sky-500/12 border border-sky-400/25 shrink-0">
-            {anchorGoal.target}
-          </span>
-          <span className="truncate sm:whitespace-normal">{anchorGoal.summary}</span>
-        </div>
-      )}
+      <LessonAnchorGoalBanner goal={anchorGoal} />
 
       {/* Single Active Chapter Stage */}
       {activeChapter.id === 'concepts' && rustConceptSeq && (

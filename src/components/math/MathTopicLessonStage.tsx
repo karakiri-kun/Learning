@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { resolveLessonChapterPlan, type LessonChapterId } from '../../utils/math/foundationsEngine';
 import { getMathTopicIntuition } from '../../utils/math/mathTopicIntuition';
@@ -21,6 +21,8 @@ import { MathVisualizerWidget } from './MathVisualizerWidget';
 import { getGuidedLabMissionsForModule } from './labMissionRegistry';
 import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
 import { TopicModeHeader } from '../navigation/TopicModeHeader';
+import { LessonAnchorGoalBanner } from '../navigation/LessonAnchorGoalBanner';
+import { LessonChapterRail } from '../navigation/LessonChapterRail';
 
 interface MissionProgress {
   idx: number;
@@ -44,8 +46,8 @@ interface MathTopicLessonStageProps {
 
 /**
  * Unrushed, ground-zero interactive Topic Lesson canvas:
- * - Topic 1 of IEEE 754 walks through Decimal vs Binary -> Binary Fractions -> Hexadecimal
- *   before introducing the 3-chamber 32-bit float stage.
+ * - Topic 1 of IEEE 754 walks through Bits & Binary -> Binary Fractions -> Normalize & Zoom ->
+ *   Normal & Bias -> Put It Together before introducing the 3-chamber 32-bit float stage.
  * - Topic 1 of Probability / Linear Algebra / Signals opens with a tactile zero-prereq primer.
  * - Primary CTA advances through learning chapters and only transitions to "Start Problem 1"
  *   once the learner reaches the final stage.
@@ -266,48 +268,18 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
         <div className="max-w-[1060px] w-full mx-auto my-auto space-y-3.5 sm:space-y-4">
           {/* Chapter Jump Rail Shown Only for Returning Learners */}
           {showJumpChrome && (
-            <nav
-              aria-label="Lesson chapters"
-              role="tablist"
-              className="flex items-center gap-1 overflow-x-auto pb-1.5 border-b border-white/[0.07]"
-            >
-              {chapterPlan.chapters.map((ch) => {
-                const isSelected = ch.id === chapterId;
-                const isDone = completedChapters.has(ch.id);
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isSelected}
-                    data-testid={`lesson-chapter-${ch.id}`}
-                    onClick={() => goToChapter(ch.id)}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-                      isSelected
-                        ? 'bg-white/[0.1] text-[var(--text-primary)] font-semibold'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-white/[0.04]'
-                    }`}
-                  >
-                    {isDone && !isSelected && (
-                      <Check className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
-                    )}
-                    <span>{ch.shortLabel}</span>
-                  </button>
-                );
-              })}
-            </nav>
+            <LessonChapterRail
+              ariaLabel="Lesson chapters"
+              chapters={chapterPlan.chapters}
+              activeId={chapterId}
+              completedIds={completedChapters}
+              testIdPrefix="lesson-chapter-"
+              onSelect={goToChapter}
+            />
           )}
 
           {/* Pinned Running Anchor Goal */}
-          {anchorGoal && (
-            <div
-              data-testid="lesson-anchor-goal"
-              className="rounded-xl bg-white/[0.025] border border-white/[0.07] px-3 py-1.5 flex items-center gap-2 text-xs text-[var(--text-secondary)] max-w-3xl"
-            >
-              <span className="font-mono font-semibold text-sky-200 px-2 py-0.5 rounded-md bg-sky-500/12 border border-sky-400/25 shrink-0">{anchorGoal.target}</span>
-              <span className="truncate sm:whitespace-normal">{anchorGoal.summary}</span>
-            </div>
-          )}
+          <LessonAnchorGoalBanner goal={anchorGoal} />
 
           {/* Editorial Title + One Calm Guiding Idea */}
           <div className="space-y-1 max-w-3xl">

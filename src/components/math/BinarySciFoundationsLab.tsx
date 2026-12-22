@@ -10,8 +10,8 @@ export interface BinarySciState {
 
 interface BinarySciFoundationsLabProps {
   value: BinarySciState;
-  /** Progressive disclosure driven by mission index: 0=Normalize 6.5, 1=Scale 1.fff × 2^e, 2/'full'=Bias +127 */
-  progressiveStage?: 0 | 1 | 2 | 'full';
+  /** Progressive disclosure driven by mission index: 0=Normalize 6.5, 1/'full'=Scale (1.fff)₂ × 2^e */
+  progressiveStage?: 0 | 1 | 'full';
   onChange: (next: BinarySciState) => void;
 }
 
@@ -62,22 +62,21 @@ export function evaluateBinarySci(state: BinarySciState): {
 }
 
 /**
- * 3-Stage Progressive Bridge Lab between Binary Fractions and 32-bit IEEE 754:
+ * Focused 2-Stage Normalize & Zoom Lab between Binary Fractions and Normal & Bias:
  *   Stage 0: Base-10 anchor (650 = 6.5 × 10²) + slide the binary point on 6.5 = 110.1₂ → 1.101₂ × 2²
- *   Stage 1: Build numbers with (1.fff)₂ × 2^e (positive & negative exponents; Bias +127 hidden)
- *   Stage 2 / 'full': Unlock Bias +127 (E = e + 127) to store negative e in unsigned 8-bit 0..255
+ *   Stage 1 / 'full': Scale (1.fff)₂ × 2^e with positive & negative exponents.
+ *   (Exponent bias +127 lives exclusively in the Normal & Bias lab.)
  */
 export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
   value,
   progressiveStage = 'full',
   onChange,
 }: BinarySciFoundationsLabProps) {
-  const { significand, scale, value: totalVal, biasedE, fracBitsStr } = evaluateBinarySci(value);
+  const { significand, scale, value: totalVal, fracBitsStr } = evaluateBinarySci(value);
   const slideStep = Math.max(0, Math.min(2, value.slideStep ?? 0));
   const slideView = SLIDE_STEPS[slideStep];
 
   const showScalingStage = progressiveStage === 'full' || progressiveStage >= 1;
-  const showBiasStage = progressiveStage === 'full' || progressiveStage >= 2;
 
   const setSlideStep = (nextSlide: number) => {
     const clamped = Math.max(0, Math.min(2, nextSlide));
@@ -189,13 +188,11 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
 
   return (
     <div data-testid="binary-sci-foundations-lab" className="space-y-4">
-      {/* Top Readout: Normalized Form (Bias readout stays hidden until Stage 2) */}
+      {/* Top Readout: Normalized Form */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
         <div className="space-y-1.5">
           <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
-            {showBiasStage
-              ? 'Step 3 of 3 · Base-2 Scientific Notation + Bias 127'
-              : 'Step 2 of 2 · Scaling (1.fff)₂ by Powers of 2'}
+            Step 2 of 2 · Scaling (1.fff)₂ by Powers of 2
           </div>
           <div className="flex items-center flex-wrap gap-1.5 font-mono text-xs sm:text-sm tabular-nums">
             <span className="px-2 py-1 rounded-md border border-sky-400/35 bg-sky-500/12 text-sky-200 font-semibold">
@@ -211,16 +208,6 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
             </span>
           </div>
         </div>
-        {showBiasStage && (
-          <div data-testid="sci2-bias-readout" className="text-right">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
-              Stored Biased Exponent
-            </div>
-            <div className="text-lg sm:text-xl font-mono font-bold text-amber-300 tabular-nums">
-              E = {value.exp} + 127 = {biasedE}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Stage 1 Core Controls: Locked Leading 1 + Fraction Switches + True Exponent e */}
@@ -295,31 +282,6 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
           </div>
         </div>
       </div>
-
-      {/* Stage 2 Only: Bias +127 Bridge (unlocked after learner hits negative e) */}
-      {showBiasStage && (
-        <div
-          data-testid="sci2-stage2-bias"
-          className="rounded-xl border border-amber-400/25 bg-amber-500/[0.04] p-3.5 space-y-2.5"
-        >
-          <div className="text-[10.5px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
-            Why We Add +127 (Exponent Bias)
-          </div>
-          <p className="text-[11.5px] text-[var(--text-secondary)] leading-relaxed">
-            You just saw negative exponents like <code className="text-amber-200">e = −2</code> shrink numbers below 1 — but 8 unsigned switches only hold <code className="text-amber-200">0–255</code>. Adding <code className="text-amber-200">+127</code> shifts <code className="text-amber-200">e = 0</code> to the middle (<code className="text-amber-200">127</code>) so negative <code className="text-amber-200">e</code> stays positive!
-          </p>
-          <div className="flex items-center justify-between gap-2 bg-black/25 rounded-lg px-3 py-2 border border-white/[0.06] font-mono text-xs tabular-nums">
-            <span className="text-amber-200">e = {expLabel}</span>
-            <span className="text-amber-300/70">+ 127 →</span>
-            <span className="text-amber-200 font-bold">
-              E = {biasedE}{' '}
-              <span className="text-[10.5px] font-normal text-[var(--text-muted)]">
-                ({biasedE.toString(2).padStart(8, '0')}₂)
-              </span>
-            </span>
-          </div>
-        </div>
-      )}
     </div>
   );
 });

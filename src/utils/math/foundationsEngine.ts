@@ -301,9 +301,9 @@ export interface LessonChapterPlan {
 
 /**
  * Builds the calm, unrushed chapter sequence for a math topic lesson.
- * Topic 1 of IEEE 754 starts from true ground-zero (Decimal vs Binary -> Binary Fractions -> Hex)
- * before introducing 32-bit floating-point; Topic 1 of other math courses starts with a
- * zero-prerequisite visual primer before the course visualizer.
+ * Topic 1 of IEEE 754 starts from true ground-zero (Bits & Binary -> Binary Fractions ->
+ * Normalize & Zoom -> Normal & Bias -> Put It Together) before introducing 32-bit floating-point;
+ * Topic 1 of other math courses starts with a zero-prerequisite visual primer before the course visualizer.
  */
 export function resolveLessonChapterPlan(params: {
   moduleId: string;

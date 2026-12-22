@@ -2256,6 +2256,25 @@ test('ZoneNumberLine renders custom zoneCopy without IEEE hidden-1 copy for rust
   assert.doesNotMatch(html, /256 ÷ 2 − 1/);
 });
 
+test('BinarySciFoundationsLab full stage omits duplicate Bias +127 panel (owned by Normal & Bias)', async () => {
+  const { BinarySciFoundationsLab } = await import('./math/BinarySciFoundationsLab');
+  const html = renderToStaticMarkup(
+    React.createElement(BinarySciFoundationsLab, {
+      value: { fracMask: 4, exp: -2, slideStep: 2 },
+      progressiveStage: 'full',
+      onChange: noop,
+    })
+  );
+
+  assert.match(html, /data-testid="binary-sci-foundations-lab"/);
+  assert.match(html, /Step 2 of 2 · Scaling \(1\.fff\)₂ by Powers of 2/);
+  assert.match(html, /data-testid="sci2-exp-inc"/);
+  assert.match(html, /data-testid="sci2-exp-dec"/);
+  assert.doesNotMatch(html, /Why We Add \+127/);
+  assert.doesNotMatch(html, /data-testid="sci2-stage2-bias"/);
+  assert.doesNotMatch(html, /data-testid="sci2-bias-readout"/);
+});
+
 
 
 
