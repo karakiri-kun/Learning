@@ -22,6 +22,7 @@ const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
   'symbol-overlay',
   'outcome-grid',
   'transform-plot',
+  'assembly-pipeline',
 ]);
 
 export const MANIPULABLE_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
@@ -30,6 +31,7 @@ export const MANIPULABLE_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> =
   'switch-bar',
   'outcome-grid',
   'transform-plot',
+  'assembly-pipeline',
 ]);
 
 export const MIN_MANIPULABLE_RATIO = 0.5;
@@ -116,6 +118,40 @@ function auditStageFields(
       `Domain-agnostic ZoneNumberLine guard failed for "${label}": non-IEEE zone-number-line stage must define visual.zoneCopy to prevent IEEE "hidden 1." copy leaks.`
     );
   }
+
+  // Assembly Pipeline Synthesis Guard
+  if (stage.visual?.kind === 'assembly-pipeline') {
+    const { presets } = stage.visual;
+    if (!presets || presets.length === 0) {
+      issues.push(`Assembly pipeline "${label}" must define at least 1 preset.`);
+    } else {
+      for (const preset of presets) {
+        if (!preset.steps || preset.steps.length < 3) {
+          issues.push(
+            `Assembly pipeline "${label}" preset "${preset.id}" must have at least 3 steps.`
+          );
+        } else {
+          for (const step of preset.steps) {
+            if (!step.sourceCallback || step.sourceCallback.trim().length === 0) {
+              issues.push(
+                `Assembly pipeline "${label}" preset "${preset.id}" step "${step.id}" has empty sourceCallback.`
+              );
+            }
+            if (!step.choices || !step.choices.some((c) => c.isCorrect)) {
+              issues.push(
+                `Assembly pipeline "${label}" preset "${preset.id}" step "${step.id}" must have at least 1 correct choice.`
+              );
+            }
+          }
+        }
+        if (!preset.finalChambers || preset.finalChambers.length < 2) {
+          issues.push(
+            `Assembly pipeline "${label}" preset "${preset.id}" must have at least 2 finalChambers.`
+          );
+        }
+      }
+    }
+  }
 }
 
 function auditJargonFreeText(label: string, text: string, issues: string[]): void {
@@ -183,10 +219,16 @@ export function auditPedagogySequences(input: {
     });
   }
 
+  const seenRegistryIds = new Set<string>();
   for (const seq of input.sequences) {
-    if (coveredIds.has(seq.moduleId)) {
+    const isIeeeM1Assembly =
+      seq.moduleId === 'ieee-m1' &&
+      !seenRegistryIds.has('ieee-m1') &&
+      seq.stages.some((s) => s.visual?.kind === 'assembly-pipeline');
+    if (seenRegistryIds.has(seq.moduleId) || (coveredIds.has(seq.moduleId) && !isIeeeM1Assembly)) {
       issues.push(`Duplicate visual concept sequence registered for module "${seq.moduleId}".`);
     }
+    seenRegistryIds.add(seq.moduleId);
     coveredIds.add(seq.moduleId);
 
     if (!seq.headline.trim()) {

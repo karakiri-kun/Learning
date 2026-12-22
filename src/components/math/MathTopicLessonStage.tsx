@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { resolveLessonChapterPlan, type LessonChapterId } from '../../utils/math/foundationsEngine';
 import { getMathTopicIntuition } from '../../utils/math/mathTopicIntuition';
+import { getTopicAnchorGoal } from '../../utils/math/topicAnchorGoals';
 import { loadLessonStageProgress, saveLessonStageProgress } from '../../utils/sessionContinuity';
 import { decodeIeee754Bits, IEEE754_PRESETS } from '../../utils/visualizers/ieee754Bits';
 import { HeroIeee754Stage } from './HeroIeee754Stage';
@@ -63,6 +64,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const isIeee = module.visualizerKind.startsWith('ieee754-');
   const isBayes = module.id === 'prob-m1';
   const intuition = getMathTopicIntuition(module);
+  const anchorGoal = getTopicAnchorGoal(module.id);
 
   const activeConceptSequence = getConceptSequenceForModule(module.id);
   const bridgeChapters = useMemo(() => getConceptSequenceBridgeChapters(module.id), [module.id]);
@@ -294,6 +296,17 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                 );
               })}
             </nav>
+          )}
+
+          {/* Pinned Running Anchor Goal */}
+          {anchorGoal && (
+            <div
+              data-testid="lesson-anchor-goal"
+              className="rounded-xl bg-white/[0.025] border border-white/[0.07] px-3 py-1.5 flex items-center gap-2 text-xs text-[var(--text-secondary)] max-w-3xl"
+            >
+              <span className="font-mono font-semibold text-sky-200 px-2 py-0.5 rounded-md bg-sky-500/12 border border-sky-400/25 shrink-0">{anchorGoal.target}</span>
+              <span className="truncate sm:whitespace-normal">{anchorGoal.summary}</span>
+            </div>
           )}
 
           {/* Editorial Title + One Calm Guiding Idea */}

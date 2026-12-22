@@ -141,10 +141,8 @@ function MpBitmaskLabView({ ctrl }: FoundationLabComponentProps<number>) {
 }
 
 function BinarySciLabView({ ctrl }: FoundationLabComponentProps<BinarySciMissionState>) {
-  const progressiveStage: 0 | 1 | 2 | 'full' =
-    ctrl.allComplete || ctrl.endlessMode
-      ? 'full'
-      : (Math.min(2, ctrl.missionIdx) as 0 | 1 | 2);
+  const progressiveStage: 0 | 1 =
+    ctrl.allComplete || ctrl.endlessMode ? 1 : ctrl.missionIdx >= 1 ? 1 : 0;
   return (
     <BinarySciFoundationsLab
       value={ctrl.value}
@@ -178,7 +176,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
     missions: BINARY_FOUNDATION_MISSIONS,
     generateEndless: generateEndlessBinaryMission,
     completeText:
-      'Nice — you just built unsigned integers out of 8 bits (1 byte) in binary (base-2). Continue whenever you are ready.',
+      'Nice — you just built unsigned integers out of 8 bits (including 6 = 110₂, the whole part of our target −6.5). Continue whenever you are ready.',
     Component: BinaryLabView,
   }),
   defineFoundationLab<number>({
@@ -191,14 +189,14 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Fractions',
       headline: 'Counting Between Zero and One',
       subtitle:
-        'Moving right of the binary point (the base-2 dot) splits each column in half: ½, ¼, ⅛, and so on. Flip the switches below to build fractions piece by piece.',
+        'Moving right of the binary point splits each column in half: ½, ¼, ⅛, and so on. Our target 6.5 needs the ½ bit — flip switches below to build fractions piece by piece.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 0,
     missions: FRACTION_FOUNDATION_MISSIONS,
     generateEndless: generateEndlessFractionMission,
     completeText:
-      'Power-of-2 fractions (dyadic fractions) are exact in binary, while 0.1 repeats forever and leaves representation error. Continue whenever you are ready.',
+      'Power-of-2 fractions (dyadic fractions) like ½ in 6.5 = 110.1₂ are exact in binary, while 0.1 repeats forever. Continue whenever you are ready.',
     Component: FractionLabView,
   }),
   defineFoundationLab<BinarySciMissionState>({
@@ -207,50 +205,50 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
     order: 3,
     chapterSpec: {
       id: 'found-sci2',
-      label: 'Huge & Tiny Numbers',
-      shortLabel: 'Zoom & Bias',
-      headline: 'How Computers Store Both Huge and Tiny Numbers',
+      label: 'Normalize & Zoom',
+      shortLabel: 'Normalize',
+      headline: 'How Computers Normalize and Scale Numbers',
       subtitle:
-        'You built whole numbers and small fractions separately. To fit both galaxies and atoms into the same 32 switches, computers store a zoom level (power of 2) plus fine digits — just like 650 = 6.5 × 10².',
+        'You built whole numbers and fractions separately. Slide the dot on 6.5 = 110.1₂ to see the hidden leading "1.", then see how the exponent e zooms values smaller or larger.',
       nextCtaLabel: 'Continue',
     },
     initialValue: { fracMask: 0, exp: 0, slideStep: 0 },
     missions: SCI2_FOUNDATION_MISSIONS,
     generateEndless: generateEndlessSci2Mission,
     completeText:
-      'You just discovered both core floating-point tricks: the free leading "1." and +127 exponent bias (E = e + 127). Next: 4-bit Hex shorthand before the 32-bit Float Lab!',
+      'Nice — you discovered the free leading "1." and how exponent e zooms numbers up and down. Next: how 16/32/64-bit boxes center negative exponents with bias!',
     Component: BinarySciLabView,
+  }),
+  defineFoundationLab<NormalBiasMissionState>({
+    id: 'found-normal-bias',
+    moduleId: 'ieee-m1',
+    order: 4,
+    chapterSpec: NORMAL_BIAS_CHAPTER_SPEC,
+    initialValue: INITIAL_NORMAL_BIAS_STATE,
+    missions: NORMAL_BIAS_FOUNDATION_MISSIONS,
+    completeText:
+      'Nice work — you counted the colored bit boxes, separated reserved slots from normal numbers, centered zero with bias, and built the biggest normal number. Next: Put It Together!',
+    Component: NormalBiasFoundationsLab,
   }),
   defineFoundationLab<number>({
     id: 'found-hex',
-    moduleId: 'ieee-m1',
-    order: 4,
+    moduleId: 'ieee-m2',
+    order: 1,
     chapterSpec: {
       id: 'found-hex',
       label: 'Hexadecimal',
       shortLabel: 'Hexadecimal',
       headline: 'A Shorter Way to Read Long Rows of Bits',
       subtitle:
-        'Long rows of 0s and 1s blur together. Grouping every 4 bits (a nibble) into one hexadecimal (base-16) symbol (0–9, A–F) makes them effortless to scan.',
+        'Long rows of 0s and 1s blur together. Grouping every 4 bits (a nibble) into one hexadecimal (base-16) symbol (0–9, A–F) makes 32-bit floats like 0x3DCCCCCD effortless to scan.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 0,
     missions: HEX_FOUNDATION_MISSIONS,
     generateEndless: generateEndlessHexMission,
     completeText:
-      'You can now read binary and hexadecimal — where each 4-bit nibble is 1 hex digit and 2 hex digits make 1 byte. Continue to assemble a real 32-bit float!',
+      'You can now read binary and hexadecimal — where each 4-bit nibble is 1 hex digit and 2 hex digits make 1 byte. Continue to slice 32-bit floats into hex!',
     Component: HexLabView,
-  }),
-  defineFoundationLab<NormalBiasMissionState>({
-    id: 'found-normal-bias',
-    moduleId: 'ieee-m1',
-    order: 5,
-    chapterSpec: NORMAL_BIAS_CHAPTER_SPEC,
-    initialValue: INITIAL_NORMAL_BIAS_STATE,
-    missions: NORMAL_BIAS_FOUNDATION_MISSIONS,
-    completeText:
-      'Nice work — you counted the colored bit boxes, separated reserved slots from normal numbers, centered zero with bias, and built the biggest normal number. Continue to the Float Lab!',
-    Component: NormalBiasFoundationsLab,
   }),
   defineFoundationLab<number>({
     id: 'found-prob-chance',

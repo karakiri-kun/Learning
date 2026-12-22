@@ -166,6 +166,47 @@ export interface TransformPlotSpec {
   readonly presets: readonly TransformPlotPreset[];
 }
 
+export interface AssemblyPipelineChoice {
+  readonly id: string;
+  readonly label: string;
+  readonly isCorrect: boolean;
+  readonly feedback: string;
+}
+
+export interface AssemblyPipelineStep {
+  readonly id: string;
+  readonly stepLabel: string;
+  readonly sourceCallback: string;
+  readonly prompt: string;
+  readonly choices: readonly AssemblyPipelineChoice[];
+  readonly outputChip: string;
+  readonly tone: 'sky' | 'amber' | 'emerald' | 'rose';
+}
+
+export interface AssemblyPipelineChamber {
+  readonly label: string;
+  readonly value: string;
+  readonly tone: 'sky' | 'amber' | 'emerald' | 'rose';
+  readonly stepId: string;
+}
+
+export interface AssemblyPipelinePreset {
+  readonly id: string;
+  readonly label: string;
+  readonly inputLabel: string;
+  readonly goalSummary: string;
+  readonly steps: readonly AssemblyPipelineStep[];
+  readonly finalArtifactLabel: string;
+  readonly finalChambers: readonly AssemblyPipelineChamber[];
+  readonly formalFormula?: string;
+}
+
+export interface AssemblyPipelineSpec {
+  readonly kind: 'assembly-pipeline';
+  readonly promptLabel?: string;
+  readonly presets: readonly AssemblyPipelinePreset[];
+}
+
 export type ConceptVisualScene =
   | BitPartitionStripSpec
   | ZoneNumberLineSpec
@@ -173,7 +214,8 @@ export type ConceptVisualScene =
   | DecisionFlowSpec
   | SymbolOverlaySpec
   | OutcomeGridSpec
-  | TransformPlotSpec;
+  | TransformPlotSpec
+  | AssemblyPipelineSpec;
 
 export interface ConceptStageSpec {
   readonly id: string;

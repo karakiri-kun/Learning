@@ -192,7 +192,7 @@ export function decodeHexByte(raw: number): HexByteBreakdown {
 export const BINARY_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'bits-make-5',
-    prompt: 'Flip the switches to make 5 (try lighting 4 and 1).',
+    prompt: 'Flip the switches to make 5 (try lighting 4 and 1). Later we will light 4 + 2 = 6 for our target −6.5.',
     ahaText: '4 + 1 = 5 — in binary that is 0000 0101. Every bit is just an ON/OFF switch for a power of 2.',
     revealValue: 5,
     check: (v) => v === 5,
@@ -216,7 +216,7 @@ export const BINARY_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = 
 export const FRACTION_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'frac-make-075',
-    prompt: 'Turn on the ½ and ¼ switches to build 0.75 exactly.',
+    prompt: 'Turn on the ½ and ¼ switches to build 0.75 (0.5 alone gives the fraction half of our target 6.5).',
     ahaText: '½ + ¼ = 0.75 (0.11₂ in binary) — fractions with power-of-2 denominators are called dyadic fractions and land with zero error.',
     revealValue: 0b110000, // 0.5 + 0.25 = 0.75
     check: (mask) => Math.abs(decodeBinaryFraction(mask).value - 0.75) < 1e-9,
@@ -280,14 +280,14 @@ export const SCI2_FOUNDATION_MISSIONS: readonly {
   {
     id: 'sci2-neg-scale',
     prompt: 'Turn ON +½ (so 1.5) and step exponent e down to −2 to shrink it below 1 (1.5 × 2⁻² = 0.375).',
-    ahaText: 'Negative exponents shrink numbers below 1 — but 8 unsigned switches (0–255) cannot hold a minus sign! Next step unlocks how IEEE 754 solves this.',
+    ahaText: 'Negative exponents shrink numbers below 1 — you can zoom way down without changing the leading 1.5!',
     revealValue: { fracMask: 4, exp: -2, slideStep: 2 },
     check: (v) => v.exp === -2 && v.fracMask === 4,
   },
   {
-    id: 'sci2-bias-encode',
-    prompt: 'Now step e up to +2 (keeping +½ ON) to make 1.5 × 2² = 6.0 and watch unsigned E = e + 127 shift to 129.',
-    ahaText: 'Adding +127 (bias) shifts negative and positive exponents into unsigned 0–255 so 8 ordinary switches can store them!',
+    id: 'sci2-zoom-scale',
+    prompt: 'Now step exponent e up to +2 (keeping +½ ON) to zoom 1.5 × 2² straight up to 6.0.',
+    ahaText: 'Every +1 step in exponent e doubles the value (2² = 4× zoom). Next chapter shows how hardware stores negative and positive e using centered bias!',
     revealValue: { fracMask: 4, exp: 2, slideStep: 2 },
     check: (v) => v.exp === 2 && v.fracMask === 4,
   },
@@ -424,20 +424,11 @@ export function resolveLessonChapterPlan(params: {
       },
       {
         id: 'found-sci2',
-        label: 'Huge & Tiny Numbers',
-        shortLabel: 'Zoom & Bias',
-        headline: 'How Computers Store Both Huge and Tiny Numbers',
+        label: 'Normalize & Zoom',
+        shortLabel: 'Normalize',
+        headline: 'How Computers Normalize and Scale Numbers',
         subtitle:
-          'You built whole numbers and small fractions separately. To fit both galaxies and atoms into the same 32 switches, computers store a zoom level (power of 2) plus fine digits — just like 650 = 6.5 × 10².',
-        nextCtaLabel: 'Continue',
-      },
-      {
-        id: 'found-hex',
-        label: 'Hexadecimal',
-        shortLabel: 'Hexadecimal',
-        headline: 'A Shorter Way to Read Long Rows of Bits',
-        subtitle:
-          'Long rows of 0s and 1s blur together. Grouping every 4 bits (a nibble) into one hexadecimal (base-16) symbol (0–9, A–F) makes them effortless to scan.',
+          'You built whole numbers and fractions separately. Slide the dot on 6.5 = 110.1₂ to see the hidden leading "1.", then see how the exponent e zooms values smaller or larger.',
         nextCtaLabel: 'Continue',
       },
       {

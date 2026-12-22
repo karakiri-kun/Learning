@@ -73,6 +73,17 @@ Every interactive lesson stage, foundation lab, and concept visual in this repos
 6. **Causal Mechanism ("Why Before Rule"):** Never state a convention ("X is set aside") without first showing the concrete problem or failure that forces the rule (e.g., why `1.0 × 2^e` can never equal `0`).
 7. **Visual Continuity & Coordinate Truth:** Carry the prior stage's physical visual (e.g., bit boxes) into the next stage, and never misalign a numeric indicator against a non-proportional visual bar.
 
+### 5-Phase Pedagogy Standard
+
+Every restructured lesson spine pairs atomic primitives into one cohesive learner journey:
+
+1. **Single Running Anchor** — pin one concrete target (via `topicAnchorGoals.ts` / `lesson-anchor-goal`) above the lesson headline so every chapter builds toward a real artifact.
+2. **Zero Mid-Topic Detours** — keep unrelated prerequisites in the topic where they are actually used (e.g., `found-hex` belongs at the start of `ieee-m2`, not inside `ieee-m1`).
+3. **One Concept Taught Once** — never explain the same mechanism in two chapters (e.g., `found-sci2` covers Normalize & Zoom only; `found-normal-bias` owns centered bias).
+4. **Mandatory `assembly-pipeline` Synthesis** — place a `"Put It Together"` `bridge` chapter using `AssemblyPipelinePrimitive` (`sourceCallback`, sequential choice lock-in, and live assembled output chambers) between foundations and the interactive lab.
+5. **Formula-to-Assembly Traceability** — open the interactive lab and worked example on the exact running anchor assembled in `"Put It Together"` (e.g., `−6.5` / `0xC0D00000` for `ieee-m1`).
+6. **Faded Completion Check** — end `example` mode with a compact 1-piece self-check (`fadedExampleChecks.ts` / `lesson-faded-check`) before learners transition to Practice.
+
 ---
 
 ## 3. Version Control Is Mandatory

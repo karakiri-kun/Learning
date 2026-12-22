@@ -251,3 +251,121 @@ test('pedagogy audit enforces minimum manipulable visual ratio guard', () => {
   });
   assert.deepEqual(balanced, []);
 });
+
+test('pedagogy audit validates assembly-pipeline specs (presets, steps, sourceCallback, correct choice, finalChambers)', () => {
+  const validPipeline = {
+    kind: 'assembly-pipeline' as const,
+    presets: [
+      {
+        id: 'demo',
+        label: 'Demo',
+        inputLabel: '−6.5',
+        goalSummary: 'Pack −6.5.',
+        finalArtifactLabel: '32-bit Row',
+        steps: [
+          {
+            id: 's1',
+            stepLabel: '1. Sign',
+            sourceCallback: 'From: Bit Boxes',
+            prompt: 'Pick sign.',
+            choices: [
+              { id: '0', label: '0', isCorrect: false, feedback: 'Positive.' },
+              { id: '1', label: '1', isCorrect: true, feedback: 'Negative.' },
+            ],
+            outputChip: 's = 1',
+            tone: 'rose' as const,
+          },
+          {
+            id: 's2',
+            stepLabel: '2. Binary',
+            sourceCallback: 'From: Fractions',
+            prompt: 'Pick binary.',
+            choices: [{ id: 'a', label: '110.1₂', isCorrect: true, feedback: 'Right.' }],
+            outputChip: '110.1₂',
+            tone: 'sky' as const,
+          },
+          {
+            id: 's3',
+            stepLabel: '3. Bias',
+            sourceCallback: 'From: Bias',
+            prompt: 'Pick E.',
+            choices: [{ id: 'a', label: '129', isCorrect: true, feedback: 'Right.' }],
+            outputChip: 'E = 129',
+            tone: 'amber' as const,
+          },
+        ],
+        finalChambers: [
+          { label: 'Sign', value: '1', tone: 'rose' as const, stepId: 's1' },
+          { label: 'Exponent', value: '129', tone: 'amber' as const, stepId: 's3' },
+        ],
+      },
+    ],
+  };
+
+  assert.deepEqual(
+    auditPedagogySequences({
+      sequences: [
+        {
+          moduleId: 'ieee-m1',
+          shortLabel: 'Put It Together',
+          headline: 'Assemble a Real Float',
+          subtitle: 'Combine every piece step by step.',
+          stages: [makeValidStage('assemble', { visual: validPipeline })],
+        },
+      ],
+      ieeeM1Stages: [makeValidStage('m1-s1')],
+      requiredModuleIds: ['ieee-m1'],
+    }),
+    []
+  );
+
+  const emptyPresets = auditPedagogySequences({
+    sequences: [
+      {
+        moduleId: 'ieee-m1',
+        shortLabel: 'Put It Together',
+        headline: 'Assemble a Real Float',
+        subtitle: 'Combine every piece step by step.',
+        stages: [makeValidStage('bad-empty', { visual: { kind: 'assembly-pipeline', presets: [] } })],
+      },
+    ],
+    ieeeM1Stages: [makeValidStage('m1-s1')],
+    requiredModuleIds: ['ieee-m1'],
+  });
+  assert.ok(emptyPresets.some((i) => i.includes('at least 1 preset')));
+
+  const badPreset = auditPedagogySequences({
+    sequences: [
+      {
+        moduleId: 'ieee-m1',
+        shortLabel: 'Put It Together',
+        headline: 'Assemble a Real Float',
+        subtitle: 'Combine every piece step by step.',
+        stages: [
+          makeValidStage('bad-detail', {
+            visual: {
+              kind: 'assembly-pipeline',
+              presets: [
+                {
+                  ...validPipeline.presets[0],
+                  steps: [
+                    {
+                      ...validPipeline.presets[0].steps[0],
+                      sourceCallback: '   ',
+                      choices: [{ id: 'w', label: '0', isCorrect: false, feedback: 'Nope.' }],
+                    },
+                  ],
+                  finalChambers: [validPipeline.presets[0].finalChambers[0]],
+                },
+              ],
+            },
+          }),
+        ],
+      },
+    ],
+    ieeeM1Stages: [makeValidStage('m1-s1')],
+    requiredModuleIds: ['ieee-m1'],
+  });
+  assert.ok(badPreset.some((i) => i.includes('at least 3 steps')));
+  assert.ok(badPreset.some((i) => i.includes('at least 2 finalChambers')));
+});
