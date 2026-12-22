@@ -17,18 +17,11 @@ import { discoverTestFiles } from '../run-tests.mjs';
 export const MAX_TEST_FILE_LINES = 600;
 
 /**
- * Temporary allowlist of pre-existing `> 600`-line test files.
- * Ratchet invariant: no new entries may be added, and any entry that shrinks to
- * `<= 600` lines (or is deleted) MUST be removed immediately.
+ * Legacy allowlist of pre-existing `> 600`-line test files.
+ * Ratcheted to ZERO in Phase T3: every test file in the repository MUST stay
+ * strictly `<= MAX_TEST_FILE_LINES` (600 lines) with zero exemptions.
  */
-export const LEGACY_OVERSIZED_TEST_ALLOWLIST: ReadonlySet<string> = new Set([
-  'server/security.test.ts',
-  'src/data/problemBankDb.test.ts',
-  'src/utils/masteryGate.test.ts',
-  'src/utils/mentorEngine.test.ts',
-  'src/utils/studyPlannerEngine.test.ts',
-  'src/utils/workbench.test.ts',
-]);
+export const LEGACY_OVERSIZED_TEST_ALLOWLIST: ReadonlySet<string> = new Set();
 
 const SOURCE_SCAN_DIRS = ['src', 'server', 'worker', 'scripts', 'shared'] as const;
 const ROOT_SCAN_FILES = ['server.ts', 'vite.config.ts', 'index.html', 'wrangler.jsonc'] as const;
