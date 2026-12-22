@@ -494,6 +494,29 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'la-m2': {
+    prompt: 'Your turn before Practice: for affine model f(x) = 10 + 4x₁ − x₂, what is f([3, 2])?',
+    choices: [
+      {
+        id: '20',
+        label: '20 (10 + 12 − 2)',
+        isCorrect: true,
+        feedback: 'Exact: baseline 10 plus weighted dot product 4(3) − 1(2) = 10 gives f([3, 2]) = 20.',
+      },
+      {
+        id: '10',
+        label: '10 (forgot intercept)',
+        isCorrect: false,
+        feedback: '10 is only the linear shift βᵀx; remember to add the starting offset b = 10.',
+      },
+      {
+        id: '24',
+        label: '24 (10 + 12 + 2)',
+        isCorrect: false,
+        feedback: 'Watch the minus sign on weight β₂ = −1: subtract 2 rather than adding it.',
+      },
+    ],
+  },
   'la-m3': {
     prompt: 'Your turn before Practice: if aᵀb = 6, ‖a‖ = 4, and ‖b‖ = 3, what is cos θ?',
     choices: [
@@ -517,6 +540,75 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'la-m4': {
+    prompt: 'Your turn before Practice: for a graph incidence matrix A (rows = end − start), what equals A·1 when 1 is the all-ones node vector?',
+    choices: [
+      {
+        id: 'zero',
+        label: '0 (all-zeros vector)',
+        isCorrect: true,
+        feedback: 'Exact: every row contains one +1 and one −1, so shifting all nodes by the same constant produces zero edge difference.',
+      },
+      {
+        id: 'ones',
+        label: '1 (all-ones vector)',
+        isCorrect: false,
+        feedback: 'Each row computes (1 − 1) = 0 across the wire, not 1.',
+      },
+      {
+        id: 'deg',
+        label: 'Each node’s degree',
+        isCorrect: false,
+        feedback: 'Degrees sit on the diagonal of the graph Laplacian AᵀA, while A·1 always vanishes to 0.',
+      },
+    ],
+  },
+  'la-m5': {
+    prompt: 'Your turn before Practice: if a smooth 2D map has Jacobian J(P) = [[2, 1], [6, 3]] at point P, is it locally invertible near P?',
+    choices: [
+      {
+        id: 'no-det0',
+        label: 'No — det(J) = 0 (singular)',
+        isCorrect: true,
+        feedback: 'Exact: det(J) = 2(3) − 1(6) = 0 collapses local area flat, blocking a unique inverse J⁻¹.',
+      },
+      {
+        id: 'yes-pos',
+        label: 'Yes — all entries are positive',
+        isCorrect: false,
+        feedback: 'Positive entries do not prevent dependence: row 2 is 3× row 1, so det(J) = 0.',
+      },
+      {
+        id: 'yes-det12',
+        label: 'Yes — det(J) = 12',
+        isCorrect: false,
+        feedback: 'Determinant subtracts the off-diagonal product: 6 − 6 = 0, not 6 + 6 = 12.',
+      },
+    ],
+  },
+  'la-m6': {
+    prompt: 'Your turn before Practice: in a conserved compartment model xₜ₊₁ = A·xₜ (like SIRD), what must every column of A sum to?',
+    choices: [
+      {
+        id: 'one',
+        label: '1.0 (total count stays conserved)',
+        isCorrect: true,
+        feedback: 'Exact: every person leaving state j lands somewhere in the next state vector, keeping total population fixed.',
+      },
+      {
+        id: 'zero',
+        label: '0.0',
+        isCorrect: false,
+        feedback: 'Zero column sums apply to continuous derivative generators, not discrete next-step transition matrices.',
+      },
+      {
+        id: 'n',
+        label: 'Number of states n',
+        isCorrect: false,
+        feedback: 'Column sums of n would multiply total population by n on every single tick.',
+      },
+    ],
+  },
   'la-m7': {
     prompt: 'Your turn before Practice: once A = Q R is factored, which clean system solves least squares for x̂?',
     choices: [
@@ -537,6 +629,52 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
         label: 'R x̂ = Q b',
         isCorrect: false,
         feedback: 'Remember the transpose on Qᵀ b so the inner product projects b onto the columns of Q.',
+      },
+    ],
+  },
+  'la-m8': {
+    prompt: 'Your turn before Practice: a binary classifier scores TP = 40, FP = 10, FN = 5, TN = 45. What is its test error rate?',
+    choices: [
+      {
+        id: '15',
+        label: '15% ((FP + FN) / 100)',
+        isCorrect: true,
+        feedback: 'Exact: 10 false alarms + 5 missed positives = 15 mistakes out of 100 predictions.',
+      },
+      {
+        id: '5',
+        label: '5% (FN / 100 only)',
+        isCorrect: false,
+        feedback: 'Count both mistake cells — false alarms (FP = 10) also count toward total error rate.',
+      },
+      {
+        id: '85',
+        label: '85% ((TP + TN) / 100)',
+        isCorrect: false,
+        feedback: '85% is the correct accuracy rate; error rate is the remaining 100% − 85% = 15%.',
+      },
+    ],
+  },
+  'la-m9': {
+    prompt: 'Your turn before Practice: which stacked least-squares problem equals min ‖Ax − b‖² + 9‖x‖²?',
+    choices: [
+      {
+        id: '3i',
+        label: 'min ‖[A; 3I]x − [b; 0]‖²',
+        isCorrect: true,
+        feedback: 'Exact: take the square root √9 = 3 so squaring the stacked block restores 3²‖x‖² = 9‖x‖².',
+      },
+      {
+        id: '9i',
+        label: 'min ‖[A; 9I]x − [b; 0]‖²',
+        isCorrect: false,
+        feedback: 'Stacking 9I squares to 81‖x‖² — always take √λ before stacking beneath A.',
+      },
+      {
+        id: '3i-1',
+        label: 'min ‖[A; 3I]x − [b; 1]‖²',
+        isCorrect: false,
+        feedback: 'Stack zeros (not ones) beneath b so the penalty shrinks weights toward zero.',
       },
     ],
   },
@@ -586,6 +724,75 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'sns-m2': {
+    prompt: 'Your turn before Practice: if a signal has x(3) = 8 and x(−3) = 2, what is its even part xₑ(3)?',
+    choices: [
+      {
+        id: '5',
+        label: '5 (½[8 + 2])',
+        isCorrect: true,
+        feedback: 'Exact: xₑ(t) = ½[x(t) + x(−t)] = ½(8 + 2) = 5, while odd part xₒ(3) = ½(8 − 2) = 3.',
+      },
+      {
+        id: '3',
+        label: '3 (½[8 − 2])',
+        isCorrect: false,
+        feedback: '3 is the odd part xₒ(3). The even mirror twin averages both sides: ½(8 + 2) = 5.',
+      },
+      {
+        id: '10',
+        label: '10 (8 + 2)',
+        isCorrect: false,
+        feedback: 'Remember the ½ factor so xₑ + xₒ restores x(3) = 8 instead of doubling it.',
+      },
+    ],
+  },
+  'sns-m3': {
+    prompt: 'Your turn before Practice: what operator transfer H(R) describes feedback y[n] = x[n] + 0.5·y[n−1]?',
+    choices: [
+      {
+        id: 'inv-minus',
+        label: '1 / (1 − 0.5R)',
+        isCorrect: true,
+        feedback: 'Exact: move 0.5Ry left to get (1 − 0.5R)y = x, then divide both sides by (1 − 0.5R).',
+      },
+      {
+        id: 'inv-plus',
+        label: '1 / (1 + 0.5R)',
+        isCorrect: false,
+        feedback: 'A plus sign in the denominator comes from subtracting 0.5·y[n−1] (negative feedback), not adding it.',
+      },
+      {
+        id: 'poly',
+        label: '1 + 0.5R',
+        isCorrect: false,
+        feedback: '1 + 0.5R is a non-recursive FIR branch (y[n] = x[n] + 0.5x[n−1]), not a feedback loop.',
+      },
+    ],
+  },
+  'sns-m4': {
+    prompt: 'Your turn before Practice: a discrete pole sits at p = 0.7·e^(±jπ/3). What happens to its natural response?',
+    choices: [
+      {
+        id: 'decay-6',
+        label: 'Decays safely, 6 samples/cycle',
+        isCorrect: true,
+        feedback: 'Exact: |p| = 0.7 < 1 forces decay toward zero, and 2π ÷ (π/3) = 6 ticks complete one full oscillation.',
+      },
+      {
+        id: 'grow-6',
+        label: 'Explodes outward, 6 samples/cycle',
+        isCorrect: false,
+        feedback: 'Only poles outside the unit circle (|p| > 1) explode; 0.7ⁿ shrinks steadily toward zero.',
+      },
+      {
+        id: 'decay-3',
+        label: 'Decays safely, 3 samples/cycle',
+        isCorrect: false,
+        feedback: '3 steps of π/3 only reach π (half a wave); a full 2π cycle takes 6 samples.',
+      },
+    ],
+  },
   'sns-m5': {
     prompt: 'Your turn before Practice: a causal discrete filter has poles at z = 0.4 and z = −0.9. What is its ROC and stability?',
     choices: [
@@ -632,6 +839,29 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'sns-m7': {
+    prompt: 'Your turn before Practice: for Y(s) = 10 / [s(s + 2)], is the Final Value Theorem valid and what is y(∞)?',
+    choices: [
+      {
+        id: 'valid-5',
+        label: 'Valid (pole s = −2 < 0) · y(∞) = 5',
+        isCorrect: true,
+        feedback: 'Exact: s·Y(s) = 10/(s+2) has its pole safely in the left half-plane, so plugging s = 0 gives 10/2 = 5.',
+      },
+      {
+        id: 'invalid',
+        label: 'Invalid because of 1/s pole',
+        isCorrect: false,
+        feedback: 'The factor s in s·Y(s) cancels the 1/s pole at the origin, leaving only the stable pole at s = −2.',
+      },
+      {
+        id: 'valid-10',
+        label: 'Valid · y(∞) = 10',
+        isCorrect: false,
+        feedback: 'Remember to divide by the denominator (0 + 2) = 2 to get 10 / 2 = 5.',
+      },
+    ],
+  },
   'sns-m8': {
     prompt: 'Your turn before Practice: if x[n] has length 4 and h[n] has length 3, how many samples are in x * h?',
     choices: [
@@ -652,6 +882,75 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
         label: '12 samples (4 × 3)',
         isCorrect: false,
         feedback: 'Add the two lengths and subtract 1 — multiplying counts pairs, not output shifts.',
+      },
+    ],
+  },
+  'sns-m9': {
+    prompt: 'Your turn before Practice: for a zero-mean odd periodic wave x(−t) = −x(t), which Fourier series terms survive?',
+    choices: [
+      {
+        id: 'sines',
+        label: 'Only sine coefficients bₖ (a₀ = aₖ = 0)',
+        isCorrect: true,
+        feedback: 'Exact: cosines and DC constants are even mirror twins, so odd symmetry leaves strictly sines.',
+      },
+      {
+        id: 'cosines',
+        label: 'Only cosine coefficients aₖ (bₖ = 0)',
+        isCorrect: false,
+        feedback: 'Cosines-only happens for even mirror-symmetric waves x(−t) = x(t), not odd waves.',
+      },
+      {
+        id: 'all',
+        label: 'DC, cosines, and sines all stay nonzero',
+        isCorrect: false,
+        feedback: 'Symmetry eliminates half the integrals immediately: odd waves drop both a₀ and every aₖ.',
+      },
+    ],
+  },
+  'sns-m10': {
+    prompt: 'Your turn before Practice: what does delaying a signal x(t − t₀) change in its Fourier Transform X(ω)?',
+    choices: [
+      {
+        id: 'phase',
+        label: 'Twists phase only (× e^(−jωt₀))',
+        isCorrect: true,
+        feedback: 'Exact: |e^(−jωt₀)| = 1 keeps every frequency’s magnitude untouched while rotating phase linearly.',
+      },
+      {
+        id: 'mag',
+        label: 'Cuts magnitude spectrum in half',
+        isCorrect: false,
+        feedback: 'Shifting a signal later in time never removes energy, so |X(ω)| remains completely unchanged.',
+      },
+      {
+        id: 'bw',
+        label: 'Doubles spectrum bandwidth',
+        isCorrect: false,
+        feedback: 'Only compressing time x(at) widens bandwidth; a pure delay only twists phase.',
+      },
+    ],
+  },
+  'sns-m11': {
+    prompt: 'Your turn before Practice: an N = 512 FFT runs at fₛ = 5,120 Hz. What is its bin spacing Δf = fₛ / N?',
+    choices: [
+      {
+        id: '10hz',
+        label: '10 Hz per bin',
+        isCorrect: true,
+        feedback: 'Exact: Δf = 5,120 / 512 = 10 Hz separating every adjacent DFT frequency bin.',
+      },
+      {
+        id: '100hz',
+        label: '100 Hz per bin',
+        isCorrect: false,
+        feedback: 'Check the zero: 5,120 ÷ 512 = 10 Hz, not 100 Hz.',
+      },
+      {
+        id: '2560hz',
+        label: '2,560 Hz per bin',
+        isCorrect: false,
+        feedback: '2,560 Hz (fₛ/2) is the total Nyquist band, not the spacing between individual bins.',
       },
     ],
   },
@@ -701,6 +1000,75 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'em-m3': {
+    prompt: 'Your turn before Practice: which check IMMEDIATELY proves a shifted line y = 2x + 3 is NOT a subspace of ℝ²?',
+    choices: [
+      {
+        id: 'no-zero',
+        label: 'Origin (0, 0) is missing (3 ≠ 0)',
+        isCorrect: true,
+        feedback: 'Exact: every true subspace must contain zero — testing (0, 0) eliminates shifted lines in one second.',
+      },
+      {
+        id: 'slope',
+        label: 'Its slope is greater than 1',
+        isCorrect: false,
+        feedback: 'Any slope works for a subspace as long as the line passes straight through (0, 0).',
+      },
+      {
+        id: 'infinite',
+        label: 'It contains infinitely many points',
+        isCorrect: false,
+        feedback: 'All nonzero subspaces contain infinitely many points — only missing (0, 0) breaks it.',
+      },
+    ],
+  },
+  'em-m4': {
+    prompt: 'Your turn before Practice: a 3×5 matrix has rank(A) = 2. What is its nullity, and where do you grab Col(A) basis vectors?',
+    choices: [
+      {
+        id: '3-orig',
+        label: 'nullity = 3 · pivot cols of ORIGINAL A',
+        isCorrect: true,
+        feedback: 'Exact: rank + nullity = n = 5 gives nullity 3, and row moves change column span so copy from original A.',
+      },
+      {
+        id: '1-orig',
+        label: 'nullity = 1 · pivot cols of ORIGINAL A',
+        isCorrect: false,
+        feedback: 'Subtract rank from columns (n = 5), not rows (m = 3): 5 − 2 = 3.',
+      },
+      {
+        id: '3-rref',
+        label: 'nullity = 3 · pivot cols of RREF',
+        isCorrect: false,
+        feedback: 'Good nullity, but RREF alters the column space — only use RREF to spot WHICH indices to grab from original A.',
+      },
+    ],
+  },
+  'em-m5': {
+    prompt: 'Your turn before Practice: a linear map T: ℝ³ → ℝ³ has Kernel = {0} (nullity = 0). What must be true?',
+    choices: [
+      {
+        id: 'bijective',
+        label: 'Both one-to-one & onto (invertible)',
+        isCorrect: true,
+        feedback: 'Exact: Rank-Nullity forces rank = 3 − 0 = 3 = dim(ℝ³), guaranteeing a lossless inverse map.',
+      },
+      {
+        id: 'inj-only',
+        label: 'One-to-one only, NOT onto',
+        isCorrect: false,
+        feedback: 'Between spaces of equal finite dimension, rank 3 hits every point of ℝ³ automatically.',
+      },
+      {
+        id: 'singular',
+        label: 'Singular with det = 0',
+        isCorrect: false,
+        feedback: 'A singular map crushes at least one nonzero vector into the kernel, requiring nullity ≥ 1.',
+      },
+    ],
+  },
   'em-m6': {
     prompt: 'Your turn before Practice: a 2×2 matrix has trace 9 and determinant 14. What are its eigenvalues?',
     choices: [
@@ -721,6 +1089,121 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
         label: 'λ = 14 and λ = 1',
         isCorrect: false,
         feedback: '14 × 1 = 14 matches determinant, yet 14 + 1 = 15 ≠ 9 misses the trace.',
+      },
+    ],
+  },
+  'em-m7': {
+    prompt: 'Your turn before Practice: if ∇f(P) = [4, 3]ᵀ, what is the directional derivative along v = [3, −4]ᵀ?',
+    choices: [
+      {
+        id: '0',
+        label: '0 (perpendicular contour step)',
+        isCorrect: true,
+        feedback: 'Exact: u = [3/5, −4/5]ᵀ meets ∇f at 90°, so ∇f · u = (12 − 12)/5 = 0 (flat walk!).',
+      },
+      {
+        id: '5',
+        label: '+5 (maximum climb)',
+        isCorrect: false,
+        feedback: 'Maximum climb +‖∇f‖ = 5 occurs only when stepping directly along ∇f = [4, 3]ᵀ, not perpendicular to it.',
+      },
+      {
+        id: '24',
+        label: '24 (forgot normalization)',
+        isCorrect: false,
+        feedback: 'Check the sign on 3 × (−4) = −12: it cancels +12 straight to 0!',
+      },
+    ],
+  },
+  'em-m8': {
+    prompt: 'Your turn before Practice: for 2D vector field F = (P, Q), which test proves it is conservative on ℝ²?',
+    choices: [
+      {
+        id: 'curl0',
+        label: 'Qₓ − Pᵧ = 0 everywhere',
+        isCorrect: true,
+        feedback: 'Exact: zero curl on hole-free ℝ² guarantees a scalar potential φ with F = ∇φ.',
+      },
+      {
+        id: 'div0',
+        label: 'Pₓ + Qᵧ = 0 everywhere',
+        isCorrect: false,
+        feedback: 'Zero divergence means incompressible (no sources/drains) — a field can still swirl and fail conservativeness!',
+      },
+      {
+        id: 'px-eq-qy',
+        label: 'Pₓ − Qᵧ = 0 everywhere',
+        isCorrect: false,
+        feedback: 'Swap to cross-partials Qₓ − Pᵧ to test swirl, not Pₓ − Qᵧ.',
+      },
+    ],
+  },
+  'em-m9': {
+    prompt: 'Your turn before Practice: converting a 2D integral to polar coordinates (r, θ) requires replacing dA with what?',
+    choices: [
+      {
+        id: 'r-dr-dt',
+        label: 'r dr dθ (Jacobian |J| = r)',
+        isCorrect: true,
+        feedback: 'Exact: outer rings sweep wider arcs, so the stretch factor r prevents undercounting area.',
+      },
+      {
+        id: 'dr-dt',
+        label: 'dr dθ (no extra factor)',
+        isCorrect: false,
+        feedback: 'Dropping r ignores curved grid stretching and breaks every radial integral.',
+      },
+      {
+        id: 'r2-dr-dt',
+        label: 'r² sin φ dr dφ dθ',
+        isCorrect: false,
+        feedback: 'ρ² sin φ belongs to 3D spherical volume integrals, not 2D polar area integrals.',
+      },
+    ],
+  },
+  'em-m10': {
+    prompt: 'Your turn before Practice: by Green’s theorem (CCW), what equals ∮ (0 dx + 4x dy) around a disk of area 5?',
+    choices: [
+      {
+        id: '20',
+        label: '20 (∬ 4 dA = 4 × 5)',
+        isCorrect: true,
+        feedback: 'Exact: Qₓ − Pᵧ = 4 − 0 = 4, and multiplying by disk area 5 yields circulation 20.',
+      },
+      {
+        id: 'm20',
+        label: '−20',
+        isCorrect: false,
+        feedback: 'Positive CCW orientation keeps Qₓ − Pᵧ = +4 positive; −20 corresponds to clockwise orientation.',
+      },
+      {
+        id: '0',
+        label: '0',
+        isCorrect: false,
+        feedback: 'Always check Qₓ − Pᵧ first: 4 − 0 = 4 ≠ 0, so the loop is not conservative.',
+      },
+    ],
+  },
+  'em-m11': {
+    prompt: 'Your turn before Practice: what upward normal vector N = (−gₓ, −gᵧ, +1) represents the graph z = 3x − 2y + 5?',
+    choices: [
+      {
+        id: 'ok',
+        label: '(−3, +2, +1)',
+        isCorrect: true,
+        feedback: 'Exact: gₓ = 3 → −3, gᵧ = −2 → +2, and +1 keeps the normal pointing upward.',
+      },
+      {
+        id: 'no-neg',
+        label: '(+3, −2, +1)',
+        isCorrect: false,
+        feedback: 'Remember the minus signs on both partial slopes: N = (−gₓ, −gᵧ, +1).',
+      },
+      {
+        id: 'down',
+        label: '(+3, −2, −1)',
+        isCorrect: false,
+        feedback: 'A −1 k-component points downward instead of upward, flipping the sign of flux.',
       },
     ],
   },
