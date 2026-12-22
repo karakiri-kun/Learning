@@ -1,4 +1,3 @@
-export type TopicFocusMode = 'hub' | 'lesson' | 'problem';
 export type ActiveTopicMode = 'lesson' | 'problem';
 
 export interface TopicSessionMemory {

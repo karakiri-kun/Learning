@@ -37,7 +37,7 @@ import {
   shouldVerifyQuirkWithRustc,
   validateLessonTopicRelevance,
   validateScratchStarterTemplate,
-} from '../server/ai/rustCandidateVerifier.ts';
+} from './alphaEvolveCandidateChecks.ts';
 import {
   PREFLIGHT_LINT_CORPUS,
   QUIRK_ROUTER_CORPUS,

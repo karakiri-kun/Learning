@@ -13,7 +13,6 @@ import type {
 export const HARNESS_OK_SENTINEL = '__RBW_HARNESS_OK__';
 export const MAX_HARNESS_ASSERTIONS = 10;
 export const MAX_HARNESS_ASSERTION_LENGTH = 180;
-export const MAX_HARNESS_STDOUT_LENGTH = 1200;
 
 export type RustHarnessVerifierExecResult =
   | {

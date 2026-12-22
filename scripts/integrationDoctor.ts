@@ -49,7 +49,6 @@ export const MODULAR_LINE_CEILINGS: ReadonlyArray<readonly [string, number]> = [
   ['src/utils/verifiers/helpers.ts', 40],
   ['src/utils/studyPlannerEngine.ts', 60],
   ['src/data/mastery/camp/campCuratedCodingDrills.ts', 220],
-  ['server/routes/tutorStreamRoute.ts', 350],
   ['src/hooks/useTutorCoach.ts', 270],
   ['src/hooks/useStudyPlanner.ts', 165],
   ['src/hooks/planner/plannerStorage.ts', 120],

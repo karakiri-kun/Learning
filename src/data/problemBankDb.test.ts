@@ -532,7 +532,6 @@ test('AlphaEvolve: camp-kc-selector strictly prioritizes exact microSkillId and 
   const {
     evaluateParetoDominance,
     patchEvolveBlockInSource,
-    resolveAlphaEvolveGeminiConfig,
   } = await import('../../scripts/alphaEvolveRunner.ts');
 
   // 1. Strict exact-KC match across all 57 curated Camp challenges when queried with adversarial Lesson 1 nuanceId
@@ -574,25 +573,7 @@ test('AlphaEvolve: camp-kc-selector strictly prioritizes exact microSkillId and 
     }
   }
 
-  // 3. Env config respects GEMINI_MODEL_REASONING, GEMINI_MODEL_FAST, and GEMINI_USER_AGENT ("none" omits header)
-  assert.deepEqual(resolveAlphaEvolveGeminiConfig({}), {
-    model: 'gemini-4-hydrogen',
-    fallbackModel: 'gemini-3.1-flash-lite',
-    userAgent: 'aistudio-build',
-  });
-  assert.deepEqual(
-    resolveAlphaEvolveGeminiConfig({
-      GEMINI_MODEL_REASONING: 'gemini-4-pro-preview',
-      GEMINI_USER_AGENT: 'none',
-    }),
-    {
-      model: 'gemini-4-pro-preview',
-      fallbackModel: 'gemini-3.1-flash-lite',
-      userAgent: null,
-    }
-  );
-
-  // 4. All 3 code fitness axes score 100/100 with Held-Out F1 = 1.000
+  // 3. All 3 code fitness axes score 100/100 with Held-Out F1 = 1.000
   const ax1 = evaluatePedagogicalSchedulerFitness();
   const ax2 = evaluatePreFlightLinterFitness();
   const ax3 = evaluateCandidateVerifierFitness();
@@ -627,7 +608,7 @@ test('AlphaEvolve: camp-kc-selector strictly prioritizes exact microSkillId and 
     blocks: [
       {
         id: 'quirk-rustc-trigger' as const,
-        filePath: 'server/ai/rustCandidateVerifier.ts',
+        filePath: 'scripts/alphaEvolveCandidateChecks.ts',
         axis: 'candidate-verifier' as const,
         objective: 'test',
         found: true,

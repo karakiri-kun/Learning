@@ -471,24 +471,6 @@ test('Scalar task verifiers block println!(false) gaming on l1-t1 and accept f64
   assert.equal(sciL2T1?.status, 'pass');
 });
 
-test('resolveGeminiModels supports GEMINI_FAST_MODEL and GEMINI_REASONING_MODEL environment overrides', async () => {
-  const { resolveGeminiModels } = await import('./ai/routing.ts');
-  const prevFast = process.env.GEMINI_FAST_MODEL;
-  const prevReasoning = process.env.GEMINI_REASONING_MODEL;
-  try {
-    process.env.GEMINI_FAST_MODEL = 'gemini-custom-fast';
-    process.env.GEMINI_REASONING_MODEL = 'gemini-custom-pro';
-    const models = resolveGeminiModels();
-    assert.equal(models.fast, 'gemini-custom-fast');
-    assert.equal(models.reasoning, 'gemini-custom-pro');
-  } finally {
-    if (prevFast === undefined) delete process.env.GEMINI_FAST_MODEL;
-    else process.env.GEMINI_FAST_MODEL = prevFast;
-    if (prevReasoning === undefined) delete process.env.GEMINI_REASONING_MODEL;
-    else process.env.GEMINI_REASONING_MODEL = prevReasoning;
-  }
-});
-
 test('killProcessTree, defaultExecFile on win32/POSIX, StringDecoder multibyte UTF-8 chunks, buildSafeCompilerEnv, and #[path]/mod compile-time file read protection', async () => {
   const {
     buildSafeCompilerEnv,
