@@ -69,7 +69,7 @@ export const REQUIRED_VISUAL_MODULE_IDS: readonly string[] = [
 
 export const REQUIRED_MATH_COURSE_COUNT: number = ALL_MATH_COURSES.length;
 export const REQUIRED_TOTAL_COURSE_COUNT: number = ALL_MATH_COURSES.length + 1;
-export const MIN_ASSEMBLY_PIPELINE_STAGES = 31;
+export const MIN_ASSEMBLY_PIPELINE_STAGES = 55;
 
 export const REQUIRED_TOPIC1_SYNTHESIS_IDS = [
   'ieee-m1',

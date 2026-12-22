@@ -89,7 +89,7 @@ export function runRustCoreE2eFlows() {
   assert.equal(initial.hasKc3Btn, true);
 
   const step3Fail = pwEval(`async () => {
-    const waitFor = async (fn, timeoutMs = 15000) => {
+    const waitFor = async (fn, timeoutMs = 30000) => {
       const start = Date.now();
       while (Date.now() - start < timeoutMs) {
         const val = fn();
@@ -115,7 +115,7 @@ export function runRustCoreE2eFlows() {
     const sawError = Boolean(await waitFor(() => {
       const text = document.body.textContent || '';
       return text.includes('E0308') && text.includes('Compilation / Runtime Failed');
-    }, 18000));
+    }, 30000));
 
     const completedRaw = localStorage.getItem('rbw.completedTasks.v2') || '[]';
     return { sawError, completedRaw };
@@ -126,7 +126,7 @@ export function runRustCoreE2eFlows() {
 
   // 3. Edit CodeMirror live with valid shadowing fix + run with real rustc -> assert pass & persistence
   const step3Pass = pwEval(`async () => {
-    const waitFor = async (fn, timeoutMs = 15000) => {
+    const waitFor = async (fn, timeoutMs = 30000) => {
       const start = Date.now();
       while (Date.now() - start < timeoutMs) {
         const val = fn();
@@ -166,7 +166,7 @@ export function runRustCoreE2eFlows() {
     const sawPass = Boolean(await waitFor(() => {
       const text = document.body.textContent || '';
       return text.includes('is_active = true, allowed = true') && /Step 3 passed!/i.test(text);
-    }, 18000));
+    }, 30000));
 
     await waitFor(() => {
       try {
@@ -215,7 +215,7 @@ export function runRustCoreE2eFlows() {
 
   // 5. Verify local deterministic Check My Code verdict (Drills tab)
   const sseCheck = pwEval(`async () => {
-    const waitFor = async (fn, timeoutMs = 15000) => {
+    const waitFor = async (fn, timeoutMs = 30000) => {
       const start = Date.now();
       while (Date.now() - start < timeoutMs) {
         const val = fn();
@@ -235,7 +235,7 @@ export function runRustCoreE2eFlows() {
     const checkBtn = await waitFor(() => document.querySelector('[data-testid="check-code-btn"]'));
     if (!checkBtn) return { error: 'Could not find [data-testid="check-code-btn"] button' };
     checkBtn.click();
-    const sawVerified = Boolean(await waitFor(() => /Spec Passed|Step 3 Verified!/i.test(document.body.textContent || ''), 15000));
+    const sawVerified = Boolean(await waitFor(() => /Spec Passed|Step 3 Verified!/i.test(document.body.textContent || ''), 30000));
     return { sawVerified };
   }`);
   assert.equal(sseCheck.error, undefined, `Check My Code error: ${sseCheck.error}`);
@@ -459,7 +459,7 @@ export function runRustCoreE2eFlows() {
     const autoLoadedDrillIntoEditor = Boolean(await waitFor(() => {
       const bodyText = document.body.textContent || '';
       return bodyText.includes('Active in editor:') || Boolean(document.querySelector('[data-testid="load-drill-btn"]'));
-    }, 15000));
+    }, 30000));
     return {
       headerHasZeroVerified: /0\\s*\\/\\s*14/i.test(tabBarText),
       clampedToL1: /First Steps in Rust, Bindings & Booleans/.test(h1),

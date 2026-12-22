@@ -47,7 +47,7 @@ test('pedagogy audit passes on the live repository (76/76 visual coverage across
   assert.equal(summary.checkedModules, 76);
   assert.equal(summary.requiredModules, 76);
   assert.equal(summary.anchorGoalsCovered, 76);
-  assert.ok(summary.assemblyPipelineStages >= 31, `Expected >= 31 assembly-pipeline stages, got ${summary.assemblyPipelineStages}`);
+  assert.ok(summary.assemblyPipelineStages >= 55, `Expected >= 55 assembly-pipeline stages, got ${summary.assemblyPipelineStages}`);
   assert.equal(summary.rustModules, 14);
   assert.equal(summary.courseCount, 7);
   assert.ok(summary.manipulableStages / summary.totalStages >= 0.58);
@@ -374,7 +374,7 @@ test('pedagogy audit validates assembly-pipeline specs (presets, steps, sourceCa
   assert.ok(badPreset.some((i) => i.includes('at least 2 finalChambers')));
 });
 
-test('pedagogy audit enforces 76/76 anchor goals, >= 31 assembly-pipeline stages, >= 58% manipulable ratio, and Math faded check parity', () => {
+test('pedagogy audit enforces 76/76 anchor goals, >= 55 assembly-pipeline stages, >= 58% manipulable ratio, and Math faded check parity', () => {
   assert.equal(REQUIRED_TOPIC1_SYNTHESIS_IDS.length, 7);
   for (const topicId of REQUIRED_VISUAL_MODULE_IDS) {
     const goal = getTopicAnchorGoal(topicId);
@@ -451,7 +451,7 @@ test('pedagogy audit enforces 76/76 anchor goals, >= 31 assembly-pipeline stages
     ieeeM1Stages: [makeValidStage('m1-s1')],
     requiredModuleIds: ['ieee-m1', 'prob-m1', 'la-m7'],
     requiredTopic1SynthesisIds: ['prob-m1'],
-    minAssemblyPipelineStages: 31,
+    minAssemblyPipelineStages: 55,
     minManipulableRatio: 0.58,
     anchorGoalLookup: () => ({ target: '  ', summary: '' }),
     fadedExampleCheckLookup: () => null,

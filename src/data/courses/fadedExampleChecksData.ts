@@ -103,6 +103,29 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'ieee-m5': {
+    prompt: 'Your turn before Practice: under IEEE 754 totalOrder(), how do −0.0 and +0.0 compare?',
+    choices: [
+      {
+        id: 'lt',
+        label: '−0.0 strictly precedes +0.0',
+        isCorrect: true,
+        feedback: 'Exact: totalOrder separates every bit pattern deterministically, placing −0.0 directly below +0.0.',
+      },
+      {
+        id: 'eq',
+        label: 'They tie as equal',
+        isCorrect: false,
+        feedback: 'Ordinary == treats them as equal, whereas totalOrder() breaks the tie by sign bit.',
+      },
+      {
+        id: 'gt',
+        label: '+0.0 strictly precedes −0.0',
+        isCorrect: false,
+        feedback: 'Negative signs always sit left of positive signs on the totalOrder line.',
+      },
+    ],
+  },
   'ieee-m6': {
     prompt: 'Your turn before Practice: why does fma(a, b, c) beat (a * b) + c when a*b nearly cancels c?',
     choices: [
@@ -123,6 +146,98 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
         label: 'Skips adding c when small',
         isCorrect: false,
         feedback: 'Dropping c would hide the residual entirely; FMA preserves every bit through the sum.',
+      },
+    ],
+  },
+  'ieee-m7': {
+    prompt: 'Your turn before Practice: under default IEEE 754 rules, when does the sticky Underflow flag turn ON?',
+    choices: [
+      {
+        id: 'both',
+        label: 'Only when BOTH tiny AND inexact',
+        isCorrect: true,
+        feedback: 'Exact: exact subnormals keep Underflow OFF; rounding loss on a tiny result lights both UFL and INX.',
+      },
+      {
+        id: 'any-sub',
+        label: 'On every subnormal result',
+        isCorrect: false,
+        feedback: 'An exact subnormal (like 2⁻¹³⁰) loses zero bits, so default rules leave Underflow quiet.',
+      },
+      {
+        id: 'div0',
+        label: 'Whenever dividing by −0.0',
+        isCorrect: false,
+        feedback: 'Nonzero ÷ (−0.0) triggers Divide by Zero (returning −∞), not Underflow.',
+      },
+    ],
+  },
+  'ieee-m8': {
+    prompt: 'Your turn before Practice: how many decimal digits does a single 10-bit DPD declet pack losslessly?',
+    choices: [
+      {
+        id: '3',
+        label: '3 digits (000–999)',
+        isCorrect: true,
+        feedback: 'Exact: 10 bits hold 1,024 patterns, comfortably fitting all 1,000 combinations of 3 decimal digits.',
+      },
+      {
+        id: '2',
+        label: '2 digits (00–99)',
+        isCorrect: false,
+        feedback: '2 digits only need 100 states (7 bits). DPD squeezes 3 full digits into 10 bits.',
+      },
+      {
+        id: '4',
+        label: '4 digits (0000–9999)',
+        isCorrect: false,
+        feedback: '10,000 combinations require at least 14 bits (16,384 states), far beyond 10 bits.',
+      },
+    ],
+  },
+  'ieee-m9': {
+    prompt: 'Your turn before Practice: what does IEEE 754-2019 minimumNumber(4.5, qNaN) return?',
+    choices: [
+      {
+        id: '4-5',
+        label: '4.5 (skips quiet NaN)',
+        isCorrect: true,
+        feedback: 'Exact: minimumNumber prefers the valid number over a quiet NaN, while plain minimum propagates qNaN.',
+      },
+      {
+        id: 'qnan',
+        label: 'qNaN (propagates error)',
+        isCorrect: false,
+        feedback: 'Plain minimum(4.5, qNaN) propagates qNaN; the *Number variant skips quiet NaN.',
+      },
+      {
+        id: 'zero',
+        label: '0.0',
+        isCorrect: false,
+        feedback: 'It never invents a zero placeholder — it returns the valid input 4.5.',
+      },
+    ],
+  },
+  'ieee-m10': {
+    prompt: 'Your turn before Practice: which sticky flag is excluded from Clause 11 cross-CPU reproducibility?',
+    choices: [
+      {
+        id: 'ufl',
+        label: 'Underflow (UFL)',
+        isCorrect: true,
+        feedback: 'Exact: CPUs may detect tininess before or after rounding, so only INV, DZ, OFL, and INX are guaranteed identical.',
+      },
+      {
+        id: 'dz',
+        label: 'Divide by Zero (DZ)',
+        isCorrect: false,
+        feedback: 'DZ is strictly reproducible across every compliant machine.',
+      },
+      {
+        id: 'inx',
+        label: 'Inexact (INX)',
+        isCorrect: false,
+        feedback: 'INX matches across all compliant CPUs because exact vs rounded depends only on format.',
       },
     ],
   },
@@ -172,6 +287,29 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'prob-m3': {
+    prompt: 'Your turn before Practice: for rare events approximated by Poisson(λ = 3), what is P(at least 1 event)?',
+    choices: [
+      {
+        id: '1-em3',
+        label: '1 − e⁻³ (≈ 95.0%)',
+        isCorrect: true,
+        feedback: 'Exact: subtract the quiet-window probability P(0) = e⁻³ ≈ 0.05 from 1.',
+      },
+      {
+        id: 'em3',
+        label: 'e⁻³ (≈ 5.0%)',
+        isCorrect: false,
+        feedback: 'e⁻³ is P(X = 0), the chance of seeing zero events — take its complement 1 − e⁻³.',
+      },
+      {
+        id: '3em3',
+        label: '3·e⁻³ (≈ 14.9%)',
+        isCorrect: false,
+        feedback: '3·e⁻³ is only P(X = 1), missing 2, 3, 4, … events.',
+      },
+    ],
+  },
   'prob-m4': {
     prompt: 'Your turn before Practice: for T ~ Exp(λ), you already waited 4 min with no event. What equals P(T > 7 | T > 4)?',
     choices: [
@@ -192,6 +330,29 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
         label: 'P(T > 11) = e^(−11λ)',
         isCorrect: false,
         feedback: 'Adding 7 + 4 double-counts the wait instead of subtracting the 4 min already elapsed.',
+      },
+    ],
+  },
+  'prob-m5': {
+    prompt: 'Your turn before Practice: given joint density f(x, y) = 2 on triangle 0 ≤ y ≤ x ≤ 1, what is marginal f_X(x)?',
+    choices: [
+      {
+        id: '2x',
+        label: '2x (integrate y from 0 to x)',
+        isCorrect: true,
+        feedback: 'Exact: ∫₀ˣ 2 dy = 2x, and notice ∫₀¹ 2x dx = 1 cleanly.',
+      },
+      {
+        id: '2',
+        label: '2 (integrate y from 0 to 1)',
+        isCorrect: false,
+        feedback: 'Integrating to 1 sweeps outside the triangular support where density is zero.',
+      },
+      {
+        id: 'x',
+        label: 'x (forgot height 2)',
+        isCorrect: false,
+        feedback: 'Multiply the slice length x by the constant height 2 to get 2x.',
       },
     ],
   },
@@ -218,6 +379,52 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'prob-m7': {
+    prompt: 'Your turn before Practice: if N ~ Poisson(4) requests each take independent mean time E[C] = 5 ms, what is E[T]?',
+    choices: [
+      {
+        id: '20',
+        label: '20 ms (E[N] · E[C])',
+        isCorrect: true,
+        feedback: 'Exact: Tower Property gives E[E[T | N]] = E[5N] = 4 × 5 = 20 ms.',
+      },
+      {
+        id: '9',
+        label: '9 ms (E[N] + E[C])',
+        isCorrect: false,
+        feedback: 'Count and per-request duration multiply; adding them even mixes mismatched units.',
+      },
+      {
+        id: '5',
+        label: '5 ms (single request mean)',
+        isCorrect: false,
+        feedback: '5 ms is only one request — scale by the average count E[N] = 4.',
+      },
+    ],
+  },
+  'prob-m8': {
+    prompt: 'Your turn before Practice: with Var(X₁) = 4, Var(X₂) = 4, and Cov(X₁, X₂) = +2, what is Var(X₁ − X₂)?',
+    choices: [
+      {
+        id: '4',
+        label: '4 (4 + 4 − 2·2)',
+        isCorrect: true,
+        feedback: 'Exact: subtracting cancels shared positive drift, cutting variance from 8 down to 4.',
+      },
+      {
+        id: '12',
+        label: '12 (4 + 4 + 2·2)',
+        isCorrect: false,
+        feedback: '12 is Var(X₁ + X₂); subtracting flips the cross-term sign to −2·Cov.',
+      },
+      {
+        id: '0',
+        label: '0 (4 − 4)',
+        isCorrect: false,
+        feedback: 'Individual variances always add (+4 +4) before subtracting 2·Cov.',
+      },
+    ],
+  },
   'prob-m9': {
     prompt: 'Your turn before Practice: when n grows from 25 to 100 (4× larger), how does Standard Error σ/√n change?',
     choices: [
@@ -238,6 +445,29 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
         label: 'Doubles (× 2)',
         isCorrect: false,
         feedback: 'More independent samples shrink wobble around the true mean, never widen it.',
+      },
+    ],
+  },
+  'prob-m10': {
+    prompt: 'Your turn before Practice: in a row-stochastic Markov transition matrix P, what must ALWAYS sum to 1?',
+    choices: [
+      {
+        id: 'rows',
+        label: 'Every row (all exits from one state)',
+        isCorrect: true,
+        feedback: 'Exact: from any current state, next-step probabilities must total 100%, while columns can sum to anything.',
+      },
+      {
+        id: 'cols',
+        label: 'Every column',
+        isCorrect: false,
+        feedback: 'Columns only sum to 1 in special doubly stochastic chains, never in general Markov matrices.',
+      },
+      {
+        id: 'diag',
+        label: 'The main diagonal',
+        isCorrect: false,
+        feedback: 'The diagonal holds self-loop probabilities and can sum anywhere from 0 up to the number of states.',
       },
     ],
   },
@@ -563,6 +793,29 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'mp-m3': {
+    prompt: 'Your turn before Practice: driving a 71 mA 5 V relay coil from a 3.3 V ESP32 pin requires what interface?',
+    choices: [
+      {
+        id: 'bjt-diode',
+        label: 'Transistor switch + flyback diode',
+        isCorrect: true,
+        feedback: 'Exact: the transistor handles the 71 mA current safely while the flyback diode clamps inductive turn-off spikes.',
+      },
+      {
+        id: 'direct',
+        label: 'Direct wire to the GPIO pin',
+        isCorrect: false,
+        feedback: '71 mA exceeds the 40 mA ESP32 pin limit and will damage the microcontroller.',
+      },
+      {
+        id: 'resistor',
+        label: '150 Ω series resistor alone',
+        isCorrect: false,
+        feedback: 'A resistor drops too much voltage for the relay coil and offers zero spike clamping.',
+      },
+    ],
+  },
   'mp-m4': {
     prompt: 'Your turn before Practice: for a 10-bit ADC (0..1023) with V_ref = 5 V, what raw code represents 2.5 V?',
     choices: [
@@ -606,6 +859,98 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
         label: 'Stores the variable safely in Flash',
         isCorrect: false,
         feedback: 'volatile lives in SRAM; non-volatile Flash is for saving data across power loss.',
+      },
+    ],
+  },
+  'mp-m6': {
+    prompt: 'Your turn before Practice: at 115,200 baud with 8N1 framing, what is the true maximum byte rate?',
+    choices: [
+      {
+        id: '11520',
+        label: '11,520 B/s (÷ 10 bits/frame)',
+        isCorrect: true,
+        feedback: 'Exact: 8N1 adds 1 start + 1 stop bit around 8 data bits, so divide baud by 10.',
+      },
+      {
+        id: '14400',
+        label: '14,400 B/s (÷ 8 bits/byte)',
+        isCorrect: false,
+        feedback: 'Dividing by 8 forgets the start and stop guard bits, overestimating speed by 25%.',
+      },
+      {
+        id: '10472',
+        label: '10,472 B/s (÷ 11 bits/frame)',
+        isCorrect: false,
+        feedback: '11 bits per frame applies to 8E1 (with a parity bit), not 8N1.',
+      },
+    ],
+  },
+  'mp-m7': {
+    prompt: 'Your turn before Practice: sampling at f_s = 8 kHz requires analog signals to stay below what Nyquist limit?',
+    choices: [
+      {
+        id: '4k',
+        label: '4 kHz (f_s / 2)',
+        isCorrect: true,
+        feedback: 'Exact: anything at or above 4 kHz folds back down as aliasing unless filtered out before the ADC.',
+      },
+      {
+        id: '8k',
+        label: '8 kHz (equal to f_s)',
+        isCorrect: false,
+        feedback: 'You need strictly more than 2 samples per wave cycle, so Nyquist is half of f_s.',
+      },
+      {
+        id: '16k',
+        label: '16 kHz (2 × f_s)',
+        isCorrect: false,
+        feedback: '2× is for finding minimum f_s from f_max; here you divide f_s by 2.',
+      },
+    ],
+  },
+  'mp-m8': {
+    prompt: 'Your turn before Practice: which FreeRTOS call keeps a periodic sensor loop locked to exact tick boundaries without drift?',
+    choices: [
+      {
+        id: 'until',
+        label: 'vTaskDelayUntil()',
+        isCorrect: true,
+        feedback: 'Exact: anchoring to the last scheduled wake time subtracts execution time automatically.',
+      },
+      {
+        id: 'delay',
+        label: 'vTaskDelay()',
+        isCorrect: false,
+        feedback: 'Relative vTaskDelay adds execution time onto every sleep, causing cumulative timing drift.',
+      },
+      {
+        id: 'busy',
+        label: 'Blocking delay() inside loop',
+        isCorrect: false,
+        feedback: 'Busy-waiting starves lower-priority tasks and still drifts with execution overhead.',
+      },
+    ],
+  },
+  'mp-m9': {
+    prompt: 'Your turn before Practice: a button ISR must trigger an HTTP POST upload on ESP32. What is the safe pattern?',
+    choices: [
+      {
+        id: 'queue',
+        label: 'xQueueSendFromISR() → Core 0 Wi-Fi task',
+        isCorrect: true,
+        feedback: 'Exact: pushing a tiny event to a queue keeps the ISR instant and avoids Watchdog timeouts.',
+      },
+      {
+        id: 'http-isr',
+        label: 'Call HTTP POST directly inside the ISR',
+        isCorrect: false,
+        feedback: 'Network I/O blocks far too long for interrupt context and triggers an immediate Watchdog reset.',
+      },
+      {
+        id: 'mutex-isr',
+        label: 'Lock a standard Mutex inside the ISR',
+        isCorrect: false,
+        feedback: 'Standard blocking primitives are illegal inside ISRs — always use *FromISR() calls.',
       },
     ],
   },
