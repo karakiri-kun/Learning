@@ -90,7 +90,7 @@ export function TodayFocusPanel({
       {overdueBlocks.length > 0 && (
         <section
           data-testid="planner-overdue-banner"
-          className="p-3.5 rounded-md bg-[#221A14] border border-amber-500/45 flex items-center justify-between gap-3 flex-wrap"
+          className="p-3.5 rounded-md bg-amber-950/35 border border-amber-500/45 flex items-center justify-between gap-3 flex-wrap"
         >
           <div className="flex items-start gap-2.5 min-w-0">
             <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
@@ -99,7 +99,7 @@ export function TodayFocusPanel({
                 {overdueBlocks.length} overdue study{' '}
                 {overdueBlocks.length === 1 ? 'block' : 'blocks'} behind schedule
               </div>
-              <p className="text-[11.5px] text-amber-100/80 mt-0.5">
+              <p className="text-xs text-amber-100/80 mt-0.5">
                 Auto-rebalance packs missed blocks cleanly into upcoming study days without dropping
                 mastery coverage.
               </p>
@@ -121,20 +121,20 @@ export function TodayFocusPanel({
       {!isConfigured ? (
         <div
           aria-label="Mastery pace status"
-          className="py-2.5 border-y border-white/[0.07] flex items-center justify-between gap-3 flex-wrap text-xs"
+          className="py-2.5 border-y border-subtle flex items-center justify-between gap-3 flex-wrap text-xs"
         >
-          <div className="flex items-center gap-2 text-[var(--text-muted)]">
+          <div className="flex items-center gap-2 text-ink-muted">
             <span>Schedule:</span>
             <span
               data-testid="planner-projected-finish"
-              className="inline-block font-mono font-medium text-[#ECEEF2] whitespace-nowrap"
+              className="inline-block font-mono font-medium text-ink-primary whitespace-nowrap"
             >
               {metrics.projectedFinishDate ?? 'Unscheduled'}
             </span>
           </div>
-          <div className="flex items-center gap-3 font-mono tabular-nums text-[11.5px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-3 font-mono tabular-nums text-xs text-ink-muted">
             <span>{metrics.todayFocusedMinutes}m focused today</span>
-            <span aria-hidden="true" className="text-[#3A404E]">
+            <span aria-hidden="true" className="text-ink-muted/50">
               ·
             </span>
             <span>{metrics.currentStreakDays}d streak</span>
@@ -143,17 +143,17 @@ export function TodayFocusPanel({
       ) : (
         <section
           aria-label="Mastery pace metrics"
-          className="grid grid-cols-2 @[520px]:grid-cols-4 gap-px bg-white/[0.07] border border-white/[0.07] rounded-md overflow-hidden"
+          className="grid grid-cols-2 @[520px]:grid-cols-4 gap-px bg-surface-interactive/60 border border-subtle rounded-md overflow-hidden"
         >
-          <div className="bg-[var(--surface-elevated)] px-3.5 py-2.5">
-            <div className="text-[11px] text-[var(--text-muted)]">Projected Finish</div>
+          <div className="bg-surface-elevated px-3.5 py-2.5">
+            <div className="text-[11px] text-ink-muted">Projected Finish</div>
             <div
               data-testid="planner-projected-finish"
-              className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6] whitespace-nowrap"
+              className="mt-1 text-sm font-semibold font-mono tabular-nums text-ink-primary whitespace-nowrap"
             >
               {metrics.projectedFinishDate ?? 'Unscheduled'}
             </div>
-            <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] mt-0.5">
+            <div className="text-[11px] font-mono tabular-nums text-ink-muted mt-0.5">
               {metrics.daysToFinish !== null
                 ? metrics.daysToFinish === 0
                   ? 'Target today'
@@ -162,32 +162,32 @@ export function TodayFocusPanel({
             </div>
           </div>
 
-          <div className="bg-[var(--surface-elevated)] px-3.5 py-2.5">
-            <div className="text-[11px] text-[var(--text-muted)]">Plan Adherence</div>
-            <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6]">
+          <div className="bg-surface-elevated px-3.5 py-2.5">
+            <div className="text-[11px] text-ink-muted">Plan Adherence</div>
+            <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-ink-primary">
               {metrics.adherencePct}%
             </div>
-            <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] mt-0.5">
+            <div className="text-[11px] font-mono tabular-nums text-ink-muted mt-0.5">
               {metrics.completedBlocksCount} blocks done
             </div>
           </div>
 
-          <div className="bg-[var(--surface-elevated)] px-3.5 py-2.5">
-            <div className="text-[11px] text-[var(--text-muted)]">Focused Today</div>
-            <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6]">
+          <div className="bg-surface-elevated px-3.5 py-2.5">
+            <div className="text-[11px] text-ink-muted">Focused Today</div>
+            <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-ink-primary">
               {metrics.todayFocusedMinutes}m / {config.dailyMinutes}m
             </div>
-            <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] mt-0.5">
+            <div className="text-[11px] font-mono tabular-nums text-ink-muted mt-0.5">
               {metrics.totalFocusedMinutes}m total logged
             </div>
           </div>
 
-          <div className="bg-[var(--surface-elevated)] px-3.5 py-2.5">
-            <div className="text-[11px] text-[var(--text-muted)]">Streak &amp; Pace</div>
-            <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-[#F3F4F6]">
+          <div className="bg-surface-elevated px-3.5 py-2.5">
+            <div className="text-[11px] text-ink-muted">Streak &amp; Pace</div>
+            <div className="mt-1 text-sm font-semibold font-mono tabular-nums text-ink-primary">
               {metrics.currentStreakDays}d streak
             </div>
-            <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] mt-0.5">
+            <div className="text-[11px] font-mono tabular-nums text-ink-muted mt-0.5">
               {metrics.velocityMultiplier.toFixed(2)}x velocity
             </div>
           </div>

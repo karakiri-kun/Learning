@@ -92,7 +92,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
           <div className="flex items-center gap-2 flex-wrap">
             {showAdvancedMeta && (
               <span
-                className={`px-2 py-0.5 rounded-md text-[10.5px] font-mono font-semibold border ${classificationTone(
+                className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border ${classificationTone(
                   decoded.classification
                 )}`}
               >
@@ -187,7 +187,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
         </div>
 
         <div className="sm:text-right shrink-0">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-ink-muted">
             Decoded Value
           </div>
           <div
@@ -222,7 +222,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
         {/* Chamber 1: Sign */}
         <div className={`${chamberFrame('sign')} flex flex-row md:flex-col items-center justify-between gap-2.5`}>
           <div className="md:text-center">
-            <div className="text-[10.5px] font-mono uppercase tracking-wider text-rose-300 font-semibold">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-rose-300 font-semibold">
               Sign
             </div>
             <div className="text-[11px] font-mono text-[var(--text-muted)]">1 bit (0=+, 1=−)</div>
@@ -251,7 +251,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
         <div className={`${chamberFrame('exp')} flex flex-col justify-between gap-2.5 ${!expUnlocked ? 'opacity-45 pointer-events-none select-none' : ''}`}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <div className="text-[10.5px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300 font-semibold">
                 Biased Exponent (E) · 8 bits {!expUnlocked && '· Unlocks in Step 2'}
               </div>
               <div
@@ -314,24 +314,24 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
                 >
                   {bit.value}
                 </span>
-                <span className="text-[9.5px] font-mono text-[var(--text-muted)] tabular-nums">
+                <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                   {bit.weightLabel}
                 </span>
               </button>
             ))}
           </div>
 
-          <div className="h-1 w-full rounded-full bg-white/[0.07] overflow-hidden">
+          <div className="h-1 w-full rounded-full bg-surface-interactive overflow-hidden">
             <div
               className="h-full rounded-full transition-all duration-200"
               style={{
                 width: `${expProgressPct}%`,
                 backgroundColor:
                   decoded.exponentRaw === 0
-                    ? '#F59E0B'
+                    ? 'var(--tone-warn)'
                     : decoded.exponentRaw === 255
-                      ? '#FB7185'
-                      : '#FBBF24',
+                      ? 'var(--tone-error)'
+                      : 'var(--tone-warn)',
               }}
             />
           </div>
@@ -341,10 +341,10 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
         <div className={`${chamberFrame('frac')} flex flex-col justify-between gap-2.5 ${!fracUnlocked ? 'opacity-45 pointer-events-none select-none' : ''}`}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
                 Fraction (1 + f) · 23 bits {!fracUnlocked && '· Unlocks in Step 3'}
               </div>
-              <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+              <div className="text-[11px] font-mono text-ink-muted tabular-nums">
                 {!fracUnlocked
                   ? 'Complete Step 2 (Exponent) to unlock fraction bits'
                   : chamber.leadingBitLabel === 'special'
@@ -360,7 +360,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
             {showAdvancedMeta && (
               <span
                 title="ULP (Unit in the Last Place) = gap to the very next representable float"
-                className="text-[10.5px] font-mono text-[var(--text-muted)] tabular-nums"
+                className="text-[11px] font-mono text-ink-muted tabular-nums"
               >
                 Step (ULP) {decoded.ulpDisplay.split(' ')[0]}
               </span>
@@ -386,7 +386,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
                 >
                   {bit.value}
                 </span>
-                <span className="text-[9.5px] font-mono text-[var(--text-muted)] tabular-nums">
+                <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                   {bit.weightLabel}
                 </span>
               </button>
@@ -398,7 +398,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
               <button
                 type="button"
                 onClick={() => setShowLowBits((v) => !v)}
-                className="text-[10.5px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
+                className="text-[11px] font-mono text-ink-muted hover:text-ink-primary inline-flex items-center gap-1 transition-colors"
               >
                 <span>
                   15 finer bits ({chamber.lowFracNonZeroCount} set)
@@ -418,7 +418,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
                       type="button"
                       title={`Bit ${bit.bitIndex} (${bit.weightLabel})`}
                       onClick={() => onChangeBits(toggleBitAt(bits, bit.bitIndex), 'frac')}
-                      className={`w-5 h-6 rounded text-[10px] font-mono font-bold border transition-colors ${
+                      className={`w-5 h-6 rounded text-[11px] font-mono font-bold border transition-colors ${
                         bit.value === 1
                           ? 'bg-sky-500/30 border-sky-400/75 text-sky-100'
                           : 'bg-sky-500/[0.06] border-sky-500/20 text-sky-300/65 hover:bg-sky-500/18'

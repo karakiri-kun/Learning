@@ -160,15 +160,15 @@ export function FourierFilterVisualizer() {
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[var(--text-muted)]">Fundamental |H(jω₀)|</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Fundamental |H(jω₀)|</div>
           <div className="text-emerald-300">{h1Mag.toFixed(3)} ({h1Db.toFixed(1)} dB)</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[var(--text-muted)]">Phase Lag ∠H(jω₀)</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Phase Lag ∠H(jω₀)</div>
           <div className="text-sky-300">{h1PhaseDeg.toFixed(1)}°</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[10px] text-[var(--text-muted)]">Gibbs Overshoot</div>
+          <div className="text-[11px] text-[var(--text-muted)]">Gibbs Overshoot</div>
           <div className="text-amber-300">
             {wave === 'square' ? `~${gibbsPct.toFixed(1)}%` : '0% (smooth)'}
           </div>

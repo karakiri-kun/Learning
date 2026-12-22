@@ -85,7 +85,7 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
   return (
     <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Live Calculator Display */}
-      <div className="px-3 sm:px-3.5 py-1.5 sm:py-2.5 border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] flex items-center justify-between gap-3 shrink-0">
+      <div className="px-3 sm:px-3.5 py-1.5 sm:py-2.5 border-b border-subtle bg-surface-canvas flex items-center justify-between gap-3 shrink-0">
         <div className="min-w-0 flex-1">
           {lastOkLine ? (
             <div className="flex items-baseline gap-2 min-w-0">
@@ -122,8 +122,8 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
           onClick={() => setShowKeypad((v) => !v)}
           className={`px-2 py-1 rounded text-[11px] font-medium inline-flex items-center gap-1 border transition-colors shrink-0 ${
             showKeypad
-              ? 'bg-white/[0.1] border-[var(--border-strong)] text-white'
-              : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-white'
+              ? 'bg-surface-interactive border-strong text-ink-primary'
+              : 'border-subtle text-ink-muted hover:text-ink-primary'
           }`}
         >
           <Grid3X3 className="w-3 h-3" aria-hidden="true" />
@@ -132,13 +132,13 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
       </div>
 
       {/* Course Preset Functions */}
-      <div className="px-3 sm:px-3.5 py-1 sm:py-1.5 border-b border-[var(--border-subtle)] flex items-center gap-1 sm:gap-1.5 overflow-x-auto sm:flex-wrap shrink-0 bg-black/15">
+      <div className="px-3 sm:px-3.5 py-1 sm:py-1.5 border-b border-subtle flex items-center gap-1 sm:gap-1.5 overflow-x-auto sm:flex-wrap shrink-0 bg-surface-canvas/50">
         {config.snippets.map((s) => (
           <button
             key={s.label}
             type="button"
             onClick={() => handleInsertSnippet(s.code)}
-            className="px-2 py-0.5 rounded bg-white/[0.04] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-[10.5px] font-mono text-[var(--text-secondary)] hover:text-white transition-colors whitespace-nowrap shrink-0"
+            className="px-2 py-0.5 rounded bg-surface-elevated hover:bg-surface-interactive border border-subtle text-[11px] font-mono text-ink-secondary hover:text-ink-primary transition-colors whitespace-nowrap shrink-0"
           >
             + {s.label}
           </button>
@@ -179,9 +179,9 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
             lines.map((line) => (
               <div
                 key={line.lineNumber}
-                className="min-h-6 px-1.5 rounded flex items-center justify-between gap-1 text-[11.5px] font-mono tabular-nums"
+                className="min-h-6 px-1.5 rounded flex items-center justify-between gap-1 text-xs font-mono tabular-nums"
               >
-                <span className="text-[10px] text-[var(--text-muted)]/55 select-none shrink-0">
+                <span className="text-[11px] text-ink-muted/60 select-none shrink-0">
                   ${line.lineNumber}
                 </span>
                 {line.status === 'ok' ? (
@@ -206,7 +206,7 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
                 ) : line.status === 'error' ? (
                   <span
                     title={line.error}
-                    className="flex-1 min-w-0 text-right truncate text-[10.5px] text-amber-300/85"
+                    className="flex-1 min-w-0 text-right truncate text-[11px] text-amber-300/85"
                   >
                     {line.error?.replace(/\.$/, '') ?? 'Syntax error'}
                   </span>
@@ -231,8 +231,8 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
       </div>
 
       {/* Footer: Auto-save status + Use in Answer */}
-      <div className="px-3 sm:px-3.5 py-1.5 sm:py-2 border-t border-[var(--border-subtle)] bg-[var(--surface-elevated)] flex items-center justify-between gap-2 shrink-0">
-        <span className="text-[11px] font-mono text-[var(--text-muted)] truncate">
+      <div className="px-3 sm:px-3.5 py-1.5 sm:py-2 border-t border-subtle bg-surface-elevated flex items-center justify-between gap-2 shrink-0">
+        <span className="text-[11px] font-mono text-ink-muted truncate">
           Auto-saved · vars, ans, $1
         </span>
         {onUseResult && (

@@ -135,15 +135,15 @@ export function DerivedTowerVisualizer() {
 
       <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/[0.06] font-mono tabular-nums text-xs">
         <div>
-          <div className="text-[10.5px] text-[#98A1B3]">True Tail P(T &gt; {cutoffT})</div>
+          <div className="text-[11px] text-[#98A1B3]">True Tail P(T &gt; {cutoffT})</div>
           <div className="text-emerald-300 font-semibold text-sm">{(exactTail * 100).toFixed(2)}%</div>
         </div>
         <div>
-          <div className="text-[10.5px] text-[#98A1B3]">Naive Plug-in Tail</div>
+          <div className="text-[11px] text-[#98A1B3]">Naive Plug-in Tail</div>
           <div className="text-amber-300 font-semibold text-sm">{(naiveTail * 100).toFixed(2)}%</div>
         </div>
         <div>
-          <div className="text-[10.5px] text-[#98A1B3]">Tail Risk Underestimate</div>
+          <div className="text-[11px] text-[#98A1B3]">Tail Risk Underestimate</div>
           <div className="text-sky-300 font-semibold text-sm">{tailRatio.toFixed(2)}× higher</div>
         </div>
       </div>
@@ -294,15 +294,15 @@ export function RandomVectorMmseVisualizer() {
 
       <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/[0.06] font-mono tabular-nums text-xs">
         <div>
-          <div className="text-[10.5px] text-[#98A1B3]">MMSE E[X₂ | X₁={x1}]</div>
+          <div className="text-[11px] text-[#98A1B3]">MMSE E[X₂ | X₁={x1}]</div>
           <div className="text-emerald-300 font-semibold text-sm">{condMean.toFixed(1)}</div>
         </div>
         <div>
-          <div className="text-[10.5px] text-[#98A1B3]">Const Var(X₂|X₁)</div>
+          <div className="text-[11px] text-[#98A1B3]">Const Var(X₂|X₁)</div>
           <div className="text-sky-300 font-semibold text-sm">{condVar.toFixed(1)} (σ={condStd.toFixed(1)})</div>
         </div>
         <div>
-          <div className="text-[10.5px] text-[#98A1B3]">Var(X₁+X₂) / Var(X₁−X₂)</div>
+          <div className="text-[11px] text-[#98A1B3]">Var(X₁+X₂) / Var(X₁−X₂)</div>
           <div className="text-[#F5F7FA] font-semibold text-sm">
             {varSum.toFixed(0)} / {varDiff.toFixed(0)}
           </div>

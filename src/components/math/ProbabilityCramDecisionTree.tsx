@@ -158,7 +158,7 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
 
       {/* Breadcrumb Choices */}
       {trail.length > 1 && (
-        <div className="text-[11.5px] text-[var(--text-muted)] flex flex-wrap items-center gap-1.5">
+        <div className="text-xs text-[var(--text-muted)] flex flex-wrap items-center gap-1.5">
           {trail.slice(1).map((step, idx) => (
             <span key={`${step.nodeId}-${idx}`} className="inline-flex items-center gap-1.5">
               {idx > 0 && <span aria-hidden="true" className="text-[var(--text-muted)] opacity-50">/</span>}
@@ -204,7 +204,7 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
       ) : (
         <div data-testid={`tree-leaf-${node.id}`} className="space-y-4">
           <div className="space-y-1">
-            <div className="text-[11.5px] font-mono text-[var(--text-muted)]">{node.category}</div>
+            <div className="text-xs font-mono text-[var(--text-muted)]">{node.category}</div>
             <h3 className="text-base font-semibold text-[var(--text-primary)]">{node.name}</h3>
             <p className="text-xs text-[var(--text-muted)]">
               Exam cue words:{' '}
@@ -241,7 +241,7 @@ export const ProbabilityCramDecisionTree = memo(function ProbabilityCramDecision
                 onLaunchItem(node.practiceModuleId, node.practiceItemId, node.practiceKind)
               }
               style={{ backgroundColor: 'var(--course-accent)' }}
-              className="px-4 py-2 text-xs font-semibold text-[#0B0D11] hover:brightness-110 rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all"
+              className="px-4 py-2 text-xs font-semibold text-surface-canvas hover:brightness-110 rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all"
             >
               <span>{node.practiceLabel}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

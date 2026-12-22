@@ -174,10 +174,10 @@ export const ScratchFreehandCanvas = memo(function ScratchFreehandCanvas() {
             aria-label="Eraser"
             aria-pressed={isEraser}
             onClick={() => setIsEraser((v) => !v)}
-            className={`ml-1 px-2 py-1 rounded text-[10.5px] inline-flex items-center gap-1 border ${
+            className={`ml-1 px-2 py-1 rounded text-[11px] inline-flex items-center gap-1 border ${
               isEraser
-                ? 'bg-white/15 border-white/30 text-white'
-                : 'bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-white'
+                ? 'bg-surface-interactive border-strong text-ink-primary'
+                : 'bg-surface-elevated/80 border-subtle text-ink-muted hover:text-ink-primary'
             }`}
           >
             <Eraser className="w-3 h-3" aria-hidden="true" />
@@ -185,7 +185,7 @@ export const ScratchFreehandCanvas = memo(function ScratchFreehandCanvas() {
           </button>
         </div>
 
-        <div className="flex items-center gap-1 text-[10.5px] font-mono">
+        <div className="flex items-center gap-1 text-[11px] font-mono">
           <button
             type="button"
             onClick={() => setBgMode((m) => (m === 'axes' ? 'grid' : m === 'grid' ? 'blank' : 'axes'))}

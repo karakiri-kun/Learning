@@ -48,7 +48,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
       data-testid="strict-lockin-modal"
       className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-md rounded-md bg-[var(--surface-panel)] border border-[var(--border-strong)] shadow-2xl p-5 space-y-4">
+      <div className="w-full max-w-md rounded-md bg-surface-panel border border-strong shadow-2xl p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-2.5">
             {mode === 'violation' ? (
@@ -61,12 +61,12 @@ export const StrictLockInModal = memo(function StrictLockInModal({
               <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
             )}
             <div>
-              <h2 id="strict-lockin-title" className="text-sm font-semibold text-[var(--text-primary)]">
+              <h2 id="strict-lockin-title" className="text-sm font-semibold text-ink-primary">
                 {mode === 'violation'
                   ? `Strict Lock-In Active`
                   : `End Focus Block Early?`}
               </h2>
-              <p className="text-xs text-[var(--text-secondary)] mt-1 leading-relaxed">
+              <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
                 {mode === 'violation' && violation
                   ? violation.reason
                   : `You are currently committed to "${activeBlockTitle ?? 'your active focus block'}". Logging a brief reason keeps your adherence history honest.`}
@@ -77,7 +77,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
             type="button"
             onClick={handleDismissToFocus}
             aria-label="Return to focus block"
-            className="min-h-9 min-w-9 inline-flex items-center justify-center text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] p-1.5 rounded-md transition-colors"
+            className="min-h-9 min-w-9 inline-flex items-center justify-center text-ink-muted hover:text-ink-primary hover:bg-surface-elevated p-1.5 rounded-md transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -96,7 +96,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
             className="space-y-3"
           >
             <div className="space-y-1.5">
-              <label htmlFor="lockin-exit-reason" className="text-xs font-medium text-[#C4C9D4] block">
+              <label htmlFor="lockin-exit-reason" className="text-xs font-medium text-ink-secondary block">
                 Why are you ending this focus block early?
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -105,7 +105,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
                     key={preset}
                     type="button"
                     onClick={() => setReason(preset)}
-                    className="px-2 py-1 text-xs text-[#C4C9D4] hover:text-white bg-[#1E222B] border border-[#2E3442] rounded-[4px]"
+                    className="px-2 py-1 text-xs text-ink-secondary hover:text-ink-primary bg-surface-overlay border border-strong rounded-[4px]"
                   >
                     {preset}
                   </button>
@@ -119,7 +119,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
                 placeholder="Type a short accountability note..."
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="w-full px-3 py-2 text-xs text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"
+                className="w-full px-3 py-2 text-xs text-ink-primary bg-surface-canvas border border-strong rounded-[4px] focus:outline-none focus:border-[var(--course-accent)]"
               />
             </div>
 
@@ -147,7 +147,7 @@ export const StrictLockInModal = memo(function StrictLockInModal({
               type="button"
               data-testid="request-break-lockin-btn"
               onClick={() => setShowBreakForm(true)}
-              className="text-xs text-[#98A1B3] hover:text-rose-300"
+              className="text-xs text-ink-muted hover:text-rose-300"
             >
               Break lock-in early...
             </button>

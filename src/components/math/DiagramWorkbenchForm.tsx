@@ -54,7 +54,7 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
     <div
       data-testid="diagram-workbench-form"
       data-diagram-type={spec.diagramType}
-      className="rounded-xl border border-white/[0.09] bg-[#0D1119] p-4 space-y-4"
+      className="rounded-xl border border-subtle bg-surface-panel p-4 space-y-4"
     >
       <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-violet-300 font-semibold">
@@ -75,7 +75,7 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
       {/* Live Structural SVG Preview */}
       {spec.diagramType === 'direct-form-2' && liveEval.impulseSamples && (
         <div className="rounded-lg bg-black/35 border border-white/[0.07] p-3 space-y-2">
-          <div className="text-[10.5px] font-mono text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono text-ink-muted">
             Live Impulse Response h[0..9] (from your Direct Form II gains)
           </div>
           <svg viewBox="0 0 360 92" className="w-full h-24" role="img" aria-label="Direct Form II impulse response stem plot">
@@ -150,7 +150,7 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
             <span className="text-emerald-200">{liveEval.kktBlocks.rhsTop}</span>
             <span className="text-emerald-200">{liveEval.kktBlocks.rhsBot}</span>
           </div>
-          <span className="text-[10.5px] text-[var(--text-muted)]">{liveEval.kktBlocks.dimLabel}</span>
+          <span className="text-[11px] text-ink-muted">{liveEval.kktBlocks.dimLabel}</span>
         </div>
       )}
 
@@ -159,7 +159,7 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
         <div data-testid="diagram-live-metrics" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {liveEval.metrics.map((m) => (
             <div key={m.label} className="rounded-lg bg-black/30 border border-white/[0.07] px-3 py-2 space-y-0.5">
-              <div className="text-[10.5px] font-mono text-[var(--text-muted)]">
+              <div className="text-[11px] font-mono text-ink-muted">
                 <MathInlineText text={m.label} />
               </div>
               <div
@@ -205,7 +205,7 @@ export const DiagramWorkbenchForm = memo(function DiagramWorkbenchForm({
                       }}
                       className="w-20 px-2 py-0.5 rounded bg-black/40 border border-white/[0.12] text-right text-xs text-white tabular-nums"
                     />
-                    {param.unit && <span className="text-[10.5px] text-[var(--text-muted)]">{param.unit}</span>}
+                    {param.unit && <span className="text-[11px] text-ink-muted">{param.unit}</span>}
                   </div>
                 </div>
                 <input

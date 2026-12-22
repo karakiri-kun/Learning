@@ -387,7 +387,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                 onConsumeRequestedTab={onConsumeRequestedMathTab}
                 onActiveTabChange={handleCourseTabChange}
                   cramContent={
-                    <Suspense fallback={<div className="p-6 text-xs text-[var(--text-muted)]">Loading 1-Day Cram…</div>}>
+                    <Suspense fallback={<div className="p-6 text-xs text-ink-muted">Loading 1-Day Cram…</div>}>
                       <LazyProbabilityCramStudio
                         key={courseId}
                         pack={getMathCramPack(courseId)}
@@ -436,7 +436,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         </div>
 
         {mountLesson && (
-          <div className={showLesson ? 'flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-[var(--surface-canvas)]' : 'hidden'}>
+          <div className={showLesson ? 'flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-surface-canvas' : 'hidden'}>
             <PaneErrorBoundary paneName="Math Topic Lesson">
               <MathTopicLessonStage
                 key={activeModule.id}
@@ -455,7 +455,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         )}
 
         {mountLab && (
-          <div className={showSolve ? 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-[var(--surface-canvas)]' : 'hidden'}>
+          <div className={showSolve ? 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-surface-canvas' : 'hidden'}>
             <div className="flex-1 min-h-0 overflow-hidden">
               <PaneErrorBoundary paneName="Math Problem Lab">
                 <MathProblemLab

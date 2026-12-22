@@ -51,7 +51,7 @@ export const MathInlineText = memo(function MathInlineText({ text }: { text: str
           <MathFormula
             key={`${idx}-${seg.value}`}
             expression={seg.value}
-            className="mx-0.5 text-[#F5F7FA]"
+            className="mx-0.5 text-ink-primary"
           />
         ) : (
           <span key={idx}>{seg.value}</span>

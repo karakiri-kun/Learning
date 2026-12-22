@@ -63,7 +63,7 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
               onClick={() => onSelectChoice(choice.id)}
               className={`w-full text-left px-3.5 py-3 rounded-md border text-xs leading-relaxed transition-colors ${borderClass}`}
             >
-              <kbd className="hidden sm:inline-block px-1 py-0.2 mr-2 rounded bg-white/[0.08] font-mono text-[10px] text-[var(--text-muted)]">
+              <kbd className="hidden sm:inline-block px-1 py-0.2 mr-2 rounded bg-white/[0.08] font-mono text-[11px] text-[var(--text-muted)]">
                 {idx + 1}
               </kbd>
               <span className="font-mono text-[var(--text-muted)] mr-2 uppercase">{choice.id}.</span>
@@ -86,7 +86,7 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
             className="min-h-9 px-4 py-2 rounded-md hover:brightness-110 disabled:opacity-45 text-xs font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition-all"
           >
             <span>Check Reasoning</span>
-            <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">↵</kbd>
+            <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[11px] font-mono">↵</kbd>
           </button>
         ) : (
           <span
@@ -104,7 +104,7 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
             className="tactile-primary min-h-9 px-4 py-2 rounded-md hover:brightness-110 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-all"
           >
             <span>Next Item</span>
-            <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">N</kbd>
+            <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[11px] font-mono">N</kbd>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         )}

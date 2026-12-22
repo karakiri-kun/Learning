@@ -74,8 +74,8 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
   return (
     <div data-testid="signals-tables-lab" className="flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Sub-mode Bar */}
-      <div className="px-3.5 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap shrink-0 bg-black/15">
-        <div className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px]">
+      <div className="px-3.5 py-2 border-b border-subtle flex items-center justify-between gap-2 flex-wrap shrink-0 bg-surface-canvas/50">
+        <div className="inline-flex rounded-md bg-surface-canvas/80 border border-subtle p-0.5 text-[11px]">
           {(
             [
               ['dft', 'N-pt DFT'],
@@ -89,7 +89,7 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
               data-testid={`signals-tables-mode-${id}`}
               onClick={() => setMode(id)}
               className={`px-2 py-0.5 rounded font-medium ${
-                mode === id ? 'bg-white/[0.14] text-white' : 'text-[var(--text-muted)] hover:text-white'
+                mode === id ? 'bg-surface-interactive text-ink-primary' : 'text-ink-muted hover:text-ink-primary'
               }`}
             >
               {label}
@@ -104,7 +104,7 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
           <>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between gap-2">
-                <label htmlFor="dft-seq-input" className="text-[10.5px] font-mono text-[var(--text-muted)]">
+                <label htmlFor="dft-seq-input" className="text-[11px] font-mono text-ink-muted">
                   Sequence x[n] (up to 16 pts)
                 </label>
                 <div className="flex items-center gap-1 flex-wrap">
@@ -113,7 +113,7 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                       key={p.label}
                       type="button"
                       onClick={() => setDftInput(p.val)}
-                      className="px-1.5 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.12] text-[9.5px] font-mono text-[var(--text-secondary)]"
+                      className="px-1.5 py-0.5 rounded bg-surface-elevated hover:bg-surface-interactive text-[11px] font-mono text-ink-secondary"
                     >
                       {p.label}
                     </button>
@@ -126,7 +126,7 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                 value={dftInput}
                 onChange={(e) => setDftInput(e.target.value)}
                 placeholder="e.g. 1, 2, 3, 4"
-                className="w-full px-2.5 py-1.5 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-xs font-mono text-white focus:outline-none focus:border-[var(--course-accent)]"
+                className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-strong text-xs font-mono text-ink-primary focus:outline-none focus:border-[var(--course-accent)]"
               />
             </div>
 
@@ -136,10 +136,10 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-black/20">
+                <div className="overflow-x-auto rounded-lg border border-subtle bg-surface-canvas/70">
                   <table className="w-full border-collapse text-[11px] font-mono">
                     <thead>
-                      <tr className="border-b border-[var(--border-subtle)] text-[10px] text-[var(--text-muted)]">
+                      <tr className="border-b border-subtle text-[11px] text-ink-muted">
                         <th className="py-1.5 px-2 text-left">k</th>
                         <th className="py-1.5 px-2 text-right">X[k] (rect)</th>
                         <th className="py-1.5 px-2 text-right">|X[k]|</th>
@@ -169,12 +169,12 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                               type="button"
                               onClick={() => sendFormatted(`dft-mag-${b.k}`, formatEvalNumber(b.mag))}
                               title="Click to use |X[k]| in Answer"
-                              className="text-[var(--text-primary)] hover:text-white hover:underline"
+                              className="text-ink-primary hover:underline"
                             >
                               {copiedKey === `dft-mag-${b.k}` ? 'Sent' : formatEvalNumber(b.mag)}
                             </button>
                           </td>
-                          <td className="py-1 px-2 text-right tabular-nums text-[var(--text-muted)]">
+                          <td className="py-1 px-2 text-right tabular-nums text-ink-muted">
                             {formatEvalNumber(b.phaseDeg)}°
                           </td>
                         </tr>
@@ -184,8 +184,8 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                 </div>
 
                 {/* Parseval Energy Check */}
-                <div className="px-2.5 py-1.5 rounded-md bg-white/[0.04] border border-[var(--border-subtle)] flex items-center justify-between text-[10.5px] font-mono">
-                  <span className="text-[var(--text-muted)]">Parseval Σ|x|² = (1/N)Σ|X|²</span>
+                <div className="px-2.5 py-1.5 rounded-md bg-surface-elevated/70 border border-subtle flex items-center justify-between text-[11px] font-mono">
+                  <span className="text-ink-muted">Parseval Σ|x|² = (1/N)Σ|X|²</span>
                   <button
                     type="button"
                     onClick={() => sendFormatted('parseval', formatEvalNumber(dftRes.timeEnergy))}
@@ -203,25 +203,25 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
           <>
             <div className="grid grid-cols-1 gap-2">
               <label className="space-y-1">
-                <span className="text-[10.5px] font-mono text-[var(--text-muted)]">x[n]</span>
+                <span className="text-[11px] font-mono text-ink-muted">x[n]</span>
                 <input
                   data-testid="signals-conv-x"
                   value={convX}
                   onChange={(e) => setConvX(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-xs font-mono text-white"
+                  className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-strong text-xs font-mono text-ink-primary"
                 />
               </label>
               <label className="space-y-1">
-                <span className="text-[10.5px] font-mono text-[var(--text-muted)]">h[n]</span>
+                <span className="text-[11px] font-mono text-ink-muted">h[n]</span>
                 <input
                   data-testid="signals-conv-h"
                   value={convH}
                   onChange={(e) => setConvH(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-xs font-mono text-white"
+                  className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-strong text-xs font-mono text-ink-primary"
                 />
               </label>
               <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
-                <span className="text-[var(--text-muted)]">Circular Conv length N</span>
+                <span className="text-ink-muted">Circular Conv length N</span>
                 <div className="inline-flex items-center gap-1.5">
                   <input
                     type="number"
@@ -229,13 +229,13 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                     max={32}
                     value={circN}
                     onChange={(e) => setCircN(Math.max(1, Math.min(32, Number(e.target.value) || 1)))}
-                    className="w-14 px-2 py-0.5 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-center text-white"
+                    className="w-14 px-2 py-0.5 rounded bg-surface-canvas border border-strong text-center text-ink-primary"
                   />
                   {minNoAliasN > 0 && (
                     <button
                       type="button"
                       onClick={() => setCircN(minNoAliasN)}
-                      className="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[10px] text-sky-300"
+                      className="px-2 py-0.5 rounded bg-surface-elevated hover:bg-surface-interactive text-[11px] text-sky-300"
                     >
                       Set N={minNoAliasN}
                     </button>
@@ -256,7 +256,7 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                 )}
 
                 <div className="space-y-1">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                     Linear Conv (x * h)[n] · len {linearConv.length} (click any sample to use)
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -265,9 +265,9 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                         key={idx}
                         type="button"
                         onClick={() => sendFormatted(`lin-${idx}`, formatEvalNumber(v))}
-                        className="px-2 py-1 rounded bg-black/30 hover:bg-emerald-500/15 border border-[var(--border-subtle)] text-[11px] font-mono text-emerald-300 tabular-nums"
+                        className="px-2 py-1 rounded bg-surface-canvas hover:bg-emerald-500/15 border border-subtle text-[11px] font-mono text-emerald-300 tabular-nums"
                       >
-                        <span className="text-[9.5px] text-[var(--text-muted)] mr-1">[{idx}]</span>
+                        <span className="text-[11px] text-ink-muted mr-1">[{idx}]</span>
                         {copiedKey === `lin-${idx}` ? 'Sent' : formatEvalNumber(v)}
                       </button>
                     ))}
@@ -275,7 +275,7 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                 </div>
 
                 <div className="space-y-1">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                     Circular Conv (x ⊛_{circN} h)[n]
                   </div>
                   <div className="flex flex-wrap gap-1">
@@ -286,7 +286,7 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                         onClick={() => sendFormatted(`circ-${idx}`, formatEvalNumber(v))}
                         className="px-2 py-1 rounded bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-[11px] font-mono text-sky-200 tabular-nums"
                       >
-                        <span className="text-[9.5px] text-sky-300/70 mr-1">[{idx}]</span>
+                        <span className="text-[11px] text-sky-300/70 mr-1">[{idx}]</span>
                         {copiedKey === `circ-${idx}` ? 'Sent' : formatEvalNumber(v)}
                       </button>
                     ))}
@@ -310,10 +310,10 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                     key={dom}
                     type="button"
                     onClick={() => setPairFilter(dom)}
-                    className={`px-2 py-0.5 rounded text-[10.5px] font-mono border ${
+                    className={`px-2 py-0.5 rounded text-[11px] font-mono border ${
                       pairFilter === dom
-                        ? 'bg-white/[0.14] border-white/25 text-white font-semibold'
-                        : 'border-transparent text-[var(--text-muted)] hover:text-white'
+                        ? 'bg-surface-interactive border-strong text-ink-primary font-semibold'
+                        : 'border-transparent text-ink-muted hover:text-ink-primary'
                     }`}
                   >
                     {dom}
@@ -321,12 +321,12 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
                 ))}
               </div>
               <div className="relative">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" aria-hidden="true" />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
                 <input
                   value={pairQuery}
                   onChange={(e) => setPairQuery(e.target.value)}
                   placeholder="Filter pairs (e.g. rect, u[n], cos, ROC)…"
-                  className="w-full pl-8 pr-2.5 py-1.5 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-xs text-white focus:outline-none focus:border-[var(--course-accent)]"
+                  className="w-full pl-8 pr-2.5 py-1.5 rounded bg-surface-canvas border border-strong text-xs text-ink-primary focus:outline-none focus:border-[var(--course-accent)]"
                 />
               </div>
             </div>
@@ -335,18 +335,18 @@ export const SignalsTablesLab = memo(function SignalsTablesLab({
               {filteredPairs.map((p) => (
                 <div
                   key={p.id}
-                  className="rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] p-2 space-y-1"
+                  className="rounded-lg bg-surface-elevated/70 border border-subtle p-2 space-y-1"
                 >
-                  <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
                     <span className="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">{p.domain}</span>
                     <span className="text-amber-300/90">ROC: {p.roc}</span>
                   </div>
-                  <div className="text-xs font-mono text-white flex items-center justify-between gap-2 flex-wrap">
+                  <div className="text-xs font-mono text-ink-primary flex items-center justify-between gap-2 flex-wrap">
                     <span>{p.timeDomain}</span>
-                    <span className="text-[var(--text-muted)]">↔</span>
+                    <span className="text-ink-muted">↔</span>
                     <span className="text-emerald-300 font-semibold">{p.transform}</span>
                   </div>
-                  <div className="text-[10.5px] text-[var(--text-muted)]">{p.note}</div>
+                  <div className="text-[11px] text-ink-muted">{p.note}</div>
                 </div>
               ))}
             </div>

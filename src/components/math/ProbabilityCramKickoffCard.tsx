@@ -125,7 +125,7 @@ export const ProbabilityCramKickoffCard = memo(function ProbabilityCramKickoffCa
               }`}
             >
               <div className="text-sm font-semibold">{meta.label}</div>
-              <div className="text-[11.5px] text-[var(--text-muted)] leading-snug">{meta.summary}</div>
+              <div className="text-xs text-[var(--text-muted)] leading-snug">{meta.summary}</div>
             </button>
           );
         })}

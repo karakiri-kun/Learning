@@ -13,7 +13,7 @@ export const EmRowOpsFoundationsLab = memo(function EmRowOpsFoundationsLab({
     <div data-testid="em-row-ops-foundations-lab" className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
         <div className="rounded-lg bg-black/30 border border-white/[0.08] p-3 space-y-1.5">
-          <div className="text-[10.5px] uppercase tracking-wider text-rose-300 font-semibold">
+          <div className="text-[11px] uppercase tracking-wider text-rose-300 font-semibold">
             Live Augmented Rows
           </div>
           <div className="text-slate-300">R₁: [ 1   2  −1 |  3 ]</div>

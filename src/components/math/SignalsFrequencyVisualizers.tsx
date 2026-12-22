@@ -215,20 +215,20 @@ export function CtftSincVisualizer() {
 
       <div className="grid grid-cols-3 gap-3 pt-2 border-t border-white/[0.06] font-mono tabular-nums text-xs">
         <div className="min-w-0">
-          <div className="text-[10.5px] text-[#98A1B3]">Peak |X| (Area)</div>
+          <div className="text-[11px] text-[#98A1B3]">Peak |X| (Area)</div>
           <div className="text-sky-300 font-semibold text-sm">{peakAmp.toFixed(2)}</div>
         </div>
         <div className="min-w-0">
-          <div className="text-[10.5px] text-[#98A1B3]">1st Null ±2π/T</div>
+          <div className="text-[11px] text-[#98A1B3]">1st Null ±2π/T</div>
           <div className="text-amber-300 font-semibold text-sm">±{firstNull.toFixed(2)} rad/s</div>
         </div>
         <div className="min-w-0">
-          <div className="text-[10.5px] text-[#98A1B3]">Main Lobe 4π/T</div>
+          <div className="text-[11px] text-[#98A1B3]">Main Lobe 4π/T</div>
           <div className="text-emerald-300 font-semibold text-sm">{mainLobeBw.toFixed(2)} rad/s</div>
         </div>
       </div>
 
-      <div className="pt-2 border-t border-white/[0.06] text-[11.5px] text-[#A8B0BE] space-y-1">
+      <div className="pt-2 border-t border-white/[0.06] text-xs text-[#A8B0BE] space-y-1">
         <p className="leading-relaxed">
           <span className="font-mono text-sky-300">T</span> = pulse duration in seconds ·{' '}
           <span className="font-mono text-emerald-300">ω</span> = angular frequency (rad/s) ·{' '}

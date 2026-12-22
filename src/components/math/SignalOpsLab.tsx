@@ -51,21 +51,21 @@ function StepTimelineRow({
   ghostPathD?: string;
 }) {
   return (
-    <div className="rounded-lg bg-[#111214] border border-[#262A34] p-2.5 space-y-1.5">
+    <div className="rounded-lg bg-surface-panel border border-subtle p-2.5 space-y-1.5">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-2">
           <span
-            className="px-1.5 py-0.5 rounded font-mono text-[10.5px] font-semibold"
+            className="px-1.5 py-0.5 rounded font-mono text-[11px] font-semibold"
             style={{ backgroundColor: fillColor, color: strokeColor }}
           >
             {badge}
           </span>
-          <span className="font-semibold text-[#ECEEF2]">{title}</span>
-          <span className="font-mono text-[11px] text-[#9CA3AF]">{formula}</span>
+          <span className="font-semibold text-ink-primary">{title}</span>
+          <span className="font-mono text-[11px] text-ink-muted">{formula}</span>
         </div>
         <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums">
-          <span className="text-[#9CA3AF]">
-            Interval: <strong className="text-[#ECEEF2]">{supportText}</strong>
+          <span className="text-ink-muted">
+            Interval: <strong className="text-ink-primary">{supportText}</strong>
           </span>
           <span style={{ color: strokeColor }}>
             Peak at t = <strong>{peakT.toFixed(2)}</strong>
@@ -75,7 +75,7 @@ function StepTimelineRow({
 
       <svg
         viewBox={`0 0 ${W} ${H_SINGLE}`}
-        className="w-full h-16 rounded bg-[#0B0C0E] border border-white/[0.05]"
+        className="w-full h-16 rounded bg-surface-canvas border border-subtle"
         role="img"
         aria-label={`${title} timeline plot`}
       >
@@ -103,7 +103,7 @@ function StepTimelineRow({
               x={xMap(tick)}
               y={H_SINGLE - 4}
               textAnchor="middle"
-              className="fill-[#8B92A0] text-[8.5px] font-mono"
+              className="fill-[var(--text-muted)] text-[11px] font-mono"
             >
               {tick}
             </text>
@@ -131,7 +131,7 @@ function StepTimelineRow({
               y={9}
               textAnchor="middle"
               fill={strokeColor}
-              className="text-[8.5px] font-mono font-semibold"
+              className="text-[11px] font-mono font-semibold"
             >
               {arrowLabel}
             </text>
@@ -169,14 +169,14 @@ function EvenOddDecompositionPanel() {
     <div className="space-y-3" data-testid="signal-ops-evenodd-panel">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <span className="text-xs font-semibold text-[#ECEEF2]">
+          <span className="text-xs font-semibold text-ink-primary">
             Even &amp; Odd Decomposition: x(t) = xₑ(t) + xₒ(t)
           </span>
-          <p className="text-[11px] text-[#9CA3AF]">
+          <p className="text-[11px] text-ink-muted">
             Mirror x(t) across t = 0 to get x(−t). Even part averages them: xₑ(t) = ½[x(t)+x(−t)]. Odd part subtracts: xₒ(t) = ½[x(t)−x(−t)].
           </p>
         </div>
-        <label className="flex items-center gap-2 text-xs font-mono text-[#C5CBD6] bg-[#111214] border border-[#262A34] px-2.5 py-1 rounded">
+        <label className="flex items-center gap-2 text-xs font-mono text-ink-secondary bg-surface-panel border border-subtle px-2.5 py-1 rounded">
           <span>Envelope decay α</span>
           <input
             type="range"
@@ -193,7 +193,7 @@ function EvenOddDecompositionPanel() {
 
       <svg
         viewBox={`0 0 ${W} ${H_EO}`}
-        className="w-full h-32 rounded bg-[#111214] border border-[#262A34]"
+        className="w-full h-32 rounded bg-surface-canvas border border-subtle"
         role="img"
         aria-label="Even and odd signal decomposition plot"
       >
@@ -205,17 +205,17 @@ function EvenOddDecompositionPanel() {
       </svg>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] font-mono">
-        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+        <div className="p-2 rounded bg-surface-panel border border-subtle">
           <div className="text-slate-300">Original x(t) = e^(−αt)cos(2t)</div>
-          <div className="text-[10px] text-[#9CA3AF]">Neither even nor odd when α ≠ 0</div>
+          <div className="text-[11px] text-ink-muted">Neither even nor odd when α ≠ 0</div>
         </div>
-        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+        <div className="p-2 rounded bg-surface-panel border border-subtle">
           <div className="text-emerald-300">Even xₑ(t) = cosh(αt)cos(2t)</div>
-          <div className="text-[10px] text-[#9CA3AF]">Mirror-symmetric: xₑ(−t) = xₑ(t)</div>
+          <div className="text-[11px] text-ink-muted">Mirror-symmetric: xₑ(−t) = xₑ(t)</div>
         </div>
-        <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
+        <div className="p-2 rounded bg-surface-panel border border-subtle">
           <div className="text-amber-300">Odd xₒ(t) = −sinh(αt)cos(2t)</div>
-          <div className="text-[10px] text-[#9CA3AF]">Anti-symmetric: xₒ(0) = 0 always</div>
+          <div className="text-[11px] text-ink-muted">Anti-symmetric: xₒ(0) = 0 always</div>
         </div>
       </div>
     </div>
@@ -280,13 +280,13 @@ export function SignalOpsVisualizer({
       {/* Plain-English Intuition Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <div className="text-xs font-semibold text-[#ECEEF2]">
+          <div className="text-xs font-semibold text-ink-primary">
             3-Track Step-by-Step Timeline for{' '}
             <span className="font-mono text-sky-300">
               y(t) = x({scaleA}t{bExpr})
             </span>
           </div>
-          <p className="text-[11px] text-[#9CA3AF]">
+          <p className="text-[11px] text-ink-muted">
             Instead of piling curves onto one messy graph, follow the pulse down the 3 aligned tracks below:
             <strong> Track 1</strong> (original) → <strong>Track 2</strong> (shift first) → <strong>Track 3</strong> (divide time by a).
           </p>
@@ -303,7 +303,7 @@ export function SignalOpsVisualizer({
             className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
               scaleA === 2 && shiftB === 4
                 ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
-                : 'bg-[#111214] border-[#262A34] text-[#C5CBD6] hover:border-sky-400/40'
+                : 'bg-surface-panel border-subtle text-ink-secondary hover:border-sky-400/40'
             }`}
           >
             Example: x(2t − 4)
@@ -317,7 +317,7 @@ export function SignalOpsVisualizer({
             className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
               scaleA === 2 && shiftB === -2
                 ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
-                : 'bg-[#111214] border-[#262A34] text-[#C5CBD6] hover:border-sky-400/40'
+                : 'bg-surface-panel border-subtle text-ink-secondary hover:border-sky-400/40'
             }`}
           >
             Shift Left: x(2t + 2)
@@ -331,7 +331,7 @@ export function SignalOpsVisualizer({
             className={`px-2 py-0.5 text-[11px] font-mono rounded border transition-colors ${
               scaleA === 0.5 && shiftB === 1
                 ? 'bg-sky-500/20 border-sky-400/60 text-sky-200'
-                : 'bg-[#111214] border-[#262A34] text-[#C5CBD6] hover:border-sky-400/40'
+                : 'bg-surface-panel border-subtle text-ink-secondary hover:border-sky-400/40'
             }`}
           >
             Stretch: x(0.5t − 1)
@@ -340,15 +340,15 @@ export function SignalOpsVisualizer({
       </div>
 
       {/* Interactive Controls with Plain-English Meaning */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-[#C5CBD6]">
-        <label className="p-2.5 rounded-lg bg-[#111214] border border-[#262A34] space-y-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-ink-secondary">
+        <label className="p-2.5 rounded-lg bg-surface-panel border border-subtle space-y-1">
           <div className="flex justify-between font-mono tabular-nums">
             <span className="text-amber-300 font-semibold">Step 1 · Time Shift b</span>
             <span className="text-amber-200 font-semibold">
               {shiftB > 0 ? `Shift RIGHT by +${shiftB}` : shiftB < 0 ? `Shift LEFT by ${shiftB}` : 'b = 0'}
             </span>
           </div>
-          <div className="text-[11px] text-[#9CA3AF]">{shiftWord}</div>
+          <div className="text-[11px] text-ink-muted">{shiftWord}</div>
           <input
             type="range"
             min={-2}
@@ -360,14 +360,14 @@ export function SignalOpsVisualizer({
           />
         </label>
 
-        <label className="p-2.5 rounded-lg bg-[#111214] border border-[#262A34] space-y-1">
+        <label className="p-2.5 rounded-lg bg-surface-panel border border-subtle space-y-1">
           <div className="flex justify-between gap-2 font-mono tabular-nums">
             <span className="text-sky-300 font-semibold whitespace-nowrap">Step 2 · Speed a</span>
             <span className="text-sky-200 font-semibold whitespace-nowrap">
               {scaleA}× ({scaleA > 1 ? `Compress ÷${scaleA}` : scaleA < 1 ? `Stretch ×${(1 / scaleA).toFixed(1)}` : 'Normal'})
             </span>
           </div>
-          <div className="text-[11px] text-[#9CA3AF]">{scaleWord}</div>
+          <div className="text-[11px] text-ink-muted">{scaleWord}</div>
           <input
             type="range"
             min={0.5}
@@ -424,8 +424,8 @@ export function SignalOpsVisualizer({
 
       {/* Optional Wrong-Order Comparison Track (separate row, off by default) */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-        <div className="text-[11px] text-[#9CA3AF]">
-          <strong className="text-[#ECEEF2]">Why this order works:</strong> Inside{' '}
+        <div className="text-[11px] text-ink-muted">
+          <strong className="text-ink-primary">Why this order works:</strong> Inside{' '}
           <span className="font-mono text-sky-300">
             x({scaleA}t{bExpr})
           </span>
@@ -439,7 +439,7 @@ export function SignalOpsVisualizer({
           className={`px-2.5 py-1 text-[11px] font-mono rounded border transition-colors ${
             showWrongTrap
               ? 'bg-rose-500/20 border-rose-400/50 text-rose-200'
-              : 'bg-[#111214] border-[#262A34] text-[#9CA3AF] hover:text-white'
+              : 'bg-surface-panel border-subtle text-ink-muted hover:text-ink-primary'
           }`}
         >
           {showWrongTrap ? 'Hide Wrong-Order Comparison' : 'Compare: What if you scaled first? (Trap)'}

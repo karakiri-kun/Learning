@@ -463,7 +463,7 @@ export const ProbabilityCramMockExam = memo(function ProbabilityCramMockExam({
             className={
               isAnswered
                 ? 'px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.11] disabled:opacity-45 disabled:cursor-not-allowed rounded-[4px] whitespace-nowrap shrink-0 transition-colors'
-                : 'px-4 py-2 text-xs font-semibold text-[#0B0D11] hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed rounded-[4px] whitespace-nowrap shrink-0 transition-all'
+                : 'px-4 py-2 text-xs font-semibold text-surface-canvas hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed rounded-[4px] whitespace-nowrap shrink-0 transition-all'
             }
           >
             {isAnswered ? 'Try Again (Unscored)' : 'Submit Answer'}

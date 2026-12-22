@@ -217,7 +217,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
           <h3 className="text-lg font-semibold text-[var(--text-primary)]">
             {title}
           </h3>
-          <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
             {mode === 'procedural'
               ? 'Generates freshly parameterized exam prompts on-site every run, weighted toward your lowest-mastery concepts. Cue words light up inside each prompt after you pick.'
               : description}

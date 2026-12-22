@@ -51,7 +51,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
           </div>
 
           <div className="sm:text-right shrink-0">
-            <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
+            <div className="text-[11px] font-mono uppercase tracking-widest text-ink-muted">
               {conditioned
                 ? 'Conditional Probability · P(A | B)  (| = "given")'
                 : 'Joint Probability · P(A ∩ B)  (∩ = AND)'}
@@ -180,7 +180,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-4 items-center">
           <svg
             viewBox="0 0 280 220"
-            className="w-full max-w-[340px] mx-auto rounded-xl bg-[#090D14] border border-white/[0.08]"
+            className="w-full max-w-[340px] mx-auto rounded-xl bg-surface-canvas border border-subtle"
             role="img"
             aria-label={`Vector arrow from origin to (${sx}, ${sy})`}
           >
@@ -228,7 +228,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
 
           <div className="space-y-4">
             <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] p-3.5 space-y-1">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-sky-300/90">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300/90">
                 Vector &amp; Scalar Multiplication
               </div>
               <div className="font-mono text-sm text-sky-200 tabular-nums">
@@ -311,7 +311,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_280px] gap-4 items-center">
         <svg
           viewBox="0 0 360 170"
-          className="w-full max-w-[420px] mx-auto rounded-xl bg-[#090D14] border border-white/[0.08]"
+          className="w-full max-w-[420px] mx-auto rounded-xl bg-surface-canvas border border-subtle"
           role="img"
           aria-label="Signal waveform comparing continuous wave and discrete samples"
         >

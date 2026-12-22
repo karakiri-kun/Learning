@@ -177,7 +177,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
         <MathInlineText text={active.scenario} />
       </p>
 
-      <ol className="space-y-2 text-[13.5px] text-[var(--text-secondary)] list-decimal pl-5 bg-[var(--surface-panel)] p-4 rounded-lg">
+      <ol className="space-y-2 text-[13px] text-[var(--text-secondary)] list-decimal pl-5 bg-[var(--surface-panel)] p-4 rounded-lg">
         {active.givenSteps.map((s, i) => (
           <li key={i} className="leading-relaxed">
             <MathInlineText text={s} />

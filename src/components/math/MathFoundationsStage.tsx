@@ -57,7 +57,7 @@ const ActiveFoundationLabRunner = memo(function ActiveFoundationLabRunner({
   const LabComponent = entry.Component;
 
   return (
-    <div className="rounded-2xl bg-[#0D1119] border border-white/[0.08] p-3.5 sm:p-5 space-y-4">
+    <div className="rounded-2xl bg-surface-panel border border-subtle p-3.5 sm:p-5 space-y-4">
       <LabComponent ctrl={ctrl} moduleId={moduleId} />
       <LessonDiscoveryBar
         totalMissions={ctrl.totalMissions}
@@ -98,7 +98,7 @@ export const MathFoundationsStage = memo(function MathFoundationsStage({
 
   if (chapterId === 'found-primer') {
     return (
-      <div className="rounded-2xl bg-[#0D1119] border border-white/[0.08] p-3.5 sm:p-5">
+      <div className="rounded-2xl bg-surface-panel border border-subtle p-3.5 sm:p-5">
         <CourseFoundationsPrimer
           moduleId={moduleId}
           onPrimerExplored={() => onChapterComplete('found-primer')}

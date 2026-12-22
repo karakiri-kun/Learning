@@ -96,7 +96,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
           <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300">
             Exact Formula &amp; Variable Definitions
           </div>
-          <div className="font-mono text-[13.5px] text-white break-words">
+          <div className="font-mono text-[13px] text-white break-words">
             <MathInlineText text={brief.formula} />
           </div>
         </div>

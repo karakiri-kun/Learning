@@ -78,13 +78,13 @@ function DualKeyButton({
       className={`${KEY_BTN_BASE} ${
         shiftActive
           ? 'bg-amber-500/12 border-amber-400/35 text-amber-100 hover:bg-amber-500/20'
-          : 'bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-white/[0.09]'
+          : 'bg-surface-elevated/80 border-subtle text-ink-primary hover:bg-surface-interactive'
       }`}
     >
-      <span className="absolute top-0.5 right-1 text-[8px] leading-none text-amber-300/65 pointer-events-none">
+      <span className="absolute top-0 right-0.5 text-[11px] scale-[0.78] origin-top-right leading-none text-amber-300/70 pointer-events-none">
         {alt.label}
       </span>
-      <span className="mt-1 text-[11px]">{face.label}</span>
+      <span className="mt-1.5 text-[11px]">{face.label}</span>
     </button>
   );
 }
@@ -104,7 +104,7 @@ export const ScratchCalcKeypad = memo(function ScratchCalcKeypad({
   return (
     <div
       data-testid="scratch-calc-keypad"
-      className="px-2.5 sm:px-3 py-1.5 sm:py-2 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] space-y-1 sm:space-y-1.5 shrink-0"
+      className="px-2.5 sm:px-3 py-1.5 sm:py-2 border-t border-subtle bg-surface-panel space-y-1 sm:space-y-1.5 shrink-0"
     >
       {/* Row 1: Course-Aware Domain Keys (Primary ↔ 2nd) */}
       <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
@@ -145,7 +145,7 @@ export const ScratchCalcKeypad = memo(function ScratchCalcKeypad({
           aria-label="Move cursor left"
           onMouseDown={preventFocusLoss}
           onClick={() => onEdit({ kind: 'step', delta: -1 })}
-          className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}
+          className={`${KEY_BTN_BASE} bg-surface-elevated/80 border-subtle text-ink-secondary hover:text-ink-primary`}
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -155,7 +155,7 @@ export const ScratchCalcKeypad = memo(function ScratchCalcKeypad({
           aria-label="Move cursor right"
           onMouseDown={preventFocusLoss}
           onClick={() => onEdit({ kind: 'step', delta: 1 })}
-          className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}
+          className={`${KEY_BTN_BASE} bg-surface-elevated/80 border-subtle text-ink-secondary hover:text-ink-primary`}
         >
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -165,7 +165,7 @@ export const ScratchCalcKeypad = memo(function ScratchCalcKeypad({
           aria-label="Backspace"
           onMouseDown={preventFocusLoss}
           onClick={() => onEdit({ kind: 'backspace' })}
-          className={`${KEY_BTN_BASE} bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white`}
+          className={`${KEY_BTN_BASE} bg-surface-elevated/80 border-subtle text-ink-secondary hover:text-ink-primary`}
         >
           <Delete className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -177,10 +177,10 @@ export const ScratchCalcKeypad = memo(function ScratchCalcKeypad({
           onClick={() => onEdit({ kind: shiftActive ? 'clear-all' : 'clear-line' }, shiftActive)}
           className={`${KEY_BTN_BASE} bg-rose-500/10 border-rose-500/25 text-rose-300 hover:bg-rose-500/20`}
         >
-          <span className="absolute top-0.5 right-1 text-[8px] leading-none text-amber-300/70 pointer-events-none">
+          <span className="absolute top-0 right-0.5 text-[11px] scale-[0.78] origin-top-right leading-none text-amber-300/75 pointer-events-none">
             {shiftActive ? 'CE' : 'AC'}
           </span>
-          <span className="mt-1 text-[11px]">{shiftActive ? 'AC' : 'CE'}</span>
+          <span className="mt-1.5 text-[11px]">{shiftActive ? 'AC' : 'CE'}</span>
         </button>
       </div>
 

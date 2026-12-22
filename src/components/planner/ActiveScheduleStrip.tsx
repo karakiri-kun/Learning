@@ -31,10 +31,10 @@ export const ActiveScheduleStrip = memo(function ActiveScheduleStrip({
   return (
     <div
       data-testid="planner-active-schedule-strip"
-      className="px-3 py-2 rounded-md bg-white/[0.03] border border-white/[0.08] flex items-center justify-between gap-2 flex-wrap text-xs"
+      className="px-3 py-2 rounded-md bg-surface-elevated/70 border border-subtle flex items-center justify-between gap-2 flex-wrap text-xs"
     >
-      <span className="text-[#C4C9D4] font-mono tabular-nums">
-        Active schedule: <strong className="text-white">{totalBlocks}</strong> blocks
+      <span className="text-ink-secondary font-mono tabular-nums">
+        Active schedule: <strong className="text-ink-primary">{totalBlocks}</strong> blocks
         {scope === 'course' && courseBlocks < totalBlocks ? ` (${courseBlocks} in this course)` : ''}
       </span>
       <div className="flex items-center gap-2.5 flex-wrap">
@@ -42,7 +42,7 @@ export const ActiveScheduleStrip = memo(function ActiveScheduleStrip({
           <button
             type="button"
             onClick={onViewAllBlocks}
-            className="text-[11.5px] text-emerald-300 hover:text-emerald-200 font-medium"
+            className="text-[11px] text-emerald-300 hover:text-emerald-200 font-medium"
           >
             View All Blocks
           </button>
@@ -51,7 +51,7 @@ export const ActiveScheduleStrip = memo(function ActiveScheduleStrip({
           <button
             type="button"
             onClick={onConfigure}
-            className="text-[11.5px] text-[#9BA3B0] hover:text-white font-medium"
+            className="text-[11px] text-ink-secondary hover:text-ink-primary font-medium"
           >
             Configure
           </button>
@@ -61,7 +61,7 @@ export const ActiveScheduleStrip = memo(function ActiveScheduleStrip({
             type="button"
             data-testid="planner-delete-schedule-btn"
             onClick={() => setConfirmDelete(true)}
-            className="text-[11.5px] text-rose-300/90 hover:text-rose-200 inline-flex items-center gap-1 font-medium"
+            className="text-[11px] text-rose-300/90 hover:text-rose-200 inline-flex items-center gap-1 font-medium"
           >
             <Trash2 className="w-3 h-3" aria-hidden="true" />
             <span>Delete Schedule</span>
@@ -90,7 +90,7 @@ export const ActiveScheduleStrip = memo(function ActiveScheduleStrip({
               type="button"
               disabled={isDeleting}
               onClick={() => setConfirmDelete(false)}
-              className="text-[11px] text-[#9BA3B0] hover:text-white disabled:opacity-50"
+              className="text-[11px] text-ink-secondary hover:text-ink-primary disabled:opacity-50"
             >
               Cancel
             </button>

@@ -39,7 +39,7 @@ export const ProbChanceLab = memo(function ProbChanceLab({
         </div>
 
         <div className="sm:text-right shrink-0">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-ink-muted">
             Chance of Green
           </div>
           <div
@@ -117,7 +117,7 @@ export const ProbChanceLab = memo(function ProbChanceLab({
             style={{ width: `${s.pct}%` }}
           />
         </div>
-        <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)]">
+        <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
           <span>0 · Impossible</span>
           <span>0.5 · Coin Flip</span>
           <span>1 · Certain</span>
@@ -165,7 +165,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
         </div>
 
         <div className="sm:text-right shrink-0">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-ink-muted">
             {filterMode === 'and' ? 'Intersection · AND (∩)' : 'Union · OR (∪)'}
           </div>
           <div
@@ -201,7 +201,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
             return (
               <div
                 key={cell.index}
-                className={`h-9 rounded-lg border text-[10px] font-mono font-semibold flex items-center justify-center transition-all duration-150 ${tone} ${
+                className={`h-9 rounded-lg border text-[11px] font-mono font-semibold flex items-center justify-center transition-all duration-150 ${tone} ${
                   highlighted ? 'opacity-100' : 'opacity-20 scale-95'
                 }`}
               >
@@ -253,7 +253,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
             />
           </label>
 
-          <div className="flex items-center gap-3 text-[10.5px] font-mono text-[var(--text-muted)] flex-wrap">
+          <div className="flex items-center gap-3 text-[11px] font-mono text-ink-muted flex-wrap">
             <span className="inline-flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400" /> Both ({s.overlapCount})
             </span>
@@ -301,7 +301,7 @@ export const LaCombineLab = memo(function LaCombineLab({ a, b, target, lockA = f
     <div data-testid="la-combine-lab" className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_270px] gap-4 items-center">
       <svg
         viewBox="0 0 280 200"
-        className="w-full max-w-[360px] mx-auto rounded-xl bg-[#090D14] border border-white/[0.08]"
+        className="w-full max-w-[360px] mx-auto rounded-xl bg-surface-canvas border border-subtle"
         role="img"
         aria-label={`Stacked moves landing at (${s.x}, ${s.y}) targeting (${s.targetX}, ${s.targetY})`}
       >
@@ -430,7 +430,7 @@ export const SnsShiftLab = memo(function SnsShiftLab({
     <div data-testid="sns-shift-lab" className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_270px] gap-4 items-center">
       <svg
         viewBox="0 0 360 165"
-        className="w-full max-w-[420px] mx-auto rounded-xl bg-[#090D14] border border-white/[0.08]"
+        className="w-full max-w-[420px] mx-auto rounded-xl bg-surface-canvas border border-subtle"
         role="img"
         aria-label={`Transformed signal ${s.formulaText}`}
       >

@@ -171,7 +171,7 @@ export const CramDiagnosticPretest = memo(function CramDiagnosticPretest({
                   <span className="font-medium text-[var(--text-primary)]">{probe.stageTitle}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className={`px-2 py-0.5 rounded border text-[10.5px] font-medium ${badge.cls}`}>
+                  <span className={`px-2 py-0.5 rounded border text-[11px] font-medium ${badge.cls}`}>
                     {badge.label}
                   </span>
                   <span className="text-[11px] font-mono tabular-nums text-[var(--text-secondary)]">
@@ -259,7 +259,7 @@ export const CramDiagnosticPretest = memo(function CramDiagnosticPretest({
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-semibold text-[var(--text-primary)]">{current.title}</div>
           {current.proceduralMeta && (
-            <span className="text-[10.5px] font-mono text-emerald-300/90 tabular-nums shrink-0">
+            <span className="text-[11px] font-mono text-emerald-300/90 tabular-nums shrink-0">
               Fresh #{current.proceduralMeta.seed % 10000}
             </span>
           )}

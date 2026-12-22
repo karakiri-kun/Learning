@@ -39,7 +39,7 @@ export const MpBitmaskFoundationsLab = memo(function MpBitmaskFoundationsLab({
       {/* Live C Expression + Register Readouts */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3.5 border-b border-white/[0.08]">
         <div className="space-y-1">
-          <div className="text-[10.5px] font-mono uppercase tracking-wider text-cyan-300 font-semibold">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 font-semibold">
             {showDirectionRoles ? 'DDRC Register · 1 = Output, 0 = Input' : 'C Bitmask Expression · (1 << k)'}
           </div>
           <div
@@ -52,15 +52,15 @@ export const MpBitmaskFoundationsLab = memo(function MpBitmaskFoundationsLab({
 
         <div className="flex items-center gap-3 font-mono text-xs tabular-nums">
           <div className="rounded-lg bg-white/[0.03] border border-white/[0.08] px-2.5 py-1.5 text-right">
-            <div className="text-[9.5px] uppercase text-[var(--text-muted)]">Decimal</div>
+            <div className="text-[11px] uppercase text-[var(--text-muted)]">Decimal</div>
             <div className="text-sm font-bold text-emerald-300">{byteVal}</div>
           </div>
           <div className="rounded-lg bg-white/[0.03] border border-white/[0.08] px-2.5 py-1.5 text-right">
-            <div className="text-[9.5px] uppercase text-[var(--text-muted)]">Hex</div>
+            <div className="text-[11px] uppercase text-[var(--text-muted)]">Hex</div>
             <div className="text-sm font-bold text-amber-300">{hexStr}</div>
           </div>
           <div className="rounded-lg bg-white/[0.03] border border-white/[0.08] px-2.5 py-1.5 text-right">
-            <div className="text-[9.5px] uppercase text-[var(--text-muted)]">Binary</div>
+            <div className="text-[11px] uppercase text-[var(--text-muted)]">Binary</div>
             <div className="text-sm font-bold text-sky-300">{binStr}</div>
           </div>
         </div>
@@ -84,14 +84,14 @@ export const MpBitmaskFoundationsLab = memo(function MpBitmaskFoundationsLab({
                   : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.07]'
               }`}
             >
-              <span className="text-[10px] font-semibold text-cyan-300">PC{k}</span>
+              <span className="text-[11px] font-semibold text-cyan-300">PC{k}</span>
               <span className="text-lg font-bold leading-none">{isOn ? 1 : 0}</span>
-              <span className="text-[10px] text-[var(--text-muted)] tabular-nums">
+              <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
                 {weight} (2<sup>{k}</sup>)
               </span>
               {showDirectionRoles && (
                 <span
-                  className={`text-[9.5px] px-1.5 py-0.5 rounded font-semibold ${
+                  className={`text-[11px] px-1.5 py-0.5 rounded font-semibold ${
                     isOn
                       ? 'bg-emerald-500/20 text-emerald-300'
                       : 'bg-white/[0.06] text-[var(--text-muted)]'

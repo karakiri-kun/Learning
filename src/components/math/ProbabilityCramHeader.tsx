@@ -151,7 +151,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
                           setShowBreakPicker(false);
                           onStartAdHocBreak(m);
                         }}
-                        className="px-1.5 py-0.5 rounded text-[10px] font-mono text-emerald-200 hover:bg-emerald-500/20"
+                        className="px-1.5 py-0.5 rounded text-[11px] font-mono text-emerald-200 hover:bg-emerald-500/20"
                       >
                         {m}m
                       </button>
@@ -220,7 +220,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
                 <span
                   data-testid="cram-time-bank-pill"
                   title="Saved minutes from completed stages have been redistributed to remaining stages"
-                  className="px-2 py-0.5 rounded text-[10.5px] bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 tabular-nums"
+                  className="px-2 py-0.5 rounded text-[11px] bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 tabular-nums"
                 >
                   Ahead +{bankedMinutes}m
                 </span>
@@ -231,7 +231,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
                   data-testid="cram-disable-fast-track-btn"
                   onClick={onToggleFastTrack}
                   title="Fast Track active (core anchors only) — click to restore full traps"
-                  className="px-2 py-0.5 rounded text-[10.5px] bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 inline-flex items-center gap-1 transition-colors"
+                  className="px-2 py-0.5 rounded text-[11px] bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-200 inline-flex items-center gap-1 transition-colors"
                 >
                   <Zap className="w-3 h-3" aria-hidden="true" />
                   <span>Fast Track ×</span>
@@ -312,7 +312,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
                   />
                 </div>
                 <div
-                  className={`text-[10.5px] font-mono truncate ${
+                  className={`text-[11px] font-mono truncate ${
                     isCurrent
                       ? 'text-[var(--text-primary)] font-medium'
                       : isCleared
