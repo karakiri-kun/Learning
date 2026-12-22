@@ -39,6 +39,7 @@ import { auditGitHygiene } from './doctor/gitHygieneAudit.ts';
 import { auditCourseAndFoundationInvariants } from './doctor/courseAndFoundationAudit.ts';
 import { auditRepoStaleness } from './doctor/stalenessAudit.ts';
 import { getPedagogyAuditSummary } from './doctor/pedagogyAudit.ts';
+import { runTestSuiteAudit } from './doctor/testSuiteAudit.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
 import { filterPredictQuestions } from '../src/utils/mastery/predictFilters.ts';
@@ -296,6 +297,13 @@ const pedagogyIssues = pedagogySummary.issues.map((message) => ({
   message,
 }));
 
+const testSuiteSummary = runTestSuiteAudit(REPO_ROOT);
+const testSuiteIssues = testSuiteSummary.issues.map((message) => ({
+  severity: 'error',
+  area: 'test-suite-hygiene',
+  message,
+}));
+
 const allIssues = [
   ...microSkillBankIssues,
   ...matrixIssues,
@@ -312,6 +320,7 @@ const allIssues = [
   ...courseFoundationIssues,
   ...stalenessIssues,
   ...pedagogyIssues,
+  ...testSuiteIssues,
 ];
 
 console.log('==============================================================');
@@ -351,7 +360,7 @@ console.log(
   `  [7] Idempotent Sync & Ceilings : ${syncAndModularityIssues.length === 0 ? 'PASS (2-pass 0-write sync & global 500-line cap)' : `FAIL (${syncAndModularityIssues.length} issues)`}`
 );
 console.log(
-  `  [8] Registered Test Suite Guard: ${registeredTestIssues.length === 0 ? 'PASS (all *.test.ts/*.test.tsx registered in package.json)' : `FAIL (${registeredTestIssues.length} issues)`}`
+  `  [8] Registered Test Suite Guard: ${registeredTestIssues.length === 0 ? 'PASS (auto-discovered via scripts/run-tests.mjs)' : `FAIL (${registeredTestIssues.length} issues)`}`
 );
 console.log(
   `  [9] README Freshness Guard     : ${readmeFreshnessIssues.length === 0 ? 'PASS (live stats, scripts & integrations in sync)' : `FAIL (${readmeFreshnessIssues.length} issues)`}`
@@ -370,6 +379,9 @@ console.log(
 );
 console.log(
   `  [14] Pedagogical Readiness    : ${pedagogyIssues.length === 0 ? `PASS (${pedagogySummary.checkedModules}/${pedagogySummary.requiredModules} topics across all ${pedagogySummary.courseCount} courses visual-first, ${pedagogySummary.anchorGoalsCovered}/${pedagogySummary.requiredModules} anchor goals, ${pedagogySummary.assemblyPipelineStages} assembly pipelines, ${pedagogySummary.manipulablePct}% manipulable visuals, 0 jargon leaks)` : `FAIL (${pedagogyIssues.length} issues)`}`
+);
+console.log(
+  `  [16] Test Suite & Dep Hygiene : ${testSuiteIssues.length === 0 ? `PASS (${testSuiteSummary.testFileCount} discovered tests, ${testSuiteSummary.dependencyCount} active deps, ${testSuiteSummary.oversizedLegacyCount} legacy >600-line allowlisted, 0 stale refs)` : `FAIL (${testSuiteIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

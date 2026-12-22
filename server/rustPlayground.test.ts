@@ -416,7 +416,7 @@ test('edition-scoped exec cache prevents cross-edition poisoning, and localRustc
 
   // 2. buildSafeChildEnv strips all secrets on POSIX & passes ONLY SYSTEMROOT/WINDIR on win32
   const dirtyEnv: NodeJS.ProcessEnv = {
-    GEMINI_API_KEY: 'super-secret-key',
+    SECRET_API_KEY: 'super-secret-key',
     PATH: '/usr/bin',
     SYSTEMROOT: 'C:\\Windows',
     WINDIR: 'C:\\Windows',
@@ -425,7 +425,7 @@ test('edition-scoped exec cache prevents cross-edition poisoning, and localRustc
   const winSafe = buildSafeChildEnv(dirtyEnv, 'win32');
   assert.equal(winSafe.SYSTEMROOT, 'C:\\Windows');
   assert.equal(winSafe.WINDIR, 'C:\\Windows');
-  assert.equal(winSafe.GEMINI_API_KEY, undefined);
+  assert.equal(winSafe.SECRET_API_KEY, undefined);
   assert.equal(winSafe.PATH, undefined);
 
   // 3. Windows DLL init crash (0xC0000135 / STATUS_DLL_INIT_FAILED) reports available: false and is NOT cached

@@ -152,6 +152,14 @@ export function auditRegisteredTestFiles(repoRoot: string): string[] {
     scripts?: Record<string, string>;
   };
   const testScript = pkg.scripts?.test ?? '';
+  if (/\bscripts\/run-tests\.mjs\b/.test(testScript)) {
+    const runnerPath = path.join(repoRoot, 'scripts', 'run-tests.mjs');
+    if (!fs.existsSync(runnerPath)) {
+      return ['package.json "scripts.test" invokes scripts/run-tests.mjs, but the runner file is missing.'];
+    }
+    return [];
+  }
+
   const registeredTokens = new Set(
     testScript
       .split(/\s+/)
