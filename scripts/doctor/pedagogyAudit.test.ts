@@ -5,12 +5,14 @@ import {
   auditPedagogicalReadiness,
   auditPedagogySequences,
   getPedagogyAuditSummary,
+  MIN_ASSEMBLY_PIPELINE_STAGES,
   REQUIRED_MATH_COURSE_COUNT,
   REQUIRED_RUST_MODULE_IDS,
   REQUIRED_TOPIC1_SYNTHESIS_IDS,
   REQUIRED_TOTAL_COURSE_COUNT,
   REQUIRED_VISUAL_MODULE_IDS,
 } from './pedagogyAudit.ts';
+import { ALL_MATH_COURSES } from '../../src/data/courses/mathCourses.ts';
 import { getTopicAnchorGoal } from '../../src/utils/math/topicAnchorGoals.ts';
 import { getFadedExampleCheck } from '../../src/utils/math/fadedExampleChecks.ts';
 
@@ -376,7 +378,8 @@ test('pedagogy audit validates assembly-pipeline specs (presets, steps, sourceCa
 });
 
 test('pedagogy audit enforces 76/76 anchor goals, 76/76 assembly-pipeline stages, >= 65% manipulable ratio, and 62/62 Math faded check parity', () => {
-  assert.equal(REQUIRED_TOPIC1_SYNTHESIS_IDS.length, 7);
+  assert.equal(REQUIRED_TOPIC1_SYNTHESIS_IDS.length, ALL_MATH_COURSES.length + 1);
+  assert.equal(MIN_ASSEMBLY_PIPELINE_STAGES, REQUIRED_VISUAL_MODULE_IDS.length);
   const mathIds = REQUIRED_VISUAL_MODULE_IDS.filter((id) => !id.startsWith('rust-'));
   assert.equal(mathIds.length, 62);
   for (const mathId of mathIds) {
@@ -459,7 +462,7 @@ test('pedagogy audit enforces 76/76 anchor goals, 76/76 assembly-pipeline stages
     ieeeM1Stages: [makeValidStage('m1-s1')],
     requiredModuleIds: ['ieee-m1', 'prob-m1', 'la-m7'],
     requiredTopic1SynthesisIds: ['prob-m1'],
-    minAssemblyPipelineStages: 76,
+    minAssemblyPipelineStages: MIN_ASSEMBLY_PIPELINE_STAGES,
     minManipulableRatio: 0.65,
     anchorGoalLookup: () => ({ target: '  ', summary: '' }),
     fadedExampleCheckLookup: () => null,
