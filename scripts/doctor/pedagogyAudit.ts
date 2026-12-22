@@ -14,6 +14,7 @@ import { IEEE_M1_NORMAL_BIAS_SEQUENCE } from '../../src/data/courses/ieee754/iee
 import { ALL_MATH_COURSES } from '../../src/data/courses/mathCourses.ts';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
 import { getTopicAnchorGoal } from '../../src/utils/math/topicAnchorGoals.ts';
+import { getFadedExampleCheck } from '../../src/utils/math/fadedExampleChecks.ts';
 
 const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
   'bit-partition',
@@ -35,7 +36,7 @@ export const MANIPULABLE_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> =
   'assembly-pipeline',
 ]);
 
-export const MIN_MANIPULABLE_RATIO = 0.5;
+export const MIN_MANIPULABLE_RATIO = 0.58;
 
 export const RAW_FORMULA_TOKENS: readonly string[] = ['2^', 'e_max', 'e_min', '2^(', 'Σ_', '∫'];
 
@@ -68,7 +69,7 @@ export const REQUIRED_VISUAL_MODULE_IDS: readonly string[] = [
 
 export const REQUIRED_MATH_COURSE_COUNT: number = ALL_MATH_COURSES.length;
 export const REQUIRED_TOTAL_COURSE_COUNT: number = ALL_MATH_COURSES.length + 1;
-export const MIN_ASSEMBLY_PIPELINE_STAGES = 19;
+export const MIN_ASSEMBLY_PIPELINE_STAGES = 31;
 
 export const REQUIRED_TOPIC1_SYNTHESIS_IDS = [
   'ieee-m1',
@@ -215,6 +216,7 @@ export function auditPedagogySequences(input: {
   readonly minManipulableRatio?: number;
   readonly minAssemblyPipelineStages?: number;
   readonly anchorGoalLookup?: (moduleId: string) => unknown;
+  readonly fadedExampleCheckLookup?: (moduleId: string) => unknown;
 }): string[] {
   const issues: string[] = [];
   const requiredIds =
@@ -326,6 +328,33 @@ export function auditPedagogySequences(input: {
       issues.push(
         `Assembly pipeline synthesis gate failed: found ${pipelineCount} assembly-pipeline stages; minimum required is ${effectiveMinPipelines}.`
       );
+    }
+  }
+
+  // Math assembly-pipeline -> fadedExampleCheck 100% parity guard
+  const lookupFaded = input.fadedExampleCheckLookup ?? getFadedExampleCheck;
+  const checkFadedParity =
+    Boolean(input.fadedExampleCheckLookup) ||
+    (!input.requiredModuleIds && !input.requiredIeeeModuleIds);
+  if (checkFadedParity) {
+    const mathPipelineIds = new Set<string>();
+    if (input.ieeeM1Stages.some((s) => s.visual?.kind === 'assembly-pipeline')) {
+      mathPipelineIds.add('ieee-m1');
+    }
+    for (const seq of input.sequences) {
+      if (
+        !seq.moduleId.startsWith('rust-') &&
+        seq.stages.some((s) => s.visual?.kind === 'assembly-pipeline')
+      ) {
+        mathPipelineIds.add(seq.moduleId);
+      }
+    }
+    for (const moduleId of mathPipelineIds) {
+      if (!lookupFaded(moduleId)) {
+        issues.push(
+          `Faded example parity gate failed: Math module "${moduleId}" has an assembly-pipeline synthesis stage but no getFadedExampleCheck("${moduleId}") entry.`
+        );
+      }
     }
   }
 

@@ -80,6 +80,71 @@ export const SNS_M7_TO_M11_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] =
         prompt: 'Trace steps 1, 2, and 3 to lock in why only the shared region contributes.',
         ahaText: 'In discrete time, output length is always first length plus second length minus one.',
       },
+      {
+        id: 'sns-m8-put-together',
+        shortLabel: '3. Put It Together',
+        headline: 'Flip, Shift, Multiply, and Sum One Discrete Convolution Sample',
+        subtitle: 'Compute y[2] for x[k] = [1, 2, 1] and h[k] = [3, 1] by keeping every index aligned carefully.',
+        visual: {
+          kind: 'assembly-pipeline',
+          promptLabel: 'Choose a convolution step-through:',
+          presets: [
+            {
+              id: 'dt-conv-y2',
+              label: 'Compute y[2] for x=[1,2,1], h=[3,1]',
+              inputLabel: 'x=[1,2,1], h=[3,1]',
+              goalSummary: 'Mirror h[−k], slide it to n = 2, multiply overlapping samples, and sum to read y[2].',
+              finalArtifactLabel: 'Live Convolution Output · y[2] = 5',
+              formalFormula: 'y[2] = Σ x[k]·h[2−k] = x[1]h[1] + x[2]h[0] = (2)(1) + (1)(3) = 5',
+              steps: [
+                {
+                  id: 'flip',
+                  stepLabel: '1. Flip h[k] → h[−k]',
+                  sourceCallback: 'From: Four-Step Recipe',
+                  prompt: 'Given h[0] = 3 and h[1] = 1, where do those weights land after mirroring to h[−k]?',
+                  choices: [
+                    { id: 'flipped', label: 'h[0]=3 at k=0, h[1]=1 at k=−1', isCorrect: true, feedback: 'Mirroring around k = 0 swings k = +1 over to k = −1 while leaving k = 0 anchored.' },
+                    { id: 'unflipped', label: 'h[0]=3 at k=0, h[1]=1 at k=+1', isCorrect: false, feedback: 'Without reversing h[k], you compute correlation instead of convolution.' },
+                  ],
+                  outputChip: 'k=−1: 1, k=0: 3',
+                  tone: 'sky',
+                },
+                {
+                  id: 'shift',
+                  stepLabel: '2. Shift Right by n = 2',
+                  sourceCallback: 'From: Slide & Overlap',
+                  prompt: 'Slide h[−k] right by 2 slots to form h[2 − k]. Which input indexes k overlap it?',
+                  choices: [
+                    { id: 'k1-k2', label: 'k = 1 (weight 1) & k = 2 (weight 3)', isCorrect: true, feedback: 'Shifting {−1, 0} right by +2 lands on k = 1 (h[1]=1) and k = 2 (h[0]=3).' },
+                    { id: 'k0-k1', label: 'k = 0 (weight 3) & k = 1 (weight 1)', isCorrect: false, feedback: 'That is the alignment for y[1], shifted only 1 slot right instead of 2.' },
+                  ],
+                  outputChip: 'k=1: h[1]=1, k=2: h[0]=3',
+                  tone: 'amber',
+                },
+                {
+                  id: 'mulsum',
+                  stepLabel: '3. Multiply & Sum',
+                  sourceCallback: 'From: Four-Step Recipe',
+                  prompt: 'Multiply overlapping pairs x[1]·h[1] + x[2]·h[0] for x = [1, 2, 1].',
+                  choices: [
+                    { id: '5', label: '2·1 + 1·3 = 5', isCorrect: true, feedback: 'Exact: y[2] = 5! Total output length is 3 + 2 − 1 = 4 samples: y = [3, 7, 5, 1].' },
+                    { id: '7', label: '1·1 + 2·3 = 7', isCorrect: false, feedback: '7 is y[1] (shifted by 1). For y[2], pair x[2]=1 with h[0]=3 and x[1]=2 with h[1]=1.' },
+                  ],
+                  outputChip: 'y[2] = 5',
+                  tone: 'emerald',
+                },
+              ],
+              finalChambers: [
+                { label: 'Mirrored h[−k]', value: 'k=−1:1, k=0:3', tone: 'sky', stepId: 'flip' },
+                { label: 'Overlap (n=2)', value: 'k=1 & k=2', tone: 'amber', stepId: 'shift' },
+                { label: 'Output y[2]', value: '2·1 + 1·3 = 5', tone: 'emerald', stepId: 'mulsum' },
+              ],
+            },
+          ],
+        },
+        prompt: 'Walk all 3 steps to compute y[2] = 5 without mixing up index k and shift n.',
+        ahaText: 'Convolution never changes order: flip h[−k], slide right by n, multiply overlapping pairs, and sum them up.',
+      },
     ],
   },
   {

@@ -47,11 +47,11 @@ test('pedagogy audit passes on the live repository (76/76 visual coverage across
   assert.equal(summary.checkedModules, 76);
   assert.equal(summary.requiredModules, 76);
   assert.equal(summary.anchorGoalsCovered, 76);
-  assert.ok(summary.assemblyPipelineStages >= 19, `Expected >= 19 assembly-pipeline stages, got ${summary.assemblyPipelineStages}`);
+  assert.ok(summary.assemblyPipelineStages >= 31, `Expected >= 31 assembly-pipeline stages, got ${summary.assemblyPipelineStages}`);
   assert.equal(summary.rustModules, 14);
   assert.equal(summary.courseCount, 7);
-  assert.ok(summary.manipulableStages / summary.totalStages >= 0.5);
-  assert.ok(summary.manipulablePct >= 50);
+  assert.ok(summary.manipulableStages / summary.totalStages >= 0.58);
+  assert.ok(summary.manipulablePct >= 58);
   assert.deepEqual(summary.issues, []);
 });
 
@@ -374,7 +374,7 @@ test('pedagogy audit validates assembly-pipeline specs (presets, steps, sourceCa
   assert.ok(badPreset.some((i) => i.includes('at least 2 finalChambers')));
 });
 
-test('pedagogy audit enforces 76/76 anchor goals and >= 19 assembly-pipeline synthesis stages', () => {
+test('pedagogy audit enforces 76/76 anchor goals, >= 31 assembly-pipeline stages, >= 58% manipulable ratio, and Math faded check parity', () => {
   assert.equal(REQUIRED_TOPIC1_SYNTHESIS_IDS.length, 7);
   for (const topicId of REQUIRED_VISUAL_MODULE_IDS) {
     const goal = getTopicAnchorGoal(topicId);
@@ -392,15 +392,74 @@ test('pedagogy audit enforces 76/76 anchor goals and >= 19 assembly-pipeline syn
         subtitle: 'Plain English Subtitle',
         stages: [makeValidStage('s1')],
       },
+      {
+        moduleId: 'la-m7',
+        shortLabel: 'Least Squares',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [
+          makeValidStage('p-la7', {
+            visual: {
+              kind: 'assembly-pipeline',
+              presets: [
+                {
+                  id: 'demo',
+                  label: 'Demo',
+                  inputLabel: 'A, b',
+                  goalSummary: 'Solve QR.',
+                  finalArtifactLabel: 'x',
+                  steps: [
+                    {
+                      id: 's1',
+                      stepLabel: '1. Factor',
+                      sourceCallback: 'From: QR',
+                      prompt: 'Pick QR.',
+                      choices: [{ id: 'a', label: 'A=QR', isCorrect: true, feedback: 'Ok.' }],
+                      outputChip: 'A=QR',
+                      tone: 'sky',
+                    },
+                    {
+                      id: 's2',
+                      stepLabel: '2. Project',
+                      sourceCallback: 'From: QR',
+                      prompt: 'Pick proj.',
+                      choices: [{ id: 'a', label: 'Qᵀb', isCorrect: true, feedback: 'Ok.' }],
+                      outputChip: 'Qᵀb',
+                      tone: 'amber',
+                    },
+                    {
+                      id: 's3',
+                      stepLabel: '3. Solve',
+                      sourceCallback: 'From: QR',
+                      prompt: 'Pick solve.',
+                      choices: [{ id: 'a', label: 'Rx=Qᵀb', isCorrect: true, feedback: 'Ok.' }],
+                      outputChip: 'x',
+                      tone: 'emerald',
+                    },
+                  ],
+                  finalChambers: [
+                    { label: 'Q', value: 'unit', tone: 'sky', stepId: 's1' },
+                    { label: 'x', value: 'fit', tone: 'emerald', stepId: 's3' },
+                  ],
+                },
+              ],
+            },
+          }),
+        ],
+      },
     ],
     ieeeM1Stages: [makeValidStage('m1-s1')],
-    requiredModuleIds: ['ieee-m1', 'prob-m1'],
+    requiredModuleIds: ['ieee-m1', 'prob-m1', 'la-m7'],
     requiredTopic1SynthesisIds: ['prob-m1'],
-    minAssemblyPipelineStages: 19,
+    minAssemblyPipelineStages: 31,
+    minManipulableRatio: 0.58,
     anchorGoalLookup: () => ({ target: '  ', summary: '' }),
+    fadedExampleCheckLookup: () => null,
   });
 
   assert.ok(missing.some((i) => i.includes('Topic-1 synthesis gate failed') && i.includes('prob-m1')));
   assert.ok(missing.some((i) => i.includes('Anchor goal gate failed') && i.includes('prob-m1')));
   assert.ok(missing.some((i) => i.includes('Assembly pipeline synthesis gate failed')));
+  assert.ok(missing.some((i) => i.includes('Manipulable visual ratio gate failed')));
+  assert.ok(missing.some((i) => i.includes('Faded example parity gate failed') && i.includes('la-m7')));
 });
