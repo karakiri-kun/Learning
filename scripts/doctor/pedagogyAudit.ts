@@ -36,7 +36,7 @@ export const MANIPULABLE_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> =
   'assembly-pipeline',
 ]);
 
-export const MIN_MANIPULABLE_RATIO = 0.58;
+export const MIN_MANIPULABLE_RATIO = 0.65;
 
 export const RAW_FORMULA_TOKENS: readonly string[] = ['2^', 'e_max', 'e_min', '2^(', 'Σ_', '∫'];
 
@@ -69,7 +69,7 @@ export const REQUIRED_VISUAL_MODULE_IDS: readonly string[] = [
 
 export const REQUIRED_MATH_COURSE_COUNT: number = ALL_MATH_COURSES.length;
 export const REQUIRED_TOTAL_COURSE_COUNT: number = ALL_MATH_COURSES.length + 1;
-export const MIN_ASSEMBLY_PIPELINE_STAGES = 55;
+export const MIN_ASSEMBLY_PIPELINE_STAGES = 76;
 
 export const REQUIRED_TOPIC1_SYNTHESIS_IDS = [
   'ieee-m1',
@@ -284,7 +284,7 @@ export function auditPedagogySequences(input: {
 
   const effectiveSynthesisIds =
     input.requiredTopic1SynthesisIds ??
-    (input.requiredModuleIds || input.requiredIeeeModuleIds ? [] : REQUIRED_TOPIC1_SYNTHESIS_IDS);
+    (input.requiredModuleIds || input.requiredIeeeModuleIds ? [] : requiredIds);
   const lookupAnchor = input.anchorGoalLookup ?? getTopicAnchorGoal;
   for (const topicId of effectiveSynthesisIds) {
     const hasPipelineInRegistry = input.sequences.some(
@@ -297,7 +297,7 @@ export function auditPedagogySequences(input: {
       input.ieeeM1Stages.some((stage) => stage.visual?.kind === 'assembly-pipeline');
     if (!hasPipelineInRegistry && !hasPipelineInIeeeM1) {
       issues.push(
-        `Topic-1 synthesis gate failed: "${topicId}" is missing an assembly-pipeline synthesis stage.`
+        `Universal synthesis gate failed: "${topicId}" is missing an assembly-pipeline synthesis stage.`
       );
     }
   }
