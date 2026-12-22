@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { discoverTestFiles } from '../run-tests.mjs';
+import {
+  LEGACY_OVERSIZED_TEST_ALLOWLIST,
+  MAX_TEST_FILE_LINES,
+  runTestSuiteAudit,
+} from './testSuiteAudit.ts';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+function withTempRepo(setup: (dir: string) => void): void {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-test-audit-'));
+  try {
+    setup(tmpDir);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function writeFile(root: string, relPath: string, content: string): void {
+  const fullPath = path.join(root, relPath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, content, 'utf8');
+}
+
+test('discoverTestFiles finds sorted forward-slash test files and ignores node_modules/dist', () => {
+  const liveFiles = discoverTestFiles(REPO_ROOT);
+  assert.ok(liveFiles.length >= 50, `Expected >= 50 live test files, found ${liveFiles.length}`);
+  assert.ok(liveFiles.includes('scripts/doctor/testSuiteAudit.test.ts'));
+  assert.ok(liveFiles.includes('worker/worker.test.ts'));
+  assert.ok(liveFiles.every((f) => !f.includes('\\')));
+  const sorted = [...liveFiles].sort((a, b) => a.localeCompare(b));
+  assert.deepEqual(liveFiles, sorted);
+
+  withTempRepo((dir) => {
+    writeFile(dir, 'src/b.test.ts', '');
+    writeFile(dir, 'src/a.test.tsx', '');
+    writeFile(dir, 'scripts/c.test.mjs', '');
+    writeFile(dir, 'node_modules/pkg/ignored.test.ts', '');
+    writeFile(dir, 'dist/ignored.test.ts', '');
+    writeFile(dir, 'src/notATest.ts', '');
+    assert.deepEqual(discoverTestFiles(dir), [
+      'scripts/c.test.mjs',
+      'src/a.test.tsx',
+      'src/b.test.ts',
+    ]);
+  });
+});
+
+test('runTestSuiteAudit passes with 0 issues on the live repository', () => {
+  const result = runTestSuiteAudit(REPO_ROOT);
+  assert.deepEqual(result.issues, [], result.issues.join('\n'));
+  assert.ok(result.testFileCount >= 52);
+  assert.ok(result.dependencyCount >= 15);
+  assert.equal(result.oversizedLegacyCount, LEGACY_OVERSIZED_TEST_ALLOWLIST.size);
+});
+
+test('runTestSuiteAudit flags unused dependencies and ignores @types/* and typescript', () => {
+  withTempRepo((dir) => {
+    writeFile(
+      dir,
+      'package.json',
+      JSON.stringify({
+        dependencies: {
+          'used-lib': '^1.0.0',
+          'unused-sdk': '^2.0.0',
+        },
+        devDependencies: {
+          '@types/node': '^22.0.0',
+          typescript: '^5.0.0',
+        },
+        scripts: {
+          test: 'node scripts/run-tests.mjs',
+        },
+      })
+    );
+    writeFile(dir, 'src/index.ts', "import { x } from 'used-lib';\nexport { x };\n");
+    writeFile(dir, 'src/index.test.ts', "import 'unused-sdk';\n");
+
+    const result = runTestSuiteAudit(dir, { allowlist: new Set() });
+    assert.equal(result.dependencyCount, 2);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Unused dependency: "unused-sdk"/);
+  });
+});
+
+test('runTestSuiteAudit enforces MAX_TEST_FILE_LINES and ratchets allowlist down', () => {
+  withTempRepo((dir) => {
+    writeFile(dir, 'package.json', JSON.stringify({ dependencies: {}, devDependencies: {} }));
+    const bigBody = Array.from({ length: MAX_TEST_FILE_LINES + 5 }, (_, i) => `// line ${i}`).join('\n');
+    const smallBody = Array.from({ length: 10 }, (_, i) => `// line ${i}`).join('\n');
+    writeFile(dir, 'src/newBig.test.ts', bigBody);
+    writeFile(dir, 'src/legacyShrunk.test.ts', smallBody);
+
+    const result = runTestSuiteAudit(dir, {
+      allowlist: new Set(['src/legacyShrunk.test.ts', 'src/legacyMissing.test.ts']),
+    });
+    assert.ok(result.issues.some((m) => m.includes('Oversized test file: src/newBig.test.ts')));
+    assert.ok(result.issues.some((m) => m.includes('Ratchet win ready: "src/legacyShrunk.test.ts"')));
+    assert.ok(result.issues.some((m) => m.includes('Stale test allowlist entry: "src/legacyMissing.test.ts"')));
+  });
+});
+
+test('runTestSuiteAudit flags stale GEMINI_API_KEY and non-404 obsolete routes while allowing explicit 404 tests', () => {
+  withTempRepo((dir) => {
+    writeFile(dir, 'package.json', JSON.stringify({ dependencies: {}, devDependencies: {} }));
+    writeFile(
+      dir,
+      'src/stale.test.ts',
+      [
+        "import test from 'node:test';",
+        "import assert from 'node:assert/strict';",
+        "test('stale env and route', () => {",
+        "  const env = { GEMINI_API_KEY: 'abc' };",
+        "  fetch('/api/tutor/stream');",
+        '  assert.ok(env);',
+        '});',
+        "test('returns 404 JSON for purged routes', () => {",
+        "  const res = { status: 404, error: 'API route not found.' };",
+        "  const route = '/api/mentor/stream';",
+        '  assert.equal(res.status, 404);',
+        '  assert.ok(route);',
+        '});',
+      ].join('\n')
+    );
+
+    const result = runTestSuiteAudit(dir, { allowlist: new Set() });
+    assert.equal(result.issues.length, 2, result.issues.join('\n'));
+    assert.ok(result.issues.some((m) => m.includes('GEMINI_API_KEY')));
+    assert.ok(result.issues.some((m) => m.includes('/api/tutor')));
+  });
+});

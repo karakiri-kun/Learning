@@ -561,13 +561,13 @@ test('killProcessTree, defaultExecFile on win32/POSIX, StringDecoder multibyte U
   assert.equal(splitUtf8Res.stdout, 'crab=🦀!\n');
   assert.equal(splitUtf8Res.stdout.includes('\uFFFD'), false);
 
-  // 6. buildSafeCompilerEnv strips GEMINI_API_KEY and RUSTC_WRAPPER/RUSTFLAGS/LD_PRELOAD while preserving toolchain vars
+  // 6. buildSafeCompilerEnv strips SENSITIVE_API_TOKEN and RUSTC_WRAPPER/RUSTFLAGS/LD_PRELOAD while preserving toolchain vars
   const sanitizedCompilerEnv = buildSafeCompilerEnv({
     PATH: '/usr/local/bin:/usr/bin',
     RUSTUP_HOME: '/home/dev/.rustup',
     CARGO_HOME: '/home/dev/.cargo',
     SYSTEMROOT: 'C:\\Windows',
-    GEMINI_API_KEY: 'secret-gemini-key',
+    SENSITIVE_API_TOKEN: 'secret-api-token',
     RUSTC_WRAPPER: '/tmp/evil-wrapper',
     RUSTFLAGS: '-C linker=/tmp/evil',
     LD_PRELOAD: '/tmp/evil.so',
@@ -575,17 +575,17 @@ test('killProcessTree, defaultExecFile on win32/POSIX, StringDecoder multibyte U
   assert.equal(sanitizedCompilerEnv.PATH, '/usr/local/bin:/usr/bin');
   assert.equal(sanitizedCompilerEnv.RUSTUP_HOME, '/home/dev/.rustup');
   assert.equal(sanitizedCompilerEnv.SYSTEMROOT, 'C:\\Windows');
-  assert.equal(sanitizedCompilerEnv.GEMINI_API_KEY, undefined);
+  assert.equal(sanitizedCompilerEnv.SENSITIVE_API_TOKEN, undefined);
   assert.equal(sanitizedCompilerEnv.RUSTC_WRAPPER, undefined);
   assert.equal(sanitizedCompilerEnv.RUSTFLAGS, undefined);
   assert.equal(sanitizedCompilerEnv.LD_PRELOAD, undefined);
 
-  // Verify Step 1 rustc invocation receives sanitized compilerEnv without GEMINI_API_KEY
+  // Verify Step 1 rustc invocation receives sanitized compilerEnv without SECRET_API_KEY
   let rustcCompileEnv: NodeJS.ProcessEnv | undefined;
   await executeWithLocalRustc('fn main() { println!("ok"); }', {
     env: {
       PATH: '/usr/bin',
-      GEMINI_API_KEY: 'top-secret',
+      SECRET_API_KEY: 'top-secret',
       RUSTC_WRAPPER: '/tmp/hijack',
     },
     execFileImpl: async (file, _args, opts) => {
@@ -597,7 +597,7 @@ test('killProcessTree, defaultExecFile on win32/POSIX, StringDecoder multibyte U
   });
   assert.ok(rustcCompileEnv);
   assert.equal(rustcCompileEnv.PATH, '/usr/bin');
-  assert.equal(rustcCompileEnv.GEMINI_API_KEY, undefined);
+  assert.equal(rustcCompileEnv.SECRET_API_KEY, undefined);
   assert.equal(rustcCompileEnv.RUSTC_WRAPPER, undefined);
 
   // 7. containsUnsafeLocalHostOps blocks #[path = "..."] and external `mod foo;` compile-time file reads & `use std as s;`

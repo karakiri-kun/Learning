@@ -1,10 +1,9 @@
 /**
  * Single Source of Truth for Beginner-Curriculum Forbidden Concepts.
  *
- * Unifies three previously duplicated sites:
- *  1. `DEFAULT_FORBIDDEN_CONCEPTS` displayed in the Rules Modal & full system prompt (`rules.ts`)
- *  2. The `Hard Rules: 1. Never use ...` summary line in `buildSpecLockedSystemPrompt` (`specGuard.ts`)
- *  3. The deterministic regex/AST scanners inside `detectForbiddenRustConcepts()` (`specGuard.ts`)
+ * Unifies two previously duplicated sites:
+ *  1. `DEFAULT_FORBIDDEN_CONCEPTS` displayed in the Rules Modal (`rules.ts`)
+ *  2. The deterministic regex/AST scanners inside `detectForbiddenRustConcepts()` (`specGuard.ts`)
  *
  * Each rule may optionally declare `unlockedAtLesson` so future curriculum tracks can progressively
  * unlock constructs (e.g., `const`, `if`, helper `fn`s) without weakening earlier-lesson guards.
@@ -216,16 +215,3 @@ export function getActiveForbiddenConceptRules(lessonId?: number): ForbiddenConc
 export const DEFAULT_FORBIDDEN_CONCEPTS: string[] = FORBIDDEN_CONCEPT_RULES.map(
   (r) => r.ruleText
 ).filter((text) => text.length > 0);
-
-/**
- * Derived summary line for `Hard Rules: 1. Never use ...` in AI system prompts.
- */
-export function formatForbiddenConceptsPromptLine(lessonId?: number): string {
-  const phrases = getActiveForbiddenConceptRules(lessonId)
-    .map((r) => r.promptPhrase)
-    .filter(Boolean);
-  if (phrases.length === 0) return '1. Follow the active lesson scope strictly.';
-  if (phrases.length === 1) return `1. Never use ${phrases[0]}.`;
-  const last = phrases[phrases.length - 1];
-  return `1. Never use ${phrases.slice(0, -1).join(', ')}, or ${last}.`;
-}

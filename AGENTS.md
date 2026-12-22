@@ -42,9 +42,13 @@ Whenever you add lessons, modules, problems, traps, or activate a planned course
    - All governance writes MUST require admin/maintainer role membership in `public.admin_roles` with RLS enabled.
 4. Always pair RLS policies for `anon` or `authenticated` with explicit table-level `grant` statements.
 
-### C. Adding Tests
-- Every `*.test.ts` or `*.test.tsx` file anywhere in `src/`, `server/`, `shared/`, or `scripts/` MUST be registered in `package.json` `"scripts.test"` (enforced by `auditRegisteredTestFiles`).
-- Keep pure logic decoupled from React UI and test with `node:test` + `node:assert/strict` via `tsx --test`.
+### C. Adding Tests (6-Rule Testing Standard)
+1. **Automatic test discovery** — `scripts/run-tests.mjs` discovers all `*.test.{ts,tsx,mjs}` files under `src/`, `server/`, `worker/`, and `scripts/`. Never hardcode test file lists in `package.json`.
+2. **Strict `<= 600`-line domain co-location** — Keep each test file focused on one domain and `<= 600` lines (`MAX_TEST_FILE_LINES` in `scripts/doctor/testSuiteAudit.ts`). `LEGACY_OVERSIZED_TEST_ALLOWLIST` may only shrink monotonically to zero.
+3. **Positive structural invariants over ad-hoc ban patches** — Guard architecture with general invariants (Unused Dependency Guard, API route surface, Pedagogy Check `[14]`) instead of one-off package or string ban lists.
+4. **Test public contracts over private internals** — Keep pure logic decoupled from React UI and assert observable behavior with `node:test` + `node:assert/strict` via `tsx --test`.
+5. **Shared test utilities (`src/testUtils/`)** — Reuse shared fixtures, temp-dir helpers, and fake clocks instead of copy-pasting boilerplate across test files.
+6. **Permanent automated enforcement (Doctor Check `[16]`)** — `npm run doctor` Check `[16]` (`scripts/doctor/testSuiteAudit.ts`) enforces unused dependencies, the 600-line ratcheting ceiling, and zero stale env/route references on every run.
 
 ### D. Runtime Meta-Governance Console
 - Normal learners see zero debug/governance chrome unless a maintenance banner or returning-learner update notice is active.
