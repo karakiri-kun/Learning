@@ -175,7 +175,7 @@ export const GuidedPracticeStepCard = memo(function GuidedPracticeStepCard({
           data-testid="active-step-guide-bubble"
           className="pl-9 pr-3 pb-4 pt-1 space-y-3"
         >
-          <p className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
             <InlineFormattedText text={task.goal} />
           </p>
 

@@ -142,10 +142,10 @@ export function DarkSelect<T extends string>({
         onKeyDown={handleKeyDown}
         className={`w-full px-2.5 py-1.5 text-xs rounded-[4px] border transition-colors flex items-center justify-between gap-2 text-left focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
           isOpen
-            ? 'bg-[#171920] border-[var(--course-accent)]/80 text-white'
+            ? 'bg-surface-panel border-[var(--course-accent)]/80 text-white'
             : activeAccent
-              ? 'bg-[#171920] border-[var(--course-accent)]/50 text-[#F5F7FA] hover:border-[var(--course-accent)]/75'
-              : 'bg-[#111214] border-[#282C35] text-[#ECEEF2] hover:border-[#3A404F]'
+              ? 'bg-surface-panel border-[var(--course-accent)]/50 text-ink-primary hover:border-[var(--course-accent)]/75'
+              : 'bg-surface-canvas border-subtle text-ink-primary hover:border-strong'
         }`}
       >
         <span className="truncate font-medium">
@@ -171,7 +171,7 @@ export function DarkSelect<T extends string>({
           id={listboxId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`absolute z-40 mt-1 max-h-72 overflow-y-auto rounded-md bg-[#14161B] border border-[#323744] shadow-2xl shadow-black/60 p-1 space-y-0.5 ${
+          className={`absolute z-40 mt-1 max-h-72 overflow-y-auto rounded-md bg-surface-panel border border-strong shadow-2xl shadow-black/60 p-1 space-y-0.5 ${
             align === 'right' ? 'right-0' : 'left-0'
           } ${popoverClassName || 'min-w-full'}`}
         >
@@ -197,10 +197,10 @@ export function DarkSelect<T extends string>({
                     opt.disabled
                       ? 'opacity-40 cursor-not-allowed text-[var(--text-muted)]'
                       : isSelected
-                        ? 'bg-[#262A34] text-white'
+                        ? 'bg-surface-interactive text-white'
                         : isHighlighted
-                          ? 'bg-[#1D2028] text-[#F5F7FA]'
-                          : 'text-[#CFD4DF] hover:bg-[#1D2028] hover:text-white'
+                          ? 'bg-surface-elevated text-ink-primary'
+                          : 'text-ink-secondary hover:bg-surface-elevated hover:text-white'
                   }`}
                 >
                   <div className="min-w-0 flex-1 space-y-0.5">
@@ -224,7 +224,7 @@ export function DarkSelect<T extends string>({
                       <span
                         className={`font-mono text-[11px] tabular-nums ${
                           opt.count === 0
-                            ? 'text-[#636B7A]'
+                            ? 'text-ink-muted'
                             : isSelected
                               ? 'text-[var(--course-accent)]'
                               : 'text-[var(--text-muted)]'

@@ -88,7 +88,7 @@ export function WorkspacePaneTabBar<T extends string>({
             className={`hidden md:inline-flex items-center gap-1 min-h-8 px-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
               isPaneExpanded
                 ? 'bg-white/[0.1] text-white'
-                : 'text-[#98A1B3] hover:text-white hover:bg-white/[0.06]'
+                : 'text-ink-muted hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             {isPaneExpanded ? (

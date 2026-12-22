@@ -41,13 +41,13 @@ export function QuirkComposer({
   onSubmit,
 }: QuirkComposerProps) {
   return (
-    <div className="border-t border-[#24272E] bg-[#131519] p-3 shrink-0">
+    <div className="border-t border-subtle bg-surface-panel p-3 shrink-0">
       <div className="w-full max-w-3xl mx-auto space-y-2">
         {/* Optional Starter Prompt Drawer when history already exists */}
         {hasThreads && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-[11px]">
-              <div className="flex items-center gap-1.5 min-w-0 text-[#9CA3AF]">
+              <div className="flex items-center gap-1.5 min-w-0 text-ink-muted">
                 <CornerDownRight
                   className="w-3 h-3 text-[var(--course-accent)] shrink-0"
                   aria-hidden="true"
@@ -55,7 +55,7 @@ export function QuirkComposer({
                 {activeThread ? (
                   <span className="truncate">
                     Replying to:{' '}
-                    <span className="text-[#D8DCE4]">{activeThread.turns[0]?.question}</span>
+                    <span className="text-ink-secondary">{activeThread.turns[0]?.question}</span>
                   </span>
                 ) : (
                   <span className="text-[var(--course-accent)] font-mono">Starting new topic</span>
@@ -65,7 +65,7 @@ export function QuirkComposer({
               <button
                 type="button"
                 onClick={() => setShowStarterQuirks((prev) => !prev)}
-                className="text-[11px] font-mono text-[#9CA3AF] hover:text-[#ECEEF2] flex items-center gap-1 shrink-0"
+                className="text-[11px] font-mono text-ink-muted hover:text-ink-primary flex items-center gap-1 shrink-0"
               >
                 <span>Prompts</span>
                 {showStarterQuirks ? (
@@ -84,7 +84,7 @@ export function QuirkComposer({
                     type="button"
                     disabled={isQuirkLoading}
                     onClick={() => onStarterQuirkClick(q)}
-                    className="w-full px-2.5 py-1.5 text-left text-xs text-[#CFD4DF] hover:text-white bg-[#1B1E25] hover:bg-[#232732] border border-[#2A2E3A] rounded-[4px] flex items-center justify-between gap-2"
+                    className="w-full px-2.5 py-1.5 text-left text-xs text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-overlay border border-subtle rounded-[4px] flex items-center justify-between gap-2"
                   >
                     <span className="truncate">{q}</span>
                     <ArrowRight
@@ -123,7 +123,7 @@ export function QuirkComposer({
             }
             maxLength={500}
             disabled={isQuirkLoading}
-            className="flex-1 min-w-0 px-3 py-2 text-xs leading-relaxed text-[#F3F4F6] placeholder-[#6F7785] bg-[#111214] border border-[#2D323E] focus:border-[var(--course-accent)] rounded-md outline-none transition-colors resize-none"
+            className="flex-1 min-w-0 px-3 py-2 text-xs leading-relaxed text-ink-primary placeholder-ink-muted bg-surface-canvas border border-strong focus:border-[var(--course-accent)] rounded-md outline-none transition-colors resize-none"
           />
           <button
             type="button"

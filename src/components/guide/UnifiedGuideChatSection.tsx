@@ -437,14 +437,14 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
         {error && !isLoading && (
           <div
             role="alert"
-            className="p-2.5 rounded-[4px] bg-[#241719] border border-[#54292E] flex items-center justify-between gap-2"
+            className="p-2.5 rounded-[4px] bg-rose-950/40 border border-rose-500/35 flex items-center justify-between gap-2"
           >
-            <p className="text-xs text-[#F5B8BE]">{error}</p>
+            <p className="text-xs text-rose-200">{error}</p>
             {lastFailedPrompt && (
               <button
                 type="button"
                 onClick={onRetry}
-                className="px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] bg-[#362024] hover:bg-[#46292E] border border-[#6A353C] rounded-[4px] inline-flex items-center gap-1 shrink-0"
+                className="px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] bg-rose-950/60 hover:bg-rose-900/50 border border-rose-500/45 rounded-[4px] inline-flex items-center gap-1 shrink-0"
               >
                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
                 <span>Retry</span>

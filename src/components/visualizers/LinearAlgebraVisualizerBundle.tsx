@@ -176,7 +176,7 @@ const LeastSquaresRegularizationLab = memo(function LeastSquaresRegularizationLa
         )}
       </div>
 
-      <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1 text-[11.5px] font-mono tabular-nums text-[#98A1B3]">
+      <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1 text-xs font-mono tabular-nums text-[#98A1B3]">
         <div className="text-[#8B92A0]">
           Variables: θ = (intercept {current.intercept.toFixed(2)}, slope {current.slope.toFixed(2)}) · J₁ = sum of squared residuals ‖Aθ − y‖²
           {ridgeActive ? ' · J₂ = ‖θ‖²' : ''}
@@ -303,7 +303,7 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
 
         <div className="min-w-0 space-y-3 text-xs font-mono">
           <div className="space-y-2">
-            <div className="text-[10.5px] uppercase tracking-wider text-sky-300 font-semibold">
+            <div className="text-[11px] uppercase tracking-wider text-sky-300 font-semibold">
               Target point b = (b₁, b₂)
             </div>
             {[
@@ -319,7 +319,7 @@ const ClsKktGeometryLab = memo(function ClsKktGeometryLab() {
           </div>
 
           <div className="space-y-2 pt-2 border-t border-white/[0.07]">
-            <div className="text-[10.5px] uppercase tracking-wider text-amber-300 font-semibold">
+            <div className="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">
               Linear equality constraint c₁x₁ + c₂x₂ = d
             </div>
             {[

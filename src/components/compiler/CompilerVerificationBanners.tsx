@@ -67,7 +67,7 @@ export function CompilerVerificationBanners({
               ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'
               : taskVerification.status === 'partial'
                 ? 'bg-amber-500/10 border-amber-500/35 text-amber-200'
-                : 'bg-[#1A1D24] border-[#2C313E] text-[#CBD1DC]'
+                : 'bg-surface-elevated border-strong text-ink-secondary'
           }`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
@@ -80,7 +80,7 @@ export function CompilerVerificationBanners({
               ) : (
                 <AlertCircle
                   className={`w-4 h-4 shrink-0 mt-0.5 ${
-                    taskVerification.status === 'partial' ? 'text-amber-400' : 'text-[#9CA3AF]'
+                    taskVerification.status === 'partial' ? 'text-amber-400' : 'text-ink-muted'
                   }`}
                   aria-hidden="true"
                 />
@@ -133,7 +133,7 @@ export function CompilerVerificationBanners({
                       aria-hidden="true"
                     />
                   )}
-                  <span className={chk.passed ? 'text-emerald-200/90' : 'text-[#E5E7EB]'}>
+                  <span className={chk.passed ? 'text-emerald-200/90' : 'text-ink-primary'}>
                     {chk.label}
                     {chk.detail && !chk.passed && (
                       <span className="text-amber-300/90"> — {chk.detail}</span>
@@ -153,12 +153,12 @@ export function CompilerVerificationBanners({
           aria-label="AI Drill Specification Verification"
           className={`p-3.5 rounded-md border space-y-2.5 text-xs ${
             isCheckingDrill
-              ? 'bg-[#191C24] border-[var(--course-accent)]/40 text-[#D8DCE4]'
+              ? 'bg-surface-elevated border-[var(--course-accent)]/40 text-ink-secondary'
               : drillCheckResult?.verdict === 'pass'
                 ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-200'
                 : drillCheckResult?.verdict === 'needs-work'
                   ? 'bg-amber-500/10 border-amber-500/35 text-amber-200'
-                  : 'bg-[#1A1D24] border-[#2C313E] text-[#CBD1DC]'
+                  : 'bg-surface-elevated border-strong text-ink-secondary'
           }`}
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -191,7 +191,7 @@ export function CompilerVerificationBanners({
                       : 'Scratch Drill Spec'
                     : 'Coach Spec Check'}
                 </span>
-                <span className="font-semibold text-[#F3F4F6]">
+                <span className="font-semibold text-ink-primary">
                   {activeDrill?.title ?? drillCheckResult?.title ?? 'Code Review & Spec Check'}
                 </span>
               </div>
@@ -202,7 +202,7 @@ export function CompilerVerificationBanners({
                 <button
                   type="button"
                   onClick={onCancelTutor}
-                  className="tactile-surface px-2 py-1 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#232732] hover:bg-[#2E3342] border border-[#343A4B] rounded-[4px] flex items-center gap-1"
+                  className="tactile-surface px-2 py-1 text-[11px] font-medium text-ink-secondary hover:text-white bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1"
                 >
                   <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                   <span>Stop</span>
@@ -212,7 +212,7 @@ export function CompilerVerificationBanners({
                   type="button"
                   onClick={onCheckDrillCode}
                   disabled={isTutorLoading}
-                  className="tactile-surface px-2.5 py-1 text-[11px] font-semibold text-[#F3F4F6] bg-[#232734] hover:bg-[#2E3344] disabled:opacity-50 border border-[#363C4E] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                  className="tactile-surface px-2.5 py-1 text-[11px] font-semibold text-ink-primary bg-surface-overlay hover:bg-surface-interactive disabled:opacity-50 border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                 >
                   <ClipboardCheck
                     className="w-3.5 h-3.5 text-emerald-400"
@@ -232,12 +232,12 @@ export function CompilerVerificationBanners({
 
           {isCheckingDrill ? (
             <div className="space-y-1.5">
-              <div className="text-[11px] font-mono text-[#9CA3AF]">
+              <div className="text-[11px] font-mono text-ink-muted">
                 {tutorStatusText ||
                   'Grading your solution item-by-item against the specification...'}
               </div>
               {liveStreamBody && (
-                <p className="text-xs leading-relaxed text-[#CFD4DF] whitespace-pre-line">
+                <p className="text-xs leading-relaxed text-ink-secondary whitespace-pre-line">
                   <InlineFormattedText text={liveStreamBody} />
                 </p>
               )}
@@ -253,7 +253,7 @@ export function CompilerVerificationBanners({
                   </span>
                 </div>
               )}
-              <p className="text-xs leading-relaxed text-[#E5E7EB] whitespace-pre-line">
+              <p className="text-xs leading-relaxed text-ink-primary whitespace-pre-line">
                 <InlineFormattedText text={drillCheckResult.explanation} />
               </p>
               {drillCheckResult.checks && drillCheckResult.checks.length > 0 && (
@@ -278,7 +278,7 @@ export function CompilerVerificationBanners({
                         />
                       )}
                       <span
-                        className={chk.passed ? 'text-emerald-200/90' : 'text-[#F3F4F6]'}
+                        className={chk.passed ? 'text-emerald-200/90' : 'text-ink-primary'}
                       >
                         {chk.label}
                         {chk.detail && !chk.passed && (
@@ -291,7 +291,7 @@ export function CompilerVerificationBanners({
               )}
             </div>
           ) : activeDrill ? (
-            <div className="space-y-1.5 text-[11px] text-[#B8BECB]">
+            <div className="space-y-1.5 text-[11px] text-ink-secondary">
               {!executeResult.success ? (
                 <p>
                   Fix the compiler error first, then run again — your solution will be
@@ -299,7 +299,7 @@ export function CompilerVerificationBanners({
                 </p>
               ) : (
                 <p>
-                  Click <strong className="text-[#ECEEF2]">Check Against Drill Spec</strong>{' '}
+                  Click <strong className="text-ink-primary">Check Against Drill Spec</strong>{' '}
                   to verify every requirement of this drill.
                 </p>
               )}

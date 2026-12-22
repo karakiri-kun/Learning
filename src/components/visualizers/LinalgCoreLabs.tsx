@@ -62,7 +62,7 @@ export const VectorGeometryLab = memo(function VectorGeometryLab({
               type="button"
               data-testid="la-vec-unlock-advanced"
               onClick={() => setUnlockAdvanced(true)}
-              className="text-[10.5px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[#98A1B3] hover:text-white transition-colors"
+              className="text-[11px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-[#98A1B3] hover:text-white transition-colors"
             >
               + Angle &amp; Projection (Topic 3+)
             </button>
@@ -191,7 +191,7 @@ export const VectorGeometryLab = memo(function VectorGeometryLab({
             </label>
           ))}
           {showMore && (
-            <div className="pt-3 border-t border-white/[0.08] text-[11.5px] space-y-1.5">
+            <div className="pt-3 border-t border-white/[0.08] text-xs space-y-1.5">
               <div className="text-[#D1D7E2]">
                 Dot: aᵀb = ({ax.toFixed(1)})({bx.toFixed(1)}) + ({ay.toFixed(1)})({by.toFixed(1)}) ={' '}
                 <strong className="text-violet-300">{m.dot.toFixed(2)}</strong>
@@ -412,7 +412,7 @@ export const MatrixDynamicsLab = memo(function MatrixDynamicsLab({
                 <span className="w-12 text-right text-[#F5F7FA] tabular-nums">{(c.val * 100).toFixed(0)}%</span>
               </label>
             ))}
-            <div className="pt-3 border-t border-white/[0.08] text-[11.5px] text-[#D1D7E2] tabular-nums">
+            <div className="pt-3 border-t border-white/[0.08] text-xs text-[#D1D7E2] tabular-nums">
               Day 40: S={(sird[40].S * 100).toFixed(0)}% · I={(sird[40].I * 100).toFixed(0)}% · R={(sird[40].R * 100).toFixed(0)}% · D={(sird[40].D * 100).toFixed(0)}% (Sum = 100%)
             </div>
           </div>

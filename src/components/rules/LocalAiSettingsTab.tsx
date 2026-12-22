@@ -92,7 +92,7 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
             placeholder="http://localhost:11434/v1"
             className="w-full px-3 py-2 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-strong)] font-mono text-xs text-[var(--text-primary)] focus:outline-none focus:border-emerald-400"
           />
-          <div className="flex items-center gap-2 text-[10.5px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
             <button
               type="button"
               onClick={() => updateAndSave({ baseUrl: 'http://localhost:11434/v1' })}
@@ -127,7 +127,7 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
                 key={m.id}
                 type="button"
                 onClick={() => updateAndSave({ model: m.id })}
-                className={`px-1.5 py-0.5 rounded font-mono text-[10.5px] transition-colors ${
+                className={`px-1.5 py-0.5 rounded font-mono text-[11px] transition-colors ${
                   config.model === m.id
                     ? 'bg-emerald-500/20 text-emerald-200'
                     : 'bg-white/[0.05] text-[var(--text-muted)] hover:text-white'

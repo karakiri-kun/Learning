@@ -152,9 +152,9 @@ export const QuirkQAView = memo(function QuirkQAView() {
       <div className="px-4 py-2.5 border-b border-white/[0.07] bg-[var(--surface-panel)] shrink-0">
         <div className="w-full max-w-3xl mx-auto space-y-1">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="text-xs font-semibold text-[#F5F7FA] flex items-center gap-1.5 whitespace-nowrap">
+            <div className="text-xs font-semibold text-ink-primary flex items-center gap-1.5 whitespace-nowrap">
               <span>{isIeeeCourse ? t('rust.ieeeSpecQaTitle') : t('rust.specQaTitle')}</span>
-              <span aria-hidden="true" className="text-[#525866]">
+              <span aria-hidden="true" className="text-ink-muted">
                 ·
               </span>
               <span
@@ -199,7 +199,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
                   className={`px-2 py-1 text-[11px] font-medium rounded flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                     activeThreadId === '__new__'
                       ? 'bg-white/[0.08] text-white'
-                      : 'text-[#B8BFCC] hover:text-white hover:bg-white/[0.05]'
+                      : 'text-ink-secondary hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
                   <MessageSquarePlus
@@ -220,7 +220,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
                       ? 'Clear chat history across all lessons'
                       : 'Clear chat history for this lesson'
                   }
-                  className="px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-[#ECEEF2] hover:bg-white/[0.05] rounded flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                  className="px-2 py-1 text-[11px] text-[var(--text-muted)] hover:text-ink-primary hover:bg-white/[0.05] rounded flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                 >
                   <Trash2 className="w-3 h-3" aria-hidden="true" />
                   <span>Clear</span>
@@ -247,7 +247,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
           {threads.length === 0 && !isQuirkLoading && (
             <div className="space-y-4">
               <div className="pb-4 border-b border-white/[0.07] space-y-1.5">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#F5F7FA]">
+                <div className="flex items-center gap-2 text-xs font-semibold text-ink-primary">
                   <Sparkles
                     className="w-3.5 h-3.5"
                     style={{ color: 'var(--course-accent)' }}
@@ -259,20 +259,20 @@ export const QuirkQAView = memo(function QuirkQAView() {
                       : 'Fast Spec Q&A (Rust Reference Ch. 8 & 10 · IEEE 754-2019)'}
                   </span>
                 </div>
-                <p className="text-[12.5px] leading-relaxed text-[#A5AEBD]">
+                <p className="text-[12.5px] leading-relaxed text-ink-secondary">
                   {isIeeeCourse ? (
                     <>
                       Ask quick conceptual questions about IEEE 754 binary formats, rounding modes,
                       subnormals, signed zero, or NaN payloads. Questions stay synced with your{' '}
-                      <strong className="text-[#ECEEF2]">Proactive Guide</strong>.
+                      <strong className="text-ink-primary">Proactive Guide</strong>.
                     </>
                   ) : (
                     <>
-                      Use <strong className="text-[#ECEEF2]">Quirks</strong> for quick conceptual
+                      Use <strong className="text-ink-primary">Quirks</strong> for quick conceptual
                       &ldquo;why does Rust do this?&rdquo; lookups on{' '}
-                      <code className="font-mono text-[#7DD3FC]">rustc</code> and IEEE 754 rules.
+                      <code className="font-mono text-sky-300">rustc</code> and IEEE 754 rules.
                       Every question stays synced with your{' '}
-                      <strong className="text-[#ECEEF2]">Proactive Guide</strong>.
+                      <strong className="text-ink-primary">Proactive Guide</strong>.
                     </>
                   )}
                 </p>
@@ -289,7 +289,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
                       type="button"
                       disabled={isQuirkLoading}
                       onClick={() => dispatchQuestion(q, null)}
-                      className="w-full py-2.5 px-1 text-left text-[12.5px] text-[#CFD4DF] hover:text-white hover:bg-white/[0.02] disabled:opacity-50 flex items-center justify-between gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                      className="w-full py-2.5 px-1 text-left text-[12.5px] text-ink-secondary hover:text-white hover:bg-white/[0.02] disabled:opacity-50 flex items-center justify-between gap-3 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                     >
                       <span className="leading-snug">{q}</span>
                       <ArrowRight
@@ -327,11 +327,11 @@ export const QuirkQAView = memo(function QuirkQAView() {
             <div className="space-y-2.5">
               {pendingQuirkQuestion && (
                 <div className="flex items-start justify-end gap-2 pl-6">
-                  <div className="px-3 py-2 rounded-md bg-white/[0.06] border border-white/[0.08] text-xs leading-relaxed text-[#F3F4F6] max-w-full break-words">
+                  <div className="px-3 py-2 rounded-md bg-white/[0.06] border border-white/[0.08] text-xs leading-relaxed text-ink-primary max-w-full break-words">
                     {pendingQuirkQuestion}
                   </div>
                   <div className="w-6 h-6 rounded bg-white/[0.06] flex items-center justify-center shrink-0 mt-0.5">
-                    <User className="w-3.5 h-3.5 text-[#CBD1DC]" aria-hidden="true" />
+                    <User className="w-3.5 h-3.5 text-ink-secondary" aria-hidden="true" />
                   </div>
                 </div>
               )}
@@ -352,7 +352,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
 
                 <article
                   aria-label="Streaming Spec Answer"
-                  className="flex-1 min-w-0 p-3.5 rounded-md bg-[#141820] border border-white/[0.09] space-y-2"
+                  className="flex-1 min-w-0 p-3.5 rounded-md bg-surface-panel border border-white/[0.09] space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
@@ -368,7 +368,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
                       <button
                         type="button"
                         onClick={onCancelQuirk}
-                        className="px-2 py-0.5 text-[11px] font-medium text-[#CBD1DC] hover:text-white hover:bg-white/[0.06] rounded flex items-center gap-1 shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                        className="px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:text-white hover:bg-white/[0.06] rounded flex items-center gap-1 shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                       >
                         <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                         <span>Stop</span>
@@ -376,7 +376,7 @@ export const QuirkQAView = memo(function QuirkQAView() {
                     )}
                   </div>
                   {liveStreamBody && (
-                    <p className="text-[13px] leading-relaxed text-[#CFD4DF] whitespace-pre-line">
+                    <p className="text-[13px] leading-relaxed text-ink-secondary whitespace-pre-line">
                       <InlineFormattedText text={liveStreamBody} />
                     </p>
                   )}

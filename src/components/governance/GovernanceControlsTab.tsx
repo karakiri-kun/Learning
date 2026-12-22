@@ -87,7 +87,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
   return (
     <div className="space-y-4" data-testid="governance-controls-tab">
       {/* Auth & Cloud Authority Banner */}
-      <div className="p-3 rounded-lg bg-[#141820] border border-[#252A35] flex flex-wrap items-center justify-between gap-3">
+      <div className="p-3 rounded-lg bg-surface-panel border border-subtle flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           {isMaintainer ? (
             <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
@@ -95,12 +95,12 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
             <Lock className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
           )}
           <div className="text-xs min-w-0">
-            <p className="font-semibold text-[#F3F4F6]">
+            <p className="font-semibold text-ink-primary">
               {isMaintainer
                 ? 'Maintainer Write Access Verified'
                 : 'Read-Only Local Preview Mode'}
             </p>
-            <p className="text-[#9CA3AF]">
+            <p className="text-ink-muted">
               {isMaintainer
                 ? `Cloud writes publish directly to Firestore /governance/runtime.`
                 : `Cloud publishing requires signing in with a verified maintainer account. You can still test local previews safely.`}
@@ -113,7 +113,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
             <button
               type="button"
               onClick={() => void onSignIn()}
-              className="px-2.5 py-1.5 rounded-md bg-[#1F2430] hover:bg-[#2A3040] border border-[#313847] text-xs font-medium text-white transition-colors"
+              className="px-2.5 py-1.5 rounded-md bg-surface-overlay hover:bg-surface-interactive border border-strong text-xs font-medium text-white transition-colors"
             >
               Sign in as Maintainer
             </button>
@@ -122,7 +122,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
             type="button"
             onClick={() => void onRefreshCloud()}
             disabled={cloudStatus === 'loading' || cloudStatus === 'saving'}
-            className="px-2.5 py-1.5 rounded-md bg-[#1F2430] hover:bg-[#2A3040] border border-[#313847] text-xs font-medium text-[#D1D5DB] transition-colors disabled:opacity-50"
+            className="px-2.5 py-1.5 rounded-md bg-surface-overlay hover:bg-surface-interactive border border-strong text-xs font-medium text-ink-secondary transition-colors disabled:opacity-50"
           >
             {cloudStatus === 'loading' ? 'Refreshing…' : 'Reload Cloud'}
           </button>
@@ -141,15 +141,15 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
       )}
 
       {/* Maintenance Banner Editor */}
-      <section className="p-3.5 rounded-lg bg-[#141820] border border-[#242934] space-y-3">
+      <section className="p-3.5 rounded-lg bg-surface-panel border border-subtle space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h4 className="text-xs font-semibold text-[#F3F4F6]">Global Maintenance Banner</h4>
+            <h4 className="text-xs font-semibold text-ink-primary">Global Maintenance Banner</h4>
             <p className="text-[11px] text-[var(--text-muted)]">
               Displays a slim announcement or maintenance notice below the top navigation bar.
             </p>
           </div>
-          <label className="inline-flex items-center gap-2 text-xs text-[#E5E7EB] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-xs text-ink-primary cursor-pointer">
             <input
               type="checkbox"
               data-testid="governance-banner-enabled-toggle"
@@ -163,14 +163,14 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
 
         <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
           <div>
-            <label className="block text-[11px] text-[#9CA3AF] mb-1" htmlFor="gov-banner-severity">
+            <label className="block text-[11px] text-ink-muted mb-1" htmlFor="gov-banner-severity">
               Severity
             </label>
             <select
               id="gov-banner-severity"
               value={draft.maintenanceBanner.severity}
               onChange={(e) => setBannerField('severity', e.target.value as MaintenanceSeverity)}
-              className="w-full px-2.5 py-1.5 rounded bg-[#0E1117] border border-[#2B313E] text-xs text-[#F3F4F6]"
+              className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-strong text-xs text-ink-primary"
             >
               <option value="info">Info</option>
               <option value="warning">Warning</option>
@@ -179,7 +179,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
           </div>
 
           <div className="sm:col-span-3">
-            <label className="block text-[11px] text-[#9CA3AF] mb-1" htmlFor="gov-banner-message">
+            <label className="block text-[11px] text-ink-muted mb-1" htmlFor="gov-banner-message">
               Message (max 280 chars)
             </label>
             <input
@@ -190,15 +190,15 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
               placeholder="e.g. Scheduled syllabus update tonight at 22:00 UTC — local progress stays safe."
               value={draft.maintenanceBanner.message}
               onChange={(e) => setBannerField('message', e.target.value)}
-              className="w-full px-2.5 py-1.5 rounded bg-[#0E1117] border border-[#2B313E] text-xs text-[#F3F4F6] placeholder:text-[#666E7E]"
+              className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-strong text-xs text-ink-primary placeholder:text-ink-muted"
             />
           </div>
         </div>
       </section>
 
       {/* Runtime Feature Flags */}
-      <section className="p-3.5 rounded-lg bg-[#141820] border border-[#242934] space-y-2.5">
-        <h4 className="text-xs font-semibold text-[#F3F4F6]">Operational Feature Flags</h4>
+      <section className="p-3.5 rounded-lg bg-surface-panel border border-subtle space-y-2.5">
+        <h4 className="text-xs font-semibold text-ink-primary">Operational Feature Flags</h4>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {[
             {
@@ -224,10 +224,10 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
           ].map((item) => (
             <label
               key={item.key}
-              className="p-2.5 rounded-md bg-[#0F1218] border border-[#232833] flex items-start justify-between gap-2 cursor-pointer"
+              className="p-2.5 rounded-md bg-surface-canvas border border-subtle flex items-start justify-between gap-2 cursor-pointer"
             >
               <div>
-                <p className="text-xs font-medium text-[#ECEEF2]">{item.label}</p>
+                <p className="text-xs font-medium text-ink-primary">{item.label}</p>
                 <p className="text-[11px] text-[var(--text-muted)]">{item.desc}</p>
               </div>
               <input
@@ -242,18 +242,18 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
       </section>
 
       {/* Course Lifecycle Visibility */}
-      <section className="p-3.5 rounded-lg bg-[#141820] border border-[#242934] space-y-2">
-        <h4 className="text-xs font-semibold text-[#F3F4F6]">Course Lifecycle Visibility</h4>
+      <section className="p-3.5 rounded-lg bg-surface-panel border border-subtle space-y-2">
+        <h4 className="text-xs font-semibold text-ink-primary">Course Lifecycle Visibility</h4>
         <div className="space-y-1.5">
           {COURSE_CATALOG.map((course) => {
             const currentStatus = draft.courseOverrides[course.id]?.status ?? 'active';
             return (
               <div
                 key={course.id}
-                className="px-2.5 py-2 rounded bg-[#0F1218] border border-[#222732] flex items-center justify-between gap-3"
+                className="px-2.5 py-2 rounded bg-surface-canvas border border-subtle flex items-center justify-between gap-3"
               >
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-[#ECEEF2] truncate">{course.title}</p>
+                  <p className="text-xs font-medium text-ink-primary truncate">{course.title}</p>
                   <p className="text-[11px] font-mono text-[var(--text-muted)]">{course.courseCode}</p>
                 </div>
                 <select
@@ -262,7 +262,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
                   onChange={(e) =>
                     setCourseVisibility(course.id, e.target.value as CourseVisibilityStatus)
                   }
-                  className="px-2 py-1 rounded bg-[#171B24] border border-[#2E3442] text-xs text-[#E5E7EB]"
+                  className="px-2 py-1 rounded bg-surface-elevated border border-strong text-xs text-ink-primary"
                 >
                   <option value="active">Active</option>
                   <option value="maintenance">Maintenance</option>
@@ -281,7 +281,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
             type="button"
             data-testid="governance-apply-preview-btn"
             onClick={() => onApplyLocalPreview(draft)}
-            className="px-3 py-1.5 rounded-md bg-[#1F2430] hover:bg-[#2A3140] border border-[#323A4A] text-xs font-medium text-[#E5E7EB] flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 rounded-md bg-surface-overlay hover:bg-surface-interactive border border-strong text-xs font-medium text-ink-primary flex items-center gap-1.5 transition-colors"
           >
             <Eye className="w-3.5 h-3.5" aria-hidden="true" />
             Apply Local Preview
@@ -291,7 +291,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
               type="button"
               data-testid="governance-clear-preview-btn"
               onClick={() => onApplyLocalPreview(null)}
-              className="px-2.5 py-1.5 rounded-md bg-transparent hover:bg-white/5 border border-[#2B313E] text-xs text-[#A3AAB7] transition-colors"
+              className="px-2.5 py-1.5 rounded-md bg-transparent hover:bg-white/5 border border-strong text-xs text-ink-secondary transition-colors"
             >
               Clear Preview
             </button>
@@ -311,7 +311,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
           data-testid="governance-publish-cloud-btn"
           disabled={!isMaintainer || cloudStatus === 'saving'}
           onClick={() => void onPublishCloud(draft)}
-          className="px-3.5 py-1.5 rounded-md bg-[var(--course-accent)] hover:bg-[#EC6738] text-xs font-semibold text-white flex items-center gap-1.5 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+          className="px-3.5 py-1.5 rounded-md bg-[var(--course-accent)] hover:brightness-110 text-xs font-semibold text-white flex items-center gap-1.5 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
         >
           <CloudUpload className="w-3.5 h-3.5" aria-hidden="true" />
           {cloudStatus === 'saving' ? 'Publishing…' : 'Publish to Cloud'}

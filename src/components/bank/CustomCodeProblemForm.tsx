@@ -79,11 +79,11 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
     <form
       data-testid={`custom-code-problem-form-${courseId}`}
       onSubmit={handleSubmit}
-      className="p-3.5 rounded-md bg-[#161922] border border-white/[0.1] space-y-3"
+      className="p-3.5 rounded-md bg-surface-panel border border-white/[0.1] space-y-3"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-xs font-semibold text-[#F5F7FA]">
+          <h3 className="text-xs font-semibold text-ink-primary">
             {isEditing ? `Edit Personal ${courseTitle} Drill` : `Add Drill to ${courseTitle} Bank`}
           </h3>
           <p className="text-[11px] text-[var(--text-muted)]">
@@ -103,12 +103,12 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <label className="space-y-1 text-[11px] text-[#9BA3B0]">
+        <label className="space-y-1 text-[11px] text-ink-muted">
           <span>Lesson</span>
           <select
             value={lessonId}
             onChange={(e) => setLessonId(Number(e.target.value))}
-            className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs text-[#F3F4F6] focus:outline-none focus:border-white/25"
+            className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs text-ink-primary focus:outline-none focus:border-white/25"
           >
             {lessons.map((l) => {
               const displayNum = getCourseDisplayLessonNumber(l.id, courseId);
@@ -121,7 +121,7 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
           </select>
         </label>
 
-        <label className="space-y-1 text-[11px] text-[#9BA3B0]">
+        <label className="space-y-1 text-[11px] text-ink-muted">
           <span>Expected Output / Check Hint (optional)</span>
           <input
             type="text"
@@ -129,12 +129,12 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
             onChange={(e) => setExpectedOutputHint(e.target.value)}
             placeholder="e.g. prints bits = 0x3fc00000"
             maxLength={160}
-            className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs font-mono text-[#F3F4F6] placeholder:text-[#636B7A] focus:outline-none focus:border-white/25"
+            className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs font-mono text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-white/25"
           />
         </label>
       </div>
 
-      <label className="block space-y-1 text-[11px] text-[#9BA3B0]">
+      <label className="block space-y-1 text-[11px] text-ink-muted">
         <span>Drill Title</span>
         <input
           type="text"
@@ -148,11 +148,11 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
           }
           maxLength={140}
           required
-          className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs text-[#F3F4F6] placeholder:text-[#636B7A] focus:outline-none focus:border-white/25"
+          className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-white/25"
         />
       </label>
 
-      <label className="block space-y-1 text-[11px] text-[#9BA3B0]">
+      <label className="block space-y-1 text-[11px] text-ink-muted">
         <span>Task Instructions</span>
         <textarea
           data-testid="custom-code-prompt-input"
@@ -162,11 +162,11 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
           rows={2}
           maxLength={1200}
           required
-          className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs text-[#F3F4F6] placeholder:text-[#636B7A] focus:outline-none focus:border-white/25 resize-y"
+          className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-white/25 resize-y"
         />
       </label>
 
-      <label className="block space-y-1 text-[11px] text-[#9BA3B0]">
+      <label className="block space-y-1 text-[11px] text-ink-muted">
         <span>Starter Rust Code</span>
         <textarea
           data-testid="custom-code-starter-input"
@@ -175,12 +175,12 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
           rows={5}
           maxLength={8000}
           required
-          className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs font-mono text-[#F3F4F6] focus:outline-none focus:border-white/25 resize-y"
+          className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs font-mono text-ink-primary focus:outline-none focus:border-white/25 resize-y"
         />
       </label>
 
       {error && (
-        <p role="alert" className="text-[11.5px] text-amber-300">
+        <p role="alert" className="text-xs text-amber-300">
           {error}
         </p>
       )}
@@ -189,7 +189,7 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
         <button
           type="button"
           onClick={onCancel}
-          className="px-2.5 py-1.5 rounded text-xs text-[#9BA3B0] hover:text-white"
+          className="px-2.5 py-1.5 rounded text-xs text-ink-muted hover:text-white"
         >
           Cancel
         </button>
@@ -197,7 +197,7 @@ export const CustomCodeProblemForm = memo(function CustomCodeProblemForm({
           type="submit"
           data-testid="custom-code-save-btn"
           style={{ backgroundColor: 'var(--course-accent)' }}
-          className="px-3 py-1.5 rounded hover:opacity-90 text-xs font-semibold text-[#0B0D11] inline-flex items-center gap-1.5 transition-opacity"
+          className="px-3 py-1.5 rounded hover:opacity-90 text-xs font-semibold text-surface-canvas inline-flex items-center gap-1.5 transition-opacity"
         >
           {isEditing ? (
             <Save className="w-3.5 h-3.5" aria-hidden="true" />

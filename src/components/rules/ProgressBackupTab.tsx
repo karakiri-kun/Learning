@@ -44,13 +44,13 @@ export function ProgressBackupTab({
   return (
     <div className="space-y-4">
       {/* Progress Summary */}
-      <div className="p-4 rounded-md bg-[#111214] border border-[#252932] space-y-3">
+      <div className="p-4 rounded-md bg-surface-canvas border border-subtle space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div>
-            <h3 className="text-xs font-semibold text-[#F3F4F6]">
+            <h3 className="text-xs font-semibold text-ink-primary">
               Progress Backup
             </h3>
-            <p className="text-xs text-[#9CA3AF] mt-0.5">
+            <p className="text-xs text-ink-muted mt-0.5">
               Save a backup file of your completed lessons, study schedule, and notes, or restore one on another device.
             </p>
           </div>
@@ -67,31 +67,31 @@ export function ProgressBackupTab({
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div className="p-2.5 rounded bg-[#16181D] border border-[#24272E]">
-            <div className="font-mono text-sm font-semibold text-[#F3F4F6] tabular-nums">
+          <div className="p-2.5 rounded bg-surface-panel border border-subtle">
+            <div className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
               {progressSummary.completedLessons}/{progressSummary.totalLessons}
             </div>
-            <div className="text-[11px] text-[#9CA3AF] mt-0.5">Lessons Done</div>
+            <div className="text-[11px] text-ink-muted mt-0.5">Lessons Done</div>
           </div>
-          <div className="p-2.5 rounded bg-[#16181D] border border-[#24272E]">
-            <div className="font-mono text-sm font-semibold text-[#F3F4F6] tabular-nums">
+          <div className="p-2.5 rounded bg-surface-panel border border-subtle">
+            <div className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
               {progressSummary.completedTasks}/{progressSummary.totalTasks}
             </div>
-            <div className="text-[11px] text-[#9CA3AF] mt-0.5">Guided Steps</div>
+            <div className="text-[11px] text-ink-muted mt-0.5">Guided Steps</div>
           </div>
-          <div className="p-2.5 rounded bg-[#16181D] border border-[#24272E]">
-            <div className="font-mono text-sm font-semibold text-[#F3F4F6] tabular-nums">
+          <div className="p-2.5 rounded bg-surface-panel border border-subtle">
+            <div className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
               {progressSummary.savedQuirks}
             </div>
-            <div className="text-[11px] text-[#9CA3AF] mt-0.5">Saved Q&amp;As</div>
+            <div className="text-[11px] text-ink-muted mt-0.5">Saved Q&amp;As</div>
           </div>
-          <div className="p-2.5 rounded bg-[#16181D] border border-[#24272E]">
-            <div className="font-mono text-sm font-semibold text-[#F3F4F6] tabular-nums">
+          <div className="p-2.5 rounded bg-surface-panel border border-subtle">
+            <div className="font-mono text-sm font-semibold text-ink-primary tabular-nums">
               {plannerSummary?.isConfigured
                 ? `${plannerSummary.dailyMinutes}m/day`
                 : 'Unscheduled'}
             </div>
-            <div className="text-[11px] text-[#9CA3AF] mt-0.5">
+            <div className="text-[11px] text-ink-muted mt-0.5">
               {plannerSummary?.isConfigured
                 ? `${plannerSummary.totalFocusedMinutes}m logged`
                 : 'Study Planner'}
@@ -103,7 +103,7 @@ export function ProgressBackupTab({
           <button
             type="button"
             onClick={onDownloadProgressBackup}
-            className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313E] border border-[#323745] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+            className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
           >
             <Download className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Export Progress JSON</span>
@@ -112,13 +112,13 @@ export function ProgressBackupTab({
           <button
             type="button"
             onClick={onCopyProgressBackup}
-            className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313E] border border-[#323745] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
+            className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap"
           >
             <Copy className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Copy Backup JSON</span>
           </button>
 
-          <label className="px-3 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313E] border border-[#323745] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <label className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
             <Upload className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Import Backup File</span>
             <input
@@ -136,7 +136,7 @@ export function ProgressBackupTab({
         <div className="flex items-center justify-between gap-2">
           <label
             htmlFor="progress-backup-textarea"
-            className="text-xs font-medium text-[#D8DCE4]"
+            className="text-xs font-medium text-ink-secondary"
           >
             Restore from pasted backup JSON
           </label>
@@ -155,7 +155,7 @@ export function ProgressBackupTab({
           onChange={(e) => setProgressJsonText(e.target.value)}
           placeholder='Paste exported "rust-workbench-progress.v2" or "v1" JSON here...'
           spellCheck={false}
-          className="w-full rounded-md bg-[#111214] border border-[#2A2E38] p-3 text-xs font-mono leading-relaxed text-[#E2E6EE] focus:outline-none focus:border-[var(--course-accent)]"
+          className="w-full rounded-md bg-surface-canvas border border-subtle p-3 text-xs font-mono leading-relaxed text-ink-primary focus:outline-none focus:border-[var(--course-accent)]"
         />
       </div>
 
@@ -163,7 +163,7 @@ export function ProgressBackupTab({
       <div className="p-3.5 rounded-md bg-red-500/5 border border-red-500/25 flex items-center justify-between gap-3 flex-wrap">
         <div className="text-xs">
           <div className="font-semibold text-red-300">Reset All Local Progress</div>
-          <div className="text-[#9CA3AF] mt-0.5">
+          <div className="text-ink-muted mt-0.5">
             Clears completed lessons, guided steps, custom code edits, Q&amp;A history, and Study
             Planner schedule &amp; logs.
           </div>
@@ -174,7 +174,7 @@ export function ProgressBackupTab({
             <button
               type="button"
               onClick={() => setConfirmResetProgress(false)}
-              className="px-3 py-1.5 text-xs font-medium text-[#C4C9D4] hover:text-white bg-[#1E2128] hover:bg-[#272B34] border border-[#2E333E] rounded-[4px]"
+              className="px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px]"
             >
               Cancel
             </button>

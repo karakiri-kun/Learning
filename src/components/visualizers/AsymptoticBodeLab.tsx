@@ -115,7 +115,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
           <span className="text-xs font-semibold text-[#ECEEF2]">
             Log-Frequency Asymptotic Bode Sketcher
           </span>
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/15 text-amber-200 border border-amber-500/30">
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-200 border border-amber-500/30">
             Roll-Off: {analysis.highFreqSlopeDbPerDec >= 0 ? '+' : ''}
             {analysis.highFreqSlopeDbPerDec} dB/dec
           </span>
@@ -126,7 +126,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
               key={p.label}
               type="button"
               onClick={() => setParams(p.params)}
-              className="px-2 py-0.5 rounded text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200"
+              className="px-2 py-0.5 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-gray-200"
             >
               {p.label}
             </button>
@@ -139,7 +139,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
       </p>
 
       {/* Live Readout Badges */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px] font-mono">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
         <div className="rounded-md bg-black/30 border border-white/[0.07] px-2.5 py-1.5">
           <div className="text-gray-400">DC Gain K</div>
           <div className="text-white font-semibold">{params.gainDb >= 0 ? '+' : ''}{params.gainDb} dB</div>
@@ -170,7 +170,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
 
       {/* Magnitude Plot (dB vs log10 omega) */}
       <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-        <div className="flex items-center justify-between text-[10px] font-mono text-gray-400">
+        <div className="flex items-center justify-between text-[11px] font-mono text-gray-400">
           <span>Magnitude |H(jω)| (dB · log₁₀ ω)</span>
           <span className="flex items-center gap-3">
             <span className="text-amber-300">── Exact</span>
@@ -242,7 +242,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
 
       {/* Phase Plot (deg vs log10 omega) */}
       <div className="rounded-lg bg-black/30 border border-white/[0.07] p-2 space-y-1">
-        <div className="flex items-center justify-between text-[10px] font-mono text-gray-400">
+        <div className="flex items-center justify-between text-[11px] font-mono text-gray-400">
           <span>Phase ∠H(jω) (deg · log₁₀ ω)</span>
           <span className="text-violet-300">── Exact · - - ±45°/dec Asymptote</span>
         </div>
@@ -297,7 +297,7 @@ export const AsymptoticBodeLab = memo(function AsymptoticBodeLab() {
 
         <div className="flex items-center justify-between gap-2">
           <span className="text-gray-400">Origin</span>
-          <div className="inline-flex rounded bg-white/[0.04] border border-white/[0.08] p-0.5 text-[10px]">
+          <div className="inline-flex rounded bg-white/[0.04] border border-white/[0.08] p-0.5 text-[11px]">
             {(
               [
                 [-1, '1/s (−20)'],

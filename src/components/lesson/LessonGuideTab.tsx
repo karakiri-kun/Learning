@@ -190,7 +190,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                     className="h-[2px] w-full rounded-full transition-colors"
                     style={{
                       backgroundColor: isDone
-                        ? '#10B981'
+                        ? 'var(--tone-ok)'
                         : isActive
                           ? activeCourse.accentColor
                           : 'rgba(255,255,255,0.1)',

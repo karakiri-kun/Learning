@@ -34,7 +34,7 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
   );
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#111214]">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-surface-canvas">
       <AppCourseConductor
         courseTitle={course.title}
         courseCode={course.courseCode}
@@ -53,8 +53,8 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
         className="flex-1 min-h-0 overflow-y-auto px-6 py-10"
       >
         <div className="max-w-3xl mx-auto space-y-8">
-          <header className="space-y-2 border-b border-[#242832] pb-6">
-            <div className="flex items-center gap-2 text-xs font-mono text-[#9BA3B0]">
+          <header className="space-y-2 border-b border-subtle pb-6">
+            <div className="flex items-center gap-2 text-xs font-mono text-ink-muted">
               <span
                 aria-hidden="true"
                 className="w-2.5 h-2.5 rounded-[2px] shrink-0"
@@ -64,18 +64,18 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
               <span aria-hidden="true">·</span>
               <span>Interactive Math &amp; Theory Course</span>
             </div>
-            <h1 className="text-2xl font-semibold text-[#F5F7FA] tracking-tight">
+            <h1 className="text-2xl font-semibold text-ink-primary tracking-tight">
               {course.title}
             </h1>
-            <p className="text-sm text-[#A8B0BF] leading-relaxed">{course.tagline}</p>
+            <p className="text-sm text-ink-secondary leading-relaxed">{course.tagline}</p>
           </header>
 
-          <section className="p-5 rounded-lg bg-[#16181D] border border-[#262A34] space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[#F3F4F6]">
+          <section className="p-5 rounded-lg bg-surface-panel border border-subtle space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
               <UploadCloud className="w-4 h-4 text-emerald-400" aria-hidden="true" />
               <span>Ready for your lecture materials</span>
             </div>
-            <p className="text-xs leading-relaxed text-[#A8B0BF]">
+            <p className="text-xs leading-relaxed text-ink-secondary">
               Drop your PDFs, problem sets, or syllabus notes in chat whenever you are ready. We
               will extract the core theorems, worked examples, interactive visualizers, and
               exam-trap checks into this course track just like Probability &amp; Stochastics.
@@ -89,7 +89,7 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
                 {course.plannedTopics.map((topic, idx) => (
                   <li
                     key={topic}
-                    className="p-3.5 rounded-md bg-[#16181D] border border-[#242832] flex items-center gap-3 text-sm text-[#D1D5DB]"
+                    className="p-3.5 rounded-md bg-surface-panel border border-subtle flex items-center gap-3 text-sm text-ink-secondary"
                   >
                     <span className="font-mono text-xs text-[var(--text-muted)] tabular-nums">
                       0{idx + 1}.
@@ -114,14 +114,14 @@ export const ComingSoonCourseView = memo(function ComingSoonCourseView({
             <button
               type="button"
               onClick={() => onSwitchCourse('ieee754')}
-              className="px-4 py-2 rounded-md bg-[#1C1F26] hover:bg-[#252A34] border border-[#2E3340] text-xs font-medium text-[#ECEEF2] whitespace-nowrap transition-colors"
+              className="px-4 py-2 rounded-md bg-surface-elevated hover:bg-surface-interactive border border-strong text-xs font-medium text-ink-primary whitespace-nowrap transition-colors"
             >
               Open IEEE Std 754-2019
             </button>
             <button
               type="button"
               onClick={() => onSwitchCourse('rust')}
-              className="px-4 py-2 rounded-md bg-[#1C1F26] hover:bg-[#252A34] border border-[#2E3340] text-xs font-medium text-[#ECEEF2] whitespace-nowrap transition-colors"
+              className="px-4 py-2 rounded-md bg-surface-elevated hover:bg-surface-interactive border border-strong text-xs font-medium text-ink-primary whitespace-nowrap transition-colors"
             >
               Back to Rust Language
             </button>

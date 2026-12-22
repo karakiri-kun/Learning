@@ -207,7 +207,7 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
             </span>
           )}
           <span
-            className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-semibold border transition-colors ${classBadgeTone(
+            className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold border transition-colors ${classBadgeTone(
               decoded.classification
             )}`}
           >
@@ -254,7 +254,7 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
       </div>
 
       {/* Primary Interactive Row: Clickable Sign + Exponent Stepper */}
-      <div className="flex items-center justify-between gap-x-5 gap-y-2 text-[11.5px] font-mono text-[var(--text-muted)] flex-wrap">
+      <div className="flex items-center justify-between gap-x-5 gap-y-2 text-xs font-mono text-[var(--text-muted)] flex-wrap">
         <div className="flex items-center gap-5 flex-wrap">
           <button
             type="button"
@@ -300,7 +300,7 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
           </span>
         </div>
 
-        <span className="text-[10.5px] text-[var(--text-muted)]">Click any bit</span>
+        <span className="text-[11px] text-[var(--text-muted)]">Click any bit</span>
       </div>
 
       {/* Airy Unboxed Bit Grid */}
@@ -326,7 +326,7 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
                         lastRoleRef.current = role;
                         setBits((prev) => toggleBitAt(prev, bitIndex));
                       }}
-                      className={`w-[15px] sm:w-5 h-6 rounded text-[10px] sm:text-[11px] font-mono font-bold border transition-all duration-150 ${bitCellClass(
+                      className={`w-[15px] sm:w-5 h-6 rounded text-[11px] sm:text-[11px] font-mono font-bold border transition-all duration-150 ${bitCellClass(
                         role,
                         val
                       )}`}
@@ -336,7 +336,7 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
                   );
                 })}
               </div>
-              <span className="text-[9px] font-mono text-[var(--text-muted)]">
+              <span className="text-[11px] font-mono text-[var(--text-muted)]">
                 {nibbleVal.toString(16).toUpperCase()}
               </span>
             </div>
@@ -360,7 +360,7 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
             }}
           />
         </div>
-        <div className="flex justify-between text-[9.5px] font-mono text-[var(--text-muted)]">
+        <div className="flex justify-between text-[11px] font-mono text-[var(--text-muted)]">
           <span>E=0 (Subnormal)</span>
           <span>bias {decoded.bias} (e=0)</span>
           <span>E={maxExp} (±∞/NaN)</span>
@@ -370,7 +370,7 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
       {/* Hero Value Readout + Push-to-Answer */}
       <div className="pt-3 border-t border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono tabular-nums min-w-0">
-          <span className="text-[10.5px] uppercase tracking-wider text-[var(--text-muted)]">
+          <span className="text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
             Value
           </span>
           <strong className="text-xl text-[var(--text-primary)]" title={decoded.decimalDisplay}>
@@ -398,7 +398,7 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
       {liveDraftPreview && (
         <div
           data-testid="ieee-live-draft-preview"
-          className="text-[11.5px] font-mono text-sky-300 rounded-md bg-sky-500/[0.08] border border-sky-400/25 px-2.5 py-1.5"
+          className="text-xs font-mono text-sky-300 rounded-md bg-sky-500/[0.08] border border-sky-400/25 px-2.5 py-1.5"
         >
           {liveDraftPreview}
         </div>
@@ -474,7 +474,7 @@ export const Ieee754BitLab = memo(function Ieee754BitLab({
           <button
             type="button"
             onClick={handleCopyRust}
-            className="px-2 py-1 rounded text-[10px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 shrink-0"
+            className="px-2 py-1 rounded text-[11px] font-mono bg-white/[0.06] hover:bg-white/[0.12] text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 shrink-0"
           >
             {copied ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3" />}
             <span>{copied ? 'Copied' : 'Copy'}</span>

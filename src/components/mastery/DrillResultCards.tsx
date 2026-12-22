@@ -61,7 +61,7 @@ export const DrillResultCards = memo(function DrillResultCards({
         {isTutorLoading && tutorLoadingMode === 'check-code' && (
           <article
             aria-label="Streaming Code Review"
-            className="animate-pop p-3.5 rounded-md bg-[#131518] border border-emerald-500/35 space-y-2"
+            className="animate-pop p-3.5 rounded-md bg-surface-panel border border-emerald-500/35 space-y-2"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-mono text-emerald-400">
@@ -77,7 +77,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                 <button
                   type="button"
                   onClick={onCancelTutor}
-                  className="px-2 py-0.5 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#1E2129] hover:bg-[#2A2F3D] border border-[#303542] rounded-[4px] flex items-center gap-1 shrink-0"
+                  className="px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1 shrink-0"
                 >
                   <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                   <span>Stop</span>
@@ -85,7 +85,7 @@ export const DrillResultCards = memo(function DrillResultCards({
               )}
             </div>
             {liveStreamBody && (
-              <p className="text-xs leading-relaxed text-[#CFD4DF] whitespace-pre-line">
+              <p className="text-xs leading-relaxed text-ink-secondary whitespace-pre-line">
                 <InlineFormattedText text={liveStreamBody} />
               </p>
             )}
@@ -110,7 +110,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                     activeLesson.sections.join(' · ')}
                   {drillCheckResult.compilerVerified ? ' · rustc assertions' : ''}
                 </div>
-                <h3 className="text-sm font-semibold text-[#F3F4F6]">
+                <h3 className="text-sm font-semibold text-ink-primary">
                   {drillCheckResult.title}
                 </h3>
               </div>
@@ -130,7 +130,7 @@ export const DrillResultCards = memo(function DrillResultCards({
               </span>
             </div>
 
-            <p className="text-xs leading-relaxed text-[#D8DCE4] whitespace-pre-line">
+            <p className="text-xs leading-relaxed text-ink-secondary whitespace-pre-line">
               <InlineFormattedText text={drillCheckResult.explanation} />
             </p>
 
@@ -152,7 +152,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                         aria-hidden="true"
                       />
                     )}
-                    <span className={chk.passed ? 'text-emerald-200' : 'text-[#F3F4F6]'}>
+                    <span className={chk.passed ? 'text-emerald-200' : 'text-ink-primary'}>
                       {chk.label}
                       {chk.detail && !chk.passed && (
                         <span className="text-amber-300"> — {chk.detail}</span>
@@ -171,7 +171,7 @@ export const DrillResultCards = memo(function DrillResultCards({
         (tutorLoadingMode === 'scratch-challenge' || tutorLoadingMode === 'fix-bug') && (
           <div
             role="status"
-            className="p-3.5 rounded-md bg-[#131518] border border-[#252932] flex items-center justify-between gap-3 text-xs text-[#C4C9D4]"
+            className="p-3.5 rounded-md bg-surface-panel border border-subtle flex items-center justify-between gap-3 text-xs text-ink-secondary"
           >
             <div className="flex items-center gap-2.5">
               <Loader2 className="w-4 h-4 text-[var(--course-accent)] animate-spin shrink-0" />
@@ -185,7 +185,7 @@ export const DrillResultCards = memo(function DrillResultCards({
               <button
                 type="button"
                 onClick={onCancelTutor}
-                className="px-2 py-0.5 text-[11px] font-medium text-[#CBD1DC] hover:text-white bg-[#1E2129] hover:bg-[#2A2F3D] border border-[#303542] rounded-[4px] flex items-center gap-1 shrink-0"
+                className="px-2 py-0.5 text-[11px] font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1 shrink-0"
               >
                 <Square className="w-2.5 h-2.5 fill-current" aria-hidden="true" />
                 <span>Stop</span>
@@ -203,7 +203,7 @@ export const DrillResultCards = memo(function DrillResultCards({
           <article
             key={drillResponse.title}
             aria-label="AI Drill Lab Result"
-            className="animate-pop p-3.5 rounded-md bg-[#131518] border border-[#2B303C] space-y-3"
+            className="animate-pop p-3.5 rounded-md bg-surface-panel border border-subtle space-y-3"
           >
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-2 text-xs flex-wrap">
@@ -226,21 +226,21 @@ export const DrillResultCards = memo(function DrillResultCards({
                   </span>
                 )}
               </div>
-              <h3 className="text-sm font-semibold text-[#F3F4F6]">
+              <h3 className="text-sm font-semibold text-ink-primary">
                 <InlineFormattedText text={drillResponse.title} />
               </h3>
             </div>
 
-            <p className="text-xs leading-relaxed text-[#CFD4DF] whitespace-pre-line">
+            <p className="text-xs leading-relaxed text-ink-secondary whitespace-pre-line">
               <InlineFormattedText text={drillResponse.explanation} />
             </p>
 
             {drillResponse.requirements && drillResponse.requirements.length > 0 && (
-              <div className="p-3 rounded bg-[#181B22] border border-[#262B36] space-y-1.5">
+              <div className="p-3 rounded bg-surface-elevated border border-subtle space-y-1.5">
                 <div className="text-[11px] font-mono text-[var(--course-accent)]">
                   Problem Specification Requirements
                 </div>
-                <ul className="space-y-1 text-xs leading-relaxed text-[#D8DCE4]">
+                <ul className="space-y-1 text-xs leading-relaxed text-ink-secondary">
                   {drillResponse.requirements.map((req, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <span className="font-mono text-[var(--course-accent)] tabular-nums shrink-0">
@@ -258,7 +258,7 @@ export const DrillResultCards = memo(function DrillResultCards({
             {drillResponse.starterCode && (
               <div className="space-y-2 pt-1">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-medium text-[#9CA3AF]">
+                  <span className="text-xs font-medium text-ink-muted">
                     Drill Starter Code
                   </span>
                   <button
@@ -284,18 +284,18 @@ export const DrillResultCards = memo(function DrillResultCards({
                     )}
                   </button>
                 </div>
-                <pre className="p-3 rounded bg-[#181B21] border border-[#262B35] font-mono text-xs leading-relaxed text-[#D8DCE4] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-y-auto overflow-x-hidden max-h-56">
+                <pre className="p-3 rounded bg-surface-elevated border border-subtle font-mono text-xs leading-relaxed text-ink-secondary whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-y-auto overflow-x-hidden max-h-56">
                   {formatRustCode(drillResponse.starterCode)}
                 </pre>
               </div>
             )}
 
             {drillResponse.hints.length > 0 && (
-              <div className="pt-2 border-t border-[#242832] space-y-2">
+              <div className="pt-2 border-t border-subtle space-y-2">
                 <button
                   type="button"
                   onClick={onToggleHint}
-                  className="text-xs font-medium text-[#C4C9D4] hover:text-white flex items-center gap-1.5"
+                  className="text-xs font-medium text-ink-secondary hover:text-white flex items-center gap-1.5"
                 >
                   {revealedHints === 0 ? (
                     <>
@@ -327,7 +327,7 @@ export const DrillResultCards = memo(function DrillResultCards({
                 </button>
 
                 {revealedHints > 0 && (
-                  <ul className="space-y-1.5 text-xs leading-relaxed text-[#B8BECB]">
+                  <ul className="space-y-1.5 text-xs leading-relaxed text-ink-secondary">
                     {drillResponse.hints.slice(0, revealedHints).map((hint, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <span className="font-mono text-[var(--course-accent)] tabular-nums shrink-0">

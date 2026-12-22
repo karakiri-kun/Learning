@@ -187,7 +187,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
               <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Calibration Matrix</span>
               {calibration.counts.illusion > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-rose-500/20 text-rose-300">
+                <span className="px-1.5 py-0.5 rounded-full text-[11px] font-mono bg-rose-500/20 text-rose-300">
                   {calibration.counts.illusion}
                 </span>
               )}
@@ -203,7 +203,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
             >
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Personalized Crib Sheet</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-white/[0.08] text-[var(--text-secondary)]">
+              <span className="px-1.5 py-0.5 rounded-full text-[11px] font-mono bg-white/[0.08] text-[var(--text-secondary)]">
                 {cribSheet.totalFormulas}
               </span>
             </button>
@@ -256,7 +256,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                   <div className="text-lg font-bold text-violet-300">
                     {calibration.calibrationScorePct}%
                   </div>
-                  <div className="text-[10px] text-[var(--text-muted)]">
+                  <div className="text-[11px] text-[var(--text-muted)]">
                     {calibration.totalRated} rated items
                   </div>
                 </div>
@@ -371,7 +371,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div>
-                      <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
                         {sec.courseLabel}
                       </div>
                       <h3 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -397,7 +397,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
 
                   {sec.trapRules.length > 0 && (
                     <div className="space-y-1">
-                      <div className="text-[10px] font-mono uppercase tracking-wider text-amber-300">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
                         Exam Traps to Watch
                       </div>
                       {sec.trapRules.map((t) => (

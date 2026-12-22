@@ -100,9 +100,9 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl bg-[var(--surface-panel)] border border-[#282D3A] shadow-2xl overflow-hidden">
+      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl bg-[var(--surface-panel)] border border-subtle shadow-2xl overflow-hidden">
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-[#222733] flex items-center justify-between gap-3">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-subtle flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Shield
               className="w-4 h-4 shrink-0"
@@ -110,12 +110,12 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
               aria-hidden="true"
             />
             <div className="min-w-0">
-              <h2 className="text-sm font-semibold text-[#F5F7FA] truncate">
+              <h2 className="text-sm font-semibold text-ink-primary truncate">
                 {canInspectGovernance
                   ? 'Workbench Governance & Maintenance'
                   : "What's New in Mastery Workbench"}
               </h2>
-              <p className="text-xs font-mono text-[#98A1B3]">
+              <p className="text-xs font-mono text-ink-muted">
                 App v{WORKBENCH_APP_VERSION} · Schema v{WORKBENCH_SCHEMA_VERSION} · Released{' '}
                 {WORKBENCH_RELEASE_DATE}
               </p>
@@ -126,7 +126,7 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
             data-testid="governance-console-close"
             onClick={onClose}
             aria-label="Close console"
-            className="min-h-9 min-w-9 p-2 inline-flex items-center justify-center rounded-md text-[#98A1B3] hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="min-h-9 min-w-9 p-2 inline-flex items-center justify-center rounded-md text-ink-muted hover:text-white hover:bg-white/[0.06] transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -144,7 +144,7 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
               onTabChange
             )
           }
-          className="px-4 sm:px-5 pt-2 border-b border-[#222733] flex items-center gap-1 overflow-x-auto"
+          className="px-4 sm:px-5 pt-2 border-b border-subtle flex items-center gap-1 overflow-x-auto"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -164,7 +164,7 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
                 className={`min-h-9 px-3 py-2 text-xs font-medium border-b-2 whitespace-nowrap flex items-center gap-1.5 transition-colors ${
                   active
                     ? 'text-white'
-                    : 'border-transparent text-[#98A1B3] hover:text-[#D1D5DB]'
+                    : 'border-transparent text-ink-muted hover:text-ink-secondary'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -200,11 +200,11 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
                   {pendingUpdates.map((upd) => (
                     <div
                       key={upd.id}
-                      className="p-2.5 rounded bg-[#0E1318] border border-emerald-500/20 flex items-center justify-between gap-3"
+                      className="p-2.5 rounded bg-surface-canvas border border-emerald-500/20 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-white">{upd.title}</p>
-                        <p className="text-[11px] text-[#9CA3AF] mt-0.5">{upd.summary}</p>
+                        <p className="text-[11px] text-ink-muted mt-0.5">{upd.summary}</p>
                       </div>
                       <button
                         type="button"
@@ -223,7 +223,7 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
 
               {/* Per-course Release Manifest */}
               <div>
-                <h3 className="text-xs font-semibold text-[#D1D5DB] mb-2">
+                <h3 className="text-xs font-semibold text-ink-secondary mb-2">
                   Course Curriculum Revisions
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -232,20 +232,20 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
                     return (
                       <div
                         key={course.id}
-                        className="p-3 rounded-lg bg-[#151922] border border-[#252A36] space-y-1.5"
+                        className="p-3 rounded-lg bg-surface-panel border border-subtle space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-white truncate">
                             {course.shortTitle}
                           </span>
-                          <span className="text-[11px] font-mono text-[#9CA3AF] shrink-0">
+                          <span className="text-[11px] font-mono text-ink-muted shrink-0">
                             {spec.versionTag}
                           </span>
                         </div>
                         <p className="text-[11px] font-mono text-[var(--text-muted)]">
                           {spec.unitCount} units · {spec.curatedItemCount} curated items
                         </p>
-                        <p className="text-[11px] text-[#A3AAB7] leading-relaxed">
+                        <p className="text-[11px] text-ink-secondary leading-relaxed">
                           {spec.summary}
                         </p>
                       </div>
@@ -256,25 +256,25 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
 
               {/* Changelog */}
               <div>
-                <h3 className="text-xs font-semibold text-[#D1D5DB] mb-2">Release History</h3>
+                <h3 className="text-xs font-semibold text-ink-secondary mb-2">Release History</h3>
                 <div className="space-y-2.5">
                   {RELEASE_CHANGELOG.map((entry) => (
                     <div
                       key={entry.version}
-                      className="p-3.5 rounded-lg bg-[#141820] border border-[#242934]"
+                      className="p-3.5 rounded-lg bg-surface-panel border border-subtle"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-mono font-semibold text-[var(--course-accent)]">
                             v{entry.version}
                           </span>
-                          <span className="text-xs font-semibold text-[#F3F4F6]">
+                          <span className="text-xs font-semibold text-ink-primary">
                             {entry.title}
                           </span>
                         </div>
                         <span className="text-[11px] font-mono text-[var(--text-muted)]">{entry.date}</span>
                       </div>
-                      <ul className="mt-2 space-y-1 pl-4 list-disc text-xs text-[#A3AAB7]">
+                      <ul className="mt-2 space-y-1 pl-4 list-disc text-xs text-ink-secondary">
                         {entry.changes.map((line) => (
                           <li key={line}>{line}</li>
                         ))}

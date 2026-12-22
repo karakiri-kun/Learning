@@ -64,15 +64,15 @@ export function AdcTimerVisualizer({
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
             <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5">
-              <div className="text-[10px] text-[var(--text-muted)]">Step Q (mV/LSB)</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Step Q (mV/LSB)</div>
               <div className="text-sm font-bold text-cyan-200 tabular-nums">{qMv.toFixed(3)} mV</div>
             </div>
             <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5">
-              <div className="text-[10px] text-[var(--text-muted)]">Digital Code D</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Digital Code D</div>
               <div className="text-sm font-bold text-emerald-200 tabular-nums">{digitalCode} / {levels - 1}</div>
             </div>
             <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5">
-              <div className="text-[10px] text-[var(--text-muted)]">Flash Comparators</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Flash Comparators</div>
               <div className="text-sm font-bold text-amber-200 tabular-nums">{flashComparators}</div>
             </div>
             <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5 flex items-center justify-center">
@@ -85,7 +85,7 @@ export function AdcTimerVisualizer({
                   Use Q ({qMv.toFixed(3)})
                 </button>
               ) : (
-                <span className="text-[10px] text-[var(--text-muted)]">Max err ±{(qMv / 2).toFixed(3)} mV</span>
+                <span className="text-[11px] text-[var(--text-muted)]">Max err ±{(qMv / 2).toFixed(3)} mV</span>
               )}
             </div>
           </div>

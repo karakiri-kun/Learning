@@ -62,20 +62,20 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     }
 
     return (
-      <div className="min-h-screen w-full bg-[#111214] text-[#ECEEF2] flex items-center justify-center p-6">
+      <div className="min-h-screen w-full bg-surface-canvas text-ink-primary flex items-center justify-center p-6">
         <div
           role="alert"
-          className="w-full max-w-md rounded-lg bg-[#16181D] border border-[#2F3440] p-6 space-y-4 shadow-2xl"
+          className="w-full max-w-md rounded-lg bg-surface-panel border border-strong p-6 space-y-4 shadow-2xl"
         >
           <div className="flex items-start gap-3">
             <div className="p-2 rounded-md bg-red-500/15 border border-red-500/30 text-red-400 shrink-0">
               <AlertTriangle className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
-              <h1 className="text-base font-semibold text-[#F3F4F6]">
+              <h1 className="text-base font-semibold text-ink-primary">
                 Workbench ran into an unexpected error
               </h1>
-              <p className="text-xs text-[#9CA3AF] mt-1 leading-relaxed">
+              <p className="text-xs text-ink-muted mt-1 leading-relaxed">
                 Your saved lessons and Rust code buffers are stored safely in your browser. Reload
                 to recover, or clear local workbench state if the issue persists.
               </p>
@@ -83,7 +83,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           </div>
 
           {this.state.errorMessage && (
-            <div className="p-3 rounded bg-[#111214] border border-[#24272E] font-mono text-[11px] text-red-300 break-words">
+            <div className="p-3 rounded bg-surface-canvas border border-subtle font-mono text-[11px] text-red-300 break-words">
               {this.state.errorMessage}
             </div>
           )}
@@ -94,7 +94,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <button
                   type="button"
                   onClick={() => this.setState({ confirmReset: false })}
-                  className="px-3 py-2 text-xs font-medium text-[#C4C9D4] hover:text-white bg-[#1E2128] hover:bg-[#272B34] border border-[#2E333E] rounded-[4px]"
+                  className="px-3 py-2 text-xs font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px]"
                 >
                   Cancel
                 </button>

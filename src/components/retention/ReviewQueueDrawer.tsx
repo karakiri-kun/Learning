@@ -71,7 +71,7 @@ export const ReviewNudgeStrip = memo(function ReviewNudgeStrip({
           type="button"
           data-testid="fsrs-launch-top-btn"
           onClick={() => onLaunchReviewItem(topItem)}
-          className="px-3 py-1.5 rounded-md text-xs font-semibold text-[#0B0D11] bg-amber-300 hover:bg-amber-200 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+          className="px-3 py-1.5 rounded-md text-xs font-semibold text-surface-canvas bg-amber-300 hover:bg-amber-200 inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
         >
           <span>{pick('Review Now', 'Ulas Sekarang')}</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -266,7 +266,7 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                             onClick={() => onSnoozeItem(item.cardKey)}
                             title={pick('Snooze 7 days', 'Tunda 7 hari')}
                             aria-label={pick('Snooze 7 days', 'Tunda 7 hari')}
-                            className="px-1.5 py-1 rounded text-[10px] font-mono text-[var(--text-muted)] hover:text-amber-200 hover:bg-white/[0.08] transition-colors"
+                            className="px-1.5 py-1 rounded text-[11px] font-mono text-[var(--text-muted)] hover:text-amber-200 hover:bg-white/[0.08] transition-colors"
                           >
                             +7d
                           </button>

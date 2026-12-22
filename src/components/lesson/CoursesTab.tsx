@@ -142,7 +142,7 @@ export const CoursesTab = memo(function CoursesTab({
       {/* Course Overview Card */}
       <section
         aria-labelledby="course-overview-heading"
-        className="p-3.5 rounded-md bg-[#1B1E25] border border-[#2A2E38] space-y-2.5"
+        className="p-3.5 rounded-md bg-surface-elevated border border-subtle space-y-2.5"
       >
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className={`text-[11px] font-mono ${isIeeeStandalone ? 'text-sky-300' : 'text-[var(--course-accent)]'}`}>
@@ -162,19 +162,19 @@ export const CoursesTab = memo(function CoursesTab({
                 <span>What&apos;s new in v4</span>
               </button>
             )}
-            <span className="text-[11px] font-mono tabular-nums text-[#9CA3AF]">
+            <span className="text-[11px] font-mono tabular-nums text-ink-muted">
               {courseProgressPct}%
             </span>
           </div>
         </div>
 
         <div>
-          <h1 id="course-overview-heading" className="text-base font-semibold text-[#F5F7FA] tracking-tight">
+          <h1 id="course-overview-heading" className="text-base font-semibold text-ink-primary tracking-tight">
             {isIeeeStandalone
               ? 'IEEE Std 754-2019 Floating-Point Standard'
               : 'Rust Types, Operators, Bit Representation & IEEE 754 Floats'}
           </h1>
-          <p className="mt-1 text-xs leading-relaxed text-[#9CA3AF]">
+          <p className="mt-1 text-xs leading-relaxed text-ink-muted">
             {isIeeeStandalone
               ? 'Unlocked from Topic 1 with zero Rust prerequisites. Verify floating-point representations, bit layouts, subnormals, NaN payloads, and decimal rounding in rustc.'
               : "Sequential Mastery Gates: pass each topic's rustc steps, deep mastery checks, and cumulative 1–K synthesis to unlock the next topic."}
@@ -188,7 +188,7 @@ export const CoursesTab = memo(function CoursesTab({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Course topic completion"
-            className="h-1.5 w-full rounded-full bg-[#111214] border border-[#24272E] overflow-hidden"
+            className="h-1.5 w-full rounded-full bg-surface-canvas border border-subtle overflow-hidden"
           >
             <div
               className={`h-full transition-all duration-300 ${
@@ -220,7 +220,7 @@ export const CoursesTab = memo(function CoursesTab({
           <div
             role="group"
             aria-label="Filter topics by curriculum track"
-            className="pt-2 border-t border-[#252933] flex flex-wrap items-center gap-1.5"
+            className="pt-2 border-t border-subtle flex flex-wrap items-center gap-1.5"
           >
             <button
               type="button"
@@ -229,7 +229,7 @@ export const CoursesTab = memo(function CoursesTab({
               className={`px-2.5 py-1 rounded text-[11px] font-mono transition-colors ${
                 trackFilter === 'all'
                   ? 'bg-[var(--course-accent)] text-white font-semibold'
-                  : 'bg-[#14161B] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#2A2E38]'
+                  : 'bg-surface-panel text-ink-muted hover:text-ink-primary border border-subtle'
               }`}
             >
               All Tracks ({lessons.length})
@@ -247,7 +247,7 @@ export const CoursesTab = memo(function CoursesTab({
                   className={`px-2.5 py-1 rounded text-[11px] font-mono transition-colors ${
                     trackFilter === section.id
                       ? 'bg-[var(--course-accent)] text-white font-semibold'
-                      : 'bg-[#14161B] text-[#9CA3AF] hover:text-[#F3F4F6] border border-[#2A2E38]'
+                      : 'bg-surface-panel text-ink-muted hover:text-ink-primary border border-subtle'
                   }`}
                 >
                   {section.shortTitle} ({doneInTrack}/{section.lessons.length})
@@ -281,12 +281,12 @@ export const CoursesTab = memo(function CoursesTab({
               aria-label={section.title}
               className="space-y-3"
             >
-              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#252933] pb-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-subtle pb-2">
                 <div>
                   <div className={`text-[11px] font-mono ${section.accentTextClass}`}>
                     {section.badge}
                   </div>
-                  <h2 className="text-sm font-semibold text-[#F3F4F6]">{section.title}</h2>
+                  <h2 className="text-sm font-semibold text-ink-primary">{section.title}</h2>
                   <p className="text-xs text-[var(--text-muted)] mt-0.5">{section.subtitle}</p>
                 </div>
                 <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
@@ -307,13 +307,13 @@ export const CoursesTab = memo(function CoursesTab({
       </div>
 
       {nextIncompleteLesson && nextIncompleteLesson.id !== lesson.id ? (
-        <div className="pt-2 border-t border-[#24272E]">
+        <div className="pt-2 border-t border-subtle">
           <button
             type="button"
             onClick={() => onSelectLessonFromList(nextIncompleteLesson.id)}
             onPointerEnter={() => onPrefetchLesson?.(nextIncompleteLesson.id)}
             onFocus={() => onPrefetchLesson?.(nextIncompleteLesson.id)}
-            className="w-full px-3.5 py-2.5 text-xs font-semibold text-[#F3F4F6] bg-[#20242D] hover:bg-[#2A2F3B] border border-[#323745] rounded-md transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="w-full px-3.5 py-2.5 text-xs font-semibold text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-md transition-colors flex items-center justify-between gap-2 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <span>
               Resume Topic {getCourseDisplayLessonNumber(nextIncompleteLesson.id, activeCourseId)}:{' '}
@@ -323,7 +323,7 @@ export const CoursesTab = memo(function CoursesTab({
           </button>
         </div>
       ) : completedLessons.length === lessons.length && staleTaskIds.length === 0 ? (
-        <div className="pt-2 border-t border-[#24272E]">
+        <div className="pt-2 border-t border-subtle">
           <button
             type="button"
             onClick={onOpenMastery}

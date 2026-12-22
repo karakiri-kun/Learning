@@ -44,7 +44,7 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
         data-testid={`course-card-${item.id}`}
         data-locked="true"
         data-reverify="false"
-        className="rounded-md border border-[#23262F] bg-[#14161B] opacity-75"
+        className="rounded-md border border-subtle bg-surface-panel opacity-75"
       >
         <button
           type="button"
@@ -69,13 +69,13 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
             </span>
           </div>
 
-          <div className="text-[14px] font-semibold text-[#9CA3AF] leading-snug">{item.title}</div>
+          <div className="text-[14px] font-semibold text-ink-muted leading-snug">{item.title}</div>
 
-          <p className="mt-1.5 text-xs leading-relaxed text-[#7C8393] line-clamp-2">
+          <p className="mt-1.5 text-xs leading-relaxed text-ink-muted line-clamp-2">
             {item.summary}
           </p>
 
-          <div className="mt-2.5 pt-2 border-t border-[#1F222A] flex items-center justify-between gap-2 text-[11px] font-mono text-amber-300/85">
+          <div className="mt-2.5 pt-2 border-t border-subtle flex items-center justify-between gap-2 text-[11px] font-mono text-amber-300/85">
             <span className="truncate">
               {gateStatus?.unlockRequirementSummary ?? 'Complete prior Mastery Gate to unlock'}
             </span>
@@ -92,12 +92,12 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
       data-reverify={needsReverify ? 'true' : 'false'}
       className={`rounded-md border transition-colors ${
         isActive
-          ? 'bg-[#20242D] border-[var(--course-accent)]/65'
+          ? 'bg-surface-overlay border-[var(--course-accent)]/65'
           : needsReverify
-            ? 'bg-[#1D1915] border-amber-500/45 hover:bg-[#231E18] hover:border-amber-400/60'
+            ? 'bg-amber-950/30 border-amber-500/45 hover:bg-amber-950/45 hover:border-amber-400/60'
             : isDone
-              ? 'bg-[#171E1B] border-emerald-500/35 hover:border-emerald-400/55'
-              : 'bg-[#1A1C22] border-[#292D36] hover:bg-[#1E2129] hover:border-[#3A404F]'
+              ? 'bg-emerald-950/30 border-emerald-500/35 hover:border-emerald-400/55'
+              : 'bg-surface-elevated border-subtle hover:bg-surface-overlay hover:border-strong'
       }`}
     >
       <button
@@ -120,15 +120,15 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
             </span>
             {needsReverify && (
               <span className="text-amber-300 font-semibold">
-                <span aria-hidden="true" className="text-[#525866] mr-2">
+                <span aria-hidden="true" className="text-ink-muted mr-2">
                   ·
                 </span>
                 Re-verify
               </span>
             )}
             {isActive && (
-              <span className="text-[#F3A683]">
-                <span aria-hidden="true" className="text-[#525866] mr-2">
+              <span className="text-[var(--course-accent)]">
+                <span aria-hidden="true" className="text-ink-muted mr-2">
                   ·
                 </span>
                 Current
@@ -136,7 +136,7 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
             )}
             {isModified && (
               <span className="text-sky-300/90">
-                <span aria-hidden="true" className="text-[#525866] mr-2">
+                <span aria-hidden="true" className="text-ink-muted mr-2">
                   ·
                 </span>
                 Edited
@@ -156,11 +156,11 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
           )}
         </div>
 
-        <div className="text-[14px] font-semibold text-[#F3F4F6] leading-snug">{item.title}</div>
+        <div className="text-[14px] font-semibold text-ink-primary leading-snug">{item.title}</div>
 
-        <p className="mt-1.5 text-xs leading-relaxed text-[#9CA3AF] line-clamp-2">{item.summary}</p>
+        <p className="mt-1.5 text-xs leading-relaxed text-ink-muted line-clamp-2">{item.summary}</p>
 
-        <div className="mt-2.5 pt-2 border-t border-[#252933] flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+        <div className="mt-2.5 pt-2 border-t border-subtle flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
           <div className="flex items-center gap-2 min-w-0">
             <span
               className={
@@ -181,12 +181,12 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
                   : ''}
             </span>
             {topErrorEntry && (
-              <span className="text-[#F3A683] truncate">
+              <span className="text-[var(--course-accent)] truncate">
                 · {topErrorEntry[0]} ×{topErrorEntry[1]}
               </span>
             )}
           </div>
-          <span className="text-[#C4C9D4] flex items-center gap-1 shrink-0">
+          <span className="text-ink-secondary flex items-center gap-1 shrink-0">
             <span>
               {needsReverify
                 ? 'Re-verify'
