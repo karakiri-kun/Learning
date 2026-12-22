@@ -199,26 +199,26 @@ export const ScratchCalcKeypad = memo(function ScratchCalcKeypad({
 
       {/* Rows 4–7: Numeric + Operators + Scientific Column */}
       <div className="grid grid-cols-5 gap-1 sm:gap-1.5">
-        <button type="button" data-testid="calc-key-7" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '7' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>7</button>
-        <button type="button" data-testid="calc-key-8" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '8' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>8</button>
-        <button type="button" data-testid="calc-key-9" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '9' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>9</button>
-        <button type="button" data-testid="calc-key-div" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: ' / ' })} aria-label="Divide" className={`${KEY_BTN_BASE} bg-white/[0.05] border-[var(--border-subtle)] text-sky-300 hover:bg-white/[0.11]`}>÷</button>
+        <button type="button" data-testid="calc-key-7" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '7' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>7</button>
+        <button type="button" data-testid="calc-key-8" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '8' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>8</button>
+        <button type="button" data-testid="calc-key-9" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '9' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>9</button>
+        <button type="button" data-testid="calc-key-div" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: ' / ' })} aria-label="Divide" className={`${KEY_BTN_BASE} bg-white/[0.05] border-subtle text-sky-300 hover:bg-white/[0.11]`}>÷</button>
         <DualKeyButton dual={RIGHT_SCI_COL[0]} shiftActive={shiftActive} onEdit={onEdit} />
 
-        <button type="button" data-testid="calc-key-4" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '4' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>4</button>
-        <button type="button" data-testid="calc-key-5" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '5' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>5</button>
-        <button type="button" data-testid="calc-key-6" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '6' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>6</button>
-        <button type="button" data-testid="calc-key-mul" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: ' * ' })} aria-label="Multiply" className={`${KEY_BTN_BASE} bg-white/[0.05] border-[var(--border-subtle)] text-sky-300 hover:bg-white/[0.11]`}>×</button>
+        <button type="button" data-testid="calc-key-4" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '4' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>4</button>
+        <button type="button" data-testid="calc-key-5" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '5' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>5</button>
+        <button type="button" data-testid="calc-key-6" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '6' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>6</button>
+        <button type="button" data-testid="calc-key-mul" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: ' * ' })} aria-label="Multiply" className={`${KEY_BTN_BASE} bg-white/[0.05] border-subtle text-sky-300 hover:bg-white/[0.11]`}>×</button>
         <DualKeyButton dual={RIGHT_SCI_COL[1]} shiftActive={shiftActive} onEdit={onEdit} />
 
-        <button type="button" data-testid="calc-key-1" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '1' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>1</button>
-        <button type="button" data-testid="calc-key-2" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '2' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>2</button>
-        <button type="button" data-testid="calc-key-3" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '3' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>3</button>
-        <button type="button" data-testid="calc-key-sub" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: ' - ' })} aria-label="Subtract" className={`${KEY_BTN_BASE} bg-white/[0.05] border-[var(--border-subtle)] text-sky-300 hover:bg-white/[0.11]`}>−</button>
+        <button type="button" data-testid="calc-key-1" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '1' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>1</button>
+        <button type="button" data-testid="calc-key-2" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '2' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>2</button>
+        <button type="button" data-testid="calc-key-3" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '3' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>3</button>
+        <button type="button" data-testid="calc-key-sub" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: ' - ' })} aria-label="Subtract" className={`${KEY_BTN_BASE} bg-white/[0.05] border-subtle text-sky-300 hover:bg-white/[0.11]`}>−</button>
         <DualKeyButton dual={RIGHT_SCI_COL[2]} shiftActive={shiftActive} onEdit={onEdit} />
 
-        <button type="button" data-testid="calc-key-0" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '0' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>0</button>
-        <button type="button" data-testid="calc-key-dot" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '.' })} className={`${KEY_BTN_BASE} bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-white hover:bg-white/[0.1]`}>.</button>
+        <button type="button" data-testid="calc-key-0" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '0' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>0</button>
+        <button type="button" data-testid="calc-key-dot" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: '.' })} className={`${KEY_BTN_BASE} bg-surface-elevated border-subtle text-white hover:bg-white/[0.1]`}>.</button>
         <DualKeyButton
           dual={{
             primary: { label: 'ans', edit: { kind: 'insert', text: 'ans' }, ariaLabel: 'Previous answer' },
@@ -227,7 +227,7 @@ export const ScratchCalcKeypad = memo(function ScratchCalcKeypad({
           shiftActive={shiftActive}
           onEdit={onEdit}
         />
-        <button type="button" data-testid="calc-key-add" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: ' + ' })} aria-label="Add" className={`${KEY_BTN_BASE} bg-white/[0.05] border-[var(--border-subtle)] text-sky-300 hover:bg-white/[0.11]`}>+</button>
+        <button type="button" data-testid="calc-key-add" onMouseDown={preventFocusLoss} onClick={() => onEdit({ kind: 'insert', text: ' + ' })} aria-label="Add" className={`${KEY_BTN_BASE} bg-white/[0.05] border-subtle text-sky-300 hover:bg-white/[0.11]`}>+</button>
         <button
           type="button"
           data-testid="calc-key-enter"

@@ -175,7 +175,7 @@ export const MasteryView = memo(function MasteryView() {
   return (
     <div className="space-y-4">
       <div className="space-y-3">
-        <h1 className="text-base font-semibold text-[var(--text-primary)] tracking-tight leading-snug">
+        <h1 className="text-base font-semibold text-ink-primary tracking-tight leading-snug">
           {pick(`Lesson ${displayLessonNumber} Practice`, `Latihan Bab ${displayLessonNumber}`)}
         </h1>
 
@@ -205,7 +205,7 @@ export const MasteryView = memo(function MasteryView() {
           role="tablist"
           aria-label="Mastery modes"
           onKeyDown={(e) => handleTablistKeyDown(e, MASTERY_TABS, subTab, setSubTab)}
-          className="grid grid-cols-3 @[560px]:grid-cols-6 gap-1 bg-[var(--surface-editor)] p-1 rounded-md border border-[var(--border-strong)] w-full"
+          className="grid grid-cols-3 @[560px]:grid-cols-6 gap-1 bg-[var(--surface-editor)] p-1 rounded-md border border-strong w-full"
         >
           {(
             [
@@ -226,7 +226,7 @@ export const MasteryView = memo(function MasteryView() {
               tabIndex={subTab === id ? 0 : -1}
               onClick={() => setSubTab(id)}
               className={`min-h-8 px-2 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 ${
-                subTab === id ? 'bg-[var(--surface-interactive)] text-white' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                subTab === id ? 'bg-surface-interactive text-white' : 'text-ink-muted hover:text-ink-primary'
               }`}
             >
               <Icon className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
@@ -236,10 +236,10 @@ export const MasteryView = memo(function MasteryView() {
         </div>
 
         {/* Quiet Stats Strip */}
-        <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+        <div className="text-xs font-mono tabular-nums text-ink-muted flex items-center gap-1.5 flex-wrap">
           <span>
             Accuracy:{' '}
-            <span className="text-[var(--text-primary)]">
+            <span className="text-ink-primary">
               {overallAccuracyPct !== null
                 ? `${overallAccuracyPct}% (${scopedTotals.correct}/${scopedTotals.answered})`
                 : '—'}
@@ -248,7 +248,7 @@ export const MasteryView = memo(function MasteryView() {
           <span aria-hidden="true" className="text-white/25">·</span>
           <span>
             Best sprint:{' '}
-            <span className="text-[var(--text-primary)]">
+            <span className="text-ink-primary">
               {scopedTotals.bestSprintPct !== null ? `${scopedTotals.bestSprintPct}%` : '—'}
             </span>
           </span>
@@ -272,7 +272,7 @@ export const MasteryView = memo(function MasteryView() {
                 type="button"
                 aria-expanded={showSkillBreakdown}
                 onClick={() => setShowSkillBreakdown((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-white transition-colors rounded-[3px]"
+                className="inline-flex items-center gap-1 text-ink-secondary hover:text-white transition-colors rounded-[3px]"
               >
                 {showSkillBreakdown ? (
                   <ChevronDown className="w-3 h-3" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />

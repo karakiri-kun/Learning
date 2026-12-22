@@ -25,14 +25,14 @@ export const SessionReentryBar = memo(function SessionReentryBar({
     <div
       role="status"
       data-testid="session-reentry-bar"
-      className="px-4 py-2.5 bg-[var(--surface-elevated)] border-b border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs shrink-0"
+      className="px-4 py-2.5 bg-surface-elevated border-b border-amber-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 text-xs shrink-0"
     >
       <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
-        <span className="font-medium text-[var(--text-primary)]">
+        <span className="font-medium text-ink-primary">
           Welcome back <span className="font-mono text-amber-300">(away {formatAwayDuration(prompt.awaySeconds)})</span>
         </span>
-        <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-        <span className="text-[var(--text-secondary)]">Resume where you left off?</span>
+        <span aria-hidden="true" className="text-ink-muted">·</span>
+        <span className="text-ink-secondary">Resume where you left off?</span>
       </div>
 
       <div className="flex items-center gap-1.5 flex-wrap shrink-0 self-end sm:self-center">
@@ -42,7 +42,7 @@ export const SessionReentryBar = memo(function SessionReentryBar({
             type="button"
             data-testid={`reentry-chip-${chip.id}`}
             onClick={() => onResume(chip.id)}
-            className="px-2 py-1 rounded-md text-[11px] text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] transition-colors"
+            className="px-2 py-1 rounded-md text-[11px] text-ink-secondary hover:text-white bg-white/[0.05] hover:bg-white/[0.1] transition-colors"
           >
             {chip.label}
           </button>

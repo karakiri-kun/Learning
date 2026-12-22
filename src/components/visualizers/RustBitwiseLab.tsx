@@ -51,7 +51,7 @@ function BitRow({
                       ? 'bg-amber-500/20 text-amber-200 border-amber-400/50'
                       : bit === 1
                         ? 'bg-emerald-500/30 text-emerald-100 border-emerald-400/60'
-                        : 'bg-white/[0.04] text-[var(--text-muted)] border-[var(--border-subtle)]';
+                        : 'bg-white/[0.04] text-ink-muted border-subtle';
                 return (
                   <button
                     key={idx}
@@ -68,7 +68,7 @@ function BitRow({
                 );
               })}
             </div>
-            <span className="text-[11px] font-mono text-[var(--text-muted)]">
+            <span className="text-[11px] font-mono text-ink-muted">
               0x{nibVal.toString(16).toUpperCase()}
             </span>
           </div>
@@ -100,25 +100,25 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
   return (
     <div
       data-testid="rust-bitwise-lab"
-      className="rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-4 space-y-3.5"
+      className="rounded-xl bg-surface-elevated border border-strong p-4 space-y-3.5"
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <Binary className="w-4 h-4 text-emerald-300" aria-hidden="true" />
-          <span className="text-xs font-semibold text-[var(--text-primary)]">
+          <span className="text-xs font-semibold text-ink-primary">
             Rust Bitwise &amp; Cast Register Lab
           </span>
         </div>
 
         {!castOnly && (
-          <div className="flex items-center gap-1 rounded-lg bg-black/30 p-0.5 border border-[var(--border-subtle)]">
+          <div className="flex items-center gap-1 rounded-lg bg-black/30 p-0.5 border border-subtle">
             <button
               type="button"
               onClick={() => setMode('bitwise')}
             className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors ${
               mode === 'bitwise'
                 ? 'bg-emerald-500/25 text-emerald-200 font-semibold'
-                : 'text-[var(--text-muted)] hover:text-white'
+                : 'text-ink-muted hover:text-white'
             }`}
           >
             Nibbles &amp; Shifts
@@ -129,7 +129,7 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
             className={`px-2.5 py-1 rounded-md text-[11px] font-mono transition-colors ${
               mode === 'cast'
                 ? 'bg-emerald-500/25 text-emerald-200 font-semibold'
-                : 'text-[var(--text-muted)] hover:text-white'
+                : 'text-ink-muted hover:text-white'
             }`}
           >
             as-Cast Lab
@@ -138,7 +138,7 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
         )}
       </div>
 
-      <p className="text-[11px] text-[var(--text-muted)]">
+      <p className="text-[11px] text-ink-muted">
         {mode === 'bitwise'
           ? 'Unsigned right-shift (>> u8) always fills left bits with 0 (logical). Signed right-shift (>> i8) copies the top sign bit (arithmetic), preserving negative sign.'
           : 'Narrowing casts (u16 as u8) silently chop off the high byte; widening signed casts (i8 as i16) copy bit 7 into all upper bits to preserve two’s-complement value.'}
@@ -147,9 +147,9 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
       {mode === 'bitwise' ? (
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
               <span>Register A (click bits to flip)</span>
-              <span className="text-[var(--text-primary)]">
+              <span className="text-ink-primary">
                 0x{regA.toString(16).toUpperCase().padStart(2, '0')} · {regA}u8 ·{' '}
                 {regA >= 128 ? regA - 256 : regA}i8
               </span>
@@ -170,7 +170,7 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
                 className={`px-2 py-1 rounded text-[11px] font-mono border transition-colors ${
                   op === item.id
                     ? 'bg-emerald-500/20 text-emerald-200 border-emerald-500/40'
-                    : 'bg-white/[0.04] text-[var(--text-muted)] border-[var(--border-subtle)] hover:text-white'
+                    : 'bg-white/[0.04] text-ink-muted border-subtle hover:text-white'
                 }`}
               >
                 {item.label}
@@ -179,7 +179,7 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
           </div>
 
           {isShift ? (
-            <label className="flex items-center gap-3 text-[11px] font-mono text-[var(--text-secondary)]">
+            <label className="flex items-center gap-3 text-[11px] font-mono text-ink-secondary">
               <span>Shift amount: {shiftAmt}</span>
               <input
                 type="range"
@@ -192,7 +192,7 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
             </label>
           ) : (
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
+              <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
                 <span>Mask B</span>
                 <span>0x{maskB.toString(16).toUpperCase().padStart(2, '0')}</span>
               </div>
@@ -204,10 +204,10 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
             </div>
           )}
 
-          <div className="rounded-lg bg-black/30 border border-[var(--border-subtle)] p-3 space-y-2">
+          <div className="rounded-lg bg-black/30 border border-subtle p-3 space-y-2">
             <div className="flex items-center justify-between text-[11px] font-mono">
               <code className="text-emerald-300">{bitwiseOut.rustExpr}</code>
-              <span className="text-[var(--text-primary)] font-semibold">
+              <span className="text-ink-primary font-semibold">
                 0x{bitwiseOut.resultU8.toString(16).toUpperCase().padStart(2, '0')} ({bitwiseOut.resultU8}u8 / {bitwiseOut.resultI8}i8)
               </span>
             </div>
@@ -217,10 +217,10 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
       ) : (
         <div className="space-y-3.5">
           {/* u16 -> u8 Truncation */}
-          <div className="rounded-lg bg-black/25 border border-[var(--border-subtle)] p-3 space-y-2">
+          <div className="rounded-lg bg-black/25 border border-subtle p-3 space-y-2">
             <div className="flex items-center justify-between text-[11px] font-mono flex-wrap gap-1">
               <span className="text-rose-300 font-semibold">Truncation: u16 as u8 (high byte dropped)</span>
-              <code className="text-[var(--text-primary)]">
+              <code className="text-ink-primary">
                 0x{u16Input.toString(16).toUpperCase().padStart(4, '0')}_u16 as u8 == 0x
                 {truncatedU8.toString(16).toUpperCase().padStart(2, '0')} ({truncatedU8})
               </code>
@@ -234,12 +234,12 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
           </div>
 
           {/* i8 -> i16 Sign Extension */}
-          <div className="rounded-lg bg-black/25 border border-[var(--border-subtle)] p-3 space-y-2">
+          <div className="rounded-lg bg-black/25 border border-subtle p-3 space-y-2">
             <div className="flex items-center justify-between text-[11px] font-mono flex-wrap gap-1">
               <span className="text-amber-300 font-semibold">
                 Sign-Extension: i8 as i16 (MSB={signExt.signBit} fills high byte)
               </span>
-              <code className="text-[var(--text-primary)]">
+              <code className="text-ink-primary">
                 ({signExt.i8Value}_i8 as i16) == {signExt.hex16}
               </code>
             </div>

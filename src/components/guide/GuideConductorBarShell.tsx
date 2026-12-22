@@ -95,7 +95,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
       aria-label={ariaLabel}
       data-testid={testId}
       data-guide-target="guide-bar"
-      className="relative z-25 shrink-0 bg-[var(--surface-panel)] border-b border-[var(--border-subtle)]"
+      className="relative z-25 shrink-0 bg-surface-panel border-b border-subtle"
     >
       <div
         className="h-[2px] w-full"
@@ -108,7 +108,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <div className="flex items-center gap-1.5 shrink-0 text-xs">
             {leadIcon}
-            <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">
+            <span className="font-semibold text-ink-primary whitespace-nowrap">
               Guide
             </span>
             <span aria-hidden="true" className="text-white/20 hidden sm:inline">
@@ -121,7 +121,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
             /
           </span>
 
-          <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] truncate min-w-0">
+          <p className="text-xs sm:text-[13px] text-ink-secondary truncate min-w-0">
             {headlineText}
           </p>
         </div>
@@ -144,7 +144,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
             className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
               isDetailsOpen
                 ? 'bg-white/[0.09] text-white'
-                : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]'
+                : 'text-ink-muted hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <Info className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -164,7 +164,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
             className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               isChatOpen
                 ? 'bg-white/[0.1] text-white'
-                : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
+                : 'text-ink-secondary hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <MessageSquare
@@ -175,12 +175,12 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
             <span>AI Guide</span>
             {isChatOpen ? (
               <ChevronUp
-                className="w-3 h-3 shrink-0 text-[var(--text-muted)]"
+                className="w-3 h-3 shrink-0 text-ink-muted"
                 aria-hidden="true"
               />
             ) : (
               <ChevronDown
-                className="w-3 h-3 shrink-0 text-[var(--text-muted)]"
+                className="w-3 h-3 shrink-0 text-ink-muted"
                 aria-hidden="true"
               />
             )}
@@ -192,7 +192,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
         <div
           id={detailsDrawerId}
           data-testid={detailsDrawerTestId}
-          className="absolute inset-x-0 top-full z-40 px-4 lg:px-5 py-2.5 border-b border-[var(--border-strong)] bg-[var(--surface-elevated)] shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 text-xs"
+          className="absolute inset-x-0 top-full z-40 px-4 lg:px-5 py-2.5 border-b border-strong bg-surface-elevated shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 text-xs"
         >
           {detailsDrawerContent}
         </div>
@@ -201,7 +201,7 @@ export const GuideConductorBarShell = memo(function GuideConductorBarShell({
       {isChatOpen && (
         <div
           id={chatDrawerId}
-          className="absolute inset-x-0 top-full z-40 border-b border-[var(--border-strong)] bg-[var(--surface-canvas)] shadow-2xl"
+          className="absolute inset-x-0 top-full z-40 border-b border-strong bg-surface-canvas shadow-2xl"
         >
           {renderChatDrawer({
             prefillRequest: chatPrefill,

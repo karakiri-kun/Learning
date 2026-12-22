@@ -33,12 +33,12 @@ export const ProbabilityCramMockSetup = memo(function ProbabilityCramMockSetup({
     <div data-testid="cram-mock-setup" className="space-y-4">
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h3 className="text-[15px] font-semibold text-[var(--text-primary)]">
+          <h3 className="text-[15px] font-semibold text-ink-primary">
             No-Hints Cross-Module Exam Sprint
           </h3>
           <div
             data-testid="cram-mock-mode-toggle"
-            className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px]"
+            className="inline-flex rounded-md bg-white/[0.04] border border-subtle p-0.5 text-[11px]"
           >
             <button
               type="button"
@@ -48,7 +48,7 @@ export const ProbabilityCramMockSetup = memo(function ProbabilityCramMockSetup({
               className={`px-2.5 py-1 rounded font-medium transition-colors whitespace-nowrap ${
                 mode === 'procedural'
                   ? 'bg-emerald-500/20 text-emerald-200'
-                  : 'text-[var(--text-muted)] hover:text-white'
+                  : 'text-ink-muted hover:text-white'
               }`}
             >
               New Numbers
@@ -61,14 +61,14 @@ export const ProbabilityCramMockSetup = memo(function ProbabilityCramMockSetup({
               className={`px-2.5 py-1 rounded font-medium transition-colors whitespace-nowrap ${
                 mode === 'curated'
                   ? 'bg-white/[0.12] text-white'
-                  : 'text-[var(--text-muted)] hover:text-white'
+                  : 'text-ink-muted hover:text-white'
               }`}
             >
               Original
             </button>
           </div>
         </div>
-        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+        <p className="text-xs text-ink-muted leading-relaxed">
           {mode === 'procedural'
             ? 'Generates brand-new numbers and stories on-site every run, weighted toward your lowest-mastery concepts. Chapter titles stay hidden until submitted.'
             : `Chapter titles, table captions, and module numbers are hidden while you solve so you train ${copy.recognitionScope} Passed items count toward your course progress.`}
@@ -80,26 +80,26 @@ export const ProbabilityCramMockSetup = memo(function ProbabilityCramMockSetup({
           type="button"
           data-testid="start-mock-6-btn"
           onClick={() => onStart(6, mode)}
-          className="text-left p-3.5 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-[var(--border-subtle)] transition-colors space-y-1"
+          className="text-left p-3.5 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-subtle transition-colors space-y-1"
         >
           <div className="text-xs font-mono tabular-nums" style={{ color: 'var(--course-accent)' }}>
             6 Questions · 15 min {mode === 'procedural' ? '· Fresh Numbers' : ''}
           </div>
-          <div className="text-sm font-semibold text-[var(--text-primary)]">Quick Exam Blitz</div>
-          <p className="text-xs text-[var(--text-muted)]">{copy.quickBlitzStages}</p>
+          <div className="text-sm font-semibold text-ink-primary">Quick Exam Blitz</div>
+          <p className="text-xs text-ink-muted">{copy.quickBlitzStages}</p>
         </button>
 
         <button
           type="button"
           data-testid="start-mock-10-btn"
           onClick={() => onStart(10, mode)}
-          className="text-left p-3.5 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-[var(--border-subtle)] transition-colors space-y-1"
+          className="text-left p-3.5 rounded-md bg-white/[0.03] hover:bg-white/[0.06] border border-subtle transition-colors space-y-1"
         >
           <div className="text-xs font-mono tabular-nums" style={{ color: 'var(--course-accent)' }}>
             10 Questions · 30 min {mode === 'procedural' ? '· Fresh Numbers' : ''}
           </div>
-          <div className="text-sm font-semibold text-[var(--text-primary)]">{copy.fullSimTitle}</div>
-          <p className="text-xs text-[var(--text-muted)]">
+          <div className="text-sm font-semibold text-ink-primary">{copy.fullSimTitle}</div>
+          <p className="text-xs text-ink-muted">
             {mode === 'procedural'
               ? '10 newly generated procedural questions spanning your weakest concepts across the entire course.'
               : 'One randomized question from every single module across the entire semester.'}
@@ -144,10 +144,10 @@ export const ProbabilityCramMockSummary = memo(function ProbabilityCramMockSumma
 
   return (
     <div data-testid="cram-mock-summary" className="space-y-4">
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)] flex-wrap">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-subtle flex-wrap">
         <div>
-          <div className="text-xs font-mono text-[var(--text-muted)]">Mock Exam Complete (First-Attempt Score)</div>
-          <h3 className="text-lg font-semibold text-[var(--text-primary)] tabular-nums">
+          <div className="text-xs font-mono text-ink-muted">Mock Exam Complete (First-Attempt Score)</div>
+          <h3 className="text-lg font-semibold text-ink-primary tabular-nums">
             {summary.passed}/{summary.total} passed ({summary.scorePct}%)
           </h3>
         </div>
@@ -166,7 +166,7 @@ export const ProbabilityCramMockSummary = memo(function ProbabilityCramMockSumma
           <button
             type="button"
             onClick={() => onRestart(examSize)}
-            className="px-3 py-2 text-xs font-medium text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.1] rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="px-3 py-2 text-xs font-medium text-ink-primary bg-white/[0.06] hover:bg-white/[0.1] rounded-[4px] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>New Sprint</span>
@@ -197,14 +197,14 @@ export const ProbabilityCramMockSummary = memo(function ProbabilityCramMockSumma
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="text-xs font-mono text-[var(--text-muted)]">
+          <div className="text-xs font-mono text-ink-muted">
             Weakest Modules to Drill Right Now ({summary.weaknesses.length})
           </div>
-          <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+          <div className="divide-y divide-[var(--border-subtle)] border-y border-subtle">
             {summary.weaknesses.map((w) => (
               <div key={w.moduleId} className="py-2.5 px-2 flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-[var(--text-primary)]">
+                  <div className="text-xs font-medium text-ink-primary">
                     Module {w.moduleNumber} · {w.moduleShortTitle}
                   </div>
                   <div className="text-[11px] font-mono text-amber-300/90 tabular-nums">
@@ -214,7 +214,7 @@ export const ProbabilityCramMockSummary = memo(function ProbabilityCramMockSumma
                 <button
                   type="button"
                   onClick={() => onLaunchRemediation(w.moduleId, w.firstMissedItemId, w.firstMissedKind)}
-                  className="px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] bg-white/[0.07] hover:bg-white/[0.12] rounded-[4px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                  className="px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-white/[0.07] hover:bg-white/[0.12] rounded-[4px] inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                 >
                   <span>Fix Now</span>
                   <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -240,7 +240,7 @@ export const ProbabilityCramMockGivenData = memo(function ProbabilityCramMockGiv
       {problem.givenBullets && problem.givenBullets.length > 0 && (
         <ul
           data-testid="cram-mock-given-bullets"
-          className="space-y-1 pl-4 list-disc text-xs text-[var(--text-secondary)] font-mono"
+          className="space-y-1 pl-4 list-disc text-xs text-ink-secondary font-mono"
         >
           {problem.givenBullets.map((line) => (
             <li key={line}><MathInlineText text={line} /></li>
@@ -250,14 +250,14 @@ export const ProbabilityCramMockGivenData = memo(function ProbabilityCramMockGiv
       {problem.givenTable && (
         <div
           data-testid="cram-mock-given-table"
-          className="overflow-x-auto rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)]"
+          className="overflow-x-auto rounded-md border border-strong bg-surface-elevated"
         >
-          <div className="px-3 py-1.5 border-b border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-muted)]">
+          <div className="px-3 py-1.5 border-b border-subtle text-[11px] font-mono text-ink-muted">
             {revealed ? problem.givenTable.caption : 'Given Data'}
           </div>
           <table className="w-full text-left text-xs font-mono tabular-nums">
             <thead>
-              <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+              <tr className="border-b border-subtle text-ink-muted">
                 {problem.givenTable.headers.map((h) => (
                   <th key={h} className="px-2.5 py-1.5 font-medium">
                     {isPureMathTableCell(h) ? <MathFormula expression={h} /> : <MathInlineText text={h} />}
@@ -265,7 +265,7 @@ export const ProbabilityCramMockGivenData = memo(function ProbabilityCramMockGiv
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[var(--border-subtle)] text-[var(--text-primary)]">
+            <tbody className="divide-y divide-[var(--border-subtle)] text-ink-primary">
               {problem.givenTable.rows.map((row, rIdx) => (
                 <tr key={rIdx}>
                   {row.map((cell, cIdx) => (

@@ -44,14 +44,14 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
               <button
                 type="button"
                 onClick={() => onChangeByte(0)}
-                className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
+                className="text-[11px] font-mono text-ink-muted hover:text-white inline-flex items-center gap-1 transition-colors"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>Clear</span>
               </button>
             )}
           </div>
-          <p className="text-xs sm:text-[13px] text-[var(--text-secondary)]">
+          <p className="text-xs sm:text-[13px] text-ink-secondary">
             <span className="font-mono text-amber-200">
               {breakdown.high.hexChar !== String(breakdown.high.value)
                 ? `${breakdown.high.hexChar} (${breakdown.high.value})`
@@ -64,13 +64,13 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
                 : breakdown.low.value}
             </span>{' '}
             × 16<sup className="text-[11px]">0</sup> ={' '}
-            <strong className="font-mono text-[var(--text-primary)] tabular-nums">
+            <strong className="font-mono text-ink-primary tabular-nums">
               {breakdown.byteValue}
             </strong>{' '}
             in decimal
           </p>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            This base-16 system is called <strong className="text-[var(--text-secondary)]">hexadecimal (hex)</strong>. Just like decimal uses ×10 and ×1, hex uses ×16 (16¹) and ×1 (16⁰) because each 4-bit <strong className="text-[var(--text-secondary)]">nibble</strong> holds 16 values (0–15).
+          <p className="text-[11px] text-ink-muted">
+            This base-16 system is called <strong className="text-ink-secondary">hexadecimal (hex)</strong>. Just like decimal uses ×10 and ×1, hex uses ×16 (16¹) and ×1 (16⁰) because each 4-bit <strong className="text-ink-secondary">nibble</strong> holds 16 values (0–15).
           </p>
         </div>
 
@@ -131,7 +131,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
                   <div className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${accentText}`}>
                     {title}
                   </div>
-                  <div className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums mt-0.5">
+                  <div className="text-[11px] font-mono text-ink-muted tabular-nums mt-0.5">
                     Sum = {nibble.value} → Hex{' '}
                     <strong className={accentText}>{nibble.hexChar}</strong>
                   </div>
@@ -178,10 +178,10 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
 
       {/* Interactive 0–F Cheat Strip (Click Any Digit to Load Its 4 Bits) */}
       <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)] flex-wrap">
+        <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-ink-muted flex-wrap">
           <span>
             Tap any Hex digit to load it into the{' '}
-            <strong className="text-[var(--text-primary)]">
+            <strong className="text-ink-primary">
               {selectedNibble === 'high' ? 'left' : 'right'}
             </strong>{' '}
             4-bit group:
@@ -207,7 +207,7 @@ export const HexFoundationsLab = memo(function HexFoundationsLab({
                       : 'bg-sky-500/25 border-sky-400/80 text-white'
                     : val >= 10
                       ? 'bg-violet-500/[0.08] border-violet-400/25 text-violet-200 hover:bg-violet-500/20'
-                      : 'bg-white/[0.025] border-white/[0.07] text-[var(--text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                      : 'bg-white/[0.025] border-white/[0.07] text-ink-secondary hover:bg-white/[0.08] hover:text-white'
                 }`}
               >
                 <span className="text-xs font-mono font-bold leading-tight">{digit}</span>

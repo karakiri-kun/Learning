@@ -186,15 +186,15 @@ export function DiscreteCdfVisualizer() {
 
       <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-xs">
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[11px] text-[var(--text-muted)]">F({clampedQueryX.toFixed(1)}) / Jump p(x)</div>
+          <div className="text-[11px] text-ink-muted">F({clampedQueryX.toFixed(1)}) / Jump p(x)</div>
           <div className="text-sky-300 font-semibold">{cdfAtQuery.toFixed(3)} (+{exactJump.toFixed(2)})</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[11px] text-[var(--text-muted)]">Mean E[X]</div>
+          <div className="text-[11px] text-ink-muted">Mean E[X]</div>
           <div className="text-emerald-300 font-semibold">{expected.toFixed(3)}</div>
         </div>
         <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-          <div className="text-[11px] text-[var(--text-muted)]">Var[X]</div>
+          <div className="text-[11px] text-ink-muted">Var[X]</div>
           <div className="text-[#ECEEF2] font-semibold">{variance.toFixed(3)}</div>
         </div>
       </div>

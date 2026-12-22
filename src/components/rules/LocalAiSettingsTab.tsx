@@ -47,14 +47,14 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
           <Cpu className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Run AI Guide at $0/token with Ollama or LM Studio</span>
         </div>
-        <p className="text-[var(--text-secondary)] leading-relaxed">
+        <p className="text-ink-secondary leading-relaxed">
           Connect any OpenAI-compatible local server directly from this browser. Recommended: <code className="text-emerald-200">phi4</code> or <code className="text-emerald-200">deepseek-r1:14b</code> (16 GB RAM), or <code className="text-emerald-200">qwen2.5-math:7b</code> / <code className="text-emerald-200">qwen2.5-coder:7b</code> (8 GB RAM).
         </p>
       </div>
 
       {/* Mode Selector */}
       <div className="space-y-1.5">
-        <div className="font-mono uppercase tracking-wider text-[11px] text-[var(--text-muted)]">
+        <div className="font-mono uppercase tracking-wider text-[11px] text-ink-muted">
           AI Routing Mode
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -69,11 +69,11 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
                 className={`text-left p-3 rounded-lg border transition-colors space-y-0.5 ${
                   active
                     ? 'bg-white/[0.1] border-emerald-400/60 text-white'
-                    : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-white/25'
+                    : 'bg-white/[0.03] border-subtle text-ink-secondary hover:border-white/25'
                 }`}
               >
                 <div className="font-semibold">{opt.label}</div>
-                <div className="text-[11px] text-[var(--text-muted)] leading-snug">{opt.desc}</div>
+                <div className="text-[11px] text-ink-muted leading-snug">{opt.desc}</div>
               </button>
             );
           })}
@@ -83,16 +83,16 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
       {/* Endpoint + Model */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="space-y-1 block">
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">OpenAI-Compatible Base URL</span>
+          <span className="font-mono text-[11px] text-ink-muted">OpenAI-Compatible Base URL</span>
           <input
             type="text"
             data-testid="local-ai-base-url"
             value={config.baseUrl}
             onChange={(e) => updateAndSave({ baseUrl: e.target.value })}
             placeholder="http://localhost:11434/v1"
-            className="w-full px-3 py-2 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-strong)] font-mono text-xs text-[var(--text-primary)] focus:outline-none focus:border-emerald-400"
+            className="w-full px-3 py-2 rounded-md bg-surface-canvas border border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-emerald-400"
           />
-          <div className="flex items-center gap-2 text-[11px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-2 text-[11px] text-ink-muted">
             <button
               type="button"
               onClick={() => updateAndSave({ baseUrl: 'http://localhost:11434/v1' })}
@@ -112,14 +112,14 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
         </label>
 
         <label className="space-y-1 block">
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">Local Model Name</span>
+          <span className="font-mono text-[11px] text-ink-muted">Local Model Name</span>
           <input
             type="text"
             data-testid="local-ai-model-input"
             value={config.model}
             onChange={(e) => updateAndSave({ model: e.target.value })}
             placeholder="phi4"
-            className="w-full px-3 py-2 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-strong)] font-mono text-xs text-[var(--text-primary)] focus:outline-none focus:border-emerald-400"
+            className="w-full px-3 py-2 rounded-md bg-surface-canvas border border-strong font-mono text-xs text-ink-primary focus:outline-none focus:border-emerald-400"
           />
           <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
             {RECOMMENDED_LOCAL_MODELS.slice(0, 4).map((m) => (
@@ -130,7 +130,7 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
                 className={`px-1.5 py-0.5 rounded font-mono text-[11px] transition-colors ${
                   config.model === m.id
                     ? 'bg-emerald-500/20 text-emerald-200'
-                    : 'bg-white/[0.05] text-[var(--text-muted)] hover:text-white'
+                    : 'bg-white/[0.05] text-ink-muted hover:text-white'
                 }`}
               >
                 {m.id}
@@ -193,9 +193,9 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
       )}
 
       {/* 1-Line PowerShell CORS Helper */}
-      <div className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-3 space-y-1.5">
+      <div className="rounded-lg bg-surface-panel border border-subtle p-3 space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono text-[11px] text-ink-muted">
             Windows PowerShell: Allow browser access to Ollama
           </span>
           <button
@@ -211,7 +211,7 @@ export const LocalAiSettingsTab = memo(function LocalAiSettingsTab() {
             <span>{copiedCmd ? 'Copied!' : 'Copy'}</span>
           </button>
         </div>
-        <pre className="text-[11px] font-mono text-[var(--text-primary)] overflow-x-auto select-all">
+        <pre className="text-[11px] font-mono text-ink-primary overflow-x-auto select-all">
           {ollamaCorsCmd}
         </pre>
       </div>

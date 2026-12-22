@@ -33,10 +33,10 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
           <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Exam-Trap Rapid Check</span>
         </div>
-        <h2 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">
+        <h2 className="text-lg font-semibold text-ink-primary tracking-tight">
           <MathInlineText text={trap.title} />
         </h2>
-        <p data-testid="trap-statement-text" className="text-sm leading-relaxed text-[var(--text-secondary)]">
+        <p data-testid="trap-statement-text" className="text-sm leading-relaxed text-ink-secondary">
           <MathInlineText text={trap.statement} />
         </p>
       </div>
@@ -46,13 +46,13 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
           const isChosen = selectedChoiceId === choice.id;
           const isCorrect = choice.id === trap.correctChoiceId;
           let borderClass =
-            'bg-[var(--surface-elevated)] border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-white/25';
+            'bg-surface-elevated border-strong text-ink-secondary hover:border-white/25';
           if (trapChecked && isCorrect) {
             borderClass = 'bg-emerald-500/15 border-emerald-500 text-emerald-100';
           } else if (trapChecked && isChosen && !isCorrect) {
             borderClass = 'bg-amber-500/15 border-amber-500 text-amber-100';
           } else if (isChosen) {
-            borderClass = 'bg-[var(--surface-interactive)] border-[var(--course-accent)] text-[var(--text-primary)]';
+            borderClass = 'bg-surface-interactive border-[var(--course-accent)] text-ink-primary';
           }
 
           return (
@@ -63,10 +63,10 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
               onClick={() => onSelectChoice(choice.id)}
               className={`w-full text-left px-3.5 py-3 rounded-md border text-xs leading-relaxed transition-colors ${borderClass}`}
             >
-              <kbd className="hidden sm:inline-block px-1 py-0.2 mr-2 rounded bg-white/[0.08] font-mono text-[11px] text-[var(--text-muted)]">
+              <kbd className="hidden sm:inline-block px-1 py-0.2 mr-2 rounded bg-white/[0.08] font-mono text-[11px] text-ink-muted">
                 {idx + 1}
               </kbd>
-              <span className="font-mono text-[var(--text-muted)] mr-2 uppercase">{choice.id}.</span>
+              <span className="font-mono text-ink-muted mr-2 uppercase">{choice.id}.</span>
               <span>
                 <MathInlineText text={choice.label} />
               </span>
@@ -113,7 +113,7 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
             type="button"
             data-testid="trap-next-variation-btn"
             onClick={onFreshVariation}
-            className="min-h-9 px-3.5 py-2 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            className="min-h-9 px-3.5 py-2 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.12] text-xs font-medium text-ink-primary inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Fresh Trap Variation</span>
@@ -140,7 +140,7 @@ export const MathTrapCheckPanel = memo(function MathTrapCheckPanel({
               Why that option failed: <MathInlineText text={diagnosticBug} />
             </p>
           )}
-          <p className="text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-ink-secondary leading-relaxed">
             <MathInlineText text={trap.explanation} />
           </p>
           <p className="pt-1.5 border-t border-white/10 font-mono text-xs text-emerald-300">

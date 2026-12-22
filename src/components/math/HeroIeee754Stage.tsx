@@ -99,7 +99,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
                 {decoded.classification}
               </span>
             )}
-            <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+            <span className="text-[11px] font-mono text-ink-muted tabular-nums">
               {showAdvancedMeta
                 ? `IEEE 754 single precision (binary32) · ${decoded.hex}`
                 : 'IEEE 754 binary32 · Guided 3-Chamber Build'}
@@ -110,7 +110,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
                 data-testid="hero-ieee-presets-toggle"
                 aria-expanded={showPresets}
                 onClick={() => setShowPresets((v) => !v)}
-                className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 ml-1 transition-colors"
+                className="text-[11px] font-mono text-ink-muted hover:text-white inline-flex items-center gap-1 ml-1 transition-colors"
               >
                 <span>Presets</span>
                 {showPresets ? (
@@ -139,13 +139,13 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
               {chamber.signSymbol}1
             </button>
             {!expUnlocked && (
-              <span className="text-[11px] font-sans text-[var(--text-muted)]">
+              <span className="text-[11px] font-sans text-ink-muted">
                 · Step 1: Sign bit sets + or −
               </span>
             )}
             {expUnlocked && (
               <>
-                <span className="text-[var(--text-muted)]">×</span>
+                <span className="text-ink-muted">×</span>
                 <button
                   type="button"
                   data-testid="hero-eq-exp"
@@ -168,7 +168,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
             )}
             {fracUnlocked && (
               <>
-                <span className="text-[var(--text-muted)]">×</span>
+                <span className="text-ink-muted">×</span>
                 <button
                   type="button"
                   data-testid="hero-eq-frac"
@@ -192,7 +192,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
           </div>
           <div
             data-testid="hero-ieee-value"
-            className="text-2xl sm:text-3xl font-mono font-bold text-[var(--text-primary)] tracking-tight tabular-nums leading-none mt-0.5"
+            className="text-2xl sm:text-3xl font-mono font-bold text-ink-primary tracking-tight tabular-nums leading-none mt-0.5"
             title={decoded.decimalDisplay}
           >
             {decoded.decimalDisplay}
@@ -209,7 +209,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
               type="button"
               title={preset.note}
               onClick={() => onChangeBits(preset.bits32, null)}
-              className="px-2.5 py-1 rounded-md text-xs font-mono bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-[var(--text-secondary)] hover:text-white transition-colors"
+              className="px-2.5 py-1 rounded-md text-xs font-mono bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.08] text-ink-secondary hover:text-white transition-colors"
             >
               {preset.label}
             </button>
@@ -225,7 +225,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
             <div className="text-[11px] font-mono uppercase tracking-wider text-rose-300 font-semibold">
               Sign
             </div>
-            <div className="text-[11px] font-mono text-[var(--text-muted)]">1 bit (0=+, 1=−)</div>
+            <div className="text-[11px] font-mono text-ink-muted">1 bit (0=+, 1=−)</div>
           </div>
 
           <button
@@ -255,7 +255,7 @@ export const HeroIeee754Stage = memo(function HeroIeee754Stage({
                 Biased Exponent (E) · 8 bits {!expUnlocked && '· Unlocks in Step 2'}
               </div>
               <div
-                className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums"
+                className="text-[11px] font-mono text-ink-muted tabular-nums"
                 title="Stored E is shifted by +127 so E = 127 means 2⁰ = 1"
               >
                 {!expUnlocked

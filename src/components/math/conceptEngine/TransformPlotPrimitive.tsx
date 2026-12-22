@@ -117,7 +117,7 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
     <div data-testid="transform-plot-primitive" className="space-y-4">
       <div className="space-y-2">
         {spec.promptLabel && (
-          <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
             {spec.promptLabel}
           </div>
         )}
@@ -165,7 +165,7 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
               Area Scale: {Math.abs(vec.det).toFixed(2)}×
             </span>
           ) : (
-            <span className="text-[11px] font-mono text-[var(--text-muted)]">Dashed = original · Cyan = live</span>
+            <span className="text-[11px] font-mono text-ink-muted">Dashed = original · Cyan = live</span>
           )}
         </div>
 
@@ -217,7 +217,7 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
         </svg>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
+          <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
             <span>{fmt(active.min, active.step, active.unit)}</span>
             <span>Drag to transform live</span>
             <span>{fmt(active.max, active.step, active.unit)}</span>

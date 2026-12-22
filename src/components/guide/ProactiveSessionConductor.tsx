@@ -95,7 +95,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
       accentColor={activeCourse.accentColor}
       leadIcon={getToneIcon(directive.tone, activeCourse.accentColor)}
       contextNode={
-        <span className="text-[var(--text-muted)] whitespace-nowrap hidden sm:inline">
+        <span className="text-ink-muted whitespace-nowrap hidden sm:inline">
           {calm.contextLabel}
         </span>
       }
@@ -121,7 +121,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
               className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md inline-flex items-center gap-1.5 whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                 useAccentFill
                   ? 'tactile-primary font-semibold hover:brightness-110'
-                  : 'text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08]'
+                  : 'text-ink-secondary hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08]'
               }`}
             >
               {isLaunchBlockAction ? (
@@ -146,7 +146,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
                 type="button"
                 data-testid="conductor-secondary-cta"
                 onClick={() => executeAction(calm.secondaryAction!)}
-                className="hidden xl:inline-flex min-h-8 px-2.5 py-1 text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] rounded-md items-center gap-1 whitespace-nowrap transition-colors"
+                className="hidden xl:inline-flex min-h-8 px-2.5 py-1 text-xs font-medium text-ink-muted hover:text-white hover:bg-white/[0.06] rounded-md items-center gap-1 whitespace-nowrap transition-colors"
               >
                 <span>{calm.secondaryAction.label}</span>
               </button>
@@ -156,15 +156,15 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
       detailsDrawerContent={
         <>
           <div className="space-y-0.5 min-w-0 flex-1">
-            <div className="text-[var(--text-muted)]">{calm.stageSummary}</div>
+            <div className="text-ink-muted">{calm.stageSummary}</div>
             {calm.detailText && (
-              <p className="text-[var(--text-secondary)] leading-relaxed">
+              <p className="text-ink-secondary leading-relaxed">
                 <InlineFormattedText text={calm.detailText} />
               </p>
             )}
             {calm.blockSummary && (
-              <p className="text-xs text-[var(--text-muted)]">
-                <span className="text-[var(--text-secondary)] font-medium">
+              <p className="text-xs text-ink-muted">
+                <span className="text-ink-secondary font-medium">
                   Next planned block:{' '}
                 </span>
                 {calm.blockSummary}
@@ -185,7 +185,7 @@ export const ProactiveSessionConductor = memo(function ProactiveSessionConductor
       renderChatDrawer={({ prefillRequest, onClose }) => (
         <div
           data-testid="conductor-inline-chat"
-          className="bg-[var(--surface-canvas)]"
+          className="bg-surface-canvas"
         >
           <UnifiedGuideChatSection
             lesson={lesson}

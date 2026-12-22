@@ -62,7 +62,7 @@ export const SymbolOverlayReveal = memo(function SymbolOverlayReveal({
     <div data-testid="symbol-overlay-reveal" className="space-y-4">
       <div className="space-y-2">
         {spec.promptLabel && (
-          <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
             {spec.promptLabel}
           </div>
         )}

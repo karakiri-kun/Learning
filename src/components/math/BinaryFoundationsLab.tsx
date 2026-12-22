@@ -35,11 +35,11 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
         <div className="rounded-xl bg-surface-elevated border border-subtle p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                 Everyday Decimal · Base 10
               </div>
-              <div className="text-xs text-[var(--text-secondary)]">
-                Each column is <strong className="text-[var(--text-primary)]">10×</strong> bigger (digits 0–9)
+              <div className="text-xs text-ink-secondary">
+                Each column is <strong className="text-ink-primary">10×</strong> bigger (digits 0–9)
               </div>
             </div>
             <div className="inline-flex items-center gap-1 font-mono">
@@ -48,7 +48,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
                 data-testid="binary-found-dec-btn"
                 aria-label="Subtract 1"
                 onClick={() => onChangeValue(stepUint8(breakdown.value, -1))}
-                className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-[var(--text-secondary)] hover:text-white inline-flex items-center justify-center transition-colors"
+                className="w-7 h-7 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-ink-secondary hover:text-white inline-flex items-center justify-center transition-colors"
               >
                 <Minus className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -93,7 +93,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
               <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
                 Same Number in Binary · Base 2
               </div>
-              <div className="text-xs text-[var(--text-secondary)]">
+              <div className="text-xs text-ink-secondary">
                 Each wire is a <strong className="text-white">bit</strong> (0 = OFF, 1 = ON) — this base-2 system is called{' '}
                 <strong className="text-sky-300">binary</strong>.
               </div>
@@ -102,7 +102,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
               <button
                 type="button"
                 onClick={() => onChangeValue(0)}
-                className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors shrink-0"
+                className="text-[11px] font-mono text-ink-muted hover:text-white inline-flex items-center gap-1 transition-colors shrink-0"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>Clear</span>
@@ -128,7 +128,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
               </div>
               <div
                 data-testid="binary-found-decimal-value"
-                className="text-2xl sm:text-3xl font-mono font-bold text-[var(--text-primary)] tabular-nums leading-none mt-0.5"
+                className="text-2xl sm:text-3xl font-mono font-bold text-ink-primary tabular-nums leading-none mt-0.5"
               >
                 {breakdown.value}
               </div>
@@ -140,10 +140,10 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
       {/* Tactile 8-Bit Switchboard */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="text-xs font-medium text-[var(--text-secondary)]">
+          <span className="text-xs font-medium text-ink-secondary">
             Tap any switch to flip its power of 2 on or off:
           </span>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+          <span className="text-[11px] font-mono text-ink-muted">
             Bit weights double left (×2): leftmost = MSB (128), rightmost = LSB (1)
           </span>
         </div>
@@ -162,10 +162,10 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
                 className={`rounded-xl border py-2 px-2 flex flex-col items-center justify-between gap-1 transition-all duration-150 ${
                   isOn
                     ? 'bg-sky-500/20 border-sky-400/75 text-sky-100 shadow-[0_0_20px_rgba(56,189,248,0.16)]'
-                    : 'bg-white/[0.025] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:border-white/[0.18]'
+                    : 'bg-white/[0.025] border-white/[0.08] text-ink-secondary hover:bg-white/[0.06] hover:border-white/[0.18]'
                 }`}
               >
-                <span className="text-[11px] font-mono font-semibold tabular-nums text-[var(--text-muted)] leading-none">
+                <span className="text-[11px] font-mono font-semibold tabular-nums text-ink-muted leading-none">
                   {bit.weight}
                 </span>
                 <span className="text-[11px] font-mono text-ink-muted/80 leading-none">
@@ -192,7 +192,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
 
         {/* Live Running Addition Strip */}
         <div className="rounded-xl bg-surface-canvas/70 border border-subtle px-3.5 py-2 flex items-center justify-between gap-3 flex-wrap">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
             Active sum
           </span>
           <span

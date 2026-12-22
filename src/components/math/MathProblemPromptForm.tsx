@@ -34,12 +34,12 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
             Case Study · {problem.caseStudyTitle}
           </div>
         )}
-        <h2 className="text-xl sm:text-[24px] font-semibold text-[var(--text-primary)] tracking-tight leading-snug text-balance">
+        <h2 className="text-xl sm:text-[24px] font-semibold text-ink-primary tracking-tight leading-snug text-balance">
           <MathInlineText text={problem.title} />
         </h2>
         <p
           data-testid="math-problem-prompt"
-          className="text-[15px] leading-[1.7] text-[var(--text-secondary)]"
+          className="text-[15px] leading-[1.7] text-ink-secondary"
         >
           <MathInlineText text={problem.prompt} />
         </p>
@@ -52,11 +52,11 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
           e.preventDefault();
           onSubmit();
         }}
-        className="pt-4 border-t border-[var(--border-subtle)] space-y-3.5"
+        className="pt-4 border-t border-subtle space-y-3.5"
       >
         <label
           htmlFor="math-answer-input"
-          className="text-xs font-semibold text-[var(--text-primary)] block"
+          className="text-xs font-semibold text-ink-primary block"
         >
           <MathInlineText text={problem.inputLabel} />
         </label>
@@ -102,8 +102,8 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
                   }
                   className={`w-full text-left px-4 py-2.5 rounded-lg border text-xs transition-colors ${
                     isSelected
-                      ? 'text-[var(--text-primary)]'
-                      : 'bg-transparent border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-white/25 hover:bg-white/[0.03]'
+                      ? 'text-ink-primary'
+                      : 'bg-transparent border-subtle text-ink-secondary hover:border-white/25 hover:bg-white/[0.03]'
                   }`}
                 >
                   <MathInlineText text={choice.label} />
@@ -166,7 +166,7 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
         )}
 
         {problem.unitHint && (
-          <p className="text-xs text-[var(--text-muted)]">{problem.unitHint}</p>
+          <p className="text-xs text-ink-muted">{problem.unitHint}</p>
         )}
       </form>
     </>

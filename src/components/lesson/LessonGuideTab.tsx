@@ -169,7 +169,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
       {directive && (
         <ol
           aria-label="Lesson mastery journey"
-          className="grid grid-cols-4 gap-2 border-b border-[var(--border-subtle)] pb-3.5"
+          className="grid grid-cols-4 gap-2 border-b border-subtle pb-3.5"
         >
           {directive.journey.map((stage, idx) => {
             const isDone = stage.status === 'done';
@@ -203,7 +203,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                           ? 'text-emerald-300 font-medium'
                           : isActive
                             ? 'text-white font-semibold'
-                            : 'text-[var(--text-muted)] group-hover:text-[var(--text-secondary)]'
+                            : 'text-ink-muted group-hover:text-ink-secondary'
                       }`}
                     >
                       {idx + 1}. {label}
@@ -212,7 +212,7 @@ export const LessonGuideTab = memo(function LessonGuideTab({
                       <Check className="w-3 h-3 text-emerald-400 shrink-0" aria-hidden="true" />
                     )}
                   </div>
-                  <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] truncate">
+                  <div className="text-xs font-mono tabular-nums text-ink-muted truncate">
                     {stage.detail || (isDone ? 'Done' : isActive ? 'Active' : 'Locked')}
                   </div>
                 </button>
@@ -225,16 +225,16 @@ export const LessonGuideTab = memo(function LessonGuideTab({
       {/* 2. Guided Practice Steps — Clean Full-Width Vertical Accordion */}
       <section aria-labelledby="mini-tasks-heading" className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="mini-tasks-heading" className="text-[15px] font-semibold text-[var(--text-primary)]">
+          <h2 id="mini-tasks-heading" className="text-[15px] font-semibold text-ink-primary">
             Practice Steps
           </h2>
-          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
+          <span className="text-xs font-mono tabular-nums text-ink-muted">
             {completedInLesson}/{lesson.miniTasks.length} verified
             {staleInLessonCount > 0 ? ` · ${staleInLessonCount} needs re-check` : ''}
           </span>
         </div>
 
-        <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+        <div className="divide-y divide-[var(--border-subtle)] border-y border-subtle">
           {lesson.miniTasks.map((task) => {
             const isStale = staleTaskIds.includes(task.id);
             const isDone = !isStale && completedTaskIds.includes(task.id);

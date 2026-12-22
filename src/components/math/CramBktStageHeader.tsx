@@ -59,13 +59,13 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
 
   return (
     <>
-      <div className="space-y-3 pb-3 border-b border-[var(--border-subtle)]">
+      <div className="space-y-3 pb-3 border-b border-subtle">
         <div className="flex items-baseline justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-1.5 text-sm font-semibold text-white">
             <Flame className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
             <span>{pick(`Stage ${stageNumber} Teach-First Adaptive Engine`, `Mesin Adaptif Tahap ${stageNumber}`)}</span>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-[var(--text-secondary)] flex-wrap">
+          <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-ink-secondary flex-wrap">
             <span className="text-emerald-300 font-semibold">
               {pick('Mastered', 'Dikuasai')} {stats.masteredConcepts}/{stats.totalConcepts}
             </span>
@@ -80,7 +80,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
         </div>
 
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-xs text-ink-secondary leading-relaxed">
             {pick(
               'Every concept is taught in plain English first, then drilled with on-site procedural variations that escalate to cold numeric proofs until Bayesian mastery hits 90%.',
               'Setiap konsep dijelaskan secara ringkas terlebih dulu, lalu dilatih dengan variasi angka baru yang meningkat hingga penguasaan mencapai 90%.'
@@ -132,16 +132,16 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
                 className={`text-left rounded-md px-2.5 py-2 border transition-colors min-w-0 ${
                   isCurrent
                     ? 'bg-white/[0.08] border-white/[0.22]'
-                    : 'bg-white/[0.02] border-[var(--border-subtle)] hover:bg-white/[0.05]'
+                    : 'bg-white/[0.02] border-subtle hover:bg-white/[0.05]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5 text-xs">
-                  <span className="font-medium text-[var(--text-primary)] truncate">
+                  <span className="font-medium text-ink-primary truncate">
                     {fam.shortTag}
                   </span>
                   <span
                     className={`font-mono tabular-nums shrink-0 ${
-                      mastered ? 'text-emerald-300 font-semibold' : 'text-[var(--text-muted)]'
+                      mastered ? 'text-emerald-300 font-semibold' : 'text-ink-muted'
                     }`}
                   >
                     {mastered ? '✓ ' : ''}
@@ -170,7 +170,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
               <strong className="font-semibold text-amber-300">Live calibration:</strong>{' '}
               Targeting {activeWeakLabels.join(', ')}
             </span>
-            <span className="font-mono text-[11px] text-[var(--text-muted)] shrink-0">
+            <span className="font-mono text-[11px] text-ink-muted shrink-0">
               Synced to Recall Gate &amp; Mock Exam
             </span>
           </div>
@@ -180,7 +180,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
       {showAllConceptsGuide && (
         <div
           data-testid="cram-all-concepts-playbook"
-          className="rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-subtle)] p-4 space-y-3"
+          className="rounded-lg bg-surface-elevated border border-subtle p-4 space-y-3"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-xs font-mono uppercase tracking-wider text-sky-300">
@@ -199,7 +199,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
               <button
                 type="button"
                 onClick={onToggleAllConceptsGuide}
-                className="text-xs text-[var(--text-muted)] hover:text-white"
+                className="text-xs text-ink-muted hover:text-white"
               >
                 Close
               </button>
@@ -227,7 +227,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
                     Drill Fresh Variation →
                   </button>
                 </div>
-                <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                <p className="text-xs text-ink-secondary leading-relaxed">
                   <MathInlineText text={brief.plainEnglish} />
                 </p>
                 <div className="text-xs font-mono text-sky-200">
@@ -235,7 +235,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
                 </div>
                 <p
                   data-testid={`playbook-live-example-${fam.conceptId}`}
-                  className="text-xs text-[var(--text-muted)] leading-relaxed"
+                  className="text-xs text-ink-muted leading-relaxed"
                 >
                   <strong className="text-emerald-300 font-medium">Live Example: </strong>
                   <MathInlineText text={brief.liveExample.prompt} />

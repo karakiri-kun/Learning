@@ -47,7 +47,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
 
   if (!report) {
     return (
-      <div className="py-10 text-center text-xs text-[var(--text-muted)]">
+      <div className="py-10 text-center text-xs text-ink-muted">
         Running runtime integrity checks…
       </div>
     );
@@ -142,12 +142,12 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
         {liveCaps && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
             <div className="p-2.5 rounded bg-surface-canvas border border-subtle">
-              <p className="text-[11px] font-mono uppercase text-[var(--text-muted)]">AI Runtime</p>
+              <p className="text-[11px] font-mono uppercase text-ink-muted">AI Runtime</p>
               <p className="mt-1 font-semibold text-ink-primary">{liveCaps.aiProvider}</p>
               <p className="text-[11px] text-ink-muted">Client-side procedural mode</p>
             </div>
             <div className="p-2.5 rounded bg-surface-canvas border border-subtle">
-              <p className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+              <p className="text-[11px] font-mono uppercase text-ink-muted">
                 Compiler Circuit
               </p>
               <p className="mt-1 font-semibold text-ink-primary">
@@ -161,7 +161,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
               </p>
             </div>
             <div className="p-2.5 rounded bg-surface-canvas border border-subtle">
-              <p className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+              <p className="text-[11px] font-mono uppercase text-ink-muted">
                 Adaptive Budgets / min
               </p>
               <p className="mt-1 font-mono text-[11px] text-ink-primary">
@@ -203,7 +203,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <h4 className="text-xs font-semibold text-ink-primary">{check.label}</h4>
-                    <span className="text-[11px] font-mono uppercase text-[var(--text-muted)]">
+                    <span className="text-[11px] font-mono uppercase text-ink-muted">
                       {check.status}
                     </span>
                   </div>
@@ -226,13 +226,13 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
       <div className="rounded-lg bg-surface-panel border border-subtle overflow-hidden">
         <div className="px-3 py-2 border-b border-subtle flex items-center justify-between">
           <h4 className="text-xs font-semibold text-ink-primary">Course Readiness Matrix</h4>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+          <span className="text-[11px] font-mono text-ink-muted">
             Storage: {(report.storage.totalBytes / 1024).toFixed(1)} KB ({report.storage.totalKeys} keys)
           </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-surface-canvas text-[11px] font-mono uppercase text-[var(--text-muted)]">
+            <thead className="bg-surface-canvas text-[11px] font-mono uppercase text-ink-muted">
               <tr>
                 <th className="px-3 py-2">Course</th>
                 <th className="px-3 py-2">Rev</th>
@@ -247,7 +247,7 @@ export const GovernanceHealthTab = memo(function GovernanceHealthTab({
                 <tr key={row.courseId}>
                   <td className="px-3 py-2 font-medium text-ink-primary">
                     {row.title}{' '}
-                    <span className="text-[11px] font-mono text-[var(--text-muted)]">{row.courseCode}</span>
+                    <span className="text-[11px] font-mono text-ink-muted">{row.courseCode}</span>
                   </td>
                   <td className="px-3 py-2 font-mono text-[11px] text-ink-muted">{row.versionTag}</td>
                   <td className="px-3 py-2 font-mono tabular-nums">{row.unitCount}</td>

@@ -31,7 +31,7 @@ export function MobileWorkspaceTablist<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       onKeyDown={(e) => handleTablistKeyDown(e, orderedIds, activeTab, onSelectTab)}
-      className="md:hidden h-9 flex items-center bg-[var(--surface-panel)] border-b border-[var(--border-subtle)] px-2 py-0.5 gap-1 shrink-0"
+      className="md:hidden h-9 flex items-center bg-surface-panel border-b border-subtle px-2 py-0.5 gap-1 shrink-0"
     >
       {tabs.map(({ id, label, Icon }) => {
         const isSelected = activeTab === id;
@@ -45,8 +45,8 @@ export function MobileWorkspaceTablist<T extends string>({
             onClick={() => onSelectTab(id)}
             className={`flex-1 min-h-7 py-1 text-xs font-medium rounded-[4px] flex items-center justify-center gap-1.5 transition-colors ${
               isSelected
-                ? 'bg-[var(--surface-interactive)] text-[var(--text-primary)]'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                ? 'bg-surface-interactive text-ink-primary'
+                : 'text-ink-muted hover:text-ink-primary'
             }`}
           >
             <Icon className="w-3.5 h-3.5" aria-hidden="true" />

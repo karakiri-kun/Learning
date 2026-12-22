@@ -153,12 +153,12 @@ export function DarkSelect<T extends string>({
         </span>
         <span className="flex items-center gap-1.5 shrink-0">
           {selectedOption?.count !== undefined && (
-            <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+            <span className="font-mono text-[11px] tabular-nums text-ink-muted">
               {selectedOption.count}
             </span>
           )}
           <ChevronDown
-            className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform duration-150 ${
+            className={`w-3.5 h-3.5 text-ink-muted transition-transform duration-150 ${
               isOpen ? 'rotate-180 text-[var(--course-accent)]' : ''
             }`}
             aria-hidden="true"
@@ -176,7 +176,7 @@ export function DarkSelect<T extends string>({
           } ${popoverClassName || 'min-w-full'}`}
         >
           {options.length === 0 ? (
-            <div className="px-2.5 py-2 text-xs text-[var(--text-muted)]">{emptyLabel}</div>
+            <div className="px-2.5 py-2 text-xs text-ink-muted">{emptyLabel}</div>
           ) : (
             options.map((opt, idx) => {
               const isSelected = opt.value === value;
@@ -195,7 +195,7 @@ export function DarkSelect<T extends string>({
                   onClick={() => commitSelection(opt)}
                   className={`w-full text-left px-2.5 py-1.5 rounded-[4px] transition-colors flex items-start justify-between gap-2 ${
                     opt.disabled
-                      ? 'opacity-40 cursor-not-allowed text-[var(--text-muted)]'
+                      ? 'opacity-40 cursor-not-allowed text-ink-muted'
                       : isSelected
                         ? 'bg-surface-interactive text-white'
                         : isHighlighted
@@ -207,13 +207,13 @@ export function DarkSelect<T extends string>({
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className="text-xs font-medium truncate">{opt.label}</span>
                       {opt.meta && (
-                        <span className="font-mono text-[11px] text-[var(--text-muted)] whitespace-nowrap shrink-0">
+                        <span className="font-mono text-[11px] text-ink-muted whitespace-nowrap shrink-0">
                           {opt.meta}
                         </span>
                       )}
                     </div>
                     {opt.description && (
-                      <p className="text-[11px] leading-snug text-[var(--text-muted)] line-clamp-2">
+                      <p className="text-[11px] leading-snug text-ink-muted line-clamp-2">
                         {opt.description}
                       </p>
                     )}
@@ -227,7 +227,7 @@ export function DarkSelect<T extends string>({
                             ? 'text-ink-muted'
                             : isSelected
                               ? 'text-[var(--course-accent)]'
-                              : 'text-[var(--text-muted)]'
+                              : 'text-ink-muted'
                         }`}
                       >
                         {opt.count}

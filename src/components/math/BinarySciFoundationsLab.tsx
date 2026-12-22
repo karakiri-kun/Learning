@@ -109,11 +109,11 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
       <div data-testid="binary-sci-foundations-lab" className="space-y-4">
         {/* Familiar Base-10 Scientific Notation Anchor */}
         <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
             Familiar Base-10 Scientific Notation
           </div>
-          <div className="font-mono text-xs sm:text-sm text-[var(--text-secondary)] tabular-nums">
-            650 <span className="text-[var(--text-muted)]">→ slide dot left 2 →</span>{' '}
+          <div className="font-mono text-xs sm:text-sm text-ink-secondary tabular-nums">
+            650 <span className="text-ink-muted">→ slide dot left 2 →</span>{' '}
             <span className="text-emerald-300 font-semibold">6.5 × 10²</span>
           </div>
         </div>
@@ -131,7 +131,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
               className={`px-2 py-0.5 rounded-md text-[11px] font-mono border ${
                 isNormalized
                   ? 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200 font-semibold'
-                  : 'border-white/10 bg-white/[0.04] text-[var(--text-muted)]'
+                  : 'border-white/10 bg-white/[0.04] text-ink-muted'
               }`}
             >
               {isNormalized ? 'Normalized (starts with 1.)' : `Shifts left: ${slideStep} / 2`}
@@ -145,12 +145,12 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
               </span>
               <span className="text-amber-300">.</span>
               <span className="text-sky-200/85">{slideView.fracPart}</span>
-              <span className="text-xs font-normal text-[var(--text-muted)] self-end mb-0.5">₂</span>
-              <span className="text-sm font-normal text-[var(--text-muted)] mx-1">×</span>
+              <span className="text-xs font-normal text-ink-muted self-end mb-0.5">₂</span>
+              <span className="text-sm font-normal text-ink-muted mx-1">×</span>
               <span className="px-2 py-0.5 rounded-md border border-amber-400/35 bg-amber-500/12 text-amber-200 text-base">
                 2<sup>{slideView.exp}</sup>
               </span>
-              <span className="text-sm font-normal text-[var(--text-muted)] mx-1">=</span>
+              <span className="text-sm font-normal text-ink-muted mx-1">=</span>
               <span data-testid="sci2-invariant-value" aria-label="Same decimal value at every step: 6.5" className="text-emerald-300">6.5</span>
             </div>
 
@@ -170,7 +170,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
                 data-testid="sci2-slide-right"
                 disabled={slideStep <= 0}
                 onClick={() => setSlideStep(slideStep - 1)}
-                className="px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] disabled:opacity-35 text-xs font-mono text-[var(--text-secondary)] inline-flex items-center gap-1 transition-colors"
+                className="px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/[0.04] hover:bg-white/[0.09] disabled:opacity-35 text-xs font-mono text-ink-secondary inline-flex items-center gap-1 transition-colors"
               >
                 <span>Right</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -178,7 +178,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
             </div>
           </div>
 
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-xs text-ink-secondary leading-relaxed">
             The decimal value stays 6.5; sliding the point changes the binary form and its power of 2. {slideView.caption}
           </p>
         </div>
@@ -198,11 +198,11 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
             <span className="px-2 py-1 rounded-md border border-sky-400/35 bg-sky-500/12 text-sky-200 font-semibold">
               (1.{fracBitsStr})₂ = {formattedSig}
             </span>
-            <span className="text-[var(--text-muted)]">×</span>
+            <span className="text-ink-muted">×</span>
             <span className="px-2 py-1 rounded-md border border-amber-400/35 bg-amber-500/12 text-amber-200 font-semibold">
               2<sup>{expLabel}</sup> = {scale >= 1 ? scale : `1/${Math.round(1 / scale)}`}
             </span>
-            <span className="text-[var(--text-muted)]">=</span>
+            <span className="text-ink-muted">=</span>
             <span className="px-2 py-1 rounded-md border border-emerald-400/35 bg-emerald-500/12 text-emerald-200 font-bold">
               {formattedValue}
             </span>

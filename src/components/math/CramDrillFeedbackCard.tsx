@@ -56,7 +56,7 @@ export const CramDrillFeedbackCard = memo(function CramDrillFeedbackCard({
                     : 'Spot on!'
                 : 'Not quite — mastery recalibrated & a fresh variation is queued!'}
             </span>
-            <span className="font-mono text-xs tabular-nums text-[var(--text-secondary)]">
+            <span className="font-mono text-xs tabular-nums text-ink-secondary">
               Mastery {feedback.prevMasteryPct}% → {feedback.nextMasteryPct}%
             </span>
           </div>
@@ -67,7 +67,7 @@ export const CramDrillFeedbackCard = memo(function CramDrillFeedbackCard({
             </p>
           )}
 
-          <ol className="list-decimal pl-4 space-y-1 text-xs text-[var(--text-secondary)]">
+          <ol className="list-decimal pl-4 space-y-1 text-xs text-ink-secondary">
             {stepByStepSolution.map((line, i) => (
               <li key={i}>
                 <MathInlineText text={line} />
@@ -82,7 +82,7 @@ export const CramDrillFeedbackCard = memo(function CramDrillFeedbackCard({
           type="button"
           data-testid="cram-drill-same-again-btn"
           onClick={onAnotherVariation}
-          className="px-3 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.10] inline-flex items-center gap-1.5 transition-colors"
+          className="px-3 py-1.5 rounded-md text-xs font-medium text-ink-secondary hover:text-white bg-white/[0.05] hover:bg-white/[0.10] inline-flex items-center gap-1.5 transition-colors"
         >
           <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Another Variation of {conceptShortTag}</span>
@@ -98,7 +98,7 @@ export const CramDrillFeedbackCard = memo(function CramDrillFeedbackCard({
           }
           className={
             stageMastered
-              ? 'ml-auto px-3.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.06] hover:bg-white/[0.11] inline-flex items-center gap-1.5 transition-colors'
+              ? 'ml-auto px-3.5 py-1.5 rounded-md text-xs font-medium text-ink-secondary hover:text-white bg-white/[0.06] hover:bg-white/[0.11] inline-flex items-center gap-1.5 transition-colors'
               : 'ml-auto px-4 py-1.5 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5'
           }
         >

@@ -54,7 +54,7 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
   const activeToken = lesson.decoderTokens[activeTokenIdx] ?? lesson.decoderTokens[0];
 
   return (
-    <div data-testid="cram-formula-decoder-step" className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-5">
+    <div data-testid="cram-formula-decoder-step" className="rounded-xl bg-surface-elevated p-5 space-y-5">
       {/* Core Stage Formula + Clickable Symbol Decoder */}
       <div className="space-y-3">
         <div className="space-y-1">
@@ -62,12 +62,12 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Interactive Formula Decoder — Click Any Symbol</span>
           </div>
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="text-xs text-ink-muted">
             Tap each symbol to decode its plain-English role, then switch concepts below to inspect every stage formula with live numbers.
           </p>
         </div>
 
-        <div className="px-4 py-3 rounded-lg bg-[var(--surface-panel)] text-base overflow-x-auto">
+        <div className="px-4 py-3 rounded-lg bg-surface-panel text-base overflow-x-auto">
           <MathFormula formulaId={lesson.formulaId} expression={lesson.formulaFallback} displayMode />
         </div>
 
@@ -80,7 +80,7 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
               className={`px-3 py-1.5 rounded-md font-mono text-xs border transition-all ${
                 activeTokenIdx === idx
                   ? 'bg-white/[0.12] border-[var(--course-accent)] text-white'
-                  : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.07]'
+                  : 'bg-white/[0.03] border-subtle text-ink-secondary hover:bg-white/[0.07]'
               }`}
             >
               <MathInlineText text={tok.symbol} />
@@ -89,16 +89,16 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
         </div>
 
         {activeToken && (
-          <div key={activeToken.symbol} className="animate-pop rounded-lg bg-[var(--surface-panel)] p-4 space-y-2.5">
+          <div key={activeToken.symbol} className="animate-pop rounded-lg bg-surface-panel p-4 space-y-2.5">
             <div className="flex items-center gap-2">
               <span className="font-mono text-xs px-2 py-0.5 rounded bg-white/[0.08] text-white">
                 <MathInlineText text={activeToken.symbol} />
               </span>
-              <span className="text-sm font-semibold text-[var(--text-primary)]">
+              <span className="text-sm font-semibold text-ink-primary">
                 <MathInlineText text={activeToken.label} />
               </span>
             </div>
-            <p className="text-[14px] text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-[14px] text-ink-secondary leading-relaxed">
               <MathInlineText text={activeToken.meaning} />
             </p>
             <div className="p-2.5 rounded-md bg-amber-500/10 border border-amber-500/25 text-xs text-amber-200 flex items-start gap-2">
@@ -115,7 +115,7 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
       {orderedConcepts.length > 0 && liveBrief && activeConceptEntry && (
         <div
           data-testid="decoder-live-walkthrough"
-          className="pt-4 border-t border-[var(--border-subtle)] space-y-3.5"
+          className="pt-4 border-t border-subtle space-y-3.5"
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-xs font-mono uppercase tracking-wider text-emerald-300">
@@ -144,13 +144,13 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
                   className={`px-2.5 py-1 rounded-md text-xs border inline-flex items-center gap-1.5 transition-colors ${
                     isSelected
                       ? 'bg-white/[0.12] border-[var(--course-accent)] text-white font-medium'
-                      : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.07]'
+                      : 'bg-white/[0.03] border-subtle text-ink-secondary hover:bg-white/[0.07]'
                   }`}
                 >
                   <span>{entry.family.shortTag}</span>
                   <span
                     className={`font-mono text-[11px] tabular-nums ${
-                      entry.mastered ? 'text-emerald-300' : 'text-[var(--text-muted)]'
+                      entry.mastered ? 'text-emerald-300' : 'text-ink-muted'
                     }`}
                   >
                     {entry.masteryPct}%
@@ -160,10 +160,10 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
             })}
           </div>
 
-          <div className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 space-y-3">
+          <div className="rounded-lg bg-surface-panel border border-subtle p-4 space-y-3">
             <div className="flex items-baseline justify-between gap-2 flex-wrap">
               <span className="text-sm font-semibold text-white">{activeConceptEntry.family.title}</span>
-              <span className="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+              <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                 {liveBrief.statusLabel} · Mastery {liveBrief.masteryPct}%
               </span>
             </div>
@@ -180,21 +180,21 @@ export const CramFormulaDecoderStep = memo(function CramFormulaDecoderStep({
               {liveBrief.symbolGlossary.map((item) => (
                 <div key={item.symbol} className="pl-2.5 border-l border-white/[0.14] space-y-0.5 min-w-0">
                   <div className="font-mono text-xs font-semibold text-emerald-200">{item.symbol}</div>
-                  <div className="text-xs text-[var(--text-secondary)] leading-snug">
+                  <div className="text-xs text-ink-secondary leading-snug">
                     <MathInlineText text={item.meaning} />
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="pt-2.5 border-t border-[var(--border-subtle)] space-y-2 text-xs">
+            <div className="pt-2.5 border-t border-subtle space-y-2 text-xs">
               <div className="font-mono uppercase tracking-wider text-[11px] text-emerald-300">
                 Live Worked Plug-In
               </div>
-              <p data-testid="decoder-live-example-prompt" className="text-[var(--text-primary)] leading-relaxed">
+              <p data-testid="decoder-live-example-prompt" className="text-ink-primary leading-relaxed">
                 <MathInlineText text={liveBrief.liveExample.prompt} />
               </p>
-              <ol className="list-decimal pl-5 space-y-1 text-[var(--text-secondary)]">
+              <ol className="list-decimal pl-5 space-y-1 text-ink-secondary">
                 {liveBrief.liveExample.steps.map((step, i) => (
                   <li key={i} className="leading-relaxed">
                     <MathInlineText text={step} />

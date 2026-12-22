@@ -19,7 +19,7 @@ export const ModalDialog = memo(function ModalDialog({
   ariaLabel,
   testId,
   maxWidthClass = 'max-w-3xl',
-  panelClassName = 'max-h-[86vh] flex flex-col rounded-2xl bg-[var(--surface-panel)] border border-[var(--border-strong)] shadow-2xl overflow-hidden',
+  panelClassName = 'max-h-[86vh] flex flex-col rounded-2xl bg-surface-panel border border-strong shadow-2xl overflow-hidden',
   onClose,
   children,
 }: ModalDialogProps) {

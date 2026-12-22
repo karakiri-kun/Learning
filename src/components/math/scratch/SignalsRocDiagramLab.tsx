@@ -219,7 +219,7 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
       {/* Pole Controls */}
       <div className="space-y-2 text-[11px] font-mono">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[var(--text-muted)]">
+          <span className="text-ink-muted">
             {plane === 's' ? 'Pole 1 Re(p₁)' : 'Pole 1 |p₁|'}
           </span>
           <div className="flex items-center gap-2">
@@ -244,7 +244,7 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
         </div>
 
         <div className="flex items-center justify-between gap-2">
-          <label className="inline-flex items-center gap-1.5 text-[var(--text-muted)] cursor-pointer">
+          <label className="inline-flex items-center gap-1.5 text-ink-muted cursor-pointer">
             <input
               type="checkbox"
               checked={useSecondPole}

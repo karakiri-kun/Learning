@@ -54,16 +54,16 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
         >
           <div className="flex items-center justify-between gap-2 text-[11px] font-mono mb-1">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[var(--text-muted)] tabular-nums">
+              <span className="text-ink-muted tabular-nums">
                 {formatLessonIndex(displayNum)}
               </span>
-              <span className="text-[var(--text-muted)] truncate">
+              <span className="text-ink-muted truncate">
                 {item.sections[0]?.startsWith('§')
                   ? `Ref ${item.sections.join(', ')}`
                   : item.sections.join(', ')}
               </span>
             </div>
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-muted)] shrink-0">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-muted shrink-0">
               <Lock className="w-3 h-3 text-amber-400/80 shrink-0" aria-hidden="true" />
               <span>Locked</span>
             </span>
@@ -113,7 +113,7 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
             <span className="text-[var(--course-accent)] tabular-nums">
               {formatLessonIndex(displayNum)}
             </span>
-            <span className="text-[var(--text-muted)] truncate">
+            <span className="text-ink-muted truncate">
               {item.sections[0]?.startsWith('§')
                 ? `Ref ${item.sections.join(', ')}`
                 : item.sections.join(', ')}
@@ -170,7 +170,7 @@ export const CourseTrackLessonCard = memo(function CourseTrackLessonCard({
                     ? 'text-emerald-400'
                     : doneSteps === item.miniTasks.length
                       ? 'text-sky-300'
-                      : 'text-[var(--text-muted)]'
+                      : 'text-ink-muted'
               }
             >
               {doneSteps}/{item.miniTasks.length} steps

@@ -190,7 +190,7 @@ export const ScratchFreehandCanvas = memo(function ScratchFreehandCanvas() {
             type="button"
             onClick={() => setBgMode((m) => (m === 'axes' ? 'grid' : m === 'grid' ? 'blank' : 'axes'))}
             title="Cycle background: Axes / Grid / Blank"
-            className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-[var(--text-secondary)] inline-flex items-center gap-1"
+            className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] border border-subtle text-ink-secondary inline-flex items-center gap-1"
           >
             <Grid className="w-3 h-3" aria-hidden="true" />
             <span className="capitalize">{bgMode}</span>
@@ -201,7 +201,7 @@ export const ScratchFreehandCanvas = memo(function ScratchFreehandCanvas() {
             onClick={() => setStrokes((prev) => prev.slice(0, -1))}
             title="Undo last stroke"
             aria-label="Undo last stroke"
-            className="p-1 rounded bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-35 text-[var(--text-secondary)]"
+            className="p-1 rounded bg-white/[0.05] hover:bg-white/[0.1] disabled:opacity-35 text-ink-secondary"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
           </button>
@@ -220,7 +220,7 @@ export const ScratchFreehandCanvas = memo(function ScratchFreehandCanvas() {
             onClick={handleExportPng}
             title="Download sketch as PNG"
             aria-label="Export PNG"
-            className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-emerald-300 inline-flex items-center gap-1"
+            className="px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] border border-subtle text-emerald-300 inline-flex items-center gap-1"
           >
             <Download className="w-3 h-3" aria-hidden="true" />
             <span>PNG</span>
@@ -229,7 +229,7 @@ export const ScratchFreehandCanvas = memo(function ScratchFreehandCanvas() {
       </div>
 
       {/* Pointer-Event Canvas (mouse + iPad stylus friendly) */}
-      <div className="flex-1 min-h-[200px] rounded-lg overflow-hidden border border-[var(--border-strong)] bg-[#0d1016]">
+      <div className="flex-1 min-h-[200px] rounded-lg overflow-hidden border border-strong bg-[#0d1016]">
         <canvas
           ref={canvasRef}
           width={640}

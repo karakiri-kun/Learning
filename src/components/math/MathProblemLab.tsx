@@ -87,7 +87,7 @@ export const MathProblemLab = memo(function MathProblemLab({
     <section
       aria-label="Interactive Math Problem Lab"
       data-testid="math-problem-lab"
-      className="h-full flex flex-col bg-[var(--surface-canvas)] min-h-0 overflow-hidden"
+      className="h-full flex flex-col bg-surface-canvas min-h-0 overflow-hidden"
     >
       <MathProblemLabHeader
         itemLabel={itemLabel}
@@ -114,8 +114,8 @@ export const MathProblemLab = memo(function MathProblemLab({
               data-testid="math-visualizer-panel"
               className="space-y-4 lg:sticky lg:top-2 min-w-0"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-2.5 text-xs">
-                <span className="font-semibold text-[var(--text-primary)] whitespace-nowrap">
+              <div className="flex items-center justify-between gap-3 border-b border-subtle pb-2.5 text-xs">
+                <span className="font-semibold text-ink-primary whitespace-nowrap">
                   Visual Sandbox · {module.weekLabel}
                 </span>
               </div>
@@ -136,7 +136,7 @@ export const MathProblemLab = memo(function MathProblemLab({
 
           <div className="space-y-6 min-w-0">
             {lab.isProceduralActive && (
-              <div className="flex items-center justify-between gap-3 text-xs font-mono text-[var(--text-muted)]">
+              <div className="flex items-center justify-between gap-3 text-xs font-mono text-ink-muted">
                 <span className="text-emerald-300">
                   Practice Variation #{lab.variationCount}
                 </span>
@@ -144,7 +144,7 @@ export const MathProblemLab = memo(function MathProblemLab({
                   type="button"
                   data-testid="lab-reset-anchor-btn"
                   onClick={lab.handleResetToAnchor}
-                  className="inline-flex items-center gap-1 text-[var(--text-muted)] hover:text-white transition-colors"
+                  className="inline-flex items-center gap-1 text-ink-muted hover:text-white transition-colors"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>Back to Original</span>

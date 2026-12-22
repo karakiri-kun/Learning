@@ -17,13 +17,13 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
       className="grid grid-cols-1 md:grid-cols-3 gap-3"
     >
       {/* 1. Error Taxonomy */}
-      <div className="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
+      <div className="rounded-xl bg-black/25 border border-subtle p-3.5 space-y-2">
+        <div className="flex items-center justify-between text-xs font-semibold text-ink-primary">
           <span className="inline-flex items-center gap-1.5">
             <Activity className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
             <span>Why You Lose Points</span>
           </span>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+          <span className="text-[11px] font-mono text-ink-muted">
             {snapshot.totalFailedAttempts} logged
           </span>
         </div>
@@ -32,7 +32,7 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
             {errorTaxonomy.slice(0, 3).map((item) => (
               <div key={item.code} className="space-y-0.5">
                 <div className="flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-[var(--text-secondary)] truncate">{item.label}</span>
+                  <span className="text-ink-secondary truncate">{item.label}</span>
                   <span className="text-amber-300 shrink-0">{item.sharePct}%</span>
                 </div>
                 <div className="h-1 rounded-full bg-white/[0.06] overflow-hidden">
@@ -43,20 +43,20 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
                 </div>
               </div>
             ))}
-            <p className="text-[11px] text-[var(--text-muted)] pt-0.5 leading-relaxed">
+            <p className="text-[11px] text-ink-muted pt-0.5 leading-relaxed">
               Tip: {errorTaxonomy[0].tip}
             </p>
           </div>
         ) : (
-          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+          <p className="text-[11px] text-ink-muted leading-relaxed">
             No mistake patterns logged yet — future misses are automatically classified (Complement, Sign Flip, σ² vs σ, Unit Scale).
           </p>
         )}
       </div>
 
       {/* 2. Focus Drift 7-Day Health */}
-      <div className="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
+      <div className="rounded-xl bg-black/25 border border-subtle p-3.5 space-y-2">
+        <div className="flex items-center justify-between text-xs font-semibold text-ink-primary">
           <span className="inline-flex items-center gap-1.5">
             <EyeOff className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
             <span>7-Day Focus Health</span>
@@ -65,26 +65,26 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
             {focusHealth.driftCount7d} drifts · {focusHealth.totalAwayMinutes7d}m
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] flex-wrap">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-ink-muted flex-wrap">
           <span>Distracted: {focusHealth.byReason.distracted}</span>
           <span>·</span>
           <span>Notes: {focusHealth.byReason.notes}</span>
           <span>·</span>
           <span>Break: {focusHealth.byReason.quickBreak}</span>
         </div>
-        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+        <p className="text-[11px] text-ink-muted leading-relaxed">
           {focusHealth.coachingTip}
         </p>
       </div>
 
       {/* 3. Mock Exam Trend */}
-      <div className="rounded-xl bg-black/25 border border-[var(--border-subtle)] p-3.5 space-y-2">
-        <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)]">
+      <div className="rounded-xl bg-black/25 border border-subtle p-3.5 space-y-2">
+        <div className="flex items-center justify-between text-xs font-semibold text-ink-primary">
           <span className="inline-flex items-center gap-1.5">
             <TrendingUp className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
             <span>Mock Exam Trend</span>
           </span>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">
+          <span className="text-[11px] font-mono text-ink-muted">
             {mockTrend.totalRuns} run{mockTrend.totalRuns === 1 ? '' : 's'}
           </span>
         </div>
@@ -94,7 +94,7 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
               <span className="text-lg font-bold text-emerald-300">
                 {mockTrend.latestScorePct}%
               </span>
-              <span className="text-[11px] text-[var(--text-muted)]">
+              <span className="text-[11px] text-ink-muted">
                 Best {mockTrend.bestScorePct}%
               </span>
               {mockTrend.deltaFromPrevPct !== null && (
@@ -121,7 +121,7 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
             </div>
           </div>
         ) : (
-          <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
+          <p className="text-[11px] text-ink-muted leading-relaxed">
             Complete a 6Q or 10Q 1-Day Cram Mock Exam to track score progression and weak modules over time.
           </p>
         )}

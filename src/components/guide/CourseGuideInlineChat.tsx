@@ -35,8 +35,8 @@ export const CourseGuideInlineChat = memo(function CourseGuideInlineChat({
     <div
       className={
         fillHeight
-          ? 'h-full bg-[var(--surface-panel)]'
-          : 'border-t border-[var(--border-subtle)] bg-[var(--surface-panel)]'
+          ? 'h-full bg-surface-panel'
+          : 'border-t border-subtle bg-surface-panel'
       }
     >
       <UnifiedGuideChatSection

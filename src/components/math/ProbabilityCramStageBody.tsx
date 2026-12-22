@@ -45,16 +45,16 @@ export const ProbabilityCramStageBody = memo(function ProbabilityCramStageBody({
     : stage.moduleIds[0];
 
   return (
-    <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">
-      <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+    <div className="pt-3 border-t border-subtle space-y-3">
+      <p className="text-[13px] text-ink-secondary leading-relaxed">
         <MathInlineText text={stage.mentalModel} />
       </p>
 
-      <div className="px-4 py-3 rounded-xl bg-[var(--surface-panel)] overflow-x-auto">
+      <div className="px-4 py-3 rounded-xl bg-surface-panel overflow-x-auto">
         <MathFormula formulaId={stage.keyFormulaId} expression={stage.keyFormulaFallback} />
       </div>
 
-      <div className="divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+      <div className="divide-y divide-[var(--border-subtle)] border-y border-subtle">
         {stage.anchors.map((anchor) => {
           const done =
             anchor.kind === 'trap'
@@ -70,7 +70,7 @@ export const ProbabilityCramStageBody = memo(function ProbabilityCramStageBody({
                 isActiveAnchor ? 'bg-white/[0.08]' : 'hover:bg-white/[0.04]'
               }`}
             >
-              <span className="text-[var(--text-primary)] font-medium truncate">{anchor.label}</span>
+              <span className="text-ink-primary font-medium truncate">{anchor.label}</span>
               {done ? (
                 masteryTierByItemId?.[anchor.itemId] === 'assisted' ? (
                   <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[11px] font-mono shrink-0">
@@ -80,7 +80,7 @@ export const ProbabilityCramStageBody = memo(function ProbabilityCramStageBody({
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
                 )
               ) : (
-                <ArrowRight className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" aria-hidden="true" />
+                <ArrowRight className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />
               )}
             </button>
           );
@@ -93,7 +93,7 @@ export const ProbabilityCramStageBody = memo(function ProbabilityCramStageBody({
             <button
               type="button"
               onClick={() => onStartGuidedLesson(stage.id)}
-              className="px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.12] rounded-md inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-white/[0.06] hover:bg-white/[0.12] rounded-md inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
               <span>{completedGuidedStageSet.has(stage.id) ? 'Review Guided Lesson' : 'Guided Lesson'}</span>
@@ -104,14 +104,14 @@ export const ProbabilityCramStageBody = memo(function ProbabilityCramStageBody({
               <button
                 type="button"
                 onClick={onOpenMock}
-                className="px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] bg-white/[0.06] hover:bg-white/[0.12] rounded-md whitespace-nowrap"
+                className="px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-white/[0.06] hover:bg-white/[0.12] rounded-md whitespace-nowrap"
               >
                 Open Mock Exam
               </button>
               <button
                 type="button"
                 onClick={onOpenTree}
-                className="px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.09] rounded-md whitespace-nowrap"
+                className="px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:text-white bg-white/[0.04] hover:bg-white/[0.09] rounded-md whitespace-nowrap"
               >
                 Open Formula Finder
               </button>
@@ -149,7 +149,7 @@ export const ProbabilityCramStageBody = memo(function ProbabilityCramStageBody({
               stage.moduleIds[0] ?? 'prob-m1'
             )
           }
-          className="px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-[var(--border-subtle)] rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-subtle rounded-md inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
         >
           <Play className="w-3 h-3 fill-current" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
           <span>Start Timer ({budgetMinutes ?? stage.durationMinutes}m)</span>

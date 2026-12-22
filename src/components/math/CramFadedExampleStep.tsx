@@ -116,7 +116,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
   };
 
   return (
-    <div data-testid="cram-faded-step-card" className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-4">
+    <div data-testid="cram-faded-step-card" className="rounded-xl bg-surface-elevated p-5 space-y-4">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="space-y-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap text-xs font-mono">
@@ -130,16 +130,16 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
                 <span aria-hidden="true" className="text-white/20">·</span>
                 <span
                   data-testid="cram-faded-bkt-readout"
-                  className={`tabular-nums ${mastered ? 'text-emerald-300 font-semibold' : 'text-[var(--text-secondary)]'}`}
+                  className={`tabular-nums ${mastered ? 'text-emerald-300 font-semibold' : 'text-ink-secondary'}`}
                 >
                   Mastery {mastered ? '✓ ' : ''}{bktMasteryPct}%
                 </span>
                 <span aria-hidden="true" className="text-white/20">·</span>
-                <span className="text-[var(--text-muted)] tabular-nums">#{procExample.seed % 10000}</span>
+                <span className="text-ink-muted tabular-nums">#{procExample.seed % 10000}</span>
               </>
             )}
           </div>
-          <h4 className="text-base font-semibold text-[var(--text-primary)]">
+          <h4 className="text-base font-semibold text-ink-primary">
             <MathInlineText text={active.title} />
           </h4>
         </div>
@@ -155,7 +155,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
               type="button"
               data-testid="cram-faded-reset-btn"
               onClick={handleResetBase}
-              className="px-2 py-1 rounded text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
+              className="px-2 py-1 rounded text-xs font-medium text-ink-muted hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
               <span>Original</span>
@@ -173,11 +173,11 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
         </div>
       </div>
 
-      <p data-testid="cram-faded-scenario" className="text-[14px] text-[var(--text-secondary)] leading-relaxed">
+      <p data-testid="cram-faded-scenario" className="text-[14px] text-ink-secondary leading-relaxed">
         <MathInlineText text={active.scenario} />
       </p>
 
-      <ol className="space-y-2 text-[13px] text-[var(--text-secondary)] list-decimal pl-5 bg-[var(--surface-panel)] p-4 rounded-lg">
+      <ol className="space-y-2 text-[13px] text-ink-secondary list-decimal pl-5 bg-surface-panel p-4 rounded-lg">
         {active.givenSteps.map((s, i) => (
           <li key={i} className="leading-relaxed">
             <MathInlineText text={s} />
@@ -192,7 +192,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
         }}
         className="space-y-2.5"
       >
-        <label htmlFor="faded-step-input" className="text-[13px] font-medium text-[var(--text-primary)] block">
+        <label htmlFor="faded-step-input" className="text-[13px] font-medium text-ink-primary block">
           <MathInlineText text={active.fadedPrompt} />
         </label>
         <div className="flex items-center gap-2">
@@ -206,7 +206,7 @@ export const CramFadedExampleStep = memo(function CramFadedExampleStep({
               setFadedResult(null);
             }}
             placeholder={active.placeholder}
-            className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[var(--surface-panel)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--course-accent)]"
+            className="flex-1 min-w-0 px-3 py-2 rounded-md bg-surface-panel border border-strong text-sm font-mono text-ink-primary focus:outline-none focus:border-[var(--course-accent)]"
           />
           <button
             type="submit"

@@ -49,7 +49,7 @@ export const MathMasteryConfidenceBar = memo(function MathMasteryConfidenceBar({
 
       {onSetConfidence && (
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-[var(--text-muted)]">Confidence:</span>
+          <span className="text-[11px] text-ink-muted">Confidence:</span>
           {(['guessed', 'shaky', 'solid'] as const).map((rating, idx) => (
             <button
               key={rating}
@@ -62,7 +62,7 @@ export const MathMasteryConfidenceBar = memo(function MathMasteryConfidenceBar({
               className={`px-2 py-0.5 rounded capitalize text-[11px] inline-flex items-center gap-1 transition-colors ${
                 confidenceRating === rating
                   ? 'bg-white/20 text-white font-semibold'
-                  : 'bg-white/[0.06] text-[var(--text-secondary)] hover:text-white'
+                  : 'bg-white/[0.06] text-ink-secondary hover:text-white'
               }`}
             >
               <kbd className="hidden sm:inline text-[11px] font-mono opacity-65">{idx + 1}</kbd>
@@ -76,7 +76,7 @@ export const MathMasteryConfidenceBar = memo(function MathMasteryConfidenceBar({
       {needsIntuitionCheck && (
         <div
           data-testid="math-intuition-check-offer"
-          className="flex items-center justify-between gap-2 flex-wrap rounded-md bg-white/[0.05] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
+          className="flex items-center justify-between gap-2 flex-wrap rounded-md bg-white/[0.05] px-2.5 py-1.5 text-xs text-ink-secondary"
         >
           <span>Queued for Intraday Recall · Want a 20-second plain-English intuition check?</span>
           {onAskCoach && (

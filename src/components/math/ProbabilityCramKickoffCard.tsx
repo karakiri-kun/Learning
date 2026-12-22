@@ -65,7 +65,7 @@ export const ProbabilityCramKickoffCard = memo(function ProbabilityCramKickoffCa
       <section
         data-testid="cram-kickoff-card"
         aria-label="4-Minute Diagnostic Baseline"
-        className="rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-6 space-y-4 shadow-lg"
+        className="rounded-xl bg-surface-elevated border border-strong p-6 space-y-4 shadow-lg"
       >
         <CramDiagnosticPretest
           pack={pack}
@@ -85,17 +85,17 @@ export const ProbabilityCramKickoffCard = memo(function ProbabilityCramKickoffCa
     <section
       data-testid="cram-kickoff-card"
       aria-label="10-Second 1-Day Cram Kickoff"
-      className="rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-6 space-y-5 shadow-lg"
+      className="rounded-xl bg-surface-elevated border border-strong p-6 space-y-5 shadow-lg"
     >
       <div className="space-y-1">
         <div className="text-[11px] font-mono uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--course-accent)' }}>
           <Clock className="w-3.5 h-3.5" aria-hidden="true" />
           <span>10-Second Day Kickoff</span>
         </div>
-        <h3 className="text-lg font-semibold text-[var(--text-primary)] tracking-tight">
+        <h3 className="text-lg font-semibold text-ink-primary tracking-tight">
           How much time do you have today?
         </h3>
-        <p className="text-xs text-[var(--text-muted)]">
+        <p className="text-xs text-ink-muted">
           We’ll pace all 5 stages and trigger {selectedPace === 'emergency' ? 5 : selectedPace === 'compressed' ? 10 : 15}-minute consolidation breaks so you reach the Mock Exam on time.
         </p>
       </div>
@@ -120,25 +120,25 @@ export const ProbabilityCramKickoffCard = memo(function ProbabilityCramKickoffCa
               }
               className={`text-left p-3.5 rounded-lg border transition-colors space-y-1 ${
                 active
-                  ? 'text-[var(--text-primary)]'
-                  : 'bg-[var(--surface-panel)] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-white/25'
+                  ? 'text-ink-primary'
+                  : 'bg-surface-panel border-subtle text-ink-secondary hover:border-white/25'
               }`}
             >
               <div className="text-sm font-semibold">{meta.label}</div>
-              <div className="text-xs text-[var(--text-muted)] leading-snug">{meta.summary}</div>
+              <div className="text-xs text-ink-muted leading-snug">{meta.summary}</div>
             </button>
           );
         })}
       </div>
 
       <div className="flex items-center justify-between gap-3 flex-wrap pt-1">
-        <label className="inline-flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+        <label className="inline-flex items-center gap-2 text-xs text-ink-secondary">
           <span>Target finish time (optional):</span>
           <input
             type="time"
             value={targetTimeStr}
             onChange={(e) => setTargetTimeStr(e.target.value)}
-            className="px-2.5 py-1 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-[var(--course-accent)]"
+            className="px-2.5 py-1 rounded-md bg-surface-canvas border border-strong text-xs font-mono text-ink-primary focus:outline-none focus:border-[var(--course-accent)]"
           />
         </label>
 
@@ -158,7 +158,7 @@ export const ProbabilityCramKickoffCard = memo(function ProbabilityCramKickoffCa
             <button
               type="button"
               onClick={onCancel}
-              className="px-3 py-2 rounded-md text-xs text-[var(--text-muted)] hover:text-white"
+              className="px-3 py-2 rounded-md text-xs text-ink-muted hover:text-white"
             >
               Cancel
             </button>
@@ -168,7 +168,7 @@ export const ProbabilityCramKickoffCard = memo(function ProbabilityCramKickoffCa
               type="button"
               data-testid="cram-kickoff-diagnostic-btn"
               onClick={() => setShowDiagnostic(true)}
-              className="px-3.5 py-2 rounded-md text-xs font-medium bg-white/[0.06] hover:bg-white/[0.12] border border-[var(--border-strong)] text-[var(--text-primary)] inline-flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-md text-xs font-medium bg-white/[0.06] hover:bg-white/[0.12] border border-strong text-ink-primary inline-flex items-center gap-1.5"
             >
               <Crosshair className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
               <span>4-Min Diagnostic</span>

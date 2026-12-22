@@ -98,7 +98,7 @@ export function PredictQuestionCard({
                 : ''}
           </span>
         </span>
-        <div className="flex items-center gap-1 text-[var(--text-muted)] shrink-0">
+        <div className="flex items-center gap-1 text-ink-muted shrink-0">
           <button
             type="button"
             aria-label="Previous prediction question"
@@ -155,7 +155,7 @@ export function PredictQuestionCard({
                 } else if (isSelected && !isCorrectChoice) {
                   styleClass = 'bg-red-500/10 border-red-500/45 text-red-200';
                 } else {
-                  styleClass = 'bg-surface-panel border-subtle text-[var(--text-muted)]';
+                  styleClass = 'bg-surface-panel border-subtle text-ink-muted';
                 }
               } else if (isSelected) {
                 styleClass = 'bg-surface-overlay border-[var(--course-accent)]/70 text-white';
@@ -180,7 +180,7 @@ export function PredictQuestionCard({
                   {!lockedResult && (
                     <kbd
                       aria-hidden="true"
-                      className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-[var(--text-muted)] bg-surface-elevated border border-subtle rounded-[3px] shrink-0 mt-0.5"
+                      className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-ink-muted bg-surface-elevated border border-subtle rounded-[3px] shrink-0 mt-0.5"
                     >
                       {idx + 1}
                     </kbd>
@@ -202,7 +202,7 @@ export function PredictQuestionCard({
             })}
           </div>
 
-          <div className="hidden sm:flex items-center justify-end text-[11px] font-mono text-[var(--text-muted)]">
+          <div className="hidden sm:flex items-center justify-end text-[11px] font-mono text-ink-muted">
             <span>
               {!lockedResult
                 ? 'Keys 1–4 select · Enter locks prediction'

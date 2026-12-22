@@ -57,7 +57,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
           type="button"
           data-testid="design-reset-btn"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--text-muted)] hover:text-white transition-colors"
+          className="inline-flex items-center gap-1 text-[11px] font-mono text-ink-muted hover:text-white transition-colors"
         >
           <RotateCcw className="w-3 h-3" aria-hidden="true" />
           <span>Reset</span>
@@ -84,7 +84,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                     ? 'text-amber-300'
                     : m.tone === 'accent'
                       ? 'text-sky-200'
-                      : 'text-[var(--text-primary)]'
+                      : 'text-ink-primary'
                 }`}
               >
                 {m.value}
@@ -105,7 +105,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                 <div className="flex items-center justify-between gap-2 text-xs">
                   <label
                     htmlFor={`design-param-${param.id}`}
-                    className="font-medium text-[var(--text-primary)]"
+                    className="font-medium text-ink-primary"
                   >
                     <MathInlineText text={param.label} />
                   </label>
@@ -125,7 +125,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                       className="w-24 px-2 py-1 rounded-md bg-black/40 border border-white/[0.12] text-right text-xs text-white tabular-nums focus:outline-none focus:border-sky-400"
                     />
                     {param.unit && (
-                      <span className="text-[11px] text-[var(--text-muted)]">{param.unit}</span>
+                      <span className="text-[11px] text-ink-muted">{param.unit}</span>
                     )}
                   </div>
                 </div>
@@ -140,7 +140,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                   className="w-full accent-sky-400"
                 />
                 {param.helper && (
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-ink-muted">
                     <MathInlineText text={param.helper} />
                   </p>
                 )}
@@ -152,7 +152,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
             const selVal = typeof current === 'string' ? current : param.defaultValue;
             return (
               <div key={param.id} className="space-y-1.5">
-                <div className="text-xs font-medium text-[var(--text-primary)]">
+                <div className="text-xs font-medium text-ink-primary">
                   <MathInlineText text={param.label} />
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -167,7 +167,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                         className={`px-3 py-1.5 rounded-lg border text-xs transition-colors ${
                           active
                             ? 'bg-sky-500/20 border-sky-400 text-sky-100 font-semibold'
-                            : 'bg-white/[0.03] border-white/[0.09] text-[var(--text-secondary)] hover:bg-white/[0.07]'
+                            : 'bg-white/[0.03] border-white/[0.09] text-ink-secondary hover:bg-white/[0.07]'
                         }`}
                       >
                         <MathInlineText text={opt.label} />
@@ -176,7 +176,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                   })}
                 </div>
                 {param.helper && (
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-ink-muted">
                     <MathInlineText text={param.helper} />
                   </p>
                 )}
@@ -192,11 +192,11 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                 className="flex items-center justify-between gap-3 rounded-lg bg-white/[0.02] border border-white/[0.07] px-3 py-2"
               >
                 <div className="space-y-0.5">
-                  <div className="text-xs font-medium text-[var(--text-primary)]">
+                  <div className="text-xs font-medium text-ink-primary">
                     <MathInlineText text={param.label} />
                   </div>
                   {param.helper && (
-                    <div className="text-[11px] text-[var(--text-muted)]">
+                    <div className="text-[11px] text-ink-muted">
                       <MathInlineText text={param.helper} />
                     </div>
                   )}
@@ -210,7 +210,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                   className={`px-3 py-1 rounded-md border text-xs font-mono font-semibold shrink-0 transition-colors ${
                     boolVal
                       ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
-                      : 'bg-white/[0.04] border-white/[0.12] text-[var(--text-muted)] hover:text-white'
+                      : 'bg-white/[0.04] border-white/[0.12] text-ink-muted hover:text-white'
                   }`}
                 >
                   {boolVal ? (param.trueLabel ?? 'Included') : (param.falseLabel ?? 'Omitted')}
@@ -225,7 +225,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
           return (
             <div key={param.id} className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-[var(--text-primary)]">
+                <span className="font-medium text-ink-primary">
                   <MathInlineText text={param.label} />
                 </span>
                 <span className="font-mono text-[11px] text-cyan-300 tabular-nums">
@@ -244,7 +244,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                       className={`py-1.5 rounded-md border text-center transition-colors ${
                         on
                           ? 'bg-cyan-500/25 border-cyan-400 text-cyan-100 font-bold'
-                          : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-muted)] hover:bg-white/[0.07]'
+                          : 'bg-white/[0.03] border-white/[0.08] text-ink-muted hover:bg-white/[0.07]'
                       }`}
                     >
                       <div className="text-[11px] opacity-75">

@@ -37,7 +37,7 @@ export const FullscreenFocusButton = memo(function FullscreenFocusButton() {
       data-testid="focus-fullscreen-toggle"
       onClick={() => void toggleFullscreen()}
       title={isFullscreen ? 'Exit Fullscreen Focus' : 'Enter Fullscreen Focus'}
-      className="px-2 py-1 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.1] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+      className="px-2 py-1 rounded-md text-xs font-medium text-ink-secondary hover:text-white bg-white/[0.04] hover:bg-white/[0.1] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
     >
       {isFullscreen ? (
         <>

@@ -128,14 +128,14 @@ export function PredictFilterBar({
           <div className="text-xs font-semibold text-ink-primary flex items-center gap-1.5 min-w-0">
             <Sparkles className="w-3 h-3 text-[var(--course-accent)] shrink-0" aria-hidden="true" />
             <span className="truncate">{skillLabel}</span>
-            <span className="text-[11px] font-mono font-normal tabular-nums text-[var(--text-muted)] shrink-0">
+            <span className="text-[11px] font-mono font-normal tabular-nums text-ink-muted shrink-0">
               · {filteredCount} queued
             </span>
             {isBackgroundConstructing && (
               <Loader2 className="w-3 h-3 text-ink-muted animate-spin shrink-0" aria-label="Tailoring next problem" />
             )}
           </div>
-          <div className="text-[11px] text-[var(--text-muted)] truncate">
+          <div className="text-[11px] text-ink-muted truncate">
             {scopeLabel}
             {predictMicroSkillId ? ` · Filtered KC` : ''}
           </div>
@@ -207,7 +207,7 @@ export function PredictFilterBar({
           <button
             type="button"
             onClick={onDismissNote}
-            className="text-[var(--text-muted)] hover:text-white text-[11px]"
+            className="text-ink-muted hover:text-white text-[11px]"
           >
             Dismiss
           </button>
@@ -226,7 +226,7 @@ export function PredictFilterBar({
               data-testid="predict-micro-skill-selector"
               className="flex items-center gap-1.5 flex-wrap"
             >
-              <span className="text-[11px] font-mono text-[var(--text-muted)]">
+              <span className="text-[11px] font-mono text-ink-muted">
                 L{focusedLessonId} sub-skills:
               </span>
               <button
@@ -300,7 +300,7 @@ export function PredictFilterBar({
                 className={`px-2 py-0.5 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                   autoTailorEnabled
                     ? 'bg-surface-interactive text-emerald-300 border-emerald-500/40'
-                    : 'bg-surface-panel text-[var(--text-muted)] border-subtle hover:text-ink-primary'
+                    : 'bg-surface-panel text-ink-muted border-subtle hover:text-ink-primary'
                 }`}
               >
                 Auto-Tailor: {autoTailorEnabled ? 'On' : 'Off'}

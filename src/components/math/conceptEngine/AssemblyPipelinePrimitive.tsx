@@ -182,7 +182,7 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
 
               {isUnlocked && !isLocked && (
                 <div className="mt-2.5 space-y-2.5">
-                  <p className="text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed">{step.prompt}</p>
+                  <p className="text-xs sm:text-[13px] text-ink-secondary leading-relaxed">{step.prompt}</p>
                   <div className="flex flex-wrap gap-2">
                     {step.choices.map((choice) => (
                       <button
@@ -197,7 +197,7 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
                     ))}
                   </div>
                   {feedback && (
-                    <p data-testid={`assembly-feedback-${step.id}`} className="rounded-lg bg-white/[0.04] border border-white/[0.08] px-3 py-2 text-xs text-[var(--text-secondary)] leading-relaxed">
+                    <p data-testid={`assembly-feedback-${step.id}`} className="rounded-lg bg-white/[0.04] border border-white/[0.08] px-3 py-2 text-xs text-ink-secondary leading-relaxed">
                       {feedback}
                     </p>
                   )}
@@ -234,7 +234,7 @@ export const AssemblyPipelinePrimitive = memo(function AssemblyPipelinePrimitive
                 data-testid={`assembly-chamber-${chamber.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`}
                 data-lit={lit ? 'true' : 'false'}
                 className={`rounded-lg border px-3 py-2 flex flex-col gap-0.5 transition-colors ${
-                  lit ? tone.chamberLit : 'bg-white/[0.02] border-white/[0.07] text-[var(--text-muted)]'
+                  lit ? tone.chamberLit : 'bg-white/[0.02] border-white/[0.07] text-ink-muted'
                 }`}
               >
                 <span className={`text-[11px] font-mono uppercase tracking-wider ${lit ? tone.label : 'text-ink-muted'}`}>{chamber.label}</span>

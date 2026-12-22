@@ -89,7 +89,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
           <h3 className="text-xs font-semibold text-ink-primary">
             {isEditing ? `Edit Personal ${courseLabel} Problem` : `Add Problem to ${courseLabel} Bank`}
           </h3>
-          <p className="text-[11px] text-[var(--text-muted)]">
+          <p className="text-[11px] text-ink-muted">
             {isCloudSignedIn
               ? 'Saved to your personal bank and synced to Firestore.'
               : 'Saved locally in your bank — sign in anytime to sync to Firestore.'}
@@ -99,7 +99,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
           type="button"
           onClick={onCancel}
           aria-label="Close problem form"
-          className="p-1 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]"
+          className="p-1 rounded text-ink-muted hover:text-white hover:bg-white/[0.06]"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>

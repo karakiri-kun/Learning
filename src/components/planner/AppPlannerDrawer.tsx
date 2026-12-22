@@ -42,22 +42,22 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
         aria-modal="true"
         aria-label={pick('Study Plan and Focus Timer', 'Rencana Belajar dan Timer Fokus')}
         data-testid="app-planner-drawer"
-        className="w-full max-w-[660px] h-full bg-[var(--surface-panel)] border-l border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-[660px] h-full bg-surface-panel border-l border-white/[0.08] shadow-2xl flex flex-col overflow-hidden"
       >
-        <div className="h-11 px-5 border-b border-white/[0.07] bg-[var(--surface-panel)] flex items-center justify-between gap-3 shrink-0">
+        <div className="h-11 px-5 border-b border-white/[0.07] bg-surface-panel flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <CalendarClock
               className="w-4 h-4 shrink-0"
               style={{ color: 'var(--course-accent)' }}
               aria-hidden="true"
             />
-            <span className="text-[13px] font-semibold text-[var(--text-primary)] truncate">
+            <span className="text-[13px] font-semibold text-ink-primary truncate">
               {pick('Study Plan & Focus Timer', 'Rencana Belajar & Timer Fokus')}
             </span>
-            <span aria-hidden="true" className="text-[var(--text-muted)]">
+            <span aria-hidden="true" className="text-ink-muted">
               ·
             </span>
-            <span className="text-xs font-mono text-[var(--text-muted)] truncate">
+            <span className="text-xs font-mono text-ink-muted truncate">
               {localizedCourse.shortTitle}
             </span>
           </div>
@@ -66,7 +66,7 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
             data-testid="close-app-planner-drawer-btn"
             onClick={closePlannerDrawer}
             aria-label={pick('Close Study Plan', 'Tutup Rencana Belajar')}
-            className="min-h-9 min-w-9 p-2 inline-flex items-center justify-center rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] transition-colors"
+            className="min-h-9 min-w-9 p-2 inline-flex items-center justify-center rounded-md text-ink-muted hover:text-white hover:bg-white/[0.06] transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

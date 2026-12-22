@@ -43,7 +43,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
             <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-semibold">
               100-Tile World · Updating Odds With a Clue
             </div>
-            <p className="text-xs sm:text-[13px] text-[var(--text-secondary)]">
+            <p className="text-xs sm:text-[13px] text-ink-secondary">
               {conditioned
                 ? `Clue B happened — so the other ${totalTiles - bCount} tiles are ruled out. Only ${bCount} tiles can still happen!`
                 : `All 100 tiles start possible. ${bCount} match Clue B, and ${abCount} of those also match A (green).`}
@@ -113,7 +113,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
             </button>
 
             <label className="block space-y-1">
-              <div className="flex items-center justify-between text-xs font-mono text-[var(--text-secondary)]">
+              <div className="flex items-center justify-between text-xs font-mono text-ink-secondary">
                 <span>Tiles matching Clue B</span>
                 <span className="tabular-nums text-sky-300">{bCount} tiles</span>
               </div>
@@ -131,7 +131,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
               />
             </label>
 
-            <div className="flex items-center gap-4 text-[11px] font-mono text-[var(--text-muted)]">
+            <div className="flex items-center gap-4 text-[11px] font-mono text-ink-muted">
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-sm bg-emerald-400" />
                 Both A &amp; B ({abCount})
@@ -155,7 +155,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
             </span>
           </div>
         ) : (
-          <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5 flex items-center gap-2.5 text-xs sm:text-[13px] text-[var(--text-secondary)]">
+          <div className="rounded-xl bg-white/[0.03] border border-white/[0.08] px-3.5 py-2.5 flex items-center gap-2.5 text-xs sm:text-[13px] text-ink-secondary">
             <Sparkles className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
             <span>
               Click <strong className="text-white">Suppose Clue B Happened</strong> to watch impossible tiles vanish and the odds jump.
@@ -236,7 +236,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
               </div>
             </div>
             <label className="block space-y-1">
-              <div className="flex justify-between text-xs font-mono text-[var(--text-secondary)]">
+              <div className="flex justify-between text-xs font-mono text-ink-secondary">
                 <span>Horizontal component (x)</span>
                 <span className="tabular-nums text-white">{vx}</span>
               </div>
@@ -254,7 +254,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
               />
             </label>
             <label className="block space-y-1">
-              <div className="flex justify-between text-xs font-mono text-[var(--text-secondary)]">
+              <div className="flex justify-between text-xs font-mono text-ink-secondary">
                 <span>Vertical component (y)</span>
                 <span className="tabular-nums text-white">{vy}</span>
               </div>
@@ -283,7 +283,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
                   className={`px-3 py-1.5 rounded-lg text-xs font-mono border transition-colors ${
                     scale === s
                       ? 'bg-sky-500/25 border-sky-400/75 text-white font-semibold'
-                      : 'bg-white/[0.04] border-white/[0.08] text-[var(--text-secondary)] hover:text-white'
+                      : 'bg-white/[0.04] border-white/[0.08] text-ink-secondary hover:text-white'
                   }`}
                 >
                   ×{s}
@@ -346,7 +346,7 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
                 onPrimerExplored?.();
               }}
               className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors ${
-                !isDiscrete ? 'bg-sky-500/25 text-white font-semibold' : 'text-[var(--text-muted)] hover:text-white'
+                !isDiscrete ? 'bg-sky-500/25 text-white font-semibold' : 'text-ink-muted hover:text-white'
               }`}
             >
               Continuous x(t)
@@ -358,14 +358,14 @@ export const CourseFoundationsPrimer = memo(function CourseFoundationsPrimer({
                 onPrimerExplored?.();
               }}
               className={`flex-1 py-2 rounded-lg text-xs font-medium transition-colors ${
-                isDiscrete ? 'bg-emerald-500/25 text-white font-semibold' : 'text-[var(--text-muted)] hover:text-white'
+                isDiscrete ? 'bg-emerald-500/25 text-white font-semibold' : 'text-ink-muted hover:text-white'
               }`}
             >
               Discrete x[n]
             </button>
           </div>
 
-          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-xs text-ink-secondary leading-relaxed">
             {isDiscrete
               ? 'Capturing a smooth wave at regular clock ticks is called sampling, creating a discrete-time (DT) signal x[n] (square brackets [n] = whole-number step index) — like frames in a movie or samples in an MP3.'
               : 'A smooth wave with a value at every instant is called a continuous-time (CT) signal x(t) (round parentheses (t) = real-number time) — like sound pressure moving through the air.'}

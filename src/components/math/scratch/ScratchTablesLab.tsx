@@ -158,14 +158,14 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
   return (
     <div data-testid="scratch-tables-lab" className="flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Sub-mode + Size Controls */}
-      <div className="px-3.5 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap shrink-0 bg-black/15">
-        <div className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px]">
+      <div className="px-3.5 py-2 border-b border-subtle flex items-center justify-between gap-2 flex-wrap shrink-0 bg-black/15">
+        <div className="inline-flex rounded-md bg-white/[0.04] border border-subtle p-0.5 text-[11px]">
           <button
             type="button"
             data-testid="tables-mode-pmf"
             onClick={() => setMode('pmf')}
             className={`px-2 py-0.5 rounded font-medium ${
-              mode === 'pmf' ? 'bg-white/[0.14] text-white' : 'text-[var(--text-muted)] hover:text-white'
+              mode === 'pmf' ? 'bg-white/[0.14] text-white' : 'text-ink-muted hover:text-white'
             }`}
           >
             Joint PMF
@@ -175,7 +175,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
             data-testid="tables-mode-matrix"
             onClick={() => setMode('matrix')}
             className={`px-2 py-0.5 rounded font-medium ${
-              mode === 'matrix' ? 'bg-white/[0.14] text-white' : 'text-[var(--text-muted)] hover:text-white'
+              mode === 'matrix' ? 'bg-white/[0.14] text-white' : 'text-ink-muted hover:text-white'
             }`}
           >
             Matrix &amp; Markov
@@ -193,7 +193,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                 className={`px-1.5 py-0.5 rounded border ${
                   active
                     ? 'bg-white/[0.12] border-white/25 text-white'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-white'
+                    : 'border-transparent text-ink-muted hover:text-white'
                 }`}
               >
                 {sz}×{sz}
@@ -218,7 +218,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                           aria-label={`Y column ${j + 1}`}
                           value={y}
                           onChange={(e) => setYStrs((prev) => prev.map((v, idx) => (idx === j ? e.target.value : v)))}
-                          className="w-full px-1.5 py-1 rounded bg-white/[0.06] border border-[var(--border-subtle)] text-center text-sky-300 focus:outline-none focus:border-[var(--course-accent)]"
+                          className="w-full px-1.5 py-1 rounded bg-white/[0.06] border border-subtle text-center text-sky-300 focus:outline-none focus:border-[var(--course-accent)]"
                         />
                       </th>
                     ))}
@@ -233,7 +233,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                           aria-label={`X row ${i + 1}`}
                           value={xStrs[i]}
                           onChange={(e) => setXStrs((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))}
-                          className="w-full px-1.5 py-1 rounded bg-white/[0.06] border border-[var(--border-subtle)] text-center text-sky-300 focus:outline-none focus:border-[var(--course-accent)]"
+                          className="w-full px-1.5 py-1 rounded bg-white/[0.06] border border-subtle text-center text-sky-300 focus:outline-none focus:border-[var(--course-accent)]"
                         />
                       </td>
                       {row.map((cell, j) => (
@@ -248,7 +248,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                                 )
                               )
                             }
-                            className="w-full px-1.5 py-1 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-center text-[var(--text-primary)] focus:outline-none focus:border-[var(--course-accent)]"
+                            className="w-full px-1.5 py-1 rounded bg-surface-canvas border border-strong text-center text-ink-primary focus:outline-none focus:border-[var(--course-accent)]"
                           />
                         </td>
                       ))}
@@ -257,7 +257,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                       </td>
                     </tr>
                   ))}
-                  <tr className="border-t border-[var(--border-subtle)]">
+                  <tr className="border-t border-subtle">
                     <td className="p-1 text-[11px] text-emerald-300">p_Y</td>
                     {pmfAnalysis.colMarginals.map((m, j) => (
                       <td key={j} className="p-1 text-center text-emerald-300 tabular-nums">
@@ -322,9 +322,9 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                     disabled={!Number.isFinite(val)}
                     onClick={() => sendValue(label, val)}
                     title="Click to send value to Answer box"
-                    className="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono disabled:opacity-40 transition-colors"
+                    className="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-subtle flex items-center justify-between text-[11px] font-mono disabled:opacity-40 transition-colors"
                   >
-                    <span className="text-[var(--text-muted)]">{label}</span>
+                    <span className="text-ink-muted">{label}</span>
                     <span className="text-emerald-300 font-semibold">
                       {copiedKey === label ? (
                         <span className="inline-flex items-center gap-0.5"><Check className="w-3 h-3" />Sent</span>
@@ -361,7 +361,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                                   )
                                 )
                               }
-                              className="w-full px-1.5 py-1 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-center text-[var(--text-primary)] focus:outline-none focus:border-[var(--course-accent)]"
+                              className="w-full px-1.5 py-1 rounded bg-surface-canvas border border-strong text-center text-ink-primary focus:outline-none focus:border-[var(--course-accent)]"
                             />
                           </td>
                         ))}
@@ -391,7 +391,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                     type="button"
                     onClick={() => setMatOp(op)}
                     className={`px-2 py-0.5 rounded ${
-                      matOp === op ? 'bg-white/[0.14] text-white font-semibold' : 'text-[var(--text-muted)] hover:text-white'
+                      matOp === op ? 'bg-white/[0.14] text-white font-semibold' : 'text-ink-muted hover:text-white'
                     }`}
                   >
                     {label}
@@ -399,7 +399,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                 ))}
               </div>
               {matOp === 'power' && (
-                <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-[var(--text-secondary)]">
+                <label className="inline-flex items-center gap-1.5 text-[11px] font-mono text-ink-secondary">
                   <span>n =</span>
                   <input
                     type="number"
@@ -407,7 +407,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                     max={50}
                     value={matPower}
                     onChange={(e) => setMatPower(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
-                    className="w-12 px-1.5 py-0.5 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-center text-white"
+                    className="w-12 px-1.5 py-0.5 rounded bg-surface-canvas border border-strong text-center text-white"
                   />
                 </label>
               )}
@@ -422,9 +422,9 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
               <button
                 type="button"
                 onClick={() => sendValue('det', matResult.value)}
-                className="w-full px-3 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-[var(--border-subtle)] flex items-center justify-between text-xs font-mono"
+                className="w-full px-3 py-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-subtle flex items-center justify-between text-xs font-mono"
               >
-                <span className="text-[var(--text-muted)]">det(A)</span>
+                <span className="text-ink-muted">det(A)</span>
                 <span className="text-emerald-300 font-semibold">{formatEvalNumber(matResult.value)}</span>
               </button>
             ) : matResult?.kind === 'vector' ? (
@@ -438,9 +438,9 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                       key={idx}
                       type="button"
                       onClick={() => sendValue(`pi-${idx}`, val)}
-                      className="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono"
+                      className="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-subtle flex items-center justify-between text-[11px] font-mono"
                     >
-                      <span className="text-[var(--text-muted)]">π_{idx + 1}</span>
+                      <span className="text-ink-muted">π_{idx + 1}</span>
                       <span className="text-emerald-300 font-semibold">{formatEvalNumber(val)}</span>
                     </button>
                   ))}
@@ -458,7 +458,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                         key={`${i}-${j}`}
                         type="button"
                         onClick={() => sendValue(`m-${i}-${j}`, val)}
-                        className="px-1.5 py-1.5 rounded bg-black/30 hover:bg-emerald-500/15 border border-[var(--border-subtle)] text-center text-[11px] font-mono text-emerald-300 tabular-nums transition-colors"
+                        className="px-1.5 py-1.5 rounded bg-black/30 hover:bg-emerald-500/15 border border-subtle text-center text-[11px] font-mono text-emerald-300 tabular-nums transition-colors"
                       >
                         {copiedKey === `m-${i}-${j}` ? 'Sent' : formatEvalNumber(val)}
                       </button>

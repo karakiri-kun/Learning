@@ -104,7 +104,7 @@ export const MathSetupCheck = memo(function MathSetupCheck({
               type="button"
               data-testid="math-setup-check-toggle"
               onClick={() => setInternalOpen((v) => !v)}
-              className="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] border border-subtle text-xs font-medium text-ink-secondary hover:text-white inline-flex items-center gap-1.5 transition-colors"
             >
               <Compass className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
               <span>{open ? 'Hide Setup Check' : 'Check My Setup (Which Formula Applies?)'}</span>
@@ -126,8 +126,8 @@ export const MathSetupCheck = memo(function MathSetupCheck({
       <MathSocraticStepCheck module={module} problem={problem} isOpen={stepCheckOpen} />
 
       {open && hasFormulaCheck && targetFormula && (
-        <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 space-y-3">
-          <div className="text-xs font-medium text-[var(--text-primary)]">
+        <div className="rounded-xl bg-surface-panel border border-subtle p-4 space-y-3">
+          <div className="text-xs font-medium text-ink-primary">
             Before computing, pick the primary model / formula for this prompt:
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -145,8 +145,8 @@ export const MathSetupCheck = memo(function MathSetupCheck({
                         ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-100'
                         : picked
                           ? 'bg-rose-500/15 border-rose-500/40 text-rose-100'
-                          : 'bg-white/[0.02] border-[var(--border-subtle)] text-[var(--text-muted)]'
-                      : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                          : 'bg-white/[0.02] border-subtle text-ink-muted'
+                      : 'bg-white/[0.03] border-subtle text-ink-secondary hover:bg-white/[0.08] hover:text-white'
                   }`}
                 >
                   {opt.label}
@@ -156,19 +156,19 @@ export const MathSetupCheck = memo(function MathSetupCheck({
           </div>
 
           {selectedId && (
-            <div className="animate-pop pt-2 border-t border-[var(--border-subtle)] space-y-2">
+            <div className="animate-pop pt-2 border-t border-subtle space-y-2">
               <div className="flex items-start gap-2 text-xs">
                 {isCorrect ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 ) : (
                   <XCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
                 )}
-                <span className="text-[var(--text-secondary)]">
+                <span className="text-ink-secondary">
                   {isCorrect ? 'Setup locked! ' : 'Closest fit: '}
-                  <strong className="text-[var(--text-primary)]">{targetFormula.label}</strong>
+                  <strong className="text-ink-primary">{targetFormula.label}</strong>
                 </span>
               </div>
-              <div className="px-3 py-2 rounded-lg bg-[var(--surface-canvas)] text-xs overflow-x-auto">
+              <div className="px-3 py-2 rounded-lg bg-surface-canvas text-xs overflow-x-auto">
                 <MathFormula formulaId={targetFormula.id} expression={targetFormula.expression} />
               </div>
             </div>

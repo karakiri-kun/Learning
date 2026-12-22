@@ -139,10 +139,10 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
       onClose={onClose}
     >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-subtle flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Target className="w-4 h-4 text-violet-300 shrink-0" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+            <h2 className="text-sm font-semibold text-ink-primary truncate">
               Metacognitive Calibration &amp; Exam Crib Sheet
             </h2>
           </div>
@@ -165,7 +165,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]"
+              className="p-1.5 rounded-lg text-ink-muted hover:text-white hover:bg-white/[0.06]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -173,7 +173,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
         </div>
 
         {/* Tabs */}
-        <div className="px-5 pt-3 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 flex-wrap">
+        <div className="px-5 pt-3 border-b border-subtle flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -181,7 +181,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
               className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors inline-flex items-center gap-1.5 ${
                 tab === 'calibration'
                   ? 'border-violet-400 text-white'
-                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                  : 'border-transparent text-ink-muted hover:text-ink-secondary'
               }`}
             >
               <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
@@ -198,12 +198,12 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
               className={`px-3 py-2 text-xs font-medium border-b-2 transition-colors inline-flex items-center gap-1.5 ${
                 tab === 'crib'
                   ? 'border-violet-400 text-white'
-                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                  : 'border-transparent text-ink-muted hover:text-ink-secondary'
               }`}
             >
               <FileText className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Personalized Crib Sheet</span>
-              <span className="px-1.5 py-0.5 rounded-full text-[11px] font-mono bg-white/[0.08] text-[var(--text-secondary)]">
+              <span className="px-1.5 py-0.5 rounded-full text-[11px] font-mono bg-white/[0.08] text-ink-secondary">
                 {cribSheet.totalFormulas}
               </span>
             </button>
@@ -219,7 +219,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                   className={`px-2 py-1 rounded text-[11px] font-mono transition-colors ${
                     courseFilter === f
                       ? 'bg-violet-500/20 text-violet-200 border border-violet-500/40'
-                      : 'text-[var(--text-muted)] hover:text-white bg-white/[0.04]'
+                      : 'text-ink-muted hover:text-white bg-white/[0.04]'
                   }`}
                 >
                   {f === 'all' ? 'All Math' : getCourseById(f).shortTitle}
@@ -243,12 +243,12 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
         <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
           {tab === 'calibration' ? (
             <>
-              <div className="flex items-center justify-between gap-3 flex-wrap rounded-xl bg-black/20 border border-[var(--border-subtle)] px-4 py-3">
+              <div className="flex items-center justify-between gap-3 flex-wrap rounded-xl bg-black/20 border border-subtle px-4 py-3">
                 <div>
-                  <div className="text-xs font-semibold text-[var(--text-primary)]">
+                  <div className="text-xs font-semibold text-ink-primary">
                     Confidence vs. Accuracy Calibration
                   </div>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-ink-muted">
                     Compares your Guessed / Shaky / Solid self-ratings against FSRS lapses, hints, and live recall.
                   </p>
                 </div>
@@ -256,7 +256,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                   <div className="text-lg font-bold text-violet-300">
                     {calibration.calibrationScorePct}%
                   </div>
-                  <div className="text-[11px] text-[var(--text-muted)]">
+                  <div className="text-[11px] text-ink-muted">
                     {calibration.totalRated} rated items
                   </div>
                 </div>
@@ -329,7 +329,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                         className="w-full px-3.5 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.04]"
                       >
                         <div className="min-w-0">
-                          <div className="text-xs font-medium text-[var(--text-primary)] truncate">
+                          <div className="text-xs font-medium text-ink-primary truncate">
                             {item.title}
                           </div>
                           <div className="text-[11px] text-rose-200/80 truncate">
@@ -342,7 +342,7 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-[var(--text-muted)] text-center py-3">
+                <p className="text-xs text-ink-muted text-center py-3">
                   {calibration.totalRated === 0
                     ? 'Rate your confidence (Guessed / Shaky / Solid) after solving problems to build your calibration profile.'
                     : 'Zero Illusion of Competence items detected — your self-assessment matches your memory!'}
@@ -360,21 +360,21 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-xs text-[var(--text-muted)]">
-                Auto-filtered to <strong className="text-[var(--text-primary)]">{cribSheet.totalWeakItems}</strong> weak/fading items (R &lt; 85%, D &gt; 7.0, Assisted, or Shaky) across{' '}
-                <strong className="text-[var(--text-primary)]">{cribSheet.sections.length}</strong> module(s).
+              <p className="text-xs text-ink-muted">
+                Auto-filtered to <strong className="text-ink-primary">{cribSheet.totalWeakItems}</strong> weak/fading items (R &lt; 85%, D &gt; 7.0, Assisted, or Shaky) across{' '}
+                <strong className="text-ink-primary">{cribSheet.sections.length}</strong> module(s).
               </p>
               {cribSheet.sections.map((sec) => (
                 <div
                   key={`${sec.courseId}:${sec.moduleId}`}
-                  className="rounded-xl border border-[var(--border-subtle)] bg-black/20 p-4 space-y-3"
+                  className="rounded-xl border border-subtle bg-black/20 p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div>
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                      <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                         {sec.courseLabel}
                       </div>
-                      <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      <h3 className="text-sm font-semibold text-ink-primary">
                         {sec.moduleLabel}
                       </h3>
                     </div>
@@ -387,9 +387,9 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                     {sec.formulas.map((f) => (
                       <div
                         key={f.id}
-                        className="text-xs text-[var(--text-secondary)] bg-white/[0.03] rounded-lg px-3 py-2 border border-[var(--border-subtle)]"
+                        className="text-xs text-ink-secondary bg-white/[0.03] rounded-lg px-3 py-2 border border-subtle"
                       >
-                        <span className="font-semibold text-[var(--text-primary)]">{f.label}: </span>
+                        <span className="font-semibold text-ink-primary">{f.label}: </span>
                         <MathInlineText text={`$${f.expression}$`} />
                       </div>
                     ))}
@@ -401,8 +401,8 @@ export const CalibrationCribModal = memo(function CalibrationCribModal({
                         Exam Traps to Watch
                       </div>
                       {sec.trapRules.map((t) => (
-                        <div key={t.title} className="text-xs text-[var(--text-muted)]">
-                          <span className="text-[var(--text-secondary)] font-medium">{t.title}:</span>{' '}
+                        <div key={t.title} className="text-xs text-ink-muted">
+                          <span className="text-ink-secondary font-medium">{t.title}:</span>{' '}
                           <MathInlineText text={t.examRule} />
                         </div>
                       ))}

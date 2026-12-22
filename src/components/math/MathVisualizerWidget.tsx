@@ -41,7 +41,7 @@ interface MathVisualizerWidgetProps {
 
 function VisualizerFallback() {
   return (
-    <div className="py-6 text-xs font-mono text-[var(--text-muted)]">
+    <div className="py-6 text-xs font-mono text-ink-muted">
       Loading interactive visual lab…
     </div>
   );

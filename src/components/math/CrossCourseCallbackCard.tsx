@@ -32,7 +32,7 @@ export const CrossCourseCallbackCard = memo(function CrossCourseCallbackCard({
               <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>{cb.title}</span>
             </div>
-            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            <p className="text-xs text-ink-secondary leading-relaxed">
               <MathInlineText text={cb.message} />
             </p>
           </div>

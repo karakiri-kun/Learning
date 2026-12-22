@@ -197,7 +197,7 @@ export const CoursesTab = memo(function CoursesTab({
               style={{ width: `${courseProgressPct}%` }}
             />
           </div>
-          <div className="flex items-center justify-between gap-x-3 gap-y-1 flex-wrap text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+          <div className="flex items-center justify-between gap-x-3 gap-y-1 flex-wrap text-[11px] font-mono tabular-nums text-ink-muted">
             <span>
               {completedLessons.length}/{lessons.length} verified ·{' '}
               {gateSnapshot.unlockedLessonIds.length}/{lessons.length} unlocked
@@ -287,9 +287,9 @@ export const CoursesTab = memo(function CoursesTab({
                     {section.badge}
                   </div>
                   <h2 className="text-sm font-semibold text-ink-primary">{section.title}</h2>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">{section.subtitle}</p>
+                  <p className="text-xs text-ink-muted mt-0.5">{section.subtitle}</p>
                 </div>
-                <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
+                <div className="text-[11px] font-mono tabular-nums text-ink-muted shrink-0">
                   {doneInTrack}/{section.lessons.length} topics · {doneStepsInTrack}/{stepsInTrack}{' '}
                   steps
                 </div>

@@ -55,7 +55,7 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
               <button
                 type="button"
                 onClick={() => onChangeMask(0)}
-                className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
+                className="text-[11px] font-mono text-ink-muted hover:text-white inline-flex items-center gap-1 transition-colors"
               >
                 <RotateCcw className="w-3 h-3" aria-hidden="true" />
                 <span>Reset</span>
@@ -69,16 +69,16 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
               className="text-xl sm:text-2xl font-mono font-semibold text-sky-200 tabular-nums"
             >
               {breakdown.binaryString}
-              <sub className="text-xs text-[var(--text-muted)] ml-0.5">2</sub>
+              <sub className="text-xs text-ink-muted ml-0.5">2</sub>
             </span>
-            <span className="text-xs font-mono text-[var(--text-muted)]">
+            <span className="text-xs font-mono text-ink-muted">
               {breakdown.activeTerms.length > 0
                 ? `= ${breakdown.activeTerms.join(' + ')}`
                 : '= 0 (flip a fraction switch below)'}
             </span>
           </div>
-          <p className="text-[11px] text-[var(--text-muted)]">
-            That dot is called the <strong className="text-[var(--text-secondary)]">binary point</strong> (base-2’s decimal point). Subscript <span className="font-mono">₂</span> = binary · Negative powers of 2 divide by 2 (2⁻¹ = ½, 2⁻² = ¼).
+          <p className="text-[11px] text-ink-muted">
+            That dot is called the <strong className="text-ink-secondary">binary point</strong> (base-2’s decimal point). Subscript <span className="font-mono">₂</span> = binary · Negative powers of 2 divide by 2 (2⁻¹ = ½, 2⁻² = ¼).
           </p>
         </div>
 
@@ -88,7 +88,7 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
           </div>
           <div
             data-testid="fraction-found-decimal"
-            className="text-2xl sm:text-3xl font-mono font-bold text-[var(--text-primary)] tabular-nums leading-none mt-0.5"
+            className="text-2xl sm:text-3xl font-mono font-bold text-ink-primary tabular-nums leading-none mt-0.5"
           >
             {decimalText}
           </div>
@@ -98,7 +98,7 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
       {/* Visual Proportional Bar (0.0 to 1.0) with Target Line */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2 text-xs font-mono flex-wrap">
-          <span className="text-[var(--text-secondary)]">
+          <span className="text-ink-secondary">
             Filled fraction of 1.0
           </span>
           <span
@@ -173,7 +173,7 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
               className={`rounded-xl border p-2 sm:p-2.5 flex flex-col items-center gap-1 transition-all duration-150 ${
                 isOn
                   ? 'bg-sky-500/20 border-sky-400/75 text-white'
-                  : 'bg-white/[0.025] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.06] hover:border-white/[0.16]'
+                  : 'bg-white/[0.025] border-white/[0.08] text-ink-secondary hover:bg-white/[0.06] hover:border-white/[0.16]'
               }`}
             >
               <span className="text-xs sm:text-sm font-mono font-bold text-sky-200 leading-none">

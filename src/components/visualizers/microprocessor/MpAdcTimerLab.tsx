@@ -32,14 +32,14 @@ export function AdcTimerVisualizer({
           <button
             type="button"
             onClick={() => setMode('adc')}
-            className={`px-2.5 py-1 rounded-md ${mode === 'adc' ? 'bg-cyan-500/25 text-cyan-100' : 'text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded-md ${mode === 'adc' ? 'bg-cyan-500/25 text-cyan-100' : 'text-ink-muted'}`}
           >
             ADC / DAC
           </button>
           <button
             type="button"
             onClick={() => setMode('timer')}
-            className={`px-2.5 py-1 rounded-md ${mode === 'timer' ? 'bg-cyan-500/25 text-cyan-100' : 'text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded-md ${mode === 'timer' ? 'bg-cyan-500/25 text-cyan-100' : 'text-ink-muted'}`}
           >
             Timer 80 MHz
           </button>
@@ -50,29 +50,29 @@ export function AdcTimerVisualizer({
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono">
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Resolution M: {bits} bits</div>
+              <div className="text-ink-secondary">Resolution M: {bits} bits</div>
               <input type="range" min={3} max={12} value={bits} onChange={(e) => setBits(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Full-Scale V_ref: {vRef.toFixed(1)} V</div>
+              <div className="text-ink-secondary">Full-Scale V_ref: {vRef.toFixed(1)} V</div>
               <input type="range" min={1.0} max={5.0} step={0.1} value={vRef} onChange={(e) => setVRef(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Input V_in: {vIn.toFixed(2)} V</div>
+              <div className="text-ink-secondary">Input V_in: {vIn.toFixed(2)} V</div>
               <input type="range" min={0} max={vRef} step={0.05} value={Math.min(vIn, vRef)} onChange={(e) => setVIn(Number(e.target.value))} className="w-full accent-emerald-400" />
             </label>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-xs">
             <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5">
-              <div className="text-[11px] text-[var(--text-muted)]">Step Q (mV/LSB)</div>
+              <div className="text-[11px] text-ink-muted">Step Q (mV/LSB)</div>
               <div className="text-sm font-bold text-cyan-200 tabular-nums">{qMv.toFixed(3)} mV</div>
             </div>
             <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5">
-              <div className="text-[11px] text-[var(--text-muted)]">Digital Code D</div>
+              <div className="text-[11px] text-ink-muted">Digital Code D</div>
               <div className="text-sm font-bold text-emerald-200 tabular-nums">{digitalCode} / {levels - 1}</div>
             </div>
             <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5">
-              <div className="text-[11px] text-[var(--text-muted)]">Flash Comparators</div>
+              <div className="text-[11px] text-ink-muted">Flash Comparators</div>
               <div className="text-sm font-bold text-amber-200 tabular-nums">{flashComparators}</div>
             </div>
             <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5 flex items-center justify-center">
@@ -85,7 +85,7 @@ export function AdcTimerVisualizer({
                   Use Q ({qMv.toFixed(3)})
                 </button>
               ) : (
-                <span className="text-[11px] text-[var(--text-muted)]">Max err ±{(qMv / 2).toFixed(3)} mV</span>
+                <span className="text-[11px] text-ink-muted">Max err ±{(qMv / 2).toFixed(3)} mV</span>
               )}
             </div>
           </div>
@@ -94,11 +94,11 @@ export function AdcTimerVisualizer({
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Prescaler P: {prescaler} (f_tick = {(fTickHz / 1000).toFixed(0)} kHz)</div>
+              <div className="text-ink-secondary">Prescaler P: {prescaler} (f_tick = {(fTickHz / 1000).toFixed(0)} kHz)</div>
               <input type="range" min={10} max={800} step={10} value={prescaler} onChange={(e) => setPrescaler(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Target Period T: {periodMs} ms</div>
+              <div className="text-ink-secondary">Target Period T: {periodMs} ms</div>
               <input type="range" min={1} max={100} value={periodMs} onChange={(e) => setPeriodMs(Number(e.target.value))} className="w-full accent-emerald-400" />
             </label>
           </div>

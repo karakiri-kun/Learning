@@ -61,14 +61,14 @@ export function RtosAndSerialVisualizer({
           <button
             type="button"
             onClick={() => setTab('serial')}
-            className={`px-2.5 py-1 rounded-md ${tab === 'serial' ? 'bg-cyan-500/25 text-cyan-100' : 'text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded-md ${tab === 'serial' ? 'bg-cyan-500/25 text-cyan-100' : 'text-ink-muted'}`}
           >
             UART Serial
           </button>
           <button
             type="button"
             onClick={() => setTab('rtos')}
-            className={`px-2.5 py-1 rounded-md ${tab === 'rtos' ? 'bg-cyan-500/25 text-cyan-100' : 'text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded-md ${tab === 'rtos' ? 'bg-cyan-500/25 text-cyan-100' : 'text-ink-muted'}`}
           >
             FreeRTOS RMS
           </button>
@@ -84,11 +84,11 @@ export function RtosAndSerialVisualizer({
               <span className="px-2 py-1 rounded bg-violet-500/20 border border-violet-400/40 text-violet-200">1 Parity</span>
             )}
             <span className="px-2 py-1 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-200">1 Stop</span>
-            <span className="text-[11px] text-[var(--text-muted)] ml-1">= {frameBits} wire bits/byte</span>
+            <span className="text-[11px] text-ink-muted ml-1">= {frameBits} wire bits/byte</span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Baud Rate</div>
+              <div className="text-ink-secondary">Baud Rate</div>
               <select value={baud} onChange={(e) => setBaud(Number(e.target.value))} className="w-full rounded bg-black/40 border border-white/10 px-2 py-1 text-cyan-200">
                 {[9600, 19200, 38400, 57600, 115200].map((b) => (
                   <option key={b} value={b}>{b} bps</option>
@@ -96,14 +96,14 @@ export function RtosAndSerialVisualizer({
               </select>
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Framing</div>
+              <div className="text-ink-secondary">Framing</div>
               <select value={frameBits} onChange={(e) => setFrameBits(Number(e.target.value) as 10 | 11)} className="w-full rounded bg-black/40 border border-white/10 px-2 py-1 text-cyan-200">
                 <option value={10}>8N1 (10 bits/byte)</option>
                 <option value={11}>8E1 (11 bits/byte)</option>
               </select>
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Payload: {numBytes} bytes</div>
+              <div className="text-ink-secondary">Payload: {numBytes} bytes</div>
               <input type="range" min={100} max={2000} step={100} value={numBytes} onChange={(e) => setNumBytes(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
           </div>
@@ -136,19 +136,19 @@ export function RtosAndSerialVisualizer({
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Task 1 C₁: {c1} ms</div>
+              <div className="text-ink-secondary">Task 1 C₁: {c1} ms</div>
               <input type="range" min={1} max={10} value={c1} onChange={(e) => setC1(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Task 1 T₁: {t1} ms</div>
+              <div className="text-ink-secondary">Task 1 T₁: {t1} ms</div>
               <input type="range" min={4} max={30} value={t1} onChange={(e) => setT1(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Task 2 C₂: {c2} ms</div>
+              <div className="text-ink-secondary">Task 2 C₂: {c2} ms</div>
               <input type="range" min={1} max={15} value={c2} onChange={(e) => setC2(Number(e.target.value))} className="w-full accent-emerald-400" />
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Task 2 T₂: {t2} ms</div>
+              <div className="text-ink-secondary">Task 2 T₂: {t2} ms</div>
               <input type="range" min={6} max={40} value={t2} onChange={(e) => setT2(Number(e.target.value))} className="w-full accent-emerald-400" />
             </label>
           </div>

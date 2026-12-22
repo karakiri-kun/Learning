@@ -398,7 +398,7 @@ export const CourseSpecimenArt = memo(function CourseSpecimenArt({
 
   return (
     <div
-      className={`relative w-full ${heightClass} rounded-lg overflow-hidden border border-white/[0.06] text-[var(--text-primary)]`}
+      className={`relative w-full ${heightClass} rounded-lg overflow-hidden border border-white/[0.06] text-ink-primary`}
       style={{
         background: `radial-gradient(circle at 80% 18%, color-mix(in srgb, ${accentColor} 14%, transparent), transparent 68%), rgba(7, 10, 16, 0.55)`,
       }}

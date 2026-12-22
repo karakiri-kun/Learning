@@ -36,7 +36,7 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
           Search Rust beginner terms
         </label>
         <Search
-          className="w-3.5 h-3.5 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
           aria-hidden="true"
         />
         <input
@@ -45,7 +45,7 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
           value={glossaryQuery}
           onChange={(e) => setGlossaryQuery(e.target.value)}
           placeholder="Filter terms (e.g., mutable, u8, stdout, panic)..."
-          className="w-full pl-8 pr-3 py-2 text-xs bg-surface-canvas border border-subtle rounded-md text-ink-primary placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)]"
+          className="w-full pl-8 pr-3 py-2 text-xs bg-surface-canvas border border-subtle rounded-md text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-[var(--course-accent)]"
         />
       </div>
 
@@ -57,7 +57,7 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
           Topic {lesson.id} Terms ({lesson.shortLabel})
         </h2>
         {filteredLessonTerms.length === 0 ? (
-          <p className="text-xs text-[var(--text-muted)]">No matching terms in this topic.</p>
+          <p className="text-xs text-ink-muted">No matching terms in this topic.</p>
         ) : (
           <dl className="space-y-2.5">
             {filteredLessonTerms.map((item) => (
@@ -93,7 +93,7 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
           Essential Rust &amp; Compiler Terms (Start From Zero)
         </h2>
         {filteredCoreTerms.length === 0 ? (
-          <p className="text-xs text-[var(--text-muted)]">No matching core terms.</p>
+          <p className="text-xs text-ink-muted">No matching core terms.</p>
         ) : (
           <dl className="space-y-2.5">
             {filteredCoreTerms.map((item) => (

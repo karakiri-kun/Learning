@@ -175,7 +175,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
   if (phase === 'ready') {
     const promptCount = mode === 'procedural' ? Math.max(12, items.length) : items.length;
     return (
-      <div data-testid="distribution-blitz-ready" className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-4">
+      <div data-testid="distribution-blitz-ready" className="rounded-xl bg-surface-elevated p-5 space-y-4">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-xs font-mono uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
@@ -184,7 +184,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
             </div>
             <div
               data-testid="blitz-mode-toggle"
-              className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px]"
+              className="inline-flex rounded-md bg-white/[0.04] border border-subtle p-0.5 text-[11px]"
             >
               <button
                 type="button"
@@ -194,7 +194,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
                 className={`px-2.5 py-1 rounded font-medium transition-colors whitespace-nowrap ${
                   mode === 'procedural'
                     ? 'bg-emerald-500/20 text-emerald-200'
-                    : 'text-[var(--text-muted)] hover:text-white'
+                    : 'text-ink-muted hover:text-white'
                 }`}
               >
                 New Numbers
@@ -207,17 +207,17 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
                 className={`px-2.5 py-1 rounded font-medium transition-colors whitespace-nowrap ${
                   mode === 'curated'
                     ? 'bg-white/[0.12] text-white'
-                    : 'text-[var(--text-muted)] hover:text-white'
+                    : 'text-ink-muted hover:text-white'
                 }`}
               >
                 Original
               </button>
             </div>
           </div>
-          <h3 className="text-lg font-semibold text-[var(--text-primary)]">
+          <h3 className="text-lg font-semibold text-ink-primary">
             {title}
           </h3>
-          <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-[13px] text-ink-secondary leading-relaxed">
             {mode === 'procedural'
               ? 'Generates freshly parameterized exam prompts on-site every run, weighted toward your lowest-mastery concepts. Cue words light up inside each prompt after you pick.'
               : description}
@@ -241,10 +241,10 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
     const pct = attempted > 0 ? Math.round((score / attempted) * 100) : 0;
     return (
       <div data-testid="distribution-blitz-summary" className="space-y-4">
-        <div className="rounded-xl bg-[var(--surface-elevated)] p-5 flex items-center justify-between gap-4 flex-wrap">
+        <div className="rounded-xl bg-surface-elevated p-5 flex items-center justify-between gap-4 flex-wrap">
           <div className="space-y-1">
-            <div className="text-xs font-mono text-[var(--text-muted)]">60s Recognition Blitz Complete</div>
-            <div className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">
+            <div className="text-xs font-mono text-ink-muted">60s Recognition Blitz Complete</div>
+            <div className="text-xl font-semibold text-ink-primary tabular-nums">
               {score}/{attempted} spotted ({pct}%) · Best streak: {bestStreak}
             </div>
           </div>
@@ -264,12 +264,12 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
             <div className="text-xs font-mono text-amber-300">Models to Review ({missed.length})</div>
             <div className="space-y-2">
               {missed.map((item) => (
-                <div key={item.id} className="rounded-xl bg-[var(--surface-elevated)] p-3.5 space-y-1.5 text-xs">
+                <div key={item.id} className="rounded-xl bg-surface-elevated p-3.5 space-y-1.5 text-xs">
                   <div className="font-semibold text-emerald-300">{item.correctModel}</div>
-                  <p className="text-[var(--text-secondary)]">
+                  <p className="text-ink-secondary">
                     {highlightCueWords(item.prompt, item.cueWords, true)}
                   </p>
-                  <p className="text-[var(--text-muted)]">{item.why}</p>
+                  <p className="text-ink-muted">{item.why}</p>
                 </div>
               ))}
             </div>
@@ -284,7 +284,7 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
   return (
     <div data-testid="distribution-blitz-active" className="space-y-4">
       <div className="flex items-center justify-between gap-3 text-xs font-mono tabular-nums">
-        <div className="flex items-center gap-2 text-[var(--text-secondary)]">
+        <div className="flex items-center gap-2 text-ink-secondary">
           <span style={{ color: 'var(--course-accent)' }}>
             {idx + 1}/{deck.length}
           </span>
@@ -303,28 +303,28 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
               type="button"
               data-testid="blitz-reroll-deck-btn"
               onClick={() => startBlitz('procedural')}
-              className="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-sans font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 transition-colors"
+              className="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[11px] font-sans font-medium text-ink-secondary hover:text-white inline-flex items-center gap-1 transition-colors"
             >
               <RefreshCw className="w-3 h-3" aria-hidden="true" />
               <span>Fresh Deck</span>
             </button>
           )}
-          <span className={`inline-flex items-center gap-1 ${secondsLeft <= 10 ? 'text-rose-300' : 'text-[var(--text-primary)]'}`}>
+          <span className={`inline-flex items-center gap-1 ${secondsLeft <= 10 ? 'text-rose-300' : 'text-ink-primary'}`}>
             <Clock className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
             <span>{secondsLeft}s</span>
           </span>
           <button
             type="button"
             onClick={() => setPhase('summary')}
-            className="text-[var(--text-muted)] hover:text-white underline underline-offset-2"
+            className="text-ink-muted hover:text-white underline underline-offset-2"
           >
             Finish
           </button>
         </div>
       </div>
 
-      <div className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-4">
-        <p data-testid="blitz-active-prompt" className="text-[15px] text-[var(--text-primary)] leading-relaxed">
+      <div className="rounded-xl bg-surface-elevated p-5 space-y-4">
+        <p data-testid="blitz-active-prompt" className="text-[15px] text-ink-primary leading-relaxed">
           {highlightCueWords(current.prompt, current.cueWords, picked !== null)}
         </p>
 
@@ -344,11 +344,11 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
                       ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-100'
                       : isChosen
                         ? 'bg-rose-500/15 border-rose-500/45 text-rose-100'
-                        : 'bg-white/[0.02] border-[var(--border-subtle)] text-[var(--text-muted)]'
-                    : 'bg-white/[0.04] border-[var(--border-subtle)] text-[var(--text-primary)] hover:bg-white/[0.09]'
+                        : 'bg-white/[0.02] border-subtle text-ink-muted'
+                    : 'bg-white/[0.04] border-subtle text-ink-primary hover:bg-white/[0.09]'
                 }`}
               >
-                <span className="font-mono text-[var(--text-muted)] mr-2">{cIdx + 1}.</span>
+                <span className="font-mono text-ink-muted mr-2">{cIdx + 1}.</span>
                 {choice}
               </button>
             );
@@ -356,18 +356,18 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
         </div>
 
         {picked !== null && (
-          <div className="animate-pop pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
+          <div className="animate-pop pt-3 border-t border-subtle space-y-2.5">
             <div className="flex items-start gap-2 text-[13px]">
               {picked === current.correctModel ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
               ) : (
                 <XCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" aria-hidden="true" />
               )}
-              <span className="text-[var(--text-secondary)]">
-                <strong className="text-[var(--text-primary)]">{current.correctModel}:</strong> {current.why}
+              <span className="text-ink-secondary">
+                <strong className="text-ink-primary">{current.correctModel}:</strong> {current.why}
               </span>
             </div>
-            <div className="px-3 py-2 rounded-lg bg-[var(--surface-panel)] text-xs overflow-x-auto">
+            <div className="px-3 py-2 rounded-lg bg-surface-panel text-xs overflow-x-auto">
               <MathFormula formulaId={current.formulaId} expression={current.formulaFallback} />
             </div>
             <div className="flex justify-end">

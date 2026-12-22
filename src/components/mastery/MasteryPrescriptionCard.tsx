@@ -60,21 +60,21 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
   return (
     <div
       data-testid="mastery-guide-prescription"
-      className="p-3 rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] space-y-2.5"
+      className="p-3 rounded-md bg-surface-elevated border border-strong space-y-2.5"
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="text-xs font-semibold text-[var(--text-primary)] flex items-center gap-1.5 min-w-0">
+        <div className="text-xs font-semibold text-ink-primary flex items-center gap-1.5 min-w-0">
           <ShieldCheck
             className="w-3.5 h-3.5 shrink-0"
             style={{ color: 'var(--course-accent)' }}
             aria-hidden="true"
           />
           <span className="truncate">{skillLabel}</span>
-          <span className="text-[var(--text-muted)] font-mono font-normal tabular-nums shrink-0">
+          <span className="text-ink-muted font-mono font-normal tabular-nums shrink-0">
             · {activeSkillPct}%
           </span>
         </div>
-        <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+        <div className="text-xs font-mono tabular-nums text-ink-muted flex items-center gap-1.5 flex-wrap">
           <span className={stepsDoneCount >= stepsReqCount ? 'text-emerald-400' : ''}>
             Steps {stepsDoneCount}/{stepsReqCount}
           </span>
@@ -85,7 +85,7 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
             className={
               predictDoneCount >= predictReqCount
                 ? 'text-emerald-400'
-                : 'text-[var(--text-primary)]'
+                : 'text-ink-primary'
             }
           >
             Predict {predictDoneCount}/{predictReqCount}
@@ -97,7 +97,7 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
             className={
               drillDoneCount >= drillReqCount
                 ? 'text-emerald-400'
-                : 'text-[var(--text-primary)]'
+                : 'text-ink-primary'
             }
           >
             Drill {drillDoneCount}/{drillReqCount}
@@ -169,7 +169,7 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
           type="button"
           aria-expanded={showLessonSubSkills}
           onClick={() => setShowLessonSubSkills((v) => !v)}
-          className="min-h-8 text-xs text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+          className="min-h-8 text-xs text-ink-muted hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap"
         >
           {showLessonSubSkills ? (
             <ChevronDown
@@ -189,7 +189,7 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
       </div>
 
       {showLessonSubSkills && (
-        <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
+        <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-subtle">
           {lessonKcs.map((kc) => {
             const verified = activeGate?.verifiedMicroSkillIds?.includes(kc.id);
             const kcLabel = formatCourseDisplayKcCode(kc.code, activeCourseId);
@@ -202,7 +202,7 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
                 className={`min-h-8 px-2.5 py-1 text-xs font-mono rounded-[4px] border inline-flex items-center gap-1 transition-colors ${
                   verified
                     ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
-                    : 'bg-[var(--surface-interactive)] hover:bg-white/[0.08] text-[var(--text-secondary)] hover:text-white border-[var(--border-strong)]'
+                    : 'bg-surface-interactive hover:bg-white/[0.08] text-ink-secondary hover:text-white border-strong'
                 }`}
               >
                 {verified && (

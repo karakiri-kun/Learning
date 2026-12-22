@@ -285,7 +285,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
   return (
     <div
       data-testid="cram-intense-drill-panel"
-      className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4 min-w-0 overflow-hidden"
+      className="rounded-xl bg-surface-panel border border-subtle p-4 sm:p-5 space-y-4 min-w-0 overflow-hidden"
     >
       <CramBktStageHeader
         stageId={stageId}
@@ -315,7 +315,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
               <div className="font-semibold text-emerald-200">
                 Stage {stageNumber} Mastery Unlocked ({stats.masteredConcepts}/{stats.totalConcepts} concepts ≥ 90%)
               </div>
-              <div className="text-[var(--text-secondary)]">
+              <div className="text-ink-secondary">
                 You can move on now — or keep generating endless Tier-3 cold variations below.
               </div>
             </div>
@@ -351,7 +351,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
               </span>
             </span>
 
-            <div className="flex items-center gap-3 font-mono text-[11px] text-[var(--text-muted)]">
+            <div className="flex items-center gap-3 font-mono text-[11px] text-ink-muted">
               <button
                 type="button"
                 data-testid="cram-review-brief-btn"
@@ -364,7 +364,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
                 type="button"
                 data-testid="cram-new-variation-btn"
                 onClick={() => handleSameConceptFreshVariation(activeFamily.conceptId)}
-                className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-white transition-colors"
+                className="inline-flex items-center gap-1 text-ink-secondary hover:text-white transition-colors"
               >
                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
                 <span>Fresh Variation</span>
@@ -375,7 +375,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
 
           <p
             data-testid="cram-drill-prompt"
-            className="text-sm text-[var(--text-primary)] leading-relaxed font-medium"
+            className="text-sm text-ink-primary leading-relaxed font-medium"
           >
             <MathInlineText text={activeProblem.prompt} />
           </p>
@@ -399,10 +399,10 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
                     setNumericParseError(null);
                   }}
                   placeholder={activeProblem.numericPlaceholder ?? 'Enter exact value'}
-                  className="w-full px-3.5 py-2.5 rounded-md bg-[var(--surface-elevated)] border border-[var(--border-strong)] text-sm font-mono text-white focus:outline-none focus:border-[var(--course-accent)] disabled:opacity-60"
+                  className="w-full px-3.5 py-2.5 rounded-md bg-surface-elevated border border-strong text-sm font-mono text-white focus:outline-none focus:border-[var(--course-accent)] disabled:opacity-60"
                 />
                 {activeProblem.numericUnit && (
-                  <span className="text-xs font-mono text-[var(--text-muted)] shrink-0">
+                  <span className="text-xs font-mono text-ink-muted shrink-0">
                     {activeProblem.numericUnit}
                   </span>
                 )}
@@ -438,11 +438,11 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
                           ? 'bg-emerald-500/14 border-emerald-400/50 text-emerald-100'
                           : isChosen
                             ? 'bg-rose-500/14 border-rose-400/50 text-rose-100'
-                            : 'bg-white/[0.02] border-[var(--border-subtle)] text-[var(--text-muted)]'
-                        : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.07] hover:text-white cursor-pointer'
+                            : 'bg-white/[0.02] border-subtle text-ink-muted'
+                        : 'bg-white/[0.03] border-subtle text-ink-secondary hover:bg-white/[0.07] hover:text-white cursor-pointer'
                     }`}
                   >
-                    <span className="font-mono uppercase text-[var(--text-muted)] mr-2">
+                    <span className="font-mono uppercase text-ink-muted mr-2">
                       {choice.id}.
                     </span>
                     <MathInlineText text={choice.label} />

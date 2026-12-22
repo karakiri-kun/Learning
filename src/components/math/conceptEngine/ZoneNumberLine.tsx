@@ -227,7 +227,7 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
                   style={{ left: `calc(${Math.min(98, Math.max(2, pct))}% - 5px)` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-[var(--text-muted)] tabular-nums">
+              <div className="flex items-center justify-between text-ink-muted tabular-nums">
                 <span>Bottom track · Shifted exponent</span>
                 <span className="text-emerald-300">
                   −{preset.bias} &nbsp;···&nbsp; <strong className="text-white">0</strong> &nbsp;···&nbsp; +{preset.bias}
@@ -261,7 +261,7 @@ export const ZoneNumberLine = memo(function ZoneNumberLine({
                 className={`px-2.5 py-1 rounded-lg border transition-colors tabular-nums ${
                   active
                     ? 'bg-cyan-500/20 border-cyan-400/65 text-white'
-                    : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                    : 'bg-white/[0.03] border-white/[0.08] text-ink-secondary hover:bg-white/[0.08] hover:text-white'
                 }`}
               >
                 {btn.label} ({btn.value})
