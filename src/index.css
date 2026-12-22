@@ -4,23 +4,46 @@
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-panel: var(--surface-panel);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-surface-interactive: var(--surface-interactive);
+
+  --color-ink-primary: var(--text-primary);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+
+  --color-tone-ok: var(--tone-ok);
+  --color-tone-warn: var(--tone-warn);
+  --color-tone-error: var(--tone-error);
+  --color-tone-info: var(--tone-info);
+
+  --border-color-subtle: var(--border-subtle);
+  --border-color-strong: var(--border-strong);
 }
 
 @layer base {
   :root {
     --surface-canvas: #090B0F;
-    --surface-panel: #11151D;
-    --surface-elevated: #181E29;
-    --surface-interactive: #202736;
+    --surface-panel: #10141C;
+    --surface-elevated: #171C26;
+    --surface-overlay: #1E2533;
+    --surface-interactive: #232B3B;
     --surface-editor: #0E1117;
     --surface-code: #0C0F14;
-    --border-subtle: rgba(255, 255, 255, 0.06);
-    --border-strong: rgba(255, 255, 255, 0.12);
+    --border-subtle: rgba(255, 255, 255, 0.07);
+    --border-strong: rgba(255, 255, 255, 0.14);
     --radius-control: 6px;
     --radius-card: 12px;
     --text-primary: #F5F7FA;
-    --text-secondary: #D1D7E2;
-    --text-muted: #98A1B3;
+    --text-secondary: #C9D1DF;
+    --text-muted: #8E98AB;
+    --tone-ok: #34D399;
+    --tone-warn: #FBBF24;
+    --tone-error: #FB7185;
+    --tone-info: #38BDF8;
     --course-accent: #E05A2B;
     --course-accent-fg: #FFFFFF;
   }
@@ -56,6 +79,10 @@
   h1, h2, h3, h4 {
     font-family: var(--font-display);
     text-wrap: balance;
+  }
+
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
   }
 
   code, pre, textarea.code-input, textarea.font-mono {
