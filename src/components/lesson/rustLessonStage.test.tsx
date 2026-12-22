@@ -94,16 +94,12 @@ test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry 
 
   assert.equal(RUST_CONCEPT_SEQUENCE_REGISTRY.length, 14);
   assert.equal(CONCEPT_SEQUENCE_REGISTRY.length + RUST_CONCEPT_SEQUENCE_REGISTRY.length, 76);
-  const rustSynthesisIds = new Set([1, 6, 10, 12, 13]);
   for (let id = 1; id <= 14; id += 1) {
     const seq = getConceptSequenceForRustLesson(id);
     assert.ok(seq, `Expected visual concept sequence for rust-${id}`);
     assert.equal(seq.moduleId, `rust-${id}`);
-    const expectedStages = rustSynthesisIds.has(id) ? 3 : 2;
-    assert.equal(seq.stages.length, expectedStages, `Expected ${expectedStages} focused stages for rust-${id}`);
-    if (rustSynthesisIds.has(id)) {
-      assert.equal(seq.stages[2].visual.kind, 'assembly-pipeline');
-    }
+    assert.equal(seq.stages.length, 3, `Expected 3 focused stages for rust-${id}`);
+    assert.equal(seq.stages[2].visual.kind, 'assembly-pipeline');
   }
 
   const lesson1 = DEFAULT_LESSONS.find((l) => l.id === 1)!;
