@@ -183,7 +183,6 @@ test('Every topic across all registered courses renders a unique visual specimen
     })
   );
   assert.match(ieeeBitsHtml, /data-testid="math-topic-lesson-stage"/);
-  assert.match(ieeeBitsHtml, /data-testid="lesson-anchor-goal"/);
   assert.match(ieeeBitsHtml, /data-testid="binary-foundations-lab"/);
   assert.match(ieeeBitsHtml, /data-testid="lesson-mission-prompt"/);
   assert.match(ieeeBitsHtml, /data-testid="lesson-next-chapter-btn"/);
@@ -241,7 +240,6 @@ test('Every topic across all registered courses renders a unique visual specimen
     })
   );
   assert.match(ieeeHexHtml, /data-testid="hex-foundations-lab"/);
-  assert.match(ieeeHexHtml, /data-testid="lesson-anchor-goal"/);
   assert.match(ieeeHexHtml, /Skip to /);
 
   // Chapter 4 (32-Bit Float Stage)

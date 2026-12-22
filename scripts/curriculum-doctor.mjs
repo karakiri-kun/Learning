@@ -378,7 +378,7 @@ console.log(
   `  [13] Orphan & Dead i18n Guard : ${stalenessIssues.length === 0 ? 'PASS (0 orphaned files, 0 unused i18n keys)' : `FAIL (${stalenessIssues.length} issues)`}`
 );
 console.log(
-  `  [14] Pedagogical Readiness    : ${pedagogyIssues.length === 0 ? `PASS (${pedagogySummary.checkedModules}/${pedagogySummary.requiredModules} topics across all ${pedagogySummary.courseCount} courses visual-first, ${pedagogySummary.anchorGoalsCovered}/${pedagogySummary.requiredModules} anchor goals, ${pedagogySummary.assemblyPipelineStages} assembly pipelines, ${pedagogySummary.manipulablePct}% manipulable visuals, 0 jargon leaks)` : `FAIL (${pedagogyIssues.length} issues)`}`
+  `  [14] Pedagogical Readiness    : ${pedagogyIssues.length === 0 ? `PASS (${pedagogySummary.checkedModules}/${pedagogySummary.requiredModules} topics across all ${pedagogySummary.courseCount} courses visual-first, ${pedagogySummary.assemblyPipelineStages} assembly pipelines, ${pedagogySummary.manipulablePct}% manipulable visuals, 0 jargon leaks)` : `FAIL (${pedagogyIssues.length} issues)`}`
 );
 console.log(
   `  [16] Test Suite & Dep Hygiene : ${testSuiteIssues.length === 0 ? `PASS (${testSuiteSummary.testFileCount} discovered tests, ${testSuiteSummary.dependencyCount} active deps, ${testSuiteSummary.oversizedLegacyCount} oversized (>600 lines), 0 stale refs)` : `FAIL (${testSuiteIssues.length} issues)`}`

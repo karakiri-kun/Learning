@@ -81,12 +81,21 @@ Every interactive lesson stage, foundation lab, and concept visual in this repos
 
 Every restructured lesson spine pairs atomic primitives into one cohesive learner journey:
 
-1. **Single Running Anchor** — pin one concrete target (via `topicAnchorGoals.ts` / `lesson-anchor-goal`) above the lesson headline so every chapter builds toward a real artifact.
+1. **Single Running Anchor** — frame one concrete target naturally inside the chapter headline/subtitle and `Put It Together` synthesis stage so every chapter builds toward a real artifact (never via a floating decorative top banner).
 2. **Zero Mid-Topic Detours** — keep unrelated prerequisites in the topic where they are actually used (e.g., `found-hex` belongs at the start of `ieee-m2`, not inside `ieee-m1`).
 3. **One Concept Taught Once** — never explain the same mechanism in two chapters (e.g., `found-sci2` covers Normalize & Zoom only; `found-normal-bias` owns centered bias).
 4. **Mandatory `assembly-pipeline` Synthesis** — place a `"Put It Together"` `bridge` chapter using `AssemblyPipelinePrimitive` (`sourceCallback`, sequential choice lock-in, and live assembled output chambers) between foundations and the interactive lab.
 5. **Formula-to-Assembly Traceability** — open the interactive lab and worked example on the exact running anchor assembled in `"Put It Together"` (e.g., `−6.5` / `0xC0D00000` for `ieee-m1`).
 6. **Faded Completion Check** — end `example` mode with a compact 1-piece self-check (`fadedExampleChecks.ts` / `lesson-faded-check`) before learners transition to Practice.
+
+## UI / Visual Purpose Standard
+
+Every screen, chrome element, and interactive card in this repository must follow these 4 non-negotiable rules:
+
+1. **Every Element Must Earn Its Pixels:** Never add decorative status boxes, static banners, or chrome that adds zero interactive or instructional function.
+2. **Interactive-Looking = Interactive:** Bordered accent chips/pills are reserved strictly for clickable controls (tabs, buttons, choices) — never static labels.
+3. **Above-the-Fold Instrument Priority:** Keep vertical chrome minimal above the headline so the interactive learning lab fits comfortably above the fold without clipping.
+4. **Zero Redundant Copy:** Never repeat the chapter title, headline, or mission in a second badge right above it.
 
 ---
 
