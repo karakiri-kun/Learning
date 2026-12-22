@@ -141,8 +141,8 @@ function MpBitmaskLabView({ ctrl }: FoundationLabComponentProps<number>) {
 }
 
 function BinarySciLabView({ ctrl }: FoundationLabComponentProps<BinarySciMissionState>) {
-  const progressiveStage: 0 | 1 =
-    ctrl.allComplete || ctrl.endlessMode ? 1 : ctrl.missionIdx >= 1 ? 1 : 0;
+  const progressiveStage: 0 | 1 | 'full' =
+    ctrl.allComplete || ctrl.endlessMode ? 'full' : ctrl.missionIdx >= 1 ? 1 : 0;
   return (
     <BinarySciFoundationsLab
       value={ctrl.value}
