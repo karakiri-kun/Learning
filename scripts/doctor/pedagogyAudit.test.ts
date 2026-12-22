@@ -46,6 +46,8 @@ test('pedagogy audit passes on the live repository (76/76 visual coverage across
   const summary = getPedagogyAuditSummary();
   assert.equal(summary.checkedModules, 76);
   assert.equal(summary.requiredModules, 76);
+  assert.equal(summary.anchorGoalsCovered, 76);
+  assert.ok(summary.assemblyPipelineStages >= 19, `Expected >= 19 assembly-pipeline stages, got ${summary.assemblyPipelineStages}`);
   assert.equal(summary.rustModules, 14);
   assert.equal(summary.courseCount, 7);
   assert.ok(summary.manipulableStages / summary.totalStages >= 0.5);
@@ -372,10 +374,13 @@ test('pedagogy audit validates assembly-pipeline specs (presets, steps, sourceCa
   assert.ok(badPreset.some((i) => i.includes('at least 2 finalChambers')));
 });
 
-test('pedagogy audit enforces Topic-1 assembly-pipeline synthesis and anchor goal across all 7 courses', () => {
+test('pedagogy audit enforces 76/76 anchor goals and >= 19 assembly-pipeline synthesis stages', () => {
   assert.equal(REQUIRED_TOPIC1_SYNTHESIS_IDS.length, 7);
-  for (const topicId of REQUIRED_TOPIC1_SYNTHESIS_IDS) {
-    assert.ok(getTopicAnchorGoal(topicId), `Missing anchor goal for ${topicId}`);
+  for (const topicId of REQUIRED_VISUAL_MODULE_IDS) {
+    const goal = getTopicAnchorGoal(topicId);
+    assert.ok(goal, `Missing anchor goal for ${topicId}`);
+    assert.ok(goal.target.trim().length > 0, `Empty target for ${topicId}`);
+    assert.ok(goal.summary.trim().length > 0, `Empty summary for ${topicId}`);
   }
 
   const missing = auditPedagogySequences({
@@ -391,9 +396,11 @@ test('pedagogy audit enforces Topic-1 assembly-pipeline synthesis and anchor goa
     ieeeM1Stages: [makeValidStage('m1-s1')],
     requiredModuleIds: ['ieee-m1', 'prob-m1'],
     requiredTopic1SynthesisIds: ['prob-m1'],
-    anchorGoalLookup: () => null,
+    minAssemblyPipelineStages: 19,
+    anchorGoalLookup: () => ({ target: '  ', summary: '' }),
   });
 
   assert.ok(missing.some((i) => i.includes('Topic-1 synthesis gate failed') && i.includes('prob-m1')));
-  assert.ok(missing.some((i) => i.includes('Topic-1 anchor goal gate failed') && i.includes('prob-m1')));
+  assert.ok(missing.some((i) => i.includes('Anchor goal gate failed') && i.includes('prob-m1')));
+  assert.ok(missing.some((i) => i.includes('Assembly pipeline synthesis gate failed')));
 });

@@ -68,6 +68,7 @@ export const REQUIRED_VISUAL_MODULE_IDS: readonly string[] = [
 
 export const REQUIRED_MATH_COURSE_COUNT: number = ALL_MATH_COURSES.length;
 export const REQUIRED_TOTAL_COURSE_COUNT: number = ALL_MATH_COURSES.length + 1;
+export const MIN_ASSEMBLY_PIPELINE_STAGES = 19;
 
 export const REQUIRED_TOPIC1_SYNTHESIS_IDS = [
   'ieee-m1',
@@ -212,6 +213,7 @@ export function auditPedagogySequences(input: {
   readonly requiredIeeeModuleIds?: readonly string[];
   readonly requiredTopic1SynthesisIds?: readonly string[];
   readonly minManipulableRatio?: number;
+  readonly minAssemblyPipelineStages?: number;
   readonly anchorGoalLookup?: (moduleId: string) => unknown;
 }): string[] {
   const issues: string[] = [];
@@ -296,9 +298,33 @@ export function auditPedagogySequences(input: {
         `Topic-1 synthesis gate failed: "${topicId}" is missing an assembly-pipeline synthesis stage.`
       );
     }
-    if (!lookupAnchor(topicId)) {
+  }
+
+  // Anchor-goal continuity check: enforce on all 76 requiredIds by default (or explicit synthesis IDs in unit tests)
+  const effectiveAnchorIds =
+    input.requiredModuleIds || input.requiredIeeeModuleIds
+      ? (input.requiredTopic1SynthesisIds ?? [])
+      : requiredIds;
+  for (const topicId of effectiveAnchorIds) {
+    const goal = lookupAnchor(topicId) as { target?: unknown; summary?: unknown } | null | undefined;
+    const hasValidTarget = typeof goal?.target === 'string' && goal.target.trim().length > 0;
+    const hasValidSummary = typeof goal?.summary === 'string' && goal.summary.trim().length > 0;
+    if (!hasValidTarget || !hasValidSummary) {
       issues.push(
-        `Topic-1 anchor goal gate failed: "${topicId}" is missing a getTopicAnchorGoal("${topicId}") entry.`
+        `Anchor goal gate failed: "${topicId}" is missing a non-empty target/summary in getTopicAnchorGoal("${topicId}").`
+      );
+    }
+  }
+
+  const stats = countVisualPrimitives(input.sequences, input.ieeeM1Stages);
+  const effectiveMinPipelines =
+    input.minAssemblyPipelineStages ??
+    (input.requiredModuleIds || input.requiredIeeeModuleIds ? 0 : MIN_ASSEMBLY_PIPELINE_STAGES);
+  if (effectiveMinPipelines > 0) {
+    const pipelineCount = stats.byKind['assembly-pipeline'] ?? 0;
+    if (pipelineCount < effectiveMinPipelines) {
+      issues.push(
+        `Assembly pipeline synthesis gate failed: found ${pipelineCount} assembly-pipeline stages; minimum required is ${effectiveMinPipelines}.`
       );
     }
   }
@@ -307,7 +333,6 @@ export function auditPedagogySequences(input: {
     input.minManipulableRatio ??
     (input.requiredModuleIds || input.requiredIeeeModuleIds ? 0 : MIN_MANIPULABLE_RATIO);
   if (effectiveMinRatio > 0) {
-    const stats = countVisualPrimitives(input.sequences, input.ieeeM1Stages);
     const ratio = stats.totalStages > 0 ? stats.manipulableStages / stats.totalStages : 0;
     if (ratio < effectiveMinRatio) {
       issues.push(
@@ -324,12 +349,15 @@ export function auditPedagogicalReadiness(): string[] {
     sequences: ALL_CONCEPT_SEQUENCES,
     ieeeM1Stages: IEEE_M1_NORMAL_BIAS_SEQUENCE,
     minManipulableRatio: MIN_MANIPULABLE_RATIO,
+    minAssemblyPipelineStages: MIN_ASSEMBLY_PIPELINE_STAGES,
   });
 }
 
 export interface PedagogyAuditSummary {
   readonly checkedModules: number;
   readonly requiredModules: number;
+  readonly anchorGoalsCovered: number;
+  readonly assemblyPipelineStages: number;
   readonly rustModules: number;
   readonly courseCount: number;
   readonly manipulableStages: number;
@@ -342,10 +370,16 @@ export function getPedagogyAuditSummary(): PedagogyAuditSummary {
   const covered = new Set<string>(ALL_CONCEPT_SEQUENCES.map((s) => s.moduleId));
   if (IEEE_M1_NORMAL_BIAS_SEQUENCE.length > 0) covered.add('ieee-m1');
   const checkedModules = REQUIRED_VISUAL_MODULE_IDS.filter((id) => covered.has(id)).length;
+  const anchorGoalsCovered = REQUIRED_VISUAL_MODULE_IDS.filter((id) => {
+    const goal = getTopicAnchorGoal(id);
+    return Boolean(goal?.target?.trim() && goal?.summary?.trim());
+  }).length;
   const stats = countVisualPrimitives(ALL_CONCEPT_SEQUENCES, IEEE_M1_NORMAL_BIAS_SEQUENCE);
   return {
     checkedModules,
     requiredModules: REQUIRED_VISUAL_MODULE_IDS.length,
+    anchorGoalsCovered,
+    assemblyPipelineStages: stats.byKind['assembly-pipeline'] ?? 0,
     rustModules: RUST_CONCEPT_SEQUENCE_REGISTRY.length,
     courseCount: REQUIRED_TOTAL_COURSE_COUNT,
     manipulableStages: stats.manipulableStages,

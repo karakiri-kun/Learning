@@ -458,6 +458,83 @@ export const RUST_1_TO_7_CONCEPTS: readonly ModuleConceptSequence[] = [
         prompt: 'Tap Dropped Top Byte and Kept Low Byte to see why 300 turns into 44.',
         ahaText: 'Casting a wider integer into a smaller one works like a cookie cutter — only the lowest target bits remain.',
       },
+      {
+        id: 'rust-6-put-together',
+        shortLabel: '3. Put It Together',
+        headline: 'Trace Narrowing Truncation vs Clean Zero-Extension',
+        subtitle: 'Follow 300_i32 as u8 bit by bit to see why only 44 survives, then contrast it with widening 42_u8 as u32.',
+        visual: {
+          kind: 'assembly-pipeline',
+          promptLabel: 'Compare two explicit casts:',
+          presets: [
+            {
+              id: 'cast-narrow-widen',
+              label: '300_i32 as u8 vs 42_u8 as u32',
+              inputLabel: '300_i32 & 42_u8',
+              goalSummary: 'Verify low-byte slicing on 300_i32 as u8 and lossless zero-extension on 42_u8 as u32.',
+              finalArtifactLabel: 'Live Rust Cast Verdict · Narrow vs Widen',
+              formalFormula: '300_i32 as u8 == (0x012C & 0xFF) == 44_u8  |  42_u8 as u32 == 42_u32',
+              steps: [
+                {
+                  id: 'hex-300',
+                  stepLabel: '1. Split 300 Into Bytes',
+                  sourceCallback: 'From: Dropped Bits',
+                  prompt: 'Write 300 as 256 + 44 in hexadecimal bytes.',
+                  choices: [
+                    { id: '012c', label: '0x0000_012C (high 0x01, low 0x2C)', isCorrect: true, feedback: '1 × 256 = 0x0100 and 44 = 0x2C (2×16 + 12).' },
+                    { id: '0144', label: '0x0000_0144', isCorrect: false, feedback: '0x44 in decimal is 68 (4×16 + 4), not 44.' },
+                  ],
+                  outputChip: '300 = 0x012C',
+                  tone: 'sky',
+                },
+                {
+                  id: 'drop',
+                  stepLabel: '2. Slice to Low 8 Bits',
+                  sourceCallback: 'From: Dropped Bits',
+                  prompt: 'When Rust runs 300_i32 as u8, which bits survive inside the 1-byte u8 box?',
+                  choices: [
+                    { id: '44', label: 'Keep 0x2C → 44_u8 (drop 0x01)', isCorrect: true, feedback: 'Narrowing casts cut off every bit above bit 7, leaving exactly 44_u8 without panicking.' },
+                    { id: '255', label: 'Clamp to 255_u8', isCorrect: false, feedback: 'Integer-to-integer as casts truncate/wrap low bits — they never saturate to 255.' },
+                  ],
+                  outputChip: '300_i32 as u8 == 44',
+                  tone: 'amber',
+                },
+                {
+                  id: 'widen',
+                  stepLabel: '3. Widen 42_u8 as u32',
+                  sourceCallback: 'From: Cast Outcomes',
+                  prompt: 'Now cast unsigned 42_u8 up to 32-bit u32. What fills the 24 brand-new upper bits?',
+                  choices: [
+                    { id: 'zero', label: 'Zero-extend → 0x0000_002A (42)', isCorrect: true, feedback: 'Unsigned widening pads leading bits with zeros so the numeric value 42 stays 100% intact.' },
+                    { id: 'loss', label: 'Wraps or loses precision', isCorrect: false, feedback: 'Moving into a wider unsigned box always holds every bit of the original u8 cleanly.' },
+                  ],
+                  outputChip: '42_u8 as u32 == 42',
+                  tone: 'emerald',
+                },
+                {
+                  id: 'safety',
+                  stepLabel: '4. Explicit Cast Check',
+                  sourceCallback: 'From: Cast Outcomes',
+                  prompt: 'If you want Rust to reject narrowing loss instead of wrapping silently, what should you prefer?',
+                  choices: [
+                    { id: 'tryfrom', label: 'u8::try_from(300_i32) (returns Err)', isCorrect: true, feedback: 'try_from catches out-of-range values cleanly instead of silently turning 300 into 44.' },
+                    { id: 'implicit', label: 'Let Rust auto-convert silently', isCorrect: false, feedback: 'Rust intentionally forbids implicit numeric casts so width changes stay visible.' },
+                  ],
+                  outputChip: 'try_from catches loss',
+                  tone: 'rose',
+                },
+              ],
+              finalChambers: [
+                { label: 'Narrow Cast', value: '300 → 44_u8 (0x2C)', tone: 'amber', stepId: 'drop' },
+                { label: 'Widen Cast', value: '42_u8 → 42_u32', tone: 'emerald', stepId: 'widen' },
+                { label: 'Safe Option', value: 'u8::try_from(...)', tone: 'rose', stepId: 'safety' },
+              ],
+            },
+          ],
+        },
+        prompt: 'Lock all 4 steps to compare cookie-cutter truncation on 300_i32 with lossless widening on 42_u8.',
+        ahaText: 'Narrowing with as keeps only the low target bits (300 → 44); widening zero-extends cleanly without losing a single bit.',
+      },
     ],
   },
   {
