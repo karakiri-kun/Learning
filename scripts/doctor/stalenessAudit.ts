@@ -110,7 +110,7 @@ export function auditOrphanedProdFiles(repoRoot: string): string[] {
   for (const rootDir of ['src', 'server', 'shared']) {
     for (const file of walkFiles(path.join(repoRoot, rootDir), ['.ts', '.tsx'])) {
       const rel = toPosix(repoRoot, file);
-      if (PROD_FILE_ALLOWLIST.has(rel)) continue;
+      if (PROD_FILE_ALLOWLIST.has(rel) || rel.startsWith('src/testUtils/')) continue;
       if (!visited.has(file)) {
         issues.push(`Orphaned production file (unreachable from entry points): ${rel}`);
       }

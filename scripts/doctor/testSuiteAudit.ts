@@ -23,13 +23,9 @@ export const MAX_TEST_FILE_LINES = 600;
  */
 export const LEGACY_OVERSIZED_TEST_ALLOWLIST: ReadonlySet<string> = new Set([
   'server/security.test.ts',
-  'src/components/workbenchComponents.test.tsx',
   'src/data/problemBankDb.test.ts',
-  'src/utils/masteryEngine.test.ts',
   'src/utils/masteryGate.test.ts',
-  'src/utils/math/cramAndLocalAi.test.tsx',
   'src/utils/mentorEngine.test.ts',
-  'src/utils/sessionAndSync.test.ts',
   'src/utils/studyPlannerEngine.test.ts',
   'src/utils/workbench.test.ts',
 ]);
