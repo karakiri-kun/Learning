@@ -393,7 +393,7 @@ console.log(
   `  [16] Test Suite & Dep Hygiene : ${testSuiteIssues.length === 0 ? `PASS (${testSuiteSummary.testFileCount} discovered tests, ${testSuiteSummary.dependencyCount} active deps, ${testSuiteSummary.oversizedLegacyCount} oversized (>600 lines), 0 stale refs)` : `FAIL (${testSuiteIssues.length} issues)`}`
 );
 console.log(
-  `  [17] Design System Hygiene    : ${designSystemIssues.length === 0 ? `PASS (canvas ${designSystemSummary.canvasHex} synced, ${designSystemSummary.uiHexCount} legacy hexes, ${designSystemSummary.microTextCount} legacy micro-text)` : `FAIL (${designSystemIssues.length} issues)`}`
+  `  [17] Design System Hygiene    : ${designSystemIssues.length === 0 ? `PASS (canvas ${designSystemSummary.canvasHex} synced, ${designSystemSummary.uiHexCount} legacy hexes, ${designSystemSummary.microTextCount} legacy micro-text, ${designSystemSummary.legacyVarTokenCount} legacy var() tokens)` : `FAIL (${designSystemIssues.length} issues)`}`
 );
 console.log('==============================================================');
 

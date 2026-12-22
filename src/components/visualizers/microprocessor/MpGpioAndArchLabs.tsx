@@ -22,7 +22,7 @@ export function GpioRegisterVisualizer({ onSendToAnswer }: { onSendToAnswer?: (v
           <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 font-semibold">
             8-Bit GPIO Port Register Lab (DDRx &amp; PORTx)
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-ink-secondary">
             Toggle pin direction (1 = Output, 0 = Input) and latch/pull-up bits to compute exact register values.
           </p>
         </div>
@@ -49,7 +49,7 @@ export function GpioRegisterVisualizer({ onSendToAnswer }: { onSendToAnswer?: (v
               : 'IN Hi-Z';
           return (
             <div key={bit} className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-1.5 space-y-1">
-              <div className="text-[11px] text-[var(--text-muted)]">P{bit}</div>
+              <div className="text-[11px] text-ink-muted">P{bit}</div>
               <div className="text-[11px] text-cyan-300/80">2<sup>{bit}</sup>={1 << bit}</div>
               <button
                 type="button"
@@ -57,7 +57,7 @@ export function GpioRegisterVisualizer({ onSendToAnswer }: { onSendToAnswer?: (v
                 className={`w-full py-1 rounded text-[11px] font-bold transition-colors ${
                   isOut
                     ? 'bg-cyan-500/25 border border-cyan-400/60 text-cyan-100'
-                    : 'bg-white/[0.04] border border-white/[0.08] text-[var(--text-muted)]'
+                    : 'bg-white/[0.04] border border-white/[0.08] text-ink-muted'
                 }`}
                 title="Toggle DDR bit (1 = Output, 0 = Input)"
               >
@@ -69,19 +69,19 @@ export function GpioRegisterVisualizer({ onSendToAnswer }: { onSendToAnswer?: (v
                 className={`w-full py-1 rounded text-[11px] font-bold transition-colors ${
                   isPortHigh
                     ? 'bg-emerald-500/25 border border-emerald-400/60 text-emerald-100'
-                    : 'bg-white/[0.04] border border-white/[0.08] text-[var(--text-muted)]'
+                    : 'bg-white/[0.04] border border-white/[0.08] text-ink-muted'
                 }`}
                 title="Toggle PORT bit (Output level or Input Pull-Up)"
               >
                 P:{isPortHigh ? 1 : 0}
               </button>
-              <div className="text-[11px] text-[var(--text-secondary)] truncate">{role}</div>
+              <div className="text-[11px] text-ink-secondary truncate">{role}</div>
             </div>
           );
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[var(--text-secondary)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-ink-secondary">
         <span>
           DDR: 0b{toBin8(ddr)} · PORT: 0b{toBin8(port)}
         </span>
@@ -121,20 +121,20 @@ export function ArchBusClockVisualizer({ onSendToAnswer }: { onSendToAnswer?: (v
         <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 font-semibold">
           MCU Address Bus (2<sup>k</sup>) &amp; Clock Period Lab
         </div>
-        <span className="text-[11px] font-mono text-[var(--text-muted)]">
+        <span className="text-[11px] font-mono text-ink-muted">
           Byte-Addressable Memory · T<sub>clk</sub> = 1 / f<sub>clk</sub>
         </span>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs font-mono">
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">Address Bus Width k: {busBits} bits</div>
+          <div className="text-ink-secondary">Address Bus Width k: {busBits} bits</div>
           <input type="range" min={10} max={20} value={busBits} onChange={(e) => setBusBits(Number(e.target.value))} className="w-full accent-cyan-400" />
           <div className="text-[11px] text-cyan-200">
             2<sup>{busBits}</sup> = {totalBytes.toLocaleString()} bytes = <strong>{kib} KiB</strong>
           </div>
         </label>
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">Clock Frequency f<sub>clk</sub>: {clockMhz} MHz</div>
+          <div className="text-ink-secondary">Clock Frequency f<sub>clk</sub>: {clockMhz} MHz</div>
           <input type="range" min={16} max={240} step={8} value={clockMhz} onChange={(e) => setClockMhz(Number(e.target.value))} className="w-full accent-emerald-400" />
           <div className="text-[11px] text-emerald-200">
             T<sub>clk</sub> = 1 / {clockMhz} MHz = <strong>{periodNs.toFixed(2)} ns</strong>

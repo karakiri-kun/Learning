@@ -57,7 +57,7 @@ export const SkillBreakdownPanel = memo(function SkillBreakdownPanel({
               <div className="h-1 w-full rounded-full bg-surface-overlay overflow-hidden">
                 <div className={`h-full transition-all ${barColor}`} style={{ width: `${score.effectivePct}%` }} />
               </div>
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)]">
+              <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-ink-muted">
                 <span className="truncate">{statusNote}</span>
                 {score.cappedByMcOnly && (
                   <button

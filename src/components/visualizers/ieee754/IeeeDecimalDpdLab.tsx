@@ -66,7 +66,7 @@ export const IeeeDecimalDpdLab = memo(function IeeeDecimalDpdLab() {
   const isQuantizeExact = q <= -1;
 
   return (
-    <div data-testid="ieee754-decimal-dpd-lab" className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5 text-xs">
+    <div data-testid="ieee754-decimal-dpd-lab" className="flex flex-col gap-3 rounded-xl border border-subtle bg-[var(--bg-elevated)]/40 p-3.5 text-xs">
       {/* Section 1: 3-Digit <-> 10-Bit DPD Declet Encoder */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -84,9 +84,9 @@ export const IeeeDecimalDpdLab = memo(function IeeeDecimalDpdLab() {
             ['d₂', d2, setD2, 'accent-amber-400'],
             ['d₃', d3, setD3, 'accent-emerald-400'],
           ] as const).map(([label, val, setter, accent]) => (
-            <div key={label} className="rounded-lg border border-[var(--border-subtle)] bg-black/20 p-2 flex flex-col gap-1">
+            <div key={label} className="rounded-lg border border-subtle bg-black/20 p-2 flex flex-col gap-1">
               <div className="flex items-center justify-between">
-                <span className="text-[var(--text-muted)]">{label} = <strong className="text-[var(--text-primary)]">{val}</strong></span>
+                <span className="text-ink-muted">{label} = <strong className="text-ink-primary">{val}</strong></span>
                 <span className="text-[11px] text-sky-200 tabular-nums">BCD {toBcd4(val)}</span>
               </div>
               <input
@@ -103,9 +103,9 @@ export const IeeeDecimalDpdLab = memo(function IeeeDecimalDpdLab() {
           ))}
         </div>
 
-        <div className="rounded-lg border border-[var(--border-subtle)] bg-black/25 p-2.5 flex flex-col gap-1.5">
+        <div className="rounded-lg border border-subtle bg-black/25 p-2.5 flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-            <span className="text-[var(--text-secondary)]">
+            <span className="text-ink-secondary">
               Declet for <strong className="text-sky-200 tabular-nums">{d1}{d2}{d3}</strong> · aei = {dpd.caseCode}
             </span>
             <span className="text-amber-200">{dpd.ruleNote}</span>
@@ -119,23 +119,23 @@ export const IeeeDecimalDpdLab = memo(function IeeeDecimalDpdLab() {
                   className={`rounded border py-1 ${
                     isIndicator
                       ? 'border-amber-400/70 bg-amber-500/25 text-amber-100 font-bold'
-                      : 'border-[var(--border-subtle)] bg-white/[0.04] text-[var(--text-primary)]'
+                      : 'border-subtle bg-white/[0.04] text-ink-primary'
                   }`}
                 >
-                  <div className="text-[11px] text-[var(--text-muted)]">b{idx}</div>
+                  <div className="text-[11px] text-ink-muted">b{idx}</div>
                   <div className="text-xs font-bold tabular-nums">{bit}</div>
                 </div>
               );
             })}
           </div>
-          <div className="font-mono text-[11px] text-[var(--text-muted)]">
+          <div className="font-mono text-[11px] text-ink-muted">
             Highlighted bit <strong className="text-amber-200">b6 = {bits[6]}</strong> indicates whether all 3 digits are in 0–7 (0) or at least one is 8–9 (1). Hex: <strong className="text-sky-200 tabular-nums">0x{hexDeclet}</strong>.
           </div>
         </div>
       </div>
 
       {/* Section 2: Decimal Cohort & quantize(x, y) Explorer */}
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-black/20 p-2.5 flex flex-col gap-2">
+      <div className="rounded-lg border border-subtle bg-black/20 p-2.5 flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[11px] uppercase tracking-wider text-emerald-300">
             Clause 3.5.1 &amp; 5.3.2 · Decimal Cohort &amp; quantize(1.2, 10^q)
@@ -149,7 +149,7 @@ export const IeeeDecimalDpdLab = memo(function IeeeDecimalDpdLab() {
                 className={`rounded border px-1.5 py-0.5 ${
                   fmtId === f.id
                     ? 'border-sky-400/60 bg-sky-500/20 text-sky-100'
-                    : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-white'
+                    : 'border-subtle text-ink-muted hover:text-white'
                 }`}
               >
                 {f.id}
@@ -160,7 +160,7 @@ export const IeeeDecimalDpdLab = memo(function IeeeDecimalDpdLab() {
 
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between font-mono text-[11px]">
-            <span className="text-[var(--text-muted)]">Target quantum exponent q in quantize(1.2, 10^q)</span>
+            <span className="text-ink-muted">Target quantum exponent q in quantize(1.2, 10^q)</span>
             <strong className="text-emerald-200 tabular-nums">q = {q} (quantum 10^{q})</strong>
           </div>
           <input
@@ -185,7 +185,7 @@ export const IeeeDecimalDpdLab = memo(function IeeeDecimalDpdLab() {
                 className={`rounded border px-2 py-1.5 ${
                   active
                     ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-100'
-                    : 'border-[var(--border-subtle)] bg-white/[0.02] text-[var(--text-muted)]'
+                    : 'border-subtle bg-white/[0.02] text-ink-muted'
                 }`}
               >
                 <div className="font-bold text-xs tabular-nums">{mem.display}</div>
@@ -195,11 +195,11 @@ export const IeeeDecimalDpdLab = memo(function IeeeDecimalDpdLab() {
           })}
         </div>
 
-        <div className="rounded border border-[var(--border-subtle)] bg-black/30 px-2.5 py-1.5 font-mono text-[11px] flex flex-wrap items-center justify-between gap-2">
+        <div className="rounded border border-subtle bg-black/30 px-2.5 py-1.5 font-mono text-[11px] flex flex-wrap items-center justify-between gap-2">
           <span className={isQuantizeExact ? 'text-emerald-200' : 'text-amber-200'}>
             quantize(1.2, 10^{q}) → <strong>{cohortValue.display}</strong> (c = {cohortValue.cStr}, {isQuantizeExact ? 'exact' : 'inexact rounded'})
           </span>
-          <span className="text-[var(--text-muted)]">
+          <span className="text-ink-muted">
             {fmt.id}: p = {fmt.p}, eₘₐₓ = {fmt.eMax}, bias = {fmt.bias}, max cohort(n=2) = {maxCohortSize}
           </span>
         </div>

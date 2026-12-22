@@ -80,7 +80,7 @@ export const EmVectorFieldLab = memo(function EmVectorFieldLab({ onSendToAnswer 
           <div className="text-[11px] font-mono uppercase tracking-wider text-rose-300 font-semibold">
             Gradient, Divergence &amp; Curl Field Probe
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-ink-secondary">
             Move probe (x, y) across vector fields to compare local expansion div(F) and swirl curl(F).
           </p>
         </div>
@@ -93,7 +93,7 @@ export const EmVectorFieldLab = memo(function EmVectorFieldLab({ onSendToAnswer 
               className={`px-2 py-1 rounded text-[11px] font-mono ${
                 preset === key
                   ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200'
-                  : 'bg-white/[0.04] border border-white/[0.08] text-[var(--text-muted)]'
+                  : 'bg-white/[0.04] border border-white/[0.08] text-ink-muted'
               }`}
             >
               {FIELDS[key].label}
@@ -136,18 +136,18 @@ export const EmVectorFieldLab = memo(function EmVectorFieldLab({ onSendToAnswer 
           <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5 space-y-1 text-[11px]">
             <div>F({px}, {py}) = ⟨{vec[0].toFixed(2)}, {vec[1].toFixed(2)}⟩</div>
             <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">div(F):</span>
+              <span className="text-ink-muted">div(F):</span>
               <button type="button" onClick={() => onSendToAnswer?.(String(divVal))} className="text-emerald-300 hover:underline">
                 {divVal.toFixed(2)}
               </button>
             </div>
             <div className="flex justify-between">
-              <span className="text-[var(--text-muted)]">curl_z(F):</span>
+              <span className="text-ink-muted">curl_z(F):</span>
               <button type="button" onClick={() => onSendToAnswer?.(String(curlZ))} className="text-amber-300 hover:underline">
                 {curlZ.toFixed(2)}
               </button>
             </div>
-            <div className="text-[var(--text-secondary)] pt-1 border-t border-white/[0.06]">{spec.potentialNote}</div>
+            <div className="text-ink-secondary pt-1 border-t border-white/[0.06]">{spec.potentialNote}</div>
           </div>
         </div>
       </div>

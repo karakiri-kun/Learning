@@ -1,13 +1,16 @@
 /**
  * Design System Hygiene Audit (`scripts/doctor/designSystemAudit.ts`).
  *
- * Permanent Doctor Check [17] enforcing 3 structural design invariants:
+ * Permanent Doctor Check [17] enforcing 4 structural design invariants:
  *  1. Canvas Token Sync Guard — `--surface-canvas` in `src/index.css` must match
  *     `index.html`'s `<meta name="theme-color">` and `<body class="bg-[#...]">` exactly.
  *  2. Ratcheting Hardcoded-Hex Guard — non-test UI components in `src/components/**\/*.tsx`
  *     (excluding data-viz/SVG files) may not exceed `MAX_LEGACY_UI_HEX_OCCURRENCES`.
  *  3. Ratcheting Micro/Half-Pixel Typography Guard — non-test `src/components/**\/*.tsx`
  *     may not exceed `MAX_LEGACY_MICRO_TEXT_OCCURRENCES` sub-11px or half-pixel font classes.
+ *  4. Zero Legacy `[var(--...)]` Token Guard — non-test `src/components/**\/*.tsx` must use
+ *     `@theme` utility classes (`bg-surface-*`, `text-ink-*`, `border-subtle/strong`) instead
+ *     of redundant arbitrary `[var(--...)]` syntax.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,6 +21,8 @@ export const MAX_LEGACY_MICRO_TEXT_OCCURRENCES = 14;
 const DATA_VIZ_EXCLUDE_RE = /Svg|Specimen|Visualizer|Canvas|Plot|BitLab|AreaVisualizer/i;
 const HEX_COLOR_RE = /#[0-9a-fA-F]{6}\b/g;
 const MICRO_TEXT_RE = /text-\[(?:8|9|9\.5|10|10\.5|11\.5|13\.5|14\.5)px\]/g;
+const LEGACY_VAR_TOKEN_RE =
+  /(?:bg|text|border)-\[var\(--(?:surface-(?:canvas|panel|elevated|overlay|interactive)|text-(?:primary|secondary|muted)|border-(?:subtle|strong))\)\]/g;
 
 export interface DesignSystemAuditOptions {
   maxLegacyUiHex?: number;
@@ -31,6 +36,8 @@ export interface DesignSystemAuditResult {
   uiHexFileCount: number;
   microTextCount: number;
   microTextFileCount: number;
+  legacyVarTokenCount: number;
+  legacyVarTokenFileCount: number;
 }
 
 function collectComponentTsxFiles(rootDir: string): string[] {
@@ -104,7 +111,7 @@ function auditCanvasTokenSync(rootDir: string): { issues: string[]; canvasHex: s
 }
 
 /**
- * Runs all 3 permanent design-system hygiene invariants for Doctor Check [17].
+ * Runs all 4 permanent design-system hygiene invariants for Doctor Check [17].
  */
 export function runDesignSystemAudit(
   rootDir: string,
@@ -121,6 +128,8 @@ export function runDesignSystemAudit(
   let uiHexFileCount = 0;
   let microTextCount = 0;
   let microTextFileCount = 0;
+  let legacyVarTokenCount = 0;
+  let legacyVarTokenFileCount = 0;
 
   for (const fullPath of componentFiles) {
     const relPath = path.relative(rootDir, fullPath).replace(/\\/g, '/');
@@ -139,6 +148,12 @@ export function runDesignSystemAudit(
       microTextCount += microMatches.length;
       microTextFileCount += 1;
     }
+
+    const legacyVarMatches = source.match(LEGACY_VAR_TOKEN_RE);
+    if (legacyVarMatches && legacyVarMatches.length > 0) {
+      legacyVarTokenCount += legacyVarMatches.length;
+      legacyVarTokenFileCount += 1;
+    }
   }
 
   if (uiHexCount > maxHex) {
@@ -153,6 +168,12 @@ export function runDesignSystemAudit(
     );
   }
 
+  if (legacyVarTokenCount > 0) {
+    issues.push(
+      `Legacy [var(--...)] token syntax regression: found ${legacyVarTokenCount} occurrences across ${legacyVarTokenFileCount} component files (ceiling: 0). Use @theme utilities (bg-surface-*, text-ink-*, border-subtle, border-strong) instead.`
+    );
+  }
+
   return {
     issues,
     canvasHex: canvasResult.canvasHex,
@@ -160,5 +181,7 @@ export function runDesignSystemAudit(
     uiHexFileCount,
     microTextCount,
     microTextFileCount,
+    legacyVarTokenCount,
+    legacyVarTokenFileCount,
   };
 }

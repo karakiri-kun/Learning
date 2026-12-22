@@ -77,10 +77,10 @@ export const MathSocraticStepCheck = memo(function MathSocraticStepCheck({
   return (
     <div
       data-testid="math-socratic-step-check"
-      className="rounded-xl bg-[var(--surface-elevated)] border border-violet-500/25 p-4 space-y-3"
+      className="rounded-xl bg-surface-elevated border border-violet-500/25 p-4 space-y-3"
     >
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="text-xs font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5">
+        <div className="text-xs font-medium text-ink-primary inline-flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5 text-violet-300" aria-hidden="true" />
           <span>Socratic Step Check — Validate Your Next Step</span>
         </div>
@@ -98,7 +98,7 @@ export const MathSocraticStepCheck = memo(function MathSocraticStepCheck({
           onChange={(e) => setStepText(e.target.value)}
           placeholder="Type your next step (e.g. integral bounds, Bayes numerator, transform pair)…"
           aria-label="Intermediate math step to validate"
-          className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-black/30 border border-[var(--border-subtle)] text-xs font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-violet-400"
+          className="flex-1 min-w-0 px-3 py-2 rounded-lg bg-black/30 border border-subtle text-xs font-mono text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-violet-400"
         />
         <button
           type="submit"
@@ -134,7 +134,7 @@ export const MathSocraticStepCheck = memo(function MathSocraticStepCheck({
               {result.source === 'local-ai' ? 'Local AI' : 'Offline Check'}
             </span>
           </div>
-          <p className="leading-relaxed text-[var(--text-primary)]">{result.feedback}</p>
+          <p className="leading-relaxed text-ink-primary">{result.feedback}</p>
           <p className="text-[11px] opacity-90 italic">Next question: {result.nextQuestion}</p>
         </div>
       )}

@@ -27,7 +27,7 @@ export const EmRowOpsFoundationsLab = memo(function EmRowOpsFoundationsLab({
 
         <div className="rounded-lg bg-white/[0.03] border border-white/[0.08] p-3 space-y-3">
           <label className="block space-y-1">
-            <div className="flex justify-between text-[var(--text-secondary)]">
+            <div className="flex justify-between text-ink-secondary">
               <span>Row-2 Multiplier k</span>
               <span className="text-rose-200">{k}</span>
             </div>
@@ -42,7 +42,7 @@ export const EmRowOpsFoundationsLab = memo(function EmRowOpsFoundationsLab({
             />
           </label>
           <label className="block space-y-1">
-            <div className="flex justify-between text-[var(--text-secondary)]">
+            <div className="flex justify-between text-ink-secondary">
               <span>Parameter c</span>
               <span className="text-amber-200">{c}</span>
             </div>

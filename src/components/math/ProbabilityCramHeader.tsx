@@ -87,21 +87,21 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
   const [showBreakPicker, setShowBreakPicker] = useState(false);
   if (subView !== 'spine') {
     return (
-      <header className="space-y-2 pb-4 border-b border-[var(--border-subtle)]">
+      <header className="space-y-2 pb-4 border-b border-subtle">
         <button
           type="button"
           data-testid="cram-back-to-plan"
           onClick={onBackToPlan}
-          className="text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5 transition-colors"
+          className="text-xs font-medium text-ink-secondary hover:text-white inline-flex items-center gap-1.5 transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Back to 1-Day Plan</span>
         </button>
         <div className="space-y-0.5">
-          <h2 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
+          <h2 className="text-xl font-semibold text-ink-primary tracking-tight">
             {subView === 'tree' ? finderTitle : 'Timed Mock Exam'}
           </h2>
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="text-xs text-ink-muted">
             {subView === 'tree'
               ? finderDescription
               : 'Full exam simulation — chapter labels, hints, and formula drawers stay hidden until you submit.'}
@@ -117,8 +117,8 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
     : null;
 
   return (
-    <header className="rounded-xl bg-[var(--surface-panel)]/75 border border-[var(--border-subtle)] overflow-hidden">
-      <div className="px-5 sm:px-6 py-2.5 border-b border-[var(--border-subtle)] bg-white/[0.02] text-xs font-mono text-[var(--text-muted)] flex items-center justify-between gap-2 flex-wrap">
+    <header className="rounded-xl bg-surface-panel/75 border border-subtle overflow-hidden">
+      <div className="px-5 sm:px-6 py-2.5 border-b border-subtle bg-white/[0.02] text-xs font-mono text-ink-muted flex items-center justify-between gap-2 flex-wrap">
         <div>
           <span className="font-semibold" style={{ color: 'var(--course-accent)' }}>
             1-Day Exam Plan
@@ -135,13 +135,13 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
                   data-testid="cram-adhoc-break-btn"
                   onClick={() => setShowBreakPicker((v) => !v)}
                   title="Take a mid-stage recovery break (pauses stage clock)"
-                  className="text-[11px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.11] text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 transition-colors"
+                  className="text-[11px] px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.11] text-ink-secondary hover:text-white inline-flex items-center gap-1 transition-colors"
                 >
                   <Coffee className="w-3 h-3 text-emerald-300" aria-hidden="true" />
                   <span>Break</span>
                 </button>
                 {showBreakPicker && (
-                  <div className="inline-flex items-center gap-0.5 rounded bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-0.5">
+                  <div className="inline-flex items-center gap-0.5 rounded bg-surface-elevated border border-strong p-0.5">
                     {([5, 10, 15] as const).map((m) => (
                       <button
                         key={m}
@@ -174,7 +174,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
                 className={`text-[11px] px-2 py-0.5 rounded border inline-flex items-center gap-1 transition-colors ${
                   flowModeEnabled
                     ? 'bg-violet-500/20 border-violet-400/50 text-violet-200'
-                    : 'bg-white/[0.04] border-transparent text-[var(--text-muted)] hover:text-white'
+                    : 'bg-white/[0.04] border-transparent text-ink-muted hover:text-white'
                 }`}
               >
                 <Flame className="w-3 h-3" aria-hidden="true" />
@@ -185,7 +185,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
               type="button"
               data-testid="cram-change-pace-btn"
               onClick={onToggleKickoffEditor}
-              className="text-[11px] text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1 transition-colors"
+              className="text-[11px] text-ink-muted hover:text-white inline-flex items-center gap-1 transition-colors"
             >
               <Clock className="w-3 h-3" aria-hidden="true" />
               <span>
@@ -199,20 +199,20 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
 
       <div className="p-5 sm:p-6 space-y-5">
         <div className="space-y-1">
-          <h2 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-semibold text-ink-primary tracking-tight">
             {planTitle}
           </h2>
-          <p className="text-sm text-[var(--text-secondary)]">
+          <p className="text-sm text-ink-secondary">
             {subtitle}
           </p>
         </div>
 
         {/* 5-Segment Stage Milestone Bar + Live Pacing Pill */}
-        <div className="space-y-2.5 pt-1 border-t border-[var(--border-subtle)]" aria-label="1-Day plan stages">
+        <div className="space-y-2.5 pt-1 border-t border-subtle" aria-label="1-Day plan stages">
           <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono pt-2">
-          <span className="text-[var(--text-primary)] font-medium">
+          <span className="text-ink-primary font-medium">
             Stage {currentStageNumber} of 5
-            <span className="text-[var(--text-muted)] font-normal"> · {currentStageShortName}</span>
+            <span className="text-ink-muted font-normal"> · {currentStageShortName}</span>
           </span>
           {hasConfiguredDay && (
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -244,7 +244,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
                     ? 'bg-amber-500/15 text-amber-300'
                     : pacing.status === 'tight'
                       ? 'bg-sky-500/15 text-sky-300'
-                      : 'bg-white/[0.06] text-[var(--text-secondary)]'
+                      : 'bg-white/[0.06] text-ink-secondary'
                 }`}
               >
                 {pacing.label}
@@ -257,7 +257,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
                   title={isClockRunning ? 'Pause stage clock' : 'Resume stage clock'}
                   className={`px-2 py-0.5 rounded text-[11px] inline-flex items-center gap-1 border transition-colors ${
                     isClockRunning
-                      ? 'bg-white/[0.06] hover:bg-white/[0.12] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white'
+                      ? 'bg-white/[0.06] hover:bg-white/[0.12] border-subtle text-ink-secondary hover:text-white'
                       : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/35 text-emerald-200'
                   }`}
                 >
@@ -314,10 +314,10 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
                 <div
                   className={`text-[11px] font-mono truncate ${
                     isCurrent
-                      ? 'text-[var(--text-primary)] font-medium'
+                      ? 'text-ink-primary font-medium'
                       : isCleared
                         ? 'text-emerald-400/90'
-                        : 'text-[var(--text-muted)]'
+                        : 'text-ink-muted'
                   }`}
                 >
                   {s.stage.stageNumber}. {stageShortNames[s.stage.stageNumber] ?? `Stage ${s.stage.stageNumber}`}
@@ -360,7 +360,7 @@ export const ProbabilityCramHeader = memo(function ProbabilityCramHeader({
               <Zap className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Running {pacing.overrunMinutes}m over Stage {currentStageNumber} budget</span>
             </div>
-            <p className="text-[var(--text-secondary)]">
+            <p className="text-ink-secondary">
               {fastTrackEnabled
                 ? 'Fast Track is active — extend your finish clock or rebalance remaining stages to stay calm.'
                 : fastTrackBannerCopy}

@@ -56,7 +56,7 @@ export const IeeeRoundingIntervalLab = memo(function IeeeRoundingIntervalLab() {
   return (
     <div
       data-testid="ieee754-rounding-lab"
-      className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5 text-xs"
+      className="flex flex-col gap-3 rounded-xl border border-subtle bg-[var(--bg-elevated)]/40 p-3.5 text-xs"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -80,7 +80,7 @@ export const IeeeRoundingIntervalLab = memo(function IeeeRoundingIntervalLab() {
 
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between font-mono text-xs">
-          <span className="text-[var(--text-muted)]">Exact real value x</span>
+          <span className="text-ink-muted">Exact real value x</span>
           <strong className="text-sky-200 tabular-nums text-sm">
             {negative ? `−${(step / 8).toFixed(3)}` : `+${(step / 8).toFixed(3)}`}
             {step % 8 > 0 ? `  (frac = ${step % 8}/8)` : '  (exact integer)'}
@@ -105,7 +105,7 @@ export const IeeeRoundingIntervalLab = memo(function IeeeRoundingIntervalLab() {
               className={`rounded border px-2 py-0.5 font-mono text-[11px] transition-colors ${
                 step === p.step && negative === p.neg
                   ? 'border-sky-400/60 bg-sky-500/20 text-sky-100'
-                  : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-white'
+                  : 'border-subtle text-ink-muted hover:text-white'
               }`}
             >
               {p.label}
@@ -114,7 +114,7 @@ export const IeeeRoundingIntervalLab = memo(function IeeeRoundingIntervalLab() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-black/20 px-3 py-2.5">
+      <div className="rounded-lg border border-subtle bg-black/20 px-3 py-2.5">
         <div className="relative h-6 flex items-center">
           <div className="h-[2px] w-full bg-white/15" />
           <span className="absolute left-0 h-3 w-[2px] bg-emerald-400" />
@@ -125,7 +125,7 @@ export const IeeeRoundingIntervalLab = memo(function IeeeRoundingIntervalLab() {
             style={{ left: `${posPct}%` }}
           />
         </div>
-        <div className="flex justify-between font-mono text-[11px] text-[var(--text-muted)] mt-0.5">
+        <div className="flex justify-between font-mono text-[11px] text-ink-muted mt-0.5">
           <span>⌊x⌋ = {fmtSigned(loInt)}</span>
           <span className="text-amber-300/90">midpoint {isExactInt ? '—' : fmtSigned(loInt + 0.5)}</span>
           <span>⌈x⌉ = {fmtSigned(isExactInt ? loInt + 1 : hiInt)}</span>
@@ -137,12 +137,12 @@ export const IeeeRoundingIntervalLab = memo(function IeeeRoundingIntervalLab() {
           <div
             key={row.id}
             className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 font-mono text-[11px] ${
-              row.id === 'RNE' ? 'border-sky-400/40 bg-sky-500/10' : 'border-[var(--border-subtle)] bg-white/[0.02]'
+              row.id === 'RNE' ? 'border-sky-400/40 bg-sky-500/10' : 'border-subtle bg-white/[0.02]'
             }`}
           >
             <div className="min-w-0">
-              <div className="font-semibold text-[var(--text-primary)]">{row.name}</div>
-              <div className="text-[11px] text-[var(--text-muted)]">{row.direction}</div>
+              <div className="font-semibold text-ink-primary">{row.name}</div>
+              <div className="text-[11px] text-ink-muted">{row.direction}</div>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               {isExactTie && (row.id === 'RNE' || row.id === 'RNA') && (
@@ -168,7 +168,7 @@ export const IeeeRoundingIntervalLab = memo(function IeeeRoundingIntervalLab() {
                 type="button"
                 onClick={() => setFmtId(f.id)}
                 className={`rounded px-1.5 py-0.5 font-mono text-[11px] ${
-                  fmtId === f.id ? 'bg-amber-400/25 text-amber-100 border border-amber-400/50' : 'text-[var(--text-muted)] hover:text-white'
+                  fmtId === f.id ? 'bg-amber-400/25 text-amber-100 border border-amber-400/50' : 'text-ink-muted hover:text-white'
                 }`}
               >
                 {f.name}
@@ -176,11 +176,11 @@ export const IeeeRoundingIntervalLab = memo(function IeeeRoundingIntervalLab() {
             ))}
           </div>
         </div>
-        <div className="flex items-center justify-between font-mono text-[11px] text-[var(--text-secondary)] flex-wrap gap-1">
+        <div className="flex items-center justify-between font-mono text-[11px] text-ink-secondary flex-wrap gap-1">
           <span>maxFinite = {fmt.maxFinite}</span>
           <span className="text-amber-300">threshold = {fmt.threshold}</span>
         </div>
-        <div className="text-[11px] text-[var(--text-muted)]">
+        <div className="text-[11px] text-ink-muted">
           For |x| ≥ threshold: RNE/RNA overflow to ±∞; RTZ always returns ±maxFinite.
         </div>
       </div>

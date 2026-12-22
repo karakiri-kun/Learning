@@ -120,7 +120,7 @@ export const SprintScorecard = memo(function SprintScorecard({
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                  <span className="font-mono text-[11px] tabular-nums text-ink-muted">
                     {round.timedOut ? 'Timeout' : `${round.elapsedSec}s`}
                   </span>
                   {qObj && (

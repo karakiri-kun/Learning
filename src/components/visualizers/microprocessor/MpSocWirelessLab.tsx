@@ -40,7 +40,7 @@ export function MpSocWirelessLab({ onSendToAnswer }: { onSendToAnswer?: (value: 
           <div className="text-[11px] font-mono uppercase tracking-wider text-cyan-300 font-semibold">
             ESP32 SoC Block Diagram, Wireless Stack &amp; ULP Deep-Sleep Lab
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-ink-secondary">
             Inspect each ESP32 subsystem block or adjust ULP wake-up intervals to compute average current I_avg and battery runtime.
           </p>
         </div>
@@ -86,24 +86,24 @@ export function MpSocWirelessLab({ onSendToAnswer }: { onSendToAnswer?: (value: 
 
       <div className="rounded-lg bg-cyan-500/[0.06] border border-cyan-400/25 px-3 py-2 text-xs">
         <div className="font-mono font-semibold text-cyan-200">{block.title}</div>
-        <div className="text-[var(--text-secondary)] mt-0.5">{block.summary}</div>
+        <div className="text-ink-secondary mt-0.5">{block.summary}</div>
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">Active TX: {activeMa} mA</div>
+          <div className="text-ink-secondary">Active TX: {activeMa} mA</div>
           <input type="range" min={60} max={200} step={10} value={activeMa} onChange={(e) => setActiveMa(Number(e.target.value))} className="w-full accent-cyan-400" />
         </label>
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">t_active: {activeSec} s</div>
+          <div className="text-ink-secondary">t_active: {activeSec} s</div>
           <input type="range" min={1} max={10} value={activeSec} onChange={(e) => setActiveSec(Number(e.target.value))} className="w-full accent-cyan-400" />
         </label>
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">t_sleep: {sleepSec} s</div>
+          <div className="text-ink-secondary">t_sleep: {sleepSec} s</div>
           <input type="range" min={10} max={120} step={1} value={sleepSec} onChange={(e) => setSleepSec(Number(e.target.value))} className="w-full accent-emerald-400" />
         </label>
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">Cell: {batteryMah} mAh</div>
+          <div className="text-ink-secondary">Cell: {batteryMah} mAh</div>
           <input type="range" min={500} max={3500} step={250} value={batteryMah} onChange={(e) => setBatteryMah(Number(e.target.value))} className="w-full accent-emerald-400" />
         </label>
       </div>

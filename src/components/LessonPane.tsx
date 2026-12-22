@@ -166,8 +166,8 @@ export const LessonPane = memo(function LessonPane({
   const isQuirkChatVisible = effectiveTab === 'quirk' && referenceSubTab === 'quirk';
 
   const referenceSwitcher = (
-    <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-      <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-white/[0.04] border border-[var(--border-subtle)]">
+    <div className="flex items-center justify-between gap-2 pb-3 border-b border-subtle">
+      <div className="inline-flex items-center gap-1 p-0.5 rounded-md bg-white/[0.04] border border-subtle">
         {(
           [
             { id: 'reference', label: 'Spec Ref', testId: 'left-tab-reference', Icon: BookOpen },
@@ -184,7 +184,7 @@ export const LessonPane = memo(function LessonPane({
             className={`min-h-8 px-2.5 py-1 rounded text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
               referenceSubTab === id
                 ? 'bg-white/[0.11] text-white'
-                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                : 'text-ink-muted hover:text-ink-primary'
             }`}
           >
             <Icon className="w-3 h-3 shrink-0" aria-hidden="true" />
@@ -192,7 +192,7 @@ export const LessonPane = memo(function LessonPane({
           </button>
         ))}
       </div>
-      <span className="text-xs font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
+      <span className="text-xs font-mono tabular-nums text-ink-muted whitespace-nowrap">
         Topic {displayLessonNumber}
       </span>
     </div>
@@ -201,7 +201,7 @@ export const LessonPane = memo(function LessonPane({
   return (
     <section
       aria-label="Guided Session and Workspace Navigation"
-      className="@container h-full flex flex-col bg-[var(--surface-panel)] border-r border-[var(--border-subtle)] md:border-r-0 min-w-0 overflow-hidden"
+      className="@container h-full flex flex-col bg-surface-panel border-r border-subtle md:border-r-0 min-w-0 overflow-hidden"
     >
       {/* Single-Row Workspace Navigation Bar */}
       <LessonPaneWorkspaceBar
@@ -257,9 +257,9 @@ export const LessonPane = memo(function LessonPane({
           {effectiveTab === 'lesson' && (
             <>
               {/* Calm Editorial Lesson Header */}
-              <header className="pb-4 border-b border-[var(--border-subtle)]">
+              <header className="pb-4 border-b border-subtle">
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <div className="text-xs text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+                  <div className="text-xs text-ink-muted flex items-center gap-1.5 flex-wrap">
                     <span
                       data-testid="lesson-track-badge"
                       className="font-medium"
@@ -304,7 +304,7 @@ export const LessonPane = memo(function LessonPane({
                   ) : (
                     <span
                       data-testid="lesson-gate-status-badge"
-                      className="text-xs text-[var(--text-muted)] inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="text-xs text-ink-muted inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
                       <ShieldCheck
                         className="w-3.5 h-3.5"
@@ -316,10 +316,10 @@ export const LessonPane = memo(function LessonPane({
                   )}
                 </div>
 
-                <h1 className="text-[21px] sm:text-[22px] font-semibold text-[var(--text-primary)] tracking-tight leading-snug">
+                <h1 className="text-[21px] sm:text-[22px] font-semibold text-ink-primary tracking-tight leading-snug">
                   {lesson.title}
                 </h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
                   {lesson.summary}
                 </p>
               </header>
@@ -376,7 +376,7 @@ export const LessonPane = memo(function LessonPane({
           {effectiveTab === 'mastery' && (
             <Suspense
               fallback={
-                <div className="py-8 text-center text-xs font-mono text-[var(--text-muted)]">
+                <div className="py-8 text-center text-xs font-mono text-ink-muted">
                   Loading Mastery Lab…
                 </div>
               }

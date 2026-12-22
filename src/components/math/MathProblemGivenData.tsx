@@ -21,7 +21,7 @@ export const MathProblemGivenData = memo(function MathProblemGivenData({
   return (
     <>
       {problem.givenBullets && problem.givenBullets.length > 0 && (
-        <ul className="space-y-1.5 pl-4 list-disc text-xs text-[var(--text-secondary)] font-mono">
+        <ul className="space-y-1.5 pl-4 list-disc text-xs text-ink-secondary font-mono">
           {problem.givenBullets.map((line) => (
             <li key={line}>
               <MathInlineText text={line} />
@@ -31,13 +31,13 @@ export const MathProblemGivenData = memo(function MathProblemGivenData({
       )}
 
       {problem.givenTable && (
-        <div className="overflow-x-auto rounded-md border border-[var(--border-strong)] bg-[var(--surface-elevated)]">
-          <div className="px-3 py-2 border-b border-[var(--border-subtle)] text-[11px] font-mono text-[var(--text-muted)]">
+        <div className="overflow-x-auto rounded-md border border-strong bg-surface-elevated">
+          <div className="px-3 py-2 border-b border-subtle text-[11px] font-mono text-ink-muted">
             {problem.givenTable.caption}
           </div>
           <table className="w-full text-left text-xs font-mono tabular-nums">
             <thead>
-              <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)]">
+              <tr className="border-b border-subtle text-ink-muted">
                 {problem.givenTable.headers.map((h) => (
                   <th key={h} className="px-3 py-2 font-medium">
                     {isPureMathTableCell(h) ? <MathFormula expression={h} /> : <MathInlineText text={h} />}
@@ -45,7 +45,7 @@ export const MathProblemGivenData = memo(function MathProblemGivenData({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/[0.05] text-[var(--text-primary)]">
+            <tbody className="divide-y divide-white/[0.05] text-ink-primary">
               {problem.givenTable.rows.map((row, rIdx) => (
                 <tr key={rIdx}>
                   {row.map((cell, cIdx) => (

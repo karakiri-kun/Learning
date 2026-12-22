@@ -48,17 +48,17 @@ export const SlideOverDrawer = memo(function SlideOverDrawer({
         aria-label={ariaLabel}
         data-testid={testId}
         onClick={(e) => e.stopPropagation()}
-        className={`w-full ${maxWidthClass} h-full bg-[var(--surface-panel)] border-l border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden`}
+        className={`w-full ${maxWidthClass} h-full bg-surface-panel border-l border-strong shadow-2xl flex flex-col overflow-hidden`}
       >
-        <div className="h-12 px-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 min-w-0 text-xs font-semibold text-[var(--text-primary)]">
+        <div className="h-12 px-5 border-b border-subtle flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 min-w-0 text-xs font-semibold text-ink-primary">
             {headerContent}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label={closeLabel}
-            className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.07] transition-colors shrink-0"
+            className="p-1.5 rounded-md text-ink-muted hover:text-white hover:bg-white/[0.07] transition-colors shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

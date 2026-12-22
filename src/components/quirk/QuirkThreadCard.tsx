@@ -40,7 +40,7 @@ export function QuirkThreadCard({
       {showTopicDivider && (
         <div className="flex items-center gap-2 py-1">
           <div className="h-px flex-1 bg-surface-overlay" />
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">New Topic</span>
+          <span className="text-[11px] font-mono text-ink-muted">New Topic</span>
           <div className="h-px flex-1 bg-surface-overlay" />
         </div>
       )}
@@ -146,7 +146,7 @@ export function QuirkThreadCard({
       {/* Follow-up suggestions for the latest turn in this thread */}
       {suggestions.length > 0 && !isQuirkLoading && (
         <div className="pl-8 space-y-1.5">
-          <div className="text-[11px] font-mono text-[var(--text-muted)]">Suggested follow-ups:</div>
+          <div className="text-[11px] font-mono text-ink-muted">Suggested follow-ups:</div>
           <div className="flex flex-col gap-1.5">
             {suggestions.map((sug, sIdx) => (
               <button

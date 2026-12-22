@@ -38,7 +38,7 @@ export function WorkspacePaneTabBar<T extends string>({
   const orderedIds = tabs.map((item) => item.id);
 
   return (
-    <div className="h-11 px-4 @[440px]:px-6 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)]/55 flex items-center justify-between gap-3 shrink-0 min-w-0">
+    <div className="h-11 px-4 @[440px]:px-6 border-b border-subtle bg-surface-panel/55 flex items-center justify-between gap-3 shrink-0 min-w-0">
       <div
         role="tablist"
         aria-label={ariaLabel}
@@ -60,8 +60,8 @@ export function WorkspacePaneTabBar<T extends string>({
               style={isSelected ? { borderColor: 'var(--course-accent)' } : undefined}
               className={`h-full px-0.5 text-xs font-medium border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                 isSelected
-                  ? 'text-[var(--text-primary)]'
-                  : 'border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                  ? 'text-ink-primary'
+                  : 'border-transparent text-ink-muted hover:text-ink-primary'
               }`}
             >
               <Icon

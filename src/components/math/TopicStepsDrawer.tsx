@@ -51,7 +51,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
         <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
           {onOpenLesson && (
             <div className="space-y-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                 Start Here
               </div>
               <button
@@ -70,16 +70,16 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
                     aria-hidden="true"
                   />
                   <div className="min-w-0">
-                    <div className="text-xs font-medium text-[var(--text-primary)] leading-snug">
+                    <div className="text-xs font-medium text-ink-primary leading-snug">
                       Topic {module.number} Lesson · Concept &amp; Example
                     </div>
-                    <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                    <div className="text-[11px] text-ink-muted truncate mt-0.5">
                       Intuition, symbols, formula &amp; sandbox
                     </div>
                   </div>
                 </div>
                 <ArrowRight
-                  className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 shrink-0 transition-all"
+                  className="w-3.5 h-3.5 text-ink-muted group-hover:text-white group-hover:translate-x-0.5 shrink-0 transition-all"
                   aria-hidden="true"
                 />
               </button>
@@ -88,7 +88,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
 
           {/* Practice Problems */}
           <div className="space-y-2">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
               Practice Problems
             </div>
             <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-subtle bg-surface-canvas/70 overflow-hidden">
@@ -116,11 +116,11 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
                         {String(problem.stepNumber).padStart(2, '0')}
                       </span>
                       <div className="min-w-0">
-                        <div className="text-xs font-medium text-[var(--text-primary)] leading-snug">
+                        <div className="text-xs font-medium text-ink-primary leading-snug">
                           <MathInlineText text={problem.title} />
                         </div>
                         {problem.category === 'case-study' && problem.caseStudyTitle && (
-                          <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
+                          <div className="text-[11px] text-ink-muted truncate mt-0.5">
                             Case Study · {problem.caseStudyTitle}
                           </div>
                         )}
@@ -130,7 +130,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
                       <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
                     ) : (
                       <ArrowRight
-                        className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 shrink-0 transition-all"
+                        className="w-3.5 h-3.5 text-ink-muted group-hover:text-white group-hover:translate-x-0.5 shrink-0 transition-all"
                         aria-hidden="true"
                       />
                     )}
@@ -143,7 +143,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
           {/* Concept Checks */}
           {module.traps.length > 0 && (
             <div className="space-y-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                 Concept Checks
               </div>
               <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-subtle bg-surface-canvas/70 overflow-hidden">
@@ -165,7 +165,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <HelpCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-                        <span className="text-xs font-medium text-[var(--text-primary)] leading-snug">
+                        <span className="text-xs font-medium text-ink-primary leading-snug">
                           <MathInlineText text={trap.title} />
                         </span>
                       </div>
@@ -173,7 +173,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
                         <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
                       ) : (
                         <ArrowRight
-                          className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 shrink-0 transition-all"
+                          className="w-3.5 h-3.5 text-ink-muted group-hover:text-white group-hover:translate-x-0.5 shrink-0 transition-all"
                           aria-hidden="true"
                         />
                       )}

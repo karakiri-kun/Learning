@@ -288,7 +288,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
           className="rounded-xl bg-emerald-500/[0.08] border border-emerald-400/30 p-4 space-y-2.5"
         >
           {dynamicBrief && dynamicBrief.liveExample.steps.length > 0 && (
-            <ol className="space-y-1.5 text-xs sm:text-sm text-[var(--text-secondary)] list-decimal list-inside">
+            <ol className="space-y-1.5 text-xs sm:text-sm text-ink-secondary list-decimal list-inside">
               {dynamicBrief.liveExample.steps.map((step, idx) => (
                 <li key={idx}>
                   <MathInlineText text={step} />
@@ -320,7 +320,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
           <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
             Step 1 of 2 · Setup &amp; Intermediate Steps
           </div>
-          <ol className="space-y-1.5 text-xs sm:text-sm text-[var(--text-secondary)] list-decimal list-inside">
+          <ol className="space-y-1.5 text-xs sm:text-sm text-ink-secondary list-decimal list-inside">
             {dynamicBrief.liveExample.steps.slice(0, -1).map((step, idx) => (
               <li key={idx}>
                 <MathInlineText text={step} />
@@ -328,7 +328,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
             ))}
           </ol>
           <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-sky-400/20">
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="text-xs text-ink-muted">
               Finish the final calculation in your head, then verify.
             </p>
             <button

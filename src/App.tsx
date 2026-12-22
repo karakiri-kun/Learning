@@ -373,7 +373,7 @@ function WorkbenchShell() {
           '--course-accent-fg': activeCourseId === 'rust' ? '#FFFFFF' : '#0B0D11',
         } as CSSProperties
       }
-      className="fixed inset-0 flex flex-col overflow-hidden bg-[var(--surface-canvas)] text-[var(--text-primary)]"
+      className="fixed inset-0 flex flex-col overflow-hidden bg-surface-canvas text-ink-primary"
     >
       <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         {!isInFocusedSession && (

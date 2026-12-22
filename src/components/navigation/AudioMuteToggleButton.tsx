@@ -28,8 +28,8 @@ export const AudioMuteToggleButton = memo(function AudioMuteToggleButton({
         title={title}
         className={`min-h-8 sm:min-h-9 px-2 py-1 rounded-md text-xs font-medium inline-flex items-center justify-center shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)] ${
           isMuted
-            ? 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]'
-            : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
+            ? 'text-ink-muted hover:text-white hover:bg-white/[0.06]'
+            : 'text-ink-secondary hover:text-white hover:bg-white/[0.06]'
         }`}
       >
         {isMuted ? (
@@ -51,8 +51,8 @@ export const AudioMuteToggleButton = memo(function AudioMuteToggleButton({
       title={title}
       className={`w-full min-h-9 px-2.5 py-1.5 rounded-md text-xs font-medium flex items-center gap-2.5 transition-colors ${
         isMuted
-          ? 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.05]'
-          : 'text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.05]'
+          ? 'text-ink-muted hover:text-white hover:bg-white/[0.05]'
+          : 'text-ink-secondary hover:text-white hover:bg-white/[0.05]'
       } ${collapsed ? 'justify-center px-0' : ''}`}
     >
       {isMuted ? (

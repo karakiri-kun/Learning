@@ -24,7 +24,7 @@ export const TopicSpecimenArt = memo(function TopicSpecimenArt({
 
   return (
     <div
-      className={`relative w-full ${heightClass} rounded-lg overflow-hidden border border-white/[0.06] text-[var(--text-primary)]`}
+      className={`relative w-full ${heightClass} rounded-lg overflow-hidden border border-white/[0.06] text-ink-primary`}
       style={surfaceStyle}
     >
       <div

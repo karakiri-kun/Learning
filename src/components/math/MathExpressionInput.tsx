@@ -119,7 +119,7 @@ export const MathExpressionInput = memo(function MathExpressionInput({
         placeholder={placeholder}
         className={
           className ??
-          'w-full px-3.5 py-2.5 rounded-lg bg-[var(--surface-panel)]/70 border border-[var(--border-strong)] text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)] transition-colors disabled:opacity-60'
+          'w-full px-3.5 py-2.5 rounded-lg bg-surface-panel/70 border border-strong text-sm font-mono text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-[var(--course-accent)] transition-colors disabled:opacity-60'
         }
       />
 
@@ -153,7 +153,7 @@ export const MathExpressionInput = memo(function MathExpressionInput({
                 className={`px-2 py-0.5 rounded border transition-colors ${
                   shiftActive
                     ? 'bg-amber-500/10 border-amber-400/30 text-amber-100 hover:bg-amber-500/20'
-                    : 'bg-white/[0.04] border-white/[0.09] text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.09]'
+                    : 'bg-white/[0.04] border-white/[0.09] text-ink-secondary hover:text-white hover:bg-white/[0.09]'
                 }`}
               >
                 {face.label}
@@ -165,7 +165,7 @@ export const MathExpressionInput = memo(function MathExpressionInput({
             aria-label="Move cursor left"
             onMouseDown={preventFocus}
             onClick={() => handleEdit({ kind: 'step', delta: -1 })}
-            className="px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.03] text-[var(--text-muted)] hover:text-white"
+            className="px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-white"
           >
             <ArrowLeft className="w-3 h-3" aria-hidden="true" />
           </button>
@@ -174,7 +174,7 @@ export const MathExpressionInput = memo(function MathExpressionInput({
             aria-label="Move cursor right"
             onMouseDown={preventFocus}
             onClick={() => handleEdit({ kind: 'step', delta: 1 })}
-            className="px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.03] text-[var(--text-muted)] hover:text-white"
+            className="px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-white"
           >
             <ArrowRight className="w-3 h-3" aria-hidden="true" />
           </button>
@@ -183,7 +183,7 @@ export const MathExpressionInput = memo(function MathExpressionInput({
             aria-label="Backspace"
             onMouseDown={preventFocus}
             onClick={() => handleEdit({ kind: 'backspace' })}
-            className="px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.03] text-[var(--text-muted)] hover:text-white"
+            className="px-1.5 py-0.5 rounded border border-white/[0.08] bg-white/[0.03] text-ink-muted hover:text-white"
           >
             <Delete className="w-3 h-3" aria-hidden="true" />
           </button>

@@ -324,7 +324,7 @@ export const SprintTab = memo(function SprintTab(props: SprintTabProps) {
               </div>
             </div>
 
-            <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+            <div className="text-[11px] font-mono tabular-nums text-ink-muted">
               Deck preview:{' '}
               <span className="text-ink-primary">
                 {Math.min(activeSprintPreset.count, sprintExactPoolCount)} exact

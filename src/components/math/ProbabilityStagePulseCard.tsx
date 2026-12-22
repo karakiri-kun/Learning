@@ -140,14 +140,14 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
     <section
       data-testid={`cram-stage-pulse-${stageNumber}`}
       aria-label={`Stage ${stageNumber} Pulse Check`}
-      className="rounded-xl bg-[var(--surface-elevated)] border border-emerald-500/35 p-5 space-y-4"
+      className="rounded-xl bg-surface-elevated border border-emerald-500/35 p-5 space-y-4"
     >
       <div className="space-y-1">
         <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 flex items-center gap-1.5">
           <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Stage {stageNumber} Complete · Quick Pulse</span>
         </div>
-        <h3 className="text-base font-semibold text-[var(--text-primary)]">
+        <h3 className="text-base font-semibold text-ink-primary">
           How did Stage {stageNumber} ({stageTitle}) feel?
         </h3>
       </div>
@@ -170,7 +170,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                 ? id === 'still-fuzzy'
                   ? 'bg-amber-500/25 text-amber-100 border border-amber-400/50'
                   : 'bg-emerald-500/20 text-emerald-100 border border-emerald-400/50'
-                : 'bg-white/[0.05] text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.1]'
+                : 'bg-white/[0.05] text-ink-secondary hover:text-white hover:bg-white/[0.1]'
             }`}
           >
             {label}
@@ -204,7 +204,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
       )}
 
       {feynman && (
-        <form onSubmit={handleCheckFeynman} className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
+        <form onSubmit={handleCheckFeynman} className="pt-3 border-t border-subtle space-y-2">
           {adaptiveFeynman && (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <span
@@ -223,16 +223,16 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                     setUseStageOverviewPrompt((v) => !v);
                     setFeynmanFeedback(null);
                   }}
-                  className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white transition-colors shrink-0 self-end sm:self-center"
+                  className="text-[11px] font-mono text-ink-muted hover:text-white transition-colors shrink-0 self-end sm:self-center"
                 >
                   {isTargetingWeakConcept ? 'Switch to Stage Overview' : 'Target Weakest Concept'}
                 </button>
               )}
             </div>
           )}
-          <label className="block text-xs font-medium text-[var(--text-primary)]">
+          <label className="block text-xs font-medium text-ink-primary">
             Optional 1-Sentence Feynman Check:{' '}
-            <span className="font-normal text-[var(--text-secondary)]">{feynman.question}</span>
+            <span className="font-normal text-ink-secondary">{feynman.question}</span>
           </label>
           <div className="flex flex-col sm:flex-row gap-2">
             <input
@@ -248,7 +248,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                   ? 'Listening… speak your 1-sentence intuition'
                   : 'Type or speak your 1-sentence intuition...'
               }
-              className="flex-1 min-w-0 px-3 py-2 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)]"
+              className="flex-1 min-w-0 px-3 py-2 rounded-md bg-surface-canvas border border-strong text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-[var(--course-accent)]"
             />
             <div className="flex items-center gap-1.5 shrink-0">
               {voice.isSupported && (
@@ -258,7 +258,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                     data-testid="feynman-voice-lang-btn"
                     onClick={voice.toggleLang}
                     title="Switch voice dictation language (English / Bahasa Indonesia)"
-                    className="px-2 py-2 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-[var(--border-subtle)] text-[11px] font-mono font-semibold text-[var(--text-secondary)] hover:text-white"
+                    className="px-2 py-2 rounded-md bg-white/[0.06] hover:bg-white/[0.12] border border-subtle text-[11px] font-mono font-semibold text-ink-secondary hover:text-white"
                   >
                     {voice.lang === 'en-US' ? 'EN' : 'ID'}
                   </button>
@@ -276,7 +276,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                     className={`px-2.5 py-2 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors border ${
                       voice.isListening
                         ? 'bg-rose-500/20 text-rose-200 border-rose-400/60 animate-pulse'
-                        : 'bg-white/[0.06] hover:bg-white/[0.12] text-[var(--text-secondary)] hover:text-white border-[var(--border-subtle)]'
+                        : 'bg-white/[0.06] hover:bg-white/[0.12] text-ink-secondary hover:text-white border-subtle'
                     }`}
                   >
                     {voice.isListening ? (
@@ -320,7 +320,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
           )}
 
           {feynmanFeedback && (
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-lg bg-white/[0.04] px-3 py-2 text-xs text-[var(--text-secondary)]">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2 rounded-lg bg-white/[0.04] px-3 py-2 text-xs text-ink-secondary">
               <div className="space-y-1 flex-1 min-w-0">
                 <span className="inline-flex items-start gap-1.5">
                   <CheckCircle2
@@ -329,7 +329,7 @@ export const ProbabilityStagePulseCard = memo(function ProbabilityStagePulseCard
                   />
                   <span>{feynmanFeedback.feedback}</span>
                 </span>
-                <div className="pl-5 text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="pl-5 text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                   {feynmanFeedback.source === 'local-ai' ? 'Local AI' : 'Instant Check'}
                 </div>
               </div>

@@ -85,7 +85,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
             });
           }
         }}
-        className="h-8 px-2.5 rounded-md bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-subtle)] text-xs font-medium text-[var(--text-primary)] flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+        className="h-8 px-2.5 rounded-md bg-surface-interactive hover:bg-white/[0.08] border border-subtle text-xs font-medium text-ink-primary flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
         <span
           aria-hidden="true"
@@ -94,7 +94,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
         />
         <span className="max-w-[140px] sm:max-w-[180px] truncate">{activeLocalized.shortTitle}</span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-[var(--text-muted)] transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`w-3.5 h-3.5 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -106,7 +106,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
           data-testid="course-switcher-menu"
           aria-label={t('nav.availableCourses')}
           onKeyDown={(e) => handleMenuKeyDown(e, () => setOpen(false), triggerRef.current)}
-          className="absolute left-0 top-full mt-1.5 w-64 sm:w-72 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-strong)] shadow-2xl p-1.5 z-50"
+          className="absolute left-0 top-full mt-1.5 w-64 sm:w-72 rounded-lg bg-surface-elevated border border-strong shadow-2xl p-1.5 z-50"
         >
           <div className="space-y-0.5">
             {activeTracks.map((course) => {
@@ -125,8 +125,8 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                   }}
                   className={`w-full text-left px-2.5 py-2 rounded-md transition-colors flex items-center justify-between gap-2.5 ${
                     isSelected
-                      ? 'bg-[var(--surface-interactive)] text-white'
-                      : 'text-[var(--text-secondary)] hover:bg-white/[0.05] hover:text-white'
+                      ? 'bg-surface-interactive text-white'
+                      : 'text-ink-secondary hover:bg-white/[0.05] hover:text-white'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -147,7 +147,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     {progressLabel && (
-                      <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] whitespace-nowrap">
+                      <span className="text-[11px] font-mono tabular-nums text-ink-muted whitespace-nowrap">
                         {progressLabel}
                       </span>
                     )}
@@ -161,7 +161,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
           </div>
 
           {plannedTracks.length > 0 && (
-            <div className="mt-1.5 pt-1.5 border-t border-[var(--border-subtle)] space-y-0.5">
+            <div className="mt-1.5 pt-1.5 border-t border-subtle space-y-0.5">
               {plannedTracks.map((course) => {
                 const isSelected = course.id === activeCourseId;
                 return (
@@ -176,8 +176,8 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                     }}
                     className={`w-full text-left px-2.5 py-1.5 rounded-md transition-colors flex items-center justify-between gap-2.5 ${
                       isSelected
-                        ? 'bg-[var(--surface-interactive)] text-[var(--text-primary)]'
-                        : 'text-[var(--text-muted)] hover:bg-white/[0.04] hover:text-[var(--text-secondary)]'
+                        ? 'bg-surface-interactive text-ink-primary'
+                        : 'text-ink-muted hover:bg-white/[0.04] hover:text-ink-secondary'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -190,7 +190,7 @@ export const CourseSwitcher = memo(function CourseSwitcher({
                         {getLocalizedCourseText(course, lang).title}
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                    <span className="text-[11px] font-mono text-ink-muted shrink-0">
                       {t('nav.comingSoon')}
                     </span>
                   </button>

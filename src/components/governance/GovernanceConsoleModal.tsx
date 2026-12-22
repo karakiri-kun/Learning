@@ -100,7 +100,7 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl bg-[var(--surface-panel)] border border-subtle shadow-2xl overflow-hidden">
+      <div className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl bg-surface-panel border border-subtle shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="px-4 sm:px-5 py-3.5 border-b border-subtle flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -242,7 +242,7 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
                             {spec.versionTag}
                           </span>
                         </div>
-                        <p className="text-[11px] font-mono text-[var(--text-muted)]">
+                        <p className="text-[11px] font-mono text-ink-muted">
                           {spec.unitCount} units · {spec.curatedItemCount} curated items
                         </p>
                         <p className="text-[11px] text-ink-secondary leading-relaxed">
@@ -272,7 +272,7 @@ export const GovernanceConsoleModal = memo(function GovernanceConsoleModal({
                             {entry.title}
                           </span>
                         </div>
-                        <span className="text-[11px] font-mono text-[var(--text-muted)]">{entry.date}</span>
+                        <span className="text-[11px] font-mono text-ink-muted">{entry.date}</span>
                       </div>
                       <ul className="mt-2 space-y-1 pl-4 list-disc text-xs text-ink-secondary">
                         {entry.changes.map((line) => (

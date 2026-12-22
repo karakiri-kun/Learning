@@ -59,7 +59,7 @@ export const EmEigenTransformLab = memo(function EmEigenTransformLab({
           <div className="text-[11px] font-mono uppercase tracking-wider text-rose-300 font-semibold">
             {mode === 'eigen' ? '2D Eigenvector Alignment Explorer (Av = λv)' : 'Weighted Inner Product (RHKD) Unit Ball Lab'}
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-ink-secondary">
             {mode === 'eigen'
               ? 'Rotate probe vector v until Av lines up parallel with v to locate eigenvectors.'
               : 'Tune positive weights w₁, w₂ in ⟨u, v⟩ = w₁u₁v₁ + w₂u₂v₂ and inspect unit ellipse & orthogonality.'}
@@ -69,14 +69,14 @@ export const EmEigenTransformLab = memo(function EmEigenTransformLab({
           <button
             type="button"
             onClick={() => setMode('eigen')}
-            className={`px-2.5 py-1 rounded ${mode === 'eigen' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded ${mode === 'eigen' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-ink-muted'}`}
           >
             Eigen (Av ∥ v)
           </button>
           <button
             type="button"
             onClick={() => setMode('rhkd')}
-            className={`px-2.5 py-1 rounded ${mode === 'rhkd' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded ${mode === 'rhkd' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-ink-muted'}`}
           >
             Weighted RHKD
           </button>
@@ -128,7 +128,7 @@ export const EmEigenTransformLab = memo(function EmEigenTransformLab({
                   className={`px-2 py-1 rounded text-[11px] ${
                     preset === key
                       ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200'
-                      : 'bg-white/[0.04] border border-white/[0.08] text-[var(--text-muted)]'
+                      : 'bg-white/[0.04] border border-white/[0.08] text-ink-muted'
                   }`}
                 >
                   {EIGEN_PRESETS[key].label}
@@ -136,7 +136,7 @@ export const EmEigenTransformLab = memo(function EmEigenTransformLab({
               ))}
             </div>
             <label className="block space-y-1">
-              <div className="flex justify-between text-[var(--text-secondary)]">
+              <div className="flex justify-between text-ink-secondary">
                 <span>Probe Angle θ</span>
                 <span className="text-rose-200">{thetaDeg}°</span>
               </div>
@@ -151,7 +151,7 @@ export const EmEigenTransformLab = memo(function EmEigenTransformLab({
               />
             </label>
             <div className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-2.5 space-y-1 text-[11px]">
-              <div className="text-[var(--text-muted)]">{mat.hint}</div>
+              <div className="text-ink-muted">{mat.hint}</div>
               <div>v = ({vx.toFixed(2)}, {vy.toFixed(2)})</div>
               <div className="text-amber-300">Av = ({avx.toFixed(2)}, {avy.toFixed(2)})</div>
               {eigenAlignment.aligned && (

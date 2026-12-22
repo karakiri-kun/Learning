@@ -9,7 +9,7 @@ export const HomeSkeleton = memo(function HomeSkeleton() {
           <div className="h-7 w-72 rounded-md bg-white/[0.09]" />
           <div className="h-4 w-96 max-w-full rounded-md bg-white/[0.05]" />
         </div>
-        <div className="h-40 rounded-xl bg-white/[0.05] border border-[var(--border-subtle)]" />
+        <div className="h-40 rounded-xl bg-white/[0.05] border border-subtle" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="h-36 rounded-xl bg-white/[0.04]" />
           <div className="h-36 rounded-xl bg-white/[0.04]" />

@@ -59,15 +59,15 @@ export const TopicReferenceDrawer = memo(function TopicReferenceDrawer({
 
         {/* Segmented Reference Switch */}
         {hasTerms && (
-          <div className="px-5 py-3 border-b border-[var(--border-subtle)] shrink-0">
-            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[var(--surface-canvas)]/70 border border-[var(--border-subtle)]">
+          <div className="px-5 py-3 border-b border-subtle shrink-0">
+            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-surface-canvas/70 border border-subtle">
               <button
                 type="button"
                 onClick={() => setTab('formulas')}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   activeTab === 'formulas'
-                    ? 'bg-white/[0.1] text-[var(--text-primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'bg-white/[0.1] text-ink-primary'
+                    : 'text-ink-muted hover:text-ink-primary'
                 }`}
               >
                 <Sigma className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
@@ -78,11 +78,11 @@ export const TopicReferenceDrawer = memo(function TopicReferenceDrawer({
                 onClick={() => setTab('terms')}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   activeTab === 'terms'
-                    ? 'bg-white/[0.1] text-[var(--text-primary)]'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                    ? 'bg-white/[0.1] text-ink-primary'
+                    : 'text-ink-muted hover:text-ink-primary'
                 }`}
               >
-                <BookOpen className="w-3.5 h-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                <BookOpen className="w-3.5 h-3.5 text-ink-secondary" aria-hidden="true" />
                 <span>Terms ({bilingualTerms.length})</span>
               </button>
             </div>
@@ -95,11 +95,11 @@ export const TopicReferenceDrawer = memo(function TopicReferenceDrawer({
               {formulas.map((formula) => (
                 <div key={formula.id} className="py-4 first:pt-1 space-y-2">
                   <div className="flex items-baseline justify-between gap-2 flex-wrap">
-                    <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                    <span className="text-[13px] font-semibold text-ink-primary">
                       {formula.label}
                     </span>
                     {formula.condition && (
-                      <span className="text-[11px] text-[var(--text-muted)]">
+                      <span className="text-[11px] text-ink-muted">
                         {isProseCondition(formula.condition) ? (
                           formula.condition
                         ) : (
@@ -109,12 +109,12 @@ export const TopicReferenceDrawer = memo(function TopicReferenceDrawer({
                     )}
                   </div>
 
-                  <div className="px-3.5 py-2.5 rounded-lg bg-[var(--surface-canvas)]/75 border border-white/[0.06] text-sm text-[var(--text-primary)] overflow-x-auto">
+                  <div className="px-3.5 py-2.5 rounded-lg bg-surface-canvas/75 border border-white/[0.06] text-sm text-ink-primary overflow-x-auto">
                     <MathFormula formulaId={formula.id} expression={formula.expression} displayMode />
                   </div>
 
                   {formula.note && (
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                    <p className="text-xs text-ink-secondary leading-relaxed">
                       <MathInlineText text={formula.note} />
                     </p>
                   )}
@@ -128,8 +128,8 @@ export const TopicReferenceDrawer = memo(function TopicReferenceDrawer({
                   key={term.en}
                   className="py-3 first:pt-1 flex items-baseline justify-between gap-4 text-xs"
                 >
-                  <span className="font-medium text-[var(--text-primary)]">{term.en}</span>
-                  <span className="text-[var(--text-muted)] text-right">{term.id}</span>
+                  <span className="font-medium text-ink-primary">{term.en}</span>
+                  <span className="text-ink-muted text-right">{term.id}</span>
                 </div>
               ))}
             </div>

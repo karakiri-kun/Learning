@@ -145,7 +145,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
         <div className="flex items-center justify-between gap-2">
           <div>
             <h4 className="text-xs font-semibold text-ink-primary">Global Maintenance Banner</h4>
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-[11px] text-ink-muted">
               Displays a slim announcement or maintenance notice below the top navigation bar.
             </p>
           </div>
@@ -228,7 +228,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
             >
               <div>
                 <p className="text-xs font-medium text-ink-primary">{item.label}</p>
-                <p className="text-[11px] text-[var(--text-muted)]">{item.desc}</p>
+                <p className="text-[11px] text-ink-muted">{item.desc}</p>
               </div>
               <input
                 type="checkbox"
@@ -254,7 +254,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
               >
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-ink-primary truncate">{course.title}</p>
-                  <p className="text-[11px] font-mono text-[var(--text-muted)]">{course.courseCode}</p>
+                  <p className="text-[11px] font-mono text-ink-muted">{course.courseCode}</p>
                 </div>
                 <select
                   aria-label={`Lifecycle status for ${course.title}`}
@@ -299,7 +299,7 @@ export const GovernanceControlsTab = memo(function GovernanceControlsTab({
           <button
             type="button"
             onClick={() => setDraft(cloneDefaultGovernanceConfig())}
-            className="px-2.5 py-1.5 rounded-md bg-transparent hover:bg-white/5 text-xs text-[var(--text-muted)] hover:text-white flex items-center gap-1 transition-colors"
+            className="px-2.5 py-1.5 rounded-md bg-transparent hover:bg-white/5 text-xs text-ink-muted hover:text-white flex items-center gap-1 transition-colors"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             Reset Defaults

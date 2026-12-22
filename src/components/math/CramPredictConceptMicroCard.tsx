@@ -29,7 +29,7 @@ export const CramPredictConceptMicroCard = memo(function CramPredictConceptMicro
       </div>
 
       {/* 1. Plain English First */}
-      <p className="text-[var(--text-primary)] leading-relaxed">
+      <p className="text-ink-primary leading-relaxed">
         <MathInlineText text={family.lesson.plainEnglish} />
       </p>
 
@@ -50,7 +50,7 @@ export const CramPredictConceptMicroCard = memo(function CramPredictConceptMicro
         </span>
       </div>
       {family.lesson.symbolGlossary.length > 0 && (
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[var(--text-secondary)]">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-ink-secondary">
           {family.lesson.symbolGlossary.map((g) => (
             <span key={g.symbol}>
               <strong className="font-mono text-white">{g.symbol}</strong>: {g.meaning}

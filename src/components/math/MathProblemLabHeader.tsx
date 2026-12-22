@@ -67,8 +67,8 @@ export const MathProblemLabHeader = memo(function MathProblemLabHeader({
             }
             className={`px-2.5 sm:px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
               showVisualizer
-                ? 'text-[var(--text-primary)]'
-                : 'bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] border-[var(--border-subtle)] text-[var(--text-secondary)]'
+                ? 'text-ink-primary'
+                : 'bg-surface-panel hover:bg-surface-elevated border-subtle text-ink-secondary'
             }`}
           >
             <Sliders

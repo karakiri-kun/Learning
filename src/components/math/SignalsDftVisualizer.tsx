@@ -195,15 +195,15 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
 
           <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[11px] text-[var(--text-muted)]">Peak Bin k</div>
+              <div className="text-[11px] text-ink-muted">Peak Bin k</div>
               <div className="text-emerald-300 font-semibold">k = {peakIdx} / {padN}</div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[11px] text-[var(--text-muted)]">Max Sidelobe</div>
+              <div className="text-[11px] text-ink-muted">Max Sidelobe</div>
               <div className="text-sky-300 font-semibold">{maxSidelobeDb.toFixed(1)} dB</div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[11px] text-[var(--text-muted)]">Zero-Padding</div>
+              <div className="text-[11px] text-ink-muted">Zero-Padding</div>
               <div className="text-[#ECEEF2]">{padN - leakageL} zeros</div>
             </div>
           </div>
@@ -242,7 +242,7 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
           <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px]">
             {seq.map((val, idx) => (
               <label key={idx} className="flex items-center gap-1 px-1.5 py-1 rounded bg-[#111214] border border-[#262A34]">
-                <span className="text-[11px] text-[var(--text-muted)]">x[{idx}]</span>
+                <span className="text-[11px] text-ink-muted">x[{idx}]</span>
                 <input
                   type="number"
                   value={val}
@@ -296,15 +296,15 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
 
           <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[11px] text-[var(--text-muted)]">Direct DFT (4N²)</div>
+              <div className="text-[11px] text-ink-muted">Direct DFT (4N²)</div>
               <div className="text-rose-300">{dftMults.toExponential(2)}</div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[11px] text-[var(--text-muted)]">FFT (2N log₂N)</div>
+              <div className="text-[11px] text-ink-muted">FFT (2N log₂N)</div>
               <div className="text-sky-300">{fftMults.toLocaleString()}</div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[11px] text-[var(--text-muted)]">Speedup</div>
+              <div className="text-[11px] text-ink-muted">Speedup</div>
               <div className="text-emerald-300 font-semibold">{speedup.toFixed(1)}×</div>
             </div>
           </div>

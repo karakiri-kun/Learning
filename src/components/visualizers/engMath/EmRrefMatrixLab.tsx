@@ -152,7 +152,7 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
           <div className="text-[11px] font-mono uppercase tracking-wider text-rose-300 font-semibold">
             RREF Pivot, Rank-Nullity &amp; Determinant Lab
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-ink-secondary">
             Apply Elementary Row Operations (OBE) or toggle full RREF to inspect pivots, nullity, and det(A).
           </p>
         </div>
@@ -165,7 +165,7 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
               className={`px-2 py-1 rounded text-[11px] font-mono transition-colors ${
                 presetId === p.id
                   ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200'
-                  : 'bg-white/[0.04] border border-white/[0.08] text-[var(--text-muted)] hover:text-white'
+                  : 'bg-white/[0.04] border border-white/[0.08] text-ink-muted hover:text-white'
               }`}
             >
               {p.label}
@@ -176,7 +176,7 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
 
       <div className="grid grid-cols-1 md:grid-cols-[1.2fr_0.8fr] gap-4 items-start">
         <div className="rounded-lg bg-black/30 border border-white/[0.07] p-3 space-y-2.5">
-          <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
+          <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
             <span>{showRref ? 'Reduced Row Echelon Form (RREF)' : 'Interactive Augmented Matrix [A | b]'}</span>
             <button
               type="button"
@@ -208,7 +208,7 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
                     className="w-full px-2 py-1.5 rounded bg-white/[0.04] border border-white/[0.09] text-center text-white focus:outline-none focus:border-rose-400/60"
                   />
                 ))}
-                <span className="text-[var(--text-muted)] px-1">|</span>
+                <span className="text-ink-muted px-1">|</span>
                 <input
                   type="number"
                   disabled={showRref}
@@ -255,7 +255,7 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
 
         <div className="rounded-lg bg-white/[0.025] border border-white/[0.07] p-3 space-y-2.5 text-xs font-mono">
           <div className="flex items-center justify-between">
-            <span className="text-[var(--text-muted)]">rank(A)</span>
+            <span className="text-ink-muted">rank(A)</span>
             <button
               type="button"
               onClick={() => onSendToAnswer?.(String(stats.rankA))}
@@ -265,7 +265,7 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
             </button>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[var(--text-muted)]">nullity(A) = 3 − rank</span>
+            <span className="text-ink-muted">nullity(A) = 3 − rank</span>
             <button
               type="button"
               onClick={() => onSendToAnswer?.(String(stats.nullity))}
@@ -275,7 +275,7 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
             </button>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-[var(--text-muted)]">det(A)</span>
+            <span className="text-ink-muted">det(A)</span>
             <button
               type="button"
               onClick={() => onSendToAnswer?.(fmtCell(detVal))}
@@ -285,7 +285,7 @@ export const EmRrefMatrixLab = memo(function EmRrefMatrixLab({ onSendToAnswer }:
             </button>
           </div>
           <div className="pt-2 border-t border-white/[0.07] flex items-center justify-between">
-            <span className="text-[var(--text-muted)]">Consistency</span>
+            <span className="text-ink-muted">Consistency</span>
             <span className={stats.consistent ? 'text-emerald-300 font-semibold' : 'text-rose-300 font-semibold'}>
               {stats.consistent
                 ? stats.nullity === 0

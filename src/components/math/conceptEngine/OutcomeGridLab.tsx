@@ -66,7 +66,7 @@ export const OutcomeGridLab = memo(function OutcomeGridLab({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-2 flex-1 min-w-0">
           {spec.promptLabel && (
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
               {spec.promptLabel}
             </div>
           )}
@@ -155,7 +155,7 @@ export const OutcomeGridLab = memo(function OutcomeGridLab({
         </div>
 
         {/* Color Legend */}
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] font-mono text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[11px] font-mono text-ink-secondary">
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/85 border border-emerald-300/80" aria-hidden="true" />
             <span>Both ({bothCount})</span>

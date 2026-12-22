@@ -214,14 +214,14 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl bg-[var(--surface-panel)] border border-[var(--border-strong)] shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl bg-surface-panel border border-strong shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 border-b border-subtle flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <Crosshair className="w-4 h-4 text-rose-300 shrink-0" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+            <h2 className="text-sm font-semibold text-ink-primary truncate">
               5-Question Weak-Spot Drill
             </h2>
             <span className="text-[11px] font-mono text-rose-300/90 whitespace-nowrap">
@@ -232,7 +232,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
             type="button"
             onClick={onClose}
             aria-label="Close Surgical Drill"
-            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06]"
+            className="p-1.5 rounded-lg text-ink-muted hover:text-white hover:bg-white/[0.06]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -243,10 +243,10 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
           {items.length === 0 ? (
             <div className="text-center py-8 space-y-2">
               <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto" />
-              <p className="text-sm font-semibold text-[var(--text-primary)]">
+              <p className="text-sm font-semibold text-ink-primary">
                 No weak spots found!
               </p>
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-xs text-ink-muted">
                 Your tracked items are verified and above retention thresholds.
               </p>
             </div>
@@ -273,7 +273,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
                 )}
               </div>
 
-              <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] bg-black/25 overflow-hidden">
+              <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-subtle bg-black/25 overflow-hidden">
                 {items.map((it) => {
                   const ok = Boolean(resultsById[it.itemId]);
                   const title = it.kind === 'trap' ? it.trap.title : it.problem.title;
@@ -283,10 +283,10 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
                       className="px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="font-medium text-[var(--text-primary)] truncate">
+                        <div className="font-medium text-ink-primary truncate">
                           {title}
                         </div>
-                        <div className="text-[11px] text-[var(--text-muted)] truncate">
+                        <div className="text-[11px] text-ink-muted truncate">
                           {it.moduleLabel} · {it.reasonBadge}
                         </div>
                       </div>
@@ -308,9 +308,9 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Progress & Reason Strip */}
               <div className="flex items-center justify-between gap-2 flex-wrap text-xs font-mono">
-                <span className="text-[var(--text-muted)]">
+                <span className="text-ink-muted">
                   Target {index + 1} / {items.length} ·{' '}
-                  <span className="text-[var(--text-secondary)]">{current.moduleLabel}</span>
+                  <span className="text-ink-secondary">{current.moduleLabel}</span>
                 </span>
                 <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] inline-flex items-center gap-1">
                   <ShieldAlert className="w-3 h-3" />
@@ -321,7 +321,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
               {/* Procedural Transfer Control Bar */}
               <div
                 data-testid="surgical-procedural-bar"
-                className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs"
+                className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-lg bg-white/[0.03] border border-subtle text-xs"
               >
                 <div className="flex items-center gap-2 font-mono text-emerald-300">
                   <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -331,7 +331,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
                   {activeBktRec && (
                     <>
                       <span aria-hidden="true" className="text-white/20">·</span>
-                      <span data-testid="surgical-bkt-readout" className="text-[var(--text-secondary)] tabular-nums">
+                      <span data-testid="surgical-bkt-readout" className="text-ink-secondary tabular-nums">
                         Mastery {Math.round(activeBktRec.pMastery * 100)}%
                       </span>
                     </>
@@ -342,7 +342,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
                     type="button"
                     data-testid="surgical-reset-anchor-btn"
                     onClick={handleToggleAnchor}
-                    className="px-2 py-1 rounded text-[11px] text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] transition-colors"
+                    className="px-2 py-1 rounded text-[11px] text-ink-muted hover:text-white hover:bg-white/[0.06] transition-colors"
                   >
                     {useOriginalAnchor ? 'New Numbers' : 'Original'}
                   </button>
@@ -362,12 +362,12 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
 
               {/* Prompt */}
               <div className="space-y-2">
-                <h3 className="text-base font-semibold text-[var(--text-primary)]">
+                <h3 className="text-base font-semibold text-ink-primary">
                   {current.kind === 'trap' ? current.trap.title : current.problem.title}
                 </h3>
                 <div
                   data-testid="surgical-drill-prompt"
-                  className="rounded-xl bg-black/30 border border-[var(--border-subtle)] p-4 text-sm text-[var(--text-primary)] leading-relaxed"
+                  className="rounded-xl bg-black/30 border border-subtle p-4 text-sm text-ink-primary leading-relaxed"
                 >
                   <MathInlineText
                     text={current.kind === 'trap' ? current.trap.statement : current.problem.prompt}
@@ -401,10 +401,10 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
                               ? 'bg-rose-500/20 border-rose-400 text-rose-100'
                               : isSelected
                                 ? 'bg-violet-500/20 border-violet-400 text-white'
-                                : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.06]'
+                                : 'bg-white/[0.03] border-subtle text-ink-secondary hover:bg-white/[0.06]'
                         }`}
                       >
-                        <kbd className="hidden sm:inline-block px-1 py-0.2 rounded bg-white/[0.08] text-[11px] font-mono text-[var(--text-muted)] shrink-0">
+                        <kbd className="hidden sm:inline-block px-1 py-0.2 rounded bg-white/[0.08] text-[11px] font-mono text-ink-muted shrink-0">
                           {idx + 1}
                         </kbd>
                         <span>
@@ -423,7 +423,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
                   onChange={(e) => setAnswerText(e.target.value)}
                   placeholder="Enter exact value, fraction (5/6), or expression…"
                   aria-label="Surgical drill answer"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-black/35 border border-[var(--border-strong)] text-sm font-mono text-white placeholder:text-[var(--text-muted)] focus:outline-none focus:border-violet-400"
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-black/35 border border-strong text-sm font-mono text-white placeholder:text-ink-muted focus:outline-none focus:border-violet-400"
                 />
               )}
 

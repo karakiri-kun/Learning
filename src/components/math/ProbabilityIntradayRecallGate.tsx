@@ -122,8 +122,8 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
 
   if (!problem) {
     return (
-      <div className="rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-5 space-y-3">
-        <p className="text-sm text-[var(--text-secondary)]">Warmup item unavailable.</p>
+      <div className="rounded-xl bg-surface-elevated border border-strong p-5 space-y-3">
+        <p className="text-sm text-ink-secondary">Warmup item unavailable.</p>
         <button
           type="button"
           onClick={onCompleteWarmup}
@@ -145,13 +145,13 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
     <section
       data-testid="cram-intraday-recall-gate"
       aria-label="60-Second Cold Recall Warmup"
-      className="rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-6 space-y-5 shadow-lg"
+      className="rounded-xl bg-surface-elevated border border-strong p-6 space-y-5 shadow-lg"
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <button
           type="button"
           onClick={onBack}
-          className="text-xs font-medium text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1.5"
+          className="text-xs font-medium text-ink-secondary hover:text-white inline-flex items-center gap-1.5"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Back to 1-Day Plan</span>
@@ -167,7 +167,7 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
             className={`px-2.5 py-1 rounded-md text-xs font-mono tabular-nums inline-flex items-center gap-1.5 ${
               secondsLeft <= 15
                 ? 'bg-amber-500/15 text-amber-300 border border-amber-500/35'
-                : 'bg-white/[0.06] text-[var(--text-primary)]'
+                : 'bg-white/[0.06] text-ink-primary'
             }`}
           >
             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -187,7 +187,7 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
               type="button"
               data-testid="recall-toggle-original-btn"
               onClick={() => { setUseOriginal((v) => !v); setResult(null); setAnswerText(''); setSelectedChoiceId(null); }}
-              className="text-[var(--text-muted)] hover:text-white transition-colors"
+              className="text-ink-muted hover:text-white transition-colors"
             >
               {useOriginal ? 'New Numbers' : 'Original'}
             </button>
@@ -204,11 +204,11 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
             )}
           </div>
         </div>
-        <h3 className="text-lg font-semibold text-[var(--text-primary)]">{problem.title}</h3>
-        <p className="text-xs text-[var(--text-muted)]">{REASON_COPY[recallItem.reason]}</p>
+        <h3 className="text-lg font-semibold text-ink-primary">{problem.title}</h3>
+        <p className="text-xs text-ink-muted">{REASON_COPY[recallItem.reason]}</p>
       </div>
 
-      <div data-testid="recall-prompt-text" className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 text-sm text-[var(--text-primary)] leading-relaxed">
+      <div data-testid="recall-prompt-text" className="rounded-lg bg-surface-panel border border-subtle p-4 text-sm text-ink-primary leading-relaxed">
         <MathInlineText text={problem.prompt} />
       </div>
 
@@ -226,7 +226,7 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
                 className={`w-full text-left px-3 py-2.5 rounded-md border text-xs transition-colors ${
                   selectedChoiceId === c.id
                     ? 'border-[var(--course-accent)] bg-white/[0.08] text-white'
-                    : 'border-[var(--border-strong)] bg-[var(--surface-panel)] text-[var(--text-secondary)] hover:border-white/25'
+                    : 'border-strong bg-surface-panel text-ink-secondary hover:border-white/25'
                 }`}
               >
                 <MathInlineText text={c.label} />
@@ -252,7 +252,7 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
                 setResult(null);
               }}
               placeholder={problem.inputPlaceholder}
-              className="flex-1 min-w-0 px-3 py-2.5 rounded-md bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-sm font-mono text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)]"
+              className="flex-1 min-w-0 px-3 py-2.5 rounded-md bg-surface-canvas border border-strong text-sm font-mono text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-[var(--course-accent)]"
             />
             <button
               type="submit"
@@ -287,7 +287,7 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
             </span>
           </div>
           {!result.passed && problem.derivationSteps[0] && (
-            <p className="text-[var(--text-secondary)]">
+            <p className="text-ink-secondary">
               Key setup: <MathInlineText text={problem.derivationSteps[0]} />
             </p>
           )}
@@ -308,7 +308,7 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
       )}
 
       {!result && secondsLeft === 0 && (
-        <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--border-subtle)] text-xs text-amber-200">
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-subtle text-xs text-amber-200">
           <span>60s elapsed — give it one quick try or continue to Stage {targetStageNumber}.</span>
           <button
             type="button"

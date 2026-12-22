@@ -42,6 +42,7 @@ test('runDesignSystemAudit passes on the live repository with exact synced canva
   assert.equal(result.canvasHex, '#090B0F');
   assert.ok(result.uiHexCount <= MAX_LEGACY_UI_HEX_OCCURRENCES);
   assert.ok(result.microTextCount <= MAX_LEGACY_MICRO_TEXT_OCCURRENCES);
+  assert.equal(result.legacyVarTokenCount, 0);
 });
 
 test('runDesignSystemAudit flags canvas mismatch between index.css and index.html', () => {
@@ -85,5 +86,23 @@ test('runDesignSystemAudit flags sub-11px and half-pixel font-size regressions',
     assert.equal(result.microTextFileCount, 1);
     assert.equal(result.issues.length, 1);
     assert.match(result.issues[0], /Micro\/half-pixel typography regression: found 2/);
+  });
+});
+
+test('runDesignSystemAudit flags legacy [var(--...)] token syntax regressions', () => {
+  withTempRepo((dir) => {
+    seedSyncedShell(dir);
+    writeFile(
+      dir,
+      'src/components/TokenPanel.tsx',
+      'export const T = () => <div className="bg-[var(--surface-panel)] text-[var(--text-muted)] hover:bg-[var(--surface-elevated)] bg-[var(--surface-code)]" />;'
+    );
+    writeFile(dir, 'src/components/TokenPanel.test.tsx', 'export const ignore = "text-[var(--text-primary)]";');
+
+    const result = runDesignSystemAudit(dir, { maxLegacyUiHex: 0, maxLegacyMicroText: 0 });
+    assert.equal(result.legacyVarTokenCount, 3);
+    assert.equal(result.legacyVarTokenFileCount, 1);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Legacy \[var\(--\.\.\.\)\] token syntax regression: found 3/);
   });
 });

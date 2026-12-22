@@ -29,14 +29,14 @@ export const IoDriverVisualizer = memo(function IoDriverVisualizer({
           <button
             type="button"
             onClick={() => setTab('led')}
-            className={`px-2.5 py-1 rounded-md ${tab === 'led' ? 'bg-cyan-500/25 text-cyan-100' : 'text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded-md ${tab === 'led' ? 'bg-cyan-500/25 text-cyan-100' : 'text-ink-muted'}`}
           >
             LED / BJT Limit
           </button>
           <button
             type="button"
             onClick={() => setTab('pwm')}
-            className={`px-2.5 py-1 rounded-md ${tab === 'pwm' ? 'bg-cyan-500/25 text-cyan-100' : 'text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded-md ${tab === 'pwm' ? 'bg-cyan-500/25 text-cyan-100' : 'text-ink-muted'}`}
           >
             H-Bridge PWM
           </button>
@@ -47,15 +47,15 @@ export const IoDriverVisualizer = memo(function IoDriverVisualizer({
         <div className="space-y-3 text-xs font-mono">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">V<sub>GPIO</sub>: {vGpio.toFixed(1)} V</div>
+              <div className="text-ink-secondary">V<sub>GPIO</sub>: {vGpio.toFixed(1)} V</div>
               <input type="range" min={3.0} max={5.0} step={0.1} value={vGpio} onChange={(e) => setVGpio(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">LED Drop V<sub>F</sub>: {vF.toFixed(1)} V</div>
+              <div className="text-ink-secondary">LED Drop V<sub>F</sub>: {vF.toFixed(1)} V</div>
               <input type="range" min={1.6} max={2.4} step={0.1} value={vF} onChange={(e) => setVF(Number(e.target.value))} className="w-full accent-amber-400" />
             </label>
             <label className="space-y-1">
-              <div className={pinOverloaded ? 'text-rose-300 font-semibold' : 'text-[var(--text-secondary)]'}>
+              <div className={pinOverloaded ? 'text-rose-300 font-semibold' : 'text-ink-secondary'}>
                 Target I<sub>LED</sub>: {iMa} mA {pinOverloaded && '(>40 mA! Use BJT)'}
               </div>
               <input type="range" min={5} max={60} step={5} value={iMa} onChange={(e) => setIMa(Number(e.target.value))} className="w-full accent-emerald-400" />
@@ -77,11 +77,11 @@ export const IoDriverVisualizer = memo(function IoDriverVisualizer({
         <div className="space-y-3 text-xs font-mono">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">Motor Rail V<sub>supply</sub>: {vSupply} V</div>
+              <div className="text-ink-secondary">Motor Rail V<sub>supply</sub>: {vSupply} V</div>
               <input type="range" min={6} max={24} step={6} value={vSupply} onChange={(e) => setVSupply(Number(e.target.value))} className="w-full accent-cyan-400" />
             </label>
             <label className="space-y-1">
-              <div className="text-[var(--text-secondary)]">PWM Duty Cycle D: {dutyPct}%</div>
+              <div className="text-ink-secondary">PWM Duty Cycle D: {dutyPct}%</div>
               <input type="range" min={10} max={90} step={5} value={dutyPct} onChange={(e) => setDutyPct(Number(e.target.value))} className="w-full accent-emerald-400" />
             </label>
           </div>
@@ -148,22 +148,22 @@ export const BilinearFsmVisualizer = memo(function BilinearFsmVisualizer({
         <div className="text-[11px] uppercase tracking-wider text-cyan-300 font-semibold">
           Bilinear 1st-Order LPF (z⁻¹ = x_prev in C)
         </div>
-        <span className="text-[11px] text-[var(--text-muted)]">α = ω<sub>c</sub>·T<sub>s</sub>/2 → b₀ = α/(1+α)</span>
+        <span className="text-[11px] text-ink-muted">α = ω<sub>c</sub>·T<sub>s</sub>/2 → b₀ = α/(1+α)</span>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">Cutoff ω<sub>c</sub>: {wc} rad/s</div>
+          <div className="text-ink-secondary">Cutoff ω<sub>c</sub>: {wc} rad/s</div>
           <input type="range" min={20} max={250} step={10} value={wc} onChange={(e) => setWc(Number(e.target.value))} className="w-full accent-cyan-400" />
         </label>
         <label className="space-y-1">
-          <div className="text-[var(--text-secondary)]">Sample Period T<sub>s</sub>: {tsMs} ms ({(1000 / tsMs).toFixed(0)} Hz)</div>
+          <div className="text-ink-secondary">Sample Period T<sub>s</sub>: {tsMs} ms ({(1000 / tsMs).toFixed(0)} Hz)</div>
           <input type="range" min={2} max={25} step={1} value={tsMs} onChange={(e) => setTsMs(Number(e.target.value))} className="w-full accent-emerald-400" />
         </label>
       </div>
 
       <div className="rounded-lg bg-black/30 border border-white/[0.07] p-3 space-y-1.5">
-        <div className="text-[var(--text-secondary)]">
+        <div className="text-ink-secondary">
           α = ({wc} × {ts.toFixed(3)}) / 2 = <strong className="text-amber-200">{alpha.toFixed(3)}</strong> · b₀ ={' '}
           <strong className="text-cyan-200">{b0.toFixed(3)}</strong> · a₁ ={' '}
           <strong className="text-violet-200">{a1.toFixed(3)}</strong>
@@ -222,7 +222,7 @@ export const RtosGanttTimeline = memo(function RtosGanttTimeline({
 
   return (
     <div data-testid="mp-rtos-gantt" className="space-y-1.5">
-      <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)]">
+      <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted">
         <span>Preemptive RM Gantt (0..{slots.length} ms{hyperperiod > 40 ? ` of H=${hyperperiod} ms` : ''})</span>
         <span className="flex items-center gap-2">
           <span className="text-cyan-300">■ Task 1 (T₁={t1} ms)</span>

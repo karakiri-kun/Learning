@@ -170,7 +170,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
       <section
         aria-label={`Current Focus: Stage ${currentStage.stageNumber}`}
         data-testid="cram-current-stage-hero"
-        className="rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-6 space-y-5 shadow-lg"
+        className="rounded-xl bg-surface-elevated border border-strong p-6 space-y-5 shadow-lg"
       >
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="space-y-1.5 min-w-0">
@@ -184,12 +184,12 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
                 </span>
               )}
             </div>
-            <h3 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
+            <h3 className="text-xl font-semibold text-ink-primary tracking-tight">
               {currentStage.title}
             </h3>
           </div>
 
-          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)] shrink-0">
+          <span className="text-xs font-mono tabular-nums text-ink-muted shrink-0">
             ~{stageBudgetMinutes?.[currentStage.stageNumber] ?? currentStage.durationMinutes} min
             {fastTrackEnabled ? ' · Fast Track' : ''}
           </span>
@@ -205,8 +205,8 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
               currentGuidedDone
                 ? 'text-emerald-400'
                 : activeStepIndex === 1
-                  ? 'text-[var(--text-primary)] font-medium'
-                  : 'text-[var(--text-muted)]'
+                  ? 'text-ink-primary font-medium'
+                  : 'text-ink-muted'
             }`}
           >
             {currentGuidedDone ? (
@@ -228,8 +228,8 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
                   currentAnchorsDone
                     ? 'text-emerald-400'
                     : activeStepIndex === 2
-                      ? 'text-[var(--text-primary)] font-medium'
-                      : 'text-[var(--text-muted)]'
+                      ? 'text-ink-primary font-medium'
+                      : 'text-ink-muted'
                 }`}
               >
                 {currentAnchorsDone ? (
@@ -255,8 +255,8 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
                     currentTrapsDone
                       ? 'text-emerald-400'
                       : activeStepIndex === 3
-                        ? 'text-[var(--text-primary)] font-medium'
-                        : 'text-[var(--text-muted)]'
+                        ? 'text-ink-primary font-medium'
+                        : 'text-ink-muted'
                   }`}
                 >
                   {currentTrapsDone ? (
@@ -276,8 +276,8 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
             <li
               className={`inline-flex items-center gap-1.5 ${
                 activeStepIndex === 3
-                  ? 'text-[var(--text-primary)] font-medium'
-                  : 'text-[var(--text-muted)]'
+                  ? 'text-ink-primary font-medium'
+                  : 'text-ink-muted'
               }`}
             >
               <Circle
@@ -294,7 +294,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
         {weakDrillRecords.length > 0 && (
           <div
             data-testid="cram-spine-calibration-note"
-            className="pt-3 border-t border-[var(--border-subtle)] flex items-baseline justify-between gap-3 flex-wrap text-xs"
+            className="pt-3 border-t border-subtle flex items-baseline justify-between gap-3 flex-wrap text-xs"
           >
             <span className="text-amber-200/95 min-w-0">
               <strong className="font-semibold text-amber-300">Calibrated to your misses:</strong>{' '}
@@ -303,7 +303,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
                 .map((r) => r.conceptLabel)
                 .join(', ')}
               {weakDrillRecords.length > 3 ? ` +${weakDrillRecords.length - 3} more` : ''}{' '}
-              <span className="text-[var(--text-muted)]">
+              <span className="text-ink-muted">
                 — weighted into Cold Recall &amp; Mock Exam
               </span>
             </span>
@@ -334,7 +334,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
 
       {/* Tier 3: Quiet Roadmap (All 5 stages, inspectable on demand) */}
       <div className="space-y-2">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] px-1">
+        <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted px-1">
           Today’s Roadmap
         </div>
         {readiness.stages.map((summary) => {
@@ -347,7 +347,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
           return (
             <div key={stage.id} className="space-y-2">
               {showBreakBefore && (
-                <div className="px-3 py-1.5 text-[11px] font-mono text-[var(--text-muted)] flex items-center justify-between gap-2">
+                <div className="px-3 py-1.5 text-[11px] font-mono text-ink-muted flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5">
                     <Coffee className="w-3.5 h-3.5 text-amber-400/75 shrink-0" aria-hidden="true" />
                     <span>{defaultBreakMin} min break · Step away &amp; consolidate</span>
@@ -366,8 +366,8 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
               <section
                 className={`rounded-xl border px-4 py-3 space-y-2 transition-colors ${
                   isCurrent
-                    ? 'bg-[var(--surface-panel)] border-white/[0.12]'
-                    : 'bg-[var(--surface-panel)]/70 border-[var(--border-subtle)]'
+                    ? 'bg-surface-panel border-white/[0.12]'
+                    : 'bg-surface-panel/70 border-subtle'
                 }`}
               >
                 <div className="flex items-center justify-between gap-3">
@@ -378,8 +378,8 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
                       <span
                         className={`w-5 h-5 rounded-full text-[11px] font-mono inline-flex items-center justify-center shrink-0 ${
                           isCurrent
-                            ? 'text-[var(--text-primary)] bg-white/[0.12] font-semibold'
-                            : 'text-[var(--text-muted)] bg-white/[0.04]'
+                            ? 'text-ink-primary bg-white/[0.12] font-semibold'
+                            : 'text-ink-muted bg-white/[0.04]'
                         }`}
                       >
                         {stage.stageNumber}
@@ -389,8 +389,8 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
                       <div
                         className={`text-sm truncate ${
                           isCurrent
-                            ? 'font-medium text-[var(--text-primary)]'
-                            : 'font-normal text-[var(--text-secondary)]'
+                            ? 'font-medium text-ink-primary'
+                            : 'font-normal text-ink-secondary'
                         }`}
                       >
                         {stage.title}
@@ -399,7 +399,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
+                    <span className="text-xs font-mono tabular-nums text-ink-muted">
                       {isCleared ? (
                         <span className="text-emerald-400">Cleared</span>
                       ) : isCurrent ? (
@@ -415,7 +415,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
                       aria-expanded={isOpen}
                       data-testid={`cram-stage-toggle-${stage.id}`}
                       onClick={() => setExpandedStageId(isOpen ? '' : stage.id)}
-                      className="px-2 py-1 rounded-md text-xs text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
+                      className="px-2 py-1 rounded-md text-xs text-ink-muted hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
                     >
                       <span>{isOpen ? 'Hide' : 'Inspect'}</span>
                       {isOpen ? (
@@ -452,8 +452,8 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
       </div>
 
       {/* Tier 3 Footer: Demoted Optional Study Tools (secondary tier, never competing with the Focus Card) */}
-      <footer className="pt-4 border-t border-[var(--border-subtle)] flex items-center justify-between gap-3 flex-wrap">
-        <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+      <footer className="pt-4 border-t border-subtle flex items-center justify-between gap-3 flex-wrap">
+        <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
           Optional Study Tools
         </span>
         <div className="flex items-center gap-2 flex-wrap">
@@ -461,7 +461,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
             type="button"
             data-testid="cram-tool-tree"
             onClick={onOpenTree}
-            className="px-3 py-1.5 rounded-md text-xs text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] inline-flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 rounded-md text-xs text-ink-secondary hover:text-white bg-white/[0.04] hover:bg-white/[0.08] inline-flex items-center gap-1.5 transition-colors"
           >
             <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{finderTitle}</span>
@@ -470,7 +470,7 @@ export const ProbabilityCramSpineView = memo(function ProbabilityCramSpineView({
             type="button"
             data-testid="cram-tool-mock"
             onClick={onOpenMock}
-            className="px-3 py-1.5 rounded-md text-xs text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] inline-flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 rounded-md text-xs text-ink-secondary hover:text-white bg-white/[0.04] hover:bg-white/[0.08] inline-flex items-center gap-1.5 transition-colors"
           >
             <Timer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Skip to Timed Mock Exam</span>

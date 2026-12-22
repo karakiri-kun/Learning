@@ -93,7 +93,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
           type="button"
           data-testid="flowchart-reset-btn"
           onClick={handleReset}
-          className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--text-muted)] hover:text-white transition-colors"
+          className="inline-flex items-center gap-1 text-[11px] font-mono text-ink-muted hover:text-white transition-colors"
         >
           <RotateCcw className="w-3 h-3" aria-hidden="true" />
           <span>Reset Wires</span>
@@ -339,7 +339,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
             </div>
           </div>
           <div className="text-xs font-mono text-ink-secondary">
-            <span className="text-[var(--text-primary)]">{activeTrace.label}: </span>
+            <span className="text-ink-primary">{activeTrace.label}: </span>
             {activeStep
               ? `Step ${activeStep.step} · ${nodeById.get(activeStep.from)?.label} → ${nodeById.get(activeStep.to)?.label} (input=${activeStep.input}${activeStep.output !== undefined ? `, out=${activeStep.output}` : ''}${activeStep.cnt !== undefined ? `, cnt=${activeStep.cnt}` : ''})`
               : `Ready at START (${nodeById.get(spec.initialNodeId)?.label}) — click Step to walk your diagram.`}
@@ -349,7 +349,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
 
       {/* Structured Slot-and-Wire Transition Controls */}
       <div className="space-y-2.5">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] font-semibold">
+        <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted font-semibold">
           Wire Transitions &amp; Guards
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -371,7 +371,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                   className="rounded-lg bg-white/[0.025] border border-white/[0.08] p-2.5 space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-mono font-semibold text-[var(--text-primary)]">
+                    <span className="font-mono font-semibold text-ink-primary">
                       {fromNode?.label ?? slot.from}
                     </span>
                     <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-200">
@@ -399,7 +399,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                     ))}
                   </select>
                   {slot.editableThreshold && threshVal !== null && (
-                    <label className="flex items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-secondary)]">
+                    <label className="flex items-center justify-between gap-2 text-[11px] font-mono text-ink-secondary">
                       <span>{slot.editableThreshold.label}:</span>
                       <input
                         type="number"

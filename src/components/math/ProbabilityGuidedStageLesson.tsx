@@ -145,26 +145,26 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
   return (
     <div data-testid="cram-guided-stage-lesson" className="space-y-5">
       {/* Header & Stepper */}
-      <div className="space-y-3 pb-3 border-b border-[var(--border-subtle)]">
+      <div className="space-y-3 pb-3 border-b border-subtle">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <button
             type="button"
             data-testid="cram-guided-back-btn"
             onClick={onBack}
-            className="px-2.5 py-1.5 -ml-1 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors self-start sm:self-center"
+            className="px-2.5 py-1.5 -ml-1 rounded-md text-xs font-medium text-ink-secondary hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors self-start sm:self-center"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Back to 1-Day Plan</span>
           </button>
           <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-            <span className="text-xs font-mono text-[var(--text-muted)] tabular-nums">
+            <span className="text-xs font-mono text-ink-muted tabular-nums">
               {pacingLabel ?? `Stage ${lesson.stageNumber} Guided Lesson · ${stage.timeWindow}`}
             </span>
             <FullscreenFocusButton />
           </div>
         </div>
 
-        <h3 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
+        <h3 className="text-xl font-semibold text-ink-primary tracking-tight">
           <MathInlineText text={lesson.title} />
         </h3>
 
@@ -188,7 +188,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                     ? 'bg-white/[0.12] text-white'
                     : isStepDone
                       ? 'bg-emerald-500/10 text-emerald-300'
-                      : 'bg-white/[0.03] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                      : 'bg-white/[0.03] text-ink-muted hover:text-ink-primary'
                 }`}
               >
                 {isStepDone && stepIdx !== idx ? `✓ ${label}` : label}
@@ -201,8 +201,8 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
       {/* Step 1: Visual Intuition + Dynamic Predict Before You Calculate */}
       {stepIdx === 0 && (
         <div className="space-y-4 min-w-0">
-          <div className="rounded-xl bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-4 sm:p-5 space-y-4 min-w-0 overflow-hidden">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[var(--border-subtle)]">
+          <div className="rounded-xl bg-surface-panel border border-subtle p-4 sm:p-5 space-y-4 min-w-0 overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-subtle">
               <div className="text-xs font-medium text-emerald-300 flex items-center gap-1.5 min-w-0 flex-1">
                 <Eye className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Interactive Intuition Sandbox</span>
@@ -210,7 +210,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
               {lesson.visualizerTabs && lesson.visualizerTabs.length > 1 && (
                 <div
                   data-testid="guided-lesson-visualizer-tabs"
-                  className="inline-flex rounded-lg bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px] shrink-0 self-end sm:self-center"
+                  className="inline-flex rounded-lg bg-white/[0.04] border border-subtle p-0.5 text-[11px] shrink-0 self-end sm:self-center"
                 >
                   {lesson.visualizerTabs.map((tab) => (
                     <button
@@ -220,7 +220,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                       className={`px-2.5 py-1 rounded-md font-medium whitespace-nowrap shrink-0 transition-colors ${
                         activeVisualizerKind === tab.kind
                           ? 'bg-emerald-500/20 text-emerald-200'
-                          : 'text-[var(--text-muted)] hover:text-white'
+                          : 'text-ink-muted hover:text-white'
                       }`}
                     >
                       {tab.label}
@@ -232,9 +232,9 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
             {lesson.intuitionPrimer && (
               <div
                 data-testid="guided-lesson-intuition-primer"
-                className="space-y-2.5 text-[13px] leading-relaxed pb-3.5 border-b border-[var(--border-subtle)]"
+                className="space-y-2.5 text-[13px] leading-relaxed pb-3.5 border-b border-subtle"
               >
-                <p className="text-[var(--text-primary)]">
+                <p className="text-ink-primary">
                   <strong className="text-emerald-300 font-semibold">The Idea in Plain English: </strong>
                   <MathInlineText text={lesson.intuitionPrimer.coreIdea} />
                 </p>
@@ -245,14 +245,14 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                         <div className="font-mono text-xs font-semibold text-white">
                           <MathInlineText text={item.symbol} />
                         </div>
-                        <div className="text-xs text-[var(--text-secondary)] leading-snug">
+                        <div className="text-xs text-ink-secondary leading-snug">
                           <MathInlineText text={item.meaning} />
                         </div>
                       </div>
                     ))}
                   </div>
                 )}
-                <p className="text-xs text-[var(--text-secondary)] pt-0.5">
+                <p className="text-xs text-ink-secondary pt-0.5">
                   <strong className="text-sky-300 font-medium">Try this: </strong>
                   <MathInlineText text={lesson.intuitionPrimer.sandboxGuide} />
                 </p>
@@ -261,7 +261,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
             <MathVisualizerWidget kind={activeVisualizerKind} moduleId={stage.moduleIds[0]} />
           </div>
 
-          <div className="rounded-xl bg-[var(--surface-elevated)] p-4 sm:p-5 space-y-3">
+          <div className="rounded-xl bg-surface-elevated p-4 sm:p-5 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="text-xs font-mono uppercase tracking-wider text-amber-300 flex items-start gap-1.5 min-w-0 flex-1">
                 <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
@@ -285,7 +285,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                     setUseClassicPredict((v) => !v);
                     setPredictChoice(null);
                   }}
-                  className="px-2 py-1 rounded text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
+                  className="px-2 py-1 rounded text-xs font-medium text-ink-muted hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1 transition-colors"
                 >
                   <RotateCcw className="w-3 h-3" aria-hidden="true" />
                   <span>{useClassicPredict ? 'Live Mode' : 'Classic'}</span>
@@ -302,7 +302,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
               </div>
             </div>
             <CramPredictConceptMicroCard conceptId={dynamicPredict?.conceptId} />
-            <p data-testid="guided-predict-prompt" className="text-[15px] text-[var(--text-primary)] leading-relaxed">
+            <p data-testid="guided-predict-prompt" className="text-[15px] text-ink-primary leading-relaxed">
               <MathInlineText text={activePredictPrompt} />
             </p>
             <div className="space-y-2">
@@ -321,18 +321,18 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                           ? 'bg-emerald-500/12 border-emerald-500/40 text-emerald-100'
                           : isChosen
                             ? 'bg-rose-500/12 border-rose-500/40 text-rose-100'
-                            : 'bg-white/[0.02] border-[var(--border-subtle)] text-[var(--text-muted)]'
-                        : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.07] hover:text-white'
+                            : 'bg-white/[0.02] border-subtle text-ink-muted'
+                        : 'bg-white/[0.03] border-subtle text-ink-secondary hover:bg-white/[0.07] hover:text-white'
                     }`}
                   >
-                    <span className="font-mono uppercase text-[var(--text-muted)] mr-2">{c.id}.</span>
+                    <span className="font-mono uppercase text-ink-muted mr-2">{c.id}.</span>
                     <MathInlineText text={c.label} />
                   </button>
                 );
               })}
             </div>
             {predictChoice && (
-              <div className="animate-pop p-3.5 rounded-lg bg-white/[0.05] text-[13px] text-[var(--text-secondary)] leading-relaxed flex items-start gap-2">
+              <div className="animate-pop p-3.5 rounded-lg bg-white/[0.05] text-[13px] text-ink-secondary leading-relaxed flex items-start gap-2">
                 {predictChoice === activeCorrectPredictId ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
                 ) : (
@@ -369,18 +369,18 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
           onMasteredChange={setDrillMastered}
         />
 
-        <div className="rounded-xl bg-[var(--surface-elevated)] p-5 space-y-4 min-w-0">
+        <div className="rounded-xl bg-surface-elevated p-5 space-y-4 min-w-0">
           <div className="text-xs font-medium text-emerald-300 flex items-center gap-1.5">
             <Flame className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Stage {stage.stageNumber} Key Takeaway &amp; Full Exam Practice</span>
           </div>
-          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-sm text-ink-secondary leading-relaxed">
             <MathInlineText text={stage.mentalModel} />
           </p>
           {stageBktOrdered.length > 0 && (
             <p
               data-testid="stage-takeaway-bkt-summary"
-              className="text-xs font-mono text-sky-200/90 bg-white/[0.03] border border-[var(--border-subtle)] rounded-md px-3 py-2"
+              className="text-xs font-mono text-sky-200/90 bg-white/[0.03] border border-subtle rounded-md px-3 py-2"
             >
               <MathInlineText
                 text={
@@ -447,7 +447,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
                 type="button"
                 disabled={!canCompleteLesson}
                 onClick={() => { if (canCompleteLesson) onCompleteLesson?.(); onLaunchTrap(firstTrap.moduleId, firstTrap.trapId); }}
-                className="px-3.5 py-2 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.10] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 transition-colors"
+                className="px-3.5 py-2 rounded-md text-xs font-medium text-ink-secondary hover:text-white bg-white/[0.05] hover:bg-white/[0.10] disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5 transition-colors"
               >
                 <span>Blitz Stage {stage.stageNumber} Exam Trap</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -463,7 +463,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
           type="button"
           disabled={stepIdx === 0}
           onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-          className="px-3 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-1"
+          className="px-3 py-1.5 rounded-md text-xs font-medium text-ink-secondary hover:text-white bg-white/[0.04] hover:bg-white/[0.08] disabled:opacity-35 disabled:cursor-not-allowed inline-flex items-center gap-1"
         >
           <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Previous</span>
@@ -488,7 +488,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
               onCompleteLesson?.();
               onBack();
             }}
-            className="px-3.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-primary)] bg-white/[0.07] hover:bg-white/[0.12] disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-3.5 py-1.5 rounded-md text-xs font-medium text-ink-primary bg-white/[0.07] hover:bg-white/[0.12] disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Complete Lesson · Back to Plan
           </button>

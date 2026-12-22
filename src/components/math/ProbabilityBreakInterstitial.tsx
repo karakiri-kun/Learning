@@ -92,7 +92,7 @@ export const ProbabilityBreakInterstitial = memo(function ProbabilityBreakInters
     <section
       data-testid="cram-break-interstitial"
       aria-label={`${durationMinutes}-Minute Recovery Break`}
-      className="rounded-2xl bg-[var(--surface-panel)] border border-emerald-500/20 p-8 text-center space-y-6 max-w-xl mx-auto my-4"
+      className="rounded-2xl bg-surface-panel border border-emerald-500/20 p-8 text-center space-y-6 max-w-xl mx-auto my-4"
     >
       <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-emerald-500/12 text-emerald-300 mx-auto">
         <Coffee className="w-6 h-6" aria-hidden="true" />
@@ -102,10 +102,10 @@ export const ProbabilityBreakInterstitial = memo(function ProbabilityBreakInters
         <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300/90">
           {durationMinutes}-Minute Recovery Break
         </div>
-        <h3 className="text-xl font-semibold text-[var(--text-primary)] tracking-tight">
+        <h3 className="text-xl font-semibold text-ink-primary tracking-tight">
           {copy.headline}
         </h3>
-        <p className="text-sm text-[var(--text-secondary)] leading-relaxed max-w-md mx-auto">
+        <p className="text-sm text-ink-secondary leading-relaxed max-w-md mx-auto">
           {copy.takeaway}
         </p>
       </div>
@@ -123,13 +123,13 @@ export const ProbabilityBreakInterstitial = memo(function ProbabilityBreakInters
       ) : (
         <div
           data-testid="cram-break-countdown"
-          className="text-5xl font-mono font-semibold tabular-nums tracking-tight text-[var(--text-primary)] py-2"
+          className="text-5xl font-mono font-semibold tabular-nums tracking-tight text-ink-primary py-2"
         >
           {formatSecondsClock(secondsLeft)}
         </div>
       )}
 
-      <div className="text-xs text-[var(--text-muted)]">
+      <div className="text-xs text-ink-muted">
         Look 20 feet away, drink water, and avoid scrolling social feeds.
       </div>
 
@@ -175,13 +175,13 @@ export const ProbabilityBreakInterstitial = memo(function ProbabilityBreakInters
             type="button"
             data-testid="cram-break-early-link"
             onClick={() => setConfirmEarlySkip(true)}
-            className="text-xs text-[var(--text-muted)] hover:text-[var(--text-secondary)] underline underline-offset-4 transition-colors"
+            className="text-xs text-ink-muted hover:text-ink-secondary underline underline-offset-4 transition-colors"
           >
             Continue early
           </button>
         ) : (
-          <div className="rounded-lg bg-white/[0.04] border border-[var(--border-subtle)] px-4 py-3 space-y-2.5 max-w-sm">
-            <p className="text-xs text-[var(--text-secondary)]">
+          <div className="rounded-lg bg-white/[0.04] border border-subtle px-4 py-3 space-y-2.5 max-w-sm">
+            <p className="text-xs text-ink-secondary">
               Are you sure? Even 5 minutes away from the screen measurably improves exam recall.
             </p>
             <div className="flex items-center justify-center gap-2">

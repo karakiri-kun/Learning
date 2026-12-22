@@ -73,11 +73,11 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
       {activeDrawer === 'calculator' && (
         <div
           data-testid="cram-drawer-calculator"
-          className="h-[460px] max-h-[65vh] border-t border-[var(--border-strong)] bg-[var(--surface-panel)] shrink-0 overflow-hidden lg:absolute lg:top-0 lg:right-0 lg:bottom-10 lg:w-[380px] lg:h-auto lg:max-h-none lg:border-t-0 lg:border-l lg:z-20"
+          className="h-[460px] max-h-[65vh] border-t border-strong bg-surface-panel shrink-0 overflow-hidden lg:absolute lg:top-0 lg:right-0 lg:bottom-10 lg:w-[380px] lg:h-auto lg:max-h-none lg:border-t-0 lg:border-l lg:z-20"
         >
           <Suspense
             fallback={
-              <div className="h-full flex items-center justify-center text-xs text-[var(--text-muted)]">
+              <div className="h-full flex items-center justify-center text-xs text-ink-muted">
                 Loading Scratch Engine…
               </div>
             }
@@ -99,10 +99,10 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
           role="complementary"
           aria-label="AI Guide"
           data-testid="cram-drawer-guide"
-          className="h-[320px] max-h-[46vh] border-t border-[var(--border-strong)] bg-[var(--surface-panel)] shrink-0 flex flex-col overflow-hidden lg:absolute lg:top-0 lg:right-0 lg:bottom-10 lg:w-[340px] lg:h-auto lg:max-h-none lg:border-t-0 lg:border-l lg:z-20"
+          className="h-[320px] max-h-[46vh] border-t border-strong bg-surface-panel shrink-0 flex flex-col overflow-hidden lg:absolute lg:top-0 lg:right-0 lg:bottom-10 lg:w-[340px] lg:h-auto lg:max-h-none lg:border-t-0 lg:border-l lg:z-20"
         >
-          <div className="h-10 px-3.5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 shrink-0">
-            <div className="flex items-center gap-2 min-w-0 text-xs font-semibold text-[var(--text-primary)]">
+          <div className="h-10 px-3.5 border-b border-subtle flex items-center justify-between gap-2 shrink-0">
+            <div className="flex items-center gap-2 min-w-0 text-xs font-semibold text-ink-primary">
               <MessageSquare className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
               <span className="truncate">AI Guide</span>
             </div>
@@ -110,7 +110,7 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
               type="button"
               onClick={() => onChangeDrawer('none')}
               aria-label="Close AI Guide"
-              className="p-1 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.07] transition-colors shrink-0"
+              className="p-1 rounded-md text-ink-muted hover:text-white hover:bg-white/[0.07] transition-colors shrink-0"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -134,10 +134,10 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
       {showUtilityBar && (
         <div
           data-testid="cram-focus-utility-bar"
-          className="h-10 px-4 sm:px-6 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)]/85 flex items-center justify-between gap-3 shrink-0"
+          className="h-10 px-4 sm:px-6 border-t border-subtle bg-surface-panel/85 flex items-center justify-between gap-3 shrink-0"
         >
           {noHintsMode && (
-            <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] min-w-0 truncate">
+            <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-ink-muted min-w-0 truncate">
               <span className="truncate">No-Hints Exam · Scratchpad only</span>
             </div>
           )}
@@ -149,8 +149,8 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
               onClick={() => toggle('calculator')}
               className={`h-7 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                 activeDrawer === 'calculator'
-                  ? 'bg-white/[0.12] border-[var(--border-strong)] text-white'
-                  : 'border-[var(--border-subtle)] bg-[var(--surface-canvas)]/55 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
+                  ? 'bg-white/[0.12] border-strong text-white'
+                  : 'border-subtle bg-surface-canvas/55 text-ink-secondary hover:text-white hover:bg-white/[0.06]'
               }`}
             >
               <Calculator className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
@@ -164,8 +164,8 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
                 onClick={() => toggle('guide')}
                 className={`h-7 px-2.5 rounded-md border text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
                   activeDrawer === 'guide'
-                    ? 'bg-white/[0.12] border-[var(--border-strong)] text-white'
-                    : 'border-[var(--border-subtle)] bg-[var(--surface-canvas)]/55 text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06]'
+                    ? 'bg-white/[0.12] border-strong text-white'
+                    : 'border-subtle bg-surface-canvas/55 text-ink-secondary hover:text-white hover:bg-white/[0.06]'
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />

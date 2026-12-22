@@ -197,7 +197,7 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
                   : 'Close What is new preview'
               }
               title={isCompletedCelebration ? 'Done' : 'Close'}
-              className="p-1 rounded-[4px] text-[var(--text-muted)] hover:text-white hover:bg-surface-interactive transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="p-1 rounded-[4px] text-ink-muted hover:text-white hover:bg-surface-interactive transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -238,7 +238,7 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
             <span className={isCompletedCelebration ? 'text-emerald-400' : 'text-amber-300'}>
               {report.verifiedCount}/{report.totalCount} verified with rustc
             </span>
-            <span className="text-[var(--text-muted)]">
+            <span className="text-ink-muted">
               {report.remainingCount === 0
                 ? '100% proven'
                 : 'Clicking a button loads it — only rustc pass clears it'}

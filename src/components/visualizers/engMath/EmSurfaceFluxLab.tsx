@@ -33,7 +33,7 @@ export const EmSurfaceFluxLab = memo(function EmSurfaceFluxLab({
           <div className="text-[11px] font-mono uppercase tracking-wider text-rose-300 font-semibold">
             {mode === 'flux' ? 'Surface Area & Upward Flux Explorer (z = f(x, y))' : 'Gauss Divergence & Stokes Cap Explorer'}
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-ink-secondary">
             {mode === 'flux'
               ? 'Adjust plane slopes f_x, f_y to watch N = ⟨−f_x, −f_y, 1⟩ and tilt factor √(f_x² + f_y² + 1) update.'
               : 'Toggle Sphere vs. Closed Hemisphere and adjust constant div(F) to verify ∭_W div(F) dV.'}
@@ -43,14 +43,14 @@ export const EmSurfaceFluxLab = memo(function EmSurfaceFluxLab({
           <button
             type="button"
             onClick={() => setMode('flux')}
-            className={`px-2.5 py-1 rounded ${mode === 'flux' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded ${mode === 'flux' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-ink-muted'}`}
           >
             Open Flux
           </button>
           <button
             type="button"
             onClick={() => setMode('gauss')}
-            className={`px-2.5 py-1 rounded ${mode === 'gauss' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded ${mode === 'gauss' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-ink-muted'}`}
           >
             Gauss / Stokes
           </button>
@@ -113,14 +113,14 @@ export const EmSurfaceFluxLab = memo(function EmSurfaceFluxLab({
               <button
                 type="button"
                 onClick={() => setHemisphere(false)}
-                className={`px-2 py-1 rounded text-[11px] ${!hemisphere ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-[var(--text-muted)]'}`}
+                className={`px-2 py-1 rounded text-[11px] ${!hemisphere ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-ink-muted'}`}
               >
                 Full Sphere
               </button>
               <button
                 type="button"
                 onClick={() => setHemisphere(true)}
-                className={`px-2 py-1 rounded text-[11px] ${hemisphere ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-[var(--text-muted)]'}`}
+                className={`px-2 py-1 rounded text-[11px] ${hemisphere ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-ink-muted'}`}
               >
                 Closed Hemisphere
               </button>

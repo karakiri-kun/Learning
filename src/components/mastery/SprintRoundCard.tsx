@@ -123,7 +123,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
                   </span>
                   <kbd
                     aria-hidden="true"
-                    className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-[var(--text-muted)] bg-surface-elevated border border-subtle rounded-[3px] shrink-0 mt-0.5"
+                    className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-ink-muted bg-surface-elevated border border-subtle rounded-[3px] shrink-0 mt-0.5"
                   >
                     {idx + 1}
                   </kbd>
@@ -132,7 +132,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
             })}
           </div>
 
-          <div className="hidden sm:flex items-center justify-end text-[11px] font-mono text-[var(--text-muted)]">
+          <div className="hidden sm:flex items-center justify-end text-[11px] font-mono text-ink-muted">
             <span>Keys 1–4 select · Enter submit</span>
           </div>
 

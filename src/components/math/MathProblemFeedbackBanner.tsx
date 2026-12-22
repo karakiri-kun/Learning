@@ -141,7 +141,7 @@ export function MathProblemFeedbackBanner({
         </ul>
       )}
       {verification.formatTip && (
-        <p className="text-xs text-[var(--text-secondary)]">{verification.formatTip}</p>
+        <p className="text-xs text-ink-secondary">{verification.formatTip}</p>
       )}
       {verification.passed && (
         <MathMasteryConfidenceBar

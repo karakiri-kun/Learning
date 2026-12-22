@@ -30,9 +30,9 @@ export const ProbChanceLab = memo(function ProbChanceLab({
           <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-semibold">
             Bag of 10 Marbles (Sample Space) · Pick 1 Blindfolded
           </div>
-          <p className="text-xs sm:text-[13px] text-[var(--text-secondary)]">
-            {s.zoneLabel} · <strong className="text-[var(--text-primary)]">Complement</strong> (not green, 1 − P(A)):{' '}
-            <strong className="font-mono text-[var(--text-primary)] tabular-nums">
+          <p className="text-xs sm:text-[13px] text-ink-secondary">
+            {s.zoneLabel} · <strong className="text-ink-primary">Complement</strong> (not green, 1 − P(A)):{' '}
+            <strong className="font-mono text-ink-primary tabular-nums">
               {s.notCount}/{s.total} = {s.notDecimalText} ({s.notPct}%)
             </strong>
           </p>
@@ -54,7 +54,7 @@ export const ProbChanceLab = memo(function ProbChanceLab({
 
       {/* 10 Interactive Marble Switches */}
       <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] flex-wrap">
+        <div className="flex items-center justify-between gap-2 text-xs text-ink-secondary flex-wrap">
           <span>Tap marbles to toggle them green (or step − / +):</span>
           <div className="inline-flex items-center gap-1.5 font-mono">
             <button
@@ -95,7 +95,7 @@ export const ProbChanceLab = memo(function ProbChanceLab({
                 className={`h-11 rounded-xl border font-mono text-xs font-semibold flex items-center justify-center transition-all duration-150 ${
                   isGreen
                     ? 'bg-emerald-500/25 border-emerald-400/80 text-emerald-100 shadow-[0_0_16px_rgba(52,211,153,0.18)]'
-                    : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-muted)] hover:bg-white/[0.08]'
+                    : 'bg-white/[0.03] border-white/[0.08] text-ink-muted hover:bg-white/[0.08]'
                 }`}
               >
                 <span
@@ -155,7 +155,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
           <div className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 font-semibold">
             20 Days of Weather · Rainy ({s.rainCount}) &amp; Windy ({s.windCount})
           </div>
-          <p className="text-xs sm:text-[13px] text-[var(--text-secondary)]">
+          <p className="text-xs sm:text-[13px] text-ink-secondary">
             {filterMode === 'and'
               ? `Only the ${s.overlapCount} green days are Rainy AND Windy at once — called the intersection (Rain ∩ Wind, arch ∩ = AND).`
               : filterMode === 'or'
@@ -196,7 +196,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
                 ? 'bg-sky-500/35 border-sky-400/60 text-sky-100'
                 : cell.windy
                   ? 'bg-amber-500/35 border-amber-400/60 text-amber-100'
-                  : 'bg-white/[0.03] border-white/[0.07] text-[var(--text-muted)]';
+                  : 'bg-white/[0.03] border-white/[0.07] text-ink-muted';
 
             return (
               <div
@@ -229,7 +229,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
                 className={`py-1.5 px-1 rounded-lg text-[11px] font-medium transition-colors ${
                   filterMode === opt.id
                     ? 'bg-emerald-500/25 text-white font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-white'
+                    : 'text-ink-muted hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -238,7 +238,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
           </div>
 
           <label className="block space-y-1">
-            <div className="flex items-center justify-between text-xs font-mono text-[var(--text-secondary)]">
+            <div className="flex items-center justify-between text-xs font-mono text-ink-secondary">
               <span>Days that are BOTH</span>
               <span className="tabular-nums text-emerald-300">{s.overlapCount} days</span>
             </div>
@@ -450,7 +450,7 @@ export const SnsShiftLab = memo(function SnsShiftLab({
             <button
               type="button"
               onClick={() => onChange({ shift: 0, reversed: false })}
-              className="text-[11px] font-mono text-[var(--text-muted)] hover:text-white inline-flex items-center gap-1"
+              className="text-[11px] font-mono text-ink-muted hover:text-white inline-flex items-center gap-1"
             >
               <RotateCcw className="w-3 h-3" aria-hidden="true" />
               <span>Reset</span>
@@ -459,7 +459,7 @@ export const SnsShiftLab = memo(function SnsShiftLab({
         </div>
 
         <label className="block space-y-1">
-          <div className="flex justify-between text-xs font-mono text-[var(--text-secondary)]">
+          <div className="flex justify-between text-xs font-mono text-ink-secondary">
             <span>Advance ← Time Shift → Delay</span>
             <span className="tabular-nums text-sky-300">{s.shift >= 0 ? `+${s.shift}s` : `${s.shift}s`}</span>
           </div>
@@ -485,7 +485,7 @@ export const SnsShiftLab = memo(function SnsShiftLab({
           </button>
         )}
 
-        <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">{s.plainEnglish}</p>
+        <p className="text-[11px] text-ink-muted leading-relaxed">{s.plainEnglish}</p>
       </div>
     </div>
   );

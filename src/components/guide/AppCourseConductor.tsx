@@ -52,7 +52,7 @@ export const AppCourseConductor = memo(function AppCourseConductor({
         <BookOpen className="w-3.5 h-3.5 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
       }
       contextNode={
-        <span className="text-[var(--text-muted)] whitespace-nowrap hidden sm:inline">
+        <span className="text-ink-muted whitespace-nowrap hidden sm:inline">
           {courseCode}
         </span>
       }
@@ -65,7 +65,7 @@ export const AppCourseConductor = memo(function AppCourseConductor({
             type="button"
             data-testid="course-conductor-primary-cta"
             onClick={onPrimaryAction}
-            className="min-h-8 px-2.5 py-1 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+            className="min-h-8 px-2.5 py-1 rounded-md text-xs font-medium text-ink-secondary hover:text-white bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
           >
             <span>{primaryActionLabel}</span>
             <ArrowRight className="w-3 h-3 shrink-0" style={{ color: accentColor }} aria-hidden="true" />
@@ -74,18 +74,18 @@ export const AppCourseConductor = memo(function AppCourseConductor({
       }
       detailsDrawerContent={
         <>
-          <span className="text-[var(--text-muted)] min-w-0 flex-1">{statusLine}</span>
-          <div className="flex items-center gap-4 flex-wrap text-[var(--text-muted)] shrink-0 self-end sm:self-center">
+          <span className="text-ink-muted min-w-0 flex-1">{statusLine}</span>
+          <div className="flex items-center gap-4 flex-wrap text-ink-muted shrink-0 self-end sm:self-center">
             <span>
               Focused today:{' '}
-              <strong className="font-mono tabular-nums text-[var(--text-primary)]">
+              <strong className="font-mono tabular-nums text-ink-primary">
                 {todayFocusedMinutes}m
               </strong>
               {isConfigured ? ` / ${dailyMinutes}m` : ''}
             </span>
             <span>
               Blocks today:{' '}
-              <strong className="font-mono tabular-nums text-[var(--text-primary)]">
+              <strong className="font-mono tabular-nums text-ink-primary">
                 {todayCompletedCount}/{todayTotalBlocks}
               </strong>
             </span>

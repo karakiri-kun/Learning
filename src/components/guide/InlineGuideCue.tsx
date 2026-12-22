@@ -109,7 +109,7 @@ const InlineGuideCueConnected = memo(function InlineGuideCueConnected({
                         ? 'text-emerald-400'
                         : st.status === 'active'
                           ? 'text-ink-primary font-semibold'
-                          : 'text-[var(--text-muted)]'
+                          : 'text-ink-muted'
                     }
                   >
                     {st.label} {st.detail}

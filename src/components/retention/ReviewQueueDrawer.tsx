@@ -36,7 +36,7 @@ export const ReviewNudgeStrip = memo(function ReviewNudgeStrip({
     <section
       aria-label="Reviews due"
       data-testid="fsrs-retention-queue-card"
-      className="rounded-xl bg-[var(--surface-panel)]/85 border border-[var(--border-subtle)] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      className="rounded-xl bg-surface-panel/85 border border-subtle px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <div className="flex items-center gap-2.5 min-w-0 flex-1 text-xs">
         <span className="font-mono font-semibold text-amber-300 tabular-nums shrink-0">
@@ -48,11 +48,11 @@ export const ReviewNudgeStrip = memo(function ReviewNudgeStrip({
         <span aria-hidden="true" className="hidden sm:inline text-white/20 shrink-0">
           ·
         </span>
-        <span className="hidden sm:inline text-[var(--text-primary)] font-medium truncate">
+        <span className="hidden sm:inline text-ink-primary font-medium truncate">
           {topItem.title}
         </span>
         {topCourseLocalized && (
-          <span className="hidden md:inline text-[var(--text-muted)] shrink-0">
+          <span className="hidden md:inline text-ink-muted shrink-0">
             ({topCourseLocalized.shortTitle})
           </span>
         )}
@@ -63,7 +63,7 @@ export const ReviewNudgeStrip = memo(function ReviewNudgeStrip({
           type="button"
           data-testid="fsrs-open-review-drawer-btn"
           onClick={onOpenDrawer}
-          className="px-2.5 py-1.5 rounded-md text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] transition-colors whitespace-nowrap"
+          className="px-2.5 py-1.5 rounded-md text-xs font-medium text-ink-secondary hover:text-white hover:bg-white/[0.06] transition-colors whitespace-nowrap"
         >
           {pick('View queue', 'Lihat antrean')}
         </button>
@@ -83,7 +83,7 @@ export const ReviewNudgeStrip = memo(function ReviewNudgeStrip({
             onClick={() => onDismissTopItem(topItem.cardKey)}
             aria-label={pick('Dismiss this review', 'Hapus ulasan ini')}
             title={pick('Remove from review queue', 'Hapus dari antrean ulasan')}
-            className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.07] transition-colors"
+            className="p-1.5 rounded-md text-ink-muted hover:text-white hover:bg-white/[0.07] transition-colors"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -142,12 +142,12 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
         aria-label={pick('Review Queue', 'Antrean Ulasan')}
         data-testid="review-queue-drawer"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md h-full bg-[var(--surface-panel)] border-l border-[var(--border-strong)] shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-md h-full bg-surface-panel border-l border-strong shadow-2xl flex flex-col overflow-hidden"
       >
-        <div className="h-12 px-5 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+        <div className="h-12 px-5 border-b border-subtle flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2 text-xs font-semibold text-ink-primary">
             <span>{pick('Review Queue', 'Antrean Ulasan')}</span>
-            <span className="font-mono text-[var(--text-muted)] tabular-nums">
+            <span className="font-mono text-ink-muted tabular-nums">
               {summary.totalDue > 0 ? t('home.dueCount', { count: summary.totalDue }) : t('retention.allCaughtUp')}
             </span>
           </div>
@@ -155,7 +155,7 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
             type="button"
             onClick={onClose}
             aria-label={pick('Close review queue', 'Tutup antrean ulasan')}
-            className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.07] transition-colors"
+            className="p-1.5 rounded-md text-ink-muted hover:text-white hover:bg-white/[0.07] transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -171,7 +171,7 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                 onClose();
                 onOpenSurgicalDrill();
               }}
-              className="px-3 py-2.5 rounded-lg text-xs font-medium text-[var(--text-primary)] bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="px-3 py-2.5 rounded-lg text-xs font-medium text-ink-primary bg-white/[0.05] hover:bg-white/[0.1] border border-subtle inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <Crosshair className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
               <span>{t('retention.weakSpotDrill')}</span>
@@ -183,7 +183,7 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                 onClose();
                 onOpenCalibrationCrib();
               }}
-              className="px-3 py-2.5 rounded-lg text-xs font-medium text-[var(--text-primary)] bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="px-3 py-2.5 rounded-lg text-xs font-medium text-ink-primary bg-white/[0.05] hover:bg-white/[0.1] border border-subtle inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <FileText className="w-3.5 h-3.5 text-violet-300" aria-hidden="true" />
               <span>{pick('Weak Spots', 'Titik Lemah')}</span>
@@ -205,11 +205,11 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                       data-testid="fsrs-pause-course-btn"
                       onClick={() => onPauseCourse(courseId)}
                       title={pick(`Pause all ${shortTitle} reviews`, `Jeda semua ulasan ${shortTitle}`)}
-                      className="px-2 py-1 rounded-md text-[11px] font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--border-subtle)] inline-flex items-center gap-1 transition-colors"
+                      className="px-2 py-1 rounded-md text-[11px] font-medium text-ink-secondary hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-subtle inline-flex items-center gap-1 transition-colors"
                     >
                       <span>{pick(`Pause ${shortTitle}`, `Jeda ${shortTitle}`)}</span>
-                      <span className="font-mono text-[var(--text-muted)] tabular-nums">({count})</span>
-                      <X className="w-3 h-3 text-[var(--text-muted)]" aria-hidden="true" />
+                      <span className="font-mono text-ink-muted tabular-nums">({count})</span>
+                      <X className="w-3 h-3 text-ink-muted" aria-hidden="true" />
                     </button>
                   );
                 }
@@ -220,11 +220,11 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
           {/* Queue List */}
           {summary.queue.length > 0 ? (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+              <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted tabular-nums">
                 <span>{pick('Up next', 'Berikutnya')}</span>
                 <span>{summary.avgRetrievabilityPct}% {pick('avg recall', 'rata-rata ingatan')}</span>
               </div>
-              <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)]/55 overflow-hidden">
+              <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-subtle bg-surface-canvas/55 overflow-hidden">
                 {summary.queue.map((item) => {
                   const course = COURSE_BY_ID.get(item.courseId);
                   return (
@@ -241,10 +241,10 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                         className="flex-1 min-w-0 px-1.5 py-2 flex items-center justify-between gap-2 text-left"
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <div className="text-xs font-medium text-[var(--text-primary)] truncate">
+                          <div className="text-xs font-medium text-ink-primary truncate">
                             {item.title}
                           </div>
-                          <div className="text-[11px] text-[var(--text-muted)] truncate">
+                          <div className="text-[11px] text-ink-muted truncate">
                             {(course ? getLocalizedCourseText(course, lang).shortTitle : item.courseId)} · {item.statusLabel}
                           </div>
                         </div>
@@ -252,7 +252,7 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                           className={`shrink-0 text-[11px] font-mono tabular-nums ${
                             item.isDue || item.retrievabilityPct < 80
                               ? 'text-amber-300'
-                              : 'text-[var(--text-muted)]'
+                              : 'text-ink-muted'
                           }`}
                         >
                           {item.retrievabilityPct}%
@@ -266,7 +266,7 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                             onClick={() => onSnoozeItem(item.cardKey)}
                             title={pick('Snooze 7 days', 'Tunda 7 hari')}
                             aria-label={pick('Snooze 7 days', 'Tunda 7 hari')}
-                            className="px-1.5 py-1 rounded text-[11px] font-mono text-[var(--text-muted)] hover:text-amber-200 hover:bg-white/[0.08] transition-colors"
+                            className="px-1.5 py-1 rounded text-[11px] font-mono text-ink-muted hover:text-amber-200 hover:bg-white/[0.08] transition-colors"
                           >
                             +7d
                           </button>
@@ -278,14 +278,14 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                             onClick={() => onDismissItem(item.cardKey)}
                             title={pick('Remove from review queue', 'Hapus dari antrean ulasan')}
                             aria-label={pick('Remove from review queue', 'Hapus dari antrean ulasan')}
-                            className="p-1 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.08] transition-colors"
+                            className="p-1 rounded text-ink-muted hover:text-white hover:bg-white/[0.08] transition-colors"
                           >
                             <X className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         )}
                         {!onSnoozeItem && !onDismissItem && (
                           <ArrowRight
-                            className="w-3.5 h-3.5 mr-1 text-[var(--text-muted)] group-hover:text-white group-hover:translate-x-0.5 transition-all"
+                            className="w-3.5 h-3.5 mr-1 text-ink-muted group-hover:text-white group-hover:translate-x-0.5 transition-all"
                             aria-hidden="true"
                           />
                         )}
@@ -296,10 +296,10 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
               </div>
             </div>
           ) : (
-            <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)]/40 p-5 text-center space-y-1.5">
+            <div className="rounded-lg border border-subtle bg-surface-canvas/40 p-5 text-center space-y-1.5">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 mx-auto" aria-hidden="true" />
-              <p className="text-xs font-medium text-[var(--text-primary)]">{t('retention.allCaughtUp')}</p>
-              <p className="text-[11px] text-[var(--text-muted)] inline-flex items-center gap-1">
+              <p className="text-xs font-medium text-ink-primary">{t('retention.allCaughtUp')}</p>
+              <p className="text-[11px] text-ink-muted inline-flex items-center gap-1">
                 <Clock className="w-3 h-3" aria-hidden="true" />
                 <span>{summary.totalTracked} {pick('items tracked', 'item dipantau')}</span>
               </p>
@@ -308,8 +308,8 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
 
           {/* Quiet Paused / Restore Footer */}
           {(summary.suspendedCount ?? 0) > 0 && (
-            <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2">
-              <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+            <div className="pt-3 border-t border-subtle space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[11px] text-ink-muted">
                 <span className="font-mono tabular-nums">
                   {summary.suspendedCount} {pick('paused', 'dijeda')}
                 </span>
@@ -318,7 +318,7 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                     type="button"
                     data-testid="fsrs-restore-paused-btn"
                     onClick={onRestoreAllPaused}
-                    className="inline-flex items-center gap-1 text-[var(--text-secondary)] hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1 text-ink-secondary hover:text-white transition-colors"
                   >
                     <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     <span>{pick('Restore all', 'Pulihkan semua')}</span>
@@ -337,11 +337,11 @@ export const ReviewQueueDrawer = memo(function ReviewQueueDrawer({
                           key={courseId}
                           type="button"
                           onClick={() => onRestoreCourse(courseId)}
-                          className="px-2 py-0.5 rounded text-[11px] text-[var(--text-secondary)] hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--border-subtle)] inline-flex items-center gap-1 transition-colors"
+                          className="px-2 py-0.5 rounded text-[11px] text-ink-secondary hover:text-white bg-white/[0.04] hover:bg-white/[0.09] border border-subtle inline-flex items-center gap-1 transition-colors"
                         >
                           <RotateCcw className="w-2.5 h-2.5" aria-hidden="true" />
                           <span>{shortTitle}</span>
-                          <span className="font-mono text-[var(--text-muted)] tabular-nums">({count})</span>
+                          <span className="font-mono text-ink-muted tabular-nums">({count})</span>
                         </button>
                       );
                     })}

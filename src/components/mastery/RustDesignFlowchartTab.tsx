@@ -46,7 +46,7 @@ export const RustDesignFlowchartTab = memo(function RustDesignFlowchartTab({
 
   return (
     <div data-testid="rust-design-flowchart-tab" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border-subtle)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-subtle">
         <div className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-sky-300 font-semibold">
           <GitBranch className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Rust Design &amp; Flowchart Labs ({solvedIds.size}/{RUST_DESIGN_FLOWCHART_LABS.length})</span>
@@ -64,7 +64,7 @@ export const RustDesignFlowchartTab = memo(function RustDesignFlowchartTab({
                 className={`px-2.5 py-1 rounded-md text-xs font-mono border inline-flex items-center gap-1.5 transition-colors ${
                   isSelected
                     ? 'bg-sky-500/20 border-sky-400 text-sky-100 font-semibold'
-                    : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.07]'
+                    : 'bg-white/[0.03] border-subtle text-ink-secondary hover:bg-white/[0.07]'
                 }`}
               >
                 {isDone && <CheckCircle2 className="w-3 h-3 text-emerald-400" aria-hidden="true" />}

@@ -28,7 +28,7 @@ export const EmJacobianLineLab = memo(function EmJacobianLineLab({
           <div className="text-[11px] font-mono uppercase tracking-wider text-rose-300 font-semibold">
             {mode === 'jacobian' ? 'Jacobian Area Distortion |∂(x,y)/∂(u,v)|' : 'Green’s Theorem Loop ↔ Area Equivalence'}
           </div>
-          <p className="text-xs text-[var(--text-secondary)]">
+          <p className="text-xs text-ink-secondary">
             {mode === 'jacobian'
               ? 'Compare transformed region area scaling |J| = 1 / |det(∂(u,v)/∂(x,y))|.'
               : 'Sweep radius R and microscopic curl (∂N/∂x − ∂M/∂y) to compute closed-loop circulation.'}
@@ -38,14 +38,14 @@ export const EmJacobianLineLab = memo(function EmJacobianLineLab({
           <button
             type="button"
             onClick={() => setMode('jacobian')}
-            className={`px-2.5 py-1 rounded ${mode === 'jacobian' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded ${mode === 'jacobian' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-ink-muted'}`}
           >
             Jacobian |J|
           </button>
           <button
             type="button"
             onClick={() => setMode('green')}
-            className={`px-2.5 py-1 rounded ${mode === 'green' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-[var(--text-muted)]'}`}
+            className={`px-2.5 py-1 rounded ${mode === 'green' ? 'bg-rose-500/20 border border-rose-400/45 text-rose-200' : 'bg-white/[0.04] text-ink-muted'}`}
           >
             Green’s Loop
           </button>

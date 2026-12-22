@@ -43,9 +43,9 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
         disabled={isBusy}
         title={authError ?? t('nav.signInTooltip')}
         aria-label={t('nav.signInWithGoogle')}
-        className="h-8 px-2.5 sm:px-3 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+        className="h-8 px-2.5 sm:px-3 text-xs font-medium text-ink-secondary hover:text-ink-primary bg-surface-interactive hover:bg-white/[0.08] border border-strong rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
-        <User className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+        <User className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
         <span className="hidden sm:inline">{isBusy ? t('nav.signingIn') : t('nav.signIn')}</span>
       </button>
     );
@@ -73,7 +73,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
         aria-expanded={menuOpen}
         aria-label={t('nav.accountMenu')}
         title={user.displayName || user.email}
-        className="h-8 px-2.5 text-xs font-medium text-[var(--text-primary)] bg-[var(--surface-interactive)] hover:bg-white/[0.08] border border-[var(--border-strong)] rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
+        className="h-8 px-2.5 text-xs font-medium text-ink-primary bg-surface-interactive hover:bg-white/[0.08] border border-strong rounded-md whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--course-accent)]"
       >
         {user.photoUrl ? (
           <img
@@ -99,13 +99,13 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
         <div
           role="menu"
           onKeyDown={(e) => handleMenuKeyDown(e, () => setMenuOpen(false), triggerRef.current)}
-          className="absolute right-0 top-full mt-1.5 w-56 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-strong)] shadow-xl p-2 z-50"
+          className="absolute right-0 top-full mt-1.5 w-56 rounded-lg bg-surface-elevated border border-strong shadow-xl p-2 z-50"
         >
-          <div className="px-2 py-1.5 border-b border-[var(--border-subtle)] mb-1">
-            <p className="text-xs font-medium text-[var(--text-primary)] truncate">
+          <div className="px-2 py-1.5 border-b border-subtle mb-1">
+            <p className="text-xs font-medium text-ink-primary truncate">
               {user.displayName || t('nav.signedIn')}
             </p>
-            <p className="text-xs text-[var(--text-muted)] truncate">{user.email}</p>
+            <p className="text-xs text-ink-muted truncate">{user.email}</p>
           </div>
           {authError && <p className="px-2 py-1 text-xs text-amber-300">{authError}</p>}
           <button
@@ -116,7 +116,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
               setMenuOpen(false);
               openConsole('releases');
             }}
-            className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
+            className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-ink-secondary hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
             <span>{t('nav.whatsNew', { version: appVersion })}</span>
@@ -130,7 +130,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
                 setMenuOpen(false);
                 openConsole('health');
               }}
-              className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
+              className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-ink-secondary hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
             >
               <Shield
                 className="w-3.5 h-3.5"
@@ -140,7 +140,7 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
               <span>{pick('Maintainer Console', 'Konsol Pengelola')}</span>
             </button>
           )}
-          <div className="my-1 border-t border-[var(--border-subtle)]" />
+          <div className="my-1 border-t border-subtle" />
           <button
             type="button"
             role="menuitem"
@@ -149,9 +149,9 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
               setMenuOpen(false);
               void signOut();
             }}
-            className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-[var(--text-secondary)] hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
+            className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-ink-secondary hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+            <LogOut className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
             <span>{t('nav.signOut')}</span>
           </button>
         </div>

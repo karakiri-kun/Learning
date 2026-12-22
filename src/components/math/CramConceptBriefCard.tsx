@@ -57,7 +57,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
   return (
     <div
       data-testid="cram-concept-brief-card"
-      className="rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-strong)] p-4 sm:p-5 space-y-4 min-w-0 overflow-hidden"
+      className="rounded-lg bg-surface-elevated border border-strong p-4 sm:p-5 space-y-4 min-w-0 overflow-hidden"
     >
       <div className="flex items-baseline justify-between gap-2 flex-wrap">
         <div
@@ -68,7 +68,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
           <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{brief.statusLabel} · Live Concept Brief</span>
         </div>
-        <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
+        <span className="text-xs font-mono tabular-nums text-ink-muted">
           Mastery {brief.masteryPct}%
         </span>
       </div>
@@ -85,13 +85,13 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
         >
           <MathInlineText text={brief.adaptiveCoachNote} />
         </p>
-        <p className="text-[14px] text-[var(--text-primary)] leading-relaxed">
+        <p className="text-[14px] text-ink-primary leading-relaxed">
           <MathInlineText text={brief.plainEnglish} />
         </p>
       </div>
 
       {/* Formula + Plain-English Symbol Glossary */}
-      <div className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-3.5 space-y-3 min-w-0">
+      <div className="rounded-lg bg-surface-panel border border-subtle p-3.5 space-y-3 min-w-0">
         <div className="space-y-1">
           <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300">
             Exact Formula &amp; Variable Definitions
@@ -101,7 +101,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--border-subtle)]">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-subtle">
           {brief.symbolGlossary.map((item) => (
             <div
               key={item.symbol}
@@ -110,7 +110,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
               <div className="font-mono text-xs font-semibold text-emerald-200 break-words">
                 {item.symbol}
               </div>
-              <div className="text-xs text-[var(--text-secondary)] leading-snug">
+              <div className="text-xs text-ink-secondary leading-snug">
                 <MathInlineText text={item.meaning} />
               </div>
             </div>
@@ -119,7 +119,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
       </div>
 
       {/* Live Parameterized Worked Example */}
-      <div className="rounded-lg bg-[var(--surface-panel)] border border-[var(--border-subtle)] p-3.5 space-y-2.5 text-[13px] leading-relaxed">
+      <div className="rounded-lg bg-surface-panel border border-subtle p-3.5 space-y-2.5 text-[13px] leading-relaxed">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300">
             Live Worked Example (Tier {brief.liveExample.tier})
@@ -135,13 +135,13 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
           </button>
         </div>
 
-        <p data-testid="brief-live-example-prompt" className="text-[var(--text-primary)] font-medium">
+        <p data-testid="brief-live-example-prompt" className="text-ink-primary font-medium">
           <MathInlineText text={brief.liveExample.prompt} />
         </p>
 
         <ol
           data-testid="brief-live-example-steps"
-          className="list-decimal pl-5 space-y-1 text-xs text-[var(--text-secondary)]"
+          className="list-decimal pl-5 space-y-1 text-xs text-ink-secondary"
         >
           {brief.liveExample.steps.map((step, idx) => (
             <li key={idx}>
@@ -150,7 +150,7 @@ export const CramConceptBriefCard = memo(function CramConceptBriefCard({
           ))}
         </ol>
 
-        <div className="text-xs font-mono text-emerald-300 pt-1 border-t border-[var(--border-subtle)]">
+        <div className="text-xs font-mono text-emerald-300 pt-1 border-t border-subtle">
           Result: <MathInlineText text={brief.liveExample.canonicalAnswer} />
         </div>
       </div>

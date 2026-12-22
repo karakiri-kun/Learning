@@ -33,7 +33,7 @@ export const MathContextualFormulasCard = memo(function MathContextualFormulasCa
   return (
     <section
       data-testid={testId}
-      className="rounded-xl bg-[var(--surface-panel)]/70 border border-[var(--border-subtle)] overflow-hidden"
+      className="rounded-xl bg-surface-panel/70 border border-subtle overflow-hidden"
     >
       {collapsible ? (
         <button
@@ -41,7 +41,7 @@ export const MathContextualFormulasCard = memo(function MathContextualFormulasCa
           data-testid={`${testId}-toggle`}
           onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={isOpen}
-          className="w-full px-4 sm:px-5 py-3 bg-white/[0.02] hover:bg-white/[0.04] flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+          className="w-full px-4 sm:px-5 py-3 bg-white/[0.02] hover:bg-white/[0.04] flex items-center justify-between gap-2 text-xs text-ink-secondary hover:text-ink-primary transition-colors"
         >
           <span className="flex items-center gap-2 font-medium">
             <Sigma
@@ -51,7 +51,7 @@ export const MathContextualFormulasCard = memo(function MathContextualFormulasCa
             />
             <span>Key Formulas for Topic {moduleNumber} &amp; When to Use Them</span>
           </span>
-          <span className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-[var(--text-muted)] shrink-0">
+          <span className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-ink-muted shrink-0">
             <span>{formulas.length}</span>
             {isOpen ? (
               <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
@@ -61,7 +61,7 @@ export const MathContextualFormulasCard = memo(function MathContextualFormulasCa
           </span>
         </button>
       ) : (
-        <div className="px-5 py-3 border-b border-[var(--border-subtle)] bg-white/[0.02] flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+        <div className="px-5 py-3 border-b border-subtle bg-white/[0.02] flex items-center gap-2 text-xs font-medium text-ink-primary">
           <Sigma
             className="w-3.5 h-3.5 shrink-0"
             style={{ color: 'var(--course-accent)' }}
@@ -72,15 +72,15 @@ export const MathContextualFormulasCard = memo(function MathContextualFormulasCa
       )}
 
       {isOpen && (
-        <div className="border-t border-[var(--border-subtle)] divide-y divide-white/[0.05]">
+        <div className="border-t border-subtle divide-y divide-white/[0.05]">
           {formulas.map((formula) => (
             <div key={formula.id} className="px-4 sm:px-5 py-3.5 space-y-2">
               <div className="flex items-start justify-between gap-2 flex-wrap">
-                <span className="text-xs font-semibold text-[var(--text-primary)]">
+                <span className="text-xs font-semibold text-ink-primary">
                   {formula.label}
                 </span>
                 {formula.condition && (
-                  <span className="text-[11px] text-[var(--text-secondary)]">
+                  <span className="text-[11px] text-ink-secondary">
                     When to use:{' '}
                     {isProseCondition(formula.condition) ? (
                       formula.condition
@@ -91,12 +91,12 @@ export const MathContextualFormulasCard = memo(function MathContextualFormulasCa
                 )}
               </div>
 
-              <div className="px-3 py-2 rounded-lg bg-[var(--surface-canvas)]/70 border border-white/[0.05] text-sm text-[var(--text-primary)] overflow-x-auto">
+              <div className="px-3 py-2 rounded-lg bg-surface-canvas/70 border border-white/[0.05] text-sm text-ink-primary overflow-x-auto">
                 <MathFormula formulaId={formula.id} expression={formula.expression} displayMode />
               </div>
 
               {formula.note && (
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                <p className="text-xs text-ink-muted leading-relaxed">
                   <MathInlineText text={formula.note} />
                 </p>
               )}

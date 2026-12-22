@@ -96,7 +96,7 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
                 = {lastOkLine.displayValue}
               </span>
               {lastOkLine.secondaryDisplay && (
-                <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] truncate">
+                <span className="text-[11px] font-mono tabular-nums text-ink-muted truncate">
                   {lastOkLine.secondaryDisplay}
                 </span>
               )}
@@ -108,7 +108,7 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
           ) : (
             <span
               data-testid="scratch-calc-readout"
-              className="text-sm font-mono tabular-nums text-[var(--text-muted)]"
+              className="text-sm font-mono tabular-nums text-ink-muted"
             >
               0 · Ready
             </span>
@@ -147,8 +147,8 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
 
       <div className="flex-1 min-h-0 flex flex-col overflow-y-auto">
         {/* Multi-Line Expression Tape + Live Answers */}
-        <div className="flex-1 min-h-[68px] sm:min-h-[110px] grid grid-cols-12 overflow-hidden bg-[var(--surface-canvas)]/70">
-          <div className="col-span-7 flex flex-col min-h-0 border-r border-[var(--border-subtle)]">
+        <div className="flex-1 min-h-[68px] sm:min-h-[110px] grid grid-cols-12 overflow-hidden bg-surface-canvas/70">
+          <div className="col-span-7 flex flex-col min-h-0 border-r border-subtle">
             <textarea
               ref={textareaRef}
               data-testid="math-scratchpad-input"
@@ -163,7 +163,7 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
                 handleMathInputKeyDown(e, calcText, applyOutcome);
               }}
               spellCheck={false}
-              className="flex-1 w-full resize-none bg-transparent p-2.5 sm:p-3 text-xs font-mono leading-5 sm:leading-6 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/60 focus:outline-none overflow-y-auto"
+              className="flex-1 w-full resize-none bg-transparent p-2.5 sm:p-3 text-xs font-mono leading-5 sm:leading-6 text-ink-primary placeholder:text-ink-muted/60 focus:outline-none overflow-y-auto"
             />
           </div>
 
@@ -172,7 +172,7 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
           className="col-span-5 flex flex-col min-h-0 overflow-y-auto p-2 space-y-1 bg-black/20"
         >
           {!hasContent ? (
-            <div className="h-full flex items-center justify-center px-2 text-center text-[11px] font-mono text-[var(--text-muted)]/55">
+            <div className="h-full flex items-center justify-center px-2 text-center text-[11px] font-mono text-ink-muted/55">
               Live answers appear here
             </div>
           ) : (
@@ -211,7 +211,7 @@ export const ScratchCalculatorTab = memo(function ScratchCalculatorTab({
                     {line.error?.replace(/\.$/, '') ?? 'Syntax error'}
                   </span>
                 ) : (
-                  <span className="flex-1 text-right text-[var(--text-muted)]/30">—</span>
+                  <span className="flex-1 text-right text-ink-muted/30">—</span>
                 )}
               </div>
             ))

@@ -43,7 +43,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
   return (
     <div
       data-testid="ieee754-special-order-lab"
-      className="flex flex-col gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/40 p-3.5 text-xs"
+      className="flex flex-col gap-3 rounded-xl border border-subtle bg-[var(--bg-elevated)]/40 p-3.5 text-xs"
     >
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -73,9 +73,9 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
         </div>
 
         <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between font-mono text-[11px] text-[var(--text-muted)]">
+          <div className="flex items-center justify-between font-mono text-[11px] text-ink-muted">
             <span>Payload bits (d₂…d₂₃ low value)</span>
-            <strong className="text-[var(--text-primary)] tabular-nums">{payload} ({payload.toString(2).padStart(6, '0')}₂)</strong>
+            <strong className="text-ink-primary tabular-nums">{payload} ({payload.toString(2).padStart(6, '0')}₂)</strong>
           </div>
           <input
             type="range"
@@ -95,14 +95,14 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-[var(--border-subtle)] bg-black/20 p-2.5 flex flex-col gap-2">
+      <div className="rounded-lg border border-subtle bg-black/20 p-2.5 flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-          <span className="text-[var(--text-secondary)]">Clause 5.11 · Comparison &amp; Trichotomy</span>
+          <span className="text-ink-secondary">Clause 5.11 · Comparison &amp; Trichotomy</span>
           <div className="flex items-center gap-1.5">
             {([['x', xId, setXId], ['y', yId, setYId]] as const).map(([lbl, val, setter]) => (
-              <label key={lbl} className="text-[var(--text-muted)]">
+              <label key={lbl} className="text-ink-muted">
                 {lbl}:
-                <select value={val} onChange={(e) => setter(e.target.value as OrderTokenId)} className="ml-1 rounded border border-[var(--border-subtle)] bg-neutral-900 px-1.5 py-0.5 text-[var(--text-primary)]">
+                <select value={val} onChange={(e) => setter(e.target.value as OrderTokenId)} className="ml-1 rounded border border-subtle bg-neutral-900 px-1.5 py-0.5 text-ink-primary">
                   {TOTAL_ORDER_STRIP.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
                 </select>
               </label>
@@ -117,8 +117,8 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
             ['!(x < y)', notLt, notLt ? 'text-amber-300' : 'text-sky-300'],
             ['x >= y', ge, ge ? 'text-emerald-300' : 'text-rose-300'],
           ] as const).map(([label, v, cls]) => (
-            <div key={label} className="rounded border border-[var(--border-subtle)] px-2 py-1 flex justify-between">
-              <span className="text-[var(--text-muted)]">{label}</span>
+            <div key={label} className="rounded border border-subtle px-2 py-1 flex justify-between">
+              <span className="text-ink-muted">{label}</span>
               <strong className={cls}>{String(v)}</strong>
             </div>
           ))}
@@ -128,7 +128,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
           <span className={trichotomyBroken ? 'text-amber-300 font-semibold' : 'text-emerald-300'}>
             {trichotomyBroken ? 'Trichotomy broken: !(x < y) is true, yet x >= y is false!' : 'Ordered pair: !(x < y) agrees with x >= y.'}
           </span>
-          <span className="text-[var(--text-muted)]">
+          <span className="text-ink-muted">
             {hasSNaN ? 'Invalid flag: YES (sNaN)' : hasNaN ? 'Invalid flag: qNaN signals on <, >= only' : 'Invalid flag: none'}
           </span>
         </div>
@@ -149,7 +149,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
               <span
                 key={t.id}
                 className={`rounded border px-1.5 py-0.5 font-mono text-[11px] ${
-                  isX && isY ? 'border-amber-300 bg-amber-500/25 text-amber-100 font-bold' : isX ? 'border-sky-400 bg-sky-500/20 text-sky-100 font-bold' : isY ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100 font-bold' : 'border-[var(--border-subtle)] bg-white/[0.02] text-[var(--text-muted)]'
+                  isX && isY ? 'border-amber-300 bg-amber-500/25 text-amber-100 font-bold' : isX ? 'border-sky-400 bg-sky-500/20 text-sky-100 font-bold' : isY ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100 font-bold' : 'border-subtle bg-white/[0.02] text-ink-muted'
                 }`}
               >
                 {t.label}{isX ? ' (x)' : isY ? ' (y)' : ''}

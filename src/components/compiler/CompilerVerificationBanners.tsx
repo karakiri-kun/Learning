@@ -308,7 +308,7 @@ export function CompilerVerificationBanners({
                   {activeDrill.requirements.map((req, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <Circle
-                        className="w-3 h-3 text-[var(--text-muted)] shrink-0 mt-0.5"
+                        className="w-3 h-3 text-ink-muted shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
                       <span>{req}</span>

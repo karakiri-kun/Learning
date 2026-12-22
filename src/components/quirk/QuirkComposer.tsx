@@ -99,7 +99,7 @@ export function QuirkComposer({
         )}
 
         {attachesLiveContext && (
-          <div className="text-[11px] font-mono text-[var(--text-muted)] flex items-center gap-1.5">
+          <div className="text-[11px] font-mono text-ink-muted flex items-center gap-1.5">
             <span className="text-emerald-400">Context attached:</span>
             <span>live src/main.rs &amp; latest rustc diagnostic</span>
           </div>

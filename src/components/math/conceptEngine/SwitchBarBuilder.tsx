@@ -60,7 +60,7 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
   return (
     <div data-testid="switch-bar-builder" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-[var(--text-secondary)]">
+        <span className="text-xs text-ink-secondary">
           {copy ? (
             copy.headerText
           ) : (
@@ -83,7 +83,7 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
             type="button"
             data-testid="switch-bar-reset-btn"
             onClick={handleReset}
-            className="rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] px-2.5 py-1 text-xs font-mono text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 transition-colors"
+            className="rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/[0.1] px-2.5 py-1 text-xs font-mono text-ink-secondary hover:text-white inline-flex items-center gap-1 transition-colors"
           >
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             <span>Reset</span>
@@ -95,7 +95,7 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
         {/* Proportional Meter Bar approaching targetCeiling */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-            <span className="text-[var(--text-muted)]">0</span>
+            <span className="text-ink-muted">0</span>
             <span className="text-white font-semibold">
               {spec.leadingBase} + {activeNumerator}/{maxDenom} = {total.toFixed(6).replace(/\.?0+$/, '')}
             </span>
@@ -111,7 +111,7 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
               className="absolute top-0 bottom-0 left-1/2 w-px bg-white/40"
             />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-ink-muted tabular-nums">
             <span>
               {copy?.hideAnchor ? 'Base floor: 0' : `${copy?.anchorLabel ?? 'Hidden anchor'}: ${spec.leadingBase}.0`}
             </span>
