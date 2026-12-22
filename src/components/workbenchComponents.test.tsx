@@ -782,8 +782,9 @@ test('Every topic across all registered courses renders a unique visual specimen
 
   const m1Missions = getIeeeMissionsForModule('ieee-m1');
   assert.equal(m1Missions.length, 3);
-  assert.equal(m1Missions[0].check(decodeIeee754Bits(0xbf80_0000n, 'f32')), true);
-  assert.equal(m1Missions[1].check(decodeIeee754Bits(0x4080_0000n, 'f32')), true);
+  assert.equal(m1Missions[0].check(decodeIeee754Bits(0xc0d0_0000n, 'f32')), false);
+  assert.equal(m1Missions[0].check(decodeIeee754Bits(0x40d0_0000n, 'f32')), true);
+  assert.equal(m1Missions[1].check(decodeIeee754Bits(0x4050_0000n, 'f32')), true);
   assert.equal(m1Missions[2].check(decodeIeee754Bits(0x40c0_0000n, 'f32')), true);
 
   const bayesMissions = getBayesMissionsForModule('prob-m1');
@@ -850,7 +851,7 @@ test('Every topic across all registered courses renders a unique visual specimen
     doneCount: 0,
   });
   assert.equal(ieeePlanFresh.defaultChapterId, 'found-bits');
-  assert.equal(ieeePlanFresh.chapters.length, 8);
+  assert.equal(ieeePlanFresh.chapters.length, 7);
 
   // Fresh IEEE Topic 1 opens on ground-zero Bits & Binary with zero premature jargon, zero chapter choices, and no Practice link
   const ieeeBitsHtml = renderToStaticMarkup(
@@ -864,6 +865,7 @@ test('Every topic across all registered courses renders a unique visual specimen
     })
   );
   assert.match(ieeeBitsHtml, /data-testid="math-topic-lesson-stage"/);
+  assert.match(ieeeBitsHtml, /data-testid="lesson-anchor-goal"/);
   assert.match(ieeeBitsHtml, /data-testid="binary-foundations-lab"/);
   assert.match(ieeeBitsHtml, /data-testid="lesson-mission-prompt"/);
   assert.match(ieeeBitsHtml, /data-testid="lesson-next-chapter-btn"/);
@@ -911,7 +913,7 @@ test('Every topic across all registered courses renders a unique visual specimen
 
   const ieeeHexHtml = renderToStaticMarkup(
     React.createElement(MathTopicLessonStage, {
-      module: ieeeSpec.modules[0],
+      module: ieeeSpec.modules[1],
       doneCount: 0,
       totalCount: 5,
       nextPracticeLabel: 'Start Problem 1',
@@ -921,6 +923,7 @@ test('Every topic across all registered courses renders a unique visual specimen
     })
   );
   assert.match(ieeeHexHtml, /data-testid="hex-foundations-lab"/);
+  assert.match(ieeeHexHtml, /data-testid="lesson-anchor-goal"/);
   assert.match(ieeeHexHtml, /Skip to /);
 
   // Chapter 4 (32-Bit Float Stage)
@@ -971,6 +974,7 @@ test('Every topic across all registered courses renders a unique visual specimen
   assert.match(ieeeExampleHtml, /data-testid="lesson-worked-case"/);
   assert.match(ieeeExampleHtml, /data-testid="lesson-reveal-example-btn"/);
   assert.match(ieeeExampleHtml, /data-testid="lesson-load-worked-preset-btn"/);
+  assert.match(ieeeExampleHtml, /data-testid="lesson-faded-check"/);
   assert.match(ieeeExampleHtml, /data-testid="lesson-start-practice-btn"/);
 
   // Ground-zero foundation engines for Probability, Linear Algebra, and Signals
@@ -1144,7 +1148,11 @@ test('Phase 3: FOUNDATION_LAB_REGISTRY drives chapter order, mission flags, and 
   );
   assert.deepEqual(
     getFoundationChaptersForModule('ieee-m1').map((c) => c.id),
-    ['found-bits', 'found-fractions', 'found-sci2', 'found-hex', 'found-normal-bias']
+    ['found-bits', 'found-fractions', 'found-sci2', 'found-normal-bias']
+  );
+  assert.deepEqual(
+    getFoundationChaptersForModule('ieee-m2').map((c) => c.id),
+    ['found-hex']
   );
   assert.deepEqual(
     getFoundationChaptersForModule('prob-m1').map((c) => c.id),
@@ -1364,7 +1372,7 @@ test('Phase 2: ConceptSequence chapters, LAB_MISSION_REGISTRY, and progressive v
   const { VectorGeometryLab } = await import('./visualizers/LinalgCoreLabs.tsx');
   const { DraggablePoleZeroBode } = await import('./visualizers/DraggablePoleZeroBode.tsx');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 62);
   for (const seq of CONCEPT_SEQUENCE_REGISTRY) {
     const plan = resolveLessonChapterPlan({
       moduleId: seq.moduleId,
@@ -1376,8 +1384,13 @@ test('Phase 2: ConceptSequence chapters, LAB_MISSION_REGISTRY, and progressive v
       doneCount: 0,
       bridgeChapters: getConceptSequenceBridgeChapters(seq.moduleId),
     });
-    assert.equal(plan.chapters[0].id, 'bridge');
-    assert.equal(plan.defaultChapterId, 'bridge');
+    if (seq.moduleId === 'ieee-m1') {
+      assert.ok(plan.chapters.some((c) => c.id === 'bridge' && c.shortLabel === 'Put It Together'));
+      assert.equal(plan.defaultChapterId, 'found-bits');
+    } else {
+      assert.equal(plan.chapters[0].id, 'bridge');
+      assert.equal(plan.defaultChapterId, 'bridge');
+    }
     const html = renderToStaticMarkup(
       React.createElement(ConceptSequenceBridgeCard, { sequence: seq, onComplete: () => {} })
     );
@@ -1819,8 +1832,10 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
     assert.match(formulaHtml, new RegExp(`data-testid="lesson-formula-card-${extra.id}"`));
   }
 
-  // ieee-m1 has NO concept sequence bridge entry; instead resolveLessonChapterPlan includes found-normal-bias right after found-hex
-  assert.deepEqual(getConceptSequenceBridgeChapters('ieee-m1'), []);
+  // ieee-m1 has its "Put It Together" assembly-pipeline bridge right after found-normal-bias
+  const ieeeM1Bridges = getConceptSequenceBridgeChapters('ieee-m1');
+  assert.equal(ieeeM1Bridges.length, 1);
+  assert.equal(ieeeM1Bridges[0].shortLabel, 'Put It Together');
   const ieeeMod1 = getMathCourseSpec('ieee754').modules.find((m) => m.id === 'ieee-m1');
   assert.ok(ieeeMod1);
   const ieeePlan = resolveLessonChapterPlan({
@@ -1832,14 +1847,16 @@ test('LessonFormulaTheater renders all topic formulas visibly by default and iee
     isIeee: true,
     doneCount: 0,
     foundationChapters: getFoundationChaptersForModule('ieee-m1'),
-    bridgeChapters: getConceptSequenceBridgeChapters('ieee-m1'),
+    bridgeChapters: ieeeM1Bridges,
   });
   const ieeeChapterIds = ieeePlan.chapters.map((c) => c.id);
-  const hexIdx = ieeeChapterIds.indexOf('found-hex');
+  assert.equal(ieeeChapterIds.includes('found-hex'), false, 'found-hex must not detour inside ieee-m1');
   const normalBiasIdx = ieeeChapterIds.indexOf('found-normal-bias');
-  assert.ok(hexIdx >= 0, 'Expected found-hex in ieee-m1 chapter plan');
-  assert.equal(normalBiasIdx, hexIdx + 1, 'Expected found-normal-bias right after found-hex');
+  const bridgeIdx = ieeeChapterIds.indexOf('bridge');
+  assert.ok(normalBiasIdx >= 0, 'Expected found-normal-bias in ieee-m1 chapter plan');
+  assert.equal(bridgeIdx, normalBiasIdx + 1, 'Expected Put It Together bridge right after found-normal-bias');
   assert.equal(ieeePlan.chapters[normalBiasIdx].shortLabel, 'Normal & Bias');
+  assert.equal(ieeePlan.chapters[bridgeIdx].shortLabel, 'Put It Together');
 
   // No CONCEPT_SEQUENCE_REGISTRY entry should leak the word "Bridge" in shortLabel
   for (const entry of CONCEPT_SEQUENCE_REGISTRY) {
@@ -1928,7 +1945,20 @@ test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal,
     await import('../data/courses/conceptSequenceRegistry');
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 62);
+
+  // Verify AssemblyPipelinePrimitive SSR renders cleanly for ieee-m1 Put It Together
+  const { AssemblyPipelinePrimitive } = await import('./math/conceptEngine/AssemblyPipelinePrimitive');
+  const m1AssemblySeq = getConceptSequenceForModule('ieee-m1');
+  assert.ok(m1AssemblySeq);
+  assert.equal(m1AssemblySeq.stages[0].visual.kind, 'assembly-pipeline');
+  const assemblyHtml = renderToStaticMarkup(
+    React.createElement(AssemblyPipelinePrimitive, { spec: m1AssemblySeq.stages[0].visual })
+  );
+  assert.match(assemblyHtml, /data-testid="assembly-pipeline-primitive"/);
+  assert.match(assemblyHtml, /data-testid="assembly-preset-neg-six-five"/);
+  assert.match(assemblyHtml, /data-testid="assembly-preset-max-f16"/);
+  assert.match(assemblyHtml, /data-testid="assembly-output-strip"/);
 
   const m4Seq = getConceptSequenceForModule('ieee-m4');
   assert.ok(m4Seq);
@@ -1998,7 +2028,20 @@ test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probabil
     await import('../data/courses/conceptSequenceRegistry');
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 62);
+
+  // Verify AssemblyPipelinePrimitive SSR renders cleanly for ieee-m1 Put It Together
+  const { AssemblyPipelinePrimitive } = await import('./math/conceptEngine/AssemblyPipelinePrimitive');
+  const m1AssemblySeq = getConceptSequenceForModule('ieee-m1');
+  assert.ok(m1AssemblySeq);
+  assert.equal(m1AssemblySeq.stages[0].visual.kind, 'assembly-pipeline');
+  const assemblyHtml = renderToStaticMarkup(
+    React.createElement(AssemblyPipelinePrimitive, { spec: m1AssemblySeq.stages[0].visual })
+  );
+  assert.match(assemblyHtml, /data-testid="assembly-pipeline-primitive"/);
+  assert.match(assemblyHtml, /data-testid="assembly-preset-neg-six-five"/);
+  assert.match(assemblyHtml, /data-testid="assembly-preset-max-f16"/);
+  assert.match(assemblyHtml, /data-testid="assembly-output-strip"/);
 
   const prob1Seq = getConceptSequenceForModule('prob-m1');
   assert.ok(prob1Seq);
@@ -2040,7 +2083,20 @@ test('Phase 4 Visual Concept Engine: TransformPlotPrimitive renders wave & vecto
     await import('../data/courses/conceptSequenceRegistry');
   const { resolveLessonChapterPlan } = await import('../utils/math/foundationsEngine');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 61);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 62);
+
+  // Verify AssemblyPipelinePrimitive SSR renders cleanly for ieee-m1 Put It Together
+  const { AssemblyPipelinePrimitive } = await import('./math/conceptEngine/AssemblyPipelinePrimitive');
+  const m1AssemblySeq = getConceptSequenceForModule('ieee-m1');
+  assert.ok(m1AssemblySeq);
+  assert.equal(m1AssemblySeq.stages[0].visual.kind, 'assembly-pipeline');
+  const assemblyHtml = renderToStaticMarkup(
+    React.createElement(AssemblyPipelinePrimitive, { spec: m1AssemblySeq.stages[0].visual })
+  );
+  assert.match(assemblyHtml, /data-testid="assembly-pipeline-primitive"/);
+  assert.match(assemblyHtml, /data-testid="assembly-preset-neg-six-five"/);
+  assert.match(assemblyHtml, /data-testid="assembly-preset-max-f16"/);
+  assert.match(assemblyHtml, /data-testid="assembly-output-strip"/);
 
   const sns1Seq = getConceptSequenceForModule('sns-m1');
   assert.ok(sns1Seq);
@@ -2094,7 +2150,7 @@ test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry 
   const { LessonGuideTab } = await import('./lesson/LessonGuideTab');
 
   assert.equal(RUST_CONCEPT_SEQUENCE_REGISTRY.length, 14);
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length + RUST_CONCEPT_SEQUENCE_REGISTRY.length, 75);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length + RUST_CONCEPT_SEQUENCE_REGISTRY.length, 76);
   for (let id = 1; id <= 14; id += 1) {
     const seq = getConceptSequenceForRustLesson(id);
     assert.ok(seq, `Expected visual concept sequence for rust-${id}`);

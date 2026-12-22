@@ -126,7 +126,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
         >
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
-              Step 1 of 3 · Move the Binary Point
+              Step 1 of 2 · Move the Binary Point
             </div>
             <span
               className={`px-2 py-0.5 rounded-md text-[10.5px] font-mono border ${
@@ -195,7 +195,7 @@ export const BinarySciFoundationsLab = memo(function BinarySciFoundationsLab({
           <div className="text-[10.5px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
             {showBiasStage
               ? 'Step 3 of 3 · Base-2 Scientific Notation + Bias 127'
-              : 'Step 2 of 3 · Scaling (1.fff)₂ by Powers of 2'}
+              : 'Step 2 of 2 · Scaling (1.fff)₂ by Powers of 2'}
           </div>
           <div className="flex items-center flex-wrap gap-1.5 font-mono text-xs sm:text-sm tabular-nums">
             <span className="px-2 py-1 rounded-md border border-sky-400/35 bg-sky-500/12 text-sky-200 font-semibold">

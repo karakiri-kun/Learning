@@ -85,23 +85,23 @@ export function getIeeeMissionsForModule(moduleId: string): readonly IeeeDiscove
       return [
         {
           id: 'm1-sign',
-          prompt: 'Flip the rose Sign bit to make this number negative.',
+          prompt: 'Flip the rose Sign bit once to turn −6.5 positive (+6.5).',
           highlightRole: 'sign',
-          revealBits32: 0xbf80_0000n, // -1.0
-          ahaText: 'Sign bit s = 1 flips the whole value negative without touching the other 31 bits.',
-          check: (d) => d.sign === 1,
+          revealBits32: 0x40d0_0000n, // +6.5
+          ahaText: 'Sign bit s = 0 flips −6.5 to +6.5 without touching the other 31 bits.',
+          check: (d) => d.sign === 0,
         },
         {
           id: 'm1-exp',
-          prompt: 'Push Exponent E up to 129 (e = +2) so 2^(E−127) scales by 4×.',
+          prompt: 'Lower Exponent E from 129 to 128 (e = +1) so 2^(E−127) drops from 4× to 2×.',
           highlightRole: 'exp',
-          revealBits32: 0x4080_0000n, // +4.0
+          revealBits32: 0x4050_0000n, // +3.25
           ahaText: 'Adding 127 is called exponent biasing — storing the biased exponent E = e + 127 lets hardware encode negative and positive exponents in 0–255 (where 127 means 0).',
-          check: (d) => d.exponentRaw === 129,
+          check: (d) => d.exponentRaw === 128,
         },
         {
           id: 'm1-six',
-          prompt: 'Turn on the +½ Fraction bit while E = 129 to build ±6.0 (1.5 × 2²).',
+          prompt: 'Keep E = 129 (or +½ ON) and clear the +⅛ Fraction bit to land on ±6.0 (1.5 × 2²).',
           highlightRole: 'frac',
           revealBits32: 0x40c0_0000n, // +6.0
           ahaText: 'The implicit leading 1 + ½ = 1.5 is called the significand (also called the mantissa) — times 2^(129−127) = 4, it gives magnitude 6.0.',

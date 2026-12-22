@@ -4,6 +4,7 @@ import type { MathModuleSpec } from '../../types/course';
 import type { MathTopicIntuition } from '../../data/courses/mathTopicIntuitionData';
 import { getModuleConceptFamilies } from '../../utils/math/cramGenerators';
 import { buildDynamicConceptBrief } from '../../utils/math/dynamicTeachingEngine';
+import { getFadedExampleCheck } from '../../utils/math/fadedExampleChecks';
 import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
 
@@ -34,11 +35,14 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
   const [exampleSeed, setExampleSeed] = useState(17);
   const [familyIdx, setFamilyIdx] = useState(0);
   const [useClassicExample, setUseClassicExample] = useState(false);
+  const [fadedChoiceId, setFadedChoiceId] = useState<string | null>(null);
+  const fadedCheck = useMemo(() => (mode === 'example' ? getFadedExampleCheck(module.id) : null), [mode, module.id]);
 
   useEffect(() => {
     setRevealStage(0);
     setFamilyIdx(0);
     setUseClassicExample(false);
+    setFadedChoiceId(null);
     setExampleSeed((s) => ((s * 29 + 7) % 9000) + 17);
   }, [module.id]);
 
@@ -357,6 +361,55 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
           </button>
         </div>
       )}
+
+      {fadedCheck && (() => {
+        const picked = fadedCheck.choices.find((c) => c.id === fadedChoiceId) ?? null;
+        return (
+          <div
+            data-testid="lesson-faded-check"
+            className="pt-4 border-t border-white/[0.08] space-y-2.5"
+          >
+            <p className="text-xs sm:text-[13px] font-medium text-[var(--text-primary)] leading-relaxed">
+              {fadedCheck.prompt}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {fadedCheck.choices.map((c) => {
+                const isSelected = c.id === fadedChoiceId;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    data-testid={`faded-check-choice-${c.id}`}
+                    aria-pressed={isSelected}
+                    onClick={() => setFadedChoiceId(c.id)}
+                    className={`px-3.5 py-1.5 rounded-lg border text-xs font-mono font-semibold transition-colors ${
+                      isSelected && c.isCorrect
+                        ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-100'
+                        : isSelected
+                          ? 'bg-white/[0.09] border-white/30 text-white'
+                          : 'bg-white/[0.03] border-white/[0.1] text-[var(--text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+            {picked && (
+              <p
+                data-testid="lesson-faded-check-feedback"
+                className={`text-xs leading-relaxed rounded-lg border px-3 py-2 ${
+                  picked.isCorrect
+                    ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-100'
+                    : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)]'
+                }`}
+              >
+                {picked.feedback}
+              </p>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 });

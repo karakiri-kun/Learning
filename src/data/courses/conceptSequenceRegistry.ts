@@ -1,5 +1,6 @@
 import type { ModuleConceptSequence } from '../../components/math/conceptEngine/types';
 import type { LessonChapterSpec } from '../../utils/math/foundationsEngine';
+import { IEEE_M1_ASSEMBLY_SEQUENCE } from './ieee754/ieeeM1AssemblySequence';
 import { IEEE_M2_TO_M5_CONCEPT_SEQUENCES } from './ieee754/ieeeM2ToM5Concepts';
 import { IEEE_M6_TO_M10_CONCEPT_SEQUENCES } from './ieee754/ieeeM6ToM10Concepts';
 import { PROB_M1_TO_M5_CONCEPT_SEQUENCES } from './probability/probM1ToM5Concepts';
@@ -14,6 +15,7 @@ import { EM_M1_TO_M6_CONCEPT_SEQUENCES } from './engMath/emM1ToM6Concepts';
 import { EM_M7_TO_M12_CONCEPT_SEQUENCES } from './engMath/emM7ToM12Concepts';
 
 export const CONCEPT_SEQUENCE_REGISTRY: readonly ModuleConceptSequence[] = [
+  IEEE_M1_ASSEMBLY_SEQUENCE,
   ...IEEE_M2_TO_M5_CONCEPT_SEQUENCES,
   ...IEEE_M6_TO_M10_CONCEPT_SEQUENCES,
   ...PROB_M1_TO_M5_CONCEPT_SEQUENCES,

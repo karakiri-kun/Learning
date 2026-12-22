@@ -41,6 +41,7 @@ export interface FloatPreset {
 
 export const IEEE754_PRESETS: readonly FloatPreset[] = [
   { id: 'one', label: '1.0', bits32: 0x3f80_0000n, bits64: 0x3ff0_0000_0000_0000n, note: 'Unit normal (E = bias)' },
+  { id: 'neg-six-five', label: '−6.5', bits32: 0xc0d0_0000n, bits64: 0xc01a_0000_0000_0000n, note: '−1.625 × 2² (s = 1, E = 129, f = 101…)' },
   { id: 'six', label: '6.0', bits32: 0x40c0_0000n, bits64: 0x4018_0000_0000_0000n, note: '1.5 × 2² (E = 129 = +2 + 127)' },
   { id: 'point-one', label: '0.1', bits32: 0x3dcc_cccdn, bits64: 0x3fb9_9999_9999_999an, note: 'Repeating binary fraction (rounding error!)' },
   { id: 'neg-zero', label: '-0.0', bits32: 0x8000_0000n, bits64: 0x8000_0000_0000_0000n, note: 'Signed zero (-0.0 == +0.0 is true!)' },

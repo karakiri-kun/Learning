@@ -9,10 +9,10 @@ export interface IeeeWorkedPresetSpec {
 
 const IEEE_WORKED_PRESET_BY_MODULE: Readonly<Record<string, IeeeWorkedPresetSpec>> = {
   'ieee-m1': {
-    presetId: 'six',
-    buttonLabel: 'Load 6.0 into Bit-Flipper',
-    matchHex: '0x40C00000',
-    matchLabel: 'Bit-Flipper matched 6.0 (E = 129, 1 + f = 1.5)',
+    presetId: 'neg-six-five',
+    buttonLabel: 'Load −6.5 into Bit-Flipper',
+    matchHex: '0xC0D00000',
+    matchLabel: 'Bit-Flipper matched −6.5 (s = 1, E = 129, 1 + f = 1.625)',
   },
   'ieee-m2': {
     presetId: 'point-one',
@@ -37,7 +37,7 @@ const IEEE_WORKED_PRESET_BY_MODULE: Readonly<Record<string, IeeeWorkedPresetSpec
 export function getModuleInitialPresetId(moduleId: string): string {
   switch (moduleId) {
     case 'ieee-m1':
-      return 'one';
+      return 'neg-six-five';
     case 'ieee-m2':
       return 'point-one';
     case 'ieee-m3':

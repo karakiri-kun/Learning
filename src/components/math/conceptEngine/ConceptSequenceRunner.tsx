@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Sparkles } from 'lucide-react';
+import { AssemblyPipelinePrimitive } from './AssemblyPipelinePrimitive';
 import { BitPartitionStrip } from './BitPartitionStrip';
 import { DecisionFlowPrimitive } from './DecisionFlowPrimitive';
 import { OutcomeGridLab } from './OutcomeGridLab';
@@ -114,6 +115,9 @@ export const ConceptSequenceRunner = memo(function ConceptSequenceRunner({
         )}
         {stage.visual.kind === 'transform-plot' && (
           <TransformPlotPrimitive spec={stage.visual} onInteract={handleInteract} />
+        )}
+        {stage.visual.kind === 'assembly-pipeline' && (
+          <AssemblyPipelinePrimitive spec={stage.visual} onInteract={handleInteract} />
         )}
       </div>
 
