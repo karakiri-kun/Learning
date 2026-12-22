@@ -52,12 +52,13 @@ test('discoverTestFiles finds sorted forward-slash test files and ignores node_m
   });
 });
 
-test('runTestSuiteAudit passes with 0 issues on the live repository', () => {
+test('runTestSuiteAudit passes with 0 issues and zero oversized exemptions on the live repository', () => {
   const result = runTestSuiteAudit(REPO_ROOT);
   assert.deepEqual(result.issues, [], result.issues.join('\n'));
-  assert.ok(result.testFileCount >= 52);
+  assert.ok(result.testFileCount >= 58);
   assert.ok(result.dependencyCount >= 15);
-  assert.equal(result.oversizedLegacyCount, LEGACY_OVERSIZED_TEST_ALLOWLIST.size);
+  assert.equal(LEGACY_OVERSIZED_TEST_ALLOWLIST.size, 0);
+  assert.equal(result.oversizedLegacyCount, 0);
 });
 
 test('runTestSuiteAudit flags unused dependencies and ignores @types/* and typescript', () => {
