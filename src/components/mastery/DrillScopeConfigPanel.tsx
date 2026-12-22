@@ -34,11 +34,11 @@ export function DrillScopeConfigPanel({
   onDrillConfigChange,
 }: DrillScopeConfigPanelProps) {
   return (
-    <div className="pt-2.5 border-t border-[#262A34] space-y-3">
+    <div className="pt-2.5 border-t border-subtle space-y-3">
       {/* Multi-Lesson Mix Selector */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <span className="text-[11px] font-mono text-[#9CA3AF]">
+          <span className="text-[11px] font-mono text-ink-muted">
             Combine Lessons ({drillConfig.lessonIds.length} selected)
           </span>
           <div className="flex items-center gap-2 text-[11px]">
@@ -55,7 +55,7 @@ export function DrillScopeConfigPanel({
             </button>
             {frontierLessonId >= (lessons[0]?.id ?? 1) + 1 && (
               <>
-                <span aria-hidden="true" className="text-[#525866]">
+                <span aria-hidden="true" className="text-ink-muted">
                   ·
                 </span>
                 <button
@@ -76,7 +76,7 @@ export function DrillScopeConfigPanel({
                 </button>
               </>
             )}
-            <span aria-hidden="true" className="text-[#525866]">
+            <span aria-hidden="true" className="text-ink-muted">
               ·
             </span>
             <button
@@ -84,7 +84,7 @@ export function DrillScopeConfigPanel({
               onClick={() =>
                 onDrillConfigChange(reconcileDrillConfigForLessons(drillConfig, [activeLesson.id]))
               }
-              className="text-[#9CA3AF] hover:text-[#ECEEF2] font-medium"
+              className="text-ink-muted hover:text-ink-primary font-medium"
             >
               Lesson {activeLesson.id - (lessons[0]?.id ?? 1) + 1} only
             </button>
@@ -109,10 +109,10 @@ export function DrillScopeConfigPanel({
                 onClick={() => onToggleFocusedLesson(l.id)}
                 className={`px-2 py-1 text-[11px] font-medium rounded-[4px] border transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                   isLocked
-                    ? 'bg-[#111317] text-[#5B6270] border-[#20232C] opacity-65 cursor-not-allowed'
+                    ? 'bg-surface-canvas text-ink-muted border-subtle opacity-65 cursor-not-allowed'
                     : selected
-                      ? 'bg-[#262932] text-white border-[var(--course-accent)]/70'
-                      : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
+                      ? 'bg-surface-interactive text-white border-[var(--course-accent)]/70'
+                      : 'bg-surface-panel text-ink-muted border-subtle hover:text-ink-primary'
                 }`}
               >
                 {isLocked && <Lock className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />}
@@ -127,7 +127,7 @@ export function DrillScopeConfigPanel({
 
       {/* Difficulty Tier */}
       <div className="space-y-1.5">
-        <div className="text-[11px] font-mono text-[#9CA3AF]">Difficulty Tier</div>
+        <div className="text-[11px] font-mono text-ink-muted">Difficulty Tier</div>
         <div className="grid grid-cols-3 gap-1.5">
           {DIFFICULTY_TIER_KEYS.map((key) => {
             const active = drillConfig.difficulty === key;
@@ -139,8 +139,8 @@ export function DrillScopeConfigPanel({
                 onClick={() => onDrillConfigChange({ ...drillConfig, difficulty: key })}
                 className={`px-2 py-1.5 text-xs font-medium rounded-[4px] border transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                   active
-                    ? 'bg-[#262932] text-white border-[var(--course-accent)]/70'
-                    : 'bg-[#131518] text-[#9CA3AF] border-[#262B35] hover:text-[#ECEEF2]'
+                    ? 'bg-surface-interactive text-white border-[var(--course-accent)]/70'
+                    : 'bg-surface-panel text-ink-muted border-subtle hover:text-ink-primary'
                 }`}
               >
                 {DIFFICULTY_META[key].shortLabel}
@@ -153,7 +153,7 @@ export function DrillScopeConfigPanel({
       {/* Skill Focus (Lesson-Aware) */}
       <div className="space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-mono text-[#9CA3AF]">Targeted Property / Edge Case</span>
+          <span className="text-[11px] font-mono text-ink-muted">Targeted Property / Edge Case</span>
           <button
             type="button"
             onClick={() => {

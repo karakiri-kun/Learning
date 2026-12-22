@@ -50,7 +50,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
           <span className="font-mono text-[11px] uppercase tracking-wider text-rose-300">
             Clause 6.2 · qNaN vs sNaN Inspector
           </span>
-          <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold ${
+          <span className={`rounded-full border px-2 py-0.5 font-mono text-[11px] font-semibold ${
             isInfPattern ? 'border-sky-400/40 bg-sky-500/15 text-sky-200' : quietBit === 1 ? 'border-amber-400/40 bg-amber-500/15 text-amber-200' : 'border-rose-400/40 bg-rose-500/15 text-rose-200'
           }`}>
             {nanKindLabel}
@@ -73,7 +73,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
         </div>
 
         <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between font-mono text-[10.5px] text-[var(--text-muted)]">
+          <div className="flex items-center justify-between font-mono text-[11px] text-[var(--text-muted)]">
             <span>Payload bits (d₂…d₂₃ low value)</span>
             <strong className="text-[var(--text-primary)] tabular-nums">{payload} ({payload.toString(2).padStart(6, '0')}₂)</strong>
           </div>
@@ -88,7 +88,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
             className="w-full accent-rose-400 cursor-pointer"
           />
           {isInfPattern && (
-            <div className="text-[10px] text-sky-300 font-mono">
+            <div className="text-[11px] text-sky-300 font-mono">
               With d₁ = 0 and payload = 0, fraction f = 0 encodes ±∞ instead of sNaN.
             </div>
           )}
@@ -96,7 +96,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
       </div>
 
       <div className="rounded-lg border border-[var(--border-subtle)] bg-black/20 p-2.5 flex flex-col gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
           <span className="text-[var(--text-secondary)]">Clause 5.11 · Comparison &amp; Trichotomy</span>
           <div className="flex items-center gap-1.5">
             {([['x', xId, setXId], ['y', yId, setYId]] as const).map(([lbl, val, setter]) => (
@@ -110,7 +110,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[10.5px]">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[11px]">
           {([
             ['x == y', eq, eq ? 'text-emerald-300' : 'text-rose-300'],
             ['x < y', lt, lt ? 'text-emerald-300' : 'text-rose-300'],
@@ -124,7 +124,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
           <span className={trichotomyBroken ? 'text-amber-300 font-semibold' : 'text-emerald-300'}>
             {trichotomyBroken ? 'Trichotomy broken: !(x < y) is true, yet x >= y is false!' : 'Ordered pair: !(x < y) agrees with x >= y.'}
           </span>
@@ -135,7 +135,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between font-mono text-[10.5px]">
+        <div className="flex items-center justify-between font-mono text-[11px]">
           <span className="text-sky-300">Clause 5.10 · totalOrder(x, y)</span>
           <strong className={totalOrderXY ? 'text-emerald-300' : 'text-rose-300'}>
             totalOrder({xTok.label}, {yTok.label}) = {String(totalOrderXY)}
@@ -148,7 +148,7 @@ export const IeeeSpecialAndOrderLab = memo(function IeeeSpecialAndOrderLab() {
             return (
               <span
                 key={t.id}
-                className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
+                className={`rounded border px-1.5 py-0.5 font-mono text-[11px] ${
                   isX && isY ? 'border-amber-300 bg-amber-500/25 text-amber-100 font-bold' : isX ? 'border-sky-400 bg-sky-500/20 text-sky-100 font-bold' : isY ? 'border-emerald-400 bg-emerald-500/20 text-emerald-100 font-bold' : 'border-[var(--border-subtle)] bg-white/[0.02] text-[var(--text-muted)]'
                 }`}
               >

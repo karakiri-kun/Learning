@@ -64,7 +64,7 @@ function renderInlineCodeText(text: string) {
       return (
         <code
           key={idx}
-          className="font-mono text-[11px] text-[#E6EAF2] bg-[#1F232C] border border-[#2C313E] px-1 py-0.5 rounded"
+          className="font-mono text-[11px] text-ink-primary bg-surface-overlay border border-strong px-1 py-0.5 rounded"
         >
           {part.slice(1, -1)}
         </code>
@@ -97,16 +97,16 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
       <section
         data-testid="curriculum-upgrade-minimized"
         aria-label="Pending curriculum verification checklist"
-        className="rounded-md bg-[#1E1A16] border border-amber-500/45 px-3 py-2 flex items-center justify-between gap-2"
+        className="rounded-md bg-amber-950/30 border border-amber-500/45 px-3 py-2 flex items-center justify-between gap-2"
       >
         <div className="flex items-center gap-2 min-w-0">
           <ShieldAlert className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
-          <span className="text-xs font-medium text-[#F3F4F6] truncate">
+          <span className="text-xs font-medium text-ink-primary truncate">
             v{report.toVersion} Check:{' '}
             <span className="font-mono text-amber-300">
               {report.verifiedCount}/{report.totalCount} verified
             </span>
-            <span className="text-[11px] font-mono text-[#9CA3AF]">
+            <span className="text-[11px] font-mono text-ink-muted">
               {' '}
               · {report.remainingCount} left
             </span>
@@ -124,7 +124,7 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
         <button
           type="button"
           onClick={onToggleMinimize}
-          className="px-2 py-1 text-[11px] font-semibold rounded-[4px] bg-[#29231D] hover:bg-[#352C24] text-amber-200 border border-amber-500/35 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+          className="px-2 py-1 text-[11px] font-semibold rounded-[4px] bg-amber-950/45 hover:bg-amber-900/45 text-amber-200 border border-amber-500/35 transition-colors flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
         >
           <span>Show checklist</span>
           <ChevronDown className="w-3 h-3" aria-hidden="true" />
@@ -141,8 +141,8 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
       aria-label={report.headline}
       className={`rounded-md p-3.5 space-y-3 border ${
         isCompletedCelebration
-          ? 'bg-[#161F1B] border-emerald-500/45'
-          : 'bg-[#1B1E26] border-[var(--course-accent)]/45'
+          ? 'bg-emerald-950/30 border-emerald-500/45'
+          : 'bg-surface-elevated border-[var(--course-accent)]/45'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -166,7 +166,7 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
             </span>
           </div>
           {!hasRetractionNotice && (
-            <p className="text-xs leading-relaxed text-[#B4BAC6]">
+            <p className="text-xs leading-relaxed text-ink-secondary">
               {isCompletedCelebration
                 ? 'Every required curriculum update and mastery check in your checklist has been verified.'
                 : renderInlineCodeText(report.summary)}
@@ -181,7 +181,7 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
               onClick={onToggleMinimize}
               aria-label="Minimize verification checklist"
               title="Minimize checklist (stays active until verified)"
-              className="px-2 py-1 rounded-[4px] text-[11px] font-medium text-[#9CA3AF] hover:text-white hover:bg-[#262A34] transition-colors flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="px-2 py-1 rounded-[4px] text-[11px] font-medium text-ink-muted hover:text-white hover:bg-surface-interactive transition-colors flex items-center gap-1 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               <span>Minimize</span>
               <ChevronUp className="w-3 h-3" aria-hidden="true" />
@@ -197,7 +197,7 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
                   : 'Close What is new preview'
               }
               title={isCompletedCelebration ? 'Done' : 'Close'}
-              className="p-1 rounded-[4px] text-[var(--text-muted)] hover:text-white hover:bg-[#262A34] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="p-1 rounded-[4px] text-[var(--text-muted)] hover:text-white hover:bg-surface-interactive transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -209,7 +209,7 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
       {hasRetractionNotice && (
         <div
           data-testid="curriculum-retraction-notice"
-          className="rounded-[4px] bg-[#1F1A15] border border-amber-500/40 px-3 py-2 text-[11.5px] leading-relaxed text-amber-200/95"
+          className="rounded-[4px] bg-amber-950/30 border border-amber-500/40 px-3 py-2 text-xs leading-relaxed text-amber-200/95"
         >
           <span className="font-mono font-semibold text-amber-300">
             Completion Bar Retracted:{' '}
@@ -250,7 +250,7 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Curriculum v3 upgrade verification progress"
-            className="h-1.5 w-full rounded-full bg-[#111214] border border-[#24272E] overflow-hidden"
+            className="h-1.5 w-full rounded-full bg-surface-canvas border border-subtle overflow-hidden"
           >
             <div
               className={`h-full transition-all duration-300 ${
@@ -275,7 +275,7 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
                 className={`rounded p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border ${
                   rec.verified
                     ? 'bg-emerald-500/[0.04] border-emerald-500/30'
-                    : 'bg-[#14161B] border-[#262A34]'
+                    : 'bg-surface-panel border-subtle'
                 }`}
               >
                 <div className="min-w-0 space-y-1">
@@ -289,13 +289,13 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
                       <span>{badge.label}</span>
                     </span>
                     {rec.microSkillCode && (
-                      <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-[#1F232C] border border-[#2C313E] text-[#E6EAF2] whitespace-nowrap">
+                      <span className="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded bg-surface-overlay border border-strong text-ink-primary whitespace-nowrap">
                         {rec.microSkillCode}
                       </span>
                     )}
-                    <span className="text-xs font-semibold text-[#F3F4F6]">{rec.title}</span>
+                    <span className="text-xs font-semibold text-ink-primary">{rec.title}</span>
                   </div>
-                  <p className="text-[11.5px] leading-relaxed text-[#9CA3AF]">
+                  <p className="text-xs leading-relaxed text-ink-muted">
                     {renderInlineCodeText(rec.reason)}
                   </p>
                   <div
@@ -314,10 +314,10 @@ export const CurriculumUpgradeBanner = memo(function CurriculumUpgradeBanner({
                 <button
                   type="button"
                   onClick={() => onApplyRecommendation(rec)}
-                  className={`px-2.5 py-1.5 text-[11.5px] font-semibold rounded-[4px] border transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-center focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+                  className={`px-2.5 py-1.5 text-xs font-semibold rounded-[4px] border transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-center focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                     rec.verified
-                      ? 'bg-[#1A2029] hover:bg-[#242B37] text-[#C4C9D4] hover:text-white border-[#2E3544]'
-                      : 'bg-[#242832] hover:bg-[var(--course-accent)] text-[#F3F4F6] hover:text-white border-[#323846] hover:border-[var(--course-accent)]'
+                      ? 'bg-surface-elevated hover:bg-surface-interactive text-ink-secondary hover:text-white border-strong'
+                      : 'bg-surface-overlay hover:bg-[var(--course-accent)] text-ink-primary hover:text-white border-strong hover:border-[var(--course-accent)]'
                   }`}
                 >
                   {isRedo ? (

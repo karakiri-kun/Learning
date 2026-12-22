@@ -34,7 +34,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
   return (
     <article
       aria-label="Active Timed Sprint Round"
-      className="p-3.5 rounded-md bg-[#1A1C22] border border-[#292D36] space-y-3"
+      className="p-3.5 rounded-md bg-surface-elevated border border-subtle space-y-3"
     >
       {/* Sprint HUD */}
       <div className="flex items-center justify-between gap-2">
@@ -44,7 +44,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
           </span>
           <span
             data-testid="sprint-round-kc-badge"
-            className="px-1.5 py-0.5 rounded bg-[#14161B] border border-[#2C313E] text-[var(--course-accent)]"
+            className="px-1.5 py-0.5 rounded bg-surface-panel border border-strong text-[var(--course-accent)]"
           >
             {kc.code} · {kc.shortLabel}
           </span>
@@ -54,7 +54,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
         </div>
         <div
           className={`flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums ${
-            remainingSec <= 30 ? 'text-amber-300' : 'text-[#F5F7FA]'
+            remainingSec <= 30 ? 'text-amber-300' : 'text-ink-primary'
           }`}
         >
           <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -72,7 +72,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
         aria-valuemin={0}
         aria-valuemax={totalRounds}
         aria-label="Sprint progress"
-        className="h-1.5 w-full rounded-full bg-[#111214] border border-[#24272E] overflow-hidden"
+        className="h-1.5 w-full rounded-full bg-surface-canvas border border-subtle overflow-hidden"
       >
         <div
           className="h-full bg-[var(--course-accent)] transition-all duration-200"
@@ -82,17 +82,17 @@ export const SprintRoundCard = memo(function SprintRoundCard({
         />
       </div>
 
-      <h2 className="text-[14px] @2xl:text-[16px] font-semibold text-[#F5F7FA] leading-snug">
+      <h2 className="text-[14px] @2xl:text-[16px] font-semibold text-ink-primary leading-snug">
         <InlineFormattedText text={question.title} />
       </h2>
 
       <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-3.5 @3xl:gap-5 items-start">
         <div className="space-y-3 min-w-0">
-          <pre className="p-3.5 @2xl:p-4 rounded bg-[#111214] border border-[#24272E] font-mono text-xs @2xl:text-[13px] leading-relaxed text-[#E2E6EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+          <pre className="p-3.5 @2xl:p-4 rounded bg-surface-canvas border border-subtle font-mono text-xs @2xl:text-[13px] leading-relaxed text-ink-primary whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
             {formatRustCode(question.code)}
           </pre>
 
-          <p className="text-xs @2xl:text-[13px] leading-relaxed font-medium text-[#D4D9E2]">
+          <p className="text-xs @2xl:text-[13px] leading-relaxed font-medium text-ink-secondary">
             <InlineFormattedText text={question.prompt} />
           </p>
         </div>
@@ -111,8 +111,8 @@ export const SprintRoundCard = memo(function SprintRoundCard({
                   onClick={() => onSelectChoice(choice.id)}
                   className={`w-full text-left px-3 py-2.5 rounded-[4px] border text-xs @2xl:text-[13px] leading-relaxed transition-colors flex items-start gap-2.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                     isSelected
-                      ? 'bg-[#20242D] border-[var(--course-accent)]/70 text-white'
-                      : 'bg-[#131518] border-[#262B35] text-[#CFD4DF] hover:border-[#3A404F]'
+                      ? 'bg-surface-overlay border-[var(--course-accent)]/70 text-white'
+                      : 'bg-surface-panel border-subtle text-ink-secondary hover:border-strong'
                   }`}
                 >
                   <span className="font-mono text-[11px] font-semibold mt-0.5 shrink-0 text-[var(--course-accent)]">
@@ -123,7 +123,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
                   </span>
                   <kbd
                     aria-hidden="true"
-                    className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-[var(--text-muted)] bg-[#1A1C22] border border-[#2B303B] rounded-[3px] shrink-0 mt-0.5"
+                    className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-[var(--text-muted)] bg-surface-elevated border border-subtle rounded-[3px] shrink-0 mt-0.5"
                   >
                     {idx + 1}
                   </kbd>
@@ -140,7 +140,7 @@ export const SprintRoundCard = memo(function SprintRoundCard({
             <button
               type="button"
               onClick={onEndSprint}
-              className="px-2.5 py-1.5 text-xs text-[#9CA3AF] hover:text-white rounded-[4px] focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="px-2.5 py-1.5 text-xs text-ink-muted hover:text-white rounded-[4px] focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               End Sprint
             </button>

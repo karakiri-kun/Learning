@@ -74,7 +74,7 @@ export function PredictQuestionCard({
     <article
       key={question.id}
       aria-label="Predict rustc Question"
-      className="p-4 @2xl:p-5 rounded-md bg-[#1A1C22] border border-[#292D36] space-y-3.5"
+      className="p-4 @2xl:p-5 rounded-md bg-surface-elevated border border-subtle space-y-3.5"
     >
       {/* Single-Row Metadata + Prev/Next Strip */}
       <div className="flex items-center justify-between gap-3 text-[11px] font-mono tabular-nums min-w-0">
@@ -82,7 +82,7 @@ export function PredictQuestionCard({
           <span
             data-testid="predict-question-kc-badge"
             title={`${kc.code}: ${kc.title} (${kc.specRef})`}
-            className="px-1.5 py-0.5 rounded bg-[#14161B] border border-[#2C313E] text-[var(--course-accent)] shrink-0"
+            className="px-1.5 py-0.5 rounded bg-surface-panel border border-strong text-[var(--course-accent)] shrink-0"
           >
             {kc.code} · {kc.shortLabel}
           </span>
@@ -104,7 +104,7 @@ export function PredictQuestionCard({
             aria-label="Previous prediction question"
             disabled={filteredCount <= 1}
             onClick={onPrevQuestion}
-            className="p-0.5 rounded hover:bg-[#262932] hover:text-white disabled:opacity-35 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="p-0.5 rounded hover:bg-surface-interactive hover:text-white disabled:opacity-35 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -116,25 +116,25 @@ export function PredictQuestionCard({
             aria-label="Next prediction question"
             disabled={filteredCount <= 1 && !hasLockedQuestion}
             onClick={onNextQuestion}
-            className="p-0.5 rounded hover:bg-[#262932] hover:text-white disabled:opacity-35 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="p-0.5 rounded hover:bg-surface-interactive hover:text-white disabled:opacity-35 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      <h2 className="text-[14px] @2xl:text-[16px] font-semibold text-[#F5F7FA] leading-snug">
+      <h2 className="text-[14px] @2xl:text-[16px] font-semibold text-ink-primary leading-snug">
         <InlineFormattedText text={question.title} />
       </h2>
 
       {/* Responsive Stage: Stacked in split sidebar, balanced 2-column code-vs-choices when widened/expanded */}
       <div className="grid grid-cols-1 @3xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] gap-3.5 @3xl:gap-5 items-start">
         <div className="space-y-3 min-w-0">
-          <pre className="p-3.5 @2xl:p-4 rounded bg-[#111214] border border-[#24272E] font-mono text-xs @2xl:text-[13px] leading-relaxed text-[#E2E6EE] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
+          <pre className="p-3.5 @2xl:p-4 rounded bg-surface-canvas border border-subtle font-mono text-xs @2xl:text-[13px] leading-relaxed text-ink-primary whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-x-hidden">
             {formatRustCode(question.code)}
           </pre>
 
-          <p className="text-xs @2xl:text-[13px] leading-relaxed font-medium text-[#D4D9E2]">
+          <p className="text-xs @2xl:text-[13px] leading-relaxed font-medium text-ink-secondary">
             <InlineFormattedText text={question.prompt} />
           </p>
         </div>
@@ -148,17 +148,17 @@ export function PredictQuestionCard({
               const isCorrectChoice = choice.id === question.correctChoiceId;
 
               let styleClass =
-                'bg-[#131518] border-[#262B35] text-[#CFD4DF] hover:border-[#3A404F]';
+                'bg-surface-panel border-subtle text-ink-secondary hover:border-strong';
               if (lockedResult) {
                 if (isCorrectChoice) {
                   styleClass = 'bg-emerald-500/10 border-emerald-500/45 text-emerald-200';
                 } else if (isSelected && !isCorrectChoice) {
                   styleClass = 'bg-red-500/10 border-red-500/45 text-red-200';
                 } else {
-                  styleClass = 'bg-[#131518] border-[#22252D] text-[var(--text-muted)]';
+                  styleClass = 'bg-surface-panel border-subtle text-[var(--text-muted)]';
                 }
               } else if (isSelected) {
-                styleClass = 'bg-[#20242D] border-[var(--course-accent)]/70 text-white';
+                styleClass = 'bg-surface-overlay border-[var(--course-accent)]/70 text-white';
               }
 
               return (
@@ -180,7 +180,7 @@ export function PredictQuestionCard({
                   {!lockedResult && (
                     <kbd
                       aria-hidden="true"
-                      className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-[var(--text-muted)] bg-[#1A1C22] border border-[#2B303B] rounded-[3px] shrink-0 mt-0.5"
+                      className="hidden sm:inline-flex items-center justify-center w-4 h-4 text-[11px] font-mono text-[var(--text-muted)] bg-surface-elevated border border-subtle rounded-[3px] shrink-0 mt-0.5"
                     >
                       {idx + 1}
                     </kbd>
@@ -229,7 +229,7 @@ export function PredictQuestionCard({
                   type="button"
                   disabled={isGeneratingQuiz}
                   onClick={onGenerateAiQuiz}
-                  className="px-2.5 py-1.5 text-xs font-medium text-[#CBD1DC] hover:text-white bg-[#131518] hover:bg-[#22252E] border border-[#2C313D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                  className="px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:text-white bg-surface-panel hover:bg-surface-overlay border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                 >
                   {isGeneratingQuiz ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--course-accent)]" />
@@ -242,7 +242,7 @@ export function PredictQuestionCard({
                 <button
                   type="button"
                   onClick={onNextQuestion}
-                  className="px-2.5 py-1.5 text-xs font-medium text-[#9CA3AF] hover:text-white rounded-[4px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+                  className="px-2.5 py-1.5 text-xs font-medium text-ink-muted hover:text-white rounded-[4px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
                 >
                   Skip →
                 </button>
@@ -254,7 +254,7 @@ export function PredictQuestionCard({
 
       {/* Post-Lock Reveal + Empirical rustc Proof (full card width for clean reading) */}
       {lockedResult && (
-        <div className="pt-3 border-t border-[#282C36] space-y-3">
+        <div className="pt-3 border-t border-subtle space-y-3">
           <div
             className={`p-3.5 rounded-md border space-y-1.5 ${
               lockedResult.correct
@@ -284,10 +284,10 @@ export function PredictQuestionCard({
                   : 'Compiler Surprised You'}
               </span>
             </div>
-            <p className="text-xs @2xl:text-[13px] leading-relaxed text-[#D8DCE4]">
+            <p className="text-xs @2xl:text-[13px] leading-relaxed text-ink-secondary">
               <InlineFormattedText text={question.explanation} />
             </p>
-            <p className="text-xs @2xl:text-[13px] leading-relaxed text-[#F5F7FA] pt-1.5 border-t border-white/10">
+            <p className="text-xs @2xl:text-[13px] leading-relaxed text-ink-primary pt-1.5 border-t border-white/10">
               <span className="font-semibold text-[var(--course-accent)]">Property: </span>
               <InlineFormattedText text={question.propertyTakeaway} />
             </p>
@@ -303,7 +303,7 @@ export function PredictQuestionCard({
           )}
 
           {rustcProof && (
-            <div className="p-2.5 rounded bg-[#111214] border border-[#262B35] space-y-1.5">
+            <div className="p-2.5 rounded bg-surface-canvas border border-subtle space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
                 <span
                   className={
@@ -315,9 +315,9 @@ export function PredictQuestionCard({
                   Real rustc proof · {rustcProof.result.durationMs} ms
                 </span>
               </div>
-              <p className="text-xs text-[#D0D5DF]">{rustcProof.verification.summary}</p>
+              <p className="text-xs text-ink-secondary">{rustcProof.verification.summary}</p>
               {(rustcProof.result.stdout || rustcProof.result.stderr) && (
-                <pre className="p-2 rounded bg-[#16181D] border border-[#222630] font-mono text-[11px] leading-relaxed text-[#B8BECB] whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-y-auto overflow-x-hidden max-h-28">
+                <pre className="p-2 rounded bg-surface-panel border border-subtle font-mono text-[11px] leading-relaxed text-ink-secondary whitespace-pre-wrap break-words [overflow-wrap:anywhere] overflow-y-auto overflow-x-hidden max-h-28">
                   {(rustcProof.result.stdout || rustcProof.result.stderr).trim()}
                 </pre>
               )}
@@ -332,7 +332,7 @@ export function PredictQuestionCard({
               className={`px-2.5 py-1.5 text-xs font-medium rounded-[4px] border flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                 !lockedResult.correct && !rustcProof
                   ? 'text-white bg-[var(--course-accent)] hover:brightness-110 border-[var(--course-accent)]'
-                  : 'text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313F] border-[#343A48]'
+                  : 'text-ink-primary bg-surface-overlay hover:bg-surface-interactive border-strong'
               }`}
             >
               {isVerifyingRustc ? (
@@ -351,7 +351,7 @@ export function PredictQuestionCard({
               onClick={() =>
                 onLoadIntoEditor(question.code, `Predict: ${question.title}`, question.id)
               }
-              className="px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#131518] hover:bg-[#222630] border border-[#2C313D] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-panel hover:bg-surface-overlay border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               {loadedSnippetId === question.id ? (
                 <>
@@ -371,7 +371,7 @@ export function PredictQuestionCard({
               onClick={onNextQuestion}
               className={`ml-auto px-3 py-1.5 text-xs font-semibold rounded-[4px] flex items-center gap-1 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
                 !lockedResult.correct && !rustcProof
-                  ? 'text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313F] border border-[#343A48]'
+                  ? 'text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong'
                   : 'text-white bg-[var(--course-accent)] hover:brightness-110'
               }`}
             >

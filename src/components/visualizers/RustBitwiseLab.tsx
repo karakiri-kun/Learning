@@ -68,7 +68,7 @@ function BitRow({
                 );
               })}
             </div>
-            <span className="text-[9px] font-mono text-[var(--text-muted)]">
+            <span className="text-[11px] font-mono text-[var(--text-muted)]">
               0x{nibVal.toString(16).toUpperCase()}
             </span>
           </div>
@@ -248,7 +248,7 @@ export const RustBitwiseLab = memo(function RustBitwiseLab({
               bitWidth={8}
               onToggleBit={(idx) => setRegA((v) => v ^ (1 << idx))}
             />
-            <div className="text-[10px] font-mono text-amber-300/80">↓ sign-extended to 16 bits</div>
+            <div className="text-[11px] font-mono text-amber-300/80">↓ sign-extended to 16 bits</div>
             <BitRow value={signExt.u16Bits} bitWidth={16} highlightHighByte="sign-ext" />
           </div>
         </div>

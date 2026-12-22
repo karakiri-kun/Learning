@@ -198,7 +198,7 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer({
             <span className="text-[#F5F7FA] font-medium">How common is it?</span>
             <span className="font-mono tabular-nums text-emerald-300 font-semibold">{prevalencePct.toFixed(1)}%</span>
           </div>
-          <div className="text-[10.5px] font-mono text-[#8B92A0] truncate">
+          <div className="text-[11px] font-mono text-[#8B92A0] truncate">
             {Math.round(pD * 1000)} / 1,000 sick · P(D)
           </div>
           <input
@@ -216,7 +216,7 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer({
             <span className="text-[#F5F7FA] font-medium">Catches sick people</span>
             <span className="font-mono tabular-nums text-sky-300 font-semibold">{sensitivityPct.toFixed(0)}%</span>
           </div>
-          <div className="text-[10.5px] font-mono text-[#8B92A0] truncate">
+          <div className="text-[11px] font-mono text-[#8B92A0] truncate">
             Sensitivity P(+|D)
           </div>
           <input
@@ -234,7 +234,7 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer({
             <span className="text-[#F5F7FA] font-medium">False alarms on healthy</span>
             <span className="font-mono tabular-nums text-amber-300 font-semibold">{falsePosPct.toFixed(1)}%</span>
           </div>
-          <div className="text-[10.5px] font-mono text-[#8B92A0] truncate">
+          <div className="text-[11px] font-mono text-[#8B92A0] truncate">
             False Pos P(+|¬D)
           </div>
           <input
@@ -461,7 +461,7 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 font-mono text-[11.5px] tabular-nums">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 font-mono text-xs tabular-nums">
             <div className="text-[#D1D7E2]">
               <span className="text-emerald-300 font-semibold">TP</span> (True Pos, sick &amp; +) ={' '}
               <span className="text-[#98A1B3]">P(D)·P(+|D)</span> = {prevalencePct.toFixed(1)}% × {sensitivityPct}% ={' '}
@@ -482,7 +482,7 @@ export const BayesAreaVisualizer = memo(function BayesAreaVisualizer({
             </div>
           </div>
 
-          <div className="pt-2 border-t border-white/[0.07] font-mono text-[11.5px] leading-relaxed text-[#D1D7E2] tabular-nums">
+          <div className="pt-2 border-t border-white/[0.07] font-mono text-xs leading-relaxed text-[#D1D7E2] tabular-nums">
             <span className="text-sky-300 font-semibold">Bayes&apos; Rule:</span>{' '}
             P(D | +) = TP ÷ (TP + FP) = {(tp * 100).toFixed(2)}% ÷ ({(tp * 100).toFixed(2)}% + {(fp * 100).toFixed(2)}%) ={' '}
             {(tp * 100).toFixed(2)}% ÷ {(pPos * 100).toFixed(2)}% ={' '}

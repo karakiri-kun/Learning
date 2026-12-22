@@ -191,7 +191,7 @@ export const ProbCombineLab = memo(function ProbCombineLab({
                   : isEither;
 
             const tone = isBoth
-              ? 'bg-emerald-400/75 border-emerald-300 text-[#07140e]'
+              ? 'bg-emerald-400/75 border-emerald-300 text-emerald-950'
               : cell.rainy
                 ? 'bg-sky-500/35 border-sky-400/60 text-sky-100'
                 : cell.windy

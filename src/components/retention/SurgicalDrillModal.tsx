@@ -321,7 +321,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
               {/* Procedural Transfer Control Bar */}
               <div
                 data-testid="surgical-procedural-bar"
-                className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-[11.5px]"
+                className="flex items-center justify-between gap-2 flex-wrap px-3 py-2 rounded-lg bg-white/[0.03] border border-[var(--border-subtle)] text-xs"
               >
                 <div className="flex items-center gap-2 font-mono text-emerald-300">
                   <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -404,7 +404,7 @@ export const SurgicalDrillModal = memo(function SurgicalDrillModal({
                                 : 'bg-white/[0.03] border-[var(--border-subtle)] text-[var(--text-secondary)] hover:bg-white/[0.06]'
                         }`}
                       >
-                        <kbd className="hidden sm:inline-block px-1 py-0.2 rounded bg-white/[0.08] text-[10px] font-mono text-[var(--text-muted)] shrink-0">
+                        <kbd className="hidden sm:inline-block px-1 py-0.2 rounded bg-white/[0.08] text-[11px] font-mono text-[var(--text-muted)] shrink-0">
                           {idx + 1}
                         </kbd>
                         <span>

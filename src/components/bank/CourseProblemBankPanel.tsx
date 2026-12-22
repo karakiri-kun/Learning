@@ -128,7 +128,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
       {/* Header Summary Strip */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="space-y-0.5 min-w-0">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#F5F7FA]">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
             <Database
               className="w-3.5 h-3.5 shrink-0"
               style={{ color: 'var(--course-accent)' }}
@@ -148,7 +148,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
             type="button"
             data-testid="bank-add-custom-btn"
             onClick={onOpenAddCustom}
-            className="px-2.5 py-1 rounded text-xs font-medium bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.1] text-[#ECEEF2] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+            className="px-2.5 py-1 rounded text-xs font-medium bg-white/[0.06] hover:bg-white/[0.11] border border-white/[0.1] text-ink-primary inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <Plus className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
             <span>Add Problem</span>
@@ -170,7 +170,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Search ${courseTitle} problems, skills, or units...`}
             aria-label={`Search ${courseTitle} problem bank`}
-            className="w-full pl-8 pr-3 py-1.5 rounded-md bg-[#111318] border border-white/[0.09] text-xs text-[#F3F4F6] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-white/25"
+            className="w-full pl-8 pr-3 py-1.5 rounded-md bg-surface-canvas border border-white/[0.09] text-xs text-ink-primary placeholder:text-[var(--text-muted)] focus:outline-none focus:border-white/25"
           />
         </div>
 
@@ -183,7 +183,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
               className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
                 modalityFilter === 'all'
                   ? 'bg-white/[0.1] text-white'
-                  : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
+                  : 'text-[var(--text-muted)] hover:text-ink-primary'
               }`}
             >
               All Types
@@ -197,7 +197,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
                 className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
                   modalityFilter === mod
                     ? 'bg-white/[0.1] text-white'
-                    : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
+                    : 'text-[var(--text-muted)] hover:text-ink-primary'
                 }`}
               >
                 {MODALITY_LABELS[mod]}
@@ -211,7 +211,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
                 className={`px-2 py-1 rounded text-[11px] font-medium transition-colors ${
                   modalityFilter === 'case-study'
                     ? 'bg-white/[0.1] text-white'
-                    : 'text-[var(--text-muted)] hover:text-[#ECEEF2]'
+                    : 'text-[var(--text-muted)] hover:text-ink-primary'
                 }`}
               >
                 Case Studies
@@ -225,7 +225,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
             onChange={(e) =>
               setStatusFilter(e.target.value as 'all' | 'unsolved' | 'verified' | 'custom')
             }
-            className="px-2 py-1 rounded bg-[#111318] border border-white/[0.09] text-[11px] text-[#CBD1DC] focus:outline-none"
+            className="px-2 py-1 rounded bg-surface-canvas border border-white/[0.09] text-[11px] text-ink-secondary focus:outline-none"
           >
             <option value="all">All Status</option>
             <option value="unsolved">Not yet solved</option>
@@ -284,7 +284,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
                       </>
                     )}
                   </div>
-                  <div className="text-xs font-medium text-[#ECEEF2] truncate">{record.title}</div>
+                  <div className="text-xs font-medium text-ink-primary truncate">{record.title}</div>
                 </button>
 
                 <div className="flex items-center gap-1 shrink-0">
@@ -313,7 +313,7 @@ export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({
                   {solved ? (
                     <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
                   ) : (
-                    <ArrowRight className="w-3.5 h-3.5 text-[#525866] shrink-0" aria-hidden="true" />
+                    <ArrowRight className="w-3.5 h-3.5 text-ink-muted shrink-0" aria-hidden="true" />
                   )}
                 </div>
               </div>

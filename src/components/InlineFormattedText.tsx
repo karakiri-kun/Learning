@@ -25,14 +25,14 @@ function parseInlineTokens(text: string): ReactNode[] {
       nodes.push(
         <code
           key={key++}
-          className="px-1 py-0.5 rounded bg-[#1E222B] border border-[#2C3140] font-mono text-[0.9em] text-[#F3C69F] break-words [overflow-wrap:anywhere]"
+          className="px-1 py-0.5 rounded bg-surface-overlay border border-strong font-mono text-[0.9em] text-amber-200 break-words [overflow-wrap:anywhere]"
         >
           {match[1]}
         </code>
       );
     } else if (match[2] !== undefined) {
       nodes.push(
-        <strong key={key++} className="font-semibold text-[#F3F4F6]">
+        <strong key={key++} className="font-semibold text-ink-primary">
           {match[2]}
         </strong>
       );

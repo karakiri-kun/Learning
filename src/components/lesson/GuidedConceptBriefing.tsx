@@ -20,7 +20,7 @@ function renderInlineRichText(text: string) {
   return parts.map((part, idx) => {
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
-        <code key={idx} className="px-1 py-0.5 rounded bg-white/[0.08] font-mono text-[11px] text-[#F5F7FA]">
+        <code key={idx} className="px-1 py-0.5 rounded bg-white/[0.08] font-mono text-[11px] text-ink-primary">
           {part.slice(1, -1)}
         </code>
       );
@@ -238,7 +238,7 @@ export const GuidedConceptBriefing = memo(function GuidedConceptBriefing({
               </div>
 
               <div className="p-3 space-y-2.5">
-                <pre className="text-xs font-mono text-[#E6EDF3] overflow-x-auto leading-relaxed">
+                <pre className="text-xs font-mono text-ink-primary overflow-x-auto leading-relaxed">
                   <code>{dynamicBrief.workedTrace.code}</code>
                 </pre>
 

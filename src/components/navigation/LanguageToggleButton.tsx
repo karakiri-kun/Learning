@@ -26,7 +26,7 @@ export const LanguageToggleButton = memo(function LanguageToggleButton({
           data-testid="lang-option-en"
           className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
             !isId
-              ? 'bg-[var(--course-accent)] text-[#090C12] font-semibold'
+              ? 'bg-[var(--course-accent)] text-surface-canvas font-semibold'
               : 'text-[var(--text-secondary)] hover:text-white'
           }`}
         >
@@ -39,7 +39,7 @@ export const LanguageToggleButton = memo(function LanguageToggleButton({
           data-testid="lang-option-id"
           className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
             isId
-              ? 'bg-[var(--course-accent)] text-[#090C12] font-semibold'
+              ? 'bg-[var(--course-accent)] text-surface-canvas font-semibold'
               : 'text-[var(--text-secondary)] hover:text-white'
           }`}
         >

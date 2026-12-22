@@ -193,7 +193,7 @@ export const CorrelationEllipseVisualizer = memo(function CorrelationEllipseVisu
         </div>
       </div>
 
-      <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5 text-[11.5px] font-mono tabular-nums text-[#98A1B3]">
+      <div className="rounded-lg bg-[#0B0E14] border border-white/[0.07] p-3 space-y-1.5 text-xs font-mono tabular-nums text-[#98A1B3]">
         <div className="text-[#8B92A0]">
           Variables: σ<sub>X</sub> = σ<sub>Y</sub> = 8 (each spread) · Cov(X,Y) = ρ·σ<sub>X</sub>·σ<sub>Y</sub> = ({rho.toFixed(2)})(8)(8) ={' '}
           <strong className="text-violet-300">{cov.toFixed(1)}</strong>

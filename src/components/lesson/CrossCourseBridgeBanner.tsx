@@ -14,11 +14,11 @@ export const CrossCourseBridgeBanner = memo(function CrossCourseBridgeBanner({
   return (
     <div
       data-testid={`cross-course-bridge-${bridge.targetCourseId}`}
-      className="p-3.5 rounded-md bg-[#161B24] border border-sky-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      className="p-3.5 rounded-md bg-surface-elevated border border-sky-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <div className="min-w-0 space-y-0.5">
         <div className="text-[11px] font-mono text-sky-300">{bridge.label}</div>
-        <p className="text-xs text-[#C5CBD6] leading-relaxed">{bridge.description}</p>
+        <p className="text-xs text-ink-secondary leading-relaxed">{bridge.description}</p>
       </div>
       <button
         type="button"

@@ -23,7 +23,7 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
             <Activity className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
             <span>Why You Lose Points</span>
           </span>
-          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+          <span className="text-[11px] font-mono text-[var(--text-muted)]">
             {snapshot.totalFailedAttempts} logged
           </span>
         </div>
@@ -43,7 +43,7 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
                 </div>
               </div>
             ))}
-            <p className="text-[10px] text-[var(--text-muted)] pt-0.5 leading-relaxed">
+            <p className="text-[11px] text-[var(--text-muted)] pt-0.5 leading-relaxed">
               Tip: {errorTaxonomy[0].tip}
             </p>
           </div>
@@ -61,11 +61,11 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
             <EyeOff className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
             <span>7-Day Focus Health</span>
           </span>
-          <span className="text-[10px] font-mono text-sky-300 tabular-nums">
+          <span className="text-[11px] font-mono text-sky-300 tabular-nums">
             {focusHealth.driftCount7d} drifts · {focusHealth.totalAwayMinutes7d}m
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)] flex-wrap">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)] flex-wrap">
           <span>Distracted: {focusHealth.byReason.distracted}</span>
           <span>·</span>
           <span>Notes: {focusHealth.byReason.notes}</span>
@@ -84,7 +84,7 @@ export const DiagnosticsInsightsStrip = memo(function DiagnosticsInsightsStrip({
             <TrendingUp className="w-3.5 h-3.5 text-emerald-300" aria-hidden="true" />
             <span>Mock Exam Trend</span>
           </span>
-          <span className="text-[10px] font-mono text-[var(--text-muted)]">
+          <span className="text-[11px] font-mono text-[var(--text-muted)]">
             {mockTrend.totalRuns} run{mockTrend.totalRuns === 1 ? '' : 's'}
           </span>
         </div>

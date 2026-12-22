@@ -82,11 +82,11 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
     <form
       data-testid="custom-math-problem-form"
       onSubmit={handleSubmit}
-      className="p-3.5 rounded-md bg-[#161922] border border-white/[0.1] space-y-3"
+      className="p-3.5 rounded-md bg-surface-panel border border-white/[0.1] space-y-3"
     >
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-xs font-semibold text-[#F5F7FA]">
+          <h3 className="text-xs font-semibold text-ink-primary">
             {isEditing ? `Edit Personal ${courseLabel} Problem` : `Add Problem to ${courseLabel} Bank`}
           </h3>
           <p className="text-[11px] text-[var(--text-muted)]">
@@ -106,12 +106,12 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <label className="space-y-1 text-[11px] text-[#9BA3B0]">
+        <label className="space-y-1 text-[11px] text-ink-muted">
           <span>Module</span>
           <select
             value={moduleId}
             onChange={(e) => setModuleId(e.target.value)}
-            className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs text-[#F3F4F6] focus:outline-none focus:border-emerald-500"
+            className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs text-ink-primary focus:outline-none focus:border-emerald-500"
           >
             {courseSpec.modules.map((m) => (
               <option key={m.id} value={m.id}>
@@ -121,12 +121,12 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
           </select>
         </label>
 
-        <label className="space-y-1 text-[11px] text-[#9BA3B0]">
+        <label className="space-y-1 text-[11px] text-ink-muted">
           <span>Answer Scale</span>
           <select
             value={scale}
             onChange={(e) => setScale(e.target.value as 'probability' | 'percent' | 'plain')}
-            className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs text-[#F3F4F6] focus:outline-none focus:border-emerald-500"
+            className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs text-ink-primary focus:outline-none focus:border-emerald-500"
           >
             <option value="probability">Probability (0 to 1)</option>
             <option value="percent">Percentage (0 to 100)</option>
@@ -135,7 +135,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
         </label>
       </div>
 
-      <label className="block space-y-1 text-[11px] text-[#9BA3B0]">
+      <label className="block space-y-1 text-[11px] text-ink-muted">
         <span>Title</span>
         <input
           type="text"
@@ -145,11 +145,11 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
           placeholder="e.g. Sensor Redundancy Conditional Failure"
           maxLength={140}
           required
-          className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs text-[#F3F4F6] placeholder:text-[#636B7A] focus:outline-none focus:border-emerald-500"
+          className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-emerald-500"
         />
       </label>
 
-      <label className="block space-y-1 text-[11px] text-[#9BA3B0]">
+      <label className="block space-y-1 text-[11px] text-ink-muted">
         <span>Problem Statement</span>
         <textarea
           data-testid="custom-math-prompt-input"
@@ -159,12 +159,12 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
           rows={3}
           maxLength={1200}
           required
-          className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs text-[#F3F4F6] placeholder:text-[#636B7A] focus:outline-none focus:border-emerald-500 resize-y"
+          className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-emerald-500 resize-y"
         />
       </label>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <label className="space-y-1 text-[11px] text-[#9BA3B0]">
+        <label className="space-y-1 text-[11px] text-ink-muted">
           <span>Expected Answer (number or fraction)</span>
           <input
             type="text"
@@ -173,11 +173,11 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
             onChange={(e) => setAnswerExpr(e.target.value)}
             placeholder="e.g. 1/4 or 0.25"
             required
-            className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs font-mono text-[#F3F4F6] placeholder:text-[#636B7A] focus:outline-none focus:border-emerald-500"
+            className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs font-mono text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-emerald-500"
           />
         </label>
 
-        <label className="space-y-1 text-[11px] text-[#9BA3B0]">
+        <label className="space-y-1 text-[11px] text-ink-muted">
           <span>Formula Hint (optional)</span>
           <input
             type="text"
@@ -185,13 +185,13 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
             onChange={(e) => setFormulaHint(e.target.value)}
             placeholder="e.g. Use Bayes' rule on P(A | B)"
             maxLength={200}
-            className="w-full px-2.5 py-1.5 rounded bg-[#111318] border border-white/[0.1] text-xs text-[#F3F4F6] placeholder:text-[#636B7A] focus:outline-none focus:border-emerald-500"
+            className="w-full px-2.5 py-1.5 rounded bg-surface-canvas border border-white/[0.1] text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-emerald-500"
           />
         </label>
       </div>
 
       {error && (
-        <p role="alert" className="text-[11.5px] text-amber-300">
+        <p role="alert" className="text-xs text-amber-300">
           {error}
         </p>
       )}
@@ -200,7 +200,7 @@ export const CustomMathProblemForm = memo(function CustomMathProblemForm({
         <button
           type="button"
           onClick={onCancel}
-          className="px-2.5 py-1.5 rounded text-xs text-[#9BA3B0] hover:text-white"
+          className="px-2.5 py-1.5 rounded text-xs text-ink-muted hover:text-white"
         >
           Cancel
         </button>

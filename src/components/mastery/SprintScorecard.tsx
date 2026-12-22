@@ -36,14 +36,14 @@ export const SprintScorecard = memo(function SprintScorecard({
   return (
     <article
       aria-label="Mastery Sprint Scorecard"
-      className="p-3.5 rounded-md bg-[#1A1C22] border border-[#292D36] space-y-4"
+      className="p-3.5 rounded-md bg-surface-elevated border border-subtle space-y-4"
     >
       <div className="space-y-1.5">
         <div className="text-[11px] font-mono text-[var(--course-accent)]">
           Mastery Sprint Scorecard
         </div>
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-base font-semibold text-[#F5F7FA]">
+          <h2 className="text-base font-semibold text-ink-primary">
             {sprintSummary.gradeLabel}
           </h2>
           <span
@@ -58,7 +58,7 @@ export const SprintScorecard = memo(function SprintScorecard({
             {sprintSummary.accuracyPct}%
           </span>
         </div>
-        <div className="text-xs font-mono tabular-nums text-[#9CA3AF]">
+        <div className="text-xs font-mono tabular-nums text-ink-muted">
           {sprintSummary.correctCount}/{sprintSummary.totalCount} correct · Avg{' '}
           {sprintSummary.avgSecondsPerRound}s/round · Total{' '}
           {formatCountdown(sprintSummary.totalElapsedSec)}
@@ -73,7 +73,7 @@ export const SprintScorecard = memo(function SprintScorecard({
               Missed Rust Properties ({sprintSummary.missedProperties.length})
             </span>
           </div>
-          <ul className="space-y-2 text-xs leading-relaxed text-[#E5E7EB]">
+          <ul className="space-y-2 text-xs leading-relaxed text-ink-primary">
             {sprintSummary.missedProperties.map((prop) => (
               <li key={prop.questionId} className="space-y-0.5">
                 <div className="font-medium text-white">
@@ -83,7 +83,7 @@ export const SprintScorecard = memo(function SprintScorecard({
                     {prop.timedOut ? ' · Timed out' : ''})
                   </span>
                 </div>
-                <p className="text-[#D0D5DF]">
+                <p className="text-ink-secondary">
                   <InlineFormattedText text={prop.propertyTakeaway} />
                 </p>
               </li>
@@ -94,14 +94,14 @@ export const SprintScorecard = memo(function SprintScorecard({
 
       {/* Round Breakdown */}
       <div className="space-y-1.5">
-        <div className="text-[11px] font-mono text-[#9CA3AF]">Round Breakdown</div>
+        <div className="text-[11px] font-mono text-ink-muted">Round Breakdown</div>
         <ul className="space-y-1.5">
           {sprintRounds.map((round, i) => {
             const qObj = sprintDeck.find((item) => item.id === round.questionId);
             return (
               <li
                 key={`${round.questionId}-${i}`}
-                className="px-2.5 py-2 rounded bg-[#131518] border border-[#242832] flex items-center justify-between gap-2 text-xs"
+                className="px-2.5 py-2 rounded bg-surface-panel border border-subtle flex items-center justify-between gap-2 text-xs"
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {round.correct ? (
@@ -115,7 +115,7 @@ export const SprintScorecard = memo(function SprintScorecard({
                       aria-hidden="true"
                     />
                   )}
-                  <span className="text-[#ECEEF2] truncate">
+                  <span className="text-ink-primary truncate">
                     <InlineFormattedText text={round.title} />
                   </span>
                 </div>
@@ -162,7 +162,7 @@ export const SprintScorecard = memo(function SprintScorecard({
         <button
           type="button"
           onClick={onNewSprint}
-          className="px-3 py-2 text-xs font-medium text-[#ECEEF2] bg-[#222630] hover:bg-[#2C313F] border border-[#343A48] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+          className="px-3 py-2 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
           <span>New Sprint</span>

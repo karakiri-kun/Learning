@@ -49,12 +49,12 @@ export function GpioRegisterVisualizer({ onSendToAnswer }: { onSendToAnswer?: (v
               : 'IN Hi-Z';
           return (
             <div key={bit} className="rounded-lg bg-white/[0.03] border border-white/[0.07] p-1.5 space-y-1">
-              <div className="text-[10px] text-[var(--text-muted)]">P{bit}</div>
-              <div className="text-[9px] text-cyan-300/80">2<sup>{bit}</sup>={1 << bit}</div>
+              <div className="text-[11px] text-[var(--text-muted)]">P{bit}</div>
+              <div className="text-[11px] text-cyan-300/80">2<sup>{bit}</sup>={1 << bit}</div>
               <button
                 type="button"
                 onClick={() => setDdr((v) => toggleBit(v, bit))}
-                className={`w-full py-1 rounded text-[10px] font-bold transition-colors ${
+                className={`w-full py-1 rounded text-[11px] font-bold transition-colors ${
                   isOut
                     ? 'bg-cyan-500/25 border border-cyan-400/60 text-cyan-100'
                     : 'bg-white/[0.04] border border-white/[0.08] text-[var(--text-muted)]'
@@ -66,7 +66,7 @@ export function GpioRegisterVisualizer({ onSendToAnswer }: { onSendToAnswer?: (v
               <button
                 type="button"
                 onClick={() => setPort((v) => toggleBit(v, bit))}
-                className={`w-full py-1 rounded text-[10px] font-bold transition-colors ${
+                className={`w-full py-1 rounded text-[11px] font-bold transition-colors ${
                   isPortHigh
                     ? 'bg-emerald-500/25 border border-emerald-400/60 text-emerald-100'
                     : 'bg-white/[0.04] border border-white/[0.08] text-[var(--text-muted)]'
@@ -75,7 +75,7 @@ export function GpioRegisterVisualizer({ onSendToAnswer }: { onSendToAnswer?: (v
               >
                 P:{isPortHigh ? 1 : 0}
               </button>
-              <div className="text-[9px] text-[var(--text-secondary)] truncate">{role}</div>
+              <div className="text-[11px] text-[var(--text-secondary)] truncate">{role}</div>
             </div>
           );
         })}

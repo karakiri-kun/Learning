@@ -303,14 +303,14 @@ export function CurriculumRulesModal({
       }}
       className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-3xl max-h-[88vh] bg-[#16181D] border border-[#2F3440] rounded-lg flex flex-col overflow-hidden shadow-2xl">
+      <div className="w-full max-w-3xl max-h-[88vh] bg-surface-panel border border-strong rounded-lg flex flex-col overflow-hidden shadow-2xl">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#252932] flex items-center justify-between gap-4 shrink-0">
+        <div className="px-5 py-4 border-b border-subtle flex items-center justify-between gap-4 shrink-0">
           <div>
-            <h2 id="curriculum-modal-title" className="text-base font-semibold text-[#F3F4F6]">
+            <h2 id="curriculum-modal-title" className="text-base font-semibold text-ink-primary">
               {isMaintainer ? t('prefs.maintainerTitle') : t('prefs.title')}
             </h2>
-            <p className="text-xs text-[#9CA3AF] mt-0.5">
+            <p className="text-xs text-ink-muted mt-0.5">
               {isMaintainer
                 ? pick(
                     'Manage language, progress backups, local AI settings, or maintainer curriculum overrides.',
@@ -327,18 +327,18 @@ export function CurriculumRulesModal({
             type="button"
             onClick={onClose}
             aria-label={isMaintainer ? 'Close Preferences & Curriculum Rules modal' : 'Close Preferences modal'}
-            className="min-h-9 min-w-9 inline-flex items-center justify-center p-1.5 text-[#98A1B3] hover:text-white hover:bg-[#242832] rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="min-h-9 min-w-9 inline-flex items-center justify-center p-1.5 text-ink-muted hover:text-white hover:bg-surface-overlay rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Modal Sub-Tabs */}
-        <div className="px-5 pt-3 pb-2 border-b border-[#24272E] flex items-center justify-between gap-3 flex-wrap shrink-0">
+        <div className="px-5 pt-3 pb-2 border-b border-subtle flex items-center justify-between gap-3 flex-wrap shrink-0">
           <div
             role="tablist"
             aria-label="Preferences sections"
-            className="flex items-center gap-1 bg-[#111214] p-1 rounded-md border border-[#24272E] max-w-full overflow-x-auto"
+            className="flex items-center gap-1 bg-surface-canvas p-1 rounded-md border border-subtle max-w-full overflow-x-auto"
           >
             {tabs.map((tab) => (
               <button
@@ -349,8 +349,8 @@ export function CurriculumRulesModal({
                 onClick={() => switchToTab(tab.id)}
                 className={`px-2.5 py-1 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap shrink-0 ${
                   effectiveTab === tab.id
-                    ? 'bg-[#262932] text-white'
-                    : 'text-[#9CA3AF] hover:text-[#ECEEF2]'
+                    ? 'bg-surface-interactive text-white'
+                    : 'text-ink-muted hover:text-ink-primary'
                 }`}
               >
                 {tab.label}
@@ -362,7 +362,7 @@ export function CurriculumRulesModal({
             <button
               type="button"
               onClick={handleResetDefaults}
-              className="text-xs text-[#9CA3AF] hover:text-[#ECEEF2] flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              className="text-xs text-ink-muted hover:text-ink-primary flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Reset to Official Defaults</span>
@@ -373,12 +373,12 @@ export function CurriculumRulesModal({
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {/* Global Language Switcher Card */}
-          <div className="p-3.5 rounded-md bg-[#111318] border border-[#24272E] flex items-center justify-between gap-3 flex-wrap">
+          <div className="p-3.5 rounded-md bg-surface-canvas border border-subtle flex items-center justify-between gap-3 flex-wrap">
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-[#F3F4F6]">
+              <div className="text-xs font-semibold text-ink-primary">
                 {t('prefs.languageSection')}
               </div>
-              <p className="text-[11.5px] text-[#9CA3AF] mt-0.5">
+              <p className="text-xs text-ink-muted mt-0.5">
                 {t('prefs.languageHelp')}
               </p>
             </div>
@@ -440,7 +440,7 @@ export function CurriculumRulesModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-[#252932] bg-[#14161A] flex items-center justify-end gap-2.5 shrink-0">
+        <div className="px-5 py-3.5 border-t border-subtle bg-surface-panel flex items-center justify-end gap-2.5 shrink-0">
           {effectiveTab === 'progress' || effectiveTab === 'local-ai' ? (
             <button
               type="button"
@@ -454,7 +454,7 @@ export function CurriculumRulesModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-medium text-[#C4C9D4] hover:text-white bg-[#1E2128] hover:bg-[#272B34] border border-[#2E333E] rounded-[4px] transition-colors"
+                className="px-4 py-2 text-xs font-medium text-ink-secondary hover:text-white bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] transition-colors"
               >
                 Cancel
               </button>

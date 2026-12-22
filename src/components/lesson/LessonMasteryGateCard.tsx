@@ -205,7 +205,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
             <h2
               id="mastery-gate-heading"
               className="flex items-center gap-1.5 text-[15px] font-semibold"
-              style={{ color: gateStatus.gatePassed ? '#34D399' : activeCourse.accentColor }}
+              style={{ color: gateStatus.gatePassed ? 'var(--tone-ok)' : activeCourse.accentColor }}
             >
               {gateStatus.gatePassed ? (
                 <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -246,7 +246,7 @@ export const LessonMasteryGateCard = memo(function LessonMasteryGateCard({
             className="h-full transition-all duration-300"
             style={{
               width: `${progressPct}%`,
-              backgroundColor: gateStatus.gatePassed ? '#10B981' : activeCourse.accentColor,
+              backgroundColor: gateStatus.gatePassed ? 'var(--tone-ok)' : activeCourse.accentColor,
             }}
           />
         </div>

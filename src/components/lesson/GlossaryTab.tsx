@@ -45,7 +45,7 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
           value={glossaryQuery}
           onChange={(e) => setGlossaryQuery(e.target.value)}
           placeholder="Filter terms (e.g., mutable, u8, stdout, panic)..."
-          className="w-full pl-8 pr-3 py-2 text-xs bg-[#111214] border border-[#282C35] rounded-md text-[#ECEEF2] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)]"
+          className="w-full pl-8 pr-3 py-2 text-xs bg-surface-canvas border border-subtle rounded-md text-ink-primary placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)]"
         />
       </div>
 
@@ -63,15 +63,15 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
             {filteredLessonTerms.map((item) => (
               <div
                 key={item.term}
-                className="p-3 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-1"
+                className="p-3 rounded-md bg-surface-elevated border border-subtle space-y-1"
               >
-                <dt className="text-xs font-semibold text-[#F3F4F6]">{item.term}</dt>
-                <dd className="text-xs leading-relaxed text-[#B8BECB]">
+                <dt className="text-xs font-semibold text-ink-primary">{item.term}</dt>
+                <dd className="text-xs leading-relaxed text-ink-secondary">
                   {item.plainEnglish}
                 </dd>
                 {item.example && (
                   <dd className="pt-1">
-                    <code className="text-[11px] font-mono text-[#7DD3FC] bg-[#111214] px-2 py-0.5 rounded border border-[#24272E] inline-block max-w-full break-words [overflow-wrap:anywhere]">
+                    <code className="text-[11px] font-mono text-sky-300 bg-surface-canvas px-2 py-0.5 rounded border border-subtle inline-block max-w-full break-words [overflow-wrap:anywhere]">
                       {item.example}
                     </code>
                   </dd>
@@ -84,11 +84,11 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
 
       <section
         aria-labelledby="core-glossary-heading"
-        className="space-y-2.5 pt-2 border-t border-[#24272E]"
+        className="space-y-2.5 pt-2 border-t border-subtle"
       >
         <h2
           id="core-glossary-heading"
-          className="text-xs font-semibold text-[#ECEEF2]"
+          className="text-xs font-semibold text-ink-primary"
         >
           Essential Rust &amp; Compiler Terms (Start From Zero)
         </h2>
@@ -99,15 +99,15 @@ export const GlossaryTab = memo(function GlossaryTab({ lesson }: GlossaryTabProp
             {filteredCoreTerms.map((item) => (
               <div
                 key={item.term}
-                className="p-3 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-1"
+                className="p-3 rounded-md bg-surface-elevated border border-subtle space-y-1"
               >
-                <dt className="text-xs font-semibold text-[#F3F4F6]">{item.term}</dt>
-                <dd className="text-xs leading-relaxed text-[#B8BECB]">
+                <dt className="text-xs font-semibold text-ink-primary">{item.term}</dt>
+                <dd className="text-xs leading-relaxed text-ink-secondary">
                   {item.plainEnglish}
                 </dd>
                 {item.example && (
                   <dd className="pt-1">
-                    <code className="text-[11px] font-mono text-[#7DD3FC] bg-[#111214] px-2 py-0.5 rounded border border-[#24272E] inline-block max-w-full break-words [overflow-wrap:anywhere]">
+                    <code className="text-[11px] font-mono text-sky-300 bg-surface-canvas px-2 py-0.5 rounded border border-subtle inline-block max-w-full break-words [overflow-wrap:anywhere]">
                       {item.example}
                     </code>
                   </dd>

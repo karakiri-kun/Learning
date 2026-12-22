@@ -121,7 +121,7 @@ export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
       )}
 
       {!session.displayedQuestion ? (
-        <div className="p-4 rounded-md bg-[#1A1C22] border border-[#282C35] space-y-3 text-xs text-[#B4BAC6]">
+        <div className="p-4 rounded-md bg-surface-elevated border border-subtle space-y-3 text-xs text-ink-secondary">
           <p>No saved prediction problems match that exact filter combination yet.</p>
           <div className="flex items-center gap-2 flex-wrap">
             <button
@@ -142,7 +142,7 @@ export const PredictTab = memo(function PredictTab(props: PredictTabProps) {
             <button
               type="button"
               onClick={session.handleClearPredictFilters}
-              className="px-3 py-1.5 text-xs font-medium text-white bg-[#262932] hover:bg-[#313643] border border-[#363B47] rounded-[4px] focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               Reset Filters
             </button>
