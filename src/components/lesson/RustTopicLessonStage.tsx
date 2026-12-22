@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { getConceptSequenceForRustLesson } from '../../data/lessons/rustConceptRegistry';
 import type { LessonSpec, MasteryStats } from '../../types/workbench';
 import { loadLessonStageProgress, saveLessonStageProgress } from '../../utils/sessionContinuity';
+import { getTopicAnchorGoal } from '../../utils/math/topicAnchorGoals';
 import { ConceptSequenceBridgeCard } from '../math/conceptEngine/ConceptSequenceBridgeCard';
 import { GuidedConceptBriefing } from './GuidedConceptBriefing';
 
@@ -49,6 +50,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
   onStartPractice,
 }: RustTopicLessonStageProps) {
   const storageKey = `rust-${lesson.id}`;
+  const anchorGoal = getTopicAnchorGoal(storageKey);
   const isIeeeBitLesson = lesson.id >= 11 && lesson.id <= 14;
   const isRustBitLesson = lesson.id === 6 || lesson.id === 9 || lesson.id === 10;
   const hasBitLab = isIeeeBitLesson || isRustBitLesson;
@@ -213,6 +215,19 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
           );
         })}
       </nav>
+
+      {/* Pinned Running Anchor Goal */}
+      {anchorGoal && (
+        <div
+          data-testid="lesson-anchor-goal"
+          className="rounded-xl bg-white/[0.025] border border-white/[0.07] px-3 py-1.5 flex items-center gap-2 text-xs text-[var(--text-secondary)] max-w-3xl"
+        >
+          <span className="font-mono font-semibold text-sky-200 px-2 py-0.5 rounded-md bg-sky-500/12 border border-sky-400/25 shrink-0">
+            {anchorGoal.target}
+          </span>
+          <span className="truncate sm:whitespace-normal">{anchorGoal.summary}</span>
+        </div>
+      )}
 
       {/* Single Active Chapter Stage */}
       {activeChapter.id === 'concepts' && rustConceptSeq && (

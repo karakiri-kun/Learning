@@ -7,9 +7,11 @@ import {
   getPedagogyAuditSummary,
   REQUIRED_MATH_COURSE_COUNT,
   REQUIRED_RUST_MODULE_IDS,
+  REQUIRED_TOPIC1_SYNTHESIS_IDS,
   REQUIRED_TOTAL_COURSE_COUNT,
   REQUIRED_VISUAL_MODULE_IDS,
 } from './pedagogyAudit.ts';
+import { getTopicAnchorGoal } from '../../src/utils/math/topicAnchorGoals.ts';
 
 function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['stages'][number]>) {
   return {
@@ -368,4 +370,30 @@ test('pedagogy audit validates assembly-pipeline specs (presets, steps, sourceCa
   });
   assert.ok(badPreset.some((i) => i.includes('at least 3 steps')));
   assert.ok(badPreset.some((i) => i.includes('at least 2 finalChambers')));
+});
+
+test('pedagogy audit enforces Topic-1 assembly-pipeline synthesis and anchor goal across all 7 courses', () => {
+  assert.equal(REQUIRED_TOPIC1_SYNTHESIS_IDS.length, 7);
+  for (const topicId of REQUIRED_TOPIC1_SYNTHESIS_IDS) {
+    assert.ok(getTopicAnchorGoal(topicId), `Missing anchor goal for ${topicId}`);
+  }
+
+  const missing = auditPedagogySequences({
+    sequences: [
+      {
+        moduleId: 'prob-m1',
+        shortLabel: 'Shrinking World',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [makeValidStage('s1')],
+      },
+    ],
+    ieeeM1Stages: [makeValidStage('m1-s1')],
+    requiredModuleIds: ['ieee-m1', 'prob-m1'],
+    requiredTopic1SynthesisIds: ['prob-m1'],
+    anchorGoalLookup: () => null,
+  });
+
+  assert.ok(missing.some((i) => i.includes('Topic-1 synthesis gate failed') && i.includes('prob-m1')));
+  assert.ok(missing.some((i) => i.includes('Topic-1 anchor goal gate failed') && i.includes('prob-m1')));
 });

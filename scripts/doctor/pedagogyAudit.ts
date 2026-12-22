@@ -13,6 +13,7 @@ const ALL_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
 import { IEEE_M1_NORMAL_BIAS_SEQUENCE } from '../../src/data/courses/ieee754/ieeeM1ConceptSequence.ts';
 import { ALL_MATH_COURSES } from '../../src/data/courses/mathCourses.ts';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
+import { getTopicAnchorGoal } from '../../src/utils/math/topicAnchorGoals.ts';
 
 const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
   'bit-partition',
@@ -67,6 +68,16 @@ export const REQUIRED_VISUAL_MODULE_IDS: readonly string[] = [
 
 export const REQUIRED_MATH_COURSE_COUNT: number = ALL_MATH_COURSES.length;
 export const REQUIRED_TOTAL_COURSE_COUNT: number = ALL_MATH_COURSES.length + 1;
+
+export const REQUIRED_TOPIC1_SYNTHESIS_IDS = [
+  'ieee-m1',
+  'prob-m1',
+  'la-m1',
+  'sns-m1',
+  'em-m1',
+  'mp-m1',
+  'rust-1',
+] as const;
 
 function findRawFormulaToken(text: string): string | null {
   for (const token of RAW_FORMULA_TOKENS) {
@@ -199,7 +210,9 @@ export function auditPedagogySequences(input: {
   readonly ieeeM1Stages: readonly ConceptStageSpec[];
   readonly requiredModuleIds?: readonly string[];
   readonly requiredIeeeModuleIds?: readonly string[];
+  readonly requiredTopic1SynthesisIds?: readonly string[];
   readonly minManipulableRatio?: number;
+  readonly anchorGoalLookup?: (moduleId: string) => unknown;
 }): string[] {
   const issues: string[] = [];
   const requiredIds =
@@ -261,6 +274,31 @@ export function auditPedagogySequences(input: {
     if (!coveredIds.has(reqId)) {
       issues.push(
         `Visual-first coverage gate failed: module "${reqId}" is missing a visual concept sequence.`
+      );
+    }
+  }
+
+  const effectiveSynthesisIds =
+    input.requiredTopic1SynthesisIds ??
+    (input.requiredModuleIds || input.requiredIeeeModuleIds ? [] : REQUIRED_TOPIC1_SYNTHESIS_IDS);
+  const lookupAnchor = input.anchorGoalLookup ?? getTopicAnchorGoal;
+  for (const topicId of effectiveSynthesisIds) {
+    const hasPipelineInRegistry = input.sequences.some(
+      (seq) =>
+        seq.moduleId === topicId &&
+        seq.stages.some((stage) => stage.visual?.kind === 'assembly-pipeline')
+    );
+    const hasPipelineInIeeeM1 =
+      topicId === 'ieee-m1' &&
+      input.ieeeM1Stages.some((stage) => stage.visual?.kind === 'assembly-pipeline');
+    if (!hasPipelineInRegistry && !hasPipelineInIeeeM1) {
+      issues.push(
+        `Topic-1 synthesis gate failed: "${topicId}" is missing an assembly-pipeline synthesis stage.`
+      );
+    }
+    if (!lookupAnchor(topicId)) {
+      issues.push(
+        `Topic-1 anchor goal gate failed: "${topicId}" is missing a getTopicAnchorGoal("${topicId}") entry.`
       );
     }
   }
