@@ -13,7 +13,6 @@ const ALL_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
 import { IEEE_M1_NORMAL_BIAS_SEQUENCE } from '../../src/data/courses/ieee754/ieeeM1ConceptSequence.ts';
 import { ALL_MATH_COURSES } from '../../src/data/courses/mathCourses.ts';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
-import { getTopicAnchorGoal } from '../../src/utils/math/topicAnchorGoals.ts';
 import { getFadedExampleCheck } from '../../src/utils/math/fadedExampleChecks.ts';
 
 const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
@@ -39,9 +38,6 @@ export const MANIPULABLE_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> =
 export const MIN_MANIPULABLE_RATIO = 0.65;
 
 export const RAW_FORMULA_TOKENS: readonly string[] = ['2^', 'e_max', 'e_min', '2^(', 'Σ_', '∫'];
-
-export const TOPIC1_ANCHOR_JARGON_REGEX =
-  /\b(?:binary(?:16|32|64)|let\s+mut|i32|u32|f32|dot[- ]product|pivots?|0x[0-9a-f]+)\b|\by\(t\)|\bx\(t\b/i;
 
 export const CAUSAL_REASONING_REGEX =
   /\b(because|otherwise|cannot|never|instead of|prevents|forces|if we|would|fails|breaks|so that|so )\b/i;
@@ -215,7 +211,6 @@ export function auditPedagogySequences(input: {
   readonly requiredTopic1SynthesisIds?: readonly string[];
   readonly minManipulableRatio?: number;
   readonly minAssemblyPipelineStages?: number;
-  readonly anchorGoalLookup?: (moduleId: string) => unknown;
   readonly fadedExampleCheckLookup?: (moduleId: string) => unknown;
 }): string[] {
   const issues: string[] = [];
@@ -285,7 +280,6 @@ export function auditPedagogySequences(input: {
   const effectiveSynthesisIds =
     input.requiredTopic1SynthesisIds ??
     (input.requiredModuleIds || input.requiredIeeeModuleIds ? [] : requiredIds);
-  const lookupAnchor = input.anchorGoalLookup ?? getTopicAnchorGoal;
   for (const topicId of effectiveSynthesisIds) {
     const hasPipelineInRegistry = input.sequences.some(
       (seq) =>
@@ -299,45 +293,6 @@ export function auditPedagogySequences(input: {
       issues.push(
         `Universal synthesis gate failed: "${topicId}" is missing an assembly-pipeline synthesis stage.`
       );
-    }
-  }
-
-  // Anchor-goal continuity check: enforce on all 76 requiredIds by default (or explicit synthesis IDs in unit tests)
-  const effectiveAnchorIds =
-    input.requiredModuleIds || input.requiredIeeeModuleIds
-      ? (input.requiredTopic1SynthesisIds ?? [])
-      : requiredIds;
-  const topic1AnchorSet = new Set<string>(
-    input.requiredTopic1SynthesisIds ?? REQUIRED_TOPIC1_SYNTHESIS_IDS
-  );
-  for (const topicId of effectiveAnchorIds) {
-    const goal = lookupAnchor(topicId) as { target?: unknown; summary?: unknown } | null | undefined;
-    const hasValidTarget = typeof goal?.target === 'string' && goal.target.trim().length > 0;
-    const hasValidSummary = typeof goal?.summary === 'string' && goal.summary.trim().length > 0;
-    if (!hasValidTarget || !hasValidSummary) {
-      issues.push(
-        `Anchor goal gate failed: "${topicId}" is missing a non-empty target/summary in getTopicAnchorGoal("${topicId}").`
-      );
-      continue;
-    }
-
-    if (topic1AnchorSet.has(topicId)) {
-      const targetText = goal.target as string;
-      const summaryText = goal.summary as string;
-      auditJargonFreeText(`"${topicId}" anchor target`, targetText, issues);
-      auditJargonFreeText(`"${topicId}" anchor summary`, summaryText, issues);
-      const targetHit = targetText.match(TOPIC1_ANCHOR_JARGON_REGEX);
-      if (targetHit) {
-        issues.push(
-          `Topic-1 anchor jargon gate failed for "${topicId}" target: contains unexplained jargon/syntax "${targetHit[0]}" in "${targetText}".`
-        );
-      }
-      const summaryHit = summaryText.match(TOPIC1_ANCHOR_JARGON_REGEX);
-      if (summaryHit) {
-        issues.push(
-          `Topic-1 anchor jargon gate failed for "${topicId}" summary: contains unexplained jargon/syntax "${summaryHit[0]}" in "${summaryText}".`
-        );
-      }
     }
   }
 
@@ -408,7 +363,6 @@ export function auditPedagogicalReadiness(): string[] {
 export interface PedagogyAuditSummary {
   readonly checkedModules: number;
   readonly requiredModules: number;
-  readonly anchorGoalsCovered: number;
   readonly assemblyPipelineStages: number;
   readonly rustModules: number;
   readonly courseCount: number;
@@ -422,15 +376,10 @@ export function getPedagogyAuditSummary(): PedagogyAuditSummary {
   const covered = new Set<string>(ALL_CONCEPT_SEQUENCES.map((s) => s.moduleId));
   if (IEEE_M1_NORMAL_BIAS_SEQUENCE.length > 0) covered.add('ieee-m1');
   const checkedModules = REQUIRED_VISUAL_MODULE_IDS.filter((id) => covered.has(id)).length;
-  const anchorGoalsCovered = REQUIRED_VISUAL_MODULE_IDS.filter((id) => {
-    const goal = getTopicAnchorGoal(id);
-    return Boolean(goal?.target?.trim() && goal?.summary?.trim());
-  }).length;
   const stats = countVisualPrimitives(ALL_CONCEPT_SEQUENCES, IEEE_M1_NORMAL_BIAS_SEQUENCE);
   return {
     checkedModules,
     requiredModules: REQUIRED_VISUAL_MODULE_IDS.length,
-    anchorGoalsCovered,
     assemblyPipelineStages: stats.byKind['assembly-pipeline'] ?? 0,
     rustModules: RUST_CONCEPT_SEQUENCE_REGISTRY.length,
     courseCount: REQUIRED_TOTAL_COURSE_COUNT,

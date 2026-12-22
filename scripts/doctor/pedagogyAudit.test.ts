@@ -13,7 +13,6 @@ import {
   REQUIRED_VISUAL_MODULE_IDS,
 } from './pedagogyAudit.ts';
 import { ALL_MATH_COURSES } from '../../src/data/courses/mathCourses.ts';
-import { getTopicAnchorGoal } from '../../src/utils/math/topicAnchorGoals.ts';
 import { getFadedExampleCheck } from '../../src/utils/math/fadedExampleChecks.ts';
 
 function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['stages'][number]>) {
@@ -49,7 +48,6 @@ test('pedagogy audit passes on the live repository (76/76 visual coverage across
   const summary = getPedagogyAuditSummary();
   assert.equal(summary.checkedModules, 76);
   assert.equal(summary.requiredModules, 76);
-  assert.equal(summary.anchorGoalsCovered, 76);
   assert.equal(summary.assemblyPipelineStages, 76, `Expected 76/76 assembly-pipeline stages, got ${summary.assemblyPipelineStages}`);
   assert.equal(summary.rustModules, 14);
   assert.equal(summary.courseCount, 7);
@@ -377,7 +375,7 @@ test('pedagogy audit validates assembly-pipeline specs (presets, steps, sourceCa
   assert.ok(badPreset.some((i) => i.includes('at least 2 finalChambers')));
 });
 
-test('pedagogy audit enforces 76/76 anchor goals, 76/76 assembly-pipeline stages, >= 65% manipulable ratio, and 62/62 Math faded check parity', () => {
+test('pedagogy audit enforces 76/76 assembly-pipeline stages, >= 65% manipulable ratio, and 62/62 Math faded check parity', () => {
   assert.equal(REQUIRED_TOPIC1_SYNTHESIS_IDS.length, ALL_MATH_COURSES.length + 1);
   assert.equal(MIN_ASSEMBLY_PIPELINE_STAGES, REQUIRED_VISUAL_MODULE_IDS.length);
   const mathIds = REQUIRED_VISUAL_MODULE_IDS.filter((id) => !id.startsWith('rust-'));
@@ -386,12 +384,6 @@ test('pedagogy audit enforces 76/76 anchor goals, 76/76 assembly-pipeline stages
     const check = getFadedExampleCheck(mathId);
     assert.ok(check, `Missing Math faded completion check for ${mathId}`);
     assert.ok(check.choices.some((c) => c.isCorrect), `No correct choice in faded check for ${mathId}`);
-  }
-  for (const topicId of REQUIRED_VISUAL_MODULE_IDS) {
-    const goal = getTopicAnchorGoal(topicId);
-    assert.ok(goal, `Missing anchor goal for ${topicId}`);
-    assert.ok(goal.target.trim().length > 0, `Empty target for ${topicId}`);
-    assert.ok(goal.summary.trim().length > 0, `Empty summary for ${topicId}`);
   }
 
   const missing = auditPedagogySequences({
@@ -464,36 +456,11 @@ test('pedagogy audit enforces 76/76 anchor goals, 76/76 assembly-pipeline stages
     requiredTopic1SynthesisIds: ['prob-m1'],
     minAssemblyPipelineStages: MIN_ASSEMBLY_PIPELINE_STAGES,
     minManipulableRatio: 0.65,
-    anchorGoalLookup: () => ({ target: '  ', summary: '' }),
     fadedExampleCheckLookup: () => null,
   });
 
   assert.ok(missing.some((i) => i.includes('Universal synthesis gate failed') && i.includes('prob-m1')));
-  assert.ok(missing.some((i) => i.includes('Anchor goal gate failed') && i.includes('prob-m1')));
   assert.ok(missing.some((i) => i.includes('Assembly pipeline synthesis gate failed')));
   assert.ok(missing.some((i) => i.includes('Manipulable visual ratio gate failed')));
   assert.ok(missing.some((i) => i.includes('Faded example parity gate failed') && i.includes('la-m7')));
-});
-
-test('pedagogy audit Topic-1 anchor jargon guard catches binary16, let mut, and raw formula tokens', () => {
-  const issues = auditPedagogySequences({
-    sequences: [],
-    ieeeM1Stages: [makeValidStage('m1-s1')],
-    requiredModuleIds: ['ieee-m1'],
-    requiredTopic1SynthesisIds: ['ieee-m1'],
-    anchorGoalLookup: () => ({
-      target: 'binary16 & let mut x',
-      summary: 'Compute 2^k for x(t) here.',
-    }),
-  });
-
-  assert.ok(
-    issues.some((i) => i.includes('Topic-1 anchor jargon gate failed') && i.includes('target') && i.includes('binary16'))
-  );
-  assert.ok(
-    issues.some((i) => i.includes('Topic-1 anchor jargon gate failed') && i.includes('summary') && i.includes('x(t'))
-  );
-  assert.ok(
-    issues.some((i) => i.includes('Jargon gate failed') && i.includes('anchor summary') && i.includes('2^'))
-  );
 });

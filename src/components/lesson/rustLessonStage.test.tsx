@@ -125,7 +125,6 @@ test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry 
     )
   );
   assert.match(guideHtml, /data-testid="rust-lesson-stage"/);
-  assert.match(guideHtml, /data-testid="lesson-anchor-goal"/);
   assert.match(guideHtml, /data-testid="rust-visual-concept-stage"/);
   assert.match(guideHtml, /data-testid="rust-lesson-chapter-concepts"/);
   assert.match(guideHtml, /data-testid="rust-lesson-chapter-syntax"/);

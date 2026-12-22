@@ -3,7 +3,6 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { resolveLessonChapterPlan, type LessonChapterId } from '../../utils/math/foundationsEngine';
 import { getMathTopicIntuition } from '../../utils/math/mathTopicIntuition';
-import { getTopicAnchorGoal } from '../../utils/math/topicAnchorGoals';
 import { loadLessonStageProgress, saveLessonStageProgress } from '../../utils/sessionContinuity';
 import { decodeIeee754Bits, IEEE754_PRESETS } from '../../utils/visualizers/ieee754Bits';
 import { HeroIeee754Stage } from './HeroIeee754Stage';
@@ -21,7 +20,6 @@ import { MathVisualizerWidget } from './MathVisualizerWidget';
 import { getGuidedLabMissionsForModule } from './labMissionRegistry';
 import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
 import { TopicModeHeader } from '../navigation/TopicModeHeader';
-import { LessonAnchorGoalBanner } from '../navigation/LessonAnchorGoalBanner';
 import { LessonChapterRail } from '../navigation/LessonChapterRail';
 
 interface MissionProgress {
@@ -66,7 +64,6 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const isIeee = module.visualizerKind.startsWith('ieee754-');
   const isBayes = module.id === 'prob-m1';
   const intuition = getMathTopicIntuition(module);
-  const anchorGoal = getTopicAnchorGoal(module.id);
 
   const activeConceptSequence = getConceptSequenceForModule(module.id);
   const bridgeChapters = useMemo(() => getConceptSequenceBridgeChapters(module.id), [module.id]);
@@ -277,9 +274,6 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
               onSelect={goToChapter}
             />
           )}
-
-          {/* Pinned Running Anchor Goal */}
-          <LessonAnchorGoalBanner goal={anchorGoal} />
 
           {/* Editorial Title + One Calm Guiding Idea */}
           <div className="space-y-1 max-w-3xl">

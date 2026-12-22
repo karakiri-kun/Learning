@@ -3,9 +3,7 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { getConceptSequenceForRustLesson } from '../../data/lessons/rustConceptRegistry';
 import type { LessonSpec, MasteryStats } from '../../types/workbench';
 import { loadLessonStageProgress, saveLessonStageProgress } from '../../utils/sessionContinuity';
-import { getTopicAnchorGoal } from '../../utils/math/topicAnchorGoals';
 import { ConceptSequenceBridgeCard } from '../math/conceptEngine/ConceptSequenceBridgeCard';
-import { LessonAnchorGoalBanner } from '../navigation/LessonAnchorGoalBanner';
 import { LessonChapterRail } from '../navigation/LessonChapterRail';
 import { GuidedConceptBriefing } from './GuidedConceptBriefing';
 
@@ -52,7 +50,6 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
   onStartPractice,
 }: RustTopicLessonStageProps) {
   const storageKey = `rust-${lesson.id}`;
-  const anchorGoal = getTopicAnchorGoal(storageKey);
   const isIeeeBitLesson = lesson.id >= 11 && lesson.id <= 14;
   const isRustBitLesson = lesson.id === 6 || lesson.id === 9 || lesson.id === 10;
   const hasBitLab = isIeeeBitLesson || isRustBitLesson;
@@ -195,9 +192,6 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
         testIdPrefix="rust-lesson-chapter-"
         onSelect={goToChapter}
       />
-
-      {/* Pinned Running Anchor Goal */}
-      <LessonAnchorGoalBanner goal={anchorGoal} />
 
       {/* Single Active Chapter Stage */}
       {activeChapter.id === 'concepts' && rustConceptSeq && (
