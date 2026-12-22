@@ -213,7 +213,7 @@ export function runRustCoreE2eFlows() {
   assert.equal(afterReload.hasOneOfThree, true, 'Expected 1/3 progress on Lesson 1 to persist after reload');
   assert.equal(afterReload.editorKeptFix, true, 'Expected edited shadowing fix to persist in CodeMirror after reload');
 
-  // 5. Verify live /api/tutor/stream SSE response via Check My Code (Drills tab)
+  // 5. Verify local deterministic Check My Code verdict (Drills tab)
   const sseCheck = pwEval(`async () => {
     const waitFor = async (fn, timeoutMs = 15000) => {
       const start = Date.now();
@@ -238,8 +238,8 @@ export function runRustCoreE2eFlows() {
     const sawVerified = Boolean(await waitFor(() => /Spec Passed|Step 3 Verified!/i.test(document.body.textContent || ''), 15000));
     return { sawVerified };
   }`);
-  assert.equal(sseCheck.error, undefined, `SSE check error: ${sseCheck.error}`);
-  assert.equal(sseCheck.sawVerified, true, 'Expected /api/tutor/stream Check My Code SSE verdict to render in DOM');
+  assert.equal(sseCheck.error, undefined, `Check My Code error: ${sseCheck.error}`);
+  assert.equal(sseCheck.sawVerified, true, 'Expected Check My Code local verification verdict to render in DOM');
 
   // 5b. Verify "Retry Step" resets CodeMirror cleanly to starterCode
   const freshReloadCheck = pwEval(`async () => {
