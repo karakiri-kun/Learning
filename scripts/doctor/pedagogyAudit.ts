@@ -69,17 +69,14 @@ export const REQUIRED_VISUAL_MODULE_IDS: readonly string[] = [
 
 export const REQUIRED_MATH_COURSE_COUNT: number = ALL_MATH_COURSES.length;
 export const REQUIRED_TOTAL_COURSE_COUNT: number = ALL_MATH_COURSES.length + 1;
-export const MIN_ASSEMBLY_PIPELINE_STAGES = 76;
+export const MIN_ASSEMBLY_PIPELINE_STAGES: number = REQUIRED_VISUAL_MODULE_IDS.length;
 
-export const REQUIRED_TOPIC1_SYNTHESIS_IDS = [
-  'ieee-m1',
-  'prob-m1',
-  'la-m1',
-  'sns-m1',
-  'em-m1',
-  'mp-m1',
-  'rust-1',
-] as const;
+export const REQUIRED_TOPIC1_SYNTHESIS_IDS: readonly string[] = [
+  ...ALL_MATH_COURSES.map((course) => course.modules[0]?.id).filter(
+    (id): id is string => Boolean(id)
+  ),
+  ...(REQUIRED_RUST_MODULE_IDS[0] ? [REQUIRED_RUST_MODULE_IDS[0]] : []),
+];
 
 function findRawFormulaToken(text: string): string | null {
   for (const token of RAW_FORMULA_TOKENS) {
