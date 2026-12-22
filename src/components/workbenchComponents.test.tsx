@@ -2155,7 +2155,11 @@ test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry 
     const seq = getConceptSequenceForRustLesson(id);
     assert.ok(seq, `Expected visual concept sequence for rust-${id}`);
     assert.equal(seq.moduleId, `rust-${id}`);
-    assert.equal(seq.stages.length, 2, `Expected 2 focused stages for rust-${id}`);
+    const expectedStages = id === 1 ? 3 : 2;
+    assert.equal(seq.stages.length, expectedStages, `Expected ${expectedStages} focused stages for rust-${id}`);
+    if (id === 1) {
+      assert.equal(seq.stages[2].visual.kind, 'assembly-pipeline');
+    }
   }
 
   const lesson1 = DEFAULT_LESSONS.find((l) => l.id === 1)!;
@@ -2181,6 +2185,7 @@ test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry 
     )
   );
   assert.match(guideHtml, /data-testid="rust-lesson-stage"/);
+  assert.match(guideHtml, /data-testid="lesson-anchor-goal"/);
   assert.match(guideHtml, /data-testid="rust-visual-concept-stage"/);
   assert.match(guideHtml, /data-testid="rust-lesson-chapter-concepts"/);
   assert.match(guideHtml, /data-testid="rust-lesson-chapter-syntax"/);
