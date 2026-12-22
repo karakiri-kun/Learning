@@ -40,6 +40,9 @@ export const MIN_MANIPULABLE_RATIO = 0.65;
 
 export const RAW_FORMULA_TOKENS: readonly string[] = ['2^', 'e_max', 'e_min', '2^(', 'Σ_', '∫'];
 
+export const TOPIC1_ANCHOR_JARGON_REGEX =
+  /\b(?:binary(?:16|32|64)|let\s+mut|i32|u32|f32|dot[- ]product|pivots?|0x[0-9a-f]+)\b|\by\(t\)|\bx\(t\b/i;
+
 export const CAUSAL_REASONING_REGEX =
   /\b(because|otherwise|cannot|never|instead of|prevents|forces|if we|would|fails|breaks|so that|so )\b/i;
 
@@ -304,6 +307,9 @@ export function auditPedagogySequences(input: {
     input.requiredModuleIds || input.requiredIeeeModuleIds
       ? (input.requiredTopic1SynthesisIds ?? [])
       : requiredIds;
+  const topic1AnchorSet = new Set<string>(
+    input.requiredTopic1SynthesisIds ?? REQUIRED_TOPIC1_SYNTHESIS_IDS
+  );
   for (const topicId of effectiveAnchorIds) {
     const goal = lookupAnchor(topicId) as { target?: unknown; summary?: unknown } | null | undefined;
     const hasValidTarget = typeof goal?.target === 'string' && goal.target.trim().length > 0;
@@ -312,6 +318,26 @@ export function auditPedagogySequences(input: {
       issues.push(
         `Anchor goal gate failed: "${topicId}" is missing a non-empty target/summary in getTopicAnchorGoal("${topicId}").`
       );
+      continue;
+    }
+
+    if (topic1AnchorSet.has(topicId)) {
+      const targetText = goal.target as string;
+      const summaryText = goal.summary as string;
+      auditJargonFreeText(`"${topicId}" anchor target`, targetText, issues);
+      auditJargonFreeText(`"${topicId}" anchor summary`, summaryText, issues);
+      const targetHit = targetText.match(TOPIC1_ANCHOR_JARGON_REGEX);
+      if (targetHit) {
+        issues.push(
+          `Topic-1 anchor jargon gate failed for "${topicId}" target: contains unexplained jargon/syntax "${targetHit[0]}" in "${targetText}".`
+        );
+      }
+      const summaryHit = summaryText.match(TOPIC1_ANCHOR_JARGON_REGEX);
+      if (summaryHit) {
+        issues.push(
+          `Topic-1 anchor jargon gate failed for "${topicId}" summary: contains unexplained jargon/syntax "${summaryHit[0]}" in "${summaryText}".`
+        );
+      }
     }
   }
 

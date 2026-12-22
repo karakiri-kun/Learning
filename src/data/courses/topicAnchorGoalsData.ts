@@ -14,9 +14,9 @@ export interface TopicAnchorGoal {
 export const TOPIC_ANCHOR_GOALS: Readonly<Record<string, TopicAnchorGoal>> = {
   // ── IEEE 754 (10) ──────────────────────────────────────────────────────────
   'ieee-m1': {
-    target: '−6.5  &  binary16',
+    target: 'Store −6.5 With Switches',
     summary:
-      'Mission: pack −6.5 into 32 switches step by step — and see how far any 16/32/64-bit float can reach.',
+      'Mission: store a negative decimal like −6.5 using only ON/OFF switches — and see how big a number can fit.',
   },
   'ieee-m2': {
     target: '0x3DCCCCCD (0.1)',
@@ -118,9 +118,9 @@ export const TOPIC_ANCHOR_GOALS: Readonly<Record<string, TopicAnchorGoal>> = {
 
   // ── Signals & Systems (11) ─────────────────────────────────────────────────
   'sns-m1': {
-    target: 'y(t) = 2·x(t − 1)',
+    target: 'Reshape One Pulse Wave',
     summary:
-      'Mission: delay, speed up, and amplify one pulse wave step by step without mixing up horizontal and vertical changes.',
+      'Mission: delay, speed up, and grow one pulse wave step by step without mixing up timing and height.',
   },
   'sns-m2': {
     target: 'LTI & Causal Tests',
@@ -175,9 +175,9 @@ export const TOPIC_ANCHOR_GOALS: Readonly<Record<string, TopicAnchorGoal>> = {
 
   // ── Linear Algebra (10) ────────────────────────────────────────────────────
   'la-m1': {
-    target: 'v = [2, 1], w = [−1, 2]',
+    target: 'Two 2D Arrows',
     summary:
-      'Mission: stretch, combine, and test alignment of two 2D arrows until one dot-product number predicts their angle.',
+      'Mission: stretch, combine, and compare two 2D arrows until one alignment score tells you their angle.',
   },
   'la-m2': {
     target: 'f̂(x) = f(a) + ∇f(a)ᵀ(x−a)',
@@ -227,9 +227,9 @@ export const TOPIC_ANCHOR_GOALS: Readonly<Record<string, TopicAnchorGoal>> = {
 
   // ── Engineering Math (12) ──────────────────────────────────────────────────
   'em-m1': {
-    target: '2x + y = 5, 4x + 3y = 11',
+    target: 'Two Linked Equations',
     summary:
-      'Mission: eliminate one coupled 2×2 system with legal row moves until the exact pivots and solution pop out.',
+      'Mission: simplify two linked equations with three legal row moves until both unknown values pop right out.',
   },
   'em-m2': {
     target: 'det(A), adj(A) & Cramer',
@@ -289,9 +289,9 @@ export const TOPIC_ANCHOR_GOALS: Readonly<Record<string, TopicAnchorGoal>> = {
 
   // ── Microprocessors (9) ────────────────────────────────────────────────────
   'mp-m1': {
-    target: 'ESP32 Real-Time Node',
+    target: 'One Tiny Controller Chip',
     summary:
-      'Mission: map memory, dual cores, and hard deadlines onto one embedded controller loop.',
+      'Mission: see how one tiny chip packs working memory, saved memory, and strict timing deadlines into a loop that never stops.',
   },
   'mp-m2': {
     target: 'GPIO_OUT |= (1 << 5)',
@@ -336,9 +336,9 @@ export const TOPIC_ANCHOR_GOALS: Readonly<Record<string, TopicAnchorGoal>> = {
 
   // ── Rust (14) ──────────────────────────────────────────────────────────────
   'rust-1': {
-    target: 'let mut score: i32 + bool',
+    target: 'Safe Counter & Flag',
     summary:
-      'Mission: build a locked binding, an editable counter, and a strict bool flag that pass the Rust compiler cleanly.',
+      'Mission: build a locked value, an editable counter, and a yes-or-no flag that the Rust compiler accepts cleanly.',
   },
   'rust-2': {
     target: 'u8 (0..255) vs i8 (−128..127)',
