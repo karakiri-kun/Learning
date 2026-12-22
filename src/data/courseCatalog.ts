@@ -144,8 +144,6 @@ export interface MathPlannerModuleMeta {
   trapIds: readonly string[];
 }
 
-export type ProbabilityPlannerModuleMeta = MathPlannerModuleMeta;
-
 export const PROBABILITY_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
   {
     id: 'prob-m1',

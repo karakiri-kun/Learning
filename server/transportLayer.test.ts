@@ -5,11 +5,6 @@ import {
   createRequestIdMiddleware,
   resolveTrustProxySetting,
 } from './middleware/security.ts';
-import {
-  createSseSession,
-  drainActiveSseSessions,
-  getActiveSseSessionCount,
-} from './ai/sseSession.ts';
 import { withServer } from './testHelpers.ts';
 
 test('resolveTrustProxySetting accurately handles local-rustc fail-closed, dual-hop Cloud Run/Nginx, and explicit TRUST_PROXY_HOPS', () => {
@@ -25,7 +20,7 @@ test('resolveTrustProxySetting accurately handles local-rustc fail-closed, dual-
   assert.equal(resolveTrustProxySetting({ localRustc: false }, { TRUST_PROXY_HOPS: '3' }), 3);
   assert.equal(resolveTrustProxySetting({ localRustc: false }, { TRUST_PROXY_HOPS: '99' }), 5);
   assert.equal(resolveTrustProxySetting({ localRustc: false }, { TRUST_PROXY_HOPS: '0' }), false);
-  // 4. Default single-proxy deployment -> 1 hop
+  // 4. Default single-proxy deployment -> 0 (false)
   assert.equal(resolveTrustProxySetting({ localRustc: false }, {}), false);
 });
 
@@ -46,34 +41,5 @@ test('createRequestIdMiddleware preserves safe X-Request-Id and replaces unsafe/
     const generatedId = sanitized.headers.get('x-request-id') ?? '';
     assert.notEqual(generatedId, 'bad value with spaces!');
     assert.match(generatedId, /^[A-Za-z0-9._-]{8,64}$/);
-  });
-});
-
-test('createSseSession sends X-Accel-Buffering: no, flushes retry/open comment, numbers frames, and broadcasts reconnect on drain', async () => {
-  const app = express();
-  app.use(createRequestIdMiddleware());
-  app.get('/stream', (_req, res) => {
-    const session = createSseSession(res, 60_000);
-    session.sendEvent({ type: 'chunk', text: 'hello' });
-    // Trigger graceful server drain shortly after opening
-    setTimeout(() => {
-      drainActiveSseSessions('server-restarting');
-    }, 30);
-  });
-
-  await withServer(app, async (baseUrl) => {
-    const res = await fetch(`${baseUrl}/stream`, {
-      headers: { 'X-Request-Id': 'sse-trace-987654' },
-    });
-    assert.equal(res.status, 200);
-    assert.equal(res.headers.get('x-accel-buffering'), 'no');
-    assert.equal(res.headers.get('x-request-id'), 'sse-trace-987654');
-    assert.ok((res.headers.get('content-type') ?? '').includes('text/event-stream'));
-
-    const body = await res.text();
-    assert.ok(body.includes('retry: 2500\n\n: stream-open\n\n'));
-    assert.ok(body.includes('data: {"type":"chunk","text":"hello"}\n\n'));
-    assert.ok(body.includes('data: {"type":"reconnect","reason":"server-restarting"'));
-    assert.equal(getActiveSseSessionCount(), 0);
   });
 });

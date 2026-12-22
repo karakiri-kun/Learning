@@ -7,34 +7,7 @@ import {
   createWorkbenchStore,
   shallowEqualRecord,
 } from '../context/workbenchStore';
-import {
-  createRequestAbortSignal,
-  requireGeminiClient,
-  sanitizeStringList,
-} from '../../server/routes/routeHelpers';
-import {
-  buildMentorUserPrompt,
-  sanitizeMentorSnapshot,
-} from '../../server/routes/mentorRoute';
-import {
-  MODEL_FAST,
-  MODEL_REASONING,
-  ModelCircuitBreaker,
-  scoreQuirkComplexity,
-  selectSmartModelRoute,
-} from '../../server/ai/routing';
-import {
-  formatAiTelemetrySummary,
-  getAiTelemetryReport,
-  recordAiUsage,
-  recordCacheHit,
-  recordCacheMiss,
-  recordDeterministicShortCircuit,
-  recordRouteSelection,
-  recordToolOutcome,
-  resetAiTelemetry,
-} from '../../server/ai/telemetry';
-import { parseStreamedCoachOutput } from '../../server/prompts/streamParsers';
+import { createRequestAbortSignal } from '../../server/routes/routeHelpers';
 import { assertSafeServerBindConfig } from '../../server/middleware/security';
 import { containsUnsafeLocalHostOps } from '../../server/localRustc';
 import { createRateLimiter, type RateLimitStore } from '../../server/rateLimit';
@@ -42,9 +15,7 @@ import {
   normalizeCurriculumRulesFields,
   validateCurriculumImport,
 } from './specGuard';
-import { sanitizeDrillConfig, sanitizeRules } from '../../server/prompts/sanitizers';
 import { DEFAULT_CURRICULUM_RULES, DEFAULT_LESSONS } from '../data/curriculum';
-import { TOTAL_LESSONS, TOTAL_MINI_TASKS } from '../data/lessonRegistry';
 import { DIFFICULTY_META, SKILL_FOCUS_META } from '../data/mastery/metadata';
 import { MASTERY_PREDICT_BANK } from '../data/masteryBank';
 import {
@@ -132,7 +103,7 @@ test('workbenchStore shallowEqualRecord, setState short-circuit, and createShall
   assert.equal(notifications, 2);
 });
 
-test('routeHelpers createRequestAbortSignal, requireGeminiClient, and sanitizeStringList behave safely', () => {
+test('routeHelpers createRequestAbortSignal aborts only on premature close', () => {
   // Abort when closed before writableEnded
   const resPremature = new EventEmitter() as unknown as Response & EventEmitter & { writableEnded: boolean };
   resPremature.writableEnded = false;
@@ -147,72 +118,6 @@ test('routeHelpers createRequestAbortSignal, requireGeminiClient, and sanitizeSt
   const sigEnded = createRequestAbortSignal(resEnded);
   resEnded.emit('close');
   assert.equal(sigEnded.aborted, false);
-
-  // requireGeminiClient returns 503 when no client is available
-  const savedKey = process.env.GEMINI_API_KEY;
-  delete process.env.GEMINI_API_KEY;
-  try {
-    let statusCode = 0;
-    let body: unknown = null;
-    const mockRes = {
-      status(code: number) {
-        statusCode = code;
-        return this;
-      },
-      json(payload: unknown) {
-        body = payload;
-        return this;
-      },
-    } as unknown as Response;
-
-    const client = requireGeminiClient(mockRes, undefined, 'AI coaching');
-    assert.equal(client, null);
-    assert.equal(statusCode, 503);
-    assert.match(String((body as { error?: string })?.error ?? ''), /AI coaching/);
-  } finally {
-    if (savedKey !== undefined) {
-      process.env.GEMINI_API_KEY = savedKey;
-    }
-  }
-
-  // sanitizeStringList bounds, trims, and supports sliceFromEnd
-  assert.deepEqual(
-    sanitizeStringList(['  alpha  ', '', 123, 'beta-very-long', 'gamma'], {
-      maxItems: 2,
-      maxLength: 6,
-      sliceFromEnd: true,
-    }),
-    ['beta-v', 'gamma']
-  );
-  assert.deepEqual(
-    sanitizeStringList(['a', 'b', 'c'], { maxItems: 2, maxLength: 10 }),
-    ['a', 'b']
-  );
-  assert.deepEqual(sanitizeStringList('not-an-array', { maxItems: 5, maxLength: 10 }), []);
-});
-
-test('mentorRoute uses TOTAL_MINI_TASKS (42) and isValidLessonId instead of stale 24 / 20 constants', () => {
-  const sanitized = sanitizeMentorSnapshot({
-    activeLessonId: 19, // invalid (only 1..14 exist)
-    completedLessonIds: [1, 14, 15, 99, 0, -1, 14],
-    unverifiedCompletedLessons: [9, 15, 20],
-  });
-
-  assert.equal(sanitized.activeLessonId, 1);
-  assert.deepEqual(sanitized.completedLessonIds, [1, 14]);
-  assert.deepEqual(sanitized.unverifiedCompletedLessons, [9]);
-  assert.equal(sanitized.totalLessons, TOTAL_LESSONS);
-  assert.equal(sanitized.totalTaskCount, TOTAL_MINI_TASKS);
-  assert.equal(TOTAL_MINI_TASKS, 42);
-
-  const prompt = buildMentorUserPrompt({
-    message: 'What should I study next?',
-    snapshot: sanitized,
-    code: 'fn main() {}',
-    history: [],
-  });
-  assert.match(prompt, new RegExp(`Guided Tasks Completed: 0/${TOTAL_MINI_TASKS}`));
-  assert.match(prompt, new RegExp(`Lessons Completed: 2/${TOTAL_LESSONS} \\[1, 14\\]`));
 });
 
 test('curriculum rules normalization, derived primarySkill map, and deep curriculum integrity audit', () => {
@@ -226,13 +131,10 @@ test('curriculum rules normalization, derived primarySkill map, and deep curricu
   };
 
   const normalized = normalizeCurriculumRulesFields(rawRules);
-  const serverSanitized = sanitizeRules(rawRules);
-  assert.deepEqual(serverSanitized, { version: 1, ...normalized });
-
   const imported = validateCurriculumImport(JSON.stringify(rawRules));
   assert.equal(imported.ok, true);
   if (imported.ok) {
-    assert.deepEqual(imported.rules, serverSanitized);
+    assert.deepEqual(imported.rules, { version: 1, ...normalized });
   }
 
   // Derived mastery keys stay in lockstep with metadata tables
@@ -285,125 +187,6 @@ test('curriculum rules normalization, derived primarySkill map, and deep curricu
   assert.ok(brokenIssues.some((i) => i.message.includes('Lesson 13 is missing a valid primarySkill')));
   assert.ok(brokenIssues.some((i) => i.message.includes('Training Camp challenge "bad-camp" references unknown lesson ID 999')));
   assert.ok(brokenIssues.some((i) => i.message.includes('CAMP_CONCEPT_AXES is missing Lesson 9')));
-
-  // Server drill sanitizer accepts every skill & difficulty from metadata
-  for (const skill of expectedSkills) {
-    const cfg = sanitizeDrillConfig({ skillFocus: skill, difficulty: 'core', lessonIds: [12] }, 1);
-    assert.equal(cfg.skillFocus, skill);
-    assert.deepEqual(cfg.lessonIds, [12]);
-  }
-});
-
-test('multi-signal scoreQuirkComplexity avoids over-escalating simple why/cast questions while catching subtle questions', () => {
-  const breaker = new ModelCircuitBreaker(60_000, 2);
-
-  // Simple surface "why" or "cast" questions stay on MODEL_FAST (score = 1 < 2)
-  const simpleWhy = scoreQuirkComplexity('Why do I need a semicolon here?');
-  assert.equal(simpleWhy.escalate, false);
-  assert.equal(
-    selectSmartModelRoute({
-      mode: 'ask-quirk',
-      userQuestion: 'Why do I need a semicolon here?',
-      isContextDependent: false,
-      breaker,
-    })[0].model,
-    MODEL_FAST
-  );
-
-  const simpleCast = scoreQuirkComplexity('How do I cast a number?');
-  assert.equal(simpleCast.escalate, false);
-  assert.equal(
-    selectSmartModelRoute({
-      mode: 'ask-quirk',
-      userQuestion: 'How do I cast a number?',
-      isContextDependent: false,
-      breaker,
-    })[0].model,
-    MODEL_FAST
-  );
-
-  // Subtle technical question WITHOUT "why" escalates to MODEL_REASONING
-  const subtleBitPattern = scoreQuirkComplexity('What happens to 300_u16 as u8 bit pattern?');
-  assert.equal(subtleBitPattern.escalate, true);
-  assert.equal(
-    selectSmartModelRoute({
-      mode: 'ask-quirk',
-      userQuestion: 'What happens to 300_u16 as u8 bit pattern?',
-      isContextDependent: false,
-      breaker,
-    })[0].model,
-    MODEL_REASONING
-  );
-
-  // Deep conceptual "Why is char 4 bytes?" escalates to MODEL_REASONING
-  assert.equal(scoreQuirkComplexity('Why is char 4 bytes?').escalate, true);
-});
-
-test('AI telemetry report computes hit/routing percentages and formatAiTelemetrySummary stays concise', () => {
-  resetAiTelemetry();
-  recordCacheHit('explain');
-  recordCacheMiss('explain');
-  recordCacheHit('quirk');
-  recordRouteSelection(MODEL_FAST);
-  recordRouteSelection(MODEL_REASONING);
-  recordToolOutcome('turn1Pass');
-  recordDeterministicShortCircuit();
-  recordAiUsage({ promptTokenCount: 1200, candidatesTokenCount: 300 });
-
-  const report = getAiTelemetryReport();
-  assert.equal(report.derived.totalCacheLookups, 3);
-  assert.equal(report.derived.cacheHitRatePct, 66.7);
-  assert.equal(report.derived.totalRoutedRequests, 2);
-  assert.equal(report.derived.reasoningRoutePct, 50);
-  assert.equal(report.derived.totalTokens, 1500);
-
-  const line = formatAiTelemetrySummary(report);
-  assert.match(line, /hitRate=66\.7%/);
-  assert.match(line, /reasoningPct=50%/);
-  assert.match(line, /tokens\(in=1200, out=300\)/);
-  resetAiTelemetry();
-});
-
-test('parseStreamedCoachOutput handles markdown-decorated headers, outer fences, and accidental JSON fallback', () => {
-  const decorated = [
-    '```text',
-    '**TITLE:** Understanding Binary32 Subnormals',
-    '**VERDICT:** pass',
-    '### CITATIONS: IEEE 754 §3.4(d), §10.1.2',
-    '',
-    'When the biased exponent E is 0 and T != 0, the implicit leading bit flips from 1 to 0.',
-    '',
-    '### CHECKS:',
-    '- **[PASS]** Unpacks exponent E = 0',
-    '- **[PASS]** Prints smallest subnormal',
-    '',
-    '**HINTS:**',
-    '- Compare f32::from_bits(1) with f32::MIN_POSITIVE.',
-    '```',
-  ].join('\n');
-
-  const parsed = parseStreamedCoachOutput(decorated, 'check-code', ['IEEE 754 §3.4']);
-  assert.equal(parsed.title, 'Understanding Binary32 Subnormals');
-  assert.equal(parsed.verdict, 'pass');
-  assert.deepEqual(parsed.specCitations, ['IEEE 754 §3.4(d)', '§10.1.2']);
-  assert.equal(parsed.checks?.length, 2);
-  assert.equal(parsed.hints.length, 1);
-
-  const jsonFallback = parseStreamedCoachOutput(
-    JSON.stringify({
-      title: 'Signed Zero Bit Difference',
-      verdict: 'info',
-      specCitations: ['IEEE 754 §3.4(e)'],
-      explanation: '-0.0 and +0.0 compare equal under == but differ in sign bit.',
-      hints: ['Inspect (-0.0_f32).to_bits() vs (0.0_f32).to_bits().'],
-      followUpSuggestions: ['What does 1.0 / -0.0 produce?'],
-    }),
-    'ask-quirk',
-    ['IEEE 754 §3.4']
-  );
-  assert.equal(jsonFallback.title, 'Signed Zero Bit Difference');
-  assert.match(jsonFallback.explanation, /sign bit/);
-  assert.deepEqual(jsonFallback.followUpSuggestions, ['What does 1.0 / -0.0 produce?']);
 });
 
 test('fail-closed local-rustc bind guard, hardened static filter, and pluggable RateLimitStore work cleanly', async () => {

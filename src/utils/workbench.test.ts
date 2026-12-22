@@ -18,16 +18,9 @@ import {
   simpleHash,
 } from './codeCacheKey';
 import {
-  MODEL_FAST,
-  MODEL_REASONING,
-  ModelCircuitBreaker,
-  selectSmartModelRoute,
-} from '../../server/ai/routing';
-import {
   buildDeterministicExplainFallback,
   buildDeterministicQuirkFallback,
 } from '../../shared/offlineFallbacks';
-import { buildTutorUserPrompt } from '../../server/prompts/templates';
 
 test('all default lessons have progressive 3-tier tasks, syntax decoders, glossary terms, and zero forbidden concepts', () => {
   assert.equal(DEFAULT_LESSONS.length, 14);
@@ -522,71 +515,6 @@ test('sanitizeUntrustedRuleText blocks prompt injection and keeps systemInstruct
   assert.equal(sysA, sysB, 'systemInstruction should stay byte-identical across progress changes for Gemini prefix KV caching');
   assert.ok(sysA.includes('<curriculum_rules source="untrusted-data">'));
   assert.ok(sysA.includes('NEVER call this "your first challenge"'));
-
-  const userPrompt = buildTutorUserPrompt({
-    mode: 'fix-bug',
-    lesson: DEFAULT_LESSONS[2],
-    code: 'fn main() {}',
-    compilerStderr: '',
-    compilerStdout: '',
-    previousDrillTitles: [],
-    weakErrorCodes: [],
-    activeDrill: null,
-    learnerProgress: { completedTaskCount: 5, completedLessonCount: 2, previousDrillCount: 3 },
-  });
-  assert.ok(userPrompt.includes('5 tasks'));
-});
-
-test('ModelCircuitBreaker requires 2 consecutive failures before tripping cooldown and selectSmartModelRoute routes cleanly', () => {
-  const breaker = new ModelCircuitBreaker(60_000);
-  const now = 1_000_000;
-
-  // Single error -> fast model first
-  const singleErrRoute = selectSmartModelRoute({
-    mode: 'explain-error',
-    compilerStderr: 'error[E0308]: mismatched types\n --> src/main.rs:2:5',
-    breaker,
-    now,
-  });
-  assert.equal(singleErrRoute[0].model, MODEL_FAST);
-
-  // Multi-error -> reasoning model first
-  const multiErrRoute = selectSmartModelRoute({
-    mode: 'explain-error',
-    compilerStderr: 'error[E0308]: mismatched types\nerror[E0384]: cannot assign twice',
-    breaker,
-    now,
-  });
-  assert.equal(multiErrRoute[0].model, MODEL_REASONING);
-
-  // Single transient blip should NOT trip the circuit breaker
-  breaker.recordFailure(MODEL_FAST, now);
-  const afterOneBlip = selectSmartModelRoute({
-    mode: 'explain-error',
-    compilerStderr: 'error[E0308]: mismatched types',
-    breaker,
-    now: now + 1_000,
-  });
-  assert.equal(afterOneBlip[0].model, MODEL_FAST);
-
-  // Second consecutive failure trips cooldown and fails over immediately to reasoning model
-  breaker.recordFailure(MODEL_FAST, now + 2_000);
-  const failedOverRoute = selectSmartModelRoute({
-    mode: 'explain-error',
-    compilerStderr: 'error[E0308]: mismatched types',
-    breaker,
-    now: now + 5_000,
-  });
-  assert.equal(failedOverRoute[0].model, MODEL_REASONING);
-
-  // After cooldown expires, fast model returns to primary position
-  const recoveredRoute = selectSmartModelRoute({
-    mode: 'explain-error',
-    compilerStderr: 'error[E0308]: mismatched types',
-    breaker,
-    now: now + 63_000,
-  });
-  assert.equal(recoveredRoute[0].model, MODEL_FAST);
 });
 
 test('buildDeterministicExplainFallback synthesizes a 0-token beginner explanation when AI is busy', () => {
@@ -693,66 +621,7 @@ test('verifyMiniTask checks EVERY actual specification clause across warm-up and
   assert.equal(l5t2MissingAnnotation?.status, 'partial');
 });
 
-test('buildTutorUserPrompt injects activeTask specification & deterministic checks for check-code', () => {
-  const prompt = buildTutorUserPrompt({
-    mode: 'check-code',
-    lesson: DEFAULT_LESSONS[4],
-    code: DEFAULT_LESSONS[4].miniTasks[0].starterCode,
-    compilerStderr: '',
-    compilerStdout: 'all scores = [90, 85, 100]\npicked = 90\n',
-    previousDrillTitles: [],
-    weakErrorCodes: [],
-    activeDrill: null,
-    activeTask: {
-      id: 'l5-t1',
-      stepNumber: 1,
-      title: DEFAULT_LESSONS[4].miniTasks[0].title,
-      goal: DEFAULT_LESSONS[4].miniTasks[0].goal,
-      expectedCue: DEFAULT_LESSONS[4].miniTasks[0].expectedCue,
-      checks: [
-        { label: 'Prints full array [90, 85, 100]', passed: true },
-        { label: 'Changed index from scores[0] to scores[2]', passed: false, detail: 'Update scores[0] to scores[2]' },
-      ],
-    },
-  });
-  assert.ok(prompt.includes('ACTIVE GUIDED PRACTICE STEP: Step 1'));
-  assert.ok(prompt.includes('DETERMINISTIC SPEC VERIFIER RESULTS'));
-  assert.ok(prompt.includes('[MISSING] Changed index from scores[0] to scores[2]'));
-  assert.ok(prompt.includes('MUST set VERDICT: needs-work'));
-});
-
-test('ask-quirk mode fences untrusted questions, routes by complexity, and synthesizes offline fallback', () => {
-  const prompt = buildTutorUserPrompt({
-    mode: 'ask-quirk',
-    lesson: DEFAULT_LESSONS[3],
-    code: 'fn main() { let single: (i32,) = (99,); }',
-    compilerStderr: '',
-    compilerStdout: '',
-    previousDrillTitles: [],
-    weakErrorCodes: [],
-    activeDrill: null,
-    userQuestion: 'Why does a 1-tuple need a trailing comma like (99,)?',
-    quirkHistory: [{ question: 'What is ()?', answer: 'The unit type (0-tuple).' }],
-  });
-  assert.ok(prompt.includes('<learner_question source="untrusted-data">'));
-  assert.ok(prompt.includes('trailing comma'));
-  assert.ok(prompt.includes('CONVERSATION THREAD SO FAR'));
-
-  const breaker = new ModelCircuitBreaker(60_000);
-  const shortQ = selectSmartModelRoute({
-    mode: 'ask-quirk',
-    userQuestion: 'What is the max value of u8?',
-    breaker,
-  });
-  assert.equal(shortQ[0].model, MODEL_FAST);
-
-  const deepQ = selectSmartModelRoute({
-    mode: 'ask-quirk',
-    userQuestion: 'Why does Rust reject adding a u8 and u16 even when both fit easily inside a u16, and how does this interact with default i32 type inference when literals have no suffix?',
-    breaker,
-  });
-  assert.equal(deepQ[0].model, MODEL_REASONING);
-
+test('ask-quirk mode synthesizes deterministic offline fallback', () => {
   const offline = buildDeterministicQuirkFallback(
     DEFAULT_LESSONS[3],
     'Why does a 1-tuple need a trailing comma (99,)?'

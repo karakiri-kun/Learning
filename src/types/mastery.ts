@@ -161,8 +161,6 @@ export interface MasteryStats {
   taskMastery?: Record<string, TaskMasteryEvidence>;
 }
 
-export type MasterySubTab = 'camp' | 'predict' | 'sprint' | 'drills';
-
 export interface MasteryNavigationRequest {
   seq: number;
   subTab: 'predict' | 'sprint' | 'drills';

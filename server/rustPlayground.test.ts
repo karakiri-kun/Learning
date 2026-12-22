@@ -18,7 +18,6 @@ import {
   isLocalRustcEnabled,
   resolveRustEdition,
 } from './localRustc.ts';
-import { resolveGeminiModels } from './ai/routing.ts';
 import { AsyncSemaphore } from './rateLimit.ts';
 
 test('parseRetryAfterMs parses delta-seconds, HTTP-date, clamps bounds, and rejects invalid headers', () => {
@@ -376,19 +375,6 @@ test('localRustc opt-in gate, edition allowlist, execFile isolation, and Playgro
   } finally {
     clearExecCacheForTests();
   }
-});
-
-test('resolveGeminiModels allows env overrides with safe defaults', () => {
-  const defaults = resolveGeminiModels({});
-  assert.equal(defaults.fast, 'gemini-3.1-flash-lite');
-  assert.equal(defaults.reasoning, 'gemini-4-hydrogen');
-
-  const overridden = resolveGeminiModels({
-    GEMINI_MODEL_FAST: ' gemini-2.5-flash-lite ',
-    GEMINI_MODEL_REASONING: 'gemini-2.5-pro',
-  });
-  assert.equal(overridden.fast, 'gemini-2.5-flash-lite');
-  assert.equal(overridden.reasoning, 'gemini-2.5-pro');
 });
 
 test('edition-scoped exec cache prevents cross-edition poisoning, and localRustc safely handles Windows env, DLL crashes, and host-escape snippets', async () => {

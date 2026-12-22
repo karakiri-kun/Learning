@@ -330,14 +330,6 @@ const selectMentorStream = (s: WorkbenchRootState) => ({
   mentorStatusText: s.mentor.statusText,
 });
 
-export type ShellStateValue = ReturnType<typeof selectShellState>;
-export type LessonPaneStateValue = ReturnType<typeof selectLessonPaneState>;
-export type MasteryPaneStateValue = ReturnType<typeof selectMasteryPaneState>;
-export type QuirkPaneStateValue = ReturnType<typeof selectQuirkPaneState>;
-export type EditorPaneStateValue = ReturnType<typeof selectEditorPaneState>;
-export type CoachOutputStateValue = ReturnType<typeof selectCoachOutputState>;
-export type MentorDrawerStateValue = ReturnType<typeof selectMentorDrawerState>;
-export type RulesModalStateValue = ReturnType<typeof selectRulesModalState>;
 export type TutorStreamContextValue = ReturnType<typeof selectTutorStream>;
 export type QuirkStreamContextValue = ReturnType<typeof selectQuirkStream>;
 export type MentorStreamContextValue = ReturnType<typeof selectMentorStream>;

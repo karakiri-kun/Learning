@@ -403,6 +403,42 @@ test('scripts/e2e-workbench.mjs positive data-testid selectors stay 100% synchro
   );
 });
 
+test('cloud Gemini server SDK (@google/genai) and GEMINI_API_KEY stay purged from runtime code and package.json', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')) as {
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  };
+  assert.equal(pkg.dependencies?.['@google/genai'], undefined);
+  assert.equal(pkg.devDependencies?.['@google/genai'], undefined);
+  assert.equal(fs.existsSync(path.join(REPO_ROOT, 'server/ai')), false, 'server/ai/ directory must stay deleted');
+
+  const filesToCheck = [
+    path.join(REPO_ROOT, 'server.ts'),
+    ...collectTsFiles(path.join(REPO_ROOT, 'src')),
+    ...collectTsFiles(path.join(REPO_ROOT, 'server')),
+    ...collectTsFiles(path.join(REPO_ROOT, 'worker')),
+  ];
+
+  const genaiHits: string[] = [];
+  const keyHits: string[] = [];
+
+  for (const file of filesToCheck) {
+    const rel = path.relative(REPO_ROOT, file).replace(/\\/g, '/');
+    if (rel === 'src/utils/architectureBoundaries.test.ts') continue;
+    const source = fs.readFileSync(file, 'utf8');
+    if (source.includes('@google/genai')) {
+      genaiHits.push(rel);
+    }
+    if (!rel.endsWith('.test.ts') && !rel.endsWith('.test.tsx') && source.includes('GEMINI_API_KEY')) {
+      keyHits.push(rel);
+    }
+  }
+
+  assert.deepEqual(genaiHits, [], `Unexpected @google/genai references: ${genaiHits.join(', ')}`);
+  assert.deepEqual(keyHits, [], `Unexpected GEMINI_API_KEY references in production code: ${keyHits.join(', ')}`);
+});
+
+
 
 
 

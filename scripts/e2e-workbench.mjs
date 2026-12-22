@@ -40,7 +40,7 @@ async function main() {
       `Expected 0 browser console errors, got:\n${appErrorLines.join('\n')}\nFull console:\n${consoleOut}`
     );
     console.log(
-      'Full-loop E2E verification passed (health, telemetry, CodeMirror -> rustc, SSE check-code, v4 gates, planner, multi-course IEEE 754 + Linear Algebra + Probability, live course sliders, 0 errors).'
+      'Full-loop E2E verification passed (health, capabilities, JSON 404, CodeMirror -> rustc, local check-code, v4 gates, planner, multi-course IEEE 754 + Linear Algebra + Probability, live course sliders, 0 errors).'
     );
   } finally {
     try {

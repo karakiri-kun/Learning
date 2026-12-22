@@ -26,7 +26,7 @@ export const EVOLVE_BLOCK_REGISTRY: readonly EvolveBlockSpec[] = [
   },
   {
     id: 'quirk-rustc-trigger',
-    filePath: 'server/ai/rustCandidateVerifier.ts',
+    filePath: 'scripts/alphaEvolveCandidateChecks.ts',
     axis: 'candidate-verifier',
     objective: 'Maximize true F1 on both training and held-out quirk questions when deciding whether a learner query warrants a 1-turn empirical rustc verification.',
   },

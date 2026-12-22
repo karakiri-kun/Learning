@@ -18,8 +18,6 @@ export type CampRoundKind =
   | 'explain-why'
   | 'write-scratch';
 
-export type CampRoundFormat = CampRoundKind;
-
 export interface CampFrontierProgress {
   frontierDepth: number;
   peakFrontierDepth: number;

@@ -13,11 +13,8 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { GoogleGenAI } from '@google/genai';
-import { resolveGeminiModels } from '../server/ai/routing.ts';
 import {
   EVOLVE_BLOCK_REGISTRY,
-  extractEvolveBlocks,
   runAlphaEvolveEvaluation,
   type AlphaEvolveEvaluationReport,
   type EvolveBlockSpec,
@@ -40,22 +37,6 @@ export interface SandboxedMutationOutcome {
   candidateAxisScore: number | null;
   baselineHeldOutF1: number;
   candidateHeldOutF1: number | null;
-}
-
-/**
- * Resolves the configured Gemini client options respecting `GEMINI_MODEL_REASONING`
- * and `GEMINI_USER_AGENT` from `.env` / `.env.example`.
- */
-export function resolveAlphaEvolveGeminiConfig(env: NodeJS.ProcessEnv = process.env): {
-  model: string;
-  fallbackModel: string;
-  userAgent: string | null;
-} {
-  const { fast, reasoning } = resolveGeminiModels(env);
-  const rawUa = env.GEMINI_USER_AGENT?.trim();
-  const userAgent =
-    rawUa && rawUa.toLowerCase() === 'none' ? null : rawUa || 'aistudio-build';
-  return { model: reasoning, fallbackModel: fast, userAgent };
 }
 
 /**
@@ -345,10 +326,9 @@ export function runSandboxedMutationTrial(params: {
 }
 
 /**
- * Proposes a new candidate mutation with Gemini (respecting `GEMINI_MODEL_REASONING` and `GEMINI_USER_AGENT`)
- * and optionally runs it through the closed-loop sandbox when `applyInSandbox` is true.
+ * Cloud Gemini mutation proposals were removed when the workbench transitioned to local-only AI.
  */
-export async function proposeGeminiEvolveMutation(params: {
+export async function proposeGeminiEvolveMutation(_params: {
   blockId: EvolveBlockSpec['id'];
   repoRoot: string;
   applyInSandbox?: boolean;
@@ -359,70 +339,7 @@ export async function proposeGeminiEvolveMutation(params: {
   proposal: string;
   sandboxOutcome?: SandboxedMutationOutcome;
 }> {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is required in process.env or .env to run --propose.');
-  }
-
-  const blocks = extractEvolveBlocks(params.repoRoot);
-  const targetBlock = blocks.find((b) => b.id === params.blockId);
-  if (!targetBlock || !targetBlock.found) {
-    throw new Error(`Unknown or missing EVOLVE-BLOCK: ${params.blockId}`);
-  }
-
-  const report = runAlphaEvolveEvaluation(params.repoRoot);
-  const axisReport = report.axes.find((a) => a.axis === targetBlock.axis);
-  const { model, fallbackModel, userAgent } = resolveAlphaEvolveGeminiConfig(process.env);
-
-  const ai = new GoogleGenAI({
-    apiKey,
-    ...(userAgent ? { httpOptions: { headers: { 'User-Agent': userAgent } } } : {}),
-  });
-
-  const promptContents = [
-    `You are an AlphaEvolve evolutionary code optimizer for a TypeScript + Rust compiler workbench.`,
-    `Target EVOLVE-BLOCK: ${targetBlock.id} (${targetBlock.filePath}:${targetBlock.startLine}-${targetBlock.endLine})`,
-    `Objective: ${targetBlock.objective}`,
-    `Current Axis Fitness (${axisReport?.title}): ${axisReport?.score}/100 — Held-Out F1: ${axisReport?.heldOutF1 ?? 1} — Metrics: ${JSON.stringify(axisReport?.metrics ?? {})}`,
-    `Current EVOLVE-BLOCK code:\n\`\`\`ts\n${targetBlock.code}\n\`\`\``,
-    `Return ONLY a valid TypeScript code block (\`\`\`ts ... \`\`\`) containing the drop-in replacement lines for the interior of this EVOLVE-BLOCK.`,
-  ].join('\n\n');
-
-  let activeModel = model;
-  let response;
-  try {
-    response = await ai.models.generateContent({ model: activeModel, contents: promptContents });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (fallbackModel !== activeModel && /503|429|UNAVAILABLE|RESOURCE_EXHAUSTED|fetch/i.test(msg)) {
-      activeModel = fallbackModel;
-      response = await ai.models.generateContent({ model: activeModel, contents: promptContents });
-    } else {
-      throw err;
-    }
-  }
-
-  const proposal = response.text ?? '';
-  let sandboxOutcome: SandboxedMutationOutcome | undefined;
-
-  if (params.applyInSandbox && proposal.trim()) {
-    const codeMatch = proposal.match(/```(?:ts|typescript)?\r?\n([\s\S]*?)\r?\n```/i);
-    const extractedCode = codeMatch ? codeMatch[1] : proposal;
-    sandboxOutcome = runSandboxedMutationTrial({
-      repoRoot: params.repoRoot,
-      blockId: params.blockId,
-      candidateBlockCode: extractedCode,
-      sourceLabel: `gemini:${activeModel}`,
-      runFullTests: true,
-      keepIfImproved: true,
-    });
-  }
-
-  return {
-    blockId: targetBlock.id,
-    model: activeModel,
-    userAgent,
-    proposal,
-    sandboxOutcome,
-  };
+  throw new Error(
+    'Cloud Gemini mutation proposals (--propose / --repair-failing) were removed in local-only mode. Run `npm run evolve -- --check` or `--self-test-loop` instead.'
+  );
 }

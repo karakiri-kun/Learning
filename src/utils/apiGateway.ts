@@ -1,5 +1,3 @@
-export type BackendTransportState = 'ready' | 'waking' | 'offline';
-
 export interface GatewayRateLimitSnapshot {
   readonly limit: number;
   readonly remaining: number;
@@ -7,19 +5,11 @@ export interface GatewayRateLimitSnapshot {
   readonly updatedAtMs: number;
 }
 
-type TransportListener = (state: BackendTransportState) => void;
-
 const DEFAULT_WAKEUP_RETRY_DELAYS_MS = [400, 1000, 2200] as const;
 const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504]);
 
-let currentTransportState: BackendTransportState = 'ready';
 let staticSpaHostDetected = false;
 let lastRateLimitSnapshot: GatewayRateLimitSnapshot | null = null;
-const listeners = new Set<TransportListener>();
-
-export function getBackendTransportState(): BackendTransportState {
-  return currentTransportState;
-}
 
 export function getLastRateLimitSnapshot(): GatewayRateLimitSnapshot | null {
   return lastRateLimitSnapshot;
@@ -47,31 +37,6 @@ function resolveAdaptiveRetryDelayMs(res: Response, fallbackDelayMs: number): nu
     return Math.min(4_000, Math.max(fallbackDelayMs, Math.round(seconds * 1000)));
   }
   return fallbackDelayMs;
-}
-
-export function subscribeBackendTransportState(listener: TransportListener): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function setBackendTransportState(next: BackendTransportState): void {
-  if (currentTransportState === next) return;
-  currentTransportState = next;
-  for (const listener of listeners) {
-    try {
-      listener(next);
-    } catch {
-      // isolate subscriber errors
-    }
-  }
-}
-
-export function resetBackendTransportStateForTests(): void {
-  currentTransportState = 'ready';
-  staticSpaHostDetected = false;
-  lastRateLimitSnapshot = null;
 }
 
 /**
@@ -169,7 +134,6 @@ export interface GatewayFetchOptions {
  * - Detects reverse-proxy cold-start / sleep responses (HTTP 502/503/504 or HTTP 200 HTML
  *   `warmup.html` interstitials) and retries with bounded exponential wake-up backoff.
  * - Preserves intentional 4xx JSON backend responses (400, 403, 413, 415, 429) with 0 retries.
- * - Tracks live backend connectivity (`ready | waking | offline`) across the whole app.
  */
 export async function gatewayFetch(
   url: string,
@@ -206,9 +170,8 @@ export async function gatewayFetch(
         captureRateLimitHeaders(res);
         const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
 
-        // 1. Healthy expected response -> mark ready and return immediately
+        // 1. Healthy expected response -> return immediately
         if (res.ok && (!expectedContentType || contentType.includes(expectedContentType))) {
-          setBackendTransportState('ready');
           return res;
         }
 
@@ -219,7 +182,6 @@ export async function gatewayFetch(
           res.status !== 408 &&
           contentType.includes('application/json')
         ) {
-          setBackendTransportState('ready');
           return res;
         }
 
@@ -234,14 +196,12 @@ export async function gatewayFetch(
         // Fail fast on static SPA hosting (e.g., Cloudflare Workers Static Assets fallback to index.html)
         if (isHtmlWakeupInterstitial && contentType.includes('text/html')) {
           if (staticSpaHostDetected) {
-            setBackendTransportState('offline');
             return res;
           }
           try {
             const snippet = await res.clone().text();
             if (snippet.includes('id="root"') || snippet.includes("id='root'")) {
               staticSpaHostDetected = true;
-              setBackendTransportState('offline');
               return res;
             }
           } catch {
@@ -260,7 +220,6 @@ export async function gatewayFetch(
               ? options.timeoutMs - (Date.now() - startedAt)
               : Number.POSITIVE_INFINITY;
           if (remaining > baseDelay + 250) {
-            setBackendTransportState('waking');
             const reason = isHtmlWakeupInterstitial
               ? 'Server is waking up from sleep...'
               : `Reconnecting to server (HTTP ${res.status})...`;
@@ -270,7 +229,6 @@ export async function gatewayFetch(
           }
         }
 
-        setBackendTransportState('offline');
         return res;
       } catch (err) {
         lastError = err;
@@ -285,7 +243,6 @@ export async function gatewayFetch(
               ? options.timeoutMs - (Date.now() - startedAt)
               : Number.POSITIVE_INFINITY;
           if (remaining > baseDelay + 250) {
-            setBackendTransportState('waking');
             options.onWakingRetry?.({
               attempt: attempt + 1,
               delayMs: baseDelay,
@@ -296,7 +253,6 @@ export async function gatewayFetch(
           }
         }
 
-        setBackendTransportState('offline');
         throw err;
       }
     }
