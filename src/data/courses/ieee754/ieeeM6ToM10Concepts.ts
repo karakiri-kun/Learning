@@ -59,6 +59,83 @@ export const IEEE_M6_TO_M10_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] 
         prompt: 'Turn all switches ON to shrink the gap toward 2.0, then toggle ¹⁄₆₄ to see one tiny tail bit.',
         ahaText: 'FMA keeps full precision until one final round, scaleB/logB jump powers of two cleanly, and 9/17 decimal digits preserve exact round-trips.',
       },
+      {
+        id: 'ieee-m6-put-together',
+        shortLabel: '3. Put It Together',
+        headline: 'Rescue Exact Low Bits With Single-Rounding FMA',
+        subtitle: 'Trace (1 + 2⁻²³) × (1 − 2⁻²³) − 1 side by side to watch separate rounding wipe out the answer while FMA keeps −2⁻⁴⁶ intact.',
+        visual: {
+          kind: 'assembly-pipeline',
+          promptLabel: 'Compare double vs single rounding:',
+          presets: [
+            {
+              id: 'fma-rescue',
+              label: 'fma(1+2⁻²³, 1−2⁻²³, −1)',
+              inputLabel: 'a·b + c (binary32)',
+              goalSummary: 'Keep the exact 47-bit product alive until adding c = −1 so cancellation returns −2⁻⁴⁶ instead of 0.',
+              finalArtifactLabel: 'Live Precision Verdict · Separate vs FMA',
+              formalFormula: 'fma(1+2⁻²³, 1−2⁻²³, −1) = −2⁻⁴⁶  ≠  round((1+2⁻²³)(1−2⁻²³)) − 1 = 0',
+              steps: [
+                {
+                  id: 'exact-prod',
+                  stepLabel: '1. Exact Product a × b',
+                  sourceCallback: 'From: Precision Bits',
+                  prompt: 'Use difference of squares on a = 1 + 2⁻²³ and b = 1 − 2⁻²³. What is the exact unrounded product?',
+                  choices: [
+                    { id: 'exact', label: '1 − 2⁻⁴⁶', isCorrect: true, feedback: '(1 + ε)(1 − ε) = 1 − ε² = 1 − 2⁻⁴⁶ — requires 47 bits to hold exactly.' },
+                    { id: 'one', label: 'Exactly 1', isCorrect: false, feedback: 'The −2⁻⁴⁶ tail is tiny, not zero — throwing it away now causes catastrophic cancellation.' },
+                  ],
+                  outputChip: '1 − 2⁻⁴⁶ (exact)',
+                  tone: 'sky',
+                },
+                {
+                  id: 'separate',
+                  stepLabel: '2. Separate round(a×b) + c',
+                  sourceCallback: 'From: FMA & Remainder',
+                  prompt: 'If hardware rounds 1 − 2⁻⁴⁶ back into 24-bit binary32 BEFORE adding c = −1, what happens?',
+                  choices: [
+                    { id: 'wipeout', label: 'Rounds to 1.0 → 1.0 − 1.0 = 0.0', isCorrect: true, feedback: 'Because 2⁻⁴⁶ is far smaller than half of ULP(0.5) = 2⁻²⁵, the first round destroys it completely!' },
+                    { id: 'exact', label: 'Preserves −2⁻⁴⁶', isCorrect: false, feedback: 'Without FMA, the intermediate 24-bit rounding drops bit 46 before −1 ever arrives.' },
+                  ],
+                  outputChip: 'Separate → 0.0 (lost!)',
+                  tone: 'rose',
+                },
+                {
+                  id: 'fma-add',
+                  stepLabel: '3. FMA Keeps Exact Tail',
+                  sourceCallback: 'From: FMA & Remainder',
+                  prompt: 'Now add c = −1 directly to the unrounded 1 − 2⁻⁴⁶ inside fma(a, b, c). What exact residual remains?',
+                  choices: [
+                    { id: 'neg46', label: '−2⁻⁴⁶ (exact binary32 normal!)', isCorrect: true, feedback: 'The leading 1s cancel cleanly, exposing −2⁻⁴⁶ — which fits in binary32 with zero error!' },
+                    { id: 'zero', label: 'Still collapses to 0.0', isCorrect: false, feedback: 'Because FMA never rounded a×b early, the −2⁻⁴⁶ term survives untouched.' },
+                  ],
+                  outputChip: 'FMA → −2⁻⁴⁶',
+                  tone: 'emerald',
+                },
+                {
+                  id: 'verdict',
+                  stepLabel: '4. Rounding Count Check',
+                  sourceCallback: 'From: Precision Bits',
+                  prompt: 'Why did fma(a, b, c) rescue every bit where (a * b) + c lost them all?',
+                  choices: [
+                    { id: 'one-round', label: 'Single rounding at the very end', isCorrect: true, feedback: 'One final round avoids intermediate truncation, cutting cancellation error in dot products and polynomials.' },
+                    { id: 'two-round', label: 'Two rounds cancel each other out', isCorrect: false, feedback: 'Two separate roundings compound loss rather than canceling it.' },
+                  ],
+                  outputChip: '1 Round Beats 2',
+                  tone: 'amber',
+                },
+              ],
+              finalChambers: [
+                { label: 'Separate Mul+Add', value: '0.0 (Wiped Out)', tone: 'rose', stepId: 'separate' },
+                { label: 'FMA Result', value: '−2⁻⁴⁶ (Exact)', tone: 'emerald', stepId: 'fma-add' },
+                { label: 'Rounding Rule', value: 'Single Round Only', tone: 'amber', stepId: 'verdict' },
+              ],
+            },
+          ],
+        },
+        prompt: 'Lock all 4 steps to watch premature rounding erase −2⁻⁴⁶ while single-rounding FMA saves it.',
+        ahaText: 'Fused multiply-add holds the full unrounded product through the addition — turning 0.0 wipeouts back into exact residuals.',
+      },
     ],
   },
   {
