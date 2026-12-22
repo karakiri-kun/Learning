@@ -474,3 +474,26 @@ test('pedagogy audit enforces 76/76 anchor goals, 76/76 assembly-pipeline stages
   assert.ok(missing.some((i) => i.includes('Manipulable visual ratio gate failed')));
   assert.ok(missing.some((i) => i.includes('Faded example parity gate failed') && i.includes('la-m7')));
 });
+
+test('pedagogy audit Topic-1 anchor jargon guard catches binary16, let mut, and raw formula tokens', () => {
+  const issues = auditPedagogySequences({
+    sequences: [],
+    ieeeM1Stages: [makeValidStage('m1-s1')],
+    requiredModuleIds: ['ieee-m1'],
+    requiredTopic1SynthesisIds: ['ieee-m1'],
+    anchorGoalLookup: () => ({
+      target: 'binary16 & let mut x',
+      summary: 'Compute 2^k for x(t) here.',
+    }),
+  });
+
+  assert.ok(
+    issues.some((i) => i.includes('Topic-1 anchor jargon gate failed') && i.includes('target') && i.includes('binary16'))
+  );
+  assert.ok(
+    issues.some((i) => i.includes('Topic-1 anchor jargon gate failed') && i.includes('summary') && i.includes('x(t'))
+  );
+  assert.ok(
+    issues.some((i) => i.includes('Jargon gate failed') && i.includes('anchor summary') && i.includes('2^'))
+  );
+});
