@@ -82,7 +82,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
   return (
     <div
       data-testid="flowchart-builder-form"
-      className="rounded-xl border border-white/[0.09] bg-[#0D1119] p-4 space-y-4"
+      className="rounded-xl border border-subtle bg-surface-panel p-4 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
@@ -310,10 +310,10 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                     setActiveTraceIdx(idx);
                     setTraceStepCursor(0);
                   }}
-                  className={`px-2 py-0.5 rounded text-[10.5px] font-mono transition-colors ${
+                  className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
                     idx === safeTraceIdx
                       ? 'bg-sky-500/25 border border-sky-400/60 text-sky-100'
-                      : 'bg-white/[0.04] border border-white/[0.08] text-[var(--text-muted)] hover:text-white'
+                      : 'bg-surface-elevated border border-subtle text-ink-muted hover:text-ink-primary'
                   }`}
                 >
                   #{idx + 1}
@@ -325,7 +325,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
                 onClick={() =>
                   setTraceStepCursor((c) => (c >= totalSteps ? 0 : c + 1))
                 }
-                className="px-2.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[10.5px] font-mono text-emerald-200 inline-flex items-center gap-1"
+                className="px-2.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[11px] font-mono text-emerald-200 inline-flex items-center gap-1"
               >
                 <StepForward className="w-3 h-3" aria-hidden="true" />
                 <span>
@@ -338,7 +338,7 @@ export const FlowchartBuilderForm = memo(function FlowchartBuilderForm({
               </button>
             </div>
           </div>
-          <div className="text-[11.5px] font-mono text-[var(--text-secondary)]">
+          <div className="text-xs font-mono text-ink-secondary">
             <span className="text-[var(--text-primary)]">{activeTrace.label}: </span>
             {activeStep
               ? `Step ${activeStep.step} · ${nodeById.get(activeStep.from)?.label} → ${nodeById.get(activeStep.to)?.label} (input=${activeStep.input}${activeStep.output !== undefined ? `, out=${activeStep.output}` : ''}${activeStep.cnt !== undefined ? `, cnt=${activeStep.cnt}` : ''})`

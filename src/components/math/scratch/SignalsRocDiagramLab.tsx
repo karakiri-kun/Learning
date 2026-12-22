@@ -66,13 +66,13 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
     <div data-testid="signals-roc-lab" className="space-y-3">
       {/* Plane & ROC Mode Selectors */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <div className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[10.5px] font-mono">
+        <div className="inline-flex rounded-md bg-surface-canvas/80 border border-subtle p-0.5 text-[11px] font-mono">
           <button
             type="button"
             data-testid="roc-plane-s"
             onClick={() => switchPlane('s')}
             className={`px-2 py-0.5 rounded ${
-              plane === 's' ? 'bg-white/[0.14] text-white font-semibold' : 'text-[var(--text-muted)] hover:text-white'
+              plane === 's' ? 'bg-surface-interactive text-ink-primary font-semibold' : 'text-ink-muted hover:text-ink-primary'
             }`}
           >
             s-Plane
@@ -82,14 +82,14 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
             data-testid="roc-plane-z"
             onClick={() => switchPlane('z')}
             className={`px-2 py-0.5 rounded ${
-              plane === 'z' ? 'bg-white/[0.14] text-white font-semibold' : 'text-[var(--text-muted)] hover:text-white'
+              plane === 'z' ? 'bg-surface-interactive text-ink-primary font-semibold' : 'text-ink-muted hover:text-ink-primary'
             }`}
           >
             z-Plane
           </button>
         </div>
 
-        <div className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[10.5px] font-mono">
+        <div className="inline-flex rounded-md bg-surface-canvas/80 border border-subtle p-0.5 text-[11px] font-mono">
           {(
             [
               ['causal', 'Causal'],
@@ -103,7 +103,7 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
               data-testid={`roc-mode-${id}`}
               onClick={() => setRocMode(id)}
               className={`px-2 py-0.5 rounded ${
-                rocMode === id ? 'bg-white/[0.14] text-white font-semibold' : 'text-[var(--text-muted)] hover:text-white'
+                rocMode === id ? 'bg-surface-interactive text-ink-primary font-semibold' : 'text-ink-muted hover:text-ink-primary'
               }`}
             >
               {label}
@@ -113,7 +113,7 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
       </div>
 
       {/* Interactive SVG Complex Plane */}
-      <div className="rounded-lg bg-[#0d1016] border border-[var(--border-subtle)] p-2">
+      <div className="rounded-lg bg-surface-canvas border border-subtle p-2">
         <svg
           viewBox="0 0 320 200"
           className="w-full h-auto block"
@@ -146,7 +146,7 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
               {rocMode === 'causal' && (
                 <>
                   <rect x={4} y={4} width={312} height={192} fill={rocFill} />
-                  <circle cx={cx} cy={cy} r={Math.min(92, maxP * zScale)} fill="#0d1016" stroke={rocStroke} strokeDasharray="4 3" />
+                  <circle cx={cx} cy={cy} r={Math.min(92, maxP * zScale)} fill="var(--surface-canvas)" stroke={rocStroke} strokeDasharray="4 3" />
                 </>
               )}
               {rocMode === 'anticausal' && (
@@ -155,7 +155,7 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
               {rocMode === 'strip' && (
                 <>
                   <circle cx={cx} cy={cy} r={Math.min(92, maxP * zScale)} fill={rocFill} stroke={rocStroke} strokeDasharray="4 3" />
-                  <circle cx={cx} cy={cy} r={Math.min(92, minP * zScale)} fill="#0d1016" stroke={rocStroke} strokeDasharray="4 3" />
+                  <circle cx={cx} cy={cy} r={Math.min(92, minP * zScale)} fill="var(--surface-canvas)" stroke={rocStroke} strokeDasharray="4 3" />
                 </>
               )}
             </>
@@ -278,14 +278,14 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
       </div>
 
       {/* Live Stability & Causality Verdict */}
-      <div className="rounded-lg bg-white/[0.04] border border-[var(--border-subtle)] p-2.5 space-y-1.5 text-[11px]">
+      <div className="rounded-lg bg-surface-elevated/70 border border-subtle p-2.5 space-y-1.5 text-[11px]">
         <div className="flex items-center justify-between gap-2 flex-wrap font-mono">
-          <span className="text-[var(--text-muted)]">ROC:</span>
-          <span className="text-white font-semibold">{analysis.rocText}</span>
+          <span className="text-ink-muted">ROC:</span>
+          <span className="text-ink-primary font-semibold">{analysis.rocText}</span>
         </div>
         <div className="flex items-center gap-1.5 flex-wrap">
           <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10.5px] font-medium ${
+            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium ${
               analysis.isStable
                 ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
                 : 'bg-amber-500/10 border-amber-500/35 text-amber-200'
@@ -298,11 +298,11 @@ export const SignalsRocDiagramLab = memo(function SignalsRocDiagramLab({
             )}
             <span>{analysis.isStable ? 'BIBO Stable' : 'Unstable'}</span>
           </span>
-          <span className="px-2 py-0.5 rounded border border-white/15 bg-white/[0.05] text-[10.5px] text-[var(--text-secondary)]">
+          <span className="px-2 py-0.5 rounded border border-strong bg-surface-overlay text-[11px] text-ink-secondary">
             {analysis.isCausal ? 'Causal' : 'Non-Causal'}
           </span>
         </div>
-        <p className="text-[10.5px] text-[var(--text-muted)] leading-relaxed">{analysis.summary}</p>
+        <p className="text-[11px] text-ink-muted leading-relaxed">{analysis.summary}</p>
       </div>
     </div>
   );

@@ -375,7 +375,7 @@ export const CramIntenseDrillPanel = memo(function CramIntenseDrillPanel({
 
           <p
             data-testid="cram-drill-prompt"
-            className="text-[14.5px] text-[var(--text-primary)] leading-relaxed font-medium"
+            className="text-sm text-[var(--text-primary)] leading-relaxed font-medium"
           >
             <MathInlineText text={activeProblem.prompt} />
           </p>

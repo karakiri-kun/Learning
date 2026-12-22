@@ -112,7 +112,7 @@ export const StudyPlannerView = memo(function StudyPlannerView({
         role="tablist"
         aria-label="Planner sections"
         onKeyDown={(e) => handleTablistKeyDown(e, PLANNER_SUB_TABS, subTab, setSubTab)}
-        className="flex items-center gap-5 border-b border-white/[0.07]"
+        className="flex items-center gap-5 border-b border-subtle"
       >
         {SUB_TAB_ITEMS.map(({ id, label, Icon }) => (
           <button
@@ -126,8 +126,8 @@ export const StudyPlannerView = memo(function StudyPlannerView({
             style={subTab === id ? { borderColor: 'var(--course-accent)' } : undefined}
             className={`pb-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               subTab === id
-                ? 'text-white'
-                : 'border-transparent text-[#8F96A4] hover:text-[#ECEEF2]'
+                ? 'text-ink-primary'
+                : 'border-transparent text-ink-muted hover:text-ink-primary'
             }`}
           >
             <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />

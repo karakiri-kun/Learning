@@ -182,7 +182,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
           </button>
         </div>
 
-        <div className="inline-flex items-center gap-1 text-[10.5px] font-mono">
+        <div className="inline-flex items-center gap-1 text-[11px] font-mono">
           {([2, 3, 4] as const).map((sz) => {
             const active = (mode === 'pmf' ? pmfSize : matSize) === sz;
             return (
@@ -211,7 +211,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
               <table className="w-full border-collapse text-[11px] font-mono">
                 <thead>
                   <tr>
-                    <th className="p-1 text-left text-[10px] text-[var(--text-muted)]">X \ Y</th>
+                    <th className="p-1 text-left text-[11px] text-ink-muted">X \ Y</th>
                     {yStrs.map((y, j) => (
                       <th key={j} className="p-1">
                         <input
@@ -222,7 +222,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                         />
                       </th>
                     ))}
-                    <th className="p-1 text-right text-[10px] text-emerald-300">p_X</th>
+                    <th className="p-1 text-right text-[11px] text-emerald-300">p_X</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -258,7 +258,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                     </tr>
                   ))}
                   <tr className="border-t border-[var(--border-subtle)]">
-                    <td className="p-1 text-[10px] text-emerald-300">p_Y</td>
+                    <td className="p-1 text-[11px] text-emerald-300">p_Y</td>
                     {pmfAnalysis.colMarginals.map((m, j) => (
                       <td key={j} className="p-1 text-center text-emerald-300 tabular-nums">
                         {pmfAnalysis.valid ? formatEvalNumber(m) : '—'}
@@ -297,7 +297,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                 </span>
               </span>
               {pmfAnalysis.isNormalized && (
-                <span className="text-[10.5px] font-mono text-[var(--text-secondary)]">
+                <span className="text-[11px] font-mono text-ink-secondary">
                   {pmfAnalysis.isIndependent ? 'Independent ✓' : 'Dependent'}
                 </span>
               )}
@@ -365,7 +365,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
                             />
                           </td>
                         ))}
-                        <td className="p-1 w-12 text-right text-[10px] text-[var(--text-muted)] tabular-nums">
+                        <td className="p-1 w-12 text-right text-[11px] text-ink-muted tabular-nums">
                           Σ={formatEvalNumber(rowSum)}
                         </td>
                       </tr>
@@ -377,7 +377,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
 
             {/* Matrix Operation Controls */}
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <div className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[10.5px] font-mono">
+              <div className="inline-flex rounded-md bg-surface-canvas/80 border border-subtle p-0.5 text-[11px] font-mono">
                 {(
                   [
                     ['power', 'Pⁿ'],
@@ -429,7 +429,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
               </button>
             ) : matResult?.kind === 'vector' ? (
               <div className="space-y-1.5">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                   Stationary Distribution π (click any state to use)
                 </div>
                 <div className="grid grid-cols-2 gap-1.5">
@@ -448,7 +448,7 @@ const ProbabilityTablesLab = memo(function ProbabilityTablesLab({
               </div>
             ) : matResult?.kind === 'matrix' ? (
               <div className="space-y-1.5">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                   Result (click any cell to use in answer)
                 </div>
                 <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${matSize}, minmax(0, 1fr))` }}>

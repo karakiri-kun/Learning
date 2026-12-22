@@ -76,11 +76,11 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
     <>
       <section
         data-testid="google-calendar-sync-card"
-        className="p-3.5 rounded-md bg-[#181B22] border border-[#2B303C] space-y-2.5"
+        className="p-3.5 rounded-md bg-surface-panel border border-subtle space-y-2.5"
       >
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="space-y-0.5 min-w-0">
-            <div className="flex items-center gap-2 text-xs font-semibold text-[#F3F4F6]">
+            <div className="flex items-center gap-2 text-xs font-semibold text-ink-primary">
               <CalendarCheck2
                 className="w-4 h-4 shrink-0"
                 style={{ color: 'var(--course-accent)' }}
@@ -88,7 +88,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
               />
               <span>Google Calendar Direct Sync</span>
             </div>
-            <p className="text-xs text-[#9CA3AF] leading-relaxed">
+            <p className="text-xs text-ink-muted leading-relaxed">
               {isConnected
                 ? `Connected as ${user?.email ?? user?.displayName ?? 'Google Account'}. Push ${preview.pendingCount} pending study blocks with 10m & 1m popup reminders (unchanged events are skipped).`
                 : preview.pendingCount > 0
@@ -103,7 +103,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
               data-testid="google-signin-calendar-btn"
               disabled={isBusy}
               onClick={() => void handleInitialConnect()}
-              className="gsi-material-button inline-flex items-center gap-2.5 px-3.5 py-2 rounded-[4px] bg-white hover:bg-[#F3F4F6] text-[#1F1F1F] text-xs font-medium border border-[#DADCE0] shadow-xs transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+              className="gsi-material-button inline-flex items-center gap-2.5 px-3.5 py-2 rounded-[4px] bg-white hover:bg-neutral-100 text-[#1F1F1F] text-xs font-medium border border-[#DADCE0] shadow-xs transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
             >
               {isBusy ? (
                 <Loader2 className="w-4 h-4 animate-spin text-[#4285F4]" aria-hidden="true" />
@@ -159,7 +159,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                 disabled={isBusy}
                 onClick={() => setConfirmAction('remove')}
                 title="Remove only Rust Mastery events created by this workbench"
-                className="px-2.5 py-1.5 text-xs font-medium text-[#B4BAC6] hover:text-rose-300 bg-[#222630] hover:bg-rose-500/10 border border-[#323640] hover:border-rose-500/35 rounded-[4px] flex items-center gap-1 whitespace-nowrap shrink-0"
+                className="px-2.5 py-1.5 text-xs font-medium text-ink-secondary hover:text-rose-300 bg-surface-elevated hover:bg-rose-500/10 border border-strong hover:border-rose-500/35 rounded-[4px] flex items-center gap-1 whitespace-nowrap shrink-0"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Clear Synced</span>
@@ -171,7 +171,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                 disabled={isBusy}
                 onClick={() => void onDisconnect()}
                 aria-label="Sign out of Google Calendar"
-                className="min-h-8 min-w-8 inline-flex items-center justify-center p-1.5 text-[#98A1B3] hover:text-white bg-[#222630] border border-[#323640] rounded-[4px]"
+                className="min-h-8 min-w-8 inline-flex items-center justify-center p-1.5 text-ink-muted hover:text-ink-primary bg-surface-elevated border border-strong rounded-[4px]"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -180,7 +180,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
         </div>
 
         {lastSync && (
-          <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-[#262A34] text-xs text-emerald-300">
+          <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-subtle text-xs text-emerald-300">
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>
@@ -222,15 +222,15 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
           data-testid="google-calendar-confirm-modal"
           className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md rounded-md bg-[#16181D] border border-[#323746] shadow-2xl p-5 space-y-4">
+          <div className="w-full max-w-md rounded-md bg-surface-panel border border-strong shadow-2xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <h2 id="gcal-confirm-title" className="text-sm font-semibold text-[#F5F7FA]">
+                <h2 id="gcal-confirm-title" className="text-sm font-semibold text-ink-primary">
                   {confirmAction === 'sync'
                     ? `Sync ${preview.pendingCount} Study Blocks to Google Calendar?`
                     : 'Remove Synced Rust Mastery Events?'}
                 </h2>
-                <p className="text-xs text-[#B4BAC6] leading-relaxed">
+                <p className="text-xs text-ink-secondary leading-relaxed">
                   {confirmAction === 'sync'
                     ? `This will sync ${preview.pendingCount} study events (${formatMinutesAsDuration(preview.totalMinutes)} total${preview.firstDate && preview.lastDate ? `, ${preview.firstDate} to ${preview.lastDate}` : ''}) on ${user?.email ?? 'your primary Google Calendar'}, each with 10-minute and 1-minute popup reminders. Unchanged events are skipped automatically, obsolete workbench events are cleaned up, and your personal events are never touched.`
                     : `This will permanently delete all calendar events tagged by Rust Beginner Workbench from ${user?.email ?? 'your primary Google Calendar'}. Your other calendar events will remain untouched.`}
@@ -241,7 +241,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                 disabled={isBusy}
                 onClick={handleCloseConfirm}
                 aria-label="Cancel calendar operation"
-                className="min-h-9 min-w-9 inline-flex items-center justify-center text-[#98A1B3] hover:text-white hover:bg-white/[0.06] p-1.5 rounded-md transition-colors"
+                className="min-h-9 min-w-9 inline-flex items-center justify-center text-ink-muted hover:text-ink-primary hover:bg-surface-elevated p-1.5 rounded-md transition-colors"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -252,7 +252,7 @@ export const GoogleCalendarSyncCard = memo(function GoogleCalendarSyncCard() {
                 type="button"
                 disabled={isBusy}
                 onClick={handleCloseConfirm}
-                className="px-3 py-1.5 text-xs font-medium text-[#C4C9D4] hover:text-white bg-[#222630] border border-[#323640] rounded-[4px]"
+                className="px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary bg-surface-elevated border border-strong rounded-[4px]"
               >
                 Cancel
               </button>

@@ -232,7 +232,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
             {lesson.intuitionPrimer && (
               <div
                 data-testid="guided-lesson-intuition-primer"
-                className="space-y-2.5 text-[13.5px] leading-relaxed pb-3.5 border-b border-[var(--border-subtle)]"
+                className="space-y-2.5 text-[13px] leading-relaxed pb-3.5 border-b border-[var(--border-subtle)]"
               >
                 <p className="text-[var(--text-primary)]">
                   <strong className="text-emerald-300 font-semibold">The Idea in Plain English: </strong>
@@ -374,7 +374,7 @@ export const ProbabilityGuidedStageLesson = memo(function ProbabilityGuidedStage
             <Flame className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Stage {stage.stageNumber} Key Takeaway &amp; Full Exam Practice</span>
           </div>
-          <p className="text-[14.5px] text-[var(--text-secondary)] leading-relaxed">
+          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
             <MathInlineText text={stage.mentalModel} />
           </p>
           {stageBktOrdered.length > 0 && (

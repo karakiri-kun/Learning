@@ -46,7 +46,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
   return (
     <div
       data-testid="design-workbench-form"
-      className="rounded-xl border border-white/[0.09] bg-[#0D1119] p-4 space-y-4"
+      className="rounded-xl border border-subtle bg-surface-panel p-4 space-y-4"
     >
       <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
@@ -75,7 +75,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
               key={m.label}
               className="rounded-lg bg-black/30 border border-white/[0.07] px-3 py-2 space-y-0.5"
             >
-              <div className="text-[10.5px] font-mono text-[var(--text-muted)]">
+              <div className="text-[11px] font-mono text-ink-muted">
                 <MathInlineText text={m.label} />
               </div>
               <div
@@ -247,7 +247,7 @@ export const DesignWorkbenchForm = memo(function DesignWorkbenchForm({
                           : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-muted)] hover:bg-white/[0.07]'
                       }`}
                     >
-                      <div className="text-[9.5px] opacity-75">
+                      <div className="text-[11px] opacity-75">
                         {param.bitPrefix ?? 'b'}
                         {bit}
                       </div>

@@ -140,13 +140,13 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
   return (
     <div data-testid="scratch-latex-notepad" className="flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Quick LaTeX Snippet Chips */}
-      <div className="px-3.5 py-2 border-b border-[var(--border-subtle)] flex items-center gap-1.5 flex-wrap shrink-0 bg-black/15">
+      <div className="px-3.5 py-2 border-b border-subtle flex items-center gap-1.5 flex-wrap shrink-0 bg-surface-canvas/50">
         {chips.map((c) => (
           <button
             key={c.label}
             type="button"
             onClick={() => insertSnippet(c.snippet)}
-            className="px-2 py-0.5 rounded bg-white/[0.05] hover:bg-white/[0.11] border border-[var(--border-subtle)] text-[10.5px] font-mono text-[var(--text-secondary)] hover:text-white transition-colors"
+            className="px-2 py-0.5 rounded bg-surface-elevated hover:bg-surface-interactive border border-subtle text-[11px] font-mono text-ink-secondary hover:text-ink-primary transition-colors"
           >
             + {c.label}
           </button>
@@ -154,30 +154,30 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
       </div>
 
       {/* Top: LaTeX Note Editor */}
-      <div className="h-[46%] min-h-[100px] border-b border-[var(--border-subtle)] bg-[var(--surface-canvas)] flex flex-col">
+      <div className="h-[46%] min-h-[100px] border-b border-subtle bg-surface-canvas flex flex-col">
         <textarea
           ref={textareaRef}
           data-testid="scratch-notepad-input"
           value={notesText}
           onChange={(e) => onChangeNotes(e.target.value)}
           spellCheck={false}
-          className="flex-1 w-full resize-none bg-transparent p-3 text-xs font-mono leading-5 text-[var(--text-primary)] placeholder:text-[var(--text-muted)]/70 focus:outline-none overflow-y-auto"
+          className="flex-1 w-full resize-none bg-transparent p-3 text-xs font-mono leading-5 text-ink-primary placeholder:text-ink-muted/70 focus:outline-none overflow-y-auto"
         />
       </div>
 
       {/* Bottom: Live KaTeX Typeset Preview + 1-Click Socratic Check */}
       <div
         data-testid="scratch-notepad-preview"
-        className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 bg-black/20"
+        className="flex-1 min-h-0 overflow-y-auto p-3 space-y-2 bg-surface-canvas/60"
       >
-        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+        <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-ink-muted">
           <span>Live KaTeX Preview</span>
           {!noHintsMode && previewLines.length > 0 && (
             <span>Click “Check Step” to validate Socratically</span>
           )}
         </div>
         {previewLines.length === 0 ? (
-          <p className="text-xs text-[var(--text-muted)]/70 italic">
+          <p className="text-xs text-ink-muted/70 italic">
             Your derivation steps render here with live KaTeX math. Auto-saved per problem.
           </p>
         ) : (
@@ -185,7 +185,7 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
             {previewLines.map(({ idx, raw }) => (
               <div
                 key={idx}
-                className="group rounded-md bg-[var(--surface-elevated)]/70 border border-[var(--border-subtle)] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs text-[var(--text-primary)]"
+                className="group rounded-md bg-surface-elevated/80 border border-subtle px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs text-ink-primary"
               >
                 <div className="min-w-0 flex-1 overflow-x-auto leading-relaxed">
                   <MathInlineText text={normalizeScratchLatexLine(raw)} />
@@ -196,7 +196,7 @@ export const ScratchLatexNotepad = memo(function ScratchLatexNotepad({
                     data-testid={`scratch-check-step-${idx}`}
                     onClick={() => handleCheckStep(raw, idx)}
                     title="Send this step to Socratic Step Check (preserves Verified mastery)"
-                    className="px-2 py-0.5 rounded bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-[10.5px] font-medium text-violet-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
+                    className="px-2 py-0.5 rounded bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-[11px] font-medium text-violet-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
                   >
                     {sentLineIdx === idx ? (
                       <>

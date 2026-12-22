@@ -212,17 +212,17 @@ export function AdcSamplingVisualizer({ activeProblem }: { activeProblem?: MathP
 
           <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Nyquist Limit fₛ/2</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Nyquist Limit fₛ/2</div>
               <div className="text-[#ECEEF2]">{nyquistHz.toFixed(0)} Hz</div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Apparent f_alias</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Apparent f_alias</div>
               <div className={isReplicaAliased ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold'}>
                 {foldedHz.toFixed(0)} Hz
               </div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Replica Status</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Replica Status</div>
               <div className={isReplicaAliased ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold'}>
                 {isReplicaAliased ? 'Folded Alias!' : 'Clean Baseband'}
               </div>
@@ -346,19 +346,19 @@ export function AdcSamplingVisualizer({ activeProblem }: { activeProblem?: MathP
 
           <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Nyquist Check</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Nyquist Check</div>
               <div className={aliased ? 'text-amber-300 font-semibold' : 'text-emerald-300 font-semibold'}>
                 {aliased ? 'Aliasing!' : 'No Aliasing'}
               </div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Step Δ / Max Err</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Step Δ / Max Err</div>
               <div className="text-[#ECEEF2]">
                 {qStep.toFixed(2)}V / ±{maxErr.toFixed(2)}V
               </div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Ideal SQNR (6.02B+1.76)</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Ideal SQNR (6.02B+1.76)</div>
               <div className="text-emerald-300 font-semibold">{sqnrDb.toFixed(1)} dB</div>
             </div>
           </div>

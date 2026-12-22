@@ -34,7 +34,7 @@ export const EditorStatusBar = memo(function EditorStatusBar({
     rustRuntime.executionBackend === 'local-rustc' ? 'local rustc' : 'Playground';
 
   return (
-    <div className="h-7 px-4 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] flex items-center justify-between gap-4 text-xs text-[var(--text-muted)] shrink-0 overflow-hidden">
+    <div className="h-7 px-4 border-t border-subtle bg-surface-panel flex items-center justify-between gap-4 text-xs text-ink-muted shrink-0 overflow-hidden">
       <span className="truncate whitespace-nowrap">
         Rust {rustRuntime.rustEdition} · {backendLabel}
       </span>
@@ -80,7 +80,7 @@ export const EditorToolbar = memo(function EditorToolbar({
   deemphasizeRunCta,
 }: EditorToolbarProps) {
   return (
-    <div className="h-10 px-3 @[520px]:px-4 border-b border-[var(--border-subtle)] bg-[var(--surface-panel)] flex items-center justify-between gap-2 @[520px]:gap-3 shrink-0 overflow-hidden">
+    <div className="h-10 px-3 @[520px]:px-4 border-b border-subtle bg-surface-panel flex items-center justify-between gap-2 @[520px]:gap-3 shrink-0 overflow-hidden">
       <div className="flex items-center gap-2 min-w-0 overflow-hidden">
         {onToggleExpandEditor && (
           <button
@@ -91,8 +91,8 @@ export const EditorToolbar = memo(function EditorToolbar({
             title={isEditorExpanded ? 'Restore split view' : 'Expand code editor'}
             className={`hidden md:inline-flex items-center gap-1.5 min-h-8 px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               isEditorExpanded
-                ? 'bg-white/[0.08] text-white'
-                : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.05]'
+                ? 'bg-surface-interactive text-ink-primary'
+                : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
             }`}
           >
             {isEditorExpanded ? (
@@ -113,13 +113,13 @@ export const EditorToolbar = memo(function EditorToolbar({
           key={sessionKey}
           className="flex items-center gap-2 min-w-0 text-xs overflow-hidden px-1 py-0.5 rounded border border-transparent animate-flash"
         >
-          <span className="font-mono font-medium text-[var(--text-primary)] whitespace-nowrap shrink-0">
+          <span className="font-mono font-medium text-ink-primary whitespace-nowrap shrink-0">
             src/main.rs
           </span>
-          <span aria-hidden="true" className="hidden @[470px]:inline text-white/25 shrink-0">
+          <span aria-hidden="true" className="hidden @[470px]:inline text-ink-muted/60 shrink-0">
             ·
           </span>
-          <span className="hidden @[470px]:inline text-[var(--text-muted)] truncate">
+          <span className="hidden @[470px]:inline text-ink-muted truncate">
             {activeContextLabel}
           </span>
         </div>
@@ -135,7 +135,7 @@ export const EditorToolbar = memo(function EditorToolbar({
           className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
             justFormatted
               ? 'text-emerald-300 bg-emerald-500/12'
-              : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.05]'
+              : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
           }`}
         >
           {justFormatted ? (
@@ -175,7 +175,7 @@ export const EditorToolbar = memo(function EditorToolbar({
           className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
             justReset
               ? 'text-emerald-300 bg-emerald-500/12'
-              : 'text-[var(--text-muted)] hover:text-white hover:bg-white/[0.05]'
+              : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
           }`}
         >
           {justReset ? (
@@ -186,7 +186,7 @@ export const EditorToolbar = memo(function EditorToolbar({
           <span className="hidden @[520px]:inline">{justReset ? 'Restored' : 'Reset'}</span>
         </button>
 
-        <span aria-hidden="true" className="h-3.5 w-px bg-white/[0.08] mx-1" />
+        <span aria-hidden="true" className="h-3.5 w-px bg-surface-interactive mx-1" />
 
         <button
           type="button"
@@ -204,7 +204,7 @@ export const EditorToolbar = memo(function EditorToolbar({
           }
           className={`min-h-8 px-3 @[460px]:px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--course-accent)] ${
             deemphasizeRunCta
-              ? 'text-[var(--text-primary)] hover:text-white bg-white/[0.07] hover:bg-white/[0.12]'
+              ? 'text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-subtle'
               : 'tactile-primary hover:brightness-110 active:brightness-95'
           }`}
         >

@@ -300,7 +300,7 @@ export const ProbabilityIntradayRecallGate = memo(function ProbabilityIntradayRe
               className="px-4 py-2 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5"
             >
               <span>Unlock Stage {targetStageNumber}</span>
-              <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[10px] font-mono">N</kbd>
+              <kbd className="hidden sm:inline px-1 py-0.2 rounded bg-black/25 text-[11px] font-mono">N</kbd>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>

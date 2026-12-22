@@ -23,7 +23,7 @@ export const CramPredictConceptMicroCard = memo(function CramPredictConceptMicro
       data-testid="cram-predict-concept-microcard"
       className="rounded-lg border border-sky-400/25 bg-sky-500/[0.05] px-3.5 py-3 space-y-2 text-xs"
     >
-      <div className="font-mono text-[10.5px] uppercase tracking-wider text-sky-300 font-semibold inline-flex items-center gap-1.5">
+      <div className="font-mono text-[11px] uppercase tracking-wider text-sky-300 font-semibold inline-flex items-center gap-1.5">
         <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
         <span>10-Second Concept Brief · {family.title}</span>
       </div>
@@ -35,8 +35,8 @@ export const CramPredictConceptMicroCard = memo(function CramPredictConceptMicro
 
       {/* 2. Concrete Numerical Anchor */}
       {family.lesson.workedExample && (
-        <p className="text-[11.5px] text-emerald-200/90 bg-emerald-500/[0.07] border border-emerald-400/20 rounded-md px-2.5 py-1.5 leading-relaxed">
-          <strong className="font-mono text-[10.5px] uppercase tracking-wider text-emerald-300 mr-1.5">
+        <p className="text-xs text-emerald-200/90 bg-emerald-500/[0.07] border border-emerald-400/20 rounded-md px-2.5 py-1.5 leading-relaxed">
+          <strong className="font-mono text-[11px] uppercase tracking-wider text-emerald-300 mr-1.5">
             Example:
           </strong>
           <MathInlineText text={family.lesson.workedExample} />

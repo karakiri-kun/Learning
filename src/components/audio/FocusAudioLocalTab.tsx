@@ -228,8 +228,8 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
         onDrop={handleDrop}
         className={`rounded-md border border-dashed p-3 text-center transition-colors ${
           isDragOver
-            ? 'border-[var(--course-accent)] bg-white/[0.06]'
-            : 'border-[var(--border-subtle)] bg-white/[0.02]'
+            ? 'border-[var(--course-accent)] bg-surface-elevated'
+            : 'border-subtle bg-surface-canvas/60'
         }`}
       >
         <input
@@ -241,13 +241,13 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
           className="hidden"
           aria-label="Add local audio files"
         />
-        <p className="text-[11px] text-[var(--text-muted)] mb-2">
+        <p className="text-[11px] text-ink-muted mb-2">
           Drop audio files here (never uploaded or cached)
         </p>
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="h-7 px-2.5 rounded-md text-xs font-medium bg-white/[0.07] hover:bg-white/[0.12] border border-[var(--border-subtle)] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+          className="h-7 px-2.5 rounded-md text-xs font-medium bg-surface-elevated hover:bg-surface-interactive border border-subtle text-ink-primary inline-flex items-center gap-1.5 transition-colors"
         >
           <Plus className="w-3.5 h-3.5" aria-hidden="true" />
           Add audio files
@@ -255,13 +255,13 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
       </div>
 
       {activeTrack && (
-        <div className="rounded-md border border-[var(--border-subtle)] bg-white/[0.03] p-2.5 space-y-2">
-          <div className="text-xs font-medium text-[var(--text-primary)] truncate" title={activeTrack.name}>
+        <div className="rounded-md border border-subtle bg-surface-elevated/70 p-2.5 space-y-2">
+          <div className="text-xs font-medium text-ink-primary truncate" title={activeTrack.name}>
             {activeTrack.name}
           </div>
 
           <div className="flex items-center gap-2">
-            <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] w-8">
+            <span className="text-[11px] font-mono tabular-nums text-ink-muted w-9">
               {formatTime(currentTime)}
             </span>
             <input
@@ -278,7 +278,7 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
               aria-label="Seek track position"
               className="flex-1 h-1 accent-[var(--course-accent)] cursor-pointer"
             />
-            <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)] w-8 text-right">
+            <span className="text-[11px] font-mono tabular-nums text-ink-muted w-9 text-right">
               {formatTime(duration)}
             </span>
           </div>
@@ -290,7 +290,7 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                 onClick={handlePrevTrack}
                 disabled={tracks.length < 2}
                 aria-label="Previous track"
-                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-secondary)] disabled:opacity-40"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-surface-interactive text-ink-secondary disabled:opacity-40"
               >
                 <SkipBack className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -311,7 +311,7 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                 onClick={() => handleNextTrack()}
                 disabled={tracks.length < 2}
                 aria-label="Next track"
-                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-secondary)] disabled:opacity-40"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-surface-interactive text-ink-secondary disabled:opacity-40"
               >
                 <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -323,8 +323,8 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                 title={shuffle ? 'Shuffle: On' : 'Shuffle: Off'}
                 className={`h-7 w-7 inline-flex items-center justify-center rounded transition-colors ${
                   shuffle
-                    ? 'bg-white/[0.12] text-[var(--course-accent)]'
-                    : 'text-[var(--text-muted)] hover:bg-white/[0.08] hover:text-white'
+                    ? 'bg-surface-interactive text-[var(--course-accent)]'
+                    : 'text-ink-muted hover:bg-surface-interactive hover:text-ink-primary'
                 }`}
               >
                 <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -348,8 +348,8 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                 }
                 className={`h-7 w-7 inline-flex items-center justify-center rounded transition-colors ${
                   repeatMode !== 'off'
-                    ? 'bg-white/[0.12] text-[var(--course-accent)]'
-                    : 'text-[var(--text-muted)] hover:bg-white/[0.08] hover:text-white'
+                    ? 'bg-surface-interactive text-[var(--course-accent)]'
+                    : 'text-ink-muted hover:bg-surface-interactive hover:text-ink-primary'
                 }`}
               >
                 {repeatMode === 'one' ? (
@@ -365,7 +365,7 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                 type="button"
                 onClick={() => setIsMuted((prev) => !prev)}
                 aria-label={isMuted ? 'Unmute local player' : 'Mute local player'}
-                className="h-6 w-6 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-muted)] hover:text-white"
+                className="h-6 w-6 inline-flex items-center justify-center rounded hover:bg-surface-interactive text-ink-muted hover:text-ink-primary"
               >
                 {isMuted || volume === 0 ? (
                   <VolumeX className="w-3.5 h-3.5" aria-hidden="true" />
@@ -395,13 +395,13 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
       {tracks.length > 0 && (
         <div className="space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-medium text-[var(--text-muted)]">
+            <span className="text-[11px] font-medium text-ink-muted">
               Queue ({tracks.length})
             </span>
             <button
               type="button"
               onClick={handleClearQueue}
-              className="text-[11px] text-[var(--text-muted)] hover:text-rose-300 inline-flex items-center gap-1 transition-colors"
+              className="text-[11px] text-ink-muted hover:text-rose-300 inline-flex items-center gap-1 transition-colors"
             >
               <Trash2 className="w-3 h-3" aria-hidden="true" />
               Clear
@@ -415,8 +415,8 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                   key={track.id}
                   className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${
                     isCurrent
-                      ? 'bg-white/[0.09] text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)] hover:bg-white/[0.05]'
+                      ? 'bg-surface-interactive text-ink-primary'
+                      : 'text-ink-secondary hover:bg-surface-elevated'
                   }`}
                 >
                   <button
@@ -432,7 +432,7 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                     onClick={() => handleMoveTrack(index, index - 1)}
                     disabled={index === 0}
                     aria-label={`Move ${track.name} up`}
-                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1] disabled:opacity-30"
+                    className="p-0.5 rounded text-ink-muted hover:text-ink-primary hover:bg-surface-interactive disabled:opacity-30"
                   >
                     <ChevronUp className="w-3 h-3" aria-hidden="true" />
                   </button>
@@ -441,7 +441,7 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                     onClick={() => handleMoveTrack(index, index + 1)}
                     disabled={index === tracks.length - 1}
                     aria-label={`Move ${track.name} down`}
-                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1] disabled:opacity-30"
+                    className="p-0.5 rounded text-ink-muted hover:text-ink-primary hover:bg-surface-interactive disabled:opacity-30"
                   >
                     <ChevronDown className="w-3 h-3" aria-hidden="true" />
                   </button>
@@ -449,7 +449,7 @@ export function FocusAudioLocalTab({ onPlayingChange }: FocusAudioLocalTabProps)
                     type="button"
                     onClick={() => handleRemoveTrack(track.id)}
                     aria-label={`Remove ${track.name}`}
-                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1]"
+                    className="p-0.5 rounded text-ink-muted hover:text-ink-primary hover:bg-surface-interactive"
                   >
                     <X className="w-3 h-3" aria-hidden="true" />
                   </button>

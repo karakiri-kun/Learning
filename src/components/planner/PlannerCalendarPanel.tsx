@@ -107,18 +107,18 @@ export function PlannerCalendarPanel({
             type="button"
             onClick={() => shiftMonth(-1)}
             aria-label="Previous month"
-            className="p-1.5 rounded-[4px] bg-[#1A1C22] border border-[#2A2E38] text-[#9CA3AF] hover:text-white"
+            className="p-1.5 rounded-[4px] bg-surface-elevated border border-subtle text-ink-muted hover:text-ink-primary"
           >
             <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
-          <h3 className="text-sm font-semibold text-[#F3F4F6] min-w-[140px] text-center">
+          <h3 className="text-sm font-semibold text-ink-primary min-w-[140px] text-center">
             {monthLabel}
           </h3>
           <button
             type="button"
             onClick={() => shiftMonth(1)}
             aria-label="Next month"
-            className="p-1.5 rounded-[4px] bg-[#1A1C22] border border-[#2A2E38] text-[#9CA3AF] hover:text-white"
+            className="p-1.5 rounded-[4px] bg-surface-elevated border border-subtle text-ink-muted hover:text-ink-primary"
           >
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
@@ -130,7 +130,7 @@ export function PlannerCalendarPanel({
               setViewMonth(dt.getMonth());
               setSelectedDateKey(todayKey);
             }}
-            className="ml-1 px-2 py-1 text-xs text-[#9CA3AF] hover:text-white bg-[#1A1C22] border border-[#2A2E38] rounded-[4px] whitespace-nowrap shrink-0"
+            className="ml-1 px-2 py-1 text-xs text-ink-muted hover:text-ink-primary bg-surface-elevated border border-subtle rounded-[4px] whitespace-nowrap shrink-0"
           >
             Today
           </button>
@@ -143,7 +143,7 @@ export function PlannerCalendarPanel({
             disabled={blocks.length === 0}
             onClick={onExportIcs}
             title="Download .ics calendar file with 10-minute session reminders for Thunderbird, Nextcloud, Apple, Google, or Outlook"
-            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] disabled:opacity-45 border border-[#323640] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <Download className="w-3.5 h-3.5 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.ics</span>
@@ -154,7 +154,7 @@ export function PlannerCalendarPanel({
             disabled={blocks.length === 0}
             onClick={onExportMarkdown}
             title="Download open Markdown checklist for Obsidian, Logseq, or Notion"
-            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] disabled:opacity-45 border border-[#323640] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <FileText className="w-3.5 h-3.5 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.md</span>
@@ -165,7 +165,7 @@ export function PlannerCalendarPanel({
             disabled={blocks.length === 0}
             onClick={onExportJson}
             title="Download open JSON schedule snapshot"
-            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-[#ECEEF2] bg-[#20232A] hover:bg-[#2A2E38] disabled:opacity-45 border border-[#323640] rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
+            className="tactile-surface px-2.5 py-1.5 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive disabled:opacity-45 border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
           >
             <FileJson className="w-3.5 h-3.5 text-[var(--course-accent)]" aria-hidden="true" />
             <span>.json</span>
@@ -176,20 +176,20 @@ export function PlannerCalendarPanel({
       {/* Month Grid */}
       <div
         data-testid="planner-calendar-grid"
-        className="border border-[#262A34] rounded-md overflow-hidden bg-[#131518]"
+        className="border border-subtle rounded-md overflow-hidden bg-surface-canvas"
       >
-        <div className="grid grid-cols-7 border-b border-[#242832] bg-[#181B22]">
+        <div className="grid grid-cols-7 border-b border-subtle bg-surface-panel">
           {WEEKDAY_LABELS.map((label) => (
             <div
               key={label}
-              className="py-1.5 text-center text-[11px] font-medium text-[var(--text-muted)]"
+              className="py-1.5 text-center text-[11px] font-medium text-ink-muted"
             >
               {label}
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-px bg-[#222630]">
+        <div className="grid grid-cols-7 gap-px bg-surface-interactive/50">
           {calendarCells.map((cell) => {
             const dayBlocks = blocksByDate.get(cell.dateKey) ?? [];
             const isSelected = cell.dateKey === selectedDateKey;
@@ -209,10 +209,10 @@ export function PlannerCalendarPanel({
                 onClick={() => setSelectedDateKey(cell.dateKey)}
                 className={`min-h-[60px] p-1.5 text-left flex flex-col justify-between transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-[var(--course-accent)] ${
                   isSelected
-                    ? 'bg-[#232630] ring-1 ring-inset ring-[var(--course-accent)]'
+                    ? 'bg-surface-overlay ring-1 ring-inset ring-[var(--course-accent)]'
                     : cell.inMonth
-                      ? 'bg-[#15181E] hover:bg-[#1C2028]'
-                      : 'bg-[#111317] text-[#5B6270] hover:bg-[#161920]'
+                      ? 'bg-surface-panel hover:bg-surface-elevated'
+                      : 'bg-surface-canvas text-ink-muted/50 hover:bg-surface-panel'
                 }`}
               >
                 <div className="flex items-center justify-between gap-1">
@@ -221,8 +221,8 @@ export function PlannerCalendarPanel({
                       isToday
                         ? 'text-[var(--course-accent)] font-semibold'
                         : cell.inMonth
-                          ? 'text-[#E5E7EB]'
-                          : 'text-[#5B6270]'
+                          ? 'text-ink-primary'
+                          : 'text-ink-muted/50'
                     }`}
                   >
                     {cell.dayNum}
@@ -234,7 +234,7 @@ export function PlannerCalendarPanel({
                           ? 'text-amber-400'
                           : allCompleted
                             ? 'text-emerald-400'
-                            : 'text-[#9CA3AF]'
+                            : 'text-ink-muted'
                       }`}
                     >
                       {dayBlocks.length}
@@ -253,7 +253,7 @@ export function PlannerCalendarPanel({
                             : 'bg-[var(--course-accent)]/80'
                       }`}
                     />
-                    <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] truncate">
+                    <div className="text-[11px] font-mono tabular-nums text-ink-muted truncate">
                       {formatMinutesAsDuration(totalMins)}
                     </div>
                   </div>
@@ -267,22 +267,22 @@ export function PlannerCalendarPanel({
       {/* Selected Day Agenda */}
       <section aria-labelledby="selected-day-agenda" className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <h4 id="selected-day-agenda" className="text-xs font-semibold text-[#ECEEF2] font-mono tabular-nums">
+          <h4 id="selected-day-agenda" className="text-xs font-semibold text-ink-primary font-mono tabular-nums">
             Agenda for {selectedDateKey}
             {selectedDateKey === todayKey ? ' (Today)' : ''}
           </h4>
-          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
+          <span className="text-xs font-mono tabular-nums text-ink-muted">
             {selectedBlocks.length} {selectedBlocks.length === 1 ? 'block' : 'blocks'} ·{' '}
             {formatMinutesAsDuration(selectedTotalMins)}
           </span>
         </div>
 
         {selectedBlocks.length === 0 ? (
-          <div className="p-3.5 rounded-md bg-[#16181D] border border-[#242832] text-xs text-[var(--text-muted)]">
+          <div className="p-3.5 rounded-md bg-surface-panel border border-subtle text-xs text-ink-muted">
             No study blocks scheduled on {selectedDateKey}.
           </div>
         ) : (
-          <div className="divide-y divide-[#242832] border border-[#262A34] rounded-md bg-[#16181D] overflow-hidden">
+          <div className="divide-y divide-white/[0.06] border border-subtle rounded-md bg-surface-panel overflow-hidden">
             {selectedBlocks.map((blk) => {
               const isDone = blk.status === 'completed';
               const isMissed = blk.status === 'missed' || (!isDone && blk.date < todayKey);
@@ -310,7 +310,7 @@ export function PlannerCalendarPanel({
                             ? 'Mark done'
                             : 'Launch block to verify and auto-check'
                       }
-                      className="mt-0.5 text-[var(--text-muted)] hover:text-emerald-400 shrink-0"
+                      className="mt-0.5 text-ink-muted hover:text-emerald-400 shrink-0"
                     >
                       {isDone ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
@@ -319,7 +319,7 @@ export function PlannerCalendarPanel({
                       )}
                     </button>
                     <div className="min-w-0">
-                      <div className="text-[11px] font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+                      <div className="text-[11px] font-mono tabular-nums text-ink-muted flex items-center gap-1.5 flex-wrap">
                         <span>{blk.startTime}</span>
                         <span aria-hidden="true">·</span>
                         <span>{blk.durationMinutes}m</span>
@@ -332,12 +332,12 @@ export function PlannerCalendarPanel({
                       </div>
                       <div
                         className={`text-xs font-semibold mt-0.5 ${
-                          isDone ? 'line-through text-[#7B8291]' : 'text-[#F3F4F6]'
+                          isDone ? 'line-through text-ink-muted' : 'text-ink-primary'
                         }`}
                       >
                         {blk.title}
                       </div>
-                      <div className="text-[11.5px] text-[#9CA3AF]">{blk.subtitle}</div>
+                      <div className="text-xs text-ink-muted">{blk.subtitle}</div>
                     </div>
                   </div>
 
@@ -345,7 +345,7 @@ export function PlannerCalendarPanel({
                     <button
                       type="button"
                       onClick={() => onLaunchBlock(blk)}
-                      className="tactile-surface px-2.5 py-1 text-xs font-medium text-[#ECEEF2] bg-[#252932] hover:bg-[#303542] border border-[#363B47] rounded-[4px] flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="tactile-surface px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
                       <Play className="w-3 h-3 fill-current" aria-hidden="true" />
                       <span>Start</span>

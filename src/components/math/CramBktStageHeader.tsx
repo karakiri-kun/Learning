@@ -135,7 +135,7 @@ export const CramBktStageHeader = memo(function CramBktStageHeader({
                     : 'bg-white/[0.02] border-[var(--border-subtle)] hover:bg-white/[0.05]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-1.5 text-[11.5px]">
+                <div className="flex items-center justify-between gap-1.5 text-xs">
                   <span className="font-medium text-[var(--text-primary)] truncate">
                     {fam.shortTag}
                   </span>

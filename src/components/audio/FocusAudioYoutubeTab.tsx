@@ -293,7 +293,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
           }}
           placeholder="Paste a YouTube video or playlist URL..."
           aria-label="YouTube video or playlist URL"
-          className="w-full h-8 px-2.5 rounded-md bg-white/[0.04] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)]"
+          className="w-full h-8 px-2.5 rounded-md bg-surface-canvas border border-subtle text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-[var(--course-accent)]"
         />
         <div className="flex items-center gap-1.5">
           <input
@@ -302,7 +302,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
             onChange={(e) => setTitleInput(e.target.value)}
             placeholder="Optional label"
             aria-label="Optional preset label"
-            className="flex-1 min-w-0 h-8 px-2.5 rounded-md bg-white/[0.04] border border-[var(--border-subtle)] text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--course-accent)]"
+            className="flex-1 min-w-0 h-8 px-2.5 rounded-md bg-surface-canvas border border-subtle text-xs text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-[var(--course-accent)]"
           />
           <button
             type="submit"
@@ -316,7 +316,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
             onClick={handleAddToQueue}
             title="Add to queue"
             aria-label="Add YouTube track to queue"
-            className="h-8 px-2 rounded-md text-xs font-medium bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-white inline-flex items-center gap-1 shrink-0 transition-colors"
+            className="h-8 px-2 rounded-md text-xs font-medium bg-surface-elevated hover:bg-surface-interactive border border-subtle text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 shrink-0 transition-colors"
           >
             <ListPlus className="w-3.5 h-3.5" aria-hidden="true" />
             Queue
@@ -333,12 +333,12 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
 
       {activeTarget && (
         <div className="space-y-1.5">
-          <div className="w-full aspect-video rounded-md overflow-hidden border border-[var(--border-subtle)] bg-black">
+          <div className="w-full aspect-video rounded-md overflow-hidden border border-subtle bg-black">
             <div ref={playerHostRef} className="w-full h-full" />
           </div>
           {playerError && <p className="text-[11px] text-rose-300">{playerError}</p>}
           <span
-            className="block text-[11px] text-[var(--text-secondary)] truncate"
+            className="block text-[11px] text-ink-secondary truncate"
             title={activeLabel ?? undefined}
           >
             {activeLabel}
@@ -351,7 +351,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                 disabled={!canStepQueue}
                 aria-label="Previous YouTube track"
                 title="Previous"
-                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-secondary)] disabled:opacity-40"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-surface-interactive text-ink-secondary disabled:opacity-40"
               >
                 <SkipBack className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -360,7 +360,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                 onClick={togglePlayPause}
                 aria-label={isPlaying ? 'Pause YouTube track' : 'Play YouTube track'}
                 title={isPlaying ? 'Pause' : 'Play'}
-                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-primary)]"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-surface-interactive text-ink-primary"
               >
                 {isPlaying ? (
                   <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
@@ -374,7 +374,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                 disabled={!canStepQueue}
                 aria-label="Next YouTube track"
                 title="Next"
-                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-white/[0.08] text-[var(--text-secondary)] disabled:opacity-40"
+                className="h-7 w-7 inline-flex items-center justify-center rounded hover:bg-surface-interactive text-ink-secondary disabled:opacity-40"
               >
                 <SkipForward className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
@@ -386,8 +386,8 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                 title={shuffle ? 'Shuffle: On' : 'Shuffle: Off'}
                 className={`h-7 w-7 inline-flex items-center justify-center rounded transition-colors ${
                   shuffle
-                    ? 'bg-white/[0.12] text-[var(--course-accent)]'
-                    : 'text-[var(--text-muted)] hover:bg-white/[0.08] hover:text-white'
+                    ? 'bg-surface-interactive text-[var(--course-accent)]'
+                    : 'text-ink-muted hover:bg-surface-interactive hover:text-ink-primary'
                 }`}
               >
                 <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
@@ -399,8 +399,8 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                 title={REPEAT_LABELS[repeatMode]}
                 className={`h-7 w-7 inline-flex items-center justify-center rounded transition-colors ${
                   repeatMode !== 'off'
-                    ? 'bg-white/[0.12] text-[var(--course-accent)]'
-                    : 'text-[var(--text-muted)] hover:bg-white/[0.08] hover:text-white'
+                    ? 'bg-surface-interactive text-[var(--course-accent)]'
+                    : 'text-ink-muted hover:bg-surface-interactive hover:text-ink-primary'
                 }`}
               >
                 <RepeatIcon className="w-3.5 h-3.5" aria-hidden="true" />
@@ -409,7 +409,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
             <button
               type="button"
               onClick={handleStop}
-              className="h-7 px-2 rounded text-[11px] text-[var(--text-muted)] hover:text-rose-300 hover:bg-white/[0.06] inline-flex items-center gap-1 shrink-0 transition-colors"
+              className="h-7 px-2 rounded text-[11px] text-ink-muted hover:text-rose-300 hover:bg-surface-elevated inline-flex items-center gap-1 shrink-0 transition-colors"
             >
               <Square className="w-3 h-3 fill-current" aria-hidden="true" />
               Stop
@@ -420,7 +420,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
 
       {presets.length > 0 && (
         <div className="space-y-1">
-          <div className="text-[11px] font-medium text-[var(--text-muted)]">
+          <div className="text-[11px] font-medium text-ink-muted">
             Queue ({presets.length})
           </div>
           <ul className="max-h-36 overflow-y-auto space-y-0.5 pr-0.5">
@@ -431,14 +431,14 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                   key={preset.id}
                   className={`flex items-center gap-1 rounded px-2 py-1 text-xs ${
                     isCurrent
-                      ? 'bg-white/[0.09] text-[var(--text-primary)]'
-                      : 'text-[var(--text-secondary)] hover:bg-white/[0.06]'
+                      ? 'bg-surface-interactive text-ink-primary'
+                      : 'text-ink-secondary hover:bg-surface-elevated'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => loadPresetItem(preset)}
-                    className="flex-1 min-w-0 truncate text-left hover:text-white transition-colors"
+                    className="flex-1 min-w-0 truncate text-left hover:text-ink-primary transition-colors"
                     title={preset.title}
                   >
                     {preset.title}
@@ -448,7 +448,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                     onClick={() => handleMovePreset(index, index - 1)}
                     disabled={index === 0}
                     aria-label={`Move ${preset.title} up`}
-                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1] disabled:opacity-30"
+                    className="p-0.5 rounded text-ink-muted hover:text-ink-primary hover:bg-surface-interactive disabled:opacity-30"
                   >
                     <ChevronUp className="w-3 h-3" aria-hidden="true" />
                   </button>
@@ -457,7 +457,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                     onClick={() => handleMovePreset(index, index + 1)}
                     disabled={index === presets.length - 1}
                     aria-label={`Move ${preset.title} down`}
-                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1] disabled:opacity-30"
+                    className="p-0.5 rounded text-ink-muted hover:text-ink-primary hover:bg-surface-interactive disabled:opacity-30"
                   >
                     <ChevronDown className="w-3 h-3" aria-hidden="true" />
                   </button>
@@ -465,7 +465,7 @@ export function FocusAudioYoutubeTab({ onActiveChange }: FocusAudioYoutubeTabPro
                     type="button"
                     onClick={() => handleRemovePreset(preset.id)}
                     aria-label={`Remove ${preset.title}`}
-                    className="p-0.5 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.1]"
+                    className="p-0.5 rounded text-ink-muted hover:text-ink-primary hover:bg-surface-interactive"
                   >
                     <X className="w-3 h-3" aria-hidden="true" />
                   </button>

@@ -65,7 +65,7 @@ export const MathMasteryConfidenceBar = memo(function MathMasteryConfidenceBar({
                   : 'bg-white/[0.06] text-[var(--text-secondary)] hover:text-white'
               }`}
             >
-              <kbd className="hidden sm:inline text-[10px] font-mono opacity-65">{idx + 1}</kbd>
+              <kbd className="hidden sm:inline text-[11px] font-mono opacity-65">{idx + 1}</kbd>
               <span>{rating}</span>
             </button>
           ))}
@@ -76,7 +76,7 @@ export const MathMasteryConfidenceBar = memo(function MathMasteryConfidenceBar({
       {needsIntuitionCheck && (
         <div
           data-testid="math-intuition-check-offer"
-          className="flex items-center justify-between gap-2 flex-wrap rounded-md bg-white/[0.05] px-2.5 py-1.5 text-[11.5px] text-[var(--text-secondary)]"
+          className="flex items-center justify-between gap-2 flex-wrap rounded-md bg-white/[0.05] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
         >
           <span>Queued for Intraday Recall · Want a 20-second plain-English intuition check?</span>
           {onAskCoach && (

@@ -61,7 +61,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
                   onClose();
                   onOpenLesson(module.id);
                 }}
-                className="group w-full px-3.5 py-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)]/55 hover:bg-white/[0.05] flex items-center justify-between gap-3 text-left transition-colors"
+                className="group w-full px-3.5 py-3 rounded-lg border border-subtle bg-surface-canvas/70 hover:bg-surface-elevated flex items-center justify-between gap-3 text-left transition-colors"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <BookOpen
@@ -91,7 +91,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
             <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
               Practice Problems
             </div>
-            <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)]/55 overflow-hidden">
+            <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-subtle bg-surface-canvas/70 overflow-hidden">
               {module.problems.map((problem) => {
                 const isDone = completedProblemSet.has(problem.id);
                 const isCurrent = activeKey === problem.id;
@@ -111,7 +111,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
                     <div className="flex items-baseline gap-2.5 min-w-0">
                       <span
                         className="text-[11px] font-mono font-semibold tabular-nums shrink-0"
-                        style={{ color: isDone ? '#34d399' : 'var(--course-accent)' }}
+                        style={{ color: isDone ? 'var(--tone-ok)' : 'var(--course-accent)' }}
                       >
                         {String(problem.stepNumber).padStart(2, '0')}
                       </span>
@@ -146,7 +146,7 @@ export const TopicStepsDrawer = memo(function TopicStepsDrawer({
               <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
                 Concept Checks
               </div>
-              <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-[var(--border-subtle)] bg-[var(--surface-canvas)]/55 overflow-hidden">
+              <div className="divide-y divide-[var(--border-subtle)] rounded-lg border border-subtle bg-surface-canvas/70 overflow-hidden">
                 {module.traps.map((trap) => {
                   const isDone = passedTrapSet.has(trap.id);
                   const isCurrent = activeKey === trap.id;

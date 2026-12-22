@@ -305,7 +305,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
                   ? { backgroundColor: 'var(--course-accent)' }
                   : undefined
               }
-              className="w-[1px] h-full transition-colors bg-[var(--border-strong)] group-hover:bg-[var(--course-accent)]"
+              className="w-[1px] h-full transition-colors bg-strong group-hover:bg-[var(--course-accent)]"
             />
             <span
               aria-hidden="true"
@@ -317,7 +317,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
               className={`absolute w-1 h-9 rounded-full transition-opacity ${
                 activeDragHandle === 'left'
                   ? 'opacity-100'
-                  : 'bg-[var(--text-muted)] opacity-0 group-hover:opacity-90'
+                  : 'bg-ink-muted opacity-0 group-hover:opacity-90'
               }`}
             />
           </div>
@@ -389,7 +389,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
                     ? { backgroundColor: 'var(--course-accent)' }
                     : undefined
                 }
-                className="h-[1px] w-full transition-colors bg-[var(--border-strong)] group-hover:bg-[var(--course-accent)]"
+                className="h-[1px] w-full transition-colors bg-strong group-hover:bg-[var(--course-accent)]"
               />
               <span
                 aria-hidden="true"
@@ -401,7 +401,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
                 className={`absolute h-1 w-9 rounded-full transition-opacity ${
                   activeDragHandle === 'editor'
                     ? 'opacity-100'
-                    : 'bg-[var(--text-muted)] opacity-0 group-hover:opacity-90'
+                    : 'bg-ink-muted opacity-0 group-hover:opacity-90'
                 }`}
               />
             </div>
@@ -411,13 +411,13 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
                 type="button"
                 data-testid="expand-compiler-output-btn"
                 onClick={() => setIsOutputCollapsed(false)}
-                className="h-9 px-4 border-t border-[var(--border-subtle)] bg-[var(--surface-panel)] hover:bg-[var(--surface-elevated)] flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)] hover:text-white shrink-0 transition-colors"
+                className="h-9 px-4 border-t border-subtle bg-surface-panel hover:bg-surface-elevated flex items-center justify-between gap-2 text-xs text-ink-secondary hover:text-ink-primary shrink-0 transition-colors"
               >
                 <span className="inline-flex items-center gap-2 font-medium">
                   <Terminal className="w-3.5 h-3.5" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
                   <span>Compiler Output &amp; AI Guide</span>
                 </span>
-                <ChevronUp className="w-3.5 h-3.5 text-[var(--text-muted)]" aria-hidden="true" />
+                <ChevronUp className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
               </button>
             ) : (
               <div
@@ -438,7 +438,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
                     onClick={() => setIsOutputCollapsed(true)}
                     title="Collapse compiler output"
                     aria-label="Collapse compiler output"
-                    className="absolute right-2 top-1.5 z-10 p-1 rounded text-[var(--text-muted)] hover:text-white hover:bg-white/[0.08] transition-colors"
+                    className="absolute right-2 top-1.5 z-10 p-1 rounded text-ink-muted hover:text-ink-primary hover:bg-surface-interactive transition-colors"
                   >
                     <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
                   </button>

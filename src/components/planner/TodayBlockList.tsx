@@ -21,7 +21,7 @@ const BLOCK_KIND_META: Record<ScheduledStudyBlock['kind'], { label: string; colo
   'spaced-review': { label: 'Spaced Review', color: 'text-sky-300' },
   'mastery-gate': { label: 'Mastery Gate', color: 'text-amber-300' },
   'synthesis-sprint': { label: 'Synthesis Sprint', color: 'text-emerald-300' },
-  'lesson-tasks': { label: 'Guided Tasks', color: 'text-[#C4C9D4]' },
+  'lesson-tasks': { label: 'Guided Tasks', color: 'text-ink-secondary' },
 };
 
 export function TodayBlockList({
@@ -41,16 +41,16 @@ export function TodayBlockList({
     <>
       <section aria-labelledby="today-queue-heading" className="space-y-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 id="today-queue-heading" className="text-sm font-semibold text-[#ECEEF2]">
+          <h3 id="today-queue-heading" className="text-sm font-semibold text-ink-primary">
             Today&apos;s Committed Blocks ({metrics.todayKey})
           </h3>
-          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
+          <span className="text-xs font-mono tabular-nums text-ink-muted">
             {metrics.todayCompletedCount}/{todayBlocks.length} done
           </span>
         </div>
 
         {todayBlocks.length === 0 ? (
-          <div className="p-4 rounded-md bg-[var(--surface-elevated)] border border-white/[0.07] text-xs text-[#9BA3B0] flex items-center justify-between gap-3 flex-wrap">
+          <div className="p-4 rounded-md bg-surface-elevated border border-subtle text-xs text-ink-secondary flex items-center justify-between gap-3 flex-wrap">
             <span>
               {isConfigured
                 ? 'No blocks scheduled for today (rest day or all today’s blocks completed).'
@@ -66,7 +66,7 @@ export function TodayBlockList({
             </button>
           </div>
         ) : (
-          <div className="divide-y divide-white/[0.06] border border-white/[0.08] rounded-md bg-[var(--surface-elevated)] overflow-hidden">
+          <div className="divide-y divide-white/[0.06] border border-subtle rounded-md bg-surface-elevated overflow-hidden">
             {todayBlocks.map((block) => {
               const isActive = timer.activeBlockId === block.id && timer.phase === 'focus';
               const isDone = block.status === 'completed';
@@ -84,7 +84,7 @@ export function TodayBlockList({
                   key={block.id}
                   data-testid={`today-block-${block.id}`}
                   className={`px-3.5 py-3 flex items-center justify-between gap-3 ${
-                    isActive ? 'bg-white/[0.05]' : isNextUp ? 'bg-white/[0.025]' : ''
+                    isActive ? 'bg-surface-interactive/60' : isNextUp ? 'bg-surface-overlay/35' : ''
                   }`}
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
@@ -93,7 +93,7 @@ export function TodayBlockList({
                       onClick={() => (isManual || isDone ? onToggleBlockComplete(block.id) : onLaunchBlock(block))}
                       title={actionHint}
                       aria-label={actionHint}
-                      className="mt-0.5 text-[var(--text-muted)] hover:text-white shrink-0 transition-colors"
+                      className="mt-0.5 text-ink-muted hover:text-ink-primary shrink-0 transition-colors"
                     >
                       {isDone ? (
                         <CheckCircle2 className="w-4 h-4 text-emerald-400" aria-hidden="true" />
@@ -106,7 +106,7 @@ export function TodayBlockList({
                       )}
                     </button>
                     <div className="min-w-0">
-                      <div className="text-xs font-mono tabular-nums text-[var(--text-muted)] flex items-center gap-1.5 flex-wrap">
+                      <div className="text-xs font-mono tabular-nums text-ink-muted flex items-center gap-1.5 flex-wrap">
                         <span>{block.startTime}</span>
                         <span aria-hidden="true">·</span>
                         <span>{block.durationMinutes}m</span>
@@ -129,12 +129,12 @@ export function TodayBlockList({
                       </div>
                       <div
                         className={`text-[13px] font-semibold mt-0.5 ${
-                          isDone ? 'line-through text-[#7B8291]' : 'text-[#F3F4F6]'
+                          isDone ? 'line-through text-ink-muted' : 'text-ink-primary'
                         }`}
                       >
                         {block.title}
                       </div>
-                      <div className="text-xs text-[#9CA3AF] mt-0.5 line-clamp-1">{block.subtitle}</div>
+                      <div className="text-xs text-ink-muted mt-0.5 line-clamp-1">{block.subtitle}</div>
                     </div>
                   </div>
 
@@ -145,13 +145,13 @@ export function TodayBlockList({
                       onClick={() => onLaunchBlock(block)}
                       style={
                         isActive || isNextUp
-                          ? { backgroundColor: 'color-mix(in srgb, var(--course-accent) 82%, #0B0D11)' }
+                          ? { backgroundColor: 'color-mix(in srgb, var(--course-accent) 82%, var(--surface-canvas))' }
                           : undefined
                       }
                       className={`px-2.5 py-1.5 text-xs font-medium rounded whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-all ${
                         isActive || isNextUp
                           ? 'text-white hover:brightness-110'
-                          : 'bg-white/[0.06] hover:bg-white/[0.11] text-[#F3F4F6]'
+                          : 'bg-surface-interactive/80 hover:bg-surface-interactive text-ink-primary'
                       }`}
                     >
                       <Play className="w-3 h-3 fill-current" aria-hidden="true" />
@@ -169,7 +169,7 @@ export function TodayBlockList({
       {upcomingBlocks.length > 0 && (
         <section aria-labelledby="upcoming-blocks-heading" className="space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h3 id="upcoming-blocks-heading" className="text-xs font-semibold text-[#C4C9D4]">
+            <h3 id="upcoming-blocks-heading" className="text-xs font-semibold text-ink-secondary">
               Coming Up Next
             </h3>
             <button
@@ -181,19 +181,19 @@ export function TodayBlockList({
               Full Calendar →
             </button>
           </div>
-          <div className="divide-y divide-white/[0.05] border border-white/[0.07] rounded-md bg-[#12151C]">
+          <div className="divide-y divide-white/[0.05] border border-subtle rounded-md bg-surface-panel">
             {upcomingBlocks.map((blk) => (
               <div
                 key={blk.id}
                 className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
               >
                 <div className="min-w-0 truncate">
-                  <span className="font-mono tabular-nums text-[var(--text-muted)] mr-2">
+                  <span className="font-mono tabular-nums text-ink-muted mr-2">
                     {blk.date} {blk.startTime}
                   </span>
-                  <span className="text-[#E5E7EB] font-medium">{blk.title}</span>
+                  <span className="text-ink-primary font-medium">{blk.title}</span>
                 </div>
-                <span className="font-mono tabular-nums text-[var(--text-muted)] shrink-0">
+                <span className="font-mono tabular-nums text-ink-muted shrink-0">
                   {blk.durationMinutes}m
                 </span>
               </div>

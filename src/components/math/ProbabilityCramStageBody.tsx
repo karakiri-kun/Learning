@@ -46,7 +46,7 @@ export const ProbabilityCramStageBody = memo(function ProbabilityCramStageBody({
 
   return (
     <div className="pt-3 border-t border-[var(--border-subtle)] space-y-3">
-      <p className="text-[13.5px] text-[var(--text-secondary)] leading-relaxed">
+      <p className="text-[13px] text-[var(--text-secondary)] leading-relaxed">
         <MathInlineText text={stage.mentalModel} />
       </p>
 
@@ -73,7 +73,7 @@ export const ProbabilityCramStageBody = memo(function ProbabilityCramStageBody({
               <span className="text-[var(--text-primary)] font-medium truncate">{anchor.label}</span>
               {done ? (
                 masteryTierByItemId?.[anchor.itemId] === 'assisted' ? (
-                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10.5px] font-mono shrink-0">
+                  <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[11px] font-mono shrink-0">
                     Needs Solo Retry
                   </span>
                 ) : (

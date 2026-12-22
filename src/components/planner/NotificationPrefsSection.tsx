@@ -17,11 +17,11 @@ export function NotificationPrefsSection({
   onSendTestNotification,
 }: NotificationPrefsSectionProps) {
   return (
-    <section className="space-y-3.5 p-4 rounded-md bg-[#1A1C22] border border-[#2A2E38]">
+    <section className="space-y-3.5 p-4 rounded-md bg-surface-panel border border-subtle">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-2">
           <Bell className="w-4 h-4 text-[var(--course-accent)]" aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-[#F3F4F6]">
+          <h3 className="text-sm font-semibold text-ink-primary">
             02. Built-in Notification System
           </h3>
         </div>
@@ -29,7 +29,7 @@ export function NotificationPrefsSection({
           type="button"
           data-testid="send-test-notification-btn"
           onClick={onSendTestNotification}
-          className="tactile-surface px-2.5 py-1 text-xs font-medium text-[#ECEEF2] bg-[#252932] hover:bg-[#303542] border border-[#363B47] rounded-[4px] whitespace-nowrap shrink-0"
+          className="tactile-surface px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] whitespace-nowrap shrink-0"
         >
           Send Test Alert
         </button>
@@ -37,7 +37,7 @@ export function NotificationPrefsSection({
 
       <div className="space-y-2.5 text-xs">
         <label className="flex items-center justify-between gap-3 cursor-pointer">
-          <span className="text-[#C4C9D4]">In-app live toast alerts &amp; action banners</span>
+          <span className="text-ink-secondary">In-app live toast alerts &amp; action banners</span>
           <input
             type="checkbox"
             checked={notificationPrefs.inAppToasts}
@@ -47,7 +47,7 @@ export function NotificationPrefsSection({
         </label>
 
         <label className="flex items-center justify-between gap-3 cursor-pointer">
-          <span className="text-[#C4C9D4]">Subtle Web Audio chimes on block milestones</span>
+          <span className="text-ink-secondary">Subtle Web Audio chimes on block milestones</span>
           <input
             type="checkbox"
             checked={notificationPrefs.soundChimes}
@@ -57,7 +57,7 @@ export function NotificationPrefsSection({
         </label>
 
         <label className="flex items-center justify-between gap-3 cursor-pointer">
-          <span className="text-[#C4C9D4]">Live countdown timer in browser tab title</span>
+          <span className="text-ink-secondary">Live countdown timer in browser tab title</span>
           <input
             type="checkbox"
             checked={notificationPrefs.tabTitleTimer}
@@ -67,7 +67,7 @@ export function NotificationPrefsSection({
         </label>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[#C4C9D4]">
+          <span className="text-ink-secondary">
             Browser desktop notifications ({browserPermission})
           </span>
           {browserPermission === 'granted' ? (
@@ -80,12 +80,12 @@ export function NotificationPrefsSection({
               className="accent-[var(--course-accent)] w-4 h-4"
             />
           ) : browserPermission === 'unsupported' ? (
-            <span className="text-[11px] text-[#7B8291]">Not supported here</span>
+            <span className="text-[11px] text-ink-muted">Not supported here</span>
           ) : (
             <button
               type="button"
               onClick={() => void onRequestBrowserPermission()}
-              className="px-2.5 py-1 text-xs font-medium text-[#ECEEF2] bg-[#252932] hover:bg-[#303542] border border-[#363B47] rounded-[4px] whitespace-nowrap shrink-0"
+              className="px-2.5 py-1 text-xs font-medium text-ink-primary bg-surface-elevated hover:bg-surface-interactive border border-strong rounded-[4px] whitespace-nowrap shrink-0"
             >
               Enable Desktop Alerts
             </button>
@@ -93,7 +93,7 @@ export function NotificationPrefsSection({
         </div>
 
         <div className="flex items-center justify-between gap-3 pt-1">
-          <label htmlFor="idle-reminder-mins" className="text-[#C4C9D4]">
+          <label htmlFor="idle-reminder-mins" className="text-ink-secondary">
             Idle focus check-in after (min, 0 = off)
           </label>
           <input
@@ -107,13 +107,13 @@ export function NotificationPrefsSection({
                 idleReminderMinutes: Math.max(0, Math.min(30, Number(e.target.value) || 0)),
               })
             }
-            className="w-20 px-2 py-1 text-xs font-mono tabular-nums text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px]"
+            className="w-20 px-2 py-1 text-xs font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px]"
           />
         </div>
 
-        <div className="pt-2 border-t border-[#262A34] space-y-2">
+        <div className="pt-2 border-t border-subtle space-y-2">
           <label className="flex items-center justify-between gap-3 cursor-pointer">
-            <span className="text-[#C4C9D4]">Quiet hours (suppress audio &amp; desktop popups)</span>
+            <span className="text-ink-secondary">Quiet hours (suppress audio &amp; desktop popups)</span>
             <input
               type="checkbox"
               checked={notificationPrefs.quietHoursEnabled}
@@ -124,7 +124,7 @@ export function NotificationPrefsSection({
             />
           </label>
           {notificationPrefs.quietHoursEnabled && (
-            <div className="flex items-center gap-2 text-xs text-[#9CA3AF]">
+            <div className="flex items-center gap-2 text-xs text-ink-muted">
               <span>From</span>
               <input
                 type="time"
@@ -132,7 +132,7 @@ export function NotificationPrefsSection({
                 onChange={(e) =>
                   onUpdateNotificationPrefs({ quietHoursStart: e.target.value || '22:30' })
                 }
-                className="px-2 py-1 font-mono tabular-nums text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px]"
+                className="px-2 py-1 font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px]"
               />
               <span>to</span>
               <input
@@ -141,7 +141,7 @@ export function NotificationPrefsSection({
                 onChange={(e) =>
                   onUpdateNotificationPrefs({ quietHoursEnd: e.target.value || '07:30' })
                 }
-                className="px-2 py-1 font-mono tabular-nums text-[#F3F4F6] bg-[#111214] border border-[#2D323E] rounded-[4px]"
+                className="px-2 py-1 font-mono tabular-nums text-ink-primary bg-surface-canvas border border-strong rounded-[4px]"
               />
             </div>
           )}

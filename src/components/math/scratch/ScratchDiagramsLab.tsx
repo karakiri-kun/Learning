@@ -69,14 +69,14 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
   return (
     <div data-testid="scratch-diagrams-lab" className="flex-1 min-h-0 flex flex-col overflow-hidden">
       {/* Sub-mode Bar */}
-      <div className="px-3.5 py-2 border-b border-[var(--border-subtle)] flex items-center justify-between gap-2 flex-wrap shrink-0 bg-black/15">
-        <div className="inline-flex rounded-md bg-white/[0.04] border border-[var(--border-subtle)] p-0.5 text-[11px]">
+      <div className="px-3.5 py-2 border-b border-subtle flex items-center justify-between gap-2 flex-wrap shrink-0 bg-surface-canvas/50">
+        <div className="inline-flex rounded-md bg-surface-canvas/80 border border-subtle p-0.5 text-[11px]">
           <button
             type="button"
             data-testid={isSignals ? 'diagrams-mode-roc' : 'diagrams-mode-tree'}
             onClick={() => setMode('primary')}
             className={`px-2 py-0.5 rounded font-medium ${
-              mode === 'primary' ? 'bg-white/[0.14] text-white' : 'text-[var(--text-muted)] hover:text-white'
+              mode === 'primary' ? 'bg-surface-interactive text-ink-primary' : 'text-ink-muted hover:text-ink-primary'
             }`}
           >
             {isSignals ? 's/z ROC Plane' : 'Bayes Tree'}
@@ -86,7 +86,7 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
             data-testid="diagrams-mode-sketch"
             onClick={() => setMode('sketch')}
             className={`px-2 py-0.5 rounded font-medium ${
-              mode === 'sketch' ? 'bg-white/[0.14] text-white' : 'text-[var(--text-muted)] hover:text-white'
+              mode === 'sketch' ? 'bg-surface-interactive text-ink-primary' : 'text-ink-muted hover:text-ink-primary'
             }`}
           >
             Freehand Sketch
@@ -94,7 +94,7 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
         </div>
 
         {mode === 'primary' && !isSignals && (
-          <div className="inline-flex items-center gap-1 text-[10.5px] font-mono">
+          <div className="inline-flex items-center gap-1 text-[11px] font-mono">
             {([2, 3] as const).map((cnt) => (
               <button
                 key={cnt}
@@ -102,8 +102,8 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
                 onClick={() => switchBranchCount(cnt)}
                 className={`px-2 py-0.5 rounded border ${
                   branchCount === cnt
-                    ? 'bg-white/[0.12] border-white/25 text-white'
-                    : 'border-transparent text-[var(--text-muted)] hover:text-white'
+                    ? 'bg-surface-interactive border-strong text-ink-primary'
+                    : 'border-transparent text-ink-muted hover:text-ink-primary'
                 }`}
               >
                 {cnt} Branches
@@ -122,7 +122,7 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
         ) : (
           <>
             {/* Interactive Live SVG Probability Tree */}
-            <div className="rounded-lg bg-[#0d1016] border border-[var(--border-subtle)] p-2 overflow-x-auto">
+            <div className="rounded-lg bg-surface-canvas border border-subtle p-2 overflow-x-auto">
               <svg
                 viewBox={`0 0 360 ${svgHeight}`}
                 className="w-full h-auto block"
@@ -172,7 +172,7 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
 
             {/* Editable Branch Inputs */}
             <div className="space-y-1.5 text-[11px] font-mono">
-              <div className="grid grid-cols-12 gap-1.5 text-[10px] text-[var(--text-muted)] px-1">
+              <div className="grid grid-cols-12 gap-1.5 text-[11px] text-ink-muted px-1">
                 <span className="col-span-3">Event Aᵢ</span>
                 <span className="col-span-4">Prior P(Aᵢ)</span>
                 <span className="col-span-5">P(B | Aᵢ)</span>
@@ -185,7 +185,7 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
                     onChange={(e) =>
                       setBranches((prev) => prev.map((it, i) => (i === idx ? { ...it, label: e.target.value } : it)))
                     }
-                    className="col-span-3 px-2 py-1 rounded bg-white/[0.05] border border-[var(--border-subtle)] text-sky-300 text-center"
+                    className="col-span-3 px-2 py-1 rounded bg-surface-elevated border border-subtle text-sky-300 text-center"
                   />
                   <input
                     aria-label={`Prior P(${b.label})`}
@@ -193,7 +193,7 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
                     onChange={(e) =>
                       setBranches((prev) => prev.map((it, i) => (i === idx ? { ...it, priorStr: e.target.value } : it)))
                     }
-                    className="col-span-4 px-2 py-1 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-white text-center"
+                    className="col-span-4 px-2 py-1 rounded bg-surface-canvas border border-strong text-ink-primary text-center"
                   />
                   <input
                     aria-label={`Likelihood P(B | ${b.label})`}
@@ -203,7 +203,7 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
                         prev.map((it, i) => (i === idx ? { ...it, likelihoodStr: e.target.value } : it))
                       )
                     }
-                    className="col-span-5 px-2 py-1 rounded bg-[var(--surface-canvas)] border border-[var(--border-strong)] text-emerald-300 text-center"
+                    className="col-span-5 px-2 py-1 rounded bg-surface-canvas border border-strong text-emerald-300 text-center"
                   />
                 </div>
               ))}
@@ -236,9 +236,9 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
               <button
                 type="button"
                 onClick={() => sendVal('pB', analysis.totalProbB)}
-                className="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono"
+                className="px-2.5 py-1.5 rounded-md bg-surface-elevated/70 hover:bg-surface-interactive border border-subtle flex items-center justify-between text-[11px] font-mono"
               >
-                <span className="text-[var(--text-muted)]">P(B)</span>
+                <span className="text-ink-muted">P(B)</span>
                 <span className="text-emerald-300 font-semibold">
                   {copiedKey === 'pB' ? <Check className="w-3 h-3 inline" /> : formatEvalNumber(analysis.totalProbB)}
                 </span>
@@ -246,10 +246,10 @@ export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({
               <button
                 type="button"
                 onClick={() => sendVal('pNotB', analysis.totalProbNotB)}
-                className="px-2.5 py-1.5 rounded-md bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--border-subtle)] flex items-center justify-between text-[11px] font-mono"
+                className="px-2.5 py-1.5 rounded-md bg-surface-elevated/70 hover:bg-surface-interactive border border-subtle flex items-center justify-between text-[11px] font-mono"
               >
-                <span className="text-[var(--text-muted)]">P(Bᶜ)</span>
-                <span className="text-[var(--text-secondary)] font-semibold">
+                <span className="text-ink-muted">P(Bᶜ)</span>
+                <span className="text-ink-secondary font-semibold">
                   {copiedKey === 'pNotB' ? <Check className="w-3 h-3 inline" /> : formatEvalNumber(analysis.totalProbNotB)}
                 </span>
               </button>

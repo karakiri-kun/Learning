@@ -104,7 +104,7 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
             type="button"
             data-testid="dft-tab-4pt"
             onClick={() => setLabMode('dft4')}
-            className={`px-2 py-0.5 text-[10.5px] font-mono rounded border ${
+            className={`px-2 py-0.5 text-[11px] font-mono rounded border ${
               labMode === 'dft4' ? 'bg-sky-500/20 border-sky-400/50 text-sky-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
             }`}
           >
@@ -114,7 +114,7 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
             type="button"
             data-testid="dft-tab-leakage"
             onClick={() => setLabMode('leakage')}
-            className={`px-2 py-0.5 text-[10.5px] font-mono rounded border ${
+            className={`px-2 py-0.5 text-[11px] font-mono rounded border ${
               labMode === 'leakage' ? 'bg-amber-500/20 border-amber-400/50 text-amber-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
             }`}
           >
@@ -125,7 +125,7 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
 
       {labMode === 'leakage' ? (
         <>
-          <div className="flex items-center justify-between gap-2 flex-wrap text-[10.5px] font-mono">
+          <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] font-mono">
             <div className="flex gap-1">
               {(['rect', 'hann'] as const).map((wk) => (
                 <button
@@ -195,15 +195,15 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
 
           <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Peak Bin k</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Peak Bin k</div>
               <div className="text-emerald-300 font-semibold">k = {peakIdx} / {padN}</div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Max Sidelobe</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Max Sidelobe</div>
               <div className="text-sky-300 font-semibold">{maxSidelobeDb.toFixed(1)} dB</div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Zero-Padding</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Zero-Padding</div>
               <div className="text-[#ECEEF2]">{padN - leakageL} zeros</div>
             </div>
           </div>
@@ -229,7 +229,7 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
                   key={m}
                   type="button"
                   onClick={() => setViewMode(m)}
-                  className={`px-2 py-0.5 text-[10px] font-mono rounded border ${
+                  className={`px-2 py-0.5 text-[11px] font-mono rounded border ${
                     viewMode === m ? 'bg-sky-500/20 border-sky-400/50 text-sky-200' : 'bg-[#111214] border-[#262A34] text-[#9CA3AF]'
                   }`}
                 >
@@ -242,7 +242,7 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
           <div className="grid grid-cols-4 gap-1.5 font-mono text-[11px]">
             {seq.map((val, idx) => (
               <label key={idx} className="flex items-center gap-1 px-1.5 py-1 rounded bg-[#111214] border border-[#262A34]">
-                <span className="text-[10px] text-[var(--text-muted)]">x[{idx}]</span>
+                <span className="text-[11px] text-[var(--text-muted)]">x[{idx}]</span>
                 <input
                   type="number"
                   value={val}
@@ -296,15 +296,15 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
 
           <div className="grid grid-cols-3 gap-2 font-mono tabular-nums text-[11px]">
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Direct DFT (4N²)</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Direct DFT (4N²)</div>
               <div className="text-rose-300">{dftMults.toExponential(2)}</div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">FFT (2N log₂N)</div>
+              <div className="text-[11px] text-[var(--text-muted)]">FFT (2N log₂N)</div>
               <div className="text-sky-300">{fftMults.toLocaleString()}</div>
             </div>
             <div className="p-2 rounded bg-[#111214] border border-[#262A34]">
-              <div className="text-[10px] text-[var(--text-muted)]">Speedup</div>
+              <div className="text-[11px] text-[var(--text-muted)]">Speedup</div>
               <div className="text-emerald-300 font-semibold">{speedup.toFixed(1)}×</div>
             </div>
           </div>
