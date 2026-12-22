@@ -46,6 +46,8 @@ import {
 } from '../../utils/sessionContinuity';
 import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
+import { Button } from '../ui/Button';
+import { SurfaceCard } from '../ui/SurfaceCard';
 import { ReviewNudgeStrip } from '../retention/ReviewQueueDrawer';
 
 const CalibrationCribModal = lazy(() =>
@@ -308,48 +310,48 @@ export const HomeDashboardView = memo(function HomeDashboardView({
     <main
       data-testid="home-dashboard-view"
       data-home-mode={layout.mode}
-      className="flex-1 min-h-0 overflow-y-auto bg-[var(--surface-canvas)]"
+      className="flex-1 min-h-0 overflow-y-auto bg-surface-canvas"
     >
       <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
         {lastSession && (
-          <section
+          <SurfaceCard
+            elevation="panel"
+            padding="none"
+            role="region"
             aria-label={pick('Resume last session', 'Lanjutkan sesi terakhir')}
             data-testid="home-resume-session-strip"
-            className="rounded-xl bg-[var(--surface-panel)]/85 border border-[var(--border-subtle)] px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            className="rounded-xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
           >
-            <div className="flex-1 min-w-0 text-xs text-[var(--text-secondary)] truncate">
+            <div className="flex-1 min-w-0 text-xs text-ink-secondary truncate">
               <span>{pick('Continue where you left off', 'Lanjutkan dari terakhir')}</span>
-              <span aria-hidden="true" className="mx-1.5 text-white/25">
+              <span aria-hidden="true" className="mx-1.5 text-ink-muted/50">
                 ·
               </span>
-              <span className="font-medium text-[var(--text-primary)]">{lastSession.label}</span>
+              <span className="font-medium text-ink-primary">{lastSession.label}</span>
             </div>
             <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="sm"
                 data-testid="home-resume-session-btn"
                 onClick={handleResumeLastSession}
-                style={{
-                  backgroundColor: 'var(--course-accent)',
-                  color: 'var(--course-accent-fg)',
-                }}
-                className="px-3 py-1.5 rounded-md text-xs font-semibold hover:brightness-110 inline-flex items-center gap-1.5 whitespace-nowrap transition-all"
+                className="py-1.5 px-3"
               >
                 <span>{pick('Resume', 'Lanjutkan')}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
                 data-testid="home-dismiss-session-btn"
                 onClick={handleDismissLastSession}
                 aria-label={pick('Dismiss resume prompt', 'Tutup pengingat sesi')}
                 title={pick('Dismiss', 'Tutup')}
-                className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-white hover:bg-white/[0.07] transition-colors"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
-          </section>
+          </SurfaceCard>
         )}
 
         {/* Ultra-slim 1-line review nudge appears ONLY when reviews are due */}

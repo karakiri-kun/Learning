@@ -7,6 +7,7 @@ import { buildDynamicConceptBrief } from '../../utils/math/dynamicTeachingEngine
 import { getFadedExampleCheck } from '../../utils/math/fadedExampleChecks';
 import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
+import { SurfaceCard } from '../ui/SurfaceCard';
 
 interface LessonFormulaTheaterProps {
   module: MathModuleSpec;
@@ -63,22 +64,24 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
 
   if (mode === 'formula') {
     return (
-      <div
+      <SurfaceCard
+        elevation="panel"
+        padding="none"
         data-testid="lesson-formula-theater"
-        className="w-full rounded-2xl bg-[#0D1119] border border-white/[0.08] p-4 sm:p-6 space-y-5"
+        className="w-full p-4 sm:p-6 space-y-5"
       >
         <div className="space-y-2.5 text-center max-w-2xl mx-auto">
-          <div className="text-xs font-mono text-[var(--text-muted)]">
+          <div className="text-xs font-mono text-ink-muted">
             <MathInlineText text={primaryFormula ? primaryFormula.label : module.shortTitle} />
           </div>
           {intuition.coreIdea && (
-            <p className="text-xs sm:text-[13.5px] text-[var(--text-secondary)] leading-relaxed max-w-xl mx-auto">
+            <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed max-w-xl mx-auto">
               <MathInlineText text={intuition.coreIdea} />
             </p>
           )}
           {primaryFormula && (
             <>
-              <div className="py-2 text-lg sm:text-2xl text-[var(--text-primary)] overflow-x-auto flex justify-center">
+              <div className="py-2 text-lg sm:text-2xl text-ink-primary overflow-x-auto flex justify-center">
                 <MathFormula
                   formulaId={primaryFormula.id}
                   expression={primaryFormula.expression}
@@ -86,14 +89,14 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                 />
               </div>
               {(primaryFormula.condition || primaryFormula.note) && (
-                <div className="space-y-1 text-xs text-[var(--text-muted)] max-w-xl mx-auto">
+                <div className="space-y-1 text-xs text-ink-muted max-w-xl mx-auto">
                   {primaryFormula.condition && (
                     <div className="font-mono text-[11px] text-sky-300/90">
                       <MathInlineText text={primaryFormula.condition} />
                     </div>
                   )}
                   {primaryFormula.note && (
-                    <p className="leading-relaxed text-[var(--text-secondary)]">
+                    <p className="leading-relaxed text-ink-secondary">
                       <MathInlineText text={primaryFormula.note} />
                     </p>
                   )}
@@ -104,7 +107,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
         </div>
 
         {intuition.variables.length > 0 && (
-          <div className="space-y-3 pt-4 border-t border-white/[0.08] max-w-2xl mx-auto">
+          <div className="space-y-3 pt-4 border-t border-subtle max-w-2xl mx-auto">
             <div
               className="flex flex-wrap justify-center gap-2.5"
               role="tablist"
@@ -133,7 +136,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                     className={`px-4 py-2 rounded-xl border font-mono text-sm font-semibold transition-all ${
                       isSelected
                         ? ''
-                        : 'border-white/[0.09] bg-white/[0.02] text-[var(--text-secondary)] hover:text-white hover:border-white/25'
+                        : 'border-subtle bg-surface-elevated text-ink-secondary hover:text-ink-primary hover:border-strong'
                     }`}
                   >
                     <MathInlineText text={v.symbol} />
@@ -145,9 +148,9 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
             {activeVar && (
               <p
                 data-testid="lesson-active-variable"
-                className="text-center text-sm sm:text-[15px] text-[var(--text-secondary)] leading-relaxed max-w-xl mx-auto pt-1"
+                className="text-center text-sm sm:text-[15px] text-ink-secondary leading-relaxed max-w-xl mx-auto pt-1"
               >
-                <strong className="font-mono text-[var(--text-primary)] mr-1.5">
+                <strong className="font-mono text-ink-primary mr-1.5">
                   <MathInlineText text={activeVar.symbol} />
                 </strong>
                 — <MathInlineText text={activeVar.meaning} />
@@ -159,13 +162,13 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
         {extraFormulas.length > 0 && (
           <div
             data-testid="lesson-supporting-formulas"
-            className="pt-4 border-t border-white/[0.07] space-y-3"
+            className="pt-4 border-t border-subtle space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-xs font-mono uppercase tracking-wider text-[var(--text-secondary)]">
+              <h4 className="text-xs font-mono uppercase tracking-wider text-ink-secondary">
                 Key Formulas &amp; Rules for This Topic
               </h4>
-              <span className="text-[11px] font-mono text-[var(--text-muted)]">
+              <span className="text-[11px] font-mono text-ink-muted">
                 {extraFormulas.length} {extraFormulas.length === 1 ? 'rule' : 'rules'}
               </span>
             </div>
@@ -175,12 +178,12 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                 <div
                   key={f.id}
                   data-testid={`lesson-formula-card-${f.id}`}
-                  className="rounded-xl border border-white/[0.07] bg-black/25 p-3.5 space-y-1.5"
+                  className="rounded-xl border border-subtle bg-surface-elevated p-3.5 space-y-1.5"
                 >
-                  <div className="text-xs font-medium text-[var(--text-secondary)]">
+                  <div className="text-xs font-medium text-ink-secondary">
                     <MathInlineText text={f.label} />
                   </div>
-                  <div className="text-xs text-[var(--text-primary)] overflow-x-auto">
+                  <div className="text-xs text-ink-primary overflow-x-auto">
                     <MathFormula formulaId={f.id} expression={f.expression} displayMode />
                   </div>
                   {f.condition && (
@@ -189,7 +192,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                     </div>
                   )}
                   {f.note && (
-                    <p className="text-[11.5px] text-[var(--text-muted)] leading-relaxed">
+                    <p className="text-xs text-ink-muted leading-relaxed">
                       <MathInlineText text={f.note} />
                     </p>
                   )}
@@ -198,7 +201,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
             </div>
           </div>
         )}
-      </div>
+      </SurfaceCard>
     );
   }
 
@@ -212,12 +215,14 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
   };
 
   return (
-    <div
+    <SurfaceCard
+      elevation="panel"
+      padding="none"
       data-testid="lesson-worked-case"
-      className="w-full rounded-2xl bg-[#0D1119] border border-white/[0.08] p-4 sm:p-6 space-y-4"
+      className="w-full p-4 sm:p-6 space-y-4"
     >
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="text-xs font-mono text-[var(--text-muted)] flex items-center gap-1.5">
+        <div className="text-xs font-mono text-ink-muted flex items-center gap-1.5">
           {dynamicBrief && (
             <Sparkles
               className="w-3.5 h-3.5"
@@ -239,7 +244,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                 type="button"
                 data-testid="lesson-fresh-numbers-btn"
                 onClick={handleFreshNumbers}
-                className="px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+                className="px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-surface-elevated hover:bg-surface-interactive border border-subtle text-ink-primary inline-flex items-center gap-1.5 transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Fresh Numbers</span>
@@ -251,7 +256,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                   setUseClassicExample((v) => !v);
                   setRevealStage(0);
                 }}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-mono text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] transition-colors"
+                className="px-2.5 py-1.5 rounded-lg text-xs font-mono text-ink-muted hover:text-ink-primary hover:bg-surface-elevated transition-colors"
               >
                 {useClassicExample ? 'Live Mode' : 'Classic'}
               </button>
@@ -262,7 +267,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
               type="button"
               data-testid="lesson-load-worked-preset-btn"
               onClick={onLoadExampleInLab}
-              className="px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.1] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 rounded-lg text-xs font-mono font-medium bg-surface-elevated hover:bg-surface-interactive border border-subtle text-ink-primary inline-flex items-center gap-1.5 transition-colors"
             >
               <Play className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{loadInLabLabel}</span>
@@ -271,7 +276,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
         </div>
       </div>
 
-      <div className="text-base sm:text-lg font-mono text-[var(--text-primary)] leading-relaxed">
+      <div className="text-base sm:text-lg font-mono text-ink-primary leading-relaxed">
         <MathInlineText
           text={dynamicBrief ? dynamicBrief.liveExample.prompt : intuition.workedRecipe.example}
         />
@@ -338,8 +343,8 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
           </div>
         </div>
       ) : (
-        <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-white/[0.07]">
-          <p className="text-xs sm:text-sm text-[var(--text-muted)]">
+        <div className="pt-2 flex items-center justify-between gap-3 flex-wrap border-t border-subtle">
+          <p className="text-xs sm:text-sm text-ink-muted">
             Work out the setup in your head, then reveal the steps before the final answer.
           </p>
           <button
@@ -350,7 +355,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                 dynamicBrief && dynamicBrief.liveExample.steps.length > 1 ? 1 : 2
               )
             }
-            className="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/[0.07] hover:bg-white/[0.14] text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors"
+            className="px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-surface-elevated hover:bg-surface-interactive border border-subtle text-ink-primary inline-flex items-center gap-1.5 transition-colors"
           >
             <Eye className="w-4 h-4" aria-hidden="true" />
             <span>
@@ -367,9 +372,9 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
         return (
           <div
             data-testid="lesson-faded-check"
-            className="pt-4 border-t border-white/[0.08] space-y-2.5"
+            className="pt-4 border-t border-subtle space-y-2.5"
           >
-            <p className="text-xs sm:text-[13px] font-medium text-[var(--text-primary)] leading-relaxed">
+            <p className="text-xs sm:text-[13px] font-medium text-ink-primary leading-relaxed">
               {fadedCheck.prompt}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -386,8 +391,8 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                       isSelected && c.isCorrect
                         ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-100'
                         : isSelected
-                          ? 'bg-white/[0.09] border-white/30 text-white'
-                          : 'bg-white/[0.03] border-white/[0.1] text-[var(--text-secondary)] hover:bg-white/[0.08] hover:text-white'
+                          ? 'bg-surface-interactive border-strong text-ink-primary'
+                          : 'bg-surface-elevated border-subtle text-ink-secondary hover:bg-surface-interactive hover:text-ink-primary'
                     }`}
                   >
                     {c.label}
@@ -401,7 +406,7 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                 className={`text-xs leading-relaxed rounded-lg border px-3 py-2 ${
                   picked.isCorrect
                     ? 'bg-emerald-500/10 border-emerald-400/30 text-emerald-100'
-                    : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)]'
+                    : 'bg-surface-elevated border-subtle text-ink-secondary'
                 }`}
               >
                 {picked.feedback}
@@ -410,6 +415,6 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
           </div>
         );
       })()}
-    </div>
+    </SurfaceCard>
   );
 });

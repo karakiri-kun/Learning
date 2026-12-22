@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import type { CourseLayoutMode } from '../../utils/ui/adaptiveShellState';
+import { Button } from '../ui/Button';
 import { TopicSpecimenArt } from './TopicSpecimenArt';
 
 interface CourseTopicHeroCardProps {
@@ -47,7 +48,7 @@ export const CourseTopicHeroCard = memo(function CourseTopicHeroCard({
   const isCompleted = mode === 'completed';
 
   return (
-    <header className="rounded-xl bg-[var(--surface-panel)]/85 border border-[var(--border-subtle)] p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+    <header className="rounded-2xl bg-surface-panel border border-subtle p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
       <div className="md:col-span-7 flex flex-col justify-between gap-4 min-w-0">
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-3 text-xs">
@@ -55,7 +56,7 @@ export const CourseTopicHeroCard = memo(function CourseTopicHeroCard({
               <span
                 className="font-mono font-semibold shrink-0"
                 style={{
-                  color: isCompleted ? '#34d399' : 'var(--course-accent)',
+                  color: isCompleted ? 'var(--tone-ok)' : 'var(--course-accent)',
                 }}
               >
                 {isCompleted
@@ -64,10 +65,10 @@ export const CourseTopicHeroCard = memo(function CourseTopicHeroCard({
               </span>
               {!isCompleted && focusModule.weekLabel && (
                 <>
-                  <span aria-hidden="true" className="text-white/20">
+                  <span aria-hidden="true" className="text-ink-muted/50">
                     ·
                   </span>
-                  <span className="font-mono text-[var(--text-muted)] truncate">
+                  <span className="font-mono text-ink-muted truncate">
                     {focusModule.weekLabel}
                   </span>
                 </>
@@ -75,18 +76,18 @@ export const CourseTopicHeroCard = memo(function CourseTopicHeroCard({
             </div>
 
             {isCompleted ? (
-              <span className="inline-flex items-center gap-1 font-medium text-emerald-400 shrink-0">
+              <span className="inline-flex items-center gap-1 font-medium text-tone-ok shrink-0">
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Mastered</span>
               </span>
             ) : (
-              <span className="font-mono text-[var(--text-muted)] tabular-nums shrink-0">
+              <span className="font-mono text-ink-muted tabular-nums shrink-0">
                 {done}/{total} · {pct}%
               </span>
             )}
           </div>
 
-          <h1 className="text-xl sm:text-2xl font-semibold text-[var(--text-primary)] tracking-tight leading-snug text-balance">
+          <h1 className="text-xl sm:text-2xl font-semibold text-ink-primary tracking-tight leading-snug text-balance">
             {isCompleted ? `${courseTitle} complete` : focusModule.title}
           </h1>
         </div>
@@ -107,21 +108,21 @@ export const CourseTopicHeroCard = memo(function CourseTopicHeroCard({
             className="h-full rounded-full transition-all duration-300"
             style={{
               width: `${isCompleted ? 100 : pct}%`,
-              backgroundColor: isCompleted ? '#10B981' : 'var(--course-accent)',
+              backgroundColor: isCompleted ? 'var(--tone-ok)' : 'var(--course-accent)',
             }}
           />
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            type="button"
+          <Button
+            variant="primary"
             data-testid="math-module-continue-btn"
             onClick={onPrimaryAction}
             style={{
-              backgroundColor: isCompleted ? '#10B981' : 'var(--course-accent)',
-              color: 'var(--course-accent-fg)',
+              backgroundColor: isCompleted ? 'var(--tone-ok)' : 'var(--course-accent)',
+              color: isCompleted ? 'var(--surface-canvas)' : 'var(--course-accent-fg)',
             }}
-            className="tactile-primary px-4 py-2 rounded-lg text-xs sm:text-[13px] font-semibold hover:brightness-110 inline-flex items-center gap-2 whitespace-nowrap transition-all"
+            className="px-4 py-2 text-xs sm:text-[13px] gap-2"
           >
             <span>
               {isCompleted
@@ -131,15 +132,15 @@ export const CourseTopicHeroCard = memo(function CourseTopicHeroCard({
                 : primaryLabel}
             </span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </button>
+          </Button>
 
           {!isCompleted ? (
             <>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 data-testid="topic-open-lesson-btn"
                 onClick={onOpenLesson}
-                className="px-3 py-2 rounded-lg text-xs font-medium border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors bg-white/[0.05] hover:bg-white/[0.1] text-[var(--text-secondary)] hover:text-white border-[var(--border-subtle)]"
+                className="px-3 py-2 border-subtle text-ink-secondary hover:text-ink-primary"
               >
                 <BookOpen
                   className="w-3.5 h-3.5"
@@ -147,26 +148,26 @@ export const CourseTopicHeroCard = memo(function CourseTopicHeroCard({
                   aria-hidden="true"
                 />
                 <span>Open Lesson</span>
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 data-testid="topic-open-steps-btn"
                 onClick={onOpenSteps}
-                className="px-2.5 py-2 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors tabular-nums"
+                className="px-2.5 py-2 text-ink-muted hover:text-ink-primary tabular-nums"
               >
                 <ListChecks className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   Steps ({done}/{total})
                 </span>
-              </button>
+              </Button>
 
               {focusModule.formulas.length > 0 && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   data-testid="math-module-formulas-toggle"
                   onClick={onOpenFormulas}
-                  className="px-2.5 py-2 rounded-lg text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="px-2.5 py-2 text-ink-muted hover:text-ink-primary"
                 >
                   <Sigma
                     className="w-3.5 h-3.5"
@@ -174,18 +175,18 @@ export const CourseTopicHeroCard = memo(function CourseTopicHeroCard({
                     aria-hidden="true"
                   />
                   <span>Formulas</span>
-                </button>
+                </Button>
               )}
             </>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={onOpenBank}
-              className="px-3.5 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-[var(--border-subtle)] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+              className="px-3.5 py-2 border-subtle text-ink-secondary hover:text-ink-primary"
             >
               <Database className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Practice Bank</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>

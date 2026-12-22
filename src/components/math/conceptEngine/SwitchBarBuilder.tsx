@@ -91,7 +91,7 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
         </div>
       </div>
 
-      <div className="rounded-2xl bg-[#090D14] border border-white/[0.08] p-3 sm:p-4 space-y-3.5">
+      <div className="rounded-2xl bg-surface-canvas/70 border border-subtle p-3 sm:p-4 space-y-3.5">
         {/* Proportional Meter Bar approaching targetCeiling */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
@@ -125,11 +125,11 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
         <div className="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
           {!copy?.hideAnchor && (
             <div className="rounded-xl border border-sky-400/60 bg-sky-500/15 py-2 px-1.5 flex flex-col items-center justify-center gap-0.5 text-center">
-              <span className="text-[9.5px] font-mono uppercase tracking-wider text-sky-300">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-sky-300">
                 {copy?.anchorLabel ?? 'Hidden'}
               </span>
-              <span className="text-base font-mono font-bold text-white leading-none">{spec.leadingBase}.</span>
-              <span className="text-[9.5px] font-mono text-sky-200/85">
+              <span className="text-base font-mono font-bold text-ink-primary leading-none">{spec.leadingBase}.</span>
+              <span className="text-[11px] font-mono text-sky-200/85">
                 {copy?.anchorSubLabel ?? 'Always ON'}
               </span>
             </div>
@@ -147,11 +147,11 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
                 className={`rounded-xl border py-2 px-1.5 flex flex-col items-center justify-center gap-0.5 transition-all ${
                   isOn
                     ? 'bg-emerald-500/20 border-emerald-400/75 text-emerald-100 shadow-[0_0_14px_rgba(52,211,153,0.18)]'
-                    : 'bg-white/[0.025] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.07] hover:text-white'
+                    : 'bg-surface-elevated border-subtle text-ink-secondary hover:bg-surface-interactive hover:text-ink-primary'
                 }`}
               >
                 <span className="text-xs font-mono font-semibold leading-none">{sw.label}</span>
-                <span className={`text-[9.5px] font-mono uppercase ${isOn ? 'text-emerald-300' : 'text-[var(--text-muted)]/70'}`}>
+                <span className={`text-[11px] font-mono uppercase ${isOn ? 'text-emerald-300' : 'text-ink-muted/80'}`}>
                   {isOn ? 'ON' : 'OFF'}
                 </span>
               </button>
@@ -174,7 +174,7 @@ export const SwitchBarBuilder = memo(function SwitchBarBuilder({
             <div className="text-lg sm:text-xl font-bold text-white tabular-nums">
               {displayValue}
             </div>
-            <div className="text-[10px] text-emerald-200/80">
+            <div className="text-[11px] text-emerald-200/80">
               {allOn
                 ? (copy?.readoutAllOnNote ?? 'Maximum finite normal value')
                 : (copy?.readoutDefaultNote ?? 'Turn all switches ON to reach max')}

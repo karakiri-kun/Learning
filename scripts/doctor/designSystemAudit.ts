@@ -12,8 +12,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const MAX_LEGACY_UI_HEX_OCCURRENCES = 1318;
-export const MAX_LEGACY_MICRO_TEXT_OCCURRENCES = 349;
+export const MAX_LEGACY_UI_HEX_OCCURRENCES = 1269;
+export const MAX_LEGACY_MICRO_TEXT_OCCURRENCES = 304;
 
 const DATA_VIZ_EXCLUDE_RE = /Svg|Specimen|Visualizer|Canvas|Plot|BitLab|AreaVisualizer/i;
 const HEX_COLOR_RE = /#[0-9a-fA-F]{6}\b/g;

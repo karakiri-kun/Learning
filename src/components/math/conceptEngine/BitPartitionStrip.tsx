@@ -83,7 +83,7 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
                 className={`rounded-xl border px-3 py-1.5 text-xs font-mono font-semibold transition-colors ${
                   active
                     ? 'bg-sky-500/20 border-sky-400/75 text-white shadow-[0_0_16px_rgba(56,189,248,0.16)]'
-                    : 'bg-white/[0.03] border-white/[0.08] text-[var(--text-secondary)] hover:bg-white/[0.07] hover:text-white'
+                    : 'bg-surface-elevated border-subtle text-ink-secondary hover:bg-surface-interactive hover:text-ink-primary'
                 }`}
               >
                 {p.label}
@@ -91,13 +91,13 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
             );
           })}
         </div>
-        <span className="text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+        <span className="text-[11px] font-mono text-ink-muted tabular-nums">
           Total: {preset.totalBits} colored bit boxes
         </span>
       </div>
 
       {/* Physical Chamber Strip */}
-      <div className="rounded-2xl bg-[#090D14] border border-white/[0.08] p-3 sm:p-4 space-y-3">
+      <div className="rounded-2xl bg-surface-canvas/70 border border-subtle p-3 sm:p-4 space-y-3">
         <div className="flex flex-wrap sm:flex-nowrap items-stretch gap-2.5">
           {preset.chambers.map((chamber) => {
             const isSelected = chamber.id === selectedChamber.id;
@@ -124,7 +124,7 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
                   <span className={`text-[11px] font-mono uppercase tracking-wider font-semibold ${styles.label}`}>
                     {chamber.label}
                   </span>
-                  <span className="text-[10.5px] font-mono text-[var(--text-muted)] tabular-nums whitespace-nowrap">
+                  <span className="text-[11px] font-mono text-ink-muted tabular-nums whitespace-nowrap">
                     {chamber.bitCount} {chamber.bitCount === 1 ? 'box' : 'boxes'}
                   </span>
                 </div>
@@ -135,7 +135,7 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
                       <span
                         key={idx}
                         aria-hidden="true"
-                        className={`h-6 w-5 sm:h-7 sm:w-5.5 rounded-md border flex items-center justify-center text-[9.5px] font-mono tabular-nums text-white/85 transition-colors ${
+                        className={`h-6 w-5 sm:h-7 sm:w-5.5 rounded-md border flex items-center justify-center text-[11px] font-mono tabular-nums text-white/85 transition-colors ${
                           isSelected ? styles.boxActive : styles.box
                         }`}
                       >
@@ -174,7 +174,7 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
             {selectedChamber.plainRole}
           </p>
           <div className="pt-1 border-t border-white/10">
-            <span className="inline-block rounded-lg bg-[#090D14]/65 border border-white/10 px-2.5 py-1 text-[11px] font-mono text-white/80">
+            <span className="inline-block rounded-lg bg-surface-canvas/70 border border-subtle px-2.5 py-1 text-[11px] font-mono text-white/80">
               {selectedChamber.symbolReveal}
             </span>
           </div>

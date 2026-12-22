@@ -49,11 +49,11 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
     <section aria-label="Course topics" className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         {mode === 'onboarding' ? (
-          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+          <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-ink-primary">
             {heading}
           </h1>
         ) : (
-          <h2 className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
+          <h2 className="text-xs font-mono uppercase tracking-wider text-ink-muted">
             {heading}
           </h2>
         )}
@@ -65,9 +65,9 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                 type="button"
                 data-testid="math-tab-cram"
                 onClick={onOpenCram}
-                className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
-                <Flame className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+                <Flame className="w-3.5 h-3.5 text-tone-ok" aria-hidden="true" />
                 <span>1-Day Cram</span>
               </button>
             )}
@@ -76,7 +76,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                 type="button"
                 data-testid="math-tab-bank"
                 onClick={onOpenBank}
-                className="text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="text-xs font-medium text-ink-muted hover:text-ink-primary inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 <Database className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Practice Bank</span>
@@ -105,10 +105,10 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
               onClick={() => {
                 if (isUnlocked) onLaunchTopic(mod);
               }}
-              className={`${spanClass} group text-left rounded-xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors ${
+              className={`${spanClass} group text-left rounded-2xl border p-3.5 sm:p-4 flex flex-col justify-between gap-3.5 transition-colors ${
                 isUnlocked
-                  ? 'bg-[var(--surface-panel)]/85 hover:bg-[var(--surface-elevated)]/90 border-[var(--border-subtle)] hover:border-[var(--border-strong)] cursor-pointer'
-                  : 'bg-[#0E1117] border-white/[0.06] cursor-not-allowed'
+                  ? 'bg-surface-panel hover:bg-surface-elevated border-subtle hover:border-strong cursor-pointer'
+                  : 'bg-surface-canvas/70 border-subtle cursor-not-allowed'
               }`}
             >
               <TopicSpecimenArt
@@ -126,7 +126,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                         className="text-xs font-mono font-semibold tabular-nums shrink-0"
                         style={{
                           color: isComplete
-                            ? '#34d399'
+                            ? 'var(--tone-ok)'
                             : isUnlocked
                               ? 'var(--course-accent)'
                               : 'var(--text-muted)',
@@ -135,10 +135,10 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                         {String(mod.number).padStart(2, '0')}
                       </span>
                       <span
-                        className={`text-[14px] sm:text-[15px] font-semibold truncate ${
+                        className={`text-sm sm:text-[15px] font-semibold truncate ${
                           isUnlocked
-                            ? 'text-[var(--text-primary)]'
-                            : 'text-[var(--text-secondary)]'
+                            ? 'text-ink-primary'
+                            : 'text-ink-secondary'
                         }`}
                       >
                         {mod.shortTitle}
@@ -147,17 +147,17 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
 
                     {isComplete ? (
                       <CheckCircle2
-                        className="w-4 h-4 text-emerald-400 shrink-0"
+                        className="w-4 h-4 text-tone-ok shrink-0"
                         aria-hidden="true"
                       />
                     ) : isUnlocked ? (
                       <ArrowRight
-                        className="w-3.5 h-3.5 text-[var(--text-muted)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 shrink-0 transition-all"
+                        className="w-3.5 h-3.5 text-ink-muted group-hover:text-ink-primary group-hover:translate-x-0.5 shrink-0 transition-all"
                         aria-hidden="true"
                       />
                     ) : (
                       <Lock
-                        className="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0"
+                        className="w-3.5 h-3.5 text-ink-muted shrink-0"
                         aria-hidden="true"
                       />
                     )}
@@ -166,8 +166,8 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                   <p
                     className={`text-xs truncate tabular-nums ${
                       isUnlocked
-                        ? 'text-[var(--text-secondary)]'
-                        : 'text-[var(--text-muted)]'
+                        ? 'text-ink-secondary'
+                        : 'text-ink-muted'
                     }`}
                   >
                     {isComplete
@@ -184,7 +184,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
 
                 {done > 0 && (
                   <div className="space-y-1.5 pt-1">
-                    <div className="flex items-center justify-between text-[11px] font-mono text-[var(--text-muted)] tabular-nums">
+                    <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted tabular-nums">
                       <span>
                         {done}/{total}
                       </span>
@@ -195,7 +195,7 @@ export const CourseTopicsBentoGrid = memo(function CourseTopicsBentoGrid({
                         className="h-full rounded-full transition-all duration-300"
                         style={{
                           width: `${pct}%`,
-                          backgroundColor: isComplete ? '#10B981' : 'var(--course-accent)',
+                          backgroundColor: isComplete ? 'var(--tone-ok)' : 'var(--course-accent)',
                         }}
                       />
                     </div>

@@ -77,7 +77,7 @@ export const SymbolOverlayReveal = memo(function SymbolOverlayReveal({
                 aria-pressed={isSelected}
                 data-testid={`symbol-chip-${item.id}`}
                 onClick={() => handleSelect(item.id)}
-                className={`rounded-xl border px-3 py-2 text-xs sm:text-[12.5px] font-mono font-semibold transition-all ${
+                className={`rounded-xl border px-3 py-2 text-xs sm:text-[13px] font-mono font-semibold transition-all ${
                   isSelected ? itemStyle.chipActive : itemStyle.chip
                 }`}
               >
@@ -89,7 +89,7 @@ export const SymbolOverlayReveal = memo(function SymbolOverlayReveal({
       </div>
 
       {/* Focused Inspection Card: plainMeaning FIRST, example optional, formalSymbol SECOND */}
-      <div className="rounded-2xl bg-[#090D14] border border-white/[0.08] p-3 sm:p-4">
+      <div className="rounded-2xl bg-surface-canvas/70 border border-subtle p-3 sm:p-4">
         <div
           data-testid="symbol-overlay-card"
           className={`rounded-xl border p-3.5 sm:p-4 space-y-2.5 transition-colors ${styles.card}`}
@@ -100,13 +100,13 @@ export const SymbolOverlayReveal = memo(function SymbolOverlayReveal({
             </span>
           </div>
 
-          <p className="text-xs sm:text-[13.5px] text-white/95 leading-relaxed">
+          <p className="text-xs sm:text-sm text-white/95 leading-relaxed">
             {active.plainMeaning}
           </p>
 
           {active.example && (
-            <div className="rounded-lg bg-white/[0.04] border border-white/[0.08] px-3 py-2 text-xs text-white/85 leading-relaxed">
-              <span className="font-mono uppercase tracking-wider text-[10px] text-[var(--text-muted)] mr-2">
+            <div className="rounded-lg bg-surface-elevated border border-subtle px-3 py-2 text-xs text-white/85 leading-relaxed">
+              <span className="font-mono uppercase tracking-wider text-[11px] text-ink-muted mr-2">
                 Example
               </span>
               <span>{active.example}</span>
@@ -114,10 +114,10 @@ export const SymbolOverlayReveal = memo(function SymbolOverlayReveal({
           )}
 
           <div className="pt-1.5 border-t border-white/10 flex flex-wrap items-center gap-2">
-            <span className="text-[10.5px] font-mono uppercase tracking-wider text-white/60">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-white/60">
               Formal name
             </span>
-            <span className="inline-block rounded-lg bg-[#090D14]/70 border border-white/10 px-2.5 py-1 text-[11px] font-mono text-white/85">
+            <span className="inline-block rounded-lg bg-surface-canvas/70 border border-subtle px-2.5 py-1 text-[11px] font-mono text-white/85">
               {active.formalSymbol}
             </span>
           </div>

@@ -5,6 +5,7 @@ import type { LessonSpec, MasteryStats } from '../../types/workbench';
 import { loadLessonStageProgress, saveLessonStageProgress } from '../../utils/sessionContinuity';
 import { ConceptSequenceBridgeCard } from '../math/conceptEngine/ConceptSequenceBridgeCard';
 import { LessonChapterRail } from '../navigation/LessonChapterRail';
+import { Button } from '../ui/Button';
 import { GuidedConceptBriefing } from './GuidedConceptBriefing';
 
 const LazyIeee754BitLab = lazy(() =>
@@ -222,7 +223,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
         <section aria-label="Interactive Bit Lab" className="space-y-2">
           <Suspense
             fallback={
-              <div className="rounded-xl border border-[var(--border-subtle)] bg-black/20 p-4 text-xs font-mono text-[var(--text-muted)]">
+              <div className="rounded-xl border border-subtle bg-surface-canvas/70 p-4 text-xs font-mono text-ink-muted">
                 Loading interactive bit lab…
               </div>
             }
@@ -244,67 +245,65 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
       )}
 
       {/* Bottom Navigation Row */}
-      <div className="flex items-center justify-between gap-4 flex-wrap pt-2 border-t border-[var(--border-subtle)]">
+      <div className="flex items-center justify-between gap-4 flex-wrap pt-2 border-t border-subtle">
         <div>
           {prevChapter && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               data-testid="rust-lesson-prev-chapter-btn"
               onClick={() => setChapterId(prevChapter.id)}
-              className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors"
+              className="px-3.5 py-2 rounded-xl"
             >
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Back</span>
-            </button>
+            </Button>
           )}
         </div>
 
         <div className="ml-auto flex items-center gap-2.5 flex-wrap justify-end">
           {nextChapter ? (
             <>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 data-testid="rust-start-practice-btn"
                 onClick={() => onStartPractice?.()}
-                className="px-3 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                className="px-3 py-2 rounded-xl text-ink-muted hover:text-ink-primary"
               >
                 <span>Skip to Practice</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
+              </Button>
               {activeChapter.id === 'concepts' && conceptsPending ? (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   data-testid="rust-lesson-next-chapter-btn"
                   onClick={() => goToChapter(nextChapter.id)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="px-3.5 py-2 rounded-xl border-subtle text-ink-muted hover:text-ink-primary"
                 >
                   <span>Skip to {nextChapter.shortLabel}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
                   data-testid="rust-lesson-next-chapter-btn"
                   onClick={() => goToChapter(nextChapter.id)}
-                  style={{ backgroundColor: 'var(--course-accent)', color: '#FFFFFF' }}
-                  className="tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
+                  className="px-5 py-2 rounded-xl text-xs sm:text-[13px] gap-2"
                 >
                   <span>Continue to {nextChapter.shortLabel}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </Button>
               )}
             </>
           ) : (
-            <button
-              type="button"
+            <Button
+              variant="primary"
               data-testid="rust-start-practice-btn"
               onClick={() => onStartPractice?.()}
-              style={{ backgroundColor: 'var(--course-accent)', color: '#FFFFFF' }}
-              className="tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
+              className="px-5 py-2 rounded-xl text-xs sm:text-[13px] gap-2"
             >
               <span>Start Practice Steps</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </button>
+            </Button>
           )}
         </div>
       </div>

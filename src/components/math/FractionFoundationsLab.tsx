@@ -83,7 +83,7 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
         </div>
 
         <div className="sm:text-right shrink-0">
-          <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-muted)]">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-ink-muted">
             Decimal Value
           </div>
           <div
@@ -119,20 +119,20 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
             className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-none transition-all duration-200"
             style={{ left: `${targetPct}%` }}
           >
-            <span className="text-[10px] font-mono font-semibold text-amber-300 whitespace-nowrap">
+            <span className="text-[11px] font-mono font-semibold text-amber-300 whitespace-nowrap">
               {targetValue}
             </span>
             <span className="w-0.5 h-2.5 bg-amber-300/80" />
           </div>
 
           {/* 0..1 Track */}
-          <div className="relative h-8 w-full rounded-xl bg-[#090D14] border border-white/[0.09] overflow-hidden flex">
+          <div className="relative h-8 w-full rounded-xl bg-surface-canvas/70 border border-strong overflow-hidden flex">
             {breakdown.bits.map((bit, idx) =>
               bit.value === 1 ? (
                 <div
                   key={bit.index}
                   style={{ width: `${bit.decimalValue * 100}%` }}
-                  className={`${SLICE_COLORS[idx]} h-full border-r border-[#090D14]/60 flex items-center justify-center text-[11px] font-mono font-bold text-[#071018] transition-all duration-200 overflow-hidden`}
+                  className={`${SLICE_COLORS[idx]} h-full border-r border-surface-canvas/60 flex items-center justify-center text-[11px] font-mono font-bold text-surface-canvas transition-all duration-200 overflow-hidden`}
                   title={`${bit.label} (${bit.decimalValue})`}
                 >
                   {bit.decimalValue >= 0.125 ? bit.label : ''}
@@ -148,7 +148,7 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
             />
           </div>
 
-          <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-muted)] mt-1.5 tabular-nums">
+          <div className="flex items-center justify-between text-[11px] font-mono text-ink-muted mt-1.5 tabular-nums">
             <span>0.0</span>
             <span>0.25</span>
             <span>0.50</span>
@@ -179,17 +179,17 @@ export const FractionFoundationsLab = memo(function FractionFoundationsLab({
               <span className="text-xs sm:text-sm font-mono font-bold text-sky-200 leading-none">
                 {bit.label}
               </span>
-              <span className="text-[9.5px] font-mono text-[var(--text-muted)]/80 leading-none">
+              <span className="text-[11px] font-mono text-ink-muted/80 leading-none">
                 2<sup>−{Math.abs(bit.exponent)}</sup>
               </span>
               <span
                 className={`text-lg sm:text-xl font-mono font-bold tabular-nums leading-tight ${
-                  isOn ? 'text-white' : 'text-[var(--text-muted)]/60'
+                  isOn ? 'text-ink-primary' : 'text-ink-muted/60'
                 }`}
               >
                 {bit.value}
               </span>
-              <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+              <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                 {bit.decimalValue}
               </span>
             </button>

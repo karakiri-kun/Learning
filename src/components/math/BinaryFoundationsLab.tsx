@@ -32,7 +32,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
       {/* Side-by-side mental model: Familiar Decimal (×10) vs Computer Binary (×2) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pb-3.5 border-b border-white/[0.08]">
         {/* Everyday Decimal Columns */}
-        <div className="rounded-xl bg-white/[0.025] border border-white/[0.07] p-3 space-y-2">
+        <div className="rounded-xl bg-surface-elevated border border-subtle p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
@@ -69,16 +69,16 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
             {breakdown.decimalPlaces.map(({ place, digit }) => (
               <div
                 key={place}
-                className="rounded-lg bg-[#090D14] border border-white/[0.06] py-1.5 px-2 text-center"
+                className="rounded-lg bg-surface-canvas/70 border border-subtle py-1.5 px-2 text-center"
               >
                 <div
                   className={`text-xl font-mono font-bold tabular-nums ${
-                    digit > 0 || place === 1 ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]/40'
+                    digit > 0 || place === 1 ? 'text-ink-primary' : 'text-ink-muted/40'
                   }`}
                 >
                   {digit}
                 </div>
-                <div className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+                <div className="text-[11px] font-mono text-ink-muted tabular-nums">
                   × {place}
                 </div>
               </div>
@@ -87,7 +87,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
         </div>
 
         {/* Live Decimal Value + Binary Readout */}
-        <div className="rounded-xl bg-white/[0.025] border border-white/[0.07] p-3 flex flex-col justify-between gap-2">
+        <div className="rounded-xl bg-surface-elevated border border-subtle p-3 flex flex-col justify-between gap-2">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-[11px] font-mono uppercase tracking-wider text-sky-300 font-semibold">
@@ -112,7 +112,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
 
           <div className="flex items-baseline justify-between gap-4 flex-wrap">
             <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                 8-Bit Pattern (1 Byte = 2 Nibbles)
               </div>
               <div
@@ -123,7 +123,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
               </div>
             </div>
             <div className="text-right">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                 Total Value
               </div>
               <div
@@ -168,19 +168,19 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
                 <span className="text-[11px] font-mono font-semibold tabular-nums text-[var(--text-muted)] leading-none">
                   {bit.weight}
                 </span>
-                <span className="text-[9.5px] font-mono text-[var(--text-muted)]/75 leading-none">
+                <span className="text-[11px] font-mono text-ink-muted/80 leading-none">
                   2<sup>{bit.exponent}</sup>
                 </span>
                 <span
                   className={`text-lg sm:text-xl font-mono font-bold tabular-nums leading-tight ${
-                    isOn ? 'text-white' : 'text-[var(--text-muted)]/60'
+                    isOn ? 'text-ink-primary' : 'text-ink-muted/60'
                   }`}
                 >
                   {bit.value}
                 </span>
                 <span
-                  className={`text-[9.5px] font-mono uppercase tracking-wider ${
-                    isOn ? 'text-sky-300 font-semibold' : 'text-[var(--text-muted)]/60'
+                  className={`text-[11px] font-mono uppercase tracking-wider ${
+                    isOn ? 'text-sky-300 font-semibold' : 'text-ink-muted/60'
                   }`}
                 >
                   {isOn ? 'ON' : 'OFF'}
@@ -191,7 +191,7 @@ export const BinaryFoundationsLab = memo(function BinaryFoundationsLab({
         </div>
 
         {/* Live Running Addition Strip */}
-        <div className="rounded-xl bg-[#090D14] border border-white/[0.06] px-3.5 py-2 flex items-center justify-between gap-3 flex-wrap">
+        <div className="rounded-xl bg-surface-canvas/70 border border-subtle px-3.5 py-2 flex items-center justify-between gap-3 flex-wrap">
           <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)]">
             Active sum
           </span>

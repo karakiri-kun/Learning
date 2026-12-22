@@ -21,6 +21,8 @@ import { getGuidedLabMissionsForModule } from './labMissionRegistry';
 import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
 import { TopicModeHeader } from '../navigation/TopicModeHeader';
 import { LessonChapterRail } from '../navigation/LessonChapterRail';
+import { Button } from '../ui/Button';
+import { SurfaceCard } from '../ui/SurfaceCard';
 
 interface MissionProgress {
   idx: number;
@@ -235,7 +237,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
       aria-label={`Lesson for Topic ${module.number}: ${module.shortTitle}`}
       data-testid="math-topic-lesson-stage"
       data-lesson-chapter={chapterId}
-      className="h-full flex flex-col bg-[var(--surface-canvas)] min-h-0 overflow-hidden"
+      className="h-full flex flex-col bg-surface-canvas min-h-0 overflow-hidden"
     >
       <TopicModeHeader
         mode="lesson"
@@ -277,10 +279,10 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
 
           {/* Editorial Title + One Calm Guiding Idea */}
           <div className="space-y-1 max-w-3xl">
-            <h1 className="text-xl sm:text-[26px] font-semibold text-[var(--text-primary)] tracking-tight leading-tight text-balance">
+            <h1 className="text-xl sm:text-[26px] font-semibold text-ink-primary tracking-tight leading-tight text-balance">
               <MathInlineText text={activeChapter.headline} />
             </h1>
-            <p className="text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+            <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
               <MathInlineText text={activeChapter.subtitle} />
             </p>
           </div>
@@ -306,7 +308,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
           )}
 
           {chapterId === 'lab' && (
-            <div className="rounded-2xl bg-[#0D1119] border border-white/[0.08] p-3.5 sm:p-5 space-y-4">
+            <SurfaceCard elevation="panel" padding="none" className="p-3.5 sm:p-5 space-y-4">
               {isIeee ? (
                 <HeroIeee754Stage
                   bits={ieeeBits}
@@ -381,7 +383,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
                   }
                 }}
               />
-            </div>
+            </SurfaceCard>
           )}
 
           {(chapterId === 'formula' || chapterId === 'example') && (
@@ -400,58 +402,50 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
           <div className="flex items-center justify-between gap-4 flex-wrap pt-0.5 pb-1">
             <div>
               {prevChapter && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
                   data-testid="lesson-prev-chapter-btn"
                   onClick={() => selectChapter(prevChapter.id)}
-                  className="px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-secondary)] hover:text-white hover:bg-white/[0.06] inline-flex items-center gap-1.5 transition-colors"
+                  className="px-3.5 py-2 rounded-xl"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{pick('Back', 'Kembali')}</span>
-                </button>
+                </Button>
               )}
             </div>
 
             {nextChapter ? (
               hasPendingMissions ? (
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   data-testid="lesson-next-chapter-btn"
                   onClick={() => selectChapter(nextChapter.id)}
-                  className="ml-auto px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-white hover:bg-white/[0.06] border border-white/[0.08] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  className="ml-auto px-3.5 py-2 rounded-xl border-subtle text-ink-muted hover:text-ink-primary"
                 >
                   <span>{pick(`Skip to ${nextChapter.shortLabel}`, `Lewati ke ${nextChapter.shortLabel}`)}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </button>
+                </Button>
               ) : (
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
                   data-testid="lesson-next-chapter-btn"
                   onClick={() => goToChapter(nextChapter.id)}
-                  style={{
-                    backgroundColor: 'var(--course-accent)',
-                    color: 'var(--course-accent-fg)',
-                  }}
-                  className="ml-auto tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
+                  className="ml-auto px-5 py-2 rounded-xl text-xs sm:text-[13px] gap-2"
                 >
                   <span>{pick(activeChapter.nextCtaLabel ?? 'Continue', 'Lanjut')}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
+                </Button>
               )
             ) : (
-              <button
-                type="button"
+              <Button
+                variant="primary"
                 data-testid="lesson-start-practice-btn"
                 onClick={onStartPractice}
-                style={{
-                  backgroundColor: 'var(--course-accent)',
-                  color: 'var(--course-accent-fg)',
-                }}
-                className="ml-auto tactile-primary px-5 py-2 rounded-xl hover:brightness-110 text-xs sm:text-[13px] font-semibold inline-flex items-center gap-2 whitespace-nowrap transition-all"
+                className="ml-auto px-5 py-2 rounded-xl text-xs sm:text-[13px] gap-2"
               >
                 <span>{nextPracticeLabel}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         </div>
