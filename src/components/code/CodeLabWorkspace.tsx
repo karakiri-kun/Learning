@@ -337,6 +337,7 @@ export const CodeLabWorkspace = memo(function CodeLabWorkspace({
             <div
               data-guide-target="editor-pane"
               data-guide-focal={focalPane === 'editor' ? 'true' : undefined}
+              data-primary-instrument="true"
               className={
                 isDesktop
                   ? 'min-h-0 min-w-0 overflow-hidden'

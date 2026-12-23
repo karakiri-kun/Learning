@@ -319,7 +319,7 @@ export const MathCoursePane = memo(function MathCoursePane({
       {/* Main Dynamic Course View: Onboarding Bento -> Returning Focus Hero + Other Topics -> Completed */}
       {effectiveTab === 'today' && (
         <div className="flex-1 min-w-0 min-h-0 overflow-y-auto">
-          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
+          <div data-primary-instrument="true" className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
             {/* Returning / Completed Hero Card + On-demand Lab (hidden on onboarding when 0 items completed) */}
             {courseLayout.showContinueHero &&
               courseLayout.mode !== 'onboarding' &&

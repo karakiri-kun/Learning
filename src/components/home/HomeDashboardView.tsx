@@ -332,7 +332,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
             </div>
             <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
               <Button
-                variant="primary"
+                variant={layout.showContinueHero ? 'secondary' : 'primary'}
                 size="sm"
                 data-testid="home-resume-session-btn"
                 onClick={handleResumeLastSession}
@@ -365,6 +365,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           />
         )}
 
+        <div data-primary-instrument="true" className="space-y-6">
         {/* Returning Top Row: Continue Hero (only when progress > 0) + Today Card (only when planner/timer active) */}
         <HomeActiveFocusRow
           showContinueHero={layout.showContinueHero}
@@ -404,6 +405,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
           onOpenReviewDrawer={() => setReviewDrawerOpen(true)}
           onOpenPlanner={onOpenPlanner}
         />
+        </div>
 
         {reviewDrawerOpen && (
           <Suspense fallback={null}>
