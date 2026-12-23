@@ -112,7 +112,7 @@ export function PlanCuratorForm({
           type="button"
           data-testid="apply-max-autopilot-setup-btn"
           onClick={onApplyMaxVelocityAutopilot}
-          className="tactile-primary px-3 py-1.5 text-xs font-semibold text-white bg-[var(--course-accent)] hover:brightness-110 rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="px-3 py-1.5 text-xs font-medium text-ink-primary bg-surface-overlay hover:bg-surface-interactive border border-strong rounded-[4px] flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)]"
         >
           <Zap className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Apply Max Plan Now</span>

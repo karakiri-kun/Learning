@@ -203,22 +203,24 @@ export const LessonPane = memo(function LessonPane({
       aria-label="Guided Session and Workspace Navigation"
       className="@container h-full flex flex-col bg-surface-panel border-r border-subtle md:border-r-0 min-w-0 overflow-hidden"
     >
-      {/* Single-Row Workspace Navigation Bar */}
-      <LessonPaneWorkspaceBar
-        paneTab={effectiveTab}
-        onPaneTabChange={onPaneTabChange}
-        lesson={lesson}
-        displayLessonNumber={displayLessonNumber}
-        totalLessons={totalLessons}
-        completedLessonsCount={completedLessons.length}
-        prevLessonItem={prevLessonItem}
-        nextLessonItem={nextLessonItem}
-        isNextLessonUnlocked={isNextLessonUnlocked}
-        onSelectLesson={onSelectLesson}
-        onPrefetchLesson={onPrefetchLesson}
-        isPaneExpanded={isPaneExpanded}
-        onToggleExpandPane={onToggleExpandPane}
-      />
+      {/* Single-Row Workspace Navigation Bar (hidden in focused Lesson mode where TopicModeHeader owns navigation) */}
+      {!(effectiveTab === 'lesson' && topicMode === 'lesson') && (
+        <LessonPaneWorkspaceBar
+          paneTab={effectiveTab}
+          onPaneTabChange={onPaneTabChange}
+          lesson={lesson}
+          displayLessonNumber={displayLessonNumber}
+          totalLessons={totalLessons}
+          completedLessonsCount={completedLessons.length}
+          prevLessonItem={prevLessonItem}
+          nextLessonItem={nextLessonItem}
+          isNextLessonUnlocked={isNextLessonUnlocked}
+          onSelectLesson={onSelectLesson}
+          onPrefetchLesson={onPrefetchLesson}
+          isPaneExpanded={isPaneExpanded}
+          onToggleExpandPane={onToggleExpandPane}
+        />
+      )}
 
       {/* Full-Height Q&A Archive inside Reference */}
       {isQuirkChatVisible && (
@@ -233,15 +235,21 @@ export const LessonPane = memo(function LessonPane({
       {/* Scrollable Body for Lesson, Roadmap, Mastery, and Reference */}
       <div
         ref={scrollBodyRef}
-        className={isQuirkChatVisible ? 'hidden' : 'flex-1 overflow-y-auto px-5 sm:px-6 py-5'}
+        className={
+          isQuirkChatVisible
+            ? 'hidden'
+            : effectiveTab === 'lesson' && topicMode === 'lesson'
+              ? 'flex-1 overflow-y-auto px-5 sm:px-6 py-2'
+              : 'flex-1 overflow-y-auto px-5 sm:px-6 py-5'
+        }
       >
         <div
-          className={`w-full mx-auto space-y-6 ${
+          className={`w-full mx-auto ${
             effectiveTab === 'lesson'
               ? topicMode === 'lesson'
-                ? 'max-w-4xl'
-                : 'max-w-3xl'
-              : 'max-w-5xl'
+                ? 'max-w-4xl space-y-2'
+                : 'max-w-3xl space-y-6'
+              : 'max-w-5xl space-y-6'
           }`}
         >
           {upgradeReport && (effectiveTab === 'lesson' || effectiveTab === 'courses') && (
@@ -257,38 +265,26 @@ export const LessonPane = memo(function LessonPane({
           {effectiveTab === 'lesson' && (
             <>
               {/* Calm Editorial Lesson Header */}
-              <header className="pb-4 border-b border-subtle">
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <div className="text-xs text-ink-muted flex items-center gap-1.5 flex-wrap">
+              {topicMode === 'lesson' ? (
+                <header className="flex items-center justify-between gap-3 pb-1.5 border-b border-subtle min-w-0">
+                  <div className="flex items-baseline gap-2 min-w-0">
+                    <h1 className="text-[18px] sm:text-[19px] font-semibold text-ink-primary tracking-tight leading-tight truncate">
+                      {lesson.title}
+                    </h1>
                     <span
                       data-testid="lesson-track-badge"
-                      className="font-medium"
+                      className="hidden sm:inline text-xs font-medium shrink-0"
                       style={{ color: activeCourse.accentColor }}
                     >
                       {getTrackBadgeLabel(getLessonTrack(lesson))}
                     </span>
-                    <span aria-hidden="true" className="text-white/20">
-                      ·
-                    </span>
-                    <span className="tabular-nums">
-                      Topic {displayLessonNumber}/{totalLessons}
-                    </span>
-                    <span aria-hidden="true" className="text-white/20">
-                      ·
-                    </span>
-                    <span className="font-mono text-xs">
-                      {lesson.sections[0]?.startsWith('§')
-                        ? `Ref ${lesson.sections.join(', ')}`
-                        : lesson.sections.join(', ')}
-                    </span>
                   </div>
-
                   {lessonNeedsReverify ? (
                     <button
                       type="button"
                       data-testid="lesson-reverify-badge"
                       onClick={() => handleLoadTaskClick(staleTasksInActiveLesson[0])}
-                      className="min-h-8 text-xs font-medium text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      className="text-xs font-medium text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                     >
                       <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Re-verify</span>
@@ -314,15 +310,75 @@ export const LessonPane = memo(function LessonPane({
                       <span>{activeLessonGateStatus.gatePassed ? 'Gate Verified' : 'Gate Open'}</span>
                     </span>
                   )}
-                </div>
+                </header>
+              ) : (
+                <header className="pb-4 border-b border-subtle">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="text-xs text-ink-muted flex items-center gap-1.5 flex-wrap">
+                      <span
+                        data-testid="lesson-track-badge"
+                        className="font-medium"
+                        style={{ color: activeCourse.accentColor }}
+                      >
+                        {getTrackBadgeLabel(getLessonTrack(lesson))}
+                      </span>
+                      <span aria-hidden="true" className="text-white/20">
+                        ·
+                      </span>
+                      <span className="tabular-nums">
+                        Topic {displayLessonNumber}/{totalLessons}
+                      </span>
+                      <span aria-hidden="true" className="text-white/20">
+                        ·
+                      </span>
+                      <span className="font-mono text-xs">
+                        {lesson.sections[0]?.startsWith('§')
+                          ? `Ref ${lesson.sections.join(', ')}`
+                          : lesson.sections.join(', ')}
+                      </span>
+                    </div>
 
-                <h1 className="text-[21px] sm:text-[22px] font-semibold text-ink-primary tracking-tight leading-snug">
-                  {lesson.title}
-                </h1>
-                <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
-                  {lesson.summary}
-                </p>
-              </header>
+                    {lessonNeedsReverify ? (
+                      <button
+                        type="button"
+                        data-testid="lesson-reverify-badge"
+                        onClick={() => handleLoadTaskClick(staleTasksInActiveLesson[0])}
+                        className="min-h-8 text-xs font-medium text-amber-300 hover:text-amber-200 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Re-verify</span>
+                      </button>
+                    ) : isLessonCompleted ? (
+                      <span
+                        data-testid="lesson-verified-badge"
+                        className="text-xs font-medium text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Verified</span>
+                      </span>
+                    ) : (
+                      <span
+                        data-testid="lesson-gate-status-badge"
+                        className="text-xs text-ink-muted inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                      >
+                        <ShieldCheck
+                          className="w-3.5 h-3.5"
+                          style={{ color: activeCourse.accentColor }}
+                          aria-hidden="true"
+                        />
+                        <span>{activeLessonGateStatus.gatePassed ? 'Gate Verified' : 'Gate Open'}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <h1 className="text-[21px] sm:text-[22px] font-semibold text-ink-primary tracking-tight leading-snug">
+                    {lesson.title}
+                  </h1>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">
+                    {lesson.summary}
+                  </p>
+                </header>
+              )}
 
               <LessonGuideTab
                 key={lesson.id}

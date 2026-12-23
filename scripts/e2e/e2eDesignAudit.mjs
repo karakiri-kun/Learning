@@ -38,6 +38,10 @@ const DESKTOP_SCREENS = [
 ];
 
 const MOBILE_SCREENS = DESKTOP_SCREENS.slice(0, 3);
+const RETURNING_SCREENS = [
+  { name: 'Home Dashboard (Returning)', path: '/', readySelector: '[data-testid="home-dashboard-view"]', mode: 'home' },
+  { name: 'Topic Lesson (Returning)', path: '/course/ieee754/module/ieee-m1?view=lesson', readySelector: '[data-testid="math-topic-lesson-stage"]', mode: 'math-lesson' },
+];
 
 function navigateAndMeasure(screen, viewport) {
   pw('goto', `${BASE_URL}${screen.path}`);
@@ -46,31 +50,19 @@ function navigateAndMeasure(screen, viewport) {
     const vp = ${JSON.stringify(viewport)};
     const isVisible = (el) => {
       if (!el || el.closest('.hidden')) return false;
-      const style = window.getComputedStyle(el);
-      if (style.display === 'none' || style.visibility === 'hidden') return false;
+      const s = window.getComputedStyle(el);
+      if (s.display === 'none' || s.visibility === 'hidden') return false;
       const r = el.getBoundingClientRect();
       return r.width > 0 && r.height > 0;
     };
-    const waitFor = async (fn, timeoutMs = 10000) => {
+    const waitFor = async (fn, ms = 10000) => {
       const start = Date.now();
-      while (Date.now() - start < timeoutMs) {
-        const val = fn();
-        if (val) return val;
-        await new Promise((r) => setTimeout(r, 60));
-      }
+      while (Date.now() - start < ms) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 60)); }
       return null;
     };
-
     const clickIfNeeded = async () => {
       if (screen.mode === 'math-problem') {
-        const lab = await waitFor(() =>
-          document.querySelector('[data-testid="math-problem-lab"]') &&
-          isVisible(document.querySelector('[data-testid="math-problem-lab"]'))
-            ? document.querySelector('[data-testid="math-problem-lab"]')
-            : null,
-          1200
-        );
-        if (lab) return;
+        if (await waitFor(() => isVisible(document.querySelector('[data-testid="math-problem-lab"]')), 1200)) return;
         const tab = document.querySelector('[data-testid="topic-mode-practice-tab"]');
         if (tab && isVisible(tab)) { tab.click(); return; }
         const startBtn = document.querySelector('[data-testid="lesson-start-practice-btn"]');
@@ -78,71 +70,115 @@ function navigateAndMeasure(screen, viewport) {
         const continueBtn = document.querySelector('[data-testid="math-module-continue-btn"]');
         if (continueBtn && isVisible(continueBtn)) {
           continueBtn.click();
-          const landedTab = await waitFor(() => {
-            const t = document.querySelector('[data-testid="topic-mode-practice-tab"]');
-            return t && isVisible(t) ? t : null;
-          }, 4000);
-          if (landedTab && !isVisible(document.querySelector('[data-testid="math-problem-lab"]'))) {
-            landedTab.click();
-          }
+          const landedTab = await waitFor(() => isVisible(document.querySelector('[data-testid="topic-mode-practice-tab"]')) ? document.querySelector('[data-testid="topic-mode-practice-tab"]') : null, 4000);
+          if (landedTab && !isVisible(document.querySelector('[data-testid="math-problem-lab"]'))) landedTab.click();
         }
       } else if (screen.mode === 'rust-problem') {
-        const ed = await waitFor(() => {
-          const el = document.querySelector('[data-guide-target="editor-pane"]');
-          return el && isVisible(el) ? el : null;
-        }, 1200);
-        if (ed) return;
+        if (await waitFor(() => isVisible(document.querySelector('[data-guide-target="editor-pane"]')), 1200)) return;
         const tab = document.querySelector('[data-testid="topic-mode-practice-tab"]');
         if (tab && isVisible(tab)) { tab.click(); return; }
         const startBtn = document.querySelector('[data-testid="rust-start-practice-btn"]');
-        if (startBtn && isVisible(startBtn)) { startBtn.click(); }
+        if (startBtn && isVisible(startBtn)) startBtn.click();
       }
     };
-
     await clickIfNeeded();
-    await waitFor(() => {
-      const target = document.querySelector(screen.readySelector);
-      return target && isVisible(target);
-    }, 10000);
+    await waitFor(() => isVisible(document.querySelector(screen.readySelector)), 10000);
     await new Promise((r) => setTimeout(r, 200));
-
-    const readyMounted = Boolean(
-      Array.from(document.querySelectorAll(screen.readySelector)).some(isVisible)
-    );
-    const instruments = Array.from(document.querySelectorAll('[data-primary-instrument="true"]'))
-      .filter(isVisible)
-      .map((el) => {
-        const r = el.getBoundingClientRect();
-        return { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
-      });
-    instruments.sort((a, b) => a.top - b.top);
-    const primary = instruments[0] || null;
-
-    const primaryCtas = Array.from(document.querySelectorAll('.tactile-primary'))
-      .filter((el) => {
-        if (!isVisible(el)) return false;
-        const r = el.getBoundingClientRect();
-        return r.top < vp.height && r.bottom > 0;
-      })
-      .map((el) => ({
-        text: (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 60),
-        testId: el.getAttribute('data-testid') || '',
-        top: Math.round(el.getBoundingClientRect().top),
-      }));
-
+    const readyMounted = Array.from(document.querySelectorAll(screen.readySelector)).some(isVisible);
+    const instruments = Array.from(document.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible).map((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
+    }).sort((a, b) => a.top - b.top);
+    const primaryCtas = Array.from(document.querySelectorAll('.tactile-primary')).filter((el) => {
+      if (!isVisible(el)) return false;
+      const r = el.getBoundingClientRect();
+      return r.top < vp.height && r.bottom > 0;
+    }).map((el) => ({
+      text: (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 60),
+      testId: el.getAttribute('data-testid') || '',
+      top: Math.round(el.getBoundingClientRect().top),
+    }));
     return {
-      url: window.location.pathname + window.location.search,
+      url: location.pathname + location.search,
       readyMounted,
       scrollWidth: document.documentElement.scrollWidth,
       innerWidth: window.innerWidth,
       overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
-      instrumentCount: instruments.length,
-      primaryInstrument: primary,
+      primaryInstrument: instruments[0] || null,
       visiblePrimaryCtas: primaryCtas,
     };
   }`);
-
   assert.equal(typeof metrics, 'object', `${screen.name}: expected metrics object, got ${String(metrics)}`);
+  return metrics;
+}
+
+function assertDesktopMetrics(label, m, failures, minHeight = 80) {
+  const topStr = m.primaryInstrument ? `${m.primaryInstrument.top}px` : 'MISSING';
+  const hStr = m.primaryInstrument ? `${m.primaryInstrument.height}px` : '0px';
+  const ctaCount = m.visiblePrimaryCtas.length;
+  console.log(`  [Desktop] ${label} (${m.url}) -> ready=${m.readyMounted} top=${topStr} h=${hStr} ctas=${ctaCount} overflow=${m.overflowPx}px`);
+  if (!m.readyMounted) failures.push(`[Desktop] ${label}: expected ready selector to be mounted and visible`);
+  if (!m.primaryInstrument || m.primaryInstrument.height <= minHeight) {
+    failures.push(`[Desktop] ${label}: missing/short primary instrument (height=${m.primaryInstrument?.height ?? 0}px, need > ${minHeight}px)`);
+  } else if (m.primaryInstrument.top > 240) {
+    failures.push(`[Desktop] ${label}: primary instrument starts at top=${m.primaryInstrument.top}px (need <= 240px)`);
+  }
+  if (ctaCount > 1) {
+    const desc = m.visiblePrimaryCtas.map((c) => `"${c.text}"(${c.testId || 'no-testid'}@${c.top}px)`).join(', ');
+    failures.push(`[Desktop] ${label}: ${ctaCount} visible .tactile-primary CTAs (need <= 1): ${desc}`);
+  }
+  if (m.overflowPx > 1) failures.push(`[Desktop] ${label}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
+}
+
+function measureStudyPlannerDrawer() {
+  pw('goto', `${BASE_URL}/`);
+  const metrics = pwEval(`async () => {
+    const isVisible = (el) => {
+      if (!el || el.closest('.hidden')) return false;
+      const s = window.getComputedStyle(el);
+      if (s.display === 'none' || s.visibility === 'hidden') return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+    const waitFor = async (fn, ms = 10000) => {
+      const start = Date.now();
+      while (Date.now() - start < ms) { const v = fn(); if (v) return v; await new Promise((r) => setTimeout(r, 60)); }
+      return null;
+    };
+    const trigger = await waitFor(() => document.querySelector('[data-testid="topbar-open-plan-btn"]'));
+    if (!trigger) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [] };
+    trigger.click();
+    const drawer = await waitFor(() => {
+      const d = document.querySelector('[data-testid="app-planner-drawer"]');
+      return d && isVisible(d) && document.querySelector('[data-testid="study-planner-view"]') ? d : null;
+    });
+    if (!drawer) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [] };
+    await new Promise((r) => setTimeout(r, 180));
+    const instruments = Array.from(drawer.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible).map((el) => {
+      const r = el.getBoundingClientRect();
+      return { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
+    }).sort((a, b) => a.top - b.top);
+    const primaryCtas = Array.from(drawer.querySelectorAll('.tactile-primary')).filter(isVisible).map((el) => ({
+      text: (el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 60),
+      testId: el.getAttribute('data-testid') || '',
+      top: Math.round(el.getBoundingClientRect().top),
+    }));
+    const drawerOverflow = Math.max(0, drawer.scrollWidth - drawer.clientWidth);
+    const docOverflow = Math.max(0, document.documentElement.scrollWidth - window.innerWidth);
+    const closeBtn = drawer.querySelector('[data-testid="close-app-planner-drawer-btn"]');
+    if (closeBtn) closeBtn.click();
+    await waitFor(() => !document.querySelector('[data-testid="app-planner-drawer"]'), 3000);
+    return {
+      url: location.pathname + ' [Study Planner]',
+      readyMounted: true,
+      scrollWidth: Math.max(document.documentElement.scrollWidth, drawer.scrollWidth),
+      innerWidth: window.innerWidth,
+      overflowPx: Math.max(docOverflow, drawerOverflow),
+      primaryInstrument: instruments[0] || null,
+      visiblePrimaryCtas: primaryCtas,
+    };
+  }`);
+  assert.equal(typeof metrics, 'object', `Study Planner Drawer: expected metrics object, got ${String(metrics)}`);
   return metrics;
 }
 
@@ -152,30 +188,30 @@ export async function runLiveViewportDesignAudit() {
   pw('resize', String(DESKTOP_VIEWPORT.width), String(DESKTOP_VIEWPORT.height));
 
   for (const screen of DESKTOP_SCREENS) {
-    const m = navigateAndMeasure(screen, DESKTOP_VIEWPORT);
-    const topStr = m.primaryInstrument ? `${m.primaryInstrument.top}px` : 'MISSING';
-    const hStr = m.primaryInstrument ? `${m.primaryInstrument.height}px` : '0px';
-    const ctaCount = m.visiblePrimaryCtas.length;
-    console.log(
-      `  [Desktop] ${screen.name} (${m.url}) -> ready=${m.readyMounted} top=${topStr} h=${hStr} ctas=${ctaCount} overflow=${m.overflowPx}px`
-    );
-
-    if (!m.readyMounted) {
-      failures.push(`[Desktop] ${screen.name}: expected ${screen.readySelector} to be mounted and visible`);
-    }
-    if (!m.primaryInstrument || m.primaryInstrument.height <= 80) {
-      failures.push(`[Desktop] ${screen.name}: missing/short primary instrument (height=${m.primaryInstrument?.height ?? 0}px, need > 80px)`);
-    } else if (m.primaryInstrument.top > 240) {
-      failures.push(`[Desktop] ${screen.name}: primary instrument starts at top=${m.primaryInstrument.top}px (need <= 240px)`);
-    }
-    if (ctaCount > 1) {
-      const desc = m.visiblePrimaryCtas.map((c) => `"${c.text}"(${c.testId || 'no-testid'}@${c.top}px)`).join(', ');
-      failures.push(`[Desktop] ${screen.name}: ${ctaCount} visible .tactile-primary CTAs (need <= 1): ${desc}`);
-    }
-    if (m.scrollWidth > m.innerWidth + 1) {
-      failures.push(`[Desktop] ${screen.name}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
-    }
+    assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures);
   }
+
+  console.log('\n[Design Audit] Running Returning-Learner & Study Planner (1280×800) checks...');
+  pwEval(`() => {
+    localStorage.setItem('rbw.courseProgress.ieee754.v1', JSON.stringify({
+      activeModuleId: 'ieee-m1',
+      completedProblemIds: ['ieee-m1-p1'],
+      passedTrapIds: [],
+      attemptsByItemId: { 'ieee-m1-p1': 1 },
+    }));
+    localStorage.setItem('rbw.lastActiveSession.v1', JSON.stringify({
+      url: '/course/ieee754/module/ieee-m1?view=lesson',
+      courseId: 'ieee754',
+      label: 'Topic 1 · Lesson',
+      updatedAt: Date.now(),
+    }));
+    return true;
+  }`);
+  for (const screen of RETURNING_SCREENS) {
+    assertDesktopMetrics(screen.name, navigateAndMeasure(screen, DESKTOP_VIEWPORT), failures);
+  }
+  assertDesktopMetrics('Study Planner Drawer', measureStudyPlannerDrawer(), failures, 100);
+  pwEval(`() => { localStorage.clear(); sessionStorage.clear(); return true; }`);
 
   console.log('\n[Design Audit] Running Mobile (390×844) checks...');
   pw('resize', String(MOBILE_VIEWPORT.width), String(MOBILE_VIEWPORT.height));
@@ -183,28 +219,15 @@ export async function runLiveViewportDesignAudit() {
   for (const screen of MOBILE_SCREENS) {
     const m = navigateAndMeasure(screen, MOBILE_VIEWPORT);
     const hStr = m.primaryInstrument ? `${m.primaryInstrument.height}px` : '0px';
-    console.log(
-      `  [Mobile] ${screen.name} (${m.url}) -> ready=${m.readyMounted} h=${hStr} overflow=${m.overflowPx}px`
-    );
-
-    if (!m.readyMounted) {
-      failures.push(`[Mobile] ${screen.name}: expected ${screen.readySelector} to be mounted and visible`);
-    }
+    console.log(`  [Mobile] ${screen.name} (${m.url}) -> ready=${m.readyMounted} h=${hStr} overflow=${m.overflowPx}px`);
+    if (!m.readyMounted) failures.push(`[Mobile] ${screen.name}: expected ${screen.readySelector} to be mounted and visible`);
     if (!m.primaryInstrument || m.primaryInstrument.height <= 60) {
       failures.push(`[Mobile] ${screen.name}: missing/short primary instrument (height=${m.primaryInstrument?.height ?? 0}px, need > 60px)`);
     }
-    if (m.scrollWidth > m.innerWidth + 1) {
-      failures.push(`[Mobile] ${screen.name}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
-    }
+    if (m.scrollWidth > m.innerWidth + 1) failures.push(`[Mobile] ${screen.name}: horizontal overflow ${m.scrollWidth}px > ${m.innerWidth + 1}px`);
   }
 
-  // Always reset viewport cleanly to Desktop 1280×800 for any subsequent E2E steps
   pw('resize', String(DESKTOP_VIEWPORT.width), String(DESKTOP_VIEWPORT.height));
-
-  assert.equal(
-    failures.length,
-    0,
-    `Live viewport design audit failed (${failures.length} issue(s)):\n  - ${failures.join('\n  - ')}`
-  );
-  console.log('[Design Audit] All Desktop (1280×800) & Mobile (390×844) viewport gates PASSED.\n');
+  assert.equal(failures.length, 0, `Live viewport design audit failed (${failures.length} issue(s)):\n  - ${failures.join('\n  - ')}`);
+  console.log('[Design Audit] All Desktop, Returning-Learner, Study Planner & Mobile viewport gates PASSED.\n');
 }

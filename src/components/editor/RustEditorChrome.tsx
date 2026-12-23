@@ -80,7 +80,7 @@ export const EditorToolbar = memo(function EditorToolbar({
   deemphasizeRunCta,
 }: EditorToolbarProps) {
   return (
-    <div className="h-10 px-3 @[520px]:px-4 border-b border-subtle bg-surface-panel flex items-center justify-between gap-2 @[520px]:gap-3 shrink-0 overflow-hidden">
+    <div className="h-9 px-3 @[520px]:px-4 border-b border-subtle bg-surface-panel flex items-center justify-between gap-2 @[520px]:gap-3 shrink-0 overflow-hidden">
       <div className="flex items-center gap-2 min-w-0 overflow-hidden">
         {onToggleExpandEditor && (
           <button
@@ -156,10 +156,13 @@ export const EditorToolbar = memo(function EditorToolbar({
             className={`min-h-8 px-2.5 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               justRestoredPass
                 ? 'text-emerald-300 bg-emerald-500/12'
-                : 'text-emerald-300/90 hover:text-emerald-200 hover:bg-emerald-500/10'
+                : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
             }`}
           >
-            <Check className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
+            <Check
+              className={`w-3.5 h-3.5 ${justRestoredPass ? 'text-emerald-400' : ''}`}
+              aria-hidden="true"
+            />
             <span className="hidden @[580px]:inline">
               {justRestoredPass ? 'Pass Restored' : 'Restore Pass'}
             </span>

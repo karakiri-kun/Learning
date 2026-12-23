@@ -67,9 +67,9 @@ export const MathScratchEngine = memo(function MathScratchEngine({
     <section
       data-testid="math-scratchpad"
       aria-label="Scientific Calculator & Scratchpad"
-      className="h-full flex flex-col bg-surface-panel text-ink-primary min-h-0"
+      className="h-full flex flex-col bg-surface-panel text-ink-primary min-h-0 min-w-0 overflow-x-hidden"
     >
-      <div className="px-3 sm:px-3.5 py-1.5 sm:py-2.5 border-b border-subtle flex items-center justify-between gap-2 shrink-0">
+      <div className="h-9 px-3 border-b border-subtle flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <Calculator className="w-4 h-4 shrink-0" style={{ color: 'var(--course-accent)' }} aria-hidden="true" />
           <span className="text-xs font-semibold truncate">Math Scratch Engine</span>
@@ -133,7 +133,7 @@ export const MathScratchEngine = memo(function MathScratchEngine({
       <div
         role="tablist"
         aria-label="Scratch Engine Modes"
-        className="px-3 sm:px-3.5 py-1 sm:py-1.5 border-b border-subtle flex items-center gap-1 shrink-0 bg-surface-canvas/50 overflow-x-auto"
+        className="px-2.5 py-1 border-b border-subtle flex items-center gap-0.5 shrink-0 bg-surface-canvas/50 overflow-x-auto"
       >
         <button
           type="button"
@@ -141,13 +141,13 @@ export const MathScratchEngine = memo(function MathScratchEngine({
           aria-selected={activeTab === 'calc'}
           data-testid="scratch-tab-calc"
           onClick={() => setActiveTab('calc')}
-          className={`px-2.5 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+          className={`px-2 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
             activeTab === 'calc'
               ? 'bg-surface-interactive text-ink-primary'
               : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
           }`}
         >
-          <Calculator className="w-3 h-3" aria-hidden="true" />
+          <Calculator className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span>Calc</span>
         </button>
         <button
@@ -156,13 +156,13 @@ export const MathScratchEngine = memo(function MathScratchEngine({
           aria-selected={activeTab === 'notepad'}
           data-testid="scratch-tab-notepad"
           onClick={() => setActiveTab('notepad')}
-          className={`px-2.5 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+          className={`px-2 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
             activeTab === 'notepad'
               ? 'bg-surface-interactive text-ink-primary'
               : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
           }`}
         >
-          <FileText className="w-3 h-3" aria-hidden="true" />
+          <FileText className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span>Notepad</span>
         </button>
         <button
@@ -171,13 +171,13 @@ export const MathScratchEngine = memo(function MathScratchEngine({
           aria-selected={activeTab === 'tables'}
           data-testid="scratch-tab-tables"
           onClick={() => setActiveTab('tables')}
-          className={`px-2.5 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+          className={`px-2 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
             activeTab === 'tables'
               ? 'bg-surface-interactive text-ink-primary'
               : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
           }`}
         >
-          <Table2 className="w-3 h-3" aria-hidden="true" />
+          <Table2 className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span>Tables</span>
         </button>
         <button
@@ -186,13 +186,13 @@ export const MathScratchEngine = memo(function MathScratchEngine({
           aria-selected={activeTab === 'diagrams'}
           data-testid="scratch-tab-diagrams"
           onClick={() => setActiveTab('diagrams')}
-          className={`px-2.5 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1.5 transition-colors ${
+          className={`px-2 py-1 rounded-md text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
             activeTab === 'diagrams'
               ? 'bg-surface-interactive text-ink-primary'
               : 'text-ink-muted hover:text-ink-primary hover:bg-surface-elevated'
           }`}
         >
-          <GitBranch className="w-3 h-3" aria-hidden="true" />
+          <GitBranch className="w-3 h-3 shrink-0" aria-hidden="true" />
           <span>Diagrams</span>
         </button>
       </div>

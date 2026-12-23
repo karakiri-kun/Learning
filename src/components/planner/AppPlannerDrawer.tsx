@@ -72,7 +72,7 @@ export const AppPlannerDrawer = memo(function AppPlannerDrawer() {
           </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 @container">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-3 @container">
           <Suspense fallback={<DrawerSkeleton />}>
             <StudyPlannerView inDrawer />
           </Suspense>
