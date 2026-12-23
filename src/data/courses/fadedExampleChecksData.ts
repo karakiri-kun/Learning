@@ -1552,4 +1552,165 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'ger-m6': {
+    prompt: 'Your turn before Practice: in academic prose, what does "Der Patient soll die Wahrheit kennen" mean?',
+    choices: [
+      {
+        id: 'said',
+        label: 'The patient is said to know the truth.',
+        isCorrect: true,
+        feedback: 'Exact: academic sollen flags secondhand report ("is said to"), distinct from everyday "should".',
+      },
+      {
+        id: 'wants',
+        label: 'The patient wants to know the truth.',
+        isCorrect: false,
+        feedback: 'Desire ("wants to") uses wollen, not sollen.',
+      },
+      {
+        id: 'must',
+        label: 'The patient must forget the truth.',
+        isCorrect: false,
+        feedback: 'Obligation ("must") uses müssen, not sollen.',
+      },
+    ],
+  },
+  'ger-m7': {
+    prompt: 'Your turn before Practice: why does "analysiert" lack ge- in "Er hat den Traum analysiert"?',
+    choices: [
+      {
+        id: 'ieren',
+        label: 'Verbs ending in -ieren never take ge- in the past participle.',
+        isCorrect: true,
+        feedback: 'Spot on: both -ieren verbs and inseparable prefixes (ver-, be-, ent-, er-, zer-) omit ge-.',
+      },
+      {
+        id: 'present',
+        label: 'It is a present-tense verb, not a participle.',
+        isCorrect: false,
+        feedback: 'Paired with hat at the end, analysiert is a past participle ("analyzed").',
+      },
+      {
+        id: 'plural',
+        label: 'Plural verbs drop ge-.',
+        isCorrect: false,
+        feedback: 'Verb number does not affect ge- — only -ieren and inseparable prefixes do.',
+      },
+    ],
+  },
+  'ger-m8': {
+    prompt: 'Your turn before Practice: how do you translate "indem er genau zuhört"?',
+    choices: [
+      {
+        id: 'by',
+        label: 'by listening closely',
+        isCorrect: true,
+        feedback: 'Exact: one-word indem kicks the verb to the end and means "by …-ing" (unlike two-word in dem = "in which").',
+      },
+      {
+        id: 'in-which',
+        label: 'in which he listens closely',
+        isCorrect: false,
+        feedback: '"in which" is two-word relative "in dem", not one-word "indem".',
+      },
+      {
+        id: 'although',
+        label: 'although he listens closely',
+        isCorrect: false,
+        feedback: '"although" is obwohl, not indem.',
+      },
+    ],
+  },
+  'ger-m9': {
+    prompt: 'Your turn before Practice: translate "Versteht man den Traum, so erkennt man den Wunsch."',
+    choices: [
+      {
+        id: 'if-then',
+        label: 'If one understands the dream, then one recognizes the wish.',
+        isCorrect: true,
+        feedback: 'Spot on: verb-first + period + ", so" signals an omitted wenn conditional (Wilson Ch. 33).',
+      },
+      {
+        id: 'question',
+        label: 'Does the man understand the dream so he sees a wish?',
+        isCorrect: false,
+        feedback: 'Look at the period (no "?") and lowercase man ("one", not "the man").',
+      },
+      {
+        id: 'first',
+        label: 'First one understands the dream, also one sees the wish.',
+        isCorrect: false,
+        feedback: 'Verb-first with a period always signals "If …", not sequence.',
+      },
+    ],
+  },
+  'ger-m10': {
+    prompt: 'Your turn before Practice: using Wilson’s 4-step jump, read "der aus dem Unbewussten aufsteigende Wunsch."',
+    choices: [
+      {
+        id: 'wish-rising',
+        label: 'the wish rising from the unconscious',
+        isCorrect: true,
+        feedback: 'Exact: 1. der → 2. Wunsch → 3. aufsteigende (-end = active "rising") → 4. aus dem Unbewussten.',
+      },
+      {
+        id: 'uncon-rising',
+        label: 'the unconscious rising from the wish',
+        isCorrect: false,
+        feedback: 'Skip inner prepositional nouns ("dem Unbewussten") and jump straight to head noun "Wunsch".',
+      },
+      {
+        id: 'wish-risen',
+        label: 'the wish raised by Freud',
+        isCorrect: false,
+        feedback: 'The -end ending marks an active present participle ("rising"), not passive.',
+      },
+    ],
+  },
+  'ger-m11': {
+    prompt: 'Your turn before Practice: what does "worden" signal in "Der Trieb ist erkannt worden"?',
+    choices: [
+      {
+        id: 'been',
+        label: 'Passive "been" ("has been recognized")',
+        isCorrect: true,
+        feedback: 'Exact: ge-less worden is ALWAYS passive "been", unlike active geworden ("became").',
+      },
+      {
+        id: 'became',
+        label: 'Active "became" ("became recognized")',
+        isCorrect: false,
+        feedback: 'Active "became" keeps its ge- prefix: geworden.',
+      },
+      {
+        id: 'will',
+        label: 'Future "will" ("will recognize")',
+        isCorrect: false,
+        feedback: 'Future uses wird + infinitive, not ist + PP + worden.',
+      },
+    ],
+  },
+  'ger-m12': {
+    prompt: 'Your turn before Practice: how should you translate Konjunktiv I in "Freud schreibt, der Traum erfülle einen Wunsch"?',
+    choices: [
+      {
+        id: 'report',
+        label: 'Freud writes that the dream fulfills a wish (unendorsed report).',
+        isCorrect: true,
+        feedback: 'Spot on: Konjunktiv I (erfülle, sei, habe) renders as English indicative while preserving source attribution.',
+      },
+      {
+        id: 'would',
+        label: 'Freud writes that the dream would fulfill a wish.',
+        isCorrect: false,
+        feedback: 'Reserve "would" for Konjunktiv II (wäre, hätte, würde) — Konjunktiv I reports claims.',
+      },
+      {
+        id: 'cmd',
+        label: 'Freud commands the dream to fulfill a wish.',
+        isCorrect: false,
+        feedback: 'This is indirect discourse after schreibt, not an imperative command.',
+      },
+    ],
+  },
 };

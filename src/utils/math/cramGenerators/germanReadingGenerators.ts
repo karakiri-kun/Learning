@@ -3,6 +3,7 @@ import {
   GERMAN_READING_GENERATORS_ADVANCED,
   makeGermanLookupFamily,
 } from './germanReadingGeneratorsAdvanced.ts';
+import { GERMAN_READING_GENERATORS_G2 } from './germanReadingGeneratorsG2.ts';
 
 const COMPOUND_ITEMS = [
   { word: 'das Krankenhaus', head: '-haus (das)', meaning: 'hospital', mod: 'Kranken- (sick)', parts: 2 },
@@ -292,4 +293,5 @@ export const GERMAN_READING_GENERATORS: readonly ProceduralConceptFamily[] = [
     why: 'Case markers let you attach owners and recipients accurately without English word order.',
   }),
   ...GERMAN_READING_GENERATORS_ADVANCED,
+  ...GERMAN_READING_GENERATORS_G2,
 ];

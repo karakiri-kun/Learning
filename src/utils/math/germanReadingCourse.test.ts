@@ -10,6 +10,7 @@ import {
   hasMathCramPack,
 } from '../../data/courseCatalog.ts';
 import { GERMAN_READING_COURSE_SPEC } from '../../data/courses/germanReading/index.ts';
+import { SYNTAX_SENTENCES } from '../../data/courses/germanReading/germanSyntaxLabData.ts';
 import { getConceptSequenceForModule } from '../../data/courses/conceptSequenceRegistry.ts';
 import { getFadedExampleCheck } from './fadedExampleChecks.ts';
 import { resolveLessonChapterPlan } from './foundationsEngine.ts';
@@ -18,7 +19,7 @@ import { GERMAN_READING_CRAM_PACK } from '../../data/courses/mathCramPacks.ts';
 import { getModuleConceptFamilies } from './cramGenerators/index.ts';
 import { buildProceduralBlitzDeck } from './proceduralBlitzGenerator.ts';
 
-test('GER-101 catalog & spec registration matches Topics 1–5 (25 problems + 10 traps)', () => {
+test('GER-101 catalog & spec registration matches Topics 1–12 (60 problems + 24 traps)', () => {
   const entry = COURSE_BY_ID['german-reading'];
   assert.equal(entry.courseCode, 'GER-101');
   assert.equal(entry.epistemology, 'convergent');
@@ -33,10 +34,18 @@ test('GER-101 catalog & spec registration matches Topics 1–5 (25 problems + 10
     'ger-m3',
     'ger-m4',
     'ger-m5',
+    'ger-m6',
+    'ger-m7',
+    'ger-m8',
+    'ger-m9',
+    'ger-m10',
+    'ger-m11',
+    'ger-m12',
   ]);
-  assert.equal(GERMAN_READING_COURSE_SPEC.modules.length, 5);
-  assert.equal(GERMAN_READING_PLANNER_MODULES.length, 5);
-  assert.equal(GERMAN_READING_TOTAL_ITEMS, 35);
+  assert.equal(GERMAN_READING_COURSE_SPEC.modules.length, 12);
+  assert.equal(GERMAN_READING_PLANNER_MODULES.length, 12);
+  assert.equal(GERMAN_READING_TOTAL_ITEMS, 84);
+  assert.equal(SYNTAX_SENTENCES.length, 12);
 
   let problemsCount = 0;
   let trapsCount = 0;
@@ -63,11 +72,11 @@ test('GER-101 catalog & spec registration matches Topics 1–5 (25 problems + 10
       assert.ok(trap.choices.some((c) => c.id === trap.correctChoiceId));
     }
   }
-  assert.equal(problemsCount, 25);
-  assert.equal(trapsCount, 10);
+  assert.equal(problemsCount, 60);
+  assert.equal(trapsCount, 24);
 });
 
-test('all 5 German modules have concept sequences, assembly pipelines, and faded checks', () => {
+test('all 12 German modules have concept sequences, assembly pipelines, and faded checks', () => {
   for (const modId of GERMAN_READING_MODULE_IDS) {
     const seq = getConceptSequenceForModule(modId);
     assert.ok(seq, `Missing concept sequence for ${modId}`);
@@ -95,11 +104,11 @@ test('all 5 German modules have concept sequences, assembly pipelines, and faded
 
 test('foundationsEngine tailors Clause Lab / Grammar Pattern labels for ger-* modules', () => {
   const plan = resolveLessonChapterPlan({
-    moduleId: 'ger-m1',
-    moduleNumber: 1,
-    moduleTitle: 'Cognates, Gender, Plurals & Compounds',
-    moduleShortTitle: 'Cognates & Compounds',
-    coreIdea: 'Read German compounds right-to-left.',
+    moduleId: 'ger-m10',
+    moduleNumber: 10,
+    moduleTitle: 'The Overloaded Adjective Construction',
+    moduleShortTitle: 'Overloaded Adjectives',
+    coreIdea: 'Jump Article → Head Noun → Participle → Middle.',
     isIeee: false,
     doneCount: 0,
   });
@@ -112,16 +121,17 @@ test('foundationsEngine tailors Clause Lab / Grammar Pattern labels for ger-* mo
   assert.equal(formula?.headline, 'Putting It Into One Grammar Pattern');
 });
 
-test('GermanSyntaxLab renders authentic tokens and inspector cleanly for every topic', () => {
+test('GermanSyntaxLab renders authentic tokens and inspector cleanly for all 12 topics', () => {
   for (const modId of GERMAN_READING_MODULE_IDS) {
     const html = renderToStaticMarkup(createElement(GermanSyntaxLab, { moduleId: modId }));
     assert.ok(html.includes('german-syntax-lab'));
     assert.ok(html.includes('ger-token-inspector'));
     assert.ok(html.includes('Clause &amp; Case Decoder'));
   }
-  const m3Html = renderToStaticMarkup(createElement(GermanSyntaxLab, { moduleId: 'ger-m3' }));
-  assert.ok(m3Html.includes('Den') && m3Html.includes('Wolf'));
-  assert.ok(m3Html.includes('The wolf kills the man.'));
+  const m10Html = renderToStaticMarkup(createElement(GermanSyntaxLab, { moduleId: 'ger-m10' }));
+  assert.ok(m10Html.includes('Traumdeutung') && m10Html.includes('veröffentlichte'));
+  const m12Html = renderToStaticMarkup(createElement(GermanSyntaxLab, { moduleId: 'ger-m12' }));
+  assert.ok(m12Html.includes('erfülle') && m12Html.includes('Freud'));
 });
 
 test('German Reading cram pack and Blitz deck build without cross-course fallback', () => {

@@ -72,7 +72,7 @@ export const MATH_COURSE_META: Readonly<Record<MathCourseId, MathCourseMetaEntry
     idPrefix: 'ger',
     probCodePrefix: 'GR',
     trapCodePrefix: 'GT',
-    midpointModuleNumber: 3,
+    midpointModuleNumber: 6,
     defaultModuleId: 'ger-m1',
     cramStoragePrefix: 'rbw_ger',
   },
