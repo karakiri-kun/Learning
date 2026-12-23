@@ -1,8 +1,6 @@
-# Contributing to Learning Workbench
+# Contributing to Mastery Workbench
 
-Thanks for helping build this multi-course interactive learning workbench! Please read [GOVERNANCE.md](./GOVERNANCE.md) first — `@karakiri-kun` is the Project Lead and final reviewer on all changes to `main`.
-
-New to the codebase? Start with [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) for a map of the code.
+Thanks for contributing! Read [`GOVERNANCE.md`](./GOVERNANCE.md) for decision authority and [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for the codebase map.
 
 ## 1. Local Setup
 
@@ -17,33 +15,31 @@ npm run dev
 ## 2. Branch & Pull Request Workflow
 
 1. Create a focused branch from `main` (e.g., `feat/signals-bode-lab`, `fix/ieee-subnormal-hint`).
-2. Keep PRs small, single-purpose, and aligned with existing conventions.
-3. Before opening a PR (or pushing updates), run **all** mandatory local checks:
+2. Keep PRs single-purpose and aligned with existing module boundaries.
+3. Run all mandatory local checks before opening or updating a PR:
 
 ```bash
+npm run doctor
+npm test
 npm run lint
 npm run build
 npm run evolve -- --check
-npm run doctor
 ```
 
-Every PR automatically runs these exact checks in GitHub Actions (`Quality Gate`). **All checks must pass before `@karakiri-kun` reviews.**
+CI (`.github/workflows/ci-quality-gate.yml`) runs these checks on every PR targeting `main`.
 
-## 3. Non-Negotiable Architecture & Quality Rules
+## 3. Non-Negotiable Quality Rules
 
-- **Zero-Bloat & 500-Line Ceiling**: Non-data files under `src/` must stay at or below **500 lines** (enforced by Doctor Check `[7]`). Split large components/engines into focused modules.
-- **Offline-First Deterministic Grading**: Math, Design (`kind: 'design'`), Flowchart/FSM (`kind: 'flowchart'`), and Structural Diagram (`kind: 'diagram'`) verifiers must run deterministically offline in 0ms with zero third-party graph libraries.
-- **Self-Verifying Curriculum**: Every new `design`, `flowchart`, or `diagram` problem must include both `canonicalSolution` (must pass 100%) and `canonicalFlawedAttempt` (must fail ≥1 check), verified automatically by Doctor.
-- **Problem-First Plain English**: Entry headlines for foundation labs and module bridges must lead with the concrete problem in everyday words — raw ASCII `^`/`_` placeholders in headlines fail Doctor Check `[12]`.
-- **Release Manifest & README Sync**: If you add or remove curated problems/traps/modules:
-  1. Update `src/data/courseCatalog.ts` and the corresponding `*FormulaLatex.ts` map.
-  2. Bump `WORKBENCH_APP_VERSION` in `src/utils/governance/releaseManifest.ts` + `package.json`, update `COURSE_RELEASE_MANIFEST` counts, and prepend `RELEASE_CHANGELOG`.
-  3. Run `npm run doctor -- --sync-readme` so `README.md` live stats stay in sync.
+- **Modularity Ceiling**: Non-data, non-test `.ts`/`.tsx`/`.mjs` files stay `<= 500` lines (Doctor Check `[7]`).
+- **Auto-Discovered Tests**: Name test files `*.test.{ts,tsx,mjs}` under `src/`, `server/`, `worker/`, or `scripts/` so `scripts/run-tests.mjs` picks them up automatically; keep each test file `<= 600` lines (Doctor Check `[16]`).
+- **Positive-Truth Docs**: Register any new repo `.md` file in `ALLOWED_REPO_DOCS` (`scripts/doctor/docsStandardAudit.ts`), keep every registered doc `<= 220` lines, and verify every backticked path, route, script, and env var (Doctor Check `[9]`).
+- **Offline Deterministic Grading**: Math, `design`, `flowchart`, and `diagram` verifiers run offline with zero `eval`, and every flagship lab ships both `canonicalSolution` and `canonicalFlawedAttempt`.
+- **Release & README Sync**: When changing curated item counts or modules, update `src/data/courseCatalog.ts`, `src/utils/governance/releaseManifest.ts`, and `package.json`, then run `npm run doctor -- --sync-readme`.
 
 ## 4. Commit Convention
 
 Use concise Conventional Commits:
 - `feat(course|design-lab|flowchart-lab|ui): ...`
 - `fix(math|sync|auth|visualizer): ...`
-- `docs(governance|readme): ...`
+- `docs(readme|architecture|governance): ...`
 - `refactor(engine): ...`

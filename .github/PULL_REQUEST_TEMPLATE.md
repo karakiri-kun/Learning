@@ -2,21 +2,23 @@
 <!-- What does this PR change and why? Link any related issue (`Closes #...`). -->
 
 ## Scope
-- [ ] Rust Track
-- [ ] IEEE 754
-- [ ] Probability & Stochastics
-- [ ] Linear Algebra (VMLS)
-- [ ] Signals & Systems
-- [ ] Microprocessor Systems (EL3012)
+- [ ] Rust Track (`RUST-101`)
+- [ ] IEEE Std 754-2019 (`IEEE-754`)
+- [ ] Probability & Stochastics (`ENCE605020`)
+- [ ] Linear Algebra VMLS (`EE-ALIN`)
+- [ ] Engineering Mathematics IA (`MA2072`)
+- [ ] Signals & Systems (`EE-SNS`)
+- [ ] Microprocessor Systems (`EL3012`)
+- [ ] German for Reading (`GER-101`)
 - [ ] Platform / Engines / Sync / Docs
 
 ## Mandatory Verification Checklist
+- [ ] `npm run doctor` passes **18/18** checks (including docs truth, 500-line ceiling & design standards)
+- [ ] `npm test` passes (auto-discovered via `scripts/run-tests.mjs`)
 - [ ] `npm run lint` passes with 0 errors
 - [ ] `npm run build` succeeds cleanly
-- [ ] `npm run doctor` passes **13/13** guards (including 500-line ceiling & curriculum self-verification)
-- [ ] `npm run evolve -- --check` scores **100/100**
-- [ ] Relevant unit / SSR tests added or updated and passing
-- [ ] If curated items/modules changed: `courseCatalog.ts`, `releaseManifest.ts`, `package.json`, and `README.md` (`npm run doctor -- --sync-readme`) are synced
+- [ ] `npm run evolve -- --check` passes
+- [ ] If curated items/modules changed: `src/data/courseCatalog.ts`, `src/utils/governance/releaseManifest.ts`, `package.json`, and `README.md` (`npm run doctor -- --sync-readme`) are synced
 
 ## Notes for Project Lead (`@karakiri-kun`)
 <!-- Highlight any pedagogical, UI, or architectural trade-offs you want @karakiri-kun to weigh in on. -->

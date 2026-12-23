@@ -1,30 +1,22 @@
 /**
  * Automated README Freshness & Auto-Sync Guard (`scripts/doctor/readmeFreshnessAudit.ts`).
  *
- * Prevents `README.md` from ever drifting out of sync with the live codebase by verifying:
- *  1. The `<!-- AUTO-SYNC:STATS-START --> ... <!-- AUTO-SYNC:STATS-END -->` snapshot matches live
- *     curriculum, problem bank, doctor audit, and AlphaEvolve counts byte-for-byte.
- *  2. Every developer script in `package.json` is documented in `README.md`.
- *  3. Retired descriptions (e.g. old tab counts or outdated doctor audit counts) never linger.
- *  4. Active integrations (Supabase cloud sync & migrations) are documented when present.
+ * Derives ALL active courses from `COURSE_CATALOG` and the live Doctor check count from
+ * `scripts/curriculum-doctor.mjs` so `README.md` stays synced with zero hardcoded course lists
+ * or stale check counts.
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { PROBABILITY_MODULES } from '../../src/data/courses/probability/index.ts';
-import { SIGNALS_MODULES } from '../../src/data/courses/signals/index.ts';
-import { CURATED_BANK_BY_COURSE } from '../../src/data/unifiedProblemBankDb.ts';
+import {
+  COURSE_CATALOG,
+  getMathPlannerModules,
+  isCatalogMathCourseId,
+} from '../../src/data/courseCatalog.ts';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
 import { CURRICULUM_BUNDLES } from '../../src/data/curriculumBundles.ts';
-import { MASTERY_PREDICT_BANK } from '../../src/data/masteryBank.ts';
-import { ALL_CURATED_CODING_DRILLS } from '../../src/data/mastery/camp/campCuratedCodingDrills.ts';
-import {
-  CURATED_EXACT_RECALL,
-  CURATED_EXPLAIN_WHY,
-  CURATED_SPOT_FAULT,
-  CURATED_VERDICT_BLITZ,
-} from '../../src/data/mastery/campChallengeBank.ts';
 import { MICRO_SKILL_GRAPH } from '../../src/data/microSkillGraph.ts';
 import { PROBLEM_BANK_RECORDS } from '../../src/data/problemBankDb.ts';
+import { CURATED_BANK_BY_COURSE } from '../../src/data/unifiedProblemBankDb.ts';
 import {
   WORKBENCH_APP_VERSION,
   WORKBENCH_SCHEMA_VERSION,
@@ -34,7 +26,13 @@ import { EVOLVE_BLOCK_REGISTRY } from '../alphaEvolveRegistry.ts';
 export const README_STATS_START_MARKER = '<!-- AUTO-SYNC:STATS-START -->';
 export const README_STATS_END_MARKER = '<!-- AUTO-SYNC:STATS-END -->';
 
-export const DOCTOR_AUDIT_COUNT = 11;
+export interface CourseSnapshotEntry {
+  id: string;
+  shortTitle: string;
+  unitCount: number;
+  unitLabel: 'lessons' | 'modules';
+  itemCount: number;
+}
 
 export interface LiveReadmeSnapshot {
   appVersion: string;
@@ -43,15 +41,7 @@ export interface LiveReadmeSnapshot {
   lessonCount: number;
   microSkillCount: number;
   totalProblemBankItems: number;
-  ieeeProblemBankItems: number;
-  probabilityModuleCount: number;
-  probabilityProblemBankItems: number;
-  signalsModuleCount: number;
-  signalsProblemBankItems: number;
-  guidedTaskCount: number;
-  predictQuestionCount: number;
-  curatedDrillCount: number;
-  campDiagnosticCount: number;
+  courses: CourseSnapshotEntry[];
   evolveBlockCount: number;
   doctorAuditCount: number;
   documentedScripts: string[];
@@ -72,36 +62,18 @@ const REQUIRED_DOCUMENTED_SCRIPTS = [
   'clean',
 ] as const;
 
-const RETIRED_README_PATTERNS: ReadonlyArray<{ pattern: RegExp; reason: string }> = [
-  {
-    pattern: /\b5-tab left pane\b/i,
-    reason: 'Stale UI description ("5-tab left pane"); workspace now uses dedicated multi-tab rails.',
-  },
-  {
-    pattern: /\b7-check\b/i,
-    reason: `Stale doctor audit count ("7-check"); doctor now runs ${DOCTOR_AUDIT_COUNT} checks.`,
-  },
-  {
-    pattern: /\b10-check\b/i,
-    reason: `Stale doctor audit count ("10-check"); doctor now runs ${DOCTOR_AUDIT_COUNT} checks.`,
-  },
-  {
-    pattern: /\b6 exam-ready modules\b/i,
-    reason: 'Stale Probability module count ("6 exam-ready modules"); Probability now spans 10 modules (Weeks 1–14).',
-  },
-  {
-    pattern: /\b59 curated items\b/i,
-    reason: 'Stale Probability item count ("59 curated items"); Probability now has 62 curated items.',
-  },
-  {
-    pattern: /\b9 interactive SVG visualizers\b/i,
-    reason: 'Stale Probability visualizer count ("9 interactive SVG visualizers"); Probability now has 10 interactive SVG visualizers.',
-  },
-  {
-    pattern: /ready-for-materials tracks for \*\*Linear Algebra\*\* and \*\*Signals & Systems\*\*/i,
-    reason: 'Stale course status: Signals & Systems (EE-SNS) is an active 11-module course; only Linear Algebra is staged.',
-  },
-];
+export function countRegisteredDoctorChecks(repoRoot: string): number {
+  const doctorPath = path.join(repoRoot, 'scripts', 'curriculum-doctor.mjs');
+  if (!fs.existsSync(doctorPath)) return 0;
+  const source = fs.readFileSync(doctorPath, 'utf8');
+  const ids = new Set<number>();
+  const checkRe = /\[(\d+)\]\s+[^:\n`]+:/g;
+  let match: RegExpExecArray | null;
+  while ((match = checkRe.exec(source)) !== null) {
+    ids.add(Number(match[1]));
+  }
+  return ids.size;
+}
 
 export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
   const pkgPath = path.join(repoRoot, 'package.json');
@@ -113,12 +85,26 @@ export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
     scripts = pkg.scripts ?? {};
   }
 
-  const guidedTaskCount = DEFAULT_LESSONS.reduce((sum, l) => sum + l.miniTasks.length, 0);
-  const campDiagnosticCount =
-    CURATED_SPOT_FAULT.length +
-    CURATED_EXACT_RECALL.length +
-    CURATED_EXPLAIN_WHY.length +
-    CURATED_VERDICT_BLITZ.length;
+  const courses: CourseSnapshotEntry[] = COURSE_CATALOG.filter(
+    (course) => course.status === 'active'
+  ).map((course) => {
+    if (course.labMode === 'rustc' || !isCatalogMathCourseId(course.id)) {
+      return {
+        id: course.id,
+        shortTitle: course.shortTitle,
+        unitCount: DEFAULT_LESSONS.length,
+        unitLabel: 'lessons',
+        itemCount: PROBLEM_BANK_RECORDS.length,
+      };
+    }
+    return {
+      id: course.id,
+      shortTitle: course.shortTitle,
+      unitCount: getMathPlannerModules(course.id).length,
+      unitLabel: 'modules',
+      itemCount: CURATED_BANK_BY_COURSE[course.id]?.length ?? 0,
+    };
+  });
 
   const documentedScripts = REQUIRED_DOCUMENTED_SCRIPTS.filter((name) =>
     Object.prototype.hasOwnProperty.call(scripts, name)
@@ -136,17 +122,9 @@ export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
     lessonCount: DEFAULT_LESSONS.length,
     microSkillCount: MICRO_SKILL_GRAPH.length,
     totalProblemBankItems: PROBLEM_BANK_RECORDS.length,
-    ieeeProblemBankItems: CURATED_BANK_BY_COURSE.ieee754.length,
-    probabilityModuleCount: PROBABILITY_MODULES.length,
-    probabilityProblemBankItems: CURATED_BANK_BY_COURSE.probability.length,
-    signalsModuleCount: SIGNALS_MODULES.length,
-    signalsProblemBankItems: CURATED_BANK_BY_COURSE['signals-systems'].length,
-    guidedTaskCount,
-    predictQuestionCount: MASTERY_PREDICT_BANK.length,
-    curatedDrillCount: ALL_CURATED_CODING_DRILLS.length,
-    campDiagnosticCount,
+    courses,
     evolveBlockCount: EVOLVE_BLOCK_REGISTRY.length,
-    doctorAuditCount: DOCTOR_AUDIT_COUNT,
+    doctorAuditCount: countRegisteredDoctorChecks(repoRoot),
     documentedScripts,
     hasCloudSync,
     hasAgentsPlaybook,
@@ -154,12 +132,33 @@ export function buildLiveReadmeSnapshot(repoRoot: string): LiveReadmeSnapshot {
 }
 
 export function renderReadmeFactsBlock(snapshot: LiveReadmeSnapshot): string {
+  const courseSummary = snapshot.courses
+    .map((c) => `${c.shortTitle}: ${c.unitCount} ${c.unitLabel} / ${c.itemCount} items`)
+    .join(' · ');
+
   const rows: ReadonlyArray<readonly [string, string]> = [
-    ['Release & Schema', `v${snapshot.appVersion} · Schema v${snapshot.schemaVersion} (Maintainer Console + \`AGENTS.md\` engineering contract)`],
-    ['Rust & IEEE Curriculum', `${snapshot.lessonCount} lessons across ${snapshot.bundlesCount} co-located bundles (${snapshot.microSkillCount} atomic sub-skills, KC 1.1..${snapshot.lessonCount}.3)`],
-    ['Multi-Course Problem Banks', `Rust: ${snapshot.totalProblemBankItems} compiler-verified items (${snapshot.guidedTaskCount} tasks · ${snapshot.predictQuestionCount} Predict · ${snapshot.curatedDrillCount} drills · ${snapshot.campDiagnosticCount} Camp) · IEEE 754: ${snapshot.ieeeProblemBankItems} items · Probability: ${snapshot.probabilityModuleCount} modules / ${snapshot.probabilityProblemBankItems} items · Signals & Systems: ${snapshot.signalsModuleCount} modules / ${snapshot.signalsProblemBankItems} items`],
-    ['Cloud Sync & Governance', snapshot.hasCloudSync ? 'Unified Google Sign-In + Supabase PostgreSQL persistence & `governance_runtime` controls (`supabase/migrations`)' : 'Local-first storage'],
-    ['Automated Guards', `${snapshot.doctorAuditCount}-check Doctor (\`npm run doctor\`) + ${snapshot.evolveBlockCount}-block AlphaEvolve harness (\`npm run evolve -- --check\`)`],
+    [
+      'Release & Schema',
+      `v${snapshot.appVersion} · Schema v${snapshot.schemaVersion} (\`AGENTS.md\` engineering contract)`,
+    ],
+    [
+      `Active Courses (${snapshot.courses.length})`,
+      courseSummary,
+    ],
+    [
+      'Rust Core Graph',
+      `${snapshot.lessonCount} lessons across ${snapshot.bundlesCount} bundles (${snapshot.microSkillCount} KCs, ${snapshot.totalProblemBankItems} items)`,
+    ],
+    [
+      'Cloud Sync & Governance',
+      snapshot.hasCloudSync
+        ? 'Google Sign-In + Supabase PostgreSQL RLS & `governance_runtime` (`supabase/migrations/`)'
+        : 'Local-first storage',
+    ],
+    [
+      'Automated Guards',
+      `${snapshot.doctorAuditCount}-check Doctor (\`npm run doctor\`) + ${snapshot.evolveBlockCount}-block AlphaEvolve (\`npm run evolve -- --check\`)`,
+    ],
   ];
 
   return [
@@ -207,12 +206,6 @@ export function auditReadmeFreshness(repoRoot: string): string[] {
       issues.push(
         `README.md does not document package.json script "${scriptName}" (expected "${altCmd}" in Available Scripts).`
       );
-    }
-  }
-
-  for (const retired of RETIRED_README_PATTERNS) {
-    if (retired.pattern.test(content)) {
-      issues.push(`README.md contains outdated copy: ${retired.reason}`);
     }
   }
 
