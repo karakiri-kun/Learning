@@ -10,6 +10,17 @@ export interface ReleaseChangelogEntry {
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
   {
+    version: '2.19.0',
+    date: '2026-12-23',
+    title: 'German for Reading (GER-101) Phase G2 Complete (Topics 1–12, 84 Curated Items)',
+    scope: 'german-reading',
+    changes: [
+      'Completed German for Reading (GER-101) Topics 6–12 (ger-m6..m12): 35 new deterministic parsing problems + 14 traps (84 total curated items across 12 modules) grounded in Wilson (Ch. 7–36) and Sandberg & Wendel (Ch. 4–24, §§16–80)',
+      'Added 7 new visual concept sequences (21 stages including 7 assembly-pipeline sentence parsers), 7 Faded Completion Checks, 7 topic intuition entries, 7 KaTeX grammar pattern groups, 7 SVG specimens, and 7 procedural Blitz/Cram families',
+      'Extracted GermanSyntaxLab sentence data into germanSyntaxLabData.ts keeping GermanSyntaxLab.tsx slim (92 lines) and covering all 12 authentic scholarly sentences through Freud and Nietzsche',
+    ],
+  },
+  {
     version: '2.18.0',
     date: '2026-12-23',
     title: 'German for Reading (GER-101) Phase G1 Launch (Topics 1–5, 35 Curated Items)',

@@ -26,7 +26,7 @@ import { RELEASE_CHANGELOG, type ReleaseChangelogEntry } from './releaseChangelo
 
 export { RELEASE_CHANGELOG, type ReleaseChangelogEntry };
 
-export const WORKBENCH_APP_VERSION = '2.18.0';
+export const WORKBENCH_APP_VERSION = '2.19.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
 export const WORKBENCH_RELEASE_DATE = '2026-12-23';
 
@@ -221,22 +221,22 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
   },
   'german-reading': {
     courseId: 'german-reading',
-    contentRevision: 1,
-    versionTag: 'v1.0.0 · Phase G1 (Topics 1–5)',
+    contentRevision: 2,
+    versionTag: 'v2.0.0 · Phase G2 Complete (Topics 1–12)',
     updatedAt: WORKBENCH_RELEASE_DATE,
     unitCount: GERMAN_READING_PLANNER_MODULES.length,
     curatedItemCount: GERMAN_READING_TOTAL_ITEMS,
     releaseSnapshot: {
-      unitCount: 5,
-      curatedItemCount: 35,
+      unitCount: 12,
+      curatedItemCount: 84,
     },
-    headline: 'German for Reading (GER-101): Cognates, V2 Order, Cases, Adjectives & Prepositions',
+    headline: 'German for Reading (GER-101) Complete: All 12 Topics (84 Curated Items)',
     summary:
-      '35 curated reading-comprehension items across 5 modules grounded in Sandberg & Wendel (Ch. 1–3) and Wilson (Ch. 1–6), featuring the interactive Clause & Case Decoder, 5 visual concept sequences with assembly pipelines, 5 Faded Completion Checks, and a lazy-loaded course bundle.',
+      'Completed all 12 modules (ger-m1..m12, 60 curated parsing problems + 24 traps = 84 items) grounded in Wilson (Ch. 1–36) and Sandberg & Wendel (Ch. 1–24, §§1–80), culminating in Overloaded Adjectives, Passive & werden, Konjunktiv I/II, and Freud/Nietzsche prose.',
     highlights: [
-      'Topics 1–5: 11 High German consonant shifts, compounds & false friends, sie/Sie & V2/V-final brackets, four-case disambiguation, strong/weak/adverb signals, and Wilson’s preposition shortcuts',
-      'Interactive Clause & Case Decoder (GermanSyntaxLab) with tap-to-inspect authentic German sentences across all 5 topics',
-      'Full platform parity: 15 visual concept stages (5 assembly pipelines), 5 Faded Checks, 6 procedural families, and 6 disguised Signal Blitz templates',
+      'Topics 6–12 complete: separable/inseparable prefixes & modals, Präteritum/Perfekt/Plusquamperfekt, relative clauses & commas, reflexives/da-wo/erst/als traps, Overloaded Adjectives (Wilson §27.4–8), Passive & 4 uses of werden (§80), and Konjunktiv I/II + Freud/Nietzsche capstones',
+      'Expanded Clause & Case Decoder (GermanSyntaxLab) to all 12 authentic sentences with slim modular data extraction (germanSyntaxLabData.ts)',
+      'Full 88/88 platform parity: 12 visual concept sequences (36 stages, 12 assembly pipelines), 12 Faded Completion Checks, 12 German SVG specimens, and 7 new procedural Blitz/Cram families',
     ],
     expectedPlannerUnitCount: GERMAN_READING_PLANNER_MODULES.length,
   },

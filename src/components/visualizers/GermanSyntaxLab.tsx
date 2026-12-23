@@ -1,91 +1,9 @@
 import { memo, useState } from 'react';
 import { SurfaceCard } from '../ui/SurfaceCard';
-
-interface SyntaxToken {
-  readonly text: string;
-  readonly role: string;
-  readonly caseTag: string;
-  readonly rule: string;
-  readonly tone: 'sky' | 'amber' | 'emerald' | 'rose';
-}
-
-interface SyntaxSentence {
-  readonly id: string;
-  readonly moduleId: string;
-  readonly topicLabel: string;
-  readonly translation: string;
-  readonly tokens: readonly SyntaxToken[];
-}
-
-const SYNTAX_SENTENCES: readonly SyntaxSentence[] = [
-  {
-    id: 'ger-m1-sent',
-    moduleId: 'ger-m1',
-    topicLabel: 'T1 · Compound & Gender',
-    translation: 'the dream and the hospital',
-    tokens: [
-      { text: 'Der', role: 'Article', caseTag: 'Masc. Nom', rule: 'Matches masculine noun Traum (default nominative).', tone: 'sky' },
-      { text: 'Traum', role: 'Noun', caseTag: 'Masc. sg.', rule: 'Cognate shift t → d reveals English "dream".', tone: 'amber' },
-      { text: '/', role: 'Pair', caseTag: '—', rule: 'Compare a simple cognate noun with a compound noun.', tone: 'emerald' },
-      { text: 'das', role: 'Article', caseTag: 'Neut. Nom', rule: 'Gender comes from the LAST word: das Haus.', tone: 'sky' },
-      { text: 'Krankenhaus', role: 'Compound', caseTag: 'Neut. sg.', rule: 'Split right-to-left: Kranken- (sick) + -haus (house) → hospital.', tone: 'rose' },
-    ],
-  },
-  {
-    id: 'ger-m2-sent',
-    moduleId: 'ger-m2',
-    topicLabel: 'T2 · Inverted V2',
-    translation: 'Today she is flying to Italy again.',
-    tokens: [
-      { text: 'Heute', role: 'Slot 1 (Topic)', caseTag: 'Time Adv.', rule: 'Non-subject fills slot 1, triggering V2 inversion (NOT a question).', tone: 'amber' },
-      { text: 'fliegt', role: 'Slot 2 (V2)', caseTag: '3rd sg. -t', rule: 'Conjugated verb stays anchored in slot 2.', tone: 'emerald' },
-      { text: 'sie', role: 'Slot 3 (Subj.)', caseTag: 'Nom sg.', rule: 'Lowercase sie + -t ending means "she" (not "they").', tone: 'sky' },
-      { text: 'wieder', role: 'Adverb', caseTag: 'Manner', rule: 'Means "again" — modifies the action.', tone: 'amber' },
-      { text: 'nach Italien', role: 'Prep. Phrase', caseTag: 'Dat. (place)', rule: 'nach + country/city without article = "to Italy".', tone: 'rose' },
-    ],
-  },
-  {
-    id: 'ger-m3-sent',
-    moduleId: 'ger-m3',
-    topicLabel: 'T3 · Inverted Cases',
-    translation: 'The wolf kills the man.',
-    tokens: [
-      { text: 'Den', role: 'Object Article', caseTag: 'Masc. Akk', rule: 'den can NEVER be the subject of a verb!', tone: 'rose' },
-      { text: 'Mann', role: 'Direct Object', caseTag: 'Masc. Akk', rule: 'Receives the action despite sitting first in the sentence.', tone: 'amber' },
-      { text: 'tötet', role: 'Slot 2 (V2)', caseTag: '3rd sg. -t', rule: 'Singular verb agrees with singular der Wolf.', tone: 'emerald' },
-      { text: 'der', role: 'Subject Article', caseTag: 'Masc. Nom', rule: 'Marks masculine nominative performer.', tone: 'sky' },
-      { text: 'Wolf', role: 'Subject', caseTag: 'Masc. Nom', rule: 'Performs the action → goes first in English SVO.', tone: 'sky' },
-    ],
-  },
-  {
-    id: 'ger-m4-sent',
-    moduleId: 'ger-m4',
-    topicLabel: 'T4 · Adj vs. Adverb',
-    translation: 'She has a beautifully painted picture.',
-    tokens: [
-      { text: 'Sie', role: 'Subject', caseTag: 'Nom sg.', rule: 'Capitalized only at sentence start; verb hat confirms "she".', tone: 'sky' },
-      { text: 'hat', role: 'Slot 2 (V2)', caseTag: '3rd sg.', rule: 'Irregular present of haben ("has").', tone: 'emerald' },
-      { text: 'ein', role: 'Article', caseTag: 'Neut. Akk', rule: 'Ambiguous neuter article — adjective ending supplies gender clue.', tone: 'sky' },
-      { text: 'schön', role: 'Adverb (∅)', caseTag: 'No ending', rule: 'Bare stem before participle gemaltes → "beautifully" (not "beautiful").', tone: 'rose' },
-      { text: 'gemaltes', role: 'Participle Adj.', caseTag: 'Strong -es', rule: 'Strong neuter -es matches Bild ("painted").', tone: 'amber' },
-      { text: 'Bild', role: 'Direct Object', caseTag: 'Neut. Akk', rule: 'Core noun: das Bild ("picture").', tone: 'amber' },
-    ],
-  },
-  {
-    id: 'ger-m5-sent',
-    moduleId: 'ger-m5',
-    topicLabel: 'T5 · Two-Way Prep',
-    translation: 'The student is sitting at the desk.',
-    tokens: [
-      { text: 'Der', role: 'Subject Article', caseTag: 'Masc. Nom', rule: 'Subject performer before masculine noun Student.', tone: 'sky' },
-      { text: 'Student', role: 'Subject', caseTag: 'Masc. Nom', rule: 'Singular noun matching verb sitzt.', tone: 'sky' },
-      { text: 'sitzt', role: 'Slot 2 (V2)', caseTag: 'Static verb', rule: 'Static position (no boundary crossed) forces two-way prep into dative.', tone: 'emerald' },
-      { text: 'an', role: 'Two-Way Prep.', caseTag: '→ Dative', rule: 'an + static location = dative ("at"); contraction an dem = am.', tone: 'rose' },
-      { text: 'dem', role: 'Prep. Article', caseTag: 'Masc. Dat', rule: 'dem marks masc./neut. dative singular.', tone: 'amber' },
-      { text: 'Schreibtisch', role: 'Compound Obj.', caseTag: 'Masc. Dat', rule: 'Write + table (Schreib- + -tisch) → desk.', tone: 'amber' },
-    ],
-  },
-];
+import {
+  SYNTAX_SENTENCES,
+  type SyntaxToken,
+} from '../../data/courses/germanReading/germanSyntaxLabData';
 
 const TONE_CLASS_MAP: Readonly<Record<SyntaxToken['tone'], string>> = {
   sky: 'border-sky-500/40 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20',

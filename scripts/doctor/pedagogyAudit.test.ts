@@ -40,16 +40,16 @@ function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['s
   };
 }
 
-test('pedagogy audit passes on the live repository (81/81 visual coverage across all 8 courses; 0 jargon leaks)', () => {
+test('pedagogy audit passes on the live repository (88/88 visual coverage across all 8 courses; 0 jargon leaks)', () => {
   assert.equal(REQUIRED_MATH_COURSE_COUNT, 7);
   assert.equal(REQUIRED_TOTAL_COURSE_COUNT, 8);
   assert.equal(REQUIRED_RUST_MODULE_IDS.length, 14);
-  assert.equal(REQUIRED_VISUAL_MODULE_IDS.length, 81);
+  assert.equal(REQUIRED_VISUAL_MODULE_IDS.length, 88);
   assert.deepEqual(auditPedagogicalReadiness(), []);
   const summary = getPedagogyAuditSummary();
-  assert.equal(summary.checkedModules, 81);
-  assert.equal(summary.requiredModules, 81);
-  assert.equal(summary.assemblyPipelineStages, 81, `Expected 81/81 assembly-pipeline stages, got ${summary.assemblyPipelineStages}`);
+  assert.equal(summary.checkedModules, 88);
+  assert.equal(summary.requiredModules, 88);
+  assert.equal(summary.assemblyPipelineStages, 88, `Expected 88/88 assembly-pipeline stages, got ${summary.assemblyPipelineStages}`);
   assert.equal(summary.rustModules, 14);
   assert.equal(summary.courseCount, 8);
   assert.ok(summary.manipulableStages / summary.totalStages >= 0.65);
@@ -376,11 +376,11 @@ test('pedagogy audit validates assembly-pipeline specs (presets, steps, sourceCa
   assert.ok(badPreset.some((i) => i.includes('at least 2 finalChambers')));
 });
 
-test('pedagogy audit enforces 81/81 assembly-pipeline stages, >= 65% manipulable ratio, and 67/67 Math faded check parity', () => {
+test('pedagogy audit enforces 88/88 assembly-pipeline stages, >= 65% manipulable ratio, and 74/74 Math faded check parity', () => {
   assert.equal(REQUIRED_TOPIC1_SYNTHESIS_IDS.length, ALL_MATH_COURSES.length + 1);
   assert.equal(MIN_ASSEMBLY_PIPELINE_STAGES, REQUIRED_VISUAL_MODULE_IDS.length);
   const mathIds = REQUIRED_VISUAL_MODULE_IDS.filter((id) => !id.startsWith('rust-'));
-  assert.equal(mathIds.length, 67);
+  assert.equal(mathIds.length, 74);
   for (const mathId of mathIds) {
     const check = getFadedExampleCheck(mathId);
     assert.ok(check, `Missing Math faded completion check for ${mathId}`);

@@ -1025,4 +1025,109 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     visualPrompt:
       'Open sentence T5 in the Clause & Case Decoder below and tap "sitzt", "an", and "dem".',
   },
+  'ger-m6': {
+    coreIdea:
+      'Always scan to the end of a main clause before translating the slot-2 verb: separable prefixes (vor-, auf-, an-) wait there to flip the verb’s meaning. In academic prose, watch for sollen ("is said to"), wollen ("claims to"), and passive sein + zu ("is to be …").',
+    variables: [
+      { symbol: 'vor· / auf·', meaning: 'separable prefix waiting bare at clause end (Wilson §13.6)' },
+      { symbol: 'sollen / wollen', meaning: 'scholarly "is said to" / "claims to" (never future "will")' },
+      { symbol: 'sein + zu + inf.', meaning: 'passive infinitive ("is to be / can be …")' },
+    ],
+    workedRecipe: {
+      example: 'Freud stellt eine Theorie vor, um den Traum zu verstehen',
+      result: 'Freud introduces a theory in order to understand the dream.',
+    },
+    visualPrompt:
+      'Select sentence T6 in the Clause & Case Decoder below and compare "stellt" with clause-final "vor,".',
+  },
+  'ger-m7': {
+    coreIdea:
+      'Weak verbs add -te, strong verbs shift their inner vowel (sprach → sprechen), and curve balls do both (dachte, wusste, brachte). Remember that inseparable prefixes and -ieren verbs drop ge-, and translate German Perfekt (hat gesehen, ist gegangen) as English simple past.',
+    variables: [
+      { symbol: 'ablaut', meaning: 'vowel shift in strong past (fand → finden, las → lesen, sah → sehen)' },
+      { symbol: 'no ge-', meaning: 'inseparable prefixes (verstanden) & -ieren verbs (analysiert)' },
+      { symbol: 'hat … Inf. + Modal', meaning: 'double infinitive → English past modal ("could / had to")' },
+    ],
+    workedRecipe: {
+      example: 'Der Arzt hat das Symptom gesehen und die Ursache verstanden',
+      result: 'The physician saw the symptom and understood the cause.',
+    },
+    visualPrompt:
+      'Open sentence T7 in the Clause & Case Decoder below and tap "hat", "gesehen", and "verstanden".',
+  },
+  'ger-m8': {
+    coreIdea:
+      'Commas mark strict clause boundaries (Wilson Ch. 35). Coordinators (aber, denn, und, sondern, oder) keep V2 order, while subordinators (dass, weil, da, obwohl, indem) and relative pronouns (der/die/das/denen/dessen/deren) kick the conjugated verb straight to the end.',
+    variables: [
+      { symbol: 'indem / in dem', meaning: 'one-word "by …-ing" vs. two-word relative "in which"' },
+      { symbol: 'dessen / deren', meaning: 'genitive relative pronouns meaning "whose"' },
+      { symbol: 'comma bracket', meaning: 'lift out embedded relative clauses to read the outer main verb' },
+    ],
+    workedRecipe: {
+      example: 'Der Traum, in dem der verdrängte Wunsch erscheint, ist sinnvoll',
+      result: 'The dream, in which the repressed wish appears, is meaningful.',
+    },
+    visualPrompt:
+      'Open sentence T8 in the Clause & Case Decoder below to see the comma-bracketed relative clause.',
+  },
+  'ger-m9': {
+    coreIdea:
+      'Tiny words control meaning in scholarly German: sich lassen + inf. = "can be …", da-/wo- compounds stand for prep + it/which, and a verb in slot 1 ending in a period (Versteht man…, so…) means "If …, then …". Always screen erst ("not until"), also ("therefore"), and selbst.',
+    variables: [
+      { symbol: 'V1 … , so …', meaning: 'verb-first statement = implicit "If …, then …" (Wilson Ch. 33)' },
+      { symbol: 'sich lassen', meaning: 'passive shortcut translating as "can be [done]"' },
+      { symbol: 'erst / selbst', meaning: 'erst+time = not until (§36.11); selbst+N = even, N+selbst = -self' },
+    ],
+    workedRecipe: {
+      example: 'Versteht man den Traum, so erkennt man den Wunsch',
+      result: 'If one understands the dream, then one recognizes the wish.',
+    },
+    visualPrompt:
+      'Open sentence T9 in the Clause & Case Decoder below and tap "Versteht" and "so".',
+  },
+  'ger-m10': {
+    coreIdea:
+      'Conquer the #1 obstacle in Freud and academic German by refusing to read left-to-right. Whenever an article collides with a preposition or adverb, execute Wilson’s 4-step jump (§27.4–8): (1) Article → (2) Head Noun → (3) Participle → (4) Middle modifier phrase.',
+    variables: [
+      { symbol: '1→2→3→4', meaning: 'Article → Head Noun → Participle → Middle phrase' },
+      { symbol: '-end', meaning: 'present participle = active ("rising", "emerging")' },
+      { symbol: 'PP / zu -end', meaning: 'past participle = passive ("published"); zu -end = "to be …"' },
+    ],
+    workedRecipe: {
+      example: 'Die [von Freud im Jahre 1900] veröffentlichte Traumdeutung',
+      result: 'The dream interpretation published by Freud in the year 1900',
+    },
+    visualPrompt:
+      'Open sentence T10 in the Clause & Case Decoder below and tap the tokens in order 1 → 2 → 3 → 4.',
+  },
+  'ger-m11': {
+    coreIdea:
+      'Master all four uses of werden (Sandberg §80) with one glance at the clause end: standalone = "become", + infinitive = "will", + past participle = passive "is/was", and würde + infinitive = "would". In perfect passives, ge-less worden ALWAYS means "been" (§28.6).',
+    variables: [
+      { symbol: 'worden', meaning: 'passive "been" (vs. active geworden = "became")' },
+      { symbol: 'von / durch', meaning: 'von = human agent ("by"); durch = impersonal means ("through")' },
+      { symbol: 'sein + PP', meaning: 'statal "fake" passive describing a finished state ("is shut")' },
+    ],
+    workedRecipe: {
+      example: 'Der verdrängte Trieb ist vom Analytiker erkannt worden',
+      result: 'The repressed impulse has been recognized by the analyst.',
+    },
+    visualPrompt:
+      'Open sentence T11 in the Clause & Case Decoder below and tap "vom Analytiker" and "worden.".',
+  },
+  'ger-m12': {
+    coreIdea:
+      'Konjunktiv I (sei, habe, erfülle) tags reported speech so you know what an author attributes to others without endorsing it (§30.3). Konjunktiv II (wäre, hätte, könnte, müsste, würde) signals hypotheticals and contrary-to-fact conditionals — unlocking full Freud and Nietzsche prose.',
+    variables: [
+      { symbol: 'Konj. I (-e)', meaning: 'indirect discourse (sei/habe/erfülle) → English plain indicative' },
+      { symbol: 'Konj. II (¨)', meaning: 'hypothetical/unreal (wäre/hätte/könnte/würde) → "would/could"' },
+      { symbol: 'Hätte … wäre', meaning: 'past counterfactual: "Had X happened, Y would have happened"' },
+    ],
+    workedRecipe: {
+      example: 'Freud schreibt, der Traum erfülle einen verdrängten Wunsch',
+      result: 'Freud writes that the dream fulfills a repressed wish (reported claim).',
+    },
+    visualPrompt:
+      'Open sentence T12 in the Clause & Case Decoder below and tap Konjunktiv I verb "erfülle".',
+  },
 };
