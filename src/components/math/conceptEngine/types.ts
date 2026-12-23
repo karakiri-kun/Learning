@@ -20,6 +20,8 @@ export interface BitPartitionStripSpec {
   readonly kind: 'bit-partition';
   readonly presets: readonly BitPartitionPreset[];
   readonly defaultPresetId: string;
+  readonly unitLabel?: string;
+  readonly chamberUnit?: string;
 }
 
 export interface ZoneNumberLinePreset {

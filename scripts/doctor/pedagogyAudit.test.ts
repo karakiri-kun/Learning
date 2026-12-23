@@ -204,6 +204,63 @@ test('pedagogy audit requires zoneCopy on non-IEEE zone-number-line stages', () 
   assert.ok(!issues.some((i) => i.includes('mp-m4:custom-copy-ok')));
 });
 
+test('pedagogy audit requires unitLabel on non-hardware bit-partition stages', () => {
+  const bitVisual = {
+    kind: 'bit-partition' as const,
+    defaultPresetId: 'p',
+    presets: [
+      {
+        id: 'p',
+        label: 'Sample',
+        totalBits: 6,
+        chambers: [
+          { id: 'c1', label: 'A', bitCount: 3, tone: 'sky' as const, plainRole: 'First.', symbolReveal: 'A' },
+          { id: 'c2', label: 'B', bitCount: 3, tone: 'amber' as const, plainRole: 'Second.', symbolReveal: 'B' },
+        ],
+      },
+    ],
+  };
+
+  const issues = auditPedagogySequences({
+    sequences: [
+      {
+        moduleId: 'ger-m2',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [makeValidStage('missing-unit', { visual: bitVisual })],
+      },
+      {
+        moduleId: 'ger-m3',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [
+          makeValidStage('with-unit', {
+            visual: { ...bitVisual, unitLabel: 'clause slots', chamberUnit: 'slot' },
+          }),
+        ],
+      },
+      {
+        moduleId: 'mp-m2',
+        shortLabel: 'Test',
+        headline: 'Plain English Headline',
+        subtitle: 'Plain English Subtitle',
+        stages: [makeValidStage('hardware-ok', { visual: bitVisual })],
+      },
+    ],
+    ieeeM1Stages: [makeValidStage('m1-s1', { visual: bitVisual })],
+    requiredModuleIds: ['ieee-m1', 'ger-m2', 'ger-m3', 'mp-m2'],
+  });
+
+  assert.ok(
+    issues.some((i) => i.includes('ger-m2:missing-unit') && i.includes('BitPartitionStrip guard failed'))
+  );
+  assert.ok(!issues.some((i) => i.includes('ger-m3:with-unit')));
+  assert.ok(!issues.some((i) => i.includes('mp-m2:hardware-ok')));
+  assert.ok(!issues.some((i) => i.includes('ieee-m1:m1-s1')));
+});
+
 test('pedagogy audit enforces minimum manipulable visual ratio guard', () => {
   const passiveOnly = auditPedagogySequences({
     sequences: [

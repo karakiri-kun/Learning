@@ -130,6 +130,21 @@ function auditStageFields(
     );
   }
 
+  // Domain-Agnostic BitPartitionStrip Guard: non-hardware modules must supply visual.unitLabel
+  const isHardwareModule =
+    moduleId.startsWith('ieee-') ||
+    moduleId.startsWith('mp-') ||
+    moduleId.startsWith('rust-');
+  if (
+    stage.visual?.kind === 'bit-partition' &&
+    !isHardwareModule &&
+    (!stage.visual.unitLabel || stage.visual.unitLabel.trim().length === 0)
+  ) {
+    issues.push(
+      `Domain-agnostic BitPartitionStrip guard failed for "${label}": non-hardware bit-partition stage must define visual.unitLabel to prevent "colored bit boxes" copy leaks.`
+    );
+  }
+
   // Assembly Pipeline Synthesis Guard
   if (stage.visual?.kind === 'assembly-pipeline') {
     const { presets } = stage.visual;

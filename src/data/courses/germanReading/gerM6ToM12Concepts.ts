@@ -15,6 +15,8 @@ export const GER_M6_TO_M12_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] =
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'vorstellen',
+          unitLabel: 'clause slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'vorstellen',
@@ -201,6 +203,8 @@ export const GER_M6_TO_M12_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] =
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'perfekt',
+          unitLabel: 'clause slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'perfekt',
@@ -387,6 +391,8 @@ export const GER_M6_TO_M12_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] =
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'rel-clause',
+          unitLabel: 'clause slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'rel-clause',
@@ -563,6 +569,8 @@ export const GER_M6_TO_M12_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] =
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'versteht',
+          unitLabel: 'clause slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'versteht',
@@ -739,6 +747,8 @@ export const GER_M6_TO_M12_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] =
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'freud1900',
+          unitLabel: 'phrase slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'freud1900',
@@ -917,6 +927,8 @@ export const GER_M6_TO_M12_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] =
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'perf-pass',
+          unitLabel: 'clause slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'perf-pass',
@@ -1093,6 +1105,8 @@ export const GER_M6_TO_M12_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] =
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'konj1',
+          unitLabel: 'clause slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'konj1',
