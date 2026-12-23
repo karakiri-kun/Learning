@@ -1437,4 +1437,119 @@ export const FADED_EXAMPLE_CHECKS: Readonly<Record<string, FadedExampleCheck>> =
       },
     ],
   },
+  'ger-m1': {
+    prompt: 'Your turn before Practice: in "die Krankenhäuser", which half decides the gender and plural?',
+    choices: [
+      {
+        id: 'head',
+        label: '-häuser (the final head noun)',
+        isCorrect: true,
+        feedback: 'Exact: read German compounds right-to-left — das Haus sets neuter gender and die Häuser sets the plural.',
+      },
+      {
+        id: 'mod',
+        label: 'Kranken- (the first modifier)',
+        isCorrect: false,
+        feedback: 'The leading piece only describes what kind of building it is; the rightmost noun controls grammar.',
+      },
+      {
+        id: 'both',
+        label: 'Both halves share gender equally',
+        isCorrect: false,
+        feedback: 'Only the final noun dictates article and plural form in German compounds.',
+      },
+    ],
+  },
+  'ger-m2': {
+    prompt: 'Your turn before Practice: in "Heute fliegt sie wieder nach Italien", what kind of sentence is this?',
+    choices: [
+      {
+        id: 'v2-inv',
+        label: 'Inverted V2 statement',
+        isCorrect: true,
+        feedback: 'Spot on: slot 1 holds the time adverb "Heute", so the verb stays pinned in slot 2 and the subject shifts right.',
+      },
+      {
+        id: 'yn-q',
+        label: 'Yes/no question',
+        isCorrect: false,
+        feedback: 'Questions put the bare verb in slot 1 — here "Heute" fills slot 1.',
+      },
+      {
+        id: 'vfin',
+        label: 'Dependent verb-final clause',
+        isCorrect: false,
+        feedback: 'Dependent clauses begin with words like daß/weil/obwohl and send the verb to the very end.',
+      },
+    ],
+  },
+  'ger-m3': {
+    prompt: 'Your turn before Practice: in "Den Mann tötet der Wolf", who is doing the action?',
+    choices: [
+      {
+        id: 'wolf',
+        label: 'der Wolf (nominative subject)',
+        isCorrect: true,
+        feedback: 'Exact: "den" can never be a subject — der Wolf is nominative and performs the action.',
+      },
+      {
+        id: 'mann',
+        label: 'Den Mann (comes first)',
+        isCorrect: false,
+        feedback: 'German uses case endings instead of word order: den Mann is the accusative object.',
+      },
+      {
+        id: 'both',
+        label: 'Either noun — ambiguous',
+        isCorrect: false,
+        feedback: 'den vs. der removes all ambiguity: the wolf kills the man.',
+      },
+    ],
+  },
+  'ger-m4': {
+    prompt: 'Your turn before Practice: what does "ein schön gemaltes Bild" mean?',
+    choices: [
+      {
+        id: 'adv',
+        label: 'a beautifully painted picture',
+        isCorrect: true,
+        feedback: 'Exact: bare "schön" (no -es ending) acts as an adverb modifying "gemaltes".',
+      },
+      {
+        id: 'adj',
+        label: 'a beautiful, painted picture',
+        isCorrect: false,
+        feedback: 'That meaning requires the -es ending and comma: "ein schönes, gemaltes Bild".',
+      },
+      {
+        id: 'pl',
+        label: 'beautiful painted pictures (pl.)',
+        isCorrect: false,
+        feedback: 'ein marks singular neuter; plural needs "die + -en".',
+      },
+    ],
+  },
+  'ger-m5': {
+    prompt: 'Your turn before Practice: translate "Vor sechs Minuten ging er."',
+    choices: [
+      {
+        id: 'ago',
+        label: 'Six minutes ago he left.',
+        isCorrect: true,
+        feedback: 'Spot on: vor + a time duration always translates as "ago" in the past.',
+      },
+      {
+        id: 'for',
+        label: 'For six minutes he walked.',
+        isCorrect: false,
+        feedback: '"For six minutes" uses "sechs Minuten lang", not "vor".',
+      },
+      {
+        id: 'since',
+        label: 'He has been leaving for six minutes.',
+        isCorrect: false,
+        feedback: 'Ongoing present perfect ("has been") uses "seit", not "vor".',
+      },
+    ],
+  },
 };

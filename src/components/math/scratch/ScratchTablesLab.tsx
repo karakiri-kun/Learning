@@ -71,6 +71,7 @@ const TABLE_LAB_KIND_BY_COURSE: Record<MathCourseId, 'signals' | TableLabMode> =
   'engineering-math': 'matrix',
   ieee754: 'matrix',
   microprocessor: 'matrix',
+  'german-reading': 'matrix',
 };
 
 export const ScratchTablesLab = memo(function ScratchTablesLab({

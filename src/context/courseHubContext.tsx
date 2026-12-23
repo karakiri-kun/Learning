@@ -29,6 +29,7 @@ const FALLBACK_COURSE_HUB_STATE: CourseHubState = {
     'engineering-math': MATH_PROGRESS_SPEC_BY_COURSE['engineering-math'].defaultProgress,
     ieee754: DEFAULT_IEEE754_PROGRESS,
     microprocessor: MATH_PROGRESS_SPEC_BY_COURSE.microprocessor.defaultProgress,
+    'german-reading': MATH_PROGRESS_SPEC_BY_COURSE['german-reading'].defaultProgress,
   },
   selectMathModule: noop,
   markMathProblemPassed: noop,

@@ -13,7 +13,7 @@ test('Phase 2: ConceptSequence chapters, LAB_MISSION_REGISTRY, and progressive v
   const { VectorGeometryLab } = await import('../visualizers/LinalgCoreLabs.tsx');
   const { DraggablePoleZeroBode } = await import('../visualizers/DraggablePoleZeroBode.tsx');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 62);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 67);
   for (const seq of CONCEPT_SEQUENCE_REGISTRY) {
     const plan = resolveLessonChapterPlan({
       moduleId: seq.moduleId,
@@ -212,7 +212,7 @@ test('Phase 2 Visual Concept Engine: DecisionFlowPrimitive, SymbolOverlayReveal,
     await import('../../data/courses/conceptSequenceRegistry');
   const { resolveLessonChapterPlan } = await import('../../utils/math/foundationsEngine');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 62);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 67);
 
   // Verify AssemblyPipelinePrimitive SSR renders cleanly for ieee-m1 Put It Together
   const { AssemblyPipelinePrimitive } = await import('./conceptEngine/AssemblyPipelinePrimitive');
@@ -295,7 +295,7 @@ test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probabil
     await import('../../data/courses/conceptSequenceRegistry');
   const { resolveLessonChapterPlan } = await import('../../utils/math/foundationsEngine');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 62);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 67);
 
   // Verify AssemblyPipelinePrimitive SSR renders cleanly for ieee-m1 Put It Together
   const { AssemblyPipelinePrimitive } = await import('./conceptEngine/AssemblyPipelinePrimitive');
@@ -344,13 +344,13 @@ test('Phase 3 Visual Concept Engine: OutcomeGridLab renders cleanly and Probabil
   }
 });
 
-test('Phase 4 Visual Concept Engine: TransformPlotPrimitive renders wave & vector-2d modes and completes 62/62 coverage', async () => {
+test('Phase 4 Visual Concept Engine: TransformPlotPrimitive renders wave & vector-2d modes and completes 67/67 coverage', async () => {
   const { TransformPlotPrimitive } = await import('./conceptEngine/TransformPlotPrimitive');
   const { CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForModule, getConceptSequenceBridgeChapters } =
     await import('../../data/courses/conceptSequenceRegistry');
   const { resolveLessonChapterPlan } = await import('../../utils/math/foundationsEngine');
 
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 62);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length, 67);
 
   // Verify AssemblyPipelinePrimitive SSR renders cleanly for ieee-m1 Put It Together
   const { AssemblyPipelinePrimitive } = await import('./conceptEngine/AssemblyPipelinePrimitive');

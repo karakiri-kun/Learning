@@ -15,6 +15,7 @@ import { MICROPROCESSOR_GENERATORS } from './microprocessorGenerators.ts';
 import { ENG_MATH_GENERATORS_A } from './engMathGeneratorsA.ts';
 import { ENG_MATH_GENERATORS_B } from './engMathGeneratorsB.ts';
 import { ENG_MATH_GENERATORS_C } from './engMathGeneratorsC.ts';
+import { GERMAN_READING_GENERATORS } from './germanReadingGenerators.ts';
 import { EXTRA_PROB_LA_GENERATORS } from './extraProbLaGenerators.ts';
 import { CROSS_COURSE_EXAM_GAP_GENERATORS } from './crossCourseExamGapGenerators.ts';
 import type { ProceduralConceptFamily } from './types.ts';
@@ -45,6 +46,7 @@ export const ALL_PROCEDURAL_CONCEPT_FAMILIES: readonly ProceduralConceptFamily[]
   ...ENG_MATH_GENERATORS_A,
   ...ENG_MATH_GENERATORS_B,
   ...ENG_MATH_GENERATORS_C,
+  ...GERMAN_READING_GENERATORS,
   ...EXTRA_PROB_LA_GENERATORS,
   ...CROSS_COURSE_EXAM_GAP_GENERATORS,
 ];

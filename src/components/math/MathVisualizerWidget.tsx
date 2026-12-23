@@ -23,6 +23,9 @@ const LazyMicroprocessorVisualizerBundle = lazy(
 const LazyEngMathVisualizerBundle = lazy(
   () => import('../visualizers/EngineeringMathVisualizerBundle')
 );
+const LazyGermanReadingVisualizerBundle = lazy(
+  () => import('../visualizers/GermanReadingVisualizerBundle')
+);
 
 interface MathVisualizerWidgetProps {
   kind: MathVisualizerKind;
@@ -70,11 +73,14 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
   const isIeee = kind.startsWith('ieee754-');
   const isMicroprocessor = kind.startsWith('mp-');
   const isEngMath = kind.startsWith('em-');
+  const isGermanReading = kind === 'ger-syntax-lab';
 
   return (
     <div className="space-y-3">
       <Suspense fallback={<VisualizerFallback />}>
-        {isSignals ? (
+        {isGermanReading ? (
+          <LazyGermanReadingVisualizerBundle moduleId={moduleId} />
+        ) : isSignals ? (
           <LazySignalsVisualizerBundle
             kind={kind}
             moduleId={moduleId}
@@ -129,7 +135,7 @@ export const MathVisualizerWidget = memo(function MathVisualizerWidget({
         )}
       </Suspense>
 
-      {!isIeee && (
+      {!isIeee && !isGermanReading && (
         <MathVisualBridgeBar
           activeProblem={activeProblem}
           draftAnswerText={draftAnswerText}

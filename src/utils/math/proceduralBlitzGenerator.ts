@@ -35,6 +35,7 @@ import {
 import { IEEE754_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesIeee.ts';
 import { MICROPROCESSOR_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesMicroprocessor.ts';
 import { ENG_MATH_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesEngMath.ts';
+import { GERMAN_READING_BLITZ_TEMPLATES } from './proceduralBlitzTemplatesGermanReading.ts';
 
 export type ProceduralBlitzItem = DistributionBlitzItem & {
   readonly conceptId: string;
@@ -69,6 +70,7 @@ const TEMPLATES_BY_COURSE: Readonly<Record<MathCourseId, readonly BlitzTemplateS
   'signals-systems': SIGNALS_BLITZ_TEMPLATES,
   ieee754: IEEE754_BLITZ_TEMPLATES,
   microprocessor: MICROPROCESSOR_BLITZ_TEMPLATES,
+  'german-reading': GERMAN_READING_BLITZ_TEMPLATES,
 };
 
 /**

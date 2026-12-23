@@ -358,7 +358,8 @@ export function resolveLessonChapterPlan(params: {
   ];
 
   const buildStandardTail = (withFoundations: boolean): LessonChapterSpec[] => {
-    const labLabel = isIeee ? 'Float Lab' : 'Interactive Lab';
+    const isGerman = moduleId.startsWith('ger-');
+    const labLabel = isIeee ? 'Float Lab' : isGerman ? 'Clause Lab' : 'Interactive Lab';
     return [
       {
         id: 'lab',
@@ -370,12 +371,16 @@ export function resolveLessonChapterPlan(params: {
       },
       {
         id: 'formula',
-        label: 'Formula & Symbols',
-        shortLabel: 'Formula',
-        headline: 'Putting It Into One Formula',
+        label: isGerman ? 'Grammar Pattern' : 'Formula & Symbols',
+        shortLabel: isGerman ? 'Pattern' : 'Formula',
+        headline: isGerman ? 'Putting It Into One Grammar Pattern' : 'Putting It Into One Formula',
         subtitle: withFoundations
-          ? 'Every slider and visual you just explored translates cleanly into these symbols. Tap any piece to inspect it.'
-          : 'See how the moving pieces from the lab fit into the exact mathematical relationship.',
+          ? isGerman
+            ? 'Every German clue you just explored boils down to the reading rule below. Tap any piece to inspect it.'
+            : 'Every slider and visual you just explored translates cleanly into these symbols. Tap any piece to inspect it.'
+          : isGerman
+            ? 'See how the clause slots from the lab combine into one reliable reading rule.'
+            : 'See how the moving pieces from the lab fit into the exact mathematical relationship.',
         nextCtaLabel: 'Continue',
       },
       {

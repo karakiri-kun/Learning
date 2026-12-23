@@ -3,6 +3,8 @@ import {
   COURSE_CATALOG,
   ENG_MATH_PLANNER_MODULES,
   ENG_MATH_TOTAL_ITEMS,
+  GERMAN_READING_PLANNER_MODULES,
+  GERMAN_READING_TOTAL_ITEMS,
   getCourseById,
   getMathPlannerModules,
   IEEE754_PLANNER_MODULES,
@@ -24,9 +26,9 @@ import { RELEASE_CHANGELOG, type ReleaseChangelogEntry } from './releaseChangelo
 
 export { RELEASE_CHANGELOG, type ReleaseChangelogEntry };
 
-export const WORKBENCH_APP_VERSION = '2.17.0';
+export const WORKBENCH_APP_VERSION = '2.18.0';
 export const WORKBENCH_SCHEMA_VERSION = CURRICULUM_VERSION;
-export const WORKBENCH_RELEASE_DATE = '2026-12-20';
+export const WORKBENCH_RELEASE_DATE = '2026-12-23';
 
 export interface CourseReleaseFingerprint {
   readonly unitCount: number;
@@ -216,6 +218,27 @@ export const COURSE_RELEASE_MANIFEST: Readonly<Record<CourseId, CourseReleaseSpe
       'Recall-Only Conditional Cross-Course Callbacks linking shared foundations without lock-outs, plus 24 procedural concept families and 12 disguised Blitz templates',
     ],
     expectedPlannerUnitCount: ENG_MATH_PLANNER_MODULES.length,
+  },
+  'german-reading': {
+    courseId: 'german-reading',
+    contentRevision: 1,
+    versionTag: 'v1.0.0 · Phase G1 (Topics 1–5)',
+    updatedAt: WORKBENCH_RELEASE_DATE,
+    unitCount: GERMAN_READING_PLANNER_MODULES.length,
+    curatedItemCount: GERMAN_READING_TOTAL_ITEMS,
+    releaseSnapshot: {
+      unitCount: 5,
+      curatedItemCount: 35,
+    },
+    headline: 'German for Reading (GER-101): Cognates, V2 Order, Cases, Adjectives & Prepositions',
+    summary:
+      '35 curated reading-comprehension items across 5 modules grounded in Sandberg & Wendel (Ch. 1–3) and Wilson (Ch. 1–6), featuring the interactive Clause & Case Decoder, 5 visual concept sequences with assembly pipelines, 5 Faded Completion Checks, and a lazy-loaded course bundle.',
+    highlights: [
+      'Topics 1–5: 11 High German consonant shifts, compounds & false friends, sie/Sie & V2/V-final brackets, four-case disambiguation, strong/weak/adverb signals, and Wilson’s preposition shortcuts',
+      'Interactive Clause & Case Decoder (GermanSyntaxLab) with tap-to-inspect authentic German sentences across all 5 topics',
+      'Full platform parity: 15 visual concept stages (5 assembly pipelines), 5 Faded Checks, 6 procedural families, and 6 disguised Signal Blitz templates',
+    ],
+    expectedPlannerUnitCount: GERMAN_READING_PLANNER_MODULES.length,
   },
 };
 

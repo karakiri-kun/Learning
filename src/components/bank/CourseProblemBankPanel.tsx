@@ -49,6 +49,7 @@ const MODALITY_OPTIONS_BY_COURSE: Record<ActiveBankCourseId, readonly UnifiedPro
   'linear-algebra': ['math-problem', 'exam-trap'],
   'engineering-math': ['math-problem', 'exam-trap'],
   microprocessor: ['math-problem', 'exam-trap'],
+  'german-reading': ['math-problem', 'exam-trap'],
 };
 
 export const CourseProblemBankPanel = memo(function CourseProblemBankPanel({

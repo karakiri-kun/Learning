@@ -52,6 +52,7 @@ import {
 } from './microprocessor/cramLessonsData.ts';
 import { MICROPROCESSOR_MODULES } from './microprocessor/index.ts';
 import { ENG_MATH_CRAM_PACK } from './engMath/cramPack.ts';
+import { GERMAN_READING_CRAM_PACK } from './germanReading/cramPack.ts';
 
 export const PROBABILITY_CRAM_PACK: MathCramPack = {
   courseId: 'probability',
@@ -439,7 +440,7 @@ export const MICROPROCESSOR_CRAM_PACK: MathCramPack = {
   },
 };
 
-export { ENG_MATH_CRAM_PACK };
+export { ENG_MATH_CRAM_PACK, GERMAN_READING_CRAM_PACK };
 
 export const MATH_CRAM_PACK_LIST: readonly MathCramPack[] = [
   PROBABILITY_CRAM_PACK,
@@ -448,6 +449,7 @@ export const MATH_CRAM_PACK_LIST: readonly MathCramPack[] = [
   ENG_MATH_CRAM_PACK,
   IEEE754_CRAM_PACK,
   MICROPROCESSOR_CRAM_PACK,
+  GERMAN_READING_CRAM_PACK,
 ];
 
 const CRAM_PACK_BY_ID: Readonly<Record<MathCramCourseId, MathCramPack>> = {
@@ -457,6 +459,7 @@ const CRAM_PACK_BY_ID: Readonly<Record<MathCramCourseId, MathCramPack>> = {
   'engineering-math': ENG_MATH_CRAM_PACK,
   ieee754: IEEE754_CRAM_PACK,
   microprocessor: MICROPROCESSOR_CRAM_PACK,
+  'german-reading': GERMAN_READING_CRAM_PACK,
 };
 
 export { getCramScheduleStorageKey } from './mathCourseMeta.ts';

@@ -106,6 +106,18 @@ export default defineConfig(({command}) => {
                 },
               },
               {
+                name: 'math-german-reading-data',
+                priority: 20,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/data/courses/germanReading/') ||
+                    id.includes('/src/utils/math/cramGenerators/germanReading') ||
+                    id.includes('/src/utils/math/proceduralBlitzTemplatesGermanReading')
+                  );
+                },
+              },
+              {
                 name: 'math-microprocessor-data',
                 priority: 20,
                 test: (rawId) => {

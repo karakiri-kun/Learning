@@ -10,6 +10,17 @@ export interface ReleaseChangelogEntry {
 
 export const RELEASE_CHANGELOG: readonly ReleaseChangelogEntry[] = [
   {
+    version: '2.18.0',
+    date: '2026-12-23',
+    title: 'German for Reading (GER-101) Phase G1 Launch (Topics 1–5, 35 Curated Items)',
+    scope: 'german-reading',
+    changes: [
+      'Launched German for Reading (GER-101) as the 8th course with 5 modules (ger-m1..m5), 25 curated parsing problems, and 10 trap checks grounded in Sandberg & Wendel (Ch. 1–3) and Wilson (Ch. 1–6)',
+      'Added interactive GermanSyntaxLab Clause & Case Decoder, 5 visual concept sequences with assembly-pipeline synthesis stages, 5 Faded Completion Checks, and language-tailored chapter labels (Clause Lab / Grammar Pattern)',
+      'Quarantined German Reading data and procedural generators into an independent lazy chunk with full parity across FSRS, Sync, Planner, and Doctor audits',
+    ],
+  },
+  {
     version: '2.17.0',
     date: '2026-12-20',
     title: 'IEEE Std 754-2019 Complete 10-Module Expansion (Clauses 3–11, 54 Curated Items)',

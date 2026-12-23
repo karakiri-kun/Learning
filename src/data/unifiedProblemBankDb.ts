@@ -167,6 +167,7 @@ export const CURATED_BANK_BY_COURSE: Readonly<
   'linear-algebra': buildMathCourseBankRecords('linear-algebra'),
   'engineering-math': buildMathCourseBankRecords('engineering-math'),
   microprocessor: buildMathCourseBankRecords('microprocessor'),
+  'german-reading': buildMathCourseBankRecords('german-reading'),
 };
 
 /** Pre-built O(1) lookup index by (courseId -> problemId -> UnifiedProblemRecord). */
@@ -180,6 +181,7 @@ export const CURATED_BANK_INDEX_BY_COURSE: Readonly<
   'linear-algebra': new Map(CURATED_BANK_BY_COURSE['linear-algebra'].map((r) => [r.id, r])),
   'engineering-math': new Map(CURATED_BANK_BY_COURSE['engineering-math'].map((r) => [r.id, r])),
   microprocessor: new Map(CURATED_BANK_BY_COURSE.microprocessor.map((r) => [r.id, r])),
+  'german-reading': new Map(CURATED_BANK_BY_COURSE['german-reading'].map((r) => [r.id, r])),
 };
 
 export function isActiveBankCourseId(

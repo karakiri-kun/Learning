@@ -13,6 +13,7 @@ import { LINALG_COURSE_SPEC } from './linalg/index.ts';
 import { ENG_MATH_COURSE_SPEC } from './engMath/index.ts';
 import { IEEE754_COURSE_SPEC } from './ieee754/index.ts';
 import { MICROPROCESSOR_COURSE_SPEC } from './microprocessor/index.ts';
+import { GERMAN_READING_COURSE_SPEC } from './germanReading/index.ts';
 
 export type { MathCourseId };
 export {
@@ -81,6 +82,14 @@ export const MATH_COURSE_REGISTRY: Record<MathCourseId, MathCourseRegistryEntry>
     midpointModuleNumber: MATH_COURSE_META.microprocessor.midpointModuleNumber,
     spec: MICROPROCESSOR_COURSE_SPEC,
   },
+  'german-reading': {
+    id: MATH_COURSE_META['german-reading'].id,
+    idPrefix: MATH_COURSE_META['german-reading'].idPrefix,
+    probCodePrefix: MATH_COURSE_META['german-reading'].probCodePrefix,
+    trapCodePrefix: MATH_COURSE_META['german-reading'].trapCodePrefix,
+    midpointModuleNumber: MATH_COURSE_META['german-reading'].midpointModuleNumber,
+    spec: GERMAN_READING_COURSE_SPEC,
+  },
 };
 
 export const MATH_COURSES_BY_ID: Record<MathCourseId, MathCourseSpec> = {
@@ -90,6 +99,7 @@ export const MATH_COURSES_BY_ID: Record<MathCourseId, MathCourseSpec> = {
   'engineering-math': MATH_COURSE_REGISTRY['engineering-math'].spec,
   ieee754: MATH_COURSE_REGISTRY.ieee754.spec,
   microprocessor: MATH_COURSE_REGISTRY.microprocessor.spec,
+  'german-reading': MATH_COURSE_REGISTRY['german-reading'].spec,
 };
 
 export function getMathCourseRegistryEntry(courseId: MathCourseId): MathCourseRegistryEntry {

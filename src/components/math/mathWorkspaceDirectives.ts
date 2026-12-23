@@ -203,6 +203,7 @@ const MATH_CHAT_PLACEHOLDER_TOPIC_HINT: Record<MathCourseId, string> = {
   'engineering-math': 'RREF, determinants, eigenvalues, Jacobians, or Green/Gauss/Stokes',
   ieee754: 'exponent bias, subnormals, or rounding',
   microprocessor: 'GPIO registers, ADC/timers, UART, or FreeRTOS',
+  'german-reading': 'cognates, V2 word order, cases, or prepositions',
 };
 
 export function buildMathChatPlaceholder(

@@ -85,7 +85,7 @@ test('Phase 3 Unified Shell: Rust LessonGuideTab enforces zero overlap between L
   assert.doesNotMatch(problemHtml, /aria-labelledby="plain-idea-heading"/);
 });
 
-test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry and LessonGuideTab SSR (76/76 total coverage)', async () => {
+test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry and LessonGuideTab SSR (81/81 total coverage)', async () => {
   const { CONCEPT_SEQUENCE_REGISTRY } = await import('../../data/courses/conceptSequenceRegistry');
   const { RUST_CONCEPT_SEQUENCE_REGISTRY, getConceptSequenceForRustLesson } = await import(
     '../../data/lessons/rustConceptRegistry'
@@ -93,7 +93,7 @@ test('Phase 5 Visual Concept Engine: All 14 Rust topics integrate into registry 
   const { LessonGuideTab } = await import('./LessonGuideTab');
 
   assert.equal(RUST_CONCEPT_SEQUENCE_REGISTRY.length, 14);
-  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length + RUST_CONCEPT_SEQUENCE_REGISTRY.length, 76);
+  assert.equal(CONCEPT_SEQUENCE_REGISTRY.length + RUST_CONCEPT_SEQUENCE_REGISTRY.length, 81);
   for (let id = 1; id <= 14; id += 1) {
     const seq = getConceptSequenceForRustLesson(id);
     assert.ok(seq, `Expected visual concept sequence for rust-${id}`);

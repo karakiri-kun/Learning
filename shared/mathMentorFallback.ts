@@ -27,6 +27,7 @@ const COURSE_MENTOR_KEYWORDS: Record<MathCourseId, RegExp> = {
   ieee754: /\b(ieee\s*754|binary32|binary64|subnormal|denormal|significand|ulp|ties-to-even|quiet nan|signaling nan)\b/i,
   probability: /\b(bayes|binomial|poisson|erlang|gaussian|lmmse|markov|clt|tower property)\b/i,
   microprocessor: /\b(el3012|esp32|atmega328|ddrc|portc|pinc|gpio|bjt|flyback|h-bridge|prescaler|uart|8n1|spi|i2c|bilinear|freertos|vtaskdelayuntil|mutex|hyperperiod)\b/i,
+  'german-reading': /\b(german|ger-101|cognate|krankenhaus|nominative|accusative|dative|genitive|umlaut|preposition|vor|seit|beim|also sprach|v2 word order)\b/i,
 };
 
 export function inferMathMentorCourseId(userMessage: string): MathCourseId | null {

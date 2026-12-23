@@ -14,6 +14,7 @@ const COURSE_BRANDING: Record<CourseId, { prefix: string; planTitle: string }> =
   'linear-algebra': { prefix: '[Linear Algebra]', planTitle: 'Linear Algebra Study Plan' },
   'engineering-math': { prefix: '[MA2072]', planTitle: 'Engineering Mathematics IA Study Plan' },
   microprocessor: { prefix: '[EL3012]', planTitle: 'Microprocessor Systems Study Plan' },
+  'german-reading': { prefix: '[GER-101]', planTitle: 'German for Reading Study Plan' },
 };
 
 function resolveCoursePrefix(courseId?: CourseId): string {

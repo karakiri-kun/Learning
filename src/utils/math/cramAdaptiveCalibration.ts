@@ -50,6 +50,7 @@ export function createEmptyCramCalibrationStore(): CramCalibrationStore {
       'engineering-math': {},
       ieee754: {},
       microprocessor: {},
+      'german-reading': {},
     },
   };
 }
@@ -60,6 +61,7 @@ export function inferCourseIdFromStageId(stageId: string): SurgicalDrillCourseId
   if (stageId.startsWith('em-')) return 'engineering-math';
   if (stageId.startsWith('ieee-')) return 'ieee754';
   if (stageId.startsWith('mp-')) return 'microprocessor';
+  if (stageId.startsWith('ger-')) return 'german-reading';
   return 'probability';
 }
 
@@ -88,6 +90,7 @@ export function loadCramCalibrationStore(): CramCalibrationStore {
         'engineering-math': bkt.calibrationByCourse['engineering-math'] ?? {},
         ieee754: bkt.calibrationByCourse.ieee754 ?? {},
         microprocessor: bkt.calibrationByCourse.microprocessor ?? {},
+        'german-reading': bkt.calibrationByCourse['german-reading'] ?? {},
       },
     };
   }
@@ -110,6 +113,7 @@ export function loadCramCalibrationStore(): CramCalibrationStore {
         'engineering-math': parsed.byCourse['engineering-math'] ?? {},
         ieee754: parsed.byCourse.ieee754 ?? {},
         microprocessor: parsed.byCourse.microprocessor ?? {},
+        'german-reading': parsed.byCourse['german-reading'] ?? {},
       },
     };
     saveCramBktStore({ ...bkt, calibrationByCourse: migrated.byCourse });

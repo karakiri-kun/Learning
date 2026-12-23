@@ -67,6 +67,15 @@ export const MATH_COURSE_META: Readonly<Record<MathCourseId, MathCourseMetaEntry
     defaultModuleId: 'mp-m1',
     cramStoragePrefix: 'rbw_mp',
   },
+  'german-reading': {
+    id: 'german-reading',
+    idPrefix: 'ger',
+    probCodePrefix: 'GR',
+    trapCodePrefix: 'GT',
+    midpointModuleNumber: 3,
+    defaultModuleId: 'ger-m1',
+    cramStoragePrefix: 'rbw_ger',
+  },
 };
 
 export const MATH_COURSE_IDS: readonly MathCourseId[] = Object.keys(
