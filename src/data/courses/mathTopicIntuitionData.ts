@@ -949,4 +949,80 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
     visualPrompt:
       'Toggle between Closed Shell (Gauss) and Flat-Cap Replacement (Stokes) in the Surface & 3D Flux Lab below.',
   },
+  // === German for Reading (GER-101) ===
+  'ger-m1': {
+    coreIdea:
+      'Every German noun is capitalized, and long compounds read right-to-left so the final noun dictates gender, plural, and core category. Apply the 11 consonant shifts (t→d, cht→ght, ss→t) to unlock English cognates, and screen classic false friends like das Gift (poison).',
+    variables: [
+      { symbol: 'Head Noun', meaning: 'rightmost piece of a compound (sets der/die/das & plural)' },
+      { symbol: 'die + -en', meaning: 'Wilson’s reliable signal that a noun is ALWAYS plural' },
+      { symbol: 'Gift / Tier / Tisch', meaning: 'false/partial cognates: poison / animal / table' },
+    ],
+    workedRecipe: {
+      example: 'Split das Krankenhaus right-to-left: Kranken- (sick) + -haus (house, das)',
+      result: 'hospital (neuter singular; plural: die Krankenhäuser)',
+    },
+    visualPrompt:
+      'Tap each token in the Clause & Case Decoder below to see how consonant shifts and compound heads reveal meaning.',
+  },
+  'ger-m2': {
+    coreIdea:
+      'German anchors conjugated verbs inside three strict slots: slot 2 in main statements (even when a time phrase fills slot 1!), slot 1 in questions/commands, and the very end after subordinators like daß, weil, or obwohl.',
+    variables: [
+      { symbol: 'V2', meaning: 'conjugated verb pinned to the 2nd clause slot in main statements' },
+      { symbol: 'sie / Sie', meaning: 'lowercase + -t = she; lowercase + -en = they; capital + -en = you' },
+      { symbol: 'es gibt / werden', meaning: 'there is/are (es gab = there was/were); werden + inf. = will' },
+    ],
+    workedRecipe: {
+      example: 'Heute [slot 1] + fliegt [slot 2] + sie [slot 3] + wieder nach Italien',
+      result: 'Inverted V2 statement: "Today she is flying to Italy again."',
+    },
+    visualPrompt:
+      'Select sentence T2 in the Clause & Case Decoder below and tap "Heute", "fliegt", and "sie".',
+  },
+  'ger-m3': {
+    coreIdea:
+      'Unlike English word order, German articles mark grammatical job directly: den is NEVER the subject, des + -(e)s is ALWAYS singular genitive, and dative plural adds -n to the noun.',
+    variables: [
+      { symbol: 'den', meaning: 'masculine accusative object (or dative plural with -n) — never subject' },
+      { symbol: 'des + -(e)s', meaning: 'unique masculine/neuter genitive singular ("of the ___")' },
+      { symbol: 'der (fem.)', meaning: 'before feminine nouns, der marks dative/genitive — not subject' },
+    ],
+    workedRecipe: {
+      example: 'Den Mann [Akk obj.] + tötet [V2] + der Wolf [Nom subj.]',
+      result: 'Reorder into English SVO: "The wolf kills the man."',
+    },
+    visualPrompt:
+      'Open sentence T3 in the Clause & Case Decoder below and compare "Den Mann" against "der Wolf".',
+  },
+  'ger-m4': {
+    coreIdea:
+      'Adjective endings echo case and number: strong endings fill in when articles are missing or ambiguous (ein guter Mann), while bare uninflected stems become predicates or adverbs (ein schön gemaltes Bild = beautifully painted).',
+    variables: [
+      { symbol: '∅ ending', meaning: 'predicate adjective (Es wird dunkel) or adverb (-ly)' },
+      { symbol: 'die + adj-en', meaning: 'ALWAYS plural regardless of the noun shape' },
+      { symbol: 'also / fast / schon', meaning: 'thus/therefore · almost · already (≠ schön = beautiful)' },
+    ],
+    workedRecipe: {
+      example: 'Compare ein schönes, gemaltes Bild vs. ein schön gemaltes Bild',
+      result: '"a beautiful, painted picture" vs. "a beautifully painted picture"',
+    },
+    visualPrompt:
+      'Open sentence T4 in the Clause & Case Decoder below and tap bare "schön" beside "gemaltes".',
+  },
+  'ger-m5': {
+    coreIdea:
+      'Prepositions lock oblique cases automatically: follow Wilson’s 95% rule (prep + der = feminine dative), expand contractions (beim = bei dem, ins = in das), and shift time idioms (vor + time = ago; seit + present = has/have been; beim + infinitive = while doing).',
+    variables: [
+      { symbol: 'prep + der', meaning: 'feminine dative ~95% of the time (an der Tür)' },
+      { symbol: 'vor + time', meaning: '"ago" (past point, never English "for")' },
+      { symbol: 'seit / beim', meaning: 'seit + pres. = has/have been; beim + inf. = while ___ing' },
+    ],
+    workedRecipe: {
+      example: 'Seit drei Jahren liest der Student die Philosophie Kants',
+      result: 'For three years, the student has been reading Kant’s philosophy.',
+    },
+    visualPrompt:
+      'Open sentence T5 in the Clause & Case Decoder below and tap "sitzt", "an", and "dem".',
+  },
 };

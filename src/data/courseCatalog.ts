@@ -121,6 +121,19 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
       'Master ESP32 SoC, ATmega328 registers, 10 V/BJT interfacing, ADC/DAC attenuation, 80 MHz timers/EXTI, UART/SPI/I²C/RS-485, Bilinear C FSMs, FreeRTOS, and Wi-Fi/BLE IoT.',
     sourceReference: 'EL3012 ITB (Waskita Adijarto) · ESP32 SoC, ATmega328, Wireless & FreeRTOS · Ch. 01–13',
   },
+  {
+    id: 'german-reading',
+    title: 'German for Reading',
+    shortTitle: 'German Reading',
+    courseCode: 'GER-101',
+    labMode: 'math',
+    epistemology: 'convergent',
+    status: 'active',
+    accentColor: '#F59E0B',
+    tagline:
+      'Parse scholarly German sentences mechanically — cognates, cases, word order, adjectives, and prepositions — built for reading Freud and humanities prose.',
+    sourceReference: 'Wilson, German Quickly (Ch. 1–6) · Sandberg & Wendel, German for Reading (Ch. 1–3)',
+  },
 ];
 
 export const COURSE_BY_ID: Readonly<Record<CourseId, CourseCatalogEntry>> = Object.fromEntries(
@@ -773,6 +786,67 @@ export const ENG_MATH_TOTAL_ITEMS = ENG_MATH_PLANNER_MODULES.reduce(
   0
 );
 
+export const GERMAN_READING_MODULE_IDS = [
+  'ger-m1',
+  'ger-m2',
+  'ger-m3',
+  'ger-m4',
+  'ger-m5',
+] as const;
+
+export const GERMAN_READING_PLANNER_MODULES: readonly MathPlannerModuleMeta[] = [
+  {
+    id: 'ger-m1',
+    number: 1,
+    weekLabel: 'Sandberg Ch. 1 · Wilson Ch. 1',
+    shortTitle: 'Cognates & Compounds',
+    title: 'Cognates, Gender, Plurals & Compounds',
+    problemIds: ['ger-m1-p1', 'ger-m1-p2', 'ger-m1-p3', 'ger-m1-p4', 'ger-m1-p5'],
+    trapIds: ['ger-m1-t1', 'ger-m1-t2'],
+  },
+  {
+    id: 'ger-m2',
+    number: 2,
+    weekLabel: 'Sandberg Ch. 2–3 · Wilson Ch. 2 & 6',
+    shortTitle: 'Verbs & V2 Order',
+    title: 'Present Tense, Pronouns, es gibt & V2 Word Order',
+    problemIds: ['ger-m2-p1', 'ger-m2-p2', 'ger-m2-p3', 'ger-m2-p4', 'ger-m2-p5'],
+    trapIds: ['ger-m2-t1', 'ger-m2-t2'],
+  },
+  {
+    id: 'ger-m3',
+    number: 3,
+    weekLabel: 'Wilson Ch. 3 · §5.16',
+    shortTitle: 'The Four Cases',
+    title: 'The Four Cases (Nom / Akk / Dat / Gen)',
+    problemIds: ['ger-m3-p1', 'ger-m3-p2', 'ger-m3-p3', 'ger-m3-p4', 'ger-m3-p5'],
+    trapIds: ['ger-m3-t1', 'ger-m3-t2'],
+  },
+  {
+    id: 'ger-m4',
+    number: 4,
+    weekLabel: 'Sandberg §13–14 · Wilson Ch. 4',
+    shortTitle: 'Adjectives & Adverbs',
+    title: 'Adjectives, Adverbs & Dual-Role Traps',
+    problemIds: ['ger-m4-p1', 'ger-m4-p2', 'ger-m4-p3', 'ger-m4-p4', 'ger-m4-p5'],
+    trapIds: ['ger-m4-t1', 'ger-m4-t2'],
+  },
+  {
+    id: 'ger-m5',
+    number: 5,
+    weekLabel: 'Wilson Ch. 5',
+    shortTitle: 'Prepositions & Cases',
+    title: 'Prepositions, Contractions & Case Shortcuts',
+    problemIds: ['ger-m5-p1', 'ger-m5-p2', 'ger-m5-p3', 'ger-m5-p4', 'ger-m5-p5'],
+    trapIds: ['ger-m5-t1', 'ger-m5-t2'],
+  },
+];
+
+export const GERMAN_READING_TOTAL_ITEMS = GERMAN_READING_PLANNER_MODULES.reduce(
+  (sum, m) => sum + m.problemIds.length + m.trapIds.length,
+  0
+);
+
 export type MathCatalogCourseId = MathCourseId;
 
 const MATH_PLANNER_MODULES_BY_COURSE: Record<
@@ -785,6 +859,7 @@ const MATH_PLANNER_MODULES_BY_COURSE: Record<
   'engineering-math': ENG_MATH_PLANNER_MODULES,
   ieee754: IEEE754_PLANNER_MODULES,
   microprocessor: MICROPROCESSOR_PLANNER_MODULES,
+  'german-reading': GERMAN_READING_PLANNER_MODULES,
 };
 
 export function getMathPlannerModules(
@@ -825,6 +900,10 @@ export const ENG_MATH_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
   ENG_MATH_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
 );
 
+export const GERMAN_READING_CURATED_ITEM_ID_SET: ReadonlySet<string> = new Set(
+  GERMAN_READING_PLANNER_MODULES.flatMap((m) => [...m.problemIds, ...m.trapIds])
+);
+
 const MATH_CURATED_ITEM_ID_SET_BY_COURSE: Record<
   MathCatalogCourseId,
   ReadonlySet<string>
@@ -835,6 +914,7 @@ const MATH_CURATED_ITEM_ID_SET_BY_COURSE: Record<
   'engineering-math': ENG_MATH_CURATED_ITEM_ID_SET,
   ieee754: IEEE754_CURATED_ITEM_ID_SET,
   microprocessor: MICROPROCESSOR_CURATED_ITEM_ID_SET,
+  'german-reading': GERMAN_READING_CURATED_ITEM_ID_SET,
 };
 
 export function getMathCuratedItemIdSet(
@@ -853,6 +933,7 @@ const MATH_MODULE_ID_SET_BY_COURSE: Record<
   'engineering-math': new Set(ENG_MATH_MODULE_IDS),
   ieee754: new Set(IEEE754_MODULE_IDS),
   microprocessor: new Set(MICROPROCESSOR_MODULE_IDS),
+  'german-reading': new Set(GERMAN_READING_MODULE_IDS),
 };
 
 export function getMathModuleIdSet(courseId: MathCatalogCourseId): ReadonlySet<string> {
@@ -878,6 +959,7 @@ export const MATH_CRAM_COURSE_IDS: ReadonlySet<MathCatalogCourseId> = new Set([
   'engineering-math',
   'ieee754',
   'microprocessor',
+  'german-reading',
 ]);
 
 /**

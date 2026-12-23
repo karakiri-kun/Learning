@@ -13,6 +13,7 @@ import { LA_M1_TO_M5_CONCEPT_SEQUENCES } from './linalg/laM1ToM5Concepts';
 import { LA_M6_TO_M10_CONCEPT_SEQUENCES } from './linalg/laM6ToM10Concepts';
 import { EM_M1_TO_M6_CONCEPT_SEQUENCES } from './engMath/emM1ToM6Concepts';
 import { EM_M7_TO_M12_CONCEPT_SEQUENCES } from './engMath/emM7ToM12Concepts';
+import { GER_M1_TO_M5_CONCEPT_SEQUENCES } from './germanReading/gerM1ToM5Concepts';
 
 export const CONCEPT_SEQUENCE_REGISTRY: readonly ModuleConceptSequence[] = [
   IEEE_M1_ASSEMBLY_SEQUENCE,
@@ -28,6 +29,7 @@ export const CONCEPT_SEQUENCE_REGISTRY: readonly ModuleConceptSequence[] = [
   ...LA_M6_TO_M10_CONCEPT_SEQUENCES,
   ...EM_M1_TO_M6_CONCEPT_SEQUENCES,
   ...EM_M7_TO_M12_CONCEPT_SEQUENCES,
+  ...GER_M1_TO_M5_CONCEPT_SEQUENCES,
 ];
 
 const SEQUENCE_BY_MODULE = new Map<string, ModuleConceptSequence>(

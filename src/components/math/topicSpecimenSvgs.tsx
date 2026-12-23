@@ -19,6 +19,10 @@ import {
   renderIeeeExtendedSpecimenSvg,
   resolveIeeeExtendedSpecimenKey,
 } from './specimens/ieeeExtendedSpecimenSvgs';
+import {
+  renderGermanSpecimenSvg,
+  resolveGermanSpecimenKey,
+} from './specimens/germanReadingSpecimenSvgs';
 
 function IeeeBitsSvg() {
   const exp = ['0', '1', '1', '1', '1', '1', '0', '1'];
@@ -386,6 +390,7 @@ export function resolveTopicSpecimenKey(
   if (mpKey) return mpKey;
   const emKey = resolveEngMathSpecimenKey(kind, moduleId);
   if (emKey) return emKey;
+  if (kind === 'ger-syntax-lab') return resolveGermanSpecimenKey(moduleId);
   return kind;
 }
 
@@ -405,6 +410,7 @@ export function renderTopicSpecimenSvg(kind: MathVisualizerKind, moduleId?: stri
 
   const emKey = resolveEngMathSpecimenKey(kind, moduleId);
   if (emKey) return renderEngMathSpecimenSvg(emKey);
+  if (kind === 'ger-syntax-lab') return renderGermanSpecimenSvg(moduleId);
 
   switch (kind) {
     case 'ieee754-bits':

@@ -8,7 +8,8 @@ export type MathCourseId =
   | 'linear-algebra'
   | 'engineering-math'
   | 'ieee754'
-  | 'microprocessor';
+  | 'microprocessor'
+  | 'german-reading';
 
 export type CourseId = 'rust' | MathCourseId;
 
@@ -80,7 +81,8 @@ export type MathVisualizerKind =
   | 'em-eigen-transform'
   | 'em-vector-field'
   | 'em-jacobian-line'
-  | 'em-surface-flux';
+  | 'em-surface-flux'
+  | 'ger-syntax-lab';
 
 export interface MathFormulaItem {
   id: string;

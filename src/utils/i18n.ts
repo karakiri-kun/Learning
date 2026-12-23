@@ -145,6 +145,11 @@ const INDONESIAN_COURSE_LABELS: Record<
     shortTitle: 'Mikroprosesor',
     subtitle: 'Register GPIO ESP32/ATmega328, BJT/Relay, ADC/DAC, Timer, UART/SPI/I²C, DSP & FreeRTOS',
   },
+  'german-reading': {
+    title: 'Bahasa Jerman untuk Membaca',
+    shortTitle: 'Jerman Membaca',
+    subtitle: 'Kognat, kata majemuk, urutan kata V2, empat kasus, kata sifat & preposisi',
+  },
 };
 
 export function getLocalizedCourseText(

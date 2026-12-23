@@ -136,6 +136,7 @@ const COURSE_CALENDAR_PREFIX: Record<CourseId, string> = {
   'linear-algebra': '[Linear Algebra]',
   'engineering-math': '[MA2072 Eng. Math IA]',
   microprocessor: '[EL3012 Microprocessor]',
+  'german-reading': '[GER-101 German Reading]',
 };
 
 export function buildGoogleCalendarEventPayload(

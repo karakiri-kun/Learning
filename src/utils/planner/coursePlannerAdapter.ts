@@ -33,6 +33,9 @@ export async function loadCramStagesForCourse(
     case 'microprocessor':
       stages = (await import('../../data/courses/microprocessor/cramData.ts')).MICROPROCESSOR_CRAM_STAGES;
       break;
+    case 'german-reading':
+      stages = (await import('../../data/courses/germanReading/cramData.ts')).GERMAN_READING_CRAM_STAGES;
+      break;
   }
   cramStagesCache.set(courseId, stages);
   return stages;

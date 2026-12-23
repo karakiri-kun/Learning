@@ -34,6 +34,7 @@ const DIAGRAM_FAMILY_BY_COURSE: Record<MathCourseId, 'signals' | 'probability'> 
   'engineering-math': 'probability',
   ieee754: 'probability',
   microprocessor: 'signals',
+  'german-reading': 'probability',
 };
 
 export const ScratchDiagramsLab = memo(function ScratchDiagramsLab({

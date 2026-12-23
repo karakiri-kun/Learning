@@ -138,6 +138,7 @@ const COURSE_CALC_CONFIG_BY_ID: Record<MathCourseId, CourseCalcConfig> = {
   'engineering-math': ENG_MATH_CONFIG,
   ieee754: IEEE_CONFIG,
   microprocessor: MICROPROCESSOR_CONFIG,
+  'german-reading': PROB_CONFIG,
 };
 
 export function getCourseCalcConfig(courseId: MathCourseId): CourseCalcConfig {

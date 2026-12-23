@@ -389,6 +389,24 @@ function EngMathSpecimen({ accentColor }: { accentColor: string }) {
   );
 }
 
+function GermanReadingSpecimen({ accentColor }: { accentColor: string }) {
+  return (
+    <svg viewBox="0 0 320 112" fill="none" aria-hidden="true" className="w-full h-full select-none">
+      <path d="M0 28H320M0 56H320M0 84H320" stroke="currentColor" strokeOpacity="0.06" strokeWidth="1" />
+      <rect x="20" y="28" width="84" height="36" rx="6" fill="#FB7185" fillOpacity="0.14" stroke="#FB7185" strokeOpacity="0.55" />
+      <text x="62" y="50" textAnchor="middle" fill="#FDA4AF" fontSize="10.5" fontFamily="ui-monospace, monospace">Den Mann</text>
+      <rect x="118" y="28" width="76" height="36" rx="6" fill={accentColor} fillOpacity="0.18" stroke={accentColor} strokeOpacity="0.65" />
+      <text x="156" y="50" textAnchor="middle" fill="#FDE68A" fontSize="10.5" fontFamily="ui-monospace, monospace" fontWeight="700">tötet</text>
+      <rect x="208" y="28" width="92" height="36" rx="6" fill="#38BDF8" fillOpacity="0.16" stroke="#38BDF8" strokeOpacity="0.6" />
+      <text x="254" y="50" textAnchor="middle" fill="#7DD3FC" fontSize="10.5" fontFamily="ui-monospace, monospace">der Wolf</text>
+      <text x="62" y="80" textAnchor="middle" fill="#FB7185" fontSize="8" fontFamily="ui-monospace, monospace">AKK OBJ</text>
+      <text x="156" y="80" textAnchor="middle" fill={accentColor} fontSize="8" fontFamily="ui-monospace, monospace">V2 VERB</text>
+      <text x="254" y="80" textAnchor="middle" fill="#38BDF8" fontSize="8" fontFamily="ui-monospace, monospace">NOM SUBJ</text>
+      <text x="160" y="99" textAnchor="middle" fill="currentColor" fillOpacity="0.62" fontSize="8.5" fontFamily="ui-monospace, monospace">GER-101 · Cognates · Cases · V2 · Prepositions</text>
+    </svg>
+  );
+}
+
 export const CourseSpecimenArt = memo(function CourseSpecimenArt({
   courseId,
   accentColor,
@@ -411,6 +429,7 @@ export const CourseSpecimenArt = memo(function CourseSpecimenArt({
         {courseId === 'engineering-math' && <EngMathSpecimen accentColor={accentColor} />}
         {courseId === 'signals-systems' && <SignalsSpecimen accentColor={accentColor} />}
         {courseId === 'microprocessor' && <MicroprocessorSpecimen accentColor={accentColor} />}
+        {courseId === 'german-reading' && <GermanReadingSpecimen accentColor={accentColor} />}
       </div>
     </div>
   );

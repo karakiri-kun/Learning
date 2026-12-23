@@ -88,6 +88,11 @@ const CHIPS_BY_COURSE: Record<MathCourseId, ReadonlyArray<{ readonly label: stri
   'engineering-math': ENG_MATH_LATEX_CHIPS,
   ieee754: IEEE_LATEX_CHIPS,
   microprocessor: MP_LATEX_CHIPS,
+  'german-reading': [
+    { label: 'der/die/das', snippet: 'Nom: der/die/das/die · Akk: den/die/das/die' },
+    { label: 'Dat/Gen', snippet: 'Dat: dem/der/dem/den(+n) · Gen: des(+s)/der/des(+s)/der' },
+    { label: 'V2', snippet: '[Slot 1] + [V2 Verb] + [Subject] + [Rest]' },
+  ],
 };
 
 interface ScratchLatexNotepadProps {

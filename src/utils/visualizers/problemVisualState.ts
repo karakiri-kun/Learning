@@ -220,6 +220,7 @@ export function deriveCourseFromProblemId(problem?: MathProblem): MathCourseId {
   if (id.startsWith('sns-')) return 'signals-systems';
   if (id.startsWith('mp-')) return 'microprocessor';
   if (id.startsWith('em-')) return 'engineering-math';
+  if (id.startsWith('ger-')) return 'german-reading';
   return 'probability';
 }
 
@@ -291,6 +292,15 @@ export function buildGeneralVisualBridgeSummary(
         statusTone: 'probing',
         headline: `Live value = ${Number(v.toPrecision(6))}${hexHint}`,
         subline: 'Check units (Ω, mA, mV, ms, ticks) and bit weights against the hardware lab above.',
+      };
+    }
+    if (courseId === 'german-reading') {
+      return {
+        courseId,
+        candidate,
+        statusTone: 'probing',
+        headline: `Draft selected: ${candidate.trimmed}`,
+        subline: 'Check case articles, verb slot, and ending signals in the Clause & Case Decoder above.',
       };
     }
     return {

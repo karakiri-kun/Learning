@@ -77,6 +77,7 @@ const COURSE_ICONS: Record<CourseId, typeof Flame> = {
   'linear-algebra': BookOpen,
   'engineering-math': Compass,
   microprocessor: Cpu,
+  'german-reading': BookOpen,
 };
 
 export const HomeDashboardView = memo(function HomeDashboardView({
