@@ -199,15 +199,18 @@ test('readmeFreshnessAudit dynamically matches canonical registry counts without
   assert.equal(snap.lessonCount, DEFAULT_LESSONS.length);
   assert.equal(snap.microSkillCount, MICRO_SKILL_GRAPH.length);
   assert.equal(snap.totalProblemBankItems, PROBLEM_BANK_RECORDS.length);
-  assert.equal(snap.probabilityModuleCount, PROBABILITY_MODULES.length);
-  assert.equal(snap.probabilityProblemBankItems, PROBABILITY_TOTAL_ITEMS);
+  assert.equal(snap.courses.length, 8);
+  assert.ok(snap.doctorAuditCount >= 18);
+  const probCourse = snap.courses.find((c) => c.id === 'probability');
+  assert.equal(probCourse?.unitCount, PROBABILITY_MODULES.length);
+  assert.equal(probCourse?.itemCount, PROBABILITY_TOTAL_ITEMS);
   const rendered = renderReadmeFactsBlock(snap);
-  assert.match(rendered, new RegExp(`${PROBLEM_BANK_RECORDS.length} compiler-verified items`));
+  assert.match(rendered, new RegExp(`${PROBLEM_BANK_RECORDS.length} items`));
   assert.match(
     rendered,
     new RegExp(`Probability: ${PROBABILITY_MODULES.length} modules \\/ ${PROBABILITY_TOTAL_ITEMS} items`)
   );
-  assert.match(rendered, /11-check Doctor/);
+  assert.match(rendered, new RegExp(`${snap.doctorAuditCount}-check Doctor`));
 });
 
 test('cloudSyncMerge merges nested mastery maps monotonically and prevents zombie miss resurrection', async () => {

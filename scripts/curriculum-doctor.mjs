@@ -42,6 +42,7 @@ import { getPedagogyAuditSummary } from './doctor/pedagogyAudit.ts';
 import { runStylingAudit } from './doctor/stylingAudit.ts';
 import { runProductDesignAudit } from './doctor/productDesignAudit.ts';
 import { runTestSuiteAudit } from './doctor/testSuiteAudit.ts';
+import { runDocsStandardAudit } from './doctor/docsStandardAudit.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
 import { filterPredictQuestions } from '../src/utils/mastery/predictFilters.ts';
@@ -263,9 +264,13 @@ const registeredTestIssues = auditRegisteredTestFiles(REPO_ROOT).map((message) =
   area: 'registered-tests',
   message,
 }));
-const readmeFreshnessIssues = auditReadmeFreshness(REPO_ROOT).map((message) => ({
+const docsStandardSummary = runDocsStandardAudit(REPO_ROOT);
+const readmeFreshnessIssues = [
+  ...auditReadmeFreshness(REPO_ROOT),
+  ...docsStandardSummary.issues,
+].map((message) => ({
   severity: 'error',
-  area: 'readme-freshness',
+  area: 'docs-standard-and-readme',
   message,
 }));
 const governanceContractIssues = auditGovernanceAndDevContract(REPO_ROOT).map((message) => ({
@@ -381,7 +386,7 @@ console.log(
   `  [8] Registered Test Suite Guard: ${registeredTestIssues.length === 0 ? 'PASS (auto-discovered via scripts/run-tests.mjs)' : `FAIL (${registeredTestIssues.length} issues)`}`
 );
 console.log(
-  `  [9] README Freshness Guard     : ${readmeFreshnessIssues.length === 0 ? 'PASS (live stats, scripts & integrations in sync)' : `FAIL (${readmeFreshnessIssues.length} issues)`}`
+  `  [9] Docs Standard & README     : ${readmeFreshnessIssues.length === 0 ? `PASS (${docsStandardSummary.registeredDocCount} docs, ${docsStandardSummary.checkedPathCount} paths, ${docsStandardSummary.checkedRouteCount} routes, ${docsStandardSummary.checkedScriptCount} scripts, ${docsStandardSummary.checkedEnvCount} envs, live stats synced)` : `FAIL (${readmeFreshnessIssues.length} issues)`}`
 );
 console.log(
   `  [10] Governance & AI Contract  : ${governanceContractIssues.length === 0 ? 'PASS (version, fingerprints, runtime audit, rules & AGENTS.md)' : `FAIL (${governanceContractIssues.length} issues)`}`
