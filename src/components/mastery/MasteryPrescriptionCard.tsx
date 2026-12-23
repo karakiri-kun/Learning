@@ -56,6 +56,29 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
       activeGate.lessonMasteryPassed &&
       !activeGate.synthesisPassed
   );
+  const primaryAction = needsPredictFirst
+    ? {
+        testId: 'mastery-prescribed-predict-btn',
+        label: 'Recommended: Start Predict →',
+        onClick: onStartPredict,
+      }
+    : needsSynthesisAction && activeGate?.requiresSynthesis && !activeGate.synthesisPassed
+      ? !activeGate.synthesisSprintPassed
+        ? {
+            testId: 'mastery-prescribed-synth-exam-btn',
+            label: `Recommended: Timed Exam L1–${displayLessonNumber} →`,
+            onClick: onOpenSynthSprint,
+          }
+        : {
+            testId: 'mastery-prescribed-synth-drill-btn',
+            label: `Recommended: Mixed Review Drill L1–${displayLessonNumber} →`,
+            onClick: onLaunchSynthDrill,
+          }
+      : {
+          testId: 'mastery-prescribed-drill-btn',
+          label: 'Recommended: Start Code Drill →',
+          onClick: () => onProveSkillInDrill(primarySkill, primaryKc?.id),
+        };
 
   return (
     <div
@@ -120,49 +143,15 @@ export const MasteryPrescriptionCard = memo(function MasteryPrescriptionCard({
 
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap">
-          {needsPredictFirst ? (
-            <button
-              type="button"
-              data-testid="mastery-prescribed-predict-btn"
-              onClick={onStartPredict}
-              style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
-              className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
-            >
-              Recommended: Start Predict →
-            </button>
-          ) : needsSynthesisAction && activeGate?.requiresSynthesis && !activeGate.synthesisPassed ? (
-            !activeGate.synthesisSprintPassed ? (
-              <button
-                type="button"
-                data-testid="mastery-prescribed-synth-exam-btn"
-                onClick={onOpenSynthSprint}
-                style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
-                className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
-              >
-                Recommended: Timed Exam L1–{displayLessonNumber} →
-              </button>
-            ) : (
-              <button
-                type="button"
-                data-testid="mastery-prescribed-synth-drill-btn"
-                onClick={onLaunchSynthDrill}
-                style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
-                className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
-              >
-                Recommended: Mixed Review Drill L1–{displayLessonNumber} →
-              </button>
-            )
-          ) : (
-            <button
-              type="button"
-              data-testid="mastery-prescribed-drill-btn"
-              onClick={() => onProveSkillInDrill(primarySkill, primaryKc?.id)}
-              style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
-              className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
-            >
-              Recommended: Start Code Drill →
-            </button>
-          )}
+          <button
+            type="button"
+            data-testid={primaryAction.testId}
+            onClick={primaryAction.onClick}
+            style={{ backgroundColor: 'var(--course-accent)', borderColor: 'var(--course-accent)' }}
+            className="tactile-primary min-h-8 px-3.5 py-1.5 text-xs font-semibold rounded-[4px] border text-white hover:brightness-110 transition-all whitespace-nowrap"
+          >
+            {primaryAction.label}
+          </button>
         </div>
 
         <button

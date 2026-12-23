@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import {
   MAX_LEGACY_MICRO_TEXT_OCCURRENCES,
   MAX_LEGACY_UI_HEX_OCCURRENCES,
-  runDesignSystemAudit,
-} from './designSystemAudit.ts';
+  runStylingAudit,
+} from './stylingAudit.ts';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -36,8 +36,8 @@ function seedSyncedShell(dir: string, canvasHex = '#090B0F', metaHex = canvasHex
   );
 }
 
-test('runDesignSystemAudit passes on the live repository with exact synced canvas token', () => {
-  const result = runDesignSystemAudit(REPO_ROOT);
+test('runStylingAudit passes on the live repository with exact synced canvas token', () => {
+  const result = runStylingAudit(REPO_ROOT);
   assert.deepEqual(result.issues, [], result.issues.join('\n'));
   assert.equal(result.canvasHex, '#090B0F');
   assert.ok(result.uiHexCount <= MAX_LEGACY_UI_HEX_OCCURRENCES);
@@ -45,17 +45,17 @@ test('runDesignSystemAudit passes on the live repository with exact synced canva
   assert.equal(result.legacyVarTokenCount, 0);
 });
 
-test('runDesignSystemAudit flags canvas mismatch between index.css and index.html', () => {
+test('runStylingAudit flags canvas mismatch between index.css and index.html', () => {
   withTempRepo((dir) => {
     seedSyncedShell(dir, '#090B0F', '#0D0F13', '#11151D');
-    const result = runDesignSystemAudit(dir, { maxLegacyUiHex: 0, maxLegacyMicroText: 0 });
+    const result = runStylingAudit(dir, { maxLegacyUiHex: 0, maxLegacyMicroText: 0 });
     assert.equal(result.issues.length, 2, result.issues.join('\n'));
     assert.ok(result.issues.some((m) => m.includes('theme-color') && m.includes('#0D0F13')));
     assert.ok(result.issues.some((m) => m.includes('<body>') && m.includes('#11151D')));
   });
 });
 
-test('runDesignSystemAudit flags hardcoded UI hex regressions while excluding data-viz and tests', () => {
+test('runStylingAudit flags hardcoded UI hex regressions while excluding data-viz and tests', () => {
   withTempRepo((dir) => {
     seedSyncedShell(dir);
     writeFile(dir, 'src/components/Panel.tsx', 'export const P = () => <div className="bg-[#112233] text-[#445566]" />;');
@@ -63,7 +63,7 @@ test('runDesignSystemAudit flags hardcoded UI hex regressions while excluding da
     writeFile(dir, 'src/components/ChartVisualizer.tsx', 'export const V = () => <div data-c="#DDEEFF" />;');
     writeFile(dir, 'src/components/Panel.test.tsx', 'export const T = "#998877";');
 
-    const result = runDesignSystemAudit(dir, { maxLegacyUiHex: 1, maxLegacyMicroText: 0 });
+    const result = runStylingAudit(dir, { maxLegacyUiHex: 1, maxLegacyMicroText: 0 });
     assert.equal(result.uiHexCount, 2);
     assert.equal(result.uiHexFileCount, 1);
     assert.equal(result.issues.length, 1);
@@ -71,7 +71,7 @@ test('runDesignSystemAudit flags hardcoded UI hex regressions while excluding da
   });
 });
 
-test('runDesignSystemAudit flags sub-11px and half-pixel font-size regressions', () => {
+test('runStylingAudit flags sub-11px and half-pixel font-size regressions', () => {
   withTempRepo((dir) => {
     seedSyncedShell(dir);
     writeFile(
@@ -81,7 +81,7 @@ test('runDesignSystemAudit flags sub-11px and half-pixel font-size regressions',
     );
     writeFile(dir, 'src/components/Labels.test.tsx', 'export const ignore = "text-[9px]";');
 
-    const result = runDesignSystemAudit(dir, { maxLegacyUiHex: 0, maxLegacyMicroText: 1 });
+    const result = runStylingAudit(dir, { maxLegacyUiHex: 0, maxLegacyMicroText: 1 });
     assert.equal(result.microTextCount, 2);
     assert.equal(result.microTextFileCount, 1);
     assert.equal(result.issues.length, 1);
@@ -89,7 +89,7 @@ test('runDesignSystemAudit flags sub-11px and half-pixel font-size regressions',
   });
 });
 
-test('runDesignSystemAudit flags legacy [var(--...)] token syntax regressions', () => {
+test('runStylingAudit flags legacy [var(--...)] token syntax regressions', () => {
   withTempRepo((dir) => {
     seedSyncedShell(dir);
     writeFile(
@@ -99,7 +99,7 @@ test('runDesignSystemAudit flags legacy [var(--...)] token syntax regressions', 
     );
     writeFile(dir, 'src/components/TokenPanel.test.tsx', 'export const ignore = "text-[var(--text-primary)]";');
 
-    const result = runDesignSystemAudit(dir, { maxLegacyUiHex: 0, maxLegacyMicroText: 0 });
+    const result = runStylingAudit(dir, { maxLegacyUiHex: 0, maxLegacyMicroText: 0 });
     assert.equal(result.legacyVarTokenCount, 3);
     assert.equal(result.legacyVarTokenFileCount, 1);
     assert.equal(result.issues.length, 1);

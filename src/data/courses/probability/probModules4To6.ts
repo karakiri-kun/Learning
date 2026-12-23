@@ -235,7 +235,7 @@ export const PROBABILITY_MODULES_4_TO_6: readonly MathModuleSpec[] = [
         title: 'Discrete Joint PMF Non-Rectangular Region',
         category: 'guided',
         prompt:
-          'Customer ratings for Quality (X) and Speed (Y) follow the joint PMF table below. Compute P(X + Y > 4).',
+          'Customer ratings for Quality (X) and Speed (Y) follow the joint PMF table. Compute P(X + Y > 4).',
         givenTable: {
           caption: 'Joint PMF P_{X,Y}(x, y) (Week 5 Satisfaction Table)',
           headers: ['X \\ Y', 'Y = 1', 'Y = 2', 'Y = 3'],

@@ -43,6 +43,9 @@ Whenever you add lessons, modules, problems, traps, or activate a planned course
 4. Always pair RLS policies for `anon` or `authenticated` with explicit table-level `grant` statements.
 
 ### C. Adding Tests (6-Rule Testing Standard)
+
+Enforced by: Doctor Check [16]
+
 1. **Automatic test discovery** — `scripts/run-tests.mjs` discovers all `*.test.{ts,tsx,mjs}` files under `src/`, `server/`, `worker/`, and `scripts/`. Never hardcode test file lists in `package.json`.
 2. **Strict `<= 600`-line domain co-location** — Keep each test file focused on one domain and `<= 600` lines (`MAX_TEST_FILE_LINES` in `scripts/doctor/testSuiteAudit.ts`). `LEGACY_OVERSIZED_TEST_ALLOWLIST` may only shrink monotonically to zero.
 3. **Positive structural invariants over ad-hoc ban patches** — Guard architecture with general invariants (Unused Dependency Guard, API route surface, Pedagogy Check `[14]`) instead of one-off package or string ban lists.
@@ -65,10 +68,15 @@ Whenever you add lessons, modules, problems, traps, or activate a planned course
 
 ---
 
-## First-Principles Teaching Standard (Visual Concept Engine)
+## 3. Executable Engineering Standards
 
-Every interactive lesson stage, foundation lab, and concept visual in this repository must follow these 7 rules:
+Every engineering standard below is bound to a permanent automated check in `npm run doctor`. Styling (visual tokens, color, type scale) and Product Design (copy truth, affordance honesty, CTA hierarchy, standard binding) are intentionally separated.
 
+### Pedagogy Standard
+
+Enforced by: Doctor Check [14]
+
+**First-Principles Teaching (Visual Concept Engine):**
 1. **One concept per visual stage** — never combine multiple new concepts on one screen.
 2. **Concrete visual first, symbol last** — visually show and let the learner count/manipulate physical boxes, zones, or switches *before* introducing formal symbols (`w`, `t`, `E`, `B`, `e_max`).
 3. **Zero undefined jargon** in introductory headlines, subtitles, or mission prompts — plain everyday English first.
@@ -77,10 +85,7 @@ Every interactive lesson stage, foundation lab, and concept visual in this repos
 6. **Causal Mechanism ("Why Before Rule"):** Never state a convention ("X is set aside") without first showing the concrete problem or failure that forces the rule (e.g., why `1.0 × 2^e` can never equal `0`).
 7. **Visual Continuity & Coordinate Truth:** Carry the prior stage's physical visual (e.g., bit boxes) into the next stage, and never misalign a numeric indicator against a non-proportional visual bar.
 
-### 5-Phase Pedagogy Standard
-
-Every restructured lesson spine pairs atomic primitives into one cohesive learner journey:
-
+**5-Phase Pedagogy Spine:**
 1. **Single Running Anchor** — frame one concrete target naturally inside the chapter headline/subtitle and `Put It Together` synthesis stage so every chapter builds toward a real artifact (never via a floating decorative top banner).
 2. **Zero Mid-Topic Detours** — keep unrelated prerequisites in the topic where they are actually used (e.g., `found-hex` belongs at the start of `ieee-m2`, not inside `ieee-m1`).
 3. **One Concept Taught Once** — never explain the same mechanism in two chapters (e.g., `found-sci2` covers Normalize & Zoom only; `found-normal-bias` owns centered bias).
@@ -88,24 +93,42 @@ Every restructured lesson spine pairs atomic primitives into one cohesive learne
 5. **Formula-to-Assembly Traceability** — open the interactive lab and worked example on the exact running anchor assembled in `"Put It Together"` (e.g., `−6.5` / `0xC0D00000` for `ieee-m1`).
 6. **Faded Completion Check** — end `example` mode with a compact 1-piece self-check (`fadedExampleChecks.ts` / `lesson-faded-check`) before learners transition to Practice.
 
-## UI / Visual Purpose Standard
+### Testing Standard
 
-Every screen, chrome element, and interactive card in this repository must follow these 4 non-negotiable rules:
+Enforced by: Doctor Check [16]
 
+- Automated discovery via `scripts/run-tests.mjs` (`*.test.{ts,tsx,mjs}`), strict `<= 600`-line domain co-location (`LEGACY_OVERSIZED_TEST_ALLOWLIST` shrinks monotonically to zero), positive structural invariants, public-contract assertions, shared helpers in `src/testUtils/`, and unused dependency hygiene (`scripts/doctor/testSuiteAudit.ts`).
+
+### Styling Standard
+
+Enforced by: Doctor Check [17]
+
+Governs **visual tokens and CSS mechanics** (`scripts/doctor/stylingAudit.ts`):
+1. **Canvas Token Sync** — `--surface-canvas` in `src/index.css` matches `index.html` `<meta name="theme-color">` and `<body class="bg-[#...]">` exactly.
+2. **Zero Legacy `[var(--...)]` Syntax** — use `@theme` utilities (`bg-surface-*`, `text-ink-*`, `border-subtle`, `border-strong`) instead of arbitrary `[var(--...)]` tokens.
+3. **Hardcoded UI Hex & Micro-Text Ratchets** — non-viz UI components stay within `MAX_LEGACY_UI_HEX_OCCURRENCES` and `MAX_LEGACY_MICRO_TEXT_OCCURRENCES` (integer `>= 11px` type scale).
+
+### Product Design Standard
+
+Enforced by: Doctor Check [18]
+
+Governs **learner comprehension, interaction honesty, hierarchy, and executable standards** (`scripts/doctor/productDesignAudit.ts`):
 1. **Every Element Must Earn Its Pixels:** Never add decorative status boxes, static banners, or chrome that adds zero interactive or instructional function.
-2. **Interactive-Looking = Interactive:** Bordered accent chips/pills are reserved strictly for clickable controls (tabs, buttons, choices) — never static labels.
-3. **Above-the-Fold Instrument Priority:** Keep vertical chrome minimal above the headline so the interactive learning lab fits comfortably above the fold without clipping.
-4. **Zero Redundant Copy:** Never repeat the chapter title, headline, or mission in a second badge right above it.
+2. **Affordance Honesty (Interactive-Looking = Interactive):** Never style a non-interactive `<div>` or `<span>` with `cursor-pointer` without `onClick` or an interactive `role=`; bordered accent chips/pills are reserved strictly for clickable controls.
+3. **Copy-to-State Coherence:** Zero dangling meta-references (`our target`, `later we will`, `in the banner`) and zero brittle directional layout copy (`switches below`, `sliders below`, `buttons below`, `table below`).
+4. **Primary-CTA Discipline:** Keep `<= 2` `tactile-primary` solid CTA usages per component file and one clear primary action per card/stage.
+5. **Above-the-Fold Instrument Priority & Zero Redundant Copy:** Keep vertical chrome minimal above the headline and never repeat the title/mission in a second badge right above it.
+6. **Executable-Standard Binding:** Every standard section in `AGENTS.md` binds explicitly via `Enforced by: Doctor Check [N]` to a real check in `scripts/curriculum-doctor.mjs`.
 
 ---
 
-## 3. Version Control Is Mandatory
+## 4. Version Control Is Mandatory
 
 - This repo is under git. Never leave work uncommitted: run `npm run autosave:once` (or keep `npm run autosave` running in a terminal) so every change is snapshotted automatically.
 - Before and after every task, an agent MUST commit (`npm run autosave:once`, or a proper `git commit` with a descriptive message). Never rewrite or delete `.git`.
 - `npm run doctor` check [11] Git Hygiene Guard FAILS if the repo is missing or any change sits uncommitted for more than 30 minutes.
 
-## 3. Required Verification Gate Before Finishing a Task
+## 5. Required Verification Gate Before Finishing a Task
 
 Run these commands after making changes:
 
@@ -113,7 +136,7 @@ Run these commands after making changes:
 # 1. If curriculum counts, courses, or scripts changed, refresh README live stats:
 npm run doctor -- --sync-readme
 
-# 2. Run all 14 architecture, curriculum, governance, freshness & staleness checks (incl. [13] Orphan File & Dead i18n Guard):
+# 2. Run all 18 architecture, curriculum, governance, styling, product design & staleness checks:
 npm run doctor
 
 # 3. Run the full verification pipeline (doctor -> tests -> tsc -> vite build -> AlphaEvolve):

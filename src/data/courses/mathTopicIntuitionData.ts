@@ -175,7 +175,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       result: 'P(Defect | +) = (0.90 × 0.10) / (0.90 × 0.10 + 0.05 × 0.90) = 0.09 / (0.09 + 0.045) = 0.09 / 0.135 = 2/3',
     },
     visualPrompt:
-      'Adjust the prior and likelihood sliders below to watch posterior probability shift as the green overlap (the intersection P(A ∩ B), i.e., true positives) shrinks.',
+      'Adjust the prior and likelihood sliders to watch posterior probability shift as the green overlap (the intersection P(A ∩ B), i.e., true positives) shrinks.',
   },
   'prob-m2': {
     coreIdea:
@@ -235,7 +235,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       result: 'Bounds depend on x, so X and Y cannot be independent',
     },
     visualPrompt:
-      'Move x and y sliders below to see Zone A (full triangle) switch into Zone B (clipped trapezoid).',
+      'Move x and y sliders to see Zone A (full triangle) switch into Zone B (clipped trapezoid).',
   },
   'prob-m6': {
     coreIdea:
@@ -645,7 +645,7 @@ export const MATH_TOPIC_INTUITION_BY_MODULE: Readonly<Record<string, MathTopicIn
       result: '16 KiB directly addressable memory',
     },
     visualPrompt:
-      'Toggle the 8-bit register switches below to see how hardware bits map directly to binary weights and hex.',
+      'Toggle the 8-bit register switches to see how hardware bits map directly to binary weights and hex.',
   },
   'mp-m2': {
     coreIdea:
