@@ -13,6 +13,8 @@ const ALL_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = [
 import { IEEE_M1_NORMAL_BIAS_SEQUENCE } from '../../src/data/courses/ieee754/ieeeM1ConceptSequence.ts';
 import { ALL_MATH_COURSES } from '../../src/data/courses/mathCourses.ts';
 import { DEFAULT_LESSONS } from '../../src/data/curriculum.ts';
+import { INTERPRETIVE_COURSES } from '../../src/data/interpretive/interpretiveCourseRegistry.ts';
+import type { InterpretiveCourseSpec } from '../../src/types/interpretive.ts';
 import { getFadedExampleCheck } from '../../src/utils/math/fadedExampleChecks.ts';
 
 const VALID_VISUAL_KINDS: ReadonlySet<ConceptVisualScene['kind']> = new Set([
@@ -351,13 +353,80 @@ export function auditPedagogySequences(input: {
   return issues;
 }
 
+const QUIZMASTER_LANGUAGE_REGEX =
+  /\b(correct answer|incorrect answer|wrong answer|verify answer|0\/5 solved)\b/i;
+
+/**
+ * Dual-track enforcement guard for Interpretive courses: ensures every topic
+ * carries primary passage metadata, >= 2 glosses, >= 2 lenses, >= 2 Socratic
+ * prompts, and zero convergent quizmaster verdict phrasing.
+ */
+export function auditInterpretiveCourses(courses: readonly InterpretiveCourseSpec[]): string[] {
+  const issues: string[] = [];
+  for (const course of courses) {
+    const checkCopy = (label: string, text: string) => {
+      const hit = text.match(QUIZMASTER_LANGUAGE_REGEX);
+      if (hit) {
+        issues.push(
+          `Interpretive quizmaster guard failed for ${label}: contains "${hit[0]}".`
+        );
+      }
+    };
+    checkCopy(`course "${course.courseId}" title`, course.title);
+    checkCopy(`course "${course.courseId}" description`, course.description);
+
+    for (const topic of course.topics) {
+      const label = `${course.courseId}:${topic.id}`;
+      if (!topic.openingIntuitionPrompt.trim()) {
+        issues.push(`Interpretive topic "${label}" has empty openingIntuitionPrompt.`);
+      }
+      if (!topic.passage.sourceCitation.trim()) {
+        issues.push(`Interpretive topic "${label}" has empty passage.sourceCitation.`);
+      }
+      if (topic.passage.paragraphs.length === 0 || topic.passage.paragraphs.every((p) => !p.trim())) {
+        issues.push(`Interpretive topic "${label}" has empty passage.paragraphs.`);
+      }
+      if (topic.passage.glosses.length < 2) {
+        issues.push(`Interpretive topic "${label}" must define at least 2 glosses.`);
+      }
+      if (topic.lenses.length < 2) {
+        issues.push(`Interpretive topic "${label}" must define at least 2 tension lenses.`);
+      }
+      if (topic.socraticPrompts.length < 2) {
+        issues.push(`Interpretive topic "${label}" must define at least 2 socraticPrompts.`);
+      }
+
+      checkCopy(`${label} title`, topic.title);
+      checkCopy(`${label} subtitle`, topic.subtitle);
+      checkCopy(`${label} openingIntuitionPrompt`, topic.openingIntuitionPrompt);
+      checkCopy(`${label} passage.title`, topic.passage.title);
+      checkCopy(`${label} passage.sourceCitation`, topic.passage.sourceCitation);
+      topic.passage.paragraphs.forEach((p, idx) => checkCopy(`${label} paragraph[${idx}]`, p));
+      topic.passage.glosses.forEach((g) => {
+        checkCopy(`${label} gloss[${g.id}].plainContext`, g.plainContext);
+        checkCopy(`${label} gloss[${g.id}].tensionNote`, g.tensionNote);
+      });
+      topic.lenses.forEach((l) => {
+        checkCopy(`${label} lens[${l.id}].label`, l.label);
+        checkCopy(`${label} lens[${l.id}].question`, l.question);
+        checkCopy(`${label} lens[${l.id}].angle`, l.angle);
+      });
+      topic.socraticPrompts.forEach((s, idx) => checkCopy(`${label} socraticPrompt[${idx}]`, s));
+    }
+  }
+  return issues;
+}
+
 export function auditPedagogicalReadiness(): string[] {
-  return auditPedagogySequences({
-    sequences: ALL_CONCEPT_SEQUENCES,
-    ieeeM1Stages: IEEE_M1_NORMAL_BIAS_SEQUENCE,
-    minManipulableRatio: MIN_MANIPULABLE_RATIO,
-    minAssemblyPipelineStages: MIN_ASSEMBLY_PIPELINE_STAGES,
-  });
+  return [
+    ...auditPedagogySequences({
+      sequences: ALL_CONCEPT_SEQUENCES,
+      ieeeM1Stages: IEEE_M1_NORMAL_BIAS_SEQUENCE,
+      minManipulableRatio: MIN_MANIPULABLE_RATIO,
+      minAssemblyPipelineStages: MIN_ASSEMBLY_PIPELINE_STAGES,
+    }),
+    ...auditInterpretiveCourses(INTERPRETIVE_COURSES),
+  ];
 }
 
 export interface PedagogyAuditSummary {

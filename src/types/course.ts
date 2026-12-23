@@ -12,7 +12,9 @@ export type MathCourseId =
 
 export type CourseId = 'rust' | MathCourseId;
 
-export type CourseLabMode = 'rustc' | 'math' | 'coming-soon';
+export type CourseEpistemology = 'convergent' | 'interpretive';
+
+export type CourseLabMode = 'rustc' | 'math' | 'interpretive' | 'coming-soon';
 
 export interface CrossCourseBridge {
   targetCourseId: CourseId;
@@ -27,6 +29,7 @@ export interface CourseCatalogEntry {
   shortTitle: string;
   courseCode: string;
   labMode: CourseLabMode;
+  epistemology: CourseEpistemology;
   status: 'active' | 'ready-for-materials';
   accentColor: string;
   tagline: string;

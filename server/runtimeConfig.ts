@@ -45,7 +45,7 @@ export interface RuntimeCourseCapability {
   readonly title: string;
   readonly shortTitle: string;
   readonly courseCode: string;
-  readonly labMode: 'rustc' | 'math' | 'coming-soon';
+  readonly labMode: 'rustc' | 'math' | 'interpretive' | 'coming-soon';
   readonly unitCount: number;
   readonly curatedItemCount: number;
   readonly proceduralFamilyCount: number;

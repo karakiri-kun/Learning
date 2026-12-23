@@ -27,6 +27,11 @@ const MathWorkbenchWorkspace = lazy(() =>
     default: m.MathWorkbenchWorkspace,
   }))
 );
+const InterpretiveWorkspace = lazy(() =>
+  import('../interpretive/InterpretiveWorkspace').then((m) => ({
+    default: m.InterpretiveWorkspace,
+  }))
+);
 const ComingSoonCourseView = lazy(() =>
   import('../courses/ComingSoonCourseView').then((m) => ({
     default: m.ComingSoonCourseView,
@@ -156,6 +161,11 @@ export const WorkbenchMainStage = memo(function WorkbenchMainStage(
             onSetConfidence={onSetActiveMathConfidence}
             onMarkCramMilestone={onMarkActiveMathCramMilestone}
             onRecordAttempt={onRecordActiveMathAttempt}
+          />
+        ) : activeCourse.labMode === 'interpretive' ? (
+          <InterpretiveWorkspace
+            key={activeCourse.id}
+            courseId={activeCourse.id}
           />
         ) : (
           <ComingSoonCourseView

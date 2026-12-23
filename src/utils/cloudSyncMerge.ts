@@ -1,4 +1,5 @@
 import type { CourseId } from '../types/course.ts';
+import type { InterpretiveCourseProgressMap } from '../types/interpretive.ts';
 import type { FsrsDeck } from '../types/fsrs.ts';
 import type {
   MasteryStats,
@@ -31,6 +32,10 @@ import {
   sanitizeCramBktStore,
   type CramBktStore,
 } from './math/cramBktMastery.ts';
+import {
+  mergeInterpretiveProgressBundles,
+  sanitizeInterpretiveProgressBundle,
+} from './interpretive/interpretiveProgress.ts';
 
 export { sanitizeMathProgressBundle, type CloudMathProgressBundle };
 
@@ -56,6 +61,7 @@ export interface CloudWorkbenchPayload {
   campFrontier?: CampFrontierProgress;
   plannerState?: Partial<PlannerState>;
   mathProgress?: CloudMathProgressBundle;
+  interpretiveProgress?: Record<string, InterpretiveCourseProgressMap>;
   fsrsDeck?: FsrsDeck;
   cramBkt?: CramBktStore;
   focusAudioPresets?: FocusAudioPreset[];
@@ -206,6 +212,12 @@ export function sanitizeWorkbenchCloudPayload(
   if (cleanMathProgress) {
     sanitized.mathProgress = cleanMathProgress;
   }
+  const cleanInterpretiveProgress = sanitizeInterpretiveProgressBundle(
+    payload.interpretiveProgress
+  );
+  if (cleanInterpretiveProgress) {
+    sanitized.interpretiveProgress = cleanInterpretiveProgress;
+  }
   const cleanFsrsDeck = sanitizeFsrsDeck(payload.fsrsDeck);
   if (Object.keys(cleanFsrsDeck).length > 0) {
     sanitized.fsrsDeck = cleanFsrsDeck;
@@ -288,6 +300,10 @@ export function mergeCloudAndLocalWorkbenchState(params: {
   });
 
   const mergedMath = mergeMathProgressBundles(local.mathProgress, cloud.mathProgress);
+  const mergedInterpretive = mergeInterpretiveProgressBundles(
+    local.interpretiveProgress,
+    cloud.interpretiveProgress
+  );
 
   const deletedCustomProblemIds = [
     ...new Set([
@@ -308,6 +324,7 @@ export function mergeCloudAndLocalWorkbenchState(params: {
     campFrontier: mergeCampFrontierProgress(cloud.campFrontier, local.campFrontier),
     plannerState: mergePlannerStates(cloud.plannerState, local.plannerState),
     ...(mergedMath ? { mathProgress: mergedMath } : {}),
+    ...(mergedInterpretive ? { interpretiveProgress: mergedInterpretive } : {}),
     fsrsDeck: mergeFsrsDecks(local.fsrsDeck, cloud.fsrsDeck),
     cramBkt: mergeCramBktStores(local.cramBkt, cloud.cramBkt),
     focusAudioPresets: mergeFocusAudioPresets(
