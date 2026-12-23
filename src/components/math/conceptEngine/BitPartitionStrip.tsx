@@ -43,6 +43,17 @@ const TONE_STYLES: Record<
   },
 };
 
+const formatChamberCount = (count: number, unit?: string): string => {
+  const singular = unit ?? 'box';
+  if (count === 1) return `1 ${singular}`;
+  const plural = singular.endsWith('x')
+    ? `${singular}es`
+    : singular.endsWith('s')
+      ? singular
+      : `${singular}s`;
+  return `${count} ${plural}`;
+};
+
 export const BitPartitionStrip = memo(function BitPartitionStrip({
   spec,
   onInteract,
@@ -92,7 +103,7 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
           })}
         </div>
         <span className="text-[11px] font-mono text-ink-muted tabular-nums">
-          Total: {preset.totalBits} colored bit boxes
+          Total: {preset.totalBits} {spec.unitLabel ?? 'colored bit boxes'}
         </span>
       </div>
 
@@ -125,7 +136,7 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
                     {chamber.label}
                   </span>
                   <span className="text-[11px] font-mono text-ink-muted tabular-nums whitespace-nowrap">
-                    {chamber.bitCount} {chamber.bitCount === 1 ? 'box' : 'boxes'}
+                    {formatChamberCount(chamber.bitCount, spec.chamberUnit)}
                   </span>
                 </div>
 
@@ -150,7 +161,9 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
                     }`}
                   >
                     <span>···</span>
-                    <span className="tabular-nums">{chamber.bitCount} boxes</span>
+                    <span className="tabular-nums">
+                      {formatChamberCount(chamber.bitCount, spec.chamberUnit)}
+                    </span>
                     <span>···</span>
                   </div>
                 )}
@@ -166,8 +179,8 @@ export const BitPartitionStrip = memo(function BitPartitionStrip({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-mono uppercase tracking-wider font-semibold text-white">
-              {selectedChamber.label} Chamber · {selectedChamber.bitCount}{' '}
-              {selectedChamber.bitCount === 1 ? 'box' : 'boxes'}
+              {selectedChamber.label} Chamber ·{' '}
+              {formatChamberCount(selectedChamber.bitCount, spec.chamberUnit)}
             </span>
           </div>
           <p className="text-xs sm:text-[13px] text-white/90 leading-relaxed">

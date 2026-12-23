@@ -15,6 +15,8 @@ export const GER_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'krankenhaus',
+          unitLabel: 'word parts',
+          chamberUnit: 'part',
           presets: [
             {
               id: 'krankenhaus',
@@ -199,6 +201,8 @@ export const GER_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'inverted-v2',
+          unitLabel: 'clause slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'normal-v2',
@@ -386,6 +390,8 @@ export const GER_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'wolf-mann',
+          unitLabel: 'clause slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'wolf-mann',
@@ -564,6 +570,8 @@ export const GER_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'adv-picture',
+          unitLabel: 'phrase slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'adj-picture',
@@ -750,6 +758,8 @@ export const GER_M1_TO_M5_CONCEPT_SEQUENCES: readonly ModuleConceptSequence[] = 
         visual: {
           kind: 'bit-partition',
           defaultPresetId: 'beim-kaffee',
+          unitLabel: 'phrase slots',
+          chamberUnit: 'slot',
           presets: [
             {
               id: 'beim-kaffee',

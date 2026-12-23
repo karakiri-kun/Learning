@@ -432,3 +432,16 @@ test('ZoneNumberLine renders custom zoneCopy without IEEE hidden-1 copy for rust
   assert.doesNotMatch(html, /data-testid="zone-leading-bit-pill"/);
   assert.doesNotMatch(html, /256 ÷ 2 − 1/);
 });
+
+test('BitPartitionStrip renders custom unitLabel and chamberUnit without colored bit boxes leak', async () => {
+  const { BitPartitionStrip } = await import('./conceptEngine/BitPartitionStrip');
+  const { getConceptSequenceForModule } = await import('../../data/courses/conceptSequenceRegistry');
+  const ger2 = getConceptSequenceForModule('ger-m2');
+  assert.ok(ger2);
+  const stage1 = ger2.stages[0];
+  assert.equal(stage1.visual.kind, 'bit-partition');
+  const html = renderHtml(React.createElement(BitPartitionStrip, { spec: stage1.visual }));
+  assert.match(html, /Total: 14 clause slots/);
+  assert.match(html, /3 slots/);
+  assert.doesNotMatch(html, /colored bit boxes/i);
+});
