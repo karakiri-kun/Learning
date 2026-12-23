@@ -1,0 +1,148 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { runProductDesignAudit } from './productDesignAudit.ts';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+function withTempRepo(setup: (dir: string) => void): void {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mw-product-design-audit-'));
+  try {
+    setup(tmpDir);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+function writeFile(root: string, relPath: string, content: string): void {
+  const fullPath = path.join(root, relPath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, content, 'utf8');
+}
+
+function seedValidStandards(dir: string, extraAgents = ''): void {
+  writeFile(
+    dir,
+    'scripts/curriculum-doctor.mjs',
+    [
+      'console.log(`  [14] Pedagogical Readiness    : PASS`);',
+      'console.log(`  [16] Test Suite & Dep Hygiene : PASS`);',
+      'console.log(`  [17] Styling System Hygiene   : PASS`);',
+      'console.log(`  [18] Product Design & Standards: PASS`);',
+    ].join('\n')
+  );
+  writeFile(
+    dir,
+    'AGENTS.md',
+    [
+      '### Pedagogy Standard',
+      'Enforced by: Doctor Check [14]',
+      '### Testing Standard',
+      'Enforced by: Doctor Check [16]',
+      '### Styling Standard',
+      'Enforced by: Doctor Check [17]',
+      '### Product Design Standard',
+      'Enforced by: Doctor Check [18]',
+      extraAgents,
+    ].join('\n')
+  );
+}
+
+test('runProductDesignAudit passes on the live repository with zero violations', () => {
+  const result = runProductDesignAudit(REPO_ROOT);
+  assert.deepEqual(result.issues, [], result.issues.join('\n'));
+  assert.equal(result.copyLeakCount, 0);
+  assert.equal(result.fakeAffordanceCount, 0);
+  assert.equal(result.overloadedCtaFileCount, 0);
+  assert.ok(result.boundStandardCount >= 4);
+  assert.equal(result.brokenBindingCount, 0);
+});
+
+test('runProductDesignAudit flags dangling meta-references and brittle directional copy', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/utils/sampleCopy.ts',
+      [
+        'export const a = "Build our target value.";',
+        'export const b = "Later we will explain this.";',
+        'export const c = "Check the status in the banner.";',
+        'export const d = "Drag the sliders below.";',
+      ].join('\n')
+    );
+    writeFile(dir, 'src/utils/sampleCopy.test.ts', 'export const ignored = "our target switches below";');
+
+    const result = runProductDesignAudit(dir);
+    assert.equal(result.copyLeakCount, 4);
+    assert.equal(result.issues.length, 4);
+    assert.ok(result.issues.every((msg) => msg.includes('Copy-to-state leak')));
+  });
+});
+
+test('runProductDesignAudit flags non-interactive cursor-pointer elements while allowing interactive ones', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/Cards.tsx',
+      [
+        'export const BadDiv = () => <div className="cursor-pointer">nope</div>;',
+        'export const BadSpan = () => <span className="cursor-pointer px-2">nope</span>;',
+        'export const GoodDiv = () => <div onClick={() => {}} className="cursor-pointer">ok</div>;',
+        'export const GoodSpan = () => <span role="button" className="cursor-pointer">ok</span>;',
+      ].join('\n')
+    );
+    writeFile(dir, 'src/components/Cards.test.tsx', 'export const ignored = <div className="cursor-pointer" />;');
+
+    const result = runProductDesignAudit(dir);
+    assert.equal(result.fakeAffordanceCount, 2);
+    assert.equal(result.issues.length, 2);
+    assert.ok(result.issues.every((msg) => msg.includes('Affordance honesty violation')));
+  });
+});
+
+test('runProductDesignAudit flags component files with >= 3 tactile-primary CTAs', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir);
+    writeFile(
+      dir,
+      'src/components/Overloaded.tsx',
+      [
+        'export const O = () => (',
+        '  <><button className="tactile-primary" /><button className="tactile-primary" /><button className="tactile-primary" /></>',
+        ');',
+      ].join('\n')
+    );
+    writeFile(
+      dir,
+      'src/components/Balanced.tsx',
+      'export const B = () => <><button className="tactile-primary" /><button className="tactile-primary" /></>;'
+    );
+
+    const result = runProductDesignAudit(dir);
+    assert.equal(result.overloadedCtaFileCount, 1);
+    assert.equal(result.issues.length, 1);
+    assert.match(result.issues[0], /Overloaded\.tsx: found 3 tactile-primary/);
+  });
+});
+
+test('runProductDesignAudit flags unbound and broken AGENTS.md Doctor Check bindings', () => {
+  withTempRepo((dir) => {
+    seedValidStandards(dir, '### Accessibility Standard\nKeep contrast readable.');
+    const unboundResult = runProductDesignAudit(dir);
+    assert.equal(unboundResult.issues.length, 1);
+    assert.match(unboundResult.issues[0], /Accessibility Standard.*missing/);
+  });
+
+  withTempRepo((dir) => {
+    seedValidStandards(dir, '### Accessibility Standard\nEnforced by: Doctor Check [99]');
+    const brokenResult = runProductDesignAudit(dir);
+    assert.equal(brokenResult.brokenBindingCount, 1);
+    assert.equal(brokenResult.issues.length, 1);
+    assert.match(brokenResult.issues[0], /Doctor Check \[99\].*does not exist/);
+  });
+});

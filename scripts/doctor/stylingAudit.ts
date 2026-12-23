@@ -1,7 +1,7 @@
 /**
- * Design System Hygiene Audit (`scripts/doctor/designSystemAudit.ts`).
+ * Styling System Hygiene Audit (`scripts/doctor/stylingAudit.ts`).
  *
- * Permanent Doctor Check [17] enforcing 4 structural design invariants:
+ * Permanent Doctor Check [17] enforcing 4 structural styling invariants:
  *  1. Canvas Token Sync Guard — `--surface-canvas` in `src/index.css` must match
  *     `index.html`'s `<meta name="theme-color">` and `<body class="bg-[#...]">` exactly.
  *  2. Ratcheting Hardcoded-Hex Guard — non-test UI components in `src/components/**\/*.tsx`
@@ -24,12 +24,12 @@ const MICRO_TEXT_RE = /text-\[(?:8|9|9\.5|10|10\.5|11\.5|13\.5|14\.5)px\]/g;
 const LEGACY_VAR_TOKEN_RE =
   /(?:bg|text|border)-\[var\(--(?:surface-(?:canvas|panel|elevated|overlay|interactive)|text-(?:primary|secondary|muted)|border-(?:subtle|strong))\)\]/g;
 
-export interface DesignSystemAuditOptions {
+export interface StylingAuditOptions {
   maxLegacyUiHex?: number;
   maxLegacyMicroText?: number;
 }
 
-export interface DesignSystemAuditResult {
+export interface StylingAuditResult {
   issues: string[];
   canvasHex: string | null;
   uiHexCount: number;
@@ -111,12 +111,12 @@ function auditCanvasTokenSync(rootDir: string): { issues: string[]; canvasHex: s
 }
 
 /**
- * Runs all 4 permanent design-system hygiene invariants for Doctor Check [17].
+ * Runs all 4 permanent styling-system hygiene invariants for Doctor Check [17].
  */
-export function runDesignSystemAudit(
+export function runStylingAudit(
   rootDir: string,
-  options: DesignSystemAuditOptions = {}
-): DesignSystemAuditResult {
+  options: StylingAuditOptions = {}
+): StylingAuditResult {
   const maxHex = options.maxLegacyUiHex ?? MAX_LEGACY_UI_HEX_OCCURRENCES;
   const maxMicroText = options.maxLegacyMicroText ?? MAX_LEGACY_MICRO_TEXT_OCCURRENCES;
 

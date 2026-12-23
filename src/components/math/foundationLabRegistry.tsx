@@ -176,7 +176,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
     missions: BINARY_FOUNDATION_MISSIONS,
     generateEndless: generateEndlessBinaryMission,
     completeText:
-      'Nice — you just built unsigned integers out of 8 bits (including 6 = 110₂, the whole part of our target −6.5). Continue whenever you are ready.',
+      'Nice — you just built unsigned integers out of 8 bits (including 6 = 110₂). Continue whenever you are ready.',
     Component: BinaryLabView,
   }),
   defineFoundationLab<number>({
@@ -189,7 +189,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Fractions',
       headline: 'Counting Between Zero and One',
       subtitle:
-        'Moving right of the binary point splits each column in half: ½, ¼, ⅛, and so on. Our target 6.5 needs the ½ bit — flip switches below to build fractions piece by piece.',
+        'Moving right of the binary point splits each column in half: ½, ¼, ⅛, and so on. Flip the switches to build fractions piece by piece.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 0,
@@ -339,7 +339,7 @@ export const FOUNDATION_LAB_REGISTRY: readonly FoundationLabRegistryEntry<unknow
       shortLabel: 'Registers',
       headline: 'Controlling 8 Hardware Pins With a Single Byte',
       subtitle:
-        'A microcontroller packs 8 GPIO pins into one 8-bit register so you can flip a single pin without disturbing its neighbors. Toggle the switches below to see how C bitmasks like (1 << k) target exact pins.',
+        'A microcontroller packs 8 GPIO pins into one 8-bit register so you can flip a single pin without disturbing its neighbors. Toggle the switches to see how C bitmasks like (1 << k) target exact pins.',
       nextCtaLabel: 'Continue',
     },
     initialValue: 0,

@@ -192,7 +192,7 @@ export function decodeHexByte(raw: number): HexByteBreakdown {
 export const BINARY_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'bits-make-5',
-    prompt: 'Flip the switches to make 5 (try lighting 4 and 1). Later we will light 4 + 2 = 6 for our target −6.5.',
+    prompt: 'Flip the switches to make 5 (try lighting 4 and 1).',
     ahaText: '4 + 1 = 5 — in binary that is 0000 0101. Every bit is just an ON/OFF switch for a power of 2.',
     revealValue: 5,
     check: (v) => v === 5,
@@ -216,7 +216,7 @@ export const BINARY_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = 
 export const FRACTION_FOUNDATION_MISSIONS: readonly FoundationMission<number>[] = [
   {
     id: 'frac-make-075',
-    prompt: 'Turn on the ½ and ¼ switches to build 0.75 (0.5 alone gives the fraction half of our target 6.5).',
+    prompt: 'Turn on the ½ and ¼ switches to build 0.75 exactly.',
     ahaText: '½ + ¼ = 0.75 (0.11₂ in binary) — fractions with power-of-2 denominators are called dyadic fractions and land with zero error.',
     revealValue: 0b110000, // 0.5 + 0.25 = 0.75
     check: (mask) => Math.abs(decodeBinaryFraction(mask).value - 0.75) < 1e-9,
@@ -424,7 +424,7 @@ export function resolveLessonChapterPlan(params: {
         shortLabel: 'Fractions',
         headline: 'Counting Between Zero and One',
         subtitle:
-          'Moving right of the binary point (the base-2 dot) splits each column in half: ½, ¼, ⅛, and so on. Flip the switches below to build fractions piece by piece.',
+          'Moving right of the binary point (the base-2 dot) splits each column in half: ½, ¼, ⅛, and so on. Flip the switches to build fractions piece by piece.',
         nextCtaLabel: 'Continue',
       },
       {
