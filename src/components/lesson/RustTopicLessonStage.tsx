@@ -174,7 +174,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
     <div
       data-testid="rust-lesson-stage"
       data-lesson-chapter={activeChapter.id}
-      className="space-y-4 max-w-[1060px] w-full mx-auto"
+      className="space-y-2 max-w-[1060px] w-full mx-auto"
     >
       {/* Whisper-Thin Progress Hairline */}
       <div className="h-[2px] w-full bg-white/[0.05] rounded-full overflow-hidden" aria-hidden="true">
@@ -247,7 +247,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
       </div>
 
       {/* Bottom Navigation Row */}
-      <div className="flex items-center justify-between gap-4 flex-wrap pt-2 border-t border-subtle">
+      <div className="flex items-center justify-between gap-4 flex-wrap pt-1.5 pb-1 border-t border-subtle">
         <div>
           {prevChapter && (
             <Button

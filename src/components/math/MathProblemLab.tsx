@@ -101,12 +101,12 @@ export const MathProblemLab = memo(function MathProblemLab({
         onToggleVisualizer={() => lab.setShowVisualizer((v) => !v)}
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 lg:px-10 py-6 sm:py-8">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 lg:px-10 py-4 sm:py-5">
         <div
           className={
             lab.showVisualizer
               ? 'max-w-[1340px] mx-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] gap-10 xl:gap-14 items-start'
-              : 'max-w-2xl mx-auto space-y-6'
+              : 'max-w-2xl mx-auto space-y-5'
           }
         >
           {lab.showVisualizer && (

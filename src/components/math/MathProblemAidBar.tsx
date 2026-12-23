@@ -53,19 +53,19 @@ export const MathProblemAidBar = memo(function MathProblemAidBar({
   return (
     <div
       data-testid="math-problem-aid-bar"
-      className="pt-3 border-t border-subtle flex items-center justify-between gap-x-2.5 gap-y-2 flex-wrap text-xs"
+      className="pt-3 border-t border-subtle flex items-center justify-between gap-x-3 gap-y-2 flex-wrap text-xs"
     >
-      <div className="flex items-center gap-x-2.5 gap-y-2 flex-wrap">
+      <div className="flex items-center gap-x-3 gap-y-2 flex-wrap">
         {nextHintLabel && (
           <button
             type="button"
             data-testid="math-scaffold-advance-btn"
             onClick={onAdvanceHint}
-            className="inline-flex items-center gap-1.5 font-medium text-ink-secondary hover:text-white transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-ink-muted hover:text-ink-primary transition-colors whitespace-nowrap"
           >
-            <Lightbulb className="w-3.5 h-3.5 text-amber-400 shrink-0" aria-hidden="true" />
+            <Lightbulb className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
             <span>{nextHintLabel}</span>
-            <ChevronRight className="w-3 h-3 text-ink-muted" aria-hidden="true" />
+            <ChevronRight className="w-3 h-3 opacity-70" aria-hidden="true" />
           </button>
         )}
 
@@ -87,15 +87,11 @@ export const MathProblemAidBar = memo(function MathProblemAidBar({
             onClick={onToggleFormulas}
             className={`inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
               showFormulas
-                ? 'font-medium text-white'
+                ? 'font-medium text-ink-primary'
                 : 'text-ink-muted hover:text-ink-primary'
             }`}
           >
-            <Sigma
-              className="w-3.5 h-3.5 shrink-0"
-              style={{ color: 'var(--course-accent)' }}
-              aria-hidden="true"
-            />
+            <Sigma className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
             <span>Formulas ({formulasCount})</span>
           </button>
         )}
@@ -108,11 +104,11 @@ export const MathProblemAidBar = memo(function MathProblemAidBar({
             onClick={onToggleSetupCheck}
             className={`inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
               showSetupCheck
-                ? 'font-medium text-white'
+                ? 'font-medium text-ink-primary'
                 : 'text-ink-muted hover:text-ink-primary'
             }`}
           >
-            <Compass className="w-3.5 h-3.5 text-sky-400 shrink-0" aria-hidden="true" />
+            <Compass className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
             <span>Check setup</span>
           </button>
         )}
@@ -124,11 +120,11 @@ export const MathProblemAidBar = memo(function MathProblemAidBar({
           onClick={onToggleStepCheck}
           className={`inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
             showStepCheck
-              ? 'font-medium text-white'
+              ? 'font-medium text-ink-primary'
               : 'text-ink-muted hover:text-ink-primary'
           }`}
         >
-          <Sparkles className="w-3.5 h-3.5 text-violet-300 shrink-0" aria-hidden="true" />
+          <Sparkles className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
           <span>Step check</span>
         </button>
 
@@ -137,9 +133,9 @@ export const MathProblemAidBar = memo(function MathProblemAidBar({
             type="button"
             data-testid="lab-fresh-variation-btn"
             onClick={onGenerateVariation}
-            className="inline-flex items-center gap-1.5 text-ink-muted hover:text-emerald-300 transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 text-ink-muted hover:text-ink-primary transition-colors whitespace-nowrap"
           >
-            <RefreshCw className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <RefreshCw className="w-3 h-3 opacity-80 shrink-0" aria-hidden="true" />
             <span>Variation</span>
           </button>
         )}

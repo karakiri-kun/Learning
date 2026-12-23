@@ -97,7 +97,7 @@ export const StudyPlannerView = memo(function StudyPlannerView({
         (state.isConfigured && !hasOtherCourseBlocks && activeCourseId === 'rust');
 
   return (
-    <div data-testid="study-planner-view" className="space-y-4">
+    <div data-testid="study-planner-view" className="space-y-3">
       <StudyPlannerHeader
         inDrawer={inDrawer}
         summary={summary}
@@ -124,7 +124,7 @@ export const StudyPlannerView = memo(function StudyPlannerView({
             tabIndex={subTab === id ? 0 : -1}
             onClick={() => setSubTab(id)}
             style={subTab === id ? { borderColor: 'var(--course-accent)' } : undefined}
-            className={`pb-2.5 text-xs font-medium border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
+            className={`pb-2 text-xs font-medium border-b-2 transition-colors whitespace-nowrap flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[var(--course-accent)] ${
               subTab === id
                 ? 'text-ink-primary'
                 : 'border-transparent text-ink-muted hover:text-ink-primary'
@@ -148,32 +148,20 @@ export const StudyPlannerView = memo(function StudyPlannerView({
         onDeleteSchedule={handleDeleteSchedule}
       />
 
+      <div data-primary-instrument="true">
       {subTab === 'today' && (
         <TodayFocusPanel
-          isConfigured={isVisibleScopeConfigured}
-          config={state.config}
-          blocks={visibleBlocks}
-          metrics={visibleMetrics}
-          timer={state.timer}
-          activeLessonId={activeLessonId}
-          activeLessonLabel={activeLessonLabel}
-          readyUnitLabel={summary.activeUnitLabel}
-          onboardingQuestion={summary.onboardingQuestion}
-          autopilotCoverageBullet={summary.autopilotCoverageBullet}
-          onApplyMaxVelocityAutopilot={planner.onApplyMaxVelocityAutopilot}
-          onExportIcs={planner.onExportIcs}
-          onExportMarkdown={planner.onExportMarkdown}
-          onExportJson={planner.onExportJson}
-          onLaunchBlock={planner.onLaunchBlock}
-          onStartQuickSprint={planner.onStartQuickSprint}
-          onPauseTimer={planner.onPauseTimer}
-          onResumeTimer={planner.onResumeTimer}
-          onCompleteActiveBlock={planner.onCompleteActiveBlock}
-          onRequestAbandonBlock={planner.onOpenAbandonPrompt}
-          onStartBreak={planner.onStartBreak}
-          onToggleBlockComplete={planner.onToggleBlockComplete}
-          onRebalanceOverdue={planner.onRebalanceOverdue}
-          onOpenSetup={() => setSubTab('setup')}
+          isConfigured={isVisibleScopeConfigured} config={state.config} blocks={visibleBlocks}
+          metrics={visibleMetrics} timer={state.timer} activeLessonId={activeLessonId}
+          activeLessonLabel={activeLessonLabel} readyUnitLabel={summary.activeUnitLabel}
+          onboardingQuestion={summary.onboardingQuestion} autopilotCoverageBullet={summary.autopilotCoverageBullet}
+          onApplyMaxVelocityAutopilot={planner.onApplyMaxVelocityAutopilot} onExportIcs={planner.onExportIcs}
+          onExportMarkdown={planner.onExportMarkdown} onExportJson={planner.onExportJson}
+          onLaunchBlock={planner.onLaunchBlock} onStartQuickSprint={planner.onStartQuickSprint}
+          onPauseTimer={planner.onPauseTimer} onResumeTimer={planner.onResumeTimer}
+          onCompleteActiveBlock={planner.onCompleteActiveBlock} onRequestAbandonBlock={planner.onOpenAbandonPrompt}
+          onStartBreak={planner.onStartBreak} onToggleBlockComplete={planner.onToggleBlockComplete}
+          onRebalanceOverdue={planner.onRebalanceOverdue} onOpenSetup={() => setSubTab('setup')}
           onOpenCalendar={() => setSubTab('calendar')}
         />
       )}
@@ -203,6 +191,7 @@ export const StudyPlannerView = memo(function StudyPlannerView({
           onSendTestNotification={planner.onSendTestNotification}
         />
       )}
+      </div>
     </div>
   );
 });
