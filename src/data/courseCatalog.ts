@@ -7,6 +7,7 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     shortTitle: 'Rust',
     courseCode: 'RUST-101',
     labMode: 'rustc',
+    epistemology: 'convergent',
     status: 'active',
     accentColor: '#E05A2B',
     tagline:
@@ -27,6 +28,7 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     shortTitle: 'IEEE 754',
     courseCode: 'IEEE-754',
     labMode: 'math',
+    epistemology: 'convergent',
     status: 'active',
     accentColor: '#38BDF8',
     tagline:
@@ -46,6 +48,7 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     shortTitle: 'Probability',
     courseCode: 'ENCE605020',
     labMode: 'math',
+    epistemology: 'convergent',
     status: 'active',
     accentColor: '#10B981',
     tagline:
@@ -58,6 +61,7 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     shortTitle: 'Linear Algebra',
     courseCode: 'EE-ALIN',
     labMode: 'math',
+    epistemology: 'convergent',
     status: 'active',
     accentColor: '#A78BFA',
     tagline:
@@ -77,6 +81,7 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     shortTitle: 'Eng. Math IA',
     courseCode: 'MA2072',
     labMode: 'math',
+    epistemology: 'convergent',
     status: 'active',
     accentColor: '#F43F5E',
     tagline:
@@ -96,6 +101,7 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     shortTitle: 'Signals & Systems',
     courseCode: 'EE-SNS',
     labMode: 'math',
+    epistemology: 'convergent',
     status: 'active',
     accentColor: '#F59E0B',
     tagline:
@@ -108,6 +114,7 @@ export const COURSE_CATALOG: readonly CourseCatalogEntry[] = [
     shortTitle: 'Microprocessor',
     courseCode: 'EL3012',
     labMode: 'math',
+    epistemology: 'convergent',
     status: 'active',
     accentColor: '#06B6D4',
     tagline:

@@ -18,7 +18,7 @@ import {
   getUnifiedBankSummaryByCourse,
   isActiveBankCourseId,
 } from '../../data/unifiedProblemBankDb.ts';
-import type { CourseId } from '../../types/course.ts';
+import type { CourseId, CourseLabMode } from '../../types/course.ts';
 import type { CloudCustomProblemRecord } from '../cloudSyncMerge.ts';
 import {
   getAllFormulaLatexOverrideIds,
@@ -53,7 +53,7 @@ export interface CourseReadinessRow {
   readonly courseId: CourseId;
   readonly title: string;
   readonly courseCode: string;
-  readonly labMode: 'rustc' | 'math' | 'coming-soon';
+  readonly labMode: CourseLabMode;
   readonly versionTag: string;
   readonly unitCount: number;
   readonly curatedItems: number;

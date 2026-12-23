@@ -330,11 +330,13 @@ function WorkbenchShell() {
       : paneTab === 'lesson'
         ? `Topic ${lesson.id}`
         : `Topic ${lesson.id} · ${formattedCodeTab}`
-    : activeMathTab === 'cram'
-      ? '1-Day Cram'
-      : activeMathTab === 'bank'
-        ? 'All Problems'
-        : 'Topics';
+    : activeCourse.labMode === 'interpretive'
+      ? 'Reading & Insights'
+      : activeMathTab === 'cram'
+        ? '1-Day Cram'
+        : activeMathTab === 'bank'
+          ? 'All Problems'
+          : 'Topics';
   const handleSelectActiveMathModule = useCallback(
     (moduleId: string) => onGuardedSelectMathModule(activeMathCourseId, moduleId),
     [activeMathCourseId, onGuardedSelectMathModule]

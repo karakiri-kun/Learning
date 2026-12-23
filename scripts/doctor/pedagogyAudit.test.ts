@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ModuleConceptSequence } from '../../src/components/math/conceptEngine/types.ts';
 import {
+  auditInterpretiveCourses,
   auditPedagogicalReadiness,
   auditPedagogySequences,
   getPedagogyAuditSummary,
@@ -463,4 +464,65 @@ test('pedagogy audit enforces 76/76 assembly-pipeline stages, >= 65% manipulable
   assert.ok(missing.some((i) => i.includes('Assembly pipeline synthesis gate failed')));
   assert.ok(missing.some((i) => i.includes('Manipulable visual ratio gate failed')));
   assert.ok(missing.some((i) => i.includes('Faded example parity gate failed') && i.includes('la-m7')));
+});
+
+test('auditInterpretiveCourses passes valid interpretive course and rejects missing pieces or quizmaster copy', () => {
+  const validCourse = {
+    courseId: 'test-interp',
+    title: 'Close Reading Studio',
+    epistemology: 'interpretive' as const,
+    description: 'Practice holding open interpretive tensions.',
+    topics: [
+      {
+        id: 't1',
+        number: 1,
+        title: 'Two Voices',
+        subtitle: 'Read both sides without rushing to closure.',
+        openingIntuitionPrompt: 'What tension catches your eye first?',
+        passage: {
+          id: 'p1',
+          title: 'Excerpt One',
+          sourceCitation: 'Reader p. 4',
+          paragraphs: ['First paragraph of reflection.', 'Second paragraph of contrast.'],
+          glosses: [
+            { id: 'g1', phrase: 'First paragraph', plainContext: 'Sets tone.', tensionNote: 'Calm or distant.' },
+            { id: 'g2', phrase: 'Second paragraph', plainContext: 'Turns mood.', tensionNote: 'Warm or guarded.' },
+          ],
+        },
+        lenses: [
+          { id: 'l1', label: 'Voice', question: 'Who speaks?', angle: 'Tracks narrator stance.' },
+          { id: 'l2', label: 'Silence', question: 'What is omitted?', angle: 'Attends to pauses.' },
+        ],
+        socraticPrompts: [
+          'Where did your reading shift?',
+          'Which detail resists easy summary?',
+        ],
+      },
+    ],
+  };
+
+  assert.deepEqual(auditInterpretiveCourses([]), []);
+  assert.deepEqual(auditInterpretiveCourses([validCourse]), []);
+
+  const badCourse = {
+    ...validCourse,
+    topics: [
+      {
+        ...validCourse.topics[0],
+        passage: {
+          ...validCourse.topics[0].passage,
+          sourceCitation: '   ',
+          glosses: [validCourse.topics[0].passage.glosses[0]],
+        },
+        lenses: [validCourse.topics[0].lenses[0]],
+        socraticPrompts: ['Pick the Correct answer here.'],
+      },
+    ],
+  };
+  const issues = auditInterpretiveCourses([badCourse]);
+  assert.ok(issues.some((i) => i.includes('sourceCitation')));
+  assert.ok(issues.some((i) => i.includes('at least 2 glosses')));
+  assert.ok(issues.some((i) => i.includes('at least 2 tension lenses')));
+  assert.ok(issues.some((i) => i.includes('at least 2 socraticPrompts')));
+  assert.ok(issues.some((i) => i.includes('quizmaster guard failed')));
 });

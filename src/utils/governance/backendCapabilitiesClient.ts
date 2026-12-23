@@ -1,4 +1,4 @@
-import type { CourseId } from '../../types/course';
+import type { CourseId, CourseLabMode } from '../../types/course';
 import { gatewayFetch } from '../apiGateway';
 
 export interface BackendRateBudgetInfo {
@@ -14,7 +14,7 @@ export interface BackendCourseCapabilityInfo {
   readonly title: string;
   readonly shortTitle: string;
   readonly courseCode: string;
-  readonly labMode: 'rustc' | 'math' | 'coming-soon';
+  readonly labMode: CourseLabMode;
   readonly unitCount: number;
   readonly curatedItemCount: number;
   readonly proceduralFamilyCount: number;
