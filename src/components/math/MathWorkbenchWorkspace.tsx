@@ -456,7 +456,7 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
 
         {mountLab && (
           <div className={showSolve ? 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-surface-canvas' : 'hidden'}>
-            <div className="flex-1 min-h-0 overflow-hidden">
+            <div data-primary-instrument="true" className="flex-1 min-h-0 overflow-hidden">
               <PaneErrorBoundary paneName="Math Problem Lab">
                 <MathProblemLab
                   key={activeModule.id} module={activeModule} activeItem={activeItem} isSolved={isSolved}

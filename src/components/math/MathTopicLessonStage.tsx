@@ -263,8 +263,8 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
       </div>
 
       {/* Spacious Single-Focus Interactive Canvas */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 py-3.5 sm:py-5 flex flex-col">
-        <div className="max-w-[1060px] w-full mx-auto my-auto space-y-3.5 sm:space-y-4">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-8 py-3 sm:py-3.5 flex flex-col">
+        <div className="max-w-[1060px] w-full mx-auto space-y-2.5 sm:space-y-3">
           {/* Chapter Jump Rail Shown Only for Returning Learners */}
           {showJumpChrome && (
             <LessonChapterRail
@@ -278,17 +278,18 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
           )}
 
           {/* Editorial Title + One Calm Guiding Idea */}
-          <div className="space-y-1 max-w-3xl">
-            <h1 className="text-xl sm:text-[26px] font-semibold text-ink-primary tracking-tight leading-tight text-balance">
+          <div className="space-y-0.5 max-w-3xl">
+            <h1 className="text-xl sm:text-2xl font-semibold text-ink-primary tracking-tight leading-tight text-balance">
               <MathInlineText text={activeChapter.headline} />
             </h1>
-            <p className="text-xs sm:text-sm leading-relaxed text-ink-secondary">
+            <p className="text-xs sm:text-sm leading-snug text-ink-secondary">
               <MathInlineText text={activeChapter.subtitle} />
             </p>
           </div>
           <CrossCourseCallbackCard moduleId={module.id} />
 
           {/* Active Chapter Stage */}
+          <div data-primary-instrument="true">
           {isFoundationsChapter && (
             <MathFoundationsStage
               moduleId={module.id}
@@ -397,6 +398,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
               onLoadExampleInLab={handleLoadWorkedInLab}
             />
           )}
+          </div>
 
           {/* Unrushed Bottom Navigation: Advance Learning First, Practice Only When Ready */}
           <div className="flex items-center justify-between gap-4 flex-wrap pt-0.5 pb-1">

@@ -7,6 +7,7 @@ import { BASE_URL, PLAYWRIGHT_BROWSER, pw, pwEval, runSmokeApiChecks } from './e
 import { runRustCoreE2eFlows } from './e2e/e2eRustFlows.mjs';
 import { runPlannerAndMultiCourseE2eFlows } from './e2e/e2ePlannerAndMultiCourse.mjs';
 import { runCourseSliderE2eFlows } from './e2e/e2eCourseSliderFlows.mjs';
+import { runLiveViewportDesignAudit } from './e2e/e2eDesignAudit.mjs';
 
 async function main() {
   await runSmokeApiChecks();
@@ -21,6 +22,11 @@ async function main() {
       return true;
     }`);
     pw('reload');
+
+    await runLiveViewportDesignAudit();
+    pwEval(`() => { localStorage.clear(); sessionStorage.clear(); return true; }`);
+    pw('goto', BASE_URL);
+    pw('resize', '1440', '900');
 
     runRustCoreE2eFlows();
     await runPlannerAndMultiCourseE2eFlows();

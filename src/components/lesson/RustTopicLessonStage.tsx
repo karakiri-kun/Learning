@@ -195,6 +195,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
       />
 
       {/* Single Active Chapter Stage */}
+      <div data-primary-instrument="true">
       {activeChapter.id === 'concepts' && rustConceptSeq && (
         <div data-testid="rust-visual-concept-stage">
           <ConceptSequenceBridgeCard
@@ -243,6 +244,7 @@ export const RustTopicLessonStage = memo(function RustTopicLessonStage({
           </Suspense>
         </section>
       )}
+      </div>
 
       {/* Bottom Navigation Row */}
       <div className="flex items-center justify-between gap-4 flex-wrap pt-2 border-t border-subtle">

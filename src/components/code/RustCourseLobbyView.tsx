@@ -148,7 +148,7 @@ export const RustCourseLobbyView = memo(function RustCourseLobbyView({
       aria-label="Rust Language topics"
       className="flex-1 min-w-0 min-h-0 overflow-y-auto bg-surface-canvas"
     >
-      <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
+      <div data-primary-instrument="true" className="max-w-6xl mx-auto px-5 sm:px-8 py-6 sm:py-8 space-y-6">
         {/* Returning / Completed Continue Hero (hidden on onboarding when 0 progress) */}
         {courseLayout.showContinueHero && (
           <header className="rounded-2xl bg-surface-panel border border-subtle p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
