@@ -13,6 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { discoverTestFiles } from '../run-tests.mjs';
+import { stripComments } from './doctorFsUtils.ts';
 
 export const MAX_TEST_FILE_LINES = 600;
 
@@ -47,12 +48,6 @@ export interface TestSuiteAuditResult {
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function stripComments(source: string): string {
-  return source
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
 }
 
 function collectNonTestFiles(rootDir: string): string[] {

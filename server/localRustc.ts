@@ -1,6 +1,7 @@
 import { mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { resolveRustEdition, type SupportedRustEdition } from '../shared/rustEdition.ts';
 import {
   asText,
   buildSafeChildEnv,
@@ -25,12 +26,11 @@ export {
   defaultExecFile,
   isHostEnvironmentFailure,
   killProcessTree,
+  resolveRustEdition,
   type KillProcessTreeDeps,
+  type SupportedRustEdition,
 };
 
-export type SupportedRustEdition = '2018' | '2021' | '2024';
-
-const ALLOWED_EDITIONS = new Set<SupportedRustEdition>(['2018', '2021', '2024']);
 const DEFAULT_COMPILE_TIMEOUT_MS = 10_000;
 const DEFAULT_RUN_TIMEOUT_MS = 4_000;
 const COMPILE_MAX_BUFFER = 256 * 1024;
@@ -66,17 +66,6 @@ export function isLocalRustcEnabled(env: NodeJS.ProcessEnv = process.env): boole
 }
 
 /**
- * Resolves `RUST_EDITION` against an explicit allowlist, defaulting to `2021`.
- */
-export function resolveRustEdition(env: NodeJS.ProcessEnv = process.env): SupportedRustEdition {
-  const raw = env.RUST_EDITION?.trim();
-  if (raw && ALLOWED_EDITIONS.has(raw as SupportedRustEdition)) {
-    return raw as SupportedRustEdition;
-  }
-  return '2021';
-}
-
-/**
  * Compiles and runs Rust source in an isolated temporary directory using local `rustc`.
  * - Never invokes a shell (`shell: false`).
  * - Defers host-escape constructs to the sandboxed `play.rust-lang.org` container by returning `{ available: false }`.
@@ -104,12 +93,12 @@ export async function executeWithLocalRustc(
     };
   }
 
-  const edition = options?.edition ?? resolveRustEdition();
+  const hostEnv = options?.env ?? process.env;
+  const edition = options?.edition ?? resolveRustEdition(hostEnv);
   const compileTimeoutMs = Math.max(1_000, options?.compileTimeoutMs ?? DEFAULT_COMPILE_TIMEOUT_MS);
   const runTimeoutMs = Math.max(500, options?.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS);
   const execFileImpl = options?.execFileImpl ?? defaultExecFile;
   const targetPlatform = options?.platform ?? process.platform;
-  const hostEnv = options?.env ?? process.env;
   const compilerEnv = buildSafeCompilerEnv(hostEnv);
   const childEnv = buildSafeChildEnv(hostEnv, targetPlatform);
 

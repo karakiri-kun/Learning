@@ -60,3 +60,57 @@ test('staleness audit catches orphaned files and unused/mismatched i18n keys in 
     fs.rmSync(fixture, { recursive: true, force: true });
   }
 });
+
+test('Dead Runtime Export Guard scans shared/server/worker/scripts, skips barrels, and allows self/root-referenced exports', () => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-dead-exports-'));
+  try {
+    fs.mkdirSync(path.join(fixture, 'shared'), { recursive: true });
+    fs.mkdirSync(path.join(fixture, 'server'), { recursive: true });
+    fs.mkdirSync(path.join(fixture, 'worker'), { recursive: true });
+    fs.mkdirSync(path.join(fixture, 'scripts'), { recursive: true });
+
+    fs.writeFileSync(
+      path.join(fixture, 'shared', 'helpers.ts'),
+      [
+        'export const DEAD_SHARED_REGEX = /foo/;',
+        'export function selfUsedHelper(x: number) { return x + 1; }',
+        'export const usesSelf = selfUsedHelper(2);',
+        'export const ab = 1;',
+      ].join('\n')
+    );
+    fs.writeFileSync(
+      path.join(fixture, 'shared', 'index.ts'),
+      'export const BARREL_ONLY_CONST = 42;\n'
+    );
+    fs.writeFileSync(
+      path.join(fixture, 'server', 'boot.ts'),
+      'export async function startFromRoot() { return true; }\n'
+    );
+    fs.writeFileSync(
+      path.join(fixture, 'server.ts'),
+      "import { startFromRoot } from './server/boot.ts';\nstartFromRoot();\n"
+    );
+    fs.writeFileSync(
+      path.join(fixture, 'worker', 'deadWorker.ts'),
+      'export class DeadWorkerClass {}\n'
+    );
+    fs.writeFileSync(
+      path.join(fixture, 'scripts', 'deadScript.mjs'),
+      'export function deadScriptFn() { return 0; }\n'
+    );
+
+    const issues = findTrulyDeadExports(fixture);
+    assert.ok(issues.some((i) => i.includes('shared/helpers.ts#DEAD_SHARED_REGEX')));
+    assert.ok(issues.some((i) => i.includes('shared/helpers.ts#usesSelf')));
+    assert.ok(issues.some((i) => i.includes('worker/deadWorker.ts#DeadWorkerClass')));
+    assert.ok(issues.some((i) => i.includes('scripts/deadScript.mjs#deadScriptFn')));
+
+    // Self-referenced, root-referenced, short (< 3 chars), and barrel exports must NOT be flagged
+    assert.ok(!issues.some((i) => i.includes('selfUsedHelper')));
+    assert.ok(!issues.some((i) => i.includes('startFromRoot')));
+    assert.ok(!issues.some((i) => i.includes('#ab')));
+    assert.ok(!issues.some((i) => i.includes('BARREL_ONLY_CONST')));
+  } finally {
+    fs.rmSync(fixture, { recursive: true, force: true });
+  }
+});

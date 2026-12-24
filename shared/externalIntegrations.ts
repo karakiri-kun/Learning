@@ -31,9 +31,6 @@ export interface ExternalIntegrationSpec {
   navigationalOrigins?: readonly string[];
 }
 
-export const SAFE_HOSTNAME_RE =
-  /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
-
 /**
  * Returns the complete list of registered external integrations for this workbench.
  * To add a new external API or OAuth flow in the future, add an entry here once:

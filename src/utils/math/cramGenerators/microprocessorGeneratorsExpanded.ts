@@ -1,20 +1,6 @@
 import { createSeededRng, roundTo, type ProceduralConceptFamily } from './types.ts';
 import { buildTieredMpProblem } from './microprocessorProblemBuilder.ts';
-
-function gcd(a: number, b: number): number {
-  let x = Math.abs(a);
-  let y = Math.abs(b);
-  while (y !== 0) {
-    const t = x % y;
-    x = y;
-    y = t;
-  }
-  return x || 1;
-}
-
-function lcm(a: number, b: number): number {
-  return (a / gcd(a, b)) * b;
-}
+import { lcm } from '../numberTheory.ts';
 
 /**
  * 8 additional EL3012 Microprocessor exam families expanding Cram coverage from 10 -> 18:

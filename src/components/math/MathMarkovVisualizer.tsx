@@ -1,36 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MathProblem } from '../../types/course';
+import { matrixPower, multiplyMatrices } from '../../utils/math/scratch/scratchTablesEngine';
 import { MarkovTransitionGraph } from '../visualizers/MarkovTransitionGraph';
 
 type Matrix = number[][];
-
-function multiplyMatrices(a: Matrix, b: Matrix): Matrix {
-  const size = a.length;
-  const out: Matrix = Array.from({ length: size }, () => Array(size).fill(0));
-  for (let i = 0; i < size; i++) {
-    for (let k = 0; k < size; k++) {
-      for (let j = 0; j < size; j++) {
-        out[i][j] += a[i][k] * b[k][j];
-      }
-    }
-  }
-  return out;
-}
-
-export function matrixPower(p: Matrix, n: number): Matrix {
-  const size = p.length;
-  let result: Matrix = Array.from({ length: size }, (_, i) =>
-    Array.from({ length: size }, (_, j) => (i === j ? 1 : 0))
-  );
-  let base = p;
-  let exp = n;
-  while (exp > 0) {
-    if (exp % 2 === 1) result = multiplyMatrices(result, base);
-    base = multiplyMatrices(base, base);
-    exp = Math.floor(exp / 2);
-  }
-  return result;
-}
 
 type MarkovPresetId = 'server3' | 'wireless2' | 'retry2' | 'datacenter2';
 

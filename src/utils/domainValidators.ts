@@ -1,10 +1,7 @@
 import { VALID_LESSON_IDS, VALID_TASK_IDS } from '../data/lessonRegistry';
 import type { CourseId } from '../types/course';
 import type { MasteryStats, PlannerState } from '../types/workbench';
-import {
-  sanitizeMathCourseProgress as sanitizeMathProgressCore,
-  type CloudMathProgressBundle,
-} from './math/mathProgressMerge';
+import type { CloudMathProgressBundle } from './math/mathProgressMerge';
 import type { WorkbenchProgressBackup } from './progressBackup';
 
 /**
@@ -41,13 +38,6 @@ export function sanitizeEditorSplitPct(
   return typeof raw === 'number' && Number.isFinite(raw) && raw >= minPct && raw <= maxPct
     ? raw
     : null;
-}
-
-export function sanitizeMathCourseProgress(
-  raw: unknown,
-  defaultModuleId: string
-) {
-  return sanitizeMathProgressCore(raw, undefined, defaultModuleId) ?? null;
 }
 
 export function buildPlannerRestoreBackupPayload(params: {
