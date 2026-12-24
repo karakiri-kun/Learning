@@ -335,6 +335,18 @@ function buildAllOracleTasks(): OracleTask[] {
           ? []
           : [`lesson starterCode failed (${res.outcome})${res.errorCodes.length ? ` [${res.errorCodes.join(', ')}]` : ''}`],
     });
+    for (const task of lesson.miniTasks ?? []) {
+      if (task.level !== 'Fix the Error') continue;
+      tasks.push({
+        bank: 'DEFAULT_LESSONS',
+        id: `lesson-${lesson.id}-${task.id}`,
+        code: task.starterCode,
+        validate: (res) =>
+          res.outcome === 'compile-error'
+            ? []
+            : [`Fix the Error miniTask starterCode expected "compile-error", got "${res.outcome}"`],
+      });
+    }
   }
 
   return tasks;
