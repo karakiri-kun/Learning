@@ -2,11 +2,11 @@ import { lazy, memo, Suspense, useEffect } from 'react';
 import { Calculator, MessageSquare, X } from 'lucide-react';
 import type { MathCourseId } from '../../data/courses/mathCourses';
 import type { MathCourseSpec } from '../../types/course';
-import {
-  CourseGuideInlineChat,
-  type CourseGuideQuickPrompt,
-} from '../guide/CourseGuideInlineChat';
+import type { CourseGuideQuickPrompt } from '../guide/CourseGuideInlineChat';
 
+const LazyCourseGuideInlineChat = lazy(() =>
+  import('../guide/CourseGuideInlineChat').then((mod) => ({ default: mod.CourseGuideInlineChat }))
+);
 const LazyMathScratchEngine = lazy(() =>
   import('./scratch/MathScratchEngine').then((mod) => ({ default: mod.MathScratchEngine }))
 );
@@ -116,16 +116,24 @@ export const MathCramToolDrawers = memo(function MathCramToolDrawers({
             </button>
           </div>
           <div className="flex-1 min-h-0 overflow-hidden">
-            <CourseGuideInlineChat
-              courseTitle={courseSpec.title}
-              courseContextPrefix={courseContextPrefix}
-              quickPrompts={quickPrompts}
-              placeholder={chatPlaceholder}
-              hideHeader
-              fillHeight
-              prefillRequest={guidePrefillRequest}
-              onClose={() => onChangeDrawer('none')}
-            />
+            <Suspense
+              fallback={
+                <div className="h-full flex items-center justify-center text-xs text-ink-muted">
+                  Loading AI Guide…
+                </div>
+              }
+            >
+              <LazyCourseGuideInlineChat
+                courseTitle={courseSpec.title}
+                courseContextPrefix={courseContextPrefix}
+                quickPrompts={quickPrompts}
+                placeholder={chatPlaceholder}
+                hideHeader
+                fillHeight
+                prefillRequest={guidePrefillRequest}
+                onClose={() => onChangeDrawer('none')}
+              />
+            </Suspense>
           </div>
         </aside>
       )}

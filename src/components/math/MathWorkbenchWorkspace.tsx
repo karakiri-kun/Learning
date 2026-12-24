@@ -13,22 +13,20 @@ import { SessionReentryBar } from '../navigation/SessionReentryBar';
 import type { MathLaunchIntent } from '../../hooks/useCourseHub';
 import type { MathConfidenceRating, MathCourseProgress, MathCramMilestoneField, MathMasteryTier, MathProblem } from '../../types/course';
 import { PaneErrorBoundary } from '../PaneErrorBoundary';
-import { MathBankSection } from './MathBankSection';
 import { MathCoursePane } from './MathCoursePane';
 import { MathCramToolDrawers, type CramToolDrawer } from './MathCramToolDrawers';
-import { MathProblemLab, type ActiveMathLabItem } from './MathProblemLab';
-import { MathTopicLessonStage } from './MathTopicLessonStage';
 
-const LazyProbabilityCramStudio = lazy(() =>
-  import('./ProbabilityCramStudio').then((m) => ({ default: m.ProbabilityCramStudio }))
-);
+const LazyProbabilityCramStudio = lazy(() => import('./ProbabilityCramStudio').then((m) => ({ default: m.ProbabilityCramStudio })));
+const LazyMathBankSection = lazy(() => import('./MathBankSection').then((m) => ({ default: m.MathBankSection })));
+const LazyMathTopicLessonStage = lazy(() => import('./MathTopicLessonStage').then((m) => ({ default: m.MathTopicLessonStage })));
+const LazyMathProblemLab = lazy(() => import('./MathProblemLab').then((m) => ({ default: m.MathProblemLab })));
 import {
   buildMathAttemptTelemetryPayload, buildMathChatPlaceholder, buildMathGuideQuickPrompts,
   computeModuleLessonSummary, findNextProbabilityCramItem, resolveActiveMathItem,
   resolveInitialMathWorkspaceState, resolveLaunchIntentTarget,
 } from './mathWorkspaceDirectives';
 import { computeMathCourseTopicLocks } from '../../utils/ui/adaptiveShellState';
-import { getActiveItemStepLabel } from '../../utils/math/mathLabProceduralResolver';
+import { getActiveItemStepLabel, type ActiveMathLabItem } from '../../utils/math/mathLabProceduralResolver';
 import { clearLastActiveSession, saveLastActiveSession } from '../../utils/sessionContinuity';
 import { buildWorkbenchUrl, parseWorkbenchUrl, syncBrowserUrl, type RoutableMathTab } from '../../utils/urlRouter';
 
@@ -410,21 +408,17 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
                     </Suspense>
                   }
                 bankContent={
-                  <MathBankSection
-                    courseId={courseId}
-                    courseTitle={courseCatalogEntry.shortTitle}
-                    defaultModuleId={activeModule.id}
-                    customAuthoringEnabled={customAuthoringEnabled}
-                    isCloudSignedIn={isCloudSignedIn}
-                    customProblems={customProblems}
-                    recentAttempts={recentAttempts.filter((a) => a.courseId === courseId)}
-                    activeRecordId={activeItemId}
-                    isSolved={isBankRecordSolved}
-                    onSelectRecord={handleSelectBankRecord}
-                    onSaveCustomProblem={saveCustomProblem}
-                    onDeleteCustomProblem={deleteCustomProblem}
-                    onSelectProblem={handleSelectProblem}
-                  />
+                  <Suspense fallback={<div className="p-6 text-xs text-ink-muted">Loading Problem Bank…</div>}>
+                    <LazyMathBankSection
+                      courseId={courseId} courseTitle={courseCatalogEntry.shortTitle}
+                      defaultModuleId={activeModule.id} customAuthoringEnabled={customAuthoringEnabled}
+                      isCloudSignedIn={isCloudSignedIn} customProblems={customProblems}
+                      recentAttempts={recentAttempts.filter((a) => a.courseId === courseId)}
+                      activeRecordId={activeItemId} isSolved={isBankRecordSolved}
+                      onSelectRecord={handleSelectBankRecord} onSaveCustomProblem={saveCustomProblem}
+                      onDeleteCustomProblem={deleteCustomProblem} onSelectProblem={handleSelectProblem}
+                    />
+                  </Suspense>
                 }
                 onSelectModule={handleSelectModule}
                 onSelectLesson={handleSelectLesson}
@@ -438,18 +432,15 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
         {mountLesson && (
           <div className={showLesson ? 'flex-1 min-h-0 min-w-0 flex flex-col overflow-hidden bg-surface-canvas' : 'hidden'}>
             <PaneErrorBoundary paneName="Math Topic Lesson">
-              <MathTopicLessonStage
-                key={activeModule.id}
-                module={activeModule}
-                doneCount={lessonSummary.doneCount}
-                totalCount={lessonSummary.totalCount}
-                nextPracticeLabel={lessonSummary.nextPracticeLabel}
-                initialChapter={initialLessonChapter}
-                returnToProblemLabel={returnFromProblemLabel}
-                onChapterChange={handleLessonChapterChange}
-                onBackToTopics={handleExitStudioWithClear}
-                onStartPractice={handleLessonStartPractice}
-              />
+              <Suspense fallback={<div className="p-6 text-xs text-ink-muted">Loading Lesson…</div>}>
+                <LazyMathTopicLessonStage
+                  key={activeModule.id} module={activeModule}
+                  doneCount={lessonSummary.doneCount} totalCount={lessonSummary.totalCount}
+                  nextPracticeLabel={lessonSummary.nextPracticeLabel} initialChapter={initialLessonChapter}
+                  returnToProblemLabel={returnFromProblemLabel} onChapterChange={handleLessonChapterChange}
+                  onBackToTopics={handleExitStudioWithClear} onStartPractice={handleLessonStartPractice}
+                />
+              </Suspense>
             </PaneErrorBoundary>
           </div>
         )}
@@ -458,17 +449,19 @@ export const MathWorkbenchWorkspace = memo(function MathWorkbenchWorkspace({
           <div className={showSolve ? 'flex flex-col h-full min-h-0 min-w-0 overflow-hidden bg-surface-canvas' : 'hidden'}>
             <div data-primary-instrument="true" className="flex-1 min-h-0 overflow-hidden">
               <PaneErrorBoundary paneName="Math Problem Lab">
-                <MathProblemLab
-                  key={activeModule.id} module={activeModule} activeItem={activeItem} isSolved={isSolved}
-                  masteryTier={progress.masteryTierByItemId?.[activeItemId]}
-                  confidenceRating={progress.confidenceByItemId?.[activeItemId]}
-                  externalDraftValue={isMockExamActive ? null : scratchpadPaste}
-                  hasNextItem={hasNextItem} backLabel={backLabel} progressLabel={progressLabel}
-                  onMarkProblemPassed={onMarkProblemPassed} onMarkTrapPassed={onMarkTrapPassed}
-                  onSetConfidence={onSetConfidence} onAskCoach={handleAskCoach}
-                  onRecordAttempt={handleRecordMathAttempt} onNextItem={handleNextItem}
-                  onBack={handleExitStudioWithClear} onOpenLesson={handleOpenLessonFromLab}
-                />
+                <Suspense fallback={<div className="p-6 text-xs text-ink-muted">Loading Problem Lab…</div>}>
+                  <LazyMathProblemLab
+                    key={activeModule.id} module={activeModule} activeItem={activeItem} isSolved={isSolved}
+                    masteryTier={progress.masteryTierByItemId?.[activeItemId]}
+                    confidenceRating={progress.confidenceByItemId?.[activeItemId]}
+                    externalDraftValue={isMockExamActive ? null : scratchpadPaste}
+                    hasNextItem={hasNextItem} backLabel={backLabel} progressLabel={progressLabel}
+                    onMarkProblemPassed={onMarkProblemPassed} onMarkTrapPassed={onMarkTrapPassed}
+                    onSetConfidence={onSetConfidence} onAskCoach={handleAskCoach}
+                    onRecordAttempt={handleRecordMathAttempt} onNextItem={handleNextItem}
+                    onBack={handleExitStudioWithClear} onOpenLesson={handleOpenLessonFromLab}
+                  />
+                </Suspense>
               </PaneErrorBoundary>
             </div>
           </div>

@@ -148,6 +148,75 @@ test('POST /api/rust/execute proxies valid code, rejects empty code with 400, an
   assert.equal(crossOriginRes.status, 403);
 });
 
+test('POST /api/rust/execute attaches AbortSignal and returns 504 on timeout or abort', async () => {
+  let receivedSignal: AbortSignal | null | undefined;
+  const timeoutHandler = createWorkerHandler({
+    fetchImpl: async (_input, init) => {
+      receivedSignal = init?.signal;
+      const err = new Error('The operation was aborted due to timeout');
+      err.name = 'TimeoutError';
+      throw err;
+    },
+  });
+  const { env } = makeEnv();
+  const { ctx } = makeContext();
+
+  const timeoutRes = await timeoutHandler.fetch(
+    new Request('https://mastery.example/api/rust/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'fn main() {}' }),
+    }),
+    env,
+    ctx
+  );
+  assert.ok(receivedSignal instanceof AbortSignal, 'fetchImpl should receive an AbortSignal');
+  assert.equal(timeoutRes.status, 504);
+  assert.deepEqual(await timeoutRes.json(), {
+    success: false,
+    stdout: '',
+    stderr: '',
+    durationMs: 0,
+    error: 'Rust Playground timed out after 12s. Try again.',
+  });
+
+  const abortHandler = createWorkerHandler({
+    fetchImpl: async () => {
+      const err = new Error('The operation was aborted');
+      err.name = 'AbortError';
+      throw err;
+    },
+  });
+  const abortRes = await abortHandler.fetch(
+    new Request('https://mastery.example/api/rust/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'fn main() {}' }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(abortRes.status, 504);
+
+  const networkHandler = createWorkerHandler({
+    fetchImpl: async () => {
+      throw new TypeError('network down');
+    },
+  });
+  const networkRes = await networkHandler.fetch(
+    new Request('https://mastery.example/api/rust/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'fn main() {}' }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(networkRes.status, 502);
+  const networkJson = (await networkRes.json()) as Record<string, unknown>;
+  assert.equal(networkJson.error, 'Failed to reach Rust Playground.');
+});
+
 test('POST /api/rust/warm supports queued 202 mode and hydrate mode', async () => {
   const handler = createWorkerHandler({
     fetchImpl: async () =>
