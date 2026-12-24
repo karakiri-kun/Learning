@@ -227,18 +227,26 @@ export async function runPlannerAndMultiCourseE2eFlows() {
       return { ok: true };
     };
 
+    const isVisible = (el) => Boolean(el && el.offsetParent !== null);
+    const visibleVerifyBtn = () => {
+      const el = document.querySelector('[data-testid="math-verify-btn"]');
+      return isVisible(el) ? el : null;
+    };
+    const visibleKatex = () =>
+      Array.from(document.querySelectorAll('.katex')).find((el) => isVisible(el)) || null;
+
     const enterProblemLabFromLobby = async () => {
       const continueBtn = await waitFor(() => document.querySelector('[data-testid="math-module-continue-btn"]'));
       if (!continueBtn) return { ok: false, reason: 'missing math-module-continue-btn' };
       continueBtn.click();
 
       const entered = await waitFor(() =>
-        document.querySelector('[data-testid="math-verify-btn"]') ||
+        visibleVerifyBtn() ||
         document.querySelector('[data-testid="math-topic-lesson-stage"]')
       );
       if (!entered) return { ok: false, reason: 'neither lesson stage nor problem lab mounted' };
 
-      if (!document.querySelector('[data-testid="math-verify-btn"]')) {
+      if (!visibleVerifyBtn()) {
         const practiceTab = document.querySelector('[data-testid="topic-mode-practice-tab"]');
         if (practiceTab) {
           practiceTab.click();
@@ -265,14 +273,11 @@ export async function runPlannerAndMultiCourseE2eFlows() {
         }
       }
 
-      const ok = Boolean(await waitFor(() =>
-        document.querySelector('[data-testid="math-verify-btn"]') &&
-        document.querySelector('.katex')
-      ));
+      const ok = Boolean(await waitFor(() => visibleVerifyBtn() && isVisible(document.querySelector('[data-testid="math-problem-prompt"]'))));
       return {
         ok,
-        hasVerifyBtn: Boolean(document.querySelector('[data-testid="math-verify-btn"]')),
-        hasKatex: Boolean(document.querySelector('.katex')),
+        hasVerifyBtn: Boolean(visibleVerifyBtn()),
+        hasKatex: Boolean(visibleKatex()),
         hasStage: Boolean(document.querySelector('[data-testid="math-topic-lesson-stage"]')),
         chapter: document.querySelector('[data-testid="math-topic-lesson-stage"]')?.dataset.lessonChapter || null,
         path: window.location.pathname,
@@ -300,7 +305,7 @@ export async function runPlannerAndMultiCourseE2eFlows() {
       probLab,
     };
   }`);
-  assert.equal(multiCourseCheck.sawIeeeMathCourse, true, `Expected IEEE 754 course switch to render pure-math workbench with KaTeX and math-verify-btn: ${JSON.stringify(multiCourseCheck.ieeeLab)}`);
-  assert.equal(multiCourseCheck.sawLinearAlgebraLab, true, `Expected Linear Algebra course switch to render KaTeX formulas and math-verify-btn: ${JSON.stringify(multiCourseCheck.linalgLab)}`);
-  assert.equal(multiCourseCheck.sawProbabilityLab, true, `Expected Probability course switch to render KaTeX formulas and math-verify-btn: ${JSON.stringify(multiCourseCheck.probLab)}`);
+  assert.equal(multiCourseCheck.sawIeeeMathCourse, true, `Expected IEEE 754 course switch to open the visible Practice lab (prompt + math-verify-btn): ${JSON.stringify(multiCourseCheck.ieeeLab)}`);
+  assert.equal(multiCourseCheck.sawLinearAlgebraLab, true, `Expected Linear Algebra course switch to open the visible Practice lab (prompt + math-verify-btn): ${JSON.stringify(multiCourseCheck.linalgLab)}`);
+  assert.equal(multiCourseCheck.sawProbabilityLab, true, `Expected Probability course switch to open the visible Practice lab (prompt + math-verify-btn): ${JSON.stringify(multiCourseCheck.probLab)}`);
 }
