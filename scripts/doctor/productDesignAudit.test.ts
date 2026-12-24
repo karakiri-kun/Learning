@@ -29,6 +29,7 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
     'scripts/curriculum-doctor.mjs',
     [
       'console.log(`  [14] Pedagogical Readiness    : PASS`);',
+      'console.log(`  [15] Ground-Truth Rustc Oracle: PASS`);',
       'console.log(`  [16] Test Suite & Dep Hygiene : PASS`);',
       'console.log(`  [17] Styling System Hygiene   : PASS`);',
       'console.log(`  [18] Product Design & Standards: PASS`);',
@@ -40,6 +41,8 @@ function seedValidStandards(dir: string, extraAgents = ''): void {
     [
       '### Pedagogy Standard',
       'Enforced by: Doctor Check [14]',
+      '### Ground-Truth Oracle Standard',
+      'Enforced by: Doctor Check [15]',
       '### Testing Standard',
       'Enforced by: Doctor Check [16]',
       '### Styling Standard',

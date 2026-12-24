@@ -15,6 +15,7 @@
     "autosave:once": "node scripts/git-autosave.mjs --once",
     "evolve": "tsx scripts/evolve.mjs",
     "test": "node scripts/run-tests.mjs",
+    "test:rustc-oracle": "tsx scripts/doctor/rustcTruthOracle.ts",
     "test:e2e": "node scripts/e2e-workbench.mjs",
     "verify": "node scripts/verify-all.mjs"
   },

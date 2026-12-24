@@ -69,6 +69,15 @@ Enforced by: Doctor Check [14]
 5. **Visual continuity & coordinate truth** — preserve prior physical visuals and proportional axes.
 6. **5-Phase Spine**: single running anchor, zero mid-topic detours, one concept taught once, mandatory `assembly-pipeline` synthesis stage, formula-to-assembly traceability, and faded completion check before Practice.
 
+### Ground-Truth Oracle Standard
+
+Enforced by: Doctor Check [15]
+
+1. **No unverified `compilerVerified: true`**: Compiler outcomes, error codes, fault lines, and expected stdout must be backed by live `rustc` execution (`scripts/doctor/rustcTruthOracle.ts`).
+2. **All 7 Rust banks gated in CI**: `npm run test:rustc-oracle` compiles and executes `MASTERY_PREDICT_BANK`, `CURATED_VERDICT_BLITZ`, `CURATED_EXACT_RECALL`, `CURATED_SPOT_FAULT`, `CURATED_EXPLAIN_WHY`, `CURATED_BUG_SURGERY`, and `DEFAULT_LESSONS` inside the Rust-toolchain CI job in `.github/workflows/ci-quality-gate.yml`.
+3. **Runtime-panic tests use `std::hint::black_box`**: Hide runtime inputs from MIR constant folding so `rustc` compiles and panics at runtime instead of failing compile-time `unconditional_panic`.
+4. **Honest oracle separation**: Keep executable compiler oracles distinct from curated static fixtures and deterministic unit checks.
+
 ### Testing Standard
 
 Enforced by: Doctor Check [16]

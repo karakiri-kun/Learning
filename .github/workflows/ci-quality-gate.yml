@@ -71,6 +71,9 @@ jobs:
       - name: Install Rust toolchain for compiler E2E
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Rustc Ground-Truth Oracle (all 7 Rust banks)
+        run: npm run test:rustc-oracle
+
       - name: Install browser E2E dependencies
         run: |
           npm install --global @playwright/cli@0.1.25

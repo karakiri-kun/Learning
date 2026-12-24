@@ -222,19 +222,19 @@ export const OPERATOR_CURATED_DRILLS: readonly CampCuratedCodingDrill[] = [
     lessons: [8],
     drill: {
       mode: 'fix-bug',
-      title: 'KC 8.1 · Resolve Bitwise `&` vs. `==` Precedence Type Mismatch (`E0308`)',
+      title: 'KC 8.1 · Fix Misplaced C-Style Parens in Bitwise `&` vs. `==` Precedence (`E0277`)',
       explanation:
-        'In Lesson 8 (§8.2.4, §8.2.8), `==` has higher precedence than bitwise `&` in `flags & 0b0100 == 0b0100` (`flags & (0b0100 == 0b0100)` -> `u8 & bool` -> `E0308`). Group the bitwise mask explicitly before comparing.',
+        'In Lesson 8 (§8.2.4, §8.2.8), Rust gives bitwise `&` HIGHER precedence than `==` (unlike C!). Misplaced C-style parentheses in `flags & (0b0100 == 0b0100)` force `u8 & bool` and fail with `E0277`. Group `(flags & 0b0100) == 0b0100` (or rely on `&` binding tighter than `==`).',
       requirements: [
         'Keep `flags: u8 = 0b0101`.',
-        'Parenthesize the bitwise mask expression so `bit2_set: bool` tests whether bit 2 (`0b0100`) is non-zero in `flags`.',
+        'Fix the misplaced parentheses so bitwise `&` runs before `==`, testing whether bit 2 (`0b0100`) is set in `flags`.',
         'Emit `true` to stdout.',
       ],
       specCitations: ['§8.2.4', '§8.2.8'],
       hints: [
-        'Write `let bit2_set: bool = (flags & 0b0100) == 0b0100;`.',
+        'Write `let bit2_set: bool = (flags & 0b0100) == 0b0100;` (or `flags & 0b0100 == 0b0100`, since `&` binds tighter than `==` in Rust).',
       ],
-      starterCode: `fn main() {\n    let flags: u8 = 0b0101;\n    let bit2_set: bool = flags & 0b0100 == 0b0100;\n    println!("{:?}", bit2_set);\n}`,
+      starterCode: `fn main() {\n    let flags: u8 = 0b0101;\n    let bit2_set: bool = flags & (0b0100 == 0b0100);\n    println!("{:?}", bit2_set);\n}`,
       verdict: 'needs-work',
       compilerVerified: true,
       verificationHarness: {

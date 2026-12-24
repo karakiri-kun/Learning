@@ -43,6 +43,7 @@ import { runStylingAudit } from './doctor/stylingAudit.ts';
 import { runProductDesignAudit } from './doctor/productDesignAudit.ts';
 import { runTestSuiteAudit } from './doctor/testSuiteAudit.ts';
 import { runDocsStandardAudit } from './doctor/docsStandardAudit.ts';
+import { auditGroundTruthOracleContract } from './doctor/groundTruthOracleAudit.ts';
 import { CAMP_CONCEPT_AXES } from '../src/utils/mastery/camp/campRoundPlanner.ts';
 import { LESSON_TO_PRIMARY_SKILL } from '../src/utils/mastery/masteryModel.ts';
 import { filterPredictQuestions } from '../src/utils/mastery/predictFilters.ts';
@@ -304,6 +305,13 @@ const pedagogyIssues = pedagogySummary.issues.map((message) => ({
   message,
 }));
 
+const groundTruthOracleSummary = auditGroundTruthOracleContract(REPO_ROOT);
+const groundTruthOracleIssues = groundTruthOracleSummary.issues.map((message) => ({
+  severity: 'error',
+  area: 'ground-truth-oracle',
+  message,
+}));
+
 const testSuiteSummary = runTestSuiteAudit(REPO_ROOT);
 const testSuiteIssues = testSuiteSummary.issues.map((message) => ({
   severity: 'error',
@@ -341,6 +349,7 @@ const allIssues = [
   ...courseFoundationIssues,
   ...stalenessIssues,
   ...pedagogyIssues,
+  ...groundTruthOracleIssues,
   ...testSuiteIssues,
   ...stylingIssues,
   ...productDesignIssues,
@@ -402,6 +411,9 @@ console.log(
 );
 console.log(
   `  [14] Pedagogical Readiness    : ${pedagogyIssues.length === 0 ? `PASS (${pedagogySummary.checkedModules}/${pedagogySummary.requiredModules} topics across all ${pedagogySummary.courseCount} courses visual-first, ${pedagogySummary.assemblyPipelineStages} assembly pipelines, ${pedagogySummary.manipulablePct}% manipulable visuals, 0 jargon leaks)` : `FAIL (${pedagogyIssues.length} issues)`}`
+);
+console.log(
+  `  [15] Ground-Truth Rustc Oracle: ${groundTruthOracleIssues.length === 0 ? `PASS (${groundTruthOracleSummary.coveredBankCount}/7 Rust banks wired, CI toolchain paired)` : `FAIL (${groundTruthOracleIssues.length} issues)`}`
 );
 console.log(
   `  [16] Test Suite & Dep Hygiene : ${testSuiteIssues.length === 0 ? `PASS (${testSuiteSummary.testFileCount} discovered tests, ${testSuiteSummary.dependencyCount} active deps, ${testSuiteSummary.oversizedLegacyCount} oversized (>600 lines), 0 stale refs)` : `FAIL (${testSuiteIssues.length} issues)`}`

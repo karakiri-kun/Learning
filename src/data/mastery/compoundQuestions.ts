@@ -254,11 +254,10 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
     specRefs: ['§10.1.7'],
     code: `fn main() {
     let temps: [i16; 3] = [18, 21, 19];
-    let mut slot: usize = 1;
-    slot += 2;
+    let slot: usize = std::hint::black_box(3);
     println!("{:?}", temps[slot]);
 }`,
-    prompt: 'Notice `slot` becomes `3` for a 3-item array. Compile error or runtime panic?',
+    prompt: '`std::hint::black_box(3)` hides the value from compile-time folding (like runtime input). Compile error or runtime panic?',
     choices: [
       {
         id: 'a',
@@ -276,7 +275,7 @@ export const COMPOUND_PREDICT_QUESTIONS: PredictQuestion[] = [
     correctChoiceId: 'a',
     expectedOutcome: 'runtime-panic',
     explanation:
-      'A literal like `temps[3]` is caught at compile time, but because `slot` is a mutable runtime variable (`1 + 2 = 3`), rustc compiles the program and inserts a bounds check that safely panics at runtime instead of reading invalid memory.',
+      'A literal like `temps[3]` (or a constant-folded variable) is rejected at compile time with `unconditional_panic`, but `std::hint::black_box(3)` hides the value from compile-time constant folding—just like runtime input—so `rustc` compiles the program and inserts a runtime bounds check that safely panics instead of reading invalid memory.',
     propertyTakeaway: 'Constant out-of-bounds indices fail to compile; dynamic out-of-bounds `usize` indices panic safely at runtime.',
     source: 'curated',
   },

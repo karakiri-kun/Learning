@@ -9,7 +9,7 @@ An interactive learning workbench with **8 active courses**, a **Dual-Track Conv
 | **Active Courses (8)** | Rust: 14 lessons / 260 items · IEEE 754: 10 modules / 54 items · Probability: 10 modules / 65 items · Linear Algebra: 10 modules / 54 items · Eng. Math IA: 12 modules / 62 items · Signals & Systems: 11 modules / 68 items · Microprocessor: 9 modules / 62 items · German Reading: 12 modules / 84 items |
 | **Rust Core Graph** | 14 lessons across 4 bundles (42 KCs, 260 items) |
 | **Cloud Sync & Governance** | Google Sign-In + Supabase PostgreSQL RLS & `governance_runtime` (`supabase/migrations/`) |
-| **Automated Guards** | 18-check Doctor (`npm run doctor`) + 5-block AlphaEvolve (`npm run evolve -- --check`) |
+| **Automated Guards** | 19-check Doctor (`npm run doctor`) + 5-block AlphaEvolve (`npm run evolve -- --check`) |
 <!-- AUTO-SYNC:STATS-END -->
 
 ## Courses & Tracks
