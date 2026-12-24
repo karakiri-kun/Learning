@@ -10,7 +10,8 @@ const APP_SHELL = [
 const PRECACHE_ASSETS = /*__PWA_PRECACHE_ASSETS__*/ [];
 
 self.addEventListener('install', (event) => {
-  const urls = Array.from(new Set([...APP_SHELL, ...PRECACHE_ASSETS]));
+  const appShellSet = new Set(APP_SHELL);
+  const extraAssets = Array.from(new Set(PRECACHE_ASSETS)).filter((u) => !appShellSet.has(u));
   event.waitUntil(
     caches
       .open(CACHE_NAME)
@@ -18,8 +19,8 @@ self.addEventListener('install', (event) => {
         // Cache core app shell upfront; course chunks & KaTeX fonts cache on demand via fetch handler
         await cache.addAll(APP_SHELL).catch(() => undefined);
         const batchSize = 8;
-        for (let i = 0; i < urls.length; i += batchSize) {
-          const slice = urls.slice(i, i + batchSize);
+        for (let i = 0; i < extraAssets.length; i += batchSize) {
+          const slice = extraAssets.slice(i, i + batchSize);
           await Promise.allSettled(
             slice.map((url) =>
               cache.match(url).then((hit) => (hit ? undefined : cache.add(url)))

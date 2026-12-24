@@ -113,6 +113,11 @@ export const MathCoursePane = memo(function MathCoursePane({
   }, [course.courseId]);
 
   const effectiveTab: MathPaneTab = tab === 'cram' && !cramContent ? 'today' : tab;
+  const [cramMounted, setCramMounted] = useState(() => effectiveTab === 'cram');
+
+  useEffect(() => {
+    if (effectiveTab === 'cram') setCramMounted(true);
+  }, [effectiveTab]);
 
   useEffect(() => {
     if (requestedTab) {
@@ -303,8 +308,8 @@ export const MathCoursePane = memo(function MathCoursePane({
         </div>
       )}
 
-      {/* 1-Day Cram stays mounted across tabs */}
-      {cramContent && (
+      {/* 1-Day Cram mounts on first visit and stays mounted across tabs */}
+      {cramContent && cramMounted && (
         <div
           className={
             effectiveTab === 'cram'

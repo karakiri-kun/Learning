@@ -11,6 +11,7 @@ const RUST_PLAYGROUND_URL = 'https://play.rust-lang.org/execute';
 const MAX_CODE_CHARS = 32_768;
 const MAX_OUTPUT_CHARS = 16_384;
 const CACHE_MAX_AGE_SECONDS = 3600;
+const UPSTREAM_TIMEOUT_MS = 12_000;
 
 type CloudflareCacheStorage = CacheStorage & { readonly default?: Cache };
 
@@ -56,7 +57,7 @@ async function executeWithEdgeCache(params: {
   edition: string;
   ctx?: WorkerExecutionContext;
   fetchImpl: FetchLike;
-}): Promise<{ ok: true; payload: RustExecPayload } | { ok: false; error: string }> {
+}): Promise<{ ok: true; payload: RustExecPayload } | { ok: false; status: 502 | 504; error: string }> {
   const { code, edition, ctx, fetchImpl } = params;
   const cache = getEdgeCache();
   const cacheKey = cache ? await computeCacheKeyRequest(edition, code) : null;
@@ -104,25 +105,36 @@ async function executeWithEdgeCache(params: {
         code,
         backtrace: false,
       }),
+      signal:
+        typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
+          : undefined,
     });
-  } catch {
-    return { ok: false, error: 'Failed to reach Rust Playground.' };
+  } catch (err) {
+    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+      return {
+        ok: false,
+        status: 504,
+        error: 'Rust Playground timed out after 12s. Try again.',
+      };
+    }
+    return { ok: false, status: 502, error: 'Failed to reach Rust Playground.' };
   }
 
   if (!upstream.ok) {
     await upstream.body?.cancel().catch(() => {});
-    return { ok: false, error: `Rust Playground returned HTTP ${upstream.status}.` };
+    return { ok: false, status: 502, error: `Rust Playground returned HTTP ${upstream.status}.` };
   }
 
   let raw: PlaygroundUpstreamResponse;
   try {
     raw = (await upstream.json()) as PlaygroundUpstreamResponse;
   } catch {
-    return { ok: false, error: 'Rust Playground returned invalid JSON.' };
+    return { ok: false, status: 502, error: 'Rust Playground returned invalid JSON.' };
   }
 
   if (typeof raw.success !== 'boolean') {
-    return { ok: false, error: 'Rust Playground response missing success status.' };
+    return { ok: false, status: 502, error: 'Rust Playground response missing success status.' };
   }
 
   const payload: RustExecPayload = {
@@ -175,7 +187,7 @@ export async function handleRustExecute(
         durationMs: 0,
         error: outcome.error,
       },
-      502
+      outcome.status
     );
   }
 
