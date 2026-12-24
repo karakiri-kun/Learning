@@ -5,7 +5,6 @@ import { isContextDependentQuirk } from '../../utils/specGuard';
 import { LruCache } from '../../utils/lruCache';
 import { loadLocalAiConfig, streamLocalLlmChat } from '../../utils/ai/localLlmClient';
 import { createRafTextFlusher } from '../../utils/sseParser';
-import { buildClientOfflineQuirkFallback } from '../../utils/tutorClientResilience';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -170,7 +169,10 @@ export function useQuirkCoach({
       setQuirkStatusText('');
       setPendingQuirkQuestion(cleanQuestion);
 
-      const deliverOfflineQuirkFallback = () => {
+      const deliverOfflineQuirkFallback = async () => {
+        const { buildClientOfflineQuirkFallback } = await import(
+          '../../utils/tutorClientResilience'
+        );
         const offlineQuirk = buildClientOfflineQuirkFallback(lesson, cleanQuestion, codeForRequest);
         addQuirkQA(lesson.id, {
           id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -240,10 +242,10 @@ export function useQuirkCoach({
             return;
           }
         }
-        deliverOfflineQuirkFallback();
+        await deliverOfflineQuirkFallback();
       } catch {
         if (controller.signal.aborted) return;
-        deliverOfflineQuirkFallback();
+        await deliverOfflineQuirkFallback();
       } finally {
         streamFlusher.cancel();
         if (!controller.signal.aborted) {

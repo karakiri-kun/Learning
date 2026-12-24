@@ -14,6 +14,7 @@ import {
   TASK_SLUG_BY_ID,
 } from '../data/lessonRegistry.ts';
 import { MASTERY_PREDICT_BANK } from '../data/masteryBank.ts';
+import { ALL_CURATED_CODING_DRILLS } from '../data/mastery/camp/campCuratedCodingDrills.ts';
 import { SKILL_FOCUS_META } from '../data/mastery/metadata.ts';
 import { BUILT_IN_TASK_VERIFIERS, verifyMiniTask } from './taskVerifier.ts';
 import {
@@ -70,7 +71,25 @@ test('CURRICULUM_BUNDLES co-locates lessons, verifiers, mastery questions, and d
   assert.equal(CURRICULUM_BUNDLES.length, 4);
 
   const bundledLessons = CURRICULUM_BUNDLES.flatMap((b) => b.lessons);
-  assert.equal(bundledLessons.length, DEFAULT_LESSONS.length);
+  assert.deepEqual(
+    DEFAULT_LESSONS.map((l) => l.id),
+    bundledLessons.map((l) => l.id),
+    'DEFAULT_LESSONS must maintain exact 1-to-1 order parity with CURRICULUM_BUNDLES'
+  );
+
+  const bundledVerifierIds = CURRICULUM_BUNDLES.flatMap((b) => Object.keys(b.verifiers)).sort();
+  assert.deepEqual(
+    Object.keys(BUILT_IN_TASK_VERIFIERS).sort(),
+    bundledVerifierIds,
+    'BUILT_IN_TASK_VERIFIERS must maintain exact 1-to-1 key parity with CURRICULUM_BUNDLES'
+  );
+
+  const bundledDrills = CURRICULUM_BUNDLES.flatMap((b) => b.curatedDrills);
+  assert.deepEqual(
+    ALL_CURATED_CODING_DRILLS.map((d) => d.drill.title),
+    bundledDrills.map((d) => d.drill.title),
+    'ALL_CURATED_CODING_DRILLS must maintain exact 1-to-1 parity with CURRICULUM_BUNDLES'
+  );
 
   const bundledTaskIds = bundledLessons.flatMap((l) => l.miniTasks.map((t) => t.id));
   for (const taskId of bundledTaskIds) {
@@ -93,12 +112,13 @@ test('CURRICULUM_BUNDLES co-locates lessons, verifiers, mastery questions, and d
   assert.ok(SKILL_FOCUS_META['ieee754-formats-bits'].lessons.includes(11));
   assert.ok(SKILL_FOCUS_META['ieee754-formats-bits'].lessons.includes(14));
 
-  // MASTERY_PREDICT_BANK matches the union of all bundle questions
-  const bundleQuestionCount = CURRICULUM_BUNDLES.reduce(
-    (sum, b) => sum + b.predictQuestions.length,
-    0
+  // MASTERY_PREDICT_BANK matches the union of all bundle questions in exact order
+  const bundledPredictIds = CURRICULUM_BUNDLES.flatMap((b) => b.predictQuestions.map((q) => q.id));
+  assert.deepEqual(
+    MASTERY_PREDICT_BANK.map((q) => q.id),
+    bundledPredictIds,
+    'MASTERY_PREDICT_BANK must maintain exact 1-to-1 order parity with CURRICULUM_BUNDLES'
   );
-  assert.equal(MASTERY_PREDICT_BANK.length, bundleQuestionCount);
 });
 
 test('Brand-new localStorage stamps curriculum v3 silently with empty staleTaskIds and no banner', () => {

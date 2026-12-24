@@ -10,22 +10,33 @@ import type {
   DrillSkillFocus,
   TutorResponse,
 } from '../../../types/workbench.ts';
-import { CURRICULUM_BUNDLES } from '../../curriculumBundles.ts';
-import type { CampCuratedCodingDrill } from './scalarCompoundCuratedDrills.ts';
+import {
+  COMPOUND_CURATED_DRILLS,
+  SCALAR_CURATED_DRILLS,
+  type CampCuratedCodingDrill,
+} from './scalarCompoundCuratedDrills.ts';
+import {
+  BITWISE_PRELIM_CURATED_DRILLS,
+  OPERATOR_CURATED_DRILLS,
+} from './operatorBitwiseCuratedDrills.ts';
+import { IEEE754_CURATED_DRILLS } from './ieee754CuratedDrills.ts';
 
 export type { CampCuratedCodingDrill };
 export {
   SCALAR_CURATED_DRILLS,
   COMPOUND_CURATED_DRILLS,
-} from './scalarCompoundCuratedDrills.ts';
-export {
   OPERATOR_CURATED_DRILLS,
   BITWISE_PRELIM_CURATED_DRILLS,
-} from './operatorBitwiseCuratedDrills.ts';
-export { IEEE754_CURATED_DRILLS } from './ieee754CuratedDrills.ts';
+  IEEE754_CURATED_DRILLS,
+};
 
-export const ALL_CURATED_CODING_DRILLS: readonly CampCuratedCodingDrill[] =
-  CURRICULUM_BUNDLES.flatMap((bundle) => bundle.curatedDrills);
+export const ALL_CURATED_CODING_DRILLS: readonly CampCuratedCodingDrill[] = [
+  ...SCALAR_CURATED_DRILLS,
+  ...COMPOUND_CURATED_DRILLS,
+  ...OPERATOR_CURATED_DRILLS,
+  ...BITWISE_PRELIM_CURATED_DRILLS,
+  ...IEEE754_CURATED_DRILLS,
+];
 
 export const CURATED_BUG_SURGERY: readonly CampCuratedCodingDrill[] =
   ALL_CURATED_CODING_DRILLS.filter((d) => d.mode === 'fix-bug');

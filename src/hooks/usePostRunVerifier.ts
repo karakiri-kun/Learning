@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { parseRustcStderr } from '../utils/rustcParser';
-import { verifyMiniTask } from '../utils/taskVerifier';
 import { runDeterministicDrillPreChecks } from '../utils/drillVerifier';
 import { normalizeRustCacheKey } from '../utils/codeCacheKey';
 import { playTactileCue } from '../utils/audioChime';
@@ -261,23 +260,27 @@ export function usePostRunVerifier({
         return;
       }
 
-      const verification = verifyMiniTask(activeTaskId, codeRan, result);
-      setTaskVerification(verification);
+      const taskIdToVerify = activeTaskId;
+      const attemptCountSnapshot = Math.max(1, currentTaskAttemptCount);
+      void import('../utils/taskVerifier').then(({ verifyMiniTask }) => {
+        const verification = verifyMiniTask(taskIdToVerify, codeRan, result);
+        setTaskVerification(verification);
 
-      if (verification?.status === 'pass') {
-        playTactileCue('pass');
-        callbacksRef.current.onPrefetchScratchDrill();
-        const usedSyntaxHint = syntaxHintUsedByTaskIdRef.current.has(verification.taskId);
-        markTaskAndLessonPassed(
-          verification.taskId,
-          {
-            independence: usedSyntaxHint ? 'hint-assisted' : 'independent',
-            attempts: Math.max(1, currentTaskAttemptCount),
-            hintsUsed: usedSyntaxHint ? 1 : 0,
-          },
-          codeRan
-        );
-      }
+        if (verification?.status === 'pass') {
+          playTactileCue('pass');
+          callbacksRef.current.onPrefetchScratchDrill();
+          const usedSyntaxHint = syntaxHintUsedByTaskIdRef.current.has(verification.taskId);
+          markTaskAndLessonPassed(
+            verification.taskId,
+            {
+              independence: usedSyntaxHint ? 'hint-assisted' : 'independent',
+              attempts: attemptCountSnapshot,
+              hintsUsed: usedSyntaxHint ? 1 : 0,
+            },
+            codeRan
+          );
+        }
+      });
     },
     [
       activeBugExerciseKey,
