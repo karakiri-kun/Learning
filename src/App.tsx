@@ -3,9 +3,7 @@ import { TopBar } from './components/TopBar';
 import { PwaUpdateBanner } from './components/navigation/PwaUpdateBanner';
 import { WorkbenchMainStage } from './components/navigation/WorkbenchMainStage';
 import { MaintenanceBanner } from './components/governance/MaintenanceBanner';
-import { AppPlannerDrawer } from './components/planner/AppPlannerDrawer';
 import { NotificationToastStack } from './components/planner/NotificationToastStack';
-import { StrictLockInModal } from './components/planner/StrictLockInModal';
 import { CourseHubProvider, useCourseHubState } from './context/courseHubContext';
 import { FocusAudioContext } from './context/focusAudioContext';
 import { GovernanceProvider, useGovernanceState } from './context/governanceContext';
@@ -38,6 +36,16 @@ const GovernanceConsoleModal = lazy(() =>
 const FocusAudioDock = lazy(() =>
   import('./components/audio/FocusAudioDock').then((m) => ({
     default: m.FocusAudioDock,
+  }))
+);
+const AppPlannerDrawer = lazy(() =>
+  import('./components/planner/AppPlannerDrawer').then((m) => ({
+    default: m.AppPlannerDrawer,
+  }))
+);
+const StrictLockInModal = lazy(() =>
+  import('./components/planner/StrictLockInModal').then((m) => ({
+    default: m.StrictLockInModal,
   }))
 );
 
@@ -127,20 +135,24 @@ const ConnectedPlannerOverlays = memo(function ConnectedPlannerOverlays({
 
   return (
     <>
-      {!suppressToasts && (
+      {!suppressToasts && toasts.length > 0 && (
         <NotificationToastStack
           toasts={toasts}
           onDismiss={onDismissToast}
           onTriggerAction={onTriggerNotificationAction}
         />
       )}
-      <StrictLockInModal
-        mode={lockInModalMode}
-        violation={lockInViolation}
-        activeBlockTitle={activeBlockTitle}
-        onStayFocused={onStayFocused}
-        onConfirmBreakLockIn={onConfirmBreakLockIn}
-      />
+      {lockInModalMode !== null && (
+        <Suspense fallback={null}>
+          <StrictLockInModal
+            mode={lockInModalMode}
+            violation={lockInViolation}
+            activeBlockTitle={activeBlockTitle}
+            onStayFocused={onStayFocused}
+            onConfirmBreakLockIn={onConfirmBreakLockIn}
+          />
+        </Suspense>
+      )}
     </>
   );
 });
@@ -169,6 +181,7 @@ function WorkbenchShell() {
     activeCourseId,
     activeCourse,
     selectCourse,
+    isPlannerDrawerOpen,
     openPlannerDrawer,
     mathProgressByCourse,
     markMathProblemPassed,
@@ -446,7 +459,11 @@ function WorkbenchShell() {
         />
       </div>
 
-      <AppPlannerDrawer />
+      {isPlannerDrawerOpen && (
+        <Suspense fallback={null}>
+          <AppPlannerDrawer />
+        </Suspense>
+      )}
       <ConnectedRulesModal />
       <ConnectedGovernanceModal />
       <ConnectedPlannerOverlays suppressToasts={isInFocusedSession} />

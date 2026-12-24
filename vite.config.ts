@@ -171,7 +171,8 @@ export default defineConfig(({command}) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
                     id.includes('/src/data/lessons/') ||
-                    id.includes('/src/data/curriculum') ||
+                    (id.includes('/src/data/curriculum') &&
+                      !id.includes('/src/data/curriculumBundles')) ||
                     id.includes('/src/data/lessonRegistry') ||
                     id.includes('/src/data/rustcQuickCards') ||
                     id.includes('/src/data/rustQuirks')
@@ -241,13 +242,24 @@ export default defineConfig(({command}) => {
                 test: (rawId) => rawId.replace(/\\/g, '/').includes('/src/utils/rust/'),
               },
               {
+                name: 'rust-verifiers',
+                priority: 14,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/verifiers/') ||
+                    id.includes('/src/utils/taskVerifier')
+                  );
+                },
+              },
+              {
                 name: 'mastery-engine',
                 priority: 13,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
                     id.includes('/src/utils/mastery/') ||
-                    id.includes('/src/utils/verifiers/') ||
                     id.includes('/src/utils/drillHarness') ||
                     id.includes('/src/utils/curriculumIntegrity') ||
                     id.includes('/src/utils/migration/')
@@ -313,17 +325,30 @@ export default defineConfig(({command}) => {
                 test: (rawId) => rawId.replace(/\\/g, '/').includes('/src/components/mastery/camp/'),
               },
               {
-                name: 'planner-engine',
-                priority: 10,
+                name: 'planner-state',
+                priority: 12,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
-                    id.includes('/src/components/planner/') ||
                     id.includes('/src/hooks/planner/') ||
+                    id.includes('/src/utils/planner/') ||
                     id.includes('/src/utils/studyPlannerEngine') ||
                     id.includes('/src/utils/googleCalendarSync') ||
                     id.includes('/src/utils/plannerBackup') ||
                     id.includes('/src/utils/idempotentSyncEngine')
+                  );
+                },
+              },
+              {
+                name: 'planner-ui',
+                priority: 10,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/components/planner/') &&
+                    !id.includes('/src/components/planner/NotificationCenterPopover') &&
+                    !id.includes('/src/components/planner/NotificationToastStack')
                   );
                 },
               },
