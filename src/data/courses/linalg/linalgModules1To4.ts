@@ -124,7 +124,7 @@ export const LINALG_MODULES_1_TO_4: readonly MathModuleSpec[] = [
         id: 'la-m1-p3',
         moduleId: 'la-m1',
         stepNumber: 3,
-        title: 'Inner Product Complexity in Gflops',
+        title: 'Inner Product Complexity in Mflops',
         category: 'case-study',
         caseStudyTitle: 'VMLS Hardware Timing',
         prompt:
