@@ -34,6 +34,7 @@ const INTERACTIVE_ROLE_RE =
 
 const REQUIRED_CORE_STANDARDS: readonly { label: string; headingRe: RegExp }[] = [
   { label: 'Pedagogy', headingRe: /\bPedagogy\b.*\bStandard\b/i },
+  { label: 'Ground-Truth Oracle', headingRe: /\bGround-Truth Oracle\b.*\bStandard\b/i },
   { label: 'Testing', headingRe: /\bTesting\b.*\bStandard\b/i },
   { label: 'Styling', headingRe: /\bStyling\b.*\bStandard\b/i },
   { label: 'Product Design', headingRe: /\bProduct Design\b.*\bStandard\b/i },
