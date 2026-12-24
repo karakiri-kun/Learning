@@ -1,16 +1,23 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { stripComments, toPosix } from './doctorFsUtils.ts';
 
 const CODE_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
+const RUNTIME_EXPORT_SCAN_DIRS = ['src', 'server', 'worker', 'shared', 'scripts'] as const;
+const RUNTIME_EXPORT_EXTS = ['.ts', '.tsx', '.mjs'] as const;
+const ROOT_CORPUS_FILES = [
+  'server.ts',
+  'vite.config.ts',
+  'package.json',
+  'index.html',
+  'wrangler.jsonc',
+] as const;
+const BARREL_FILE_NAMES = new Set(['index.ts', 'index.tsx']);
 const PROD_FILE_ALLOWLIST = new Set([
   'server/testHelpers.ts',
   'src/vite-env.d.ts',
   'src/utils/storage/supabaseRelationalFeatures.ts',
 ]);
-
-function toPosix(repoRoot: string, filePath: string): string {
-  return path.relative(repoRoot, filePath).replace(/\\/g, '/');
-}
 
 function isTestFile(name: string): boolean {
   return /\.test\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/.test(name);
@@ -29,10 +36,6 @@ function walkFiles(dir: string, exts: readonly string[]): string[] {
     }
   }
   return results;
-}
-
-function stripComments(source: string): string {
-  return source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
 }
 
 function extractRelativeImports(source: string): string[] {
@@ -187,17 +190,28 @@ function walkAllCodeFiles(dir: string, exts: readonly string[]): string[] {
 }
 
 export function findTrulyDeadExports(repoRoot: string): string[] {
-  const srcProdFiles = walkFiles(path.join(repoRoot, 'src'), ['.ts', '.tsx']);
-  const corpusFiles = ['src', 'server', 'worker', 'scripts', 'shared'].flatMap((dir) =>
+  const candidateFiles = RUNTIME_EXPORT_SCAN_DIRS.flatMap((dir) =>
+    walkFiles(path.join(repoRoot, dir), RUNTIME_EXPORT_EXTS)
+  ).filter((file) => !BARREL_FILE_NAMES.has(path.basename(file)));
+
+  const corpusFiles = RUNTIME_EXPORT_SCAN_DIRS.flatMap((dir) =>
     walkAllCodeFiles(path.join(repoRoot, dir), CODE_EXTS)
   );
+  for (const relRootFile of ROOT_CORPUS_FILES) {
+    const abs = path.resolve(repoRoot, relRootFile);
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+      corpusFiles.push(abs);
+    }
+  }
+
   const corpusByFile = new Map<string, string>();
   const tokenCountsByFile = new Map<string, Map<string, number>>();
   const globalTokenCount = new Map<string, number>();
 
   for (const file of corpusFiles) {
     const raw = fs.readFileSync(file, 'utf8');
-    const cleaned = stripComments(raw);
+    const cleaned =
+      file.endsWith('.json') || file.endsWith('.html') ? raw : stripComments(raw);
     corpusByFile.set(file, cleaned);
     const counts = new Map<string, number>();
     for (const match of cleaned.matchAll(/\b[A-Za-z_$][A-Za-z0-9_$]*\b/g)) {
@@ -211,15 +225,18 @@ export function findTrulyDeadExports(repoRoot: string): string[] {
   const issues: string[] = [];
   const declRe = /^export\s+(?:async\s+)?(?:function|const|class)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b/gm;
 
-  for (const file of srcProdFiles) {
+  for (const file of candidateFiles) {
     const cleaned = corpusByFile.get(file) ?? '';
     const fileCounts = tokenCountsByFile.get(file);
     for (const match of cleaned.matchAll(declRe)) {
       const name = match[1];
+      if (name.length < 3) continue;
       const selfCount = fileCounts?.get(name) ?? 0;
       const totalCount = globalTokenCount.get(name) ?? 0;
       if (selfCount === 1 && totalCount === 1) {
-        issues.push(`Dead export (0 external refs, 0 self-uses): ${toPosix(repoRoot, file)}#${name}`);
+        issues.push(
+          `Dead runtime export (0 external refs, 0 self-uses): ${toPosix(repoRoot, file)}#${name} — remove or wire into runtime/tests.`
+        );
       }
     }
   }

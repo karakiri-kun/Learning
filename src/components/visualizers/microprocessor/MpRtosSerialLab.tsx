@@ -1,20 +1,6 @@
 import { useMemo, useState } from 'react';
+import { lcm } from '../../../utils/math/numberTheory';
 import { RtosGanttTimeline } from '../MpDriverAndDspVisualizers';
-
-function gcd(a: number, b: number): number {
-  let x = Math.abs(a);
-  let y = Math.abs(b);
-  while (y !== 0) {
-    const t = x % y;
-    x = y;
-    y = t;
-  }
-  return x || 1;
-}
-
-function lcm(a: number, b: number): number {
-  return (a / gcd(a, b)) * b;
-}
 
 export function RtosAndSerialVisualizer({
   defaultMode = 'rtos',

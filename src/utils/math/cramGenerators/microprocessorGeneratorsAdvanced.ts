@@ -1,20 +1,6 @@
 import { createSeededRng, roundTo, type ProceduralConceptFamily } from './types.ts';
 import { buildTieredMpProblem } from './microprocessorProblemBuilder.ts';
-
-function gcd(a: number, b: number): number {
-  let x = Math.abs(a);
-  let y = Math.abs(b);
-  while (y !== 0) {
-    const t = x % y;
-    x = y;
-    y = t;
-  }
-  return x || 1;
-}
-
-function lcm(a: number, b: number): number {
-  return (a / gcd(a, b)) * b;
-}
+import { lcm } from '../numberTheory.ts';
 
 export const MICROPROCESSOR_GENERATORS_ADVANCED: readonly ProceduralConceptFamily[] = [
   // Stage 3: mp-m5 & mp-m6 (2 families)

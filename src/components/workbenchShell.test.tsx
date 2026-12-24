@@ -300,8 +300,8 @@ test('Modularity & Redundancy: domainValidators, WorkspacePaneTabBar, MobileWork
     sanitizeValidLessonIdList,
     sanitizeValidTaskIdList,
     sanitizeEditorSplitPct,
-    sanitizeMathCourseProgress,
   } = await import('../utils/domainValidators');
+  const { sanitizeMathCourseProgress } = await import('../utils/math/mathProgressMerge');
   const { WorkspacePaneTabBar } = await import('./navigation/WorkspacePaneTabBar');
   const { MobileWorkspaceTablist } = await import('./navigation/MobileWorkspaceTablist');
   const { GuideConductorBarShell } = await import('./guide/GuideConductorBarShell');
@@ -315,6 +315,7 @@ test('Modularity & Redundancy: domainValidators, WorkspacePaneTabBar, MobileWork
 
   const sanitizedMath = sanitizeMathCourseProgress(
     { activeModuleId: 'prob-m1', completedProblemIds: ['p1', 42], passedTrapIds: ['t1'] },
+    undefined,
     'prob-m2'
   );
   assert.equal(sanitizedMath?.activeModuleId, 'prob-m1');

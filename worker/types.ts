@@ -1,3 +1,5 @@
+export { resolveRustEdition, type SupportedRustEdition } from '../shared/rustEdition.ts';
+
 export interface AssetFetcher {
   fetch(request: Request | URL | string): Promise<Response>;
 }
@@ -12,11 +14,6 @@ export interface WorkerEnv {
 }
 
 export type FetchLike = typeof fetch;
-
-export function resolveRustEdition(env: WorkerEnv): string {
-  const candidate = env.RUST_EDITION?.trim();
-  return candidate && /^\d{4}$/.test(candidate) ? candidate : '2021';
-}
 
 export function jsonResponse(
   data: unknown,

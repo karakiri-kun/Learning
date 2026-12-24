@@ -117,7 +117,7 @@ async function createServer() {
       startedAt: SERVER_STARTED_AT,
       startedAtMs: SERVER_STARTED_AT_MS,
       uptimeMs: Math.max(0, Date.now() - SERVER_STARTED_AT_MS),
-      rustEdition: resolveRustEdition(),
+      rustEdition: resolveRustEdition(process.env),
       executionBackend: isLocalRustcEnabled() ? 'local-rustc' : 'rust-playground',
       aiProvider: 'local-only',
       loadLevel: load.level,

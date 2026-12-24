@@ -14,6 +14,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { toPosix } from './doctorFsUtils.ts';
 
 export const ALLOWED_REPO_DOCS: ReadonlyArray<string> = [
   'README.md',
@@ -62,10 +63,6 @@ export interface DocsStandardAuditResult {
   checkedScriptCount: number;
   checkedEnvCount: number;
   oversizedDocCount: number;
-}
-
-function toPosix(rootDir: string, fullPath: string): string {
-  return path.relative(rootDir, fullPath).replace(/\\/g, '/');
 }
 
 function isReferenceSpec(relPath: string): boolean {

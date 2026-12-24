@@ -7,5 +7,6 @@ coverage/
 .firebase/
 .DS_Store
 *.log
+e2e_server.*.log
 .env*
 !.env.example

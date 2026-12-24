@@ -125,14 +125,14 @@ execSweepTimer.unref();
 
 export function buildExecCacheKey(
   code: string,
-  edition: SupportedRustEdition = resolveRustEdition()
+  edition: SupportedRustEdition = resolveRustEdition(process.env)
 ): string {
   return `${edition}|${normalizeRustCacheKey(code)}`;
 }
 
 export function hasCachedOrInFlightExec(
   code: string,
-  edition: SupportedRustEdition = resolveRustEdition()
+  edition: SupportedRustEdition = resolveRustEdition(process.env)
 ): boolean {
   const key = buildExecCacheKey(code, edition);
   return execCache.has(key) || execInFlight.has(key);
@@ -168,7 +168,7 @@ export async function executeOnRustPlayground(
     return { ok: false, error: 'Request canceled by client.' };
   }
 
-  const edition = resolveRustEdition();
+  const edition = resolveRustEdition(process.env);
   const cacheKey = buildExecCacheKey(code, edition);
   const hit = getCachedExec(cacheKey);
   if (hit) {
