@@ -9,10 +9,6 @@ import { LruCache } from '../../utils/lruCache';
 import { loadLocalAiConfig, streamLocalLlmChat } from '../../utils/ai/localLlmClient';
 import { executeRustWithFallback } from '../../utils/rustExecuteClient';
 import { createRafTextFlusher } from '../../utils/sseParser';
-import {
-  buildClientOfflineCheckCodeFallback,
-  buildClientOfflineExplainFallback,
-} from '../../utils/tutorClientResilience';
 import type {
   ActiveDrillContext,
   ActiveTaskSpecContext,
@@ -228,6 +224,9 @@ export function useTutorStreamSession(params: {
               return;
             }
           }
+          const { buildClientOfflineExplainFallback } = await import(
+            '../../utils/tutorClientResilience'
+          );
           setErrorExplanation(buildClientOfflineExplainFallback(lesson, stderrForRequest));
           return;
         }
@@ -242,6 +241,9 @@ export function useTutorStreamSession(params: {
           onExecEvent(codeForRequest, freshExec);
         }
 
+        const { buildClientOfflineCheckCodeFallback } = await import(
+          '../../utils/tutorClientResilience'
+        );
         const offlineCheck = buildClientOfflineCheckCodeFallback({
           lesson,
           code: codeForRequest,
@@ -267,8 +269,14 @@ export function useTutorStreamSession(params: {
       } catch {
         if (controller.signal.aborted) return;
         if (mode === 'explain-error') {
+          const { buildClientOfflineExplainFallback } = await import(
+            '../../utils/tutorClientResilience'
+          );
           setErrorExplanation(buildClientOfflineExplainFallback(lesson, stderrForRequest));
         } else {
+          const { buildClientOfflineCheckCodeFallback } = await import(
+            '../../utils/tutorClientResilience'
+          );
           const offlineCheck = buildClientOfflineCheckCodeFallback({
             lesson,
             code: codeForRequest,
