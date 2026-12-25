@@ -6,7 +6,7 @@ import { evaluateLessonMicroSkills, getMicroSkillById } from '../data/microSkill
 import type { LeftPaneTab } from '../components/LessonPane';
 import { buildCumulativeLessonRange } from '../utils/mastery/masteryGate';
 import { reconcileDrillConfigForLessons } from '../utils/mastery/predictFilters';
-import { computeNextBestAction, type NextBestAction } from '../utils/guideMasteryDirective';
+import type { NextBestAction } from '../utils/guideMasteryDirective';
 import type { MentorAction } from '../utils/mentorEngine';
 import type {
   CurriculumGateSnapshot,
@@ -39,9 +39,7 @@ interface UseWorkbenchNavigationParams {
 
 export function useWorkbenchNavigation({
   activeLesson,
-  completedLessons,
   completedTaskIds,
-  staleTaskIds,
   gateSnapshot,
   errorCountsByLesson,
   masteryStats,
@@ -231,20 +229,6 @@ export function useWorkbenchNavigation({
   const handleVerifyLessonMastery = useCallback(() => {
     handleStartLessonMasteryPredict(activeLesson.id);
   }, [activeLesson.id, handleStartLessonMasteryPredict]);
-
-  const nextBestAction = useMemo(
-    () =>
-      computeNextBestAction({
-        lessons: DEFAULT_LESSONS,
-        activeLessonId: activeLesson.id,
-        completedLessons,
-        completedTaskIds,
-        staleTaskIds,
-        errorCountsByLesson,
-        masteryStats,
-      }),
-    [activeLesson.id, completedLessons, completedTaskIds, staleTaskIds, errorCountsByLesson, masteryStats]
-  );
 
   const handleExecuteNextBestAction = useCallback(
     (action: NextBestAction) => {
@@ -466,7 +450,7 @@ export function useWorkbenchNavigation({
     () => ({
       leftPaneTab, setLeftPaneTab, mobilePane, setMobilePane,
       masteryNavRequest, setMasteryNavRequest, quirkPrefillRequest,
-      drillConfig, setDrillConfig, nextBestAction,
+      drillConfig, setDrillConfig,
       handleRunDrill, handleVerifyLessonMastery, handleStartLessonMasteryPredict,
       handleStartLessonMasteryDrill, handleStartSynthesisSprint, handleStartSynthesisDrill,
       handleReviewMissedQueue, handleExecuteNextBestAction, handleExecuteMentorAction,
@@ -474,7 +458,7 @@ export function useWorkbenchNavigation({
     }),
     [
       leftPaneTab, mobilePane, masteryNavRequest, quirkPrefillRequest,
-      drillConfig, nextBestAction, handleRunDrill, handleVerifyLessonMastery,
+      drillConfig, handleRunDrill, handleVerifyLessonMastery,
       handleStartLessonMasteryPredict, handleStartLessonMasteryDrill,
       handleStartSynthesisSprint, handleStartSynthesisDrill, handleReviewMissedQueue,
       handleExecuteNextBestAction, handleExecuteMentorAction, handleNextLesson,

@@ -1,12 +1,33 @@
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_LESSONS } from '../data/curriculum';
 import { getAdjacentLessons, getLessonTrack, TRACK_META } from '../data/lessonRegistry';
 import { detectForbiddenRustConcepts } from '../utils/specGuard';
 import { buildDrillPassingKey, normalizeRustCacheKey } from '../utils/codeCacheKey';
-import { buildMentorLearnerSnapshot, computeMentorNudge } from '../utils/mentorEngine';
+import type { MentorLearnerSnapshot, MentorNudge } from '../utils/mentorEngine';
 import type { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
 import type { ActiveTaskSpecContext, MiniTask, RustExecuteResult } from '../types/workbench';
 import type { ForbiddenMatch } from '../utils/specGuard';
+
+type MentorEngineModule = typeof import('../utils/mentorEngine');
+let cachedMentorEngine: MentorEngineModule | null = null;
+let inflightMentorEngine: Promise<MentorEngineModule> | null = null;
+
+function loadMentorEngineModule(): Promise<MentorEngineModule> {
+  if (cachedMentorEngine) return Promise.resolve(cachedMentorEngine);
+  if (!inflightMentorEngine) {
+    inflightMentorEngine = import('../utils/mentorEngine')
+      .then((mod) => {
+        cachedMentorEngine = mod;
+        inflightMentorEngine = null;
+        return mod;
+      })
+      .catch((err) => {
+        inflightMentorEngine = null;
+        throw err;
+      });
+  }
+  return inflightMentorEngine;
+}
 
 const EMPTY_SPEC_WARNINGS: ForbiddenMatch[] = [];
 const EMPTY_MODIFIED_LESSON_IDS: ReadonlySet<number> = new Set();
@@ -18,6 +39,7 @@ interface UseWorkbenchDerivedStateParams {
   executeResult: RustExecuteResult | null;
   isOutputStale: boolean;
   isCodeCourseActive?: boolean;
+  isMentorActive?: boolean;
 }
 
 /**
@@ -32,6 +54,7 @@ export function useWorkbenchDerivedState({
   executeResult,
   isOutputStale,
   isCodeCourseActive = true,
+  isMentorActive = false,
 }: UseWorkbenchDerivedStateParams) {
   const {
     activeLesson,
@@ -112,9 +135,24 @@ export function useWorkbenchDerivedState({
     return `Topic ${next.id}: ${next.title}`;
   }, [activeLesson.id]);
 
-  const mentorSnapshot = useMemo(
-    () =>
-      buildMentorLearnerSnapshot({
+  const [mentorEngine, setMentorEngine] = useState<MentorEngineModule | null>(
+    () => cachedMentorEngine
+  );
+
+  useEffect(() => {
+    if (!isMentorActive || mentorEngine) return;
+    let cancelled = false;
+    void loadMentorEngineModule().then((mod) => {
+      if (!cancelled) setMentorEngine(mod);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isMentorActive, mentorEngine]);
+
+  const buildMentorSnapshotWithEngine = useCallback(
+    (mod: MentorEngineModule): MentorLearnerSnapshot =>
+      mod.buildMentorLearnerSnapshot({
         lessons: DEFAULT_LESSONS,
         activeLesson,
         completedLessons,
@@ -147,7 +185,15 @@ export function useWorkbenchDerivedState({
     ]
   );
 
-  const mentorNudge = useMemo(() => computeMentorNudge(mentorSnapshot), [mentorSnapshot]);
+  const mentorSnapshot = useMemo<MentorLearnerSnapshot | null>(
+    () => (isMentorActive && mentorEngine ? buildMentorSnapshotWithEngine(mentorEngine) : null),
+    [buildMentorSnapshotWithEngine, isMentorActive, mentorEngine]
+  );
+
+  const mentorNudge = useMemo<MentorNudge | null>(
+    () => (mentorSnapshot && mentorEngine ? mentorEngine.computeMentorNudge(mentorSnapshot) : null),
+    [mentorEngine, mentorSnapshot]
+  );
 
   return useMemo(
     () => ({
@@ -159,6 +205,7 @@ export function useWorkbenchDerivedState({
       nextLessonLabel,
       mentorSnapshot,
       mentorNudge,
+      buildMentorSnapshotWithEngine,
     }),
     [
       specWarnings,
@@ -169,6 +216,7 @@ export function useWorkbenchDerivedState({
       nextLessonLabel,
       mentorSnapshot,
       mentorNudge,
+      buildMentorSnapshotWithEngine,
     ]
   );
 }

@@ -15,7 +15,6 @@ import { useStudyPlanner } from '../hooks/useStudyPlanner';
 import { useMasteryMentor } from '../hooks/useMasteryMentor';
 import { useWorkbenchNavigation } from '../hooks/useWorkbenchNavigation';
 import { useCloudSync } from '../hooks/useCloudSync';
-import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import { buildPlannerRestoreBackupPayload } from '../utils/domainValidators';
 import {
   toCloudMathProgressBundle,
@@ -72,6 +71,8 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
   const [rustRuntime, setRustRuntime] = useState<RustRuntimeInfo>(DEFAULT_RUST_RUNTIME);
   const [isRulesModalOpen, setIsRulesModalOpen] = useState<boolean>(false);
   const [isMentorOpen, setIsMentorOpen] = useState<boolean>(false);
+  const [isMentorRequested, setIsMentorRequested] = useState<boolean>(false);
+  const activateMentorEngine = useCallback(() => setIsMentorRequested(true), []);
   const [isAbandonPromptOpen, setIsAbandonPromptOpen] = useState<boolean>(false);
   const [jumpRequest, setJumpRequest] = useState<{ line: number; seq: number } | null>(null);
   const [editorResetEpoch, setEditorResetEpoch] = useState<number>(0);
@@ -165,7 +166,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'm') {
         e.preventDefault();
         layout.ensureSplitVisible();
-        focusUnifiedGuideComposer();
+        void import('../utils/guideSpotlight').then((m) => m.focusUnifiedGuideComposer());
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -312,10 +313,12 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     executeResult: runner.executeResult,
     isOutputStale,
     isCodeCourseActive: activeCourseId === 'rust' || activeCourseId === 'ieee754',
+    isMentorActive: isMentorOpen || isMentorRequested,
   });
 
   const mentor = useMasteryMentor({
     snapshot: derived.mentorSnapshot,
+    buildSnapshotWithEngine: derived.buildMentorSnapshotWithEngine,
     rules,
     latestCodeRef,
   });
@@ -381,6 +384,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       rustRuntime,
       isRulesModalOpen,
       isMentorOpen,
+      activateMentorEngine,
       isAbandonPromptOpen,
       jumpRequest,
       editorResetEpoch,
@@ -388,6 +392,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
       isOutputStale,
     }),
     [
+      activateMentorEngine,
       diagnostics,
       editorResetEpoch,
       isAbandonPromptOpen,

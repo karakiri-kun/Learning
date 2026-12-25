@@ -19,7 +19,8 @@ import { sanitizeStoredAiPredictQuestions } from './mastery/aiPredictStorage.ts'
 import { sanitizeCampFrontier } from './mastery/camp/campFrontierSanitizer.ts';
 import type { CampFrontierProgress } from './mastery/camp/campTypes.ts';
 import { sanitizeMasteryStats } from './mastery/masterySanitizer.ts';
-import { sanitizeStoredMentorMessages, type MentorMessage } from './mentorEngine.ts';
+import { sanitizeStoredMentorMessages } from './mentorHistorySanitizer.ts';
+import type { MentorMessage } from './mentorEngine.ts';
 import {
   sanitizePlannerBackupSnapshot,
   type PlannerBackupSnapshot,

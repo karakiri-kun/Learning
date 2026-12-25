@@ -6,7 +6,6 @@ import {
   type SetStateAction,
 } from 'react';
 import { DEFAULT_LESSONS } from '../data/curriculum';
-import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import { formatRustCode } from '../utils/rustFormatter';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import { replaceFsrsDeck } from '../utils/fsrs/fsrsRuntime';
@@ -202,7 +201,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     onEnsureSplitVisible();
     setMobilePane('lesson');
     setIsMentorOpen(false);
-    focusUnifiedGuideComposer();
+    void import('../utils/guideSpotlight').then((m) => m.focusUnifiedGuideComposer());
   }, [onEnsureSplitVisible, setIsMentorOpen, setMobilePane]);
   const handleCloseMentor = useCallback(
     () => setIsMentorOpen(false),
@@ -234,7 +233,7 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
       onEnsureSplitVisible();
       setMobilePane('lesson');
       setIsMentorOpen(false);
-      focusUnifiedGuideComposer();
+      void import('../utils/guideSpotlight').then((m) => m.focusUnifiedGuideComposer());
       void sendMentorMessage(prompt);
     },
     [onEnsureSplitVisible, sendMentorMessage, setIsMentorOpen, setMobilePane]
