@@ -3,6 +3,7 @@ import type { MathProblem } from '../../types/course';
 import { MathInlineText } from './MathInlineText';
 import { MathExpressionInput } from './MathExpressionInput';
 import { MathProblemGivenData } from './MathProblemGivenData';
+import { MathCheckpointsPanel } from './MathCheckpointsPanel';
 
 const LazyDesignWorkbenchForm = lazy(() =>
   import('./DesignWorkbenchForm').then((m) => ({ default: m.DesignWorkbenchForm }))
@@ -64,6 +65,10 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
       </div>
 
       <MathProblemGivenData problem={problem} />
+
+      {problem.checkpoints && problem.checkpoints.length > 0 && (
+        <MathCheckpointsPanel key={problem.id} problem={problem} />
+      )}
 
       <form
         onSubmit={(e) => {

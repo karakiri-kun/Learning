@@ -80,6 +80,24 @@ export const SIGNALS_MODULES_1_TO_3: readonly MathModuleSpec[] = [
           'Evaluate at t = 1: cosh(2) ≈ 3.7622 and cos(1 rad) ≈ 0.5403.',
           'Multiply: x_e(1) ≈ 3.7622 × 0.5403 ≈ 2.0327 (odd part is -sinh(2t)·cos(t)).',
         ],
+        checkpoints: [
+          {
+            id: 'sns-m1-p1-s1',
+            label: 'Even exponential envelope cosh(2) = ½(e² + e⁻²)',
+            placeholder: 'e.g. cosh(2)',
+            expected: Math.cosh(2),
+            tolerance: 0.01,
+            hint: 'Compute (exp(2) + exp(-2)) / 2 = cosh(2) ≈ 3.7622.',
+          },
+          {
+            id: 'sns-m1-p1-s2',
+            label: 'Cosine factor cos(1 rad)',
+            placeholder: 'e.g. cos(1)',
+            expected: Math.cos(1),
+            tolerance: 0.005,
+            hint: 'Evaluate cos(1) in radians (not degrees): cos(1) ≈ 0.5403.',
+          },
+        ],
         takeaway:
           'Even-odd decomposition splits decaying exponentials into cosh (even) and -sinh (odd) envelopes.',
       },
@@ -502,6 +520,32 @@ export const SIGNALS_MODULES_1_TO_3: readonly MathModuleSpec[] = [
           'Compute y[1] = 1.2δ[0] + 0.6y[-1] = 1.2.',
           'Compute y[2] = 1.2δ[1] + 0.6y[0] = 0.',
           'Compute y[3] = 1.2δ[2] + 0.6y[1] = 0.6 × 1.2 = 0.72 (converges to 0 since loop gain 0.6 < 1!).',
+        ],
+        checkpoints: [
+          {
+            id: 'sns-m3-p3-s1',
+            label: 'Total closed-loop gain (forward 1.2 × feedback 0.5)',
+            placeholder: 'e.g. 1.2*0.5',
+            expected: 0.6,
+            tolerance: 0.005,
+            hint: 'Multiply both branch gains around the loop: 1.2 × 0.5 = 0.6.',
+          },
+          {
+            id: 'sns-m3-p3-s2',
+            label: 'First nonzero impulse sample y[1]',
+            placeholder: 'e.g. 1.2',
+            expected: 1.2,
+            tolerance: 0.005,
+            hint: 'At n = 1: y[1] = 1.2·δ[0] + 0.6·y[-1] = 1.2(1) + 0 = 1.2.',
+          },
+          {
+            id: 'sns-m3-p3-s3',
+            label: 'Sample y[2]',
+            placeholder: 'e.g. 0',
+            expected: 0,
+            tolerance: 0.005,
+            hint: 'At n = 2: y[2] = 1.2·δ[1] + 0.6·y[0] = 0 + 0 = 0.',
+          },
         ],
         takeaway:
           'Never judge divergence from a single branch gain like 1.2 alone — always compute the total closed-loop gain!',

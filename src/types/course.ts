@@ -147,6 +147,16 @@ export type MathAnswerSpec =
   | FlowchartAnswerSpec
   | DiagramAnswerSpec;
 
+export interface MathDerivationCheckpoint {
+  readonly id: string;
+  readonly label: string;
+  readonly placeholder?: string;
+  readonly expected: number;
+  readonly tolerance?: number;
+  readonly hint: string;
+  readonly unit?: string;
+}
+
 export interface MathProblem {
   id: string;
   moduleId: string;
@@ -162,6 +172,7 @@ export interface MathProblem {
   inputPlaceholder: string;
   unitHint?: string;
   answerSpec: MathAnswerSpec;
+  readonly checkpoints?: readonly MathDerivationCheckpoint[];
   derivationSteps: readonly string[];
   takeaway: string;
 }
