@@ -286,3 +286,26 @@ test('killProcessTree, defaultExecFile on win32/POSIX, StringDecoder multibyte U
   assert.equal(containsUnsafeLocalHostOps('mod secret_file; fn main() {}'), true);
   assert.equal(containsUnsafeLocalHostOps('use std as s; fn main() {}'), true);
 });
+
+test('containsUnsafeLocalHostOps blocks braced std alias + glob re-export PoC and bare unsafe module paths while allowing beginner Rust', async () => {
+  const { containsUnsafeLocalHostOps } = await import('./localRustc.ts');
+
+  const bypassPoC =
+    'use {std as s}; use s::*; fn main() { println!("{}", fs::read_to_string("/tmp/canary.txt").unwrap()); let o = process::Command::new("id").output().unwrap(); }';
+  assert.equal(containsUnsafeLocalHostOps(bypassPoC), true);
+
+  assert.equal(containsUnsafeLocalHostOps('use {std as s}; fn main() {}'), true);
+  assert.equal(containsUnsafeLocalHostOps('use s::*; fn main() {}'), true);
+  assert.equal(
+    containsUnsafeLocalHostOps('fn main() { let _ = fs::read_to_string("/etc/hosts"); }'),
+    true
+  );
+  assert.equal(
+    containsUnsafeLocalHostOps('fn main() { let _ = process::Command::new("id").output(); }'),
+    true
+  );
+  assert.equal(
+    containsUnsafeLocalHostOps('fn main() { let x: i32 = 42; println!("{}", x); }'),
+    false
+  );
+});
