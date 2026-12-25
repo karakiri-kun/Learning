@@ -7,6 +7,19 @@ import { detectForbiddenRustConcepts, stripRustComments } from './specGuard.ts';
 import { normalizeRustCacheKey } from './codeCacheKey.ts';
 
 /**
+ * Normalizes stdout for deterministic harness comparison (CRLF -> LF, trims trailing
+ * spaces per line and leading/trailing blank lines).
+ */
+export function normalizeStdoutForHarness(stdout: string): string {
+  return stdout
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+$/g, ''))
+    .join('\n')
+    .trim();
+}
+
+/**
  * Counts top-level Rust statement terminators (`;`) while ignoring semicolons inside
  * comments, string/char literals, array repeat expressions (`[7; 4]`), and parenthesized expressions.
  */

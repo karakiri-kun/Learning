@@ -12,13 +12,13 @@ export {
 const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{8,64}$/;
 
 /**
- * Resolves Express's `trust proxy` hop count accurately across local, single-proxy,
- * and Cloud Run GFE -> Nginx -> Express (2-hop) deployments:
+ * Resolves Express's `trust proxy` hop count accurately across local, single-hop proxy,
+ * and reverse-proxy -> Nginx -> Express (2-hop) deployments:
  * - Strictly `false` whenever `RUST_LOCAL_EXECUTION=true` so forwarded headers can never
  *   bypass loopback checks.
  * - Honors explicit `TRUST_PROXY_HOPS` env var (clamped 0..5).
- * - Uses 2 hops when `NGINX_PORT` is set (Cloud Run GFE -> Nginx -> Express),
- *   and 1 hop when only `K_SERVICE` is set (direct single-hop Cloud Run).
+ * - Uses 2 hops when `NGINX_PORT` is set (reverse-proxy -> Nginx -> Express),
+ *   and 1 hop when only `K_SERVICE` is set (direct single-hop proxy).
  */
 export function resolveTrustProxySetting(
   bindConfig: { localRustc: boolean },
