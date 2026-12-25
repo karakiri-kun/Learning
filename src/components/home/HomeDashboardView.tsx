@@ -53,6 +53,9 @@ import { ReviewNudgeStrip } from '../retention/ReviewNudgeStrip';
 const CalibrationCribModal = lazy(() =>
   import('../retention/CalibrationCribModal').then((m) => ({ default: m.CalibrationCribModal }))
 );
+const DailyWarmupModal = lazy(() =>
+  import('../retention/DailyWarmupModal').then((m) => ({ default: m.DailyWarmupModal }))
+);
 const ReviewQueueDrawer = lazy(() =>
   import('../retention/ReviewQueueDrawer').then((m) => ({ default: m.ReviewQueueDrawer }))
 );
@@ -114,6 +117,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
     maxQueueItems: 5,
   });
   const [reviewDrawerOpen, setReviewDrawerOpen] = useState(false);
+  const [warmupOpen, setWarmupOpen] = useState(false);
   const [cribModalTab, setCribModalTab] = useState<'calibration' | 'crib' | null>(null);
   const [surgicalItems, setSurgicalItems] = useState<SurgicalDrillItem[] | null>(null);
   const [lastSession, setLastSession] = useState<LastActiveSessionCheckpoint | null>(() =>
@@ -361,6 +365,7 @@ export const HomeDashboardView = memo(function HomeDashboardView({
             summary={fsrsSummary}
             onLaunchReviewItem={handleLaunchReview}
             onOpenDrawer={() => setReviewDrawerOpen(true)}
+            onOpenWarmup={() => setWarmupOpen(true)}
             onDismissTopItem={(cardKey) => suspendFsrsCard(cardKey)}
           />
         )}
@@ -407,6 +412,25 @@ export const HomeDashboardView = memo(function HomeDashboardView({
         />
         </div>
 
+        {warmupOpen && (
+          <Suspense fallback={null}>
+            <DailyWarmupModal
+              isOpen={warmupOpen}
+              deck={fsrsDeck}
+              visibleCourseIds={visibleCourseIds}
+              onRateCard={(item, rating) =>
+                recordFsrsReviewEvent({
+                  courseId: item.courseId,
+                  itemId: item.itemId,
+                  rating,
+                  force: true,
+                })
+              }
+              onLaunchReviewItem={handleLaunchReview}
+              onClose={() => setWarmupOpen(false)}
+            />
+          </Suspense>
+        )}
         {reviewDrawerOpen && (
           <Suspense fallback={null}>
             <ReviewQueueDrawer

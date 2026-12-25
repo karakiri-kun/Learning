@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { ArrowRight, X } from 'lucide-react';
+import { ArrowRight, Flame, X } from 'lucide-react';
 import { COURSE_CATALOG } from '../../data/courseCatalog';
 import { useLanguage } from '../../hooks/useLanguage';
 import { getLocalizedCourseText } from '../../utils/i18n';
@@ -11,6 +11,7 @@ export interface ReviewNudgeStripProps {
   summary: FsrsDeckSummary;
   onLaunchReviewItem: (item: FsrsReviewQueueItem) => void;
   onOpenDrawer: () => void;
+  onOpenWarmup?: () => void;
   onDismissTopItem?: (cardKey: string) => void;
 }
 
@@ -22,6 +23,7 @@ export const ReviewNudgeStrip = memo(function ReviewNudgeStrip({
   summary,
   onLaunchReviewItem,
   onOpenDrawer,
+  onOpenWarmup,
   onDismissTopItem,
 }: ReviewNudgeStripProps) {
   const { lang, pick } = useLanguage();
@@ -58,6 +60,17 @@ export const ReviewNudgeStrip = memo(function ReviewNudgeStrip({
       </div>
 
       <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+        {onOpenWarmup && (
+          <button
+            type="button"
+            data-testid="fsrs-open-warmup-btn"
+            onClick={onOpenWarmup}
+            className="px-2.5 py-1.5 rounded-md text-xs font-medium text-ink-primary bg-surface-elevated border border-subtle hover:border-strong inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+          >
+            <Flame className="w-3.5 h-3.5 text-amber-300" aria-hidden="true" />
+            <span>{pick('5-Min Warm-Up', 'Pemanasan 5 Menit')}</span>
+          </button>
+        )}
         <button
           type="button"
           data-testid="fsrs-open-review-drawer-btn"
