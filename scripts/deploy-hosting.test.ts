@@ -119,6 +119,9 @@ test('built dist/index.html does not eagerly preload heavy Math course data, Cra
     'math-engmath-data-',
     'math-microprocessor-data-',
     'math-cram-data-',
+    'math-cram-engine-',
+    'math-simulators-',
+    'math-eval-core-',
     'math-engine-',
     'katex-vendor-',
   ];
