@@ -5,10 +5,8 @@ import {
   reconcileUpgradeReportWithProgress,
 } from '../data/curriculumManifest';
 import { getDefaultLesson } from '../data/lessonRegistry';
-import {
-  clampLessonIdToUnlocked,
-  recordTaskCompletionEvidence,
-} from '../utils/masteryEngine';
+import { clampLessonIdToUnlocked } from '../utils/mastery/masteryGate';
+import { recordTaskCompletionEvidence } from '../utils/mastery/masteryScoring';
 import { computeTaskAndLessonCompletion } from '../utils/progressState';
 import { useDebouncedLocalStorage } from './useDebouncedStorage';
 import {

@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import type { MutableRefObject } from 'react';
-import { pickCuratedOfflineDrill } from '../../data/mastery/camp/campCuratedCodingDrills';
 import { formatRustCode } from '../../utils/rustFormatter';
 import {
   buildDrillConfigPrefetchKey,
@@ -112,7 +111,11 @@ export function useDrillGenerator(params: {
       setTutorError(null);
       setTutorStatusText('');
 
-      const applyOfflineDrillFallback = (combinedPrevTitles: string[]) => {
+      const applyOfflineDrillFallback = async (combinedPrevTitles: string[]) => {
+        const { pickCuratedOfflineDrill } = await import(
+          '../../data/mastery/camp/campCuratedCodingDrills'
+        );
+        if (controller.signal.aborted) return;
         const offlineDrill = pickCuratedOfflineDrill({
           mode,
           lessonIds: targetLessonIds,
@@ -149,13 +152,13 @@ export function useDrillGenerator(params: {
           ...new Set(syncLessonIds.flatMap((id) => recentMap[id] ?? [])),
         ].slice(-10);
 
-        applyOfflineDrillFallback(combinedPrevTitles);
+        await applyOfflineDrillFallback(combinedPrevTitles);
       } catch {
         if (controller.signal.aborted) return;
         const combinedPrevTitles = [
           ...new Set(syncLessonIds.flatMap((id) => recentMap[id] ?? [])),
         ].slice(-10);
-        applyOfflineDrillFallback(combinedPrevTitles);
+        await applyOfflineDrillFallback(combinedPrevTitles);
       } finally {
         if (!controller.signal.aborted) {
           setIsTutorLoading(false);

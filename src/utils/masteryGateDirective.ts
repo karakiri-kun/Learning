@@ -1,4 +1,4 @@
-import { SKILL_FOCUS_META } from '../data/masteryBank.ts';
+import { SKILL_FOCUS_META } from '../data/mastery/metadata.ts';
 import { getMicroSkillById, getMicroSkillsForLesson } from '../data/microSkillGraph.ts';
 import type { LessonMasteryGateStatus, LessonSpec } from '../types/workbench.ts';
 import type { GuideJourneyStage, LiveGuideDirective } from './guideTourSteps.ts';

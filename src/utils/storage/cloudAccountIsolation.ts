@@ -9,7 +9,8 @@ import {
   type CloudProblemAttemptRecord,
   type CloudWorkbenchPayload,
 } from '../cloudSyncMerge.ts';
-import { DEFAULT_CAMP_FRONTIER, DEFAULT_MASTERY_STATS } from '../masteryEngine.ts';
+import { DEFAULT_CAMP_FRONTIER } from '../mastery/camp/campTypes.ts';
+import { DEFAULT_MASTERY_STATS } from '../mastery/masteryModel.ts';
 import type { PredictQuestion } from '../../types/workbench.ts';
 
 export const LAST_CLOUD_OWNER_UID_KEY = 'rbw_last_cloud_owner_uid_v1';

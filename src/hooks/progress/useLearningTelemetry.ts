@@ -1,22 +1,26 @@
 import { useCallback, useMemo, type MutableRefObject } from 'react';
 import { DEFAULT_LESSONS } from '../../data/curriculum';
 import { VALID_TASK_IDS } from '../../data/lessonRegistry';
-import { MASTERY_PREDICT_BANK } from '../../data/masteryBank';
+import { PREDICT_BANK_INDEX } from '../../data/mastery/problemBankIndex';
 import {
   AI_PREDICT_QUESTIONS_STORAGE_KEY,
+  MAX_STORED_AI_PREDICT_QUESTIONS,
+  sanitizeStoredAiPredictQuestions,
+} from '../../utils/mastery/aiPredictStorage';
+import {
   CAMP_FRONTIER_STORAGE_KEY,
-  computeSkillMasteryScore,
   DEFAULT_CAMP_FRONTIER,
+  type CampFrontierProgress,
+} from '../../utils/mastery/camp/campTypes';
+import { sanitizeCampFrontier } from '../../utils/mastery/camp/campFrontierSanitizer';
+import {
+  computeSkillMasteryScore,
   DEFAULT_MASTERY_STATS,
   getWeakMasterySkills,
-  MAX_STORED_AI_PREDICT_QUESTIONS,
   NON_AUTO_SKILL_KEYS,
-  recordDrillPassOutcome,
-  sanitizeCampFrontier,
-  sanitizeMasteryStats,
-  sanitizeStoredAiPredictQuestions,
-  type CampFrontierProgress,
-} from '../../utils/masteryEngine';
+} from '../../utils/mastery/masteryModel';
+import { sanitizeMasteryStats } from '../../utils/mastery/masterySanitizer';
+import { recordDrillPassOutcome } from '../../utils/mastery/masteryScoring';
 import { parseRustcStderr } from '../../utils/rustcParser';
 import { useDebouncedLocalStorage } from '../useDebouncedStorage';
 import type {
@@ -206,17 +210,21 @@ export function useLearningTelemetry(params: {
       }
     }
 
-    const allKnownQuestions = [...MASTERY_PREDICT_BANK, ...aiPredictQuestions];
-    const questionById = new Map(allKnownQuestions.map((q) => [q.id, q] as const));
+    const aiQuestionById = new Map(aiPredictQuestions.map((q) => [q.id, q] as const));
     const recentMissedTakeaways = [...masteryStats.missedQuestionIds]
       .reverse()
-      .map((id) => questionById.get(id)?.propertyTakeaway)
+      .map((id) => aiQuestionById.get(id)?.propertyTakeaway)
       .filter((t): t is string => Boolean(t && t.trim()))
       .slice(0, 3);
 
     const passedSet = new Set(masteryStats.passedQuestionIds ?? []);
     const verifiedLessons = new Set<number>();
-    for (const q of allKnownQuestions) {
+    for (const q of PREDICT_BANK_INDEX) {
+      if (passedSet.has(q.id)) {
+        for (const lid of q.lessons) verifiedLessons.add(lid);
+      }
+    }
+    for (const q of aiPredictQuestions) {
       if (passedSet.has(q.id)) {
         for (const lid of q.lessons) verifiedLessons.add(lid);
       }

@@ -6,12 +6,12 @@ import {
   sanitizeValidTaskIdList,
 } from '../../utils/domainValidators';
 import { runLocalStorageCurriculumMigration } from '../../utils/migration/migrationMapper';
+import { persistAiPredictQuestions } from '../../utils/mastery/aiPredictStorage';
 import {
   DEFAULT_CAMP_FRONTIER,
-  persistAiPredictQuestions,
-  persistCampFrontier,
   type CampFrontierProgress,
-} from '../../utils/masteryEngine';
+} from '../../utils/mastery/camp/campTypes';
+import { persistCampFrontier } from '../../utils/mastery/camp/campFrontierSanitizer';
 import { loadStoredMentorMessages, persistMentorMessages } from '../useMasteryMentor';
 import {
   buildBackupCurriculumMetadata,

@@ -7,7 +7,7 @@ import {
   reconcileBlocksWithCurriculumProgress,
   toLocalDateKey,
 } from '../utils/studyPlannerEngine';
-import { DEFAULT_MASTERY_STATS } from '../utils/masteryEngine';
+import { DEFAULT_MASTERY_STATS } from '../utils/mastery/masteryModel';
 import { reconcilePlannerAfterProgressImport } from '../utils/plannerBackup';
 import type { WorkbenchProgressBackup } from '../utils/progressBackup';
 import { extractMathProgressByCourseFromBundle } from '../utils/math/mathProgressMerge';

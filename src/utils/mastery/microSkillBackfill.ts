@@ -8,9 +8,11 @@ import {
   type MicroSkillNode,
 } from '../../data/microSkillGraph.ts';
 import {
+  CODING_DRILL_INDEX,
   isCodingDrillRecordSolved,
-  PROBLEM_BANK_RECORDS,
-} from '../../data/problemBankDb.ts';
+  PREDICT_BANK_INDEX,
+  PREDICT_INDEX_BY_ID,
+} from '../../data/mastery/problemBankIndex.ts';
 import type {
   ActiveDrillContext,
   DrillPassRecord,
@@ -26,8 +28,6 @@ import {
   RECENT_OUTCOMES_WINDOW,
 } from './masteryModel.ts';
 
-const RECORD_BY_ID = new Map(PROBLEM_BANK_RECORDS.map((r) => [r.id, r]));
-
 export const VALID_MICRO_SKILL_IDS = new Set<string>(
   MICRO_SKILL_GRAPH.map((n) => n.id)
 );
@@ -36,7 +36,9 @@ export const VALID_MICRO_SKILL_IDS = new Set<string>(
  * Resolves the canonical Atomic Micro-Skill node (`KC 1.1`..`KC 14.3`) for a Predict-rustc question.
  */
 export function resolveQuestionMicroSkill(
-  question: Pick<PredictQuestion, 'id' | 'skillFocus'> & {
+  question: {
+    id: string;
+    skillFocus?: PredictQuestion['skillFocus'];
     microSkillId?: string;
     lessons?: readonly number[];
     title?: string;
@@ -49,7 +51,7 @@ export function resolveQuestionMicroSkill(
     const explicit = getMicroSkillById(question.microSkillId);
     if (explicit) return explicit;
   }
-  const indexed = RECORD_BY_ID.get(question.id);
+  const indexed = PREDICT_INDEX_BY_ID.get(question.id);
   if (indexed) {
     const node = getMicroSkillById(indexed.microSkillId);
     if (node) return node;
@@ -84,13 +86,12 @@ export function resolveDrillMicroSkill(
     if (byCode) return byCode;
   }
 
-  const matchedRecord = PROBLEM_BANK_RECORDS.find(
+  const matchedRecord = CODING_DRILL_INDEX.find(
     (r) =>
-      r.modality === 'coding-drill' &&
-      (r.id === drill.title ||
-        r.solvedDrillKey === drill.title ||
-        r.legacySolvedDrillKey === drill.title ||
-        r.title.toLowerCase() === (drill.title ?? '').trim().toLowerCase())
+      r.id === drill.title ||
+      r.solvedDrillKey === drill.title ||
+      r.legacySolvedDrillKey === drill.title ||
+      r.title.toLowerCase() === (drill.title ?? '').trim().toLowerCase()
   );
   if (matchedRecord) {
     const node = getMicroSkillById(matchedRecord.microSkillId);
@@ -211,17 +212,14 @@ export function backfillMicroSkillMastery(
   const missedSet = new Set(stats.missedQuestionIds ?? []);
   for (const qId of stats.passedQuestionIds ?? []) {
     if (missedSet.has(qId)) continue;
-    const indexed = RECORD_BY_ID.get(qId);
+    const indexed = PREDICT_INDEX_BY_ID.get(qId);
     const kcId = indexed?.microSkillId;
     if (!kcId) continue;
     if (hasDistinctItem(kcId, qId)) continue;
 
     byMicroSkill[kcId] = appendMicroSkillSample(byMicroSkill[kcId], {
       ok: 1,
-      weight: getPredictEvidenceWeight(
-        indexed.difficulty === 'edge-case' ? 'edge-case' : 'standard',
-        'predict'
-      ),
+      weight: getPredictEvidenceWeight(indexed.difficulty, 'predict'),
       itemId: qId,
       modality: 'predict',
       now: Date.now(),
@@ -331,7 +329,16 @@ export function evaluateLessonAtomicMicroSkillGate(params: {
   completedTaskSet: ReadonlySet<string>;
   staleTaskSet: ReadonlySet<string>;
   masteryStats: MasteryStats;
-  allQuestions?: readonly PredictQuestion[];
+  allQuestions?: ReadonlyArray<{
+    id: string;
+    lessons: readonly number[];
+    microSkillId?: string;
+    skillFocus?: PredictQuestion['skillFocus'];
+    title?: string;
+    code?: string;
+    explanation?: string;
+    propertyTakeaway?: string;
+  }>;
 }): {
   nodes: readonly MicroSkillNode[];
   taskVerifiedMicroSkillIds: MicroSkillId[];
@@ -350,12 +357,8 @@ export function evaluateLessonAtomicMicroSkillGate(params: {
   );
 
   const predictVerifiedKcs = new Set<string>();
-  for (const r of PROBLEM_BANK_RECORDS) {
-    if (
-      r.modality === 'predict-rustc' &&
-      passedQuestions.has(r.id) &&
-      !missedQuestions.has(r.id)
-    ) {
+  for (const r of PREDICT_BANK_INDEX) {
+    if (passedQuestions.has(r.id) && !missedQuestions.has(r.id)) {
       predictVerifiedKcs.add(r.microSkillId);
     }
   }
@@ -403,12 +406,8 @@ export function evaluateLessonAtomicMicroSkillGate(params: {
       drillVerifiedKcs.add(lessonDrillNode.id);
     }
   }
-  for (const r of PROBLEM_BANK_RECORDS) {
-    if (
-      r.modality === 'coding-drill' &&
-      r.lessons.includes(lessonId) &&
-      isCodingDrillRecordSolved(r, solvedDrills)
-    ) {
+  for (const r of CODING_DRILL_INDEX) {
+    if (r.lessons.includes(lessonId) && isCodingDrillRecordSolved(r, solvedDrills)) {
       drillVerifiedKcs.add(r.microSkillId);
     }
   }

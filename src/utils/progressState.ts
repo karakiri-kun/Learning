@@ -1,9 +1,7 @@
-import {
-  DEFAULT_CAMP_FRONTIER,
-  DEFAULT_MASTERY_STATS,
-  sanitizeCampFrontier,
-  sanitizeMasteryStats,
-} from './masteryEngine';
+import { sanitizeCampFrontier } from './mastery/camp/campFrontierSanitizer';
+import { DEFAULT_CAMP_FRONTIER } from './mastery/camp/campTypes';
+import { DEFAULT_MASTERY_STATS } from './mastery/masteryModel';
+import { sanitizeMasteryStats } from './mastery/masterySanitizer';
 import type { LessonSpec } from '../types/workbench';
 import type { WorkbenchProgressBackup } from './progressBackup';
 

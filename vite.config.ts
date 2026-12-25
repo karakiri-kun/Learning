@@ -167,6 +167,7 @@ export default defineConfig(({command}) => {
               {
                 name: 'curriculum-lessons',
                 priority: 15,
+                includeDependenciesRecursively: false,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
@@ -175,18 +176,25 @@ export default defineConfig(({command}) => {
                       !id.includes('/src/data/curriculumBundles')) ||
                     id.includes('/src/data/lessonRegistry') ||
                     id.includes('/src/data/rustcQuickCards') ||
-                    id.includes('/src/data/rustQuirks')
+                    id.includes('/src/data/rustQuirks') ||
+                    id.includes('/src/data/mastery/metadata') ||
+                    id.includes('/src/data/mastery/problemBankIndex') ||
+                    id.includes('/src/data/microSkillGraph') ||
+                    id.includes('/src/utils/specGuard') ||
+                    id.includes('/src/utils/rustcParser')
                   );
                 },
               },
               {
                 name: 'mastery-problem-bank',
                 priority: 15,
+                includeDependenciesRecursively: false,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
-                    id.includes('/src/data/mastery/') ||
-                    id.includes('/src/data/microSkillGraph') ||
+                    (id.includes('/src/data/mastery/') &&
+                      !id.includes('/src/data/mastery/metadata') &&
+                      !id.includes('/src/data/mastery/problemBankIndex')) ||
                     id.includes('/src/data/problemBankDb') ||
                     id.includes('/src/data/masteryBank')
                   );
@@ -201,6 +209,11 @@ export default defineConfig(({command}) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
                     id.includes('/src/utils/seededPrimitives') ||
+                    id.includes('/src/utils/lruCache') ||
+                    id.includes('/src/utils/codeCacheKey') ||
+                    id.includes('/src/utils/rustLineLexical') ||
+                    id.includes('/src/utils/rustLexer') ||
+                    id.includes('/src/utils/rustFormatter') ||
                     id.includes('/src/data/courses/mathCourseMeta') ||
                     id.includes('/src/utils/i18n') ||
                     id.includes('/src/utils/ai/localLlmClient') ||
@@ -224,14 +237,12 @@ export default defineConfig(({command}) => {
               {
                 name: 'rust-toolchain',
                 priority: 14,
+                includeDependenciesRecursively: false,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
                     id.includes('/src/utils/rustPreFlight') ||
-                    id.includes('/src/utils/rustFormatter') ||
-                    id.includes('/src/utils/rustLexer') ||
                     id.includes('/src/utils/rustLineMasker') ||
-                    id.includes('/src/utils/lruCache') ||
                     id.includes('/src/utils/preflight/')
                   );
                 },
@@ -239,6 +250,7 @@ export default defineConfig(({command}) => {
               {
                 name: 'rust-procedural',
                 priority: 14,
+                includeDependenciesRecursively: false,
                 test: (rawId) => rawId.replace(/\\/g, '/').includes('/src/utils/rust/'),
               },
               {
@@ -256,11 +268,15 @@ export default defineConfig(({command}) => {
               {
                 name: 'mastery-engine',
                 priority: 13,
+                includeDependenciesRecursively: false,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
-                    id.includes('/src/utils/mastery/') ||
-                    id.includes('/src/utils/drillHarness') ||
+                    (id.includes('/src/utils/mastery/') &&
+                      !id.includes('/src/utils/mastery/sprintEngine') &&
+                      (!id.includes('/src/utils/mastery/camp/') ||
+                        id.includes('/src/utils/mastery/camp/campTypes') ||
+                        id.includes('/src/utils/mastery/camp/campFrontierSanitizer'))) ||
                     id.includes('/src/utils/curriculumIntegrity') ||
                     id.includes('/src/utils/migration/')
                   );
@@ -269,13 +285,16 @@ export default defineConfig(({command}) => {
               {
                 name: 'mentor-guide',
                 priority: 12,
+                includeDependenciesRecursively: false,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
                     (id.includes('/src/utils/mentor/') &&
                       !id.includes('/src/utils/mentor/mathMentorFallback')) ||
                     id.includes('/src/utils/interactiveGuideEngine') ||
-                    id.includes('/src/utils/guide')
+                    (id.includes('/src/utils/guide') && !id.includes('/src/utils/guideCalmCopy')) ||
+                    id.includes('/src/utils/nextBestAction') ||
+                    id.includes('/src/utils/masteryGateDirective')
                   );
                 },
               },
@@ -361,6 +380,7 @@ export default defineConfig(({command}) => {
                     id.includes('/src/context/') ||
                     (id.includes('/src/hooks/') &&
                       !id.includes('/src/hooks/math/') &&
+                      !id.includes('/src/hooks/mastery/') &&
                       !id.includes('/src/hooks/useFsrsRetention'))
                   );
                 },

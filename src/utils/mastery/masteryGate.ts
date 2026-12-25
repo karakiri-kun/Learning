@@ -1,6 +1,7 @@
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
 import { UPGRADED_TASK_REVISIONS } from '../../data/curriculumManifest.ts';
-import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../../data/masteryBank.ts';
+import { SKILL_FOCUS_META } from '../../data/mastery/metadata.ts';
+import { PREDICT_BANK_INDEX, type PredictIndexEntry } from '../../data/mastery/problemBankIndex.ts';
 import type {
   CurriculumGateSnapshot,
   LessonMasteryGateStatus,
@@ -78,7 +79,7 @@ export function evaluateLessonMasteryGate(
     completedTaskSet: ReadonlySet<string>;
     staleTaskSet: ReadonlySet<string>;
     masteryStats: MasteryStats;
-    allQuestions: readonly PredictQuestion[];
+    allQuestions: ReadonlyArray<PredictIndexEntry | PredictQuestion>;
     isUnlocked: boolean;
     now: number;
     firstLessonId?: number;
@@ -349,8 +350,8 @@ export function evaluateCurriculumGates(
   const completedTaskSet = new Set(input.completedTaskIds);
   const staleTaskSet = new Set(input.staleTaskIds ?? []);
   const now = input.now ?? Date.now();
-  const allQuestions: PredictQuestion[] = [
-    ...MASTERY_PREDICT_BANK,
+  const allQuestions: ReadonlyArray<PredictIndexEntry | PredictQuestion> = [
+    ...PREDICT_BANK_INDEX,
     ...(input.aiPredictQuestions ?? []),
   ];
 

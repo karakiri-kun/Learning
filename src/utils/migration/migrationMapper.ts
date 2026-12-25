@@ -20,13 +20,13 @@ import type {
   PredictQuestion,
   QuirkQAItem,
 } from '../../types/workbench.ts';
+import { DEFAULT_MASTERY_STATS } from '../mastery/masteryModel.ts';
+import { backfillMicroSkillMastery } from '../mastery/microSkillBackfill.ts';
 import {
-  backfillMicroSkillMastery,
-  DEFAULT_MASTERY_STATS,
   clampLessonIdToUnlocked,
   evaluateCurriculumGates,
   reconcileGatedCompletedLessons,
-} from '../masteryEngine.ts';
+} from '../mastery/masteryGate.ts';
 import { buildPersonalizedUpgradeReport } from './upgradeReport.ts';
 import {
   detectLegacyV2IeeeProgress,

@@ -132,11 +132,14 @@ export {
 } from './mastery/camp/campTypes.ts';
 
 export {
-  applyCampSessionToFrontier,
-  buildCampDebrief,
   loadCampFrontier,
   persistCampFrontier,
   sanitizeCampFrontier,
+} from './mastery/camp/campFrontierSanitizer.ts';
+
+export {
+  applyCampSessionToFrontier,
+  buildCampDebrief,
 } from './mastery/camp/campFrontierStorage.ts';
 
 export {
