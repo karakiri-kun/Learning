@@ -290,21 +290,6 @@ export function queryUnifiedProblemBank(
   return filter.limit && filter.limit > 0 ? filtered.slice(0, filter.limit) : filtered;
 }
 
-export function getUnifiedBankRecordById(
-  courseId: ActiveBankCourseId,
-  problemId: string,
-  customRecords: readonly CloudCustomProblemRecord[] = []
-): UnifiedProblemRecord | null {
-  const curatedMatch = CURATED_BANK_INDEX_BY_COURSE[courseId].get(problemId);
-  if (curatedMatch) return curatedMatch;
-  for (const raw of customRecords) {
-    if (raw.problemId !== problemId) continue;
-    const mapped = toUnifiedCustomRecord(raw);
-    if (mapped.courseId === courseId) return mapped;
-  }
-  return null;
-}
-
 export function getUnifiedBankSummaryByCourse(
   customRecords: readonly CloudCustomProblemRecord[] = []
 ): Record<ActiveBankCourseId, CourseProblemBankSummary> {

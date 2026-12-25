@@ -13,13 +13,6 @@ import type { GovernanceRuntimeConfig } from '../governance/governancePolicy.ts'
 export type CloudBackendProvider = 'supabase';
 
 /**
- * Resolves the active cloud database provider (Supabase PostgreSQL).
- */
-export function resolveCloudBackendProvider(_envOverride?: string): CloudBackendProvider {
-  return 'supabase';
-}
-
-/**
  * Backend-agnostic persistence contract for learner auth, state sync, drafts,
  * attempts, and custom problems backed by Supabase PostgreSQL.
  */

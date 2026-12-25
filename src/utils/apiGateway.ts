@@ -1,33 +1,7 @@
-export interface GatewayRateLimitSnapshot {
-  readonly limit: number;
-  readonly remaining: number;
-  readonly resetEpochSec: number;
-  readonly updatedAtMs: number;
-}
-
 const DEFAULT_WAKEUP_RETRY_DELAYS_MS = [400, 1000, 2200] as const;
 const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504]);
 
 let staticSpaHostDetected = false;
-let lastRateLimitSnapshot: GatewayRateLimitSnapshot | null = null;
-
-export function getLastRateLimitSnapshot(): GatewayRateLimitSnapshot | null {
-  return lastRateLimitSnapshot;
-}
-
-function captureRateLimitHeaders(res: Response): void {
-  const limit = Number(res.headers.get('x-ratelimit-limit'));
-  const remaining = Number(res.headers.get('x-ratelimit-remaining'));
-  const resetEpochSec = Number(res.headers.get('x-ratelimit-reset'));
-  if (Number.isFinite(limit) && limit > 0 && Number.isFinite(remaining) && remaining >= 0) {
-    lastRateLimitSnapshot = {
-      limit,
-      remaining,
-      resetEpochSec: Number.isFinite(resetEpochSec) ? resetEpochSec : 0,
-      updatedAtMs: Date.now(),
-    };
-  }
-}
 
 function resolveAdaptiveRetryDelayMs(res: Response, fallbackDelayMs: number): number {
   const retryAfterRaw = res.headers.get('retry-after')?.trim();
@@ -167,7 +141,6 @@ export async function gatewayFetch(
         const res = await fetchFn(url, reqInit);
         lastResponse = res;
         lastError = null;
-        captureRateLimitHeaders(res);
         const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
 
         // 1. Healthy expected response -> return immediately

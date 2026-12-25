@@ -17,7 +17,7 @@ import {
 } from './fsrsGradeMapper.ts';
 import { mergeFsrsDecks, sanitizeFsrsDeck } from './fsrsStorage.ts';
 import { buildFsrsDeckSummary } from './fsrsQueueBuilder.ts';
-import { ReviewNudgeStrip } from '../../components/retention/ReviewQueueDrawer.tsx';
+import { ReviewNudgeStrip } from '../../components/retention/ReviewNudgeStrip.tsx';
 
 test('FSRS-6 core math satisfies R(S,S)=0.9, expands on Good/Easy, contracts on Again, and handles same-day reviews', () => {
   // Fundamental FSRS identity: after S days, retrievability equals 0.90
@@ -404,7 +404,10 @@ test('Review Queue Management: suspend, 7d snooze, per-course pause/restore, LWW
     restoreAllSuspendedFsrsCards,
   } = await import('./fsrsRuntime.ts');
   const { FSRS_DECK_STORAGE_KEY } = await import('./fsrsStorage.ts');
-  const { ReviewNudgeStrip, ReviewQueueDrawer } = await import(
+  const { ReviewNudgeStrip } = await import(
+    '../../components/retention/ReviewNudgeStrip.tsx'
+  );
+  const { ReviewQueueDrawer } = await import(
     '../../components/retention/ReviewQueueDrawer.tsx'
   );
 

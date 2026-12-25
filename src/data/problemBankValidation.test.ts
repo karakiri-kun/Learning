@@ -18,7 +18,7 @@ import {
 } from './microSkillGraph.ts';
 import {
   getProblemBankStats,
-  queryProblemBank,
+  PROBLEM_BANK_RECORDS,
 } from './problemBankDb.ts';
 import { resolveQuestionMicroSkill } from '../utils/mastery/microSkillBackfill.ts';
 import {
@@ -51,14 +51,18 @@ test('Every atomic micro-skill (KC 1.1..KC 14.3) has self-contained guided tasks
       `Atomic micro-skill ${kc.code} (${kc.id}) must have at least 4 indexed problem bank items, found ${kcTotal}`
     );
 
-    const guidedTasks = queryProblemBank({ microSkillId: kc.id, modality: 'guided-task' });
+    const guidedTasks = PROBLEM_BANK_RECORDS.filter(
+      (rec) => rec.microSkillId === kc.id && rec.modality === 'guided-task'
+    );
     assert.equal(guidedTasks.length, 1, `Expected 1 guided task for ${kc.id}`);
 
-    const codingDrills = queryProblemBank({
-      microSkillId: kc.id,
-      modality: 'coding-drill',
-      onlySelfContainedAtLesson: kc.lessonId,
-    });
+    const codingDrills = PROBLEM_BANK_RECORDS.filter(
+      (rec) =>
+        rec.microSkillId === kc.id &&
+        rec.modality === 'coding-drill' &&
+        rec.lessons.includes(kc.lessonId) &&
+        rec.maxLessonRequired <= kc.lessonId
+    );
     assert.ok(
       codingDrills.length >= 1,
       `Atomic micro-skill ${kc.code} (${kc.id}) must have at least 1 self-contained curated coding drill`

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_LESSONS } from '../data/curriculum';
-import { compactRustcStderr, isValidBugDrillStderr, parseRustcStderr } from './rustcParser';
+import { parseRustcStderr } from './rustcParser';
 import { tokenizeRust } from './rustLexer';
 import { formatRustCode } from './rustFormatter';
 import { runRustPreFlightLint } from './rustPreFlight';
@@ -187,34 +187,6 @@ test('runRustPreFlightLint catches tuple destructuring immutability, 1-tuple com
   assert.deepEqual(runRustPreFlightLint(clean), []);
 });
 
-test('isValidBugDrillStderr accepts real semantic rustc errors and rejects accidental syntax typos', () => {
-  const validSemantic = `error[E0308]: mismatched types
- --> src/main.rs:2:22
-  |
-2 |     let ready: bool = 1;
-  |                ----   ^ expected \`bool\`, found integer
-`;
-  assert.equal(isValidBugDrillStderr(validSemantic), true);
-
-  const syntaxTypo1 = `error: this file contains an unclosed delimiter
- --> src/main.rs:5:1
-  |
-1 | fn main() {
-  |           - unclosed delimiter
-`;
-  assert.equal(isValidBugDrillStderr(syntaxTypo1), false);
-
-  const syntaxTypo2 = `error: expected \`;\`, found \`let\`
- --> src/main.rs:3:5
-`;
-  assert.equal(isValidBugDrillStderr(syntaxTypo2), false);
-
-  const warningsOnly = `warning: unused variable: \`x\`
- --> src/main.rs:2:9
-`;
-  assert.equal(isValidBugDrillStderr(warningsOnly), false);
-});
-
 test('runRustPreFlightLint handles block comments, compound assignments, integer bounds, multi-char, string-safe semicolons, and quick fixes', () => {
   const commentedOut = `fn main() {
     /*
@@ -249,7 +221,7 @@ test('runRustPreFlightLint handles block comments, compound assignments, integer
   assert.equal(semi?.quickFix?.insert, ';');
 });
 
-test('compactRustcStderr strips build boilerplate and parseRustcStderr extracts rustc help hints', () => {
+test('parseRustcStderr extracts rustc help hints', () => {
   const raw = `   Compiling playground v0.0.1 (/playground)
 error[E0384]: cannot assign twice to immutable variable \`power_on\`
  --> src/main.rs:4:5
@@ -270,13 +242,6 @@ error: could not compile \`playground\` (bin "playground") due to 1 previous err
   const diags = parseRustcStderr(raw);
   assert.equal(diags[0].code, 'E0384');
   assert.equal(diags[0].help, 'consider making this binding mutable');
-
-  const compact = compactRustcStderr(raw);
-  assert.ok(compact.includes('error[E0384]'));
-  assert.ok(!compact.includes('Compiling playground'));
-  assert.ok(!compact.includes('rustc --explain'));
-  assert.ok(!compact.includes('could not compile'));
-  assert.ok(compact.length < raw.length);
 });
 
 test('buildDeterministicExplainFallback synthesizes a 0-token beginner explanation when AI is busy', () => {

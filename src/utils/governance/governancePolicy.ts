@@ -3,11 +3,6 @@ import type { CourseCatalogEntry, CourseId } from '../../types/course.ts';
 
 export type GovernanceAccountRole = 'admin' | 'maintainer' | 'learner';
 
-export interface MaintainerAccessContext {
-  hasAdminClaim?: boolean;
-  adminDocRole?: GovernanceAccountRole | null;
-}
-
 export type MaintenanceSeverity = 'info' | 'warning' | 'maintenance';
 export type CourseVisibilityStatus = 'active' | 'maintenance' | 'hidden';
 
@@ -74,16 +69,6 @@ export function isAppVersionBelowRecommended(
     if (cur[i] > min[i]) return false;
   }
   return false;
-}
-
-/**
- * Evaluates maintainer write-UI eligibility from verified admin claims
- * or `public.admin_roles` membership (never from hardcoded personal email PII in client bundles).
- */
-export function isMaintainerAccount(context?: MaintainerAccessContext | null): boolean {
-  if (!context) return false;
-  if (context.hasAdminClaim === true) return true;
-  return context.adminDocRole === 'admin' || context.adminDocRole === 'maintainer';
 }
 
 /**

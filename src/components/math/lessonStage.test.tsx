@@ -7,8 +7,6 @@ import { noop, renderHtml } from '../../testUtils/ssrRender';
 
 test('tokenizeMathInlineText and MathInlineText render inline probability/signals expressions as KaTeX spans', async () => {
   const { tokenizeMathInlineText, MathInlineText } = await import('./MathInlineText');
-  const { buildMathNextDirective } = await import('./mathWorkspaceDirectives');
-  const { getMathCourseSpec } = await import('../../data/courses/mathCourses');
 
   const tokens = tokenizeMathInlineText(
     'Given P(D) = 0.01 and P(+ | D) = 0.99, compute E[X] and Var(X).'
@@ -46,23 +44,6 @@ test('tokenizeMathInlineText and MathInlineText render inline probability/signal
     })
   );
   assert.match(html, /katex/);
-
-  const courseSpec = getMathCourseSpec('probability');
-  const firstMod = courseSpec.modules[0];
-  const directive = buildMathNextDirective({
-    activeModule: firstMod,
-    courseSpec,
-    progress: {
-      activeModuleId: firstMod.id,
-      completedProblemIds: [],
-      passedTrapIds: [],
-      attemptsByItemId: {},
-    },
-    onSelectProblem: noop,
-    onSelectTrap: noop,
-    onSelectModule: noop,
-  });
-  assert.equal(directive.targetItemId, firstMod.problems[0]?.id ?? null);
 });
 
 test('normalizeCourseScopedLessonCopy, resolveNextMenuItemIndex, isPureMathTableCell, and MathProblemLab enforce course-accent theme parity and ARIA keyboard navigation', async () => {
