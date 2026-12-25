@@ -17,7 +17,7 @@ import {
 import { runWithBoundedConcurrency } from './idempotentSyncEngine';
 import { supabaseCloudAdapter } from './storage/supabaseCloudAdapter';
 import {
-  buildSupabaseGoogleOAuthUrl,
+  prepareSupabaseGoogleOAuthPkceUrl,
   readSupabaseSession,
   resolveSupabaseEnvConfig,
 } from './storage/supabaseRestPrimitives';
@@ -94,7 +94,7 @@ export async function signInWithGoogleCalendar(loginHint?: string | null): Promi
     );
   }
 
-  const baseAuthUrl = buildSupabaseGoogleOAuthUrl({
+  const baseAuthUrl = await prepareSupabaseGoogleOAuthPkceUrl({
     supabaseUrl: cfg.url,
     redirectTo: window.location.origin + window.location.pathname,
     includeCalendarScope: true,

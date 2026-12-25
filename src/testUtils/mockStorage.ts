@@ -37,19 +37,21 @@ export function createMemoryStorage(): MemoryStorage {
  * global value even if the callback throws or rejects.
  */
 export async function withMockLocalStorage<T>(
-  fn: (localStorage: MemoryStorage) => T | Promise<T>
+  fn: (localStorage: MemoryStorage, sessionStorage: MemoryStorage) => T | Promise<T>
 ): Promise<T> {
   const prevWindow = (globalThis as { window?: unknown }).window;
   const localStorage = createMemoryStorage();
+  const sessionStorage = createMemoryStorage();
   (globalThis as { window?: unknown }).window = {
     localStorage,
+    sessionStorage,
     setTimeout: globalThis.setTimeout,
     clearTimeout: globalThis.clearTimeout,
     location: { hash: '', origin: 'http://localhost:3000', pathname: '/', search: '' },
     history: { replaceState: () => {} },
   };
   try {
-    return await fn(localStorage);
+    return await fn(localStorage, sessionStorage);
   } finally {
     if (prevWindow === undefined) {
       delete (globalThis as { window?: unknown }).window;

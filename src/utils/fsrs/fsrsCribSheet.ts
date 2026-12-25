@@ -291,9 +291,9 @@ ${extraHeadLinksHtml}
 }
 
 export function openPrintableCribSheet(sheet: PersonalizedCribSheet): boolean {
-  if (typeof window === 'undefined') return false;
-  const popup = window.open('', '_blank', 'noopener,noreferrer,width=960,height=720');
-  if (!popup) return false;
+  if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) {
+    return false;
+  }
   // Clone already-loaded local Vite KaTeX stylesheet links so fonts render 100% offline
   const katexLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
     .map((el) => {
@@ -302,10 +302,52 @@ export function openPrintableCribSheet(sheet: PersonalizedCribSheet): boolean {
     })
     .filter(Boolean)
     .join('\n');
-  popup.document.open();
-  popup.document.write(buildPrintableCribSheetHtml(sheet, katexLinks));
-  popup.document.close();
-  popup.focus();
-  window.setTimeout(() => popup.print(), 350);
+  const html = buildPrintableCribSheetHtml(sheet, katexLinks);
+
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.setAttribute('data-testid', 'crib-sheet-print-frame');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
+
+  let cleanedUp = false;
+  let fallbackTimer: number | null = null;
+  const cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    if (fallbackTimer !== null) {
+      window.clearTimeout(fallbackTimer);
+      fallbackTimer = null;
+    }
+    iframe.remove();
+  };
+
+  iframe.onload = () => {
+    try {
+      const frameWin = iframe.contentWindow;
+      if (!frameWin) {
+        cleanup();
+        return;
+      }
+      frameWin.addEventListener?.('afterprint', cleanup, { once: true });
+      frameWin.focus();
+      frameWin.print();
+    } catch {
+      cleanup();
+    } finally {
+      if (!cleanedUp) {
+        fallbackTimer = window.setTimeout(cleanup, 60_000);
+      }
+    }
+  };
+
+  iframe.srcdoc = html;
+  document.body.appendChild(iframe);
   return true;
 }

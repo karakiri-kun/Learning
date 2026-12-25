@@ -5,14 +5,16 @@ import {
 } from '../utils/storage/cloudPersistenceAdapter';
 import {
   CLOUD_SCHEMA_VERSION,
-  mergeCloudAndLocalWorkbenchState,
-  mergeCloudAttemptRecords,
-  mergeCloudCustomPredictQuestions,
-  mergeCloudCustomProblemRecords,
   type CloudCodeDraftRecord,
   type CloudUserInfo,
   type CloudWorkbenchPayload,
 } from '../utils/cloudSyncMerge';
+import {
+  LAST_CLOUD_OWNER_UID_KEY,
+  readLastCloudOwnerUid,
+  resolveAccountScopedHydration,
+  writeLastCloudOwnerUid,
+} from '../utils/storage/cloudAccountIsolation';
 import {
   writeDeletedCustomProblemIds,
   writeStoredCustomProblems,
@@ -36,6 +38,8 @@ import {
   type FocusAudioPresetsChangeSource,
 } from '../utils/focusAudioYoutube';
 import { useCloudItemActions } from './useCloudItemActions';
+
+export { LAST_CLOUD_OWNER_UID_KEY };
 
 const CLOUD_ENABLED_HINT_KEY = 'rbw_cloud_sync_enabled_v1';
 const CLOUD_SAVE_DEBOUNCE_MS = 2500;
@@ -175,45 +179,62 @@ export function useCloudSync(params: UseCloudSyncParams) {
           focusAudioPresets: localFocusAudioPresets,
         };
 
-        const merged = cloudState
-          ? mergeCloudAndLocalWorkbenchState({ local: localPayload, cloud: cloudState })
-          : localPayload;
-        if (merged.fsrsDeck) replaceFsrsDeck(merged.fsrsDeck);
-        if (merged.cramBkt) saveCramBktStore(merged.cramBkt);
+        const previousOwnerUid = readLastCloudOwnerUid();
+        const {
+          isDifferentAccount,
+          mergedPayload: merged,
+          mergedTombstones,
+          mergedCustomRecords,
+          mergedAttempts,
+          mergedAiPredictQuestions,
+        } = resolveAccountScopedHydration({
+          previousOwnerUid,
+          signedInUid: signedInUser.uid,
+          localPayload,
+          cloudState,
+          localCustomProblems: customProblemsRef.current,
+          cloudProblems,
+          localAttempts: recentAttemptsRef.current,
+          cloudAttempts,
+          localAiPredictQuestions: cur.aiPredictQuestions,
+        });
+
+        if (merged.fsrsDeck || isDifferentAccount) replaceFsrsDeck(merged.fsrsDeck ?? {});
+        if (merged.cramBkt || isDifferentAccount) {
+          saveCramBktStore(merged.cramBkt ?? { version: 1, byConceptId: {} });
+        }
         const mergedPresets = merged.focusAudioPresets ?? [];
         if (
+          isDifferentAccount ||
           mergedPresets.length > 0 ||
           JSON.stringify(mergedPresets) !== JSON.stringify(localFocusAudioPresets)
         ) {
           saveFocusAudioPresets(mergedPresets, 'cloud');
         }
 
-        const mergedTombstones = merged.deletedCustomProblemIds ?? [];
         setDeletedCustomIds(mergedTombstones);
         writeDeletedCustomProblemIds(mergedTombstones);
 
-        // Flush offline deletions to Firestore before merging so deleted items never resurrect
+        // Flush offline deletions to cloud before merging so deleted items never resurrect
         const cloudById = new Map(cloudProblems.map((r) => [r.problemId, r]));
-        for (const tombstoneId of mergedTombstones) {
-          if (cloudById.has(tombstoneId)) {
-            void mod
-              .deleteVerifiedCustomProblemFromCloud(signedInUser.uid, tombstoneId)
-              .catch(() => {});
+        if (!isDifferentAccount) {
+          for (const tombstoneId of mergedTombstones) {
+            if (cloudById.has(tombstoneId)) {
+              void mod
+                .deleteVerifiedCustomProblemFromCloud(signedInUser.uid, tombstoneId)
+                .catch(() => {});
+            }
           }
         }
 
-        const mergedCustomRecords = mergeCloudCustomProblemRecords(
-          customProblemsRef.current,
-          cloudProblems,
-          mergedTombstones
-        );
         setCustomProblems(mergedCustomRecords);
         writeStoredCustomProblems(mergedCustomRecords);
 
         for (const rec of mergedCustomRecords) {
           const cloudMatch = cloudById.get(rec.problemId);
           const localIsNewer =
-            !cloudMatch || (rec.updatedAtMs ?? 0) > (cloudMatch.updatedAtMs ?? 0);
+            !isDifferentAccount &&
+            (!cloudMatch || (rec.updatedAtMs ?? 0) > (cloudMatch.updatedAtMs ?? 0));
           if (localIsNewer) {
             syncedCustomProblemIdsRef.current.add(rec.problemId);
             void mod.saveVerifiedCustomProblemToCloud(signedInUser.uid, rec).catch(() => {
@@ -224,14 +245,8 @@ export function useCloudSync(params: UseCloudSyncParams) {
           }
         }
 
-        const mergedAttempts = mergeCloudAttemptRecords(recentAttemptsRef.current, cloudAttempts);
         setRecentAttempts(mergedAttempts);
         writeStoredRecentAttempts(mergedAttempts);
-
-        const mergedAiPredictQuestions = mergeCloudCustomPredictQuestions(
-          cur.aiPredictQuestions,
-          mergedCustomRecords
-        );
 
         lastSavedHashRef.current = JSON.stringify(merged);
         cur.onApplyMergedCloudState({
@@ -243,6 +258,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
         if (!cloudState) {
           await mod.saveCloudWorkbenchState(signedInUser, merged);
         }
+        writeLastCloudOwnerUid(signedInUser.uid);
         setHydrationStatus('hydrated');
       } catch {
         // Never mark hydrated on failure: prevents debounced saves from clobbering remote progress
@@ -272,7 +288,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
       shouldReconnect =
         window.localStorage.getItem(CLOUD_ENABLED_HINT_KEY) === '1' ||
         Boolean(window.localStorage.getItem('rbw_supabase_session_v1')) ||
-        window.location.hash.includes('access_token=');
+        new URLSearchParams(window.location.search).has('code');
     } catch {
       shouldReconnect = false;
     }

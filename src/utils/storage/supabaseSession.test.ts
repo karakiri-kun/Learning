@@ -51,10 +51,12 @@ test('Supabase session refresh silently rotates expired JWTs and persists the ro
     assert.equal(calls[0].init?.method, 'POST');
     assert.equal(JSON.parse(String(calls[0].init?.body)).refresh_token, 'refresh-1');
 
+    const { getSharedGoogleCalendarToken } = await import('../googleCalendarTokenStore.ts');
     const persisted = JSON.parse(localStorage.getItem(SUPABASE_SESSION_KEY) ?? '{}');
     assert.equal(persisted.accessToken, 'fresh-jwt');
     assert.equal(persisted.refreshToken, 'refresh-2');
-    assert.equal(persisted.providerToken, 'gcal-old');
+    assert.equal(persisted.providerToken, undefined);
+    assert.equal(getSharedGoogleCalendarToken(), 'gcal-old');
   });
 });
 
@@ -191,5 +193,173 @@ test('supabaseRestFetch retries once on HTTP 401 after refreshing the token', as
     assert.equal(calls[0].auth, 'Bearer jwt-before-401');
     assert.match(calls[1].url, /\/auth\/v1\/token\?grant_type=refresh_token$/);
     assert.equal(calls[2].auth, 'Bearer jwt-after-refresh');
+  });
+});
+
+test('PKCE OAuth URL generation computes S256 challenge and stores verifier only in sessionStorage', async () => {
+  await withMockLocalStorage(async (localStorage, sessionStorage) => {
+    const {
+      SUPABASE_PKCE_VERIFIER_KEY,
+      computePkceChallengeS256,
+      prepareSupabaseGoogleOAuthPkceUrl,
+    } = await import('./supabaseRestPrimitives.ts');
+
+    // RFC 7636 Appendix B test vector
+    const rfcChallenge = await computePkceChallengeS256(
+      'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'
+    );
+    assert.equal(rfcChallenge, 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
+
+    const authUrl = await prepareSupabaseGoogleOAuthPkceUrl({
+      supabaseUrl: 'https://demo.supabase.co/',
+      redirectTo: 'http://localhost:3000/',
+    });
+    const parsed = new URL(authUrl);
+    const verifier = sessionStorage.getItem(SUPABASE_PKCE_VERIFIER_KEY);
+    assert.ok(verifier && verifier.length >= 43, 'PKCE verifier must be stored in sessionStorage');
+    assert.equal(
+      localStorage.getItem(SUPABASE_PKCE_VERIFIER_KEY),
+      null,
+      'PKCE verifier must never be written to localStorage'
+    );
+    assert.equal(parsed.searchParams.get('code_challenge_method'), 's256');
+    assert.equal(
+      parsed.searchParams.get('code_challenge'),
+      await computePkceChallengeS256(verifier)
+    );
+  });
+});
+
+test('consumeSupabaseOAuthHash exchanges ?code= with sessionStorage verifier and strips URL code', async () => {
+  await withMockLocalStorage(async (localStorage, sessionStorage) => {
+    const {
+      SUPABASE_PKCE_VERIFIER_KEY,
+      SUPABASE_SESSION_KEY,
+      consumeSupabaseOAuthHash,
+    } = await import('./supabaseRestPrimitives.ts');
+    const { getSharedGoogleCalendarToken } = await import('../googleCalendarTokenStore.ts');
+
+    sessionStorage.setItem(SUPABASE_PKCE_VERIFIER_KEY, 'test-pkce-verifier-1234567890');
+    let replacedUrl = '';
+    const win = globalThis.window as unknown as {
+      location: { search: string; hash: string; pathname: string };
+      history: { replaceState: (_s: unknown, _t: string, url: string) => void };
+    };
+    win.location.pathname = '/workbench';
+    win.location.search = '?code=auth-code-xyz&course=rust';
+    win.history.replaceState = (_s, _t, url) => {
+      replacedUrl = url;
+    };
+
+    const calls: { url: string; body?: string }[] = [];
+    const mockFetch: typeof fetch = async (input, init) => {
+      calls.push({ url: String(input), body: init?.body ? String(init.body) : undefined });
+      return new Response(
+        JSON.stringify({
+          access_token: 'pkce-jwt-1',
+          refresh_token: 'pkce-refresh-1',
+          provider_token: 'gcal-secret-token',
+          expires_in: 3600,
+          user: {
+            id: 'u-pkce',
+            email: 'pkce@example.com',
+            user_metadata: { full_name: 'PKCE User' },
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const session = await consumeSupabaseOAuthHash(mockFetch);
+    assert.ok(session);
+    assert.equal(session.accessToken, 'pkce-jwt-1');
+    assert.equal(session.user.uid, 'u-pkce');
+    assert.equal(sessionStorage.getItem(SUPABASE_PKCE_VERIFIER_KEY), null);
+    assert.equal(replacedUrl, '/workbench?course=rust');
+    assert.equal(calls.length, 1);
+    assert.match(calls[0].url, /\/auth\/v1\/token\?grant_type=pkce$/);
+    assert.deepEqual(JSON.parse(calls[0].body ?? '{}'), {
+      auth_code: 'auth-code-xyz',
+      code_verifier: 'test-pkce-verifier-1234567890',
+    });
+
+    // Issue #10: providerToken lives ONLY in memory, never in localStorage
+    assert.equal(getSharedGoogleCalendarToken(), 'gcal-secret-token');
+    const rawStored = localStorage.getItem(SUPABASE_SESSION_KEY) ?? '';
+    assert.equal(rawStored.includes('providerToken'), false);
+    assert.equal(rawStored.includes('gcal-secret-token'), false);
+  });
+});
+
+test('consumeSupabaseOAuthHash rejects ?code= without sessionStorage verifier and rejects #access_token=', async () => {
+  await withMockLocalStorage(async (localStorage) => {
+    const { SUPABASE_SESSION_KEY, consumeSupabaseOAuthHash } = await import(
+      './supabaseRestPrimitives.ts'
+    );
+
+    let fetchCount = 0;
+    const mockFetch: typeof fetch = async () => {
+      fetchCount += 1;
+      return new Response('{}', { status: 200 });
+    };
+
+    const win = globalThis.window as unknown as {
+      location: { search: string; hash: string; pathname: string };
+      history: { replaceState: (_s: unknown, _t: string, url: string) => void };
+    };
+    const replacedUrls: string[] = [];
+    win.location.pathname = '/';
+    win.history.replaceState = (_s, _t, url) => {
+      replacedUrls.push(url);
+    };
+
+    // 1. ?code= without verifier -> rejected (login CSRF / fixation protection)
+    win.location.search = '?code=forged-code';
+    win.location.hash = '';
+    const missingVerifierRes = await consumeSupabaseOAuthHash(mockFetch);
+    assert.equal(missingVerifierRes, null);
+    assert.equal(fetchCount, 0);
+    assert.equal(localStorage.getItem(SUPABASE_SESSION_KEY), null);
+    assert.equal(replacedUrls[0], '/');
+
+    // 2. #access_token=attacker_token -> rejected and stripped
+    win.location.search = '';
+    win.location.hash = '#access_token=attacker_token&provider_token=evil';
+    const hashInjectionRes = await consumeSupabaseOAuthHash(mockFetch);
+    assert.equal(hashInjectionRes, null);
+    assert.equal(fetchCount, 0);
+    assert.equal(localStorage.getItem(SUPABASE_SESSION_KEY), null);
+    assert.equal(replacedUrls[1], '/');
+  });
+});
+
+test('writeSupabaseSession stores providerToken in memory only and strips it from localStorage', async () => {
+  await withMockLocalStorage(async (localStorage) => {
+    const { SUPABASE_SESSION_KEY, writeSupabaseSession } = await import(
+      './supabaseRestPrimitives.ts'
+    );
+    const { getSharedGoogleCalendarToken } = await import('../googleCalendarTokenStore.ts');
+
+    writeSupabaseSession({
+      accessToken: 'jwt-123',
+      refreshToken: 'ref-123',
+      providerToken: 'ya29.secret-google-calendar-token',
+      expiresAtMs: Date.now() + 3_600_000,
+      user: { uid: 'u-hygiene', email: 'h@example.com', displayName: 'H', photoUrl: '' },
+    });
+
+    assert.equal(getSharedGoogleCalendarToken(), 'ya29.secret-google-calendar-token');
+    const raw = localStorage.getItem(SUPABASE_SESSION_KEY) ?? '';
+    assert.equal(raw.includes('providerToken'), false);
+    assert.equal(raw.includes('ya29.secret-google-calendar-token'), false);
+
+    const parsed = JSON.parse(raw);
+    assert.equal(parsed.accessToken, 'jwt-123');
+    assert.equal(parsed.refreshToken, 'ref-123');
+    assert.equal(parsed.providerToken, undefined);
+
+    writeSupabaseSession(null);
+    assert.equal(getSharedGoogleCalendarToken(), null);
+    assert.equal(localStorage.getItem(SUPABASE_SESSION_KEY), null);
   });
 });
