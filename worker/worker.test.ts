@@ -125,13 +125,27 @@ test('POST /api/rust/execute proxies valid code, rejects empty code with 400, an
   const emptyRes = await handler.fetch(
     new Request('https://mastery.example/api/rust/execute', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://mastery.example',
+      },
       body: JSON.stringify({ code: '   ' }),
     }),
     env,
     ctx
   );
   assert.equal(emptyRes.status, 400);
+
+  const missingOriginRes = await handler.fetch(
+    new Request('https://mastery.example/api/rust/execute', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: 'fn main() {}' }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(missingOriginRes.status, 403);
 
   const crossOriginRes = await handler.fetch(
     new Request('https://mastery.example/api/rust/execute', {
@@ -164,7 +178,10 @@ test('POST /api/rust/execute attaches AbortSignal and returns 504 on timeout or 
   const timeoutRes = await timeoutHandler.fetch(
     new Request('https://mastery.example/api/rust/execute', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://mastery.example',
+      },
       body: JSON.stringify({ code: 'fn main() {}' }),
     }),
     env,
@@ -190,7 +207,10 @@ test('POST /api/rust/execute attaches AbortSignal and returns 504 on timeout or 
   const abortRes = await abortHandler.fetch(
     new Request('https://mastery.example/api/rust/execute', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://mastery.example',
+      },
       body: JSON.stringify({ code: 'fn main() {}' }),
     }),
     env,
@@ -206,7 +226,10 @@ test('POST /api/rust/execute attaches AbortSignal and returns 504 on timeout or 
   const networkRes = await networkHandler.fetch(
     new Request('https://mastery.example/api/rust/execute', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://mastery.example',
+      },
       body: JSON.stringify({ code: 'fn main() {}' }),
     }),
     env,
@@ -231,7 +254,10 @@ test('POST /api/rust/warm supports queued 202 mode and hydrate mode', async () =
   const queuedRes = await handler.fetch(
     new Request('https://mastery.example/api/rust/warm', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://mastery.example',
+      },
       body: JSON.stringify({ codes: ['fn main() {}'] }),
     }),
     env,
@@ -245,7 +271,10 @@ test('POST /api/rust/warm supports queued 202 mode and hydrate mode', async () =
   const hydrateRes = await handler.fetch(
     new Request('https://mastery.example/api/rust/warm', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://mastery.example',
+      },
       body: JSON.stringify({ codes: ['fn main() { println!("ok"); }'], hydrate: true }),
     }),
     env,
@@ -293,4 +322,65 @@ test('Unknown /api/* returns 404 JSON and non-/api/* paths delegate to env.ASSET
   assert.equal(spaRes.status, 200);
   assert.equal(await spaRes.text(), '<html>SPA</html>');
   assert.deepEqual(assetCalls, ['https://mastery.example/courses/rust/lesson/1']);
+});
+
+test('Worker enforces per-IP sliding-window rate limits on /api/rust/execute and /api/rust/warm with 429 + Retry-After', async () => {
+  const handler = createWorkerHandler({
+    fetchImpl: async () =>
+      new Response(JSON.stringify({ success: true, stdout: 'ok\n', stderr: '' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    executeRateLimit: { windowMs: 60_000, maxRequests: 2 },
+    warmRateLimit: { windowMs: 60_000, maxRequests: 1 },
+  });
+  const { env } = makeEnv();
+  const { ctx } = makeContext();
+
+  const makeExecReq = (ip: string) =>
+    new Request('https://mastery.example/api/rust/execute', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://mastery.example',
+        'CF-Connecting-IP': ip,
+      },
+      body: JSON.stringify({ code: 'fn main() {}' }),
+    });
+
+  assert.equal((await handler.fetch(makeExecReq('203.0.113.10'), env, ctx)).status, 200);
+  assert.equal((await handler.fetch(makeExecReq('203.0.113.10'), env, ctx)).status, 200);
+  const limitedExec = await handler.fetch(makeExecReq('203.0.113.10'), env, ctx);
+  assert.equal(limitedExec.status, 429);
+  assert.ok(Number(limitedExec.headers.get('retry-after')) >= 1);
+
+  // Separate client IP has its own independent bucket
+  assert.equal((await handler.fetch(makeExecReq('203.0.113.11'), env, ctx)).status, 200);
+
+  // Warm endpoint also enforces its own rate limit and requires Origin
+  const missingOriginWarm = await handler.fetch(
+    new Request('https://mastery.example/api/rust/warm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ codes: ['fn main() {}'] }),
+    }),
+    env,
+    ctx
+  );
+  assert.equal(missingOriginWarm.status, 403);
+
+  const makeWarmReq = () =>
+    new Request('https://mastery.example/api/rust/warm', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://mastery.example',
+        'CF-Connecting-IP': '198.51.100.5',
+      },
+      body: JSON.stringify({ codes: ['fn main() {}'] }),
+    });
+  assert.equal((await handler.fetch(makeWarmReq(), env, ctx)).status, 202);
+  const limitedWarm = await handler.fetch(makeWarmReq(), env, ctx);
+  assert.equal(limitedWarm.status, 429);
+  assert.ok(Number(limitedWarm.headers.get('retry-after')) >= 1);
 });

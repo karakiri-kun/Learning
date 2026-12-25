@@ -17,9 +17,8 @@ const SAFE_REQUEST_ID_RE = /^[A-Za-z0-9._-]{8,64}$/;
  * - Strictly `false` whenever `RUST_LOCAL_EXECUTION=true` so forwarded headers can never
  *   bypass loopback checks.
  * - Honors explicit `TRUST_PROXY_HOPS` env var (clamped 0..5).
- * - Automatically detects Cloud Run + Nginx dual-hop containers (`NGINX_PORT` / `K_SERVICE`)
- *   and trusts 2 hops so `req.ip` resolves the real client IP instead of collapsing users
- *   into a single proxy IP bucket.
+ * - Uses 2 hops when `NGINX_PORT` is set (Cloud Run GFE -> Nginx -> Express),
+ *   and 1 hop when only `K_SERVICE` is set (direct single-hop Cloud Run).
  */
 export function resolveTrustProxySetting(
   bindConfig: { localRustc: boolean },
@@ -33,8 +32,11 @@ export function resolveTrustProxySetting(
     const hops = Math.min(5, Math.max(0, Number(explicitRaw)));
     return hops === 0 ? false : hops;
   }
-  if (env.NGINX_PORT || env.K_SERVICE) {
+  if (env.NGINX_PORT) {
     return 2;
+  }
+  if (env.K_SERVICE) {
+    return 1;
   }
   return false;
 }
@@ -137,11 +139,72 @@ function resolveRequestHost(req: Request): string {
 }
 
 /**
- * Lightweight same-origin + JSON content-type guard for mutating `/api/*` endpoints.
- * Prevents cross-site web pages and simple HTML forms from draining Gemini or Rust Playground quota
- * while allowing same-origin browser requests, embedded iframe previews, and server-side tools.
+ * Validates that an HTTP `Host` header strictly targets a loopback hostname
+ * (`localhost`, `127.0.0.1`, or `[::1]`), optionally verifying an expected port.
+ * Blocks DNS rebinding attacks where an attacker domain resolves to `127.0.0.1`
+ * and sends `Host: attacker.example:3000` with matching `Origin`.
  */
-export function createSameOriginApiGuard(isProd = process.env.NODE_ENV === 'production') {
+export function isLoopbackHostHeader(
+  hostHeader: string | undefined | null,
+  expectedPort?: number | string
+): boolean {
+  if (!hostHeader || typeof hostHeader !== 'string') return false;
+  const trimmed = hostHeader.trim().toLowerCase();
+  if (!trimmed || /\s/.test(trimmed)) return false;
+
+  let hostname: string;
+  let port: string | undefined;
+
+  if (trimmed.startsWith('[')) {
+    const closeIdx = trimmed.indexOf(']');
+    if (closeIdx === -1) return false;
+    hostname = trimmed.slice(0, closeIdx + 1);
+    const rest = trimmed.slice(closeIdx + 1);
+    if (rest.length > 0) {
+      if (!rest.startsWith(':')) return false;
+      port = rest.slice(1);
+      if (!/^\d+$/.test(port)) return false;
+    }
+  } else {
+    const firstColon = trimmed.indexOf(':');
+    const lastColon = trimmed.lastIndexOf(':');
+    if (firstColon !== -1 && firstColon !== lastColon) {
+      return false;
+    }
+    if (firstColon !== -1) {
+      hostname = trimmed.slice(0, firstColon);
+      port = trimmed.slice(firstColon + 1);
+      if (!/^\d+$/.test(port)) return false;
+    } else {
+      hostname = trimmed;
+    }
+  }
+
+  if (hostname !== 'localhost' && hostname !== '127.0.0.1' && hostname !== '[::1]') {
+    return false;
+  }
+
+  if (expectedPort !== undefined && port !== undefined && port !== String(expectedPort)) {
+    return false;
+  }
+
+  return true;
+}
+
+const LOOPBACK_HOST_ERROR =
+  'Local Rust execution requires a loopback Host header (localhost, 127.0.0.1, or [::1]).';
+
+/**
+ * Lightweight same-origin + JSON content-type guard for mutating `/api/*` endpoints.
+ * Prevents cross-site web pages and simple HTML forms from draining Rust Playground quota
+ * while allowing same-origin browser requests, embedded iframe previews, and server-side tools.
+ * When local `rustc` execution is enabled, also enforces a strict loopback `Host` header to
+ * neutralize DNS rebinding attacks.
+ */
+export function createSameOriginApiGuard(
+  isProd = process.env.NODE_ENV === 'production',
+  isLocalRustc: () => boolean = () => isLocalRustcEnabled()
+) {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
       next();
@@ -158,6 +221,11 @@ export function createSameOriginApiGuard(isProd = process.env.NODE_ENV === 'prod
     }
 
     const host = resolveRequestHost(req);
+    if (isLocalRustc() && !isLoopbackHostHeader(host)) {
+      res.status(403).json({ error: LOOPBACK_HOST_ERROR });
+      return;
+    }
+
     const origin = String(req.headers.origin || '');
     const fetchSite = String(req.headers['sec-fetch-site'] || '').toLowerCase();
 
@@ -290,6 +358,11 @@ export function createLocalRustcLoopbackGuard(
       res.status(403).json({
         error: 'Local rustc execution is restricted to loopback (127.0.0.1 / ::1) requests.',
       });
+      return;
+    }
+    const rawHost = typeof req.headers.host === 'string' ? req.headers.host : '';
+    if (!isLoopbackHostHeader(rawHost)) {
+      res.status(403).json({ error: LOOPBACK_HOST_ERROR });
       return;
     }
     next();

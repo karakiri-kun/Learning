@@ -15,8 +15,10 @@ import {
   createSameOriginApiGuard,
   createSecurityHeadersMiddleware,
   isLoopbackAddress,
+  isLoopbackHostHeader,
   matchesIfNoneMatch,
   resolveServerHost,
+  resolveTrustProxySetting,
 } from './middleware/security.ts';
 import { createRateLimiter } from './rateLimit.ts';
 import { withServer } from './testHelpers.ts';
@@ -286,11 +288,12 @@ test('resolveServerHost binds 127.0.0.1 by default when RUST_LOCAL_EXECUTION=tru
   const runGuard = (
     enabled: boolean,
     remoteAddress: string | undefined,
-    headers: Record<string, string> = {}
+    headers: Record<string, string> = { host: '127.0.0.1:3000' }
   ) => {
     const guard = createLocalRustcLoopbackGuard(() => enabled);
     let passed = false;
     let statusCode = 200;
+    let body: unknown = null;
     const req = {
       headers,
       socket: { remoteAddress },
@@ -300,31 +303,116 @@ test('resolveServerHost binds 127.0.0.1 by default when RUST_LOCAL_EXECUTION=tru
         statusCode = code;
         return this;
       },
-      json() {
+      json(payload: unknown) {
+        body = payload;
         return this;
       },
     } as unknown as Parameters<typeof guard>[1];
     guard(req, res, () => {
       passed = true;
     });
-    return { passed, statusCode };
+    return { passed, statusCode, body };
   };
 
   // Disabled -> allows LAN peers (hosted Playground mode)
   assert.equal(runGuard(false, '192.168.1.50').passed, true);
 
-  // Enabled -> allows direct loopback, blocks LAN peers & proxied requests with 403
-  assert.equal(runGuard(true, '127.0.0.1').passed, true);
-  assert.equal(runGuard(true, '::1').passed, true);
-  assert.equal(runGuard(true, '::ffff:127.0.0.1').passed, true);
+  // Enabled -> allows direct loopback with loopback Host, blocks LAN peers, proxied requests, and DNS rebinding Host
+  assert.equal(runGuard(true, '127.0.0.1', { host: 'localhost:3000' }).passed, true);
+  assert.equal(runGuard(true, '127.0.0.1', { host: '127.0.0.1:3000' }).passed, true);
+  assert.equal(runGuard(true, '::1', { host: '[::1]:3000' }).passed, true);
+  assert.equal(runGuard(true, '::ffff:127.0.0.1', { host: '127.0.0.1' }).passed, true);
 
   const lanBlocked = runGuard(true, '192.168.1.50');
   assert.equal(lanBlocked.passed, false);
   assert.equal(lanBlocked.statusCode, 403);
 
-  const proxiedBlocked = runGuard(true, '127.0.0.1', { 'x-forwarded-for': '203.0.113.5' });
+  const proxiedBlocked = runGuard(true, '127.0.0.1', {
+    host: '127.0.0.1:3000',
+    'x-forwarded-for': '203.0.113.5',
+  });
   assert.equal(proxiedBlocked.passed, false);
   assert.equal(proxiedBlocked.statusCode, 403);
+
+  const rebindBlocked = runGuard(true, '127.0.0.1', {
+    host: 'attacker.example:3000',
+    origin: 'http://attacker.example:3000',
+  });
+  assert.equal(rebindBlocked.passed, false);
+  assert.equal(rebindBlocked.statusCode, 403);
+});
+
+test('isLoopbackHostHeader blocks DNS rebinding in createSameOriginApiGuard and resolveTrustProxySetting distinguishes K_SERVICE vs NGINX_PORT', async () => {
+  // 1. Pure loopback Host header validator
+  assert.equal(isLoopbackHostHeader('localhost'), true);
+  assert.equal(isLoopbackHostHeader('localhost:3000'), true);
+  assert.equal(isLoopbackHostHeader('localhost:3000', 3000), true);
+  assert.equal(isLoopbackHostHeader('localhost:3000', 4000), false);
+  assert.equal(isLoopbackHostHeader('127.0.0.1'), true);
+  assert.equal(isLoopbackHostHeader('127.0.0.1:3000'), true);
+  assert.equal(isLoopbackHostHeader('[::1]'), true);
+  assert.equal(isLoopbackHostHeader('[::1]:3000'), true);
+  assert.equal(isLoopbackHostHeader('attacker.example'), false);
+  assert.equal(isLoopbackHostHeader('attacker.example:3000'), false);
+  assert.equal(isLoopbackHostHeader('localhost.attacker.example:3000'), false);
+  assert.equal(isLoopbackHostHeader(''), false);
+  assert.equal(isLoopbackHostHeader(undefined), false);
+
+  // 2. Simulated DNS rebinding (Host: attacker.example, Origin: http://attacker.example) blocked with 403 when local rustc enabled
+  const rebindGuard = createSameOriginApiGuard(true, () => true);
+  const runSameOrigin = (headers: Record<string, string>) => {
+    let passed = false;
+    let statusCode = 200;
+    const req = {
+      method: 'POST',
+      headers,
+      app: { get: () => false },
+    } as unknown as Parameters<typeof rebindGuard>[0];
+    const res = {
+      status(code: number) {
+        statusCode = code;
+        return this;
+      },
+      json() {
+        return this;
+      },
+    } as unknown as Parameters<typeof rebindGuard>[1];
+    rebindGuard(req, res, () => {
+      passed = true;
+    });
+    return { passed, statusCode };
+  };
+
+  const rebindRes = runSameOrigin({
+    'content-type': 'application/json',
+    host: 'attacker.example:3000',
+    origin: 'http://attacker.example:3000',
+  });
+  assert.equal(rebindRes.passed, false);
+  assert.equal(rebindRes.statusCode, 403);
+
+  const loopbackRes = runSameOrigin({
+    'content-type': 'application/json',
+    host: 'localhost:3000',
+    origin: 'http://localhost:3000',
+  });
+  assert.equal(loopbackRes.passed, true);
+
+  // 3. Trust proxy hops: K_SERVICE alone -> 1, NGINX_PORT -> 2, TRUST_PROXY_HOPS overrides, localRustc -> false
+  assert.equal(resolveTrustProxySetting({ localRustc: false }, { K_SERVICE: 'workbench' }), 1);
+  assert.equal(resolveTrustProxySetting({ localRustc: false }, { NGINX_PORT: '8080' }), 2);
+  assert.equal(
+    resolveTrustProxySetting({ localRustc: false }, { K_SERVICE: 'workbench', NGINX_PORT: '8080' }),
+    2
+  );
+  assert.equal(
+    resolveTrustProxySetting({ localRustc: false }, { K_SERVICE: 'workbench', TRUST_PROXY_HOPS: '3' }),
+    3
+  );
+  assert.equal(
+    resolveTrustProxySetting({ localRustc: true }, { K_SERVICE: 'workbench', NGINX_PORT: '8080' }),
+    false
+  );
 });
 
 test('buildContentSecurityPolicy permits minimal Supabase, Rust Playground, and Google Calendar origins while preserving strict production CSP', async () => {
@@ -345,11 +433,15 @@ test('buildContentSecurityPolicy permits minimal Supabase, Rust Playground, and 
   const prod = directives(prodCsp);
   const dev = directives(devCsp);
 
-  // Required Supabase, Rust Playground, and Google Calendar origins present in both prod and dev
+  // Required Supabase, Rust Playground, Google Calendar, and Local LLM loopback origins present in both prod and dev
   for (const d of [prod, dev]) {
     assert.ok(d['connect-src'].includes('https://barlmjebqylivgtqsury.supabase.co'));
     assert.ok(d['connect-src'].includes('https://play.rust-lang.org'));
     assert.ok(d['connect-src'].includes('https://www.googleapis.com'));
+    assert.ok(d['connect-src'].includes('http://localhost:11434'));
+    assert.ok(d['connect-src'].includes('http://127.0.0.1:11434'));
+    assert.ok(d['connect-src'].includes('http://localhost:1234'));
+    assert.ok(d['connect-src'].includes('http://127.0.0.1:1234'));
     assert.ok(d['script-src'].includes('https://www.youtube.com'));
     assert.equal(d['frame-src'], "'self' https://www.youtube-nocookie.com https://www.youtube.com");
     assert.equal(d['object-src'], "'none'");

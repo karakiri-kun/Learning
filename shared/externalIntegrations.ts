@@ -76,6 +76,16 @@ export function getExternalIntegrationSpecs(): readonly ExternalIntegrationSpec[
         'http://www.w3.org',
       ],
     },
+    {
+      id: 'local-llm-loopback',
+      description: 'Local Ollama and LM Studio loopback endpoints for on-device AI tutor',
+      connectSrc: [
+        'http://localhost:11434',
+        'http://127.0.0.1:11434',
+        'http://localhost:1234',
+        'http://127.0.0.1:1234',
+      ],
+    },
   ];
 }
 

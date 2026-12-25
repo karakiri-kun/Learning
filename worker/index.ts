@@ -1,3 +1,4 @@
+import { createWorkerRateLimiter } from './rateLimit.ts';
 import { handleRustExecute, handleRustWarm } from './rustHandler.ts';
 import {
   isSameOriginRequest,
@@ -10,10 +11,18 @@ import {
 
 export interface WorkerHandlerDeps {
   fetchImpl?: FetchLike;
+  executeRateLimit?: { windowMs: number; maxRequests: number };
+  warmRateLimit?: { windowMs: number; maxRequests: number };
 }
 
 export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
   const fetchImpl = deps.fetchImpl ?? fetch;
+  const executeLimiter = createWorkerRateLimiter(
+    deps.executeRateLimit ?? { windowMs: 60_000, maxRequests: 30 }
+  );
+  const warmLimiter = createWorkerRateLimiter(
+    deps.warmRateLimit ?? { windowMs: 60_000, maxRequests: 15 }
+  );
 
   return {
     async fetch(
@@ -58,17 +67,33 @@ export function createWorkerHandler(deps: WorkerHandlerDeps = {}) {
           );
         }
 
-        if (method === 'POST') {
+        if (method === 'POST' && (pathname === '/api/rust/execute' || pathname === '/api/rust/warm')) {
           if (!isSameOriginRequest(request)) {
-            return jsonResponse({ error: 'Cross-origin request denied.' }, 403);
+            return jsonResponse(
+              { error: 'Same-origin Origin header is required for Rust API requests.' },
+              403
+            );
+          }
+
+          const clientKey = request.headers.get('CF-Connecting-IP') || 'unknown';
+          const limiter = pathname === '/api/rust/execute' ? executeLimiter : warmLimiter;
+          const rate = limiter.check(clientKey);
+          if (!rate.allowed) {
+            return jsonResponse(
+              { error: 'Rate limit exceeded. Please pause a few seconds and try again.' },
+              429,
+              {
+                'Retry-After': String(rate.retryAfterSeconds),
+                'X-RateLimit-Limit': String(rate.limit),
+                'X-RateLimit-Remaining': '0',
+              }
+            );
           }
 
           if (pathname === '/api/rust/execute') {
             return await handleRustExecute(request, env, ctx, fetchImpl);
           }
-          if (pathname === '/api/rust/warm') {
-            return await handleRustWarm(request, env, ctx, fetchImpl);
-          }
+          return await handleRustWarm(request, env, ctx, fetchImpl);
         }
 
         return jsonResponse({ error: 'API route not found.' }, 404);
