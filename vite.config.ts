@@ -135,7 +135,8 @@ export default defineConfig(({command}) => {
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
-                    id.includes('/src/data/courses/ieee754/') ||
+                    (id.includes('/src/data/courses/ieee754/') &&
+                      !id.includes('/src/data/courses/ieee754/ieeeM1ConceptSequence')) ||
                     id.includes('/src/utils/math/cramGenerators/ieee754') ||
                     id.includes('/src/utils/math/proceduralBlitzTemplatesIeee')
                   );
@@ -165,23 +166,40 @@ export default defineConfig(({command}) => {
                 },
               },
               {
+                name: 'rust-reference-cards',
+                priority: 16,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/data/rustcQuickCards') ||
+                    id.includes('/src/data/rustQuirks') ||
+                    id.includes('/src/data/lessons/rustConceptRegistry') ||
+                    id.includes('/src/data/lessons/rust1To7Concepts') ||
+                    id.includes('/src/data/lessons/rust8To14Concepts')
+                  );
+                },
+              },
+              {
                 name: 'curriculum-lessons',
                 priority: 15,
                 includeDependenciesRecursively: false,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
-                    id.includes('/src/data/lessons/') ||
+                    (id.includes('/src/data/lessons/') &&
+                      !id.includes('/src/data/lessons/rustConceptRegistry') &&
+                      !id.includes('/src/data/lessons/rust1To7Concepts') &&
+                      !id.includes('/src/data/lessons/rust8To14Concepts')) ||
                     (id.includes('/src/data/curriculum') &&
                       !id.includes('/src/data/curriculumBundles')) ||
                     id.includes('/src/data/lessonRegistry') ||
-                    id.includes('/src/data/rustcQuickCards') ||
-                    id.includes('/src/data/rustQuirks') ||
                     id.includes('/src/data/mastery/metadata') ||
                     id.includes('/src/data/mastery/problemBankIndex') ||
                     id.includes('/src/data/microSkillGraph') ||
                     id.includes('/src/utils/specGuard') ||
-                    id.includes('/src/utils/rustcParser')
+                    id.includes('/src/utils/rustcParser') ||
+                    id.includes('/src/utils/mentorHistorySanitizer')
                   );
                 },
               },
@@ -428,7 +446,8 @@ export default defineConfig(({command}) => {
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
-                    id.includes('/src/context/') ||
+                    (id.includes('/src/context/') &&
+                      !id.includes('/src/context/activeGuideSlice')) ||
                     (id.includes('/src/hooks/') &&
                       !id.includes('/src/hooks/math/') &&
                       !id.includes('/src/hooks/mastery/') &&

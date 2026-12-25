@@ -8,13 +8,14 @@ import {
 import { getAiLanguageDirective } from '../utils/i18n';
 import { createRafTextFlusher } from '../utils/sseParser';
 import {
-  buildDeterministicMentorFallback,
   normalizeMentorCitations,
   sanitizeStoredMentorMessages,
-  type MentorAction,
-  type MentorLearnerSnapshot,
-  type MentorMessage,
-  type ParsedMentorResponse,
+} from '../utils/mentorHistorySanitizer';
+import type {
+  MentorAction,
+  MentorLearnerSnapshot,
+  MentorMessage,
+  ParsedMentorResponse,
 } from '../utils/mentorEngine';
 import type { CurriculumRules } from '../types/workbench';
 
@@ -48,7 +49,8 @@ export function persistMentorMessages(messages: MentorMessage[]): void {
 }
 
 interface UseMasteryMentorParams {
-  snapshot: MentorLearnerSnapshot;
+  snapshot: MentorLearnerSnapshot | null;
+  buildSnapshotWithEngine?: (mod: typeof import('../utils/mentorEngine')) => MentorLearnerSnapshot;
   rules: CurriculumRules;
   latestCodeRef: MutableRefObject<string>;
 }
@@ -69,6 +71,7 @@ function toMentorMessage(parsed: ParsedMentorResponse): MentorMessage {
 
 export function useMasteryMentor({
   snapshot,
+  buildSnapshotWithEngine,
   rules,
 }: UseMasteryMentorParams) {
   const [messages, setMessages] = useState<MentorMessage[]>(() => loadStoredMentorMessages());
@@ -79,8 +82,8 @@ export function useMasteryMentor({
   const [lastFailedPrompt, setLastFailedPrompt] = useState<string | null>(null);
 
   const abortRef = useRef<AbortController | null>(null);
-  const ctxRef = useRef({ snapshot, rules, messages });
-  ctxRef.current = { snapshot, rules, messages };
+  const ctxRef = useRef({ snapshot, buildSnapshotWithEngine, rules, messages });
+  ctxRef.current = { snapshot, buildSnapshotWithEngine, rules, messages };
 
   const isFirstMountRef = useRef<boolean>(true);
   useEffect(() => {
@@ -170,15 +173,21 @@ export function useMasteryMentor({
       setLastFailedPrompt(null);
 
       const deliverLocalFallback = async () => {
-        let mathFallback: ParsedMentorResponse | null = null;
-        try {
-          const mod = await import('../utils/mentor/mathMentorFallback');
-          mathFallback = mod.buildMathCourseMentorFallback(trimmed);
-        } catch {
-          mathFallback = null;
+        const [mentorMod, mathFallback] = await Promise.all([
+          import('../utils/mentorEngine'),
+          import('../utils/mentor/mathMentorFallback')
+            .then((mod) => mod.buildMathCourseMentorFallback(trimmed))
+            .catch(() => null),
+        ]);
+        const activeSnapshot =
+          ctxRef.current.snapshot ?? ctxRef.current.buildSnapshotWithEngine?.(mentorMod);
+        if (!activeSnapshot) {
+          streamFlusher.flushNow('');
+          setStatusText('');
+          return;
         }
-        const fallback = buildDeterministicMentorFallback(
-          ctxRef.current.snapshot,
+        const fallback = mentorMod.buildDeterministicMentorFallback(
+          activeSnapshot,
           trimmed,
           mathFallback
         );

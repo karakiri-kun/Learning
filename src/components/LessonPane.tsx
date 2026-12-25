@@ -1,4 +1,4 @@
-import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, memo, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookMarked,
   BookOpen,
@@ -9,8 +9,10 @@ import {
 } from 'lucide-react';
 import { useCourseHubState } from '../context/courseHubContext';
 import { useLessonPaneState } from '../context/WorkbenchContext';
+import { DEFAULT_LESSONS } from '../data/curriculum';
 import { getLessonTrack, getTrackBadgeLabel } from '../data/lessonRegistry';
 import { getCourseDisplayLessonNumber } from '../hooks/progress/courseLessonScope';
+import { computeNextBestAction } from '../utils/guideMasteryDirective';
 const MasteryView = lazy(() =>
   import('./MasteryView').then((m) => ({ default: m.MasteryView }))
 );
@@ -59,7 +61,6 @@ export const LessonPane = memo(function LessonPane({
     masteryStats,
     taskAttemptsById,
     syntaxHintUsedTaskIds,
-    nextBestAction,
     onSelectLesson,
     onPrefetchLesson,
     onClearErrorCounts,
@@ -86,6 +87,26 @@ export const LessonPane = memo(function LessonPane({
   } = useLessonPaneState();
 
   const { activeCourseId, activeCourse, openPlannerDrawer } = useCourseHubState();
+  const nextBestAction = useMemo(
+    () =>
+      computeNextBestAction({
+        lessons: DEFAULT_LESSONS,
+        activeLessonId: lesson.id,
+        completedLessons,
+        completedTaskIds,
+        staleTaskIds,
+        errorCountsByLesson,
+        masteryStats,
+      }),
+    [
+      completedLessons,
+      completedTaskIds,
+      errorCountsByLesson,
+      lesson.id,
+      masteryStats,
+      staleTaskIds,
+    ]
+  );
   const [referenceSubTab, setReferenceSubTab] = useState<ReferenceSubTab>('reference');
   const [justLoadedKey, setJustLoadedKey] = useState<string | null>(null);
   const loadFlashTimerRef = useRef<number | null>(null);

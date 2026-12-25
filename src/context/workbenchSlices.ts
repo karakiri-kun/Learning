@@ -32,6 +32,7 @@ export interface WorkbenchUiSliceState {
   rustRuntime: RustRuntimeInfo;
   isRulesModalOpen: boolean;
   isMentorOpen: boolean;
+  activateMentorEngine: () => void;
   isAbandonPromptOpen: boolean;
   jumpRequest: { line: number; seq: number } | null;
   editorResetEpoch: number;
@@ -149,7 +150,6 @@ const selectLessonPaneState = (s: WorkbenchRootState) => ({
   masteryStats: s.progress.masteryStats,
   taskAttemptsById: s.progress.taskAttemptsById,
   syntaxHintUsedTaskIds: s.progress.syntaxHintUsedTaskIds,
-  nextBestAction: s.nav.nextBestAction,
   onSelectLesson: s.actions.handleSelectLesson,
   onPrefetchLesson: s.handlers.handlePrefetchLesson,
   onClearErrorCounts: s.progress.clearErrorCounts,
@@ -274,6 +274,7 @@ const selectCoachOutputState = (s: WorkbenchRootState) => ({
 const selectMentorDrawerState = (s: WorkbenchRootState) => ({
   isOpen: s.ui.isMentorOpen,
   onClose: s.handlers.handleCloseMentor,
+  onActivateMentor: s.ui.activateMentorEngine,
   snapshot: s.derived.mentorSnapshot,
   nudge: s.derived.mentorNudge,
   messages: s.mentor.messages,

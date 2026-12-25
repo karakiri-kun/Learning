@@ -15,7 +15,7 @@ import { getModuleInitialPresetId, resolveModuleWorkedPreset, stripDirectionalVi
 import { useLanguage } from '../../hooks/useLanguage';
 import { MathInlineText } from './MathInlineText';
 import { ConceptSequenceBridgeCard } from './conceptEngine/ConceptSequenceBridgeCard';
-import { getConceptSequenceBridgeChapters, getConceptSequenceForModule } from '../../data/courses/conceptSequenceRegistry';
+import { useCourseConceptSequence } from '../../hooks/math/useCourseConceptSequence';
 import { MathVisualizerWidget } from './MathVisualizerWidget';
 import { getGuidedLabMissionsForModule } from './labMissionRegistry';
 import { CrossCourseCallbackCard } from './CrossCourseCallbackCard';
@@ -67,8 +67,11 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const isBayes = module.id === 'prob-m1';
   const intuition = getMathTopicIntuition(module);
 
-  const activeConceptSequence = getConceptSequenceForModule(module.id);
-  const bridgeChapters = useMemo(() => getConceptSequenceBridgeChapters(module.id), [module.id]);
+  const {
+    sequence: activeConceptSequence,
+    isLoading: isConceptLoading,
+    bridgeChapters,
+  } = useCourseConceptSequence(module.id);
   const chapterPlan = useMemo(() => resolveLessonChapterPlan({
     moduleId: module.id, moduleNumber: module.number, moduleTitle: module.title, moduleShortTitle: module.shortTitle,
     coreIdea: intuition.coreIdea, isIeee, doneCount,
@@ -126,6 +129,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     innerPendingState.key === currentChapterKey && innerPendingState.pending;
 
   const lastModuleIdRef = useRef<string>(module.id);
+  const userNavigatedRef = useRef<boolean>(false);
   const chaptersRef = useRef(chapterPlan.chapters);
   chaptersRef.current = chapterPlan.chapters;
   const initialChapterRef = useRef<LessonChapterId>(resolvedInitialChapter);
@@ -136,6 +140,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   useEffect(() => {
     if (lastModuleIdRef.current === module.id) return;
     lastModuleIdRef.current = module.id;
+    userNavigatedRef.current = false;
     const saved = loadLessonStageProgress(module.id);
     const nextCh = saved && chaptersRef.current.some((c) => c.id === saved.chapterId)
       ? (saved.chapterId as LessonChapterId)
@@ -151,6 +156,19 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
     );
     setBayesRequest(null);
   }, [initialBits32, module.id]);
+
+  // Once the per-course concept sequence resolves, land on 'bridge' if it is the intended entry chapter
+  useEffect(() => {
+    if (!activeConceptSequence || userNavigatedRef.current) return;
+    const saved = loadLessonStageProgress(module.id);
+    const wantsBridge =
+      initialChapter === 'bridge' ||
+      (!initialChapter && saved?.chapterId === 'bridge') ||
+      (!initialChapter && !saved && chapterPlan.defaultChapterId === 'bridge');
+    if (wantsBridge && chapterId !== 'bridge') {
+      setChapterId('bridge');
+    }
+  }, [activeConceptSequence, chapterId, chapterPlan.defaultChapterId, initialChapter, module.id]);
 
   useEffect(() => {
     if (lastModuleIdRef.current !== module.id) return;
@@ -175,7 +193,7 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
   const activeChapter = chapterPlan.chapters[activeChapterIdx] ?? chapterPlan.chapters[0];
   const prevChapter = activeChapterIdx > 0 ? chapterPlan.chapters[activeChapterIdx - 1] : null;
   const nextChapter = activeChapterIdx < chapterPlan.chapters.length - 1 ? chapterPlan.chapters[activeChapterIdx + 1] : null;
-  const selectChapter = useCallback((target: LessonChapterId) => { setChapterId(target); onChapterChange?.(target); }, [onChapterChange]);
+  const selectChapter = useCallback((target: LessonChapterId) => { userNavigatedRef.current = true; setChapterId(target); onChapterChange?.(target); }, [onChapterChange]);
   const goToChapter = useCallback((target: LessonChapterId) => { markChapterDone(chapterId); selectChapter(target); }, [chapterId, markChapterDone, selectChapter]);
   const activeIeeeMission = isIeee && !labMission.complete ? ieeeMissions[labMission.idx] ?? null : null;
   const activeBayesMission = isBayes && !labMission.complete ? bayesMissions[labMission.idx] ?? null : null;
@@ -306,6 +324,13 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
               onComplete={() => markChapterDone(chapterId)}
               onPendingChange={handleInnerPendingChange}
             />
+          )}
+
+          {chapterId === 'bridge' && !activeConceptSequence && isConceptLoading && (
+            <SurfaceCard elevation="panel" padding="none" className="p-5 space-y-3 animate-pulse">
+              <div className="h-4 w-48 rounded bg-white/10" />
+              <div className="h-24 w-full rounded-lg bg-white/[0.06]" />
+            </SurfaceCard>
           )}
 
           {chapterId === 'lab' && (

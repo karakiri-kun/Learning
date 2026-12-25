@@ -57,6 +57,7 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
 }: UnifiedGuideChatSectionProps) {
   const { activeCourseId } = useCourseHubState();
   const {
+    onActivateMentor,
     snapshot,
     nudge,
     messages,
@@ -69,6 +70,10 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
     onRetry,
     onExecuteAction,
   } = useMentorDrawerState();
+
+  useEffect(() => {
+    onActivateMentor();
+  }, [onActivateMentor]);
   const { mentorStreamingText: streamingText, mentorStatusText: statusText } = useMentorStream();
   const [input, setInput] = useState<string>('');
   const [executedActionKey, setExecutedActionKey] = useState<string | null>(null);
@@ -100,7 +105,12 @@ export const UnifiedGuideChatSection = memo(function UnifiedGuideChatSection({
 
   const defaultQuickPrompts = useMemo(
     () =>
-      (customQuickPrompts ? [...customQuickPrompts] : buildMentorQuickPrompts(snapshot).slice(0, 3)).map(
+      (customQuickPrompts
+        ? [...customQuickPrompts]
+        : snapshot
+          ? buildMentorQuickPrompts(snapshot).slice(0, 3)
+          : []
+      ).map(
         (qp) => ({
           ...qp,
           label: normalizeCourseScopedLessonCopy(qp.label, activeCourseId),
