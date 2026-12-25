@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { stripComments, toPosix } from './doctorFsUtils.ts';
+import { auditRuntimeStability } from './runtimeStabilityAudit.ts';
 
 const CODE_EXTS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'];
 const RUNTIME_EXPORT_SCAN_DIRS = ['src', 'server', 'worker', 'shared', 'scripts'] as const;
@@ -300,5 +301,6 @@ export function auditRepoStaleness(repoRoot: string): string[] {
     ...auditUnusedI18nKeys(repoRoot),
     ...findTrulyDeadExports(repoRoot),
     ...findIneffectiveDynamicImports(repoRoot),
+    ...auditRuntimeStability(repoRoot),
   ];
 }
