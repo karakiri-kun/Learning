@@ -169,14 +169,18 @@ const UNSAFE_LOCAL_HOST_PATTERNS: RegExp[] = [
   /#\s*!?\s*\[\s*(?:link|link_name|link_section|export_name|no_mangle|path|proc_macro|macro_export|recursion_limit|type_length_limit)\b/,
   /#\s*!?\s*\[[^\]]*\b(?:path|export_name|link_section|link_name|no_mangle|recursion_limit|type_length_limit)\s*[=(,\]]/,
   /\bmod\s+(?:r#)?[a-zA-Z_][a-zA-Z0-9_]*\s*;/,
-  /\buse\s+(?:::\s*)?(?:std|core|alloc)\s+as\b/,
+  /\buse\b[^;]*\b(?:std|core|alloc)\s+as\b/,
   /\bextern\b/,
   /\bunsafe\b/,
-  /\buse\s+(?:::\s*)?(?:std|core|alloc)\s*::\s*\*/,
+  /\buse\b[^;]*::\s*\*/,
   // Guard against trivial local-host OOM bombs (`vec![0; 1 << 30]`, `[0u8; 100_000_000]`, `with_capacity(1 << 28)`)
   /(?:vec!\s*\[[^;\]]*;|\[[^;\]]*;|\bwith_capacity\s*\()\s*(?:1\s*<<\s*(?:2[5-9]|[3-9]\d)|[1-9]\d{7,}|[1-9]\d{1,2}(?:_\d{3}){2,})/,
 ];
 
+/**
+ * Best-effort defense-in-depth for accidental footguns only — NOT an OS or container
+ * security boundary against adversarial code (trusted solo local dev only).
+ */
 export function containsUnsafeLocalHostOps(code: string): boolean {
   const tokens = getCachedRustTokens(code);
 
@@ -185,23 +189,23 @@ export function containsUnsafeLocalHostOps(code: string): boolean {
     if (tok.type === 'comment' || tok.type === 'string' || tok.type === 'char') {
       continue;
     }
-    const normalizedVal = tok.value.startsWith('r#') ? tok.value.slice(2) : tok.value;
-    if (tok.type === 'macro' && UNSAFE_MACRO_NAMES.has(normalizedVal)) {
+    const trimmed = tok.value.trim();
+    if (!trimmed) continue;
+    const words = trimmed.split(/\s+/).map((w) => (w.startsWith('r#') ? w.slice(2) : w));
+    if (tok.type === 'macro' && UNSAFE_MACRO_NAMES.has(words[0])) return true;
+    if ((tok.type === 'keyword' || tok.type === 'plain') && words.some((w) => w === 'unsafe' || w === 'extern')) {
       return true;
     }
-    if (
-      (tok.type === 'keyword' || tok.type === 'plain') &&
-      (normalizedVal === 'unsafe' || normalizedVal === 'extern')
-    ) {
-      return true;
-    }
-    if (tok.type === 'plain' && UNSAFE_MODULE_IDENTIFIERS.has(normalizedVal)) {
+    const firstUnsafe = tok.type === 'plain' && UNSAFE_MODULE_IDENTIFIERS.has(words[0]);
+    const lastUnsafe = tok.type === 'plain' && UNSAFE_MODULE_IDENTIFIERS.has(words[words.length - 1]);
+    if (firstUnsafe || lastUnsafe) {
       let prevIdx = i - 1;
-      while (prevIdx >= 0 && (tokens[prevIdx].type === 'comment' || /^\s+$/.test(tokens[prevIdx].value))) {
-        prevIdx--;
-      }
+      while (prevIdx >= 0 && (tokens[prevIdx].type === 'comment' || /^\s+$/.test(tokens[prevIdx].value))) prevIdx--;
       const prevVal = prevIdx >= 0 ? tokens[prevIdx].value.trim() : '';
-      if (prevVal.endsWith('::') || prevVal.endsWith('{') || prevVal.endsWith(',')) {
+      let nextIdx = i + 1;
+      while (nextIdx < tokens.length && (tokens[nextIdx].type === 'comment' || /^\s+$/.test(tokens[nextIdx].value))) nextIdx++;
+      const nextVal = nextIdx < tokens.length ? tokens[nextIdx].value.trim() : '';
+      if ((firstUnsafe && (prevVal.endsWith('::') || prevVal.endsWith('{') || prevVal.endsWith(','))) || (lastUnsafe && nextVal.startsWith('::'))) {
         return true;
       }
     }
