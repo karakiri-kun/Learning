@@ -1,6 +1,12 @@
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { useCourseHubState } from '../../context/courseHubContext';
 import { useMathProblemLabController } from '../../hooks/math/useMathProblemLabController';
+import {
+  fetchCourseIrtStats,
+  formatIrtDifficultyBadge,
+  type ItemIrtStat,
+} from '../../utils/storage/supabaseCommunityClient';
 import type {
   MathConfidenceRating,
   MathMasteryTier,
@@ -81,6 +87,23 @@ export const MathProblemLab = memo(function MathProblemLab({
     onNextItem,
   });
 
+  const { activeCourseId } = useCourseHubState();
+  const [irtStatsByProblemId, setIrtStatsByProblemId] = useState<Record<string, ItemIrtStat>>({});
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchCourseIrtStats(activeCourseId).then((stats) => {
+      if (!cancelled) setIrtStatsByProblemId(stats);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeCourseId]);
+
+  const activeItemId =
+    activeItem.kind === 'problem' ? activeItem.problem.id : activeItem.trap.id;
+  const irtBadge = formatIrtDifficultyBadge(irtStatsByProblemId[activeItemId]);
+
   const { itemLabel, topicLabel } = getActiveItemStepLabel(activeItem, module);
 
   return (
@@ -96,6 +119,7 @@ export const MathProblemLab = memo(function MathProblemLab({
         backLabel={backLabel}
         isSolved={isSolved}
         showVisualizer={lab.showVisualizer}
+        irtBadge={irtBadge}
         onBack={onBack}
         onOpenLesson={onOpenLesson}
         onToggleVisualizer={() => lab.setShowVisualizer((v) => !v)}
