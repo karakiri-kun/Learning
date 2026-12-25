@@ -4,6 +4,7 @@ import { serializeDesignValues } from './designConstraintVerifier.ts';
 import { serializeFlowchartPayload } from './flowchartSimulator.ts';
 import { serializeDiagramValues } from './signalFlowEvaluator.ts';
 import { verifyMathProblemAnswer } from './mathAnswerVerifier.ts';
+import { auditProblemCheckpoints } from './checkpointVerifier.ts';
 
 export interface MathCurriculumAuditInput {
   courseId: string;
@@ -95,6 +96,8 @@ export function auditMathCurriculumSolvability(input: MathCurriculumAuditInput):
         }
       }
     }
+
+    issues.push(...auditProblemCheckpoints(mod.problems, input.courseId));
 
     for (const trap of mod.traps) {
       const hasValidChoice = trap.choices.some((c) => c.id === trap.correctChoiceId);
