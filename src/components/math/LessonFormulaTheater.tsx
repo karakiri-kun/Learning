@@ -4,7 +4,12 @@ import type { MathModuleSpec } from '../../types/course';
 import type { MathTopicIntuition } from '../../data/courses/mathTopicIntuitionData';
 import { getModuleConceptFamilies } from '../../utils/math/cramGenerators';
 import { buildDynamicConceptBrief } from '../../utils/math/dynamicTeachingEngine';
-import { getFadedExampleCheck } from '../../utils/math/fadedExampleChecks';
+import {
+  getCachedFadedExampleCheck,
+  isFadedExampleChecksLoaded,
+  loadFadedExampleCheck,
+  type FadedExampleCheck,
+} from '../../utils/math/fadedExampleChecksLoader';
 import { MathFormula } from './MathFormula';
 import { MathInlineText } from './MathInlineText';
 import { SurfaceCard } from '../ui/SurfaceCard';
@@ -37,7 +42,55 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
   const [familyIdx, setFamilyIdx] = useState(0);
   const [useClassicExample, setUseClassicExample] = useState(false);
   const [fadedChoiceId, setFadedChoiceId] = useState<string | null>(null);
-  const fadedCheck = useMemo(() => (mode === 'example' ? getFadedExampleCheck(module.id) : null), [mode, module.id]);
+  const [fadedCheckState, setFadedCheckState] = useState<{
+    moduleId: string;
+    check: FadedExampleCheck | null;
+    loaded: boolean;
+  }>(() => ({
+    moduleId: module.id,
+    check: mode === 'example' ? getCachedFadedExampleCheck(module.id) : null,
+    loaded: mode !== 'example' || isFadedExampleChecksLoaded(),
+  }));
+
+  useEffect(() => {
+    if (mode !== 'example') {
+      setFadedCheckState({ moduleId: module.id, check: null, loaded: true });
+      return;
+    }
+    if (isFadedExampleChecksLoaded()) {
+      setFadedCheckState({
+        moduleId: module.id,
+        check: getCachedFadedExampleCheck(module.id),
+        loaded: true,
+      });
+      return;
+    }
+    let cancelled = false;
+    setFadedCheckState({ moduleId: module.id, check: null, loaded: false });
+    void loadFadedExampleCheck(module.id)
+      .then((check) => {
+        if (cancelled) return;
+        setFadedCheckState({ moduleId: module.id, check, loaded: true });
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setFadedCheckState({ moduleId: module.id, check: null, loaded: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, module.id]);
+
+  const fadedCheck =
+    mode === 'example'
+      ? fadedCheckState.moduleId === module.id
+        ? fadedCheckState.check
+        : getCachedFadedExampleCheck(module.id)
+      : null;
+  const isFadedCheckLoading =
+    mode === 'example' &&
+    !isFadedExampleChecksLoaded() &&
+    !(fadedCheckState.moduleId === module.id && fadedCheckState.loaded);
 
   useEffect(() => {
     setRevealStage(0);
@@ -364,6 +417,20 @@ export const LessonFormulaTheater = memo(function LessonFormulaTheater({
                 : 'Reveal Result'}
             </span>
           </button>
+        </div>
+      )}
+
+      {isFadedCheckLoading && !fadedCheck && (
+        <div
+          data-testid="lesson-faded-check"
+          aria-busy="true"
+          className="pt-4 border-t border-subtle space-y-2.5 animate-pulse"
+        >
+          <div className="h-3.5 w-64 rounded bg-white/10" />
+          <div className="flex flex-wrap gap-2">
+            <div className="h-7 w-24 rounded-lg bg-white/[0.06]" />
+            <div className="h-7 w-24 rounded-lg bg-white/[0.06]" />
+          </div>
         </div>
       )}
 

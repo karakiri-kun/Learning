@@ -8,7 +8,7 @@ import {
   MATH_COURSE_IDS,
 } from '../../src/data/courses/mathCourses.ts';
 import { MATH_CRAM_PACK_LIST } from '../../src/data/courses/mathCramPacks.ts';
-import { MATH_TOPIC_INTUITION_BY_MODULE } from '../../src/data/courses/mathTopicIntuitionData.ts';
+import { MATH_TOPIC_INTUITION_BY_MODULE } from '../../src/utils/math/mathTopicIntuition.ts';
 import {
   renderTopicSpecimenSvg,
   resolveTopicSpecimenKey,

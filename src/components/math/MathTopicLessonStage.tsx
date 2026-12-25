@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import type { MathModuleSpec } from '../../types/course';
 import { resolveLessonChapterPlan, type LessonChapterId } from '../../utils/math/foundationsEngine';
-import { getMathTopicIntuition } from '../../utils/math/mathTopicIntuition';
+import { useMathTopicIntuition } from '../../hooks/math/useMathTopicIntuition';
 import { loadLessonStageProgress, saveLessonStageProgress } from '../../utils/sessionContinuity';
 import { decodeIeee754Bits, IEEE754_PRESETS } from '../../utils/visualizers/ieee754Bits';
 import { HeroIeee754Stage } from './HeroIeee754Stage';
@@ -65,7 +65,10 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
 }: MathTopicLessonStageProps) {
   const isIeee = module.visualizerKind.startsWith('ieee754-');
   const isBayes = module.id === 'prob-m1';
-  const intuition = getMathTopicIntuition(module);
+  const [intuitionRequested, setIntuitionRequested] = useState(
+    () => initialChapter === 'lab' || initialChapter === 'formula' || initialChapter === 'example'
+  );
+  const intuition = useMathTopicIntuition(module, intuitionRequested);
 
   const {
     sequence: activeConceptSequence,
@@ -169,6 +172,12 @@ export const MathTopicLessonStage = memo(function MathTopicLessonStage({
       setChapterId('bridge');
     }
   }, [activeConceptSequence, chapterId, chapterPlan.defaultChapterId, initialChapter, module.id]);
+
+  useEffect(() => {
+    if (chapterId === 'lab' || chapterId === 'formula' || chapterId === 'example') {
+      setIntuitionRequested(true);
+    }
+  }, [chapterId]);
 
   useEffect(() => {
     if (lastModuleIdRef.current !== module.id) return;
