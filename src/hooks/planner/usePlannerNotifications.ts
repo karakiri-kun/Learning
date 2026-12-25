@@ -264,19 +264,36 @@ export function usePlannerNotifications({
     });
   }, [pushNotification]);
 
-  return {
-    unreadCount,
-    activeToasts,
-    browserPermission,
-    deliverChannels,
-    pushNotification,
-    dismissToast,
-    clearToasts,
-    markNotificationRead,
-    markAllNotificationsRead,
-    clearNotifications,
-    updateNotificationPrefs,
-    requestBrowserNotificationPermission,
-    sendTestNotification,
-  };
+  return useMemo(
+    () => ({
+      unreadCount,
+      activeToasts,
+      browserPermission,
+      deliverChannels,
+      pushNotification,
+      dismissToast,
+      clearToasts,
+      markNotificationRead,
+      markAllNotificationsRead,
+      clearNotifications,
+      updateNotificationPrefs,
+      requestBrowserNotificationPermission,
+      sendTestNotification,
+    }),
+    [
+      unreadCount,
+      activeToasts,
+      browserPermission,
+      deliverChannels,
+      pushNotification,
+      dismissToast,
+      clearToasts,
+      markNotificationRead,
+      markAllNotificationsRead,
+      clearNotifications,
+      updateNotificationPrefs,
+      requestBrowserNotificationPermission,
+      sendTestNotification,
+    ]
+  );
 }

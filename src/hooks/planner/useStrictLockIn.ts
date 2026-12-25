@@ -1,4 +1,4 @@
-import { useCallback, useState, type MutableRefObject } from 'react';
+import { useCallback, useMemo, useState, type MutableRefObject } from 'react';
 import { evaluateStrictLockInNavigation } from '../../utils/studyPlannerEngine';
 import type { StrictLockInAction } from '../../utils/planner/plannerLockInRules';
 import type {
@@ -46,9 +46,12 @@ export function useStrictLockIn({ stateRef, pushNotification }: UseStrictLockInP
     setLockInViolation(null);
   }, []);
 
-  return {
-    lockInViolation,
-    checkStrictLockIn,
-    dismissLockInViolation,
-  };
+  return useMemo(
+    () => ({
+      lockInViolation,
+      checkStrictLockIn,
+      dismissLockInViolation,
+    }),
+    [lockInViolation, checkStrictLockIn, dismissLockInViolation]
+  );
 }

@@ -172,9 +172,7 @@ export const RustEditorPane = memo(function RustEditorPane({
   };
 
   const handleFormatRef = useRef(handleFormatClick);
-  useEffect(() => {
-    handleFormatRef.current = handleFormatClick;
-  });
+  handleFormatRef.current = handleFormatClick;
 
   const handleResetClick = () => {
     onReset();

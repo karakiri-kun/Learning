@@ -1,11 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  type Dispatch,
-  type MutableRefObject,
-  type SetStateAction,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { playNotificationChime } from '../../utils/audioChime';
 import { createPlannerNotification } from '../../utils/notificationEngine';
 import {
@@ -427,12 +420,8 @@ export function useFocusTimer({
     [setState, stateRef]
   );
 
-  return {
-    startFocusBlock,
-    pauseTimer,
-    resumeTimer,
-    completeActiveBlock,
-    abandonActiveBlock,
-    startBreakTimer,
-  };
+  return useMemo(
+    () => ({ startFocusBlock, pauseTimer, resumeTimer, completeActiveBlock, abandonActiveBlock, startBreakTimer }),
+    [startFocusBlock, pauseTimer, resumeTimer, completeActiveBlock, abandonActiveBlock, startBreakTimer]
+  );
 }

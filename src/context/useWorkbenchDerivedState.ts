@@ -6,6 +6,10 @@ import { buildDrillPassingKey, normalizeRustCacheKey } from '../utils/codeCacheK
 import { buildMentorLearnerSnapshot, computeMentorNudge } from '../utils/mentorEngine';
 import type { useWorkbenchProgress } from '../hooks/useWorkbenchProgress';
 import type { ActiveTaskSpecContext, MiniTask, RustExecuteResult } from '../types/workbench';
+import type { ForbiddenMatch } from '../utils/specGuard';
+
+const EMPTY_SPEC_WARNINGS: ForbiddenMatch[] = [];
+const EMPTY_MODIFIED_LESSON_IDS: ReadonlySet<number> = new Set();
 
 interface UseWorkbenchDerivedStateParams {
   progress: ReturnType<typeof useWorkbenchProgress>;
@@ -13,6 +17,7 @@ interface UseWorkbenchDerivedStateParams {
   activeTaskSpec: ActiveTaskSpecContext | null;
   executeResult: RustExecuteResult | null;
   isOutputStale: boolean;
+  isCodeCourseActive?: boolean;
 }
 
 /**
@@ -26,6 +31,7 @@ export function useWorkbenchDerivedState({
   activeTaskSpec,
   executeResult,
   isOutputStale,
+  isCodeCourseActive = true,
 }: UseWorkbenchDerivedStateParams) {
   const {
     activeLesson,
@@ -43,9 +49,13 @@ export function useWorkbenchDerivedState({
     lastPassingCodeByTaskId,
   } = progress;
 
-  const specWarnings = useMemo(() => detectForbiddenRustConcepts(deferredCode), [deferredCode]);
+  const specWarnings = useMemo(
+    () => (isCodeCourseActive ? detectForbiddenRustConcepts(deferredCode) : EMPTY_SPEC_WARNINGS),
+    [deferredCode, isCodeCourseActive]
+  );
 
   const modifiedLessonIdsKey = useMemo(() => {
+    if (!isCodeCourseActive) return '';
     const ids: number[] = [];
     for (const lesson of DEFAULT_LESSONS) {
       const candidate = lesson.id === activeLesson.id ? deferredCode : codeByLesson[lesson.id];
@@ -57,10 +67,13 @@ export function useWorkbenchDerivedState({
       }
     }
     return ids.join(',');
-  }, [activeLesson.id, codeByLesson, deferredCode]);
+  }, [activeLesson.id, codeByLesson, deferredCode, isCodeCourseActive]);
 
   const modifiedLessonIds = useMemo<ReadonlySet<number>>(
-    () => new Set(modifiedLessonIdsKey ? modifiedLessonIdsKey.split(',').map(Number) : []),
+    () =>
+      modifiedLessonIdsKey
+        ? new Set(modifiedLessonIdsKey.split(',').map(Number))
+        : EMPTY_MODIFIED_LESSON_IDS,
     [modifiedLessonIdsKey]
   );
 
@@ -75,12 +88,12 @@ export function useWorkbenchDerivedState({
     : null;
 
   const canRestoreLastPass = useMemo(() => {
-    if (!lastPassingCodeForActiveContext) return false;
+    if (!isCodeCourseActive || !lastPassingCodeForActiveContext) return false;
     return (
       normalizeRustCacheKey(deferredCode) !==
       normalizeRustCacheKey(lastPassingCodeForActiveContext)
     );
-  }, [deferredCode, lastPassingCodeForActiveContext]);
+  }, [deferredCode, isCodeCourseActive, lastPassingCodeForActiveContext]);
 
   const nextTaskInLesson = useMemo<MiniTask | null>(() => {
     if (!activeTaskMeta.id) return null;
@@ -136,14 +149,26 @@ export function useWorkbenchDerivedState({
 
   const mentorNudge = useMemo(() => computeMentorNudge(mentorSnapshot), [mentorSnapshot]);
 
-  return {
-    specWarnings,
-    modifiedLessonIds,
-    lastPassingCodeForActiveContext,
-    canRestoreLastPass,
-    nextTaskInLesson,
-    nextLessonLabel,
-    mentorSnapshot,
-    mentorNudge,
-  };
+  return useMemo(
+    () => ({
+      specWarnings,
+      modifiedLessonIds,
+      lastPassingCodeForActiveContext,
+      canRestoreLastPass,
+      nextTaskInLesson,
+      nextLessonLabel,
+      mentorSnapshot,
+      mentorNudge,
+    }),
+    [
+      specWarnings,
+      modifiedLessonIds,
+      lastPassingCodeForActiveContext,
+      canRestoreLastPass,
+      nextTaskInLesson,
+      nextLessonLabel,
+      mentorSnapshot,
+      mentorNudge,
+    ]
+  );
 }

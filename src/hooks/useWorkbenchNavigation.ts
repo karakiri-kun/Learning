@@ -465,13 +465,23 @@ export function useWorkbenchNavigation({
     [onClearQuirkError]
   );
 
-  return {
-    leftPaneTab, setLeftPaneTab, mobilePane, setMobilePane,
-    masteryNavRequest, setMasteryNavRequest, quirkPrefillRequest,
-    drillConfig, setDrillConfig, nextBestAction,
-    handleRunDrill, handleVerifyLessonMastery, handleStartLessonMasteryPredict,
-    handleStartLessonMasteryDrill, handleStartSynthesisSprint, handleStartSynthesisDrill,
-    handleReviewMissedQueue, handleExecuteNextBestAction, handleExecuteMentorAction,
-    handleNextLesson, handleLeftPaneTabChange, handleOpenQuirkChat,
-  };
+  return useMemo(
+    () => ({
+      leftPaneTab, setLeftPaneTab, mobilePane, setMobilePane,
+      masteryNavRequest, setMasteryNavRequest, quirkPrefillRequest,
+      drillConfig, setDrillConfig, nextBestAction,
+      handleRunDrill, handleVerifyLessonMastery, handleStartLessonMasteryPredict,
+      handleStartLessonMasteryDrill, handleStartSynthesisSprint, handleStartSynthesisDrill,
+      handleReviewMissedQueue, handleExecuteNextBestAction, handleExecuteMentorAction,
+      handleNextLesson, handleLeftPaneTabChange, handleOpenQuirkChat,
+    }),
+    [
+      leftPaneTab, mobilePane, masteryNavRequest, quirkPrefillRequest,
+      drillConfig, nextBestAction, handleRunDrill, handleVerifyLessonMastery,
+      handleStartLessonMasteryPredict, handleStartLessonMasteryDrill,
+      handleStartSynthesisSprint, handleStartSynthesisDrill, handleReviewMissedQueue,
+      handleExecuteNextBestAction, handleExecuteMentorAction, handleNextLesson,
+      handleLeftPaneTabChange, handleOpenQuirkChat,
+    ]
+  );
 }

@@ -296,16 +296,29 @@ export function usePostRunVerifier({
     ]
   );
 
-  return {
-    activeMiniTask,
-    preFlightSuppression,
-    activeTaskSpec,
-    taskVerification,
-    setTaskVerification,
-    clearLastFailedErrorCodes,
-    resetTaskRunTracking,
-    resetAllRunTracking,
-    handleSyntaxHintRevealed,
-    applyPostRunVerification,
-  };
+  return useMemo(
+    () => ({
+      activeMiniTask,
+      preFlightSuppression,
+      activeTaskSpec,
+      taskVerification,
+      setTaskVerification,
+      clearLastFailedErrorCodes,
+      resetTaskRunTracking,
+      resetAllRunTracking,
+      handleSyntaxHintRevealed,
+      applyPostRunVerification,
+    }),
+    [
+      activeMiniTask,
+      preFlightSuppression,
+      activeTaskSpec,
+      taskVerification,
+      clearLastFailedErrorCodes,
+      resetTaskRunTracking,
+      resetAllRunTracking,
+      handleSyntaxHintRevealed,
+      applyPostRunVerification,
+    ]
+  );
 }

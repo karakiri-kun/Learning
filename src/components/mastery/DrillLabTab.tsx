@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bug, ChevronDown, ChevronUp, ClipboardCheck, Loader2, PenTool, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../../data/masteryBank';
 import { getMicroSkillById, getMicroSkillsForLesson } from '../../data/microSkillGraph';
@@ -200,24 +200,32 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
     activeDrill && effectiveDrillResponse && effectiveDrillResponse.title !== activeDrill.title
   );
 
-  const handleLoadDrillClick = (resp: TutorResponse) => {
-    if (!resp.starterCode) return;
-    const drillMode = resp.mode === 'fix-bug' ? 'fix-bug' : 'scratch-challenge';
-    onLoadDrillCode(resp.starterCode, resp.title, {
-      mode: drillMode,
-      title: resp.title,
-      explanation: resp.explanation,
-      requirements: resp.requirements,
-      starterCode: resp.starterCode,
-      lessonIds: effectiveDrillConfig.lessonIds,
-      difficulty: effectiveDrillConfig.difficulty,
-      skillFocus: effectiveDrillConfig.skillFocus,
-      ...(resp.verificationHarness ? { verificationHarness: resp.verificationHarness } : {}),
-    });
-    setJustLoadedDrill(true);
-    if (drillLoadTimerRef.current) window.clearTimeout(drillLoadTimerRef.current);
-    drillLoadTimerRef.current = window.setTimeout(() => setJustLoadedDrill(false), 1100);
-  };
+  const handleLoadDrillClick = useCallback(
+    (resp: TutorResponse) => {
+      if (!resp.starterCode) return;
+      const drillMode = resp.mode === 'fix-bug' ? 'fix-bug' : 'scratch-challenge';
+      onLoadDrillCode(resp.starterCode, resp.title, {
+        mode: drillMode,
+        title: resp.title,
+        explanation: resp.explanation,
+        requirements: resp.requirements,
+        starterCode: resp.starterCode,
+        lessonIds: effectiveDrillConfig.lessonIds,
+        difficulty: effectiveDrillConfig.difficulty,
+        skillFocus: effectiveDrillConfig.skillFocus,
+        ...(resp.verificationHarness ? { verificationHarness: resp.verificationHarness } : {}),
+      });
+      setJustLoadedDrill(true);
+      if (drillLoadTimerRef.current) window.clearTimeout(drillLoadTimerRef.current);
+      drillLoadTimerRef.current = window.setTimeout(() => setJustLoadedDrill(false), 1100);
+    },
+    [
+      effectiveDrillConfig.difficulty,
+      effectiveDrillConfig.lessonIds,
+      effectiveDrillConfig.skillFocus,
+      onLoadDrillCode,
+    ]
+  );
 
   useEffect(() => {
     if (!isActive || !drillResponse?.starterCode || !drillResponse.title) return;
@@ -225,7 +233,7 @@ export const DrillLabTab = memo(function DrillLabTab(props: DrillLabTabProps) {
     if (lastAutoLoadedKeyRef.current === key) return;
     lastAutoLoadedKeyRef.current = key;
     handleLoadDrillClick(drillResponse);
-  });
+  }, [isActive, drillResponse, handleLoadDrillClick]);
 
   const unlockedList = useMemo(
     () => (unlockedLessonIds && unlockedLessonIds.length > 0 ? unlockedLessonIds : lessons.map((l) => l.id)),

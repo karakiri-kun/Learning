@@ -1,4 +1,10 @@
-import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import {
+  useCallback,
+  useMemo,
+  type Dispatch,
+  type MutableRefObject,
+  type SetStateAction,
+} from 'react';
 import { DEFAULT_LESSONS } from '../data/curriculum';
 import { focusUnifiedGuideComposer } from '../utils/guideSpotlight';
 import { formatRustCode } from '../utils/rustFormatter';
@@ -310,27 +316,52 @@ export function useWorkbenchHandlers(params: UseWorkbenchHandlersParams) {
     void callTutorStream('check-code');
   }, [callTutorStream, setMobilePane]);
 
-  return {
-    handleRestoreLastPassingCode,
-    handlePrefetchLesson,
-    handlePrefetchCode,
-    handleCodeChange,
-    handleResetEditor,
-    handleFormatEditor,
-    handleLoadLessonStarter,
-    handleLoadDrillCode,
-    handleJumpToLine,
-    handleOpenRulesModal,
-    handleCloseRulesModal,
-    handleToggleMentor,
-    handleCloseMentor,
-    handleSelectActiveDrillPreview,
-    handleEscalateQuirkToMentor,
-    handleImportProgress,
-    handleResetAllProgress,
-    handleAskCoachFromEditor,
-    handleLoadNextTask,
-    handleExplainError,
-    handleCheckDrillCode,
-  };
+  return useMemo(
+    () => ({
+      handleRestoreLastPassingCode,
+      handlePrefetchLesson,
+      handlePrefetchCode,
+      handleCodeChange,
+      handleResetEditor,
+      handleFormatEditor,
+      handleLoadLessonStarter,
+      handleLoadDrillCode,
+      handleJumpToLine,
+      handleOpenRulesModal,
+      handleCloseRulesModal,
+      handleToggleMentor,
+      handleCloseMentor,
+      handleSelectActiveDrillPreview,
+      handleEscalateQuirkToMentor,
+      handleImportProgress,
+      handleResetAllProgress,
+      handleAskCoachFromEditor,
+      handleLoadNextTask,
+      handleExplainError,
+      handleCheckDrillCode,
+    }),
+    [
+      handleRestoreLastPassingCode,
+      handlePrefetchLesson,
+      handlePrefetchCode,
+      handleCodeChange,
+      handleResetEditor,
+      handleFormatEditor,
+      handleLoadLessonStarter,
+      handleLoadDrillCode,
+      handleJumpToLine,
+      handleOpenRulesModal,
+      handleCloseRulesModal,
+      handleToggleMentor,
+      handleCloseMentor,
+      handleSelectActiveDrillPreview,
+      handleEscalateQuirkToMentor,
+      handleImportProgress,
+      handleResetAllProgress,
+      handleAskCoachFromEditor,
+      handleLoadNextTask,
+      handleExplainError,
+      handleCheckDrillCode,
+    ]
+  );
 }

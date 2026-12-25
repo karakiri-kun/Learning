@@ -1,4 +1,4 @@
-import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import { useCallback, useMemo, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { getCourseById } from '../../data/courseCatalog';
 import { isMathCourseId } from '../../data/courses/mathCourseMeta';
 import type { ProbabilityCramStage } from '../../data/courses/probability/cramData';
@@ -250,8 +250,8 @@ export function usePlannerSchedule({
   const downloadMarkdownChecklist = useCallback(() => exportScheduleFile('md'), [exportScheduleFile]);
   const downloadJsonSchedule = useCallback(() => exportScheduleFile('json'), [exportScheduleFile]);
 
-  return {
-    createOrUpdatePlan, applyMaxVelocityAutopilot, rebalanceOverdue, toggleBlockComplete,
-    downloadIcsCalendar, downloadMarkdownChecklist, downloadJsonSchedule,
-  };
+  return useMemo(
+    () => ({ createOrUpdatePlan, applyMaxVelocityAutopilot, rebalanceOverdue, toggleBlockComplete, downloadIcsCalendar, downloadMarkdownChecklist, downloadJsonSchedule }),
+    [createOrUpdatePlan, applyMaxVelocityAutopilot, rebalanceOverdue, toggleBlockComplete, downloadIcsCalendar, downloadMarkdownChecklist, downloadJsonSchedule]
+  );
 }

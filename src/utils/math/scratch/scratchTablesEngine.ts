@@ -1,5 +1,7 @@
 import { evaluateMathExpression } from '../safeMathEvaluator.ts';
 
+const MAX_MATRIX_DIM = 64;
+
 export interface JointPmfAnalysis {
   valid: boolean;
   totalProb: number;
@@ -33,8 +35,8 @@ export function analyzeJointPmfTable(
   yValues: readonly number[],
   grid: readonly (readonly number[])[]
 ): JointPmfAnalysis {
-  const rows = xValues.length;
-  const cols = yValues.length;
+  const rows = Math.min(MAX_MATRIX_DIM, xValues.length);
+  const cols = Math.min(MAX_MATRIX_DIM, yValues.length);
   const rowMarginals = Array.from({ length: rows }, () => 0);
   const colMarginals = Array.from({ length: cols }, () => 0);
 
@@ -136,9 +138,9 @@ export function multiplyMatrices(
   A: readonly (readonly number[])[],
   B: readonly (readonly number[])[]
 ): number[][] {
-  const n = A.length;
-  const m = B[0]?.length ?? 0;
-  const kLen = B.length;
+  const n = Math.min(MAX_MATRIX_DIM, A.length);
+  const m = Math.min(MAX_MATRIX_DIM, B[0]?.length ?? 0);
+  const kLen = Math.min(MAX_MATRIX_DIM, B.length);
   const out: number[][] = Array.from({ length: n }, () => Array.from({ length: m }, () => 0));
   for (let i = 0; i < n; i += 1) {
     for (let j = 0; j < m; j += 1) {
@@ -153,12 +155,12 @@ export function multiplyMatrices(
 }
 
 export function matrixPower(A: readonly (readonly number[])[], exponent: number): number[][] {
-  const n = A.length;
+  const n = Math.min(MAX_MATRIX_DIM, A.length);
   const exp = Math.max(0, Math.min(50, Math.floor(exponent)));
   let result: number[][] = Array.from({ length: n }, (_, i) =>
     Array.from({ length: n }, (_, j) => (i === j ? 1 : 0))
   );
-  let base: number[][] = A.map((row) => [...row]);
+  let base: number[][] = A.slice(0, n).map((row) => row.slice(0, n));
   let e = exp;
   while (e > 0) {
     if (e & 1) result = multiplyMatrices(result, base);
@@ -170,9 +172,9 @@ export function matrixPower(A: readonly (readonly number[])[], exponent: number)
 
 /** Determinant via Gaussian elimination with partial pivoting (supports 2x2..4x4). */
 export function matrixDeterminant(A: readonly (readonly number[])[]): number {
-  const n = A.length;
+  const n = Math.min(MAX_MATRIX_DIM, A.length);
   if (n === 0) return Number.NaN;
-  const M = A.map((row) => [...row]);
+  const M = A.slice(0, n).map((row) => row.slice(0, n));
   let det = 1;
   for (let col = 0; col < n; col += 1) {
     let pivotRow = col;
@@ -197,10 +199,10 @@ export function matrixDeterminant(A: readonly (readonly number[])[]): number {
 
 /** Matrix inverse via Gauss-Jordan elimination with partial pivoting. Returns null if singular. */
 export function matrixInverse(A: readonly (readonly number[])[]): number[][] | null {
-  const n = A.length;
+  const n = Math.min(MAX_MATRIX_DIM, A.length);
   if (n === 0) return null;
-  const aug = A.map((row, i) => [
-    ...row,
+  const aug = A.slice(0, n).map((row, i) => [
+    ...row.slice(0, n),
     ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
   ]);
 
@@ -236,6 +238,9 @@ export function solveMarkovStationary(
 ): { ok: true; pi: number[] } | { ok: false; error: string } {
   const n = P.length;
   if (n < 2) return { ok: false, error: 'Matrix must be at least 2×2.' };
+  if (n > MAX_MATRIX_DIM) {
+    return { ok: false, error: `Matrix cannot exceed ${MAX_MATRIX_DIM}×${MAX_MATRIX_DIM}.` };
+  }
 
   for (let i = 0; i < n; i += 1) {
     const rowSum = P[i].reduce((s, v) => s + v, 0);

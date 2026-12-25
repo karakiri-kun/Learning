@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import {
   loadLocalAiConfig,
@@ -266,17 +266,32 @@ export function useMasteryMentor({
     void sendMessage(lastFailedPrompt, { isRetry: true });
   }, [lastFailedPrompt, sendMessage]);
 
-  return {
-    messages,
-    isLoading,
-    streamingText,
-    statusText,
-    error,
-    lastFailedPrompt,
-    sendMessage,
-    cancelMentor,
-    clearHistory,
-    replaceHistory,
-    retryLastPrompt,
-  };
+  return useMemo(
+    () => ({
+      messages,
+      isLoading,
+      streamingText,
+      statusText,
+      error,
+      lastFailedPrompt,
+      sendMessage,
+      cancelMentor,
+      clearHistory,
+      replaceHistory,
+      retryLastPrompt,
+    }),
+    [
+      messages,
+      isLoading,
+      streamingText,
+      statusText,
+      error,
+      lastFailedPrompt,
+      sendMessage,
+      cancelMentor,
+      clearHistory,
+      replaceHistory,
+      retryLastPrompt,
+    ]
+  );
 }
