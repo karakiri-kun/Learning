@@ -1,12 +1,30 @@
-import { memo } from 'react';
+import { lazy, memo, Suspense } from 'react';
 import type { MathProblem } from '../../types/course';
 import { MathInlineText } from './MathInlineText';
 import { MathExpressionInput } from './MathExpressionInput';
 import { MathProblemGivenData } from './MathProblemGivenData';
 import { MathCheckpointsPanel } from './MathCheckpointsPanel';
-import { DesignWorkbenchForm } from './DesignWorkbenchForm';
-import { FlowchartBuilderForm } from './FlowchartBuilderForm';
-import { DiagramWorkbenchForm } from './DiagramWorkbenchForm';
+
+const LazyDesignWorkbenchForm = lazy(() =>
+  import('./DesignWorkbenchForm').then((m) => ({ default: m.DesignWorkbenchForm }))
+);
+const LazyFlowchartBuilderForm = lazy(() =>
+  import('./FlowchartBuilderForm').then((m) => ({ default: m.FlowchartBuilderForm }))
+);
+const LazyDiagramWorkbenchForm = lazy(() =>
+  import('./DiagramWorkbenchForm').then((m) => ({ default: m.DiagramWorkbenchForm }))
+);
+
+function WorkbenchFormFallback({ label }: { label: string }) {
+  return (
+    <div
+      data-testid="math-workbench-form-loading"
+      className="py-5 px-4 rounded-xl bg-surface-panel border border-subtle text-xs font-mono text-ink-muted"
+    >
+      Loading {label}…
+    </div>
+  );
+}
 
 interface MathProblemPromptFormProps {
   problem: MathProblem;
@@ -67,26 +85,32 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
         </label>
 
         {problem.answerSpec.kind === 'design' ? (
-          <DesignWorkbenchForm
-            spec={problem.answerSpec}
-            serializedValues={answerText}
-            isVerified={isVerified}
-            onChangeSerialized={onChangeAnswerText}
-          />
+          <Suspense fallback={<WorkbenchFormFallback label="parametric design workbench" />}>
+            <LazyDesignWorkbenchForm
+              spec={problem.answerSpec}
+              serializedValues={answerText}
+              isVerified={isVerified}
+              onChangeSerialized={onChangeAnswerText}
+            />
+          </Suspense>
         ) : problem.answerSpec.kind === 'flowchart' ? (
-          <FlowchartBuilderForm
-            spec={problem.answerSpec}
-            serializedPayload={answerText}
-            isVerified={isVerified}
-            onChangeSerialized={onChangeAnswerText}
-          />
+          <Suspense fallback={<WorkbenchFormFallback label="flowchart & FSM builder" />}>
+            <LazyFlowchartBuilderForm
+              spec={problem.answerSpec}
+              serializedPayload={answerText}
+              isVerified={isVerified}
+              onChangeSerialized={onChangeAnswerText}
+            />
+          </Suspense>
         ) : problem.answerSpec.kind === 'diagram' ? (
-          <DiagramWorkbenchForm
-            spec={problem.answerSpec}
-            serializedValues={answerText}
-            isVerified={isVerified}
-            onChangeSerialized={onChangeAnswerText}
-          />
+          <Suspense fallback={<WorkbenchFormFallback label="structural diagram workbench" />}>
+            <LazyDiagramWorkbenchForm
+              spec={problem.answerSpec}
+              serializedValues={answerText}
+              isVerified={isVerified}
+              onChangeSerialized={onChangeAnswerText}
+            />
+          </Suspense>
         ) : problem.answerSpec.kind === 'choice' ? (
           <div className="space-y-2">
             {problem.answerSpec.choices.map((choice) => {

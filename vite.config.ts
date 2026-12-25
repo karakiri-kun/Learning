@@ -327,14 +327,65 @@ export default defineConfig(({command}) => {
                 },
               },
               {
+                name: 'math-eval-core',
+                priority: 14,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/math/mathFunctions') ||
+                    id.includes('/src/utils/math/safeMathEvaluator') ||
+                    id.includes('/src/utils/math/complexMathEvaluator')
+                  );
+                },
+              },
+              {
+                name: 'math-simulators',
+                priority: 13,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/math/designConstraintVerifier') ||
+                    id.includes('/src/utils/math/flowchartSimulator') ||
+                    id.includes('/src/utils/math/signalFlowEvaluator') ||
+                    id.includes('/src/utils/visualizers/') ||
+                    id.includes('/src/utils/math/scratch/')
+                  );
+                },
+              },
+              {
+                name: 'math-cram-engine',
+                priority: 12,
+                includeDependenciesRecursively: false,
+                test: (rawId) => {
+                  const id = rawId.replace(/\\/g, '/');
+                  return (
+                    id.includes('/src/utils/math/proceduralBlitz') ||
+                    id.includes('/src/utils/math/probabilityCramEngine') ||
+                    id.includes('/src/utils/math/probabilityMockStorage') ||
+                    id.includes('/src/utils/math/proceduralRetentionAdapter') ||
+                    (id.includes('/src/utils/math/cram') &&
+                      !id.includes('/src/utils/math/cramBktMastery') &&
+                      !id.includes('/src/utils/math/cramGenerators/')) ||
+                    (id.includes('/src/utils/diagnostics/') &&
+                      !id.includes('/src/utils/diagnostics/mockExamHistory') &&
+                      !id.includes('/src/utils/diagnostics/metacognitiveDiagnostics'))
+                  );
+                },
+              },
+              {
                 name: 'math-engine',
                 priority: 11,
+                includeDependenciesRecursively: false,
                 test: (rawId) => {
                   const id = rawId.replace(/\\/g, '/');
                   return (
                     id.includes('/src/utils/math/') &&
                     !id.includes('/src/utils/math/mathProgressMerge') &&
-                    !id.includes('/src/utils/math/cramBktMastery')
+                    !id.includes('/src/utils/math/cramBktMastery') &&
+                    !id.includes('/src/utils/math/fadedExampleChecks') &&
+                    !id.includes('/src/utils/math/mathTopicIntuition')
                   );
                 },
               },

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
-import { noop, renderHtml } from '../../testUtils/ssrRender';
+import { noop, renderHtml, renderHtmlAsync } from '../../testUtils/ssrRender';
 
 test('Phase 1 Parametric Design Engine: non-unique valid designs pass, flawed designs fail with itemized checks, and DesignWorkbenchForm SSRs cleanly', async () => {
   const { verifyMathProblemAnswer } = await import('../../utils/math/mathAnswerVerifier.ts');
@@ -41,7 +41,7 @@ test('Phase 1 Parametric Design Engine: non-unique valid designs pass, flawed de
   assert.equal(altTimer.passed, true);
 
   // SSR render of DesignWorkbenchForm + itemized checklist feedback banner
-  const formHtml = renderHtml(
+  const formHtml = await renderHtmlAsync(
     React.createElement(MathProblemPromptForm, {
       problem: MP_M3_RELAY_DRIVER_DESIGN,
       answerText: '',
@@ -105,7 +105,7 @@ test('Phase 2 Interactive Flowchart / FSM Builder & Trace Simulator: all 4 flags
     assert.equal(failRes.errorCode, 'flowchart-trace');
   }
 
-  const formHtml = renderHtml(
+  const formHtml = await renderHtmlAsync(
     React.createElement(MathProblemPromptForm, {
       problem: MP_M7_DEBOUNCE_FSM_FLOWCHART,
       answerText: '',
@@ -154,7 +154,7 @@ test('Phase 3 Cross-Course Diagram Builders & Rust MasteryView Adapter: Bayes, M
   );
   assert.equal(altBitfield.passed, true);
 
-  const rustTabHtml = renderHtml(
+  const rustTabHtml = await renderHtmlAsync(
     React.createElement(RustDesignFlowchartTab, { activeLessonId: 6 })
   );
   assert.match(rustTabHtml, /rust-design-flowchart-tab/);
@@ -189,7 +189,7 @@ test('Phase 4 Signal-Flow & Structural Diagram Evaluator + Procedural Design Var
     assert.equal(failRes.passed, false, `${prob.id} canonicalFlawedAttempt should fail`);
     assert.equal(failRes.errorCode, 'diagram-invariant');
 
-    const html = renderHtml(
+    const html = await renderHtmlAsync(
       React.createElement(MathProblemPromptForm, {
         problem: prob,
         answerText: '',

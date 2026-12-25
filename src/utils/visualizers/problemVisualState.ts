@@ -1,4 +1,4 @@
-import { resolveMathCourseIdForModule } from '../../data/courses/mathCourses.ts';
+import { resolveMathCourseIdForModule } from '../../data/courses/mathCourseMeta.ts';
 import type { MathProblem, MathCourseId } from '../../types/course.ts';
 import type { MathVerificationResult } from '../math/mathAnswerVerifier.ts';
 import { evaluateMathExpression } from '../math/safeMathEvaluator.ts';
