@@ -1,12 +1,12 @@
-import { SKILL_FOCUS_META } from '../data/masteryBank.ts';
+import { SKILL_FOCUS_META } from '../data/mastery/metadata.ts';
 import { getMicroSkillForTask } from '../data/microSkillGraph.ts';
 import {
   MISSED_CLEARANCE_TARGET,
   computeSkillMasteryScore,
-  evaluateCurriculumGates,
   getWeakMasterySkills,
-  getWeakMicroSkills,
-} from './masteryEngine.ts';
+} from './mastery/masteryModel.ts';
+import { evaluateCurriculumGates } from './mastery/masteryGate.ts';
+import { getWeakMicroSkills } from './mastery/microSkillBackfill.ts';
 import type {
   DrillSkillFocus,
   LessonSpec,

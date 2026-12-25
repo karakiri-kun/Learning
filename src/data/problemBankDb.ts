@@ -18,8 +18,13 @@ import {
   inferMicroSkillForItem,
   MICRO_SKILL_GRAPH,
   type MicroSkillId,
-  type MicroSkillNode,
 } from './microSkillGraph.ts';
+export {
+  evaluateLessonMicroSkills,
+  type LessonMicroSkillDiagnostic,
+  type MicroSkillVerificationItem,
+} from './microSkillGraph.ts';
+export { isCodingDrillRecordSolved } from './mastery/problemBankIndex.ts';
 
 export type ProblemBankModality =
   | 'guided-task'
@@ -66,27 +71,6 @@ export interface ProblemBankStats {
     codingDrillCount: number;
   }>;
   byMicroSkill: Readonly<Record<MicroSkillId, number>>;
-}
-
-export interface MicroSkillVerificationItem {
-  node: MicroSkillNode;
-  taskVerified: boolean;
-  predictVerified: boolean;
-  drillVerified: boolean;
-  evidenceCount: number;
-  status: 'verified' | 'in-progress' | 'unverified';
-  problemCount: number;
-  recommendedDrillId?: string;
-  recommendedPredictId?: string;
-}
-
-export interface LessonMicroSkillDiagnostic {
-  lessonId: number;
-  items: readonly MicroSkillVerificationItem[];
-  verifiedCount: number;
-  totalCount: number;
-  nextTargetMicroSkill: MicroSkillNode;
-  nextTargetItem: MicroSkillVerificationItem;
 }
 
 function buildProblemBankRecords(): readonly ProblemBankRecord[] {
@@ -313,105 +297,5 @@ export function getProblemBankStats(): ProblemBankStats {
     byDifficulty,
     byLesson,
     byMicroSkill,
-  };
-}
-
-function toReadonlySet(input?: ReadonlySet<string> | readonly string[]): ReadonlySet<string> {
-  if (!input) return new Set();
-  return input instanceof Set ? input : new Set(input);
-}
-
-/**
- * Checks whether a coding-drill problem-bank record matches any identifier in `solvedDrills`
- * across its curated record ID (`r.id`), fingerprinted solved-drill key (`mode:title#hash`),
- * or legacy title key (`mode:title`).
- */
-export function isCodingDrillRecordSolved(
-  record: Pick<ProblemBankRecord, 'id' | 'solvedDrillKey' | 'legacySolvedDrillKey'>,
-  solvedDrills: ReadonlySet<string>
-): boolean {
-  if (solvedDrills.has(record.id)) return true;
-  if (record.solvedDrillKey && solvedDrills.has(record.solvedDrillKey)) return true;
-  if (record.legacySolvedDrillKey) {
-    if (solvedDrills.has(record.legacySolvedDrillKey)) return true;
-    const prefix = `${record.legacySolvedDrillKey}#`;
-    for (const key of solvedDrills) {
-      if (key.startsWith(prefix)) return true;
-    }
-  }
-  return false;
-}
-
-/**
- * Evaluates sub-lesson atomic micro-skill verification (`KC k.1`, `KC k.2`, `KC k.3`) for Lesson `k`
- * and pinpoints the exact next target micro-skill and recommended problem-bank drill.
- */
-export function evaluateLessonMicroSkills(params: {
-  lessonId: number;
-  verifiedTaskIds?: ReadonlySet<string> | readonly string[];
-  passedPredictIds?: ReadonlySet<string> | readonly string[];
-  solvedDrillIds?: ReadonlySet<string> | readonly string[];
-  drillPassHistory?: readonly { id: string; microSkillId?: string; compilerVerified?: boolean }[];
-}): LessonMicroSkillDiagnostic {
-  const verifiedTasks = toReadonlySet(params.verifiedTaskIds);
-  const passedPredicts = toReadonlySet(params.passedPredictIds);
-  const solvedDrills = toReadonlySet(params.solvedDrillIds);
-  const drillHistory = params.drillPassHistory ?? [];
-
-  const nodes = getMicroSkillsForLesson(params.lessonId);
-  const items: MicroSkillVerificationItem[] = nodes.map((node) => {
-    const nodeRecords = PROBLEM_BANK_RECORDS.filter(
-      (r) => r.microSkillId === node.id && r.maxLessonRequired <= params.lessonId
-    );
-    const nodePredicts = nodeRecords.filter((r) => r.modality === 'predict-rustc');
-    const nodeDrills = nodeRecords.filter((r) => r.modality === 'coding-drill');
-
-    const taskVerified = verifiedTasks.has(node.guidedTaskId);
-    const predictVerified = nodePredicts.some((r) => passedPredicts.has(r.id));
-    const drillVerified =
-      nodeDrills.some((r) => isCodingDrillRecordSolved(r, solvedDrills)) ||
-      drillHistory.some((d) => d.compilerVerified !== false && d.microSkillId === node.id);
-
-    const evidenceCount =
-      (taskVerified ? 1 : 0) + (predictVerified ? 1 : 0) + (drillVerified ? 1 : 0);
-
-    const status: 'verified' | 'in-progress' | 'unverified' =
-      evidenceCount >= 2 || (taskVerified && (predictVerified || drillVerified))
-        ? 'verified'
-        : evidenceCount === 1
-          ? 'in-progress'
-          : 'unverified';
-
-    const unsolvedDrill = nodeDrills.find((r) => !isCodingDrillRecordSolved(r, solvedDrills));
-    const unsolvedPredict = nodePredicts.find((r) => !passedPredicts.has(r.id));
-
-    return {
-      node,
-      taskVerified,
-      predictVerified,
-      drillVerified,
-      evidenceCount,
-      status,
-      problemCount: PROBLEM_BANK_RECORDS.filter((r) => r.microSkillId === node.id).length,
-      recommendedDrillId: unsolvedDrill?.id,
-      recommendedPredictId: unsolvedPredict?.id,
-    };
-  });
-
-  const verifiedCount = items.filter((i) => i.status === 'verified').length;
-
-  // Pick the first unverified or least-evidenced atomic micro-skill in lesson order
-  const nextTargetItem =
-    items.find((i) => i.status === 'unverified') ??
-    items.find((i) => i.status === 'in-progress') ??
-    items[0];
-
-  return {
-    lessonId: params.lessonId,
-    items,
-    verifiedCount,
-    totalCount: items.length,
-    nextTargetMicroSkill: nextTargetItem.node,
-    nextTargetItem,
   };
 }

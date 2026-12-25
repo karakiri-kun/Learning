@@ -7,8 +7,8 @@ import type {
   TaskIndependenceLevel,
   TaskMasteryEvidence,
 } from '../types/workbench.ts';
-import type { CampFrontierProgress } from './masteryEngine.ts';
-import { MISSED_CLEARANCE_TARGET } from './masteryEngine.ts';
+import type { CampFrontierProgress } from './mastery/camp/campTypes.ts';
+import { MISSED_CLEARANCE_TARGET } from './mastery/masteryModel.ts';
 
 const INDEPENDENCE_RANK: Record<TaskIndependenceLevel, number> = {
   manual: 1,

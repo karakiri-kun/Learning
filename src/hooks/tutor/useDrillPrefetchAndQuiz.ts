@@ -1,11 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { formatRustCode } from '../../utils/rustFormatter';
 import { sanitizeLessonIdList } from '../../data/lessonRegistry';
-import { MASTERY_PREDICT_BANK } from '../../data/masteryBank';
-import {
-  pickCuratedOfflineDrill,
-  toOfflineTutorDrillResponse,
-} from '../../data/mastery/camp/campCuratedCodingDrills';
 import type {
   CurriculumRules,
   DrillConfig,
@@ -209,27 +204,39 @@ export function useDrillPrefetchAndQuiz({
         ]),
       ].slice(-10);
 
-      const offlineDrill = pickCuratedOfflineDrill({
-        mode,
-        lessonIds: targetLessonIds,
-        skillFocus: drillConfig?.skillFocus,
-        microSkillId: drillConfig?.microSkillId,
-        excludedTitles: combinedRecent,
-      });
-      const result: TutorResponse = {
-        ...toOfflineTutorDrillResponse(offlineDrill),
-        starterCode: offlineDrill.starterCode
-          ? formatRustCode(offlineDrill.starterCode)
-          : undefined,
-      };
-      if (activeFingerprintRef.current === expectedFingerprint) {
-        if (queue.size >= 16) {
-          const oldest = queue.keys().next().value;
-          if (oldest !== undefined) queue.delete(oldest);
-        }
-        queue.set(key, result);
-        savePrefetchQueueToSession(expectedFingerprint, queue);
-      }
+      const promise: Promise<TutorResponse | null> = import(
+        '../../data/mastery/camp/campCuratedCodingDrills'
+      )
+        .then(({ pickCuratedOfflineDrill, toOfflineTutorDrillResponse }) => {
+          const offlineDrill = pickCuratedOfflineDrill({
+            mode,
+            lessonIds: targetLessonIds,
+            skillFocus: drillConfig?.skillFocus,
+            microSkillId: drillConfig?.microSkillId,
+            excludedTitles: combinedRecent,
+          });
+          const result: TutorResponse = {
+            ...toOfflineTutorDrillResponse(offlineDrill),
+            starterCode: offlineDrill.starterCode
+              ? formatRustCode(offlineDrill.starterCode)
+              : undefined,
+          };
+          if (activeFingerprintRef.current === expectedFingerprint) {
+            if (queue.size >= 16) {
+              const oldest = queue.keys().next().value;
+              if (oldest !== undefined) queue.delete(oldest);
+            }
+            queue.set(key, result);
+            savePrefetchQueueToSession(expectedFingerprint, queue);
+          }
+          return result;
+        })
+        .catch(() => null)
+        .finally(() => {
+          prefetchInFlightRef.current.delete(key);
+        });
+
+      prefetchInFlightRef.current.set(key, promise);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []
@@ -250,6 +257,7 @@ export function useDrillPrefetchAndQuiz({
       const { activeLesson: lesson } = ctxRef.current;
       const targetLessonIds = normalizeConfigLessonIds(drillConfig, lesson.id);
       const excluded = new Set(previousTitles.map((t) => t.trim().toLowerCase()));
+      const { MASTERY_PREDICT_BANK } = await import('../../data/masteryBank');
 
       const matching = MASTERY_PREDICT_BANK.filter((q) => {
         const inLesson = q.lessons.some((lid) => targetLessonIds.includes(lid));

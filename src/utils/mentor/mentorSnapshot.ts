@@ -1,5 +1,6 @@
 import { DEFAULT_LESSONS } from '../../data/curriculum.ts';
-import { MASTERY_PREDICT_BANK, SKILL_FOCUS_META } from '../../data/masteryBank.ts';
+import { SKILL_FOCUS_META } from '../../data/mastery/metadata.ts';
+import { PREDICT_BANK_INDEX } from '../../data/mastery/problemBankIndex.ts';
 import { computeSkillMasteryScore, getWeakMasterySkills } from '../mastery/masteryModel.ts';
 import { evaluateCurriculumGates } from '../mastery/masteryGate.ts';
 import { computeNextBestAction, type NextBestAction } from '../guideMasteryDirective.ts';
@@ -197,7 +198,7 @@ export function buildMentorLearnerSnapshot(params: {
     const allLessonTasksDone =
       lesson.miniTasks.length > 0 && lesson.miniTasks.every((t) => completedTaskSet.has(t.id));
     if (!allLessonTasksDone && !completedLessons.includes(lesson.id)) continue;
-    const lessonQuestions = MASTERY_PREDICT_BANK.filter((q) => q.lessons.includes(lesson.id));
+    const lessonQuestions = PREDICT_BANK_INDEX.filter((q) => q.lessons.includes(lesson.id));
     if (
       lessonQuestions.length > 0 &&
       !lessonQuestions.some((q) => passedSet.has(q.id) && !missedSet.has(q.id))

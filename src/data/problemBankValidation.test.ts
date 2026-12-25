@@ -370,3 +370,43 @@ test('AlphaEvolve: camp-kc-selector strictly prioritizes exact microSkillId and 
   assert.equal(pareto.dominates, false);
   assert.match(pareto.reason, /Held-out F1/);
 });
+
+test('Lightweight problemBankIndex.ts maintains exact 1-to-1 parity with MASTERY_PREDICT_BANK, PROBLEM_BANK_RECORDS, and CAMP_NUANCES', async () => {
+  const { CAMP_NUANCES } = await import('./mastery/campChallengeBank.ts');
+  const {
+    CAMP_NUANCE_IDS,
+    CODING_DRILL_INDEX,
+    PREDICT_BANK_INDEX,
+  } = await import('./mastery/problemBankIndex.ts');
+
+  const predictRecords = PROBLEM_BANK_RECORDS.filter((r) => r.modality === 'predict-rustc');
+  const predictById = new Map(predictRecords.map((r) => [r.id, r]));
+  assert.equal(PREDICT_BANK_INDEX.length, MASTERY_PREDICT_BANK.length);
+  for (let i = 0; i < MASTERY_PREDICT_BANK.length; i++) {
+    const q = MASTERY_PREDICT_BANK[i];
+    const idx = PREDICT_BANK_INDEX[i];
+    const rec = predictById.get(q.id)!;
+    assert.equal(idx.id, q.id);
+    assert.deepEqual(idx.lessons, q.lessons);
+    assert.equal(idx.microSkillId, rec.microSkillId);
+    assert.equal(idx.difficulty, q.difficulty);
+  }
+
+  const drillRecords = PROBLEM_BANK_RECORDS.filter((r) => r.modality === 'coding-drill');
+  assert.equal(CODING_DRILL_INDEX.length, drillRecords.length);
+  for (let i = 0; i < drillRecords.length; i++) {
+    const rec = drillRecords[i];
+    const idx = CODING_DRILL_INDEX[i];
+    assert.equal(idx.id, rec.id);
+    assert.deepEqual(idx.lessons, rec.lessons);
+    assert.equal(idx.microSkillId, rec.microSkillId);
+    assert.equal(idx.title, rec.title);
+    assert.equal(idx.solvedDrillKey, rec.solvedDrillKey);
+    assert.equal(idx.legacySolvedDrillKey, rec.legacySolvedDrillKey);
+  }
+
+  assert.deepEqual(
+    CAMP_NUANCE_IDS,
+    CAMP_NUANCES.map((n) => n.id)
+  );
+});

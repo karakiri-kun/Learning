@@ -1,9 +1,7 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { getDefaultLesson } from '../../data/lessonRegistry';
-import {
-  DEFAULT_CAMP_FRONTIER,
-  DEFAULT_MASTERY_STATS,
-} from '../../utils/masteryEngine';
+import { DEFAULT_CAMP_FRONTIER } from '../../utils/mastery/camp/campTypes';
+import { DEFAULT_MASTERY_STATS } from '../../utils/mastery/masteryModel';
 import { normalizeImportedBackupState } from '../../utils/progressState';
 import type { WorkbenchProgressBackup } from '../../utils/progressBackup';
 import {

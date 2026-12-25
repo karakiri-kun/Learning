@@ -1,4 +1,9 @@
 import type { DrillSkillFocus } from '../types/workbench.ts';
+import {
+  CODING_DRILL_INDEX,
+  isCodingDrillRecordSolved,
+  PREDICT_BANK_INDEX,
+} from './mastery/problemBankIndex.ts';
 
 /**
  * Atomic Micro-Skill ID (`kc-l{1..14}-{1..3}`).
@@ -830,4 +835,108 @@ export function inferMicroSkillForItem(params: {
 
   const fallbackIdx = (params.fallbackOrdinal ?? 1) - 1;
   return lessonNodes[Math.min(Math.max(0, fallbackIdx), lessonNodes.length - 1)];
+}
+
+export interface MicroSkillVerificationItem {
+  node: MicroSkillNode;
+  taskVerified: boolean;
+  predictVerified: boolean;
+  drillVerified: boolean;
+  evidenceCount: number;
+  status: 'verified' | 'in-progress' | 'unverified';
+  problemCount: number;
+  recommendedDrillId?: string;
+  recommendedPredictId?: string;
+}
+
+export interface LessonMicroSkillDiagnostic {
+  lessonId: number;
+  items: readonly MicroSkillVerificationItem[];
+  verifiedCount: number;
+  totalCount: number;
+  nextTargetMicroSkill: MicroSkillNode;
+  nextTargetItem: MicroSkillVerificationItem;
+}
+
+function toReadonlySet(input?: ReadonlySet<string> | readonly string[]): ReadonlySet<string> {
+  if (!input) return new Set();
+  return input instanceof Set ? input : new Set(input);
+}
+
+/**
+ * Evaluates sub-lesson atomic micro-skill verification (`KC k.1`, `KC k.2`, `KC k.3`) for Lesson `k`
+ * and pinpoints the exact next target micro-skill and recommended problem-bank drill.
+ */
+export function evaluateLessonMicroSkills(params: {
+  lessonId: number;
+  verifiedTaskIds?: ReadonlySet<string> | readonly string[];
+  passedPredictIds?: ReadonlySet<string> | readonly string[];
+  solvedDrillIds?: ReadonlySet<string> | readonly string[];
+  drillPassHistory?: readonly { id: string; microSkillId?: string; compilerVerified?: boolean }[];
+}): LessonMicroSkillDiagnostic {
+  const verifiedTasks = toReadonlySet(params.verifiedTaskIds);
+  const passedPredicts = toReadonlySet(params.passedPredictIds);
+  const solvedDrills = toReadonlySet(params.solvedDrillIds);
+  const drillHistory = params.drillPassHistory ?? [];
+
+  const nodes = getMicroSkillsForLesson(params.lessonId);
+  const items: MicroSkillVerificationItem[] = nodes.map((node) => {
+    const nodePredicts = PREDICT_BANK_INDEX.filter(
+      (r) => r.microSkillId === node.id && r.maxLessonRequired <= params.lessonId
+    );
+    const nodeDrills = CODING_DRILL_INDEX.filter(
+      (r) => r.microSkillId === node.id && r.maxLessonRequired <= params.lessonId
+    );
+
+    const taskVerified = verifiedTasks.has(node.guidedTaskId);
+    const predictVerified = nodePredicts.some((r) => passedPredicts.has(r.id));
+    const drillVerified =
+      nodeDrills.some((r) => isCodingDrillRecordSolved(r, solvedDrills)) ||
+      drillHistory.some((d) => d.compilerVerified !== false && d.microSkillId === node.id);
+
+    const evidenceCount =
+      (taskVerified ? 1 : 0) + (predictVerified ? 1 : 0) + (drillVerified ? 1 : 0);
+
+    const status: 'verified' | 'in-progress' | 'unverified' =
+      evidenceCount >= 2 || (taskVerified && (predictVerified || drillVerified))
+        ? 'verified'
+        : evidenceCount === 1
+          ? 'in-progress'
+          : 'unverified';
+
+    const unsolvedDrill = nodeDrills.find((r) => !isCodingDrillRecordSolved(r, solvedDrills));
+    const unsolvedPredict = nodePredicts.find((r) => !passedPredicts.has(r.id));
+
+    return {
+      node,
+      taskVerified,
+      predictVerified,
+      drillVerified,
+      evidenceCount,
+      status,
+      problemCount:
+        1 +
+        PREDICT_BANK_INDEX.filter((r) => r.microSkillId === node.id).length +
+        CODING_DRILL_INDEX.filter((r) => r.microSkillId === node.id).length,
+      recommendedDrillId: unsolvedDrill?.id,
+      recommendedPredictId: unsolvedPredict?.id,
+    };
+  });
+
+  const verifiedCount = items.filter((i) => i.status === 'verified').length;
+
+  // Pick the first unverified or least-evidenced atomic micro-skill in lesson order
+  const nextTargetItem =
+    items.find((i) => i.status === 'unverified') ??
+    items.find((i) => i.status === 'in-progress') ??
+    items[0];
+
+  return {
+    lessonId: params.lessonId,
+    items,
+    verifiedCount,
+    totalCount: items.length,
+    nextTargetMicroSkill: nextTargetItem.node,
+    nextTargetItem,
+  };
 }

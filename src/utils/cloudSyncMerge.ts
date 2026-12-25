@@ -7,8 +7,8 @@ import type {
   PredictQuestion,
 } from '../types/workbench.ts';
 import { isValidCourseId } from '../data/courseCatalog.ts';
-import type { CampFrontierProgress } from './masteryEngine.ts';
-import { sanitizeMasteryStats } from './masteryEngine.ts';
+import type { CampFrontierProgress } from './mastery/camp/campTypes.ts';
+import { sanitizeMasteryStats } from './mastery/masterySanitizer.ts';
 import {
   mergeCampFrontierProgress,
   mergeMissedState,

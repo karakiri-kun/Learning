@@ -1,4 +1,4 @@
-import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/masteryBank.ts';
+import { DIFFICULTY_META, SKILL_FOCUS_META } from '../../data/mastery/metadata.ts';
 import { VALID_LESSON_IDS } from '../../data/lessonRegistry.ts';
 import type {
   DrillConfig,

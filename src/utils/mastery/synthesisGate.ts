@@ -2,7 +2,6 @@ import type {
   DrillPassRecord,
   MasteryGateCriterion,
   MasteryStats,
-  PredictQuestion,
 } from '../../types/workbench.ts';
 
 export const SYNTHESIS_GATE_MIN_SPRINT_PCT = 85;
@@ -49,7 +48,7 @@ export function evaluateStageCSynthesisGate(params: {
   lessonId: number;
   firstLessonId?: number;
   enforceAllLessonsSynthesis?: boolean;
-  allQuestions: readonly PredictQuestion[];
+  allQuestions: ReadonlyArray<{ id: string; lessons: readonly number[] }>;
   missedQuestionSet: ReadonlySet<string>;
   masteryStats: MasteryStats;
   verifiedDrills: readonly DrillPassRecord[];

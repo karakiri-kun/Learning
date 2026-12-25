@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DEFAULT_LESSONS } from '../data/curriculum';
 import { getAdjacentLessons } from '../data/lessonRegistry';
-import { SKILL_FOCUS_META } from '../data/masteryBank';
-import { getMicroSkillById } from '../data/microSkillGraph';
-import { evaluateLessonMicroSkills } from '../data/problemBankDb';
+import { SKILL_FOCUS_META } from '../data/mastery/metadata';
+import { evaluateLessonMicroSkills, getMicroSkillById } from '../data/microSkillGraph';
 import type { LeftPaneTab } from '../components/LessonPane';
-import {
-  buildCumulativeLessonRange,
-  reconcileDrillConfigForLessons,
-} from '../utils/masteryEngine';
+import { buildCumulativeLessonRange } from '../utils/mastery/masteryGate';
+import { reconcileDrillConfigForLessons } from '../utils/mastery/predictFilters';
 import { computeNextBestAction, type NextBestAction } from '../utils/guideMasteryDirective';
 import type { MentorAction } from '../utils/mentorEngine';
 import type {

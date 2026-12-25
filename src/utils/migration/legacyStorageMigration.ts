@@ -9,7 +9,7 @@ import type {
   MasteryStats,
   QuirkQAItem,
 } from '../../types/workbench.ts';
-import { backfillMicroSkillMastery } from '../masteryEngine.ts';
+import { backfillMicroSkillMastery } from '../mastery/microSkillBackfill.ts';
 import { mergeUpgradeReports } from './upgradeReport.ts';
 import type {
   LocalStorageMigrationKeys,

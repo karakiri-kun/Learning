@@ -6,7 +6,7 @@ import {
   IEEE_STANDALONE_LESSON_IDS,
   isCatalogMathCourseId,
 } from '../../data/courseCatalog.ts';
-import { evaluateCurriculumGates } from '../../utils/masteryEngine.ts';
+import { evaluateCurriculumGates } from '../../utils/mastery/masteryGate.ts';
 import type { CourseId, MathCourseId } from '../../types/course.ts';
 import type {
   CurriculumGateSnapshot,

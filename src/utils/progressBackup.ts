@@ -15,12 +15,10 @@ import {
   migrateProgressPayload,
   type MigratableProgressSnapshot,
 } from './migration/migrationMapper.ts';
-import {
-  sanitizeCampFrontier,
-  sanitizeMasteryStats,
-  sanitizeStoredAiPredictQuestions,
-  type CampFrontierProgress,
-} from './masteryEngine.ts';
+import { sanitizeStoredAiPredictQuestions } from './mastery/aiPredictStorage.ts';
+import { sanitizeCampFrontier } from './mastery/camp/campFrontierSanitizer.ts';
+import type { CampFrontierProgress } from './mastery/camp/campTypes.ts';
+import { sanitizeMasteryStats } from './mastery/masterySanitizer.ts';
 import { sanitizeStoredMentorMessages, type MentorMessage } from './mentorEngine.ts';
 import {
   sanitizePlannerBackupSnapshot,
