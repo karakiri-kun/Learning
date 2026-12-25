@@ -88,3 +88,69 @@ test('Migration 005 defines SECURITY DEFINER is_study_group_member helper with l
   assert.match(sql, /grant\s+execute\s+on\s+function\s+public\.is_study_group_member\(uuid\)\s+to\s+authenticated/i);
   assert.match(sql, /grant\s+select,\s*insert,\s*delete\s+on\s+table\s+public\.study_group_members\s+to\s+authenticated/i);
 });
+
+test('Active study_group_members policies permit zero direct INSERTs and self_upsert_score enforces membership', () => {
+  const activePolicies = replayMigrations();
+
+  const memberInsertPolicies = [...activePolicies.values()].filter(
+    (entry) =>
+      entry.table === 'study_group_members' &&
+      /\bfor\s+(?:insert|all)\b/i.test(entry.body)
+  );
+  assert.equal(
+    memberInsertPolicies.length,
+    0,
+    `Expected zero active INSERT/ALL policies on study_group_members, found: ${memberInsertPolicies
+      .map((p) => `${p.policy} (${p.file})`)
+      .join(', ')}`
+  );
+
+  const upsertScore = activePolicies.get('study_group_scores::self_upsert_score');
+  assert.ok(upsertScore, 'Expected active "self_upsert_score" policy on public.study_group_scores');
+
+  const usingMatch = upsertScore.body.match(/\busing\s*\(([\s\S]+?)\)\s*with\s+check\s*\(([\s\S]+)\)/i);
+  assert.ok(
+    usingMatch,
+    'Expected "self_upsert_score" to declare both USING and WITH CHECK clauses'
+  );
+  assert.match(usingMatch[1], /public\.is_study_group_member\(\s*group_id\s*\)/i);
+  assert.match(usingMatch[2], /public\.is_study_group_member\(\s*group_id\s*\)/i);
+});
+
+test('Migration 006 locks down study group joins, score bounds, and per-user IRT deduplication', () => {
+  const migrationPath = path.join(MIGRATIONS_DIR, '006_lock_down_study_groups_and_irt_stats.sql');
+  const sql = fs.readFileSync(migrationPath, 'utf8');
+
+  assert.match(sql, /drop\s+policy\s+if\s+exists\s+"owner_self_join_member"\s+on\s+public\.study_group_members/i);
+  assert.match(sql, /revoke\s+insert\s+on\s+table\s+public\.study_group_members\s+from\s+authenticated/i);
+
+  const createGroupMatch = sql.match(
+    /create\s+or\s+replace\s+function\s+public\.create_study_group\s*\([\s\S]+?\$\$[\s\S]+?\$\$/i
+  );
+  assert.ok(createGroupMatch, 'Expected public.create_study_group definition in migration 006');
+  assert.match(createGroupMatch[0], /security\s+definer/i);
+  assert.match(createGroupMatch[0], /set\s+search_path\s*=\s*''/i);
+  assert.match(sql, /revoke\s+all\s+on\s+function\s+public\.create_study_group\(text,\s*text,\s*text\)\s+from\s+public/i);
+  assert.match(sql, /grant\s+execute\s+on\s+function\s+public\.create_study_group\(text,\s*text,\s*text\)\s+to\s+authenticated/i);
+
+  const joinGroupMatch = sql.match(
+    /create\s+or\s+replace\s+function\s+public\.join_study_group\s*\([\s\S]+?\$\$[\s\S]+?\$\$/i
+  );
+  assert.ok(joinGroupMatch, 'Expected public.join_study_group definition in migration 006');
+  assert.match(joinGroupMatch[0], /security\s+definer/i);
+  assert.match(joinGroupMatch[0], /set\s+search_path\s*=\s*''/i);
+  assert.match(joinGroupMatch[0], /'member'\s*\)/i);
+  assert.doesNotMatch(joinGroupMatch[0], /'owner'/i);
+  assert.match(sql, /revoke\s+all\s+on\s+function\s+public\.join_study_group\(text,\s*text\)\s+from\s+public/i);
+  assert.match(sql, /grant\s+execute\s+on\s+function\s+public\.join_study_group\(text,\s*text\)\s+to\s+authenticated/i);
+
+  assert.match(sql, /study_group_scores_avg_mastery_pct_bounds/i);
+  assert.match(sql, /check\s*\(\s*avg_mastery_pct\s+between\s+0\s+and\s+100\s*\)/i);
+  assert.match(sql, /study_group_scores_passed_7d_bounds/i);
+  assert.match(sql, /check\s*\(\s*passed_7d\s+between\s+0\s+and\s+500\s*\)/i);
+
+  assert.match(sql, /create\s+table\s+if\s+not\s+exists\s+internal\.item_irt_user_votes/i);
+  assert.match(sql, /primary\s+key\s*\(\s*course_id,\s*problem_id,\s*user_id\s*\)/i);
+  assert.match(sql, /least\s*\(\s*3600000/i);
+  assert.match(sql, /on\s+conflict\s*\(\s*course_id,\s*problem_id,\s*user_id\s*\)\s+do\s+nothing\s+returning\s+user_id/i);
+});
