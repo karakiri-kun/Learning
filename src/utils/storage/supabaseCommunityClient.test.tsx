@@ -133,11 +133,13 @@ test('createStudyGroup and joinStudyGroup call locked-down RPC endpoints with au
   });
 });
 
-test('fetchCourseIrtStats caches per courseId and degrades gracefully on network error', async () => {
+test('fetchCourseIrtStats caches per courseId, omits Authorization for publishable key, and degrades gracefully on network error', async () => {
   clearCourseIrtStatsCache();
   let fetchCount = 0;
-  const okFetch: typeof fetch = async () => {
+  let capturedHeaders: Record<string, string> = {};
+  const okFetch: typeof fetch = async (_input, init) => {
     fetchCount += 1;
+    capturedHeaders = (init?.headers ?? {}) as Record<string, string>;
     return new Response(
       JSON.stringify([
         { course_id: 'probability', problem_id: 'prob-1', total_attempts: 24, pass_count: 10, pass_rate: 0.42, irt_difficulty_logit: 0.32 },
@@ -149,6 +151,10 @@ test('fetchCourseIrtStats caches per courseId and degrades gracefully on network
   const first = await fetchCourseIrtStats('probability', okFetch);
   const second = await fetchCourseIrtStats('probability', okFetch);
   assert.equal(fetchCount, 1);
+  assert.ok(typeof capturedHeaders.apikey === 'string' && capturedHeaders.apikey.length > 0);
+  assert.equal(capturedHeaders.Accept, 'application/json');
+  assert.equal('Authorization' in capturedHeaders, false);
+  assert.equal('authorization' in capturedHeaders, false);
   assert.equal(first['prob-1']?.totalAttempts, 24);
   assert.equal(second['prob-1']?.passRate, 0.42);
 

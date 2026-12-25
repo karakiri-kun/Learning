@@ -76,7 +76,7 @@ export async function fetchCourseIrtStats(
     const query = `course_id=eq.${encodeURIComponent(normalizedCourse)}&select=course_id,problem_id,total_attempts,pass_count,pass_rate,irt_difficulty_logit`;
     const res = await fetchImpl(`${cfg.url}/rest/v1/item_irt_stats?${query}`, {
       method: 'GET',
-      headers: { apikey: cfg.anonKey, Authorization: `Bearer ${cfg.anonKey}` },
+      headers: { apikey: cfg.anonKey, Accept: 'application/json' },
     });
     if (!res.ok) return {};
     const rows = (await res.json()) as Array<Record<string, unknown>>;
