@@ -3,6 +3,7 @@ import { BASE_URL, pw, pwEval } from './e2eHelpers.mjs';
 
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+const MAX_RAF_HEARTBEAT_MS = 1500;
 
 const DESKTOP_SCREENS = [
   {
@@ -84,6 +85,12 @@ function navigateAndMeasure(screen, viewport) {
     await clickIfNeeded();
     await waitFor(() => isVisible(document.querySelector(screen.readySelector)), 10000);
     await new Promise((r) => setTimeout(r, 200));
+    const rafMs = await new Promise((resolve) => {
+      const t0 = performance.now();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => resolve(performance.now() - t0));
+      });
+    });
     const readyMounted = Array.from(document.querySelectorAll(screen.readySelector)).some(isVisible);
     const instruments = Array.from(document.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible).map((el) => {
       const r = el.getBoundingClientRect();
@@ -106,6 +113,7 @@ function navigateAndMeasure(screen, viewport) {
       overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
       primaryInstrument: instruments[0] || null,
       visiblePrimaryCtas: primaryCtas,
+      rafMs,
     };
   }`);
   assert.equal(typeof metrics, 'object', `${screen.name}: expected metrics object, got ${String(metrics)}`);
@@ -116,8 +124,11 @@ function assertDesktopMetrics(label, m, failures, minHeight = 80) {
   const topStr = m.primaryInstrument ? `${m.primaryInstrument.top}px` : 'MISSING';
   const hStr = m.primaryInstrument ? `${m.primaryInstrument.height}px` : '0px';
   const ctaCount = m.visiblePrimaryCtas.length;
-  console.log(`  [Desktop] ${label} (${m.url}) -> ready=${m.readyMounted} top=${topStr} h=${hStr} ctas=${ctaCount} overflow=${m.overflowPx}px`);
+  console.log(`  [Desktop] ${label} (${m.url}) -> ready=${m.readyMounted} top=${topStr} h=${hStr} ctas=${ctaCount} overflow=${m.overflowPx}px raf=${Math.round(m.rafMs)}ms`);
   if (!m.readyMounted) failures.push(`[Desktop] ${label}: expected ready selector to be mounted and visible`);
+  if (!Number.isFinite(m.rafMs) || m.rafMs >= MAX_RAF_HEARTBEAT_MS) {
+    failures.push(`[Desktop] ${label}: main-thread rAF heartbeat too slow (${Math.round(m.rafMs)}ms, need < ${MAX_RAF_HEARTBEAT_MS}ms)`);
+  }
   if (!m.primaryInstrument || m.primaryInstrument.height <= minHeight) {
     failures.push(`[Desktop] ${label}: missing/short primary instrument (height=${m.primaryInstrument?.height ?? 0}px, need > ${minHeight}px)`);
   } else if (m.primaryInstrument.top > 240) {
@@ -146,14 +157,20 @@ function measureStudyPlannerDrawer() {
       return null;
     };
     const trigger = await waitFor(() => document.querySelector('[data-testid="topbar-open-plan-btn"]'));
-    if (!trigger) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [] };
+    if (!trigger) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [], rafMs: 0 };
     trigger.click();
     const drawer = await waitFor(() => {
       const d = document.querySelector('[data-testid="app-planner-drawer"]');
       return d && isVisible(d) && document.querySelector('[data-testid="study-planner-view"]') ? d : null;
     });
-    if (!drawer) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [] };
+    if (!drawer) return { readyMounted: false, url: location.pathname, overflowPx: 0, scrollWidth: 0, innerWidth: innerWidth, primaryInstrument: null, visiblePrimaryCtas: [], rafMs: 0 };
     await new Promise((r) => setTimeout(r, 180));
+    const rafMs = await new Promise((resolve) => {
+      const t0 = performance.now();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => resolve(performance.now() - t0));
+      });
+    });
     const instruments = Array.from(drawer.querySelectorAll('[data-primary-instrument="true"]')).filter(isVisible).map((el) => {
       const r = el.getBoundingClientRect();
       return { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width), height: Math.round(r.height) };
@@ -176,6 +193,7 @@ function measureStudyPlannerDrawer() {
       overflowPx: Math.max(docOverflow, drawerOverflow),
       primaryInstrument: instruments[0] || null,
       visiblePrimaryCtas: primaryCtas,
+      rafMs,
     };
   }`);
   assert.equal(typeof metrics, 'object', `Study Planner Drawer: expected metrics object, got ${String(metrics)}`);
@@ -219,8 +237,11 @@ export async function runLiveViewportDesignAudit() {
   for (const screen of MOBILE_SCREENS) {
     const m = navigateAndMeasure(screen, MOBILE_VIEWPORT);
     const hStr = m.primaryInstrument ? `${m.primaryInstrument.height}px` : '0px';
-    console.log(`  [Mobile] ${screen.name} (${m.url}) -> ready=${m.readyMounted} h=${hStr} overflow=${m.overflowPx}px`);
+    console.log(`  [Mobile] ${screen.name} (${m.url}) -> ready=${m.readyMounted} h=${hStr} overflow=${m.overflowPx}px raf=${Math.round(m.rafMs)}ms`);
     if (!m.readyMounted) failures.push(`[Mobile] ${screen.name}: expected ${screen.readySelector} to be mounted and visible`);
+    if (!Number.isFinite(m.rafMs) || m.rafMs >= MAX_RAF_HEARTBEAT_MS) {
+      failures.push(`[Mobile] ${screen.name}: main-thread rAF heartbeat too slow (${Math.round(m.rafMs)}ms, need < ${MAX_RAF_HEARTBEAT_MS}ms)`);
+    }
     if (!m.primaryInstrument || m.primaryInstrument.height <= 60) {
       failures.push(`[Mobile] ${screen.name}: missing/short primary instrument (height=${m.primaryInstrument?.height ?? 0}px, need > 60px)`);
     }
