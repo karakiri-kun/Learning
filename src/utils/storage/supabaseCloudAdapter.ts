@@ -5,8 +5,8 @@ import {
   loadLocalFirstRecord,
 } from './localFirstOutboxDb.ts';
 import {
-  buildSupabaseGoogleOAuthUrl,
   consumeSupabaseOAuthHash,
+  prepareSupabaseGoogleOAuthPkceUrl,
   readRawSupabaseSession,
   readSupabaseSession,
   refreshSupabaseSession,
@@ -184,7 +184,7 @@ export const supabaseCloudAdapter: CloudPersistenceAdapter = {
     if (!cfg || typeof window === 'undefined') {
       throw new Error('Supabase Google OAuth requires VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.');
     }
-    const authUrl = buildSupabaseGoogleOAuthUrl({
+    const authUrl = await prepareSupabaseGoogleOAuthPkceUrl({
       supabaseUrl: cfg.url,
       redirectTo: window.location.origin + window.location.pathname,
       includeCalendarScope: true,

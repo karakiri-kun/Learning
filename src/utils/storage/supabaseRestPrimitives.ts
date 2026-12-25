@@ -1,9 +1,13 @@
 import supabasePublicConfig from '../../../supabase-public-config.json' with { type: 'json' };
-import { setSharedGoogleCalendarToken } from '../googleCalendarTokenStore.ts';
+import {
+  getSharedGoogleCalendarToken,
+  setSharedGoogleCalendarToken,
+} from '../googleCalendarTokenStore.ts';
 import type { CloudUserInfo } from '../cloudSyncMerge.ts';
 
 export const SUPABASE_GOOGLE_CALENDAR_SCOPE = 'https://www.googleapis.com/auth/calendar.events';
 export const SUPABASE_SESSION_KEY = 'rbw_supabase_session_v1';
+export const SUPABASE_PKCE_VERIFIER_KEY = 'rbw_supabase_pkce_verifier_v1';
 
 let inFlightRefresh: Promise<SupabaseStoredSession | null> | null = null;
 
@@ -38,6 +42,32 @@ export function resolveSupabaseEnvConfig(override?: Partial<SupabaseEnvConfig>):
   return { url, anonKey };
 }
 
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+/**
+ * Generates a high-entropy OAuth 2.0 PKCE code verifier (64 random bytes -> 86 base64url chars).
+ */
+export function generatePkceVerifier(): string {
+  const bytes = new Uint8Array(64);
+  globalThis.crypto.getRandomValues(bytes);
+  return toBase64Url(bytes);
+}
+
+/**
+ * Computes the RFC 7636 S256 PKCE code challenge: BASE64URL(SHA256(verifier)).
+ */
+export async function computePkceChallengeS256(verifier: string): Promise<string> {
+  const encoded = new TextEncoder().encode(verifier);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', encoded);
+  return toBase64Url(new Uint8Array(digest));
+}
+
 /**
  * Builds the Supabase GoTrue Google OAuth authorize URL requesting the
  * `calendar.events` scope so `googleCalendarClient` receives a `provider_token`.
@@ -46,6 +76,7 @@ export function buildSupabaseGoogleOAuthUrl(params: {
   readonly supabaseUrl: string;
   readonly redirectTo: string;
   readonly includeCalendarScope?: boolean;
+  readonly codeChallenge?: string;
 }): string {
   const base = params.supabaseUrl.replace(/\/+$/, '');
   const q = new URLSearchParams({
@@ -55,7 +86,35 @@ export function buildSupabaseGoogleOAuthUrl(params: {
   if (params.includeCalendarScope !== false) {
     q.set('scopes', SUPABASE_GOOGLE_CALENDAR_SCOPE);
   }
+  if (params.codeChallenge) {
+    q.set('code_challenge', params.codeChallenge);
+    q.set('code_challenge_method', 's256');
+  }
   return `${base}/auth/v1/authorize?${q.toString()}`;
+}
+
+/**
+ * Generates a fresh PKCE verifier, stores it in `window.sessionStorage` (never `localStorage`),
+ * and returns the Supabase GoTrue Google OAuth authorize URL with `code_challenge` + `s256`.
+ */
+export async function prepareSupabaseGoogleOAuthPkceUrl(params: {
+  readonly supabaseUrl: string;
+  readonly redirectTo: string;
+  readonly includeCalendarScope?: boolean;
+}): Promise<string> {
+  const verifier = generatePkceVerifier();
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    try {
+      window.sessionStorage.setItem(SUPABASE_PKCE_VERIFIER_KEY, verifier);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+  const codeChallenge = await computePkceChallengeS256(verifier);
+  return buildSupabaseGoogleOAuthUrl({
+    ...params,
+    codeChallenge,
+  });
 }
 
 export function readRawSupabaseSession(): SupabaseStoredSession | null {
@@ -136,7 +195,8 @@ export async function refreshSupabaseSession(
       const refreshed: SupabaseStoredSession = {
         accessToken: data.access_token,
         refreshToken: data.refresh_token ?? raw.refreshToken,
-        providerToken: data.provider_token ?? raw.providerToken,
+        providerToken:
+          data.provider_token ?? getSharedGoogleCalendarToken() ?? raw.providerToken ?? undefined,
         expiresAtMs: Date.now() + Math.max(60, Number(data.expires_in ?? 3600) - 30) * 1000,
         user: mergedUser,
       };
@@ -182,60 +242,124 @@ export function writeSupabaseSession(session: SupabaseStoredSession | null): voi
       setSharedGoogleCalendarToken(null);
       return;
     }
-    window.localStorage.setItem(SUPABASE_SESSION_KEY, JSON.stringify(session));
-    if (session.providerToken) {
-      setSharedGoogleCalendarToken(session.providerToken);
-    }
+    // Keep Google Calendar provider token strictly in-memory; never persist to localStorage
+    setSharedGoogleCalendarToken(session.providerToken ?? null);
+    const sanitizedForStorage: Omit<SupabaseStoredSession, 'providerToken'> = {
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+      expiresAtMs: session.expiresAtMs,
+      user: session.user,
+    };
+    window.localStorage.setItem(SUPABASE_SESSION_KEY, JSON.stringify(sanitizedForStorage));
   } catch {
     // Ignore storage quota errors
   }
 }
 
+function stripOAuthCodeFromUrl(): void {
+  if (typeof window === 'undefined') return;
+  const cleanParams = new URLSearchParams(window.location.search);
+  cleanParams.delete('code');
+  const nextSearch = cleanParams.toString();
+  const nextUrl =
+    window.location.pathname + (nextSearch ? `?${nextSearch}` : '') + window.location.hash;
+  window.history.replaceState(null, '', nextUrl);
+}
+
 /**
- * Parses Supabase OAuth redirect hash tokens (`#access_token=...&provider_token=...`)
- * on return from Google Sign-In and hydrates the user profile via `/auth/v1/user`.
+ * Completes the Supabase OAuth 2.0 PKCE redirect by exchanging `?code=` with the
+ * `sessionStorage`-bound `code_verifier` via `/auth/v1/token?grant_type=pkce`.
+ * Implicit `#access_token=` hash fragments are explicitly rejected and stripped.
  */
-export async function consumeSupabaseOAuthHash(): Promise<SupabaseStoredSession | null> {
-  if (typeof window === 'undefined' || !window.location.hash.includes('access_token=')) {
+export async function consumeSupabaseOAuthHash(
+  fetchImpl: typeof fetch = fetch
+): Promise<SupabaseStoredSession | null> {
+  if (typeof window === 'undefined') return null;
+
+  // Reject legacy implicit-grant URL hashes to prevent token injection / account fixation
+  if (window.location.hash.includes('access_token=')) {
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
     return null;
   }
+
+  const searchParams = new URLSearchParams(window.location.search);
+  const code = searchParams.get('code');
+  if (!code) return null;
+
+  let verifier: string | null = null;
+  try {
+    verifier = window.sessionStorage?.getItem(SUPABASE_PKCE_VERIFIER_KEY) ?? null;
+    window.sessionStorage?.removeItem(SUPABASE_PKCE_VERIFIER_KEY);
+  } catch {
+    verifier = null;
+  }
+
+  stripOAuthCodeFromUrl();
+  if (!verifier) {
+    // Missing PKCE verifier in sessionStorage -> reject (login CSRF / account fixation protection)
+    return null;
+  }
+
   const cfg = resolveSupabaseEnvConfig();
   if (!cfg) return null;
 
-  const params = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-  const accessToken = params.get('access_token');
-  if (!accessToken) return null;
-
-  const expiresInSec = Number(params.get('expires_in') ?? '3600');
-  const providerToken = params.get('provider_token') ?? undefined;
-  const refreshToken = params.get('refresh_token') ?? undefined;
-
-  const userRes = await fetch(`${cfg.url}/auth/v1/user`, {
+  const tokenRes = await fetchImpl(`${cfg.url}/auth/v1/token?grant_type=pkce`, {
+    method: 'POST',
     headers: {
       apikey: cfg.anonKey,
-      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
     },
+    body: JSON.stringify({
+      auth_code: code,
+      code_verifier: verifier,
+    }),
   });
-  if (!userRes.ok) return null;
-  const u = (await userRes.json()) as {
-    id: string;
-    email?: string;
-    user_metadata?: { full_name?: string; name?: string; avatar_url?: string };
+  if (!tokenRes.ok) return null;
+
+  const data = (await tokenRes.json()) as {
+    access_token?: string;
+    refresh_token?: string;
+    expires_in?: number;
+    provider_token?: string;
+    user?: {
+      id?: string;
+      email?: string;
+      user_metadata?: { full_name?: string; name?: string; avatar_url?: string };
+    };
   };
+  if (!data?.access_token) return null;
+
+  let userObj = data.user;
+  if (!userObj?.id) {
+    const userRes = await fetchImpl(`${cfg.url}/auth/v1/user`, {
+      headers: {
+        apikey: cfg.anonKey,
+        Authorization: `Bearer ${data.access_token}`,
+      },
+    });
+    if (!userRes.ok) return null;
+    userObj = (await userRes.json()) as typeof userObj;
+    if (!userObj?.id) return null;
+  }
+
+  const expiresInSec = Number(data.expires_in ?? 3600);
   const session: SupabaseStoredSession = {
-    accessToken,
-    refreshToken,
-    providerToken,
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token,
+    providerToken: data.provider_token,
     expiresAtMs: Date.now() + Math.max(60, expiresInSec - 30) * 1000,
     user: {
-      uid: u.id,
-      email: u.email ?? '',
-      displayName: u.user_metadata?.full_name ?? u.user_metadata?.name ?? u.email ?? 'Learner',
-      photoUrl: u.user_metadata?.avatar_url ?? '',
+      uid: userObj.id,
+      email: userObj.email ?? '',
+      displayName:
+        userObj.user_metadata?.full_name ??
+        userObj.user_metadata?.name ??
+        userObj.email ??
+        'Learner',
+      photoUrl: userObj.user_metadata?.avatar_url ?? '',
     },
   };
   writeSupabaseSession(session);
-  window.history.replaceState(null, '', window.location.pathname + window.location.search);
   return session;
 }
 
