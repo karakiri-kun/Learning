@@ -110,7 +110,7 @@ Governs learner comprehension, interaction honesty, hierarchy, and executable st
 
 ## 4. Version Control & Verification Gate
 
-- Keep work committed cleanly (`npm run autosave:once` or explicit `git commit`); Doctor Check `[11]` enforces git hygiene.
+- Keep work committed cleanly (`npm run autosave:once` or explicit `git commit`) and prune merged local branches (`npm run git:prune`); Doctor Check `[11]` enforces git hygiene.
 - Production deploys to Cloudflare Workers Static Assets (`wrangler.jsonc`).
 - Run before completing any task:
 

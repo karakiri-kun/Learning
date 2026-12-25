@@ -13,6 +13,7 @@
     "doctor": "tsx scripts/curriculum-doctor.mjs",
     "autosave": "node scripts/git-autosave.mjs",
     "autosave:once": "node scripts/git-autosave.mjs --once",
+    "git:prune": "node scripts/git-prune-merged.mjs",
     "evolve": "tsx scripts/evolve.mjs",
     "test": "node scripts/run-tests.mjs",
     "test:rustc-oracle": "tsx scripts/doctor/rustcTruthOracle.ts",
