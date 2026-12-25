@@ -158,6 +158,20 @@ export default defineConfig(({command}) => {
                 test: (rawId) => rawId.replace(/\\/g, '/').includes('/src/data/courses/linalg/'),
               },
               {
+                name: 'math-faded-checks',
+                priority: 20,
+                includeDependenciesRecursively: false,
+                test: (rawId) =>
+                  rawId.replace(/\\/g, '/').includes('/src/data/courses/fadedExampleChecksData'),
+              },
+              {
+                name: 'math-topic-intuition',
+                priority: 20,
+                includeDependenciesRecursively: false,
+                test: (rawId) =>
+                  rawId.replace(/\\/g, '/').includes('/src/data/courses/mathTopicIntuitionData'),
+              },
+              {
                 name: 'math-cram-data',
                 priority: 18,
                 test: (rawId) => {
