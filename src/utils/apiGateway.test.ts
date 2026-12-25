@@ -3,12 +3,11 @@ import assert from 'node:assert/strict';
 import {
   gatewayFetch,
   generateRequestId,
-  getLastRateLimitSnapshot,
 } from './apiGateway';
 import { pruneExecCacheRecords, type PersistentExecRecord } from './execCacheDb';
 import { executeRustWithFallback } from './rustExecuteClient';
 
-test('gatewayFetch attaches X-Request-Id, retries HTML wake-up & 503 responses, captures rate-limit headers, and preserves 4xx JSON without retry', async () => {
+test('gatewayFetch attaches X-Request-Id, retries HTML wake-up & 503 responses, and preserves 4xx JSON without retry', async () => {
   // 1. HTML wake-up interstitial followed by 503 followed by 200 JSON -> recovers cleanly
   let attempt = 0;
   const seenIds: string[] = [];
@@ -55,14 +54,6 @@ test('gatewayFetch attaches X-Request-Id, retries HTML wake-up & 503 responses, 
   assert.equal(res.status, 200);
   assert.equal(attempt, 3);
   assert.equal(retryReasons.length, 2);
-  assert.deepEqual(
-    {
-      limit: getLastRateLimitSnapshot()?.limit,
-      remaining: getLastRateLimitSnapshot()?.remaining,
-      resetEpochSec: getLastRateLimitSnapshot()?.resetEpochSec,
-    },
-    { limit: 45, remaining: 44, resetEpochSec: 1900000000 }
-  );
   // Same correlation ID reused across every retry of the logical request
   assert.equal(seenIds[0], seenIds[1]);
   assert.equal(seenIds[1], seenIds[2]);

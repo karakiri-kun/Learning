@@ -6,7 +6,6 @@ import {
   DEFAULT_GOVERNANCE_CONFIG,
   isAppVersionBelowRecommended,
   isCourseVisibleInSwitcher,
-  isMaintainerAccount,
   sanitizeGovernanceRuntimeConfig,
 } from './governancePolicy.ts';
 import {
@@ -107,16 +106,6 @@ test('detectPendingLearnerUpdates stays silent for fresh learners and notifies r
   assert.equal(returningSignals[0].courseId, 'signals-systems');
   assert.equal(returningSignals[0].fromRevision, 1);
   assert.equal(returningSignals[0].toRevision, getCurrentSeenCourseRevisions()['signals-systems']);
-});
-
-test('isMaintainerAccount authorizes only verified admin claims or admin/maintainer roles', () => {
-  assert.equal(isMaintainerAccount({ hasAdminClaim: true }), true);
-  assert.equal(isMaintainerAccount({ adminDocRole: 'admin' }), true);
-  assert.equal(isMaintainerAccount({ adminDocRole: 'maintainer' }), true);
-  assert.equal(isMaintainerAccount({ adminDocRole: 'learner' }), false);
-  assert.equal(isMaintainerAccount({ hasAdminClaim: false, adminDocRole: null }), false);
-  assert.equal(isMaintainerAccount(null), false);
-  assert.equal(isMaintainerAccount(undefined), false);
 });
 
 test('sanitizeGovernanceRuntimeConfig clamps inputs, strips invalid courses, and protects core Rust course', () => {

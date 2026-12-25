@@ -48,7 +48,7 @@ import { HomeActiveFocusRow } from './HomeActiveFocusRow';
 import { HomeCourseBentoGrid } from './HomeCourseBentoGrid';
 import { Button } from '../ui/Button';
 import { SurfaceCard } from '../ui/SurfaceCard';
-import { ReviewNudgeStrip } from '../retention/ReviewQueueDrawer';
+import { ReviewNudgeStrip } from '../retention/ReviewNudgeStrip';
 
 const CalibrationCribModal = lazy(() =>
   import('../retention/CalibrationCribModal').then((m) => ({ default: m.CalibrationCribModal }))

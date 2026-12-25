@@ -8,6 +8,7 @@ import {
   auditOrphanedProdFiles,
   auditRepoStaleness,
   auditUnusedI18nKeys,
+  findIneffectiveDynamicImports,
   findTrulyDeadExports,
 } from './stalenessAudit.ts';
 
@@ -110,6 +111,42 @@ test('Dead Runtime Export Guard scans shared/server/worker/scripts, skips barrel
     assert.ok(!issues.some((i) => i.includes('startFromRoot')));
     assert.ok(!issues.some((i) => i.includes('#ab')));
     assert.ok(!issues.some((i) => i.includes('BARREL_ONLY_CONST')));
+  } finally {
+    fs.rmSync(fixture, { recursive: true, force: true });
+  }
+});
+
+test('Dual Static+Dynamic Import Guard catches ineffective lazy imports while allowing type-only static imports', () => {
+  const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'learning-dual-import-'));
+  try {
+    fs.mkdirSync(path.join(fixture, 'src', 'components'), { recursive: true });
+
+    fs.writeFileSync(
+      path.join(fixture, 'src', 'components', 'BadView.tsx'),
+      [
+        "import { SmallWidget } from './HeavyDrawer';",
+        "const HeavyDrawer = lazy(() => import('./HeavyDrawer'));",
+        'export const BadView = () => [SmallWidget, HeavyDrawer];',
+      ].join('\n')
+    );
+
+    fs.writeFileSync(
+      path.join(fixture, 'src', 'components', 'GoodTypeOnlyView.tsx'),
+      [
+        "import type { HeavyDrawerProps } from './HeavyDrawer';",
+        "import { type OtherType } from './OtherModal';",
+        "const HeavyDrawer = lazy(() => import('./HeavyDrawer'));",
+        "const OtherModal = lazy(() => import('./OtherModal'));",
+        'export type Props = HeavyDrawerProps | OtherType;',
+        'export const GoodTypeOnlyView = () => [HeavyDrawer, OtherModal];',
+      ].join('\n')
+    );
+
+    const issues = findIneffectiveDynamicImports(fixture);
+    assert.equal(issues.length, 1, issues.join('\n'));
+    assert.ok(issues[0].includes('src/components/BadView.tsx'));
+    assert.ok(issues[0].includes("'./HeavyDrawer'"));
+    assert.ok(!issues.some((i) => i.includes('GoodTypeOnlyView.tsx')));
   } finally {
     fs.rmSync(fixture, { recursive: true, force: true });
   }

@@ -12,10 +12,7 @@ import {
   getMicroSkillForTask,
   getMicroSkillsForLesson,
 } from './microSkillGraph.ts';
-import {
-  evaluateLessonMicroSkills,
-  queryProblemBank,
-} from './problemBankDb.ts';
+import { evaluateLessonMicroSkills } from './problemBankDb.ts';
 import {
   DEFAULT_CAMP_FRONTIER,
   DEFAULT_MASTERY_STATS,
@@ -74,14 +71,7 @@ test('MICRO_SKILL_GRAPH defines 42 orthogonal sub-lesson atomic micro-skills (3 
   }
 });
 
-test('queryProblemBank and evaluateLessonMicroSkills filter and diagnose sub-lesson KCs accurately', () => {
-  const l11Items = queryProblemBank({
-    lessonId: 11,
-    microSkillId: 'kc-l11-2',
-  });
-  assert.ok(l11Items.length >= 2);
-  assert.ok(l11Items.every((item) => item.microSkillId === 'kc-l11-2'));
-
+test('evaluateLessonMicroSkills diagnoses sub-lesson KCs accurately', () => {
   const diagnostic = evaluateLessonMicroSkills({
     lessonId: 1,
     verifiedTaskIds: ['l1-t1'],

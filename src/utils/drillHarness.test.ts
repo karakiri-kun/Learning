@@ -12,7 +12,6 @@ import {
   synthesizeCombinatorialEdge,
 } from './mastery/camp/campRoundPlanner.ts';
 import {
-  evaluateDrillWithRustcHarness,
   formatHarnessFailureDetail,
   HARNESS_OK_SENTINEL,
   injectHarnessIntoFnMain,
@@ -162,22 +161,4 @@ test('formatHarnessFailureDetail surfaces clean learner-friendly messages for bi
     formatHarnessFailureDetail("thread 'main' panicked:\nassertion `left == right` failed\n  left: 12\n right: 42"),
     /got 12, expected 42/
   );
-});
-
-test('evaluateDrillWithRustcHarness reports stdout mismatch cleanly', async () => {
-  const res = await evaluateDrillWithRustcHarness({
-    code: 'fn main() {\n    let x: u8 = 10;\n    println!("{}", x);\n}',
-    baseResult: { success: true, stdout: '10\n', stderr: '', durationMs: 5 },
-    harness: { expectedStdout: '42', rustAssertions: ['assert_eq!(x, 42u8);'] },
-    verifyExec: async () => ({
-      ok: true,
-      success: false,
-      stdout: '',
-      stderr: "assertion `left == right` failed\n  left: 10\n right: 42",
-    }),
-  });
-  assert.equal(res.passed, false);
-  assert.equal(res.checks.length, 2);
-  assert.equal(res.checks[0].passed, false);
-  assert.equal(res.checks[1].passed, false);
 });

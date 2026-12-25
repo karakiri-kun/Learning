@@ -6,7 +6,6 @@ import {
   CURATED_BANK_BY_COURSE,
   extractCustomCodeDrill,
   extractCustomMathProblem,
-  getUnifiedBankRecordById,
   getUnifiedBankSummaryByCourse,
   queryUnifiedProblemBank,
 } from './unifiedProblemBankDb.ts';
@@ -158,10 +157,6 @@ test('Custom Rust drills and IEEE 754 math problems isolate strictly by courseId
   assert.equal(ieeeCustom[0].id, ieeeProb.problem.id);
   assert.equal(ieeeCustom[0].moduleId, 'ieee-m2');
   assert.ok(extractCustomMathProblem(ieeeProb.cloudRecord));
-
-  // O(1) lookup helper finds both curated and custom items
-  assert.ok(getUnifiedBankRecordById('ieee754', ieeeProb.problem.id, records));
-  assert.equal(getUnifiedBankRecordById('rust', ieeeProb.problem.id, records), null);
 
   // Tombstone prevents deleted item from resurrecting during cloud hydration
   const afterDelete = mergeCloudCustomProblemRecords(

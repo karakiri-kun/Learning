@@ -51,18 +51,6 @@ export interface ProblemBankRecord {
   legacySolvedDrillKey?: string;
 }
 
-export interface ProblemBankQueryFilter {
-  lessonId?: number;
-  maxUnlockedLessonId?: number;
-  microSkillId?: MicroSkillId | string;
-  modality?: ProblemBankModality;
-  difficulty?: ProblemBankDifficulty;
-  parentSkill?: Exclude<DrillSkillFocus, 'auto'>;
-  onlySelfContainedAtLesson?: number;
-  excludeIds?: ReadonlySet<string> | readonly string[];
-  limit?: number;
-}
-
 export interface ProblemBankStats {
   totalMicroSkills: number;
   microSkillsPerLesson: number;
@@ -272,56 +260,6 @@ function buildProblemBankRecords(): readonly ProblemBankRecord[] {
 }
 
 export const PROBLEM_BANK_RECORDS: readonly ProblemBankRecord[] = buildProblemBankRecords();
-
-/**
- * Queries the indexed Problem Bank Database with multi-axis filtering.
- */
-export function queryProblemBank(filter: ProblemBankQueryFilter = {}): ProblemBankRecord[] {
-  const excludeSet =
-    filter.excludeIds instanceof Set
-      ? filter.excludeIds
-      : Array.isArray(filter.excludeIds)
-        ? new Set(filter.excludeIds)
-        : undefined;
-
-  const filtered = PROBLEM_BANK_RECORDS.filter((rec) => {
-    if (excludeSet && isCodingDrillRecordSolved(rec, excludeSet)) return false;
-    if (filter.lessonId !== undefined && !rec.lessons.includes(filter.lessonId)) {
-      return false;
-    }
-    if (
-      filter.maxUnlockedLessonId !== undefined &&
-      rec.maxLessonRequired > filter.maxUnlockedLessonId
-    ) {
-      return false;
-    }
-    if (
-      filter.onlySelfContainedAtLesson !== undefined &&
-      (!rec.lessons.includes(filter.onlySelfContainedAtLesson) ||
-        rec.maxLessonRequired > filter.onlySelfContainedAtLesson)
-    ) {
-      return false;
-    }
-    if (filter.microSkillId && rec.microSkillId !== filter.microSkillId) {
-      return false;
-    }
-    if (filter.modality && rec.modality !== filter.modality) {
-      return false;
-    }
-    if (filter.difficulty && rec.difficulty !== filter.difficulty) {
-      return false;
-    }
-    if (filter.parentSkill && rec.parentSkill !== filter.parentSkill) {
-      return false;
-    }
-    return true;
-  });
-
-  if (filter.limit !== undefined && filter.limit > 0) {
-    return filtered.slice(0, filter.limit);
-  }
-  return filtered;
-}
 
 /**
  * Computes aggregate statistics across all 42 atomic micro-skills and all indexed problems.

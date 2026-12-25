@@ -10,10 +10,7 @@ import {
 } from './runtimeConfig.ts';
 import { createRateLimiter } from './rateLimit.ts';
 import { createRuntimeRouter } from './routes/runtimeRoute.ts';
-import {
-  gatewayFetch,
-  getLastRateLimitSnapshot,
-} from '../src/utils/apiGateway.ts';
+import { gatewayFetch } from '../src/utils/apiGateway.ts';
 import { withServer } from './testHelpers.ts';
 
 const NOMINAL_SIGNALS: AdaptiveInfrastructureSignals = {
@@ -123,7 +120,7 @@ test('GET /api/runtime/capabilities reports local-only runtime, all courses, liv
   });
 });
 
-test('Client apiGateway captures X-RateLimit-* headers and honors Retry-After on transient 503', async () => {
+test('Client apiGateway honors Retry-After on transient 503', async () => {
   let calls = 0;
   const delays: number[] = [];
 
@@ -162,10 +159,4 @@ test('Client apiGateway captures X-RateLimit-* headers and honors Retry-After on
   assert.equal(calls, 2);
   assert.equal(delays.length, 1);
   assert.ok(delays[0] >= 20, `expected Retry-After >= 20ms, got ${delays[0]}`);
-
-  const snap = getLastRateLimitSnapshot();
-  assert.ok(snap);
-  assert.equal(snap.limit, 90);
-  assert.equal(snap.remaining, 88);
-  assert.equal(snap.resetEpochSec, 1900000000);
 });

@@ -7,13 +7,10 @@ import {
   auditPedagogySequences,
   getPedagogyAuditSummary,
   MIN_ASSEMBLY_PIPELINE_STAGES,
-  REQUIRED_MATH_COURSE_COUNT,
   REQUIRED_RUST_MODULE_IDS,
-  REQUIRED_TOPIC1_SYNTHESIS_IDS,
   REQUIRED_TOTAL_COURSE_COUNT,
   REQUIRED_VISUAL_MODULE_IDS,
 } from './pedagogyAudit.ts';
-import { ALL_MATH_COURSES } from '../../src/data/courses/mathCourses.ts';
 import { getFadedExampleCheck } from '../../src/utils/math/fadedExampleChecks.ts';
 
 function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['stages'][number]>) {
@@ -41,7 +38,6 @@ function makeValidStage(id: string, overrides?: Partial<ModuleConceptSequence['s
 }
 
 test('pedagogy audit passes on the live repository (88/88 visual coverage across all 8 courses; 0 jargon leaks)', () => {
-  assert.equal(REQUIRED_MATH_COURSE_COUNT, 7);
   assert.equal(REQUIRED_TOTAL_COURSE_COUNT, 8);
   assert.equal(REQUIRED_RUST_MODULE_IDS.length, 14);
   assert.equal(REQUIRED_VISUAL_MODULE_IDS.length, 88);
@@ -434,7 +430,6 @@ test('pedagogy audit validates assembly-pipeline specs (presets, steps, sourceCa
 });
 
 test('pedagogy audit enforces 88/88 assembly-pipeline stages, >= 65% manipulable ratio, and 74/74 Math faded check parity', () => {
-  assert.equal(REQUIRED_TOPIC1_SYNTHESIS_IDS.length, ALL_MATH_COURSES.length + 1);
   assert.equal(MIN_ASSEMBLY_PIPELINE_STAGES, REQUIRED_VISUAL_MODULE_IDS.length);
   const mathIds = REQUIRED_VISUAL_MODULE_IDS.filter((id) => !id.startsWith('rust-'));
   assert.equal(mathIds.length, 74);

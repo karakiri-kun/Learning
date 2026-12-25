@@ -16,7 +16,6 @@ const BARREL_FILE_NAMES = new Set(['index.ts', 'index.tsx']);
 const PROD_FILE_ALLOWLIST = new Set([
   'server/testHelpers.ts',
   'src/vite-env.d.ts',
-  'src/utils/storage/supabaseRelationalFeatures.ts',
 ]);
 
 function isTestFile(name: string): boolean {
@@ -243,10 +242,63 @@ export function findTrulyDeadExports(repoRoot: string): string[] {
   return issues.sort();
 }
 
+function isTypeOnlyImportClause(clause: string): boolean {
+  const trimmed = clause.trim();
+  if (/^type\b/.test(trimmed)) return true;
+  if (/^\{[\s\S]*\}$/.test(trimmed)) {
+    const inner = trimmed.slice(1, -1).trim();
+    if (!inner) return true;
+    const specifiers = inner
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return specifiers.length > 0 && specifiers.every((s) => /^type\s+/.test(s));
+  }
+  return false;
+}
+
+export function findIneffectiveDynamicImports(repoRoot: string): string[] {
+  const srcFiles = walkFiles(path.join(repoRoot, 'src'), ['.ts', '.tsx']);
+  const issues: string[] = [];
+
+  const staticClauseRe = /^\s*import\s+([^;'"`]+?)\bfrom\s+['"]([^'"]+)['"]/gm;
+  const staticSideEffectRe = /^\s*import\s+['"]([^'"]+)['"]/gm;
+  const dynamicImportRe = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+
+  for (const file of srcFiles) {
+    const cleaned = stripComments(fs.readFileSync(file, 'utf8'));
+    const staticValueSpecs = new Set<string>();
+    const dynamicSpecs = new Set<string>();
+
+    for (const match of cleaned.matchAll(staticClauseRe)) {
+      if (!isTypeOnlyImportClause(match[1])) {
+        staticValueSpecs.add(match[2]);
+      }
+    }
+    for (const match of cleaned.matchAll(staticSideEffectRe)) {
+      staticValueSpecs.add(match[1]);
+    }
+    for (const match of cleaned.matchAll(dynamicImportRe)) {
+      dynamicSpecs.add(match[1]);
+    }
+
+    for (const spec of dynamicSpecs) {
+      if (staticValueSpecs.has(spec)) {
+        issues.push(
+          `Ineffective dynamic import (also statically imported in same file, defeating Vite code-splitting): ${toPosix(repoRoot, file)} -> '${spec}'`
+        );
+      }
+    }
+  }
+
+  return issues.sort();
+}
+
 export function auditRepoStaleness(repoRoot: string): string[] {
   return [
     ...auditOrphanedProdFiles(repoRoot),
     ...auditUnusedI18nKeys(repoRoot),
     ...findTrulyDeadExports(repoRoot),
+    ...findIneffectiveDynamicImports(repoRoot),
   ];
 }
