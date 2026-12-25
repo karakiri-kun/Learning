@@ -19,13 +19,25 @@ import {
   type KillProcessTreeDeps,
 } from './localRustcSandbox.ts';
 
+import {
+  buildDockerRustcArgs,
+  isDockerAvailable,
+  isUnsandboxedCiOnlyAllowed,
+  resolveDockerSandboxImage,
+  runLocalRustInDocker,
+} from './localRustcDocker.ts';
+
 export {
+  buildDockerRustcArgs,
   buildSafeChildEnv,
   buildSafeCompilerEnv,
   containsUnsafeLocalHostOps,
   defaultExecFile,
+  isDockerAvailable,
   isHostEnvironmentFailure,
+  isUnsandboxedCiOnlyAllowed,
   killProcessTree,
+  resolveDockerSandboxImage,
   resolveRustEdition,
   type KillProcessTreeDeps,
   type SupportedRustEdition,
@@ -66,11 +78,12 @@ export function isLocalRustcEnabled(env: NodeJS.ProcessEnv = process.env): boole
 }
 
 /**
- * Compiles and runs Rust source in an isolated temporary directory using local `rustc`.
- * - Never invokes a shell (`shell: false`).
- * - Defers host-escape constructs to the sandboxed `play.rust-lang.org` container by returning `{ available: false }`.
- * - Sanitizes `rustc`'s compiler environment (`buildSafeCompilerEnv`) and runs the compiled
- *   binary with `buildSafeChildEnv()` and cross-platform process-tree termination (`killProcessTree`).
+ * Compiles and runs Rust source locally when `RUST_LOCAL_EXECUTION=true`.
+ * - Real OS isolation is enforced by ephemeral Docker containers (`runLocalRustInDocker`).
+ * - Fails closed (`{ available: false }`, seamlessly falling back to `play.rust-lang.org`)
+ *   when Docker is unavailable, unless `RUST_LOCAL_UNSANDBOXED_CI_ONLY=true` is explicitly set
+ *   inside an ephemeral CI runner VM.
+ * - `containsUnsafeLocalHostOps` is an optional accidental-footgun lint only (NOT a security boundary).
  */
 export async function executeWithLocalRustc(
   code: string,
@@ -82,6 +95,7 @@ export async function executeWithLocalRustc(
     execFileImpl?: ExecFileFn;
     platform?: NodeJS.Platform;
     env?: NodeJS.ProcessEnv;
+    dockerAvailableOverride?: boolean;
   }
 ): Promise<LocalRustcResult> {
   if (containsUnsafeLocalHostOps(code)) {
@@ -98,6 +112,31 @@ export async function executeWithLocalRustc(
   const compileTimeoutMs = Math.max(1_000, options?.compileTimeoutMs ?? DEFAULT_COMPILE_TIMEOUT_MS);
   const runTimeoutMs = Math.max(500, options?.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS);
   const execFileImpl = options?.execFileImpl ?? defaultExecFile;
+
+  if (!isUnsandboxedCiOnlyAllowed(hostEnv)) {
+    const dockerReady =
+      options?.dockerAvailableOverride !== undefined
+        ? options.dockerAvailableOverride
+        : await isDockerAvailable(execFileImpl, {
+            bypassCache: Boolean(options?.execFileImpl),
+          });
+    if (!dockerReady) {
+      return {
+        available: false,
+        success: false,
+        stdout: '',
+        stderr: '',
+      };
+    }
+    return runLocalRustInDocker(code, {
+      edition,
+      timeoutMs: compileTimeoutMs + runTimeoutMs,
+      signal: options?.signal,
+      execFileImpl,
+      env: hostEnv,
+    });
+  }
+
   const targetPlatform = options?.platform ?? process.platform;
   const compilerEnv = buildSafeCompilerEnv(hostEnv);
   const childEnv = buildSafeChildEnv(hostEnv, targetPlatform);

@@ -261,6 +261,7 @@ test('killProcessTree, defaultExecFile on win32/POSIX, StringDecoder multibyte U
       PATH: '/usr/bin',
       SECRET_API_KEY: 'top-secret',
       RUSTC_WRAPPER: '/tmp/hijack',
+      RUST_LOCAL_UNSANDBOXED_CI_ONLY: 'true',
     },
     execFileImpl: async (file, _args, opts) => {
       if (file === 'rustc') {

@@ -11,11 +11,13 @@ import {
   resetPlaygroundCircuitForTests,
 } from './rustPlayground.ts';
 import {
+  buildDockerRustcArgs,
   buildSafeChildEnv,
   containsUnsafeLocalHostOps,
   executeWithLocalRustc,
   isHostEnvironmentFailure,
   isLocalRustcEnabled,
+  resolveDockerSandboxImage,
   resolveRustEdition,
 } from './localRustc.ts';
 import { AsyncSemaphore } from './rateLimit.ts';
@@ -280,7 +282,7 @@ test('localRustc opt-in gate, edition allowlist, execFile isolation, and Playgro
   assert.equal(resolveRustEdition({ RUST_EDITION: '2024' }), '2024');
   assert.equal(resolveRustEdition({ RUST_EDITION: '2024; rm -rf /' }), '2021');
 
-  // 3. executeWithLocalRustc compiles with fixed args and executes binary with empty env
+  // 3. executeWithLocalRustc in CI-only unsandboxed mode compiles with fixed args and executes binary with empty env
   const calls: Array<{ file: string; args: readonly string[]; env?: NodeJS.ProcessEnv }> = [];
   const mockExecFile = async (
     file: string,
@@ -296,6 +298,7 @@ test('localRustc opt-in gate, edition allowlist, execFile isolation, and Playgro
 
   const localOk = await executeWithLocalRustc('fn main() { println!("hi"); }', {
     edition: '2024',
+    env: { RUST_LOCAL_UNSANDBOXED_CI_ONLY: 'true' },
     execFileImpl: mockExecFile,
   });
   assert.equal(localOk.available, true);
@@ -311,6 +314,7 @@ test('localRustc opt-in gate, edition allowlist, execFile isolation, and Playgro
 
   // 4. Missing rustc binary (ENOENT) reports available: false for seamless Playground fallback
   const missingRes = await executeWithLocalRustc('fn main() {}', {
+    env: { RUST_LOCAL_UNSANDBOXED_CI_ONLY: 'true' },
     execFileImpl: async () => {
       const err = new Error('spawn rustc ENOENT') as NodeJS.ErrnoException;
       err.code = 'ENOENT';
@@ -434,7 +438,7 @@ test('edition-scoped exec cache prevents cross-edition poisoning, and localRustc
   let dllRunCount = 0;
   const dllCrashResult = await executeWithLocalRustc('fn main() { println!("win"); }', {
     platform: 'win32',
-    env: dirtyEnv,
+    env: { ...dirtyEnv, RUST_LOCAL_UNSANDBOXED_CI_ONLY: 'true' },
     execFileImpl: async (file) => {
       if (file === 'rustc') return { stdout: '', stderr: '' };
       dllRunCount++;
@@ -465,4 +469,71 @@ test('edition-scoped exec cache prevents cross-edition poisoning, and localRustc
   );
   assert.equal(escapedRes.available, false);
   assert.equal(hostExecInvoked, false);
+});
+
+test('localRustc Docker OS sandbox: buildDockerRustcArgs enforces hardened flags and executeWithLocalRustc fails closed without Docker', async () => {
+  // 1. Verify hardened container arguments
+  const args = buildDockerRustcArgs({
+    workDir: '/tmp/rust-wb-test',
+    edition: '2024',
+    image: 'rust:1.85-slim',
+  });
+  assert.equal(args[0], 'run');
+  assert.ok(args.includes('--rm'));
+  assert.ok(args.includes('--network=none'));
+  assert.ok(args.includes('--read-only'));
+  assert.ok(args.includes('--cap-drop=ALL'));
+  assert.ok(args.includes('--security-opt=no-new-privileges'));
+  assert.ok(args.includes('--pids-limit=64'));
+  assert.ok(args.includes('--memory=256m'));
+  assert.ok(args.includes('--cpus=0.5'));
+  assert.ok(args.includes('--user=65534:65534'));
+  assert.ok(args.includes('/tmp:rw,nosuid,nodev,size=64m'));
+  assert.ok(args.includes('/tmp/rust-wb-test:/work:ro'));
+  assert.ok(args.includes('rust:1.85-slim'));
+  assert.ok(args[args.length - 1].includes('--edition 2024'));
+
+  // 2. resolveDockerSandboxImage validates image names and falls back safely
+  assert.equal(resolveDockerSandboxImage({}), 'rust:1.85-slim');
+  assert.equal(resolveDockerSandboxImage({ RUST_SANDBOX_DOCKER_IMAGE: 'rust:1.86-slim' }), 'rust:1.86-slim');
+  assert.equal(
+    resolveDockerSandboxImage({ RUST_SANDBOX_DOCKER_IMAGE: 'rust:1.85; rm -rf /' }),
+    'rust:1.85-slim'
+  );
+
+  // 3. Fail-closed when Docker is unavailable (never falls back to unsandboxed host rustc!)
+  const invokedFiles: string[] = [];
+  const failClosed = await executeWithLocalRustc('fn main() { println!("hi"); }', {
+    env: {},
+    execFileImpl: async (file) => {
+      invokedFiles.push(file);
+      const err = new Error('spawn docker ENOENT') as NodeJS.ErrnoException;
+      err.code = 'ENOENT';
+      throw err;
+    },
+  });
+  assert.equal(failClosed.available, false);
+  assert.deepEqual(invokedFiles, ['docker']);
+
+  // 4. Runs inside Docker container when Docker is available
+  const dockerCalls: Array<{ file: string; args: readonly string[] }> = [];
+  const dockerOk = await executeWithLocalRustc('fn main() { println!("containerized"); }', {
+    edition: '2021',
+    env: {},
+    execFileImpl: async (file, callArgs) => {
+      dockerCalls.push({ file, args: callArgs });
+      if (file === 'docker' && callArgs[0] === 'info') {
+        return { stdout: 'Server Version: 27.0.0\n', stderr: '' };
+      }
+      return { stdout: 'containerized\n', stderr: '' };
+    },
+  });
+  assert.equal(dockerOk.available, true);
+  assert.equal(dockerOk.success, true);
+  assert.equal(dockerOk.stdout, 'containerized\n');
+  assert.equal(dockerCalls.length, 2);
+  assert.equal(dockerCalls[0].file, 'docker');
+  assert.equal(dockerCalls[0].args[0], 'info');
+  assert.equal(dockerCalls[1].file, 'docker');
+  assert.equal(dockerCalls[1].args[0], 'run');
 });

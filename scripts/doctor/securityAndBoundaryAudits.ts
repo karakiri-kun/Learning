@@ -119,6 +119,52 @@ export function auditExternalOriginsAgainstCsp(repoRoot: string): string[] {
     }
   }
 
+  // Verify Cloudflare Static Assets `public/_headers` stays strictly synced with Express production CSP + HSTS
+  const headersFilePath = path.join(repoRoot, 'public', '_headers');
+  if (!fs.existsSync(headersFilePath)) {
+    issues.push('public/_headers is missing; Cloudflare edge security headers (CSP & HSTS) cannot be verified.');
+  } else {
+    const rawHeaders = fs.readFileSync(headersFilePath, 'utf8');
+    const lines = rawHeaders.split(/\r?\n/);
+    let inGlobalSection = false;
+    let edgeHsts: string | null = null;
+    let edgeCsp: string | null = null;
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      if (!/^\s/.test(line)) {
+        inGlobalSection = trimmed === '/*';
+        continue;
+      }
+      if (!inGlobalSection) continue;
+      const colonIdx = trimmed.indexOf(':');
+      if (colonIdx === -1) continue;
+      const headerName = trimmed.slice(0, colonIdx).trim().toLowerCase();
+      const headerVal = trimmed.slice(colonIdx + 1).trim();
+      if (headerName === 'strict-transport-security') {
+        edgeHsts = headerVal;
+      } else if (headerName === 'content-security-policy') {
+        edgeCsp = headerVal;
+      }
+    }
+
+    if (!edgeHsts || !edgeHsts.includes('max-age=31536000')) {
+      issues.push(
+        'public/_headers under `/*` must define `Strict-Transport-Security: max-age=31536000; includeSubDomains`.'
+      );
+    }
+    if (!edgeCsp) {
+      issues.push(
+        'public/_headers under `/*` is missing `Content-Security-Policy` (must match buildContentSecurityPolicy(true)).'
+      );
+    } else if (edgeCsp !== prodCsp) {
+      issues.push(
+        `public/_headers Content-Security-Policy drifted from buildContentSecurityPolicy(true).\n  Expected: ${prodCsp}\n  Found:    ${edgeCsp}`
+      );
+    }
+  }
+
   return issues;
 }
 

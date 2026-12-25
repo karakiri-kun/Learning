@@ -13,9 +13,9 @@ test('resolveTrustProxySetting accurately handles local-rustc fail-closed, dual-
     resolveTrustProxySetting({ localRustc: true }, { NGINX_PORT: '8080', TRUST_PROXY_HOPS: '2' }),
     false
   );
-  // 2. Cloud Run / Nginx container defaults to 2 hops
+  // 2. Cloud Run + Nginx dual-hop container defaults to 2 hops; Cloud Run alone defaults to 1 hop
   assert.equal(resolveTrustProxySetting({ localRustc: false }, { NGINX_PORT: '8080' }), 2);
-  assert.equal(resolveTrustProxySetting({ localRustc: false }, { K_SERVICE: 'workbench' }), 2);
+  assert.equal(resolveTrustProxySetting({ localRustc: false }, { K_SERVICE: 'workbench' }), 1);
   // 3. Explicit TRUST_PROXY_HOPS wins and is clamped 0..5
   assert.equal(resolveTrustProxySetting({ localRustc: false }, { TRUST_PROXY_HOPS: '3' }), 3);
   assert.equal(resolveTrustProxySetting({ localRustc: false }, { TRUST_PROXY_HOPS: '99' }), 5);
