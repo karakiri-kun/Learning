@@ -3,6 +3,7 @@ import type { MathProblem } from '../../types/course';
 import { MathInlineText } from './MathInlineText';
 import { MathExpressionInput } from './MathExpressionInput';
 import { MathProblemGivenData } from './MathProblemGivenData';
+import { MathCheckpointsPanel } from './MathCheckpointsPanel';
 import { DesignWorkbenchForm } from './DesignWorkbenchForm';
 import { FlowchartBuilderForm } from './FlowchartBuilderForm';
 import { DiagramWorkbenchForm } from './DiagramWorkbenchForm';
@@ -46,6 +47,10 @@ export const MathProblemPromptForm = memo(function MathProblemPromptForm({
       </div>
 
       <MathProblemGivenData problem={problem} />
+
+      {problem.checkpoints && problem.checkpoints.length > 0 && (
+        <MathCheckpointsPanel key={problem.id} problem={problem} />
+      )}
 
       <form
         onSubmit={(e) => {

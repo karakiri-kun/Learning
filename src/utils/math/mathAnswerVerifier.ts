@@ -8,6 +8,8 @@ import { verifyFlowchartAnswer } from './flowchartSimulator.ts';
 import { verifyDiagramAnswer } from './signalFlowEvaluator.ts';
 import { evaluateMathExpression, formatEvalNumber } from './safeMathEvaluator.ts';
 
+export { evaluateMathExpression };
+
 export type MathErrorCode =
   | 'common-trap'
   | 'complement'
