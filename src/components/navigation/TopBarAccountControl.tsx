@@ -1,15 +1,22 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import { LogOut, Shield, Sparkles, User } from 'lucide-react';
+import { lazy, memo, Suspense, useEffect, useRef, useState } from 'react';
+import { LogOut, Shield, Sparkles, User, Users } from 'lucide-react';
 import { useCloudAccountState } from '../../context/WorkbenchContext';
+import { useCourseHubState } from '../../context/courseHubContext';
 import { useGovernanceState } from '../../context/governanceContext';
 import { useLanguage } from '../../hooks/useLanguage';
 import { handleMenuKeyDown } from '../../utils/tablistKeyboard';
 
+const StudyGroupsModal = lazy(() =>
+  import('../social/StudyGroupsModal').then((m) => ({ default: m.StudyGroupsModal }))
+);
+
 export const TopBarAccountControl = memo(function TopBarAccountControl() {
   const { user, isBusy, authError, signIn, signOut } = useCloudAccountState();
+  const { activeCourseId } = useCourseHubState();
   const { appVersion, isMaintainer, openConsole } = useGovernanceState();
   const { t, pick } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [studyGroupsOpen, setStudyGroupsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
@@ -111,6 +118,19 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
           <button
             type="button"
             role="menuitem"
+            data-testid="account-menu-study-groups"
+            onClick={() => {
+              setMenuOpen(false);
+              setStudyGroupsOpen(true);
+            }}
+            className="w-full min-h-8 px-2 py-1.5 rounded text-left text-xs text-ink-secondary hover:bg-white/[0.06] hover:text-white flex items-center gap-2 transition-colors"
+          >
+            <Users className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
+            <span>{pick('Study Groups', 'Grup Belajar')}</span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
             data-testid="account-menu-whats-new"
             onClick={() => {
               setMenuOpen(false);
@@ -155,6 +175,18 @@ export const TopBarAccountControl = memo(function TopBarAccountControl() {
             <span>{t('nav.signOut')}</span>
           </button>
         </div>
+      )}
+      {studyGroupsOpen && (
+        <Suspense fallback={null}>
+          <StudyGroupsModal
+            isOpen={studyGroupsOpen}
+            onClose={() => setStudyGroupsOpen(false)}
+            user={user}
+            isAuthBusy={isBusy}
+            onSignIn={() => void signIn()}
+            defaultCourseId={activeCourseId}
+          />
+        </Suspense>
       )}
     </div>
   );

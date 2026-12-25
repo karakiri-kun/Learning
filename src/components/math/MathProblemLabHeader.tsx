@@ -1,7 +1,14 @@
 import { memo } from 'react';
 import { CheckCircle2, Sliders } from 'lucide-react';
+import type { IrtDifficultyBadge } from '../../utils/storage/supabaseCommunityClient';
 import { FullscreenFocusButton } from '../navigation/FullscreenFocusButton';
 import { TopicModeHeader } from '../navigation/TopicModeHeader';
+
+const IRT_BADGE_TONE_CLASSES: Record<IrtDifficultyBadge['tone'], string> = {
+  emerald: 'bg-emerald-500/10 border-emerald-400/25 text-emerald-300',
+  amber: 'bg-amber-500/10 border-amber-400/25 text-amber-300',
+  rose: 'bg-rose-500/10 border-rose-400/25 text-rose-300',
+};
 
 interface MathProblemLabHeaderProps {
   itemLabel: string;
@@ -10,6 +17,7 @@ interface MathProblemLabHeaderProps {
   backLabel?: string;
   isSolved: boolean;
   showVisualizer: boolean;
+  irtBadge?: IrtDifficultyBadge | null;
   onBack?: () => void;
   onOpenLesson?: () => void;
   onToggleVisualizer: () => void;
@@ -22,10 +30,12 @@ export const MathProblemLabHeader = memo(function MathProblemLabHeader({
   backLabel,
   isSolved,
   showVisualizer,
+  irtBadge,
   onBack,
   onOpenLesson,
   onToggleVisualizer,
 }: MathProblemLabHeaderProps) {
+  const passPctText = irtBadge?.detail.split(' ')[0] ?? '';
   return (
     <TopicModeHeader
       mode="problem"
@@ -40,6 +50,15 @@ export const MathProblemLabHeader = memo(function MathProblemLabHeader({
       }}
       rightSlot={
         <>
+          {irtBadge && (
+            <span
+              data-testid="community-irt-badge"
+              title={irtBadge.detail}
+              className={`hidden md:inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-medium whitespace-nowrap ${IRT_BADGE_TONE_CLASSES[irtBadge.tone]}`}
+            >
+              {irtBadge.label} · {passPctText} pass
+            </span>
+          )}
           {isSolved && (
             <span
               data-testid="math-item-verified-status"
