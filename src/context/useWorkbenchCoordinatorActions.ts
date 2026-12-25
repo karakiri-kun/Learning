@@ -1,4 +1,4 @@
-import { useCallback, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useMemo, type Dispatch, type SetStateAction } from 'react';
 import { getCourseById, getMathPlannerModules } from '../data/courseCatalog';
 import { isMathCourseId } from '../data/courses/mathCourseMeta';
 import { LESSON_BY_ID } from '../data/lessonRegistry';
@@ -433,25 +433,48 @@ export function useWorkbenchCoordinatorActions({
     planner.state,
   ]);
 
-  return {
-    exportProgressWithMentor,
-    handleSelectLesson,
-    handleGuardedLeftPaneTabChange,
-    handleGuardedSelectCourse,
-    handleGuardedSelectMathModule,
-    handleLoadMiniTask,
-    handleLoadPracticeCode: editorSession.loadPracticeCode,
-    handleApplyUpgradeRecommendation,
-    handleOpenUpgradeChecklist,
-    handleOpenWhatsNewFromModal,
-    handleLaunchPlannedBlock,
-    handleStartQuickSprint,
-    handleOpenPlanTab,
-    handleToggleMute1h,
-    handleTriggerNotificationAction,
-    handleOpenAbandonPrompt,
-    handleStayFocused,
-    handleConfirmBreakLockIn,
-    handleResetAllStoredProgressWithPlanner,
-  };
+  return useMemo(
+    () => ({
+      exportProgressWithMentor,
+      handleSelectLesson,
+      handleGuardedLeftPaneTabChange,
+      handleGuardedSelectCourse,
+      handleGuardedSelectMathModule,
+      handleLoadMiniTask,
+      handleLoadPracticeCode: editorSession.loadPracticeCode,
+      handleApplyUpgradeRecommendation,
+      handleOpenUpgradeChecklist,
+      handleOpenWhatsNewFromModal,
+      handleLaunchPlannedBlock,
+      handleStartQuickSprint,
+      handleOpenPlanTab,
+      handleToggleMute1h,
+      handleTriggerNotificationAction,
+      handleOpenAbandonPrompt,
+      handleStayFocused,
+      handleConfirmBreakLockIn,
+      handleResetAllStoredProgressWithPlanner,
+    }),
+    [
+      exportProgressWithMentor,
+      handleSelectLesson,
+      handleGuardedLeftPaneTabChange,
+      handleGuardedSelectCourse,
+      handleGuardedSelectMathModule,
+      handleLoadMiniTask,
+      editorSession.loadPracticeCode,
+      handleApplyUpgradeRecommendation,
+      handleOpenUpgradeChecklist,
+      handleOpenWhatsNewFromModal,
+      handleLaunchPlannedBlock,
+      handleStartQuickSprint,
+      handleOpenPlanTab,
+      handleToggleMute1h,
+      handleTriggerNotificationAction,
+      handleOpenAbandonPrompt,
+      handleStayFocused,
+      handleConfirmBreakLockIn,
+      handleResetAllStoredProgressWithPlanner,
+    ]
+  );
 }

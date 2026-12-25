@@ -103,11 +103,14 @@ export function useStudyPlanner({
   const normalizedBlocks = useMemo(() => markOverdueBlocks(reconciledBlocksResult.blocks, todayKey), [reconciledBlocksResult.blocks, todayKey]);
   const metrics = useMemo(() => computePlannerMetrics({ blocks: normalizedBlocks, sessionLogs: state.sessionLogs, todayKey }), [normalizedBlocks, state.sessionLogs, todayKey]);
 
+  const { clearToasts } = notifications;
+  const { dismissLockInViolation } = strictLockIn;
+
   const resetPlanner = useCallback(() => {
     setState(buildDefaultPlannerState());
-    notifications.clearToasts();
-    strictLockIn.dismissLockInViolation();
-  }, [strictLockIn, notifications]);
+    clearToasts();
+    dismissLockInViolation();
+  }, [dismissLockInViolation, clearToasts]);
 
   const restorePlannerFromBackup = useCallback(
     (backup: WorkbenchProgressBackup) => {
@@ -127,10 +130,10 @@ export function useStudyPlanner({
         masteryStats: backup.masteryStats ?? DEFAULT_MASTERY_STATS,
       });
       setState(reconciled.nextState);
-      notifications.clearToasts();
-      strictLockIn.dismissLockInViolation();
+      clearToasts();
+      dismissLockInViolation();
     },
-    [activeCourseId, mathProgressByCourse, notifications, probabilityProgress, signalsProgress, strictLockIn]
+    [activeCourseId, clearToasts, dismissLockInViolation, mathProgressByCourse, probabilityProgress, signalsProgress]
   );
 
   return useMemo(

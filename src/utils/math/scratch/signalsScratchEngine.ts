@@ -1,6 +1,8 @@
 import { formatComplexNumber } from '../complexMathEvaluator.ts';
 import { evaluateMathExpression, formatEvalNumber } from '../safeMathEvaluator.ts';
 
+const MAX_SEQUENCE_LEN = 1024;
+
 export interface DftBin {
   k: number;
   re: number;
@@ -70,7 +72,7 @@ export function parseSequenceInput(raw: string): number[] | null {
 
 /** Computes the exact N-point DFT X[k] = sum_{n=0}^{N-1} x[n] * exp(-j 2 pi k n / N) + Parseval energy check. */
 export function computeDft(x: readonly number[]): DftAnalysis {
-  const n = x.length;
+  const n = Math.min(MAX_SEQUENCE_LEN, x.length);
   const bins: DftBin[] = [];
   let freqEnergySum = 0;
 
@@ -97,7 +99,10 @@ export function computeDft(x: readonly number[]): DftAnalysis {
     });
   }
 
-  const timeEnergy = x.reduce((sum, v) => sum + v * v, 0);
+  let timeEnergy = 0;
+  for (let idx = 0; idx < n; idx++) {
+    timeEnergy += x[idx] * x[idx];
+  }
   return {
     bins,
     timeEnergy,
@@ -107,11 +112,13 @@ export function computeDft(x: readonly number[]): DftAnalysis {
 
 /** Computes linear convolution (x * h)[n] of length Lx + Lh - 1. */
 export function computeLinearConvolution(x: readonly number[], h: readonly number[]): number[] {
-  if (x.length === 0 || h.length === 0) return [];
-  const len = x.length + h.length - 1;
+  const lx = Math.min(MAX_SEQUENCE_LEN, x.length);
+  const lh = Math.min(MAX_SEQUENCE_LEN, h.length);
+  if (lx === 0 || lh === 0) return [];
+  const len = lx + lh - 1;
   const y = Array.from({ length: len }, () => 0);
-  for (let i = 0; i < x.length; i++) {
-    for (let j = 0; j < h.length; j++) {
+  for (let i = 0; i < lx; i++) {
+    for (let j = 0; j < lh; j++) {
       y[i + j] += x[i] * h[j];
     }
   }

@@ -311,6 +311,7 @@ export function WorkbenchProvider({ children }: { children: ReactNode }) {
     activeTaskSpec: verifier.activeTaskSpec,
     executeResult: runner.executeResult,
     isOutputStale,
+    isCodeCourseActive: activeCourseId === 'rust' || activeCourseId === 'ieee754',
   });
 
   const mentor = useMasteryMentor({

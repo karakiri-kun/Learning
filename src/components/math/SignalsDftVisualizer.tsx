@@ -29,7 +29,8 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
 
   // Windowing & Zero-Padding Leakage Computation (L = 8 samples padded to N = 8/16/32)
   const leakageL = 8;
-  const leakageBins = Array.from({ length: padN / 2 + 1 }, (_, k) => {
+  const safePadN = Math.min(512, Math.max(2, Math.floor(padN)));
+  const leakageBins = Array.from({ length: Math.floor(safePadN / 2) + 1 }, (_, k) => {
     let re = 0;
     let im = 0;
     for (let n = 0; n < leakageL; n++) {
@@ -38,7 +39,7 @@ export function DftFftVisualizer({ activeProblem }: { activeProblem?: MathProble
           ? 0.5 * (1 - Math.cos((2 * Math.PI * n) / (leakageL - 1)))
           : 1;
       const sample = Math.cos((2 * Math.PI * toneCycles * n) / leakageL) * w;
-      const ang = (-2 * Math.PI * k * n) / padN;
+      const ang = (-2 * Math.PI * k * n) / safePadN;
       re += sample * Math.cos(ang);
       im += sample * Math.sin(ang);
     }

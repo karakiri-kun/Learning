@@ -81,7 +81,10 @@ export const TransformPlotPrimitive = memo(function TransformPlotPrimitive({
   const wave = useMemo(() => {
     if (!active || active.mode !== 'wave') return null;
     const isSample = active.transformKind === 'sample';
-    const count = isSample ? Math.max(3, Math.round(paramValue)) : 0;
+    const count =
+      isSample && Number.isFinite(paramValue)
+        ? Math.min(256, Math.max(3, Math.round(paramValue)))
+        : 0;
     const dots = Array.from({ length: count }, (_, i) => {
       const f = count === 1 ? 0.5 : i / (count - 1);
       const x = -X_SPAN + f * X_SPAN * 2;

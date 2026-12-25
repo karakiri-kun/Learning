@@ -390,46 +390,54 @@ export function useCloudSync(params: UseCloudSyncParams) {
     };
   }, []);
 
-  // Debounced, deduplicated sync to workbench/state
-  // Exclude ephemeral 1-second focus timer ticks so ticking never re-hashes or writes every second
-  const syncablePlannerState = plannerState.isConfigured
-    ? { ...plannerState, timer: { ...plannerState.timer, remainingSeconds: 0, elapsedSeconds: 0, lastTickMs: null } }
-    : undefined;
-
+  // Debounced, deduplicated sync to workbench/state.
+  // Payload assembly, localStorage reads, and JSON.stringify run strictly inside the debounce
+  // timer so frequent state updates never cause synchronous main-thread serialization thrash.
+  // Ephemeral 1-second focus timer ticks are excluded from deps and zeroed before hashing.
   useEffect(() => {
     if (!user || !hasHydratedCloud) return;
 
-    const resolvedMath = resolveMathByCourse({
-      mathProgressByCourse,
-      probabilityProgress,
-      signalsProgress,
-    });
-    const cleanMathByCourse = Object.fromEntries(
-      Object.entries(resolvedMath).filter((entry): entry is [MathCourseId, MathCourseProgress] =>
-        Boolean(entry[1])
-      )
-    ) as Partial<Record<MathCourseId, MathCourseProgress>>;
-
-    const payload: CloudWorkbenchPayload = {
-      schemaVersion: CLOUD_SCHEMA_VERSION,
-      activeCourseId,
-      activeLessonId,
-      completedLessons,
-      completedTaskIds,
-      staleTaskIds,
-      deletedCustomProblemIds: deletedCustomIds.length > 0 ? deletedCustomIds : undefined,
-      masteryStats,
-      campFrontier,
-      plannerState: syncablePlannerState,
-      mathProgress: toCloudMathProgressBundle(cleanMathByCourse),
-      fsrsDeck: loadFsrsDeckFromStorage(),
-      cramBkt: loadCramBktStore(),
-      focusAudioPresets: loadFocusAudioPresets(),
-    };
-    const nextHash = JSON.stringify(payload);
-    if (nextHash === lastSavedHashRef.current) return;
-
     const timer = window.setTimeout(() => {
+      const cur = paramsRef.current;
+      const resolvedMath = resolveMathByCourse({
+        mathProgressByCourse: cur.mathProgressByCourse,
+        probabilityProgress: cur.probabilityProgress,
+        signalsProgress: cur.signalsProgress,
+      });
+      const cleanMathByCourse = Object.fromEntries(
+        Object.entries(resolvedMath).filter((entry): entry is [MathCourseId, MathCourseProgress] =>
+          Boolean(entry[1])
+        )
+      ) as Partial<Record<MathCourseId, MathCourseProgress>>;
+
+      const curPlanner = cur.plannerState;
+      const syncablePlannerState = curPlanner.isConfigured
+        ? {
+            ...curPlanner,
+            timer: { ...curPlanner.timer, remainingSeconds: 0, elapsedSeconds: 0, lastTickMs: null },
+          }
+        : undefined;
+
+      const curDeletedCustomIds = deletedCustomIdsRef.current;
+      const payload: CloudWorkbenchPayload = {
+        schemaVersion: CLOUD_SCHEMA_VERSION,
+        activeCourseId: cur.activeCourseId,
+        activeLessonId: cur.activeLessonId,
+        completedLessons: cur.completedLessons,
+        completedTaskIds: cur.completedTaskIds,
+        staleTaskIds: cur.staleTaskIds,
+        deletedCustomProblemIds: curDeletedCustomIds.length > 0 ? curDeletedCustomIds : undefined,
+        masteryStats: cur.masteryStats,
+        campFrontier: cur.campFrontier,
+        plannerState: syncablePlannerState,
+        mathProgress: toCloudMathProgressBundle(cleanMathByCourse),
+        fsrsDeck: loadFsrsDeckFromStorage(),
+        cramBkt: loadCramBktStore(),
+        focusAudioPresets: loadFocusAudioPresets(),
+      };
+      const nextHash = JSON.stringify(payload);
+      if (nextHash === lastSavedHashRef.current) return;
+
       void cloudSyncLoader.load().then(async (mod) => {
         try {
           await mod.saveCloudWorkbenchState(user, payload);
@@ -462,6 +470,7 @@ export function useCloudSync(params: UseCloudSyncParams) {
     mathProgressByCourse,
     probabilityProgress,
     signalsProgress,
+    deletedCustomIdsRef,
   ]);
 
   return useMemo(

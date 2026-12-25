@@ -205,12 +205,15 @@ export function useWorkbenchExecutionCoach({
     verifier.clearLastFailedErrorCodes();
   }, [coach, verifier]);
 
-  return {
-    verifier,
-    runner,
-    coach,
-    diagnostics,
-    isOutputStale,
-    clearTransientCoachState,
-  };
+  return useMemo(
+    () => ({
+      verifier,
+      runner,
+      coach,
+      diagnostics,
+      isOutputStale,
+      clearTransientCoachState,
+    }),
+    [verifier, runner, coach, diagnostics, isOutputStale, clearTransientCoachState]
+  );
 }

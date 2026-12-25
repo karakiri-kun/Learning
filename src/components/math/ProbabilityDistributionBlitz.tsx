@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, Clock, Flame, RefreshCw, RotateCcw, XCircle, Zap } from 'lucide-react';
 import {
   DISTRIBUTION_BLITZ_ITEMS,
@@ -148,6 +148,11 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
     }
   };
 
+  const handlePickRef = useRef(handlePick);
+  handlePickRef.current = handlePick;
+  const handleNextRef = useRef(handleNext);
+  handleNextRef.current = handleNext;
+
   useEffect(() => {
     if (!isActive || phase !== 'playing' || !current) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -156,16 +161,16 @@ export const ProbabilityDistributionBlitz = memo(function ProbabilityDistributio
       if (picked === null) {
         const num = Number(e.key) - 1;
         if (num >= 0 && num < current.choices.length) {
-          handlePick(current.choices[num]);
+          handlePickRef.current(current.choices[num]);
         }
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        handleNext();
+        handleNextRef.current();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [isActive, phase, current, picked]);
 
   const attempted = useMemo(
     () => (phase === 'summary' ? score + missed.length : idx + (picked ? 1 : 0)),

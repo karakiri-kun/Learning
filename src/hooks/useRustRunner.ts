@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MutableRefObject } from 'react';
 import { gatewayFetch } from '../utils/apiGateway';
 import { normalizeRustCacheKey } from '../utils/codeCacheKey';
@@ -419,14 +419,26 @@ export function useRustRunner({
     }
   }, [getExecCache, latestCodeRef, storeClientExecCache]);
 
-  return {
-    executeResult,
-    lastCompiledCode,
-    isRunningRust,
-    runSeq,
-    runRust,
-    clearExecution,
-    applyExternalExecResult,
-    warmSnippetsOnServer,
-  };
+  return useMemo(
+    () => ({
+      executeResult,
+      lastCompiledCode,
+      isRunningRust,
+      runSeq,
+      runRust,
+      clearExecution,
+      applyExternalExecResult,
+      warmSnippetsOnServer,
+    }),
+    [
+      executeResult,
+      lastCompiledCode,
+      isRunningRust,
+      runSeq,
+      runRust,
+      clearExecution,
+      applyExternalExecResult,
+      warmSnippetsOnServer,
+    ]
+  );
 }
